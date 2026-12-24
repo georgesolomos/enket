@@ -39,6 +39,7 @@ export const profile = preferences.extend({
     governmentFit: z.boolean().nullish(),
     totalInverterW: z.int().nonnegative().nullish(),
     timeZone,
+    importLimitW: z.int().nonnegative().nullish(),
     exportLimitW: z.int().nonnegative().nullable(),
     solarPeakW: z.int().nonnegative(),
   }),

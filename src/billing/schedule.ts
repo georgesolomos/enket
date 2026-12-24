@@ -15,7 +15,7 @@ const horizon = z.strictObject({ start: utc, end: utc, timeZone }).refine(({ sta
 
 // These are explicit scenario assumptions supplied by trusted code. No review
 // text, eligibility response or retailer feed can supply this decision.
-const assumptions = z.strictObject({
+export const billingTerms = z.strictObject({
   brand: z.string().min(1),
   planId: z.string().min(1),
   lastUpdated: z.iso.datetime({ offset: true }),
@@ -32,7 +32,7 @@ const assumptions = z.strictObject({
     .nullable(),
 })
 export type BillingRange = z.infer<typeof horizon>
-export type BillingTerms = z.infer<typeof assumptions>
+export type BillingTerms = z.infer<typeof billingTerms>
 type Direction = 'imports' | 'exports'
 type Block = (affects: Blocker['affects'], path: string, reason: string) => void
 type Price = { path: string; unitPrice: string }
@@ -108,7 +108,7 @@ function rates(
 
 export function compileSchedule(offer: NormalisedOffer, range: BillingRange, input: BillingTerms) {
   const { start, end, timeZone } = horizon.parse(range)
-  const terms = assumptions.parse(input)
+  const terms = billingTerms.parse(input)
   const { exportOption } = terms
   const { interpretation: plan, constraints } = offer
   const days: SupplyDay[] = []

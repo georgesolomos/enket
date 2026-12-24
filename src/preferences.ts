@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 const consent = z.enum(['allow', 'decline', 'ask'])
+export const operation = z.enum(['manual', 'scheduled', 'dynamicAutomation'])
 export const preferences = z.object({
   operatingPreferences: z
     .object({
@@ -9,11 +10,17 @@ export const preferences = z.object({
       retailerControl: consent,
       gridCharging: consent,
       batteryExport: consent,
-      willingness: z.array(z.enum(['manual', 'scheduled', 'dynamicAutomation'])),
+      willingness: z.array(operation),
     })
     .optional(),
   priorities: z.array(
-    z.enum(['lowerDownside', 'higherSurplus', 'stableRates', 'reserveCoverage', 'simplerOperation']),
+    z.enum([
+      'lowerDownside',
+      'higherSurplus',
+      'stableRates',
+      'reserveCoverage',
+      'simplerOperation',
+    ]),
   ),
 })
 

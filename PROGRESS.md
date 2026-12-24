@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 24 December 2026
 
-**P0 through P3 are complete for the audited and synthetic cases. P4 is next.** This is the handoff for the next session. The [README](README.md) has the long-term roadmap and a worked break-even example. Resume only when asked.
+**P0 through P4 are complete for the audited and synthetic cases. P5 is next.** This is the handoff for the next session. The [README](README.md) has the long-term roadmap and a worked break-even example. Resume only when asked.
 
 ## Product decisions to preserve
 
@@ -25,9 +25,11 @@ P2b added a [retailer coverage audit](audit/coverage/README.md) and [evidence re
 
 P3 added [schedule compilation and independent billing](src/billing/README.md) for synthetic contracts. [The example](examples/billing.ts) reconciles $1.10 + $0.8030864 − $0.10 to **$1.80**. [18 new tests](test/billing.test.ts) include free periods, premium FiT, partial readings, both DST transitions, fixed AEST, overnight seasons, leap day, gaps, overlaps, expiry and 105,120 five-minute readings across a full year. No cached or supplementary offer was authorised.
 
-Checkpoint verification on Node 24.24.0 passed strict source type-checking and **64/64 tests**. The billing suite also passed with host zones UTC and America/New_York. The cached assessment ran on all 358 GloBird details, excluding 328 with 30 needing confirmation for the example at 2026-12-24T06:00:00Z. Offline verification replayed all 358 details in snapshot `e5417c801eae4374c2b1931cb54de15a5d271825913f4e6a259544d4d3ae387e`. At the P1c checkpoint the P0 projection, P1a report, five interpretation examples, proposal schema and ZEROHERO inspection reproduced their saved outputs. The example proposal passed validation and remains unapproved. No network refresh was needed at handoff.
+P4 added [preference screening, hardware bounds and marginal comparisons](src/opportunities/README.md). [17 tests](test/opportunities.test.ts) cover control vetoes, permissions, independent charge and export opportunities, shared limits, DST and exact thresholds. [Three synthetic days](examples/opportunities.ts) show the later-load break-even point at 1 kWh delivered. In the cloudy case, heating leaves 812 Wh deliverable, yet counting direct household use changes the advantage from −$0.0752 to +$3.2548. A separate 28¢ export breaks even at a 25.27¢ refill price with 95% efficiency each way.
 
-**Workspace state.** On main at `0d630b8` before the checkpoint, the implementation files were untracked. Preserve them. No commit was requested. [.gitignore](.gitignore) excludes node_modules, audit/raw and .enket. A fresh checkout will lack the local archives and example outputs. Tests use portable fixtures. Do not publish raw responses or retailer prose without checking redistribution rights.
+Checkpoint verification on Node 26.15.1 passed strict source type-checking and **81/81 tests**. The billing suite also passed with host zones UTC and America/New_York. The cached assessment ran on all 358 GloBird details, excluding 328 with 30 needing confirmation for the example at 2026-12-24T06:00:00Z. Offline verification replayed all 358 details in snapshot `e5417c801eae4374c2b1931cb54de15a5d271825913f4e6a259544d4d3ae387e`. At the P1c checkpoint the P0 projection, P1a report, five interpretation examples, proposal schema and ZEROHERO inspection reproduced their saved outputs. The example proposal passed validation and remains unapproved. No network refresh was needed at handoff.
+
+**Workspace state.** P4 started from a clean main at `90c50ce` with P0–P3 committed. P4 changes remain uncommitted. [.gitignore](.gitignore) excludes node_modules, audit/raw and .enket. A fresh checkout will lack the local archives and example outputs. Tests use portable fixtures. Do not publish raw responses or retailer prose without checking redistribution rights.
 
 ## Code map and invariants
 
@@ -38,6 +40,7 @@ Checkpoint verification on Node 24.24.0 passed strict source type-checking and *
 - **Latest owner direction supersedes earlier VPP caution.** [classifyVpp](src/interpret/vpp.ts) assumes participation for VPP-labelled offers, except explicit optional add-ons and narrow manual overrides. The owner uses ZEROHERO without enrolling. Treat only GloBird `GLO1127666MRE2@EME`, lastUpdated `2026-07-03T07:56:29.600Z`, as optional on that customer report. Reconfirm for a changed revision or new customer. Keep vppParticipation, retailerControl and reward access separate. No need for a bespoke VPP subsystem.
 - [normalise](src/offer.ts) is the private P2 offer model. It preserves Detail, derives Interpretation and captures component blockers, supply and field-specific GST evidence. [assessEligibility](src/eligibility.ts) validates the [v1 profile](src/profile.ts) and requires an explicit instant. Availability uses a provisional inclusive start and exclusive end. Keep plan conditions, individual benefits and operating preferences separate. A profile veto cannot change retailer eligibility. [assessOffer](src/interpret/inspect.ts) adds cached provenance and review status. The [portable tests](test/eligibility.test.ts) use synthetic supplements. Run [the audit](audit/eligibility.mjs) for the complete source terms.
 - [compileSchedule](src/billing/schedule.ts) takes P2 plus scenario terms scoped to brand, plan ID and lastUpdated. Timed rates require an explicit end-minute convention. Resolve only the coded feed-in entitlement hold for one scheme with confirmed origin. Disabled exports require zero flow. [Clock spans](src/billing/clock.ts) use UTC elapsed time and contract dates. Overnight windows follow the starting day. Partial dates withhold supply. [bill](src/billing/bill.ts) uses whole Wh, rejects incomplete traces and defaults to exact allocation. Uniform allocation requires an explicit assumption. [Money](src/billing/money.ts) uses BigInt, up to 18 price decimals and a shared denominator to avoid rounding even repeating fractions until the net is rounded to cents, ties away from zero.
+- [screenOffer](src/opportunities/screen.ts) keeps plan eligibility separate from vetoes and unknown rights. [assessDay](src/opportunities/day.ts) uses one complete P3 contract day and independent starting states. Profile v1 adds optional site.importLimitW. Keep [physical limits](src/opportunities/bounds.ts) separate from [price comparisons](src/opportunities/compare.ts). A household's consumption uses both shared volume and connection headroom, while also benefiting from free prices. Uncapped use requires explicit evidence. The example's assumed daily caps never enable P3 tier billing.
 
 ## Open issues that affect correctness
 
@@ -47,18 +50,19 @@ Checkpoint verification on Node 24.24.0 passed strict source type-checking and *
 - Eligibility is a conservative screen. No structured network tariff code list was found among 981 captures. Wording requiring an applicable tariff stays unresolved even with a code. Prose checks are incomplete and labels have no alias mapping. No export combination is approved. Profile v1 validation covers core fields. File import limits, live tariff authorisation, hardware simulation, public catalogue API and UI are outstanding.
 - [P2b replay](audit/coverage/report.mjs) checks archived OVO free tiers with no explicit volume, ENGIE VPP and EV credit wording gaps, and CovaU import and export blocks. Confirm site evidence against the exact revision before using it. A title match cannot resolve eligibility or pricing. A missing title cannot establish a restricted offer. Keep manual reviews independent of the household workflow.
 
-## Resume at P4 · first change
+## Resume at P5 · first change
 
-1. Read [the roadmap](README.md#build-order-and-exit-criteria), [profile](src/profile.ts), [preference checks](src/interpret/preferences.ts) and [billing limits](src/billing/README.md). Begin with a failing test in test/opportunities.test.ts for identical hardware and different retailer control preferences. Rule out a verified mandatory control requirement for an owner who declines control. Preserve a self-scheduled alternative. Keep unknown rights unresolved and distinguish optional VPP participation.
-2. Bound charging and export using elapsed schedule minutes and explicit power, capacity, reserve, permission, shared allowance and efficiency assumptions. A missing volume in the source cannot prove unlimited use. P3 deliberately blocks tiers. Use separately verified synthetic allowances to test bounds without enabling unsupported settlement. Keep unknown headroom and household load visible.
-3. Compare summer, winter and cloudy-day needs, incompatible maxima and break-even points before P5 physical dispatch. P6 covers comparison, local exports and UI. Keep all current unverified captures out of billing.
+1. Start with a failing test in test/dispatch.test.ts for the [worked dispatch example](README.md#later-dispatch-acceptance-test). Use two uncapped synthetic contracts, equal supply, disabled exports, 100% efficiency and identical load/PV. Require equal initial and terminal charge. Pass the resulting grid flows to [bill](src/billing/bill.ts). Verify the sunny tie, $1.60 vs $1.20 without charging, the 1 kWh tie and $0 vs $1.20 with 4 kWh delivered.
+2. Use [P4](src/opportunities/README.md) as a check on achievable actions. Its independent maxima are conditional on separate states and constant loads. A dispatch simulation must track one state through time, enforce energy balance, reserve, efficiencies, power, consent, shared inverter and connection limits, and prohibit simultaneous opposing flows. Define how fractional Wh carry through to P3. Do not turn assumed P4 caps into billable P3 tiers.
+3. Test consecutive cloudy days, seasonal load and PV traces and selective evening export with replenishment. Give policies equal information and label perfect foresight as an upper bound. Keep history optional. P6 covers comparison, local exports and UI. Live offers still need revision-specific evidence.
 
 ## Offline commands
 
 ```sh
-node node_modules/typescript/bin/tsc --noEmit
-node --test test/*.test.ts
-node examples/billing.ts
+mise exec -- npm run typecheck
+mise exec -- npm test
+mise exec -- node examples/billing.ts
+mise exec -- node examples/opportunities.ts
 # The remaining commands require the local source archive or audit captures.
 node src/ingest/cli.ts verify
 node src/ingest/cli.ts inspect globird 'GLO1127666MRE2@EME' examples/home.json
