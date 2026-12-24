@@ -1,0 +1,688 @@
+{
+  "directory": 76,
+  "activeEndpoints": 37,
+  "brands": 38,
+  "offers": 11674,
+  "sources": {
+    "EME": 8224,
+    "VEC": 3450
+  },
+  "offerTypes": {
+    "MARKET": 9302,
+    "REGULATED": 29,
+    "STANDING": 2343
+  },
+  "titles": 1749,
+  "families": 842,
+  "deferred": {
+    "amber": 244,
+    "flow-power": 230,
+    "globird": 40,
+    "silver-asset": 10
+  },
+  "retained": 11150,
+  "retainedFamilies": 800,
+  "sample": 920,
+  "sampleEndpoints": 36,
+  "pricing": {
+    "FLEXIBLE": 2,
+    "SINGLE_RATE": 150,
+    "SINGLE_RATE_CONT_LOAD": 215,
+    "TIME_OF_USE": 226,
+    "TIME_OF_USE_CONT_LOAD": 327
+  },
+  "shapes": 66,
+  "pairs": 120,
+  "sameShape": 28,
+  "reuse": {
+    "incentives": {
+      "offers": 461,
+      "instances": 702,
+      "distinct": 141,
+      "pairsWithEither": 58,
+      "identicalPairs": 42
+    },
+    "eligibility": {
+      "offers": 559,
+      "instances": 673,
+      "distinct": 206,
+      "pairsWithEither": 79,
+      "identicalPairs": 54
+    },
+    "discounts": {
+      "offers": 261,
+      "instances": 274,
+      "distinct": 55,
+      "pairsWithEither": 38,
+      "identicalPairs": 27
+    },
+    "terms": {
+      "offers": 920,
+      "instances": 920,
+      "distinct": 137,
+      "pairsWithEither": 120,
+      "identicalPairs": 79
+    }
+  },
+  "features": {
+    "timedImport": {
+      "offers": 555,
+      "endpoints": 33
+    },
+    "zeroImportWindow": {
+      "offers": 127,
+      "endpoints": 26
+    },
+    "zeroTierWithVolume": {
+      "offers": 114,
+      "endpoints": 25
+    },
+    "nearZeroImport": {
+      "offers": 9,
+      "endpoints": 2
+    },
+    "subMicroImport": {
+      "offers": 39,
+      "endpoints": 9
+    },
+    "timedExport": {
+      "offers": 80,
+      "endpoints": 12
+    },
+    "differingTimedExportPrices": {
+      "offers": 73,
+      "endpoints": 12
+    },
+    "exportVolume": {
+      "offers": 99,
+      "endpoints": 16
+    },
+    "demand": {
+      "offers": 94,
+      "endpoints": 12
+    },
+    "controlledLoad": {
+      "offers": 542,
+      "endpoints": 31
+    },
+    "freeText": {
+      "offers": 38,
+      "endpoints": 9
+    },
+    "premiumText": {
+      "offers": 11,
+      "endpoints": 4
+    },
+    "avoidanceText": {
+      "offers": 2,
+      "endpoints": 1
+    },
+    "vppText": {
+      "offers": 109,
+      "endpoints": 3
+    },
+    "eventText": {
+      "offers": 2,
+      "endpoints": 1
+    },
+    "wholesaleReview": {
+      "offers": 7,
+      "endpoints": 3
+    }
+  },
+  "review": {
+    "freeText": {
+      "withoutStructuredSignal": 5,
+      "examples": [
+        "globird/GLO820252MR@VEC",
+        "globird/GLO820215MR@VEC",
+        "globird/GLO803630MR@VEC",
+        "globird/GLO764992MR@VEC",
+        "globird/GLO820227MR@VEC"
+      ]
+    },
+    "premiumText": {
+      "withoutStructuredSignal": 3,
+      "examples": [
+        "globird/GLO764992MR@VEC",
+        "momentum/MOM1220798MRE1@EME",
+        "momentum/MOM1220807MRE1@EME"
+      ]
+    }
+  },
+  "coverage": [
+    {
+      "endpoint": "1st-energy",
+      "expected": 422,
+      "received": 422,
+      "duplicateIds": 0,
+      "residential": 226
+    },
+    {
+      "endpoint": "actewagl",
+      "expected": 245,
+      "received": 245,
+      "duplicateIds": 0,
+      "residential": 158
+    },
+    {
+      "endpoint": "active-utilities",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "agl",
+      "expected": 1041,
+      "received": 1041,
+      "duplicateIds": 0,
+      "residential": 634
+    },
+    {
+      "endpoint": "alinta",
+      "expected": 666,
+      "received": 666,
+      "duplicateIds": 0,
+      "residential": 380
+    },
+    {
+      "endpoint": "altogether",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "amber",
+      "expected": 307,
+      "received": 307,
+      "duplicateIds": 0,
+      "residential": 244
+    },
+    {
+      "endpoint": "ampol",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "arc-energy",
+      "expected": 6,
+      "received": 6,
+      "duplicateIds": 0,
+      "residential": 3
+    },
+    {
+      "endpoint": "energy-locals",
+      "expected": 169,
+      "received": 169,
+      "duplicateIds": 0,
+      "residential": 93
+    },
+    {
+      "endpoint": "arcstream",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "aseno",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "aurora",
+      "expected": 20,
+      "received": 20,
+      "duplicateIds": 0,
+      "residential": 9
+    },
+    {
+      "endpoint": "besy",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "blue-nrg",
+      "expected": 1550,
+      "received": 1550,
+      "duplicateIds": 0,
+      "residential": 19
+    },
+    {
+      "endpoint": "brighte",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "cleanco",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "cleanpeak",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "coles",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "commander",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "covau",
+      "expected": 405,
+      "received": 405,
+      "duplicateIds": 0,
+      "residential": 187
+    },
+    {
+      "endpoint": "cpe-mascot",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "diamond",
+      "expected": 221,
+      "received": 221,
+      "duplicateIds": 0,
+      "residential": 140
+    },
+    {
+      "endpoint": "discover",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "dodo",
+      "expected": 145,
+      "received": 145,
+      "duplicateIds": 0,
+      "residential": 96
+    },
+    {
+      "endpoint": "ea-connect",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "energy-locals-urban",
+      "expected": 14,
+      "received": 14,
+      "duplicateIds": 0,
+      "residential": 7
+    },
+    {
+      "endpoint": "energyaustralia",
+      "expected": 1172,
+      "received": 1172,
+      "duplicateIds": 0,
+      "residential": 660
+    },
+    {
+      "endpoint": "engie",
+      "expected": 2914,
+      "received": 2914,
+      "duplicateIds": 0,
+      "residential": 1889
+    },
+    {
+      "endpoint": "erc-energy",
+      "expected": 40,
+      "received": 40,
+      "duplicateIds": 0,
+      "residential": 40
+    },
+    {
+      "endpoint": "ergon",
+      "expected": 36,
+      "received": 36,
+      "duplicateIds": 0,
+      "residential": 20
+    },
+    {
+      "endpoint": "evergy",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "flipped",
+      "expected": 192,
+      "received": 192,
+      "duplicateIds": 0,
+      "residential": 96
+    },
+    {
+      "endpoint": "flow-power",
+      "expected": 444,
+      "received": 444,
+      "duplicateIds": 0,
+      "residential": 424
+    },
+    {
+      "endpoint": "future-x",
+      "expected": 85,
+      "received": 85,
+      "duplicateIds": 0,
+      "residential": 20
+    },
+    {
+      "endpoint": "gee-energy",
+      "expected": 36,
+      "received": 36,
+      "duplicateIds": 0,
+      "residential": 21
+    },
+    {
+      "endpoint": "globird",
+      "expected": 547,
+      "received": 547,
+      "duplicateIds": 0,
+      "residential": 398
+    },
+    {
+      "endpoint": "glow-power",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "humenergy",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "igeno",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "radian",
+      "expected": 15,
+      "received": 15,
+      "duplicateIds": 0,
+      "residential": 8
+    },
+    {
+      "endpoint": "kogan",
+      "expected": 276,
+      "received": 276,
+      "duplicateIds": 0,
+      "residential": 254
+    },
+    {
+      "endpoint": "locality-planning",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "localvolts",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "lumo",
+      "expected": 298,
+      "received": 298,
+      "duplicateIds": 0,
+      "residential": 102
+    },
+    {
+      "endpoint": "macarthur",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "macquarie",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "metered-energy",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "microgrid",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "momentum",
+      "expected": 1212,
+      "received": 1212,
+      "duplicateIds": 0,
+      "residential": 725
+    },
+    {
+      "endpoint": "ovo-energy",
+      "expected": 244,
+      "received": 244,
+      "duplicateIds": 0,
+      "residential": 200
+    },
+    {
+      "endpoint": "nectr",
+      "expected": 284,
+      "received": 284,
+      "duplicateIds": 0,
+      "residential": 145
+    },
+    {
+      "endpoint": "next-business",
+      "expected": 412,
+      "received": 412,
+      "duplicateIds": 0,
+      "residential": 136
+    },
+    {
+      "endpoint": "origin",
+      "expected": 3962,
+      "received": 3962,
+      "duplicateIds": 4,
+      "residential": 1762,
+      "electricityReconciled": true
+    },
+    {
+      "endpoint": "pacific-blue",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "perpetual",
+      "expected": 24,
+      "received": 24,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "powerhub",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "powershop",
+      "expected": 504,
+      "received": 504,
+      "duplicateIds": 0,
+      "residential": 286
+    },
+    {
+      "endpoint": "powow",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "real-utilities",
+      "expected": 4,
+      "received": 4,
+      "duplicateIds": 0,
+      "residential": 1
+    },
+    {
+      "endpoint": "red-energy",
+      "expected": 3235,
+      "received": 3235,
+      "duplicateIds": 0,
+      "residential": 1786
+    },
+    {
+      "endpoint": "savant",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "seene",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "shell-energy",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "silver-asset",
+      "expected": 40,
+      "received": 40,
+      "duplicateIds": 0,
+      "residential": 20
+    },
+    {
+      "endpoint": "smart-energy",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "solstice",
+      "expected": 66,
+      "received": 66,
+      "duplicateIds": 0,
+      "residential": 33
+    },
+    {
+      "endpoint": "stanwell",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "sumo-power",
+      "expected": 617,
+      "received": 617,
+      "duplicateIds": 0,
+      "residential": 320
+    },
+    {
+      "endpoint": "tango",
+      "expected": 199,
+      "received": 199,
+      "duplicateIds": 0,
+      "residential": 132
+    },
+    {
+      "endpoint": "telstra-energy",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "tesla",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "veolia",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "winconnect",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "yes-energy",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    },
+    {
+      "endpoint": "zen-energy",
+      "expected": 0,
+      "received": 0,
+      "duplicateIds": 0,
+      "residential": 0
+    }
+  ]
+}

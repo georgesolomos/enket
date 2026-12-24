@@ -1,0 +1,274 @@
+[
+  {
+    "endpoint": "actewagl",
+    "name": "Battery Saver",
+    "focus": "battery",
+    "kind": "plan",
+    "url": "https://www.actewagl.com.au/legal/pricing-information/nsw-home-prices",
+    "note": "The NSW price page links equipment eligibility to VPP participation. Check exact model and contract."
+  },
+  {
+    "endpoint": "agl",
+    "name": "Battery Rewards",
+    "focus": "battery",
+    "kind": "plan",
+    "url": "https://www.agl.com.au/residential/energy/compare-plans/battery-rewards-plan",
+    "note": "Self-directed evening exports. VPP is separate. Obtain the network-specific information document and confirm import and supply rates."
+  },
+  {
+    "endpoint": "agl",
+    "name": "Energy Allowance",
+    "focus": "battery",
+    "kind": "trial",
+    "url": "https://neighbourhood.agl.com.au/conversations/solar-batteries-electrification/a-new-trial-for-battery-owners-introducing-agls-energy-allowance-plan/43946",
+    "note": "Invitation trial with a tailored allowance and managed battery. Keep out of open offers."
+  },
+  {
+    "endpoint": "agl",
+    "name": "Night Saver EV",
+    "focus": "ev",
+    "kind": "plan",
+    "url": "https://www.agl.com.au/residential/energy/compare-plans/night-saver-ev-plan",
+    "note": "Requires an EV and digital meter. Confirm usage scope and regional rates before comparing overnight charging."
+  },
+  {
+    "endpoint": "agl",
+    "name": "Solar Savers",
+    "focus": "solar",
+    "kind": "plan",
+    "url": "https://www.agl.com.au/residential/energy/compare-plans/solar-savers",
+    "note": "Premium volume is averaged across the billing period. Check inverter and government scheme restrictions."
+  },
+  {
+    "endpoint": "agl",
+    "name": "Three for Free",
+    "focus": "battery",
+    "kind": "plan",
+    "url": "https://www.agl.com.au/residential/energy/compare-plans/three-free-plan",
+    "note": "24 kWh daily import allowance. Resolve regional window differences before scheduling."
+  },
+  {
+    "endpoint": "alinta",
+    "name": "HomeEV",
+    "focus": "ev",
+    "kind": "plan",
+    "url": "https://www.alintaenergy.com.au/residential/electricity-and-gas/products/campaigns/home-ev",
+    "note": "Overnight rate marketed to EV drivers. Check fair use and the specific variant."
+  },
+  {
+    "endpoint": "alinta",
+    "name": "SolarBalance",
+    "focus": "solar",
+    "kind": "plan",
+    "url": "https://www.alintaenergy.com.au/residential/solar/information",
+    "note": "Family covering several products. Confirm variant, eligible system and tier basis."
+  },
+  {
+    "endpoint": "covau",
+    "name": "SolarMax",
+    "focus": "battery",
+    "kind": "plan",
+    "url": "https://www.covau.com.au/solar-battery/",
+    "note": "Separate free import and premium export caps. Confirm overlap rules and local variant."
+  },
+  {
+    "endpoint": "covau",
+    "name": "VPP Plan",
+    "focus": "battery",
+    "kind": "unclear",
+    "aliases": [
+      "VPP",
+      "Virtual Power Plant"
+    ],
+    "url": "https://www.covau.com.au/solar-battery/",
+    "note": "Expert enquiry. Establish the underlying supply contract and whether enrolment is separate."
+  },
+  {
+    "endpoint": "energyaustralia",
+    "name": "EV Night Boost",
+    "focus": "ev",
+    "kind": "plan",
+    "url": "https://www.energyaustralia.com.au/blog/EVNightBoostNSW",
+    "note": "NSW overnight offer described by the retailer. Recheck availability and request applicable tariff sheet."
+  },
+  {
+    "endpoint": "energyaustralia",
+    "name": "Solar Max",
+    "focus": "solar",
+    "kind": "plan",
+    "url": "https://www.energyaustralia.com.au/home/electricity-and-gas/compare-electricity-and-gas-plans/solar-max",
+    "note": "Premium on the first 10 kWh daily average across the bill. Keep distinct from CovaU."
+  },
+  {
+    "endpoint": "energyaustralia",
+    "name": "Battery Ease",
+    "focus": "battery",
+    "kind": "add-on",
+    "url": "https://www.energyaustralia.com.au/sites/default/files/2026-11/100424_Battery_Ease_VPP_T_and_C_2_ed890dbc27.pdf",
+    "note": "VPP program depends on an eligible electricity plan. Confirm current enrolment availability."
+  },
+  {
+    "endpoint": "engie",
+    "name": "Battery Set & Forget",
+    "focus": "battery",
+    "kind": "plan",
+    "aliases": [
+      "Battery Set and Forget",
+      "Battery Set Forget"
+    ],
+    "url": "https://engie.com.au/residential/energy-efficiency/set-and-forget",
+    "note": "Retailer describes VPP participation. Verify control agreement against the Extra variant."
+  },
+  {
+    "endpoint": "engie",
+    "name": "EV Flex Charge",
+    "focus": "ev",
+    "kind": "plan",
+    "url": "https://engie.com.au/residential/product/engie-ev-flex-charge",
+    "note": "Check overnight AEST credit separately from the public charging voucher."
+  },
+  {
+    "endpoint": "engie",
+    "name": "EV Flex Charge Plus",
+    "focus": "ev",
+    "kind": "variant",
+    "url": "https://engie.com.au/residential/product/engie-evse-ev-flex-charge-plus",
+    "note": "EVSE partner offer with a different charging pack. Check whether it shares the base tariff."
+  },
+  {
+    "endpoint": "flow-power",
+    "name": "4Free",
+    "focus": "battery",
+    "kind": "plan",
+    "url": "https://flowpower.com.au/residential/flow-power-4free/",
+    "note": "Free period and premium export opportunity. Usage timing can adjust imports. Keep the two directions separate."
+  },
+  {
+    "endpoint": "globird",
+    "name": "ZEROHERO",
+    "focus": "battery",
+    "kind": "plan",
+    "url": "https://www.globirdenergy.com.au/energy-saver/zerohero/",
+    "note": "Review evening credit interaction with the base FiT and optional event payments by revision."
+  },
+  {
+    "endpoint": "globird",
+    "name": "Easy EV",
+    "focus": "ev",
+    "kind": "plan",
+    "url": "https://www.globirdenergy.com.au/energy-saver/easy-ev/",
+    "note": "Daytime and overnight windows. Check shared allowance and circuit exclusions."
+  },
+  {
+    "endpoint": "momentum",
+    "name": "EV Does It",
+    "focus": "ev",
+    "kind": "plan",
+    "url": "https://www.momentumenergy.com.au/electric-vehicles",
+    "note": "Electric or plug-in hybrid vehicle required. Check meter and time-of-use tariff."
+  },
+  {
+    "endpoint": "momentum",
+    "name": "Solar Surplus",
+    "focus": "solar",
+    "kind": "plan",
+    "url": "https://www.momentumenergy.com.au/energy-plans?type=solar",
+    "note": "Check export tier averaging over the billing period."
+  },
+  {
+    "endpoint": "nectr",
+    "name": "Battery Evening Export",
+    "focus": "battery",
+    "kind": "plan",
+    "url": "https://nectr.com.au/battery-evening-export/",
+    "note": "Evening exports are metered. Check the export register requirement independently of battery ownership."
+  },
+  {
+    "endpoint": "origin",
+    "name": "Battery Earner",
+    "focus": "battery",
+    "kind": "plan",
+    "url": "https://www.originenergy.com.au/solar/battery-plans/origin-battery-earner/",
+    "note": "Time-dependent export terms. Check inverter or export limit and rate variation."
+  },
+  {
+    "endpoint": "origin",
+    "name": "Battery Charge",
+    "focus": "battery",
+    "kind": "plan",
+    "url": "https://www.originenergy.com.au/solar/battery-plans/origin-battery-charge/",
+    "note": "Separate midday charging and evening export periods. Distinguish app compatibility from manual scheduling."
+  },
+  {
+    "endpoint": "origin",
+    "name": "Night Shift",
+    "focus": "ev",
+    "kind": "plan",
+    "url": "https://www.originenergy.com.au/electric-vehicles/plans/",
+    "note": "Overnight supply tariff, distinct from the app-controlled add-on."
+  },
+  {
+    "endpoint": "origin",
+    "name": "EV Power Up",
+    "focus": "ev",
+    "kind": "add-on",
+    "url": "https://www.originenergy.com.au/electric-vehicles/plans/",
+    "note": "Managed charging credit applied to eligible plans. Excludes Night Shift."
+  },
+  {
+    "endpoint": "ovo-energy",
+    "name": "The EV Plan",
+    "focus": "ev",
+    "kind": "plan",
+    "url": "https://www.ovoenergy.com.au/the-ev-plan",
+    "note": "Separate EV ownership from app integration and charger support."
+  },
+  {
+    "endpoint": "ovo-energy",
+    "name": "The Free 4 Plan",
+    "focus": "battery",
+    "kind": "plan",
+    "url": "https://pages.ovoenergy.com.au/the-free-4-plan",
+    "note": "Check advertised daily cap, fair use and controlled load exclusions."
+  },
+  {
+    "endpoint": "powershop",
+    "name": "EV Day",
+    "focus": "ev",
+    "kind": "plan",
+    "url": "https://www.powershop.com.au/p/ev-day",
+    "note": "Daytime free usage subject to fair use. Check controlled load and local terms."
+  },
+  {
+    "endpoint": "powershop",
+    "name": "EV Night",
+    "focus": "ev",
+    "kind": "plan",
+    "url": "https://www.powershop.com.au/p/ev-night",
+    "note": "Overnight super off-peak period. Obtain local rates and vehicle conditions."
+  },
+  {
+    "endpoint": "red-energy",
+    "name": "Red Power5",
+    "focus": "battery",
+    "kind": "plan",
+    "url": "https://www.redenergy.com.au/red-power5",
+    "note": "Victorian midday plan. Check 15 kWh allowance and zero feed-in rate."
+  },
+  {
+    "endpoint": "tesla",
+    "name": "Tesla Electric Dynamic",
+    "focus": "battery",
+    "kind": "invitation",
+    "url": "https://www.tesla.com/en_au/support/tesla-electric/dynamic",
+    "note": "Invitation required. Dynamic exports, scheduled imports and a compatible Powerwall. Request the local document."
+  },
+  {
+    "endpoint": "tesla",
+    "name": "Tesla Energy Plan",
+    "focus": "battery",
+    "kind": "closed",
+    "url": "https://www.tesla.com/en_au/tep",
+    "note": "Legacy offer closed to new customers. Do not merge with Tesla Electric."
+  }
+]

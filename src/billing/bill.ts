@@ -1,0 +1,85 @@
+import { z } from 'zod'
+import type { Schedule } from './schedule.ts'
+import { minuteMs } from './clock.ts'
+import { displayAUD, priceUnits, scale } from './money.ts'
+
+const series = z.array(z.int().nonnegative()).min(1)
+const trace = z.strictObject({
+  intervalMinutes: z.int().positive().max(1440),
+  importWh: series,
+  exportWh: series,
+  allocation: z.enum(['uniform', 'exact']).default('exact'),
+})
+
+export type MeterTrace = z.input<typeof trace>
+
+// Accept only a schedule compiled in this process. Never deserialise a review or
+// report into a schedule. Each trace starts at the first instant of that schedule.
+export function bill(schedule: Schedule, input: MeterTrace) {
+  const { intervalMinutes, importWh, exportWh, allocation } = trace.parse(input)
+  const start = Date.parse(schedule.start)
+  const minutes = (Date.parse(schedule.end) - start) / minuteMs
+  if (importWh.length !== exportWh.length || importWh.length * intervalMinutes !== minutes)
+    throw Error('Trace lengths must cover the entire billing range')
+  const disabled = schedule.terms.exportOption === 'disabled'
+  if (disabled && exportWh.some((wh) => wh !== 0)) throw Error('Trace contains disabled exports')
+
+  const blockers = [...schedule.blockers]
+  const multiplier = 1000n * BigInt(intervalMinutes)
+  const denominator = scale * multiplier
+  const blocked = (side: 'imports' | 'exports' | 'supply') =>
+    !schedule.segments.length || blockers.some((b) => b.affects === side)
+  function energy(side: 'imports' | 'exports', readings: number[]) {
+    if (blocked(side)) return null
+    if (side === 'exports' && disabled) return 0n
+    let sum = 0n
+    let previous: bigint | undefined
+    for (const segment of schedule.segments) {
+      const price = priceUnits(segment[side]!.unitPrice)!
+      let cursor = (Date.parse(segment.start) - start) / minuteMs
+      const stop = (Date.parse(segment.end) - start) / minuteMs
+      const first = Math.floor(cursor / intervalMinutes)
+      if (
+        allocation === 'exact' &&
+        cursor % intervalMinutes &&
+        price !== previous &&
+        readings[first]
+      ) {
+        blockers.push({
+          affects: side,
+          path: segment[side]!.path,
+          reason:
+            'Non-zero interval crosses a price change at ' +
+            segment.start +
+            '. Supply finer readings or assume uniform flow.',
+        })
+        return null
+      }
+      while (cursor < stop) {
+        const index = Math.floor(cursor / intervalMinutes)
+        const until = Math.min(stop, (index + 1) * intervalMinutes)
+        sum += price * BigInt(readings[index]!) * BigInt(until - cursor)
+        cursor = until
+      }
+      previous = price
+    }
+    return sum
+  }
+  const supply = blocked('supply')
+    ? null
+    : schedule.days.reduce((sum, day) => sum + priceUnits(day.supply!.unitPrice)! * multiplier, 0n)
+  const imports = energy('imports', importWh)
+  const exports = energy('exports', exportWh)
+  const display = (v: bigint | null) => (v === null ? null : displayAUD(v, denominator, 12))
+  return {
+    allocation,
+    supplyAUD: display(supply),
+    importAUD: display(imports),
+    exportCreditAUD: display(exports),
+    totalAUD:
+      blockers.length || supply === null || imports === null || exports === null
+        ? null
+        : displayAUD(supply + imports - exports, denominator, 2),
+    blockers,
+  }
+}

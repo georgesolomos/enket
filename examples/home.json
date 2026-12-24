@@ -1,0 +1,35 @@
+{
+  "format": "enket.profile",
+  "version": 1,
+  "site": {
+    "postcode": "5000",
+    "distributor": "SA Power Networks",
+    "timeZone": "Australia/Adelaide",
+    "networkTariff": null,
+    "meterType": null,
+    "smartMeter": null,
+    "totalInverterW": null,
+    "governmentFit": null,
+    "exportLimitW": 5000,
+    "solarPeakW": 8000
+  },
+  "battery": {
+    "usableWh": 13500,
+    "reserveWh": 2000,
+    "maxChargeW": 5000,
+    "maxDischargeW": 5000,
+    "chargeEfficiency": 0.95,
+    "dischargeEfficiency": 0.95,
+    "gridChargingEnabled": true,
+    "exportEnabled": true
+  },
+  "operatingPreferences": {
+    "vppParticipation": "decline",
+    "marketExposure": "decline",
+    "retailerControl": "decline",
+    "gridCharging": "allow",
+    "batteryExport": "allow",
+    "willingness": ["scheduled"]
+  },
+  "priorities": ["lowerDownside", "stableRates", "simplerOperation", "higherSurplus"]
+}

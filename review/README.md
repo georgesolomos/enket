@@ -1,0 +1,40 @@
+# Local ingestion and review
+
+Run from the repository root with Node 26+ after `npm ci`. The only runtime dependency is Zod. Set ENKET_HOME to isolate a different archive. The default .enket directory is local and ignored by Git. Nothing runs on a schedule or calls an AI service.
+
+## Cache and replay
+
+```sh
+node src/ingest/cli.ts refresh globird
+node src/ingest/cli.ts verify
+node src/ingest/cli.ts snapshot
+node src/ingest/cli.ts queue > .enket/queue.json
+```
+
+Pass multiple [directory slugs](../audit/discovery/endpoints.txt) to refresh a subset. Use `refresh --all` for the entire directory, which can require thousands of requests on the first pass. Add `--force` to recheck details regardless of age. Use a daily invocation of refresh from a scheduler when ready. Regenerate queue.json after refreshes and approvals. It is an export, not the source of truth.
+
+* Each pass reads every electricity listing page for each selected retailer. A changed list record, new ID, or seven-day-old detail triggers a detail fetch. Three workers share each retailer's queue. HTTP 429 and server errors have bounded retries. A longer Retry-After defers the retailer. A failed retailer exits nonzero while successful retailers can still advance.
+* The archive stores response bytes and manifests under objects/ by SHA-256. The manifest records request URL, version, capture time and hash. Each manifest links to its parent. A single rename publishes latest.json. The writer.lock directory excludes another writer. After an abrupt process kill, check no writer is running before clearing a leftover lock. Unpublished objects are harmless and currently retained.
+* A page count mismatch, repeated ID, transport error or invalid identity keeps the last good retailer and records an error. Review jobs for it are stale. Only a complete refresh produces withdrawals. A retailer outside the requested subset keeps its prior lastSuccess. Check that timestamp for freshness. Deferred candidates retain list records only. The first selection policy deferred variable-price estimates. The second keeps those details for independent export inspection, while deferring Amber and explicit wholesale candidates. Each refreshed retailer records its own selection version. Earlier snapshots retain the first policy for replay.
+* Both snapshot and verify optionally accept a previous snapshot hash. Verify checks referenced response bytes, page membership and detail identity offline. It does not certify tariff meaning. The manifest is a private source archive, separate from the planned browser catalogue.
+
+## Handoff to a local reviewer
+
+1. Read the queue's jobs. Select pending or expired entries. Batch similar reading by wordingGroup, a hash of the terms, variation, incentives, eligibility and discounts. Always evaluate each reviewId against its own evidence.
+2. Export one job using its reviewId. Give the reviewer only [instructions](prompt.md), [output schema](proposal.schema.json) and the exported task. Use an isolated read-only session with no tools or access to the archive. Collect its JSON response as a proposal.
+3. Validate the proposal locally. The checker accepts a file or stdin, rejects extra keys, requires a current context and verifies that quotes are substrings of the cited evidence fields. It cannot establish that a conclusion follows from the quotes.
+4. Show the human the proposal, sources and outstanding questions. Check contract-specific evidence before approving. Unclear findings and open questions block approval. Leave unsupported claims pending. The command line is a local trust boundary. Do not give the reviewer permission to run approve or write approved files.
+
+```sh
+node src/ingest/cli.ts task "$REVIEW_ID" > task.json
+node src/ingest/cli.ts check proposal.json
+node src/ingest/cli.ts approve proposal.json "$EXPIRY_UTC"
+```
+
+Use an explicit future UTC instant such as `2027-06-01T00:00:00Z`. The last command records a human decision in approved/ and replaces a previous decision for that scope. No approvals are bundled. Regenerate the checked-in JSON Schema with `node src/ingest/cli.ts schema > review/proposal.schema.json` after a schema change.
+
+### What survives a rate change?
+
+The review is about conditions, not numerical ranking or calculated costs. Each reviewId hashes the endpoint and canonical detail evidence. It omits plan ID, last update and effective start. It replaces positive scheduled unit prices and supply charges above $0.000001 with a placeholder. This permits a time-limited approval to follow a new ID or price revision with identical remaining evidence. The source retains exact decimals. Negative, zero and near-zero prices stay visible. Any change to the projected evidence, including windows, allowances, network, product title or wording, creates a different reviewId. Reused approvals cover only the evidence presented. Never use them to infer that an export rate is still profitable.
+
+Each member lists the source URL, digest and changes from the immediate parent snapshot. A new ID is marked new even if its interpretation is reusable. For a continuing ID, prices, wording, schedule, context and metadata are triage labels. Review state depends on the entire projected evidence and expiry. A proposal is advisory text. No finding becomes an executable tariff or a customer recommendation in this phase.

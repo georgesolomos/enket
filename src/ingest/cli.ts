@@ -1,0 +1,95 @@
+import { readFileSync } from 'node:fs'
+import { z } from 'zod'
+import { refresh, load, verify } from './snapshot.ts'
+import { queue, task, proposal, check, approve } from './review.ts'
+import { httpReader } from './source.ts'
+import { inspectOffer, assessOffer } from '../interpret/inspect.ts'
+
+const root = process.env['ENKET_HOME'] || '.enket'
+const [command, ...args] = process.argv.slice(2)
+const input = () => JSON.parse(readFileSync(args[0] ?? 0, 'utf8'))
+async function main() {
+  switch (command) {
+    case 'refresh': {
+      const directory = readFileSync(
+        new URL('../../audit/discovery/endpoints.txt', import.meta.url),
+        'utf8',
+      )
+        .trim()
+        .split('\n')
+      const chosen = args.filter((x) => x !== '--force')
+      const endpoints = chosen.length === 1 && chosen[0] === '--all' ? directory : chosen
+      if (!endpoints.length || endpoints.some((k) => !directory.includes(k)))
+        throw Error('Specify directory endpoints or --all')
+      const request = httpReader()
+      let lists = 0,
+        details = 0
+      const { id, data } = await refresh({
+        root,
+        endpoints,
+        force: args.includes('--force'),
+        reader: (spec) => {
+          if (spec.version === 1) lists++
+          else details++
+          return request(spec)
+        },
+      })
+      const results = endpoints.map((endpoint) => {
+        const r = data.retailers[endpoint]!
+        if (r.error) process.exitCode = 1
+        return {
+          endpoint,
+          lastSuccess: r.lastSuccess,
+          error: r.error,
+          plans: r.plans.length,
+          deferred: r.deferred.length,
+          withdrawn: r.withdrawn,
+        }
+      })
+      return { snapshot: id, lists, details, results }
+    }
+    case 'inspect': {
+      const [endpoint, planId, profile] = args
+      if (!endpoint || !planId || args.length > 3)
+        throw Error('Expected endpoint, plan ID and optional profile path')
+      return inspectOffer(
+        root,
+        endpoint,
+        planId,
+        profile ? JSON.parse(readFileSync(profile, 'utf8')) : undefined,
+      )
+    }
+    case 'assess': {
+      const [endpoint, planId, path, at] = args
+      if (!endpoint || !planId || !path || !at || args.length !== 4)
+        throw Error('Expected endpoint, plan ID, profile path and ISO evaluation instant')
+      return assessOffer(root, endpoint, planId, JSON.parse(readFileSync(path, 'utf8')), at)
+    }
+    case 'verify':
+      return verify(root, args[0])
+    case 'snapshot':
+      return load(root, args[0])
+    case 'queue':
+      return queue(root)
+    case 'task':
+      return task(root, args[0] ?? '')
+    case 'schema':
+      return z.toJSONSchema(proposal)
+    case 'check':
+      return check(root, input())
+    case 'approve': {
+      if (args.length !== 2) throw Error('Expected proposal file and UTC expiry')
+      return approve(root, input(), args[1]!)
+    }
+    default:
+      throw Error(
+        'Expected refresh, inspect, assess, verify, snapshot, queue, task, schema, check or approve',
+      )
+  }
+}
+try {
+  console.log(JSON.stringify(await main(), null, 2))
+} catch (e) {
+  console.error(e instanceof Error ? e.message : String(e))
+  process.exitCode = 1
+}

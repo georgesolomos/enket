@@ -1,0 +1,37 @@
+# P1c · Interpreting an offer
+
+An owner who accepts a daily timer might decline market exposure or retailer dispatch. Show which action earns each benefit, which pricing risks remain and which questions need a human answer. Operating effort is a list of trade-offs. It has no invented dollar value or overall score.
+
+## Try it
+
+From the repository root, use a [cached snapshot](../../review/README.md) and a plan ID from that snapshot. The profile argument is optional. Only operating preferences and priorities are read at this stage.
+
+```sh
+node src/ingest/cli.ts inspect globird 'GLO1127666MRE2@EME' examples/home.json
+```
+
+The output is local research data. It can include source text. Read source.error and lastSuccess before using a cached result. A stale retailer keeps its previous facts but cannot supply approved notes.
+
+## Five examples from the December 2026 archive
+
+The [example household](../../examples/home.json) accepts scheduled charging and export, prefers simpler operation and declines market exposure, VPP participation and retailer control. The examples cover different networks to exercise the rules. They are not a shortlist for one address.
+
+| Revision | What the household can investigate | What still needs checking |
+| --- | --- | --- |
+| Alinta HomeDeal Extra · ALI1164926MRE1 | One import block. No timing action detected. | Solar payment group and network eligibility. |
+| AGL Three for Free · AGL1175228MRE2 | Two schedules for free imports and evening exports. The import tier has a 24 kWh allowance. | [P0](../../audit/README.md) found conflicting advertised hours. Confirm the local window and battery rights. |
+| GloBird ZEROHERO · GLO1127666MRE2 | The standard export schedule, evening incentive and low-import reward are separate pieces of evidence. | Monitor short bursts of grid demand. A customer report supports an optional VPP override for this revision only. Check events before relying on a reward. |
+| Flow Happy Hour · FP11199050MRE2 | The adjusted import price conflicts with the example preference. Keep the evening export schedule visible. | Two entries share the same export window. Confirm tier order before combining them. |
+| Flow 4Free · FLO806147MR | The timed export schedule remains visible. The zero import tier has a 32 kWh volume, alongside an 8 kWh/hour text condition. | Verify both constraints and how the monthly adjustment applies before using the window. |
+
+Run `node audit/interpret.mjs` with the local P0 and discovery archives to print the examples and counts. The original run included 981 discovery details, including pilot downloads beyond P1a's selected 920. Of 15 records with explicit price adjustments, 10 also showed timed exports. This is an extraction check, not a measure of market prevalence.
+
+## Interpretation contract
+
+* **Pricing** uses a separate basis for each direction. Published means a structured rate is present. Check issues and source eligibility before use. Adjusted, wholesale and unresolved directions withhold numerical bands. Text matches and narrow provider exceptions are conservative and incomplete. Energy rates alone cannot determine a bill.
+* **Bands** preserve decimal strings, volume, source period, scheme, payer and raw time boundaries. Paths are JSON pointers relative to the detail's data object. Never assume that separate feed-in entries stack, that an absent volume is unlimited or that a tiny positive price is free. Confirm the EME or VEC end-minute convention during schedule compilation.
+* **Opportunities** include timed export paths and exact zero import tiers. A zero tier can remain visible for verification even when the import estimate is withheld. Free grid consumption does not imply permission to charge or re-export battery energy.
+* **Text** yields review leads. Narrow patterns for an hourly cap, an inclusive evening reward and a low-import threshold populate unverifiedTerms. These are neither additional rates nor guaranteed benefits. Expiring, validated human review notes appear separately. Notes cannot execute or mutate the tariff. Check exceptions against the full current contract.
+* **Preferences** use simplerOperation to highlight monitoring, demand, events and market complexity. Declining market exposure flags an adjusted import as a conflict. Declining battery export skips that action, while ordinary solar exports can still matter. VPP participation defaults to assumed-required. Explicit add-ons and [manual exceptions](vpp.ts) remain available to people declining participation. Exceptions match brand, plan ID and last update. Check reward eligibility and dispatch rights independently. Unknown answers never confer consent.
+
+[P2](../../audit/eligibility.md) checks eligibility and flags unresolved conditions, units, controlled loads and export grouping. P3 will compile exact tariff schedules. This stage does not validate hardware feasibility, calculate profit, assess service quality or forecast wholesale prices.

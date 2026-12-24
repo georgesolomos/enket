@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "format": {
+      "type": "string",
+      "const": "enket.proposal"
+    },
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "reviewId": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "findings": {
+      "maxItems": 60,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "feature": {
+            "type": "string",
+            "enum": [
+              "free-import",
+              "premium-export",
+              "low-import",
+              "event",
+              "grid-charge",
+              "battery-export",
+              "vpp-enrolment",
+              "retailer-control",
+              "eligibility",
+              "other"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "required",
+              "optional",
+              "conditional",
+              "excluded",
+              "stated",
+              "unclear"
+            ]
+          },
+          "interpretation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          },
+          "evidence": {
+            "minItems": 1,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "pointer": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
+                },
+                "quote": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
+                }
+              },
+              "required": [
+                "pointer",
+                "quote"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "feature",
+          "status",
+          "interpretation",
+          "evidence"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "questions": {
+      "maxItems": 40,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1000
+      }
+    }
+  },
+  "required": [
+    "format",
+    "version",
+    "reviewId",
+    "findings",
+    "questions"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,1070 @@
+[
+  {
+    "example": "flat",
+    "url": "https://cdr.energymadeeasy.gov.au/alinta/cds-au/v1/energy/plans/ALI1164926MRE1@EME",
+    "version": 3,
+    "sha256": "0c7ffde0be2d3f17a2cbc602b4ae3abdbfc5b2fc41b38f914734b28c5d29d004",
+    "brand": "alinta",
+    "planId": "ALI1164926MRE1@EME",
+    "lastUpdated": "2026-09-07T14:05:25.853Z",
+    "effectiveFrom": "2026-09-08T00:00:00.000Z",
+    "electricityContract": {
+      "pricingModel": "SINGLE_RATE",
+      "isFixed": false,
+      "timeZone": "LOCAL",
+      "tariffPeriod": [
+        {
+          "endDate": "06-30",
+          "startDate": "07-01",
+          "singleRate": {
+            "rates": [
+              {
+                "unitPrice": "0.4001"
+              }
+            ],
+            "period": "P1D"
+          },
+          "rateBlockUType": "singleRate",
+          "dailySupplyCharge": "1.7187",
+          "dailySupplyChargeType": "SINGLE"
+        }
+      ],
+      "solarFeedInTariff": [
+        {
+          "scheme": "OTHER",
+          "payerType": "GOVERNMENT",
+          "tariffUType": "singleTariff",
+          "singleTariff": {
+            "rates": [
+              {
+                "unitPrice": "0.44",
+                "measureUnit": "KWH"
+              }
+            ],
+            "period": "P1Y"
+          }
+        },
+        {
+          "scheme": "OTHER",
+          "payerType": "GOVERNMENT",
+          "tariffUType": "singleTariff",
+          "singleTariff": {
+            "rates": [
+              {
+                "unitPrice": "0.44",
+                "measureUnit": "KWH"
+              }
+            ],
+            "period": "P1Y"
+          }
+        },
+        {
+          "scheme": "OTHER",
+          "payerType": "GOVERNMENT",
+          "tariffUType": "singleTariff",
+          "singleTariff": {
+            "rates": [
+              {
+                "unitPrice": "0.44",
+                "measureUnit": "KWH"
+              }
+            ],
+            "period": "P1Y"
+          }
+        },
+        {
+          "scheme": "OTHER",
+          "payerType": "RETAILER",
+          "tariffUType": "singleTariff",
+          "singleTariff": {
+            "rates": [
+              {
+                "unitPrice": "0.005",
+                "measureUnit": "KWH"
+              }
+            ],
+            "period": "P1Y"
+          }
+        }
+      ],
+      "incentiveCount": 0
+    }
+  },
+  {
+    "example": "time-of-use",
+    "url": "https://cdr.energymadeeasy.gov.au/globird/cds-au/v1/energy/plans/GLO1221589MRE1@EME",
+    "version": 3,
+    "sha256": "21d9afb07ecb26c8b63dfa4414831bc1cf52a1ee3bfae3837f7c7b2b58713660",
+    "brand": "globird",
+    "planId": "GLO1221589MRE1@EME",
+    "lastUpdated": "2026-11-29T14:05:25.008Z",
+    "effectiveFrom": "2026-11-30T00:00:00.000Z",
+    "electricityContract": {
+      "pricingModel": "TIME_OF_USE",
+      "isFixed": false,
+      "timeZone": "LOCAL",
+      "tariffPeriod": [
+        {
+          "endDate": "06-30",
+          "startDate": "07-01",
+          "rateBlockUType": "timeOfUseRates",
+          "timeOfUseRates": [
+            {
+              "type": "PEAK",
+              "rates": [
+                {
+                  "unitPrice": "0.462",
+                  "measureUnit": "KWH"
+                }
+              ],
+              "period": "P1D",
+              "timeOfUse": [
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "23:59",
+                  "startTime": "15:00"
+                },
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "00:59",
+                  "startTime": "00:00"
+                },
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "09:59",
+                  "startTime": "06:00"
+                }
+              ]
+            },
+            {
+              "type": "OFF_PEAK",
+              "rates": [
+                {
+                  "unitPrice": "0.28",
+                  "measureUnit": "KWH"
+                }
+              ],
+              "period": "P1D",
+              "timeOfUse": [
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "05:59",
+                  "startTime": "01:00"
+                }
+              ]
+            },
+            {
+              "type": "SHOULDER",
+              "rates": [
+                {
+                  "unitPrice": "0.28",
+                  "measureUnit": "KWH"
+                }
+              ],
+              "period": "P1D",
+              "timeOfUse": [
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "14:59",
+                  "startTime": "10:00"
+                }
+              ]
+            }
+          ],
+          "dailySupplyCharge": "1.52",
+          "dailySupplyChargeType": "SINGLE"
+        }
+      ],
+      "solarFeedInTariff": [
+        {
+          "scheme": "OTHER",
+          "payerType": "RETAILER",
+          "tariffUType": "singleTariff",
+          "singleTariff": {
+            "rates": [
+              {
+                "unitPrice": "0.01",
+                "measureUnit": "KWH"
+              }
+            ],
+            "period": "P1Y"
+          }
+        },
+        {
+          "scheme": "PREMIUM",
+          "payerType": "GOVERNMENT",
+          "tariffUType": "singleTariff",
+          "singleTariff": {
+            "rates": [
+              {
+                "unitPrice": "0.44",
+                "measureUnit": "KWH"
+              }
+            ],
+            "period": "P1Y"
+          }
+        }
+      ],
+      "discounts": [
+        {
+          "category": "DIRECT_DEBIT",
+          "methodUType": "percentOfBill",
+          "percentOfBill": {
+            "rate": "0.01"
+          }
+        },
+        {
+          "category": "PAY_ON_TIME",
+          "methodUType": "percentOfBill",
+          "percentOfBill": {
+            "rate": "0.02"
+          }
+        }
+      ],
+      "incentiveCount": 0
+    }
+  },
+  {
+    "example": "free-window",
+    "url": "https://cdr.energymadeeasy.gov.au/agl/cds-au/v1/energy/plans/AGL1175228MRE2@EME",
+    "version": 3,
+    "sha256": "764a5976faf203a36a9e1f3e871957752334f8795b60e9ed66ddac1afbe7e148",
+    "brand": "agl",
+    "planId": "AGL1175228MRE2@EME",
+    "lastUpdated": "2026-12-09T04:45:24.881Z",
+    "effectiveFrom": "2026-12-09T00:00:00.000Z",
+    "electricityContract": {
+      "pricingModel": "TIME_OF_USE",
+      "isFixed": false,
+      "timeZone": "LOCAL",
+      "tariffPeriod": [
+        {
+          "endDate": "06-30",
+          "startDate": "07-01",
+          "rateBlockUType": "timeOfUseRates",
+          "timeOfUseRates": [
+            {
+              "type": "PEAK",
+              "rates": [
+                {
+                  "unitPrice": "0.5349",
+                  "measureUnit": "KWH"
+                }
+              ],
+              "period": "P1D",
+              "timeOfUse": [
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "09:59",
+                  "startTime": "06:00"
+                },
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "23:59",
+                  "startTime": "16:00"
+                }
+              ]
+            },
+            {
+              "type": "OFF_PEAK",
+              "rates": [
+                {
+                  "unitPrice": "0.3197",
+                  "measureUnit": "KWH"
+                }
+              ],
+              "period": "P1D",
+              "timeOfUse": [
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "05:59",
+                  "startTime": "00:00"
+                }
+              ]
+            },
+            {
+              "type": "SHOULDER",
+              "rates": [
+                {
+                  "volume": 24,
+                  "unitPrice": "0.00",
+                  "measureUnit": "KWH"
+                },
+                {
+                  "unitPrice": "0.1787",
+                  "measureUnit": "KWH"
+                }
+              ],
+              "period": "P1D",
+              "timeOfUse": [
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "14:59",
+                  "startTime": "12:00"
+                }
+              ]
+            },
+            {
+              "type": "SHOULDER1",
+              "rates": [
+                {
+                  "unitPrice": "0.1787",
+                  "measureUnit": "KWH"
+                }
+              ],
+              "period": "P1D",
+              "timeOfUse": [
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "11:59",
+                  "startTime": "10:00"
+                },
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "15:59",
+                  "startTime": "15:00"
+                }
+              ]
+            }
+          ],
+          "dailySupplyCharge": "1.6204",
+          "dailySupplyChargeType": "SINGLE"
+        }
+      ],
+      "solarFeedInTariff": [
+        {
+          "scheme": "OTHER",
+          "endDate": "9999-12-31",
+          "payerType": "RETAILER",
+          "startDate": "2026-10-01",
+          "tariffUType": "timeVaryingTariffs",
+          "timeVaryingTariffs": [
+            {
+              "type": "PEAK",
+              "rates": [
+                {
+                  "unitPrice": "0.15",
+                  "measureUnit": "KWH"
+                }
+              ],
+              "period": "P1Y",
+              "timeVariations": [
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "20:59",
+                  "startTime": "17:00"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "scheme": "OTHER",
+          "endDate": "9999-12-31",
+          "payerType": "RETAILER",
+          "startDate": "2026-10-01",
+          "tariffUType": "timeVaryingTariffs",
+          "timeVaryingTariffs": [
+            {
+              "type": "OFF_PEAK",
+              "rates": [
+                {
+                  "unitPrice": "0.00",
+                  "measureUnit": "KWH"
+                }
+              ],
+              "period": "P1Y",
+              "timeVariations": [
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "16:59",
+                  "startTime": "21:00"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "incentiveCount": 1
+    }
+  },
+  {
+    "example": "tiered-export",
+    "url": "https://cdr.energymadeeasy.gov.au/agl/cds-au/v1/energy/plans/AGL1067273MRE3@EME",
+    "version": 3,
+    "sha256": "7aeaa4f6debb7a824a3d4c01318afd564dbc80c4881fe16c088f69daff03066f",
+    "brand": "agl",
+    "planId": "AGL1067273MRE3@EME",
+    "lastUpdated": "2026-12-09T04:45:50.864Z",
+    "effectiveFrom": "2026-12-09T00:00:00.000Z",
+    "electricityContract": {
+      "pricingModel": "TIME_OF_USE_CONT_LOAD",
+      "isFixed": false,
+      "timeZone": "LOCAL",
+      "tariffPeriod": [
+        {
+          "endDate": "06-30",
+          "startDate": "07-01",
+          "rateBlockUType": "timeOfUseRates",
+          "timeOfUseRates": [
+            {
+              "type": "PEAK",
+              "rates": [
+                {
+                  "unitPrice": "0.5111",
+                  "measureUnit": "KWH"
+                }
+              ],
+              "period": "P1Y",
+              "timeOfUse": [
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "09:59",
+                  "startTime": "06:00"
+                },
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "23:59",
+                  "startTime": "16:00"
+                }
+              ]
+            },
+            {
+              "type": "OFF_PEAK",
+              "rates": [
+                {
+                  "unitPrice": "0.2959",
+                  "measureUnit": "KWH"
+                }
+              ],
+              "period": "P1Y",
+              "timeOfUse": [
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "05:59",
+                  "startTime": "00:00"
+                }
+              ]
+            },
+            {
+              "type": "SHOULDER",
+              "rates": [
+                {
+                  "unitPrice": "0.1549",
+                  "measureUnit": "KWH"
+                }
+              ],
+              "period": "P1Y",
+              "timeOfUse": [
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "15:59",
+                  "startTime": "10:00"
+                }
+              ]
+            }
+          ],
+          "dailySupplyCharge": "1.6368",
+          "dailySupplyChargeType": "SINGLE"
+        }
+      ],
+      "solarFeedInTariff": [
+        {
+          "scheme": "OTHER",
+          "payerType": "RETAILER",
+          "tariffUType": "singleTariff",
+          "singleTariff": {
+            "rates": [
+              {
+                "volume": 8,
+                "unitPrice": "0.08",
+                "measureUnit": "KWH"
+              }
+            ],
+            "period": "P1Y"
+          }
+        },
+        {
+          "scheme": "OTHER",
+          "payerType": "RETAILER",
+          "tariffUType": "singleTariff",
+          "singleTariff": {
+            "rates": [
+              {
+                "unitPrice": "0.01",
+                "measureUnit": "KWH"
+              }
+            ],
+            "period": "P1Y"
+          }
+        }
+      ],
+      "eligibility": [
+        {
+          "type": "EXISTING_SOLAR"
+        }
+      ],
+      "incentiveCount": 0
+    }
+  },
+  {
+    "example": "vpp",
+    "url": "https://cdr.energymadeeasy.gov.au/globird/cds-au/v1/energy/plans/GLO1127666MRE2@EME",
+    "version": 3,
+    "sha256": "2d0d4b5a81a68282d4aec9f7df1f98c9d2e02789fc2c498a0fce320ca26cd112",
+    "brand": "globird",
+    "planId": "GLO1127666MRE2@EME",
+    "lastUpdated": "2026-07-03T07:56:29.600Z",
+    "effectiveFrom": "2026-07-03T00:00:00.000Z",
+    "electricityContract": {
+      "pricingModel": "TIME_OF_USE",
+      "isFixed": false,
+      "timeZone": "LOCAL",
+      "tariffPeriod": [
+        {
+          "endDate": "06-30",
+          "startDate": "07-01",
+          "rateBlockUType": "timeOfUseRates",
+          "timeOfUseRates": [
+            {
+              "type": "PEAK",
+              "rates": [
+                {
+                  "unitPrice": "0.52",
+                  "measureUnit": "KWH"
+                }
+              ],
+              "period": "P1D",
+              "timeOfUse": [
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "22:59",
+                  "startTime": "16:00"
+                }
+              ]
+            },
+            {
+              "type": "OFF_PEAK",
+              "rates": [
+                {
+                  "volume": 50,
+                  "unitPrice": "0.00",
+                  "measureUnit": "KWH"
+                },
+                {
+                  "unitPrice": "0.28",
+                  "measureUnit": "KWH"
+                }
+              ],
+              "period": "P1D",
+              "timeOfUse": [
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "14:59",
+                  "startTime": "12:00"
+                }
+              ]
+            },
+            {
+              "type": "SHOULDER",
+              "rates": [
+                {
+                  "unitPrice": "0.45",
+                  "measureUnit": "KWH"
+                }
+              ],
+              "period": "P1D",
+              "timeOfUse": [
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "15:59",
+                  "startTime": "15:00"
+                },
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "23:59",
+                  "startTime": "23:00"
+                },
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "11:59",
+                  "startTime": "00:00"
+                }
+              ]
+            }
+          ],
+          "dailySupplyCharge": "1.85",
+          "dailySupplyChargeType": "SINGLE"
+        }
+      ],
+      "solarFeedInTariff": [
+        {
+          "scheme": "OTHER",
+          "payerType": "RETAILER",
+          "tariffUType": "timeVaryingTariffs",
+          "timeVaryingTariffs": [
+            {
+              "type": "PEAK",
+              "rates": [
+                {
+                  "unitPrice": "0.02",
+                  "measureUnit": "KWH"
+                }
+              ],
+              "period": "P1Y",
+              "timeVariations": [
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "22:59",
+                  "startTime": "16:00"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "scheme": "OTHER",
+          "payerType": "RETAILER",
+          "tariffUType": "timeVaryingTariffs",
+          "timeVaryingTariffs": [
+            {
+              "type": "OFF_PEAK",
+              "rates": [
+                {
+                  "unitPrice": "0.00",
+                  "measureUnit": "KWH"
+                }
+              ],
+              "period": "P1Y",
+              "timeVariations": [
+                {
+                  "days": [
+                    "MON",
+                    "TUE",
+                    "WED",
+                    "THU",
+                    "FRI",
+                    "SAT",
+                    "SUN"
+                  ],
+                  "endTime": "15:59",
+                  "startTime": "23:00"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "eligibility": [
+        {
+          "type": "EXISTING_SOLAR"
+        },
+        {
+          "type": "EXISTING_SMART_METER"
+        },
+        {
+          "type": "EXISTING_BATTERY"
+        }
+      ],
+      "discounts": [
+        {
+          "category": "OTHER",
+          "methodUType": "fixedAmount",
+          "fixedAmount": {
+            "amount": "365.00"
+          }
+        }
+      ],
+      "incentiveCount": 5
+    }
+  },
+  {
+    "example": "demand",
+    "url": "https://cdr.energymadeeasy.gov.au/alinta/cds-au/v1/energy/plans/ALI1115536MRE8@EME",
+    "version": 3,
+    "sha256": "0c7ae2aaccea20a360c24c70a4951d8f13b88e3c6aee142de93de9be36851d45",
+    "brand": "alinta",
+    "planId": "ALI1115536MRE8@EME",
+    "lastUpdated": "2026-11-23T14:05:22.426Z",
+    "effectiveFrom": "2026-11-24T00:00:00.000Z",
+    "electricityContract": {
+      "pricingModel": "SINGLE_RATE",
+      "isFixed": false,
+      "timeZone": "LOCAL",
+      "tariffPeriod": [
+        {
+          "endDate": "06-30",
+          "startDate": "07-01",
+          "singleRate": {
+            "rates": [
+              {
+                "unitPrice": "0.4476"
+              }
+            ],
+            "period": "P1D"
+          },
+          "demandCharges": [
+            {
+              "days": [
+                "MON",
+                "TUE",
+                "WED",
+                "THU",
+                "FRI"
+              ],
+              "amount": "0.4659",
+              "endTime": "20:59",
+              "minDemand": "0.00",
+              "startTime": "16:00",
+              "measureUnit": "KWH",
+              "chargePeriod": "DAY",
+              "measurementPeriod": "DAY"
+            },
+            {
+              "days": [
+                "MON",
+                "TUE",
+                "WED",
+                "THU",
+                "FRI"
+              ],
+              "amount": "0.2302",
+              "endTime": "20:59",
+              "minDemand": "0.00",
+              "startTime": "16:00",
+              "measureUnit": "KWH",
+              "chargePeriod": "DAY",
+              "measurementPeriod": "DAY"
+            }
+          ],
+          "rateBlockUType": "singleRate",
+          "dailySupplyCharge": "0.7442",
+          "dailySupplyChargeType": "SINGLE"
+        }
+      ],
+      "solarFeedInTariff": [
+        {
+          "scheme": "OTHER",
+          "payerType": "RETAILER",
+          "tariffUType": "singleTariff",
+          "singleTariff": {
+            "rates": [
+              {
+                "volume": 8,
+                "unitPrice": "0.05",
+                "measureUnit": "KWH"
+              }
+            ],
+            "period": "P1D"
+          }
+        },
+        {
+          "scheme": "OTHER",
+          "payerType": "RETAILER",
+          "tariffUType": "singleTariff",
+          "singleTariff": {
+            "rates": [
+              {
+                "unitPrice": "0.005",
+                "measureUnit": "KWH"
+              }
+            ],
+            "period": "P1Y"
+          }
+        },
+        {
+          "scheme": "OTHER",
+          "payerType": "GOVERNMENT",
+          "tariffUType": "singleTariff",
+          "singleTariff": {
+            "rates": [
+              {
+                "unitPrice": "0.44",
+                "measureUnit": "KWH"
+              }
+            ],
+            "period": "P1Y"
+          }
+        },
+        {
+          "scheme": "OTHER",
+          "payerType": "GOVERNMENT",
+          "tariffUType": "singleTariff",
+          "singleTariff": {
+            "rates": [
+              {
+                "unitPrice": "0.44",
+                "measureUnit": "KWH"
+              }
+            ],
+            "period": "P1Y"
+          }
+        },
+        {
+          "scheme": "OTHER",
+          "payerType": "GOVERNMENT",
+          "tariffUType": "singleTariff",
+          "singleTariff": {
+            "rates": [
+              {
+                "unitPrice": "0.44",
+                "measureUnit": "KWH"
+              }
+            ],
+            "period": "P1Y"
+          }
+        }
+      ],
+      "eligibility": [
+        {
+          "type": "OTHER"
+        }
+      ],
+      "incentiveCount": 1
+    }
+  },
+  {
+    "example": "wholesale",
+    "url": "https://cdr.energymadeeasy.gov.au/amber/cds-au/v1/energy/plans/AMB1202043MRE3@EME",
+    "version": 3,
+    "sha256": "478aff554ac64647edf5360246028e90810861845581f28e28257b6ebb6331d4",
+    "brand": "amber ",
+    "planId": "AMB1202043MRE3@EME",
+    "lastUpdated": "2026-12-11T06:55:33.152Z",
+    "effectiveFrom": "2026-12-11T00:00:00.000Z",
+    "electricityContract": {
+      "pricingModel": "SINGLE_RATE",
+      "isFixed": false,
+      "timeZone": "LOCAL",
+      "tariffPeriod": [
+        {
+          "endDate": "06-30",
+          "startDate": "07-01",
+          "singleRate": {
+            "rates": [
+              {
+                "unitPrice": "0.2161"
+              }
+            ],
+            "period": "P1D"
+          },
+          "rateBlockUType": "singleRate",
+          "dailySupplyCharge": "1.053002",
+          "dailySupplyChargeType": "SINGLE"
+        }
+      ],
+      "solarFeedInTariff": [
+        {
+          "scheme": "OTHER",
+          "payerType": "RETAILER",
+          "tariffUType": "singleTariff",
+          "singleTariff": {
+            "rates": [
+              {
+                "unitPrice": "0.1901",
+                "measureUnit": "KWH"
+              }
+            ],
+            "period": "P1Y"
+          }
+        }
+      ],
+      "eligibility": [
+        {
+          "type": "EXISTING_SOLAR"
+        },
+        {
+          "type": "EXISTING_BATTERY"
+        },
+        {
+          "type": "OTHER"
+        }
+      ],
+      "incentiveCount": 0
+    }
+  }
+]

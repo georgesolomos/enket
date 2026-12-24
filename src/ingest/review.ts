@@ -1,0 +1,200 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { z } from 'zod'
+import { canonical, hash, read, atomic, exclusive } from './store.ts'
+import { load } from './snapshot.ts'
+import { detail, type Detail } from './source.ts'
+
+const nonempty = z.string().trim().min(1).max(1000)
+const finding = z.strictObject({
+  feature: z.enum([
+    'free-import',
+    'premium-export',
+    'low-import',
+    'event',
+    'grid-charge',
+    'battery-export',
+    'vpp-enrolment',
+    'retailer-control',
+    'eligibility',
+    'other',
+  ]),
+  status: z.enum(['required', 'optional', 'conditional', 'excluded', 'stated', 'unclear']),
+  interpretation: nonempty,
+  evidence: z
+    .array(z.strictObject({ pointer: nonempty, quote: nonempty }))
+    .min(1)
+    .max(12),
+})
+export const proposal = z.strictObject({
+  format: z.literal('enket.proposal'),
+  version: z.literal(1),
+  reviewId: z.string().regex(/^[a-f0-9]{64}$/),
+  findings: z.array(finding).max(60),
+  questions: z.array(nonempty).max(40),
+})
+const decision = z.strictObject({ approvedAt: z.iso.datetime(), expiresAt: z.iso.datetime(), proposal })
+type Proposal = z.infer<typeof proposal>
+const tariff = /^\/electricityContract\/(tariffPeriod|solarFeedInTariff)\/\d+\//
+const priceField = /\/(rates\/\d+\/unitPrice|dailySupplyCharge)$/
+const prose =
+  /\/(terms|variation|eligibility|description|information|displayName|incentives|discounts|fees|additionalFeeInformation)(\/|$)/
+export function analyse(endpoint: string, d: Detail) {
+  const prices: Record<string, string> = {},
+    wording: Record<string, unknown> = {},
+    schedule: Record<string, unknown> = {}
+  function project(v: unknown, path: string): unknown {
+    if (Array.isArray(v)) return v.map((item, i) => project(item, path + '/' + i))
+    if (v && typeof v === 'object')
+      return Object.fromEntries(
+        Object.entries(v).map(([k, item]) => [
+          k,
+          project(item, path + '/' + k.replaceAll('~', '~0').replaceAll('/', '~1')),
+        ]),
+      )
+    if (
+      tariff.test(path) &&
+      priceField.test(path) &&
+      typeof v === 'string' &&
+      /^-?\d+(\.\d+)?$/.test(v)
+    ) {
+      prices[path] = v
+      // Preserve zero, negative and near-zero transitions. Never turn a tiny charge into free energy.
+      if (Number(v) > 0.000001) return '[positive rate]'
+    }
+    if (prose.test(path)) wording[path] = v
+    else if (tariff.test(path) || path.endsWith('/timeZone')) schedule[path] = v
+    return v
+  }
+  const { planId, lastUpdated, effectiveFrom, ...terms } = d
+  const evidence = project(terms, '')
+  const reviewId = hash(canonical({ version: 1, endpoint, evidence }))
+  return {
+    reviewId,
+    evidence,
+    prices: hash(canonical(prices)),
+    wording: hash(canonical(wording)),
+    schedule: hash(canonical(schedule)),
+  }
+}
+// Triage aid only. Network-specific approvals still depend on the entire projection.
+function groupWording(d: Detail) {
+  const { incentives, eligibility, discounts, terms, variation } = d.electricityContract
+  return hash(canonical({ incentives, eligibility, discounts, terms, variation }))
+}
+type Scope = ReturnType<typeof analyse>
+type Member = { planId: string; url: string; sha256: string; changes: string[] }
+type Job = {
+  reviewId: string
+  wordingGroup: string
+  endpoint: string
+  name: string
+  plans: Member[]
+  state: 'pending' | 'approved' | 'expired' | 'stale'
+}
+function file(root: string, id: string) {
+  return join(root, 'approved', id + '.json')
+}
+
+function validate(scope: Pick<Scope, 'reviewId' | 'evidence'>, input: unknown) {
+  const result = proposal.parse(input)
+  if (result.reviewId !== scope.reviewId) throw Error('Review mismatch')
+  if (!result.findings.length && !result.questions.length) throw Error('Empty proposal')
+  for (const item of result.findings) {
+    for (const { pointer, quote } of item.evidence) {
+      let target: unknown = scope.evidence
+      if (!pointer.startsWith('/') || /~(?![01])/.test(pointer)) throw Error('Invalid JSON pointer')
+      for (const part of pointer.slice(1).split('/')) {
+        const k = part.replaceAll('~1', '/').replaceAll('~0', '~')
+        if (!target || typeof target !== 'object' || !Object.hasOwn(target, k))
+          throw Error('Unknown evidence pointer ' + pointer)
+        target = (target as Record<string, unknown>)[k]
+      }
+      if (typeof target !== 'string' || target === '[positive rate]' || !target.includes(quote))
+        throw Error('Unmatched quote at ' + pointer)
+    }
+  }
+  return result
+}
+
+export function reviewStatus(root: string, scope: Scope, stale: boolean, now = new Date()) {
+  const path = file(root, scope.reviewId)
+  if (stale) return { state: 'stale' as const }
+  if (!existsSync(path)) return { state: 'pending' as const }
+  const approval = decision.parse(JSON.parse(readFileSync(path, 'utf8')))
+  validate(scope, approval.proposal)
+  if (Date.parse(approval.expiresAt) <= now.getTime()) return { state: 'expired' as const }
+  return { state: 'approved' as const, expiresAt: approval.expiresAt, notes: approval.proposal.findings }
+}
+
+function index(root: string, now: Date, requested?: string) {
+  const current = load(root)
+  if (!current) throw Error('No snapshot')
+  const parent = current.data.parent ? load(root, current.data.parent)?.data : null
+  const jobs = new Map<string, Job>()
+  let evidence: unknown
+  const scopeOf = (endpoint: string, digest: string) =>
+    analyse(endpoint, detail.parse(JSON.parse(read(root, digest).toString()).data))
+  for (const [endpoint, r] of Object.entries(current.data.retailers)) {
+    const old = new Map(parent?.retailers[endpoint]?.plans.map((p) => [p.id, p]))
+    for (const p of r.plans) {
+      const d = detail.parse(JSON.parse(read(root, p.detail.sha256).toString()).data)
+      const scope = analyse(endpoint, d)
+      const { reviewId } = scope
+      if (requested && reviewId !== requested) continue
+      if (requested) evidence = scope.evidence
+      let job = jobs.get(reviewId)
+      if (!job) {
+        const { state } = reviewStatus(root, scope, !!r.error, now)
+        job = {
+          reviewId,
+          wordingGroup: groupWording(d),
+          endpoint,
+          name: d.displayName,
+          plans: [],
+          state,
+        }
+        jobs.set(reviewId, job)
+      }
+      const prev = old.get(p.id)
+      const changes: string[] = []
+      if (!prev) changes.push('new')
+      else if (prev.detail.sha256 !== p.detail.sha256) {
+        const before = scopeOf(endpoint, prev.detail.sha256)
+        for (const field of ['prices', 'schedule', 'wording'] as const)
+          if (before[field] !== scope[field]) changes.push(field)
+        if (before.reviewId !== reviewId && !changes.some((c) => c === 'schedule' || c === 'wording'))
+          changes.push('context')
+        if (!changes.length) changes.push('metadata')
+      }
+      job.plans.push({ planId: p.id, url: p.detail.url, sha256: p.detail.sha256, changes })
+    }
+  }
+  return { snapshot: current.id, jobs: [...jobs.values()], evidence }
+}
+export function queue(root: string, now = new Date()) {
+  const { snapshot, jobs } = index(root, now)
+  return { format: 'enket.queue', version: 1, snapshot, jobs }
+}
+export function task(root: string, id: string) {
+  if (!/^[a-f0-9]{64}$/.test(id)) throw Error('Invalid review ID')
+  const { snapshot, jobs, evidence } = index(root, new Date(), id)
+  const job = jobs[0]
+  if (!job || job.state === 'stale') throw Error('Review is absent or retailer refresh failed')
+  return { format: 'enket.task', version: 1, snapshot, ...job, evidence }
+}
+export function check(root: string, input: unknown): Proposal {
+  const parsed = proposal.parse(input)
+  return validate(task(root, parsed.reviewId), parsed)
+}
+export function approve(root: string, input: unknown, expiresAt: string) {
+  return exclusive(root, async () => {
+    const result = check(root, input)
+    if (result.questions.length || result.findings.some((f) => f.status === 'unclear'))
+      throw Error('Resolve unanswered questions before approval')
+    const record = decision.parse({ approvedAt: new Date().toISOString(), expiresAt, proposal: result })
+    if (Date.parse(expiresAt) <= Date.now()) throw Error('Approval must expire in the future')
+    atomic(file(root, result.reviewId), record)
+    return { approved: result.reviewId, expiresAt }
+  })
+}

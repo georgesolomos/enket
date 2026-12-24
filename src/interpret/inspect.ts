@@ -1,0 +1,64 @@
+import { analyse, reviewStatus } from '../ingest/review.ts'
+import { load } from '../ingest/snapshot.ts'
+import { detail } from '../ingest/source.ts'
+import { read } from '../ingest/store.ts'
+import { preferences } from '../preferences.ts'
+import { assessEffort } from './preferences.ts'
+import { interpret } from './rules.ts'
+import { normalise } from '../offer.ts'
+import { assessEligibility } from '../eligibility.ts'
+
+function cachedOffer(root: string, endpoint: string, id: string) {
+  const snapshot = load(root)
+  const retailer = snapshot?.data.retailers[endpoint]
+  const entry = retailer?.plans?.find((p) => p.id === id)
+  if (!retailer || !entry || !snapshot)
+    throw Error(
+      retailer?.deferred?.includes(id) ? 'Deferred wholesale candidate' : 'Unknown cached plan',
+    )
+  const d = detail.parse(JSON.parse(read(root, entry.detail.sha256).toString()).data)
+  const scope = analyse(endpoint, d)
+  return {
+    d,
+    source: {
+      snapshot: snapshot.id,
+      endpoint,
+      ...entry.detail,
+      lastSuccess: retailer.lastSuccess,
+      error: retailer.error,
+    },
+    review: { reviewId: scope.reviewId, ...reviewStatus(root, scope, !!retailer.error) },
+  }
+}
+
+export function inspectOffer(root: string, endpoint: string, id: string, profile?: unknown) {
+  const { d, source, review } = cachedOffer(root, endpoint, id)
+  const plan = interpret(d)
+  return {
+    ...plan,
+    source,
+    review,
+    effort: profile === undefined ? plan.effort : assessEffort(plan, preferences.parse(profile)),
+  }
+}
+
+export function assessOffer(
+  root: string,
+  endpoint: string,
+  id: string,
+  profile: unknown,
+  at: string,
+) {
+  const { d, source, review } = cachedOffer(root, endpoint, id)
+  const offer = normalise(d)
+  const { interpretation, supply, priceTerms, blockers } = offer
+  return {
+    source,
+    review,
+    ...assessEligibility(offer, profile, at),
+    interpretation,
+    supply,
+    priceTerms,
+    blockers,
+  }
+}
