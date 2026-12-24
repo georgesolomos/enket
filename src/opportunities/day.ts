@@ -22,13 +22,13 @@ import {
 } from './bounds.ts'
 import { requirements, screenOffer } from './screen.ts'
 
-const assumptions = z.strictObject({
+export const opportunityTerms = z.strictObject({
   billing: billingTerms,
   requirements,
   charge: action,
   export: action.extend({ ratePath: z.string().min(1).nullable() }),
 })
-export type OpportunityTerms = z.infer<typeof assumptions>
+export type OpportunityTerms = z.infer<typeof opportunityTerms>
 
 function windows(schedule: Schedule, side: 'imports' | 'exports', path?: string | null) {
   const selected = schedule.segments.flatMap((s) => {
@@ -45,6 +45,13 @@ function windows(schedule: Schedule, side: 'imports' | 'exports', path?: string 
   return { windows: selected, minutes }
 }
 
+function physicalOnly<T extends { status: 'bounded' }>(
+  { status: _status, ...physicalCeiling }: T,
+  reason: string,
+) {
+  return { status: 'physical-only' as const, reasons: [reason], physicalCeiling }
+}
+
 // One contract day. These alternatives have independent starting states.
 // No state, earnings or allowance is transferred from one to the other.
 export function assessDay(
@@ -55,7 +62,7 @@ export function assessDay(
   scenarioInput: ScenarioDay,
 ) {
   const home = profile.parse(input)
-  const terms = assumptions.parse(assumptionsInput)
+  const terms = opportunityTerms.parse(assumptionsInput)
   const day = scenario.parse(scenarioInput)
   if (
     terms.billing.planId !== offer.detail.planId ||
@@ -112,7 +119,10 @@ export function assessDay(
     const stop = permission(home, 'gridCharging', terms.charge) ?? hold('imports')
     if (stop) return stop
     if (!free.minutes) return unavailable('No free imports on this date')
-    return chargeBound(site, battery!, day.charge, terms.charge.dailyWh, free.minutes)
+    const bound = chargeBound(site, battery!, day.charge, terms.charge.dailyWh, free.minutes)
+    if (bound.status === 'bounded' && screen.dispatchHold)
+      return physicalOnly(bound, screen.dispatchHold)
+    return bound
   }
   function exporting() {
     const option = terms.billing.exportOption
@@ -129,6 +139,7 @@ export function assessDay(
     if (units <= 0n) return unavailable('No positive credit at the selected rate')
     const bound = exportBound(site, battery!, day.export, terms.export.dailyWh, paid.minutes)
     if (bound.status !== 'bounded') return bound
+    if (screen.dispatchHold) return physicalOnly(bound, screen.dispatchHold)
     return { ...bound, grossCreditAUD: displayAUD(BigInt(bound.wh) * units, 1000n * scale, 12) }
   }
   return {

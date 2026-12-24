@@ -16,6 +16,12 @@ export type MeterTrace = z.input<typeof trace>
 // Accept only a schedule compiled in this process. Never deserialise a review or
 // report into a schedule. Each trace starts at the first instant of that schedule.
 export function bill(schedule: Schedule, input: MeterTrace) {
+  return settle(schedule, input).bill
+}
+
+// Dispatch may need to value a change in stored energy before rounding. Keep
+// the exact fraction internal to the engine. Only the bill is JSON data.
+export function settle(schedule: Schedule, input: MeterTrace) {
   const { intervalMinutes, importWh, exportWh, allocation } = trace.parse(input)
   const start = Date.parse(schedule.start)
   const minutes = (Date.parse(schedule.end) - start) / minuteMs
@@ -71,15 +77,17 @@ export function bill(schedule: Schedule, input: MeterTrace) {
   const imports = energy('imports', importWh)
   const exports = energy('exports', exportWh)
   const display = (v: bigint | null) => (v === null ? null : displayAUD(v, denominator, 12))
-  return {
+  const net =
+    blockers.length || supply === null || imports === null || exports === null
+      ? null
+      : supply + imports - exports
+  const bill = {
     allocation,
     supplyAUD: display(supply),
     importAUD: display(imports),
     exportCreditAUD: display(exports),
-    totalAUD:
-      blockers.length || supply === null || imports === null || exports === null
-        ? null
-        : displayAUD(supply + imports - exports, denominator, 2),
+    totalAUD: net === null ? null : displayAUD(net, denominator, 2),
     blockers,
   }
+  return { bill, net, denominator }
 }

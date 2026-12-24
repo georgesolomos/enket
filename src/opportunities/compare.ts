@@ -22,6 +22,7 @@ const denominator = 60n * 1000n * scale
 export function compareShortfall(result: DayAssessment, input: Demand) {
   const assumptions = demand.parse(input)
   const { shortfallWh, durationMinutes, inverterAvailableW } = assumptions
+  if (result.screen.dispatchHold) return unresolved(result.screen.dispatchHold)
   if (!result.alternatives) return unresolved('Resolve the plan and schedule before comparing')
   const { charge } = result.alternatives
   if (result.blockers.some((b) => b.affects === 'imports'))
@@ -78,6 +79,7 @@ export function compareShortfall(result: DayAssessment, input: Demand) {
 // AC kWh. This price threshold does not establish permission or time to refill.
 export function compareRefill(result: DayAssessment, refillAUDPerKWh: string) {
   const pricePaid = priceUnits(price.parse(refillAUDPerKWh))!
+  if (result.screen.dispatchHold) return unresolved(result.screen.dispatchHold)
   const sale = result.alternatives?.export
   if (sale?.status !== 'bounded' || !sale.wh || !result.battery)
     return unresolved('A positive, available battery export is required')

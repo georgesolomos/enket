@@ -48,5 +48,10 @@ export function screenOffer(
       : eligibility.plan.status === 'needs-confirmation' || questions.length
         ? ('needs-confirmation' as const)
         : ('shortlisted' as const)
-  return { status, eligibility, vetoes, questions }
+  // A willing owner can shortlist the plan without being free to dispatch.
+  const dispatchHold =
+    terms.retailerControl === 'required'
+      ? 'Retailer dispatch instructions are not modelled. Confirm when the owner can operate the battery.'
+      : null
+  return { status, eligibility, vetoes, questions, dispatchHold }
 }

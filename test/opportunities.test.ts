@@ -423,3 +423,60 @@ test('known benefit exclusions and market vetoes remain separate from physical c
   assert.equal(allowed.alternatives!.export.status, 'bounded')
   assert.equal(compareShortfall(allowed, demand).status, 'needs-confirmation')
 })
+
+test('optional VPP bonuses cannot bypass a participation veto', () => {
+  const mixed = offer('Evening bonuses', {
+    terms: 'You must join the VPP. The VPP add-on also offers event bonuses.',
+  })
+  const result = screenOffer(mixed, household, day.start, independent)
+  assert.equal(result.status, 'excluded')
+  assert.deepEqual(result.vetoes, ['Owner declines VPP participation'])
+  assert.equal(
+    screenOffer(mixed, prefs({ vppParticipation: 'allow' }), day.start, independent).status,
+    'needs-confirmation',
+  )
+})
+
+test('retailer control keeps physical ceilings separate from owner actions and savings', () => {
+  const managed = {
+    ...assumptions,
+    requirements: { ...independent, retailerControl: 'required' as const },
+  }
+  const owner = prefs({ retailerControl: 'allow' })
+  const result = assess(owner, managed)
+  assert.equal(result.screen.status, 'shortlisted')
+  const { charge, export: sale } = result.alternatives!
+  assert.equal(charge.status, 'physical-only')
+  assert.equal(sale.status, 'physical-only')
+  assert.equal(charge.minutes, 180)
+  assert.equal(sale.minutes, 240)
+  assert.equal(charge.physicalCeiling.wh, 9000)
+  assert.equal(sale.physicalCeiling.wh, 8925)
+  assert.ok(!('grossCreditAUD' in sale))
+  for (const comparison of [
+    compareShortfall(result, demand),
+    compareShortfall(result, { ...demand, shortfallWh: 0, alternativeWindowAUDPerKWh: '0.3' }),
+    compareRefill(result, '0.1'),
+  ]) {
+    assert.equal(comparison.status, 'needs-confirmation')
+    assert.match(comparison.reasons.join(' '), /retailer/i)
+  }
+  assert.equal(assess(household, managed).screen.status, 'excluded')
+  assert.equal(
+    assess(prefs({ retailerControl: 'ask' }), managed).screen.status,
+    'needs-confirmation',
+  )
+  assert.equal(
+    assess(owner, {
+      ...managed,
+      requirements: { ...independent, retailerControl: 'optional' },
+    }).alternatives!.export.status,
+    'bounded',
+  )
+  const disabled = assess(owner, {
+    ...managed,
+    charge: { ...managed.charge, permitted: false },
+  }).alternatives!.charge
+  assert.equal(disabled.status, 'unavailable')
+  assert.ok(!('physicalCeiling' in disabled))
+})

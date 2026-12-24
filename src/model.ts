@@ -1,3 +1,5 @@
+import type { Scenario } from './dispatch/scenario.ts'
+export type { Scenario } from './dispatch/scenario.ts'
 import type { Profile } from './profile.ts'
 export type { Profile } from './profile.ts'
 
@@ -66,19 +68,6 @@ export interface Catalogue {
   adapterVersion: string
   coverage: { retailerBaseUri: string; lastSuccess: Instant | null; error: string | null }[]
   offers: Offer[]
-}
-
-export interface Scenario {
-  id: string
-  label: string
-  start: Instant
-  intervalMinutes: number
-  // Equal-length AC-side traces before battery dispatch, indexed from start.
-  loadWh: number[]
-  solarWh: number[]
-  initialBatteryWh: number
-  terminalMinimumWh: number
-  provenance: string
 }
 
 export type Assessment = {

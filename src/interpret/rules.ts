@@ -60,7 +60,11 @@ function pricing(d: Detail, side: 'import' | 'export', raw: ReturnType<typeof ex
       )
   } else {
     if (/wholesale export|export spot price/i.test(d.displayName))
-      return withhold('wholesale', '/displayName', 'Market-linked exports require separate analysis')
+      return withhold(
+        'wholesale',
+        '/displayName',
+        'Market-linked exports require separate analysis',
+      )
     if (/export estimate/i.test(d.displayName))
       return withhold('unresolved', '/displayName', 'Verify actual feed-in pricing')
     for (const [index, f] of objects(c['solarFeedInTariff']).entries()) {
@@ -96,7 +100,8 @@ export function claims(d: Detail) {
     statement: string
   }> = []
   function inspect(path: string, statement: string) {
-    const add = (kind: (typeof findings)[number]['kind']) => findings.push({ path, kind, statement })
+    const add = (kind: (typeof findings)[number]['kind']) =>
+      findings.push({ path, kind, statement })
     if (/\bvpp\b|virtual power plant/i.test(statement)) add('vpp')
     if (/critical peak|dispatch event|peak event/i.test(statement)) add('event')
     else if (
@@ -106,7 +111,9 @@ export function claims(d: Detail) {
     )
       add('premium-export')
     if (
-      /imports? (?:are |is )?(?:less|below|0\.)|(?:avoid|zero|low|no) (?:grid )?import/i.test(statement)
+      /imports? (?:are |is )?(?:less|below|0\.)|(?:avoid|zero|low|no) (?:grid )?import/i.test(
+        statement,
+      )
     )
       add('low-import')
     if (
@@ -132,7 +139,9 @@ export function claims(d: Detail) {
 // A cap is a hint. Only recognise the reward templates when the whole clause matches.
 function termsOf(lead: ReturnType<typeof claims>[number]) {
   const s = lead.statement.trim()
-  const cap = s.match(/\b(?:up to|limit of|capped at)\s+(\d+(?:\.\d+)?)\s*kWh\s*\/\s*(?:hour|hr)\b/i)
+  const cap = s.match(
+    /\b(?:up to|limit of|capped at)\s+(\d+(?:\.\d+)?)\s*kWh\s*\/\s*(?:hour|hr)\b/i,
+  )
   if (lead.kind === 'free-import' && cap)
     return { kind: 'hourly-cap' as const, kWhPerHour: cap[1]!, path: lead.path }
   const premium = s.match(
@@ -173,13 +182,25 @@ export function interpret(d: Detail) {
   )
   const unverifiedTerms = leads.map(termsOf).filter((x) => x !== undefined)
   const c = d.electricityContract
-  const demand = c.tariffPeriod.flatMap((p, i) =>
-    objects(p['demandCharges']).length || p.rateBlockUType === 'demandCharges'
-      ? [root + '/tariffPeriod/' + i + '/demandCharges']
-      : [],
-  )
-  if (demand.length)
-    imports.issues.push({ path: demand[0]!, reason: 'Peak demand can add charges beyond energy rates' })
+  const demand: string[] = []
+  for (const [index, period] of c.tariffPeriod.entries()) {
+    const charges = period['demandCharges']
+    const declared = period.rateBlockUType === 'demandCharges'
+    if (!declared && (charges === undefined || (Array.isArray(charges) && !charges.length)))
+      continue
+    const path = root + '/tariffPeriod/' + index + '/demandCharges'
+    demand.push(path)
+    const validList =
+      Array.isArray(charges) &&
+      charges.length > 0 &&
+      charges.every((v) => v !== null && typeof v === 'object' && !Array.isArray(v))
+    imports.issues.push({
+      path,
+      reason: validList
+        ? 'Peak demand can add charges beyond energy rates'
+        : 'Missing or malformed demand charges. Confirm the demand terms.',
+    })
+  }
   const hasHourlyCap = unverifiedTerms.some((t) => t.kind === 'hourly-cap')
   const freeImport = raw.bands.flatMap((b) => {
     if (!b.windows) return []

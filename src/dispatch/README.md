@@ -1,0 +1,49 @@
+# P5 · Battery dispatch
+
+Run `mise exec -- node examples/dispatch.ts` from the repository root. The [example](../../examples/dispatch.ts) runs three policies on the same household, two fictional plans and three pairs of days. For each pair, only tariffs and operating decisions change. The simulator carries one battery state across both days.
+
+## What changes the result?
+
+The free-window plan offers free imports from 11 am to 2 pm and charges 40¢/kWh otherwise. The flat plan charges 30¢/kWh. Both pay 28¢/kWh from 5 pm to 9 pm and 2¢ otherwise, with $1.10 daily supply. These synthetic variants are uncapped. The home has a 13.5 kWh battery, 2 kWh reserve, 5 kW shared inverter, 6 kW import and 5 kW export limits and 95% charge and discharge efficiency.
+
+The table shows **two-day comparison costs** with remaining battery energy valued at an illustrative 25¢ per stored kWh. Every run starts at reserve.
+
+| Scenario | Policy | Free window | Flat |
+| --- | --- | ---: | ---: |
+| Sunny summer | Self-consumption | $1.44 | $1.15 |
+| Sunny summer | Scheduled charging | $1.42 | $1.15 |
+| Sunny summer | Scheduled charging and selective export | $1.17 | $0.57 |
+| Winter | Self-consumption | $5.46 | $4.65 |
+| Winter | Scheduled charging | $2.48 | $4.65 |
+| Winter | Scheduled charging and selective export | $2.73 | $4.70 |
+| Consecutive cloudy days | Self-consumption | $10.93 | $8.75 |
+| Consecutive cloudy days | Scheduled charging | $3.72 | $8.75 |
+| Consecutive cloudy days | Scheduled charging and selective export | $4.41 | $8.75 |
+
+In winter, the free-window plan with scheduled charging produces a **$3.54 bill** and ends with 6.236 kWh. Adding selective export cuts the bill to **$2.73** but leaves only 2.001 kWh. Valuing the extra 4.236 kWh at 25¢ offsets about $1.06. The order reverses at [about 19.145¢ per stored kWh](../../audit/readiness.md#what-the-numbers-mean) before rounding. A household expecting abundant solar the next morning might value the remaining charge differently.
+
+These are illustrative results for the specified traces. Weather labels carry no statistical weight. The [simpler acceptance test](../../README.md#dispatch-acceptance-test) separately checks ideal efficiency, equal terminal charge and the 1 kWh break-even point.
+
+## Running a scenario
+
+Call [dispatch](run.ts) with one normalised offer, household profile, P4 opportunity terms, a [scenario and policy](scenario.ts). Reuse the same household, load, solar, initial charge, terminal rule and information budget across candidates. Explicit permission for a battery action covers the selected offer, operation, energy origin and price windows. Terms come from trusted scenario code. No current retailer evidence enables live billing.
+
+- **Self-consumption** serves demand from PV and then storage above reserve. Surplus PV fills the battery, then exports at a positive authorised price. Curtail the remainder.
+- **Scheduled charging** uses a maximum import price and stored energy target. At qualifying prices the grid serves residual demand and charges towards the target. Household demand takes priority over charging. The example targets 12 kWh at zero or negative prices. On the flat plan that condition never occurs.
+- **Selective export** serves the house first. In the selected positive rate band, sell surplus PV first, then discharge above the greater of reserve and the export floor. A sale window takes priority over a cheap charging window. In other intervals the policy uses its optional charging rule or self-consumption. The example keeps 6 kWh against discretionary exports. Household load can still use this energy down to reserve.
+
+All three rules see only the current interval's average flows, tariff and carried state. They have no weather forecast, hindsight or optimisation step. In particular, selective export can leave the household buying back power later in the same window. A future policy with perfect foresight would be an upper bound on attainable value.
+
+## Physical and monetary boundaries
+
+- Supply equal-length, whole Wh traces of gross load and available AC solar, a minute-aligned UTC start, elapsed interval length and provenance. A meter trace from a previous plan cannot supply these separately. Scenarios cover complete contract days up to the [P3](../billing/README.md) horizon. Use finer readings if a segment boundary falls inside a dispatch interval. The clock can produce 23 or 25 hour days.
+- Record the source of the solar data in `provenance`. For generated traces set `solarBasis.arrayPeakW` to the source array rating. A mismatch with `site.solarPeakW` leaves the run unresolved, even on a cloudy day. For older inputs without this field, dispatch reports a null basis. The interval check still applies, but cannot detect a different array producing plausible readings.
+- Available solar is AC energy before the model's shared inverter limit. By default an interval above the site nameplate × elapsed hours, rounded up to whole Wh, triggers review. If a documented AC maximum differs from nameplate, specify `solarBasis.maxAvailableACW` with the matching source array and explain it in provenance. A reading over this maximum also holds dispatch. Source data stays unchanged. For example, a 4.8 kW array with 5.2 kW documented available output can supply a 5.1 kWh hourly reading. A 5 kW shared inverter still clips at least 100 Wh.
+- The [flow model](flows.ts) assumes a shared AC power budget for PV used, additional grid charging and battery discharge. Available PV beyond inverter capacity is clipped. Solar charging counts once in PV used. Every interval conserves energy, including curtailment, and forbids simultaneous grid import and export or battery charge and discharge. Watt limits convert to whole AC Wh rounded down per interval. This conservative approximation can leave some power unused. Sub-interval peaks, separate inverter topologies, standby losses, degradation and source tracking within the battery are outside this model.
+- [Storage](storage.ts) uses exact integer ratios for efficiencies. Stored energy increases by AC charge times charge efficiency and decreases by AC discharge divided by discharge efficiency. Fractional stored Wh carry through midnight and all later decisions. State values shown in the trace are informational. The meter trace remains whole Wh for [billing](../billing/bill.ts).
+- A terminal minimum is mandatory. If final energy differs from initial energy, supply a common positive `terminalValueAUDPerKWh` or the comparison stays unpriced. The adjustment equals initial minus final stored kWh times that value. Add it to the unrounded net, then round once. `bill.totalAUD` remains the charge for the simulated flows. `comparisonAUD` includes the adjustment.
+- Screening and permission checks precede simulation. Missing required limits, unresolved schedules and unsupported mandatory retailer dispatch block the run. P4 numeric allowances can constrain a diagnostic trace only. Household imports use the free volume first, and PV exports use the selected paid volume first. Allowances reset on contract dates. A real P3 tier hold still stops dispatch. No paid tail is inferred.
+
+## Reading results
+
+A modelled result includes per-interval flows, a meter trace, minimum and final stored energy, total imports, exports, free grid charging, the bill and the comparison adjustment. An excluded or pending offer retains its eligibility and preference reasons. Unresolved inputs have issues or a boundary explanation. Infeasible runs identify unmet load or a failed terminal minimum. Unpriced runs retain diagnostic flows. Never treat an absent cost as zero. Malformed inputs throw. See the [dispatch tests](../../test/dispatch.test.ts) for runnable cases.

@@ -383,3 +383,42 @@ test('a year of five-minute readings covers every instant once across both clock
   assert.equal(result.importAUD, '3679.2')
   assert.equal(result.totalAUD, '4080.70')
 })
+
+test('malformed nested demand charges hold imports while preserving supply and export', () => {
+  const price = (demandCharges: unknown) => {
+    const plan = offer({ tariffPeriod: [{ ...period, demandCharges }] })
+    return bill(compileSchedule(plan, day, terms), trace)
+  }
+  assert.equal(price([]).totalAUD, '1.80')
+  for (const charges of [{ rate: '1' }, null, 'unknown', false, [null], [{ rate: '1' }]]) {
+    const result = price(charges)
+    assert.equal(result.totalAUD, null)
+    assert.equal(result.importAUD, null)
+    assert.equal(result.supplyAUD, '1.1')
+    assert.equal(result.exportCreditAUD, '0.1')
+    assert.ok(
+      result.blockers.some(
+        (b) =>
+          b.affects === 'imports' && b.path === '/electricityContract/tariffPeriod/0/demandCharges',
+      ),
+    )
+  }
+})
+
+test('demand holds identify every affected period, including an empty declared block', () => {
+  const plan = offer({
+    tariffPeriod: [
+      { ...period, demandCharges: [{ rate: '1' }] },
+      { ...period, rateBlockUType: 'demandCharges', demandCharges: [] },
+      { ...period, demandCharges: 'see terms' },
+    ],
+  })
+  const demand = plan.blockers.filter((b) => b.path.endsWith('/demandCharges'))
+  assert.deepEqual(
+    demand.map((b) => b.path),
+    [0, 1, 2].map((i) => '/electricityContract/tariffPeriod/' + i + '/demandCharges'),
+  )
+  assert.match(demand[0]!.reason, /Peak demand/)
+  assert.match(demand[1]!.reason, /malformed/)
+  assert.match(demand[2]!.reason, /malformed/)
+})

@@ -1,0 +1,70 @@
+import { z } from 'zod'
+import { minuteMs } from '../billing/clock.ts'
+
+const wh = z.int().nonnegative()
+const price = z.string().regex(/^-?\d+(?:\.\d{1,18})?$/)
+const label = z.string().trim().min(1)
+const series = z
+  .array(wh)
+  .min(1)
+  .max(367 * 1440)
+
+// AC-side household demand and available solar before dispatch. Both series
+// start at the same UTC instant, including across a change of contract clock.
+export const scenario = z
+  .strictObject({
+    id: label,
+    label,
+    provenance: label,
+    start: z.iso.datetime().refine((t) => Date.parse(t) % minuteMs === 0 && !/\.\d*[1-9]/.test(t)),
+    intervalMinutes: z.int().positive().max(1440),
+    loadWh: series,
+    solarWh: series,
+    // Source array and optional evidence of available AC output before the
+    // shared inverter constraint. Keep the origin in scenario provenance.
+    solarBasis: z
+      .strictObject({
+        arrayPeakW: z.int().positive(),
+        maxAvailableACW: z.int().positive().optional(),
+      })
+      .optional(),
+    initialBatteryWh: wh,
+    terminalMinimumWh: wh,
+    terminalValueAUDPerKWh: price.refine((v) => !v.startsWith('-') && /[1-9]/.test(v)).optional(),
+  })
+  .refine((s) => s.loadWh.length === s.solarWh.length, 'Load and solar lengths differ')
+  .refine(
+    (s) => s.loadWh.length * s.intervalMinutes <= 367 * 1440,
+    'Scenario exceeds billing horizon',
+  )
+
+export type Scenario = z.infer<typeof scenario>
+
+// Nameplate is a prompt for review. Never alter supplied readings or use
+// inverter clipping to disguise a series from a different installation.
+export function solarIssue(trace: Scenario, sitePeakW: number) {
+  const { solarBasis, intervalMinutes, solarWh } = trace
+  if (solarBasis && solarBasis.arrayPeakW !== sitePeakW)
+    return `Solar trace is for a ${solarBasis.arrayPeakW} W array. Supply a trace for the ${sitePeakW} W site.`
+  const explicit = solarBasis?.maxAvailableACW
+  const watts = explicit ?? sitePeakW
+  // Round up once to allow whole Wh readings at the edge of an interval.
+  const maxWh = Number((BigInt(watts) * BigInt(intervalMinutes) + 59n) / 60n)
+  const i = solarWh.findIndex((wh) => wh > maxWh)
+  if (i === -1) return null
+  const reading = `Solar interval ${i} has ${solarWh[i]} Wh over ${intervalMinutes} minutes. `
+  return (
+    reading +
+    (explicit === undefined
+      ? `Above the ${watts} W array rating. Confirm the source array and maximum available AC power.`
+      : `Check the trace against its stated ${watts} W maximum available AC power.`)
+  )
+}
+
+const charge = z.strictObject({ targetWh: wh, maxAUDPerKWh: price })
+export const policy = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('self-consumption') }),
+  z.strictObject({ kind: z.literal('scheduled'), charge }),
+  z.strictObject({ kind: z.literal('selective-export'), keepWh: wh, charge: charge.nullable() }),
+])
+export type Policy = z.infer<typeof policy>

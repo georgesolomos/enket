@@ -1,0 +1,163 @@
+import type { Schedule } from '../billing/schedule.ts'
+import { priceUnits } from '../billing/money.ts'
+import { minuteMs } from '../billing/clock.ts'
+import type { Profile } from '../profile.ts'
+import { durationWh } from '../opportunities/bounds.ts'
+import type { OpportunityTerms } from '../opportunities/day.ts'
+import type { Policy, Scenario } from './scenario.ts'
+import { storage } from './storage.ts'
+
+type Segment = Schedule['segments'][number]
+
+function controller(policy: Policy, terms: OpportunityTerms, segment: Segment) {
+  const buying = priceUnits(segment.imports!.unitPrice)!
+  const selling = segment.exports ? priceUnits(segment.exports.unitPrice)! : 0n
+  const selected = selling > 0n && segment.exports?.path === terms.export.ratePath
+  const keep = policy.kind === 'selective-export' && selected ? policy.keepWh : null
+  const charge = policy.kind === 'self-consumption' ? null : policy.charge
+  const target =
+    keep === null && charge && buying <= priceUnits(charge.maxAUDPerKWh)! ? charge.targetWh : null
+  return { keep, target, free: buying === 0n, selected, sellSolar: selling > 0n }
+}
+
+function remaining(allowance: OpportunityTerms['charge']['dailyWh']) {
+  return typeof allowance === 'number' ? allowance : Infinity
+}
+
+export function simulate(
+  home: Profile,
+  schedule: Schedule,
+  terms: OpportunityTerms,
+  scenario: Scenario,
+  policy: Policy,
+) {
+  const { site, battery } = home
+  const { intervalMinutes: minutes, initialBatteryWh, loadWh, solarWh } = scenario
+  const energy = (watts: number) => durationWh(watts, minutes)
+  const inverter = energy(site.totalInverterW!)
+  const importLimit = energy(site.importLimitW!)
+  const exportLimit = energy(site.exportLimitW ?? 0)
+  const charger = energy(battery?.maxChargeW ?? 0)
+  const discharger = energy(battery?.maxDischargeW ?? 0)
+  const store = storage(battery, initialBatteryWh)
+  const start = Date.parse(scenario.start)
+  const intervals = []
+  const importWh: number[] = []
+  const exportWh: number[] = []
+  let freeGridChargeWh = 0
+  let date = ''
+  let freeLeft = 0
+  let premiumLeft = 0
+
+  for (const segment of schedule.segments) {
+    const first = (Date.parse(segment.start) - start) / minuteMs / minutes
+    const end = (Date.parse(segment.end) - start) / minuteMs / minutes
+    if (!Number.isInteger(first) || !Number.isInteger(end))
+      return {
+        status: 'unresolved' as const,
+        reason:
+          'Use finer intervals aligned to the schedule boundary at ' +
+          (Number.isInteger(first) ? segment.end : segment.start),
+      }
+    if (date !== segment.date) {
+      date = segment.date
+      freeLeft = remaining(terms.charge.dailyWh)
+      premiumLeft = remaining(terms.export.dailyWh)
+    }
+    const mode = controller(policy, terms, segment)
+    for (let i = first; i < end; i++) {
+      const load = loadWh[i]!
+      const pv = Math.min(inverter, solarWh[i]!)
+      const solarToLoad = Math.min(load, pv)
+      const demand = load - solarToLoad
+      const surplus = pv - solarToLoad
+      const sellLimit = mode.sellSolar
+        ? Math.min(exportLimit, mode.selected ? premiumLeft : Infinity)
+        : 0
+
+      // PV normally fills storage first. In a selected sale window send
+      // surplus PV to the grid first and store only what cannot be sold.
+      const prioritySale = mode.keep === null ? 0 : Math.min(surplus, sellLimit)
+      const solarToBattery = Math.min(surplus - prioritySale, charger, store.room())
+      const solarToGrid = Math.min(surplus - solarToBattery, sellLimit)
+      const solarUsed = solarToLoad + solarToGrid + solarToBattery
+      const curtailedWh = solarWh[i]! - solarUsed
+      const spare = inverter - solarUsed
+
+      // During a cheap interval serve load from the grid up to its
+      // connection and allowance limits, then use the battery if possible.
+      const cheapImport = mode.free ? Math.min(freeLeft, importLimit) : importLimit
+      const requested = mode.target === null ? demand : Math.max(0, demand - cheapImport)
+      const batteryToLoad = Math.min(requested, discharger, spare, store.available())
+      const gridToLoad = demand - batteryToLoad
+      if (gridToLoad > importLimit)
+        return {
+          status: 'infeasible' as const,
+          reason: 'Cannot meet load within import and discharge limits',
+          interval: i,
+          shortfallWh: gridToLoad - importLimit,
+        }
+
+      const gridToBattery =
+        mode.target === null || batteryToLoad || solarToGrid
+          ? 0
+          : Math.min(
+              charger - solarToBattery,
+              spare,
+              importLimit - gridToLoad,
+              Math.max(0, store.room(mode.target) - solarToBattery),
+              mode.free ? Math.max(0, freeLeft - gridToLoad) : Infinity,
+            )
+      const batteryToGrid =
+        mode.keep === null || gridToLoad || solarToBattery
+          ? 0
+          : Math.min(
+              discharger - batteryToLoad,
+              spare - batteryToLoad,
+              sellLimit - solarToGrid,
+              Math.max(0, store.available(mode.keep) - batteryToLoad),
+            )
+      const charging = solarToBattery + gridToBattery
+      const discharging = batteryToLoad + batteryToGrid
+      const imported = gridToLoad + gridToBattery
+      const exported = solarToGrid + batteryToGrid
+      if (
+        (imported && exported) ||
+        imported > importLimit ||
+        exported > exportLimit ||
+        charging > charger ||
+        discharging > discharger ||
+        solarUsed + gridToBattery + discharging > inverter ||
+        imported + solarUsed + discharging !== load + charging + exported
+      )
+        throw Error('Interval energy invariant failed')
+
+      const batteryWh = store.step(charging, discharging)
+      if (mode.free) {
+        freeLeft = Math.max(0, freeLeft - imported)
+        freeGridChargeWh += gridToBattery
+      }
+      if (mode.selected) premiumLeft -= exported
+      importWh.push(imported)
+      exportWh.push(exported)
+      intervals.push({
+        solarToLoad,
+        solarToBattery,
+        solarToGrid,
+        gridToLoad,
+        gridToBattery,
+        batteryToLoad,
+        batteryToGrid,
+        curtailedWh,
+        batteryWh,
+      })
+    }
+  }
+  return {
+    status: 'simulated' as const,
+    intervals,
+    freeGridChargeWh,
+    trace: { intervalMinutes: minutes, importWh, exportWh },
+    finish: store.finish(scenario.terminalMinimumWh),
+  }
+}

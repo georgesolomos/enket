@@ -1,10 +1,10 @@
 # Enket
 
-[Implementation checkpoint and next steps](PROGRESS.md)
+[Implementation checkpoint and next steps](PROGRESS.md) · [Review before P6](audit/readiness.md)
 
 Compare residential electricity plans for Australian solar and battery households. The first question is **under what conditions would I choose a different plan?** Show the tariff, what the home can actually use, and how the answer changes with weather, season and operating policy.
 
-This repository is a design sketch. [TypeScript contracts](src/model.ts), an [example profile](examples/home.json) and a [rate lookup](src/rates.ts) are implemented. The lookup expects validated, clock-adjusted inputs. The [P1b collector and review workflow](review/README.md) runs locally. The [local eligibility check](audit/eligibility.md) works on cached offers. The [billing engine](src/billing/README.md) prices synthetic meter traces. The [opportunity analysis](src/opportunities/README.md) compares hardware limits and break-even conditions. Scheduled deployment, physical dispatch simulation and UI are planned.
+This is a local prototype. The [profile](examples/home.json) and [rate lookup](src/rates.ts) are implemented. The public catalogue and report in [model.ts](src/model.ts) are provisional sketches. The lookup expects validated, clock-adjusted inputs. The [P1b collector and review workflow](review/README.md) runs locally. The [local eligibility check](audit/eligibility.md) works on cached offers. The [billing engine](src/billing/README.md) prices synthetic meter traces. The [opportunity analysis](src/opportunities/README.md) compares hardware limits and break-even conditions. The [dispatch simulator](src/dispatch/README.md) runs the same load and solar traces through different tariffs and battery policies. Local comparison exports, scheduled deployment and UI are planned.
 
 ## Developer guide
 
@@ -31,7 +31,9 @@ Start with hardware and preferences. Two owners with identical systems may choos
 
 Run `node examples/opportunities.ts` to compare three synthetic days on the same hardware. In the cloudy winter example, heating leaves only 0.9 kWh of free imports for the charger. The battery alone misses the break-even point, yet free household heating puts the plan ahead. See [the calculations and limits](src/opportunities/README.md).
 
-The [P0 evidence and support matrix](audit/README.md) covers seven SA Power Networks offers. Free charging can have a volume cap, export rewards can sit outside feed-in tables, and a single rate can represent a wholesale estimate. P1 should retain the entire source alongside derived fields.
+Run `node examples/dispatch.ts` to compare two plans and three operating policies over sunny, winter and consecutive cloudy days. The example separates the bill from the value of energy left in the battery. See [the results and assumptions](src/dispatch/README.md).
+
+The [P0 evidence and support matrix](audit/README.md) covers seven SA Power Networks offers. Free charging can have a volume cap, export rewards can sit outside feed-in tables, and a single rate can represent a wholesale estimate. The private collector retains source bytes alongside derived fields.
 
 ### Catalogue discovery
 
@@ -41,28 +43,29 @@ P1b adds incremental source snapshots and a [review queue](review/README.md). Ru
 
 [P2b](audit/coverage/README.md) found seven unmatched names among 26 advertised plan families. Keep a small supplementary review list for these and for conditions missing from matched offers. The [evidence register](audit/coverage/register.md) tracks them separately from billable plans.
 
-## Later dispatch acceptance test
+## Dispatch acceptance test
 
-Use two fictional offers with identical supply charges and export terms. A offers free imports from 11 am to 2 pm and charges 40 c/kWh otherwise. B charges 30 c/kWh all day. Hold household demand and solar constant between offers in each scenario.
+The [dispatch test](test/dispatch.test.ts) uses two fictional offers with identical supply charges and export terms. A offers free imports from 11 am to 2 pm and charges 40 c/kWh otherwise. B charges 30 c/kWh all day. Hold household demand and solar constant between offers in each scenario.
 
 | Day | Assumptions | A | B |
 | --- | --- | ---: | ---: |
 | Sunny summer | Solar covers all load and fills the battery | $0 | $0 |
 | Cloudy winter | 4 kWh evening shortfall, empty battery, no grid charging | $1.60 | $1.20 |
+| Same winter day | A can deliver 1 kWh from free charging | $1.20 | $1.20 |
 | Same winter day | A can store 4 kWh during the free window | $0 | $1.20 |
 
 These are incremental energy costs. Assume no other grid flows, 100% efficiency, enough power and headroom, same initial and final charge and no cycling cost. B can wait until evening. With only 1 kWh of free energy delivered to the evening load, A ties B. **The break-even point is 1 kWh delivered**, regardless of the advertised window length. Repeat with losses, reserve constraints and consecutive cloudy days. Separately test an evening export premium against the cost of refilling before morning.
 
 ## Architecture and storage
 
-Start with one TypeScript repository. Run a scheduled Node job for public data and share a pure comparison library between tests and a browser worker. Serve versioned files over HTTP. No account, household upload or request-time dependency on the regulator. A static catalogue can replace a query service until measured size or refresh latency justifies one.
+Start with one TypeScript repository. The planned service will run a scheduled Node job for public data and share a pure comparison library between tests and a browser worker. Serve versioned files over HTTP. No account, household upload or request-time dependency on the regulator. A static catalogue can replace a query service until measured size or refresh latency justifies one.
 
 | Boundary | Proposed storage and contract |
 | --- | --- |
 | Source archive | Private object storage, exact response bytes keyed by SHA-256. Record list pages and details with URI, request parameters, response version, fetch time and status in a run manifest. Keep snapshots because expired offers can disappear. |
 | Public API | GET /v1/latest.json returns snapshot ID, generated time, retailer coverage and immutable catalogue URL. GET /v1/catalogues/{id}.json returns Catalogue. Revalidate latest, cache immutable snapshots long term. Start with one region. Split by distributor if needed. |
 | Household | Versioned Profile JSON file. Keep in memory by default, opt in to local IndexedDB persistence. Store interval series separately by scenario. No address or NMI required. |
-| Export | Versioned Report JSON embeds selected offers, traces, profile, assumptions, engine version and results. Treat it as private. Derive a summary CSV for spreadsheets. A profile alone should be enough to start a new comparison. |
+| Export | Versioned Report JSON embeds selected safe offer facts, provenance, traces, profile, assumptions, engine version and results. Treat it as private. Derive a summary CSV for spreadsheets. A profile alone should be enough to start a new comparison. |
 
 Parse all external JSON as unknown. Add runtime schemas before accepting imports, derive types from them and migrate older formats explicitly. Reject unknown versions. Validate timestamps, IANA zones, finite values, units, bounds, unique IDs and references, matching trace lengths and file size. Keep postcodes as strings. Missing limits need a stated assumption or an unresolved result. Schema, snapshot, adapter and engine versions vary independently.
 
@@ -74,8 +77,10 @@ Parse all external JSON as unknown. Add runtime schemas before accepting imports
 4. **P2b · Audit retailer coverage.** [Initial audit of 15 retailers](audit/coverage/README.md) complete. Compare public battery, solar and EV offers from 10–15 retailers against the full residential list and sampled details. Distinguish unmatched products from add-ons, trials, aliases and missing benefits. Record sources, uncertainty and what can be shown independently. Decide whether manual curation, monitoring or bespoke adapters are justified before automating retailer access.
 5. **P3 · Compile schedules and verify billing independently.** [Synthetic cases complete](src/billing/README.md). The compiler supports daily supply, flat and timed imports, and a single confirmed export scheme. Preserve decimal strings, compile UTC intervals against local time or fixed AEST and round the net once. Run `node examples/billing.ts` to reproduce a hand-worked $1.80 day. Keep live offers out until evidence supports the relevant assumptions.
 6. **P4 · Compare hardware opportunities.** [Synthetic cases complete](src/opportunities/README.md). No history required. Apply explicit vetoes on retailer control and operation first. Bound free charging by window duration, shared allowance, connection, inverter, efficiency and available capacity. Bound exports by reserve, discharge power, shared inverter, export limit, window and paid volume. Show assumptions for unknown headroom or load. Compare summer, winter and cloudy-day needs. Show break-even conditions and avoid adding incompatible maxima. Verify identical hardware produces different shortlists when control preferences differ.
-7. **P5 · Model physical dispatch.** Begin with explicit load and PV traces for sunny, cloudy and winter multi-day scenarios. Meter import/export reflects the old controller's decisions and cannot uniquely recover gross load, PV or battery state. Use NEM12 for fixed-flow replay or calibration later. For counterfactuals request inverter data or label synthetic assumptions. Enforce energy balance, reserve, efficiency, power, shared inverter and connection limits, export permissions and no simultaneous charge/discharge or grid import/export. Compare self-consumption, scheduled grid charging and selective export under the same information budget. Require equal terminal energy or account for its value. Label perfect foresight as an upper bound. Pass the worked example and conservation tests.
-8. **P6 · Compare and export locally.** For each plan × scenario × policy show supply + imports − export credits, minimum charge, free charging actually used, and remaining uncertainties. Show worst tested cost separately from contractual rate stability. Highlight upside and downside across the same scenarios. Give priorities control over which measures are prominent. Avoid probabilities without defensible weather weights. Verify report round trips and identical calculations in Node and browser, then design the UI around the trade-offs.
+7. **P5 · Model physical dispatch.** [Synthetic cases complete](src/dispatch/README.md). Use explicit load and PV traces for sunny, cloudy and winter multi-day scenarios. Meter import/export reflects the old controller's decisions and cannot uniquely recover gross load, PV or battery state. Use NEM12 for fixed-flow replay or calibration later. For counterfactuals request inverter data or label synthetic assumptions. Enforce energy balance, reserve, efficiency, power, shared inverter and connection limits, export permissions and no simultaneous charge/discharge or grid import/export. Compare self-consumption, scheduled grid charging and selective export under the same information budget. Require equal terminal energy or account for its value. Label perfect foresight as an upper bound. Pass the worked example and conservation tests.
+8. **P5a · Address review findings.** [Completed](PROGRESS.md#completed-and-checked). Mixed VPP clauses retain mandatory participation. Malformed demand charges hold dependent pricing. Mandatory control limits owner actions to physical estimates. Solar trace checks flag incompatible systems before simulation.
+9. **P6 · Compare and export locally.** First compare windows, limits, actions and unresolved conditions even where no bill can be calculated. Then show bills and terminal adjustments for supported cases with common scenario inputs. Highlight free use, premium exports, backup headroom, effort and downside according to owner priorities. Keep contractual stability separate from tested cost. Verify private report round trips and identical calculations in Node and browser before designing the UI.
+10. **Validate a regional catalogue.** Check real offers on one network, including capped free windows and premium exports. Require revision-specific evidence before enabling each calculation. Provide editable seasonal scenarios for households without traces and verify public catalogue freshness and provenance before release.
 
 ## Source evidence
 

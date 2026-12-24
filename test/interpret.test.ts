@@ -7,20 +7,30 @@ import { interpret } from '../src/interpret/rules.ts'
 import { assessEffort } from '../src/interpret/preferences.ts'
 import { preferences } from '../src/preferences.ts'
 
-function example(name: string) {
-  const row = structuredClone(sample.find((p) => p.example === name)!)
+const fixture = (name: string) => structuredClone(sample.find((p) => p.example === name)!)
+
+function example(input: string | ReturnType<typeof fixture>) {
+  const row = typeof input === 'string' ? fixture(input) : input
   return detail.parse({
     ...row,
-    displayName: name,
+    displayName: row.example,
     fuelType: 'ELECTRICITY',
     customerType: 'RESIDENTIAL',
   })
 }
+function freeWindow() {
+  const row = fixture('free-window')
+  const period = row.electricityContract.tariffPeriod[0]!
+  assert.ok('timeOfUseRates' in period)
+  const zeroBand = period.timeOfUseRates[2]!
+  return { row, zeroBand }
+}
+
 const cautious = preferences.parse(home)
 test('mix adjusted imports with scheduled exports without publishing estimated usage prices', () => {
   const d = example('free-window')
   d.displayName = 'Solar: Variable Prices (estimate)'
-  d.electricityContract.variation =
+  d.electricityContract['variation'] =
     'Base rate with monthly PEA based on usage vs 5-min wholesale prices. 0c/kWh 12pm-3pm up to 8kWh/hr.'
   const x = interpret(d)
   assert.equal(deferred('example', d, 1), true)
@@ -43,9 +53,9 @@ test('mix adjusted imports with scheduled exports without publishing estimated u
 
 test('wholesale export estimates cannot hide a usable import window', () => {
   const d = example('free-window')
-  d.electricityContract.solarFeedInTariff = [
+  d.electricityContract['solarFeedInTariff'] = [
     {
-      ...example('wholesale').electricityContract.solarFeedInTariff[0],
+      ...fixture('wholesale').electricityContract.solarFeedInTariff[0],
       description: 'Estimated wholesale export price',
     },
   ]
@@ -63,7 +73,7 @@ test('VPP offers assume participation and keep benefits separate from the baseli
   const d = example('vpp')
   d.displayName = 'Example VPP'
   d.planId = 'other@EME'
-  d.electricityContract.incentives = [
+  const incentives = [
     {
       eligibility:
         '10 cents/kWh applies to the first 15 kWh of exports between 6pm-9pm (Local Time) everyday, and is inclusive of any other Feed-in tariff as applicable in Energy Plan.',
@@ -71,6 +81,7 @@ test('VPP offers assume participation and keep benefits separate from the baseli
     { description: '$1/Day when imports are 0.03 kWh/hour or less, between 6pm-9pm (Local Time).' },
     { description: 'Critical peak-export event.' },
   ]
+  d.electricityContract['incentives'] = incentives
   const x = interpret(d)
   assert.equal(x.exports.bands[0]?.rates[0]?.unitPrice, '0.02')
   assert.equal(x.unverifiedTerms[0]?.kind, 'inclusive-export')
@@ -80,15 +91,14 @@ test('VPP offers assume participation and keep benefits separate from the baseli
   assert.equal(x.vpp.participation, 'assumed-required')
   assert.ok(factors.some((f) => f.kind === 'events' && f.fit === 'extra-attention'))
   assert.ok(factors.some((f) => f.kind === 'control' && f.fit === 'conflict'))
-  d.electricityContract.incentives[0].eligibility += ' Exceptions apply.'
+  incentives[0]!.eligibility += ' Exceptions apply.'
   assert.ok(!interpret(d).unverifiedTerms.some((f) => f.kind === 'inclusive-export'))
 })
 
 test('preserve original decimals, demand risk and ambiguous export grouping', () => {
-  const d = example('free-window')
-  const zeroBand = d.electricityContract.tariffPeriod[0].timeOfUseRates[2]
-  zeroBand.rates[0].unitPrice = '0.00000001'
-  const x = interpret(d)
+  const { row, zeroBand } = freeWindow()
+  zeroBand.rates[0]!.unitPrice = '0.00000001'
+  const x = interpret(example(row))
   assert.equal(x.freeImport.length, 0)
   assert.ok(x.imports.issues.some((i) => i.reason.includes('near-zero')))
   assert.equal(x.imports.bands[2]?.rates[0]?.unitPrice, '0.00000001')
@@ -99,13 +109,14 @@ test('preserve original decimals, demand risk and ambiguous export grouping', ()
 })
 
 test('malformed data is isolated and missing fields are never inferred as zero', () => {
-  const d = example('free-window')
-  d.electricityContract.tariffPeriod[0].timeOfUseRates[2].timeOfUse[0].endTime = '26:30'
+  const { row, zeroBand } = freeWindow()
+  zeroBand.timeOfUse[0]!.endTime = '26:30'
+  const d = example(row)
   const x = interpret(d)
   assert.ok(x.imports.issues.some((i) => i.reason.startsWith('Invalid')))
   assert.equal(x.freeImport.length, 0)
   assert.ok(x.timedExport.length > 0)
-  delete d.electricityContract.solarFeedInTariff
+  delete d.electricityContract['solarFeedInTariff']
   assert.equal(interpret(d).exports.basis, 'unresolved')
 })
 
@@ -121,8 +132,34 @@ test('ZEROHERO override only covers the sampled revision', () => {
 test('an optional VPP add-on alone does not require enrolment', () => {
   const d = example('flat')
   assert.equal(interpret(d).vpp.participation, 'not-indicated')
-  d.electricityContract.incentives = [{ description: 'Virtual Power Plant (VPP) add-on available' }]
+  d.electricityContract['incentives'] = [
+    { description: 'Virtual Power Plant (VPP) add-on available' },
+  ]
   assert.equal(interpret(d).vpp.participation, 'optional')
-  d.electricityContract.terms = 'You must join the VPP.'
+  d.electricityContract['terms'] = 'You must join the VPP.'
   assert.equal(interpret(d).vpp.participation, 'assumed-required')
+})
+
+test('mandatory VPP membership survives optional extras in the same field', () => {
+  const d = example('flat')
+  for (const terms of [
+    'You must join the VPP. The VPP add-on also offers event bonuses.',
+    'The VPP add-on also offers event bonuses. You must join the VPP.',
+    'Optional VPP rewards are available, but Virtual Power Plant membership is compulsory.',
+    'VPP membership is required even with the optional VPP add-on.',
+    'You must join the VPP add-on.',
+    'Non-optional VPP membership applies. A VPP add-on earns additional rewards.',
+    'The VPP add-on is mandatory.',
+  ]) {
+    d.electricityContract['terms'] = terms
+    assert.equal(interpret(d).vpp.participation, 'assumed-required', terms)
+  }
+  for (const terms of [
+    'VPP participation is not required.',
+    'Virtual Power Plant (VPP) enrolment is optional.',
+    'VPP add-on available. VPP Services Agreement terms apply.',
+  ]) {
+    d.electricityContract['terms'] = terms
+    assert.equal(interpret(d).vpp.participation, 'optional', terms)
+  }
 })
