@@ -2,6 +2,7 @@ import { z } from 'zod'
 import {
   billingTerms,
   compileSchedule,
+  matchesRevision,
   type BillingRange,
   type Schedule,
 } from '../billing/schedule.ts'
@@ -60,18 +61,15 @@ export function assessDay(
   range: BillingRange,
   assumptionsInput: OpportunityTerms,
   scenarioInput: ScenarioDay,
+  at = range.start,
 ) {
   const home = profile.parse(input)
   const terms = opportunityTerms.parse(assumptionsInput)
   const day = scenario.parse(scenarioInput)
-  if (
-    terms.billing.planId !== offer.detail.planId ||
-    terms.billing.brand !== offer.detail.brand ||
-    terms.billing.lastUpdated !== offer.detail.lastUpdated
-  )
+  if (!matchesRevision(offer, terms.billing))
     throw Error('Opportunity assumptions belong to a different revision')
   if (range.timeZone !== home.site.timeZone) throw Error('Schedule must use the site time zone')
-  const screen = screenOffer(offer, home, range.start, terms.requirements)
+  const screen = screenOffer(offer, home, at, terms.requirements)
   const context = {
     screen,
     terms,

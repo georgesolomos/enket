@@ -1,0 +1,156 @@
+import { z } from 'zod'
+import { clockSpans, iso, minuteMs } from '../billing/clock.ts'
+import { matchesRevision, type BillingRange } from '../billing/schedule.ts'
+import { dispatch } from '../dispatch/run.ts'
+import {
+  scenario,
+  scenarioRange,
+  policy,
+  type Policy,
+  type Scenario,
+} from '../dispatch/scenario.ts'
+import type { NormalisedOffer } from '../offer.ts'
+import { scenario as dayScenario, type ScenarioDay } from '../opportunities/bounds.ts'
+import { assessDay, opportunityTerms, type OpportunityTerms } from '../opportunities/day.ts'
+import { screenOffer } from '../opportunities/screen.ts'
+import { profile } from '../profile.ts'
+import { evidence, hold, screening } from './evidence.ts'
+
+const digest = z.string().regex(/^[0-9a-f]{64}$/)
+const capture = z.object({
+  snapshot: digest,
+  endpoint: z.string().min(1),
+  sha256: digest,
+  fetchedAt: z.iso.datetime(),
+  reviewId: digest,
+  reviewState: z.enum(['pending', 'stale', 'expired', 'approved']),
+  reviewExpiresAt: z.iso.datetime().nullable(),
+})
+
+// A captured offer can only supply evidence. Terms are for trusted scenario code.
+export type Candidate = { offer: NormalisedOffer } & (
+  | { capture: z.infer<typeof capture>; terms?: never }
+  | { terms?: OpportunityTerms; capture?: never }
+)
+
+export type ComparisonInput = {
+  at: string
+  profile: unknown
+  scenario: Scenario
+  policy: Policy
+  day?: ScenarioDay
+}
+
+// A P4 estimate is independent of the trace. Only use a complete contract
+// day beginning at the common start. Never slide to the next midnight.
+function firstDay(range: BillingRange, clock: string | null) {
+  if (clock !== 'LOCAL' && clock !== 'AEST') return null
+  const start = Date.parse(range.start) / minuteMs
+  const end = Date.parse(range.end) / minuteMs
+  for (const span of clockSpans(start, end, clock, range.timeZone)) {
+    if (span.midnight + span.startMinute === start && span.startMinute !== 0) return null
+    if (span.endMinute === 1440) return { ...range, end: iso(span.midnight + 1440) }
+  }
+  return null
+}
+
+function outcome(run: ReturnType<typeof dispatch>) {
+  const { status } = run
+  switch (status) {
+    case 'excluded':
+    case 'needs-confirmation':
+      return { status }
+    case 'unresolved':
+      return {
+        status,
+        issues: 'issues' in run ? run.issues : [run.reason],
+        blockers: 'blockers' in run ? run.blockers.map(hold) : [],
+      }
+    case 'infeasible':
+      return 'interval' in run
+        ? { status, reason: run.reason, interval: run.interval, shortfallWh: run.shortfallWh }
+        : { status, reason: run.reason, finalBatteryWh: run.finalBatteryWh }
+    case 'unpriced':
+    case 'modelled': {
+      const { importedWh, exportedWh, freeGridChargeWh, minimumBatteryWh, finalBatteryWh } = run
+      const flows = { importedWh, exportedWh, freeGridChargeWh, minimumBatteryWh, finalBatteryWh }
+      if (status === 'unpriced') return { status, ...flows, issues: run.issues }
+      const { supplyAUD, importAUD, exportCreditAUD, totalAUD } = run.bill
+      return {
+        status,
+        ...flows,
+        bill: { supplyAUD, importAUD, exportCreditAUD, totalAUD },
+        terminalAdjustmentAUD: run.terminalAdjustmentAUD,
+        comparisonAUD: run.comparisonAUD,
+      }
+    }
+  }
+}
+
+// Preserve caller order and every outcome. No rankings or implicit retiming.
+export function compareScenario(input: ComparisonInput, candidates: readonly Candidate[]) {
+  const at = z.iso.datetime({ offset: true }).parse(input.at)
+  const home = profile.parse(input.profile)
+  const trace = scenario.parse(input.scenario)
+  const strategy = policy.parse(input.policy)
+  const day = input.day === undefined ? null : dayScenario.parse(input.day)
+  const range = scenarioRange(trace, home.site.timeZone)
+
+  const rows = candidates.map((candidate) => {
+    const { offer } = candidate
+    const source = candidate.capture === undefined ? null : capture.parse(candidate.capture)
+    const facts = evidence(offer)
+    const terms = !source && candidate.terms ? opportunityTerms.parse(candidate.terms) : null
+    if (!terms || !matchesRevision(offer, terms.billing)) {
+      // Unknown requirements grant no permission. Discard stale assumptions
+      // before checking consent, including assumptions about retailer control.
+      const screen = screenOffer(offer, home, at, {
+        retailerControl: null,
+        requiredOperation: null,
+      })
+      return {
+        source,
+        evidence: facts,
+        screen: screening(screen),
+        assumptions: null,
+        day: null,
+        result: {
+          status:
+            screen.status === 'excluded' ? ('excluded' as const) : ('needs-confirmation' as const),
+          code: terms ? ('revision-mismatch' as const) : ('missing-terms' as const),
+        },
+      }
+    }
+    const run = dispatch(offer, home, terms, trace, strategy, at)
+    const dayRange =
+      day && run.screen.status === 'shortlisted' ? firstDay(range, facts.clock) : null
+    const estimate = dayRange && day ? assessDay(offer, home, dayRange, terms, day, at) : null
+    return {
+      source,
+      evidence: facts,
+      screen: screening(run.screen),
+      assumptions: terms,
+      day: estimate?.alternatives
+        ? {
+            range: estimate.range,
+            date: estimate.date,
+            ...estimate.alternatives,
+          }
+        : null,
+      result: outcome(run),
+    }
+  })
+  return {
+    at,
+    range,
+    scenarioId: trace.id,
+    solarBasis: trace.solarBasis ?? null,
+    intervalMinutes: trace.intervalMinutes,
+    initialBatteryWh: trace.initialBatteryWh,
+    terminalMinimumWh: trace.terminalMinimumWh,
+    terminalValueAUDPerKWh: trace.terminalValueAUDPerKWh ?? null,
+    policy: strategy,
+    day,
+    rows,
+  }
+}

@@ -34,7 +34,17 @@ export const billingTerms = z.strictObject({
 export type BillingRange = z.infer<typeof horizon>
 export type BillingTerms = z.infer<typeof billingTerms>
 type Direction = 'imports' | 'exports'
-type Block = (affects: Blocker['affects'], path: string, reason: string) => void
+type Block = (
+  affects: Blocker['affects'],
+  path: string,
+  reason: string,
+  code?: Blocker['code'],
+) => void
+
+export function matchesRevision(offer: NormalisedOffer, terms: BillingTerms) {
+  const { brand, planId, lastUpdated } = offer.interpretation
+  return terms.brand === brand && terms.planId === planId && terms.lastUpdated === lastUpdated
+}
 type Price = { path: string; unitPrice: string }
 type Segment = {
   start: string
@@ -114,29 +124,40 @@ export function compileSchedule(offer: NormalisedOffer, range: BillingRange, inp
   const days: SupplyDay[] = []
   const segments: Segment[] = []
   const blockers: Blocker[] = []
-  const block: Block = (affects, path, reason) => {
+  const block: Block = (affects, path, reason, code) => {
     if (!blockers.some((b) => b.affects === affects && b.path === path && b.reason === reason))
-      blockers.push({ affects, path, reason })
+      blockers.push({ affects, path, reason, ...(code ? { code } : {}) })
   }
   const result = { start, end, timeZone, clock: plan.clock, terms, days, segments, blockers }
   const first = Date.parse(start)
   const last = Date.parse(end)
-  if (
-    terms.brand !== plan.brand ||
-    terms.planId !== plan.planId ||
-    terms.lastUpdated !== plan.lastUpdated
-  )
-    block('total', '/lastUpdated', 'Billing assumptions belong to a different revision')
+  if (!matchesRevision(offer, terms))
+    block(
+      'total',
+      '/lastUpdated',
+      'Billing assumptions belong to a different revision',
+      'revision-mismatch',
+    )
   if (!constraints.effectiveFrom || first < Date.parse(constraints.effectiveFrom))
-    block('total', '/effectiveFrom', 'Confirm the start of this revision before pricing')
+    block(
+      'total',
+      '/effectiveFrom',
+      'Confirm the start of this revision before pricing',
+      'revision-start',
+    )
   if (
     constraints.effectiveTo === 'invalid' ||
     (constraints.effectiveTo && last > Date.parse(constraints.effectiveTo))
   )
-    block('total', '/effectiveTo', 'Invalid end or range extends beyond this revision')
+    block(
+      'total',
+      '/effectiveTo',
+      'Invalid end or range extends beyond this revision',
+      'revision-end',
+    )
   const clock = plan.clock
   if (clock !== 'AEST' && clock !== 'LOCAL') {
-    block('total', '/electricityContract/timeZone', 'Confirm the contract clock')
+    block('total', '/electricityContract/timeZone', 'Confirm the contract clock', 'unknown-clock')
     return result
   }
   if (blockers.length) return result
@@ -232,7 +253,12 @@ export function compileSchedule(offer: NormalisedOffer, range: BillingRange, inp
     }
   }
   if (segments[0]!.startMinute !== 0 || segments.at(-1)!.endMinute !== 1440)
-    block('supply', '/electricityContract/tariffPeriod', 'Supply requires complete contract days')
+    block(
+      'supply',
+      '/electricityContract/tariffPeriod',
+      'Supply requires complete contract days',
+      'partial-contract-day',
+    )
   return result
 }
 

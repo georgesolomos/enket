@@ -26,6 +26,8 @@ export const scenario = z
       .strictObject({
         arrayPeakW: z.int().positive(),
         maxAvailableACW: z.int().positive().optional(),
+        // Optional weather provenance. Never use this instant to select tariffs.
+        sourceStart: z.iso.datetime().optional(),
       })
       .optional(),
     initialBatteryWh: wh,
@@ -39,6 +41,15 @@ export const scenario = z
   )
 
 export type Scenario = z.infer<typeof scenario>
+
+export function scenarioRange(trace: Scenario, timeZone: string) {
+  const duration = trace.loadWh.length * trace.intervalMinutes * minuteMs
+  return {
+    start: trace.start,
+    end: new Date(Date.parse(trace.start) + duration).toISOString(),
+    timeZone,
+  }
+}
 
 // Nameplate is a prompt for review. Never alter supplied readings or use
 // inverter clipping to disguise a series from a different installation.

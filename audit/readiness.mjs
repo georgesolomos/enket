@@ -7,7 +7,8 @@ import { page, parseDetail } from '../src/ingest/source.ts'
 import { normalise } from '../src/offer.ts'
 import { assessEligibility } from '../src/eligibility.ts'
 import home from '../examples/home.json' with { type: 'json' }
-import { scenarios } from '../examples/dispatch.ts'
+import { policies, scenarios } from '../examples/dispatch.ts'
+import { compareScenario } from '../src/comparison/compare.ts'
 
 const at = '2026-12-24T06:00:00Z'
 const type4 = { ...home, site: { ...home.site, meterType: 'Type 4', smartMeter: true } }
@@ -54,6 +55,29 @@ const region = offers.filter(
     c.distributors?.includes(home.site.distributor),
 )
 const eligible = offers.filter((o) => assessEligibility(o, type4, at).plan.status === 'eligible')
+// Replay the same captures through the P6a evidence-only path. No action
+// permissions or valid bill should appear as a result of projection.
+const { rows } = compareScenario(
+  { at, profile: type4, scenario: scenarios[1], policy: policies[1] },
+  offers.map((offer) => ({ offer })),
+)
+assert.equal(rows.length, offers.length)
+for (const [i, row] of rows.entries()) {
+  const o = offers[i]
+  assert.equal(row.evidence.planId, o.detail.planId)
+  assert.equal(row.evidence.freeImport.length, o.interpretation.freeImport.length)
+  for (const [j, feature] of row.evidence.freeImport.entries()) {
+    const original = o.interpretation.freeImport[j]
+    assert.deepEqual(feature.windows, original.windows)
+    assert.equal(feature.unitPrice, original.unitPrice)
+    assert.equal(feature.period, original.period ?? null)
+    assert.equal(feature.volume, original.volume ?? null)
+  }
+  assert.deepEqual(row.evidence.timedExport, o.interpretation.timedExport)
+  assert.equal(row.evidence.holds.length, o.blockers.length)
+  assert.equal(row.day, null)
+  assert.ok(!('bill' in row.result))
+}
 console.log(
   JSON.stringify(
     {
@@ -61,6 +85,13 @@ console.log(
       all: measure(offers),
       matchingGeography: measure(region),
       passingType4Checks: measure(eligible),
+      comparison: {
+        rows: rows.length,
+        withWindows: rows.filter(({ evidence: e }) => e.freeImport.length || e.timedExport.length)
+          .length,
+        excluded: rows.filter((r) => r.screen.status === 'excluded').length,
+        pending: rows.filter((r) => r.screen.status === 'needs-confirmation').length,
+      },
     },
     null,
     2,

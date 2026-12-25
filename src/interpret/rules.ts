@@ -203,7 +203,8 @@ export function interpret(d: Detail) {
   }
   const hasHourlyCap = unverifiedTerms.some((t) => t.kind === 'hourly-cap')
   const freeImport = raw.bands.flatMap((b) => {
-    if (!b.windows) return []
+    const windows = b.windows
+    if (!windows) return []
     return b.rates.flatMap((r, i) => {
       if (!zero(r.unitPrice)) return []
       const listed =
@@ -211,9 +212,11 @@ export function interpret(d: Detail) {
       return [
         {
           path: b.path + '/rates/' + i,
-          windows: b.windows,
+          windows,
           startDate: b.startDate,
           endDate: b.endDate,
+          unitPrice: r.unitPrice,
+          measureUnit: r.measureUnit,
           volume: r.volume,
           period: b.period,
           status: listed ? ('listed' as const) : ('verify' as const),

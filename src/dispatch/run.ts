@@ -1,5 +1,4 @@
 import { settle } from '../billing/bill.ts'
-import { minuteMs } from '../billing/clock.ts'
 import { displayAUD, priceUnits, scale } from '../billing/money.ts'
 import { compileSchedule, type Schedule } from '../billing/schedule.ts'
 import { zero } from '../interpret/bands.ts'
@@ -9,7 +8,14 @@ import { opportunityTerms, type OpportunityTerms } from '../opportunities/day.ts
 import { screenOffer } from '../opportunities/screen.ts'
 import { profile, type Profile } from '../profile.ts'
 import { simulate } from './flows.ts'
-import { scenario, policy, solarIssue, type Scenario, type Policy } from './scenario.ts'
+import {
+  scenario,
+  policy,
+  scenarioRange,
+  solarIssue,
+  type Scenario,
+  type Policy,
+} from './scenario.ts'
 
 function checkInputs(home: Profile, trace: Scenario, strategy: Policy) {
   const capacity = home.battery?.usableWh ?? 0
@@ -75,13 +81,14 @@ export function dispatch(
   termsInput: OpportunityTerms,
   scenarioInput: Scenario,
   policyInput: Policy,
+  at = scenarioInput.start,
 ) {
   const home = profile.parse(input)
   const terms = opportunityTerms.parse(termsInput)
   const trace = scenario.parse(scenarioInput)
   const strategy = policy.parse(policyInput)
   checkInputs(home, trace, strategy)
-  const screen = screenOffer(offer, home, trace.start, terms.requirements)
+  const screen = screenOffer(offer, home, at, terms.requirements)
   const context = {
     scenarioId: trace.id,
     solarBasis: trace.solarBasis ?? null,
@@ -91,14 +98,7 @@ export function dispatch(
     information: 'current-interval' as const,
   }
   if (screen.status !== 'shortlisted') return { ...context, status: screen.status }
-  const end = new Date(
-    Date.parse(trace.start) + trace.loadWh.length * trace.intervalMinutes * minuteMs,
-  ).toISOString()
-  const schedule = compileSchedule(
-    offer,
-    { start: trace.start, end, timeZone: home.site.timeZone },
-    terms.billing,
-  )
+  const schedule = compileSchedule(offer, scenarioRange(trace, home.site.timeZone), terms.billing)
   const option = terms.billing.exportOption
   const issues = schedule.blockers.map((b) => b.reason)
   const solarHold = solarIssue(trace, home.site.solarPeakW)

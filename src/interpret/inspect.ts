@@ -7,6 +7,7 @@ import { assessEffort } from './preferences.ts'
 import { interpret } from './rules.ts'
 import { normalise } from '../offer.ts'
 import { assessEligibility } from '../eligibility.ts'
+import type { Candidate } from '../comparison/compare.ts'
 
 function cachedOffer(root: string, endpoint: string, id: string) {
   const snapshot = load(root)
@@ -29,6 +30,24 @@ function cachedOffer(root: string, endpoint: string, id: string) {
     },
     review: { reviewId: scope.reviewId, ...reviewStatus(root, scope, !!retailer.error) },
   }
+}
+
+// Bind the private evidence to the bytes we actually read. A review may
+// explain a condition but cannot provide executable comparison terms.
+export function cachedCandidate(root: string, endpoint: string, id: string) {
+  const { d, source, review } = cachedOffer(root, endpoint, id)
+  return {
+    offer: normalise(d),
+    capture: {
+      snapshot: source.snapshot,
+      endpoint,
+      sha256: source.sha256,
+      fetchedAt: source.fetchedAt,
+      reviewId: review.reviewId,
+      reviewState: review.state,
+      reviewExpiresAt: review.state === 'approved' ? review.expiresAt : null,
+    },
+  } satisfies Candidate
 }
 
 export function inspectOffer(root: string, endpoint: string, id: string, profile?: unknown) {

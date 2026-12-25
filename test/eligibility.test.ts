@@ -38,7 +38,7 @@ test('matching residential offer explains location and preserves leading zeroes'
 
 test('explicit exclusion overrides inclusion and other unknowns', () => {
   const d = example()
-  d.geography = { ...geography, excludedPostcodes: ['5000'] }
+  d['geography'] = { ...geography, excludedPostcodes: ['5000'] }
   const { plan } = assess(d, { distributor: null })
   assert.equal(plan.status, 'ineligible')
   assert.ok(
@@ -63,7 +63,7 @@ test('missing distributor, required network tariff or meter stay unresolved', ()
   assert.equal(assess(example(), { distributor: null }).plan.status, 'needs-confirmation')
   assert.equal(assess(example(), { meterType: null }).plan.status, 'needs-confirmation')
   const d = example()
-  d.electricityContract.terms = 'You must have an applicable network tariff.'
+  d.electricityContract['terms'] = 'You must have an applicable network tariff.'
   const { plan } = assess(d, { networkTariff: null })
   assert.equal(plan.status, 'needs-confirmation')
   assert.ok(
@@ -88,7 +88,7 @@ test('availability uses instants and rejects invalid inputs', () => {
   assert.equal(assess(d, {}, '2026-12-01T10:30:00+10:30').plan.status, 'eligible')
   assert.equal(assess(d, {}, '2026-12-01T10:29:59+10:30').plan.status, 'ineligible')
   assert.equal(assess(d, {}, '2027-01-01T00:00:00Z').plan.status, 'ineligible')
-  delete d.effectiveTo
+  delete d['effectiveTo']
   assert.equal(assess(d).plan.status, 'eligible')
   assert.throws(() => assess(d, {}, '2026-12-24'))
   for (const field of ['effectiveFrom', 'effectiveTo'])
@@ -112,9 +112,9 @@ test('incomplete source data cannot silently pass or exclude a home', () => {
   ])
     assert.equal(assess({ ...example(), geography: value }).plan.status, 'needs-confirmation')
   const d = example()
-  d.electricityContract.eligibility = [{ type: 'OTHER', description: 'Confirm membership' }]
+  d.electricityContract['eligibility'] = [{ type: 'OTHER', description: 'Confirm membership' }]
   assert.equal(assess(d).plan.status, 'needs-confirmation')
-  d.electricityContract.eligibility = [{ type: 'EXISTING_SMART_METER' }]
+  d.electricityContract['eligibility'] = [{ type: 'EXISTING_SMART_METER' }]
   assert.equal(assess(d).plan.status, 'needs-confirmation')
   assert.equal(assess(d, { smartMeter: false }).plan.status, 'ineligible')
   assert.equal(assess(d, { smartMeter: true }).plan.status, 'eligible')
@@ -135,15 +135,15 @@ test('flat import stays visible when government credits are unavailable', () => 
 test('time-of-use discounts, fee evidence and unsupported fields survive separately', () => {
   const d = example('time-of-use')
   const c = d.electricityContract
-  c.variation = 'Six months notice'
-  c.fees = [{ amount: '7.00000001', description: 'Fee incl. GST' }]
-  c.extra = { unknown: 'keep' }
+  c['variation'] = 'Six months notice'
+  c['fees'] = [{ amount: '7.00000001', description: 'Fee incl. GST' }]
+  c['extra'] = { unknown: 'keep' }
   const o = normalise(d)
   assert.equal(o.priceTerms.fixed, false)
-  assert.equal(o.priceTerms.variation, c.variation)
+  assert.equal(o.priceTerms.variation, c['variation'])
   assert.equal(o.priceTerms.taxEvidence[0]?.path, '/electricityContract/fees/0/description')
-  assert.deepEqual(o.detail.electricityContract.extra, c.extra)
-  assert.deepEqual(o.detail.electricityContract.fees, c.fees)
+  assert.deepEqual(o.detail.electricityContract['extra'], c['extra'])
+  assert.deepEqual(o.detail.electricityContract['fees'], c['fees'])
   assert.equal(o.interpretation.imports.bands.length, 3)
   assert.ok(o.blockers.some((b) => b.path === '/electricityContract/fees'))
   assert.equal(assess(d).benefits.filter((x) => x.kind === 'discounts').length, 2)
@@ -157,7 +157,7 @@ test('conflicting free hours hold import calculations and retain independent tim
   assert.ok(o.interpretation.timedExport.length)
   d.lastUpdated = at
   assert.ok(!normalise(d).blockers.some((b) => b.reason.includes('conflict')))
-  d.electricityContract.variation = 'Price efficiency adjustment. Free charging up to 8kWh/hr.'
+  d.electricityContract['variation'] = 'Price efficiency adjustment. Free charging up to 8kWh/hr.'
   const mixed = normalise(d)
   assert.ok(mixed.blockers.some((b) => b.affects === 'imports' && b.reason.includes('hourly cap')))
   assert.equal(mixed.interpretation.imports.basis, 'adjusted')
@@ -166,14 +166,14 @@ test('conflicting free hours hold import calculations and retain independent tim
 
 test('Solar Savers distinguishes inverter capacity from PV and holds averaged export tiers', () => {
   const d = example('tiered-export')
-  d.electricityContract.eligibility = [
+  d.electricityContract['eligibility'] = [
     {
       type: 'EXISTING_SOLAR',
       description:
         'Requires total inverter capacity of no greater than 10kW and not receiving a FiT from a government scheme.',
     },
   ]
-  d.electricityContract.controlledLoad = [{ type: 'unknown' }]
+  d.electricityContract['controlledLoad'] = [{ type: 'unknown' }]
   const o = normalise(d)
   assert.ok(o.blockers.some((b) => b.affects === 'exports' && b.reason.includes('billing-period')))
   assert.ok(o.blockers.some((b) => b.path === '/electricityContract/controlledLoad'))
@@ -222,7 +222,7 @@ test('demand nested under a single rate blocks imports and does not decide sign-
 
 test('wholesale estimate assumptions and meter installation are not hard exclusions', () => {
   const d = example('wholesale')
-  d.electricityContract.eligibility = [
+  d.electricityContract['eligibility'] = [
     { type: 'EXISTING_BATTERY', description: 'Estimate based on a 13 kWh battery.' },
     { type: 'OTHER', description: 'If you have no smart meter we will install one.' },
   ]
@@ -242,7 +242,7 @@ test('wholesale estimate assumptions and meter installation are not hard exclusi
 
 test('pending installation or tariff conditions inside eligibility need confirmation', () => {
   const d = example()
-  d.electricityContract.eligibility = [
+  d.electricityContract['eligibility'] = [
     {
       type: 'EXISTING_SOLAR',
       description:
@@ -251,6 +251,8 @@ test('pending installation or tariff conditions inside eligibility need confirma
   ]
   const { plan } = assess(d, { solarPeakW: 0 })
   assert.equal(plan.status, 'needs-confirmation')
+  assert.ok(plan.reasons.some((r) => r.code === 'solar' && r.status === 'needs-confirmation'))
+  assert.ok(plan.reasons.some((r) => r.code === 'network-tariff'))
   assert.ok(
     plan.reasons.some((r) => r.path.endsWith('/eligibility/0') && r.reason.includes('TEST1')),
   )
@@ -258,8 +260,8 @@ test('pending installation or tariff conditions inside eligibility need confirma
 
 test('text-only free periods and missing supply amounts cannot imply free electricity', () => {
   const d = example()
-  d.electricityContract.incentives = [{ description: 'Free electricity at lunchtime' }]
-  delete d.electricityContract.tariffPeriod[0]!.dailySupplyCharge
+  d.electricityContract['incentives'] = [{ description: 'Free electricity at lunchtime' }]
+  delete d.electricityContract.tariffPeriod[0]!['dailySupplyCharge']
   const o = normalise(d)
   assert.equal(o.supply[0]?.dailyAUD, null)
   assert.ok(o.blockers.some((b) => b.affects === 'supply'))
@@ -271,7 +273,7 @@ test('text-only free periods and missing supply amounts cannot imply free electr
 
 test('contradictory dates and a benefit-specific eligibility clause have distinct scopes', () => {
   const d = example()
-  d.electricityContract.incentives = [
+  d.electricityContract['incentives'] = [
     { displayName: 'Optional credit', eligibility: 'Only available to members.' },
   ]
   const x = assess(d)
@@ -279,6 +281,6 @@ test('contradictory dates and a benefit-specific eligibility clause have distinc
   const credit = x.benefits.find((b) => b.kind === 'incentives')
   assert.equal(credit?.status, 'needs-confirmation')
   assert.equal(credit?.eligibility, 'Only available to members.')
-  d.effectiveTo = '2026-11-01T00:00:00Z'
+  d['effectiveTo'] = '2026-11-01T00:00:00Z'
   assert.equal(assess(d).plan.status, 'needs-confirmation')
 })

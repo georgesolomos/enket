@@ -15,7 +15,14 @@ const postcodeList = postcodes.min(1)
 const records = record.array()
 
 export type Blocker = Issue & {
-  code?: 'feed-in-entitlement'
+  code?:
+    | 'feed-in-entitlement'
+    | 'tier'
+    | 'revision-mismatch'
+    | 'revision-start'
+    | 'revision-end'
+    | 'unknown-clock'
+    | 'partial-contract-day'
   affects: 'imports' | 'exports' | 'supply' | 'benefits' | 'total'
 }
 
@@ -69,7 +76,9 @@ export function normalise(d: Detail) {
   const constraints = {
     effectiveFrom: instant.safeParse(d['effectiveFrom']).data ?? null,
     effectiveTo:
-      d['effectiveTo'] === undefined ? null : (instant.safeParse(d['effectiveTo']).data ?? 'invalid'),
+      d['effectiveTo'] === undefined
+        ? null
+        : (instant.safeParse(d['effectiveTo']).data ?? 'invalid'),
     distributors: labels.safeParse(g?.['distributors']).data ?? null,
     includedPostcodes: postcodeList.safeParse(g?.['includedPostcodes']).data ?? null,
     excludedPostcodes:
@@ -77,7 +86,8 @@ export function normalise(d: Detail) {
         ? []
         : (postcodes.safeParse(g['excludedPostcodes']).data ?? null),
     meterTypes: labels.safeParse(c['meterTypes']).data ?? null,
-    eligibility: c['eligibility'] === undefined ? [] : (records.safeParse(c['eligibility']).data ?? null),
+    eligibility:
+      c['eligibility'] === undefined ? [] : (records.safeParse(c['eligibility']).data ?? null),
     terms: text(c['terms']),
   }
 
@@ -105,6 +115,7 @@ export function normalise(d: Detail) {
       if (band.rates.length > 1 || band.rates.some((r) => r.volume !== undefined))
         block({
           affects,
+          code: 'tier',
           path: band.path,
           reason: 'Confirm tier order, shared allowance and reset period',
         })
