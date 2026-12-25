@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 24 December 2026
 
-**P6a is complete. [P6b](#next-steps) is next.** The [pre-P6 review](audit/readiness.md) records the original counterexamples. Keep useful evidence visible when terms prevent a calculation. No ranking, file import or UI has been added.
+**P6b is complete. [P6c](#next-steps) is next.** The [pre-P6 review](audit/readiness.md) records the original counterexamples. Keep useful evidence visible when terms prevent a calculation. No ranking, file import or UI has been added.
 
 ## Product decisions to preserve
 
@@ -43,7 +43,11 @@ P6a added [single-scenario comparison](src/comparison/README.md) and [12 tests](
 
 P6a verification passed source type-checking, strict compilation of the comparison, eligibility, interpretation, billing, opportunities and dispatch suites, and **122/122 tests** in UTC, Australia/Adelaide and America/New_York. All four examples ran and comparison JSON parsed. The eligibility and readiness audits replayed 981 captures, the coverage register reproduced and the cached snapshot verified all 358 details. No live refresh.
 
-**Workspace state.** P6a started from clean main at `a397c76` with P5 through P5a committed. [.gitignore](.gitignore) excludes node_modules, audit/raw and .enket. A fresh checkout will lack the local archives and example outputs. Tests use portable fixtures. Do not publish raw responses or retailer prose without checking redistribution rights.
+P6b added [matched scenario comparisons](src/comparison/README.md#matched-scenarios), [14 scenario tests](test/scenarios.test.ts) and a [winter reversal test](test/comparison.test.ts). The [example](examples/scenarios.ts) runs 27 combinations across three synthetic offers, three policies and three weather cases. Eighteen modelled and nine remained unresolved on the capped tier. Scheduled charging versus selective export in winter keeps bills of $3.54 versus $2.73. Adjusted costs are $2.74 versus $2.73 at 19¢ and $2.70 versus $2.73 at 20¢ per stored kWh. With no valuation the bills remain available while adjusted comparisons stay unpriced. At 25¢, the free offer's scheduled and selective policies have worst two-day costs of $3.72 and $4.41 across the set. Least energy above reserve at 20:00 local is 5,157 and 736 Wh respectively.
+
+P6b verification on Node 26.15.1 passed source type-checking, strict compilation of the seven relevant suites and **137/137 tests** in UTC, Australia/Adelaide and America/New_York. All five examples ran and matched scenario JSON parsed. Offline replay retained 214 window-bearing rows of 981, eligibility counts and the coverage register reproduced, and all 358 cached details verified. No live refresh or browser checks.
+
+**Workspace state.** P6b started from clean main at `2893666` with P6a committed. [.gitignore](.gitignore) excludes node_modules, audit/raw and .enket. A fresh checkout will lack the local archives and example outputs. Tests use portable fixtures. Do not publish raw responses or retailer prose without checking redistribution rights.
 
 ## Code map and invariants
 
@@ -60,6 +64,9 @@ P6a verification passed source type-checking, strict compilation of the comparis
 - [compareScenario](src/comparison/compare.ts) fixes one policy and one UTC range per invocation. Both assessDay and dispatch accept the decision instant as their final argument, defaulting to the range start for older callers. Scenario.start controls weekday, season and DST. Optional solarBasis.sourceStart records weather provenance only. P3 retains its whole-range revision and complete supply day checks. P4 can bound the first complete day starting exactly at the trace start even if a later day crosses expiry. Never silently move a single plan's calendar.
 - [Evidence](src/comparison/evidence.ts) separates source facts and holds from assumptions, screening, independent bounds and P5 outcomes. Project eligibility codes and paths because private reason text can contain retailer prose and profile fields. Preserve both the literal day and P1D as source periods. [cachedCandidate](src/interpret/inspect.ts) supplies source and review identity for evidence only. Review status is read when loading the candidate. Missing or mismatched assumptions do not grant permission. This in-memory comparison is private and still lacks an import format.
 
+- [compareScenarios](src/comparison/scenarios.ts) takes one profile and decision instant and constructs all case, offer and policy combinations. Each policy keeps its parameters across the set. Optional zero-based reference indices select a fixed offer and policy. Differences subtract the displayed adjusted costs for the same case only. An incomplete policy or mixed durations, interval resolutions, initial states, terminal minimums or valuations withholds the range. Preserve all case statuses. Priorities order the focus fields without scoring or sorting. Contractual stability and worst tested adjusted cost are independent.
+- Free household and battery Wh use separate counters. Selected positive export rates can receive passive solar and battery sales. Their credit is a subset of settled FiT. Capped diagnostic runs keep quantities without a bill or credit. The illustrative 20:00 checkpoint uses site local time including DST, never interpolates within an interval and measures stored energy above reserve. It does not establish outage support.
+
 ## Open issues that affect correctness
 
 - Some prices have eight decimal places, including tiny positive rates advertised as free. Preserve exact source values. Missing, near-zero and zero have different meanings. EME and VEC time boundaries differ. The compiler handles either convention when supplied. Verify it for each real source. Check sign-up dates versus contract validity, supply clock and GST basis. A production authorisation must be tied to the source digest, endpoint, network and current evidence. Scenario terms alone cannot certify a real offer.
@@ -72,10 +79,9 @@ P6a verification passed source type-checking, strict compilation of the comparis
 
 ### P6 · Make the comparison useful before adding file formats
 
-**Start P6b with a failing test** in [comparison.test.ts](test/comparison.test.ts). Reuse the [comparison input](examples/comparison.ts), uncapped free afternoon offer and scheduled versus selective-export policies. At 19¢ per stored kWh expect adjusted costs of $2.74 and $2.73, at 20¢ expect $2.70 and $2.73. Without terminal value keep the $3.54 and $2.73 bills and withhold both comparisons. Split the missing-valuation branch from daily caps in [dispatch](src/dispatch/run.ts) and [project](src/comparison/compare.ts) the bill only when independently settled. Preserve the exact net through valuation.
+**Start P6c with a portable round-trip test.** Use [the scenario study](examples/scenarios.ts) with [the mixed candidates](examples/comparison.ts), including one pending and one excluded variant. Include the new unpriced-with-bill outcome and a capped diagnostic with no bill. Retain original profile, load and solar traces alongside the projected comparison. The projection alone cannot replay the inputs. Bind reference indices to the original offer and policy order. Check that edited files cannot supply trusted terms, approvals or schedules.
 
-1. **P6b · Compare like cases.** Match household, load, PV, horizon, initial state, terminal minimum and value, and policy information. Keep fixed policies across weather cases. Show missing outcomes and rerun with changed assumptions. Compare only modelled results on a common basis. Surface actual free household use and battery charging separately, premium export quantity and credit, supply, imports, total bill and adjusted value. If only terminal valuation is missing, retain a valid bill without ordering the runs. Test the [19¢ vs 20¢ reversal](audit/readiness.md#what-the-numbers-mean). Use explicit priority order to change emphasis. Include a meaningful backup measure such as evening headroom, operating effort and worst tested cost separate from contractual stability. No weighted score or implied probabilities.
-2. **P6c · Export and replay.** Replace [provisional types](src/model.ts) with versioned runtime schemas. Round-trip a mixed private comparison including all non-modelled states, inputs, policy parameters, traces, assumptions, evidence identity and engine version. Allowlist fields. Exclude retailer prose, raw payloads and review notes. Reject invalid versions, references, duplicates, oversized files and excessive aggregate simulation work. Imported claims cannot authorise calculations. Add local summary CSV and spreadsheet-safe handling of user strings. Verify Node and browser worker parity including DST and exact rounding before UI work.
+**P6c · Export and replay.** Replace [provisional types](src/model.ts) with versioned runtime schemas. Round-trip a mixed private comparison including all non-modelled states, inputs, policy parameters, traces, assumptions, evidence identity and engine version. Allowlist fields. Exclude retailer prose, raw payloads and review notes. Reject invalid versions, references, duplicates, oversized files and excessive aggregate simulation work. Imported claims cannot authorise calculations. Add local summary CSV and spreadsheet-safe handling of user strings. Verify Node and browser worker parity including DST and exact rounding before UI work.
 
 ### Before public use
 
@@ -92,6 +98,7 @@ mise exec -- node examples/billing.ts
 mise exec -- node examples/opportunities.ts
 mise exec -- node examples/dispatch.ts
 mise exec -- node examples/comparison.ts
+mise exec -- node examples/scenarios.ts
 # The remaining commands require the local source archive or audit captures.
 mise exec -- node src/ingest/cli.ts verify
 mise exec -- node src/ingest/cli.ts inspect globird 'GLO1127666MRE2@EME' examples/home.json

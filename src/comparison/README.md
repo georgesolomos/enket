@@ -1,4 +1,44 @@
-# P6a · Compare evidence and one scenario
+# P6 · Compare offers and operating policies
+
+## Matched scenarios
+
+Run `mise exec -- node examples/scenarios.ts` for [three weather cases](../../examples/scenarios.ts) with identical equipment and household routines. Each case lasts two days. All figures are synthetic. The table uses 25¢ per stored kWh to account for differences in end charge.
+
+| Offer and fixed policy | Sunny summer | Winter | Consecutive cloudy days | Worst tested cost | Least stored above reserve at 8 pm |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Free afternoon, self-consumption | $1.44 | $5.46 | $10.93 | $10.93 | 0 kWh |
+| Free afternoon, scheduled charging | $1.42 | $2.48 | $3.72 | $3.72 | 5.157 kWh |
+| Free afternoon, charging and selective export | $1.17 | $2.73 | $4.41 | $4.41 | 0.736 kWh |
+| Flat, self-consumption | $1.15 | $4.65 | $8.75 | $8.75 | 0 kWh |
+| Flat, scheduled charging | $1.15 | $4.65 | $8.75 | $8.75 | 0 kWh |
+| Flat, charging and selective export | $0.57 | $4.70 | $8.75 | $8.75 | 0 kWh |
+| Capped free tier, each policy | Pending | Pending | Pending | Unknown | Unknown |
+
+The scheduled policy only buys for storage at zero or below, so it never triggers on the flat offer. On the free afternoon offer, selective export improves the sunny case by 25¢ but costs 69¢ more in the cloudy case. A household wanting more energy in reserve for the evening can see what it would give up for the extra export income.
+
+**What changes the winter choice?** With selective export the battery sells 8.548 kWh at 28¢/kWh. The resulting $2.39344 is already part of the $2.42726 export credit. The bill falls from $3.54 to $2.73. Scheduled charging ends with about 4.236 kWh more in storage. Rerunning the same weather and policies with different assumptions about that energy gives the following results.
+
+| Value of stored energy | Scheduled adjusted cost | Selective adjusted cost | Selective minus scheduled |
+| --- | ---: | ---: | ---: |
+| 19¢/kWh | $2.74 | $2.73 | −$0.01 |
+| 20¢/kWh | $2.70 | $2.73 | +$0.03 |
+| Unknown | Withheld | Withheld | Withheld |
+
+The two bills remain available in every row. The [unrounded crossover](../../audit/readiness.md#what-the-numbers-mean) is about 19.145¢ per stored kWh. The illustrative 25¢ assumption carries no prediction about tomorrow's weather or prices.
+
+### API and interpretation
+
+Call [compareScenarios](scenarios.ts) with one decision instant, household, list of cases, list of policies and the candidates. Each case supplies a scenario with a unique ID and optional independent day assumptions. The engine runs every policy on every offer in each case. Each policy keeps the same parameters across cases and only sees current interval information. All offers share the load, PV, calendar, resolution, starting charge and terminal rules within a case.
+
+- The optional `reference` selects a fixed offer and policy by zero-based input indices. `differenceAUD` subtracts the reference's displayed adjusted cost in the same case. Negative means cheaper. No reference, or either result missing a modelled cost, gives null. Reordering inputs requires updating the reference.
+- Each offer retains its evidence, screening and day estimates. Each policy has runs and coverage including missing outcomes. A missing case withholds the policy range. So do differing elapsed durations, interval lengths, initial charge, terminal minimum or stored energy value across cases. Individual matched results stay available. Use separate calls to test changed assumptions. Best and worst retain tied scenario IDs. The cases carry no probabilities.
+- `freeHouseholdWh` counts grid energy used directly by the home within the free allowance. `freeGridChargeWh` counts AC input to the battery. `selectedExport` tracks the chosen positive rate path, including passive solar and battery sales. A null selection means no matching active band. A zero quantity means the band was active but unused. A selected band may have an ordinary rate. The credit is withheld on diagnostic flows with unresolved settlement.
+- Evening samples measure stored Wh above reserve at 20:00 in the site's time zone on each day, rounded down to whole Wh. This is an illustrative checkpoint after evening demand begins. It cannot establish outage support or deliverable AC energy. Missing battery or an interval straddling the checkpoint leaves the aggregate unknown. Prices can still be calculated.
+- `focus` follows the owner's priority order, with duplicate priorities shown once. Lower downside shows the highest tested adjusted cost. Higher surplus shows the lowest, which can still be a cost. Reserve coverage shows the least evening headroom. Stable rates shows the contractual fixed flag, presence of variation wording and the two pricing bases. Simpler operation highlights the required modes and actions. Changing the order leaves the calculations and offer order intact. There is no weighted score.
+
+Use `--json` to inspect the projection locally. Keep the original inputs alongside it for reruns. Portable report import and export are planned for P6c. See [matched scenario tests](../../test/scenarios.test.ts).
+
+## Evidence and one scenario
 
 Run `mise exec -- node examples/comparison.ts` for the [winter example](../../examples/comparison.ts). Add `--json` to inspect the result in memory. All three offers are synthetic and use the same scheduled policy and two days of load and solar.
 
@@ -20,7 +60,7 @@ The independent evening case assumes a full 13.5 kWh battery, 2 kWh reserve, 95%
 - **screen** reports plan and benefit checks by code, source path and outcome, plus consent vetoes, outstanding questions, effort and any retailer dispatch restriction. A shortlisted plan can still lack usable terms. Excluded rows keep their evidence for explanation. They receive no day estimate or dispatch.
 - **assumptions** are trusted [scenario terms](../opportunities/day.ts) for this revision only. The original evidence holds stay visible even where an explicit scenario assumption resolves a feed-in question. Missing or mismatched terms leave the requirements unknown. A permission or veto from another revision cannot carry over.
 - **day** keeps independent charging and export alternatives for the first complete contract day starting at the common instant. A hold on one direction can leave the other bounded. Mandatory retailer control can leave a physical ceiling with no value attached. Null means no day assessment was available or requested.
-- **result** preserves the [dispatch outcome](../dispatch/README.md). Only modelled outcomes have bill and adjusted amounts in P6a. Unpriced runs keep diagnostic energy summaries. Missing, infeasible, excluded and unresolved results have no implied cost.
+- **result** preserves the [dispatch outcome](../dispatch/README.md). Only modelled outcomes have adjusted costs. Unpriced runs keep energy summaries and an independently settled bill if only the stored energy value is missing. Missing, infeasible, excluded and unresolved results have no implied cost.
 
 ## Three times
 

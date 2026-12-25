@@ -1,0 +1,203 @@
+import { displayAUD, priceUnits, scale } from '../billing/money.ts'
+import { profile, type Profile } from '../profile.ts'
+import {
+  compareScenario,
+  eveningLocalTime,
+  type Candidate,
+  type ComparisonInput,
+} from './compare.ts'
+
+type Case = Pick<ComparisonInput, 'scenario' | 'day'>
+type Policy = ComparisonInput['policy']
+type Comparison = ReturnType<typeof compareScenario>
+type Row = Comparison['rows'][number]
+type Result = Row['result']
+type Run = { scenarioId: string; result: Result; differenceAUD: string | null }
+
+export type ScenarioSet = {
+  at: string
+  profile: unknown
+  cases: readonly Case[]
+  policies: readonly Policy[]
+  reference?: { offerIndex: number; policyIndex: number }
+}
+
+// Differences describe the two displayed, independently rounded costs.
+// Never substitute a bill or compare results from different scenario columns.
+function difference(result: Result, reference: Result | undefined) {
+  if (result.status !== 'modelled' || reference?.status !== 'modelled') return null
+  return displayAUD(
+    priceUnits(result.comparisonAUD)! - priceUnits(reference.comparisonAUD)!,
+    scale,
+    2,
+  )
+}
+
+function incompatibleInputs(cases: Comparison[]) {
+  const first = cases[0]!
+  const duration = (c: Comparison) => Date.parse(c.range.end) - Date.parse(c.range.start)
+  const value = (c: Comparison) =>
+    c.terminalValueAUDPerKWh === null ? null : priceUnits(c.terminalValueAUDPerKWh)
+  const changes = []
+  if (cases.some((c) => duration(c) !== duration(first))) changes.push('duration')
+  if (cases.some((c) => value(c) !== value(first))) changes.push('terminalValueAUDPerKWh')
+  for (const key of ['intervalMinutes', 'initialBatteryWh', 'terminalMinimumWh'] as const) {
+    if (cases.some((c) => c[key] !== first[key])) changes.push(key)
+  }
+  return changes
+}
+
+function summarise(runs: Run[], incompatible: string[]) {
+  const missing = []
+  const costs: { scenarioId: string; cost: bigint; comparisonAUD: string }[] = []
+  let minimumEveningWh: number | null = null
+  let completeEvenings = true
+  for (const { scenarioId, result } of runs) {
+    if (result.status !== 'modelled') {
+      missing.push({ scenarioId, status: result.status })
+      continue
+    }
+    costs.push({
+      scenarioId,
+      cost: priceUnits(result.comparisonAUD)!,
+      comparisonAUD: result.comparisonAUD,
+    })
+    if (!result.evening?.samples.length) completeEvenings = false
+    for (const { aboveReserveWh } of result.evening?.samples ?? []) {
+      if (aboveReserveWh === null) completeEvenings = false
+      else if (minimumEveningWh === null || aboveReserveWh < minimumEveningWh)
+        minimumEveningWh = aboveReserveWh
+    }
+  }
+  // Dropping even one weather case could make an option look safer.
+  const coverage = { modelled: costs.length, total: runs.length, missing, incompatible }
+  if (missing.length || incompatible.length)
+    return { coverage, range: null, minimumEveningWh: null }
+
+  const extreme = (highest: boolean) => {
+    const selected = costs.reduce((a, b) =>
+      (highest ? a.cost >= b.cost : a.cost <= b.cost) ? a : b,
+    )
+    return {
+      comparisonAUD: selected.comparisonAUD,
+      scenarioIds: costs.filter((c) => c.cost === selected.cost).map((c) => c.scenarioId),
+    }
+  }
+  return {
+    coverage,
+    range: { worst: extreme(true), best: extreme(false) },
+    minimumEveningWh: completeEvenings ? minimumEveningWh : null,
+  }
+}
+
+// Priorities order the facts shown first. They do not change simulation,
+// vetoes, the order of the offers or the operator's chosen policy.
+function focus(
+  priorities: Profile['priorities'],
+  row: Row,
+  policy: Policy,
+  summary: ReturnType<typeof summarise>,
+) {
+  const { evidence, screen, assumptions } = row
+  return [...new Set(priorities)].map((priority) => {
+    switch (priority) {
+      case 'lowerDownside':
+        return { priority, worst: summary.range?.worst ?? null }
+      case 'higherSurplus':
+        return { priority, best: summary.range?.best ?? null }
+      case 'reserveCoverage':
+        return {
+          priority,
+          localTime: eveningLocalTime,
+          minimumAboveReserveWh: summary.minimumEveningWh,
+        }
+      case 'stableRates':
+        return {
+          priority,
+          fixed: evidence.fixed,
+          variationPresent: evidence.variationPresent,
+          imports: evidence.imports.basis,
+          exports: evidence.exports.basis,
+        }
+      case 'simplerOperation':
+        return {
+          priority,
+          requirements: assumptions?.requirements ?? null,
+          gridCharge:
+            policy.kind !== 'self-consumption' && policy.charge
+              ? (assumptions?.charge.operation ?? null)
+              : 'none',
+          batteryExport:
+            policy.kind === 'selective-export' ? (assumptions?.export.operation ?? null) : 'none',
+          effort: screen.effort,
+        }
+    }
+  })
+}
+
+// Construct matched comparisons from inputs, never by joining previously
+// calculated outputs on a scenario label. Each policy spans every case.
+export function compareScenarios(input: ScenarioSet, candidates: readonly Candidate[]) {
+  const { cases, policies, reference } = input
+  if (!cases.length || !policies.length || !candidates.length)
+    throw Error('Provide cases, policies and offers')
+  if (
+    reference &&
+    (!Number.isInteger(reference.offerIndex) ||
+      !candidates[reference.offerIndex] ||
+      !Number.isInteger(reference.policyIndex) ||
+      !policies[reference.policyIndex])
+  )
+    throw Error('Unknown reference offer or policy')
+  if (new Set(cases.map(({ scenario }) => scenario.id.trim())).size !== cases.length)
+    throw Error('Duplicate scenario ID')
+  const home = profile.parse(input.profile)
+  // The independent day assessment does not depend on the dispatch policy.
+  // Compute it just once per offer and scenario.
+  const matrix = policies.map((policy, i) =>
+    cases.map(({ scenario, day }) =>
+      compareScenario(
+        {
+          at: input.at,
+          profile: home,
+          scenario,
+          policy,
+          ...(day && i === 0 ? { day } : {}),
+        },
+        candidates,
+      ),
+    ),
+  )
+  const first = matrix[0]!
+  const incompatible = incompatibleInputs(first)
+  const offers = first[0]!.rows.map((row, offerIndex) => {
+    const { evidence, source, screen, assumptions } = row
+    return {
+      evidence,
+      source,
+      screen,
+      assumptions,
+      days: first.map((c) => ({ scenarioId: c.scenarioId, day: c.rows[offerIndex]!.day })),
+      policies: matrix.map((group) => {
+        const policy = group[0]!.policy
+        const runs = group.map(({ scenarioId, rows }, i) => {
+          const result = rows[offerIndex]!.result
+          const baseline =
+            reference && matrix[reference.policyIndex]![i]!.rows[reference.offerIndex]!.result
+          return { scenarioId, result, differenceAUD: difference(result, baseline) }
+        })
+        const summary = summarise(runs, incompatible)
+        return { policy, runs, summary, focus: focus(home.priorities, row, policy, summary) }
+      }),
+    }
+  })
+  return {
+    at: input.at,
+    information: 'current-interval' as const,
+    reference: reference
+      ? { offerIndex: reference.offerIndex, policyIndex: reference.policyIndex }
+      : null,
+    cases: first.map(({ rows: _rows, policy: _policy, at: _at, ...context }) => context),
+    offers,
+  }
+}

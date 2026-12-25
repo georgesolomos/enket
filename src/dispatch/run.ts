@@ -126,12 +126,25 @@ export function dispatch(
 
   const simulation = simulate(home, schedule, terms, trace, strategy)
   if (simulation.status !== 'simulated') return { ...context, ...simulation }
-  const { finish, intervals, trace: meter, freeGridChargeWh } = simulation
+  const {
+    finish,
+    intervals,
+    trace: meter,
+    freeGridChargeWh,
+    freeHouseholdWh,
+    selectedExport,
+  } = simulation
   const result = {
     ...context,
     intervals,
     trace: meter,
     freeGridChargeWh,
+    freeHouseholdWh,
+    selectedExport: selectedExport && {
+      ...selectedExport,
+      wh: selectedExport.solarWh + selectedExport.batteryWh,
+      creditAUD: null,
+    },
     importedWh: sum(meter.importWh),
     exportedWh: sum(meter.exportWh),
     minimumBatteryWh: finish.minimumBatteryWh,
@@ -139,26 +152,42 @@ export function dispatch(
   }
   if (!finish.meetsMinimum)
     return { ...result, status: 'infeasible' as const, reason: 'Terminal minimum not met' }
-  if (finish.delta !== 0n && !trace.terminalValueAUDPerKWh)
+  const needsValue = finish.delta !== 0n && !trace.terminalValueAUDPerKWh
+  if (needsValue)
     issues.push('End charge differs from start. Specify a common stored energy value to compare.')
   if (
     (free && terms.charge.dailyWh !== 'uncapped') ||
     (paid && terms.export.dailyWh !== 'uncapped')
-  )
+  ) {
     issues.push('Daily caps constrain dispatch only. Tier settlement is unresolved.')
-  if (issues.length) return { ...result, status: 'unpriced' as const, issues }
+    return { ...result, status: 'unpriced' as const, issues }
+  }
 
   const { bill, net, denominator } = settle(schedule, meter)
-  if (net === null)
-    return { ...result, status: 'unpriced' as const, issues: bill.blockers.map((b) => b.reason) }
+  if (net === null) {
+    issues.push(...bill.blockers.map((b) => b.reason))
+    return { ...result, status: 'unpriced' as const, issues }
+  }
+  // A subset of the settled FiT. It must never be added to the bill again.
+  const band = result.selectedExport
+  const settled = {
+    ...result,
+    bill,
+    selectedExport: band && {
+      ...band,
+      creditAUD: displayAUD(BigInt(band.wh) * priceUnits(band.unitPrice)!, 1000n * scale, 12),
+    },
+  }
+  // Settlement depends on grid flows. Only the cross-policy comparison
+  // needs a price for the energy left in storage.
+  if (needsValue) return { ...settled, status: 'unpriced' as const, issues }
   // Compare at the same stated value per stored kWh. Credit extra energy and
   // charge for depleted energy. Never round the bill before this adjustment.
   const adjustment = -finish.delta * priceUnits(trace.terminalValueAUDPerKWh ?? '0')!
   const divisor = finish.scale * 1000n * scale
   return {
-    ...result,
+    ...settled,
     status: 'modelled' as const,
-    bill,
     terminalValueAUDPerKWh: trace.terminalValueAUDPerKWh ?? null,
     terminalAdjustmentAUD: displayAUD(adjustment, divisor, 12),
     comparisonAUD: displayAUD(net * divisor + adjustment * denominator, denominator * divisor, 2),

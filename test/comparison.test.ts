@@ -6,9 +6,9 @@ import { join } from 'node:path'
 import { refresh } from '../src/ingest/snapshot.ts'
 import { approve } from '../src/ingest/review.ts'
 import { cachedCandidate } from '../src/interpret/inspect.ts'
-import { flat, scenarios, uncapped } from '../examples/dispatch.ts'
+import { flat, policies, scenarios, uncapped } from '../examples/dispatch.ts'
 import { input, tiered } from '../examples/comparison.ts'
-import { example, household } from '../examples/opportunities.ts'
+import { example, household, plan } from '../examples/opportunities.ts'
 import { detail } from '../src/ingest/source.ts'
 import { normalise, type NormalisedOffer } from '../src/offer.ts'
 import { compareScenario } from '../src/comparison/compare.ts'
@@ -360,4 +360,29 @@ test('a decision instant is required even when no day estimates are requested', 
   assert.equal(row.day, null)
   assert.equal(row.result.status, 'modelled')
   assert.throws(() => compareScenario({ ...input, at: '2026-07-01' }, [candidate(flat)]))
+})
+
+test('winter policy reversal depends on the value of remaining energy, never on the settled bill', () => {
+  for (const [value, expected] of [
+    ['0.19', ['2.74', '2.73']],
+    ['0.20', ['2.70', '2.73']],
+    [undefined, [null, null]],
+  ] as const) {
+    const scenario = { ...input.scenario, terminalValueAUDPerKWh: value }
+    const results = policies
+      .slice(1)
+      .map(
+        (policy) =>
+          compareScenario({ ...input, scenario, policy }, [candidate(plan)]).rows[0]!.result,
+      )
+    assert.deepEqual(
+      results.map((r) => ('bill' in r ? r.bill.totalAUD : null)),
+      ['3.54', '2.73'],
+    )
+    assert.deepEqual(
+      results.map((r) => ('comparisonAUD' in r ? r.comparisonAUD : null)),
+      expected,
+    )
+    if (!value) assert.ok(results.every((r) => r.status === 'unpriced'))
+  }
 })

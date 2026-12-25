@@ -32,15 +32,16 @@ export const input = {
   day: { ...winter, export: { ...winter.export, startWh: 13500 } },
 } satisfies ComparisonInput
 
+export const candidates = [tiered, plan, flat].map((offer) => ({
+  offer,
+  terms: {
+    ...uncapped,
+    billing: { ...uncapped.billing, planId: offer.detail.planId },
+    charge: { ...uncapped.charge, dailyWh: offer === tiered ? null : uncapped.charge.dailyWh },
+  },
+}))
+
 if (import.meta.main) {
-  const candidates = [tiered, plan, flat].map((offer) => ({
-    offer,
-    terms: {
-      ...uncapped,
-      billing: { ...uncapped.billing, planId: offer.detail.planId },
-      charge: { ...uncapped.charge, dailyWh: offer === tiered ? null : uncapped.charge.dailyWh },
-    },
-  }))
   const comparison = compareScenario(input, candidates)
   if (process.argv.includes('--json')) console.log(JSON.stringify(comparison, null, 2))
   else {
@@ -55,7 +56,7 @@ if (import.meta.main) {
           charge: day?.charge.status,
           export: day?.export.status,
           dispatch: result.status,
-          billAUD: result.status === 'modelled' ? result.bill.totalAUD : '—',
+          billAUD: 'bill' in result ? result.bill.totalAUD : '—',
           comparisonAUD: result.status === 'modelled' ? result.comparisonAUD : '—',
         }
       }),

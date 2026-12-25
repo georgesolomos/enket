@@ -45,6 +45,13 @@ export function simulate(
   const importWh: number[] = []
   const exportWh: number[] = []
   let freeGridChargeWh = 0
+  let freeHouseholdWh = 0
+  let selectedExport: {
+    path: string
+    unitPrice: string
+    solarWh: number
+    batteryWh: number
+  } | null = null
   let date = ''
   let freeLeft = 0
   let premiumLeft = 0
@@ -65,6 +72,10 @@ export function simulate(
       premiumLeft = remaining(terms.export.dailyWh)
     }
     const mode = controller(policy, terms, segment)
+    // The selected band can also receive passive solar exports. Track
+    // those even when the policy never discharges to the grid.
+    if (mode.selected && !selectedExport)
+      selectedExport = { ...segment.exports!, solarWh: 0, batteryWh: 0 }
     for (let i = first; i < end; i++) {
       const load = loadWh[i]!
       const pv = Math.min(inverter, solarWh[i]!)
@@ -134,10 +145,15 @@ export function simulate(
 
       const batteryWh = store.step(charging, discharging)
       if (mode.free) {
+        freeHouseholdWh += Math.min(freeLeft, gridToLoad)
         freeLeft = Math.max(0, freeLeft - imported)
         freeGridChargeWh += gridToBattery
       }
-      if (mode.selected) premiumLeft -= exported
+      if (mode.selected && selectedExport) {
+        selectedExport.solarWh += solarToGrid
+        selectedExport.batteryWh += batteryToGrid
+        premiumLeft -= exported
+      }
       importWh.push(imported)
       exportWh.push(exported)
       intervals.push({
@@ -157,6 +173,8 @@ export function simulate(
     status: 'simulated' as const,
     intervals,
     freeGridChargeWh,
+    freeHouseholdWh,
+    selectedExport,
     trace: { intervalMinutes: minutes, importWh, exportWh },
     finish: store.finish(scenario.terminalMinimumWh),
   }
