@@ -10,7 +10,15 @@ import { exportReport, importReport, replayReport } from '../src/report/files.ts
 import { summaryCSV } from '../src/report/csv.ts'
 import { compareWindows } from '../src/comparison/windows.ts'
 import { fixture, input as windowInput } from './window-fixture.ts'
+import { day } from '../examples/billing.ts'
+import { flows, terms as blockTerms } from '../examples/blocks.ts'
+import { settleDailyBlocks } from '../src/billing/blocks.ts'
 
+const blockCases = ['house-and-pv-first', 'battery-first', 'delayed'].map((order) => [
+  day,
+  blockTerms,
+  flows(order),
+])
 const windowCases = [0, 1, 2].flatMap((index) => {
   const { candidate, study } = fixture(index)
   return ['2026-12-26', '2027-06-12'].map((date) => [
@@ -80,7 +88,9 @@ const worker = await build({
     import {exportReport,importReport,replayReport} from './src/report/files.ts'
     import {summaryCSV} from './src/report/csv.ts'
     import {compareWindows} from './src/comparison/windows.ts'
-    self.onmessage=({data:{fixtures,generatedAt,windowCases}})=>self.postMessage({
+    import {settleDailyBlocks} from './src/billing/blocks.ts'
+    self.onmessage=({data:{fixtures,generatedAt,windowCases,blockCases}})=>self.postMessage({
+      blocks: blockCases.map(args=>JSON.stringify(settleDailyBlocks(...args))),
       windows: windowCases.map(args=>JSON.stringify(compareWindows(...args))),
       results: fixtures.map(([set,offers])=>{
         const json=exportReport(set,offers,generatedAt)
@@ -97,17 +107,21 @@ const browser = await chromium.launch({
 })
 try {
   const page = await browser.newPage()
-  const { results, windows } = await page.evaluate(
-    ({ source, fixtures, generatedAt, windowCases }) =>
+  const { results, windows, blocks } = await page.evaluate(
+    ({ source, fixtures, generatedAt, windowCases, blockCases }) =>
       new Promise((resolve, reject) => {
         const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
         const worker = new Worker(url)
         worker.onmessage = (e) => resolve(e.data)
         worker.onerror = (e) => reject(Error(e.message + ' at worker line ' + e.lineno))
-        worker.postMessage({ fixtures, generatedAt, windowCases })
+        worker.postMessage({ fixtures, generatedAt, windowCases, blockCases })
         setTimeout(() => reject(Error('Worker timed out')), 15000)
       }),
-    { source: worker.outputFiles[0].text, fixtures, generatedAt, windowCases },
+    { source: worker.outputFiles[0].text, fixtures, generatedAt, windowCases, blockCases },
+  )
+  assert.deepEqual(
+    blocks,
+    blockCases.map((args) => JSON.stringify(settleDailyBlocks(...args))),
   )
   assert.deepEqual(
     windows,
@@ -121,7 +135,7 @@ try {
     assert.deepEqual(replay, snapshot)
   }
   console.log(
-    'Node and Chromium worker matched conditional windows, report replay, CSV, both Adelaide DST transitions and ±0.5 cent ties.',
+    'Node and Chromium worker matched daily blocks, conditional windows, report replay, CSV, both Adelaide DST transitions and ±0.5 cent ties.',
   )
 } finally {
   await browser.close()

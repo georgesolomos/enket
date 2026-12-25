@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 25 December 2026
 
-**The [P7c component checks](review/components.md) are complete. [P7d](#next-steps) is next.** The [pre-P6 review](audit/readiness.md) records the original counterexamples. Keep useful evidence visible when terms prevent a calculation. Private file import and replay work locally. No universal ranking or UI has been added.
+**The [P7d daily block calculation](src/billing/blocks.md) is complete. [P7e](#next-steps) is next.** The [pre-P6 review](audit/readiness.md) records the original counterexamples. Keep useful evidence visible when terms prevent a calculation. Private file import and replay work locally. No universal ranking or UI has been added.
 
 ## Product decisions to preserve
 
@@ -65,7 +65,11 @@ P7c added a [private Node adapter](src/components/flat.ts) and [scoped decisions
 
 P7c verification passed strict source and targeted compilation of eleven suites and the report example. [Twelve new tests](test/components.test.ts) include temporary cache verification, expiry, revocation, conflicting approvals, incomplete days, stale or changed evidence, unsupported conditions and a rounding counterexample. **179/179 tests** passed under UTC, Australia/Adelaide and America/New_York with identical component and window JSON and unchanged pilot matrix. Chromium parity passed for the existing pure worker, including billing, replay, CSV, DST and conditional windows. The private review adapter is Node only. Both synthetic exports, proposal schema, coverage register, 981 eligibility and readiness replays and 358 cache verifications reproduced.
 
-**Workspace state.** P7c started on clean main at `58e8a54` with P7b committed. [.gitignore](.gitignore) excludes node_modules, audit/raw and .enket. A fresh checkout will lack the local archives and example outputs. Tests use portable fixtures. Do not publish raw responses or retailer prose without checking redistribution rights.
+P7d added [time-ordered daily blocks](src/billing/blocks.ts) for fixed synthetic flows. The [example](examples/blocks.ts) scales the 50 and 30 kWh pilot blocks to 5 and 3 kWh. Swapping the order of house and battery use changes free charging from 3 to 4 kWh. Swapping PV and battery exports changes premium battery sales from 1.8 to 2.4 kWh. Identical meter flows retain a 16¢ net energy credit. Delaying a charge and sale past their windows changes it to a 22¢ cost. No supply, fees, terminal adjustment or complete bill. No real authorisations, changes to P5 dispatch or v1 file changes.
+
+P7d verification passed strict source and targeted compilation of twelve suites plus the report and block examples. [Sixteen new tests](test/blocks.test.ts) include a per-Wh cross-check at 65 cap sizes, nine P5 runs reconciled with P3, simultaneous origins, missing readings, reset clocks, DST, exact equality and rounding. **195/195 tests** passed under UTC, Australia/Adelaide and America/New_York with identical block, window and component JSON and the original pilot matrix. Chromium worker parity included all three block examples. Both synthetic exports, proposal schema, coverage register, 981 eligibility and readiness replays and 358 cache verifications reproduced.
+
+**Workspace state.** P7d started on clean main at `6bdeeff` with P7c committed. [.gitignore](.gitignore) excludes node_modules, audit/raw and .enket. A fresh checkout will lack the local archives and example outputs. Tests use portable fixtures. Do not publish raw responses or retailer prose without checking redistribution rights.
 
 ## Code map and invariants
 
@@ -91,6 +95,8 @@ P7c verification passed strict source and targeted compilation of eleven suites 
 
 - [checkCachedFlat](src/components/flat.ts) uses the latest verified local archive, system clock, fresh retailer and detail and separate trusted component register. [rehearseFlat](src/components/flat.ts) accepts historical test decisions only. The [service answers](src/components/decisions.ts) are private request fields outside profile v1. Both checks require plan eligibility, no exports and full contract days. Keep advisory notes separate from pricing decisions. The import copy may resolve only the missing unit hold at the fixed path. [settle](src/billing/bill.ts) retains exact supply and import numerators for rounding once. Never expose internal BigInt values through the file API.
 
+- [settleDailyBlocks](src/billing/blocks.ts) accepts complete contract days, synthetic recurring windows and UTC-stamped AC flows. Chronology fixes the split between readings. A mixed reading crossing a volume limit gives complementary origin ranges and an exact tier amount. A nonzero reading straddling a clock window holds only that day and direction. Each direction has a single shared counter, one excess rate and one outside rate. Inclusive prices replace base rates. Keep [P7b bounds](src/comparison/windows.md), [P7c permissions](review/components.md) and the chronological experiment separate.
+
 ## Open issues that affect correctness
 
 - Some prices have eight decimal places, including tiny positive rates advertised as free. Preserve exact source values. Missing, near-zero and zero have different meanings. EME and VEC time boundaries differ. The compiler handles either convention when supplied. Verify it for each real source. Check sign-up dates versus contract validity, supply clock and GST basis. A production authorisation must be tied to the source digest, endpoint, network and current evidence. Scenario terms alone cannot certify a real offer.
@@ -103,11 +109,13 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P7d · Test daily blocks against chronological flows
+### P7e · Compare dispatch policies under synthetic daily blocks
 
-**Start with a synthetic SolarMax-shaped day and portable tests.** Use the [P7b window cases](test/windows.test.ts) and [P3 settlement](src/billing/bill.ts) as references. Compare two time-ordered traces with identical daily totals and different timing of house demand, charging, PV and battery exports. Test exact equality, crossing a tier within a reading, daily resets under each clock, missing intervals, simultaneous origins and conservation of Wh and credit. Treat a shared block once per direction and never add an inclusive incentive to a base FiT. Keep physical ceilings independent of the chronological calculation.
+**Start with a regression test for a binding export block.** [P5](src/dispatch/flows.ts) currently limits all selected-window sales to the remaining premium volume. Test a full battery with surplus PV when the premium volume has run out but the excess rate is positive. Separate a commercial price change from a physical export cap. Check the import analogue when the house and charger share a free block. Keep the existing diagnostic cap semantics for older scenarios.
 
-Use explicit synthetic terms first. Keep real timed offers conditional until a reviewer can establish clock precedence, tariff, circuit scope, reset, tail, benefit interaction and permitted origin. Keep OVO fair use and ZEROHERO's conflicting periods out of hard daily settlement. Extend the component boundary only after the chronological arithmetic is independently checked. Real sign-off on Future X remains pending and need not block this work.
+Use one explicit synthetic contract for both controller and settlement. Test the resulting flows independently with [P7d](src/billing/blocks.ts), including shared inverter limits, reserve, passive exports, consecutive days and the terminal valuation. Keep current-interval information and avoid optimising retrospectively. Keep v1 report replay stable. Verify the combined calculation before expanding the reviewed component boundary.
+
+Real timed offers remain conditional until clock precedence, tariff, circuit scope, reset, tail, benefit interaction and permitted origin are established. Keep OVO fair use and ZEROHERO's conflicting periods out of hard daily settlement. Real sign-off on Future X remains pending and need not block synthetic comparisons.
 
 ### Before public use
 
@@ -121,6 +129,8 @@ Use explicit synthetic terms first. Keep real timed offers conditional until a r
 mise exec -- npm run typecheck
 mise exec -- npm test
 mise exec -- node examples/billing.ts
+mise exec -- node examples/blocks.ts
+mise exec -- node examples/blocks.ts --json
 mise exec -- node examples/opportunities.ts
 mise exec -- node examples/dispatch.ts
 mise exec -- node examples/comparison.ts

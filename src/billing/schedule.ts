@@ -8,10 +8,12 @@ import { civilDay, clockSpans, iso, minuteMs } from './clock.ts'
 import { priceUnits } from './money.ts'
 
 const utc = z.iso.datetime().refine((t) => Date.parse(t) % minuteMs === 0 && !/\.\d*[1-9]/.test(t))
-const horizon = z.strictObject({ start: utc, end: utc, timeZone }).refine(({ start, end }) => {
-  const duration = Date.parse(end) - Date.parse(start)
-  return duration > 0 && duration <= 367 * 86400000
-}, 'Expected a positive range of at most 367 days')
+export const billingRange = z
+  .strictObject({ start: utc, end: utc, timeZone })
+  .refine(({ start, end }) => {
+    const duration = Date.parse(end) - Date.parse(start)
+    return duration > 0 && duration <= 367 * 86400000
+  }, 'Expected a positive range of at most 367 days')
 
 // These are explicit scenario assumptions supplied by trusted code. No review
 // text, eligibility response or retailer feed can supply this decision.
@@ -31,7 +33,7 @@ export const billingTerms = z.strictObject({
     ])
     .nullable(),
 })
-export type BillingRange = z.infer<typeof horizon>
+export type BillingRange = z.infer<typeof billingRange>
 export type BillingTerms = z.infer<typeof billingTerms>
 type Direction = 'imports' | 'exports'
 type Block = (
@@ -117,7 +119,7 @@ function rates(
 }
 
 export function compileSchedule(offer: NormalisedOffer, range: BillingRange, input: BillingTerms) {
-  const { start, end, timeZone } = horizon.parse(range)
+  const { start, end, timeZone } = billingRange.parse(range)
   const terms = billingTerms.parse(input)
   const { exportOption } = terms
   const { interpretation: plan, constraints } = offer

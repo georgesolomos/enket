@@ -10,6 +10,8 @@ Run [the example](../../examples/billing.ts) with `node examples/billing.ts`. It
 | Net before rounding | Supply + imports − credit | 1.8030864 |
 | **Payable** | **Round once** | **1.80** |
 
+For synthetic hard daily limits and paid excess, see [daily allowances in time order](blocks.md). The independent experiment leaves the schedule compiler’s real tier holds intact.
+
 ## Contract boundary
 
 [compileSchedule](schedule.ts) takes a [normalised offer](../offer.ts), a BillingRange and explicit BillingTerms from trusted scenario code. The terms must name the same brand, plan ID and lastUpdated. These checks catch mistakes in scenarios. They do not prove retailer terms, household eligibility, tax treatment or permission to operate a battery. No live or cached plan has been approved. Keep this separate from review notes and imported JSON. A production adapter still needs evidence tied to the endpoint, source digest, network, applicable dates and household.
