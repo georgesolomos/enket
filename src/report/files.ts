@@ -1,0 +1,374 @@
+import { z } from 'zod'
+import { priceUnits } from '../billing/money.ts'
+import { capture, type Candidate } from '../comparison/compare.ts'
+import {
+  compareScenarios,
+  difference,
+  focus,
+  incompatibleInputs,
+  summarise,
+  type ScenarioSet,
+} from '../comparison/scenarios.ts'
+import { checkInputs } from '../dispatch/run.ts'
+import { policy, scenario, scenarioRange } from '../dispatch/scenario.ts'
+import { scenario as dayInput } from '../opportunities/bounds.ts'
+import { checkDayInputs, opportunityTerms } from '../opportunities/day.ts'
+import { profile } from '../profile.ts'
+import { amount, evidence, instant, label, revision, screen } from './evidence.ts'
+import { count, day, focus as focusField, range, run, summary } from './results.ts'
+
+export const limits = {
+  profileBytes: 64 * 1024,
+  reportBytes: 8 * 1024 * 1024,
+  csvBytes: 16 * 1024 * 1024,
+  offers: 100,
+  policies: 16,
+  cases: 32,
+  runs: 4096,
+  intervals: 2_000_000,
+  days: 40_000,
+} as const
+
+// Profile parsing elsewhere can pick a subset. A file must not hide additional fields.
+const household = profile.strict().extend({
+  site: profile.shape.site.strict(),
+  battery: profile.shape.battery.unwrap().strict().nullable(),
+  operatingPreferences: profile.shape.operatingPreferences.unwrap().strict().optional(),
+})
+const reference = z.strictObject({ offerIndex: count, policyIndex: count })
+const fileScenario = scenario.safeExtend({
+  label: scenario.shape.label.max(1024),
+  id: scenario.shape.id.max(1024),
+})
+const study = z.strictObject({
+  at: instant,
+  profile: household,
+  cases: z
+    .array(z.strictObject({ scenario: fileScenario, day: dayInput.optional() }))
+    .min(1)
+    .max(limits.cases),
+  policies: z.array(policy).min(1).max(limits.policies),
+  reference: reference.optional(),
+})
+const identity = revision.extend({
+  endpoint: capture.shape.endpoint.nullable(),
+  sha256: capture.shape.sha256.nullable(),
+})
+const context = z.strictObject({
+  range,
+  scenarioId: label,
+  solarBasis: scenario.shape.solarBasis.unwrap().nullable(),
+  intervalMinutes: count,
+  initialBatteryWh: count,
+  terminalMinimumWh: count,
+  terminalValueAUDPerKWh: amount.nullable(),
+  day: dayInput.nullable(),
+})
+const row = z.strictObject({
+  evidence,
+  source: capture.strict().nullable(),
+  screen,
+  assumptions: opportunityTerms.nullable(),
+  days: z.array(z.strictObject({ scenarioId: label, day: day.nullable() })).max(limits.cases),
+  policies: z
+    .array(
+      z.strictObject({
+        policy,
+        runs: z.array(run).max(limits.cases),
+        summary,
+        focus: z.array(focusField).max(5),
+      }),
+    )
+    .max(limits.policies),
+})
+const report = z.strictObject({
+  format: z.literal('enket.report'),
+  version: z.literal(1),
+  engineVersion: z.literal('1'),
+  adapterVersion: z.literal('1'),
+  generatedAt: z.iso.datetime(),
+  input: study,
+  selection: z.array(identity).min(1).max(limits.offers),
+  comparison: z.strictObject({
+    at: instant,
+    information: z.literal('current-interval'),
+    reference: reference.nullable(),
+    cases: z.array(context).max(limits.cases),
+    offers: z.array(row).max(limits.offers),
+  }),
+})
+export type Report = z.infer<typeof report>
+type Study = Report['input']
+type Selection = Report['selection']
+
+function checkBytes(json: string, max: number) {
+  if (json.length > max || new TextEncoder().encode(json).byteLength > max)
+    throw Error('File exceeds byte limit')
+}
+// Reject oversized collections before accumulating per-element validation
+// errors. Only the two meter-independent input series can be large.
+function checkCollections(value: unknown, depth = 0, key = '') {
+  if (depth > 24) throw Error('Excessive nesting')
+  if (Array.isArray(value)) {
+    if (key === 'loadWh' || key === 'solarWh') {
+      if (value.length > 367 * 1440 || value.some((n) => !Number.isSafeInteger(n) || n < 0))
+        throw Error('Invalid energy series')
+    } else {
+      if (value.length > 4096) throw Error('Collection too large')
+      for (const item of value) checkCollections(item, depth + 1)
+    }
+  } else if (value && typeof value === 'object') {
+    for (const [name, item] of Object.entries(value)) checkCollections(item, depth + 1, name)
+  }
+}
+function read(json: string, max: number): unknown {
+  checkBytes(json, max)
+  const data: unknown = JSON.parse(json)
+  checkCollections(data)
+  return data
+}
+function unique(values: readonly string[], name: string) {
+  if (new Set(values).size !== values.length) throw Error('Duplicate ' + name)
+}
+function checkProfile(home: Study['profile']) {
+  checkBytes(JSON.stringify(home), limits.profileBytes)
+  unique(home.priorities, 'priority')
+  unique(home.operatingPreferences?.willingness ?? [], 'operation')
+  return home
+}
+export function importProfile(json: string) {
+  return checkProfile(household.parse(read(json, limits.profileBytes)))
+}
+export function exportProfile(value: unknown) {
+  return JSON.stringify(checkProfile(household.parse(value)))
+}
+
+function selection(candidates: readonly Candidate[]): Selection {
+  return candidates.map(({ offer, capture }) =>
+    identity.parse({
+      ...revision.strip().parse(offer.interpretation),
+      endpoint: capture?.endpoint ?? null,
+      sha256: capture?.sha256 ?? null,
+    }),
+  )
+}
+
+// Bound both the dispatch loop and schedule compilation before running either.
+function checkWork(input: Study, selected: Selection) {
+  const { profile: home, cases, policies, reference } = input
+  checkProfile(home)
+  if (!selected.length || selected.length > limits.offers) throw Error('Invalid offer count')
+  if (reference && (!selected[reference.offerIndex] || !policies[reference.policyIndex]))
+    throw Error('Invalid reference')
+  unique(
+    selected.map(({ endpoint, brand, planId, lastUpdated }) =>
+      JSON.stringify([endpoint, brand, planId, lastUpdated]),
+    ),
+    'offer revision',
+  )
+  unique(
+    cases.map((c) => c.scenario.id),
+    'scenario ID',
+  )
+  unique(
+    policies.map((p) => {
+      if (p.kind === 'self-consumption') return p.kind
+      if (p.charge && p.charge.maxAUDPerKWh.length > 80) throw Error('Price too long')
+      return JSON.stringify([
+        p.kind,
+        p.charge?.targetWh,
+        p.charge && String(priceUnits(p.charge.maxAUDPerKWh)),
+        p.kind === 'selective-export' && p.keepWh,
+      ])
+    }),
+    'policy',
+  )
+  let intervals = 0,
+    days = 0
+  for (const { scenario: s } of cases) {
+    intervals += s.loadWh.length
+    days += Math.ceil((s.loadWh.length * s.intervalMinutes) / 1440)
+    if ((s.terminalValueAUDPerKWh?.length ?? 0) > 80) throw Error('Price too long')
+  }
+  const multiplier = selected.length * policies.length
+  if (
+    multiplier * cases.length > limits.runs ||
+    multiplier * intervals > limits.intervals ||
+    multiplier * days > limits.days
+  )
+    throw Error('Simulation work limit exceeded')
+  for (const { scenario: s, day } of cases) {
+    if (day) checkDayInputs(home, day)
+    for (const p of policies) checkInputs(home, s, p)
+  }
+}
+
+// Both sides have passed the same schemas, including key ordering.
+function same(actual: unknown, expected: unknown, field: string) {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) throw Error('Inconsistent ' + field)
+}
+function rateIndex(pricing: Report['comparison']['offers'][number]['evidence']['imports']) {
+  const rates = new Map<string, string>()
+  for (const band of pricing.bands) {
+    for (const [i, rate] of band.rates.entries()) {
+      if (rate.path !== band.path + '/rates/' + i || rates.has(rate.path))
+        throw Error('Invalid rate reference')
+      rates.set(rate.path, rate.unitPrice)
+    }
+  }
+  return rates
+}
+function checkLinks(file: Report) {
+  const { input, selection, comparison } = file
+  const { cases, policies, reference, profile } = input
+  const { offers } = comparison
+  same(comparison.at, input.at, 'decision instant')
+  same(comparison.reference, reference ?? null, 'reference')
+  same(
+    comparison.cases,
+    cases.map(({ scenario: s, day }) =>
+      context.parse({
+        intervalMinutes: s.intervalMinutes,
+        initialBatteryWh: s.initialBatteryWh,
+        terminalMinimumWh: s.terminalMinimumWh,
+        range: scenarioRange(s, profile.site.timeZone),
+        scenarioId: s.id,
+        solarBasis: s.solarBasis ?? null,
+        terminalValueAUDPerKWh: s.terminalValueAUDPerKWh ?? null,
+        day: day ?? null,
+      }),
+    ),
+    'scenario context',
+  )
+  if (offers.length !== selection.length) throw Error('Invalid offer count')
+  const incompatible = incompatibleInputs(comparison.cases)
+  for (const [i, offer] of offers.entries()) {
+    const { evidence, source, assumptions, screen } = offer
+    const imports = rateIndex(evidence.imports)
+    const exports = rateIndex(evidence.exports)
+    same(
+      evidence.timedExport,
+      evidence.exports.bands.filter((b) => b.windows).map((b) => b.path),
+      'timed exports',
+    )
+    if (
+      evidence.imports.basis === 'published' &&
+      evidence.freeImport.some((b) => imports.get(b.path) !== b.unitPrice)
+    )
+      throw Error('Invalid free import reference')
+    const key = revision.strip().parse(evidence)
+    same(
+      selection[i],
+      { ...key, endpoint: source?.endpoint ?? null, sha256: source?.sha256 ?? null },
+      'offer identity',
+    )
+    if (source && (source.reviewState === 'approved') !== (source.reviewExpiresAt !== null))
+      throw Error('Inconsistent review expiry')
+    if (source && assumptions) throw Error('Captured evidence cannot carry permissions')
+    if (assumptions) same(revision.strip().parse(assumptions.billing), key, 'assumption revision')
+    if (!assumptions && screen.status === 'shortlisted') throw Error('Missing assumptions')
+    same(
+      offer.days.map((d) => d.scenarioId),
+      cases.map((c) => c.scenario.id),
+      'day order',
+    )
+    for (const [k, { day }] of offer.days.entries()) {
+      if (!day) continue
+      if (
+        !cases[k]!.day ||
+        screen.status !== 'shortlisted' ||
+        day.range.start !== cases[k]!.scenario.start ||
+        day.range.timeZone !== profile.site.timeZone ||
+        Date.parse(day.range.end) <= Date.parse(day.range.start) ||
+        Date.parse(day.range.end) > Date.parse(comparison.cases[k]!.range.end) ||
+        day.charge.windows.some((w) => imports.get(w.path) !== w.unitPrice) ||
+        day.export.windows.some(
+          (w) => exports.get(w.path) !== w.unitPrice || w.path !== assumptions?.export.ratePath,
+        )
+      )
+        throw Error('Invalid day reference')
+    }
+    same(
+      offer.policies.map((p) => p.policy),
+      policies,
+      'policy order',
+    )
+    for (const group of offer.policies) {
+      same(
+        group.runs.map((r) => r.scenarioId),
+        cases.map((c) => c.scenario.id),
+        'run order',
+      )
+      for (const [k, { result, differenceAUD }] of group.runs.entries()) {
+        const stopped = result.status === 'excluded' || result.status === 'needs-confirmation'
+        if (screen.status !== (stopped ? result.status : 'shortlisted'))
+          throw Error('Inconsistent screen')
+        if ('interval' in result && result.interval >= cases[k]!.scenario.loadWh.length)
+          throw Error('Invalid interval')
+        if ('selectedExport' in result && result.selectedExport) {
+          const band = result.selectedExport
+          if (
+            band.path !== assumptions?.export.ratePath ||
+            exports.get(band.path) !== band.unitPrice ||
+            band.wh !== band.solarWh + band.batteryWh ||
+            band.wh > result.exportedWh
+          )
+            throw Error('Invalid selected export')
+        }
+        const baseline =
+          reference &&
+          offers[reference.offerIndex]?.policies[reference.policyIndex]?.runs[k]?.result
+        same(differenceAUD, difference(result, baseline), 'reference difference')
+      }
+      const expected = summarise(group.runs, incompatible)
+      same(group.summary, summary.parse(expected), 'coverage or range')
+      same(
+        group.focus,
+        z.array(focusField).parse(focus(profile.priorities, offer, group.policy, expected)),
+        'priorities',
+      )
+    }
+  }
+}
+
+// Snapshot validation says nothing about authenticity. No tariff is compiled here.
+export function importReport(json: string): Report {
+  const file = report.parse(read(json, limits.reportBytes))
+  checkWork(file.input, file.selection)
+  checkLinks(file)
+  return file
+}
+export function exportReport(
+  value: ScenarioSet,
+  candidates: readonly Candidate[],
+  generatedAt: string,
+): string {
+  generatedAt = report.shape.generatedAt.parse(generatedAt)
+  const input = study.parse(value)
+  checkBytes(JSON.stringify(input), limits.reportBytes)
+  const selected = selection(candidates)
+  checkWork(input, selected)
+  const file = report.parse({
+    format: 'enket.report',
+    version: 1,
+    engineVersion: '1',
+    adapterVersion: '1',
+    generatedAt,
+    input,
+    selection: selected,
+    comparison: compareScenarios(input, candidates),
+  })
+  checkLinks(file)
+  checkCollections(file)
+  const json = JSON.stringify(file)
+  checkBytes(json, limits.reportBytes)
+  return json
+}
+
+// Only independently supplied candidates can provide terms or review state.
+// The saved selection constrains identity and order, never grants authority.
+export function replayReport(json: string, candidates: readonly Candidate[]) {
+  const file = importReport(json)
+  same(selection(candidates), file.selection, 'replay candidates')
+  return compareScenarios(file.input, candidates)
+}

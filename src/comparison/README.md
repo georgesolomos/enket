@@ -36,7 +36,7 @@ Call [compareScenarios](scenarios.ts) with one decision instant, household, list
 - Evening samples measure stored Wh above reserve at 20:00 in the site's time zone on each day, rounded down to whole Wh. This is an illustrative checkpoint after evening demand begins. It cannot establish outage support or deliverable AC energy. Missing battery or an interval straddling the checkpoint leaves the aggregate unknown. Prices can still be calculated.
 - `focus` follows the owner's priority order, with duplicate priorities shown once. Lower downside shows the highest tested adjusted cost. Higher surplus shows the lowest, which can still be a cost. Reserve coverage shows the least evening headroom. Stable rates shows the contractual fixed flag, presence of variation wording and the two pricing bases. Simpler operation highlights the required modes and actions. Changing the order leaves the calculations and offer order intact. There is no weighted score.
 
-Use `--json` to inspect the projection locally. Keep the original inputs alongside it for reruns. Portable report import and export are planned for P6c. See [matched scenario tests](../../test/scenarios.test.ts).
+Use `--json` to inspect the projection locally. For a [portable report](../report/README.md) including the original inputs, run `node examples/report.ts`. See [matched scenario tests](../../test/scenarios.test.ts).
 
 ## Evidence and one scenario
 
@@ -74,4 +74,4 @@ A two-day Adelaide winter trace beginning at 14:30 UTC starts at local midnight 
 
 Use [cachedCandidate](../interpret/inspect.ts) in Node with the collector root, endpoint and opaque plan ID. Pass the returned object to `compareScenario`. Cached candidates carry the snapshot, detail digest, retrieval instant, review ID, review state at read time and any active expiry. They only supply evidence. An approved human or AI-assisted interpretation cannot authorise a tariff.
 
-The [projection](evidence.ts) excludes raw details, display and contract prose, private eligibility explanations and review findings. The result still describes a household's choices and is private. It has no import contract or executable authority. [Portable tests](../../test/comparison.test.ts) cover mixed outcomes, approval and clock boundaries. [Offline replay](../../audit/readiness.mjs) checks evidence retention on the discovery archive.
+The [projection](evidence.ts) excludes raw details, display and contract prose, private eligibility explanations and review findings. The result still describes a household's choices and is private. The [report reader](../report/files.ts) accepts a versioned envelope and requires independent candidates for replay. [Portable tests](../../test/comparison.test.ts) cover mixed outcomes, approval and clock boundaries. [Offline replay](../../audit/readiness.mjs) checks evidence retention on the discovery archive.

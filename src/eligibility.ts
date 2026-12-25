@@ -5,26 +5,28 @@ import { assessEffort } from './interpret/preferences.ts'
 
 type Status = 'eligible' | 'ineligible' | 'needs-confirmation'
 // Codes survive projection. Private explanations may contain source prose or household fields.
-type Check =
-  | 'availability'
-  | 'customer-type'
-  | 'fuel'
-  | 'postcode'
-  | 'distributor'
-  | 'meter'
-  | 'contract'
-  | 'network-tariff'
-  | 'smart-meter'
-  | 'solar'
-  | 'battery'
-  | 'vpp'
-  | 'equipment'
-  | 'qualifications'
-  | 'retailer-condition'
-  | 'inverter'
-  | 'government-fit'
-  | 'installation'
-  | 'benefit'
+export const checkCode = z.enum([
+  'availability',
+  'customer-type',
+  'fuel',
+  'postcode',
+  'distributor',
+  'meter',
+  'contract',
+  'network-tariff',
+  'smart-meter',
+  'solar',
+  'battery',
+  'vpp',
+  'equipment',
+  'qualifications',
+  'retailer-condition',
+  'inverter',
+  'government-fit',
+  'installation',
+  'benefit',
+])
+type Check = z.infer<typeof checkCode>
 type Reason = { status: Status; path: string; code: Check; reason: string; statement?: string }
 const root = '/electricityContract'
 const check = 'needs-confirmation'

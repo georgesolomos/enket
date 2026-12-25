@@ -9,6 +9,7 @@ import { assessEligibility } from '../src/eligibility.ts'
 import home from '../examples/home.json' with { type: 'json' }
 import { policies, scenarios } from '../examples/dispatch.ts'
 import { compareScenario } from '../src/comparison/compare.ts'
+import { exportReport, importReport, limits } from '../src/report/files.ts'
 
 const at = '2026-12-24T06:00:00Z'
 const type4 = { ...home, site: { ...home.site, meterType: 'Type 4', smartMeter: true } }
@@ -77,6 +78,20 @@ for (const [i, row] of rows.entries()) {
   assert.equal(row.evidence.holds.length, o.blockers.length)
   assert.equal(row.day, null)
   assert.ok(!('bill' in row.result))
+}
+// Exercise the private format in bounded selections. These older discovery
+// captures lack the P1b manifest, so do not invent snapshot or review IDs.
+const input = { at, profile: type4, cases: [{ scenario: scenarios[1] }], policies: [policies[1]] }
+for (let i = 0; i < offers.length; i += limits.offers) {
+  const batch = offers.slice(i, i + limits.offers).map((offer) => ({ offer }))
+  const { comparison } = importReport(exportReport(input, batch, at))
+  assert.equal(comparison.offers.length, batch.length)
+  for (const [j, offer] of comparison.offers.entries()) {
+    const original = rows[i + j]
+    assert.deepEqual(offer.evidence, original.evidence)
+    assert.deepEqual(offer.screen, original.screen)
+    assert.deepEqual(offer.policies[0].runs[0].result, original.result)
+  }
 }
 console.log(
   JSON.stringify(

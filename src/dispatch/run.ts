@@ -17,7 +17,7 @@ import {
   type Policy,
 } from './scenario.ts'
 
-function checkInputs(home: Profile, trace: Scenario, strategy: Policy) {
+export function checkInputs(home: Profile, trace: Scenario, strategy: Policy) {
   const capacity = home.battery?.usableWh ?? 0
   const reserve = home.battery?.reserveWh ?? 0
   if (

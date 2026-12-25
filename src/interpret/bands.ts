@@ -3,7 +3,7 @@ import type { Detail } from '../ingest/source.ts'
 
 // Keep the source boundaries. EME and VEC use different end-minute conventions.
 const time = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$|^24:00$/)
-const windows = z
+export const windows = z
   .array(
     z.object({
       days: z.array(z.enum(['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'])).min(1),
@@ -91,7 +91,11 @@ export function extract(c: Detail['electricityContract'], side: 'import' | 'expo
       })
       if (rates.data.rates.some((r) => !r.measureUnit))
         issues.push({ path, reason: 'Confirm missing rate unit' })
-      if (rates.data.rates.some((r) => !zero(r.unitPrice) && Math.abs(Number(r.unitPrice)) <= 0.000001))
+      if (
+        rates.data.rates.some(
+          (r) => !zero(r.unitPrice) && Math.abs(Number(r.unitPrice)) <= 0.000001,
+        )
+      )
         issues.push({ path, reason: 'Confirm near-zero price before treating it as free' })
     }
   }

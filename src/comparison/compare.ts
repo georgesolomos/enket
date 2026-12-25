@@ -17,7 +17,7 @@ import { profile, type Profile } from '../profile.ts'
 import { evidence, hold, screening } from './evidence.ts'
 
 const digest = z.string().regex(/^[0-9a-f]{64}$/)
-const capture = z.object({
+export const capture = z.object({
   snapshot: digest,
   endpoint: z.string().min(1),
   sha256: digest,
@@ -38,7 +38,7 @@ export type ComparisonInput = {
   profile: unknown
   scenario: Scenario
   policy: Policy
-  day?: ScenarioDay
+  day?: ScenarioDay | undefined
 }
 
 // A P4 estimate is independent of the trace. Only use a complete contract

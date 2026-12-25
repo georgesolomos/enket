@@ -12,19 +12,21 @@ type Policy = ComparisonInput['policy']
 type Comparison = ReturnType<typeof compareScenario>
 type Row = Comparison['rows'][number]
 type Result = Row['result']
-type Run = { scenarioId: string; result: Result; differenceAUD: string | null }
 
 export type ScenarioSet = {
   at: string
   profile: unknown
   cases: readonly Case[]
   policies: readonly Policy[]
-  reference?: { offerIndex: number; policyIndex: number }
+  reference?: { offerIndex: number; policyIndex: number } | undefined
 }
 
 // Differences describe the two displayed, independently rounded costs.
 // Never substitute a bill or compare results from different scenario columns.
-function difference(result: Result, reference: Result | undefined) {
+type Outcome =
+  | Pick<Extract<Result, { status: 'modelled' }>, 'status' | 'comparisonAUD' | 'evening'>
+  | { status: Exclude<Result['status'], 'modelled'> }
+export function difference(result: Outcome, reference: Outcome | undefined) {
   if (result.status !== 'modelled' || reference?.status !== 'modelled') return null
   return displayAUD(
     priceUnits(result.comparisonAUD)! - priceUnits(reference.comparisonAUD)!,
@@ -33,10 +35,11 @@ function difference(result: Result, reference: Result | undefined) {
   )
 }
 
-function incompatibleInputs(cases: Comparison[]) {
+type Context = Omit<Comparison, 'at' | 'rows' | 'policy'>
+export function incompatibleInputs(cases: Context[]) {
   const first = cases[0]!
-  const duration = (c: Comparison) => Date.parse(c.range.end) - Date.parse(c.range.start)
-  const value = (c: Comparison) =>
+  const duration = (c: Context) => Date.parse(c.range.end) - Date.parse(c.range.start)
+  const value = (c: Context) =>
     c.terminalValueAUDPerKWh === null ? null : priceUnits(c.terminalValueAUDPerKWh)
   const changes = []
   if (cases.some((c) => duration(c) !== duration(first))) changes.push('duration')
@@ -47,7 +50,7 @@ function incompatibleInputs(cases: Comparison[]) {
   return changes
 }
 
-function summarise(runs: Run[], incompatible: string[]) {
+export function summarise(runs: { scenarioId: string; result: Outcome }[], incompatible: string[]) {
   const missing = []
   const costs: { scenarioId: string; cost: bigint; comparisonAUD: string }[] = []
   let minimumEveningWh: number | null = null
@@ -92,9 +95,9 @@ function summarise(runs: Run[], incompatible: string[]) {
 
 // Priorities order the facts shown first. They do not change simulation,
 // vetoes, the order of the offers or the operator's chosen policy.
-function focus(
+export function focus(
   priorities: Profile['priorities'],
-  row: Row,
+  row: Pick<Row, 'evidence' | 'screen' | 'assumptions'>,
   policy: Policy,
   summary: ReturnType<typeof summarise>,
 ) {

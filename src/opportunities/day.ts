@@ -10,7 +10,7 @@ import { minuteMs } from '../billing/clock.ts'
 import { displayAUD, priceUnits, scale } from '../billing/money.ts'
 import { zero } from '../interpret/bands.ts'
 import type { NormalisedOffer } from '../offer.ts'
-import { profile } from '../profile.ts'
+import { profile, type Profile } from '../profile.ts'
 import {
   action,
   chargeBound,
@@ -53,6 +53,26 @@ function physicalOnly<T extends { status: 'bounded' }>(
   return { status: 'physical-only' as const, reasons: [reason], physicalCeiling }
 }
 
+export function checkDayInputs(home: Profile, day: ScenarioDay) {
+  const { battery, site } = home
+  if (
+    site.importLimitW != null &&
+    day.charge.houseImportW !== null &&
+    day.charge.houseImportW > site.importLimitW
+  )
+    throw Error('Household imports exceed the connection limit')
+  for (const state of [day.charge, day.export]) {
+    if (battery && state.startWh !== null && state.startWh > battery.usableWh)
+      throw Error('Battery state exceeds usable capacity')
+    if (
+      site.totalInverterW != null &&
+      state.inverterAvailableW !== null &&
+      state.inverterAvailableW > site.totalInverterW
+    )
+      throw Error('Available inverter power exceeds the site rating')
+  }
+}
+
 // One contract day. These alternatives have independent starting states.
 // No state, earnings or allowance is transferred from one to the other.
 export function assessDay(
@@ -89,23 +109,8 @@ export function assessDay(
     schedule.segments.at(-1)!.endMinute !== 1440
   )
     throw Error('Provide exactly one complete contract day')
+  checkDayInputs(home, day)
   const { battery, site } = home
-  if (
-    site.importLimitW != null &&
-    day.charge.houseImportW !== null &&
-    day.charge.houseImportW > site.importLimitW
-  )
-    throw Error('Household imports exceed the connection limit')
-  for (const state of [day.charge, day.export]) {
-    if (battery && state.startWh !== null && state.startWh > battery.usableWh)
-      throw Error('Battery state exceeds usable capacity')
-    if (
-      site.totalInverterW != null &&
-      state.inverterAvailableW !== null &&
-      state.inverterAvailableW > site.totalInverterW
-    )
-      throw Error('Available inverter power exceeds the site rating')
-  }
 
   const free = windows(schedule, 'imports')
   const paid = windows(schedule, 'exports', terms.export.ratePath)

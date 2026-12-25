@@ -7,16 +7,19 @@
   },
   "scripts": {
     "test": "node --test test/*.test.ts",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "test:browser": "node test/browser.mjs"
   },
   "devDependencies": {
     "@tsconfig/node26": "26.0.2",
     "@tsconfig/strictest": "2.0.9",
     "@types/node": "26.6.12",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
     "prettier": "3.7.4",
     "typescript": "7.1.2"
   },
   "dependencies": {
-    "zod": "4.1.13"
+    "zod": "4.6.7"
   }
 }

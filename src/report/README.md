@@ -1,0 +1,43 @@
+# P6c · Local reports and replay
+
+Run the [synthetic study](../../examples/report.ts) from the repository root. It checks the imported result against an independent rerun and writes JSON or CSV to standard output. For example, with mise active, save both under the ignored local directory.
+
+```sh
+mkdir -p .enket/examples
+node examples/report.ts > .enket/examples/study.report.json
+node examples/report.ts --csv > .enket/examples/study.csv
+```
+
+The CSV has 27 rows. Eighteen contain adjusted costs. Nine keep the reason that the free tier could not be priced. The winter scheduled policy on the free afternoon offer shows a $3.54 bill and $2.48 adjusted cost. Its −$2.17 difference is relative to flat self-consumption in that same winter case.
+
+## File boundary
+
+The [file functions](files.ts) run in Node and the browser. They operate on JSON strings in memory. File selection, persistence and downloads belong to the eventual UI. The caller supplies the generation time explicitly, independently of the decision instant and weather calendar.
+
+```ts
+const home = importProfile(profileJSON)
+const json = exportReport({ ...study, profile: home }, candidates, generatedAt)
+const saved = importReport(json)
+const csv = summaryCSV(json)
+const current = replayReport(json, candidates)
+```
+
+- `exportProfile` and `importProfile` support just the v1 [profile](../../examples/home.json). This is enough to start a new study. A postcode is a four-character string.
+- `exportReport` computes the [comparison](../comparison/README.md) from one scenario set and ordered, independently supplied candidates. A v1 `enket.report` includes `generatedAt`, engine and adapter versions, `input`, `selection` and `comparison`. Engine and adapter revisions both start at the string `"1"`. Change these independently as numerical behaviour or evidence interpretation changes. Unknown versions require explicit migration.
+- `input` includes the profile, decision instant, every original load and solar series in Wh, provenance, optional independent day assumptions, fixed policy parameters and optional reference. `selection` binds zero-based offer indices to ordered brand, opaque ID and revision, plus endpoint and raw SHA-256 where available. The comparison retains the projected [evidence and screening](evidence.ts), capture metadata, assumptions, [outcomes](results.ts), differences, coverage, ranges and priority fields. No raw payload, retailer conditions, review prose, compiled schedule or interval-by-interval dispatch log is included.
+- `importReport` validates the snapshot for inspection offline. It checks order, identifiers, rate references, policy parameters and scenario context. It rederives differences, summaries and priority fields from the saved outcomes. **An edited file can still contain false claims.** Validation cannot authenticate a bill, a review, a permission or household consent. Render imported strings as plain text. Keep both formats private. Even the CSV can contain personal labels and reveal household patterns.
+- `replayReport` requires independently loaded candidates matching the ordered selection. Only the household inputs, scenarios, policies, reference and decision time are reused for calculation. A changed digest or revision needs a new study. For matching identities, missing trusted terms can turn a previously modelled case into a pending case. A new review state can appear on replay. Never build candidates, review decisions or executable terms from the file. All authorisation remains external. The original decision instant is retained, so replay does not establish availability today.
+- [`summaryCSV`](csv.ts) reads validated JSON and emits UTF-8 comma-separated text with CRLF endings. One row represents one offer, fixed policy and case. A missing quantity or cost is blank. Zero is explicit. An unpriced run can still have a bill when only terminal valuation is missing. The selected export credit is included in the bill. Policy ranges repeat on each case row. Text fields are quoted, control characters flattened and potential formulas prefixed with an apostrophe. Use JSON for exact text, traces and decimals.
+
+## Scope and limits
+
+The initial [limits](files.ts) are local resource budgets. Check file size before reading in a future browser picker. Profiles are limited to 64 KiB, reports to 8 MiB and CSV output to 16 MiB. Reports allow 100 offers, 16 policy configurations, 32 cases and 4,096 runs. Count the sum of case intervals and elapsed days (rounded up per case) times offers times policies. Limits are two million intervals and 40,000 days. A full year of five-minute readings on three offers and three policies fits the work budget. The 367-day scenario limit still applies. Large catalogues need smaller selections. These checks apply to file operations. Direct trusted engine calls retain their existing behaviour.
+
+[Portable tests](../../test/report.test.ts) cover all six statuses, both unpriced outcomes, rate links, order, malicious text and work limits. The [archive audit](../../audit/readiness.mjs) round-trips selections without supplying permissions. To check [worker parity](../../test/browser.mjs), install the matching test browser once after `npm ci`, then run the separate integration test.
+
+```sh
+node_modules/.bin/playwright-core install chromium --only-shell
+npm run test:browser
+```
+
+esbuild bundles the pure engine in memory. Playwright runs a dedicated Web Worker in headless Chromium. Only synthetic data crosses the worker boundary. The test compares JSON and CSV byte for byte, checks replay, and independently asserts 20:00 local on both Adelaide DST transitions and rounding of ±0.5 cent to ±1 cent. The ordinary Node test suite needs no browser.

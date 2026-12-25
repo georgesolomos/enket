@@ -1,0 +1,89 @@
+import { importReport, limits } from './files.ts'
+
+// Keep one physical line per run. Quoting alone does not prevent a spreadsheet
+// from interpreting a text cell as a formula. Only schema-checked numbers and
+// decimal strings bypass text handling, so negative costs stay numeric.
+function text(value: string) {
+  const cleaned = value.replace(/[\p{Cc}\u2028\u2029]/gu, ' ')
+  const prefix = /^[\s\p{Cf}]*[=+@-]/u.test(cleaned.normalize('NFKC')) ? "'" : ''
+  return '"' + prefix + cleaned.replaceAll('"', '""') + '"'
+}
+
+export function summaryCSV(json: string) {
+  const { input, comparison } = importReport(json)
+  const encoder = new TextEncoder()
+  let bytes = 0
+  const lines: string[] = []
+  function append(line: string) {
+    bytes += encoder.encode(line).length + 2
+    if (bytes > limits.csvBytes) throw Error('CSV exceeds byte limit')
+    lines.push(line)
+  }
+  for (const [offerIndex, offer] of comparison.offers.entries()) {
+    for (const [policyIndex, group] of offer.policies.entries()) {
+      const { policy, summary } = group
+      const charge = policy.kind === 'self-consumption' ? null : policy.charge
+      for (const [i, { scenarioId, result, differenceAUD }] of group.runs.entries()) {
+        const { scenario } = input.cases[i]!
+        const bill = 'bill' in result ? result.bill : null
+        const flows = 'importedWh' in result ? result : null
+        const reasons =
+          'issues' in result
+            ? result.issues
+            : 'reason' in result
+              ? [result.reason]
+              : result.status === 'modelled'
+                ? []
+                : [
+                    ...('code' in result && result.code ? [result.code] : []),
+                    ...offer.screen.vetoes,
+                    ...offer.screen.questions,
+                    ...offer.screen.plan.reasons
+                      .filter((r) => r.status !== 'eligible')
+                      .map((r) => r.code),
+                  ]
+        const ref = input.reference
+        const row = {
+          offerIndex,
+          brand: text(offer.evidence.brand),
+          planId: text(offer.evidence.planId),
+          lastUpdated: text(offer.evidence.lastUpdated),
+          policyIndex,
+          policy: text(policy.kind),
+          targetWh: charge?.targetWh,
+          maxAUDPerKWh: charge?.maxAUDPerKWh,
+          keepWh: policy.kind === 'selective-export' ? policy.keepWh : null,
+          scenarioId: text(scenarioId),
+          scenario: text(scenario.label),
+          start: text(scenario.start),
+          end: text(comparison.cases[i]!.range.end),
+          terminalValueAUDPerKWh: scenario.terminalValueAUDPerKWh,
+          status: text(result.status),
+          reasons: text(reasons.join(' | ')),
+          importedWh: flows?.importedWh,
+          exportedWh: flows?.exportedWh,
+          freeHouseholdWh: flows?.freeHouseholdWh,
+          freeGridChargeWh: flows?.freeGridChargeWh,
+          selectedSolarWh: flows?.selectedExport?.solarWh,
+          selectedBatteryWh: flows?.selectedExport?.batteryWh,
+          selectedCreditAUD: flows?.selectedExport?.creditAUD,
+          finalBatteryWh: flows?.finalBatteryWh,
+          billAUD: bill?.totalAUD,
+          terminalAdjustmentAUD: result.status === 'modelled' ? result.terminalAdjustmentAUD : null,
+          comparisonAUD: result.status === 'modelled' ? result.comparisonAUD : null,
+          referenceOfferIndex: ref?.offerIndex,
+          referencePolicyIndex: ref?.policyIndex,
+          differenceAUD,
+          modelledCases: summary.coverage.modelled,
+          totalCases: summary.coverage.total,
+          bestAUD: summary.range?.best.comparisonAUD,
+          worstAUD: summary.range?.worst.comparisonAUD,
+          minimumEveningWh: summary.minimumEveningWh,
+        }
+        if (!lines.length) append(Object.keys(row).join(','))
+        append(Object.values(row).join(','))
+      }
+    }
+  }
+  return lines.join('\r\n') + '\r\n'
+}
