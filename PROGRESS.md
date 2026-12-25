@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 25 December 2026
 
-**The [P7d daily block calculation](src/billing/blocks.md) is complete. [P7e](#next-steps) is next.** The [pre-P6 review](audit/readiness.md) records the original counterexamples. Keep useful evidence visible when terms prevent a calculation. Private file import and replay work locally. No universal ranking or UI has been added.
+**The [P7e synthetic battery policy comparison](src/dispatch/blocks.md) is complete. [P7f](#next-steps) is proposed next.** The [pre-P6 review](audit/readiness.md) records the original counterexamples. Keep useful evidence visible when terms prevent a calculation. Private file import and replay work locally. No universal ranking or UI has been added.
 
 ## Product decisions to preserve
 
@@ -69,7 +69,11 @@ P7d added [time-ordered daily blocks](src/billing/blocks.ts) for fixed synthetic
 
 P7d verification passed strict source and targeted compilation of twelve suites plus the report and block examples. [Sixteen new tests](test/blocks.test.ts) include a per-Wh cross-check at 65 cap sizes, nine P5 runs reconciled with P3, simultaneous origins, missing readings, reset clocks, DST, exact equality and rounding. **195/195 tests** passed under UTC, Australia/Adelaide and America/New_York with identical block, window and component JSON and the original pilot matrix. Chromium worker parity included all three block examples. Both synthetic exports, proposal schema, coverage register, 981 eligibility and readiness replays and 358 cache verifications reproduced.
 
-**Workspace state.** P7d started on clean main at `6bdeeff` with P7c committed. [.gitignore](.gitignore) excludes node_modules, audit/raw and .enket. A fresh checkout will lack the local archives and example outputs. Tests use portable fixtures. Do not publish raw responses or retailer prose without checking redistribution rights.
+P7e added [compareBlockPolicies](src/dispatch/blocks.ts). The [example](examples/block-dispatch.ts) runs four policies on three pairs of days with P7d pricing. The regression reproduced a full battery curtailing 1.2 kWh after 3 kWh of premium sales. With an explicit 5¢ tail the surplus earns 6¢. In winter the 15¢ policy earns 90¢ on 6 kWh, saves about 6.3¢ on net energy and finishes 3.304 kWh below scheduled charging alone. Their order changes at about 1.92¢ per stored kWh. [Worked example and limitations](src/dispatch/blocks.md). Synthetic energy costs only. No real component approvals, v1 schema changes or live collection.
+
+P7e verification passed strict source and targeted compilation of thirteen suites and three examples. [Seventeen new tests](test/block-dispatch.test.ts) cover prices at the boundary, mixed flows, consent, chronology, reserve, inverter, terminal valuation, DST and independent P7d settlement of all twelve runs. **212/212 tests** passed under UTC, Australia/Adelaide and America/New_York with matching block, policy, window and component outputs and unchanged pilot matrix. Chromium worker parity passed including all twelve policy runs. Both v1 example exports, review proposal schema and coverage register reproduced. Eligibility and readiness replayed 981 captures with 214 window-bearing rows, 922 exclusions and 59 pending comparisons. All 358 cached details verified.
+
+**Workspace state.** P7e started on clean main at `7e1d85f` with P7d committed. [.gitignore](.gitignore) excludes node_modules, audit/raw and .enket. A fresh checkout will lack the local archives and example outputs. Tests use portable fixtures. Do not publish raw responses or retailer prose without checking redistribution rights.
 
 ## Code map and invariants
 
@@ -97,6 +101,8 @@ P7d verification passed strict source and targeted compilation of twelve suites 
 
 - [settleDailyBlocks](src/billing/blocks.ts) accepts complete contract days, synthetic recurring windows and UTC-stamped AC flows. Chronology fixes the split between readings. A mixed reading crossing a volume limit gives complementary origin ranges and an exact tier amount. A nonzero reading straddling a clock window holds only that day and direction. Each direction has a single shared counter, one excess rate and one outside rate. Inclusive prices replace base rates. Keep [P7b bounds](src/comparison/windows.md), [P7c permissions](review/components.md) and the chronological experiment separate.
 
+- [Block dispatch](src/dispatch/blocks.ts) takes a single synthetic contract with P7d prices and separate action permissions. [createPlant](src/dispatch/flows.ts) shares physics with P5. Keep the volume qualifying for priority sales separate from the volume eligible for passive PV export. Keep a positive export minimum within the selected windows and an inclusive charging ceiling. Recompute both counters in [settleBlocksExact](src/billing/blocks.ts) from meter flows and use [terminalComparison](src/dispatch/run.ts) before rounding. P5 diagnostic caps retain their old behaviour. Neither a P4 cap nor a review note supplies a price or permission.
+
 ## Open issues that affect correctness
 
 - Some prices have eight decimal places, including tiny positive rates advertised as free. Preserve exact source values. Missing, near-zero and zero have different meanings. EME and VEC time boundaries differ. The compiler handles either convention when supplied. Verify it for each real source. Check sign-up dates versus contract validity, supply clock and GST basis. A production authorisation must be tied to the source digest, endpoint, network and current evidence. Scenario terms alone cannot certify a real offer.
@@ -109,11 +115,11 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P7e · Compare dispatch policies under synthetic daily blocks
+### P7f · Proposed review of one timed component
 
-**Start with a regression test for a binding export block.** [P5](src/dispatch/flows.ts) currently limits all selected-window sales to the remaining premium volume. Test a full battery with surplus PV when the premium volume has run out but the excess rate is positive. Separate a commercial price change from a physical export cap. Check the import analogue when the house and charger share a free block. Keep the existing diagnostic cap semantics for older scenarios.
+**Start with a failing test for ambiguous clock precedence.** Use the [pinned SolarMax revision](audit/sapn/windows.ts) and a fixed import trace with a nonzero reading where LOCAL and AEST disagree. Check that both [conditional windows](src/comparison/windows.md) remain visible while an unresolved clock withholds the import amount. A reviewed flat-rate decision must have no authority over this case.
 
-Use one explicit synthetic contract for both controller and settlement. Test the resulting flows independently with [P7d](src/billing/blocks.ts), including shared inverter limits, reserve, passive exports, consecutive days and the terminal valuation. Keep current-interval information and avoid optimising retrospectively. Keep v1 report replay stable. Verify the combined calculation before expanding the reviewed component boundary.
+Rehearse one independently reviewed daily import component with test evidence only. Check the actual tariff paths and full outside schedule before deciding whether P7d can represent them. Preserve the unscaled volumes. Require explicit clock, window boundaries, network, circuit, reset period, tail, eligibility, energy origin and tax evidence. Keep any unsupported part held. Reuse [P7c verification](review/components.md) where applicable. Check changed, conflicting and expired evidence and verify the arithmetic independently. Keep test decisions separate from live approvals, exports, battery permissions, whole bills and v1 files.
 
 Real timed offers remain conditional until clock precedence, tariff, circuit scope, reset, tail, benefit interaction and permitted origin are established. Keep OVO fair use and ZEROHERO's conflicting periods out of hard daily settlement. Real sign-off on Future X remains pending and need not block synthetic comparisons.
 
@@ -131,6 +137,8 @@ mise exec -- npm test
 mise exec -- node examples/billing.ts
 mise exec -- node examples/blocks.ts
 mise exec -- node examples/blocks.ts --json
+mise exec -- node examples/block-dispatch.ts
+mise exec -- node examples/block-dispatch.ts --json
 mise exec -- node examples/opportunities.ts
 mise exec -- node examples/dispatch.ts
 mise exec -- node examples/comparison.ts

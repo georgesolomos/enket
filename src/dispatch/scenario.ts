@@ -3,6 +3,7 @@ import { minuteMs } from '../billing/clock.ts'
 
 const wh = z.int().nonnegative()
 const price = z.string().regex(/^-?\d+(?:\.\d{1,18})?$/)
+const positivePrice = price.refine((v) => !v.startsWith('-') && /[1-9]/.test(v))
 const label = z.string().trim().min(1)
 const series = z
   .array(wh)
@@ -32,7 +33,7 @@ export const scenario = z
       .optional(),
     initialBatteryWh: wh,
     terminalMinimumWh: wh,
-    terminalValueAUDPerKWh: price.refine((v) => !v.startsWith('-') && /[1-9]/.test(v)).optional(),
+    terminalValueAUDPerKWh: positivePrice.optional(),
   })
   .refine((s) => s.loadWh.length === s.solarWh.length, 'Load and solar lengths differ')
   .refine(
@@ -73,9 +74,20 @@ export function solarIssue(trace: Scenario, sitePeakW: number) {
 }
 
 const charge = z.strictObject({ targetWh: wh, maxAUDPerKWh: price })
-export const policy = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('self-consumption') }),
-  z.strictObject({ kind: z.literal('scheduled'), charge }),
-  z.strictObject({ kind: z.literal('selective-export'), keepWh: wh, charge: charge.nullable() }),
-])
+const selfConsumption = z.strictObject({ kind: z.literal('self-consumption') })
+const scheduled = z.strictObject({ kind: z.literal('scheduled'), charge })
+const selective = z.strictObject({
+  kind: z.literal('selective-export'),
+  keepWh: wh,
+  charge: charge.nullable(),
+})
+export const policy = z.discriminatedUnion('kind', [selfConsumption, scheduled, selective])
 export type Policy = z.infer<typeof policy>
+
+// P5 selects one rate path. In the synthetic block experiment the same
+// window can have two different prices for the next Wh.
+export const blockPolicy = z.discriminatedUnion('kind', [
+  selfConsumption,
+  scheduled,
+  selective.extend({ minAUDPerKWh: positivePrice }),
+])

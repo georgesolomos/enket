@@ -19,6 +19,8 @@ Every case imports 2 kWh for the house and 4 kWh for charging. It exports 1.2 kW
 
 The first two cases have identical half-hour meter readings. Only the source or use of each reading changes. The first 3 kWh of exports earn 45¢ and the remaining 0.6 kWh earn 3¢ once. In the last case a 2 kWh charge moves from 1 pm to 2 pm and a 1.2 kWh sale from 7 pm to 9 pm. This leaves 1 kWh of unused free volume and 0.6 kWh of unused premium volume. The daily totals alone cannot distinguish this case.
 
+[P7e](../dispatch/blocks.md) derives the meter flows from battery policies and then prices them with this calculation. It uses the same synthetic prices and daily allowances.
+
 ## How to read the calculation
 
 Call [settleDailyBlocks(range, terms, trace)](blocks.ts) with a [billing range](schedule.ts), explicit synthetic terms and a time-ordered trace. It calculates energy charges and credits for fixed flows. Supply, fees, tax conversions, stored energy value and dispatch are outside this calculation. Positive `netEnergyAUD` is a cost. No complete bill or permissions are produced.

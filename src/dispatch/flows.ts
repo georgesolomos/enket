@@ -24,15 +24,20 @@ function remaining(allowance: OpportunityTerms['charge']['dailyWh']) {
   return typeof allowance === 'number' ? allowance : Infinity
 }
 
-export function simulate(
-  home: Profile,
-  schedule: Schedule,
-  terms: OpportunityTerms,
-  scenario: Scenario,
-  policy: Policy,
-) {
+// Commercial decisions for this interval, before physical limits. The
+// first priorityWh of sales can displace PV storage or come from the battery.
+// Any further paid PV surplus may still be exported up to sellWh.
+type Mode = {
+  target: number | null
+  cheapWh: number
+  keep: number | null
+  priorityWh: number
+  sellWh: number
+}
+
+export function createPlant(home: Profile, scenario: Scenario) {
   const { site, battery } = home
-  const { intervalMinutes: minutes, initialBatteryWh, loadWh, solarWh } = scenario
+  const { intervalMinutes: minutes, initialBatteryWh } = scenario
   const energy = (watts: number) => durationWh(watts, minutes)
   const inverter = energy(site.totalInverterW!)
   const importLimit = energy(site.importLimitW!)
@@ -40,6 +45,98 @@ export function simulate(
   const charger = energy(battery?.maxChargeW ?? 0)
   const discharger = energy(battery?.maxDischargeW ?? 0)
   const store = storage(battery, initialBatteryWh)
+
+  function step(load: number, solar: number, mode: Mode) {
+    const pv = Math.min(inverter, solar)
+    const solarToLoad = Math.min(load, pv)
+    const demand = load - solarToLoad
+    const surplus = pv - solarToLoad
+    const sellLimit = Math.min(exportLimit, mode.sellWh)
+
+    // Sell any priority volume first, then store as much surplus as
+    // possible before considering further passive exports.
+    const prioritySale = Math.min(surplus, sellLimit, mode.priorityWh)
+    const solarToBattery = Math.min(surplus - prioritySale, charger, store.room())
+    const solarToGrid = Math.min(surplus - solarToBattery, sellLimit)
+    const solarUsed = solarToLoad + solarToGrid + solarToBattery
+    const curtailedWh = solar - solarUsed
+    const spare = inverter - solarUsed
+
+    // During a cheap interval serve load from the grid up to its
+    // connection and allowance limits, then use the battery if possible.
+    const cheapImport = Math.min(mode.cheapWh, importLimit)
+    const requested = mode.target === null ? demand : Math.max(0, demand - cheapImport)
+    const batteryToLoad = Math.min(requested, discharger, spare, store.available())
+    const gridToLoad = demand - batteryToLoad
+    if (gridToLoad > importLimit)
+      return {
+        status: 'infeasible' as const,
+        reason: 'Cannot meet load within import and discharge limits',
+        shortfallWh: gridToLoad - importLimit,
+      }
+
+    const gridToBattery =
+      mode.target === null || batteryToLoad || solarToGrid
+        ? 0
+        : Math.min(
+            charger - solarToBattery,
+            spare,
+            importLimit - gridToLoad,
+            Math.max(0, store.room(mode.target) - solarToBattery),
+            Math.max(0, cheapImport - gridToLoad),
+          )
+    const batteryToGrid =
+      mode.keep === null || gridToLoad || solarToBattery
+        ? 0
+        : Math.min(
+            discharger - batteryToLoad,
+            spare - batteryToLoad,
+            Math.max(0, Math.min(sellLimit, mode.priorityWh) - solarToGrid),
+            Math.max(0, store.available(mode.keep) - batteryToLoad),
+          )
+    const charging = solarToBattery + gridToBattery
+    const discharging = batteryToLoad + batteryToGrid
+    const imported = gridToLoad + gridToBattery
+    const exported = solarToGrid + batteryToGrid
+    if (
+      (imported && exported) ||
+      imported > importLimit ||
+      exported > exportLimit ||
+      charging > charger ||
+      discharging > discharger ||
+      solarUsed + gridToBattery + discharging > inverter ||
+      imported + solarUsed + discharging !== load + charging + exported
+    )
+      throw Error('Interval energy invariant failed')
+
+    const batteryWh = store.step(charging, discharging)
+    return {
+      status: 'served' as const,
+      flow: {
+        solarToLoad,
+        solarToBattery,
+        solarToGrid,
+        gridToLoad,
+        gridToBattery,
+        batteryToLoad,
+        batteryToGrid,
+        curtailedWh,
+        batteryWh,
+      },
+    }
+  }
+  return { step, finish: () => store.finish(scenario.terminalMinimumWh) }
+}
+
+export function simulate(
+  home: Profile,
+  schedule: Schedule,
+  terms: OpportunityTerms,
+  scenario: Scenario,
+  policy: Policy,
+) {
+  const { intervalMinutes: minutes, loadWh, solarWh } = scenario
+  const plant = createPlant(home, scenario)
   const start = Date.parse(scenario.start)
   const intervals = []
   const importWh: number[] = []
@@ -77,73 +174,18 @@ export function simulate(
     if (mode.selected && !selectedExport)
       selectedExport = { ...segment.exports!, solarWh: 0, batteryWh: 0 }
     for (let i = first; i < end; i++) {
-      const load = loadWh[i]!
-      const pv = Math.min(inverter, solarWh[i]!)
-      const solarToLoad = Math.min(load, pv)
-      const demand = load - solarToLoad
-      const surplus = pv - solarToLoad
-      const sellLimit = mode.sellSolar
-        ? Math.min(exportLimit, mode.selected ? premiumLeft : Infinity)
-        : 0
-
-      // PV normally fills storage first. In a selected sale window send
-      // surplus PV to the grid first and store only what cannot be sold.
-      const prioritySale = mode.keep === null ? 0 : Math.min(surplus, sellLimit)
-      const solarToBattery = Math.min(surplus - prioritySale, charger, store.room())
-      const solarToGrid = Math.min(surplus - solarToBattery, sellLimit)
-      const solarUsed = solarToLoad + solarToGrid + solarToBattery
-      const curtailedWh = solarWh[i]! - solarUsed
-      const spare = inverter - solarUsed
-
-      // During a cheap interval serve load from the grid up to its
-      // connection and allowance limits, then use the battery if possible.
-      const cheapImport = mode.free ? Math.min(freeLeft, importLimit) : importLimit
-      const requested = mode.target === null ? demand : Math.max(0, demand - cheapImport)
-      const batteryToLoad = Math.min(requested, discharger, spare, store.available())
-      const gridToLoad = demand - batteryToLoad
-      if (gridToLoad > importLimit)
-        return {
-          status: 'infeasible' as const,
-          reason: 'Cannot meet load within import and discharge limits',
-          interval: i,
-          shortfallWh: gridToLoad - importLimit,
-        }
-
-      const gridToBattery =
-        mode.target === null || batteryToLoad || solarToGrid
-          ? 0
-          : Math.min(
-              charger - solarToBattery,
-              spare,
-              importLimit - gridToLoad,
-              Math.max(0, store.room(mode.target) - solarToBattery),
-              mode.free ? Math.max(0, freeLeft - gridToLoad) : Infinity,
-            )
-      const batteryToGrid =
-        mode.keep === null || gridToLoad || solarToBattery
-          ? 0
-          : Math.min(
-              discharger - batteryToLoad,
-              spare - batteryToLoad,
-              sellLimit - solarToGrid,
-              Math.max(0, store.available(mode.keep) - batteryToLoad),
-            )
-      const charging = solarToBattery + gridToBattery
-      const discharging = batteryToLoad + batteryToGrid
+      const sellWh = mode.sellSolar ? (mode.selected ? premiumLeft : Infinity) : 0
+      const result = plant.step(loadWh[i]!, solarWh[i]!, {
+        keep: mode.keep,
+        target: mode.target,
+        cheapWh: mode.free ? freeLeft : Infinity,
+        priorityWh: mode.keep === null ? 0 : sellWh,
+        sellWh,
+      })
+      if (result.status === 'infeasible') return { ...result, interval: i }
+      const { gridToLoad, gridToBattery, solarToGrid, batteryToGrid } = result.flow
       const imported = gridToLoad + gridToBattery
       const exported = solarToGrid + batteryToGrid
-      if (
-        (imported && exported) ||
-        imported > importLimit ||
-        exported > exportLimit ||
-        charging > charger ||
-        discharging > discharger ||
-        solarUsed + gridToBattery + discharging > inverter ||
-        imported + solarUsed + discharging !== load + charging + exported
-      )
-        throw Error('Interval energy invariant failed')
-
-      const batteryWh = store.step(charging, discharging)
       if (mode.free) {
         freeHouseholdWh += Math.min(freeLeft, gridToLoad)
         freeLeft = Math.max(0, freeLeft - imported)
@@ -156,17 +198,7 @@ export function simulate(
       }
       importWh.push(imported)
       exportWh.push(exported)
-      intervals.push({
-        solarToLoad,
-        solarToBattery,
-        solarToGrid,
-        gridToLoad,
-        gridToBattery,
-        batteryToLoad,
-        batteryToGrid,
-        curtailedWh,
-        batteryWh,
-      })
+      intervals.push(result.flow)
     }
   }
   return {
@@ -176,6 +208,6 @@ export function simulate(
     freeHouseholdWh,
     selectedExport,
     trace: { intervalMinutes: minutes, importWh, exportWh },
-    finish: store.finish(scenario.terminalMinimumWh),
+    finish: plant.finish(),
   }
 }

@@ -27,7 +27,11 @@ export const unresolved = (...reasons: string[]) => ({
 })
 export const unavailable = (...reasons: string[]) => ({ status: 'unavailable' as const, reasons })
 
-export function permission(home: Profile, side: 'gridCharging' | 'batteryExport', terms: Action) {
+export function permission(
+  home: Profile,
+  side: 'gridCharging' | 'batteryExport',
+  terms: Pick<Action, 'operation' | 'permitted'>,
+) {
   const prefs = home.operatingPreferences
   const enabled =
     side === 'gridCharging' ? home.battery?.gridChargingEnabled : home.battery?.exportEnabled

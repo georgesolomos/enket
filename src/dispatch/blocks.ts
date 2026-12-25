@@ -1,0 +1,183 @@
+import { z } from 'zod'
+import { blockCalendar, blockTerms, settleBlocksExact, type BlockTerms } from '../billing/blocks.ts'
+import { iso, minuteMs } from '../billing/clock.ts'
+import { priceUnits } from '../billing/money.ts'
+import { billingRange, type BillingRange } from '../billing/schedule.ts'
+import { action, permission } from '../opportunities/bounds.ts'
+import { profile, type Profile } from '../profile.ts'
+import { createPlant } from './flows.ts'
+import { checkInputs, terminalComparison } from './run.ts'
+import { blockPolicy, scenario, scenarioRange, solarIssue, type Scenario } from './scenario.ts'
+
+const authorisation = action.omit({ dailyWh: true })
+const contract = z.strictObject({
+  pricing: blockTerms,
+  gridCharging: authorisation,
+  batteryExport: authorisation,
+})
+export type BlockContract = z.infer<typeof contract>
+
+export type BlockPolicy = z.infer<typeof blockPolicy>
+
+const study = z.strictObject({
+  profile,
+  contract,
+  scenario,
+  policies: blockPolicy.array().min(1),
+})
+
+// Accept consecutive Wh at the meter, beginning with the next Wh. Never
+// jump over a rejected price to reach a better price in a later tier.
+function allowance(block: BlockTerms['imports'], accepts: (price: bigint) => boolean) {
+  const first = accepts(priceUnits(block.firstAUDPerKWh)!)
+  const tail = accepts(priceUnits(block.tailAUDPerKWh)!)
+  const outside = accepts(priceUnits(block.outsideAUDPerKWh)!)
+  return (inside: boolean, left: number) => {
+    if (!inside) return outside ? Infinity : 0
+    if (left && !first) return 0
+    return tail ? Infinity : left
+  }
+}
+
+type Context = {
+  home: Profile
+  terms: BlockContract
+  trace: Scenario
+  range: BillingRange
+  calendar: ReturnType<typeof blockCalendar>
+  issues: string[]
+}
+
+function run(context: Context, strategy: BlockPolicy) {
+  const { home, terms, trace, range, calendar } = context
+  const { imports, exports } = terms.pricing
+  const charge = strategy.kind === 'self-consumption' ? null : strategy.charge
+  const sale = strategy.kind === 'selective-export' ? strategy : null
+  const issues = [...context.issues]
+  if (charge) issues.push(...(permission(home, 'gridCharging', terms.gridCharging)?.reasons ?? []))
+  if (sale) issues.push(...(permission(home, 'batteryExport', terms.batteryExport)?.reasons ?? []))
+  if (issues.length) return { status: 'unresolved' as const, issues }
+
+  const max = charge && priceUnits(charge.maxAUDPerKWh)
+  const min = sale && priceUnits(sale.minAUDPerKWh)
+  const buy = allowance(imports, (p) => max !== null && p <= max)
+  const select = allowance(exports, (p) => min !== null && p >= min)
+  const passive = allowance(exports, (p) => p > 0n)
+  const plant = createPlant(home, trace)
+  const intervals = []
+  const readings = []
+  const step = trace.intervalMinutes
+  const start = Date.parse(trace.start) / minuteMs
+  const balances: { importLeft: number; exportLeft: number }[] = []
+  for (const { from, to } of calendar.days) {
+    let importLeft = imports.dailyWh
+    let exportLeft = exports.dailyWh
+    for (let offset = from; offset < to; offset += step) {
+      const i = offset / step
+      const minute = calendar.minutes[offset]!
+      const buying = !!calendar.buying[minute]
+      const selling = !!calendar.selling[minute]
+      const priorityWh = selling ? select(true, exportLeft) : 0
+      const cheapWh = priorityWh ? 0 : buy(buying, importLeft)
+      const result = plant.step(trace.loadWh[i]!, trace.solarWh[i]!, {
+        keep: priorityWh && sale ? sale.keepWh : null,
+        target: cheapWh && charge ? charge.targetWh : null,
+        cheapWh,
+        priorityWh,
+        sellWh: passive(selling, exportLeft),
+      })
+      if (result.status === 'infeasible') return { ...result, interval: i }
+      const { gridToLoad, gridToBattery, solarToGrid, batteryToGrid } = result.flow
+      if (buying) importLeft = Math.max(0, importLeft - gridToLoad - gridToBattery)
+      if (selling) exportLeft = Math.max(0, exportLeft - solarToGrid - batteryToGrid)
+      intervals.push(result.flow)
+      readings.push({
+        start: iso(start + offset),
+        gridToLoad,
+        gridToBattery,
+        solarToGrid,
+        batteryToGrid,
+      })
+    }
+    balances.push({ importLeft, exportLeft })
+  }
+  const finish = plant.finish()
+  const physical = {
+    intervals,
+    minimumBatteryWh: finish.minimumBatteryWh,
+    finalBatteryWh: finish.finalBatteryWh,
+  }
+  if (!finish.meetsMinimum)
+    return { ...physical, status: 'infeasible' as const, reason: 'Terminal minimum not met' }
+
+  // Replay the actual flows from scratch, with no controller allocation hints.
+  const { settlement, net, denominator } = settleBlocksExact(range, terms.pricing, {
+    intervalMinutes: step,
+    readings,
+  })
+  if (
+    net === null ||
+    settlement.days.some(
+      (day, i) =>
+        day.imports.unusedWh !== balances[i]!.importLeft ||
+        day.exports.unusedWh !== balances[i]!.exportLeft,
+    )
+  )
+    throw Error('Controller and settlement disagree on daily blocks')
+  const settled = { ...physical, settlement }
+  if (finish.delta !== 0n && !trace.terminalValueAUDPerKWh)
+    return {
+      ...settled,
+      status: 'unpriced' as const,
+      issues: ['End charge differs from start. Specify a common stored energy value to compare.'],
+    }
+  return {
+    ...settled,
+    status: 'modelled' as const,
+    ...terminalComparison(trace, finish, net, denominator),
+  }
+}
+
+// One hypothetical energy contract and the same weather, load and terminal
+// assumptions for every policy. No offer, review decision or P4 cap is accepted.
+export function compareBlockPolicies(input: z.input<typeof study>) {
+  const { profile: home, contract, scenario: trace, policies } = study.parse(input)
+  const range = billingRange.parse(scenarioRange(trace, home.site.timeZone))
+  const step = trace.intervalMinutes
+  const calendar = blockCalendar(range, contract.pricing, step)
+  const issues: string[] = []
+  if (home.site.importLimitW == null) issues.push('Confirm the grid import limit')
+  if (home.site.exportLimitW == null) issues.push('Confirm the grid export limit')
+  if (home.site.totalInverterW == null) issues.push('Confirm the shared inverter rating')
+  const solarHold = solarIssue(trace, home.site.solarPeakW)
+  if (solarHold) issues.push(solarHold)
+  // Unlike a fixed trace, even a zero reading may depend on a decision
+  // taken at a window edge. Require alignment before simulating.
+  const { minutes, buying, selling } = calendar
+  for (let i = 1; i < minutes.length; i++) {
+    if (i % step === 0) continue
+    const a = minutes[i - 1]!,
+      b = minutes[i]!
+    if (buying[a] !== buying[b] || selling[a] !== selling[b]) {
+      issues.push(
+        'Use finer intervals aligned to the schedule boundary at ' +
+          iso(Date.parse(trace.start) / minuteMs + i),
+      )
+      break
+    }
+  }
+  const context = { home, terms: contract, trace, range, calendar, issues }
+  const runs = policies.map((policy) => {
+    checkInputs(home, trace, policy)
+    return { policy, ...run(context, policy) }
+  })
+  return {
+    scenarioId: trace.id,
+    solarBasis: trace.solarBasis ?? null,
+    initialBatteryWh: trace.initialBatteryWh,
+    terminalMinimumWh: trace.terminalMinimumWh,
+    information: 'current-interval' as const,
+    contract,
+    runs,
+  }
+}

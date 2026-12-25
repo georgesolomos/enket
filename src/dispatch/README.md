@@ -2,6 +2,8 @@
 
 Run `mise exec -- node examples/dispatch.ts` from the repository root. The [example](../../examples/dispatch.ts) runs three policies on the same household, two fictional plans and three pairs of days. For each pair, only tariffs and operating decisions change. The simulator carries one battery state across both days.
 
+For daily volumes with known excess prices, see the separate [synthetic block comparison](blocks.md). It reuses the same physical model and adjusts charging and sales as the next kWh changes price.
+
 ## What changes the result?
 
 The free-window plan offers free imports from 11 am to 2 pm and charges 40¢/kWh otherwise. The flat plan charges 30¢/kWh. Both pay 28¢/kWh from 5 pm to 9 pm and 2¢ otherwise, with $1.10 daily supply. These synthetic variants are uncapped. The home has a 13.5 kWh battery, 2 kWh reserve, 5 kW shared inverter, 6 kW import and 5 kW export limits and 95% charge and discharge efficiency.

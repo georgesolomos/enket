@@ -181,13 +181,24 @@ export function dispatch(
   // Settlement depends on grid flows. Only the cross-policy comparison
   // needs a price for the energy left in storage.
   if (needsValue) return { ...settled, status: 'unpriced' as const, issues }
+  return {
+    ...settled,
+    status: 'modelled' as const,
+    ...terminalComparison(trace, finish, net, denominator),
+  }
+}
+
+export function terminalComparison(
+  trace: Scenario,
+  finish: { delta: bigint; scale: bigint },
+  net: bigint,
+  denominator: bigint,
+) {
   // Compare at the same stated value per stored kWh. Credit extra energy and
   // charge for depleted energy. Never round the bill before this adjustment.
   const adjustment = -finish.delta * priceUnits(trace.terminalValueAUDPerKWh ?? '0')!
   const divisor = finish.scale * 1000n * scale
   return {
-    ...settled,
-    status: 'modelled' as const,
     terminalValueAUDPerKWh: trace.terminalValueAUDPerKWh ?? null,
     terminalAdjustmentAUD: displayAUD(adjustment, divisor, 12),
     comparisonAUD: displayAUD(net * divisor + adjustment * denominator, denominator * divisor, 2),

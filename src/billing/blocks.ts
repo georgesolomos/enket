@@ -21,14 +21,14 @@ const block = z.strictObject({
   tailAUDPerKWh: price,
   outsideAUDPerKWh: price,
 })
-const contract = z.strictObject({
+export const blockTerms = z.strictObject({
   kind: z.literal('synthetic-daily-blocks'),
   clock: z.enum(['LOCAL', 'AEST']),
   imports: block,
   exports: block,
 })
 type Block = z.infer<typeof block>
-export type BlockTerms = z.infer<typeof contract>
+export type BlockTerms = z.infer<typeof blockTerms>
 
 const trace = z.strictObject({
   intervalMinutes: z.int().positive().max(1440),
@@ -66,18 +66,12 @@ function membership(terms: Block) {
 
 // Build one wall-minute index per elapsed minute. Skipped minutes consume
 // nothing. Repeated minutes have distinct positions under the same date.
-function calendar(range: BillingRange, clock: BlockTerms['clock'], input: FlowTrace) {
+export function blockCalendar(range: BillingRange, terms: BlockTerms, intervalMinutes: number) {
+  const { clock } = terms
+  const buying = membership(terms.imports)
+  const selling = membership(terms.exports)
   const start = Date.parse(range.start) / minuteMs
   const end = Date.parse(range.end) / minuteMs
-  const { intervalMinutes, readings } = input
-  if (readings.length * intervalMinutes !== end - start)
-    throw Error('Readings must cover the entire range')
-  for (const [i, r] of readings.entries()) {
-    if (Date.parse(r.start) !== (start + i * intervalMinutes) * minuteMs)
-      throw Error('Expected consecutive UTC readings at index ' + i)
-    if ((r.gridToLoad || r.gridToBattery) && (r.solarToGrid || r.batteryToGrid))
-      throw Error('Opposing grid flows in reading ' + i)
-  }
   const minutes = new Uint16Array(end - start)
   const days: { date: string; from: number; to: number }[] = []
   for (const span of clockSpans(start, end, clock, range.timeZone)) {
@@ -98,7 +92,7 @@ function calendar(range: BillingRange, clock: BlockTerms['clock'], input: FlowTr
       days.push({ date: span.date, from, to })
     }
   }
-  return { days, minutes }
+  return { days, minutes, buying, selling }
 }
 
 const denominator = scale * 1000n
@@ -217,35 +211,50 @@ function accumulate(running: bigint | null, amount: bigint | null): bigint | nul
 
 // A fixed-flow experiment. Never infer a block, a battery action or an
 // entitlement from a captured offer, a review note or a dispatch cap.
-export function settleDailyBlocks(
+export function settleDailyBlocks(range: BillingRange, terms: BlockTerms, trace: FlowTrace) {
+  return settleBlocksExact(range, terms, trace).settlement
+}
+
+// Internal arithmetic for terminal valuation. Only the settlement is portable.
+export function settleBlocksExact(
   rangeInput: BillingRange,
   termsInput: BlockTerms,
   traceInput: FlowTrace,
 ) {
   const range = billingRange.parse(rangeInput)
-  const terms = contract.parse(termsInput)
+  const terms = blockTerms.parse(termsInput)
   const input = trace.parse(traceInput)
-  const buying = membership(terms.imports)
-  const selling = membership(terms.exports)
-  const timeline = calendar(range, terms.clock, input)
+  const start = Date.parse(range.start) / minuteMs
+  const end = Date.parse(range.end) / minuteMs
+  const { intervalMinutes, readings } = input
+  if (readings.length * intervalMinutes !== end - start)
+    throw Error('Readings must cover the entire range')
+  for (const [i, r] of readings.entries()) {
+    if (Date.parse(r.start) !== (start + i * intervalMinutes) * minuteMs)
+      throw Error('Expected consecutive UTC readings at index ' + i)
+    if ((r.gridToLoad || r.gridToBattery) && (r.solarToGrid || r.batteryToGrid))
+      throw Error('Opposing grid flows in reading ' + i)
+  }
+  const { buying, selling, days: dates, minutes } = blockCalendar(range, terms, intervalMinutes)
   let cost: bigint | null = 0n
   let credit: bigint | null = 0n
   const days = []
-  for (const { date, from, to } of timeline.days) {
-    const imports = direction('imports', terms.imports, buying, input, timeline.minutes, from, to)
-    const exports = direction('exports', terms.exports, selling, input, timeline.minutes, from, to)
+  for (const { date, from, to } of dates) {
+    const imports = direction('imports', terms.imports, buying, input, minutes, from, to)
+    const exports = direction('exports', terms.exports, selling, input, minutes, from, to)
     days.push({ date, minutes: to - from, imports: imports.value, exports: exports.value })
     cost = accumulate(cost, imports.amount)
     credit = accumulate(credit, exports.amount)
   }
-  return {
+  const net = cost === null || credit === null ? null : cost - credit
+  const settlement = {
     range,
     terms,
     intervalMinutes: input.intervalMinutes,
     days,
     importAUD: display(cost),
     exportCreditAUD: display(credit),
-    netEnergyAUD:
-      cost === null || credit === null ? null : displayAUD(cost - credit, denominator, 2),
+    netEnergyAUD: net === null ? null : displayAUD(net, denominator, 2),
   }
+  return { settlement, net, denominator }
 }
