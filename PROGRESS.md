@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 25 December 2026
 
-**P6c is complete. [The regional pilot](#next-steps) is next.** The [pre-P6 review](audit/readiness.md) records the original counterexamples. Keep useful evidence visible when terms prevent a calculation. Private file import and replay work locally. No universal ranking or UI has been added.
+**The [P7a regional evidence pilot](audit/sapn/README.md) is complete. [P7b](#next-steps) is next.** The [pre-P6 review](audit/readiness.md) records the original counterexamples. Keep useful evidence visible when terms prevent a calculation. Private file import and replay work locally. No universal ranking or UI has been added.
 
 ## Product decisions to preserve
 
@@ -51,7 +51,13 @@ P6c added [private profile and report files](src/report/README.md), independent 
 
 P6c verification passed source type-checking, separate strict compilation of eight relevant suites and the example, **146/146 tests** in UTC, Australia/Adelaide and America/New_York, and all six examples. [Chromium worker](test/browser.mjs) JSON and CSV matched Node byte for byte, with identical replay, correct 20:00 local samples over Adelaide's 25- and 23-hour days and ±0.5 cent rounding to ±1 cent. Other browsers remain unverified. [Readiness](audit/readiness.mjs) round-tripped all 981 archived captures in batches, retaining 214 with windows, 922 exclusions, 59 pending cases and no bills. Eligibility counts, coverage register and review schema reproduced. All 358 cached details verified. The cached ZEROHERO report preserved the manual VPP exception, 50 kWh tier and two unverified incentives without granting pricing. No live refresh.
 
-**Workspace state.** P6c started from clean main at `f7c05bd` with P6b committed. [.gitignore](.gitignore) excludes node_modules, audit/raw and .enket. A fresh checkout will lack the local archives and example outputs. Tests use portable fixtures. Do not publish raw responses or retailer prose without checking redistribution rights.
+P7a pinned [four SA Power Networks revisions](audit/sapn/matrix.json) by endpoint, plan ID, last update and source SHA-256. All matched their archived listings. The P0 Alinta flat offer only accepts Type 6, so the pilot uses Future X Anytime for the example Type 4 home. The [private component check](audit/sapn/pilot.ts) reproduced the Energy Made Easy headline supply and import figures using the CDR default KWH for the missing single-rate unit and an illustrative 10% GST conversion. One day and 4 kWh of imports gives $3.16084001 before tax and $3.48 with that assumption. Fees still hold the total. No permissions, tariff overrides, review approvals or automatic tax conversions were added.
+
+The [regional matrix](audit/sapn/README.md) retains three zero-price windows and two timed export schedules. Independent hardware experiments cover all three midday and both evening opportunities. At 1 kW house demand, both three and four hours allow 12.105 kWh into the charger. At 3.7 kW they allow 6.9 and 9.2 kWh. These are physical limits with no assumed commercial entitlement. All four remain pending for full comparison. The [evidence projection](src/comparison/evidence.ts) and [file schema](src/report/evidence.ts) now preserve absolute feed-in dates. OVO's two export entries ended in June 2024 before the October 2026 offer. Never repeat those dates as annual seasons. The full date is evidence only, P3 still withholds pricing.
+
+P7a verification passed source type-checking, targeted strict compilation including the pilot, [seven new tests](test/sapn.test.ts), **153/153 tests** and identical matrix regeneration under UTC, Australia/Adelaide and America/New_York. Chromium worker parity, both synthetic report outputs, the P0 sample, coverage register, proposal schema, 981 eligibility and readiness replays and 358 cached verifications reproduced. Checked supplementary retailer and standards pages, no new AER collection. The December discovery archive has no per-response retrieval headers. Recheck freshness before using it as current evidence.
+
+**Workspace state.** P7a followed the uncommitted P6c changes. P6c started from clean main at `f7c05bd` with P6b committed. [.gitignore](.gitignore) excludes node_modules, audit/raw and .enket. A fresh checkout will lack the local archives and example outputs. Tests use portable fixtures. Do not publish raw responses or retailer prose without checking redistribution rights.
 
 ## Code map and invariants
 
@@ -83,13 +89,15 @@ P6c verification passed source type-checking, separate strict compilation of eig
 
 ## Next steps
 
-### P7a · Validate a regional catalogue
+### P7b · Compare conditional opportunities on real offers
 
-**Start with the SA Power Networks evidence matrix.** Use the [P0 sample](audit/README.md), [coverage register](audit/coverage/register.md) and [readiness audit](audit/readiness.mjs) to locate exact revisions for a flat comparator, CovaU SolarMax, OVO Free 4 and ZEROHERO. Identify missing or stale captures before considering any refresh. Record endpoint, digest, network, dates, clock, boundary convention, recurring charges, GST, per-direction permissions, allowances, incentives and outstanding review questions. Record whether each feature can be shown, physically bounded or settled. Keep approved human notes advisory. Start the first billing test with a hand-checked flat offer if the evidence permits it. Avoid enabling any blanket real-offer assumptions.
+**Start with the [SolarMax clock case](audit/sapn/README.md#solarmax).** Add a portable test for the exact 11 am–2 pm and 6–9 pm windows under fixed AEST and site local time. In Adelaide the AEST reading shifts both windows 30 minutes later in December and 30 minutes earlier in June. The SA conditions default to local time unless overridden. Keep both interpretations explicit until the plan-specific offer summary resolves precedence. Preserve the actual schedule hold. Generalise the pilot's independent hardware estimates into evidence-linked conditional opportunities without injecting trusted terms into captured candidates. Include a separate hardware-only result when an allowance is unknown. Never label all that energy free.
+
+Next test known daily import and export blocks against the [review questions](audit/sapn/README.md#review-priorities). Count direct use and charging together and let existing PV exports consume premium volume. Test equality, paid tails, reset clocks, non-stacking and stale revisions. Keep OVO fair use distinct from a hard tier. Check ZEROHERO's inclusive credit and the 28-day issue separately. Before any real settlement, design a reviewed component decision scoped to exact bytes, network, dates, tax and eligibility with explicit expiry. Human and AI notes stay advisory. Resolve controlled load, payment, metering, network tariff, optional services and energy origin. The first flat subtotal is a regression target.
 
 ### Before public use
 
-- Pilot SA Power Networks with a flat comparator, CovaU SolarMax, OVO Free 4 and ZEROHERO. First verify directional terms and any daily tiers including household use, paid tails and overlapping benefits. Resolve applicable fees, controlled load, GST and permissions per feature and revision. Retain unverified cases. Measure coverage separately for displayed features, hardware bounds and priced plans. AGL Battery Rewards remains partial. Wholesale simulation stays deferred.
+- Expand beyond the four selected revisions only after checking plan variants, network conditions and current source evidence. Retain unverified cases. Measure coverage separately for displayed features, hardware bounds and priced plans. AGL Battery Rewards remains partial. Wholesale simulation stays deferred.
 - Give households editable seasonal load and PV assumptions without requiring traces or NEM12. Add heating and cloudy sequences, then optional flexible demand with equal service needs. Keep the shared inverter, fixed load, interval average and degradation assumptions visible.
 - Verify catalogue provenance, reuse rights, stale-age policy, observed response metadata and scheduler before publication. Add a separate strict check for tests and examples after fixing existing diagnostics in the audit, discovery and ingest suites. No UI or deployment work has begun.
 
@@ -114,5 +122,6 @@ mise exec -- node src/ingest/cli.ts assess globird 'GLO1127666MRE2@EME' examples
 mise exec -- node audit/interpret.mjs
 mise exec -- node audit/eligibility.mjs
 mise exec -- node audit/readiness.mjs
+mise exec -- node audit/sapn/report.mjs | diff - audit/sapn/matrix.json
 mise exec -- node audit/coverage/report.mjs | diff - audit/coverage/register.md
 ```

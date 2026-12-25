@@ -1,0 +1,672 @@
+{
+  "archiveDate": "2026-12-24",
+  "at": "2026-12-25T00:00:00Z",
+  "postcode": "5000",
+  "distributor": "SA Power Networks",
+  "coverage": {
+    "displayedOffers": 4,
+    "zeroWindows": 3,
+    "timedExports": 2,
+    "completeBills": 0
+  },
+  "rows": [
+    {
+      "id": "flat",
+      "endpoint": "future-x",
+      "planId": "FXP1125552SRE1@EME",
+      "lastUpdated": "2026-07-01T00:32:10.439Z",
+      "sha256": "81fa530e75fbed166a4da67f2edab103e9a7fb81df226bfd29baf0b6cc078fef",
+      "effectiveFrom": "2026-07-01T00:00:00.000Z",
+      "effectiveTo": "2027-06-30T00:00:00.000Z",
+      "meterTypes": [
+        "Type 4",
+        "Type 4a",
+        "Type 5",
+        "Type 6"
+      ],
+      "planScreen": "eligible",
+      "outstandingChecks": [],
+      "clock": "LOCAL",
+      "fixed": false,
+      "dailySupplyAUD": "1.63682909",
+      "feeTypes": [
+        "DISCONNECTION",
+        "CONNECTION",
+        "CHEQUE_DISHONOUR",
+        "DD_DISHONOUR",
+        "CC_PROCESSING",
+        "PAPER_BILL"
+      ],
+      "controlledLoadBlocks": 0,
+      "greenPowerOptions": 0,
+      "imports": [
+        {
+          "path": "/electricityContract/tariffPeriod/0/singleRate",
+          "startDate": "07-01",
+          "endDate": "06-30",
+          "period": "P1D",
+          "times": null,
+          "rates": [
+            {
+              "unitPrice": "0.38100273",
+              "measureUnit": null,
+              "volume": null
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "path": "/electricityContract/solarFeedInTariff/0/singleTariff",
+          "startDate": null,
+          "endDate": null,
+          "period": "P1Y",
+          "times": null,
+          "rates": [
+            {
+              "unitPrice": "0.03",
+              "measureUnit": "KWH",
+              "volume": null
+            }
+          ]
+        }
+      ],
+      "expiredFiT": [],
+      "vpp": {
+        "participation": "not-indicated",
+        "basis": null
+      },
+      "unverifiedTerms": [],
+      "holds": [
+        "imports",
+        "exports",
+        "total"
+      ],
+      "comparisonStatus": "needs-confirmation"
+    },
+    {
+      "id": "solarMax",
+      "endpoint": "covau",
+      "planId": "COV1117616MRE3@EME",
+      "lastUpdated": "2026-09-30T14:05:31.090Z",
+      "sha256": "41a16e063a20cabbc80d9b6f413afa8376d1df9ecb839a18fcc50a7814273025",
+      "effectiveFrom": "2026-10-01T00:00:00.000Z",
+      "effectiveTo": null,
+      "meterTypes": [
+        "Type 4",
+        "Type 4a"
+      ],
+      "planScreen": "needs-confirmation",
+      "outstandingChecks": [
+        "qualifications"
+      ],
+      "clock": "AEST",
+      "fixed": false,
+      "dailySupplyAUD": "1.5636",
+      "feeTypes": [
+        "CONNECTION",
+        "DISCONNECTION",
+        "RECONNECTION",
+        "DD_DISHONOUR"
+      ],
+      "controlledLoadBlocks": 0,
+      "greenPowerOptions": 0,
+      "imports": [
+        {
+          "path": "/electricityContract/tariffPeriod/0/timeOfUseRates/0",
+          "startDate": "01-01",
+          "endDate": "12-31",
+          "period": "P1D",
+          "times": [
+            [
+              "15:00",
+              "20:59"
+            ]
+          ],
+          "rates": [
+            {
+              "unitPrice": "0.5344",
+              "measureUnit": "KWH",
+              "volume": null
+            }
+          ]
+        },
+        {
+          "path": "/electricityContract/tariffPeriod/0/timeOfUseRates/1",
+          "startDate": "01-01",
+          "endDate": "12-31",
+          "period": "P1D",
+          "times": [
+            [
+              "06:00",
+              "10:59"
+            ],
+            [
+              "14:00",
+              "14:59"
+            ],
+            [
+              "21:00",
+              "23:59"
+            ]
+          ],
+          "rates": [
+            {
+              "unitPrice": "0.3197",
+              "measureUnit": "KWH",
+              "volume": null
+            }
+          ]
+        },
+        {
+          "path": "/electricityContract/tariffPeriod/0/timeOfUseRates/2",
+          "startDate": "01-01",
+          "endDate": "12-31",
+          "period": "P1D",
+          "times": [
+            [
+              "00:00",
+              "05:59"
+            ]
+          ],
+          "rates": [
+            {
+              "unitPrice": "0.15",
+              "measureUnit": "KWH",
+              "volume": null
+            }
+          ]
+        },
+        {
+          "path": "/electricityContract/tariffPeriod/0/timeOfUseRates/3",
+          "startDate": "01-01",
+          "endDate": "12-31",
+          "period": "P1D",
+          "times": [
+            [
+              "11:00",
+              "13:59"
+            ]
+          ],
+          "rates": [
+            {
+              "unitPrice": "0.00",
+              "measureUnit": "KWH",
+              "volume": 50
+            },
+            {
+              "unitPrice": "0.3197",
+              "measureUnit": "KWH",
+              "volume": null
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "path": "/electricityContract/solarFeedInTariff/0/timeVaryingTariffs/0",
+          "startDate": "2026-07-01",
+          "endDate": "2030-06-30",
+          "period": "P1D",
+          "times": [
+            [
+              "18:00",
+              "20:59"
+            ]
+          ],
+          "rates": [
+            {
+              "unitPrice": "0.15",
+              "measureUnit": "KWH",
+              "volume": 30
+            }
+          ]
+        },
+        {
+          "path": "/electricityContract/solarFeedInTariff/1/timeVaryingTariffs/0",
+          "startDate": "2026-07-01",
+          "endDate": "2030-06-30",
+          "period": "P1D",
+          "times": [
+            [
+              "18:00",
+              "20:59"
+            ]
+          ],
+          "rates": [
+            {
+              "unitPrice": "0.05",
+              "measureUnit": "KWH",
+              "volume": null
+            }
+          ]
+        },
+        {
+          "path": "/electricityContract/solarFeedInTariff/2/timeVaryingTariffs/0",
+          "startDate": "2026-07-01",
+          "endDate": "2030-06-30",
+          "period": "P1D",
+          "times": [
+            [
+              "21:00",
+              "17:59"
+            ]
+          ],
+          "rates": [
+            {
+              "unitPrice": "0.05",
+              "measureUnit": "KWH",
+              "volume": null
+            }
+          ]
+        }
+      ],
+      "expiredFiT": [],
+      "vpp": {
+        "participation": "not-indicated",
+        "basis": null
+      },
+      "unverifiedTerms": [],
+      "holds": [
+        "imports",
+        "exports",
+        "total"
+      ],
+      "comparisonStatus": "needs-confirmation"
+    },
+    {
+      "id": "free4",
+      "endpoint": "ovo-energy",
+      "planId": "OVO704475MRE26@EME",
+      "lastUpdated": "2026-09-30T14:07:42.209Z",
+      "sha256": "5970c257a749fe0f467a61605d4205efe5352a44caab4bcef22e94ff58d4216b",
+      "effectiveFrom": "2026-10-01T00:00:00.000Z",
+      "effectiveTo": null,
+      "meterTypes": [
+        "Type 4"
+      ],
+      "planScreen": "eligible",
+      "outstandingChecks": [],
+      "clock": "LOCAL",
+      "fixed": false,
+      "dailySupplyAUD": "1.8823",
+      "feeTypes": [
+        "CONNECTION",
+        "DISCONNECTION",
+        "OTHER"
+      ],
+      "controlledLoadBlocks": 0,
+      "greenPowerOptions": 1,
+      "imports": [
+        {
+          "path": "/electricityContract/tariffPeriod/0/timeOfUseRates/0",
+          "startDate": "07-01",
+          "endDate": "06-30",
+          "period": "P1D",
+          "times": [
+            [
+              "06:00",
+              "09:59"
+            ],
+            [
+              "16:00",
+              "23:59"
+            ]
+          ],
+          "rates": [
+            {
+              "unitPrice": "0.5111",
+              "measureUnit": "KWH",
+              "volume": null
+            }
+          ]
+        },
+        {
+          "path": "/electricityContract/tariffPeriod/0/timeOfUseRates/1",
+          "startDate": "07-01",
+          "endDate": "06-30",
+          "period": "P1D",
+          "times": [
+            [
+              "10:00",
+              "10:59"
+            ],
+            [
+              "15:00",
+              "15:59"
+            ]
+          ],
+          "rates": [
+            {
+              "unitPrice": "0.1549",
+              "measureUnit": "KWH",
+              "volume": null
+            }
+          ]
+        },
+        {
+          "path": "/electricityContract/tariffPeriod/0/timeOfUseRates/2",
+          "startDate": "07-01",
+          "endDate": "06-30",
+          "period": "P1D",
+          "times": [
+            [
+              "00:00",
+              "05:59"
+            ]
+          ],
+          "rates": [
+            {
+              "unitPrice": "0.2959",
+              "measureUnit": "KWH",
+              "volume": null
+            }
+          ]
+        },
+        {
+          "path": "/electricityContract/tariffPeriod/0/timeOfUseRates/3",
+          "startDate": "07-01",
+          "endDate": "06-30",
+          "period": "P1D",
+          "times": [
+            [
+              "11:00",
+              "14:59"
+            ]
+          ],
+          "rates": [
+            {
+              "unitPrice": "0.00",
+              "measureUnit": "KWH",
+              "volume": null
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "path": "/electricityContract/solarFeedInTariff/0/singleTariff",
+          "startDate": "2023-07-01",
+          "endDate": "2024-06-30",
+          "period": "P1Y",
+          "times": null,
+          "rates": [
+            {
+              "unitPrice": "0.01",
+              "measureUnit": "KWH",
+              "volume": null
+            }
+          ]
+        },
+        {
+          "path": "/electricityContract/solarFeedInTariff/1/singleTariff",
+          "startDate": "2023-07-01",
+          "endDate": "2024-06-30",
+          "period": "P1Y",
+          "times": null,
+          "rates": [
+            {
+              "unitPrice": "0.44",
+              "measureUnit": "KWH",
+              "volume": null
+            }
+          ]
+        }
+      ],
+      "expiredFiT": [
+        "/electricityContract/solarFeedInTariff/0/singleTariff",
+        "/electricityContract/solarFeedInTariff/1/singleTariff"
+      ],
+      "vpp": {
+        "participation": "not-indicated",
+        "basis": null
+      },
+      "unverifiedTerms": [],
+      "holds": [
+        "exports",
+        "benefits",
+        "total"
+      ],
+      "comparisonStatus": "needs-confirmation"
+    },
+    {
+      "id": "zeroHero",
+      "endpoint": "globird",
+      "planId": "GLO1127666MRE2@EME",
+      "lastUpdated": "2026-07-03T07:56:29.600Z",
+      "sha256": "2d0d4b5a81a68282d4aec9f7df1f98c9d2e02789fc2c498a0fce320ca26cd112",
+      "effectiveFrom": "2026-07-03T00:00:00.000Z",
+      "effectiveTo": null,
+      "meterTypes": [
+        "Type 4"
+      ],
+      "planScreen": "needs-confirmation",
+      "outstandingChecks": [
+        "contract",
+        "qualifications"
+      ],
+      "clock": "LOCAL",
+      "fixed": false,
+      "dailySupplyAUD": "1.85",
+      "feeTypes": [
+        "DISCONNECTION",
+        "CONNECTION"
+      ],
+      "controlledLoadBlocks": 0,
+      "greenPowerOptions": 0,
+      "imports": [
+        {
+          "path": "/electricityContract/tariffPeriod/0/timeOfUseRates/0",
+          "startDate": "07-01",
+          "endDate": "06-30",
+          "period": "P1D",
+          "times": [
+            [
+              "16:00",
+              "22:59"
+            ]
+          ],
+          "rates": [
+            {
+              "unitPrice": "0.52",
+              "measureUnit": "KWH",
+              "volume": null
+            }
+          ]
+        },
+        {
+          "path": "/electricityContract/tariffPeriod/0/timeOfUseRates/1",
+          "startDate": "07-01",
+          "endDate": "06-30",
+          "period": "P1D",
+          "times": [
+            [
+              "12:00",
+              "14:59"
+            ]
+          ],
+          "rates": [
+            {
+              "unitPrice": "0.00",
+              "measureUnit": "KWH",
+              "volume": 50
+            },
+            {
+              "unitPrice": "0.28",
+              "measureUnit": "KWH",
+              "volume": null
+            }
+          ]
+        },
+        {
+          "path": "/electricityContract/tariffPeriod/0/timeOfUseRates/2",
+          "startDate": "07-01",
+          "endDate": "06-30",
+          "period": "P1D",
+          "times": [
+            [
+              "15:00",
+              "15:59"
+            ],
+            [
+              "23:00",
+              "23:59"
+            ],
+            [
+              "00:00",
+              "11:59"
+            ]
+          ],
+          "rates": [
+            {
+              "unitPrice": "0.45",
+              "measureUnit": "KWH",
+              "volume": null
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "path": "/electricityContract/solarFeedInTariff/0/timeVaryingTariffs/0",
+          "startDate": null,
+          "endDate": null,
+          "period": "P1Y",
+          "times": [
+            [
+              "16:00",
+              "22:59"
+            ]
+          ],
+          "rates": [
+            {
+              "unitPrice": "0.02",
+              "measureUnit": "KWH",
+              "volume": null
+            }
+          ]
+        },
+        {
+          "path": "/electricityContract/solarFeedInTariff/1/timeVaryingTariffs/0",
+          "startDate": null,
+          "endDate": null,
+          "period": "P1Y",
+          "times": [
+            [
+              "23:00",
+              "15:59"
+            ]
+          ],
+          "rates": [
+            {
+              "unitPrice": "0.00",
+              "measureUnit": "KWH",
+              "volume": null
+            }
+          ]
+        }
+      ],
+      "expiredFiT": [],
+      "vpp": {
+        "participation": "optional",
+        "basis": "manual"
+      },
+      "unverifiedTerms": [
+        {
+          "kind": "low-import",
+          "path": "/electricityContract/incentives/1/description",
+          "fromLocal": "6pm",
+          "toLocal": "9pm",
+          "audPerDay": "1",
+          "maxKWhPerHour": "0.03"
+        },
+        {
+          "kind": "inclusive-export",
+          "path": "/electricityContract/incentives/2/description",
+          "fromLocal": "6pm",
+          "toLocal": "9pm",
+          "centsPerKWh": "10",
+          "dailyKWh": "15"
+        }
+      ],
+      "holds": [
+        "imports",
+        "exports",
+        "benefits",
+        "total"
+      ],
+      "comparisonStatus": "needs-confirmation"
+    }
+  ],
+  "solarMaxClocks": [
+    {
+      "charge": {
+        "date": "2026-12-26",
+        "ifFixedAEST": [
+          "11:30",
+          "14:30"
+        ],
+        "ifSiteLocal": [
+          "11:00",
+          "14:00"
+        ]
+      },
+      "peakExport": {
+        "date": "2026-12-26",
+        "ifFixedAEST": [
+          "18:30",
+          "21:30"
+        ],
+        "ifSiteLocal": [
+          "18:00",
+          "21:00"
+        ]
+      }
+    },
+    {
+      "charge": {
+        "date": "2027-06-12",
+        "ifFixedAEST": [
+          "10:30",
+          "13:30"
+        ],
+        "ifSiteLocal": [
+          "11:00",
+          "14:00"
+        ]
+      },
+      "peakExport": {
+        "date": "2027-06-12",
+        "ifFixedAEST": [
+          "17:30",
+          "20:30"
+        ],
+        "ifSiteLocal": [
+          "18:00",
+          "21:00"
+        ]
+      }
+    }
+  ],
+  "hardwareOnly": [
+    {
+      "minutes": 180,
+      "chargerWh": 12105,
+      "heatingChargerWh": 6900,
+      "independentExportWh": 9425
+    },
+    {
+      "minutes": 240,
+      "chargerWh": 12105,
+      "heatingChargerWh": 9200,
+      "independentExportWh": 8925
+    }
+  ],
+  "flatCheck": {
+    "supplyAUD": "1.63682909",
+    "importAUD": "1.52401092",
+    "subtotalExGST": "3.16084001",
+    "subtotalWithAssumedGST": "3.48",
+    "totalAUD": null
+  }
+}

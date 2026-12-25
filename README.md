@@ -27,6 +27,8 @@ If mise is installed but inactive, prefix each npm or Node command with `mise ex
 
 ## First comparison
 
+The [SA Power Networks pilot](audit/sapn/README.md) checks four archived offers. It shows when a fourth charging hour helps, why a tariff clock can shift a battery schedule by half an hour and how a flat usage subtotal can be verified while a complete bill remains unresolved.
+
 Start with hardware and preferences. Two owners with identical systems may choose differently because one wants an unattended schedule and the other will trade control for upside. Show what each benefit requires and which conditions the user can decline. Historical meter data is optional.
 
 Run `node examples/report.ts` to export the synthetic study as [versioned JSON](src/report/README.md), or add `--csv` for a spreadsheet summary. The example verifies replay against the original offers.
@@ -86,7 +88,7 @@ Parse all external JSON as unknown. Use [strict runtime schemas](src/report/file
 7. **P5 · Model physical dispatch.** [Synthetic cases complete](src/dispatch/README.md). Use explicit load and PV traces for sunny, cloudy and winter multi-day scenarios. Meter import/export reflects the old controller's decisions and cannot uniquely recover gross load, PV or battery state. Use NEM12 for fixed-flow replay or calibration later. For counterfactuals request inverter data or label synthetic assumptions. Enforce energy balance, reserve, efficiency, power, shared inverter and connection limits, export permissions and no simultaneous charge/discharge or grid import/export. Compare self-consumption, scheduled grid charging and selective export under the same information budget. Require equal terminal energy or account for its value. Label perfect foresight as an upper bound. Pass the worked example and conservation tests.
 8. **P5a · Address review findings.** [Completed](PROGRESS.md#completed-and-checked). Mixed VPP clauses retain mandatory participation. Malformed demand charges hold dependent pricing. Mandatory control limits owner actions to physical estimates. Solar trace checks flag incompatible systems before simulation.
 9. **P6 · Compare and export locally.** [Comparison](src/comparison/README.md) and [private files](src/report/README.md) complete. Compare windows, limits, actions and unresolved conditions alongside supported bills on a shared calendar. Compare matched scenarios and policies. Highlight free use, premium exports, backup headroom, effort and downside according to owner priorities. Keep contractual stability separate from tested cost. The separate Chromium worker test checks exports and replay against Node.
-10. **Validate a regional catalogue.** Check real offers on one network, including capped free windows and premium exports. Require revision-specific evidence before enabling each calculation. Provide editable seasonal scenarios for households without traces and verify public catalogue freshness and provenance before release.
+10. **P7 · Validate a regional catalogue.** [P7a evidence matrix complete](audit/sapn/README.md). Next compare conditional charging and export opportunities under explicit clock and allowance assumptions. Require revision-specific evidence before enabling each calculation. Provide editable seasonal scenarios for households without traces and verify public catalogue freshness and provenance before release.
 
 ## Source evidence
 

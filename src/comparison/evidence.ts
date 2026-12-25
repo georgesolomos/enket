@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import type { Band } from '../interpret/bands.ts'
 import type { Interpretation } from '../interpret/rules.ts'
 import type { Blocker, NormalisedOffer } from '../offer.ts'
@@ -9,9 +10,20 @@ export function hold({ affects, path, reason, code }: Blocker) {
   return { affects, path, code: code ?? 'review', reason }
 }
 
-function season(b: { startDate?: string | null | undefined; endDate?: string | null | undefined }) {
+const absoluteDate = z.iso.date()
+
+// Feed-in entries can have absolute application dates. Never turn an
+// expired year into a recurring season or discard it as malformed.
+function season(
+  b: { startDate?: string | null | undefined; endDate?: string | null | undefined },
+  feedIn = false,
+) {
   const boundary = (s: string | null | undefined) =>
-    s == null ? null : /^\d\d-\d\d$/.test(s) ? s : 'invalid'
+    s == null
+      ? null
+      : /^\d\d-\d\d$/.test(s) || (feedIn && absoluteDate.safeParse(s).success)
+        ? s
+        : 'invalid'
   return { startDate: boundary(b.startDate), endDate: boundary(b.endDate) }
 }
 
@@ -23,21 +35,21 @@ function period(value: string | undefined) {
   return 'unrecognised'
 }
 
-function windowTerms(b: Band | Interpretation['freeImport'][number]) {
+function windowTerms(b: Band | Interpretation['freeImport'][number], feedIn = false) {
   return {
     path: b.path,
-    ...season(b),
+    ...season(b, feedIn),
     period: period(b.period),
     windows: b.windows,
   }
 }
 
-function prices({ basis, source, bands }: Interpretation['imports']) {
+function prices({ basis, source, bands }: Interpretation['imports'], feedIn = false) {
   return {
     basis,
     source,
     bands: bands.map((b) => ({
-      ...windowTerms(b),
+      ...windowTerms(b, feedIn),
       rates: b.rates.map(({ unitPrice, measureUnit, volume }, i) => ({
         path: b.path + '/rates/' + i,
         unitPrice,
@@ -70,7 +82,7 @@ export function evidence(offer: NormalisedOffer) {
       single: s.type === 'SINGLE',
     })),
     imports: prices(imports),
-    exports: prices(exports),
+    exports: prices(exports, true),
     // A zero tier may be visible even where adjusted imports have no usable bands.
     freeImport: plan.freeImport.map((b) => ({
       ...windowTerms(b),

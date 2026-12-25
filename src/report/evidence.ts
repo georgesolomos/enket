@@ -44,17 +44,21 @@ const price = {
   volume: z.number().positive().nullable(),
 }
 export const basis = z.enum(['published', 'adjusted', 'wholesale', 'unresolved'])
-const pricing = z.strictObject({
-  basis,
-  source: path,
-  bands: z.array(
-    z.strictObject({
-      ...windowTerms,
-      windows: windows.nullable(),
-      rates: z.array(z.strictObject({ path, ...price })).min(1),
-    }),
-  ),
-})
+const pricing = (feedIn = false) =>
+  z.strictObject({
+    basis,
+    source: path,
+    bands: z.array(
+      z.strictObject({
+        ...windowTerms,
+        ...(feedIn
+          ? { startDate: boundary.or(z.iso.date()), endDate: boundary.or(z.iso.date()) }
+          : {}),
+        windows: windows.nullable(),
+        rates: z.array(z.strictObject({ path, ...price })).min(1),
+      }),
+    ),
+  })
 const local = z.string().regex(/^\d{1,2}(?::\d\d)?[ap]m$/i)
 const times = { path, fromLocal: local, toLocal: local }
 const term = z.discriminatedUnion('kind', [
@@ -81,8 +85,8 @@ export const evidence = revision.extend({
   fixed: z.boolean().nullable(),
   variationPresent: z.boolean(),
   supply: z.array(z.strictObject({ ...season, dailyAUD: amount.nullable(), single: z.boolean() })),
-  imports: pricing,
-  exports: pricing,
+  imports: pricing(),
+  exports: pricing(true),
   freeImport: z.array(
     z.strictObject({
       ...windowTerms,
