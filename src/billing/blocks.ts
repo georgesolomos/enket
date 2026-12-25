@@ -66,10 +66,7 @@ function membership(terms: Block) {
 
 // Build one wall-minute index per elapsed minute. Skipped minutes consume
 // nothing. Repeated minutes have distinct positions under the same date.
-export function blockCalendar(range: BillingRange, terms: BlockTerms, intervalMinutes: number) {
-  const { clock } = terms
-  const buying = membership(terms.imports)
-  const selling = membership(terms.exports)
+function calendar(range: BillingRange, clock: BlockTerms['clock'], intervalMinutes: number) {
   const start = Date.parse(range.start) / minuteMs
   const end = Date.parse(range.end) / minuteMs
   const minutes = new Uint16Array(end - start)
@@ -82,17 +79,23 @@ export function blockCalendar(range: BillingRange, terms: BlockTerms, intervalMi
       (from === 0 && span.startMinute !== 0) ||
       (to === minutes.length && span.endMinute !== 1440)
     )
-      throw Error('Daily blocks require complete contract days')
+      return 'Daily blocks require complete contract days'
     for (let i = from; i < to; i++) minutes[i] = i - offset
     const previous = days.at(-1)
     if (previous?.date === span.date) previous.to = to
     else {
       if (from % intervalMinutes)
-        throw Error('Align readings to contract midnight at ' + iso(start + from))
+        return 'Align readings to contract midnight at ' + iso(start + from)
       days.push({ date: span.date, from, to })
     }
   }
-  return { days, minutes, buying, selling }
+  return { days, minutes }
+}
+
+export function blockCalendar(range: BillingRange, terms: BlockTerms, intervalMinutes: number) {
+  const timeline = calendar(range, terms.clock, intervalMinutes)
+  if (typeof timeline === 'string') throw Error(timeline)
+  return { ...timeline, buying: membership(terms.imports), selling: membership(terms.exports) }
 }
 
 const denominator = scale * 1000n
@@ -209,6 +212,48 @@ function accumulate(running: bigint | null, amount: bigint | null): bigint | nul
   return running === null || amount === null ? null : running + amount
 }
 
+function traceError(range: BillingRange, input: FlowTrace) {
+  const start = Date.parse(range.start) / minuteMs
+  const end = Date.parse(range.end) / minuteMs
+  const { intervalMinutes, readings } = input
+  if (readings.length * intervalMinutes !== end - start)
+    return Error('Readings must cover the entire range')
+  for (const [i, r] of readings.entries()) {
+    if (Date.parse(r.start) !== (start + i * intervalMinutes) * minuteMs)
+      return Error('Expected consecutive UTC readings at index ' + i)
+    if ((r.gridToLoad || r.gridToBattery) && (r.solarToGrid || r.batteryToGrid))
+      return Error('Opposing grid flows in reading ' + i)
+  }
+  return null
+}
+
+// One direction for the private fixed-flow exercise. No import rate, net
+// amount or dispatch terms are needed. The caller checks origin rights.
+export function settleExportBlock(
+  rangeInput: BillingRange,
+  clock: BlockTerms['clock'],
+  termsInput: Block,
+  traceInput: FlowTrace,
+) {
+  const range = billingRange.parse(rangeInput)
+  const terms = block.parse(termsInput)
+  const input = trace.parse(traceInput)
+  if (traceError(range, input) || input.readings.some((r) => r.gridToLoad || r.gridToBattery))
+    return 'invalid-export-trace'
+  const timeline = calendar(range, blockTerms.shape.clock.parse(clock), input.intervalMinutes)
+  if (typeof timeline === 'string') return 'incomplete-contract-day'
+  const active = membership(terms)
+  const days = []
+  let credit = 0n
+  for (const { date, from, to } of timeline.days) {
+    const sale = direction('exports', terms, active, input, timeline.minutes, from, to)
+    if (sale.value.status === 'held' || sale.amount === null) return 'unaligned-trace'
+    days.push({ date, minutes: to - from, ...sale.value })
+    credit += sale.amount
+  }
+  return { days, amountAUD: displayAUD(credit, denominator, 12) }
+}
+
 // A fixed-flow experiment. Never infer a block, a battery action or an
 // entitlement from a captured offer, a review note or a dispatch cap.
 export function settleDailyBlocks(range: BillingRange, terms: BlockTerms, trace: FlowTrace) {
@@ -224,17 +269,9 @@ export function settleBlocksExact(
   const range = billingRange.parse(rangeInput)
   const terms = blockTerms.parse(termsInput)
   const input = trace.parse(traceInput)
-  const start = Date.parse(range.start) / minuteMs
-  const end = Date.parse(range.end) / minuteMs
-  const { intervalMinutes, readings } = input
-  if (readings.length * intervalMinutes !== end - start)
-    throw Error('Readings must cover the entire range')
-  for (const [i, r] of readings.entries()) {
-    if (Date.parse(r.start) !== (start + i * intervalMinutes) * minuteMs)
-      throw Error('Expected consecutive UTC readings at index ' + i)
-    if ((r.gridToLoad || r.gridToBattery) && (r.solarToGrid || r.batteryToGrid))
-      throw Error('Opposing grid flows in reading ' + i)
-  }
+  const invalid = traceError(range, input)
+  if (invalid) throw invalid
+  const { intervalMinutes } = input
   const { buying, selling, days: dates, minutes } = blockCalendar(range, terms, intervalMinutes)
   let cost: bigint | null = 0n
   let credit: bigint | null = 0n

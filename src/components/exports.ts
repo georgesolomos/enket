@@ -1,0 +1,288 @@
+// Historical exercise only. The regular comparison, billing and dispatch
+// paths must never see a resolved version of these overlapping entries.
+import { z } from 'zod'
+import { settleExportBlock } from '../billing/blocks.ts'
+import { priceUnits } from '../billing/money.ts'
+import { billingRange } from '../billing/schedule.ts'
+import { evidence } from '../comparison/evidence.ts'
+import { assessEligibility } from '../eligibility.ts'
+import { parseDetail } from '../ingest/source.ts'
+import { normalise, type NormalisedOffer } from '../offer.ts'
+import { profile } from '../profile.ts'
+import {
+  approval,
+  archiveContext,
+  common,
+  service,
+  verifyRecords,
+  type Archive,
+  type ReadEvidence,
+} from './decisions.ts'
+import { eligibility, rate, window } from './timed-shapes.ts'
+
+const root = '/electricityContract/solarFeedInTariff'
+const path = (i: number) => root + '/' + i + '/timeVaryingTariffs/0'
+const clock = z.enum(['AEST', 'LOCAL'])
+const conditions = service.extend({
+  circuit: z.literal('general-supply'),
+  retailerSolarAgreement: z.literal(true),
+  peakEligible: z.literal(true),
+})
+const topics = ['Clock', 'Scope', 'Service', 'Rates', 'Origin', 'Tax']
+const decision = common
+  .extend({
+    purpose: z.literal('test'),
+    component: z.literal('exports'),
+    scope: common.shape.scope.extend(conditions.shape),
+    qualification: z.literal('/electricityContract/eligibility/0'),
+    path: z.literal(path(0)),
+    tailPath: z.literal(path(1)),
+    outsidePath: z.literal(path(2)),
+    effect: z.literal('daily-premium-then-tail'),
+    stacking: z.literal('no-other-benefits'),
+    origin: z.literal('direct-solar-only'),
+    clock,
+    reset: z.literal('contract-midnight'),
+    windowEnd: z.literal('inclusive'),
+    dates: z.literal('inclusive-sale-date'),
+    tax: z.literal('exclusive-no-uplift'),
+    evidence: common.shape.evidence.refine((docs) =>
+      topics.every((topic) => docs.some((doc) => doc.sections.includes(topic))),
+    ),
+    conflicts: z.tuple([
+      z.strictObject({ issue: z.literal('clock'), precedence: clock }),
+      z.strictObject({ issue: z.literal('overlap'), precedence: z.literal('successive-tiers') }),
+      z.strictObject({ issue: z.literal('tax'), precedence: z.literal('exclusive') }),
+    ]),
+  })
+  .refine((d) => d.clock === d.conflicts[0].precedence)
+const records = z.strictObject({
+  format: z.literal('enket.timed-export-exercise'),
+  version: z.literal(1),
+  exports: z.array(
+    z.strictObject({ decision, approval: approval.extend({ kind: z.literal('test') }) }),
+  ),
+})
+
+const wh = z.int().nonnegative()
+const request = z.strictObject({
+  profile,
+  start: z.iso.datetime(),
+  end: z.iso.datetime(),
+  conditions: z.unknown().optional(),
+  trace: z.strictObject({
+    intervalMinutes: z.int().positive().max(1440),
+    readings: z
+      .array(
+        z.strictObject({
+          start: z.iso.datetime(),
+          exportWh: wh,
+          solarToGrid: wh,
+          batteryToGrid: wh,
+          unknownWh: wh,
+        }),
+      )
+      .min(1)
+      .max(367 * 1440),
+  }),
+})
+
+// Require the two coincident windows AND their overnight complement.
+// Array order only matters under a separately verified interpretation.
+const entry = z.strictObject({
+  startDate: z.iso.date(),
+  endDate: z.iso.date(),
+  scheme: z.literal('OTHER'),
+  payerType: z.literal('RETAILER'),
+  displayName: z.string().optional(),
+  description: z.string().optional(),
+  tariffUType: z.literal('timeVaryingTariffs'),
+})
+const peak = z.strictObject({
+  type: z.literal('PEAK'),
+  displayName: z.string().optional(),
+  period: z.literal('P1D'),
+  timeVariations: z.tuple([window('18:00', '20:59')]),
+  rates: z.tuple([rate]),
+})
+const first = peak.extend({ rates: z.tuple([rate.extend({ volume: z.literal(30) })]) })
+const outside = peak.extend({
+  type: z.literal('OFF_PEAK'),
+  timeVariations: z.tuple([window('21:00', '17:59')]),
+})
+const entries = z.tuple([
+  entry.extend({ timeVaryingTariffs: z.tuple([first]) }),
+  entry.extend({ timeVaryingTariffs: z.tuple([peak]) }),
+  entry.extend({ timeVaryingTariffs: z.tuple([outside]) }),
+])
+
+function supported(offer: NormalisedOffer) {
+  const c = offer.detail.electricityContract
+  const parsed = entries.safeParse(c['solarFeedInTariff'])
+  const holds = offer.blockers.filter((b) => b.affects === 'exports')
+  if (
+    !parsed.success ||
+    c['timeZone'] !== 'AEST' ||
+    c['pricingModel'] !== 'TIME_OF_USE' ||
+    c.tariffPeriod.some((p) => p['timeZone'] !== undefined) ||
+    !Array.isArray(c['paymentOption']) ||
+    !c['paymentOption'].includes('DIRECT_DEBIT') ||
+    !eligibility.safeParse(c['eligibility']).success ||
+    offer.interpretation.exports.basis !== 'published' ||
+    offer.blockers.some(
+      (b) =>
+        b.affects === 'benefits' ||
+        (b.affects === 'total' && b.path !== '/electricityContract/fees'),
+    ) ||
+    holds.length !== 4 ||
+    holds.filter((b) => !b.code && b.path === root).length !== 2 ||
+    !holds.some((b) => b.code === 'tier' && b.path === path(0)) ||
+    !holds.some((b) => b.code === 'feed-in-entitlement' && b.path === root)
+  )
+    return null
+  const [firstEntry, tailEntry, outsideEntry] = parsed.data
+  const { startDate, endDate } = firstEntry
+  if (
+    startDate > endDate ||
+    parsed.data.some((e) => e.startDate !== startDate || e.endDate !== endDate)
+  )
+    return null
+  const premium = firstEntry.timeVaryingTariffs[0].rates[0]
+  const tail = tailEntry.timeVaryingTariffs[0].rates[0]
+  const other = outsideEntry.timeVaryingTariffs[0].rates[0]
+  if (
+    priceUnits(premium.unitPrice)! <= priceUnits(tail.unitPrice)! ||
+    priceUnits(tail.unitPrice) !== priceUnits(other.unitPrice)
+  )
+    return null
+  return {
+    startDate,
+    endDate,
+    block: {
+      windows: [{ startMinute: 18 * 60, endMinute: 21 * 60 }],
+      dailyWh: premium.volume * 1000,
+      firstAUDPerKWh: premium.unitPrice,
+      tailAUDPerKWh: tail.unitPrice,
+      outsideAUDPerKWh: other.unitPrice,
+    },
+  }
+}
+
+export function rehearseExports(
+  archive: Archive,
+  at: string,
+  input: unknown,
+  register: unknown,
+  read: ReadEvidence,
+) {
+  const { profile: home, start, end, trace, conditions: answers } = request.parse(input)
+  const { source, stale } = archiveContext(archive, at)
+  const offer = normalise(parseDetail(archive.raw, archive.listing))
+  const { plan, benefits } = assessEligibility(offer, home, at)
+  const outstanding = plan.reasons
+    .filter((r) => r.status !== 'eligible')
+    .map(({ path, code, status }) => ({ path, code, status }))
+  const originalHolds = offer.blockers
+  const context = {
+    mode: 'test' as const,
+    source,
+    at,
+    start,
+    end,
+    originalHolds,
+    outstanding,
+    benefits: benefits.map(({ path, status }) => ({ path, status })),
+    bands: evidence(offer).exports.bands,
+    totalAUD: null,
+  }
+  const stop = (reason: string) => ({
+    ...context,
+    remainingHolds: originalHolds,
+    exports: { status: 'held' as const, reason, decision: null, amountAUD: null, days: null },
+  })
+  if (stale) return stop('stale-archive')
+  if (register == null) return stop('unresolved-overlap')
+  const parsed = records.safeParse(register)
+  if (!parsed.success) return stop('invalid-export-register')
+  const review = verifyRecords('exports', parsed.data.exports, {
+    mode: 'test',
+    source,
+    site: home.site,
+    at,
+    start,
+    end,
+    read,
+  })
+  if (typeof review === 'string') return stop(review)
+  const { decision: d, approval: a } = review
+  if (!conditions.safeParse(answers).success) return stop('unconfirmed-services')
+  if (
+    outstanding.length !== 1 ||
+    outstanding[0]!.status !== 'needs-confirmation' ||
+    outstanding[0]!.code !== 'qualifications' ||
+    outstanding[0]!.path !== d.qualification
+  )
+    return stop('eligibility')
+  const terms = supported(offer)
+  if (!terms) return stop('unsupported-contract')
+  if (
+    home.site.governmentFit !== false ||
+    home.site.solarPeakW === 0 ||
+    benefits.length !== 3 ||
+    benefits.some((b, i) => b.path !== root + '/' + i || b.status !== 'needs-confirmation')
+  )
+    return stop('benefit-eligibility')
+  const range = billingRange.safeParse({ start, end, timeZone: home.site.timeZone })
+  const { effectiveFrom, effectiveTo } = offer.constraints
+  if (
+    !range.success ||
+    !effectiveFrom ||
+    Date.parse(start) < Date.parse(effectiveFrom) ||
+    effectiveTo === 'invalid' ||
+    (effectiveTo && Date.parse(end) > Date.parse(effectiveTo))
+  )
+    return stop('outside-revision')
+
+  // Never discard an unqualified Wh and reassign the allowance to later PV.
+  for (const r of trace.readings) {
+    if (r.solarToGrid + r.batteryToGrid + r.unknownWh !== r.exportWh) return stop('origin-mismatch')
+    if (r.unknownWh) return stop('unknown-origin')
+    if (r.batteryToGrid) return stop('unconfirmed-battery-rights')
+  }
+  const result = settleExportBlock(range.data, d.clock, terms.block, {
+    intervalMinutes: trace.intervalMinutes,
+    readings: trace.readings.map(({ start, solarToGrid, batteryToGrid }) => ({
+      start,
+      solarToGrid,
+      batteryToGrid,
+      gridToLoad: 0,
+      gridToBattery: 0,
+    })),
+  })
+  if (typeof result === 'string') return stop(result)
+  if (result.days.some((day) => day.date < terms.startDate || day.date > terms.endDate))
+    return stop('outside-feed-in-dates')
+  return {
+    ...context,
+    remainingHolds: originalHolds.filter((b) => b.affects !== 'exports'),
+    exports: {
+      status: 'checked' as const,
+      reason: null,
+      ...result,
+      dailyWh: terms.block.dailyWh,
+      decision: {
+        id: d.id,
+        decisionSha256: a.decisionSha256,
+        expiresAt: a.expiresAt,
+        clock: d.clock,
+        path: d.path,
+        tailPath: d.tailPath,
+        outsidePath: d.outsidePath,
+        origin: d.origin,
+        tax: d.tax,
+        reset: d.reset,
+        effect: d.effect,
+      },
+    },
+  }
+}

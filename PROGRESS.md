@@ -1,6 +1,8 @@
 # Enket implementation checkpoint · 25 December 2026
 
-**The [P7e synthetic battery policy comparison](src/dispatch/blocks.md) is complete. [P7f](#next-steps) is proposed next.** The [pre-P6 review](audit/readiness.md) records the original counterexamples. Keep useful evidence visible when terms prevent a calculation. Private file import and replay work locally. No universal ranking or UI has been added.
+**Complete through [P7g](review/exports.md). [P8a](#next-steps) is next and has not started.** Pause retailer-specific pricing work. The owner wants a polished, easily understood comparison of real offers that works even without reliable bill estimates.
+
+**Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
 ## Product decisions to preserve
 
@@ -73,7 +75,15 @@ P7e added [compareBlockPolicies](src/dispatch/blocks.ts). The [example](examples
 
 P7e verification passed strict source and targeted compilation of thirteen suites and three examples. [Seventeen new tests](test/block-dispatch.test.ts) cover prices at the boundary, mixed flows, consent, chronology, reserve, inverter, terminal valuation, DST and independent P7d settlement of all twelve runs. **212/212 tests** passed under UTC, Australia/Adelaide and America/New_York with matching block, policy, window and component outputs and unchanged pilot matrix. Chromium worker parity passed including all twelve policy runs. Both v1 example exports, review proposal schema and coverage register reproduced. Eligibility and readiness replayed 981 captures with 214 window-bearing rows, 922 exclusions and 59 pending comparisons. All 358 cached details verified.
 
-**Workspace state.** P7e started on clean main at `7e1d85f` with P7d committed. [.gitignore](.gitignore) excludes node_modules, audit/raw and .enket. A fresh checkout will lack the local archives and example outputs. Tests use portable fixtures. Do not publish raw responses or retailer prose without checking redistribution rights.
+P7f added [rehearseTimed](src/components/timed.ts) with a separate test-only register. The [pinned SolarMax replay](audit/sapn/timed.ts) preserves both conditional charging windows and withholds the import amount without a decision. For the same five 1 kWh readings the LOCAL exercise gives $1.0041 before assumed GST and AEST gives $1.3238. The 11:00 Adelaide interval accounts for the difference. The 50 kWh block is unscaled. Actual clock precedence, tariff and service eligibility, overnight access, origin and tax remain unconfirmed. No live approvals, export credits, battery permissions, complete bills, file changes to v1 or new collection.
+
+P7f verification passed strict source and targeted compilation of fourteen suites and three examples. [Sixteen new tests](test/timed.test.ts) check all 48 half hours independently, the first excess Wh, daily resets, DST, rounding, source changes, clock conflicts, unsupported shapes, evidence, expiry and scope. **228/228 tests** passed under UTC, Australia/Adelaide and America/New_York. The timed exercise produced identical JSON and the earlier matrix, windows, flat component, block examples, policy comparisons, v1 exports, proposal schema and coverage register reproduced. Existing Chromium worker parity passed. The new adapter is Node only. The 981 eligibility and readiness replays retained 214 window-bearing comparisons, 922 exclusions and 59 pending. All 358 cached details verified.
+
+P7g added [rehearseExports](src/components/exports.ts) and a [test-only interpretation](audit/sapn/exports.ts) for the pinned SolarMax feed-in entries. The two coincident evening prices remain visible with no credit by default. Even a valid P7f decision cannot settle them. Under separate test clocks, the same 3 kWh of direct solar earns **35¢ LOCAL or 25¢ AEST**. The 18:00 Adelaide reading changes price. The [worked example](review/exports.md) reconciles 30 kWh in the premium tier, one excess Wh and 2 kWh outside to $4.60005. These stress volumes exceed the pilot hardware. No battery rights, actual credit, whole bill, dispatch change or live approval.
+
+P7g verification passed strict source checking, separate strict compilation of fifteen suites and three examples, and **243/243 tests** in UTC, Australia/Adelaide and America/New_York. [Fifteen new tests](test/exports.test.ts) cover overlap, absolute dates, overnight boundaries, clock choice, 25-hour reset, source precision, origin, eligibility and review scope. The private export, timed import, flat component, windows, daily blocks, block dispatch and scenario JSON matched across zones. The original matrix, v1 study JSON and CSV, coverage register and proposal schema reproduced. Existing Chromium worker parity passed including v1 replay. The review adapters run in Node only. Eligibility and readiness replayed 981 captures with 214 window-bearing comparisons, 922 exclusions and 59 pending. All 358 cached details verified. No live refresh.
+
+**Workspace state at P7g handover.** Main was at `7e583b3` (P7e). P7f, the roadmap and session guide, and P7g were uncommitted and unstaged. They overlap in shared review code, tests and documentation. Check git status before resuming. [.gitignore](.gitignore) excludes node_modules, audit/raw and .enket. A fresh checkout will lack the local archives and example outputs. Tests use portable fixtures. Do not publish raw responses or retailer prose without checking redistribution rights.
 
 ## Code map and invariants
 
@@ -103,6 +113,10 @@ P7e verification passed strict source and targeted compilation of thirteen suite
 
 - [Block dispatch](src/dispatch/blocks.ts) takes a single synthetic contract with P7d prices and separate action permissions. [createPlant](src/dispatch/flows.ts) shares physics with P5. Keep the volume qualifying for priority sales separate from the volume eligible for passive PV export. Keep a positive export minimum within the selected windows and an inclusive charging ceiling. Recompute both counters in [settleBlocksExact](src/billing/blocks.ts) from meter flows and use [terminalComparison](src/dispatch/run.ts) before rounding. P5 diagnostic caps retain their old behaviour. Neither a P4 cap nor a review note supplies a price or permission.
 
+- [Timed review](review/timed.md) shares [archiveContext and verifyRecords](src/components/decisions.ts) with the flat adapter. The three different outside prices preclude P7d's single outside price. Compile P3 paths on an isolated copy and split only midday imports. Never send that intermediate schedule to the ordinary biller. Keep the original eligibility qualification visible and preserve fee and export holds. The clock exercises keep nonzero UTC instants fixed and change only zero padding to cover complete days.
+
+- [Export review](review/exports.md) shares the [all-week source shapes](src/components/timed-shapes.ts) and scoped verification with P7f. Keep the GST assumption for purchases separate from the export credit. [settleExportBlock](src/billing/blocks.ts) uses the existing calendar and chronological allocator without a dummy import rate. Check absolute dates against each sale day on the chosen clock. Direct solar, stored energy and unknown Wh must reconcile to the meter. A single stored or unknown Wh holds this exercise because it could change the remaining allowance. Never apply the direct-solar result to the 9.425 kWh P7b battery ceiling.
+
 ## Open issues that affect correctness
 
 - Some prices have eight decimal places, including tiny positive rates advertised as free. Preserve exact source values. Missing, near-zero and zero have different meanings. EME and VEC time boundaries differ. The compiler handles either convention when supplied. Verify it for each real source. Check sign-up dates versus contract validity, supply clock and GST basis. A production authorisation must be tied to the source digest, endpoint, network and current evidence. Scenario terms alone cannot certify a real offer.
@@ -115,13 +129,13 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P7f · Proposed review of one timed component
+### P8a · Define the household comparison
 
-**Start with a failing test for ambiguous clock precedence.** Use the [pinned SolarMax revision](audit/sapn/windows.ts) and a fixed import trace with a nonzero reading where LOCAL and AEST disagree. Check that both [conditional windows](src/comparison/windows.md) remain visible while an unresolved clock withholds the import amount. A reviewed flat-rate decision must have no authority over this case.
+**First task when requested** — sketch the [four SA Power Networks offers](audit/sapn/README.md) side by side for the [same pilot home](audit/sapn/pilot.ts), once prioritising predictable costs and backup, then seeking export income. Start from [matrix.json](audit/sapn/matrix.json) and the [window studies](audit/sapn/windows.ts). Include a useful first view with no bill. Show why summer, winter heating or a cloudy spell might change the choice. Use the fourth-hour example and distinguish the SolarMax clock alternatives, battery rights and direct solar sales.
 
-Rehearse one independently reviewed daily import component with test evidence only. Check the actual tariff paths and full outside schedule before deciding whether P7d can represent them. Preserve the unscaled volumes. Require explicit clock, window boundaries, network, circuit, reset period, tail, eligibility, energy origin and tax evidence. Keep any unsupported part held. Reuse [P7c verification](review/components.md) where applicable. Check changed, conflicting and expired evidence and verify the arithmetic independently. Keep test decisions separate from live approvals, exports, battery permissions, whole bills and v1 files.
+Follow [P8a's exit criteria](ROADMAP.md#p8a-define-the-household-comparison). Include a veto, a conditional feature, unresolved terms and the minimum questions needed to refine the comparison. Capture owner feedback before settling the interface. No more single-retailer pricing phases are planned. Use the design for the P8b backend assessment, then P8c cleanup and CI. The [roadmap](ROADMAP.md#phases-and-completion-criteria) covers generalisation, review, publication, website and beta.
 
-Real timed offers remain conditional until clock precedence, tariff, circuit scope, reset, tail, benefit interaction and permitted origin are established. Keep OVO fair use and ZEROHERO's conflicting periods out of hard daily settlement. Real sign-off on Future X remains pending and need not block synthetic comparisons.
+Real timed offers remain conditional until clock precedence, tariff, circuit scope, reset, tail, benefit interaction and permitted origin are established. Keep OVO fair use and ZEROHERO's conflicting periods out of hard daily settlement. Real sign-off on Future X remains pending.
 
 ### Before public use
 
@@ -158,5 +172,9 @@ mise exec -- node audit/sapn/report.mjs | diff - audit/sapn/matrix.json
 mise exec -- node audit/sapn/report.mjs --windows
 mise exec -- node audit/sapn/report.mjs --windows --json
 mise exec -- node audit/sapn/report.mjs --components
+mise exec -- node audit/sapn/report.mjs --timed
+mise exec -- node audit/sapn/report.mjs --timed --json
+mise exec -- node audit/sapn/report.mjs --exports
+mise exec -- node audit/sapn/report.mjs --exports --json
 mise exec -- node audit/coverage/report.mjs | diff - audit/coverage/register.md
 ```

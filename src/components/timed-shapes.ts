@@ -1,0 +1,28 @@
+import { z } from 'zod'
+
+// Narrow all-week shapes shared by the two historical timed exercises.
+const days = z.tuple([
+  z.literal('MON'),
+  z.literal('TUE'),
+  z.literal('WED'),
+  z.literal('THU'),
+  z.literal('FRI'),
+  z.literal('SAT'),
+  z.literal('SUN'),
+])
+export function window(start: string, end: string) {
+  return z.strictObject({ days, startTime: z.literal(start), endTime: z.literal(end) })
+}
+export const rate = z.strictObject({
+  measureUnit: z.literal('KWH'),
+  unitPrice: z
+    .string()
+    .regex(/^\d+(?:\.\d{1,18})?$/)
+    .refine((v) => /[1-9]/.test(v)),
+})
+export const eligibility = z.tuple([
+  z.strictObject({
+    type: z.literal('EXISTING_SMART_METER'),
+    description: z.string().trim().min(1),
+  }),
+])

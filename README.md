@@ -1,6 +1,6 @@
 # Enket
 
-[Implementation checkpoint and next steps](PROGRESS.md) · [Review before P6](audit/readiness.md)
+[Product roadmap and release criteria](ROADMAP.md) · [Implementation checkpoint](PROGRESS.md) · [Resuming a session](AGENTS.md)
 
 Compare residential electricity plans for Australian solar and battery households. The first question is **under what conditions would I choose a different plan?** Show the tariff, what the home can actually use, and how the answer changes with weather, season and operating policy.
 
@@ -32,6 +32,10 @@ The [SA Power Networks pilot](audit/sapn/README.md) checks four archived offers.
 Run `node audit/sapn/report.mjs --windows` with the private discovery archive to [compare conditional windows](src/comparison/windows.md) in summer and winter. The [portable tests](test/windows.test.ts) use the reduced data without the archive.
 
 Run `node audit/sapn/report.mjs --components` with the same archive to [check supply and flat imports independently](review/components.md). The historical exercise uses test decisions and keeps the full bill withheld.
+
+Run `node audit/sapn/report.mjs --timed` with the archive to [compare the two SolarMax clock assumptions](review/timed.md). The same five readings produce different import costs. The actual clock remains unresolved.
+
+Run `node audit/sapn/report.mjs --exports` with the archive to [check overlapping SolarMax feed-in rates](review/exports.md). The same direct solar exports earn 35¢ or 25¢ under two test clocks. Battery export rights remain open.
 
 Run `node examples/blocks.ts` to [compare daily allowances in time order](src/billing/blocks.md). See how identical daily imports and exports can yield a credit or a cost under the same synthetic plan.
 
@@ -85,7 +89,9 @@ Start with one TypeScript repository. The planned service will run a scheduled N
 
 Parse all external JSON as unknown. Use [strict runtime schemas](src/report/files.ts) at the file boundary, derive types from them and migrate older formats explicitly. Reject unknown versions. Validate timestamps, IANA zones, finite values, units, bounds, unique IDs and references, matching trace lengths and file size. Keep postcodes as strings. Missing limits need a stated assumption or an unresolved result. Schema, snapshot, adapter and engine versions vary independently.
 
-## Build order and exit criteria
+## Implementation background
+
+The list below records the original engineering goals through the regional pilot. See the [current roadmap](ROADMAP.md) for the sequence through public beta and [PROGRESS.md](PROGRESS.md#next-steps) for the next task.
 
 1. **P0 · Audit real offers.** [Initial sample complete](audit/README.md). Resolve flagged questions against revision-specific terms before enabling affected calculations.
 2. **P1 · Make collection repeatable.** Maintain retailer base URIs from the AER list. Page through lists, fetch details for new or changed (base URI, plan ID, lastUpdated) tuples and periodically recheck unchanged entries. Start daily with bounded concurrency, backoff and Retry-After. Validate identity, page counts and duplicates. Publish atomically after validation. On failure retain the previous retailer snapshot with visible age and error. Infer withdrawals only from a complete successful listing. Test an interrupted refresh, a new plan ID and replay from the archive without network access.
@@ -96,7 +102,7 @@ Parse all external JSON as unknown. Use [strict runtime schemas](src/report/file
 7. **P5 · Model physical dispatch.** [Synthetic cases complete](src/dispatch/README.md). Use explicit load and PV traces for sunny, cloudy and winter multi-day scenarios. Meter import/export reflects the old controller's decisions and cannot uniquely recover gross load, PV or battery state. Use NEM12 for fixed-flow replay or calibration later. For counterfactuals request inverter data or label synthetic assumptions. Enforce energy balance, reserve, efficiency, power, shared inverter and connection limits, export permissions and no simultaneous charge/discharge or grid import/export. Compare self-consumption, scheduled grid charging and selective export under the same information budget. Require equal terminal energy or account for its value. Label perfect foresight as an upper bound. Pass the worked example and conservation tests.
 8. **P5a · Address review findings.** [Completed](PROGRESS.md#completed-and-checked). Mixed VPP clauses retain mandatory participation. Malformed demand charges hold dependent pricing. Mandatory control limits owner actions to physical estimates. Solar trace checks flag incompatible systems before simulation.
 9. **P6 · Compare and export locally.** [Comparison](src/comparison/README.md) and [private files](src/report/README.md) complete. Compare windows, limits, actions and unresolved conditions alongside supported bills on a shared calendar. Compare matched scenarios and policies. Highlight free use, premium exports, backup headroom, effort and downside according to owner priorities. Keep contractual stability separate from tested cost. The separate Chromium worker test checks exports and replay against Node.
-10. **P7 · Validate a regional catalogue.** [P7a evidence matrix complete](audit/sapn/README.md). Next compare conditional charging and export opportunities under explicit clock and allowance assumptions. Require revision-specific evidence before enabling each calculation. Provide editable seasonal scenarios for households without traces and verify public catalogue freshness and provenance before release.
+10. **P7 · Test a regional sample.** The [SA Power Networks pilot](audit/sapn/README.md) investigates what can be displayed, bounded and priced independently. Use it to test the limits of the engine. Production catalogue coverage and publication are separate milestones.
 
 ## Source evidence
 

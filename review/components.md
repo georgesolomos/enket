@@ -9,6 +9,8 @@ mise exec -- node audit/sapn/report.mjs --components
 
 The historical result uses **test decisions** and an invented network tariff. For 26 December 2026 in Adelaide, 4 kWh of metered imports and zero exports give $1.63682909 in daily supply and $1.52401092 for imports. The subtotal is $3.16084001 ex GST and $3.48 with the illustrative 10% conversion. The fee and feed-in holds survive. No actual retailer approval has been created.
 
+The [timed import rehearsal](timed.md) shares verification code and uses its own test-only register. The flat adapter accepts no timed decision.
+
 ## Household inputs
 
 The Node API accepts one local request. Use the [v1 profile](../src/profile.ts) for postcode, distributor, network tariff, site clock and metering. Supply the extra service answers beside it, as in the [historical exercise](../audit/sapn/components.ts). The v1 profile and report formats are unchanged.

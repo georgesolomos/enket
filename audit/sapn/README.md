@@ -70,6 +70,10 @@ The [SA price plan terms, section 1](https://www.covau.com.au/wp-content/uploads
 
 The [retailer page](https://www.covau.com.au/solar-battery/) describes battery charging and discharge and applies the more favourable benefit when periods overlap. Verify eligibility for the overnight rate, any restriction on re-exporting grid energy and treatment of concurrent benefits under the solar agreement. The page's 16.5¢ overnight figure including GST is consistent with 0.15 before tax. The API variation text makes a general inclusive claim. Check each component against the offer summary, including the GST-exclusive export credit. Listed fees cover connection, disconnection, reconnection and failed direct debit. Review any additional fees. Never sum the two 6–9 pm export entries.
 
+The [P7f import rehearsal](../../review/timed.md) keeps the clock unresolved and tests each interpretation separately. Run `mise exec -- node audit/sapn/report.mjs --timed` with the archive. For five fixed 1 kWh readings, the import amounts before assumed GST are $1.0041 under LOCAL and $1.3238 under AEST. No actual eligibility, tax or price decision follows from either result.
+
+The [P7g export rehearsal](../../review/exports.md) tests the evening rates as successive tiers under each clock. Run `mise exec -- node audit/sapn/report.mjs --exports`. The same 3 kWh of direct solar exports produce test credits of 35¢ under LOCAL and 25¢ under AEST. A single Wh from storage or an unknown source withholds the credit. Keep the battery ceiling separate.
+
 ### Free 4
 
 The [product page](https://www.ovoenergy.com.au/the-free-4-plan) presents 24 kWh/day. Its [fair use policy](https://www.ovoenergy.com.au/terms-fair-use) addresses repeated excess and possible loss of the plan. Neither establishes the marginal price of the next kWh in this SA revision. Check personal use, grid charging, commercial export restrictions, circuit scope, the paid tail and current retailer FiT. Controlled load is excluded from free usage. Confirm whether GreenPower is selected and whether other fees apply beyond connection and disconnection. The retailer export description specifies ex GST. Do not extend that wording to unrelated charges. The detected plan conditions pass for this meter, but billing still needs these answers.
@@ -105,7 +109,7 @@ These are five independent questions across three offers. Future X stays visible
 Run from the repository root. The first command works without private data. The second requires the local discovery archive.
 
 ```sh
-mise exec -- node --test test/sapn.test.ts test/windows.test.ts test/components.test.ts
+mise exec -- node --test test/sapn.test.ts test/windows.test.ts test/components.test.ts test/timed.test.ts
 mise exec -- node audit/sapn/report.mjs | diff - audit/sapn/matrix.json
 ```
 

@@ -10,11 +10,14 @@ import { compileSchedule } from '../billing/schedule.ts'
 import { assessEligibility } from '../eligibility.ts'
 import { detail, parseDetail, type Listing } from '../ingest/source.ts'
 import { load, verify } from '../ingest/snapshot.ts'
-import { hash, read } from '../ingest/store.ts'
+import { read } from '../ingest/store.ts'
 import { missingUnit } from '../interpret/bands.ts'
 import { normalise, type Blocker, type NormalisedOffer } from '../offer.ts'
 import { profile } from '../profile.ts'
 import {
+  archiveContext,
+  ageLimit,
+  type Archive,
   register,
   review,
   service,
@@ -37,7 +40,6 @@ const single = z.strictObject({
   displayName: z.string().optional(),
   rates: z.tuple([z.strictObject({ unitPrice: z.string() })]),
 })
-const ageLimit = 7 * 86400000
 type ResultDecision = Exclude<ReturnType<typeof review>, string>
 function held(reason: string) {
   return {
@@ -187,25 +189,24 @@ function evaluate(
 // Discovery has an archive date only. Treat its UTC midnight as the
 // conservative age origin for this historical exercise, never as fetchedAt.
 export function rehearseFlat(
-  source: { listing: Listing & { endpoint: string }; raw: Buffer; archiveDate: string },
+  source: Archive,
   at: string,
   input: unknown,
   records: unknown,
   readEvidence: ReadEvidence,
 ) {
   const { listing, raw } = source
-  const { endpoint, planId, lastUpdated } = listing
-  const age = Date.parse(instant.parse(at)) - Date.parse(z.iso.date().parse(source.archiveDate))
+  const context = archiveContext(source, at)
   return evaluate(
     'test',
-    { endpoint, planId, lastUpdated, sha256: hash(raw) },
+    context.source,
     raw,
     listing,
     at,
     input,
     records,
     readEvidence,
-    age < 0 || age >= ageLimit ? 'stale-archive' : null,
+    context.stale ? 'stale-archive' : null,
   )
 }
 

@@ -18,6 +18,10 @@ import {
 import { compareWindows } from '../../src/comparison/windows.ts'
 import { rehearseFlat } from '../../src/components/flat.ts'
 import { reference, request, testRegister } from './components.ts'
+import { rehearseTimed } from '../../src/components/timed.ts'
+import { rehearseExports } from '../../src/components/exports.ts'
+import { exportExercise, exportRequest } from './exports.ts'
+import { exercise, timedRequest } from './timed.ts'
 import { heating, studies } from './windows.ts'
 import { study } from '../../examples/scenarios.ts'
 
@@ -238,7 +242,130 @@ const results = solarMaxClocks.map(({ charge, peakExport }) => {
   }
   return result
 })
-if (process.argv.includes('--components')) console.log(JSON.stringify(components, null, 2))
+function checkTimed() {
+  const { listing, raw, pin } = selected[1]
+  const archive = { listing, raw, archiveDate: output.archiveDate }
+  const windows = results[0].rows[1].windows.filter((w) => w.kind === 'charge')
+  assert.deepEqual(
+    windows.map((w) => w.status),
+    ['conditional', 'conditional'],
+  )
+  const held = rehearseTimed(archive, at, timedRequest('LOCAL'), undefined, () => reference)
+  assert.equal(held.imports.reason, 'clock-unresolved')
+  assert.equal(held.imports.amountAUD, null)
+  assert.equal(
+    rehearseTimed(archive, at, timedRequest('LOCAL'), testRegister(pin), () => reference).imports
+      .amountAUD,
+    null,
+  )
+  const checks = windows.map(({ clock }) => {
+    const { note, register } = exercise(pin, clock)
+    const result = rehearseTimed(archive, at, timedRequest(clock), register, () => note)
+    assert.equal(result.imports.status, 'checked', result.imports.reason)
+    // One kWh overnight, one peak, one or two off-peak, the rest free.
+    assert.equal(result.imports.amountAUD, clock === 'AEST' ? '1.3238' : '1.0041')
+    assert.equal(result.imports.dailyWh, 50000)
+    assert.equal(result.imports.days[0].unusedWh, clock === 'AEST' ? 49000 : 48000)
+    assert.equal(result.totalAUD, null)
+    assert.deepEqual(
+      result.remainingHolds,
+      held.originalHolds.filter((b) => b.affects !== 'imports'),
+    )
+    return result
+  })
+  return { windows, held, checks }
+}
+
+function checkExports() {
+  const { listing, raw, pin } = selected[1]
+  const archive = { listing, raw, archiveDate: output.archiveDate }
+  const windows = results[0].rows[1].windows.filter((w) => w.kind === 'export')
+  const held = rehearseExports(archive, at, exportRequest('LOCAL'), undefined, () => reference)
+  assert.equal(held.exports.reason, 'unresolved-overlap')
+  assert.equal(held.exports.amountAUD, null)
+  assert.deepEqual(bands({ bands: held.bands }), solar.exports)
+  const imports = exercise(pin, 'LOCAL')
+  assert.equal(
+    rehearseExports(archive, at, exportRequest('LOCAL'), imports.register, () => imports.note)
+      .exports.amountAUD,
+    null,
+  )
+  const checks = windows.map(({ clock, status }) => {
+    assert.equal(status, 'conditional')
+    const { note, register } = exportExercise(pin, clock)
+    const run = (req) => rehearseExports(archive, at, req, register, () => note)
+    const req = exportRequest(clock)
+    const result = run(req)
+    assert.equal(result.exports.status, 'checked', result.exports.reason)
+    assert.equal(result.exports.amountAUD, clock === 'LOCAL' ? '0.35' : '0.25')
+    assert.equal(result.totalAUD, null)
+    assert.deepEqual(
+      result.remainingHolds,
+      held.originalHolds.filter((b) => b.affects !== 'exports'),
+    )
+    const sale = req.trace.readings.find((r) => r.exportWh)
+    sale.solarToGrid = 0
+    sale.batteryToGrid = sale.exportWh
+    assert.equal(run(req).exports.reason, 'unconfirmed-battery-rights')
+    sale.batteryToGrid = 0
+    sale.unknownWh = sale.exportWh
+    assert.equal(run(req).exports.reason, 'unknown-origin')
+    // Tariff stress test only, beyond this household's physical capability.
+    for (const [i, r] of req.trace.readings.entries()) {
+      r.unknownWh = 0
+      r.solarToGrid = r.exportWh = { 0: 1000, 36: 15000, 41: 15001, 42: 1000 }[i] ?? 0
+    }
+    const stress = run(req).exports
+    assert.equal(stress.amountAUD, '4.60005')
+    const { first, tail, outside } = stress.days[0]
+    assert.deepEqual([first.wh, tail.wh, outside.wh], [30000, 1, 2000])
+    return result
+  })
+  return { windows, held, checks }
+}
+
+if (process.argv.includes('--exports')) {
+  const sales = checkExports()
+  if (process.argv.includes('--json')) console.log(JSON.stringify(sales, null, 2))
+  else {
+    console.log('SolarMax · 26 December 2026 · 3 kWh direct solar · clock unresolved')
+    console.log('Separate test assumptions only. No approved credit, battery rights or bill.')
+    console.table(
+      sales.checks.map(({ exports: sale }, i) => {
+        const { localStart, localEnd } = sales.windows[i].timing
+        const { first, outside } = sale.days[0]
+        return {
+          clock: sale.decision.clock,
+          Adelaide: localStart.slice(11) + '–' + localEnd.slice(11),
+          premiumWh: first.wh,
+          outsideWh: outside.wh,
+          creditExGST: sale.amountAUD,
+        }
+      }),
+    )
+  }
+} else if (process.argv.includes('--timed')) {
+  const timed = checkTimed()
+  if (process.argv.includes('--json')) console.log(JSON.stringify(timed, null, 2))
+  else {
+    console.log('SolarMax · 26 December 2026 · 5 kWh of household imports · clock unresolved')
+    console.log(
+      'Separate test assumptions only. No approved import amount, battery action or bill.',
+    )
+    console.table(
+      timed.checks.map(({ imports }, i) => {
+        const { localStart, localEnd } = timed.windows[i].timing
+        return {
+          clock: imports.decision.clock,
+          Adelaide: localStart.slice(11) + '–' + localEnd.slice(11),
+          freeWh: imports.dailyWh - imports.days[0].unusedWh,
+          importsExGST: imports.amountAUD,
+          assumedGSTIncluded: imports.withAssumedGST,
+        }
+      }),
+    )
+  }
+} else if (process.argv.includes('--components')) console.log(JSON.stringify(components, null, 2))
 else if (!process.argv.includes('--windows')) console.log(JSON.stringify(output, null, 2))
 else if (process.argv.includes('--json')) console.log(JSON.stringify(results, null, 2))
 else {

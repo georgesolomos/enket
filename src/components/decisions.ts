@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { Listing } from '../ingest/source.ts'
 import { canonical, hash } from '../ingest/store.ts'
 import type { Profile } from '../profile.ts'
 
@@ -26,7 +27,7 @@ const scope = service.extend({
   smartMeter: z.literal(true),
   networkTariff: label,
 })
-const common = z.strictObject({
+export const common = z.strictObject({
   id: label,
   purpose: z.enum(['test', 'human']),
   adapter: z.literal(1),
@@ -36,8 +37,6 @@ const common = z.strictObject({
   lastUpdated: z.iso.datetime({ offset: true }),
   sha256: digest,
   scope,
-  clock: z.literal('LOCAL'),
-  tax: z.literal('exclusive-assume-10-percent'),
   signupFrom: instant,
   signupTo: instant,
   effectiveFrom: instant,
@@ -55,29 +54,29 @@ const common = z.strictObject({
   conflicts: z.array(z.strictObject({ issue: label, precedence: label })),
   rationale: label,
 })
+export const purchase = common.extend({ tax: z.literal('exclusive-assume-10-percent') })
+const flat = purchase.extend({ clock: z.literal('LOCAL') })
 const decision = z.discriminatedUnion('component', [
-  common.extend({
+  flat.extend({
     component: z.literal('supply'),
     path: z.literal(period + '/dailySupplyCharge'),
     effect: z.literal('single-daily-supply'),
   }),
-  common.extend({
+  flat.extend({
     component: z.literal('imports'),
     path: z.literal(singlePath + '/rates/0/unitPrice'),
     effect: z.literal('default-missing-kwh'),
   }),
 ])
-const entry = z.strictObject({
-  decision,
-  approval: z.strictObject({
-    kind: z.enum(['human', 'test']),
-    state: z.enum(['approved', 'provisional', 'revoked']),
-    reviewer: label,
-    approvedAt: instant,
-    expiresAt: instant,
-    decisionSha256: digest,
-  }),
+export const approval = z.strictObject({
+  kind: z.enum(['human', 'test']),
+  state: z.enum(['approved', 'provisional', 'revoked']),
+  reviewer: label,
+  approvedAt: instant,
+  expiresAt: instant,
+  decisionSha256: digest,
 })
+const entry = z.strictObject({ decision, approval })
 // Validate each component separately so a malformed import decision does
 // not suppress an otherwise valid supply observation.
 export const register = z.strictObject({
@@ -100,14 +99,33 @@ type Context = {
   read: ReadEvidence
 }
 
-export function review(component: Component, records: unknown, context: Context) {
+export type Archive = { listing: Listing & { endpoint: string }; raw: Buffer; archiveDate: string }
+export const ageLimit = 7 * 86400000
+
+export function archiveContext(archive: Archive, at: string) {
+  const { listing, raw, archiveDate } = archive
+  const { endpoint, planId, lastUpdated } = listing
+  const age = Date.parse(instant.parse(at)) - Date.parse(z.iso.date().parse(archiveDate))
+  return {
+    source: { endpoint, planId, lastUpdated, sha256: hash(raw) },
+    stale: age < 0 || age >= ageLimit,
+  }
+}
+
+// Callers parse their own strict component schema before sharing these
+// checks. A new rehearsal cannot expand the accepted live decision types.
+export function verifyRecords<
+  D extends z.infer<typeof common> & { component: Component | 'exports' },
+>(
+  component: D['component'],
+  records: { decision: D; approval: z.infer<typeof approval> }[],
+  context: Context,
+) {
   const { mode, source, site, read } = context
   const now = Date.parse(context.at)
-  const parsed = entry.array().safeParse(records === undefined ? [] : records)
-  if (!parsed.success) return 'invalid-decision'
-  const ids = parsed.data.map((r) => r.decision.id)
+  const ids = records.map((r) => r.decision.id)
   if (new Set(ids).size !== ids.length) return 'conflict'
-  const current = parsed.data.filter(
+  const current = records.filter(
     ({ approval: a }) =>
       a.kind === mode &&
       a.state === 'approved' &&
@@ -150,6 +168,15 @@ export function review(component: Component, records: unknown, context: Context)
       return 'missing-evidence'
     }
   }
+  return current[0]!
+}
+
+export function review(component: Component, records: unknown, context: Context) {
+  const parsed = entry.array().safeParse(records === undefined ? [] : records)
+  if (!parsed.success) return 'invalid-decision'
+  const result = verifyRecords(component, parsed.data, context)
+  if (typeof result === 'string') return result
+  const { decision: d, approval: a } = result
   return {
     id: d.id,
     decisionSha256: a.decisionSha256,
