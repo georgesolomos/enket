@@ -4,14 +4,14 @@ import { minuteMs } from './clock.ts'
 import { displayAUD, priceUnits, scale } from './money.ts'
 
 const series = z.array(z.int().nonnegative()).min(1)
-const trace = z.strictObject({
+export const meterTrace = z.strictObject({
   intervalMinutes: z.int().positive().max(1440),
   importWh: series,
   exportWh: series,
   allocation: z.enum(['uniform', 'exact']).default('exact'),
 })
 
-export type MeterTrace = z.input<typeof trace>
+export type MeterTrace = z.input<typeof meterTrace>
 
 // Accept only a schedule compiled in this process. Never deserialise a review or
 // report into a schedule. Each trace starts at the first instant of that schedule.
@@ -19,10 +19,10 @@ export function bill(schedule: Schedule, input: MeterTrace) {
   return settle(schedule, input).bill
 }
 
-// Dispatch may need to value a change in stored energy before rounding. Keep
-// the exact fraction internal to the engine. Only the bill is JSON data.
+// Dispatch values stored energy and reviewed components apply tax before
+// rounding. Keep exact numerators internal. Only the bill is JSON data.
 export function settle(schedule: Schedule, input: MeterTrace) {
-  const { intervalMinutes, importWh, exportWh, allocation } = trace.parse(input)
+  const { intervalMinutes, importWh, exportWh, allocation } = meterTrace.parse(input)
   const start = Date.parse(schedule.start)
   const minutes = (Date.parse(schedule.end) - start) / minuteMs
   if (importWh.length !== exportWh.length || importWh.length * intervalMinutes !== minutes)
@@ -89,5 +89,5 @@ export function settle(schedule: Schedule, input: MeterTrace) {
     totalAUD: net === null ? null : displayAUD(net, denominator, 2),
     blockers,
   }
-  return { bill, net, denominator }
+  return { bill, net, denominator, supply, imports }
 }

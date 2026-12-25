@@ -1,24 +1,62 @@
-# Design for reviewed tariff components
+# P7c · Reviewed supply and flat imports
 
-P7b permits physical questions and hypothetical volume splits. A later priced component needs a separate, independently checked decision. This document describes that boundary. There is no active approval or executable override.
+[Check the adapter](../src/components/flat.ts) against the [portable tests](../test/components.test.ts) or replay the pinned [Future X example](../audit/sapn/README.md#first-flat-component-check) with the private archive.
 
-## First decision to test
+```sh
+mise exec -- node --test test/components.test.ts
+mise exec -- node audit/sapn/report.mjs --components
+```
 
-Start with [Future X supply and single-rate imports](../audit/sapn/README.md#first-flat-component-check) on the pinned SA Power Networks revision. Verify the missing single-rate unit against the specified data standard version. Check an existing Type 4 customer, no controlled load, electronic bills, direct debit, no optional services and zero exports. These conditions are example inputs to establish. Unknown values must stay unknown. Reproduce the one-day, 4 kWh subtotal and keep the fee hold on the total. Separate supply and import decisions let one survive if the other fails.
+The historical result uses **test decisions** and an invented network tariff. For 26 December 2026 in Adelaide, 4 kWh of metered imports and zero exports give $1.63682909 in daily supply and $1.52401092 for imports. The subtotal is $3.16084001 ex GST and $3.48 with the illustrative 10% conversion. The fee and feed-in holds survive. No actual retailer approval has been created.
 
-## Proposed record
+## Household inputs
 
-| Field group | Required evidence and rule |
+The Node API accepts one local request. Use the [v1 profile](../src/profile.ts) for postcode, distributor, network tariff, site clock and metering. Supply the extra service answers beside it, as in the [historical exercise](../audit/sapn/components.ts). The v1 profile and report formats are unchanged.
+
+```ts
+const result = await checkCachedFlat(root, endpoint, planId, {
+  profile,
+  conditions: {
+    customer: 'existing',
+    controlledLoad: false,
+    payment: 'direct-debit',
+    delivery: 'electronic',
+    optionalServices: false,
+    benefitEnrolment: false,
+  },
+  start: '2026-12-25T13:30:00Z',
+  end: '2026-12-26T13:30:00Z',
+  trace: { intervalMinutes: 1440, importWh: [4000], exportWh: [0] },
+})
+```
+
+Those answers describe the only configuration this first adapter supports. Ask for them explicitly. Do not preselect them. Unknown or incompatible answers withhold both components and return the field names in `serviceChecks`. The site must have a Type 4 smart meter and a confirmed network tariff matching the decision. The ordinary plan eligibility screen must pass. The offer must support direct debit and one local single-rate tariff period. Supply complete contract days and a fixed meter trace with no exports. No battery action is requested or authorised.
+
+## Two entry points
+
+- `rehearseFlat` takes archived bytes, their listing and archive date, a test instant, the request, a test register and a supporting document reader. The archive date is measured from UTC midnight for the seven-day test. The discovery archive lacks per-response fetch times. The exercise hashes a local test note and labels all results `mode: 'test'`. That note cannot verify the actual tariff or customer terms.
+- `checkCachedFlat` uses the current system clock and the trusted local archive. It [verifies](../src/ingest/snapshot.ts) the latest snapshot, checks for a changed snapshot during verification and rereads the referenced detail by digest. A retailer error, a future timestamp, or a last successful refresh or detail capture at least seven days old holds both amounts. This age limit follows the collector's refresh interval. Full snapshot verification on every call is deliberately conservative for the private pilot and needs measurement before wider use. A missing capture, corrupt archive, malformed JSON or invalid request raises an error.
+
+The local reviewer controls the archive and decision files. The [advisory review queue](README.md), household request, imported report and model output cannot supply a live approval. File access is the trust boundary. Hashes detect changes against the trusted record. They cannot authenticate a reviewer or prove that a cited document supports the interpretation. Keep the register private and separate from any automated writer.
+
+## Decision register
+
+The trusted path is `<root>/components/<raw-detail-sha256>.json`. Read it afresh for each evaluation. The [schemas and verifier](../src/components/decisions.ts) implement the following contract.
+
+| Field group | Rule |
 | --- | --- |
-| Identity | Version, decision ID, one component kind, endpoint, opaque ID, lastUpdated, SHA-256 of the raw response, adapter version and distributor. Reject any mismatch. |
-| Evidence | Exact field pointers, supporting document identity and digest, retrieval date, relevant sections and scope of each claim. Record conflicting evidence, the precedence decision and rationale. |
-| Validity | Reviewer identity, human approval time, explicit expiry, effective interval and separate sign-up bounds. Recheck freshness at use. Require the decision instant inside approval validity and the entire priced range inside the applicable component dates. Never carry a decision forward to a different revision. |
-| Preconditions | Enumerated checks with expected values and evidence for network tariff, location, meter and circuit scope, existing or new customer, payment, delivery, optional services, benefit enrolment and any required operating permissions. Missing evidence cannot satisfy a check. Keep household answers local. |
-| Interpretation | Only supported typed rules for source units, clock, boundary convention, effective seasons, reset period, included flows, tier order and interactions. Record per-component GST basis, treatment and precision. Require separate export scheme and origin checks, including any battery or grid-sourced share. |
-| Effect | Name only the specific blocker codes and paths the decision can resolve. No free-form expressions or replacement prices. A decision cannot remove unrelated holds or grant other actions. Preserve the originals and record exactly what changed. |
+| Envelope | `format: 'enket.components'`, version 1, separate arrays `supply` and `imports` of pairs `{ decision, approval }`. An absent component has no authority. A malformed component holds only that side. |
+| Decision identity | Unique ID within the component, purpose, component kind, adapter 1, endpoint, opaque ID, last update, requested detail version 3 and SHA-256 of actual response bytes. A revision change needs fresh review. |
+| Scope | Match distributor, postcode, time zone, tariff, meter and smart meter status against the local site. Both the decision and the household must satisfy the six explicit service checks above. |
+| Evidence | Identify each supporting document, its byte digest, retrieval instant and sections. Store the original bytes in the [local object store](../src/ingest/store.ts). Each document must exist, match its digest and predate or coincide with approval. Record conflicting claims, the rule taking precedence and the rationale. A human checks meaning and currency before approval. |
+| Approval | Live decisions require both `purpose` and approval `kind` to be `human`. The approval names a reviewer and binds the validated decision using `hash(canonical(decision))`. Only state `approved` qualifies. Replace the state with `revoked` to withdraw a decision. Duplicate IDs or simultaneous current approvals for the same component hold that side. This first register supports one active scope per component per response. |
+| Dates | Use UTC instants for approval, expiry, sign-up and component bounds. Approval and sign-up windows include their start and exclude their end. The full priced range must fit inside the component interval and source revision. Approval must be current at evaluation. |
+| Interpretation | The only clock is LOCAL. Each component requires `exclusive-assume-10-percent`. Paths and actions are fixed by the schema. No replacement price, free-form expression, alternative source unit, fee waiver or benefit permission is accepted. |
 
-## Verification boundary
+The [test register builder](../audit/sapn/components.ts) illustrates the structure. Its service evidence, document, reviewer and dates are synthetic. Live authoring and revocation currently require trusted local file management. There is no approval UI or connection to an AI reviewer.
 
-A reviewer can use the [advisory queue](README.md) to gather evidence. A separate human decision and trusted adapter must validate the record against freshly verified inputs. Check for revocation, conflicting decisions, stale sources and missing prerequisites before every evaluation. Imported reports and model outputs cannot supply decisions. Preserve valid independent components when one fails. Expose a total only after every applicable component, fee and interaction is resolved and reconciled.
+## Effect and audit trail
 
-Start with negative tests for changed bytes under the same ID, another distributor or tariff, provisional or expired approval, a partial day, changed GST basis, unanswered conditions and conflicting decisions. Then test the pinned subtotal. Keep incentive authorisation, battery control and whole-plan settlement outside the first adapter.
+Supply uses the source's single daily charge. For imports the only supported decision supplies the missing KWH unit for a single unbounded P1D rate on a private copy. The [CDR EnergyPlanTariffPeriodV2 schema](https://consumerdatastandardsaustralia.github.io/standards/index.html#energy-apis) specifies this default and the GST-exclusive basis for these fields. The adapter checks that re-normalisation removes only the exact missing-unit hold. Explicit units, other period shapes and quota or tier pricing need separate support.
+
+Each component is `checked` with a decision reference and amount or `held` with a reason. Preserve `originalHolds`, the resolved subset and `remainingHolds`. Unknown imports leave supply visible and vice versa. Both amounts are required for a subtotal. The [settlement engine](../src/billing/bill.ts) exposes exact internal numerators so the illustrative conversion rounds once. The result cannot clear fees, apply export credits, simulate dispatch or produce a bill. `totalAUD` is always null.

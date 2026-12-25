@@ -40,6 +40,7 @@ export type Band = z.infer<typeof block> & {
   windows: z.infer<typeof windows> | null
 }
 export type Issue = { path: string; reason: string }
+export const missingUnit = 'Confirm missing rate unit'
 export const zero = (s: string) => /^-?0+(?:\.0+)?$/.test(s)
 
 export function extract(c: Detail['electricityContract'], side: 'import' | 'export') {
@@ -89,8 +90,7 @@ export function extract(c: Detail['electricityContract'], side: 'import' | 'expo
         scheme,
         windows: span?.data ?? null,
       })
-      if (rates.data.rates.some((r) => !r.measureUnit))
-        issues.push({ path, reason: 'Confirm missing rate unit' })
+      if (rates.data.rates.some((r) => !r.measureUnit)) issues.push({ path, reason: missingUnit })
       if (
         rates.data.rates.some(
           (r) => !zero(r.unitPrice) && Math.abs(Number(r.unitPrice)) <= 0.000001,

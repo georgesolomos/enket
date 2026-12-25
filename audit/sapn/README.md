@@ -50,6 +50,12 @@ The [pinned test](pilot.ts) uses one complete Adelaide day, 26 December 2026, 4 
 
 The [Energy Made Easy listing](https://www.energymadeeasy.gov.au/plan?id=FXP1125552SRE1&postcode=5000) shows 180.05¢ per day and 41.91¢ per kWh including GST. Both match the rounded source amounts after the conversion. The test preserves the full precision for multiplication. Confirm payment and delivery method, any additional charges and network eligibility. The fee entries cover connection, disconnection, dishonour, card processing and paper bills. An established customer paying by successful direct debit with electronic bills may avoid them. P3 retains the fee hold. The export amount has no tax adjustment or battery entitlement inferred from this test.
 
+### Reviewed component replay
+
+P7c replays the original [component check](pilot.ts) through the [private adapter](../../src/components/flat.ts). Run `mise exec -- node audit/sapn/report.mjs --components` to inspect the individual decisions, original holds, resolved unit and remaining holds. The output must agree with the independent P7a calculation.
+
+The [test decisions](components.ts) use a fictional network tariff, service answers and supporting note. They test the boundary without asserting that Future X accepts a particular site. The source remains the pinned historical response. A real review needs a verified current capture and customer-specific evidence. See the [register and limits](../../review/components.md).
+
 ## Review priorities
 
 ### SolarMax
@@ -92,14 +98,14 @@ The example holds heating at 3.7 kW and starts charging at reserve. It separatel
 | ZEROHERO midday | 18 kWh | 6.9 kWh | Hardware only while daily and 28-day terms conflict. |
 | ZEROHERO evening | 9.425 kWh | 9.425 kWh | The unverified inclusive incentive would have 5.575 kWh left. The base rate cannot be added. |
 
-These are five independent questions across three offers. Future X stays visible with no timed question. All four screens need confirmation. Read the [API and limits](../../src/comparison/windows.md) and [future component review design](../../review/components.md). No commercial permissions have been issued.
+These are five independent questions across three offers. Future X stays visible with no timed question. All four screens need confirmation. Read the [API and limits](../../src/comparison/windows.md) and [component review checks](../../review/components.md). No commercial permissions have been issued.
 
 ## Reproduction and limits
 
 Run from the repository root. The first command works without private data. The second requires the local discovery archive.
 
 ```sh
-mise exec -- node --test test/sapn.test.ts test/windows.test.ts
+mise exec -- node --test test/sapn.test.ts test/windows.test.ts test/components.test.ts
 mise exec -- node audit/sapn/report.mjs | diff - audit/sapn/matrix.json
 ```
 

@@ -31,6 +31,8 @@ The [SA Power Networks pilot](audit/sapn/README.md) checks four archived offers.
 
 Run `node audit/sapn/report.mjs --windows` with the private discovery archive to [compare conditional windows](src/comparison/windows.md) in summer and winter. The [portable tests](test/windows.test.ts) use the reduced data without the archive.
 
+Run `node audit/sapn/report.mjs --components` with the same archive to [check supply and flat imports independently](review/components.md). The historical exercise uses test decisions and keeps the full bill withheld.
+
 Start with hardware and preferences. Two owners with identical systems may choose differently because one wants an unattended schedule and the other will trade control for upside. Show what each benefit requires and which conditions the user can decline. Historical meter data is optional.
 
 Run `node examples/report.ts` to export the synthetic study as [versioned JSON](src/report/README.md), or add `--csv` for a spreadsheet summary. The example verifies replay against the original offers.

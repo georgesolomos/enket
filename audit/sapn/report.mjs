@@ -16,6 +16,8 @@ import {
   clockAlternatives,
 } from './pilot.ts'
 import { compareWindows } from '../../src/comparison/windows.ts'
+import { rehearseFlat } from '../../src/components/flat.ts'
+import { reference, request, testRegister } from './components.ts'
 import { heating, studies } from './windows.ts'
 import { study } from '../../examples/scenarios.ts'
 
@@ -169,6 +171,30 @@ const output = {
   hardwareOnly: [physicalCeilings(180), physicalCeilings(240)],
   flatCheck: checkFlat(selected[0].listing, selected[0].raw),
 }
+// Keep the original arithmetic check independent of the P7c adapter.
+const components = rehearseFlat(
+  { listing: selected[0].listing, raw: selected[0].raw, archiveDate: output.archiveDate },
+  at,
+  request,
+  testRegister(pins.flat),
+  () => reference,
+)
+assert.equal(components.mode, 'test')
+assert.deepEqual(
+  {
+    supplyAUD: components.supply.amountAUD,
+    importAUD: components.imports.amountAUD,
+    subtotalExGST: components.subtotalExGST,
+    subtotalWithAssumedGST: components.subtotalWithAssumedGST,
+    totalAUD: components.totalAUD,
+  },
+  output.flatCheck,
+)
+assert.deepEqual(
+  components.remainingHolds.map((b) => b.affects),
+  ['exports', 'total'],
+)
+assert.equal(components.remainingHolds[1].path, '/electricityContract/fees')
 // Run P7b against the actual captures, without manufacturing snapshot
 // timestamps or review states for the older discovery archive.
 const candidates = selected.map(({ offer, pin }) => ({ offer, capture: pin }))
@@ -212,7 +238,8 @@ const results = solarMaxClocks.map(({ charge, peakExport }) => {
   }
   return result
 })
-if (!process.argv.includes('--windows')) console.log(JSON.stringify(output, null, 2))
+if (process.argv.includes('--components')) console.log(JSON.stringify(components, null, 2))
+else if (!process.argv.includes('--windows')) console.log(JSON.stringify(output, null, 2))
 else if (process.argv.includes('--json')) console.log(JSON.stringify(results, null, 2))
 else {
   console.log('Independent hardware ceilings in Wh. No entitlement, dispatch permission or bill.')
