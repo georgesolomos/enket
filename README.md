@@ -29,6 +29,8 @@ If mise is installed but inactive, prefix each npm or Node command with `mise ex
 
 The [SA Power Networks pilot](audit/sapn/README.md) checks four archived offers. It shows when a fourth charging hour helps, why a tariff clock can shift a battery schedule by half an hour and how a flat usage subtotal can be verified while a complete bill remains unresolved.
 
+Run `node audit/sapn/report.mjs --windows` with the private discovery archive to [compare conditional windows](src/comparison/windows.md) in summer and winter. The [portable tests](test/windows.test.ts) use the reduced data without the archive.
+
 Start with hardware and preferences. Two owners with identical systems may choose differently because one wants an unattended schedule and the other will trade control for upside. Show what each benefit requires and which conditions the user can decline. Historical meter data is optional.
 
 Run `node examples/report.ts` to export the synthetic study as [versioned JSON](src/report/README.md), or add `--csv` for a spreadsheet summary. The example verifies replay against the original offers.

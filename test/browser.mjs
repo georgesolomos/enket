@@ -8,7 +8,17 @@ import { example, period } from '../examples/opportunities.ts'
 import { normalise } from '../src/offer.ts'
 import { exportReport, importReport, replayReport } from '../src/report/files.ts'
 import { summaryCSV } from '../src/report/csv.ts'
+import { compareWindows } from '../src/comparison/windows.ts'
+import { fixture, input as windowInput } from './window-fixture.ts'
 
+const windowCases = [0, 1, 2].flatMap((index) => {
+  const { candidate, study } = fixture(index)
+  return ['2026-12-26', '2027-06-12'].map((date) => [
+    { ...windowInput, date },
+    [candidate],
+    [study],
+  ])
+})
 const roundingOffer = normalise({
   ...example,
   electricityContract: {
@@ -69,12 +79,16 @@ const worker = await build({
     contents: `
     import {exportReport,importReport,replayReport} from './src/report/files.ts'
     import {summaryCSV} from './src/report/csv.ts'
-    self.onmessage=({data:{fixtures,generatedAt}})=>self.postMessage(fixtures.map(([set,offers])=>{
-      const json=exportReport(set,offers,generatedAt)
-      const replay=replayReport(json,offers)
-      const snapshot=importReport(json)
-      return {json,csv:summaryCSV(json), replay, snapshot:snapshot.comparison}
-    }))
+    import {compareWindows} from './src/comparison/windows.ts'
+    self.onmessage=({data:{fixtures,generatedAt,windowCases}})=>self.postMessage({
+      windows: windowCases.map(args=>JSON.stringify(compareWindows(...args))),
+      results: fixtures.map(([set,offers])=>{
+        const json=exportReport(set,offers,generatedAt)
+        const replay=replayReport(json,offers)
+        const snapshot=importReport(json)
+        return {json,csv:summaryCSV(json), replay, snapshot:snapshot.comparison}
+      })
+    })
   `,
   },
 })
@@ -83,17 +97,21 @@ const browser = await chromium.launch({
 })
 try {
   const page = await browser.newPage()
-  const results = await page.evaluate(
-    ({ source, fixtures, generatedAt }) =>
+  const { results, windows } = await page.evaluate(
+    ({ source, fixtures, generatedAt, windowCases }) =>
       new Promise((resolve, reject) => {
         const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
         const worker = new Worker(url)
         worker.onmessage = (e) => resolve(e.data)
         worker.onerror = (e) => reject(Error(e.message + ' at worker line ' + e.lineno))
-        worker.postMessage({ fixtures, generatedAt })
+        worker.postMessage({ fixtures, generatedAt, windowCases })
         setTimeout(() => reject(Error('Worker timed out')), 15000)
       }),
-    { source: worker.outputFiles[0].text, fixtures, generatedAt },
+    { source: worker.outputFiles[0].text, fixtures, generatedAt, windowCases },
+  )
+  assert.deepEqual(
+    windows,
+    windowCases.map((args) => JSON.stringify(compareWindows(...args))),
   )
   assert.equal(results.length, expected.length)
   for (const [i, { json, csv, replay, snapshot }] of results.entries()) {
@@ -103,7 +121,7 @@ try {
     assert.deepEqual(replay, snapshot)
   }
   console.log(
-    'Node and Chromium worker matched JSON, CSV and replay for the study, both Adelaide DST transitions and ±0.5 cent ties.',
+    'Node and Chromium worker matched conditional windows, report replay, CSV, both Adelaide DST transitions and ±0.5 cent ties.',
   )
 } finally {
   await browser.close()

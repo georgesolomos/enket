@@ -1,5 +1,7 @@
 # P6 · Compare offers and operating policies
 
+For captured offers with unresolved terms, [compareWindows](windows.md) tests conditional clock and daily volume interpretations independently of dispatch.
+
 ## Matched scenarios
 
 Run `mise exec -- node examples/scenarios.ts` for [three weather cases](../../examples/scenarios.ts) with identical equipment and household routines. Each case lasts two days. All figures are synthetic. The table uses 25¢ per stored kWh to account for differences in end charge.

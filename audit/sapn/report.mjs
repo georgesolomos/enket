@@ -15,6 +15,8 @@ import {
   physicalCeilings,
   clockAlternatives,
 } from './pilot.ts'
+import { compareWindows } from '../../src/comparison/windows.ts'
+import { heating, studies } from './windows.ts'
 import { study } from '../../examples/scenarios.ts'
 
 const offers = catalogue().offers
@@ -167,4 +169,72 @@ const output = {
   hardwareOnly: [physicalCeilings(180), physicalCeilings(240)],
   flatCheck: checkFlat(selected[0].listing, selected[0].raw),
 }
-console.log(JSON.stringify(output, null, 2))
+// Run P7b against the actual captures, without manufacturing snapshot
+// timestamps or review states for the older discovery archive.
+const candidates = selected.map(({ offer, pin }) => ({ offer, capture: pin }))
+const results = solarMaxClocks.map(({ charge, peakExport }) => {
+  const result = compareWindows(
+    { profile: home, at, date: charge.date, day: heating },
+    candidates,
+    studies,
+  )
+  const [flat, solar, ovo, zero] = result.rows
+  assert.deepEqual(flat.windows, [])
+  assert.deepEqual(
+    solar.windows.map((w) => [w.timing.localStart.slice(11), w.timing.localEnd.slice(11)]),
+    [charge.ifFixedAEST, peakExport.ifFixedAEST, charge.ifSiteLocal, peakExport.ifSiteLocal],
+  )
+  assert.deepEqual(
+    solar.windows.map((w) => [w.hardware.wh, w.block.unusedWh, w.source.tail.unitPrice]),
+    [
+      [6900, 32000, '0.3197'],
+      [9425, 20575, '0.05'],
+      [6900, 32000, '0.3197'],
+      [9425, 20575, '0.05'],
+    ],
+  )
+  const [four] = ovo.windows
+  assert.deepEqual(
+    [four.hardware.wh, four.totalWh, four.fairUse, four.block],
+    [9200, 24000, 'at', null],
+  )
+  const [buy, sale] = zero.windows
+  assert.deepEqual(
+    [buy.hardware.wh, buy.block, buy.source.basis],
+    [6900, null, 'conflicting-periods'],
+  )
+  assert.equal(sale.source.first.inclusiveCentsPerKWh, '10')
+  assert.equal(sale.block.unusedWh, 5575)
+  assert.equal(sale.source.tail, null)
+  for (const row of result.rows) {
+    assert.equal(row.screen.status, 'needs-confirmation')
+    assert.ok(row.windows.every((w) => w.action.permission === null))
+  }
+  return result
+})
+if (!process.argv.includes('--windows')) console.log(JSON.stringify(output, null, 2))
+else if (process.argv.includes('--json')) console.log(JSON.stringify(results, null, 2))
+else {
+  console.log('Independent hardware ceilings in Wh. No entitlement, dispatch permission or bill.')
+  console.log(
+    'Charging starts at reserve with 3.7 kW house imports. Exports start full with 500 W load.',
+  )
+  for (const { date, rows } of results) {
+    console.log(date, '· Adelaide local hours · SolarMax clock unresolved')
+    console.table(
+      rows.flatMap((row, i) =>
+        row.windows.map((w) => ({
+          offer: selected[i].id,
+          clock: w.clock,
+          action: w.kind,
+          hours: w.timing.localStart.slice(11) + '–' + w.timing.localEnd.slice(11),
+          batteryWh: w.hardware.wh,
+          siteWh: w.totalWh,
+          status: w.status,
+          firstBlockWh: w.block?.dailyWh ?? '—',
+          evidence: w.fairUse ? w.fairUse + ' fair-use threshold' : w.source.basis,
+        })),
+      ),
+    )
+  }
+}

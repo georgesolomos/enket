@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 25 December 2026
 
-**The [P7a regional evidence pilot](audit/sapn/README.md) is complete. [P7b](#next-steps) is next.** The [pre-P6 review](audit/readiness.md) records the original counterexamples. Keep useful evidence visible when terms prevent a calculation. Private file import and replay work locally. No universal ranking or UI has been added.
+**The [P7b conditional window comparison](src/comparison/windows.md) is complete. [P7c](#next-steps) is next.** The [pre-P6 review](audit/readiness.md) records the original counterexamples. Keep useful evidence visible when terms prevent a calculation. Private file import and replay work locally. No universal ranking or UI has been added.
 
 ## Product decisions to preserve
 
@@ -57,7 +57,11 @@ The [regional matrix](audit/sapn/README.md) retains three zero-price windows and
 
 P7a verification passed source type-checking, targeted strict compilation including the pilot, [seven new tests](test/sapn.test.ts), **153/153 tests** and identical matrix regeneration under UTC, Australia/Adelaide and America/New_York. Chromium worker parity, both synthetic report outputs, the P0 sample, coverage register, proposal schema, 981 eligibility and readiness replays and 358 cached verifications reproduced. Checked supplementary retailer and standards pages, no new AER collection. The December discovery archive has no per-response retrieval headers. Recheck freshness before using it as current evidence.
 
-**Workspace state.** P7a followed the uncommitted P6c changes. P6c started from clean main at `f7c05bd` with P6b committed. [.gitignore](.gitignore) excludes node_modules, audit/raw and .enket. A fresh checkout will lack the local archives and example outputs. Tests use portable fixtures. Do not publish raw responses or retailer prose without checking redistribution rights.
+P7b added [compareWindows](src/comparison/windows.ts) with [14 portable tests](test/windows.test.ts). The [SA Power Networks replay](audit/sapn/README.md#conditional-comparisons) tests five independent windows across three offers and preserves the fourth flat offer. SolarMax retains both clock hypotheses, the 50 kWh and 30 kWh daily blocks and separate tails. Free 4 reaches the 24 kWh fair-use threshold under heating with no assumed allowance. ZEROHERO retains the daily versus 28-day conflict and tests the 10¢ inclusive incentive separately. No settlement, approval, review automation, v1 file change or live refresh.
+
+P7b verification passed source type-checking, targeted strict compilation of ten suites, **167/167 tests** and identical private window JSON and matrix regeneration in UTC, Australia/Adelaide and America/New_York. Chromium worker parity included six seasonal window comparisons, report replay, CSV, rounding and both Adelaide DST transitions. The two existing synthetic exports, coverage register and proposal schema reproduced. The 981 eligibility and readiness replays ran, with the same 214 window-bearing comparisons, 922 exclusions and 59 pending. All 358 cached details verified. The independently cached ZEROHERO digest also matched and reproduced the two results.
+
+**Workspace state.** P7b started on clean main at `e2d5a55` with P7a and P6c committed. [.gitignore](.gitignore) excludes node_modules, audit/raw and .enket. A fresh checkout will lack the local archives and example outputs. Tests use portable fixtures. Do not publish raw responses or retailer prose without checking redistribution rights.
 
 ## Code map and invariants
 
@@ -79,6 +83,8 @@ P7a verification passed source type-checking, targeted strict compilation includ
 
 - [File API](src/report/files.ts) accepts v1 profiles and full private reports. Engine and adapter versions are independent of the envelope. The file contains ordered revision identities with endpoint and digest for captured offers. Check both the UTF-8 byte limits and the aggregate run, interval and day budgets. Snapshot checks can establish structural consistency only. Treat imported results, permissions and review states as untrusted. Recompute from the household study and independently supplied candidates in the same order. A revised offer needs a new comparison. Keep [CSV](src/report/csv.ts) a one-way summary, with absent values blank and negative costs numeric.
 
+- [Window studies](audit/sapn/windows.ts) are code-selected, pinned questions. The [resolver](src/comparison/window-evidence.ts) checks evidence paths and tier shapes. Match distributor, endpoint, ID, last update and SHA-256. Verify bytes in the adapter. [Timing and splits](src/opportunities/window.ts) use one contiguous same-day window, contract midnight reset, independent starting states and existing household imports or PV exports first. No chronological meter allocation. The [comparison](src/comparison/windows.md) retains pending screens and distinguishes hardware, consent and conditional volumes. Permission remains null. Missing or conflicting allowances cannot become uncapped benefits. Keep this separate from P3–P6 and the v1 replay contract.
+
 ## Open issues that affect correctness
 
 - Some prices have eight decimal places, including tiny positive rates advertised as free. Preserve exact source values. Missing, near-zero and zero have different meanings. EME and VEC time boundaries differ. The compiler handles either convention when supplied. Verify it for each real source. Check sign-up dates versus contract validity, supply clock and GST basis. A production authorisation must be tied to the source digest, endpoint, network and current evidence. Scenario terms alone cannot certify a real offer.
@@ -89,11 +95,11 @@ P7a verification passed source type-checking, targeted strict compilation includ
 
 ## Next steps
 
-### P7b · Compare conditional opportunities on real offers
+### P7c · Verify one reviewed component at a time
 
-**Start with the [SolarMax clock case](audit/sapn/README.md#solarmax).** Add a portable test for the exact 11 am–2 pm and 6–9 pm windows under fixed AEST and site local time. In Adelaide the AEST reading shifts both windows 30 minutes later in December and 30 minutes earlier in June. The SA conditions default to local time unless overridden. Keep both interpretations explicit until the plan-specific offer summary resolves precedence. Preserve the actual schedule hold. Generalise the pilot's independent hardware estimates into evidence-linked conditional opportunities without injecting trusted terms into captured candidates. Include a separate hardware-only result when an allowance is unknown. Never label all that energy free.
+**Start with the [component decision design](review/components.md) and the [Future X check](audit/sapn/pilot.ts).** Write portable rejection tests before the adapter. Require the exact verified source, current human approval with expiry and a bounded set of supported checks. Reject changed bytes, scope, dates, tax, conflicts and missing household facts. Keep review notes advisory. Establish how the household supplies controlled load, tariff, metering, payment, delivery and service choices without silently changing v1 files. Never assume unknowns are favourable.
 
-Next test known daily import and export blocks against the [review questions](audit/sapn/README.md#review-priorities). Count direct use and charging together and let existing PV exports consume premium volume. Test equality, paid tails, reset clocks, non-stacking and stale revisions. Keep OVO fair use distinct from a hard tier. Check ZEROHERO's inclusive credit and the 28-day issue separately. Before any real settlement, design a reviewed component decision scoped to exact bytes, network, dates, tax and eligibility with explicit expiry. Human and AI notes stay advisory. Resolve controlled load, payment, metering, network tariff, optional services and energy origin. The first flat subtotal is a regression target.
+Target separate supply and single-rate import checks for the historical SA revision under explicit test decisions. Reproduce $3.16084001 ex GST for one day and 4 kWh, $3.48 with the illustrative conversion, and a withheld total. Keep real authorisation pending until the evidence exists. A generalised daily settlement ledger, benefit interactions, control and energy-origin permissions remain later work. Reconcile the [outstanding conditions](audit/sapn/README.md#review-priorities) before using any timed benefit in a bill.
 
 ### Before public use
 
@@ -123,5 +129,7 @@ mise exec -- node audit/interpret.mjs
 mise exec -- node audit/eligibility.mjs
 mise exec -- node audit/readiness.mjs
 mise exec -- node audit/sapn/report.mjs | diff - audit/sapn/matrix.json
+mise exec -- node audit/sapn/report.mjs --windows
+mise exec -- node audit/sapn/report.mjs --windows --json
 mise exec -- node audit/coverage/report.mjs | diff - audit/coverage/register.md
 ```

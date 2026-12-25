@@ -74,12 +74,32 @@ The [customer exception](../../src/interpret/vpp.ts) is bound to this exact revi
 
 The evening incentive already includes the base FiT. Confirm energy origin and reward access before using it. The $1 low-import reward and $365 discount describe the same opportunity. Check equality at 0.03 kWh/hour, measurement intervals, event overrides and stacking. Keep critical events outside routine dispatch. The base FiT refers to GST where applicable. Check tax separately for the credits and any other fees beyond connection and disconnection. The [P0 investigation](../README.md#why-zerohero-needs-a-review) records the earlier discrepancy.
 
+## Conditional comparisons
+
+P7b links the independent bounds to [specific evidence paths](windows.ts) and checks both seasons against the original responses. Run the local table with the private archive, or add `--json` for complete evidence and reasons.
+
+```sh
+mise exec -- node audit/sapn/report.mjs --windows
+```
+
+The example holds heating at 3.7 kW and starts charging at reserve. It separately tests a full battery with 500 W evening demand. The clock changes when to run a schedule. Under constant power it leaves the volume unchanged.
+
+| Window | Site total | Battery share | What the evidence supports |
+| --- | ---: | ---: | --- |
+| SolarMax midday | 18 kWh | 6.9 kWh | Under either daily reading, 32 kWh of the first block would remain. |
+| SolarMax evening | 9.425 kWh | 9.425 kWh | Under the two-tier reading, 20.575 kWh of the premium block would remain. |
+| Free 4 midday | 24 kWh | 9.2 kWh | At the fair-use threshold. The allowance and marginal price remain unknown. |
+| ZEROHERO midday | 18 kWh | 6.9 kWh | Hardware only while daily and 28-day terms conflict. |
+| ZEROHERO evening | 9.425 kWh | 9.425 kWh | The unverified inclusive incentive would have 5.575 kWh left. The base rate cannot be added. |
+
+These are five independent questions across three offers. Future X stays visible with no timed question. All four screens need confirmation. Read the [API and limits](../../src/comparison/windows.md) and [future component review design](../../review/components.md). No commercial permissions have been issued.
+
 ## Reproduction and limits
 
 Run from the repository root. The first command works without private data. The second requires the local discovery archive.
 
 ```sh
-mise exec -- node --test test/sapn.test.ts
+mise exec -- node --test test/sapn.test.ts test/windows.test.ts
 mise exec -- node audit/sapn/report.mjs | diff - audit/sapn/matrix.json
 ```
 
