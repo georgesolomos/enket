@@ -137,8 +137,8 @@ console.log(
 // Optional check against the unchanged P8a calculation and version selector.
 // Pass only the four reduced facts into an isolated offline page.
 if (process.argv.includes('--prototype')) {
-  const { chromium } = await import('playwright-core')
-  const browser = await chromium.launch({ chromiumSandbox: true })
+  const { launchTestBrowser } = await import('../test/chromium.mjs')
+  const browser = await launchTestBrowser()
   try {
     const page = await browser.newPage()
     await page.route(/^https?:/, (route) => route.abort())

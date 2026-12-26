@@ -115,7 +115,7 @@ Use findings from P8a.1–P8a.3 to map each required field to its source, transf
 
 ### P8c. Establish engineering standards
 
-**Implemented and checked locally.** The [portable checks](README.md#setup-and-checks) clear all 73 earlier test diagnostics and protect the [shared engine boundary](README.md#module-boundaries). The [CI workflow](.github/workflows/check.yml) runs a clean install, formatting, lint, both strict projects, tests, worker parity, the four journeys and a separate Free 4 experiment. Private replays remain optional. The [baseline](README.md#performance-baseline) covers synthetic comparisons, memory and bundle size. Verify the first hosted run after push.
+**Implemented and checked locally.** The [portable checks](README.md#setup-and-checks) clear all 73 earlier test diagnostics and protect the [shared engine boundary](README.md#module-boundaries). The [CI workflow](.github/workflows/check.yml) runs a clean install, formatting, lint, both strict projects, tests, worker parity, the four journeys and a separate Free 4 experiment. Private replays remain optional. The [baseline](README.md#performance-baseline) covers synthetic comparisons, memory and bundle size. Verify the first Ubuntu run after push.
 
 **Done when** a clean checkout can run the documented checks without private data, regressions fail CI and the supported public module boundaries are clear. Carry the P8b cleanup plan into P9. Before production, review the resulting code for readability, clear responsibilities and duplicate decision logic across the browser and backend.
 

@@ -1,9 +1,9 @@
 // Optional local check of the standalone P8a comparison. No network or archive.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { chromium } from 'playwright-core'
+import { launchTestBrowser } from './chromium.mjs'
 
-const browser = await chromium.launch({ chromiumSandbox: true })
+const browser = await launchTestBrowser()
 try {
   const page = await browser.newPage()
   page.setDefaultTimeout(3500)

@@ -7,8 +7,10 @@ permissions:
 
 jobs:
   portable:
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      ENKET_DISABLE_CHROMIUM_SANDBOX: 'true'
     steps:
       - uses: actions/checkout@v6
         with:
@@ -18,7 +20,7 @@ jobs:
           node-version: '26'
       - run: npm ci
       - run: npm run check
-      - run: node_modules/.bin/playwright-core install chromium --only-shell
+      - run: node_modules/.bin/playwright-core install --with-deps --only-shell chromium
       - run: npm run test:browser
       - run: npm run test:scanner
       - run: npm run test:prototype

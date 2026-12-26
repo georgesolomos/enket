@@ -1,6 +1,6 @@
 // Integration check for the shared engine and separate research exercises.
 import assert from 'node:assert/strict'
-import { chromium } from 'playwright-core'
+import { launchTestBrowser } from './chromium.mjs'
 import { browserBundle } from './bundle.ts'
 import { candidates, input } from '../examples/comparison.ts'
 import { study } from '../examples/scenarios.ts'
@@ -80,9 +80,7 @@ assert.deepEqual(
 )
 
 const worker = await browserBundle('test/worker.mjs')
-const browser = await chromium.launch({
-  chromiumSandbox: true,
-})
+const browser = await launchTestBrowser()
 try {
   const page = await browser.newPage()
   const { results, windows, blocks, dispatch } = await page.evaluate(

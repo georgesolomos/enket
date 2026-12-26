@@ -53,7 +53,9 @@ The current lint command uses Oxlint's own parser and scope analysis. It does no
 
 ### Reading a GitHub Actions run
 
-The [Check Enket workflow](.github/workflows/check.yml) has one job, `portable`. Its steps share a fresh macOS 15 runner and a 15-minute time limit. A push checks the pushed revision. For a mergeable pull request, GitHub normally checks the prospective merge with the target branch. Pushing to a branch with an open pull request can trigger both runs.
+The [Check Enket workflow](.github/workflows/check.yml) has one job, `portable`. Its steps share a fresh Ubuntu 24.04 x64 runner and a 15-minute time limit. A push checks the pushed revision. For a mergeable pull request, GitHub normally checks the prospective merge with the target branch. Pushing to a branch with an open pull request can trigger both runs.
+
+Linux CI installs [Chromium and its system dependencies](https://playwright.dev/docs/browsers) with the locked Playwright CLI. The disposable GitHub-hosted job uses [Playwright’s default of disabled Chromium sandboxing](https://playwright.dev/docs/api/class-browsertype#browser-type-launch-option-chromium-sandbox) for the offline fixtures. The [shared launcher](test/chromium.mjs) requires both a [GitHub-hosted runner](https://docs.github.com/en/actions/reference/workflows-and-actions/variables) and the job’s explicit opt-out. Local and self-hosted runs keep sandboxing enabled. Revisit this choice before loading external content or private data in CI.
 
 In GitHub, open **Actions → Check Enket → a run → portable** and expand the first failed step. Steps using `uses` invoke reusable actions such as checkout and Node setup. Steps using `run` execute shell commands. For a failure in `npm run check`, find the last npm script heading in the log and rerun that script locally. Later steps normally skip after a failure. The workflow reports results. Requiring a passing check to merge is a separate repository setting.
 
