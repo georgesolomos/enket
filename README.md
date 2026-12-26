@@ -4,9 +4,9 @@
 
 **Which electricity plans could make my battery more valuable?** Enket helps Australian households compare free charging, evening export income, winter costs and the work involved in changing how they run a battery. A household can adapt its routine to a new plan. Last year's meter readings reflect the old one.
 
-**Try the [one-page scanner](design/household.html)** in a local browser. It compares four archived Adelaide offers using suggested summer and winter days. Change the current plan or tap the export chart to see when the choice changes. No account, server, private archive or meter file required. The figures are illustrative.
+**Try the [one-page plan comparison](design/household.html)** in a local browser. It compares four archived Adelaide offers using suggested summer and winter days. Change the current plan or tap the export chart to see when the choice changes. No account, server, private archive or meter file required. The figures are illustrative.
 
-Enter **5000** and answer the two ownership questions, or choose **Try the Adelaide example**. Other postcodes are outside the sample. The comparison starts without a current plan. [Battery presets](PROGRESS.md#next-steps) and [wider SA coverage](ROADMAP.md#p8a-define-the-household-comparison) come next.
+Enter **5000** and answer the two ownership questions, or choose **Try the Adelaide example**. Other postcodes are outside the sample. The comparison starts without a current plan. Battery homes start on [Balanced](design/README.md#battery-presets). [Wider SA coverage](PROGRESS.md#next-steps) comes next.
 
 ## Developer guide
 
@@ -25,13 +25,13 @@ npm test
 
 If mise is installed but inactive, prefix each npm or Node command with `mise exec --`, for example `mise exec -- npm ci`. With Node 26 and npm already on your PATH, you can skip `mise install`.
 
-`npm run typecheck` checks `src/**/*.ts` and dependency declarations without emitting JavaScript. `npm test` runs `test/*.test.ts` with Node’s built-in test runner. Run `mise exec -- node test/scanner.mjs` separately to check the scanner with the [Chromium shell](src/report/README.md).
+`npm run typecheck` checks `src/**/*.ts` and dependency declarations without emitting JavaScript. `npm test` runs `test/*.test.ts` with Node’s built-in test runner. Run `mise exec -- node test/scanner.mjs` separately to check the plan comparison with the [Chromium shell](src/report/README.md).
 
 ## First comparison
 
-To reproduce the [worked example](design/README.md#first-comparison), choose **Yes** for both solar and battery. Leave the example sizes at 10 kW and 32 kWh. Choose **Add my current plan**, then GloBird and ZEROHERO. Compare 4 and 12 kWh of summer evening exports on the chart. **Change plan** lets you search by retailer and name or exact ID, enter rates or clear the reference.
+To reproduce the [worked example](design/README.md#first-comparison), choose **Yes** for both solar and battery. Leave the example sizes at 10 kW and 32 kWh. Choose **Add my current plan**, then GloBird and ZEROHERO. Try 4 kW solar to see the annual choice change between Set and forget and Balanced. Try 5 kW for a summer export crossover. **Change plan** lets you search by retailer and name or exact ID, enter rates or clear the reference.
 
-The scanner is a local design exercise. The TypeScript engine separately implements the [profile](examples/home.json), [rate lookup](src/rates.ts), [opportunity analysis](src/opportunities/README.md), [dispatch](src/dispatch/README.md), [synthetic billing](src/billing/README.md) and [private report replay](src/report/README.md). The rate lookup expects validated, clock-adjusted inputs. Public catalogue, production website and scheduled deployment remain planned.
+The plan comparison is a local design exercise. The TypeScript engine separately implements the [profile](examples/home.json), [rate lookup](src/rates.ts), [opportunity analysis](src/opportunities/README.md), [dispatch](src/dispatch/README.md), [synthetic billing](src/billing/README.md) and [private report replay](src/report/README.md). The rate lookup expects validated, clock-adjusted inputs. Public catalogue, production website and scheduled deployment remain planned.
 
 The [SA Power Networks pilot](audit/sapn/README.md) checks four archived offers. It shows when a fourth charging hour helps, why a tariff clock can shift a battery schedule by half an hour and how a flat usage subtotal can be verified while a complete bill remains unresolved.
 

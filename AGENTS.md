@@ -9,7 +9,7 @@ The repository is Enket's long-term memory. Prefer a fresh chat at major phase b
 ## Resuming a session
 
 1. Read the opening of [PROGRESS.md](PROGRESS.md) and its [next steps](PROGRESS.md#next-steps) for the current checkpoint and first task. Check `git status --short --untracked-files=all` and `git log -3 --oneline`. A checkpoint can include work awaiting a commit. Preserve it.
-2. Read [ROADMAP.md](ROADMAP.md) for the product direction and phase outcomes. During P8a follow the [one-page design brief](design/README.md#agreed-product-direction). Work through first use, battery presets and a useful SA comparison before the P8b backend review. Keep retailer-specific pricing work paused unless a concrete household decision needs it.
+2. Read [ROADMAP.md](ROADMAP.md) for the product direction and phase outcomes. During P8a follow the [one-page design brief](design/README.md#agreed-product-direction). Work through first use, battery presets and a useful SA comparison before the P8b backend review. SA is the development pilot for a nationwide beta. Use worked cases during P8a. Leave external feedback until the owner has a polished version to share. Keep retailer-specific pricing work paused unless a concrete household decision needs it.
 3. Follow the relevant links in the [code map](PROGRESS.md#code-map-and-invariants). The [README](README.md) covers setup. Earlier audit documents record observations at the time of capture.
 
 ## Engineering context
@@ -18,7 +18,7 @@ The repository is Enket's long-term memory. Prefer a fresh chat at major phase b
 - Prioritise a useful first comparison. Require only postcode and whether the home has solar and a battery. Use 10 kW solar and 32 kWh usable battery capacity for examples where both are present. Keep sizes, current plan and historical data optional. Test the first visit without relying on the owner's setup.
 - Keep uncertain offers visible. Use labelled indicative estimates when there is a defensible assumption. Show what could change the result. Withhold unsupported amounts and retain the useful parts of the comparison. Never treat a preset or a scenario as consent, eligibility or permission.
 - Keep household data local. Keep raw retailer responses and review material private. Separate published facts, physical limits, owner consent, contractual permissions and calculated results. Missing information must never silently become a zero price, an unlimited allowance or permission.
-- Use Node 26 via `mise exec --`, native ESM TypeScript and the locked dependencies. Run `mise exec -- npm run typecheck` and `mise exec -- npm test` for code changes. For scanner changes, also run `mise exec -- node test/scanner.mjs` and check the visible journey on desktop and mobile. See [offline commands](PROGRESS.md#offline-commands) for worker parity, examples and archive checks.
+- Use Node 26 via `mise exec --`, native ESM TypeScript and the locked dependencies. Run `mise exec -- npm run typecheck` and `mise exec -- npm test` for code changes. For changes to the plan comparison page, also run `mise exec -- node test/scanner.mjs` and check the visible journey on desktop and mobile. See [offline commands](PROGRESS.md#offline-commands) for worker parity, examples and archive checks.
 - A fresh checkout lacks `.enket/` and `audit/raw/`. Use portable fixtures, distinguish checks actually run from earlier results and keep historical replays separate from live collection.
 
 ## Handing over

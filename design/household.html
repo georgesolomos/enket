@@ -94,6 +94,12 @@ input{accent-color:var(--sea)}
 .band{display:grid;place-items:center;background:#edf2f4;font-size:.74rem;font-weight:650;white-space:nowrap;overflow:hidden}
 .band+.band{border-left:1px solid white}
 .free{background:#007c68;color:white}
+.band.free{container-type:inline-size}
+.free-label{text-align:center;line-height:1;font-size:min(.74rem,14cqi);letter-spacing:-.02em}
+@container (width < 70px){
+ .free-label{font-size:min(10px,28cqi)}
+ .free-label span{display:block}
+}
 .cheap{background:#c6dafa}
 .peak{background:#ffbfb5}
 .higher{background:#ffda80}
@@ -328,6 +334,15 @@ dialog::backdrop{background:#102d38aa}
  #archive{font-size:.77rem}
  #setup{font-size:.8rem}
 }
+#strategy{display:flex;gap:.55rem 1rem;align-items:center;margin:0 0 .9rem;flex-wrap:wrap}
+#strategy .choices{display:flex;background:white;border:1px solid #beccd0;border-radius:12px;padding:3px;max-width:100%}
+#strategy button{border-radius:9px;padding:.5rem .85rem;font-size:.86rem;line-height:1.2}
+#strategy button[aria-pressed=true]{background:var(--sea);color:white}
+#strategy-note{flex:1 1 250px;font-size:.83rem;color:var(--muted)}
+@media(max-width:550px){
+ #strategy .choices{width:100%}
+ #strategy button{flex:1 1 auto;padding:.45rem .38rem;min-height:44px;font-size:.79rem}
+}
 </style>
 </head>
 <body>
@@ -371,7 +386,7 @@ dialog::backdrop{background:#102d38aa}
       <div>
         <span class="eyebrow">Adelaide example · Solar + battery</span>
         <h2>Charge at lunch. Sell at dinner.</h2>
-        <p>Try SolarMax’s three free hours and 15¢/kWh evening rate. See how much you’d need to sell to beat ZEROHERO if your exports qualify.</p>
+        <p>Compare three battery strategies. See when free charging helps and what you could earn from spare solar on a summer evening.</p>
         <button id="example">Try the Adelaide example →</button>
       </div>
     </aside>
@@ -388,6 +403,14 @@ dialog::backdrop{background:#102d38aa}
     <select id="network" aria-label="Network for this comparison"></select>
   </label>
   <p id="error" role="alert" class="error" hidden></p>
+  <div id="strategy">
+    <div class="choices" role="group" aria-label="Battery strategy">
+      <button data-strategy="simple" aria-pressed="false">Set and forget</button>
+      <button data-strategy="balanced" aria-pressed="true">Balanced</button>
+      <button data-strategy="active" aria-pressed="false">Maximise earnings</button>
+    </div>
+    <p id="strategy-note" aria-live="polite"></p>
+  </div>
   <div class="verdict" id="verdict" aria-live="polite"></div>
   <p class="muted" id="archive">Indicative · 24 Dec 2026 archive · Check eligibility. <a href="#adjust">Edit assumptions ↓</a></p>
   <section class="panel" aria-label="Plan comparison">
@@ -430,12 +453,14 @@ dialog::backdrop{background:#102d38aa}
         <p class="sub" id="limits"></p>
         <div class="ranges" id="ranges"></div>
         <div class="toggles">
-          <label><input type="checkbox" id="sales" checked> Assume battery exports qualify</label>
-          <label><input type="checkbox" id="rewards" checked> Include ZEROHERO rewards</label>
-          <label><input type="checkbox" id="grid" checked> Assume free hours cover grid charging</label>
+          <label><input type="checkbox" id="grid" checked> Model grid charging</label>
+          <label><input type="checkbox" id="free" checked> Assume free hours cover charging</label>
+          <label><input type="checkbox" id="sales" checked> Assume stored solar sales qualify</label>
+          <label><input type="checkbox" id="rewards" checked> Assume ZEROHERO 10¢ evening rate</label>
+          <label><input type="checkbox" id="reward" checked> Include ZEROHERO $1 reward</label>
         </div>
         <div class="line">
-          <button class="link" id="defaults">Use suggested daily values</button>
+          <button class="link" id="defaults">Reset example values</button>
           <button class="link" id="back">Back to comparison ↑</button>
         </div>
       </div>
@@ -461,17 +486,17 @@ dialog::backdrop{background:#102d38aa}
         <small>vs</small>
         <i class="swatch" style="background:var(--sea)"></i><select id="second" aria-label="Second plan"></select>
       </div>
-      <div id="graph" tabindex="0" role="slider" aria-label="Evening exports in kWh per day" aria-valuemin="0"></div>
+      <div id="graph" tabindex="0" role="slider" aria-label="Share of spare solar offered for evening sale" aria-valuemin="0"></div>
       <p id="cross-note" aria-live="polite"></p>
     </section>
   </div>
   <details id="method">
     <summary>How the examples work</summary>
-    <p>These are two repeatable example days. The annual comparison uses 183 summer days and 182 winter days. It assumes rates stay the same, with no switching fees, extra charges, battery wear or special events. Check the offer and your equipment before switching.</p>
+    <p>One example day per month, weighted by days in a non-leap year. Summer covers October to March (182 days) and winter covers April to September (183 days). It assumes rates stay the same, with no switching fees, extra charges, battery wear or special events. Check the offer and your equipment before switching.</p>
     <p>Assume a Type 4 smart meter, general supply, no controlled load and a 6 kW grid import limit. Winter heating runs from 11 am to 3 pm.</p>
     <p id="defaults-info"></p>
-    <p id="storage-info">The example assumes a 5 kW shared inverter, up to 2 kWh in reserve and 95% efficiency each way. The house gets priority. Charge in eligible free hours first, then use paid hours. Actual charging rights and control need checking. These examples do not track stored energy through the day.</p>
-    <p id="sale-info">The 5 kW export limit and inverter leave up to 4.5 kW for three hours after serving 0.5 kW at home. Evening sales use spare stored energy. The crossover holds other purchases and daytime sales fixed with no extra cost to replace that energy.</p>
+    <p id="storage-info">Each day repeats with the same starting and finishing charge. Leave the reserve untouched. Any spare energy kept for later carries over, with no extra credit. The battery and solar share the inverter, with 95% efficiency each way for storage. Solar serves the home first. Use eligible free charging for later shortfalls. Balanced and Maximise earnings can also top up at cheaper times if that saves more than buying directly. The battery serves evening use first, then overnight use. No grid power is bought for resale. Confirm charging rights and control.</p>
+    <p id="sale-info">At 6–9 pm, only sell spare stored solar after allowing for evening and overnight use. The chart varies the share offered across the six months. Each plan takes worthwhile sales only. Selling can reduce daytime credits. The 10¢ ZEROHERO incentive includes the base rate for the first 15 kWh, then 2¢ applies in this example. Only count the separate $1 reward on days with no modelled imports during those hours.</p>
     <p>Published purchase prices use an illustrative 10% GST uplift on the archived amounts. Solar credits use listed amounts without an uplift. Local time is assumed. The listed free blocks, OVO fair use, SolarMax clock, stored energy rights and ZEROHERO rewards are conditional. Expand each plan for its arithmetic and restrictions.</p>
     <p>Use “Enter or edit rates” for a flat or two-rate comparison. For a different tariff you can enter representative rates for these hours. Entries stay in this tab and clear on reload.</p>
   </details>
@@ -509,6 +534,7 @@ dialog::backdrop{background:#102d38aa}
     <button type="submit" form="custom" id="compare" class="primary" hidden>Compare my plan</button>
   </div>
 </dialog>
+<script src="guide.js"></script>
 <script>
 // Local design exercise. Prices are cents. The example assumes GST on
 // archived supply and purchases, with no uplift to feed-in credits.
@@ -537,10 +563,11 @@ const plans = [
       [23, 0],
     ],
     hours: 3,
+    freeWindow: { kWh: 50, check: 'Listed daily tier conflicts with a 28-day rule' },
     topup: gst(45),
     note: 'The listing says 50 kWh per day, then 28¢ before GST. A 28-day rule conflicts. Confirm charging pauses and equipment access. One customer reports optional VPP membership for this revision. Confirm retailer control separately.',
     condition:
-      'The example assumes the 10¢ total for the first 15 kWh from 6–9 pm and the separate $1 low-import reward can both apply. The 10¢ includes the 2¢ base. The $1 is counted once at the selected frequency. Confirm access, event rules and the 0.03 kWh/hour boundary.',
+      'If selected, the 10¢ total for the first 15 kWh from 6–9 pm includes the 2¢ base. The separate $1 reward is counted once at the selected frequency on days without imports then. Confirm access, event rules and the 0.03 kWh/hour boundary.',
   },
   {
     id: 'max',
@@ -565,6 +592,7 @@ const plans = [
       [21, 5],
     ],
     hours: 3,
+    freeWindow: { kWh: 50 },
     topup: gst(15),
     note: 'Assumes local time, overnight access and successive tiers. The first 50 kWh at midday are free, then 31.97¢ before GST. The first 30 kWh in the evening earn 15¢, then 5¢. Confirm eligibility and which energy can be resold.',
     condition:
@@ -589,6 +617,7 @@ const plans = [
     ],
     sell: [[0, 1]],
     hours: 4,
+    freeWindow: { kWh: 24, check: 'Shared daily fair-use threshold' },
     topup: gst(15.49),
     note: 'The 24 kWh daily fair-use threshold is shared with the house. Repeated excess could cost you access. The example stops at that threshold and moves extra charging to paid hours. This does not establish the price of a kWh over the threshold.',
     condition:
@@ -638,17 +667,18 @@ const money = (cents, digits = 2) =>
 const cents = (n) => (n === null ? 'Unknown' : number(n) + '¢')
 const time = (h) => String(h).padStart(2, '0') + ':00'
 const rateAt = (bands, h) => bands.findLast(([from]) => from <= h)[1]
+let strategy = 'balanced'
 const tags = {
-  summer: ['Summer evening export', 'kWh', 0, 13.5, 0.5],
-  winter: ['Winter evening export', 'kWh', 0, 13.5, 0.5],
-  surplus: ['Summer daytime export', 'kWh', 0, 30, 0.5],
-  refill: ['Winter grid refill', 'kWh', 0, 20, 0.5],
-  heat: ['Winter heating · 11 am–3 pm', 'kW', 0, 6, 0.1],
-  spill: ['Other peak imports · both days', 'kWh', 0, 5, 0.1],
-  usage: ['Evening use · both days', 'kWh', 0, 12, 0.5],
-  generation: ['Summer solar · 11 am–3 pm', 'kWh', 0, 20, 0.5],
-  cloudy: ['Winter solar · 11 am–3 pm', 'kWh', 0, 4, 0.5],
-  hit: ['Days earning the $1 reward', '%', 0, 100, 5],
+  usage: ['Evening use · 4–8 pm', 'kWh', 0, 12, 0.5],
+  heat: ['Winter heating · 11 am–3 pm', 'kW', 0, 5, 0.1],
+  reserve: ['Protected reserve', 'kWh', 0, 32, 0.1],
+  generation: ['Summer solar · city average', '%', 0, 150, 5],
+  cloudy: ['Winter solar · city average', '%', 0, 150, 5],
+  inverter: ['Shared inverter', 'kW', 1, 10, 0.5],
+  summer: ['Summer · sell spare solar', '%', 0, 100, 1],
+  winter: ['Winter · sell spare solar', '%', 0, 100, 1],
+  exportLimit: ['Export limit', 'kW', 0, 10, 0.5],
+  hit: ['Eligible days earning $1', '%', 0, 100, 5],
 }
 $('ranges').innerHTML = Object.entries(tags)
   .map(
@@ -663,90 +693,46 @@ const sizesValid = () =>
   ['solar', 'battery'].every(
     (id) => !home[id] || ($(id).validity.valid && Number.isFinite(size(id))),
   )
-const halfDown = (n) => Math.floor(Math.max(0, n) * 2) / 2
-function limits() {
-  const capacity = size('battery'),
-    solar = size('solar')
-  return {
-    evening: solar > 0 ? halfDown(Math.min(13.5, (capacity - 2) * 0.95 - 1.5)) : 0,
-    surplus: halfDown(Math.min(30, solar * 6)),
-    refill: halfDown(Math.min(home.solar ? 20 : 13, (capacity - 2) / 0.95)),
-    generation: halfDown(Math.min(20, solar * 4)),
-    cloudy: halfDown(Math.min(4, solar * 4)),
-    heat: home.both ? 6 : 5,
-  }
+const suggestedShare = () => ({ simple: 0, balanced: 50, active: 100 })[strategy]
+function resetShares() {
+  $('summer').value = $('winter').value = suggestedShare()
 }
-function suggest() {
+function suggest(resetHardware = true) {
   if (!sizesValid()) return render()
-  const cap = limits(),
-    solar = size('solar')
-  const defaults = {
-    summer: halfDown(Math.min(cap.evening, solar * 1.2)),
-    winter: 0,
-    surplus: halfDown(Math.min(cap.surplus, solar * 0.6)),
-    refill: halfDown(Math.min(cap.refill, home.solar ? 20 - solar : 10)),
+  const capacity = size('battery')
+  $('reserve').max = Math.max(2, resetHardware ? 2 : val('reserve'), Math.ceil(capacity))
+  if (resetHardware) {
+    $('reserve').value = 2
+    $('inverter').value = $('exportLimit').value = 10
+  }
+  for (const [id, value] of Object.entries({
     heat: 3.7,
-    spill: 0.5,
     usage: 8,
-    generation: halfDown(Math.min(cap.generation, solar)),
-    cloudy: halfDown(Math.min(cap.cloudy, solar * 0.2)),
+    generation: 100,
+    cloudy: 100,
     hit: 85,
-  }
-  for (const [id, value] of Object.entries(defaults)) {
-    $(id).max = (id === 'summer' || id === 'winter' ? cap.evening : cap[id]) ?? tags[id][3]
+  }))
     $(id).value = value
-  }
+  resetShares()
   render()
 }
 function settings() {
-  const cap = limits()
-  const sales = $('sales').checked && cap.evening > 0
-  const rewards = $('rewards').checked && home.both
-  return {
-    sales,
-    rewards,
+  const s = {
+    ...Object.fromEntries(Object.keys(tags).map((key) => [key, val(key)])),
+    strategy,
+    solar: size('solar'),
+    capacity: size('battery'),
+    sales: home.both && $('sales').checked && strategy !== 'simple',
+    rewards: home.both && $('rewards').checked,
+    reward: home.both && $('reward').checked,
     grid: home.battery && $('grid').checked,
-    summer: sales ? val('summer') : 0,
-    winter: sales ? val('winter') : 0,
-    surplus: val('surplus'),
-    refill: home.battery ? val('refill') : 0,
-    heat: val('heat'),
-    spill: val('spill'),
-    usage: home.battery ? 8 : val('usage'),
-    generation: val('generation'),
-    cloudy: val('cloudy'),
-    hit: rewards ? val('hit') : 0,
-    cap,
+    free: $('free').checked,
   }
-}
-// The worked solar + storage example specifies residual meter flows directly.
-// Other homes start with demand. Spread midday use and PV over the same four
-// hours. Grid-only storage offsets evening demand first, then overnight use.
-function flows(season, s) {
-  const winter = season === 'winter'
-  const heat = winter ? s.heat : 0
-  if (home.both)
-    return {
-      heat,
-      midday: 0,
-      peak: s.spill,
-      night: 0,
-      need: winter ? s.refill : 0,
-      surplus: winter ? 0 : s.surplus,
-    }
-  const solar = home.solar ? (winter ? s.cloudy : s.generation) : 0
-  // Winter PV is capped at the 4 kWh base use. Summer has no heating.
-  const used = Math.min(solar, 4)
-  const delivered = s.refill * 0.95 ** 2
-  return {
-    heat,
-    midday: 1 - used / 4,
-    peak: Math.max(0, s.usage - delivered),
-    night: Math.max(0, 4 - Math.max(0, delivered - s.usage)),
-    need: s.refill,
-    surplus: solar - used,
-    used,
-  }
+  if (!s.sales) s.summer = s.winter = 0
+  s.reserve = Math.min(s.capacity, s.reserve)
+  if (!home.solar && !home.battery) s.inverter = 10
+  s.days = { summer: guide.season(s, 'summer'), winter: guide.season(s, 'winter') }
+  return s
 }
 function sellBands(p, s) {
   return p.id === 'hero' && s.rewards
@@ -759,52 +745,17 @@ function sellBands(p, s) {
       ]
     : p.sell
 }
-// Relative costs for the same metered needs. Refill timing changes with
-// the plan. Evening sales are surplus left after the household's own use.
-function day(p, season, s, sold = s[season]) {
-  const f = flows(season, s)
-  const need = f.need
-  const middayRates = [11, 12, 13, 14].reduce((sum, h) => sum + rateAt(p.buy, h), 0)
-  const heating = f.heat * middayRates
-  const ordinary = f.midday * middayRates + f.night * rateAt(p.buy, 1)
-  const room = Math.min(5, 6 - f.heat - f.midday) * p.hours
-  const inWindow = s.grid ? Math.min(need, room) : 0
-  const outside = need - inWindow
-  // OVO has two one-hour shoulder periods. The remaining refill is overnight.
-  const paid =
-    p.id === 'ovo'
-      ? Math.min(10, outside) * p.topup + Math.max(0, outside - 10) * rateAt(p.buy, 0)
-      : outside * p.topup
-  const peak = rateAt(p.buy, 17) * f.peak
-  const credit = (volume, price) => (volume === 0 ? 0 : price === null ? null : volume * price)
-  const daytime = credit(f.surplus, rateAt(p.sell, 13))
-  const evening = credit(sold, rateAt(sellBands(p, s), 19))
-  const reward = p.id === 'hero' ? s.hit : 0
-  return {
-    supply: p.supply,
-    ordinary,
-    heating,
-    paid,
-    peak,
-    daytime,
-    evening,
-    reward,
-    inWindow,
-    outside,
-    net:
-      daytime === null || evening === null
-        ? null
-        : p.supply + ordinary + heating + paid + peak - daytime - evening - reward,
-  }
-}
 function estimate(p, s) {
-  const summer = day(p, 'summer', s),
-    winter = day(p, 'winter', s)
+  const summer = guide.cost(p, s, 'summer'),
+    winter = guide.cost(p, s, 'winter')
   return {
     p,
     summer,
     winter,
-    year: summer.net === null || winter.net === null ? null : 183 * summer.net + 182 * winter.net,
+    year:
+      summer.net === null || winter.net === null
+        ? null
+        : guide.count('summer') * summer.net + guide.count('winter') * winter.net,
   }
 }
 function selection(s) {
@@ -819,7 +770,7 @@ function selection(s) {
   const eligible = offers.filter((p) => !missing(p) && matches(p))
   const pending = selected('vpp') && base?.id !== 'hero' && eligible.some((p) => p.id === 'hero')
   const others = eligible.filter((p) => p !== base && !(p.id === 'hero' && pending))
-  const row = (p) => (s.cap ? estimate(p, s) : { p })
+  const row = (p) => (s.days ? estimate(p, s) : { p })
   const reference = base && (outside || missing(base) ? { p: base } : row(base))
   const held = reference && (outside || missing(base) || reference.year === null) ? reference : null
   const baseline = held ? null : reference
@@ -838,10 +789,14 @@ function selection(s) {
 function timeline(p, view, s) {
   const buying = view === 'buy',
     bands = buying ? p.buy : sellBands(p, s)
+  const limit = buying && p.freeWindow
   const describe = (_, i) => {
     const [h, v] = bands[i],
       end = bands[i + 1]?.[0] ?? 24
-    return time(h) + '–' + time(end) + ' · ' + cents(v) + '/kWh'
+    const detail = limit && v === 0
+      ? `Free ${limit.kWh} kWh · ${limit.check ?? 'First daily tier'}`
+      : cents(v) + '/kWh'
+    return time(h) + '–' + time(end) + ' · ' + detail
   }
   const html = bands
     .map(([h, v], i) => {
@@ -870,7 +825,9 @@ function timeline(p, view, s) {
         v === null
           ? '—'
           : buying && v === 0
-            ? 'Free'
+            ? limit
+              ? `<span class="free-label">Free${limit.check ? '*' : ''} <span>${limit.kWh}kWh</span></span>`
+              : 'Free'
             : Math.round(v) + '¢' + (bonus || (!buying && p.id === 'ovo') ? '*' : '')
       return `<span class="band ${kind}" title="${describe(v, i)}" style="width:${(len / 24) * 100}%">${len >= 2 ? label : ''}</span>`
     })
@@ -881,8 +838,7 @@ function breakdown(r) {
   const { p, summer, winter } = r
   const parts = [
     ['Supply', 'supply'],
-    ['Midday + night', 'ordinary'],
-    ['Heating', 'heating'],
+    ['Midday, heating + night', 'ordinary'],
     ['Paid refill', 'paid'],
     ['Peak imports', 'peak'],
     ['Daytime exports', 'daytime', -1],
@@ -897,13 +853,31 @@ function breakdown(r) {
         `<tr><td>${label}</td><td>${money(summer[k] * sign)}</td><td>${money(winter[k] * sign)}</td></tr>`,
     )
     .join('')
-  const refillInfo = (d, label) =>
-    `<p>${label} <b>${number(d.inWindow)} kWh in</b> during free hours · ${number(d.inWindow * 0.95 ** 2)} kWh available later. ${number(d.outside)} kWh bought outside the window.</p>`
-  const charging = home.battery
-    ? '<h3>Grid refill</h3>' +
-      (home.solar ? '' : refillInfo(summer, 'Summer')) +
-      refillInfo(winter, 'Winter')
-    : ''
+  const action = (d, label) => {
+    const parts = []
+    if (d.inWindow > 0)
+      parts.push(
+        number(d.inWindow) +
+          ' kWh of free charging (' +
+          number(d.inWindow * guide.efficiency) +
+          ' kWh available later)',
+      )
+    if (d.outside > 0)
+      parts.push(
+        number(d.outside) +
+          ' kWh of paid top-ups ' +
+          (p.id === 'ovo' ? 'in shoulder hours or overnight' : 'overnight'),
+      )
+    if (d.sold > 0) parts.push(number(d.sold) + ' kWh sold at 6–9 pm')
+    if (d.daytimeKWh > 0) parts.push(number(d.daytimeKWh) + ' kWh exported directly')
+    if (home.battery && !d.sold) parts.push('no forced sales')
+    if (p.id === 'hero' && d.reward) parts.push(number(d.reward) + '¢ average daily reward')
+    else if (p.id === 'hero' && d.peak > 0)
+      parts.push('evening imports rule out the $1 reward here')
+    return parts.length ? `<p><b>${label}</b> · ${parts.join(' · ')}</p>` : ''
+  }
+  const actions = action(summer, 'Summer') + action(winter, 'Winter')
+  const charging = actions ? '<h3>Average day</h3>' + actions : ''
   return `<div class="explain"><div><table><thead><tr><th>Per day</th><th>Summer</th><th>Winter</th></tr></thead><tbody>${lines}</tbody></table>
     <small>Annual example ${money(r.year, 0)} · Daily figures rounded for display.</small></div>
     <div>${charging}
@@ -923,7 +897,7 @@ function planRow(r, baseline, s, checking = false) {
   else if (active) {
     change = 'Current'
     style = 'ref'
-  } else if (baseline && s.cap) {
+  } else if (baseline && s.days) {
     style = diff >= 0 ? 'win' : 'loss'
     change =
       Math.abs(diff) < 50
@@ -946,17 +920,16 @@ function planRow(r, baseline, s, checking = false) {
   </section>`
 }
 function reason(p, k, d, s) {
-  const f = flows(k, s)
-  if (home.both && s[k] > 0)
-    return `Sell ${number(s[k])} kWh at ${cents(rateAt(sellBands(p, s), 19))} if eligible`
+  if (k === 'winter' && d.inWindow > 0)
+    return `${number(d.inWindow)} kWh of free charging if eligible`
+  if (d.sold > 0) return `Sell ${number(d.sold)} kWh in the evening if eligible`
   if (d.inWindow > 0) return `${number(d.inWindow)} kWh of free charging if eligible`
-  if (p.id === 'flat' && f.peak > 0)
+  if (p.id === 'hero' && d.reward) return `Includes ${number(d.reward)}¢/day in low-import rewards`
+  if (p.id === 'flat' && d.peak > 0)
     return `Flat ${cents(rateAt(p.buy, 17))}/kWh even at peak times`
-  if (f.surplus > 0)
-    return `${number(f.surplus)} kWh of surplus at ${cents(rateAt(p.sell, 13))} if eligible`
-  if (p.hours && f.heat + f.midday > 0)
-    return `${number((f.heat + f.midday) * p.hours)} kWh in free hours`
-  if (p.id === 'hero' && s.rewards && s.hit) return `$1 reward on ${s.hit}% of days assumed`
+  if (d.daytimeKWh > 0)
+    return `${number(d.daytimeKWh)} kWh of surplus at ${cents(rateAt(p.sell, 13))} if eligible`
+  if (d.freeHouse > 0) return `${number(d.freeHouse)} kWh in free hours`
   return `${cents(rateAt(p.buy, 17))}/kWh at 5 pm · ${money(p.supply)}/day supply`
 }
 function verdict(rows, base, s) {
@@ -974,7 +947,7 @@ function verdict(rows, base, s) {
       ? name(base.p) + ' leads'
       : money(gain, 0) + ' with ' + name(overall.p)
   const detail = !base
-    ? money(overall.year, 0) + ' for 183 summer + 182 winter days'
+    ? money(overall.year, 0) + ' for 182 summer + 183 winter days'
     : overall === base
       ? 'Lowest combined cost in this example'
       : 'Compared with ' + name(base.p) + ' at these settings'
@@ -985,7 +958,7 @@ function verdict(rows, base, s) {
   }
   return `<div><span>${title}</span><strong>${headline}</strong><small>${detail}</small></div>${highlight('summer')}${highlight('winter')}`
 }
-function seasonBars(rows, base) {
+function seasonBars(rows, base, s) {
   if (!rows.length) {
     $('bars').textContent = 'No plans to compare.'
     $('season-note').hidden = true
@@ -1011,12 +984,28 @@ function seasonBars(rows, base) {
   const a = best('summer'),
     b = best('winter')
   const single = Math.min(...rows.map((r) => r.year))
-  const advantage = single - a.summer.net * 183 - b.winter.net * 182
+  const advantage =
+    single - a.summer.net * guide.count('summer') - b.winter.net * guide.count('winter')
   $('season-note').hidden = rows.length < 2
   $('season-note').innerHTML =
     advantage >= 50
       ? `<b>${money(advantage, 0)} less than the best single plan</b> with ${name(a.p)} in summer and ${name(b.p)} in winter, before any switching costs.`
       : `<b>${name(rows.find((r) => r.year === single).p)}</b> is a year-round option. A seasonal switch adds less than $1 here.`
+  if (home.battery && strategy !== 'simple' && rows.length > 1) {
+    const simple = { ...s, strategy: 'simple', sales: false }
+    const before = rows.map((r) => estimate(r.p, simple))
+    const previous = before.reduce((a, b) => (a.year <= b.year ? a : b))
+    const now = rows.find((r) => r.year === single)
+    if (previous.p !== now.p) {
+      const withoutSales = estimate(now.p, { ...s, sales: false })
+      const action =
+        withoutSales.year - single >= 50
+          ? 'Evening sales after lost daytime credits'
+          : 'Differences in the value of top-ups and sales'
+      $('season-note').innerHTML +=
+        `<br>Set and forget favours ${name(previous.p)}. ${action} help ${name(now.p)} take the annual lead.`
+    }
+  }
 }
 function fillOptions(select, list, choice) {
   select.replaceChildren(...list.map(([value, label]) => new Option(label, value)))
@@ -1035,57 +1024,77 @@ function drawCurve(rows, s) {
   const k = $('curve-season').value
   const note = $('cross-note')
   const graph = $('graph')
-  const limit = s.cap.evening
-  graph.hidden = rows.length < 2 || !s.sales
-  if (rows.length < 2 || !s.sales) {
-    graph.innerHTML = ''
+  const limit = s.days[k].limit
+  graph.hidden = rows.length < 2 || !s.sales || limit < 0.01
+  if (graph.hidden) {
+    graph.replaceChildren()
     note.textContent =
       rows.length < 2
-        ? 'Show at least two plans to compare export rates.'
-        : !limit
-          ? 'The example leaves no evening energy for sale with this system.'
-          : 'Enable the battery export assumption below to explore the crossover.'
+        ? 'Show at least two plans with known export rates.'
+        : strategy === 'simple'
+          ? 'Set and forget keeps the battery for home use. Choose Balanced or Maximise earnings to explore evening sales.'
+          : !s.sales
+            ? 'Enable the stored solar sales assumption to explore the crossover.'
+            : 'No spare solar for evening sales after home use, reserve and equipment limits.'
     return
   }
   const [a, b] = pair.map(byId)
-  // All first tiers cover the entire test range (max 13.5 kWh).
-  // Solve the intersection using unrounded amounts, never displayed dollars.
-  const line = (p) => {
-    const intercept = day(p, k, s, 0).net
-    const slope = rateAt(sellBands(p, s), 19)
-    return { intercept, slope, at: (x) => intercept - slope * x }
+  // The x-axis is the average kWh offered. The same fraction applies to
+  // each month's spare solar. Reprice at every bend before finding ties.
+  const points = new Set([0, limit])
+  for (const f of s.days[k].samples) {
+    for (const boundary of [15, f.clipped * guide.efficiency]) {
+      if (boundary > 0 && boundary < f.available) points.add(limit * (boundary / f.available))
+    }
   }
+  const xs = [...points].sort((a, b) => a - b)
+  const line = (p) => ({ at: (x) => guide.cost(p, s, k, x / limit).net })
   const [u, v] = [line(a), line(b)]
-  const cross = u.slope === v.slope ? null : (u.intercept - v.intercept) / (u.slope - v.slope)
-  const inside = cross !== null && cross >= 0 && cross <= limit
-  const same = Math.abs(u.intercept - v.intercept) < 1e-7 && u.slope === v.slope
-  const cheapest = (x) => name(u.at(x) < v.at(x) ? a : b)
-  const pick = s[k]
-  graph.setAttribute('aria-valuemax', limit)
-  graph.setAttribute('aria-valuenow', pick)
-  graph.setAttribute('aria-valuetext', pick + ' kWh per ' + k + ' evening')
-  const wins = Math.abs(u.at(pick) - v.at(pick))
+  const diff = (x) => u.at(x) - v.at(x)
+  const cheapest = (x) => name(diff(x) < 0 ? a : b)
+  const crossings = []
+  const sign = (x) => (Math.abs(diff(x)) < 1e-7 ? 0 : Math.sign(diff(x)))
+  for (let i = 1; i < xs.length; i++) {
+    const l = xs[i - 1],
+      r = xs[i]
+    if (sign(l) * sign(r) < 0) crossings.push(l + ((r - l) * diff(l)) / (diff(l) - diff(r)))
+    else if (!sign(l) && i > 1 && sign(xs[i - 2]) * sign(r) < 0) crossings.push(l)
+  }
+  const cross = crossings[0]
+  const inside = cross !== undefined
+  const same = xs.every((x) => !sign(x))
+  const pick = (limit * s[k]) / 100
+  graph.setAttribute('aria-valuemax', 100)
+  graph.setAttribute('aria-valuenow', s[k])
+  graph.setAttribute(
+    'aria-valuetext',
+    s[k] + '% · ' + number(pick) + ' kWh offered per ' + k + ' evening',
+  )
+  const wins = Math.abs(diff(pick))
   const atPick =
     wins < 0.5
-      ? 'The plans are within 1¢/day.'
-      : `At ${number(pick)} kWh, <b>${cheapest(pick)}</b> costs ${money(wins)} less per day.`
-  const why = inside
-    ? cross === limit
-      ? 'They tie at the export limit.'
-      : cross === 0
-        ? cheapest(limit) + ' costs less for any positive export.'
-        : `<b>${cheapest(0)}</b> costs less below ${number(cross)} kWh. <b>${cheapest(limit)}</b> wins above it.`
-    : same
-      ? 'The two plans cost the same throughout this range.'
-      : `<b>${cheapest(limit / 2)}</b> costs less throughout the tested range. ${cross !== null && cross > limit ? 'The crossover is beyond the assumed export limit.' : ''}`
-  note.innerHTML = why + (same ? '' : ' ' + atPick)
+      ? 'Within 1¢/day at this setting.'
+      : `<b>${cheapest(pick)}</b> costs ${money(wins)} less per day here.`
+  const why = same
+    ? 'The plans cost the same throughout this range.'
+    : crossings.length > 1
+      ? 'The lead changes at ' + crossings.map(number).join(' and ') + ' kWh.'
+      : inside
+        ? `<b>${cheapest(cross / 2)}</b> leads below ${number(cross)} kWh. <b>${cheapest((limit + cross) / 2)}</b> leads above it.`
+        : `<b>${cheapest(xs.find(sign))}</b> ${xs.some((x) => !sign(x)) ? 'leads or ties' : 'costs less'} throughout the tested range.`
+  const actual = (p) => number(guide.cost(p, s, k).sold)
+  note.innerHTML =
+    why +
+    ' ' +
+    (same ? '' : atPick) +
+    `<br>Average sold · ${name(a)} ${actual(a)} kWh · ${name(b)} ${actual(b)} kWh`
   const width = 540,
     height = 235,
     left = 58,
     right = 514,
     top = 27,
     bottom = 190
-  const extremes = [u.at(0), u.at(limit), v.at(0), v.at(limit)]
+  const extremes = xs.flatMap((x) => [u.at(x), v.at(x)])
   const raw = Math.max(1, (Math.max(...extremes) - Math.min(...extremes)) / 4)
   const power = 10 ** Math.floor(Math.log10(raw))
   const tick = [1, 2, 2.5, 5, 10].find((f) => f * power >= raw) * power
@@ -1103,10 +1112,21 @@ function drawCurve(rows, s) {
     svg += rule(left, Y(amount), right, Y(amount), amount === 0 ? '#8ca6ad' : '#dce6e8')
     svg += text(left - 9, Y(amount) + 4, money(amount, tick % 100 === 0 ? 0 : 2), 'end')
   }
-  const step = limit >= 10 ? 3 : limit >= 6 ? 2 : limit >= 3 ? 1 : 0.5
-  for (let i = 0; i <= limit - step * 0.65; i += step) svg += text(X(i), bottom + 18, i)
-  svg += text(X(limit), bottom + 18, limit)
-  svg += text((left + right) / 2, height - 4, 'Evening exports · kWh/day · Tap to change')
+  const step =
+    limit >= 20
+      ? 5
+      : limit >= 10
+        ? 3
+        : limit >= 6
+          ? 2
+          : limit >= 3
+            ? 1
+            : limit >= 1
+              ? 0.5
+              : limit / 2
+  for (let i = 0; i <= limit - step * 0.65; i += step) svg += text(X(i), bottom + 18, number(i))
+  svg += text(X(limit), bottom + 18, number(limit))
+  svg += text((left + right) / 2, height - 4, 'Spare solar offered · kWh/evening · Tap to change')
   svg += text(left - 9, 14, '$/day', 'end')
   svg += rule(X(pick), top, X(pick), bottom, '#7b929e', 1.5, '4 4')
   svg += text(
@@ -1120,7 +1140,19 @@ function drawCurve(rows, s) {
     [u, '#7551b4'],
     [v, '#007361'],
   ]) {
-    svg += rule(left, Y(l.at(0)), right, Y(l.at(limit)), color, 3, same && l === v ? '6 5' : '')
+    for (let i = 1; i < xs.length; i++) {
+      const start = xs[i - 1],
+        end = xs[i]
+      svg += rule(
+        X(start),
+        Y(l.at(start)),
+        X(end),
+        Y(l.at(end)),
+        color,
+        3,
+        same && l === v ? '6 5' : '',
+      )
+    }
     svg += `<circle cx="${X(pick)}" cy="${Y(l.at(pick))}" r="5" fill="${color}" stroke="white" stroke-width="1.7"/>`
   }
   if (inside) {
@@ -1135,40 +1167,86 @@ function drawCurve(rows, s) {
   graph.innerHTML = `<svg id="curve" viewBox="0 0 ${width} ${height}" role="img" aria-label="${escaped(note.textContent)}">${svg}</svg>`
 }
 function updateInputs(s) {
-  const unavailable = { summer: !s.sales, winter: !s.sales, hit: !s.rewards }
+  const { summer, winter } = s.days
+  const unavailable = {
+    summer: !s.sales || !summer.limit,
+    winter: !s.sales || !winter.limit,
+    hit: !s.reward,
+  }
   for (const [id, [, unit]] of Object.entries(tags)) {
     $(id).disabled = !!unavailable[id] || Number($(id).max) === 0
     $(id + 'Value').textContent = number(s[id]) + (unit === '%' ? '' : ' ') + unit
   }
-  const summer = flows('summer', s)
-  const winter = flows('winter', s)
-  $('limits').textContent = home.both
-    ? `Evening sales up to ${number(s.cap.evening)} kWh after house use. Only sell energy you can spare.`
-    : home.battery
-      ? `A ${number(s.refill)} kWh refill supplies ${number(s.refill * 0.95 ** 2)} kWh after losses. Keep up to 2 kWh in reserve. No resale of grid energy assumed.`
-      : home.solar
-        ? `Summer solar covers ${number(summer.used)} kWh at home and exports ${number(summer.surplus)} kWh. Winter solar covers ${number(winter.used)} kWh.`
-        : 'Try changing evening use to see how much the peak price matters.'
-  $('defaults-info').textContent = home.both
-    ? 'Summer sales start at 1.2 kWh per kW of panels in the evening and 0.6 kWh per kW by day. Winter starts with no evening sale and a refill of 20 kWh minus 1 kWh per kW of solar. Inputs round down to half kWh within the example limits. Winter heating is separate. Other purchases are at 5 pm.'
-    : 'Both days use 4 kWh overnight, 4 kWh from 11 am to 3 pm and initially 8 kWh from 4 to 8 pm, plus winter heating. Overnight and evening use take the 1 am and 5 pm prices respectively. ' +
-      (home.solar
-        ? 'Midday solar serves the home first. Start with 1 kWh per kW in summer and 0.2 in winter, rounded down to half kWh and capped at 20 and 4 kWh respectively.'
-        : home.battery
-          ? 'Start with a 10 kWh daily grid refill, limited by storage above reserve. Stored energy covers evening use first and overnight use second.'
-          : '')
-  const heating = number(s.heat * 4) + ' kWh winter heating'
-  const demand = number(8 + s.usage) + ' kWh/day + ' + heating
-  $('basis').textContent = home.both
-    ? `${s.summer} / ${s.winter} kWh evening sales (summer / winter) · ${heating} · ${s.refill} kWh winter refill` +
-      (s.rewards ? ' · Rewards assumed' : '')
-    : demand +
-      (home.solar
-        ? ` · ${number(summer.used)} kWh solar used at home in summer`
-        : home.battery
-          ? ` · ${s.refill} kWh daily refill · No resale`
-          : '')
+  $('free').disabled = !s.grid
+  const sun = `${number(summer.production)} / ${number(winter.production)} kWh solar (summer / winter)`
+  const demand = `${number(8 + s.usage)} kWh/day + ${number(s.heat * 4)} kWh winter heating`
+  $('limits').textContent = [
+    home.solar ? sun + ' after inverter limits.' : '',
+    home.battery ? 'No resale of grid energy. Keep ' + number(s.reserve) + ' kWh in reserve.' : '',
+    home.both
+      ? `Up to ${number(summer.limit)} / ${number(winter.limit)} kWh spare for evening sales.`
+      : '',
+    !home.solar && !home.battery
+      ? 'Try changing evening use to see how much the peak price matters.'
+      : '',
+  ].join(' ')
+  $('defaults-info').textContent =
+    'Use 4 kWh from midnight to 4 am, 4 kWh from 11 am to 3 pm and the selected evening use from 4 to 8 pm. ' +
+    (home.solar
+      ? 'Adelaide monthly estimates use Energy.gov.au averages and NASA POWER sunlight from 2016–2025. Solar is spread over 8 am–4 pm in summer and 9 am–3 pm in winter, with 60% and 80% respectively from 11 am to 3 pm. Adjust each season relative to the city estimate.'
+      : '')
+  const offer = `${number((summer.limit * s.summer) / 100)} / ${number((winter.limit * s.winter) / 100)} kWh offered (summer / winter)`
+  $('basis').textContent = [
+    demand,
+    home.battery ? number(s.reserve) + ' kWh reserve' : '',
+    s.sales ? offer : home.battery ? 'No forced sales' : home.solar ? sun : '',
+    home.both
+      ? s.reward && s.rewards
+        ? 'Rewards assumed'
+        : s.reward
+          ? '$1 reward only'
+          : s.rewards
+            ? '10¢ reward only'
+            : 'Rewards off'
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const edited = s.sales && [s.summer, s.winter].some((x) => x !== suggestedShare())
+  $('strategy-note').textContent = [
+    !s.grid
+      ? 'Grid charging off.'
+      : strategy === 'simple'
+        ? s.free
+          ? 'Set a free charging timer.'
+          : 'No free charging assumed.'
+        : s.free
+          ? 'Use free or cheaper top-ups when useful.'
+          : 'Use cheaper paid top-ups when useful.',
+    !home.solar
+      ? 'Keep stored energy for home use.'
+      : !summer.limit && !winter.limit
+        ? 'No spare solar available for evening sales.'
+        : !s.sales
+          ? 'Keep the battery for home use. No forced sales.'
+          : edited
+            ? 'Using your edited evening sales.'
+            : strategy === 'balanced'
+              ? 'Sell half the spare solar when worthwhile.'
+              : 'Automate sales of all worthwhile spare solar.',
+  ].join(' ')
 }
+function selectStrategy(value) {
+  strategy = value
+  for (const b of document.querySelectorAll('[data-strategy]'))
+    b.setAttribute('aria-pressed', b.dataset.strategy === strategy)
+  resetShares()
+}
+for (const b of document.querySelectorAll('[data-strategy]'))
+  b.onclick = () => {
+    selectStrategy(b.dataset.strategy)
+    render()
+  }
 function configureHome() {
   const { solar, battery, both, example } = home
   const { place, network, postcode, offers } = home.area
@@ -1191,10 +1269,11 @@ function configureHome() {
   $('solar').closest('label').hidden = !solar
   $('battery').closest('label').hidden = !battery
   $('rows').classList.toggle('imports-only', !solar)
-  $('higher').hidden = $('stars').hidden = !solar
+  $('higher').hidden = !solar
   $('cross').hidden = $('sale-info').hidden = !both
   $('storage-info').hidden = document.querySelector('.toggles').hidden = !battery
-  for (const id of ['sales', 'rewards']) $(id).closest('label').hidden = !both
+  $('strategy').hidden = !battery
+  for (const id of ['sales', 'rewards', 'reward']) $(id).closest('label').hidden = !both
   for (const key of ['vpp', 'evening']) {
     document.querySelector('[data-filter="' + key + '"]').hidden = !both
     if (!both) filters.delete(key)
@@ -1202,19 +1281,16 @@ function configureHome() {
   const visible = {
     summer: both,
     winter: both,
-    surplus: both,
-    spill: both,
+    reserve: battery,
     hit: both,
-    refill: battery,
-    usage: !battery,
-    generation: solar && !battery,
-    cloudy: solar && !battery,
+    usage: true,
+    generation: solar,
+    cloudy: solar,
     heat: true,
+    exportLimit: solar,
+    inverter: solar || battery,
   }
   for (const [id, show] of Object.entries(visible)) $(id).parentElement.hidden = !show
-  document.querySelector('[for="refill"]').textContent = both
-    ? 'Winter grid refill'
-    : 'Grid refill · both days'
 }
 function updateSummary(valid) {
   const present = Object.keys(equipmentFields).filter((id) => home[id])
@@ -1293,14 +1369,15 @@ function render() {
   document.querySelector('.charts').hidden = !valid || !rows.length
   $('ranges').hidden = !valid
   if (!valid) {
+    $('strategy-note').textContent = ''
     $('limits').textContent = $('error').textContent
     $('defaults-info').textContent = ''
   }
   if (valid && rows.length) {
-    seasonBars(rows, baseline)
+    seasonBars(rows, baseline, s)
     if (home.both)
       drawCurve(
-        rows.filter((r) => rateAt(sellBands(r.p, s), 19) !== null),
+        rows.filter((r) => rateAt(sellBands(r.p, s), 19) !== null && rateAt(r.p.sell, 13) !== null),
         s,
       )
   }
@@ -1478,7 +1555,7 @@ function pointAt(event) {
     chart.getScreenCTM().inverse(),
   ).x
   const field = $($('curve-season').value)
-  field.value = String(Math.round(((x - 58) / 456) * Number(field.max) * 2) / 2)
+  field.value = String(Math.round(((x - 58) / 456) * 100))
   render()
 }
 $('graph').onpointerdown = (e) => {
@@ -1510,7 +1587,7 @@ for (const id of Object.keys(equipmentFields)) {
   hint.id = id + '-hint'
   field.setAttribute('aria-describedby', hint.id)
   $(id + '-field').append(control)
-  $(id).oninput = suggest
+  $(id).oninput = () => suggest(false)
 }
 function showCapacities() {
   for (const [id, question] of Object.entries(equipmentFields)) {
@@ -1527,7 +1604,10 @@ function revealAssumptions() {
   const bottom = adjust.querySelector('.pad').getBoundingClientRect().bottom
   const offset = Math.min(top - 16, bottom + 16 - innerHeight)
   if (offset > 0 || top < 0)
-    window.scrollBy({ top: top < 0 ? top - 16 : offset, behavior: motion.matches ? 'instant' : 'smooth' })
+    window.scrollBy({
+      top: top < 0 ? top - 16 : offset,
+      behavior: motion.matches ? 'instant' : 'smooth',
+    })
 }
 $('archive').querySelector('a').onclick = (event) => {
   event.preventDefault()
@@ -1549,7 +1629,6 @@ function focusComparison() {
 $('ranges').oninput = render
 document.querySelector('.toggles').onchange = render
 $('defaults').onclick = () => {
-  for (const key of ['grid', 'sales', 'rewards']) $(key).checked = true
   suggest()
 }
 function clearFilters() {
@@ -1598,7 +1677,8 @@ function clearStudy() {
   $('curve-season').value = 'summer'
   current = 'none'
   pair = ['hero', 'max']
-  for (const id of ['grid', 'sales', 'rewards']) $(id).checked = true
+  selectStrategy('balanced')
+  for (const id of ['grid', 'free', 'sales', 'rewards', 'reward']) $(id).checked = true
 }
 $('network').onchange = () => {
   home.area = networksFor(home.area.postcode).find((area) => area.network === $('network').value)
@@ -1606,8 +1686,10 @@ $('network').onchange = () => {
   render()
 }
 function start(solar, battery, areas, example = false) {
-  if (!home || home.example !== example || example) clearStudy()
-  let changed = !home || home.solar !== solar || home.battery !== battery || home.example !== example
+  const fresh = !home || home.example !== example || example
+  if (fresh) clearStudy()
+  let changed =
+    !home || home.solar !== solar || home.battery !== battery || home.example !== example
   if (!example) {
     for (const id of Object.keys(equipmentFields)) {
       const field = $('entry-' + id)
@@ -1622,7 +1704,7 @@ function start(solar, battery, areas, example = false) {
   $('entry').hidden = true
   $('results').hidden = $('reset').hidden = false
   configureHome()
-  if (changed || example) suggest()
+  if (changed || example) suggest(fresh)
   else render()
   focusComparison()
 }
@@ -1665,7 +1747,10 @@ $('home').onsubmit = (e) => {
   for (const id of Object.keys(equipmentFields)) {
     const field = $('entry-' + id)
     if (!field.disabled && !field.validity.valid)
-      return warn(field, `Enter a positive ${id} capacity with up to three decimals or leave it blank.`)
+      return warn(
+        field,
+        `Enter a positive ${id} capacity with up to three decimals or leave it blank.`,
+      )
   }
   start(panels.value === 'yes', storage.value === 'yes', areas)
 }

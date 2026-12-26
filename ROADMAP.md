@@ -4,7 +4,9 @@
 
 **Make it easy for Australian battery owners to discover which electricity plans make their battery more valuable.** A household should see which offers deserve a closer look, how the choice changes between summer and winter and what it would need to do differently. Once the household adds its current plan, answer whether switching looks worthwhile.
 
-**Next up is [P8a.2](#p8a2-battery-strategy-presets).** The P8a.1 first visit works locally. The 15-second shortlist target still needs a usability check. The owner has endorsed the product sequence below. Prove the experience on one page in South Australia before reassessing the backend. [PROGRESS.md](PROGRESS.md) records what already works, verification and the first task.
+**Next up is [P8a.3](#p8a3-useful-south-australian-comparison).** The first visit and battery strategies work locally. The 15-second shortlist target still needs a usability check. The owner has endorsed the product sequence below. Prove the experience on one page in South Australia before reassessing the backend. [PROGRESS.md](PROGRESS.md) records what already works, verification and the first task.
+
+**Launch nationwide.** SA Power Networks is the development pilot. The owner wants a polished hobby project to share with a few friends before inviting geographically dispersed Facebook and Whirlpool groups to an Australian beta. Iterate privately through the pilot and backend work. Plan for national coverage before those invitations, with clear limitations by location.
 
 ## Why the priorities changed after P7f
 
@@ -12,7 +14,7 @@ The early work established that accurate battery modelling is feasible under exp
 
 The bigger gap is giving people useful comparisons across real offers. We've been spending increasing effort reconciling individual dollar amounts. **Retailer-specific pricing work is paused after the [P7g export exercise](review/exports.md).** Resume it when a concrete household decision needs it. Reliable simulation remains valuable as an optional deeper view.
 
-The [one-page scanner](design/household.html) demonstrated the value of an aligned timeline, seasonal comparison and export crossover. The owner wants its speed with less setup. The next milestone is a useful local SA comparison someone can try without help. The household may reschedule charging, shift demand or export at a different time on each plan. A comparison that holds yesterday’s grid flows fixed can miss the very reason to switch.
+The [one-page plan comparison](design/household.html) demonstrated the value of an aligned timeline, seasonal comparison and export crossover. The owner wants its speed with less setup. The next milestone is a useful local SA comparison someone can try without help. The household may reschedule charging, shift demand or export at a different time on each plan. A comparison that holds yesterday’s grid flows fixed can miss the very reason to switch.
 
 ## Decisions to preserve
 
@@ -58,7 +60,7 @@ The [worked example](review/exports.md) checks successive rates under two clocks
 
 ### P8a. Define the household comparison
 
-**The local prototype now supports a first visit.** Keep the shared buy and sell timeline, seasonal bars, export crossover, filters and shortlist on one page. Put adjustments below the results. The [design brief](design/README.md#agreed-product-direction) covers the four household types, current-plan lookup, preset behaviours and uncertainty examples.
+**The local prototype now supports a first visit and three battery strategies.** Keep the shared buy and sell timeline, seasonal bars, export crossover, filters and shortlist on one page. Put adjustments below the results. The [design brief](design/README.md#agreed-product-direction) covers the four household types, current-plan lookup, preset behaviours and uncertainty examples.
 
 ### P8a.1 First visit
 
@@ -70,33 +72,37 @@ For the optional reference, use a retailer dropdown and searchable plans with au
 
 ### P8a.2 Battery strategy presets
 
+The [worked example](design/README.md#first-comparison) now shows a different annual choice at 4 kW solar and a summer crossover at 5 kW. Use monthly city averages to keep the comparison simple.
+
 Apply [three editable strategies](design/README.md#battery-presets) to the same equipment, weather and household needs. Let the proposed schedule respond to each tariff. Start with a useful summer and winter comparison. Make the reserve, opportunity cost of sales, winter top-up, level of automation and required actions understandable. Retain the ability to refine the suggested days. Keep preset parameters open for testing.
 
 **Done when** changing strategy can change the shortlist or crossover for an understandable reason. Costs, charts and the pinned current plan must reflect the same scenario. A preset cannot waive a veto, invent an entitlement or make backup energy available for sale.
 
 ### P8a.3 Useful South Australian comparison
 
-Widen the scanner to battery-relevant SA offers in the available archive. Reproduce the [regional sample](#readiness-baseline-at-p7f) first. The 13 records with windows among 71 Adelaide matches measure only that sample. Include useful flat alternatives, variants and imperfect evidence. State which postcodes, networks, dates and retailers the sample covers. Never publish the private archive.
+Widen the comparison to battery-relevant SA offers in the available archive. Reproduce the [regional sample](#readiness-baseline-at-p7f) first. The 13 records with windows among 71 Adelaide matches measure only that sample. Include useful flat alternatives, variants and imperfect evidence. State which postcodes, networks, dates and retailers the sample covers. Never publish the private archive.
 
-**Done when** a battery owner can shortlist plans, compare with their own, explain a seasonal difference, identify the export threshold or why there is none and see what action or missing term could reverse the choice. Check this with someone using the page without a walkthrough. Record feedback and coverage gaps before P8b.
+Prioritise distinct household choices. Investigate repeated listings and near-identical variants before widening the table. Group equivalent choices for display while retaining each revision and exact current-plan lookup. Explain differences in network, meter, rates, eligibility, rewards or control that could change the choice. Matching names or example totals alone cannot establish equivalence.
+
+**Done when** a battery owner can shortlist plans, compare with their own, explain a seasonal difference, identify the export threshold or why there is none and see what action or missing term could reverse the choice. Verify this with worked cases on desktop and mobile. Record grouping decisions and coverage gaps before P8b. External feedback can wait until the experience is polished.
 
 ### P8b. Reassess the backend against that design
 
 Use findings from P8a.1–P8a.3 to map each required field to its source, transformations, confidence, missing-data behaviour and tests. Include current-plan lookup, strategy-dependent actions, conditional estimates, partial evidence and exclusions. Compare [evidence](src/comparison/evidence.ts), [screening](src/opportunities/screen.ts), [window estimates](src/comparison/windows.md), [scenarios](src/comparison/README.md) and [reports](src/report/README.md). Identify what to keep, consolidate, isolate as research or defer. Preserve working edge cases.
 
-**Done when** one proposed comparison interface and example responses cover P8a, including partial data and exclusions. Document gaps, ownership of logic and a migration path. No frontend should need to choose trusted assumptions or interpret raw retailer terms.
+**Done when** one proposed comparison interface and example responses cover P8a, including partial data and exclusions. Compare the [prototype guide](design/guide.js) with the existing engine. Document gaps, ownership of logic and a migration path. Separate source interpretation, comparison rules and presentation. Decide where independent verification is worth retaining. No frontend should need to choose trusted assumptions or interpret raw retailer terms.
 
 ### P8c. Establish engineering standards
 
 Fix the older test diagnostics and add explicit type checks for tests and examples. Standardise formatting and linting. Automate clean installs, strict checks, portable tests and worker parity in CI. Keep private replays optional. Consolidate duplicated schemas or tariff logic only where semantics agree. Establish representative performance measurements.
 
-**Done when** a clean checkout can run the documented checks without private data, regressions fail CI and the supported public module boundaries are clear.
+**Done when** a clean checkout can run the documented checks without private data, regressions fail CI and the supported public module boundaries are clear. Carry the P8b cleanup plan into P9. Before production, review the resulting code for readability, clear responsibilities and duplicate decision logic across the browser and backend.
 
 ### P9. Generalise comparison across real plans
 
 Turn the regional cases explored in P8a.3 into reusable comparison rules and repeatable coverage reports through the reviewed interface. Exercise them against the 13 regional cases and the wider archive. Preserve raw source precision and dates. Include shared allowances, weekend restrictions, price tails, conflicting clocks and missing evidence. Keep exceptions narrowly scoped. Carry the editable seasonal assumptions and presets into the shared engine.
 
-**Done when** every regional case has an explained outcome through the P8 interface, including unsupported cases. Measure feature visibility, conditional hardware estimates, confirmed permissions and priced results separately. Record denominators and regressions. Validate comparisons with different household priorities without requiring a simulation.
+**Done when** every regional case has an explained outcome through the P8 interface, including unsupported cases. Measure feature visibility, conditional hardware estimates, confirmed permissions and priced results separately. Record denominators and regressions. Validate comparisons with different household priorities without requiring a simulation. Map coverage and source gaps across all states and territories, including networks where a household has limited choice. Identify where additional sources or rules are needed for national launch.
 
 ### P10. Make private review manageable
 
@@ -108,19 +114,21 @@ Use the [review workflow](review/README.md), [prompt](review/prompt.md) and [pro
 
 Harden the [collector](src/ingest/snapshot.ts) and [store](src/ingest/store.ts). Address malformed details, interrupted runs and stale locks, retention, response metadata, retry limits and stale retailers even when no error was reported. Preserve the last known good data with visible age. Infer withdrawal only from complete listings.
 
-**Done when** a scheduled build produces a validated, versioned regional catalogue and a browser worker can compare it locally. Check reuse rights and provenance before publication. Exercise failed refresh, partial coverage, withdrawal, stale-data handling, atomic publication and rollback. Exclude private evidence, household inputs, test approvals and raw prose from public files.
+**Done when** a scheduled build produces validated, versioned catalogues for nationwide use and a browser worker can compare the relevant local offers. Verify postcode and network coverage against the P9 inventory. Check reuse rights and provenance before publication. Exercise failed refresh, partial coverage, withdrawal, stale-data handling, atomic publication and rollback. Exclude private evidence, household inputs, test approvals and raw prose from public files.
 
 ### P12. Build the website
 
 Implement the reviewed design with progressive input, side-by-side comparison, local profile import/export and result export. Make clock, energy and price units legible. Test long labels, keyboard navigation, small screens, screen readers, loading, empty results, missing data and recovery from bad files. Avoid reliance on colour alone.
 
-**Done when** representative users can compare offers, explain what matters for their own battery and revise assumptions without assistance. Verify the core journey on desktop and mobile and confirm household data stays local.
+Show which settings a preset changes and when the household has edited them. Consider saving named configurations locally. Keep both refinements out of the SA coverage exercise.
+
+**Done when** the polished comparison is ready to try with a few friends ahead of public release. Use the private preview to see whether someone can shortlist offers, explain the trade-offs and revise assumptions without assistance. Verify the core journey on desktop and mobile and confirm household data stays local.
 
 ### P13. Harden and run a public beta
 
 Set measurable budgets for catalogue size, time to first comparison, worker memory, refresh age and failure handling. Test supported browsers and lower-powered devices. Review permissions, data handling and deployment configuration. Monitor catalogue freshness, coverage drops and publication failures without collecting household traces.
 
-**Done when** alerts and recovery have been exercised, a previous catalogue and site version can be restored, limitations are visible, and beta feedback confirms users understand the trade-offs. Expand networks only after reviewing coverage and support capacity.
+**Done when** alerts and recovery have been exercised, a previous catalogue and site version can be restored, and the nationwide beta has been checked across states, territories and network boundaries. Explain missing coverage separately from a lack of retail choice. Gather feedback from the small hobbyist groups about whether they can find suitable plans and understand the trade-offs.
 
 ## Effort and open decisions
 
@@ -137,4 +145,4 @@ The original **23–45 engineering days** below are a historical estimate made b
 | P11 catalogue and API | 4–8 |
 | P13 deployment, monitoring and verification | 3–5 |
 
-Keep the launch network, minimum coverage, review workload, performance budgets, hosting provider and exact API shape open until the relevant phase. SA Power Networks is the pilot. AGL Battery Rewards remains a partial [coverage lead](audit/coverage/README.md). Optional telemetry, flexible demand, wider wholesale modelling and accounts can be reconsidered after the core comparison proves useful.
+Define coverage targets, review workload, performance budgets, hosting provider and exact API shape during the relevant phases. Include national coverage in the revised estimate. AGL Battery Rewards remains a partial [coverage lead](audit/coverage/README.md). Keep mandatory imports, detailed weather simulation, Home Assistant integration, automated battery control, wholesale optimisation, accounts, personalised AI advice and exact bill reconciliation outside the first release.

@@ -1,8 +1,8 @@
 # P8a · Should I switch plans?
 
-[Open the current scanner](household.html) · [Next task](../PROGRESS.md#next-steps) · [Roadmap](../ROADMAP.md#p8a-define-the-household-comparison)
+[Open the plan comparison](household.html) · [Next task](../PROGRESS.md#next-steps) · [Roadmap](../ROADMAP.md#p8a-define-the-household-comparison)
 
-The local scanner now starts with a blank postcode and two unanswered questions. Try **5000** for four archived Adelaide plans. All four equipment combinations have editable examples. Adding a current plan is optional. [The worked comparison](#first-comparison) is still available. Battery strategies and broader SA coverage are next.
+The local comparison now starts with a blank postcode and two unanswered questions. Try **5000** for four archived Adelaide plans. All four equipment combinations have editable examples. Adding a current plan is optional. [The worked comparison](#first-comparison) is still available. Choose a battery strategy without re-entering anything. Broader SA coverage is next.
 
 ## Agreed product direction
 
@@ -16,7 +16,7 @@ The household can change how it uses the battery when it changes plans. Keep hou
    Each Yes reveals an optional field for solar capacity (kW) or usable battery capacity (kWh). A blank uses the labelled example size. Show which sizes are examples alongside the results. Ignore hidden capacity fields when No is selected.
 2. Show the comparison on the same page. Lead with local options, aligned buy and sell times, summer and winter indicative costs, filters and a shortlist. Show the seasonal bars and an export crossover when they help. Without a current plan, show comparative costs and the circumstances favouring each option. Avoid “Save $…” until a comparable reference exists.
 3. Make **Add my current plan** easy to find. Keep precise sizes, VPP preferences, reserve, inverter limits, detailed seasonal assumptions and any later telemetry optional. Offer them where they could change the result. Keep the scan free of a time slider. The owner prefers **Comparison assumptions** directly below the plan rows, before the charts. The whole summary row toggles the panel and keeps key assumptions visible when closed. The shortcut above the table also opens it. Respect reduced motion. Edits flow back to **Change home**. Changing sizes resets suggested daily amounts.
-4. Label the defaults as examples. Use 10 kW solar and 32 kWh usable storage where present. The owner supplied these sizes for examples. The 5 kW inverter, reserve, household demand and other assumptions in [Suggested days](#suggested-days) remain illustrative. A preview before entry can show the example home if clearly identified.
+4. Label the defaults as examples. Use 10 kW solar and 32 kWh usable storage where present. The owner supplied these sizes for examples. The 10 kW inverter, reserve, household demand and other assumptions in [Suggested days](#suggested-days) remain illustrative. A preview before entry can show the example home if clearly identified.
 
 | Equipment | First useful comparison |
 | --- | --- |
@@ -41,15 +41,34 @@ Pin the chosen plan when filtering. Clearly mark an old or closed plan used for 
 
 ### Battery presets
 
-**Balanced** is the starting point for battery households. Describe the action and trade-off first. Let the household change the strategy and then adjust the suggested values. The table captures direction. Actual reserve percentages, charging targets, export quantities and automation rules need testing in P8a.2.
+**Balanced** is the starting point for battery households. Describe the action and trade-off first. Let the household change the strategy and then adjust the suggested values. The percentages are editable examples. Changing strategy resets the proposed shares and preserves the remaining settings.
 
 | Preset | What the household does | Why choose it |
 | --- | --- | --- |
-| Set and forget | Use simple charging timers, prioritise home use, retain more reserve and make few deliberate sales. | Lower effort and more energy kept for later. |
+| Set and forget | Set a recurring free charging timer where available. Use the battery for the home and never force a discharge to the grid. Surplus solar can still flow out. | Lower effort and more energy kept for later. |
 | Balanced | Schedule useful refills and sell a moderate surplus after allowing for evening and overnight needs. | Manage the bill without relying on every earning opportunity. |
 | Maximise earnings | Use more active scheduling or automation and sell more spare energy within the household’s limits. | Seek income while exposing the household to more refill risk and effort. |
 
 Hold the equipment, weather and useful household demand fixed across offers. A preset may propose a larger buffer above a user's reserve floor but must respect the floor. Keep VPP membership, retailer control, grid charging, stored-energy sales and reward access separate. Changing a preset grants no rights or consent. Update the table, seasonal chart, current-plan difference and break-even together. Explain why a choice changed. If no crossover is reachable, say which plan leads over the tested range.
+
+### P8a.2 design discussion
+
+Use **Enket** and **plan comparison** throughout the product. Keep the existing first visit and one-page layout. Describe the action first, for example “Charge at midday and keep enough for tonight.” Show quantities and conditions when the household expands a plan. Leave detailed settings under Comparison assumptions.
+
+**First trial.** Use the same weather, demand, hardware and starting charge for each offer, including the pinned reference. Account for any difference in finishing charge. Meet expected household needs and protect the owner's reserve before considering a sale. Balanced offers half of each month’s spare solar for sale. This leaves more room for unexpected use than selling all of it. On repeated days the unused share can instead flow out as direct solar. Maximise earnings can sell all the worthwhile surplus. Test this simple rule before adding a second percentage buffer. Neither strategy should sell when the lost daytime credit, later purchases or lost rewards outweigh the proceeds.
+
+- Use the 10 kW solar and 32 kWh usable example. Use a 10 kW inverter and up to 10 kW of exports as separate editable assumptions. [SA Power Networks](https://www.sapowernetworks.com.au/industry/flexible-exports/) can vary the available export limit. The example assumes the battery can use the full shared inverter and a 6 kW grid import limit. Real limits need checking.
+- Compare SolarMax's evening sales with what the same solar would earn during the day. On Free 4, include heating in the shared free window before charging. On Anytime, keep energy for home use when shifting it adds losses without a price advantage. Allow paid top-ups for home use when they reduce later costs. Skip paid charging for resale on these four examples. Even SolarMax's 16.5¢ overnight purchase costs about 18.28¢ per kWh delivered after losses and earns at most 15¢. Free charging does not establish resale rights.
+- Keep ZEROHERO's possible $1 low-import reward and inclusive 10¢ export incentive separate under Comparison assumptions. Show whether excluding a benefit changes the choice. A day that demonstrably fails the import condition cannot earn the reward. Leave access and ambiguous boundaries conditional.
+- Use the [monthly city guide](#monthly-solar-guide) for generation. The owner wants to see whether a plan generally suits the household. Skip detailed weather modelling, roof questions and personal data collection for this comparison.
+
+### Monthly solar guide
+
+The [eight capital city estimates](solar-kwh-per-kw-day.csv) give average daily generation in kWh per kW of panels for each month. Multiply by panel capacity once. For Adelaide with 10 kW, that gives roughly 63 kWh/day in January and 20 in June. Use the same generation for every plan and strategy. These are illustrative city estimates. They cannot tell us how much solar arrives during a particular free hour or what a roof will produce on a cloudy day.
+
+Use [Energy.gov.au's typical daily output by city](https://www.energy.gov.au/solar/get-know-solar-technology/solar-panels) as the annual baseline. Scale it by each month's average daily horizontal solar exposure divided by the full period's daily average. This assumes generation varies in proportion to available sunlight. Roof direction, shading, inverter clipping and local weather can change the result. Only Adelaide is in the comparison. The browser check compares its offline values in [guide.js](guide.js) against the CSV.
+
+Solar exposure comes from the [NASA POWER Project](https://power.larc.nasa.gov/docs/acknowledgements/) at NASA Langley Research Center. The [hourly point API](https://power.larc.nasa.gov/docs/services/api/temporal/hourly/) supplied all-sky horizontal radiation (`ALLSKY_SFC_SW_DWN`, Wh/m², UTC). Group hour midpoints by local standard month, 2016–2025 inclusive. Average over all calendar days, including leap days, and round the final factors to two decimals. The eight points (latitude, longitude) are Adelaide (-34.93, 138.60), Brisbane (-27.47, 153.03), Canberra (-35.28, 149.13), Darwin (-12.46, 130.84), Hobart (-42.88, 147.33), Melbourne (-37.81, 144.96), Perth (-31.95, 115.86), Sydney (-33.87, 151.21).
 
 ### Comparing uncertain offers
 
@@ -64,49 +83,37 @@ For example, keep OVO’s listed 1¢ visible with the conflicting dates. A label
 
 ## Existing prototype
 
-### Other household examples
-
-The worked solar and battery example starts with meter flows. Reusing its half-kWh peak purchase for every household would make a home without storage look unrealistically cheap. For the other three paths, start with **16 kWh of household use** on each example day. Use 4 kWh overnight at the 1 am price, 4 kWh spread over 11 am–3 pm and 8 kWh at the 4–8 pm evening rate. Add 3.7 kW of heating during those four midday hours in winter. These amounts are illustrative choices for the prototype. Heating is adjustable, capped at 5 kW to leave room for the 1 kW midday load.
-
-- **Battery only** · Charge 10 kWh from the grid each day if storage above reserve allows. Limit the slider to 13 kWh, keeping delivered energy within the 12 kWh evening and overnight load. With 95% efficiency each way, the initial refill supplies 9.025 kWh, covering evening demand first. Winter leaves 1.3 kW of connection capacity, giving 3.9 versus 5.2 kWh into the charger over three versus four free hours. Move the rest to paid hours. No solar or grid-energy sales.
-- **Solar only** · Suggest 1 kWh of midday generation per kW of panels in summer and 0.2 in winter, rounded down to half kWh. Limit summer to four hours of available power up to 20 kWh and winter to at most 4 kWh in this cloudy example. At 10 kW, 4 kWh serves the home and 6 kWh is sold in summer. Winter offsets 2 kWh. No evening sales.
-- **Neither** · Charge all demand at the relevant import rates. Try changing evening use to see when the flat rate helps. Both paths without storage allow that adjustment. They omit the charging controls and export crossover.
-
-These examples compare plans within each setup. Changing ownership also changes the assumptions, so never use the difference to estimate a hardware payback.
-
 ### First comparison
 
-Choose **5000**, **Yes** and **Yes** or try the Adelaide example. The page uses 10 kW solar and 32 kWh usable storage until adjusted. Choose **Add my current plan → GloBird → Use ZEROHERO** to reproduce the savings column. The [four archived offers](../audit/sapn/README.md) and assumptions below form a regression example. The Balanced preset has yet to be calibrated.
+Choose **5000**, **Yes** and **Yes** or try the Adelaide example. Leave 10 kW solar and 32 kWh usable storage. Choose **Add my current plan → GloBird → Use ZEROHERO**. With Balanced, the [four archived offers](../audit/sapn/README.md) give these indicative results at the suggested settings.
 
-| Plan | Summer day | Winter day | Annualised difference from ZEROHERO |
+| Plan | Summer day | Winter day | Annual example vs ZEROHERO |
 | --- | ---: | ---: | ---: |
-| GloBird ZEROHERO | $0.27 | $4.84 | Current |
-| CovaU SolarMax | $0.09 credit | $3.83 | Save $249 |
-| OVO Free 4 | $2.17 | $2.49 | Save $80 |
-| Future X Anytime | $1.47 | $12.40 | Pay $1,597 more |
+| GloBird ZEROHERO | $0.36 | $2.13 | Current |
+| CovaU SolarMax | $1.01 credit | $1.96 | Save $281 |
+| OVO Free 4 | $1.68 | $2.44 | Pay $296 more |
+| Future X Anytime | $0.63 | $4.00 | Pay $390 more |
 
-**If you keep one plan**, SolarMax costs least in this example. **If you could switch for winter**, Free 4's extra hour covers heating and another 2.3 kWh into the charger. Combining the seasonal picks would save a further $244 before fees. The comparison assumes 183 summer days and 182 winter days at unchanged rates. There is no guarantee either offer remains available or that a switch is worthwhile.
+SolarMax leads for this home under all three strategies. Each summer example day can deliver 28.5 kWh above reserve from a full battery. After 12 kWh of evening and overnight demand, Balanced proposes selling 8.25 kWh. SolarMax earns 15¢ for each kWh but gives up a 5¢ daytime credit on about 1.11 kWh to deliver it. ZEROHERO gives up no daytime credit and earns 10¢ if eligible.
 
-**Try 4 kWh on the export chart.** ZEROHERO now has the lower summer cost. At the starting 12 kWh, SolarMax is 36¢/day ahead. Change either plan or the season to compare a different pair. Tap the chart or use the arrow keys. The marker and the matching seasonal control move together.
+**Try 4 kW solar** with the same battery. Set and forget favours Free 4 ($749/year) over ZEROHERO ($762). Balanced sells about 2.36 kWh on an average summer evening on ZEROHERO, bringing its annual example to $719 against $748 for Free 4. Switch off the $1 reward to test that dependence. Free 4 still leads in winter.
+
+**Try 5 kW solar** for a close summer decision. SolarMax leads below 1.60 kWh offered per evening and ZEROHERO above it. Tap the chart or use the arrow keys. At 10 kW the extra daytime credit keeps SolarMax ahead throughout. The graph varies each month's proposed share together and shows the weighted average kWh offered. Actual sales differ by plan. Recalculate at each monthly bend where daytime exports are displaced or ZEROHERO's 15 kWh incentive runs out. The 10 kW ceiling keeps solar sales in the three-hour window within SolarMax's first 30 kWh.
+
+The original fixed-flow comparison remains in commit `5d40d1a`. To replay it without touching the working tree, extract that commit's design directory with `git archive 5d40d1a design | tar -x -C "$temporary_directory"` into an empty temporary directory. Its 4.86 kWh crossover assumed no change to daytime sales. The current guide accounts for that trade-off.
 
 ### Suggested days
 
-| Assumption | Summer | Winter |
-| --- | ---: | ---: |
-| Evening sales from spare stored energy, 6–9 pm | 12 kWh | 0 kWh |
-| Daytime solar exports | 6 kWh | 0 kWh |
-| Heating supplied by the grid, 11 am–3 pm | 0 | 3.7 kW for four hours |
-| Grid energy needed for the battery | 0 | 10 kWh |
-| Other peak imports at 5 pm | 0.5 kWh | 0.5 kWh |
-| Days receiving the possible $1 ZEROHERO reward | 85% | 85% |
+- **Demand** · Every plan serves 4 kWh from midnight to 4 am, 4 kWh from 11 am to 3 pm and 8 kWh from 4 to 8 pm. Winter adds 3.7 kW of heating from 11 am to 3 pm. The heating and evening load are editable. The import limit is 6 kW.
+- **Solar** · Use a repeated day for each month, weighted by calendar days. Summer covers October through March (182 days) and winter April through September (183 days). Spread 60% of summer generation and 80% of winter generation evenly over 11 am to 3 pm. Split the rest equally over 8–11 am and 3–4 pm in summer, or 9–11 am in winter. This rough timing shapes the free charging opportunity. The city data only provides daily totals.
+- **Storage** · Solar serves the house first. Cover later evening demand and then overnight demand from surplus solar, eligible free imports, then cheaper paid top-ups if enabled. The illustrative controller leaves midday shortfalls to the grid. It assumes repeating conditions and the same stored energy at the start and end, with no net draw from yesterday. It can plan ahead for each monthly example. It does not forecast changing weather. Protect up to 2 kWh by default and allow 95% efficiency each way.
+- **Charging** · Use free hours after the house, subject to connection and inverter headroom. Stop at 24 kWh combined for Free 4. Set and forget uses no paid battery charging. Otherwise allow Free 4's 10–11 am and 3–4 pm shoulder periods and a 4–6 am top-up where worthwhile. No paid or free grid energy is resold.
+- **Exports** · Only shift spare solar for a higher evening price that covers foregone direct credits. Use otherwise constrained surplus first. Never force battery sales under Set and forget. Direct solar exports still apply. Both the export and inverter examples default to 10 kW. Change them independently.
+- **Pricing** · Use local hours, an illustrative 10% GST uplift on listed purchases and supply, and no uplift on export prices. If selected, the inclusive ZEROHERO 10¢ credit applies to the first 15 kWh at 6–9 pm, then 2¢. Separately assume the $1 reward on 85% of days with no modelled imports during that interval. Rates, eligibility, benefit interactions and equipment permissions are conditional. Annual examples exclude fees beyond supply, switching costs, wear and special events.
 
-These are proposed settings for testing a decision. The original scanner inspired the seasonal approach and the reward frequency. Neither the daily amounts nor the household's actual permissions are known. The example assumes a Type 4 smart meter, no controlled load, 5 kW shared inverter, 6 kW import limit, 5 kW export limit, up to 2 kWh reserve and 95% efficiency each way. There is no forecast, probability model or linked daily dispatch.
+### Other household examples
 
-- **Changing sizes** suggests new amounts. Summer evening and daytime sales start at 1.2 and 0.6 times solar kW respectively. Winter refill starts at 20 minus solar kW. Round down to half kWh and constrain by the illustrated limits. The evening maximum is the smaller of three hours at 4.5 kW and deliverable storage after reserve and 1.5 kWh house use. This gives 13.5 kWh for the default system. Only sell an amount you could spare. The model assumes these sales need no extra refill.
-- **Buying** uses a common heating load across all four hours. The home has priority, leaving 2.3 kW for charging. Three free hours could take 6.9 kWh in, four could take 9.2 kWh. Show that input first in the expanded row, then the energy available later. Extra refill uses the assumed overnight rate on SolarMax, the two shoulder hours then overnight on OVO, the ordinary paid rate on ZEROHERO and the flat rate on Anytime. Disabling free grid charging leaves direct household use intact.
-- **Selling** assumes battery exports qualify and treats the advertised rates as available for this scenario. Turn the assumption off to retain direct daytime solar sales only. The optional ZEROHERO rewards switch controls both the inclusive 10¢ evening rate and the low-import reward. The ordinary evening rate is 2¢. Never add 10¢ to 2¢ or count the $1/day opportunity twice.
-- **Cost** adds supply and purchases and subtracts sales and rewards. For this illustration use a 10% GST uplift on the archived purchase and supply figures and no uplift on export rates. Round only for display. Omit switching fees, other fees, wear, special events and future price changes. These numbers confer no authority to bill or dispatch.
-- **Crossover** holds all other flows fixed. With x kWh of summer evening exports, the default costs in cents are 147.1 − 10x for ZEROHERO and 171.388 − 15x for SolarMax. They meet at 4.8576 kWh. The entire example range is below the first 15 and 30 kWh limits. If assumptions or hardware allow larger volumes, the comparison will need separate calculations above each threshold. Never extrapolate a first tier indefinitely.
+The same household demand applies throughout. A battery-only home compares timers against cheaper paid top-ups without exports. With no solar, winter heating leaves 1.3 kW for the charger, giving 3.9 or 5.2 kWh in three or four free hours. Balanced and Maximise earnings can coincide because there is no spare solar. Solar-only homes use generation directly and export surplus. Homes with neither buy all demand. Skip battery controls for both. These examples compare tariffs within each setup.
 
 ### Current plan and filters
 
@@ -118,13 +125,17 @@ The current plan stays pinned as a reference even when a filter removes alternat
 
 ### What still needs checking
 
-SolarMax assumes local time and successive tiers. The fixed AEST alternative shifts both windows by half an hour and appears in the row details. Free 4 reaches the 24 kWh fair-use threshold in the default winter example. The public [1¢ listing](../audit/sapn/README.md#free-4) conflicts with the archived dates. ZEROHERO has conflicting daily and 28-day terms, possible pauses and unconfirmed benefit access. The Anytime example assumes the standard kWh unit. Keep each uncertainty attached to the affected term.
+SolarMax assumes local time and successive tiers. The fixed AEST alternative shifts both windows by half an hour and appears in the row details. Free 4 can reach its 24 kWh fair-use threshold under heating with no solar. The public [1¢ listing](../audit/sapn/README.md#free-4) conflicts with the archived dates. ZEROHERO has conflicting daily and 28-day terms, possible pauses and unconfirmed benefit access. The Anytime example assumes the standard kWh unit. Keep each uncertainty attached to the affected term.
 
 ## Owner feedback and next decision
 
-The owner found the first text-heavy cards impenetrable. The next version split decisions across tabs and showed fixed purchase examples that excluded the reason for choosing a battery plan. The owner wants the speed of the earlier SA Battery Plan Scanner, an opinionated starting point and a comparison against the existing plan. The new page supersedes both earlier designs. Keep the first view free of a time slider. Place editable seasonal assumptions below the results.
+The owner found the first text-heavy cards impenetrable. The next version split decisions across tabs and showed fixed purchase examples that excluded the reason for choosing a battery plan. The owner wants the speed of the earlier SA prototype, an opinionated starting point and a comparison against the existing plan. The new page supersedes both earlier designs. Keep the first view free of a time slider. Place editable seasonal assumptions below the results.
 
-The owner has agreed to [P8a.1 through P8a.3](../ROADMAP.md#p8a1-first-visit). The first visit has automated and visual checks. Next test whether the three strategies explain a different choice for the same home. Finally widen the local SA comparison, preserving useful uncertain offers. Ask someone unfamiliar with Enket to identify a shortlist, a seasonal difference and a reason to change their choice. Aim for roughly 15 seconds to spot promising offers. This target still needs testing.
+The owner has agreed to [P8a.1 through P8a.3](../ROADMAP.md#p8a1-first-visit). The first visit and strategies have automated and visual checks. Next widen the local SA comparison, preserving useful uncertain offers. Help households find distinct options quickly. In the owner's CheaperLiving screenshots, both the table and cards repeat similar names and figures across IDs. Some rows show supply alone beside complete-looking annual estimates. Treat these as design warnings. The screenshots cannot establish whether the underlying terms match.
+
+For P8a.3, group equivalent variants only when supported by evidence. Keep each ID accessible and explain differences that matter to the household. A tariff, meter requirement, export right or membership condition can change the choice even if the example totals match. Keep unpriced usage out of annual rankings. Preserve the import window labels and their conditions, including the conflicting ZEROHERO reset and Free 4 fair-use threshold.
+
+Later, show which parameters each strategy changes, distinguish edited settings and consider locally saved configurations. The owner prefers to polish the experience before asking friends to try it. The 15-second shortlist target remains unmeasured. The planned nationwide beta will reach hobbyist groups across Australia.
 
 Keep this design exercise separate from production billing and v1 reports. The backend assessment follows the product work.
 
