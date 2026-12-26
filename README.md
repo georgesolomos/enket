@@ -4,6 +4,8 @@
 
 **Which electricity plans could make my battery more valuable?** Enket helps Australian households compare free charging, evening export income, winter costs and the work involved in changing how they run a battery. A household can adapt its routine to a new plan. Last year's meter readings reflect the old one.
 
+**Your household data stays on your device.** Enket calculates comparisons in your browser. You can inspect the [open-source code](src/engine.ts), [worked examples](src/home/README.md) and [tests](test/home.test.ts) to see how the numbers are calculated. The [MIT licence](LICENSE) covers the codebase.
+
 **Try the [one-page plan comparison](design/household.html)** in a local browser. It compares [eleven Adelaide plans from eight retailers](design/README.md#expanded-adelaide-selection) using suggested summer and winter days. Explore free refills and evening credits even where net costs remain unknown. Change the current plan or tap the export chart to see when the choice changes. No account, server, private archive or meter file required. The figures are illustrative.
 
 Enter **5000** and answer the two ownership questions, or choose **Try the Adelaide example**. Other postcodes are outside the sample. The comparison starts without a current plan. Battery homes start on [Balanced](design/README.md#battery-presets). Use **Compare versions** on [OVO Free 4](design/README.md#p8a3a-free-4-worked-case) to see how a winter refill changes the choice. Choose **Any** under Usage rates to include single-rate alternatives.
@@ -32,6 +34,8 @@ If mise is installed but inactive, prefix each npm or Node command with `mise ex
 - `npm run typecheck` checks source and dependency declarations. `npm run typecheck:all` [extends that project](tsconfig.all.json) to tests, examples and audit TypeScript with the same strict settings. Neither emits JavaScript.
 - `npm test` runs Node's portable tests, including browser bundle checks. `npm run test:probe` exercises the [four Free 4 revisions](audit/p8b.md#reproduce-the-experiment) with reduced facts.
 
+CI also runs `npm run test:coverage` for Node line and branch coverage of source exercised by the portable tests. The [household pilot](src/home/README.md) has independent browser-free tests for four Free 4 revisions and a flat comparator. Keep code coverage separate from the regional offer counts.
+
 To run the remaining [CI checks](.github/workflows/check.yml), install the matching Chromium shell once after `npm ci`.
 
 ```sh
@@ -41,7 +45,7 @@ npm run test:plan-comparison
 npm run test:prototype
 ```
 
-The [worker](test/browser.mjs) must match Node on synthetic inputs. The [plan comparison script](test/plan-comparison.mjs) exercises the current prototype. The [isolated experiment](audit/p8b.mjs) then tests the hypothetical credit correction in a fresh page. It changes the solar-only suggestion and preserves the battery-only winter reversal. Keep the two sets of expectations separate until the P9 migration. No private replay, live collection or retailer approval is part of CI.
+The [worker](test/browser.mjs) must match Node on synthetic inputs and the reduced household catalogues. The [plan comparison script](test/plan-comparison.mjs) exercises the current prototype. The [isolated experiment](audit/p8b.mjs) then tests the hypothetical credit correction in a fresh page. It changes the solar-only suggestion and preserves the battery-only winter reversal. Keep the prototype expectations separate from the [P9 results](src/home/README.md#shared-rules). No private replay, live collection or retailer approval is part of CI.
 
 ### How the plan comparison check works
 
@@ -73,9 +77,9 @@ In GitHub, open **Actions → Check Enket → a run → portable** and expand th
 
 ### Module boundaries
 
-- Import [`src/engine.ts`](src/engine.ts) for the supported local Node and worker API. Use `compareScenario` for one trace and policy, `compareScenarios` for a matched study and the [v1 file functions](src/report/README.md) for private profile and report exchange. Callers provide trusted candidates separately. Imported results and review notes cannot authorise pricing.
-- [Ingestion](src/ingest/snapshot.ts), [archived inspection](src/interpret/inspect.ts), [normalisation](src/offer.ts) and [component decisions](src/components/decisions.ts) stay on the private side. A candidate can contain raw terms. Never publish that shape. The [proposed household interface](audit/p8b.md#one-local-comparison) needs its own allowlisted catalogue.
-- [Window bounds](src/comparison/windows.md), [daily blocks](src/billing/blocks.md) and [block dispatch](src/dispatch/blocks.md) have separate research entry points. The [parity worker](test/worker.mjs) exercises those as well. [Bundle tests](test/boundary.test.ts) check the engine exports and both runtime dependency graphs. Only synthetic inputs cross into this worker. The [design guide](design/guide.js) remains a separate prototype.
+- Import [`src/engine.ts`](src/engine.ts) for the supported local Node and worker API. Use `compareHome` for the [five-version pilot](src/home/README.md), `compareScenario` for one trace and policy, `compareScenarios` for a matched study and the [v1 file functions](src/report/README.md) for private profile and report exchange. Callers provide trusted candidates separately. Imported results and review notes cannot authorise pricing.
+- [Ingestion](src/ingest/snapshot.ts), [archived inspection](src/interpret/inspect.ts), [normalisation](src/offer.ts) and [component decisions](src/components/decisions.ts) stay on the private side. A candidate can contain raw terms. Never publish that shape. The [private pilot builder](src/ingest/catalogue.ts) projects only the [household catalogue fields](src/home/catalogue.ts).
+- [Window bounds](src/comparison/windows.md), [daily blocks](src/billing/blocks.md) and [block dispatch](src/dispatch/blocks.md) have separate research entry points. The [parity worker](test/worker.mjs) exercises those as well. [Bundle tests](test/boundary.test.ts) check the engine exports and both runtime dependency graphs. Only portable inputs cross into this worker. The [design guide](design/guide.js) remains a separate prototype.
 
 ### Performance baseline
 
@@ -140,12 +144,12 @@ These are incremental energy costs. Assume no other grid flows, 100% efficiency,
 
 ## Architecture and storage
 
-Start with one TypeScript repository. The planned service will run a scheduled Node job for public data and share a pure comparison library between tests and a browser worker. Serve versioned files over HTTP. No account, household upload or request-time dependency on the regulator. A static catalogue can replace a query service until measured size or refresh latency justifies one.
+The [product commitment](ROADMAP.md#privacy-and-transparency) is a static site with no account or application backend required for comparison. A separate scheduled Node job will prepare and publish public plan files. The browser will match the postcode locally and download the relevant regional catalogue. The host can see that file request. The postcode, bills, meter readings, settings and results stay on the device. Once the files load, the browser worker can recalculate offline using the same TypeScript engine we test in Node.
 
 | Boundary | Proposed storage and contract |
 | --- | --- |
 | Source archive | Private object storage, exact response bytes keyed by SHA-256. Record list pages and details with URI, request parameters, response version, fetch time and status in a run manifest. Keep snapshots because expired offers can disappear. |
-| Public API | GET /v1/latest.json returns snapshot ID, generated time, retailer coverage and immutable catalogue URL. GET /v1/catalogues/{id}.json returns Catalogue. Revalidate latest, cache immutable snapshots long term. Start with one region. Split by distributor if needed. |
+| Static public files | `/v1/latest.json` lists the snapshot ID, generation time, retailer coverage and catalogue URLs. Cache immutable regional files such as `/v1/catalogues/{id}.json` and revalidate the manifest. |
 | Household | Versioned Profile JSON file. Keep in memory by default, opt in to local IndexedDB persistence. Store interval series separately by scenario. No address or NMI required. |
 | Export | Versioned Report JSON embeds selected safe offer facts, provenance, traces, profile, assumptions, engine version and results. Treat it as private. Derive a summary CSV for spreadsheets. A profile alone should be enough to start a new comparison. |
 

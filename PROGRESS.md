@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 26 December 2026
 
-**[P8d · Prototype regression coverage](#next-steps) is implemented locally and awaits Ubuntu CI.** The [inventory](test/plan-comparison.md) connects the four household journeys to P9 engine tests and P12 production interactions. The mobile fix, script rename and planning changes are committed as `cba0d3f`. **P8d changes await commit.** No live override, household eligibility or complete pilot bill is approved.
+**P8d passed on [Ubuntu 24.04](https://github.com/georgesolomos/enket/actions/runs/51942137084/job/160594843996) at `0692193`. [P9](#next-steps) has begun with the [five-version household pilot](src/home/README.md).** Local P9 changes await commit and hosted CI. No live override, household eligibility or complete pilot bill is approved.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -8,19 +8,20 @@
 
 - **The prototype stays a reference.** The owner wants high automated coverage of long-lived behaviour. Preserve the decisions, worked examples and design learning. Keep `design/` out of production. The temporary DOM and pricing shortcuts will change, so investing in a full prototype page-object suite now would duplicate work. [P12](ROADMAP.md#p12-build-the-website) builds a separate frontend and its tests against the shared worker.
 
-- The owner already has **enket.au**. Prioritise getting the one-page comparison right on the existing technical foundation. Keep production publishing and deployment for later. The intended architecture remains a scheduled public-data collector, versioned static catalogue and pure comparison code shared by Node and a browser worker. The archive is private. No accounts, deployed service or scheduler. Household inputs, files and results stay local.
+- **Owner decision · [Privacy and transparency](ROADMAP.md#privacy-and-transparency).** Enket is open source and the comparison must run on static hosting without an account or application backend. Resolve postcodes and calculate locally in the browser. Keep household data on the device, including during errors. Make decisions reproducible with portable tests. The separate publisher prepares public files and keeps raw responses and review history private. This protects sensitive usage patterns and keeps the hobby project simple to operate.
+- The owner already has **enket.au**. Prioritise the one-page comparison. Production publishing, scheduling and deployment remain future work. P12 will verify requests and offline recalculation against the production UI.
 - Only postcode and the two equipment answers are required. Start with indicative seasonal comparisons using visible, editable assumptions. Sizes and an existing plan are optional. ZEROHERO is the owner's example reference. For a new visitor, show savings only after establishing a comparable current plan.
 - The owner endorsed **Set and forget**, **Balanced** (default) and **Maximise earnings**. The preset determines the proposed effort and battery behaviour for each tariff. VPP participation, control and consent stay independent. Exact preset numbers are open.
 - Help people see **when their choice would change**. Two identical homes can rationally choose different offers because of price stability, profit, backup reserve, willingness to automate, VPP participation or hands-on effort. Show the actions, trade-offs and unknowns. Avoid a universal ranking or precise annual prediction.
 - A battery owner adapts dispatch and even flexible demand to the plan. Historical NEM12 flows reflect the old policy and cannot uniquely identify load, PV and battery behaviour. Start with hardware and household preferences. Later, optional telemetry can inform seasonal scenarios. Winter recharge and cloudy-day insurance may matter much more than summer charging.
 - Free import windows and premium feed-in periods are core features wherever a retailer encodes them. Separate import and export pricing and distinguish both from optional rewards. Display useful export terms even when imports are algorithmically adjusted. Defer wholesale simulation. Avoid subjective service ratings.
 - The owner wants imperfect plans to remain useful. Show a clearly labelled indicative estimate under defensible assumptions, with the uncertainty and its practical effect beside the result. Without a basis, withhold only dependent amounts. Keep facts, hardware limits and conditions visible. A private reviewer can use AI to propose cited interpretations. Neither a proposal nor an approved note can execute a tariff.
-- **Owner decision · Manual backend overrides are facts.** Use the override in preference to conflicting source data throughout its scope, including after refresh. Preserve raw evidence and correction history privately. A corrected fact needs no uncertainty label for the superseded conflict. Other uncertainties still apply. See the [P8b correction boundary](audit/p8b.md#proposed-correction-boundary). Keep structured overrides distinct from general review approvals and local household edits.
+- **Owner decision · Manual catalogue overrides are facts.** Use the override in preference to conflicting source data throughout its scope, including after refresh. Preserve raw evidence and correction history privately. A corrected fact needs no uncertainty label for the superseded conflict. Other uncertainties still apply. See the [P8b correction boundary](audit/p8b.md#proposed-correction-boundary). Keep structured overrides distinct from general review approvals and local household edits.
 - Complexity matters to the owner. Show concrete actions and conflicts without assigning a dollar cost to effort. Keep capability, willingness and contractual permission distinct. Unknown answers grant no permission.
 
 ## Completed and checked
 
-**Free 4 evidence follow-up** · The [four exact listings](design/README.md#p8a3a-free-4-worked-case) now have independent checks of the displayed 1¢ retailer credit. Earlier statements that only 704475 had been checked describe the previous checkpoint. Use this as the first manual override case, including the stale applicability dates. The decision is recorded only. No override has been applied and `free4()` still limits the conditional credit to 704475.
+**Free 4 evidence follow-up** · The [four exact listings](design/README.md#p8a3a-free-4-worked-case) now have independent checks of the displayed 1¢ retailer credit. Earlier statements that only 704475 had been checked describe the previous checkpoint. Use this as the first manual override case, including the stale applicability dates. P9 exercises the correction only in tests. No live override has been applied and `free4()` still limits the conditional credit to 704475.
 
 | Phase | Evidence and result |
 | --- | --- |
@@ -219,6 +220,18 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 **Local verification** · Node 26.15.1 on macOS. Baseline and restored `mise exec -- npm run check` (249/249 and portable probe) and `mise exec -- npm run test:plan-comparison` passed. A copy without private files used `npm ci --offline --no-audit --no-fund` from cache and passed the portable checks, sandboxed Chromium comparison, separate `npm run test:browser` and `npm run test:prototype`. The hypothetical correction alone changed the solar-only suggestion to 704473. Actionlint 1.7.7 passed. Hosted Ubuntu and artifact delivery remain unverified. No private replays, retailer requests, other browsers or external usability checks.
 
+**Ubuntu verification** · Checked the GitHub Actions run and job records for [run 4](https://github.com/georgesolomos/enket/actions/runs/51942137084/job/160594843996). The push to main matched P8d commit `0692193`. The portable job on Ubuntu 24.04 passed installation, checks, worker parity, plan comparison including the 390 × 844 first action and narrow labels, and the isolated prototype experiment. The failure-only upload was skipped. No launcher or layout changes.
+
+### P9 · Five-version household pilot
+
+**Outcome** · [Independent household tests](test/home.test.ts) compare four exact Free 4 versions and Future X Anytime at 5000. The 10 kW solar-only example with the test correction gives $2,478.40645 on 704473 vs $2,759.61705 on 704475. The $281.2106 difference comes from buying 4 kWh overnight and 8 kWh in the evening at different prices. Without the correction, all four stale retailer credits hold positive exports. The prototype still assumes 1¢ on 704475 alone. Battery-only winter still favours 704475 at $3.45/day on Balanced and 704473 at $5.13/day on Set and forget. Both controlled circuits retain general-use days only. Future X retains its missing-unit assumption and daily figures. Its listed end falls inside the example year, so the engine holds its annual total.
+
+**Boundary** · [Reduced inputs](test/home-fixture.ts) exercise [private observation and correction](src/ingest/credits.ts) before [catalogue projection](src/ingest/catalogue.ts). [Catalogue tests](test/catalogue.test.ts) cover changed scope, ambiguity, missing fields, drift, overlap and withdrawal from current evidence. One active set, exact targets, no register persistence. [compareHome](src/home/compare.ts) validates the strict pilot catalogue and request. [Repeated example days](src/home/day.ts) preserve integer ratios through comparison. Selection is limited to Free 4 within like circuits. The [inventory](test/plan-comparison.md) links migrated tests and records intentional differences. Keep the existing page, isolated probe and v1 replay separate.
+
+**Verified locally** · Node 26.15.1 on macOS. `mise exec -- npm run check` passed all 266 tests and the probe in the workspace and a portable copy with no private archives. The copy used `npm ci --offline --no-audit --no-fund` from cache. npm warned about esbuild postinstall. Both bundles worked. The 17 new tests also passed under UTC, Australia/Adelaide and America/New_York. `npm run test:coverage` reported 99.37% lines and 95.27% branches across measured source, 100% of both on the five new source modules after checking the uncovered paths. The [workflow](.github/workflows/check.yml) now reports coverage. The portable copy passed sandboxed Chromium worker parity including ten household comparisons, the complete plan comparison and the isolated prototype experiment. A separate local replay verified the saved regional manifest digest and matched the five archived listings and details to the reduced projection with and without the correction, excluding byte-dependent keys. No full archive replay, live collection, approval, deployment, other browser or P9 hosted CI run.
+
+**Awaiting commit** · Include `src/home/`, `src/ingest/catalogue.ts`, `src/ingest/credits.ts`, `src/engine.ts`, `test/home-fixture.ts`, `test/catalogue.test.ts`, `test/home.test.ts`, the boundary and worker checks, workflow, package scripts and documentation.
+
 ## Code map and invariants
 
 - [Dependencies](package.json) and [lockfile](package-lock.json) target Node 26+ native TypeScript, ESM, Zod 4.6.7, TypeScript 7.1.2, Node types 26.6.12 and Prettier 3.7.4. P6c upgraded Zod following an npm advisory about memory use during collection validation. The install audit reported zero vulnerabilities. esbuild 0.28.2 and playwright-core 1.66.1 are dev-only for worker verification. Use `npm ci` on a fresh install. Use `mise exec -- npm` if npm is absent from PATH. [tsconfig](tsconfig.json) checks src only with strict optional and indexed access. [tsconfig.all](tsconfig.all.json) adds test, examples and audit TypeScript.
@@ -263,23 +276,15 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P8d · Verify the Ubuntu run
+### P9 · Expand independent import and export coverage
 
-**First action** · Check the [portable job](.github/workflows/check.yml) on the next push containing P8d. Verify the comparison passes on Ubuntu, including the 390 × 844 first action and narrow labels. On failure inspect the named scenario, bounds and [screenshot](README.md#how-the-plan-comparison-check-works) before changing layout or assertions. Keep the [sandbox policy](test/chromium.mjs). No private files are needed.
+**First action** · Follow the [delivery order](audit/p8b.md#delivery-order) and [Flow acceptance cases](test/plan-comparison.md#other-scenario-groups). Start with a portable Flow Power 4Free fixture and a failing browser-free test for retaining the conditional evening export credit when adjusted imports hold the net amount. Keep household access, battery origin and permissions explicit. Test the hourly and total constraints independently. Extend the [pilot catalogue and household rules](src/home/README.md) only for supported shapes. Preserve the five-version checks, version any incompatible changes and verify the same results in Node and the worker.
 
-**Awaiting commit** · Include the new `test/plan-comparison.md` with `test/plan-comparison.mjs`, `.github/workflows/check.yml`, `.gitignore`, `README.md`, `ROADMAP.md` and `PROGRESS.md`. Keep the prototype running through migration. Build isolated Playwright Test specs alongside the separate production frontend in P12.
-
-### After P8d · P9 starts with four Free 4 revisions and a flat comparator
-
-**First action** · Read the [P8b correction boundary](audit/p8b.md#proposed-correction-boundary) and [delivery order](audit/p8b.md#delivery-order). Write a portable five-version regression fixture and tests for the four [exact Free 4 revisions](design/README.md#p8a3a-free-4-worked-case) and an unaffected flat comparator. Start at private extraction. Carry payer, scheme, exact price, source dates and revision scope into observations before deriving features. Exercise uncorrected, test-corrected, refreshed and withdrawn states, including changed scope, ambiguity and overlap. A withdrawn correction must restore current observations. Keep the live catalogue untouched.
-
-Add independent TypeScript tests with each rule, including missing evidence, exact boundaries and withheld amounts. Link migrated tests from the [P8d inventory](test/plan-comparison.md) and record intentional differences. Report line and branch coverage in CI and close gaps affecting decisions. Keep test coverage separate from the regional inventory.
-
-Then project only allowed facts into a versioned catalogue, implement [compareHome](audit/p8b.md#one-local-comparison) in Node and worker, and verify the $281.2106 solar-only purchase difference, both controlled-load holds and the battery-only reversal. Keep government evidence, origin, permissions and eligibility independent. Preserve the current plan comparison check, separate probe and v1 file contract until the intentional differences are reconciled. Private archives are optional cross-checks.
+Check the first hosted P9 run after the local changes are committed and pushed. Continue with equipment exclusions, discounts, circuits, clocks and the other worked plans. Keep the 13/71 historical sample separate from the later 90/624 window study and national inventory. The managed register and publication remain P10 and P11. No private files are required for the next portable tests.
 
 **Default filter check** · Of 345 in-date time-of-use records, 86 have a recognised timed zero tier or timed export. The four other window records are Flow Power single-rate variants with timed exports. Of the 86, ten have conditional discount entries and none has a guaranteed discount entry, SENIOR_CARD or LOYALTY_MEMBER condition. Across all 345 there are 37 with guaranteed and 32 with conditional discounts. Eligibility codes miss some membership terms, including AGL Velocity under OTHER. Retain relevant caveats and known restrictions when deferring filters.
 
-Complete the first five versions before the broader SA and national inventory. Leave broader eligibility questions, additional discount types and new retailer pricing work deferred.
+Leave broader eligibility questions, additional discount types and new retailer pricing work deferred.
 
 Keep real tariff approvals separate. Clock precedence, circuit scope, tariff eligibility, resets, excess prices, energy origin and benefit interactions remain open. OVO fair use and ZEROHERO’s conflicting periods do not authorise daily settlement. Real sign-off on Future X remains pending.
 
@@ -298,6 +303,8 @@ mise exec -- npm run typecheck
 mise exec -- npm run typecheck:all
 mise exec -- npm test
 mise exec -- node audit/p8b.mjs
+mise exec -- npm run test:coverage
+mise exec -- node --test test/catalogue.test.ts test/home.test.ts
 # Optional local measurements and examples
 mise exec -- npm run bench
 mise exec -- node examples/billing.ts

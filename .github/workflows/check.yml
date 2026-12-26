@@ -20,6 +20,7 @@ jobs:
           node-version: '26'
       - run: npm ci
       - run: npm run check
+      - run: npm run test:coverage
       - run: node_modules/.bin/playwright-core install --with-deps --only-shell chromium
       - run: npm run test:browser
       - id: comparison

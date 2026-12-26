@@ -1,0 +1,149 @@
+// Private observations. Preserve malformed and incomplete entries before a
+// validator for executable rate blocks could discard their identity.
+import { z } from 'zod'
+import { hash } from './store.ts'
+import { parseDetail, type Listing } from './source.ts'
+import { instant, price, type Version } from '../home/catalogue.ts'
+
+export type Scope = {
+  endpoint: string
+  distributor: string
+  postcode: string
+  planId: string
+  lastUpdated: string
+}
+export type Capture = {
+  endpoint: string
+  listing: Listing
+  raw: Buffer
+  sha256: string
+}
+const geography = z.object({
+  distributors: z.array(z.string()),
+  includedPostcodes: z.array(z.string()),
+  excludedPostcodes: z.array(z.string()).default([]),
+})
+const entry = z.object({
+  payerType: z.string(),
+  scheme: z.string(),
+})
+const flat = z.object({
+  tariffUType: z.literal('singleTariff'),
+  timeVaryingTariffs: z.never().optional(),
+  singleTariff: z.object({
+    period: z.literal('P1Y'),
+    rates: z.tuple([
+      z.object({
+        measureUnit: z.literal('KWH'),
+        volume: z.never().optional(),
+        unitPrice: z.unknown().optional(),
+      }),
+    ]),
+  }),
+  startDate: z.unknown().optional(),
+  endDate: z.unknown().optional(),
+})
+function observeSlot(raw: unknown, i: number) {
+  const identity = entry.safeParse(raw).data
+  const block = flat.safeParse(raw).data
+  return {
+    raw,
+    path: '/electricityContract/solarFeedInTariff/' + i,
+    payer: identity?.payerType,
+    scheme: identity?.scheme,
+    flatKWh: !!block,
+    unitPrice: block?.singleTariff.rates[0].unitPrice,
+    from: block?.startDate,
+    through: block?.endDate,
+  }
+}
+export function observe(capture: Capture, area: Pick<Scope, 'distributor' | 'postcode'>) {
+  const { endpoint, raw, listing, sha256 } = capture
+  if (hash(raw) !== sha256) throw Error('Capture digest mismatch')
+  const detail = parseDetail(raw, listing)
+  const g = geography.parse(detail['geography'])
+  if (
+    !g.distributors.includes(area.distributor) ||
+    !g.includedPostcodes.includes(area.postcode) ||
+    g.excludedPostcodes.includes(area.postcode)
+  )
+    throw Error('Outside capture geography')
+  const { planId, lastUpdated } = detail
+  const list = detail.electricityContract['solarFeedInTariff']
+  const slots = list === undefined ? [] : Array.isArray(list) ? list : [list]
+  return {
+    scope: {
+      endpoint,
+      planId,
+      lastUpdated,
+      distributor: area.distributor,
+      postcode: area.postcode,
+    },
+    sha256,
+    detail,
+    credits: slots.map(observeSlot),
+    malformed: list !== undefined && !Array.isArray(list),
+  }
+}
+export type Observation = ReturnType<typeof observe>
+export const sameScope = (a: Scope, b: Scope) =>
+  a.endpoint === b.endpoint &&
+  a.planId === b.planId &&
+  a.lastUpdated === b.lastUpdated &&
+  a.postcode === b.postcode &&
+  a.distributor === b.distributor
+
+// The caller supplies one active set. No persistence or live register here.
+export type CreditCorrection = {
+  id: string
+  targets: readonly Scope[]
+  value: Extract<Version['retailer'], { basis: 'corrected' }>
+}
+
+type Slot = Observation['credits'][number]
+function listed(s: Slot) {
+  const from = z.iso.date().safeParse(s.from).data
+  const through = z.iso.date().safeParse(s.through).data
+  return {
+    audPerKWh: price.safeParse(s.unitPrice).data ?? null,
+    applies: from && through && from <= through ? { from, through } : null,
+  }
+}
+
+export function resolveCredits(o: Observation, active: readonly CreditCorrection[]) {
+  const matches = active.filter((d) => d.targets.some((t) => sameScope(o.scope, t)))
+  if (matches.length > 1) throw Error('Overlapping retailer credit decisions')
+  const [decision] = matches
+  const slots = o.credits.filter((s) => s.payer === 'RETAILER' && s.scheme === 'OTHER')
+  const government = o.credits
+    .filter((s) => s.payer === 'GOVERNMENT' && s.scheme === 'PREMIUM' && s.flatKWh)
+    .map((s) => ({ scheme: 'PREMIUM' as const, ...listed(s) }))
+  const [slot] = slots
+  const d = o.detail
+  let retailer: Version['retailer']
+  if (o.malformed || o.credits.some((s) => !s.payer || !s.scheme) || slots.length > 1)
+    retailer = { basis: 'unresolved', reason: 'ambiguous-retailer' }
+  else if (!slot) retailer = { basis: 'unresolved', reason: 'missing-retailer' }
+  else if (
+    !slot.flatKWh ||
+    (decision &&
+      (d.customerType !== 'RESIDENTIAL' ||
+        d.fuelType !== 'ELECTRICITY' ||
+        d.brand !== o.scope.endpoint ||
+        d['type'] !== 'MARKET'))
+  )
+    retailer = { basis: 'unresolved', reason: 'unsupported-retailer' }
+  else if (decision) retailer = decision.value
+  else if ((slot.from !== undefined || slot.through !== undefined) && !listed(slot).applies)
+    retailer = { basis: 'unresolved', reason: 'unsupported-retailer' }
+  else retailer = { basis: 'listed', ...listed(slot) }
+  return { retailer, government }
+}
+
+export function availability(o: Observation) {
+  const d = o.detail
+  return {
+    effectiveFrom: instant.parse(d['effectiveFrom']),
+    effectiveTo: instant.optional().parse(d['effectiveTo']) ?? null,
+  }
+}

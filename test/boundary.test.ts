@@ -3,8 +3,9 @@ import test from 'node:test'
 import * as engine from '../src/engine.ts'
 import { browserBundle } from './bundle.ts'
 
-test('the trace and report entry point keeps the supported browser surface explicit', async () => {
+test('the shared engine entry point keeps the supported browser surface explicit', async () => {
   assert.deepEqual(Object.keys(engine).sort(), [
+    'compareHome',
     'compareScenario',
     'compareScenarios',
     'exportProfile',

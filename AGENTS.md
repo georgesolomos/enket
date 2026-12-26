@@ -2,6 +2,12 @@
 
 Enket helps Australian battery owners find electricity plans that make their battery more useful. Start with what a household could do on each plan, what it values and what could change its choice. Free charging, premium feed-in periods, winter resilience, control and effort matter even when a bill cannot be calculated.
 
+## Privacy and transparency
+
+Follow the [product commitment](ROADMAP.md#privacy-and-transparency). Keep Enket open source and deployable as a static site. Run every household calculation in the browser without an account or application backend. Keep catalogue collection and publishing independent of visits. Preserve offline recalculation after the app and public data load.
+
+Resolve postcodes locally. Keep household data out of network requests, URLs, analytics, logs and error reports. Make assumptions and calculations inspectable through code, explanations and portable tests. If a feature would require a service, explain the benefit, privacy impact and operating cost, and keep it optional.
+
 ## AI-first development
 
 The repository is Enket's long-term memory. Prefer a fresh chat at major phase boundaries and compact within a phase as needed. Use a fresh perspective for architectural reviews. Check earlier assumptions against the product goal and current evidence, and explain any change in recommendation.

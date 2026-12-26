@@ -1,11 +1,14 @@
-// Parity harness only. Synthetic inputs arrive by message from the Node test.
-import { exportReport, importReport, replayReport, summaryCSV } from '../src/engine.ts'
+// Parity harness only. Portable inputs arrive by message from the Node test.
+import { compareHome, exportReport, importReport, replayReport, summaryCSV } from '../src/engine.ts'
 import { compareWindows } from '../src/comparison/windows.ts'
 import { settleDailyBlocks } from '../src/billing/blocks.ts'
 import { compareBlockPolicies } from '../src/dispatch/blocks.ts'
 
-self.onmessage = ({ data: { fixtures, generatedAt, windowCases, blockCases, dispatchCases } }) =>
+self.onmessage = ({
+  data: { fixtures, generatedAt, windowCases, blockCases, dispatchCases, homeCases },
+}) =>
   self.postMessage({
+    homes: homeCases.map((args) => JSON.stringify(compareHome(...args))),
     dispatch: dispatchCases.map((input) => JSON.stringify(compareBlockPolicies(input))),
     blocks: blockCases.map((args) => JSON.stringify(settleDailyBlocks(...args))),
     windows: windowCases.map((args) => JSON.stringify(compareWindows(...args))),

@@ -1,0 +1,171 @@
+import { extract, zero } from '../interpret/bands.ts'
+import { catalogue, price, type Version } from '../home/catalogue.ts'
+import { canonical, hash } from './store.ts'
+import {
+  availability,
+  observe,
+  resolveCredits,
+  sameScope,
+  type Capture,
+  type CreditCorrection,
+  type Observation,
+  type Scope,
+} from './credits.ts'
+
+// Reviewed pilot membership and an explicit what-if limit. Never group by title
+// or infer an allowance from a zero rate with no volume.
+export type Selection = {
+  scope: Scope
+  family: Version['family']
+  controlledLoad: boolean
+  fairUseExampleKWh: 24 | null
+}
+
+function purchases(o: Observation, family: Selection['family']): Version['purchases'] {
+  const c = o.detail.electricityContract
+  const [period] = c.tariffPeriod
+  if (
+    c['timeZone'] !== 'LOCAL' ||
+    c.tariffPeriod.length !== 1 ||
+    !period ||
+    period['startDate'] !== '07-01' ||
+    period['endDate'] !== '06-30' ||
+    period['demandCharges'] !== undefined
+  )
+    return null
+  const { bands, issues } = extract(c, 'import')
+  const flat = family === 'anytime'
+  if (flat) {
+    const [band] = bands
+    const rate = band?.rates[0]
+    if (
+      bands.length !== 1 ||
+      !band ||
+      band.windows ||
+      band.period !== 'P1D' ||
+      band.rates.length !== 1 ||
+      !rate ||
+      rate.volume !== undefined ||
+      !price.safeParse(rate.unitPrice).success
+    )
+      return null
+    const p = rate.unitPrice
+    return {
+      peak: p,
+      midday: p,
+      shoulder: p,
+      midnightTo6: p,
+      unit: rate.measureUnit ?? 'assumed-KWH',
+    }
+  }
+  if (issues.length) return null
+  // Accept only whole-hour EME windows (inclusive final minute) every day.
+  const hours = new Map<number, string>()
+  for (const b of bands) {
+    const [rate] = b.rates
+    if (
+      !b.windows ||
+      b.period !== 'P1D' ||
+      b.rates.length !== 1 ||
+      !rate ||
+      rate.volume !== undefined ||
+      !price.safeParse(rate.unitPrice).success
+    )
+      return null
+    for (const w of b.windows) {
+      const start = Number(w.startTime.slice(0, 2)),
+        end = Number(w.endTime.slice(0, 2)) + 1
+      if (
+        new Set(w.days).size !== 7 ||
+        !w.startTime.endsWith(':00') ||
+        !w.endTime.endsWith(':59') ||
+        end <= start
+      )
+        return null
+      for (let h = start; h < end; h++) {
+        if (hours.has(h)) return null
+        hours.set(h, rate.unitPrice)
+      }
+    }
+  }
+  const midnightTo6 = hours.get(0),
+    peak = hours.get(6),
+    shoulder = hours.get(10),
+    midday = hours.get(11)
+  if (
+    !midnightTo6 ||
+    !peak ||
+    !shoulder ||
+    !midday ||
+    !zero(midday) ||
+    [midnightTo6, peak, shoulder].some(zero)
+  )
+    return null
+  for (let h = 0; h < 24; h++) {
+    const expected =
+      h < 6 ? midnightTo6 : h === 10 || h === 15 ? shoulder : h >= 11 && h < 15 ? midday : peak
+    if (hours.get(h) !== expected) return null
+  }
+  return { midnightTo6, peak, shoulder, midday, unit: 'KWH' }
+}
+
+function project(o: Observation, s: Selection, active: readonly CreditCorrection[]): Version {
+  const { detail: d, scope } = o
+  const c = d.electricityContract
+  const { family, controlledLoad, fairUseExampleKWh } = s
+  const model =
+    family === 'anytime' ? 'SINGLE_RATE' : controlledLoad ? 'TIME_OF_USE_CONT_LOAD' : 'TIME_OF_USE'
+  if (
+    !sameScope(scope, s.scope) ||
+    d.brand !== scope.endpoint ||
+    d.customerType !== 'RESIDENTIAL' ||
+    d.fuelType !== 'ELECTRICITY' ||
+    d['type'] !== (family === 'free4' ? 'MARKET' : 'STANDING') ||
+    c['pricingModel'] !== model
+  )
+    throw Error('Unreviewed product or revision')
+  const circuit = c['controlledLoad']
+  if (controlledLoad ? !Array.isArray(circuit) || !circuit.length : circuit !== undefined)
+    throw Error('Check circuit scope')
+  const credits = resolveCredits(o, active)
+  const [period] = c.tariffPeriod
+  const supplyAUD =
+    c.tariffPeriod.length === 1 && period?.['dailySupplyChargeType'] === 'SINGLE'
+      ? (price.safeParse(period['dailySupplyCharge']).data ?? null)
+      : null
+  const { endpoint, planId, lastUpdated } = scope
+  return {
+    key: hash(canonical([scope, o.sha256])),
+    endpoint,
+    planId,
+    lastUpdated,
+    ...availability(o),
+    family,
+    controlledLoad,
+    fairUseExampleKWh,
+    supplyAUD,
+    purchases: purchases(o, family),
+    ...credits,
+  }
+}
+
+export function buildCatalogue(
+  observedAt: string,
+  inputs: readonly { capture: Capture; selection: Selection }[],
+  active: readonly CreditCorrection[],
+) {
+  const targets: Scope[] = []
+  for (const decision of active) {
+    for (const target of decision.targets) {
+      if (targets.some((t) => sameScope(t, target)))
+        throw Error('Overlapping retailer credit decisions')
+      targets.push(target)
+    }
+  }
+  const area = { postcode: '5000', distributor: 'SA Power Networks' }
+  const versions = inputs.map(({ capture, selection }) =>
+    project(observe(capture, area), selection, active),
+  )
+  const content = { schema: 'home-1', rulesId: 'adelaide-1', ...area, observedAt, versions }
+  return catalogue.parse({ ...content, catalogueId: hash(canonical(content)) })
+}

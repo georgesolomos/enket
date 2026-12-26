@@ -1,0 +1,232 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { buildCatalogue } from '../src/ingest/catalogue.ts'
+import { observe, resolveCredits } from '../src/ingest/credits.ts'
+import { hash } from '../src/ingest/store.ts'
+import { catalogue } from '../src/home/catalogue.ts'
+import { anytime, area, at, correction, input, pilot, versions } from './home-fixture.ts'
+
+const dates = { from: '2023-07-01', through: '2024-06-30' }
+const stale = { basis: 'listed', audPerKWh: '0.01', applies: dates }
+const effective = { basis: 'corrected', audPerKWh: '0.01', applies: 'revision', gst: 'excluded' }
+const government = [{ scheme: 'PREMIUM', audPerKWh: '0.44', applies: dates }]
+
+test('four exact targets change applicability and price as one fact, leaving Future X untouched', () => {
+  const original = pilot()
+  const corrected = pilot([correction])
+  assert.notEqual(corrected.catalogueId, original.catalogueId)
+  assert.deepEqual(
+    original.versions.map((v) => [v.planId, v.lastUpdated, v.supplyAUD, v.controlledLoad]),
+    [
+      ['OVO704473MRE26@EME', '2026-09-30T14:07:51.065Z', '1.8823', false],
+      ['OVO704474MRE26@EME', '2026-09-30T14:07:45.942Z', '1.882', true],
+      ['OVO704475MRE26@EME', '2026-09-30T14:07:42.209Z', '1.8823', false],
+      ['OVO704476MRE26@EME', '2026-09-30T14:07:42.394Z', '1.8817', true],
+      ['FXP1125552SRE1@EME', '2026-07-01T00:32:10.439Z', '1.63682909', false],
+    ],
+  )
+  for (const [i, v] of original.versions.slice(0, 4).entries()) {
+    assert.deepEqual(v.retailer, stale)
+    assert.deepEqual(v.government, government)
+    assert.deepEqual(corrected.versions[i], { ...v, retailer: effective })
+  }
+  assert.deepEqual(corrected.versions[4], original.versions[4])
+  assert.equal(original.versions[4]?.purchases?.peak, '0.38100273')
+  assert.equal(original.versions[4]?.purchases?.unit, 'assumed-KWH')
+  assert.deepEqual(pilot(), original)
+})
+
+test('refresh rebinds by payer and scheme, withdrawal replays current evidence', () => {
+  const v = versions()[0]
+  const slots = v.electricityContract.solarFeedInTariff
+  slots.reverse()
+  const retailer = slots[1]!
+  retailer.singleTariff.rates[0]!.unitPrice = '0.09000001'
+  retailer.startDate = '2026-10-01'
+  retailer.endDate = '2027-12-31'
+  const source = input(v)
+  const o = observe(source.capture, area)
+  assert.equal(o.credits[1]?.path, '/electricityContract/solarFeedInTariff/1')
+  assert.equal(o.credits[1]?.unitPrice, '0.09000001')
+  const before = structuredClone(o)
+  assert.deepEqual(resolveCredits(o, [correction]), { retailer: effective, government })
+  assert.deepEqual(o, before)
+  const refreshed = buildCatalogue(at, [source], [correction])
+  assert.notEqual(refreshed.versions[0]?.key, pilot().versions[0]?.key)
+  const withdrawn = buildCatalogue(at, [source], [])
+  assert.deepEqual(withdrawn.versions[0]?.retailer, {
+    basis: 'listed',
+    audPerKWh: '0.09000001',
+    applies: { from: '2026-10-01', through: '2027-12-31' },
+  })
+  assert.deepEqual(buildCatalogue(at, [source], [correction]), refreshed)
+})
+
+test('absent owned fields can be supplied, absent or ambiguous slots cannot', () => {
+  const v = versions()[0]
+  const slots = v.electricityContract.solarFeedInTariff
+  const result = () => buildCatalogue(at, [input(v)], [correction]).versions[0]!
+  const r = slots[0]!
+  Reflect.deleteProperty(r.singleTariff.rates[0]!, 'unitPrice')
+  assert.deepEqual(buildCatalogue(at, [input(v)], []).versions[0]?.retailer, {
+    ...stale,
+    audPerKWh: null,
+  })
+  Reflect.deleteProperty(r, 'endDate')
+  assert.deepEqual(result().retailer, effective)
+  assert.equal(buildCatalogue(at, [input(v)], []).versions[0]?.retailer.basis, 'unresolved')
+  slots.push(r)
+  assert.deepEqual(result().retailer, { basis: 'unresolved', reason: 'ambiguous-retailer' })
+  slots.pop()
+  slots.shift()
+  assert.deepEqual(result().retailer, { basis: 'unresolved', reason: 'missing-retailer' })
+  assert.deepEqual(result().government, government)
+  slots.push(r)
+  Reflect.deleteProperty(r, 'scheme')
+  assert.deepEqual(result().retailer, { basis: 'unresolved', reason: 'ambiguous-retailer' })
+})
+
+test('a changed export shape holds only the dependent fact', () => {
+  for (const edit of ['unit', 'period', 'volume', 'timed', 'tier']) {
+    const v = versions()[0]
+    const r = v.electricityContract.solarFeedInTariff[0]!
+    const rate = r.singleTariff.rates[0]!
+    if (edit === 'unit') rate.measureUnit = 'MJ'
+    if (edit === 'period') r.singleTariff.period = 'P1D'
+    if (edit === 'volume') Object.assign(rate, { volume: 1 })
+    if (edit === 'timed') r.tariffUType = 'timeVaryingTariffs'
+    if (edit === 'tier') r.singleTariff.rates.push(rate)
+    const row = buildCatalogue(at, [input(v)], [correction]).versions[0]!
+    assert.deepEqual(row.retailer, { basis: 'unresolved', reason: 'unsupported-retailer' })
+    assert.deepEqual(row.government, government)
+    assert.equal(row.purchases?.midday, '0.00')
+  }
+})
+
+test('a changed target never inherits a decision and overlapping writes fail in either order', () => {
+  const source = input(versions()[0])
+  const o = observe(source.capture, area)
+  for (const drift of [
+    { endpoint: 'other' },
+    { postcode: '5001' },
+    { distributor: 'Elsewhere' },
+    { planId: 'OVO704473MRE26@VEC' },
+    { lastUpdated: '2026-09-30T14:07:51.066Z' },
+  ]) {
+    const d = { ...correction, targets: [{ ...o.scope, ...drift }] }
+    assert.deepEqual(resolveCredits(o, [d]).retailer, stale)
+  }
+  const duplicate = { ...correction, id: 'other', targets: [o.scope] }
+  for (const decisions of [
+    [correction, duplicate],
+    [duplicate, correction],
+  ]) {
+    assert.throws(() => resolveCredits(o, decisions), /Overlapping/)
+    assert.throws(() => buildCatalogue(at, [input(anytime())], decisions), /Overlapping/)
+  }
+  const changed = versions()[0]
+  changed.selection.scope.lastUpdated = '2026-10-02T00:00:00Z'
+  assert.deepEqual(buildCatalogue(at, [input(changed)], [correction]).versions[0]?.retailer, stale)
+  const commercial = { ...o, detail: { ...o.detail, customerType: 'BUSINESS' } }
+  assert.equal(resolveCredits(commercial, [correction]).retailer.basis, 'unresolved')
+})
+
+test('match bytes, listing, geography and product before projecting an allowlist', () => {
+  const { capture, selection } = input(versions()[0])
+  assert.throws(() => observe({ ...capture, sha256: '0'.repeat(64) }, area), /digest/)
+  assert.throws(
+    () => observe({ ...capture, listing: { ...capture.listing, planId: 'other' } }, area),
+    /Detail mismatch/,
+  )
+  assert.throws(() => observe(capture, { ...area, postcode: '5001' }), /geography/)
+  const d = JSON.parse(capture.raw.toString())
+  d.data.geography.excludedPostcodes = ['5000']
+  const raw = Buffer.from(JSON.stringify(d))
+  assert.throws(() => observe({ ...capture, raw, sha256: hash(raw) }, area), /geography/)
+  assert.throws(
+    () =>
+      buildCatalogue(
+        at,
+        [
+          {
+            capture,
+            selection: { ...selection, scope: { ...selection.scope, endpoint: 'other' } },
+          },
+        ],
+        [],
+      ),
+    /Unreviewed/,
+  )
+  const circuit = versions()[1]
+  circuit.electricityContract.controlledLoad = undefined
+  assert.throws(() => buildCatalogue(at, [input(circuit)], []), /circuit/)
+  const v = versions()[0]
+  Object.assign(v.electricityContract, { terms: 'private-data', fees: ['private-data'] })
+  const c = buildCatalogue(at, [input(v)], [correction])
+  assert.doesNotMatch(
+    JSON.stringify(c),
+    /private-data|exercise-only|electricityContract|sha256|singleTariff|RETAILER/,
+  )
+  assert.throws(
+    () => catalogue.parse({ ...c, versions: [...c.versions, ...c.versions] }),
+    /Duplicate/,
+  )
+})
+
+test('reject missing, overlapping or non-daily hours, tiny prices and unreviewed tiers', () => {
+  for (const edit of [
+    'gap',
+    'interior gap',
+    'overlap',
+    'weekend',
+    'tiny',
+    'missing',
+    'volume',
+    'clock',
+    'season',
+    'boundary',
+  ]) {
+    const v = versions()[2]
+    const period = v.electricityContract.tariffPeriod[0]!
+    const free = period.timeOfUseRates.at(-1)!
+    const window = free.timeOfUse[0]!
+    if (edit === 'gap') window.startTime = '12:00'
+    if (edit === 'interior gap') window.endTime = '13:59'
+    if (edit === 'overlap') window.startTime = '10:00'
+    if (edit === 'weekend') window.days = window.days.slice(0, 5)
+    if (edit === 'tiny') free.rates[0]!.unitPrice = '0.00000001'
+    if (edit === 'missing') free.rates = []
+    if (edit === 'volume') Object.assign(free.rates[0]!, { volume: 24 })
+    if (edit === 'clock') v.electricityContract.timeZone = 'AEST'
+    if (edit === 'season') period.startDate = '07-02'
+    if (edit === 'boundary') window.endTime = '15:00'
+    const row = buildCatalogue(at, [input(v)], [correction]).versions[0]!
+    assert.equal(row.purchases, null, edit)
+    assert.deepEqual(row.retailer, effective)
+  }
+  const v = anytime()
+  v.electricityContract.tariffPeriod[0]!.singleRate.rates = []
+  assert.equal(buildCatalogue(at, [input(v)], []).versions[0]?.purchases, null)
+})
+
+test('distinguish a missing list from a malformed list, retaining an independent supply hold', () => {
+  for (const malformed of [true, false]) {
+    const v = versions()[0]
+    const c = v.electricityContract
+    const period = c.tariffPeriod[0]!
+    if (malformed) {
+      Object.assign(c, { solarFeedInTariff: c.solarFeedInTariff[0] })
+      period.dailySupplyCharge = 'bad'
+    } else {
+      Reflect.deleteProperty(c, 'solarFeedInTariff')
+      Reflect.deleteProperty(period, 'dailySupplyChargeType')
+    }
+    const row = buildCatalogue(at, [input(v)], [correction]).versions[0]!
+    assert.deepEqual(row.retailer, {
+      basis: 'unresolved',
+      reason: malformed ? 'ambiguous-retailer' : 'missing-retailer',
+    })
+    assert.equal(row.supplyAUD, null)
+    assert.equal(row.purchases?.peak, '0.381')
+  }
+})

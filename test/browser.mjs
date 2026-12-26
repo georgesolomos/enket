@@ -6,7 +6,8 @@ import { candidates, input } from '../examples/comparison.ts'
 import { study } from '../examples/scenarios.ts'
 import { example, period } from '../examples/opportunities.ts'
 import { normalise } from '../src/offer.ts'
-import { exportReport, importReport, replayReport, summaryCSV } from '../src/engine.ts'
+import { at, pilot, correction } from './home-fixture.ts'
+import { compareHome, exportReport, importReport, replayReport, summaryCSV } from '../src/engine.ts'
 import { compareWindows } from '../src/comparison/windows.ts'
 import { fixture, input as windowInput } from './window-fixture.ts'
 import { day } from '../examples/billing.ts'
@@ -79,18 +80,38 @@ assert.deepEqual(
   ['2026-04-05T10:30:00.000Z', '2026-10-04T09:30:00.000Z'],
 )
 
+// Only the allowlisted projection crosses the worker boundary.
+const homeCases = [pilot(), pilot([correction])].flatMap((c) =>
+  [
+    [true, false],
+    [false, true],
+    [false, true, 'set-and-forget'],
+    [true, true],
+    [false, false],
+  ].map(([solar, battery, strategy = 'balanced']) => [
+    c,
+    { at, home: { postcode: '5000', solar, battery }, strategy },
+  ]),
+)
 const worker = await browserBundle('test/worker.mjs')
 const browser = await launchTestBrowser()
 try {
   const page = await browser.newPage()
-  const { results, windows, blocks, dispatch } = await page.evaluate(
-    ({ source, fixtures, generatedAt, windowCases, blockCases, dispatchCases }) =>
+  const { results, windows, blocks, dispatch, homes } = await page.evaluate(
+    ({ source, fixtures, generatedAt, windowCases, blockCases, dispatchCases, homeCases }) =>
       new Promise((resolve, reject) => {
         const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
         const worker = new Worker(url)
         worker.onmessage = (e) => resolve(e.data)
         worker.onerror = (e) => reject(Error(e.message + ' at worker line ' + e.lineno))
-        worker.postMessage({ fixtures, generatedAt, windowCases, blockCases, dispatchCases })
+        worker.postMessage({
+          fixtures,
+          generatedAt,
+          windowCases,
+          blockCases,
+          dispatchCases,
+          homeCases,
+        })
         setTimeout(() => reject(Error('Worker timed out')), 15000)
       }),
     {
@@ -100,7 +121,12 @@ try {
       windowCases,
       blockCases,
       dispatchCases,
+      homeCases,
     },
+  )
+  assert.deepEqual(
+    homes,
+    homeCases.map((args) => JSON.stringify(compareHome(...args))),
   )
   assert.deepEqual(
     dispatch,
@@ -122,7 +148,7 @@ try {
     assert.deepEqual(replay, snapshot)
   }
   console.log(
-    'Node and Chromium worker matched daily block dispatch and settlement, conditional windows, report replay, CSV, both Adelaide DST transitions and ±0.5 cent ties.',
+    'Node and Chromium worker matched household comparisons, daily block dispatch and settlement, conditional windows, report replay, CSV, both Adelaide DST transitions and ±0.5 cent ties.',
   )
 } finally {
   await browser.close()

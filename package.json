@@ -7,6 +7,7 @@
   },
   "scripts": {
     "test": "node --test test/*.test.ts",
+    "test:coverage": "node --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test test/*.test.ts",
     "typecheck": "tsc",
     "typecheck:all": "tsc -p tsconfig.all.json",
     "test:browser": "node test/browser.mjs",

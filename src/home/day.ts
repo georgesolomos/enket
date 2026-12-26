@@ -1,0 +1,144 @@
+import { z } from 'zod'
+import { displayAUD, priceUnits, scale } from '../billing/money.ts'
+import { instant, type Version } from './catalogue.ts'
+
+const size = z.number().positive().max(100).multipleOf(0.01)
+export const request = z.strictObject({
+  at: instant,
+  home: z.strictObject({
+    postcode: z.string().regex(/^\d{4}$/),
+    solar: z.boolean(),
+    battery: z.boolean(),
+    solarKW: size.optional(),
+    usableKWh: size.optional(),
+  }),
+  strategy: z.enum(['balanced', 'set-and-forget', 'maximise-earnings']).default('balanced'),
+  gridCharging: z.enum(['ask', 'allow', 'decline']).default('ask'),
+  circuit: z.enum(['unsure', 'yes', 'no']).default('unsure'),
+})
+export type HomeRequest = z.input<typeof request>
+type Input = z.output<typeof request>
+
+// Hundredths of kWh/kW/day. Same public Adelaide series as the city CSV.
+const sun = [631, 580, 466, 337, 240, 195, 215, 285, 393, 495, 569, 641]
+export const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+// Sizes to 0.01 kW × generation to 0.01 × shares to 0.01. Include both
+// denominators so 95% each way and the inverse refill are exact.
+const kWh = 1_000_000n * 361n * 400n
+const energy = (n: number) => (BigInt(Math.round(n * 100)) * kWh) / 100n
+const min = (a: bigint, b: bigint) => (a < b ? a : b)
+const positive = (a: bigint) => (a > 0n ? a : 0n)
+const inputFor = (delivered: bigint) => (delivered * 400n) / 361n
+const outputFor = (input: bigint) => (input * 361n) / 400n
+export const quantity = (value: bigint, count: number) => displayAUD(value, kWh * BigInt(count), 12)
+export const aud = (value: bigint, count = 1) =>
+  displayAUD(value, kWh * scale * 10n * BigInt(count), 12)
+
+export function example(q: Input) {
+  const solarKW = q.home.solar ? (q.home.solarKW ?? 10) : 0
+  const usableKWh = q.home.battery ? (q.home.usableKWh ?? 32) : 0
+  return {
+    solarKW,
+    usableKWh,
+    reserveKWh: Math.min(2, usableKWh),
+    inverterKW: 10,
+    exportLimitKW: 10,
+    importLimitKW: 6,
+    efficiencyEachWay: 0.95,
+    strategy: q.home.battery ? q.strategy : null,
+    gridCharging: q.gridCharging,
+  }
+}
+
+// Repeating monthly day. Store only for the evening and following night.
+// No paid energy or stored PV is ever offered for export on these flat credits.
+export function household(e: ReturnType<typeof example>, month: number) {
+  const winter = month >= 3 && month <= 8
+  const production = (energy(e.solarKW) * BigInt(sun[month]!)) / 100n
+  const load = energy(winter ? 4.7 : 1)
+  const inverter = energy(e.inverterKW),
+    connection = energy(e.importLimitKW)
+  const pv = min(inverter, (production * (winter ? 20n : 15n)) / 100n)
+  const side = min(inverter, production / 10n)
+  const imports = positive(load - pv)
+  const surplus = positive(pv - load) * 4n + side * (winter ? 2n : 4n)
+  const capacity = energy(e.usableKWh) - energy(e.reserveKWh)
+  const target = min((capacity * 20n) / 19n, inputFor(12n * kWh))
+  const solarCharge = min(surplus, target)
+  const canCharge = e.gridCharging !== 'decline' && target > solarCharge
+  return {
+    midday: imports * 4n,
+    solarCharge,
+    direct: surplus - solarCharge,
+    needed: canCharge ? target - solarCharge : 0n,
+    room: pv > load ? 0n : 4n * min(inverter - pv, connection - imports),
+    // No simultaneous surplus export and grid refill. In winter only
+    // 10–11 receives PV, in summer both shoulder hours do.
+    shoulderRoom: connection * (side === 0n ? 2n : winter ? 1n : 0n),
+    nightRoom: connection * 2n,
+    paid: e.strategy !== 'set-and-forget',
+  }
+}
+type Day = ReturnType<typeof household>
+
+export function creditFor(direct: bigint, price: string) {
+  return direct * priceUnits(price)! * 10n
+}
+
+export function supplyFor(price: string, count: number) {
+  return priceUnits(price)! * kWh * 11n * BigInt(count)
+}
+
+// All arguments use the same integer energy unit. House imports take
+// precedence. An excess price cannot be inferred from a fair-use threshold.
+export function sharedWindow(
+  free: boolean,
+  limit: bigint | null,
+  house: bigint,
+  opportunity: bigint,
+) {
+  if (!free) return { freeHouse: 0n, freeCharge: 0n }
+  if (limit === null && (house > 0n || opportunity > 0n))
+    return { hold: 'missing-fair-use' } as const
+  if (limit !== null && house > limit) return { hold: 'unknown-excess' } as const
+  return { freeHouse: house, freeCharge: limit === null ? 0n : min(opportunity, limit - house) }
+}
+
+export function day(v: Version, f: Day) {
+  const p = v.purchases
+  if (!p) return { hold: 'import-terms' } as const
+  const window = sharedWindow(
+    v.family === 'free4',
+    v.fairUseExampleKWh === null ? null : energy(v.fairUseExampleKWh),
+    f.midday,
+    min(f.needed, f.room),
+  )
+  if (window.hold) return window
+  const { freeHouse, freeCharge } = window
+  const peak = priceUnits(p.peak)!,
+    night = priceUnits(p.midnightTo6)!,
+    shoulder = priceUnits(p.shoulder)!
+  let remaining = f.needed - freeCharge
+  let storedInput = f.solarCharge + freeCharge
+  let paidCharge = 0n,
+    paidCost = 0n
+  // Prefer the cheaper refill. At equality avoid charging and losses.
+  const topUp = (rate: bigint, room: bigint) => {
+    if (!f.paid || rate * 400n >= peak * 361n) return
+    const load = rate * 400n < night * 361n ? 12n : 8n
+    const add = min(room, min(remaining, positive(inputFor(load * kWh) - storedInput)))
+    paidCharge += add
+    paidCost += add * rate
+    storedInput += add
+    remaining -= add
+  }
+  if (shoulder < night) topUp(shoulder, f.shoulderRoom)
+  topUp(night, f.nightRoom)
+  if (shoulder >= night) topUp(shoulder, f.shoulderRoom)
+  const delivered = outputFor(storedInput)
+  const peakGrid = positive(8n * kWh - delivered)
+  const nightGrid = 4n * kWh - positive(delivered - 8n * kWh)
+  const purchases =
+    (peakGrid * peak + nightGrid * night + paidCost + f.midday * priceUnits(p.midday)!) * 11n
+  return { freeHouse, freeCharge, paidCharge, delivered, purchases }
+}
