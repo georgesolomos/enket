@@ -6,7 +6,7 @@
 
 **Try the [one-page scanner](design/household.html)** in a local browser. It compares four archived Adelaide offers using suggested summer and winter days. Change the current plan or tap the export chart to see when the choice changes. No account, server, private archive or meter file required. The figures are illustrative.
 
-**Next is [P8a.1, the first visit](PROGRESS.md#next-steps).** The agreed entry asks only for postcode and whether the home has solar and a battery. Show useful options immediately. Adding a current plan will be optional, starting with retailer selection and plan search to fill the rates. [Battery presets and wider SA coverage](ROADMAP.md#p8a-define-the-household-comparison) follow before the backend review. These changes are planned.
+Enter **5000** and answer the two ownership questions, or choose **Try the Adelaide example**. Other postcodes are outside the sample. The comparison starts without a current plan. [Battery presets](PROGRESS.md#next-steps) and [wider SA coverage](ROADMAP.md#p8a-define-the-household-comparison) come next.
 
 ## Developer guide
 
@@ -29,7 +29,7 @@ If mise is installed but inactive, prefix each npm or Node command with `mise ex
 
 ## First comparison
 
-The [worked example](design/README.md#first-comparison) starts with 10 kW solar, a 32 kWh battery and ZEROHERO as the example current plan. Compare 4 and 12 kWh of summer evening exports. Try **No current plan** to see indicative costs without a savings claim. The prototype currently has a fixed plan list and manual rate entry.
+To reproduce the [worked example](design/README.md#first-comparison), choose **Yes** for both solar and battery. Leave the example sizes at 10 kW and 32 kWh. Choose **Add my current plan**, then GloBird and ZEROHERO. Compare 4 and 12 kWh of summer evening exports on the chart. **Change plan** lets you search by retailer and name or exact ID, enter rates or clear the reference.
 
 The scanner is a local design exercise. The TypeScript engine separately implements the [profile](examples/home.json), [rate lookup](src/rates.ts), [opportunity analysis](src/opportunities/README.md), [dispatch](src/dispatch/README.md), [synthetic billing](src/billing/README.md) and [private report replay](src/report/README.md). The rate lookup expects validated, clock-adjusted inputs. Public catalogue, production website and scheduled deployment remain planned.
 

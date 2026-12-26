@@ -42,9 +42,10 @@ small,.muted,.legend,.sub,footer{font-size:.82rem;color:var(--muted)}
 .controls label,.current{display:flex;gap:.45rem;align-items:center;font-size:.86rem;font-weight:600}
 input[type=number],input[type=text],select,.size{padding:.48rem .62rem;border:1px solid #beccd0;border-radius:8px;background:white;min-width:0}
 .size{display:flex;align-items:center;gap:.15rem;font-size:.8rem;color:var(--muted);padding:.38rem .52rem}
-.size input[type=number]{color:var(--ink);padding:0;border:none;width:4rem;font-size:1rem;font-weight:670}
-.current select{font-weight:650;color:var(--sea);max-width:190px;min-width:0}
-.current button{white-space:nowrap}
+.size:focus-within{outline:3px solid #3491d0;outline-offset:2px}
+.size input[type=number]:focus-visible{outline:none}
+.size input[type=number]::-webkit-inner-spin-button{appearance:none}
+.size input[type=number]{color:var(--ink);padding:0;border:none;width:4.3rem;font-size:1rem;font-weight:670}
 .link{font-size:.84rem}
 input{accent-color:var(--sea)}
 .error{color:#92310d;font-size:.9rem;margin-bottom:.8rem}
@@ -105,11 +106,9 @@ input{accent-color:var(--sea)}
 .loss{color:#963f2a}
 .ref{color:#6642a0}
 .mobile{display:none}
-.foot,.empty,.check-note{border-top:1px solid var(--line);padding:.7rem 1.15rem;font-size:.8rem;color:var(--muted)}
-.check-note{color:#83470e}
+.empty,.check-note{border-top:1px solid var(--line);padding:.7rem 1.15rem;font-size:.8rem;color:var(--muted)}
+.check-note,.caveat{color:#83470e}
 .empty{text-align:center}
-.foot{display:flex;align-items:center;gap:.45rem 1rem;flex-wrap:wrap;justify-content:space-between}
-.foot a{white-space:nowrap}
 .explain{padding:0 1.15rem 1rem;display:grid;grid-template-columns:1fr 1fr;gap:1.4rem;font-size:.86rem}
 .explain p{margin-top:.45rem}
 table{border-collapse:collapse;font-size:.82rem;width:100%}
@@ -193,9 +192,7 @@ dialog::backdrop{background:#102d38aa}
  main{padding-top:.9rem}
  header small{font-size:.73rem}
  .logo{font-size:1.3rem}
- .current{order:-1;width:100%}
  .controls label{font-size:.8rem}
- .size input[type=number]{width:3.1rem}
  .controls{gap:.5rem .7rem;width:100%}
  .verdict{padding:.8rem;gap:.75rem .45rem}
  .verdict small{font-size:.77rem}
@@ -203,7 +200,7 @@ dialog::backdrop{background:#102d38aa}
  .verdict>div+div{padding-left:.45rem}
  .verdict>div:nth-child(2){padding-left:0}
  .filters button{font-size:.73rem;padding:.35rem .5rem}
- .row-controls,.foot,.empty,.check-note,.pad,.grid,.explain{padding-left:.75rem;padding-right:.75rem}
+ .row-controls,.empty,.check-note,.pad,.grid,.explain{padding-left:.75rem;padding-right:.75rem}
  .legend{gap:.4rem .75rem;font-size:.7rem}
  .legend i{width:9px;height:9px}
  .star-name{gap:.25rem}
@@ -224,29 +221,175 @@ dialog::backdrop{background:#102d38aa}
  .name,.num{font-size:.74rem}
  .star-name small{font-size:.6rem}
  .band{font-size:.61rem}
- .size input[type=number]{width:2.4rem}
  .controls{gap:.4rem}
  .fields{grid-template-columns:1fr}
+}
+#entry{max-width:990px;margin:clamp(1rem,6vh,4rem) auto 2rem;display:grid;grid-template-columns:1.13fr 1fr;overflow:hidden;box-shadow:0 16px 58px #143d450b}
+#home{padding:clamp(1.5rem,4vw,3.35rem);min-width:0}
+#home h1{font-size:clamp(2rem,3.3vw,2.8rem);max-width:15ch;line-height:1.04;letter-spacing:-.05em}
+#home>p:first-of-type{color:var(--muted);margin:.8rem 0 1.45rem;text-wrap:pretty}
+#home .line{padding:.7rem 0;gap:.35rem;border-top:1px solid var(--line);font-weight:600;font-size:.95rem}
+.choice{display:flex;gap:5px}
+.choice label{position:relative;cursor:pointer}
+.choice input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.choice span{display:block;border:1px solid #bfced0;padding:.55rem 0;text-align:center;border-radius:9px;width:4.35rem}
+.choice input:focus-visible+span{outline:3px solid #3491d0;outline-offset:2px}
+.choice input:checked+span{background:var(--wash);color:#005447;border-color:var(--sea);box-shadow:inset 0 0 0 1px var(--sea)}
+.choice input:checked+span:before{content:'✓ '}
+#postcode{width:calc(8.7rem + 5px);padding:.55rem .8rem;letter-spacing:.09em;font-size:1rem}
+#home .capacity{display:flex;align-items:center;justify-content:space-between;gap:.4rem;padding:0 0 .8rem;font-weight:600;font-size:.89rem;color:var(--sea)}
+#home .capacity small{text-align:left;text-wrap:balance;font-weight:400;font-size:.77rem}
+.capacity .size{width:calc(8.7rem + 5px);padding:.5rem .75rem}
+.capacity .size input[type=number]{flex:1;width:0}
+#home .primary{width:100%;margin:.65rem 0;padding:.82rem}
+.primary:hover{background:#005747;text-decoration:none}
+#home small{display:block;text-align:center}
+#entry-error{margin:.6rem 0 0}
+.preview{background:#e3f3ef;display:flex;flex-direction:column}
+.preview img{width:100%;display:block}
+.preview>div{margin:auto 0;padding:1.4rem clamp(1.4rem,3vw,2.5rem) 1.7rem}
+.preview .eyebrow{color:var(--sea);margin-bottom:.45rem}
+.preview h2{font-size:1.42rem}
+.preview p{margin:.5rem 0 1rem;font-size:.92rem;color:#325860}
+.preview button{color:var(--sea);font-size:.93rem}
+#networks{display:block;margin-bottom:1rem}
+#network{max-width:100%}
+#archive{margin-bottom:.6rem}
+#archive a{white-space:nowrap}
+#setup{margin:.35rem 0 0;font-size:.86rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:.3rem .55rem}
+#place:focus{outline:none}
+#current{overflow-wrap:anywhere;min-width:0}
+.current{flex-wrap:wrap}
+#edit{padding:.6rem .9rem}
+#adjust{border-top:1px solid #c9dfdb;scroll-margin-block:1rem}
+#adjust>summary{
+  display:grid;grid-template-columns:auto 1fr auto;gap:.4rem 1.2rem;align-items:center;
+  padding:.85rem 1.15rem;background:#eff8f5;border-radius:0 0 14px 14px;list-style:none
+}
+#adjust>summary::-webkit-details-marker{display:none}
+#adjust>summary:is(:hover,:focus-visible),#adjust[open]>summary{background:var(--wash);text-decoration:none}
+#adjust>summary:focus-visible{outline-offset:-3px}
+#adjust[open]>summary{border-radius:0;box-shadow:inset 0 -1px #c9dfdb}
+.adjust-label{display:flex;align-items:center;gap:.55rem;font-size:.95rem;font-weight:700;letter-spacing:-.015em}
+.adjust-label svg{width:21px}
+#basis{font-size:.8rem;font-weight:480;color:var(--muted)}
+.chevron{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:white;border:1px solid #bfdcd2}
+.chevron svg{width:18px}
+#adjust[open] .chevron svg{transform:rotate(180deg)}
+#adjust>summary:hover .chevron,#adjust[open] .chevron{background:var(--sea);color:white;border-color:var(--sea)}
+@media(max-width:1024px){
+ #adjust>summary{grid-template-columns:1fr auto;gap:.25rem .65rem;padding:.8rem}
+ .chevron{grid-column:2;grid-row:1/3}
+ #basis{grid-column:1;font-size:.76rem}
+}
+@media(prefers-reduced-motion:no-preference){
+ #adjust>summary,.chevron,.chevron svg{transition:background-color .18s,color .18s,transform .22s}
+ @supports (interpolate-size:allow-keywords) and selector(details::details-content){
+  #adjust::details-content{
+    interpolate-size:allow-keywords;height:0;overflow:clip;opacity:0;
+    transition:height .24s ease,opacity .18s ease,content-visibility .24s allow-discrete
+  }
+  #adjust[open]::details-content{height:auto;opacity:1}
+ }
+}
+#adjust .line{margin-top:1rem}
+#adjust .sub{max-width:none}
+.charts:has(#cross[hidden]){grid-template-columns:1fr}
+.imports-only .tracks:after{content:none}
+#lookup label{display:block;font-size:.9rem;font-weight:620;margin-top:1rem}
+#lookup select,#lookup input{width:100%;display:block;margin:.3rem 0 .6rem;font-size:1rem}
+#matches button{width:100%;text-align:left;border:1px solid #afd7cb;background:#eff9f6;border-radius:10px;padding:.8rem;color:var(--sea);margin:.25rem 0}
+#matches small{display:block;font-weight:500}
+#lookup .link{padding:.45rem 0}
+#editor .actions{border-top:1px solid var(--line);padding-top:1rem}
+#remove{margin-right:auto;color:#963f2a}
+#custom{border-top:1px solid var(--line);margin-top:.55rem;padding-top:.6rem}
+#editor{max-height:93dvh}
+@media(max-width:840px){
+ #entry{grid-template-columns:1fr;max-width:540px;margin:.4rem auto 1rem}
+ .preview img{max-height:155px;object-fit:cover;object-position:50% 55%}
+ .preview>div{padding:1.15rem 1.5rem}
+ #home h1{max-width:none}
+}
+@media(max-width:420px){
+ #home,.preview>div{padding:1.15rem}
+ .choice span{width:3.38rem}
+ #postcode,.capacity .size{width:calc(6.76rem + 5px)}
+ #home .capacity{font-size:.83rem}
+ #home .line{font-size:.85rem;flex-wrap:nowrap}
+ #home .capacity .size,#postcode{flex-shrink:0;padding-inline:.55rem}
+ #home>p:first-of-type{font-size:.91rem;margin-bottom:1rem}
+ #editor{padding:1rem}
+ .filters{gap:.28rem}
+ .filters button{font-size:.7rem;padding:.4rem .38rem}
+ .verdict strong{font-size:.94rem}
+ .legend{gap:.4rem .55rem}
+ .verdict>div:first-child small{display:block}
+ #archive{font-size:.77rem}
+ #setup{font-size:.8rem}
 }
 </style>
 </head>
 <body>
 <header><div>
   <div class="logo"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="14" r="12" fill="#ffca64"/><path d="M1 19h12l4-5h12M3 24h14l4-5h8" fill="none" stroke="#10353b" stroke-width="3"/></svg>enket</div>
-  <small>Adelaide 5000 · SA Power Networks</small>
-  <button id="reset">Reset</button>
+  <small id="location">Private · Stays in this tab</small>
+  <button id="reset" hidden>Reset</button>
 </div></header>
 <main>
+  <section class="panel" id="entry">
+    <form id="home" novalidate>
+      <h1>Compare electricity plans</h1>
+      <p>See when power is free, when it pays to sell and which plan looks better in winter.</p>
+      <label class="line">Postcode <input id="postcode" type="text" inputmode="numeric" autocomplete="postal-code" pattern="[0-9]{4}" required placeholder="4 digits" aria-describedby="entry-error"></label>
+      <div class="line" role="group" aria-labelledby="has-solar">
+        <span id="has-solar">Do you have solar?</span>
+        <div class="choice">
+          <label><input type="radio" name="panels" value="yes" required><span>Yes</span></label>
+          <label><input type="radio" name="panels" value="no"><span>No</span></label>
+        </div>
+      </div>
+      <label id="solar-field" class="capacity" hidden>
+        <span>Solar capacity<small>Optional · Default 10 kW</small></span>
+      </label>
+      <div class="line" role="group" aria-labelledby="has-battery">
+        <span id="has-battery">Do you have a battery?</span>
+        <div class="choice">
+          <label><input type="radio" name="storage" value="yes" required><span>Yes</span></label>
+          <label><input type="radio" name="storage" value="no"><span>No</span></label>
+        </div>
+      </div>
+      <label id="battery-field" class="capacity" hidden>
+        <span>Usable battery capacity<small>Optional · Default 32 kWh</small></span>
+      </label>
+      <p role="alert" id="entry-error" class="error" hidden></p>
+      <button class="primary">Compare plans →</button>
+      <small>Adelaide 5000 pilot · No bill needed</small>
+    </form>
+    <aside class="preview">
+      <img src="rooftop.svg" alt="" width="500" height="255" style="height:auto">
+      <div>
+        <span class="eyebrow">Adelaide example · Solar + battery</span>
+        <h2>Charge at lunch. Sell at dinner.</h2>
+        <p>Try SolarMax’s three free hours and 15¢/kWh evening rate. See how much you’d need to sell to beat ZEROHERO if your exports qualify.</p>
+        <button id="example">Try the Adelaide example →</button>
+      </div>
+    </aside>
+  </section>
+  <div id="results" hidden>
   <div class="title">
-    <h1>Should I switch plans?</h1>
-    <div class="controls">
-      <label>Solar <span class="size"><input id="solar" type="number" min="0" step="0.001" value="10" required inputmode="decimal" aria-label="Solar capacity in kW">kW</span></label>
-      <label>Battery <span class="size"><input id="battery" type="number" min="0" step="0.001" value="32" required inputmode="decimal" aria-label="Usable battery capacity in kWh">kWh</span></label>
-      <div class="current"><label for="current">Current plan</label><select id="current"></select><button id="edit" class="link">Enter rates</button></div>
+    <div>
+      <h1 id="place" tabindex="-1"></h1>
+      <div id="setup"><span id="summary"></span><button class="link" id="change">Change home</button></div>
     </div>
+    <div class="current"><span id="current"></span><button id="edit" class="primary"></button></div>
   </div>
+  <label id="networks" class="muted" hidden>More than one network covers this postcode. Showing an example for
+    <select id="network" aria-label="Network for this comparison"></select>
+  </label>
   <p id="error" role="alert" class="error" hidden></p>
   <div class="verdict" id="verdict" aria-live="polite"></div>
+  <p class="muted" id="archive">Indicative · 24 Dec 2026 archive · Check eligibility. <a href="#adjust">Edit assumptions ↓</a></p>
   <section class="panel" aria-label="Plan comparison">
     <div class="row-controls">
       <div class="filters" role="group" aria-label="Combine filters">
@@ -256,7 +399,7 @@ dialog::backdrop{background:#102d38aa}
         <button data-filter="saved" aria-pressed="false">★ Shortlist</button>
         <button class="link" id="clear" hidden>Clear</button>
       </div>
-      <div class="legend"><span>¢/kWh</span><span><i class="free"></i>Free</span><span><i class="cheap"></i>Low rate</span><span><i class="peak"></i>Peak</span><span><i class="higher"></i>Higher export</span><span>* Check terms</span></div>
+      <div class="legend"><span>¢/kWh</span><span><i class="free"></i>Free</span><span><i class="cheap"></i>Low rate</span><span><i class="peak"></i>Peak</span><span id="higher"><i class="higher"></i>Higher export</span><span id="stars">* Check terms</span></div>
     </div>
     <div class="grid labels">
       <span id="count"></span>
@@ -265,10 +408,38 @@ dialog::backdrop{background:#102d38aa}
     </div>
     <div id="rows"></div>
     <div id="review" class="check-note" hidden></div>
-    <div class="foot">
-      <span id="basis"></span>
-      <a href="#adjust">Adjust assumptions ↓</a>
-    </div>
+    <details id="adjust">
+      <summary>
+        <span class="adjust-label">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>
+          </svg>
+          Comparison assumptions
+        </span>
+        <span id="basis"></span>
+        <span class="chevron" aria-hidden="true">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 5 5 5-5"/></svg>
+        </span>
+      </summary>
+      <div class="pad">
+        <div class="controls" id="sizes">
+          <label>Solar <span class="size"><input id="solar" type="number" min="0.001" step="0.001" placeholder="10" inputmode="decimal" aria-label="Solar capacity in kW">kW</span></label>
+          <label>Usable battery <span class="size"><input id="battery" type="number" min="0.001" step="0.001" placeholder="32" inputmode="decimal" aria-label="Usable battery capacity in kWh">kWh</span></label>
+          <small>Leave blank to use example sizes. Changing sizes resets the daily amounts.</small>
+        </div>
+        <p class="sub" id="limits"></p>
+        <div class="ranges" id="ranges"></div>
+        <div class="toggles">
+          <label><input type="checkbox" id="sales" checked> Assume battery exports qualify</label>
+          <label><input type="checkbox" id="rewards" checked> Include ZEROHERO rewards</label>
+          <label><input type="checkbox" id="grid" checked> Assume free hours cover grid charging</label>
+        </div>
+        <div class="line">
+          <button class="link" id="defaults">Use suggested daily values</button>
+          <button class="link" id="back">Back to comparison ↑</button>
+        </div>
+      </div>
+    </details>
   </section>
   <div class="charts">
     <section class="panel pad">
@@ -280,7 +451,7 @@ dialog::backdrop{background:#102d38aa}
       <div id="bars"></div>
       <div class="callout" id="season-note"></div>
     </section>
-    <section class="panel pad">
+    <section class="panel pad" id="cross">
       <div class="line">
         <h2>Export break-even</h2>
         <select id="curve-season" aria-label="Break-even season"><option value="summer">Summer</option><option value="winter">Winter</option></select>
@@ -294,42 +465,49 @@ dialog::backdrop{background:#102d38aa}
       <p id="cross-note" aria-live="polite"></p>
     </section>
   </div>
-  <section class="panel pad" id="adjust">
-    <div class="line"><h2>What does a typical day look like?</h2><button class="link" id="defaults">Use suggested values</button></div>
-    <p class="sub" id="limits"></p>
-    <div class="ranges" id="ranges"></div>
-    <div class="toggles">
-      <label><input type="checkbox" id="sales" checked> Assume battery exports qualify</label>
-      <label><input type="checkbox" id="rewards" checked> Include ZEROHERO rewards</label>
-      <label><input type="checkbox" id="grid" checked> Allow free grid charging</label>
-    </div>
-  </section>
   <details id="method">
     <summary>How the examples work</summary>
-    <p>These are two repeatable example days for Adelaide. The annual comparison uses 183 summer days and 182 winter days. It assumes rates stay the same, with no switching fees, extra charges, battery wear or special events. Check the offer and your equipment before switching.</p>
-    <p>Assume a Type 4 smart meter, general supply, no controlled load, a 5 kW shared inverter, 6 kW grid imports, 5 kW exports, up to 2 kWh in reserve and 95% efficiency each way. The battery can supply at most 4.5 kW to the grid for three hours after serving 0.5 kW at home. Evening exports mean spare stored energy after household needs. The crossover holds other purchases and daytime sales fixed. It assumes no extra cost to replace that spare energy.</p>
+    <p>These are two repeatable example days. The annual comparison uses 183 summer days and 182 winter days. It assumes rates stay the same, with no switching fees, extra charges, battery wear or special events. Check the offer and your equipment before switching.</p>
+    <p>Assume a Type 4 smart meter, general supply, no controlled load and a 6 kW grid import limit. Winter heating runs from 11 am to 3 pm.</p>
     <p id="defaults-info"></p>
-    <p>Winter heating runs 11 am–3 pm. The house gets priority. Put as much of the winter refill as possible into eligible free hours, then use paid hours. The peak purchase is separate at 5 pm. No daytime solar sales in winter and no heating or grid refill in summer. The amounts are separate assumptions about grid flows. The model does not track the battery through the day.</p>
+    <p id="storage-info">The example assumes a 5 kW shared inverter, up to 2 kWh in reserve and 95% efficiency each way. The house gets priority. Charge in eligible free hours first, then use paid hours. Actual charging rights and control need checking. These examples do not track stored energy through the day.</p>
+    <p id="sale-info">The 5 kW export limit and inverter leave up to 4.5 kW for three hours after serving 0.5 kW at home. Evening sales use spare stored energy. The crossover holds other purchases and daytime sales fixed with no extra cost to replace that energy.</p>
     <p>Published purchase prices use an illustrative 10% GST uplift on the archived amounts. Solar credits use listed amounts without an uplift. Local time is assumed. The listed free blocks, OVO fair use, SolarMax clock, stored energy rights and ZEROHERO rewards are conditional. Expand each plan for its arithmetic and restrictions.</p>
-    <p>Use “Enter my rates” for a flat or two-rate comparison. For a different tariff you can enter representative rates for these hours. Entries stay in this tab and clear on reload.</p>
+    <p>Use “Enter or edit rates” for a flat or two-rate comparison. For a different tariff you can enter representative rates for these hours. Entries stay in this tab and clear on reload.</p>
   </details>
+  </div>
 </main>
 <footer class="line"><span>Design study · Archived 24 Dec 2026 · Eligibility unconfirmed</span><a href="../audit/sapn/README.md">Plan evidence</a></footer>
 <dialog id="editor" aria-labelledby="editor-title">
-  <form id="custom">
-    <h2 id="editor-title">Enter my rates</h2>
+  <h2 id="editor-title">My current plan</h2>
+  <p class="sub">Use a matching archived plan to fill in its rates and time windows.</p>
+  <div id="lookup">
+    <label>Retailer<select id="retailer"></select></label>
+    <div id="search" hidden>
+      <label id="by-name">Plan name<input type="text" id="query" placeholder="Search plans"></label>
+      <label id="by-id" hidden>Exact plan ID, including @EME<input type="text" id="plan-id" autocapitalize="off"></label>
+      <div id="matches" aria-live="polite"></div>
+      <button id="mode" class="link">Find by plan ID</button>
+    </div>
+    <button class="link" id="manual">Enter or edit rates</button>
+  </div>
+  <form id="custom" hidden>
     <p class="sub">Use cents from your bill, including GST where applicable. Enter 0 for a confirmed zero rate.</p>
     <div class="fields">
-      <label>Plan name<input name="title" required maxlength="35" placeholder="My current plan"></label>
+      <label>Plan name<input name="title" maxlength="35" placeholder="My current plan"></label>
       <label>Supply (¢/day)<input name="supply" type="number" min="0" step="any" required></label>
       <label>Daytime import (¢/kWh)<input name="day" type="number" min="0" step="any" required></label>
       <label>4–11 pm import (¢/kWh)<input name="peak" type="number" min="0" step="any" placeholder="Use daytime rate"></label>
-      <label>Daytime export (¢/kWh)<input name="fit" type="number" step="any" required></label>
+      <label>Daytime export (¢/kWh)<input name="fit" type="number" step="any" placeholder="Unknown"></label>
       <label>6–9 pm export (¢/kWh)<input name="sale" type="number" step="any" placeholder="Use daytime rate"></label>
     </div>
-    <p class="sub">Blank evening fields use the daytime rates. No extra rewards, caps or free windows are assumed.</p>
-    <div class="actions"><button type="button" id="cancel">Cancel</button><button type="submit" class="primary">Compare my plan</button></div>
+    <p class="sub">Blank evening fields use the daytime rates. <span id="fit-help">Leave an unknown export rate blank.</span> These rates replace the schedule, without special windows, caps or rewards.</p>
   </form>
+  <div class="actions">
+    <button type="button" class="link" id="remove">Clear current plan</button>
+    <button type="button" id="cancel">Cancel</button>
+    <button type="submit" form="custom" id="compare" class="primary" hidden>Compare my plan</button>
+  </div>
 </dialog>
 <script>
 // Local design exercise. Prices are cents. The example assumes GST on
@@ -339,6 +517,10 @@ const gst = (n) => n * 1.1
 const plans = [
   {
     id: 'hero',
+    caveat: 'Check reward access',
+    planId: 'GLO1127666MRE2@EME',
+    updated: '2026-07-03T07:56:29.600Z',
+    start: '2026-07-03',
     name: 'ZEROHERO',
     brand: 'GloBird',
     supply: gst(185),
@@ -362,6 +544,10 @@ const plans = [
   },
   {
     id: 'max',
+    caveat: 'Check local hours',
+    planId: 'COV1117616MRE3@EME',
+    updated: '2026-09-30T14:05:31.090Z',
+    start: '2026-10-01',
     name: 'SolarMax',
     brand: 'CovaU',
     supply: gst(156.36),
@@ -386,6 +572,10 @@ const plans = [
   },
   {
     id: 'ovo',
+    caveat: '24 kWh fair use',
+    planId: 'OVO704475MRE26@EME',
+    updated: '2026-09-30T14:07:42.209Z',
+    start: '2026-10-01',
     name: 'Free 4',
     brand: 'OVO',
     supply: gst(188.23),
@@ -406,6 +596,10 @@ const plans = [
   },
   {
     id: 'flat',
+    caveat: 'Check network tariff',
+    planId: 'FXP1125552SRE1@EME',
+    updated: '2026-07-01T00:32:10.439Z',
+    start: '2026-07-01',
     name: 'Anytime',
     brand: 'Future X',
     supply: gst(163.682909),
@@ -416,8 +610,13 @@ const plans = [
     note: 'One import rate all day. The example assumes the standard kWh unit for the missing field. Check network eligibility, fees and the solar agreement.',
   },
 ]
-let custom = null,
-  current = 'hero',
+const coverage = [
+  { postcode: '5000', place: 'Adelaide', network: 'SA Power Networks', offers: plans },
+]
+const networksFor = (code) => coverage.filter((area) => area.postcode === code)
+let home,
+  custom = null,
+  current = 'none',
   pair = ['hero', 'max']
 const filters = new Set(),
   saved = new Set(),
@@ -436,7 +635,7 @@ const name = (p) => escaped(p.name)
 const number = (n) => Number(n.toFixed(2)).toString()
 const money = (cents, digits = 2) =>
   (cents <= -50 / 10 ** digits ? '−' : '') + '$' + (Math.abs(cents) / 100).toFixed(digits)
-const cents = (n) => number(n) + '¢'
+const cents = (n) => (n === null ? 'Unknown' : number(n) + '¢')
 const time = (h) => String(h).padStart(2, '0') + ':00'
 const rateAt = (bands, h) => bands.findLast(([from]) => from <= h)[1]
 const tags = {
@@ -446,6 +645,9 @@ const tags = {
   refill: ['Winter grid refill', 'kWh', 0, 20, 0.5],
   heat: ['Winter heating · 11 am–3 pm', 'kW', 0, 6, 0.1],
   spill: ['Other peak imports · both days', 'kWh', 0, 5, 0.1],
+  usage: ['Evening use · both days', 'kWh', 0, 12, 0.5],
+  generation: ['Summer solar · 11 am–3 pm', 'kWh', 0, 20, 0.5],
+  cloudy: ['Winter solar · 11 am–3 pm', 'kWh', 0, 4, 0.5],
   hit: ['Days earning the $1 reward', '%', 0, 100, 5],
 }
 $('ranges').innerHTML = Object.entries(tags)
@@ -456,35 +658,42 @@ $('ranges').innerHTML = Object.entries(tags)
   )
   .join('')
 const val = (id) => $(id).valueAsNumber
+const size = (id) => (!home[id] ? 0 : $(id).value === '' ? Number($(id).placeholder) : val(id))
 const sizesValid = () =>
-  ['solar', 'battery'].every((id) => $(id).validity.valid && Number.isFinite(val(id)))
+  ['solar', 'battery'].every(
+    (id) => !home[id] || ($(id).validity.valid && Number.isFinite(size(id))),
+  )
 const halfDown = (n) => Math.floor(Math.max(0, n) * 2) / 2
 function limits() {
-  const capacity = val('battery'),
-    solar = val('solar')
+  const capacity = size('battery'),
+    solar = size('solar')
   return {
     evening: solar > 0 ? halfDown(Math.min(13.5, (capacity - 2) * 0.95 - 1.5)) : 0,
     surplus: halfDown(Math.min(30, solar * 6)),
-    refill: halfDown(Math.min(20, (capacity - 2) / 0.95)),
+    refill: halfDown(Math.min(home.solar ? 20 : 13, (capacity - 2) / 0.95)),
+    generation: halfDown(Math.min(20, solar * 4)),
+    cloudy: halfDown(Math.min(4, solar * 4)),
+    heat: home.both ? 6 : 5,
   }
 }
 function suggest() {
   if (!sizesValid()) return render()
   const cap = limits(),
-    solar = val('solar')
+    solar = size('solar')
   const defaults = {
     summer: halfDown(Math.min(cap.evening, solar * 1.2)),
     winter: 0,
     surplus: halfDown(Math.min(cap.surplus, solar * 0.6)),
-    refill: halfDown(Math.min(cap.refill, 20 - solar)),
+    refill: halfDown(Math.min(cap.refill, home.solar ? 20 - solar : 10)),
     heat: 3.7,
     spill: 0.5,
+    usage: 8,
+    generation: halfDown(Math.min(cap.generation, solar)),
+    cloudy: halfDown(Math.min(cap.cloudy, solar * 0.2)),
     hit: 85,
   }
   for (const [id, value] of Object.entries(defaults)) {
-    $(id).max =
-      { summer: cap.evening, winter: cap.evening, surplus: cap.surplus, refill: cap.refill }[id] ??
-      tags[id][3]
+    $(id).max = (id === 'summer' || id === 'winter' ? cap.evening : cap[id]) ?? tags[id][3]
     $(id).value = value
   }
   render()
@@ -492,19 +701,51 @@ function suggest() {
 function settings() {
   const cap = limits()
   const sales = $('sales').checked && cap.evening > 0
-  const rewards = $('rewards').checked && val('battery') > 0 && val('solar') > 0
+  const rewards = $('rewards').checked && home.both
   return {
     sales,
     rewards,
-    grid: $('grid').checked,
+    grid: home.battery && $('grid').checked,
     summer: sales ? val('summer') : 0,
     winter: sales ? val('winter') : 0,
     surplus: val('surplus'),
-    refill: val('refill'),
+    refill: home.battery ? val('refill') : 0,
     heat: val('heat'),
     spill: val('spill'),
+    usage: home.battery ? 8 : val('usage'),
+    generation: val('generation'),
+    cloudy: val('cloudy'),
     hit: rewards ? val('hit') : 0,
     cap,
+  }
+}
+// The worked solar + storage example specifies residual meter flows directly.
+// Other homes start with demand. Spread midday use and PV over the same four
+// hours. Grid-only storage offsets evening demand first, then overnight use.
+function flows(season, s) {
+  const winter = season === 'winter'
+  const heat = winter ? s.heat : 0
+  if (home.both)
+    return {
+      heat,
+      midday: 0,
+      peak: s.spill,
+      night: 0,
+      need: winter ? s.refill : 0,
+      surplus: winter ? 0 : s.surplus,
+    }
+  const solar = home.solar ? (winter ? s.cloudy : s.generation) : 0
+  // Winter PV is capped at the 4 kWh base use. Summer has no heating.
+  const used = Math.min(solar, 4)
+  const delivered = s.refill * 0.95 ** 2
+  return {
+    heat,
+    midday: 1 - used / 4,
+    peak: Math.max(0, s.usage - delivered),
+    night: Math.max(0, 4 - Math.max(0, delivered - s.usage)),
+    need: s.refill,
+    surplus: solar - used,
+    used,
   }
 }
 function sellBands(p, s) {
@@ -521,11 +762,12 @@ function sellBands(p, s) {
 // Relative costs for the same metered needs. Refill timing changes with
 // the plan. Evening sales are surplus left after the household's own use.
 function day(p, season, s, sold = s[season]) {
-  const winter = season === 'winter'
-  const load = winter ? s.heat : 0
-  const need = winter ? s.refill : 0
-  const heating = [11, 12, 13, 14].reduce((sum, h) => sum + load * rateAt(p.buy, h), 0)
-  const room = Math.min(5, 6 - load) * p.hours
+  const f = flows(season, s)
+  const need = f.need
+  const middayRates = [11, 12, 13, 14].reduce((sum, h) => sum + rateAt(p.buy, h), 0)
+  const heating = f.heat * middayRates
+  const ordinary = f.midday * middayRates + f.night * rateAt(p.buy, 1)
+  const room = Math.min(5, 6 - f.heat - f.midday) * p.hours
   const inWindow = s.grid ? Math.min(need, room) : 0
   const outside = need - inWindow
   // OVO has two one-hour shoulder periods. The remaining refill is overnight.
@@ -533,12 +775,14 @@ function day(p, season, s, sold = s[season]) {
     p.id === 'ovo'
       ? Math.min(10, outside) * p.topup + Math.max(0, outside - 10) * rateAt(p.buy, 0)
       : outside * p.topup
-  const peak = rateAt(p.buy, 17) * s.spill
-  const daytime = winter ? 0 : s.surplus * rateAt(p.sell, 13)
-  const evening = sold * rateAt(sellBands(p, s), 19)
+  const peak = rateAt(p.buy, 17) * f.peak
+  const credit = (volume, price) => (volume === 0 ? 0 : price === null ? null : volume * price)
+  const daytime = credit(f.surplus, rateAt(p.sell, 13))
+  const evening = credit(sold, rateAt(sellBands(p, s), 19))
   const reward = p.id === 'hero' ? s.hit : 0
   return {
     supply: p.supply,
+    ordinary,
     heating,
     paid,
     peak,
@@ -547,29 +791,49 @@ function day(p, season, s, sold = s[season]) {
     reward,
     inWindow,
     outside,
-    net: p.supply + heating + paid + peak - daytime - evening - reward,
+    net:
+      daytime === null || evening === null
+        ? null
+        : p.supply + ordinary + heating + paid + peak - daytime - evening - reward,
   }
 }
 function estimate(p, s) {
   const summer = day(p, 'summer', s),
     winter = day(p, 'winter', s)
-  return { p, summer, winter, year: 183 * summer.net + 182 * winter.net }
+  return {
+    p,
+    summer,
+    winter,
+    year: summer.net === null || winter.net === null ? null : 183 * summer.net + 182 * winter.net,
+  }
 }
 function selection(s) {
   const base = byId(current)
-  const missing = (p) => p.id === 'hero' && (val('solar') === 0 || val('battery') === 0)
+  const missing = (p) => p.id === 'hero' && !home.both
   const matches = (p) =>
     (!selected('saved') || saved.has(p.id)) &&
     (!selected('free') || p.hours > 0) &&
     (!selected('evening') || rateAt(sellBands(p, s), 19) > rateAt(p.sell, 13))
-  const eligible = plans.filter((p) => !missing(p) && matches(p))
+  const { offers } = home.area
+  const outside = base && (base === custom ? base.area !== home.area : !offers.includes(base))
+  const eligible = offers.filter((p) => !missing(p) && matches(p))
   const pending = selected('vpp') && base?.id !== 'hero' && eligible.some((p) => p.id === 'hero')
   const others = eligible.filter((p) => p !== base && !(p.id === 'hero' && pending))
   const row = (p) => (s.cap ? estimate(p, s) : { p })
-  const baseline = base && !missing(base) ? row(base) : null
+  const reference = base && (outside || missing(base) ? { p: base } : row(base))
+  const held = reference && (outside || missing(base) || reference.year === null) ? reference : null
+  const baseline = held ? null : reference
   const rows = others.map(row)
   if (baseline) rows.unshift(baseline)
-  return { rows, baseline, pending, mismatch: base && missing(base), equipment: missing(plans[0]) }
+  return {
+    rows,
+    baseline,
+    pending,
+    held,
+    outside,
+    mismatch: base && missing(base),
+    equipment: offers.some(missing),
+  }
 }
 function timeline(p, view, s) {
   const buying = view === 'buy',
@@ -584,25 +848,30 @@ function timeline(p, view, s) {
       const end = bands[i + 1]?.[0] ?? 24,
         len = end - h
       const bonus = !buying && p.id === 'hero' && h === 18
-      const kind = buying
-        ? v === 0
-          ? 'free'
-          : v < 25
-            ? 'cheap'
-            : v >= 50
-              ? 'peak'
-              : ''
-        : bonus
-          ? 'conditional'
-          : p.id === 'ovo'
-            ? 'missing'
-            : v > rateAt(p.sell, 13)
-              ? 'higher'
-              : ''
+      const kind =
+        v === null
+          ? 'missing'
+          : buying
+            ? v === 0
+              ? 'free'
+              : v < 25
+                ? 'cheap'
+                : v >= 50
+                  ? 'peak'
+                  : ''
+            : bonus
+              ? 'conditional'
+              : p.id === 'ovo'
+                ? 'missing'
+                : v > rateAt(p.sell, 13)
+                  ? 'higher'
+                  : ''
       const label =
-        buying && v === 0
-          ? 'Free'
-          : Math.round(v) + '¢' + (bonus || (!buying && p.id === 'ovo') ? '*' : '')
+        v === null
+          ? '—'
+          : buying && v === 0
+            ? 'Free'
+            : Math.round(v) + '¢' + (bonus || (!buying && p.id === 'ovo') ? '*' : '')
       return `<span class="band ${kind}" title="${describe(v, i)}" style="width:${(len / 24) * 100}%">${len >= 2 ? label : ''}</span>`
     })
     .join('')
@@ -612,6 +881,7 @@ function breakdown(r) {
   const { p, summer, winter } = r
   const parts = [
     ['Supply', 'supply'],
+    ['Midday + night', 'ordinary'],
     ['Heating', 'heating'],
     ['Paid refill', 'paid'],
     ['Peak imports', 'peak'],
@@ -627,11 +897,17 @@ function breakdown(r) {
         `<tr><td>${label}</td><td>${money(summer[k] * sign)}</td><td>${money(winter[k] * sign)}</td></tr>`,
     )
     .join('')
-  const refill = winter.inWindow
+  const refillInfo = (d, label) =>
+    `<p>${label} <b>${number(d.inWindow)} kWh in</b> during free hours · ${number(d.inWindow * 0.95 ** 2)} kWh available later. ${number(d.outside)} kWh bought outside the window.</p>`
+  const charging = home.battery
+    ? '<h3>Grid refill</h3>' +
+      (home.solar ? '' : refillInfo(summer, 'Summer')) +
+      refillInfo(winter, 'Winter')
+    : ''
   return `<div class="explain"><div><table><thead><tr><th>Per day</th><th>Summer</th><th>Winter</th></tr></thead><tbody>${lines}</tbody></table>
     <small>Annual example ${money(r.year, 0)} · Daily figures rounded for display.</small></div>
-    <div><h3>Winter refill</h3><p><b>${number(refill)} kWh in</b> during free hours · ${number(refill * 0.95 * 0.95)} kWh available later. ${number(winter.outside)} kWh bought outside the window.</p>
-    <p>${p.note}</p>${p.condition ? '<p>' + p.condition + '</p>' : ''}</div></div>`
+    <div>${charging}
+    <p>${p.note}</p>${p.planId ? '<p class="muted">' + p.planId + ' · Updated ' + p.updated + '</p>' : ''}${p.condition ? '<p>' + p.condition + '</p>' : ''}</div></div>`
 }
 function planRow(r, baseline, s, checking = false) {
   const { p } = r
@@ -640,8 +916,8 @@ function planRow(r, baseline, s, checking = false) {
     active = r === baseline
   const diff = baseline ? baseline.year - r.year : 0
   const cost = (value, season) =>
-    `<div class="num ${value < 0 ? 'credit' : ''}"><span class="mobile">${season}</span>${checking || !s.cap ? '—' : money(value)}</div>`
-  let change = s.cap ? money(r.year, 0) : '—',
+    `<div class="num ${value < 0 ? 'credit' : ''}"><span class="mobile">${season}</span>${checking || !Number.isFinite(value) ? '—' : money(value)}</div>`
+  let change = Number.isFinite(r.year) ? money(r.year, 0) : '—',
     style = ''
   if (checking) change = 'Check VPP'
   else if (active) {
@@ -659,16 +935,31 @@ function planRow(r, baseline, s, checking = false) {
       <div class="star-name">
         <button class="star" aria-label="Shortlist ${name(p)}" data-star="${p.id}" aria-pressed="${pinned}">${pinned ? '★' : '☆'}</button>
         <div><button class="name" data-plan="${p.id}" aria-controls="detail-${p.id}" aria-expanded="${open}">${name(p)}</button>
-        <small>${p.brand} · ${money(p.supply)}/day</small></div>
+        <small>${p.brand} · ${money(p.supply)}/day</small>
+        <small class="caveat">${p.caveat}${p.id === 'ovo' && home.solar ? ' · Check 1¢ dates' : ''}</small></div>
       </div>
-      <div class="tracks">${timeline(p, 'buy', s)}${timeline(p, 'sell', s)}</div>
+      <div class="tracks">${timeline(p, 'buy', s)}${home.solar ? timeline(p, 'sell', s) : ''}</div>
       ${cost(r.summer?.net, 'Summer')}${cost(r.winter?.net, 'Winter')}
       <div class="num ${style}"><span class="mobile">Per year</span>${change}</div>
     </div>
-    <div id="detail-${p.id}" ${open ? '' : 'hidden'}>${open ? (checking || !s.cap ? '<div class="explain">' + p.note + '</div>' : breakdown(r)) : ''}</div>
+    <div id="detail-${p.id}" ${open ? '' : 'hidden'}>${open ? (!Number.isFinite(r.year) ? '<div class="explain">' + p.note + '</div>' : breakdown(r)) : ''}</div>
   </section>`
 }
-function verdict(rows, base) {
+function reason(p, k, d, s) {
+  const f = flows(k, s)
+  if (home.both && s[k] > 0)
+    return `Sell ${number(s[k])} kWh at ${cents(rateAt(sellBands(p, s), 19))} if eligible`
+  if (d.inWindow > 0) return `${number(d.inWindow)} kWh of free charging if eligible`
+  if (p.id === 'flat' && f.peak > 0)
+    return `Flat ${cents(rateAt(p.buy, 17))}/kWh even at peak times`
+  if (f.surplus > 0)
+    return `${number(f.surplus)} kWh of surplus at ${cents(rateAt(p.sell, 13))} if eligible`
+  if (p.hours && f.heat + f.midday > 0)
+    return `${number((f.heat + f.midday) * p.hours)} kWh in free hours`
+  if (p.id === 'hero' && s.rewards && s.hit) return `$1 reward on ${s.hit}% of days assumed`
+  return `${cents(rateAt(p.buy, 17))}/kWh at 5 pm · ${money(p.supply)}/day supply`
+}
+function verdict(rows, base, s) {
   const best = (fn) => rows.reduce((a, b) => (fn(a) <= fn(b) ? a : b))
   const overall = best((r) => r.year)
   const gain = base ? base.year - overall.year : 0
@@ -683,14 +974,14 @@ function verdict(rows, base) {
       ? name(base.p) + ' leads'
       : money(gain, 0) + ' with ' + name(overall.p)
   const detail = !base
-    ? money(overall.year, 0) + ' in the two-season example'
+    ? money(overall.year, 0) + ' for 183 summer + 182 winter days'
     : overall === base
       ? 'Lowest combined cost in this example'
       : 'Compared with ' + name(base.p) + ' at these settings'
   const highlight = (k) => {
     const pick = best((r) => r[k].net)
     const amount = pick[k].net
-    return `<div><span>${k} pick</span><strong>${name(pick.p)}</strong><small>${money(Math.abs(amount))} ${amount < 0 ? 'credit' : 'cost'} per day</small></div>`
+    return `<div><span>${k} pick</span><strong>${name(pick.p)} · ${money(amount)}/day</strong><small>${reason(pick.p, k, pick[k], s)}</small></div>`
   }
   return `<div><span>${title}</span><strong>${headline}</strong><small>${detail}</small></div>${highlight('summer')}${highlight('winter')}`
 }
@@ -732,10 +1023,11 @@ function fillOptions(select, list, choice) {
   select.value = choice
 }
 function drawCurve(rows, s) {
-  const options = rows.map((r) => [r.p.id, r.p.name])
+  const options = rows.map((r) => [r.p.id, r.p.name + (r.p === custom ? ' (my rates)' : '')])
   const contains = (id) => options.some(([key]) => id === key)
   if (!contains(pair[0])) pair[0] = options[0]?.[0]
-  if (!contains(pair[1]) || pair[1] === pair[0]) pair[1] = options.find(([key]) => key !== pair[0])?.[0]
+  if (!contains(pair[1]) || pair[1] === pair[0])
+    pair[1] = options.find(([key]) => key !== pair[0])?.[0]
   for (const [i, id] of ['first', 'second'].entries()) {
     fillOptions($(id), options, pair[i])
     $(id).disabled = rows.length < 2
@@ -848,54 +1140,142 @@ function updateInputs(s) {
     $(id).disabled = !!unavailable[id] || Number($(id).max) === 0
     $(id + 'Value').textContent = number(s[id]) + (unit === '%' ? '' : ' ') + unit
   }
-  $('rewards').disabled = val('battery') === 0 || val('solar') === 0
-  $('limits').textContent =
-    'Evening sales up to ' +
-    number(s.cap.evening) +
-    ' kWh after house use. Changing system size restores suggested energy amounts.'
-  $('defaults-info').textContent =
-    'Suggested starting points only. Summer sales use 1.2 kWh per kW of panels in the evening and 0.6 kWh per kW by day. Winter starts with no evening sale and a refill of 20 kWh minus 1 kWh per kW of solar. Inputs round down to half kWh and respect the example limits. Adjust the amounts to match your days.'
+  const summer = flows('summer', s)
+  const winter = flows('winter', s)
+  $('limits').textContent = home.both
+    ? `Evening sales up to ${number(s.cap.evening)} kWh after house use. Only sell energy you can spare.`
+    : home.battery
+      ? `A ${number(s.refill)} kWh refill supplies ${number(s.refill * 0.95 ** 2)} kWh after losses. Keep up to 2 kWh in reserve. No resale of grid energy assumed.`
+      : home.solar
+        ? `Summer solar covers ${number(summer.used)} kWh at home and exports ${number(summer.surplus)} kWh. Winter solar covers ${number(winter.used)} kWh.`
+        : 'Try changing evening use to see how much the peak price matters.'
+  $('defaults-info').textContent = home.both
+    ? 'Summer sales start at 1.2 kWh per kW of panels in the evening and 0.6 kWh per kW by day. Winter starts with no evening sale and a refill of 20 kWh minus 1 kWh per kW of solar. Inputs round down to half kWh within the example limits. Winter heating is separate. Other purchases are at 5 pm.'
+    : 'Both days use 4 kWh overnight, 4 kWh from 11 am to 3 pm and initially 8 kWh from 4 to 8 pm, plus winter heating. Overnight and evening use take the 1 am and 5 pm prices respectively. ' +
+      (home.solar
+        ? 'Midday solar serves the home first. Start with 1 kWh per kW in summer and 0.2 in winter, rounded down to half kWh and capped at 20 and 4 kWh respectively.'
+        : home.battery
+          ? 'Start with a 10 kWh daily grid refill, limited by storage above reserve. Stored energy covers evening use first and overnight use second.'
+          : '')
+  const heating = number(s.heat * 4) + ' kWh winter heating'
+  const demand = number(8 + s.usage) + ' kWh/day + ' + heating
+  $('basis').textContent = home.both
+    ? `${s.summer} / ${s.winter} kWh evening sales (summer / winter) · ${heating} · ${s.refill} kWh winter refill` +
+      (s.rewards ? ' · Rewards assumed' : '')
+    : demand +
+      (home.solar
+        ? ` · ${number(summer.used)} kWh solar used at home in summer`
+        : home.battery
+          ? ` · ${s.refill} kWh daily refill · No resale`
+          : '')
 }
-function currentOptions() {
+function configureHome() {
+  const { solar, battery, both, example } = home
+  const { place, network, postcode, offers } = home.area
+  $('place').textContent = example ? place + ' example' : 'Plans in ' + place
+  $('location').textContent = postcode + ' · ' + network
+  const areas = networksFor(postcode)
+  $('networks').hidden = areas.length < 2
   fillOptions(
-    $('current'),
-    [...allPlans().map((p) => [p.id, p.name]), ['none', 'No current plan'], ['new', 'Enter my rates…']],
-    current,
+    $('network'),
+    areas.map((a) => [a.network, a.network]),
+    network,
   )
-  $('edit').textContent = custom ? 'Edit rates' : 'Enter rates'
+  const retailers = [...new Set(offers.map((p) => p.brand))].sort()
+  fillOptions(
+    $('retailer'),
+    [['', 'Choose retailer'], ...retailers.map((r) => [r, r]), ['other', 'Other retailer']],
+    '',
+  )
+  $('sizes').hidden = !solar && !battery
+  $('solar').closest('label').hidden = !solar
+  $('battery').closest('label').hidden = !battery
+  $('rows').classList.toggle('imports-only', !solar)
+  $('higher').hidden = $('stars').hidden = !solar
+  $('cross').hidden = $('sale-info').hidden = !both
+  $('storage-info').hidden = document.querySelector('.toggles').hidden = !battery
+  for (const id of ['sales', 'rewards']) $(id).closest('label').hidden = !both
+  for (const key of ['vpp', 'evening']) {
+    document.querySelector('[data-filter="' + key + '"]').hidden = !both
+    if (!both) filters.delete(key)
+  }
+  const visible = {
+    summer: both,
+    winter: both,
+    surplus: both,
+    spill: both,
+    hit: both,
+    refill: battery,
+    usage: !battery,
+    generation: solar && !battery,
+    cloudy: solar && !battery,
+    heat: true,
+  }
+  for (const [id, show] of Object.entries(visible)) $(id).parentElement.hidden = !show
+  document.querySelector('[for="refill"]').textContent = both
+    ? 'Winter grid refill'
+    : 'Grid refill · both days'
+}
+function updateSummary(valid) {
+  const present = Object.keys(equipmentFields).filter((id) => home[id])
+  const allExamples = present.length && present.every((id) => !$(id).value)
+  const sizes = present.map((id) => {
+    const label = id === 'solar' ? 'kW solar' : 'kWh battery'
+    const example = !allExamples && !$(id).value ? ' (example)' : ''
+    return `${size(id)} ${label}${example}`
+  })
+  $('summary').textContent = !valid
+    ? 'Check system sizes'
+    : (allExamples ? 'Example · ' : '') + (sizes.join(' + ') || 'No solar or battery')
+  const base = byId(current)
+  $('current').hidden = !base
+  $('current').textContent = base ? 'Current · ' + base.name : ''
+  $('edit').textContent = base ? 'Change plan' : 'Add my current plan'
 }
 function render() {
   const valid = sizesValid()
+  updateSummary(valid)
   $('error').hidden = valid
   $('error').textContent = valid
     ? ''
-    : 'Enter a solar and battery size of 0 or more. Use 0 if you have none.'
+    : 'Enter a positive size with up to three decimals or leave it blank for the example.'
   for (const button of document.querySelectorAll('[data-filter]'))
     button.setAttribute('aria-pressed', selected(button.dataset.filter))
   $('clear').hidden = !filters.size
-  const s = valid ? settings() : { rewards: $('rewards').checked }
+  const s = valid ? settings() : { rewards: home.both && $('rewards').checked }
   if (valid) updateInputs(s)
-  const { rows, baseline, pending, mismatch, equipment } = selection(s)
+  const { rows, baseline, pending, held, outside, mismatch, equipment } = selection(s)
   $('verdict').hidden = !valid || rows.length < 2
-  $('verdict').innerHTML = valid && rows.length >= 2 ? verdict(rows, baseline) : ''
+  $('verdict').innerHTML = valid && rows.length >= 2 ? verdict(rows, baseline, s) : ''
   $('annual').innerHTML = baseline ? 'vs current<br>per year' : 'Cost<br>per year'
   $('count').textContent =
     rows.length + ' plan' + (rows.length === 1 ? '' : 's') + (pending ? ' · 1 to check' : '')
   $('rows').innerHTML =
+    (held ? planRow(held, held, s) : '') +
     rows.map((r) => planRow(r, baseline, s)).join('') +
-    (pending && review ? planRow({ p: plans[0] }, baseline, s, true) : '')
+    (pending && review ? planRow({ p: byId('hero') }, baseline, s, true) : '')
   if (valid && (!rows.length || (rows.length === 1 && baseline))) {
     $('rows').innerHTML +=
       '<p class="empty">' +
       (selected('saved') && !saved.size
         ? 'Star a plan to build your shortlist.'
-        : 'No other offers match. Try clearing a filter.') +
+        : filters.size
+          ? 'No other offers match. Try clearing a filter.'
+          : 'No other matching offers in this sample.') +
       '</p>'
   }
   const notes = []
-  if (mismatch)
+  if (outside)
+    notes.push(
+      'Your current plan is from another network example. Check its rates before comparing savings.',
+    )
+  else if (mismatch)
     notes.push(
       'Your selected plan requires solar and a battery. Choose a different current plan to compare savings.',
+    )
+  else if (held)
+    notes.push(
+      'Add the missing export rate to compare annual costs. Your other estimates are unchanged.',
     )
   else if (equipment) notes.push('ZEROHERO requires both solar and a battery.')
   if (pending)
@@ -908,49 +1288,133 @@ function render() {
     )
   $('review').innerHTML = notes.join(' ')
   $('review').hidden = !notes.length
-  $('basis').textContent = valid
-    ? 'Example · ' +
-      number(s.summer) +
-      ' / ' +
-      number(s.winter) +
-      ' kWh evening sales (summer / winter) · ' +
-      number(s.heat * 4) +
-      ' kWh heating + ' +
-      number(s.refill) +
-      ' kWh winter refill' +
-      (s.rewards && rows.some((r) => r.p.id === 'hero') ? ' · Rewards assumed' : '')
-    : ''
-  if (!valid) $('graph').innerHTML = ''
+  if (!valid) $('basis').textContent = ''
+  if (!valid || !home.both || !rows.length) $('graph').replaceChildren()
   document.querySelector('.charts').hidden = !valid || !rows.length
-  $('adjust').hidden = !valid
+  $('ranges').hidden = !valid
+  if (!valid) {
+    $('limits').textContent = $('error').textContent
+    $('defaults-info').textContent = ''
+  }
   if (valid && rows.length) {
     seasonBars(rows, baseline)
-    drawCurve(rows, s)
+    if (home.both)
+      drawCurve(
+        rows.filter((r) => rateAt(sellBands(r.p, s), 19) !== null),
+        s,
+      )
   }
 }
 function changeCurrent(id) {
+  if (id !== 'custom') {
+    custom = null
+    saved.delete('custom')
+    expanded.delete('custom')
+  }
   current = id
   pair = [current === 'none' ? 'hero' : current, current === 'max' ? 'hero' : 'max']
-  currentOptions()
   render()
 }
-$('current').onchange = (e) => {
-  if (e.target.value === 'new') {
-    $('custom').reset()
-    e.target.value = current
-    $('editor').showModal()
-  } else changeCurrent(e.target.value)
+function findPlans() {
+  const brand = $('retailer').value
+  $('search').hidden = !brand || brand === 'other'
+  if ($('search').hidden) return
+  const exact = !$('by-id').hidden
+  const query = $(exact ? 'plan-id' : 'query').value.trim()
+  const hits = home.area.offers.filter(
+    (p) =>
+      p.brand === brand &&
+      (exact ? p.planId === query : p.name.toLowerCase().includes(query.toLowerCase())),
+  )
+  $('matches').innerHTML =
+    exact && !query
+      ? ''
+      : hits
+          .map(
+            (p) =>
+              `<button data-use="${p.id}">Use ${name(p)} →<small>${p.planId} · From ${p.start}</small>
+    <small>${escaped(home.area.network)} · ${money(p.supply)}/day · ${p.hours ? p.hours + ' free hours' : cents(p.buy[0][1]) + '/kWh'}</small>
+    <small>Updated ${p.updated.slice(0, 10)}</small></button>`,
+          )
+          .join('') ||
+        '<p class="sub">No match for this retailer in the sample. Check the details or enter your rates.</p>'
 }
-$('edit').onclick = () => {
+function searchById(exact) {
+  $('by-name').hidden = exact
+  $('by-id').hidden = !exact
+  $('mode').textContent = exact ? 'Search by name' : 'Find by plan ID'
+  findPlans()
+}
+function showManual(show) {
+  $('custom').hidden = $('compare').hidden = !show
+  $('manual').textContent = show ? 'Back to plan search' : 'Enter or edit rates'
+  $('search').hidden = show
+  if (!show) return findPlans()
   $('custom').reset()
-  for (const [key, value] of Object.entries(custom?.fields ?? {}))
-    $('custom').elements.namedItem(key).value = value
+  const fields = $('custom').elements
+  const base = byId(current)
+  // Do not flatten timed prices or inherit a rate from a failed search.
+  const reuse =
+    base &&
+    (base === custom ? base.area === home.area : home.area.offers.includes(base)) &&
+    (base.brand === $('retailer').value || (base === custom && $('retailer').value === 'other')) &&
+    !$('query').value &&
+    !$('plan-id').value
+  if (reuse) {
+    const values = base.fields ?? {
+      title: base.name,
+      supply: Number(base.supply.toFixed(8)),
+      day: base.buy.length === 1 ? Number(base.buy[0][1].toFixed(8)) : '',
+      fit: base.id === 'flat' ? base.sell[0][1] : '',
+    }
+    for (const [key, value] of Object.entries(values)) fields.namedItem(key).value = value
+  }
+  $('fit-help').hidden = !home.solar
+  for (const key of ['fit', 'sale']) {
+    const field = fields.namedItem(key)
+    field.closest('label').hidden = field.disabled = !home.solar
+  }
+  fields.namedItem('title').focus()
+}
+$('retailer').onchange = () => {
+  $('query').value = $('plan-id').value = ''
+  searchById(false)
+  showManual(false)
+}
+$('mode').onclick = () => {
+  searchById($('by-id').hidden)
+  $($('by-id').hidden ? 'query' : 'plan-id').focus()
+}
+$('query').oninput = $('plan-id').oninput = findPlans
+$('manual').onclick = () => showManual($('custom').hidden)
+$('edit').onclick = () => {
+  $('remove').hidden = current === 'none'
+  $('retailer').value = current === 'custom' ? 'other' : (byId(current)?.brand ?? '')
+  $('retailer').onchange()
   $('editor').showModal()
+  $('editor').scrollTop = 0
+  if (current === 'custom') showManual(true)
+}
+$('matches').onclick = (e) => {
+  const btn = e.target.closest('[data-use]')
+  if (!btn) return
+  $('editor').close()
+  changeCurrent(btn.dataset.use)
+}
+$('remove').onclick = () => {
+  $('editor').close()
+  $('custom').reset()
+  changeCurrent('none')
 }
 $('cancel').onclick = () => $('editor').close()
 $('custom').onsubmit = (e) => {
   e.preventDefault()
   const f = Object.fromEntries(new FormData(e.currentTarget))
+  // Preserve previously supplied export terms when temporarily editing an import-only home.
+  if (!home.solar && custom?.area === home.area && $('retailer').value === 'other') {
+    f.fit = custom.fields.fit ?? ''
+    f.sale = custom.fields.sale ?? ''
+  }
   if (
     Object.entries(f).some(
       ([key, value]) => key !== 'title' && !Number.isSafeInteger(Math.round(Number(value) * 1e6)),
@@ -964,12 +1428,14 @@ $('custom').onsubmit = (e) => {
   }
   const day = Number(f.day),
     peak = f.peak === '' ? day : Number(f.peak)
-  const fit = Number(f.fit),
-    sale = f.sale === '' ? fit : Number(f.sale)
+  const fit = f.fit ? Number(f.fit) : null,
+    sale = f.sale ? Number(f.sale) : fit
   custom = {
     id: 'custom',
+    caveat: 'Household override',
     brand: 'My rates',
     fields: f,
+    area: home.area,
     name: f.title.trim() || 'My current plan',
     buy:
       peak === day
@@ -990,7 +1456,7 @@ $('custom').onsubmit = (e) => {
     supply: Number(f.supply),
     topup: day,
     hours: 0,
-    note: 'Your entered rates. Refill at the daytime price. No free charging window or additional reward assumed.',
+    note: 'Your entered rates. No additional reward or special window assumed.',
   }
   $('editor').close()
   changeCurrent('custom')
@@ -1008,7 +1474,9 @@ $('curve-season').onchange = render
 function pointAt(event) {
   const chart = $('curve')
   if (!chart || !$('sales').checked) return
-  const x = new DOMPoint(event.clientX, event.clientY).matrixTransform(chart.getScreenCTM().inverse()).x
+  const x = new DOMPoint(event.clientX, event.clientY).matrixTransform(
+    chart.getScreenCTM().inverse(),
+  ).x
   const field = $($('curve-season').value)
   field.value = String(Math.round(((x - 58) / 456) * Number(field.max) * 2) / 2)
   render()
@@ -1031,7 +1499,53 @@ $('graph').onkeydown = (e) => {
   e.preventDefault()
   render()
 }
-for (const key of ['solar', 'battery']) $(key).oninput = suggest
+// Keep a separate entry draft so trying the Adelaide example never overwrites it.
+// Use identical units, precision and defaults in both places.
+const equipmentFields = { solar: 'panels', battery: 'storage' }
+for (const id of Object.keys(equipmentFields)) {
+  const control = $(id).closest('.size').cloneNode(true)
+  const field = control.querySelector('input')
+  field.id = 'entry-' + id
+  const hint = $(id + '-field').querySelector('small')
+  hint.id = id + '-hint'
+  field.setAttribute('aria-describedby', hint.id)
+  $(id + '-field').append(control)
+  $(id).oninput = suggest
+}
+function showCapacities() {
+  for (const [id, question] of Object.entries(equipmentFields)) {
+    const show = $('home').elements[question].value === 'yes'
+    $(id + '-field').hidden = $('entry-' + id).disabled = !show
+  }
+}
+showCapacities()
+const adjust = $('adjust')
+const motion = matchMedia('(prefers-reduced-motion: reduce)')
+// Reveal just enough of the panel to keep the table in view where possible.
+function revealAssumptions() {
+  const top = adjust.getBoundingClientRect().top
+  const bottom = adjust.querySelector('.pad').getBoundingClientRect().bottom
+  const offset = Math.min(top - 16, bottom + 16 - innerHeight)
+  if (offset > 0 || top < 0)
+    window.scrollBy({ top: top < 0 ? top - 16 : offset, behavior: motion.matches ? 'instant' : 'smooth' })
+}
+$('archive').querySelector('a').onclick = (event) => {
+  event.preventDefault()
+  adjust.querySelector('summary').focus({ preventScroll: true })
+  if (adjust.open) revealAssumptions()
+  else adjust.open = true
+}
+adjust.ontoggle = () => {
+  if (adjust.open) revealAssumptions()
+}
+$('back').onclick = () => {
+  adjust.open = false
+  focusComparison()
+}
+function focusComparison() {
+  $('place').focus({ preventScroll: true })
+  window.scrollTo(0, 0)
+}
 $('ranges').oninput = render
 document.querySelector('.toggles').onchange = render
 $('defaults').onclick = () => {
@@ -1071,26 +1585,102 @@ $('rows').onclick = (e) => {
     preventScroll: true,
   })
 }
-$('reset').onclick = () => {
-  $('solar').value = 10
-  $('battery').value = 32
+function clearStudy() {
+  $('solar').value = $('battery').value = ''
   saved.clear()
   expanded.clear()
   filters.clear()
   review = false
   custom = null
+  $('custom').reset()
+  $('method').open = false
+  $('retailer').value = $('plan-id').value = $('query').value = ''
   $('curve-season').value = 'summer'
-  current = 'hero'
+  current = 'none'
   pair = ['hero', 'max']
-  currentOptions()
-  $('defaults').click()
+  for (const id of ['grid', 'sales', 'rewards']) $(id).checked = true
+}
+$('network').onchange = () => {
+  home.area = networksFor(home.area.postcode).find((area) => area.network === $('network').value)
+  configureHome()
+  render()
+}
+function start(solar, battery, areas, example = false) {
+  if (!home || home.example !== example || example) clearStudy()
+  let changed = !home || home.solar !== solar || home.battery !== battery || home.example !== example
+  if (!example) {
+    for (const id of Object.keys(equipmentFields)) {
+      const field = $('entry-' + id)
+      const value = field.disabled ? '' : field.value
+      if ($(id).value !== value || !$(id).validity.valid) changed = true
+      $(id).value = value
+    }
+  }
+  adjust.open = false
+  const area = !example && areas.includes(home?.area) ? home.area : areas[0]
+  home = { solar, battery, both: solar && battery, area, example }
+  $('entry').hidden = true
+  $('results').hidden = $('reset').hidden = false
+  configureHome()
+  if (changed || example) suggest()
+  else render()
+  focusComparison()
+}
+function showEntry() {
+  if (home && !home.example) {
+    for (const id of Object.keys(equipmentFields)) $('entry-' + id).value = $(id).value
+  }
+  showCapacities()
+  $('entry').hidden = false
+  $('results').hidden = $('entry-error').hidden = true
+  $('location').textContent = 'Private · Stays in this tab'
+  $('reset').hidden = !home
+  $('postcode').focus({ preventScroll: true })
+  window.scrollTo(0, 0)
+}
+$('home').oninput = () => {
+  showCapacities()
+  $('entry-error').hidden = true
+}
+$('home').onsubmit = (e) => {
+  e.preventDefault()
+  const { panels, storage } = $('home').elements
+  const code = $('postcode').value.trim()
+  const warn = (field, message) => {
+    $('entry-error').textContent = message
+    $('entry-error').hidden = false
+    field.focus()
+  }
+  if (!/^[0-9]{4}$/.test(code))
+    return warn($('postcode'), 'Enter a four-digit postcode, including any leading zero.')
+  const areas = networksFor(code)
+  if (!areas.length)
+    return warn(
+      $('postcode'),
+      `This sample doesn’t cover ${code} yet. There may be plans in your area. Try the Adelaide example.`,
+    )
+  if (!panels.value) return warn(panels[0], 'Choose Yes or No for solar.')
+  if (!storage.value) return warn(storage[0], 'Choose Yes or No for a battery.')
+  showCapacities()
+  for (const id of Object.keys(equipmentFields)) {
+    const field = $('entry-' + id)
+    if (!field.disabled && !field.validity.valid)
+      return warn(field, `Enter a positive ${id} capacity with up to three decimals or leave it blank.`)
+  }
+  start(panels.value === 'yes', storage.value === 'yes', areas)
+}
+$('example').onclick = () => start(true, true, networksFor('5000'), true)
+$('change').onclick = showEntry
+$('reset').onclick = () => {
+  home = null
+  $('home').reset()
+  clearStudy()
+  showEntry()
 }
 document.querySelector('.axis').innerHTML = Array.from(
   { length: 9 },
   (_, i) => `<span style="left:${i * 12.5}%">${i === 4 ? 'Noon' : time(i * 3)}</span>`,
 ).join('')
-currentOptions()
-suggest()
 </script>
 </body>
 </html>

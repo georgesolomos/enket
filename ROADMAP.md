@@ -4,7 +4,7 @@
 
 **Make it easy for Australian battery owners to discover which electricity plans make their battery more valuable.** A household should see which offers deserve a closer look, how the choice changes between summer and winter and what it would need to do differently. Once the household adds its current plan, answer whether switching looks worthwhile.
 
-**Next up is [P8a.1](#p8a1-first-visit).** The owner has endorsed the product sequence below. Prove the experience on one page in South Australia before reassessing the backend. [PROGRESS.md](PROGRESS.md) records what already works, verification and the first task.
+**Next up is [P8a.2](#p8a2-battery-strategy-presets).** The P8a.1 first visit works locally. The 15-second shortlist target still needs a usability check. The owner has endorsed the product sequence below. Prove the experience on one page in South Australia before reassessing the backend. [PROGRESS.md](PROGRESS.md) records what already works, verification and the first task.
 
 ## Why the priorities changed after P7f
 
@@ -58,7 +58,7 @@ The [worked example](review/exports.md) checks successive rates under two clocks
 
 ### P8a. Define the household comparison
 
-**The local prototype is ready for the next three product steps.** Keep the shared buy and sell timeline, seasonal bars, export crossover, filters and shortlist on one page. Put adjustments below the results. The [design brief](design/README.md#agreed-product-direction) covers the four household types, current-plan lookup, preset behaviours and uncertainty examples.
+**The local prototype now supports a first visit.** Keep the shared buy and sell timeline, seasonal bars, export crossover, filters and shortlist on one page. Put adjustments below the results. The [design brief](design/README.md#agreed-product-direction) covers the four household types, current-plan lookup, preset behaviours and uncertainty examples.
 
 ### P8a.1 First visit
 

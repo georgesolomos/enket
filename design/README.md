@@ -2,7 +2,7 @@
 
 [Open the current scanner](household.html) · [Next task](../PROGRESS.md#next-steps) · [Roadmap](../ROADMAP.md#p8a-define-the-household-comparison)
 
-The scanner is a working, local design example. It opens with Adelaide 5000, four archived plans, numeric sizes and ZEROHERO selected. The proposed first visit, retailer search, strategy presets and broader coverage below are **agreed work still to build**. The [worked comparison](#first-comparison) records what the existing prototype does.
+The local scanner now starts with a blank postcode and two unanswered questions. Try **5000** for four archived Adelaide plans. All four equipment combinations have editable examples. Adding a current plan is optional. [The worked comparison](#first-comparison) is still available. Battery strategies and broader SA coverage are next.
 
 ## Agreed product direction
 
@@ -13,8 +13,9 @@ The household can change how it uses the battery when it changes plans. Keep hou
 ### First visit
 
 1. Ask for **postcode**, **Do you have solar?** and **Do you have a battery?** Keep the ownership answers independent and require an explicit answer to each. Preserve leading zeroes in postcodes. An unanswered question is different from “No”.
+   Each Yes reveals an optional field for solar capacity (kW) or usable battery capacity (kWh). A blank uses the labelled example size. Show which sizes are examples alongside the results. Ignore hidden capacity fields when No is selected.
 2. Show the comparison on the same page. Lead with local options, aligned buy and sell times, summer and winter indicative costs, filters and a shortlist. Show the seasonal bars and an export crossover when they help. Without a current plan, show comparative costs and the circumstances favouring each option. Avoid “Save $…” until a comparable reference exists.
-3. Make **Add my current plan** easy to find. Keep precise sizes, VPP preferences, reserve, inverter limits, detailed seasonal assumptions and any later telemetry optional. Offer them where they could change the result. Keep the scan free of a time slider and the adjustable assumptions below the results.
+3. Make **Add my current plan** easy to find. Keep precise sizes, VPP preferences, reserve, inverter limits, detailed seasonal assumptions and any later telemetry optional. Offer them where they could change the result. Keep the scan free of a time slider. The owner prefers **Comparison assumptions** directly below the plan rows, before the charts. The whole summary row toggles the panel and keeps key assumptions visible when closed. The shortcut above the table also opens it. Respect reduced motion. Edits flow back to **Change home**. Changing sizes resets suggested daily amounts.
 4. Label the defaults as examples. Use 10 kW solar and 32 kWh usable storage where present. The owner supplied these sizes for examples. The 5 kW inverter, reserve, household demand and other assumptions in [Suggested days](#suggested-days) remain illustrative. A preview before entry can show the example home if clearly identified.
 
 | Equipment | First useful comparison |
@@ -63,11 +64,19 @@ For example, keep OVO’s listed 1¢ visible with the conflicting dates. A label
 
 ## Existing prototype
 
-The following sections describe the scanner as it stands before P8a.1. Keep these examples available for replay as the first visit changes.
+### Other household examples
+
+The worked solar and battery example starts with meter flows. Reusing its half-kWh peak purchase for every household would make a home without storage look unrealistically cheap. For the other three paths, start with **16 kWh of household use** on each example day. Use 4 kWh overnight at the 1 am price, 4 kWh spread over 11 am–3 pm and 8 kWh at the 4–8 pm evening rate. Add 3.7 kW of heating during those four midday hours in winter. These amounts are illustrative choices for the prototype. Heating is adjustable, capped at 5 kW to leave room for the 1 kW midday load.
+
+- **Battery only** · Charge 10 kWh from the grid each day if storage above reserve allows. Limit the slider to 13 kWh, keeping delivered energy within the 12 kWh evening and overnight load. With 95% efficiency each way, the initial refill supplies 9.025 kWh, covering evening demand first. Winter leaves 1.3 kW of connection capacity, giving 3.9 versus 5.2 kWh into the charger over three versus four free hours. Move the rest to paid hours. No solar or grid-energy sales.
+- **Solar only** · Suggest 1 kWh of midday generation per kW of panels in summer and 0.2 in winter, rounded down to half kWh. Limit summer to four hours of available power up to 20 kWh and winter to at most 4 kWh in this cloudy example. At 10 kW, 4 kWh serves the home and 6 kWh is sold in summer. Winter offsets 2 kWh. No evening sales.
+- **Neither** · Charge all demand at the relevant import rates. Try changing evening use to see when the flat rate helps. Both paths without storage allow that adjustment. They omit the charging controls and export crossover.
+
+These examples compare plans within each setup. Changing ownership also changes the assumptions, so never use the difference to estimate a hardware payback.
 
 ### First comparison
 
-The earlier scanner marked ZEROHERO as current. The existing demo uses that as the editable starting point with 10 kW solar and a 32 kWh usable battery. These are illustrative outcomes using the [four archived offers](../audit/sapn/README.md) and the assumptions below. They are a regression example. The agreed Balanced preset has yet to be calibrated.
+Choose **5000**, **Yes** and **Yes** or try the Adelaide example. The page uses 10 kW solar and 32 kWh usable storage until adjusted. Choose **Add my current plan → GloBird → Use ZEROHERO** to reproduce the savings column. The [four archived offers](../audit/sapn/README.md) and assumptions below form a regression example. The Balanced preset has yet to be calibrated.
 
 | Plan | Summer day | Winter day | Annualised difference from ZEROHERO |
 | --- | ---: | ---: | ---: |
@@ -101,9 +110,11 @@ These are proposed settings for testing a decision. The original scanner inspire
 
 ### Current plan and filters
 
-Today the scanner offers a fixed dropdown of four plans, a no-reference option and manual rates. The custom option supports a flat price or representative prices for daytime and evening imports and exports. It assumes no special windows, caps, fees or rewards. Enter zero explicitly where applicable. Blank evening fields use the displayed daytime fallback. Use **No current plan** for annual cost without a saving claim. All changes are local to the tab. [The new lookup](#current-plan-lookup) will move manual entry to the end of the process.
+Search by retailer and name, or match the exact ID including @EME. A match uses the embedded revision, including its time bands, tiers and caveats. The four-offer sample has one revision per retailer. All four are historical examples with unconfirmed availability. There is no closed-plan archive. A network selector appears only for multiple candidate networks, currently exercised by a temporary test fixture.
 
-The current plan stays pinned as a reference even when a filter removes alternatives. Filters intersect. A star marks a shortlist candidate. **No VPP** excludes compulsory membership. The [customer report](../src/interpret/vpp.ts) supports optional membership on this one ZEROHERO revision. When comparing it as an alternative under No VPP, place it in review until access is confirmed. When it is current, leave the reference intact. Membership, control, reward access and export rights are separate questions. Zero solar or battery capacity rules out ZEROHERO. Missing sizes retain the published timeline and withhold estimates.
+**Enter or edit rates** creates a household override. The editor reuses compatible fields from an already selected plan. A failed search supplies no rates. Manual prices are flat or representative daytime and evening rates without special windows, caps, fees or rewards. Blank evening fields explicitly inherit daytime rates. Leave an unknown export rate blank or enter zero for a confirmed zero. A missing price with positive exports withholds the affected day and annual comparison. **Change plan → Clear current plan** restores annual costs alone. All changes stay in the tab.
+
+The current plan stays pinned as a reference even when a filter removes alternatives. Filters intersect. A star marks a shortlist candidate. **No VPP** excludes compulsory membership. The [customer report](../src/interpret/vpp.ts) supports optional membership on this one ZEROHERO revision. When comparing it as an alternative under No VPP, place it in review until access is confirmed. When it is current, leave the reference intact. Membership, control, reward access and export rights are separate questions. An explicit No to either ownership question rules out ZEROHERO. Blank sizes use the example. An invalid size retains the timeline and withholds estimates until corrected.
 
 ### What still needs checking
 
@@ -113,7 +124,7 @@ SolarMax assumes local time and successive tiers. The fixed AEST alternative shi
 
 The owner found the first text-heavy cards impenetrable. The next version split decisions across tabs and showed fixed purchase examples that excluded the reason for choosing a battery plan. The owner wants the speed of the earlier SA Battery Plan Scanner, an opinionated starting point and a comparison against the existing plan. The new page supersedes both earlier designs. Keep the first view free of a time slider. Place editable seasonal assumptions below the results.
 
-The owner has agreed to [P8a.1 through P8a.3](../ROADMAP.md#p8a1-first-visit). First test the page with only the three mandatory answers. Then test whether the three strategies explain a different choice for the same home. Finally widen the local SA comparison, preserving useful uncertain offers. Ask someone unfamiliar with Enket to identify a shortlist, a seasonal difference and a reason to change their choice. Aim for roughly 15 seconds to spot promising offers. This target still needs testing.
+The owner has agreed to [P8a.1 through P8a.3](../ROADMAP.md#p8a1-first-visit). The first visit has automated and visual checks. Next test whether the three strategies explain a different choice for the same home. Finally widen the local SA comparison, preserving useful uncertain offers. Ask someone unfamiliar with Enket to identify a shortlist, a seasonal difference and a reason to change their choice. Aim for roughly 15 seconds to spot promising offers. This target still needs testing.
 
 Keep this design exercise separate from production billing and v1 reports. The backend assessment follows the product work.
 
