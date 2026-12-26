@@ -182,7 +182,7 @@ test('mixed catalogue preserves all five earlier rows and compares both Happy Ho
   ])
   const baseline = compareHome(pilot([correction]), maximise)
   const r = compareHome(c, maximise)
-  assert.equal(r.version, 3)
+  assert.equal(r.version, 4)
   assert.equal(Object.keys(r.versions).length, 8)
   assert.deepEqual(r.free4, baseline.free4)
   for (const [k, v] of Object.entries(baseline.versions)) assert.deepEqual(r.versions[k], v)
@@ -229,7 +229,7 @@ test('missing or changed import evidence holds a used window independently of ev
     if (edit === 'tiny') b.rates[0]!.unitPrice = '0.00000001'
     if (edit === 'basis') c.variation = 'Free electricity capped at 8 kWh/hour.'
     const r = row(maximise, v)
-    assert.ok('freeWindow' in r.facts)
+    assert.equal(r.facts.family, 'flow-4free')
     assert.equal(r.summer.creditAUD, '3.075')
     assert.equal(r.summer.freeChargeKWh, '0')
     assert.equal(r.winter.netAUD.status, 'held')

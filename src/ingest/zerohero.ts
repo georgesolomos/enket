@@ -2,54 +2,21 @@ import type { ZeroheroTerms } from '../home/catalogue.ts'
 import { zero } from '../interpret/bands.ts'
 import { interpret, type Interpretation } from '../interpret/rules.ts'
 import type { Detail } from './source.ts'
-import { daily, requiresSystems, timed } from './windows.ts'
+import { daily, globirdImports, requiresSystems, timed } from './windows.ts'
 
 type Contract = Detail['electricityContract']
 const feedBands = timed('P1Y')
 
 function imports(c: Contract, i: Interpretation): Pick<ZeroheroTerms, 'purchases' | 'noonWindow'> {
-  const held = { purchases: null, noonWindow: null }
-  const { bands, issues, basis } = i.imports
-  if (
-    basis !== 'published' ||
-    i.clock !== 'LOCAL' ||
-    c.tariffPeriod.length !== 1 ||
-    issues.length ||
-    bands.length !== 3 ||
-    bands.some((b) => b.period !== 'P1D' || b.startDate !== '07-01' || b.endDate !== '06-30')
-  )
-    return held
-  const peak = bands.find((b) => daily(b.windows, '16:00-22:59'))?.rates
-  const shoulder = bands.find((b) =>
-    daily(b.windows, '00:00-11:59', '15:00-15:59', '23:00-23:59'),
-  )?.rates
-  const midday = bands.find((b) => daily(b.windows, '12:00-14:59'))?.rates
-  if (
-    !peak ||
-    !shoulder ||
-    !midday ||
-    [peak, shoulder].some(
-      (r) => r.length !== 1 || r[0]!.volume !== undefined || Number(r[0]!.unitPrice) <= 0,
-    ) ||
-    midday.length !== 2 ||
-    !zero(midday[0]!.unitPrice) ||
-    midday[1]!.volume !== undefined ||
-    Number(midday[1]!.unitPrice) <= 0
-  )
-    return held
+  const rates = globirdImports(c, i, '12:00')
+  if (!rates) return { purchases: null, noonWindow: null }
   return {
-    purchases: {
-      peak: peak[0]!.unitPrice,
-      midnightTo6: shoulder[0]!.unitPrice,
-      shoulder: shoulder[0]!.unitPrice,
-      midday: midday[0]!.unitPrice,
-      unit: 'KWH',
-    },
+    purchases: rates.purchases,
     noonWindow: {
       from: '12:00',
       until: '15:00',
-      listedDailyKWh: midday[0]!.volume === 50 ? 50 : null,
-      excessAUDPerKWh: midday[1]!.unitPrice,
+      listedDailyKWh: rates.volume === 50 ? 50 : null,
+      excessAUDPerKWh: rates.excessAUDPerKWh,
       conflictingPeriodDays: 28,
     },
   }

@@ -1,9 +1,10 @@
 import { priceUnits } from '../billing/money.ts'
-import type { AdjustedVersion, ZeroheroVersion } from './catalogue.ts'
+import type { AdjustedVersion, Four4freeVersion, ZeroheroVersion } from './catalogue.ts'
 import { creditFor, inputFor, kWh, min, type household } from './day.ts'
 
 type Sample = ReturnType<typeof household>
-type Tiers = Omit<NonNullable<AdjustedVersion['retailer']['evening']>, 'from' | 'until'>
+type Tiered = AdjustedVersion['retailer'] | Four4freeVersion['retailer']
+type Tiers = Omit<NonNullable<Tiered['evening']>, 'from' | 'until'>
 
 // Non-stacking daily tiers. Missing prices hold only positive dependent
 // quantities. Never shift energy for an explicitly zero return.
@@ -41,11 +42,7 @@ function inclusiveSale(offered: bigint, r: ZeroheroVersion['retailer'], enabled:
   })
 }
 
-export function solarSale(
-  r: AdjustedVersion['retailer'] | ZeroheroVersion['retailer'],
-  f: Sample,
-  incentive: boolean,
-) {
+export function solarSale(r: Tiered | ZeroheroVersion['retailer'], f: Sample, incentive: boolean) {
   if (f.offered === 0n) return { sold: 0n, credit: 0n, direct: f.direct }
   if (r.outsideAUDPerKWh === null) return { hold: 'daytime-price' } as const
   const sale =

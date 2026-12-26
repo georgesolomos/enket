@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { price } from '../home/catalogue.ts'
-import { windows, type Band } from '../interpret/bands.ts'
+import { windows, zero, type Band } from '../interpret/bands.ts'
+import type { Interpretation } from '../interpret/rules.ts'
 import type { Detail } from './source.ts'
 
 export function requiresSystems(c: Detail['electricityContract']) {
@@ -28,11 +29,12 @@ export function daily(spans: Band['windows'], ...expected: string[]) {
   )
 }
 
-export const timed = (period: 'P1D' | 'P1Y') =>
+export const timed = (period: 'P1D' | 'P1Y', volume: 15 | 30 = 15) =>
   z.array(
     z.object({
       payerType: z.literal('RETAILER'),
       scheme: z.literal('OTHER'),
+      description: z.string().catch(''),
       startDate: z.never().optional(),
       endDate: z.never().optional(),
       tariffUType: z.literal('timeVaryingTariffs'),
@@ -44,7 +46,7 @@ export const timed = (period: 'P1D' | 'P1Y') =>
           rates: z.tuple([
             z.object({
               measureUnit: z.literal('KWH'),
-              volume: z.literal(15).optional(),
+              volume: z.literal(volume).optional(),
               unitPrice: price.nullable().catch(null).optional(),
             }),
           ]),
@@ -52,3 +54,85 @@ export const timed = (period: 'P1D' | 'P1Y') =>
       ]),
     }),
   )
+
+export type EveningOrder = 'volume-first' | null
+
+// Match structured bands by window and volume, independently of order or
+// missing prices. The caller still needs evidence for reset and stacking.
+export function tieredFeed(
+  period: 'P1D' | 'P1Y',
+  volume: 15 | 30,
+  peakHours: string,
+  outsideHours: string,
+) {
+  const schema = timed(period, volume)
+  return (c: Detail['electricityContract']) => {
+    const blocks = schema.safeParse(c['solarFeedInTariff']).data?.map((s) => {
+      const band = s.timeVaryingTariffs[0]
+      return { ...band.rates[0], windows: band.timeVariations, description: s.description }
+    })
+    if (!blocks) return null
+    const outside = blocks.filter((b) => daily(b.windows, outsideHours))
+    const peak = blocks.filter((b) => daily(b.windows, peakHours))
+    if (outside.length + peak.length !== blocks.length) return null
+    const [off] = outside
+    const first = peak.find((b) => b.volume === volume)
+    const tail = peak.find((b) => b.volume === undefined)
+    return {
+      outside:
+        outside.length === 1 && off?.volume === undefined && off?.unitPrice && zero(off.unitPrice)
+          ? { audPerKWh: off.unitPrice, description: off.description }
+          : null,
+      evening: peak.length === 2 && first && tail ? { first, tail } : null,
+    }
+  }
+}
+
+// The two GloBird schedules share the same peak and one shoulder rate.
+// The first free hour and the supported allowance are product specific.
+export function globirdImports(
+  c: Detail['electricityContract'],
+  i: Interpretation,
+  from: '11:00' | '12:00',
+) {
+  const noon = from === '12:00'
+  const { bands, issues, basis } = i.imports
+  if (
+    basis !== 'published' ||
+    i.clock !== 'LOCAL' ||
+    c.tariffPeriod.length !== 1 ||
+    issues.length ||
+    bands.length !== 3 ||
+    bands.some((b) => b.period !== 'P1D' || b.startDate !== '07-01' || b.endDate !== '06-30')
+  )
+    return null
+  const peak = bands.find((b) => daily(b.windows, '16:00-22:59'))?.rates
+  const shoulder = bands.find((b) =>
+    daily(b.windows, noon ? '00:00-11:59' : '00:00-10:59', '15:00-15:59', '23:00-23:59'),
+  )?.rates
+  const midday = bands.find((b) => daily(b.windows, noon ? '12:00-14:59' : '11:00-14:59'))?.rates
+  if (
+    !peak ||
+    !shoulder ||
+    !midday ||
+    [peak, shoulder].some(
+      (r) => r.length !== 1 || r[0]!.volume !== undefined || Number(r[0]!.unitPrice) <= 0,
+    ) ||
+    midday.length !== 2 ||
+    !zero(midday[0]!.unitPrice) ||
+    midday[1]!.volume !== undefined ||
+    Number(midday[1]!.unitPrice) <= 0
+  )
+    return null
+  return {
+    purchases: {
+      peak: peak[0]!.unitPrice,
+      midnightTo6: shoulder[0]!.unitPrice,
+      shoulder: shoulder[0]!.unitPrice,
+      midday: midday[0]!.unitPrice,
+      unit: 'KWH' as const,
+    },
+    volume: midday[0]!.volume,
+    excessAUDPerKWh: midday[1]!.unitPrice,
+  }
+}

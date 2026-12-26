@@ -1,8 +1,8 @@
 # P9 household comparison pilot
 
-[The first five versions](../../test/home-fixture.ts) answer two questions for Adelaide 5000. Does the retailer credit make the two general Free 4 versions comparable for solar only? Does a paid refill change the winter choice for battery only? Future X Anytime provides a separate flat control. The [three Flow versions](#flow-power) show how a household can weigh winter charging against summer sales even when it cannot estimate the bill. [Both standard ZEROHERO circuits](#standard-zerohero) show what a household could do while managing the battery itself.
+[The first five versions](../../test/home-fixture.ts) answer two questions for Adelaide 5000. Does the retailer credit make the two general Free 4 versions comparable for solar only? Does a paid refill change the winter choice for battery only? Future X Anytime provides a separate flat control. The [three Flow versions](#flow-power) show how a household can weigh winter charging against summer sales even when it cannot estimate the bill. [Both standard ZEROHERO circuits](#standard-zerohero) show what a household could do while managing the battery itself. [FOUR4FREE](#four4free) shows when paying on time changes the choice.
 
-Run the [catalogue](../../test/catalogue.test.ts), [household](../../test/home.test.ts), [Flow](../../test/flow.test.ts) and [ZEROHERO](../../test/zerohero.test.ts) tests with `mise exec -- node --test test/catalogue.test.ts test/home.test.ts test/flow.test.ts test/zerohero.test.ts`. To inspect the test scenario locally from the repository root, run
+Run the [catalogue](../../test/catalogue.test.ts), [household](../../test/home.test.ts), [Flow](../../test/flow.test.ts), [ZEROHERO](../../test/zerohero.test.ts) and [FOUR4FREE](../../test/four4free.test.ts) tests with `mise exec -- node --test test/catalogue.test.ts test/home.test.ts test/flow.test.ts test/zerohero.test.ts test/four4free.test.ts`. To inspect the test scenario locally from the repository root, run
 
 ```sh
 mise exec -- node --input-type=module <<'JS'
@@ -29,7 +29,7 @@ JS
 
 [Monthly days](day.ts) use the [Adelaide assumptions](../../design/README.md#suggested-days), local all-week hours, 6 kW import limit, 10 kW inverter and export limit, and a protected 2 kWh up to capacity. The 24 kWh shared threshold is an explicit example. The source zero tier has no volume. Free 4 uses 11 am–3 pm, with possible refills at 10–11 am, 3–4 pm and 4–6 am. Preserve the household load and replace only dearer later purchases after losses. No stored sales on flat credits, so Balanced and Maximise earnings coincide. This is a repeating energy balance with advance knowledge of the day. It cannot verify chronological dispatch.
 
-Seasonal flows are daily AC kWh means. Costs are AUD per day or per 365-day example. The 10% illustrative purchase and supply uplift excludes credits. Integer ratios preserve energy, efficiency and price precision through aggregation and ranking. Return decimal strings to 12 places at most. Zero direct sales need no credit. An unavailable input holds dependent amounts. Both separate circuits stay unpriced. Future X assumes the missing purchase unit is kWh and uses its undated 3¢ credit conditionally. The example withholds its annual amount because the listed end falls inside the next 365 days.
+Seasonal flows are daily AC kWh means. Costs are AUD per day or per 365-day example. The 10% illustrative purchase and supply uplift excludes credits. Integer ratios preserve energy, efficiency and price precision through aggregation and ranking. Return decimal strings to 12 places at most. Zero direct sales need no credit. An unavailable input holds dependent amounts. Separate controlled-load circuits stay unpriced. Future X assumes the missing purchase unit is kWh and uses its undated 3¢ credit conditionally. The example withholds its annual amount because the listed end falls inside the next 365 days.
 
 **Intentional difference from the prototype** · Without a correction the four stale Free 4 listings support no solar-only suggestion. The page separately assumes 1¢ on 704475. Applying the test fact to all four makes 704473 cheaper by $281.2106 in purchases. No household access, battery export permission or real settlement follows. Keep the [isolated experiment](../../audit/p8b.md#reproduce-the-experiment) separate.
 
@@ -69,4 +69,23 @@ The [monthly example](day.ts) buys the 11 am heating shortfall at 45¢ before up
 
 **What changes the result?** At 10 kW and 32 kWh, Balanced offers 8.25 kWh of stored solar on a summer day. Indicative daily cost is $2.035 supply − $0.825 export credit − $0.85 reward = **$0.36**. With only the base credit it becomes $1.02. With the incentive but no reward it becomes $1.21. Maximise earnings sells 16.5 kWh for $1.53 with the incentive. [Independent tests](../../test/zerohero.test.ts) also check the 4.4 kW Balanced reference at about $648/year for the [payment example](../../design/README.md#payment-discounts). No annual ranking or permission follows from these examples.
 
-**Compatibility.** Rebuild the pilot catalogue as `home-3` with `adelaide-3` rules for result version 3. The new version carries the ZEROHERO facts, separate preferences, assumptions and seasonal reward. The eight prior versions retain their results. The browser receives allowlisted facts and local requests only. The private v1 report format and prototype remain separate.
+## FOUR4FREE
+
+**Does paying on time change the choice?** In the [portable comparison](../../test/four4free.test.ts), a 4.4 kW solar home with 32 kWh usable and Balanced pays an indicative **$648.34/year on standard ZEROHERO**. Both plans use the same equipment, usage and weather. These examples use the general versions.
+
+| Pay on time | Direct debit | Assumed discount | FOUR4FREE per year | Lower annual example |
+| --- | --- | ---: | ---: | --- |
+| Yes | Yes | 3% | $639.49 | FOUR4FREE by $8.84 |
+| Yes | No | 2% | $646.72 | FOUR4FREE by $1.62 |
+| No | Yes | 0% | $661.17 | ZEROHERO by $12.84 |
+| No | No | 0% | $661.17 | ZEROHERO by $12.84 |
+
+**How to reproduce it.** Pass `home: { postcode: '5000', solar: true, battery: true, solarKW: 4.4 }` with the fixture instant to [compareHome](compare.ts). The optional `payment.payOnTime` and `payment.directDebit` booleans both default to true. The [test](../../test/four4free.test.ts) constructs the two-plan catalogue and runs all four cases. Neither switch authorises a payment or establishes eligibility.
+
+The winter refill covers remaining household needs. Summer supplies 615.282715 kWh of evening sales over 182 days after home use, losses and the half-share on Balanced. The annual example is 365 × $1.98 × (1 − discount fraction) − $61.5282715. **Compare before rounding.** With the extra 1% the difference is $8.8448772, which the prototype displays as $9. The extra 1% requires both conditions. Confirm that the discounts add on the same charges. Where energy purchases occur, discount supply and all usage including paid refills before subtracting credits. Keep gross amounts and the deduction separate. Missing or conflicting evidence holds a requested discount and the net, leaving independent amounts visible. A one-off credit is an excluded note confined to its revision. Neither selected revision has one.
+
+**What the hours mean.** [Both versions](../../test/four4free-fixture.ts) share the first 30 kWh of general use daily at 11 am–3 pm between the house and battery. The listed 20¢ excess before uplift is beyond the example connection's four-hour maximum of 24 kWh. With a battery alone, winter heating leaves 5.2 kWh for charging. Balanced can buy another 3.6643 kWh at 4–6 am to cover the evening peak after losses. Check smart metering, access and charging rights. The controlled version retains general-use days and holds the annual amount.
+
+**What the exports assume.** From 4–11 pm the listed prices are 10¢ then 6¢ on the general version, or 8¢ then 5¢ with controlled load. The [private projection](../ingest/four4free.ts) retains the yearly period and the 11 pm–midnight zero band. A daily reset after the first 30 kWh needs matching wording and an explicit tier interpretation. Extending zero to daytime separately needs the all-other-hours clause. Verify both assumptions and stored-solar rights. The 6–9 pm example cannot reach the tail, so the tests also price 29,999, 30,000 and 30,001 Wh directly against each projected schedule.
+
+**Compatibility.** Rebuild as `home-4` with `adelaide-4` rules for result version 4. The ten previous rows retain their results. Only allowlisted facts and local requests reach the worker. The private v1 report format and prototype remain separate.

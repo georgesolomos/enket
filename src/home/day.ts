@@ -26,6 +26,12 @@ export const request = z.strictObject({
   vpp: preference,
   retailerControl: preference,
   zerohero,
+  payment: z
+    .strictObject({
+      payOnTime: z.boolean().default(true),
+      directDebit: z.boolean().default(true),
+    })
+    .prefault({}),
   circuit: z.enum(['unsure', 'yes', 'no']).default('unsure'),
 })
 export type HomeRequest = z.input<typeof request>
@@ -36,7 +42,8 @@ const sun = [631, 580, 466, 337, 240, 195, 215, 285, 393, 495, 569, 641]
 export const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 // Sizes to 0.01 kW × generation to 0.01 × shares to 0.01. Include both
 // denominators so 95% each way and the inverse refill are exact.
-export const kWh = 1_000_000n * 361n * 400n
+// The last factor preserves whole percentage discounts on exact costs.
+export const kWh = 1_000_000n * 361n * 400n * 100n
 const energy = (n: number) => (BigInt(Math.round(n * 100)) * kWh) / 100n
 export const min = (a: bigint, b: bigint) => (a < b ? a : b)
 const positive = (a: bigint) => (a > 0n ? a : 0n)
@@ -153,14 +160,17 @@ export function day(v: Version, f: Day, assumeDailyTier: boolean) {
   const noon = v.family === 'zerohero'
   const before = noon ? f.midday / 4n : 0n
   const room = noon ? (f.room * 3n) / 4n : f.room
-  const limit = noon ? (assumeDailyTier ? v.noonWindow!.listedDailyKWh : null) : v.fairUseExampleKWh
+  const listedTier = noon || v.family === 'four4free'
+  let limit: number | null = v.fairUseExampleKWh
+  if (noon) limit = assumeDailyTier ? v.noonWindow!.listedDailyKWh : null
+  if (v.family === 'four4free') limit = v.freeWindow!.listedDailyKWh
   const window = sharedWindow(
-    noon || v.family === 'free4',
+    listedTier || v.family === 'free4',
     limit === null ? null : energy(limit),
     f.midday - before,
     min(f.needed, room),
   )
-  if (window.hold) return noon ? ({ hold: 'daily-tier-unconfirmed' } as const) : window
+  if (window.hold) return listedTier ? ({ hold: 'daily-tier-unconfirmed' } as const) : window
   const { freeHouse, freeCharge } = window
   const peak = priceUnits(p.peak)!,
     night = priceUnits(p.midnightTo6)!,
@@ -179,9 +189,10 @@ export function day(v: Version, f: Day, assumeDailyTier: boolean) {
     storedInput += add
     remaining -= add
   }
-  if (!noon && shoulder < night) topUp(shoulder, f.shoulderRoom)
+  // Neither GloBird offer has a cheaper shoulder refill. Use 04–06 only.
+  if (v.family === 'free4' && shoulder < night) topUp(shoulder, f.shoulderRoom)
   topUp(night, f.nightRoom)
-  if (!noon && shoulder >= night) topUp(shoulder, f.shoulderRoom)
+  if (v.family === 'free4' && shoulder >= night) topUp(shoulder, f.shoulderRoom)
   const delivered = outputFor(storedInput)
   const peakGrid = positive(8n * kWh - delivered)
   const nightGrid = 4n * kWh - positive(delivered - 8n * kWh)

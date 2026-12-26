@@ -7,6 +7,7 @@ import { study } from '../examples/scenarios.ts'
 import { example, period } from '../examples/opportunities.ts'
 import { normalise } from '../src/offer.ts'
 import { flowVersions, fourFree, flowCatalogue } from './flow-fixture.ts'
+import { four4free } from './four4free-fixture.ts'
 import { zerohero, heroCatalogue } from './zerohero-fixture.ts'
 import { buildCatalogue } from '../src/ingest/catalogue.ts'
 import { at, pilot, correction, input as homeInput, versions, anytime } from './home-fixture.ts'
@@ -115,11 +116,8 @@ partial.electricityContract.variation = 'Test monthly PEA.'
 partial.selection.eveningOrder = null
 homeCases.push([flowCatalogue(partial), both])
 
-const ten = buildCatalogue(
-  at,
-  [...versions(), anytime(), ...flowVersions(), zerohero(), zerohero(true)].map(homeInput),
-  [correction],
-)
+const originals = [...versions(), anytime(), ...flowVersions(), zerohero(), zerohero(true)]
+const ten = buildCatalogue(at, originals.map(homeInput), [correction])
 const independent = { ...both, vpp: 'decline', retailerControl: 'decline' }
 for (const request of [
   both,
@@ -138,6 +136,34 @@ for (const request of [
 const missingReward = zerohero()
 missingReward.electricityContract.incentives.splice(1, 1)
 homeCases.push([heroCatalogue(missingReward), independent])
+
+const twelve = buildCatalogue(at, [...originals, four4free(), four4free(true)].map(homeInput), [
+  correction,
+])
+for (const payOnTime of [true, false])
+  for (const directDebit of [true, false])
+    homeCases.push([
+      twelve,
+      {
+        ...both,
+        home: { ...both.home, solarKW: 4.4 },
+        payment: { payOnTime, directDebit },
+      },
+    ])
+for (const request of [
+  both,
+  { ...both, strategy: 'maximise-earnings' },
+  { ...both, storedSales: 'decline', gridCharging: 'decline' },
+  { ...both, home: { ...both.home, solar: false } },
+  { ...both, home: { ...both.home, battery: false } },
+  { ...both, home: { ...both.home, solar: false, battery: false } },
+])
+  homeCases.push([twelve, request])
+const missingDebit = four4free()
+missingDebit.electricityContract.discounts.shift()
+const noReset = four4free(true)
+noReset.selection.eveningOrder = null
+homeCases.push([buildCatalogue(at, [missingDebit, noReset].map(homeInput), []), both])
 
 const worker = await browserBundle('test/worker.mjs')
 const browser = await launchTestBrowser()

@@ -1,4 +1,4 @@
-import { daily, requiresSystems, timed } from './windows.ts'
+import { daily, requiresSystems, tieredFeed, type EveningOrder } from './windows.ts'
 import type { AdjustedVersion, AdjustedTerms } from '../home/catalogue.ts'
 import { extract, missingUnit, zero } from '../interpret/bands.ts'
 import { interpret, type Interpretation } from '../interpret/rules.ts'
@@ -6,7 +6,6 @@ import type { Detail } from './source.ts'
 
 type Contract = Detail['electricityContract']
 type Retailer = AdjustedVersion['retailer']
-export type EveningOrder = NonNullable<Retailer['evening']>['dailyOrder']
 
 // Both Happy Hour versions list only positive estimates. Validate the
 // complete shape before reporting no free period. Never price these rates.
@@ -80,31 +79,23 @@ function freeWindow(
   }
 }
 
-const feedBands = timed('P1D')
+const feedBands = tieredFeed('P1D', 15, '17:30-21:29', '21:30-17:29')
 
 // Retain a missing price separately from the identity of its block. A
 // missing second price need not prevent a sale wholly in the first block.
 function timedRetailer(c: Contract, published: boolean, order: EveningOrder): Retailer {
   const result: Retailer = { basis: 'timed', outsideAUDPerKWh: null, evening: null }
   if (!published || c['timeZone'] !== 'LOCAL') return result
-  const parsed = feedBands.safeParse(c['solarFeedInTariff']).data
-  if (!parsed) return result
-  const blocks = parsed.map((s) => s.timeVaryingTariffs[0])
-  const outside = blocks.filter((b) => daily(b.timeVariations, '21:30-17:29'))
-  const peak = blocks.filter((b) => daily(b.timeVariations, '17:30-21:29'))
-  if (outside.length + peak.length !== blocks.length) return result
-  const off = outside[0]?.rates[0]
-  if (outside.length === 1 && off?.volume === undefined && off?.unitPrice && zero(off.unitPrice))
-    result.outsideAUDPerKWh = off.unitPrice
-  const first = peak.find((b) => b.rates[0].volume === 15)
-  const tail = peak.find((b) => b.rates[0].volume === undefined)
-  if (peak.length === 2 && first && tail)
+  const bands = feedBands(c)
+  if (!bands) return result
+  result.outsideAUDPerKWh = bands.outside?.audPerKWh ?? null
+  if (bands.evening)
     result.evening = {
       from: '17:30',
       until: '21:30',
       firstKWh: 15,
-      firstAUDPerKWh: first.rates[0].unitPrice ?? null,
-      tailAUDPerKWh: tail.rates[0].unitPrice ?? null,
+      firstAUDPerKWh: bands.evening.first.unitPrice ?? null,
+      tailAUDPerKWh: bands.evening.tail.unitPrice ?? null,
       dailyOrder: order,
     }
   return result

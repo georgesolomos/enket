@@ -1,6 +1,8 @@
 import { extract, zero } from '../interpret/bands.ts'
-import { catalogue, price, type Version } from '../home/catalogue.ts'
-import { adjustedTerms, type EveningOrder } from './adjusted.ts'
+import { catalogue, price, type Version, type Four4freeTerms } from '../home/catalogue.ts'
+import { adjustedTerms } from './adjusted.ts'
+import type { EveningOrder } from './windows.ts'
+import { four4freeTerms } from './four4free.ts'
 import { zeroheroTerms } from './zerohero.ts'
 import { canonical, hash } from './store.ts'
 import {
@@ -20,6 +22,7 @@ export type Selection = {
   scope: Scope
   family: Version['family']
   eveningOrder?: EveningOrder
+  signupNote?: Four4freeTerms['signupNote']
   controlledLoad: boolean
   fairUseExampleKWh: 24 | null
 }
@@ -128,7 +131,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     (adjusted
       ? controlledLoad || fairUseExampleKWh !== null
       : d.brand === 'flow-power' ||
-        (d.brand === 'globird') !== (family === 'zerohero') ||
+        (d.brand === 'globird') !== (family === 'zerohero' || family === 'four4free') ||
         c['pricingModel'] !== model)
   )
     throw Error('Unreviewed product or revision')
@@ -149,6 +152,14 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     ...availability(o),
     supplyAUD,
   }
+  if (family === 'four4free') {
+    if (fairUseExampleKWh !== null) throw Error('Unexpected FOUR4FREE assumptions')
+    return {
+      ...identity,
+      ...four4freeTerms(d, controlledLoad, s.eveningOrder ?? null, s.signupNote ?? null),
+    }
+  }
+  if (s.signupNote !== undefined) throw Error('Unexpected sign-up note')
   if (family === 'zerohero') {
     if (fairUseExampleKWh !== null || s.eveningOrder !== undefined)
       throw Error('Unexpected ZEROHERO assumptions')
@@ -182,6 +193,6 @@ export function buildCatalogue(
   const versions = inputs.map(({ capture, selection }) =>
     project(observe(capture, area), selection, active),
   )
-  const content = { schema: 'home-3', rulesId: 'adelaide-3', ...area, observedAt, versions }
+  const content = { schema: 'home-4', rulesId: 'adelaide-4', ...area, observedAt, versions }
   return catalogue.parse({ ...content, catalogueId: hash(canonical(content)) })
 }

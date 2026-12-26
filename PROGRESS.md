@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 26 December 2026
 
-**[P9](#next-steps) now compares ten Adelaide versions locally, including [both standard ZEROHERO circuits](src/home/README.md#standard-zerohero).** The Flow Power work is committed at `abacfcb`. The ZEROHERO changes await commit and hosted CI. The first five versions passed [Ubuntu 24.04](https://github.com/georgesolomos/enket/actions/runs/51944645958/job/160602765798) at `c59ef3a`. No live override, household eligibility or complete pilot bill is approved.
+**[P9](#next-steps) now compares twelve Adelaide versions locally, including [both FOUR4FREE circuits](src/home/README.md#four4free).** Flow Power and standard ZEROHERO are committed at `abacfcb` and `9640435`. FOUR4FREE awaits commit and hosted CI. The first five versions passed [Ubuntu 24.04](https://github.com/georgesolomos/enket/actions/runs/51944645958/job/160602765798) at `c59ef3a`. No live override, household eligibility or complete pilot bill is approved.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -246,11 +246,19 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 **Indicative example** · The [portable tests](test/zerohero.test.ts) reproduce Balanced at $0.36 per summer day and about $2.13 per winter day with both systems at 10 kW and 32 kWh. Selling 8.25 kWh earns 82.5¢ including the base. The separate $1 reward contributes 85¢ on a model day with no evening imports, counted once. Maximise earnings sells 16.5 kWh for $1.53. At 4.4 kW Balanced gives $648.3356057 for the general-use year. The controlled circuit retains general-use days only.
 
-**Boundary** · Rebuild as `home-3` and `adelaide-3` for [compareHome](src/home/compare.ts) result v3. [Private projection](src/ingest/zerohero.ts) uses the existing VPP classification, the selected circuit, structured equipment and local hours. [Shared window checks](src/ingest/windows.ts) and [stored sales](src/home/sales.ts) also serve Flow. [Repeated days](src/home/day.ts) apply the noon start, paid refill and conservative zero-import test. [Three assumptions](src/home/README.md#standard-zerohero) control the daily tier, inclusive incentive and reward frequency independently. Leave the conflict with 28-day terms open. Do not infer a real entitlement, settlement or consent.
+**Boundary** · This checkpoint used `home-3` and `adelaide-3` for [compareHome](src/home/compare.ts) result v3. [Private projection](src/ingest/zerohero.ts) uses the existing VPP classification, the selected circuit, structured equipment and local hours. [Shared window checks](src/ingest/windows.ts) and [stored sales](src/home/sales.ts) also serve Flow. [Repeated days](src/home/day.ts) apply the noon start, paid refill and conservative zero-import test. [Three assumptions](src/home/README.md#standard-zerohero) control the daily tier, inclusive incentive and reward frequency independently. Leave the conflict with 28-day terms open. Do not infer a real entitlement, settlement or consent.
 
 **Verified locally** · Node 26.15.1 on macOS. `mise exec -- npm run check` passed 292/292 tests and the probe in the workspace and in a portable copy without private archives. The copy installed from cache with `npm ci --offline --no-audit --no-fund`. npm warned about esbuild postinstall and both bundles worked. The 43 catalogue and household tests passed in UTC, Australia/Adelaide and America/New_York. Coverage reached 99.46% lines and 95.92% branches overall and 100% of both across the changed source modules. A separate local comparison with `abacfcb` matched all eight earlier rows and Free 4 suggestions across 96 combinations of hardware, strategies, vetoes and correction states. The portable copy passed sandboxed Chromium worker parity for all 30 household comparisons including the previous 18, the desktop and phone plan comparison and the isolated prototype experiment. Both historical GloBird projections matched the reduced fixtures except byte-dependent keys using the local `.enket/p8a3` archive. No full archive replay, live refresh, other browser, hosted CI verification, approval or deployment.
 
-**Awaiting commit** · Include `src/home/`, `src/ingest/{adjusted,catalogue,windows,zerohero}.ts`, `test/zerohero-fixture.ts`, `test/zerohero.test.ts`, updated Flow and worker tests, inventory and documentation. No prototype or v1 report changes.
+### P9 · FOUR4FREE
+
+**Household decision** · At 4.4 kW solar and 32 kWh usable on Balanced, [the portable comparison](test/four4free.test.ts) holds standard ZEROHERO at $648.3356057. Paying on time puts FOUR4FREE ahead at $646.7177285, or $639.4907285 with direct debit. Without on-time payment, either debit setting gives $661.1717285. The [worked example](src/home/README.md#four4free) explains how a margin as small as $1.62 depends on payment and export assumptions. Both circuits retain general-use days and only the general version gives an annual amount.
+
+**Boundary** · Rebuild as `home-4` and `adelaide-4` for [compareHome](src/home/compare.ts) result v4. The [private projection](src/ingest/four4free.ts) checks two exact revisions, payment clauses and evidence for the daily export tiers and daytime zero. [Shared band checks](src/ingest/windows.ts) serve GloBird purchases and both retailers' tiered exports. Preserve the yearly feed period and daytime gap. [Payment settings](src/home/day.ts) default on as examples. Apply 3%, 2% or 0% to gross supply and usage including paid refills before credits. Neither payment, discount eligibility nor stored-solar rights are authorised. The synthetic $200 note stays excluded. The 6 kW connection cannot reach the 30 kWh import tail in four hours. The inverter cannot reach the 30 kWh export tail in the three-hour sale. Test the projected 10/6¢ and 8/5¢ schedules separately at ±1 Wh.
+
+**Verified locally** · Node 26.15.1 on macOS. `mise exec -- npm run check` passed 305/305 tests and the probe here and in a clean portable copy without private archives. The copy used cached `npm ci --offline --no-audit --no-fund`. npm warned about esbuild postinstall. Both bundles worked. The 56 catalogue and household tests passed under UTC, Australia/Adelaide and America/New_York. Coverage reached 99.48% lines and 96.03% branches overall and 100% of both on all changed source modules. A local comparison with `9640435` matched all ten earlier rows and Free 4 suggestions in 384 cases across hardware, strategies, vetoes and correction states. The portable copy passed sandboxed Chromium worker parity for all 41 household cases including the previous 30, the desktop and phone plan comparison and the separate prototype experiment. Both historical listing and detail projections from `.enket/p8a3` matched the [reduced fixtures](test/four4free-fixture.ts) except byte-dependent keys. No full archive replay, live refresh, other browser, hosted CI verification, approval or deployment.
+
+**Awaiting commit** · Include `src/home/`, `src/ingest/{adjusted,catalogue,four4free,windows,zerohero}.ts`, `test/four4free-fixture.ts`, `test/four4free.test.ts`, updated Flow and worker tests, [inventory](test/plan-comparison.md) and documentation. No prototype or v1 report changes.
 
 ## Code map and invariants
 
@@ -296,11 +304,11 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P9 · Payment discounts and clock cases
+### P9 · Clock cases
 
-**First action** · Start with a failing portable [4.4 kW payment reversal](design/README.md#payment-discounts) against the [ZEROHERO reference](test/zerohero.test.ts). Add both GloBird FOUR4FREE circuits. Exercise all four on-time and direct debit combinations on gross supply and usage before credits, version-specific export tiers and the excluded one-off note. Keep the annual circuit hold. Preserve the ten versions, worker parity and separate prototype checks. Then continue clock cases in the [delivery order](audit/p8b.md#delivery-order).
+**First action** · Start with a failing portable SolarMax clock case. Use the [earlier import](review/timed.md) and [export](review/exports.md) exercises to distinguish Adelaide local time from fixed AEST at the same instants. Keep the household example conditional. Preserve the daytime credit displaced by evening sales, both directions' tier limits and uncertainty about clock precedence. Follow the [P8b field map](audit/p8b.md#field-ownership-and-acceptance-cases) and [delivery order](audit/p8b.md#delivery-order). Retain all twelve versions, worker parity and separate prototype checks.
 
-Check hosted CI for Flow Power and ZEROHERO when available. Keep the 13/71 historical sample separate from the later 90/624 window study and national inventory. The managed register and publication remain P10 and P11. No private files are required for the next portable tests.
+Check hosted CI for Flow Power, ZEROHERO and FOUR4FREE when available. Keep the 13/71 historical sample separate from the later 90/624 window study and national inventory. The managed register and publication remain P10 and P11. No private files are required for the next portable tests.
 
 **Default filter check** · Of 345 in-date time-of-use records, 86 have a recognised timed zero tier or timed export. The four other window records are Flow Power single-rate variants with timed exports. Of the 86, ten have conditional discount entries and none has a guaranteed discount entry, SENIOR_CARD or LOYALTY_MEMBER condition. Across all 345 there are 37 with guaranteed and 32 with conditional discounts. Eligibility codes miss some membership terms, including AGL Velocity under OTHER. Retain relevant caveats and known restrictions when deferring filters.
 
@@ -324,7 +332,7 @@ mise exec -- npm run typecheck:all
 mise exec -- npm test
 mise exec -- node audit/p8b.mjs
 mise exec -- npm run test:coverage
-mise exec -- node --test test/catalogue.test.ts test/home.test.ts test/flow.test.ts test/zerohero.test.ts
+mise exec -- node --test test/catalogue.test.ts test/home.test.ts test/flow.test.ts test/zerohero.test.ts test/four4free.test.ts
 # Optional local measurements and examples
 mise exec -- npm run bench
 mise exec -- node examples/billing.ts

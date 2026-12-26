@@ -10,7 +10,7 @@ const dates = z
 // Daily Adelaide local hours. Only schedules verified against these exact
 // intervals by the private builder enter this first set of household rules.
 // Hours in the comments below describe Free 4. Future X is flat.
-// ZEROHERO uses the separate noon and peak boundaries described below.
+// GloBird peak is 16–23. ZEROHERO starts its free period at noon.
 const purchases = z.strictObject({
   midnightTo6: price,
   peak: price, // 06–10 and 16–24
@@ -118,6 +118,16 @@ const adjusted = identity
       ? v.usage === 'TIME_OF_USE' && v.freeWindow !== 'none'
       : v.freeWindow === null || v.freeWindow === 'none',
   )
+const globirdPurchases = purchases
+  .refine(
+    (p) =>
+      p.unit === 'KWH' &&
+      Number(p.midday) === 0 &&
+      Number(p.peak) > 0 &&
+      Number(p.shoulder) > 0 &&
+      p.shoulder === p.midnightTo6,
+  )
+  .nullable()
 // ZEROHERO has three midday hours (12–15), peak 16–23 and the same
 // shoulder price at all other times. Keep the two benefits out of base rates.
 const benefitHours = { from: z.literal('18:00'), until: z.literal('21:00') }
@@ -135,16 +145,7 @@ const zerohero = identity
     }),
     fairUseExampleKWh: z.null(),
     government: z.tuple([]),
-    purchases: purchases
-      .refine(
-        (p) =>
-          p.unit === 'KWH' &&
-          Number(p.midday) === 0 &&
-          Number(p.peak) > 0 &&
-          Number(p.shoulder) > 0 &&
-          p.shoulder === p.midnightTo6,
-      )
-      .nullable(),
+    purchases: globirdPurchases,
     noonWindow: z
       .strictObject({
         from: z.literal('12:00'),
@@ -177,15 +178,74 @@ const zerohero = identity
   .refine((v) => (v.purchases === null) === (v.noonWindow === null))
 export type ZeroheroVersion = z.infer<typeof zerohero>
 export type ZeroheroTerms = Omit<ZeroheroVersion, keyof z.infer<typeof identity>>
+// FOUR4FREE has no generation or storage prerequisite. Only the
+// general-use circuit supplies the repeated days, even on the CL version.
+const four4free = identity
+  .extend({
+    family: z.literal('four4free'),
+    controlledLoad: z.boolean(),
+    fairUseExampleKWh: z.null(),
+    government: z.tuple([]),
+    purchases: globirdPurchases,
+    freeWindow: z
+      .strictObject({
+        from: z.literal('11:00'),
+        until: z.literal('15:00'),
+        listedDailyKWh: z.literal(30).nullable(),
+        excessAUDPerKWh: price,
+      })
+      .nullable(),
+    payment: z.strictObject({
+      basis: z.literal('gross-supply-and-usage'),
+      onTimePercent: z.literal(2).nullable(),
+      additionalOnTimeDebitPercent: z.literal(1).nullable(),
+    }),
+    signupNote: z
+      .strictObject({
+        aud: price,
+        afterDays: z.int().positive(),
+        treatment: z.literal('excluded'),
+      })
+      .nullable(),
+    retailer: z
+      .strictObject({
+        basis: z.literal('timed'),
+        listedPeriod: z.literal('P1Y').nullable(),
+        listedOutside: z
+          .strictObject({
+            from: z.literal('23:00'),
+            until: z.literal('24:00'),
+            audPerKWh: price.regex(/^0+(?:\.0+)?$/),
+          })
+          .nullable(),
+        outsideAUDPerKWh: price.regex(/^0+(?:\.0+)?$/).nullable(),
+        evening: z
+          .strictObject({
+            from: z.literal('16:00'),
+            until: z.literal('23:00'),
+            firstKWh: z.literal(30),
+            firstAUDPerKWh: price.nullable(),
+            tailAUDPerKWh: price.nullable(),
+            dailyOrder: z.literal('volume-first').nullable(),
+          })
+          .nullable(),
+      })
+      .refine(
+        (r) => r.outsideAUDPerKWh === null || r.outsideAUDPerKWh === r.listedOutside?.audPerKWh,
+      ),
+  })
+  .refine((v) => (v.purchases === null) === (v.freeWindow === null))
+export type Four4freeVersion = z.infer<typeof four4free>
+export type Four4freeTerms = Omit<Four4freeVersion, keyof z.infer<typeof identity>>
 const version = z
-  .union([fixed, adjusted, zerohero])
+  .union([fixed, adjusted, zerohero, four4free])
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
 export const catalogue = z
   .strictObject({
-    schema: z.literal('home-3'),
-    rulesId: z.literal('adelaide-3'),
+    schema: z.literal('home-4'),
+    rulesId: z.literal('adelaide-4'),
     catalogueId: digest,
     observedAt: instant,
     postcode: z.literal('5000'),

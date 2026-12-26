@@ -20,6 +20,9 @@ function retailer(v: Version, date: string) {
   if (r.basis === 'timed')
     return {
       price: r.outsideAUDPerKWh,
+      ...('listedOutside' in r && r.outsideAUDPerKWh !== null
+        ? { assumption: 'all-other-hours-from-wording' }
+        : {}),
       reason: r.outsideAUDPerKWh === null ? 'daytime-price' : null,
     }
   if (r.basis === 'unresolved') return { price: null, reason: r.reason }
@@ -34,14 +37,23 @@ function retailer(v: Version, date: string) {
 const held = (reasons: string[]) => ({ status: 'held' as const, reasons })
 const indicative = (value: string) => ({ status: 'indicative' as const, value })
 type Sample = ReturnType<typeof household>
-type Benefits = ReturnType<typeof request.parse>['zerohero']
+type Settings = ReturnType<typeof request.parse>
+
+function paymentPercent(v: Version, payment: Settings['payment']) {
+  if (v.family !== 'four4free' || !payment.payOnTime) return 0
+  const { onTimePercent, additionalOnTimeDebitPercent } = v.payment
+  const extra = payment.directDebit ? additionalOnTimeDebitPercent : 0
+  return onTimePercent === null || extra === null ? null : onTimePercent + extra
+}
+
 function season(
   v: Version,
   samples: Sample[],
   months: number[],
   credit: ReturnType<typeof retailer>,
   exclusions: string[],
-  benefits: Benefits,
+  benefits: Settings['zerohero'],
+  percent: number | null,
 ) {
   const count = months.reduce((sum, m) => sum + days[m]!, 0)
   const adjusted = 'importBasis' in v
@@ -106,10 +118,15 @@ function season(
     direct === 0n ? 0n : credit.price === null ? null : creditFor(direct, credit.price)
   if (daytime === null) holds.add(credit.reason!)
   const exports = saleHolds.size || daytime === null ? null : daytime + evening
+  // Apply both conditional percentages to the same unrounded charges,
+  // including paid refills. Credits and rewards never reduce that base.
+  const gross = adjusted || missingFlows || supply === null ? null : purchases + supply
+  if (percent === null) holds.add('payment-terms')
+  const discount = gross === null || percent === null ? null : (gross * BigInt(percent)) / 100n
   const total =
-    adjusted || missingFlows || missingReward || supply === null || exports === null
+    gross === null || discount === null || missingReward || exports === null
       ? null
-      : purchases + supply - exports - reward
+      : gross - discount - exports - reward
   const flow = (value: bigint) => (missingFlows ? null : quantity(value, count))
   return {
     total,
@@ -138,6 +155,9 @@ function season(
       ...(hero
         ? { lowImportRewardAUD: missingFlows || missingReward ? null : aud(reward, count) }
         : {}),
+      ...(v.family === 'four4free'
+        ? { paymentDiscountAUD: discount === null ? null : aud(discount, count) }
+        : {}),
       purchasesAUD: adjusted || missingFlows ? null : aud(purchases, count),
       supplyAUD: supply === null ? null : aud(supply, count),
       creditAUD: exports === null ? null : aud(exports, count),
@@ -146,14 +166,9 @@ function season(
   }
 }
 
-function evaluate(
-  v: Version,
-  samples: Sample[],
-  at: number,
-  date: string,
-  home: HomeRequest['home'],
-  benefits: Benefits,
-) {
+function evaluate(v: Version, samples: Sample[], at: number, date: string, q: Settings) {
+  const { home, zerohero: benefits } = q
+  const percent = paymentPercent(v, q.payment)
   const credit = retailer(v, date)
   const adjusted = 'importBasis' in v
   const exclusions: string[] = []
@@ -161,8 +176,8 @@ function evaluate(
     if (!home.solar) exclusions.push('requires-solar')
     if (!home.battery) exclusions.push('requires-battery')
   }
-  const summer = season(v, samples, [9, 10, 11, 0, 1, 2], credit, exclusions, benefits)
-  const winter = season(v, samples, [3, 4, 5, 6, 7, 8], credit, exclusions, benefits)
+  const summer = season(v, samples, [9, 10, 11, 0, 1, 2], credit, exclusions, benefits, percent)
+  const winter = season(v, samples, [3, 4, 5, 6, 7, 8], credit, exclusions, benefits, percent)
   const holds = new Set<string>()
   for (const {
     summary: { netAUD },
@@ -202,6 +217,16 @@ function evaluate(
       'low-import-reward',
       'reward-interactions',
     )
+  if (v.family === 'four4free')
+    checks.push(
+      'smart-meter',
+      'shared-free-window',
+      'stored-solar-rights',
+      'daily-vs-yearly',
+      'daytime-export-gap',
+      'on-time-direct-debit',
+      'discount-stacking',
+    )
   if (v.family === 'flow-4free') checks.push('hourly-cap-wording', 'shared-free-window')
   if (v.government.length) checks.push('government-eligibility', 'scheme-combination')
   if (v.controlledLoad) checks.push('controlled-load')
@@ -217,6 +242,9 @@ function evaluate(
       exportOrigin: r.basis === 'timed' ? 'stored-solar-and-direct' : 'direct-solar-only',
       ...(v.family === 'zerohero'
         ? { retailerControlPermission: 'unknown', rewardEligibility: 'unknown' }
+        : {}),
+      ...(v.family === 'four4free'
+        ? { paymentDiscountPercent: percent, discountEligibility: 'unknown' }
         : {}),
       gridPermission: 'unknown',
       storedExportPermission: 'unknown',
@@ -274,15 +302,16 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
         Date.parse(v.effectiveFrom) <= at &&
         (!v.effectiveTo || at < Date.parse(v.effectiveTo)),
     )
-    .map((v) => evaluate(v, samples, at, date, q.home, q.zerohero))
+    .map((v) => evaluate(v, samples, at, date, q))
   return {
-    version: 3,
+    version: 4,
     catalogueId: c.catalogueId,
     rulesId: c.rulesId,
     at: q.at,
     coverage: supported ? 'pilot' : 'unsupported',
     assumptions: {
       ...settings,
+      payment: q.payment,
       zerohero: { ...q.zerohero, rewardBasis: 'no-evening-imports' },
       localHours: true,
       purchaseUpliftPercent: 10,
