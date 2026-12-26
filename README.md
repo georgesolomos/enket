@@ -2,9 +2,11 @@
 
 [Product roadmap and release criteria](ROADMAP.md) · [Implementation checkpoint](PROGRESS.md) · [Resuming a session](AGENTS.md)
 
-Compare residential electricity plans for Australian solar and battery households. The first question is **under what conditions would I choose a different plan?** Show the tariff, what the home can actually use, and how the answer changes with weather, season and operating policy.
+**Which electricity plans could make my battery more valuable?** Enket helps Australian households compare free charging, evening export income, winter costs and the work involved in changing how they run a battery. A household can adapt its routine to a new plan. Last year's meter readings reflect the old one.
 
-This is a local prototype. The [profile](examples/home.json) and [rate lookup](src/rates.ts) are implemented. The public catalogue remains planned. The lookup expects validated, clock-adjusted inputs. The [P1b collector and review workflow](review/README.md) runs locally. The [local eligibility check](audit/eligibility.md) works on cached offers. The [billing engine](src/billing/README.md) prices synthetic meter traces. The [opportunity analysis](src/opportunities/README.md) compares hardware limits and break-even conditions. The [dispatch simulator](src/dispatch/README.md) runs the same load and solar traces through different tariffs and battery policies. [Private profile and report files](src/report/README.md) support local export and replay. Scheduled deployment and UI are planned.
+**Try the [one-page scanner](design/household.html)** in a local browser. It compares four archived Adelaide offers using suggested summer and winter days. Change the current plan or tap the export chart to see when the choice changes. No account, server, private archive or meter file required. The figures are illustrative.
+
+**Next is [P8a.1, the first visit](PROGRESS.md#next-steps).** The agreed entry asks only for postcode and whether the home has solar and a battery. Show useful options immediately. Adding a current plan will be optional, starting with retailer selection and plan search to fill the rates. [Battery presets and wider SA coverage](ROADMAP.md#p8a-define-the-household-comparison) follow before the backend review. These changes are planned.
 
 ## Developer guide
 
@@ -23,9 +25,13 @@ npm test
 
 If mise is installed but inactive, prefix each npm or Node command with `mise exec --`, for example `mise exec -- npm ci`. With Node 26 and npm already on your PATH, you can skip `mise install`.
 
-`npm run typecheck` checks `src/**/*.ts` and dependency declarations without emitting JavaScript. `npm test` runs `test/*.test.ts` with Node’s built-in test runner. To try the billing engine locally, run `node examples/billing.ts`.
+`npm run typecheck` checks `src/**/*.ts` and dependency declarations without emitting JavaScript. `npm test` runs `test/*.test.ts` with Node’s built-in test runner. Run `mise exec -- node test/scanner.mjs` separately to check the scanner with the [Chromium shell](src/report/README.md).
 
 ## First comparison
+
+The [worked example](design/README.md#first-comparison) starts with 10 kW solar, a 32 kWh battery and ZEROHERO as the example current plan. Compare 4 and 12 kWh of summer evening exports. Try **No current plan** to see indicative costs without a savings claim. The prototype currently has a fixed plan list and manual rate entry.
+
+The scanner is a local design exercise. The TypeScript engine separately implements the [profile](examples/home.json), [rate lookup](src/rates.ts), [opportunity analysis](src/opportunities/README.md), [dispatch](src/dispatch/README.md), [synthetic billing](src/billing/README.md) and [private report replay](src/report/README.md). The rate lookup expects validated, clock-adjusted inputs. Public catalogue, production website and scheduled deployment remain planned.
 
 The [SA Power Networks pilot](audit/sapn/README.md) checks four archived offers. It shows when a fourth charging hour helps, why a tariff clock can shift a battery schedule by half an hour and how a flat usage subtotal can be verified while a complete bill remains unresolved.
 
@@ -39,13 +45,13 @@ Run `node audit/sapn/report.mjs --exports` with the archive to [check overlappin
 
 Run `node examples/blocks.ts` to [compare daily allowances in time order](src/billing/blocks.md). See how identical daily imports and exports can yield a credit or a cost under the same synthetic plan.
 
-Run `node examples/block-dispatch.ts` to [compare battery policies under the same daily allowances](src/dispatch/blocks.md). In winter, selling 6 kWh at the premium price saves about 6.3¢ in net energy costs and leaves 3.3 kWh less in storage.
+Run `node examples/block-dispatch.ts` to [compare battery policies under the same daily allowances](src/dispatch/blocks.md). In winter, selling 6 kWh at the premium price saves about 8¢ in net energy costs and leaves 3.6 kWh less in storage.
 
 Start with hardware and preferences. Two owners with identical systems may choose differently because one wants an unattended schedule and the other will trade control for upside. Show what each benefit requires and which conditions the user can decline. Historical meter data is optional.
 
 Run `node examples/report.ts` to export the synthetic study as [versioned JSON](src/report/README.md), or add `--csv` for a spreadsheet summary. The example verifies replay against the original offers.
 
-Run `node examples/scenarios.ts` to [compare fixed policies across weather cases](src/comparison/README.md#matched-scenarios). See how a change from 19¢ to 20¢ per stored kWh reverses a winter decision and how much energy each policy leaves above reserve at 8 pm.
+Run `node examples/scenarios.ts` to [compare fixed policies across weather cases](src/comparison/README.md#matched-scenarios). See how a change from 23¢ to 25¢ per stored kWh reverses a winter decision and how much energy each policy leaves above reserve at 8 pm.
 
 Run `node examples/comparison.ts` to [compare three fictional offers](src/comparison/README.md) on one winter scenario. One has a 12 kWh zero-price tier with unresolved conditions. Its free hours and independent evening export estimate remain visible alongside the other two bills. Add `--json` for the full evidence and decision details.
 

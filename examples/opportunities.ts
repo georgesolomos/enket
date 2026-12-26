@@ -88,8 +88,8 @@ export const cases = [
     later: { ...demand, shortfallWh: 0 },
     caseDay: {
       label: 'Sunny summer',
-      charge: { ...winter.charge, startWh: 13500, houseImportW: 0 },
-      export: { ...winter.export, startWh: 13500 },
+      charge: { ...winter.charge, startWh: household.battery.usableWh, houseImportW: 0 },
+      export: { ...winter.export, startWh: household.battery.usableWh },
     },
   },
   { range: july, later: demand, caseDay: winter },

@@ -29,7 +29,7 @@ export const input = {
   scenario: scenarios[1]!,
   policy: policies[1]!,
   // Separate P4 thought experiments. The export case begins with a full battery.
-  day: { ...winter, export: { ...winter.export, startWh: 13500 } },
+  day: { ...winter, export: { ...winter.export, startWh: household.battery.usableWh } },
 } satisfies ComparisonInput
 
 export const candidates = [tiered, plan, flat].map((offer) => ({

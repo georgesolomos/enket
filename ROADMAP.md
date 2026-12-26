@@ -2,21 +2,23 @@
 
 [Current checkpoint and next task](PROGRESS.md#next-steps) · [Engineering decisions](PROGRESS.md#code-map-and-invariants) · [Setup](README.md#developer-guide)
 
-**Help a household explain why it would choose one plan over another, and when that choice would change.** A user should be able to compare real offers side by side using their location, hardware and preferences, even if no reliable bill estimate exists.
+**Make it easy for Australian battery owners to discover which electricity plans make their battery more valuable.** A household should see which offers deserve a closer look, how the choice changes between summer and winter and what it would need to do differently. Once the household adds its current plan, answer whether switching looks worthwhile.
 
-The owner wants a polished product and expects AI-assisted development throughout. Use that speed for iteration, testing and design review. The sequence below is the working plan. [PROGRESS.md](PROGRESS.md) records what has been implemented and verified.
+**Next up is [P8a.1](#p8a1-first-visit).** The owner has endorsed the product sequence below. Prove the experience on one page in South Australia before reassessing the backend. [PROGRESS.md](PROGRESS.md) records what already works, verification and the first task.
 
 ## Why the priorities changed after P7f
 
-The early work established that accurate battery modelling is feasible under explicit assumptions. The [winter example](src/dispatch/blocks.md) shows why that matters. Selling 6 kWh at a premium earns 90¢ in credits, yet saves only about 6.3¢ on net energy and leaves 3.3 kWh less in storage. The value the owner places on tomorrow morning's reserve changes the choice.
+The early work established that accurate battery modelling is feasible under explicit assumptions. The [winter example](src/dispatch/blocks.md) shows why that matters. Selling 6 kWh at a premium earns 90¢ in credits, yet saves only about 8¢ on net energy and leaves 3.6 kWh less in storage. The value the owner places on tomorrow morning's reserve changes the choice.
 
 The bigger gap is giving people useful comparisons across real offers. We've been spending increasing effort reconciling individual dollar amounts. **Retailer-specific pricing work is paused after the [P7g export exercise](review/exports.md).** Resume it when a concrete household decision needs it. Reliable simulation remains valuable as an optional deeper view.
 
-A useful comparison can start with [a simpler question](audit/sapn/README.md#independent-hardware-checks). Does a fourth free hour help? For the pilot household at 1 kW house demand, three hours already fill the available battery space. At 3.7 kW heating demand, the fourth hour allows another 2.3 kWh into the charger. Both are physical estimates. The retailer's cap, circuit rules and permissions still matter.
+The [one-page scanner](design/household.html) demonstrated the value of an aligned timeline, seasonal comparison and export crossover. The owner wants its speed with less setup. The next milestone is a useful local SA comparison someone can try without help. The household may reschedule charging, shift demand or export at a different time on each plan. A comparison that holds yesterday’s grid flows fixed can miss the very reason to switch.
 
 ## Decisions to preserve
 
-- Start with hardware and preferences. Historical grid readings reflect the old controller and tariff. Keep NEM12 optional. Provide editable summer, winter and cloudy-day assumptions without requiring telemetry.
+- Only postcode, solar ownership and battery ownership are mandatory. Show results before asking for precise system sizes, a current plan, meter details or historical data. Keep NEM12 optional. A household without a battery may benefit more from a simple usage preset.
+- Start battery households on **Balanced**. Let them compare **Set and forget** and **Maximise earnings** without re-entering anything. Presets change the proposed behaviour and effort. VPP membership and retailer control remain separate choices.
+- Show uncertain offers when they could inform the decision. Label indicative estimates, disclose the assumptions that matter and show what to check. If an amount cannot be supported, retain the features and leave that amount unpriced. Keep the current plan optional and the household’s own rates local.
 - Two identical systems can have different shortlists. Respect hard vetoes and show what changes with priorities such as stability, surplus income, reserve and willingness to automate. Explain effort in concrete actions. Avoid a universal score, annual prediction or default winner.
 - Make free charging and premium feed-in windows first-class comparison features. Distinguish imports, exports and rewards. Keep a useful export schedule visible if import pricing is algorithmic. Defer wholesale simulation and explain market exposure separately.
 - Distinguish advertised terms, household eligibility, physical capability, willingness, contractual permission and priced results. Attach uncertainty to the affected feature. Preserve useful facts, the question to resolve and its impact. A missing allowance is unknown. A timed export rate is not automatically a premium.
@@ -56,17 +58,31 @@ The [worked example](review/exports.md) checks successive rates under two clocks
 
 ### P8a. Define the household comparison
 
-Start by sketching one side-by-side comparison using the [four pilot offers](audit/sapn/README.md). Show the same home twice, once prioritising predictable costs and backup, once seeking more export income. Compare summer and winter, then a cloudy spell. Use the existing pilot numbers where supported. Label unknowns and illustrative assumptions.
+**The local prototype is ready for the next three product steps.** Keep the shared buy and sell timeline, seasonal bars, export crossover, filters and shortlist on one page. Put adjustments below the results. The [design brief](design/README.md#agreed-product-direction) covers the four household types, current-plan lookup, preset behaviours and uncertainty examples.
 
-- Decide which inputs are essential up front, which are optional and which questions appear only when they change the comparison.
-- Specify the first view and drill-down. Include local time windows, days, rates, caps and excess terms, usable energy, effort, restrictions, evidence age and unanswered questions. Keep assumptions and units visible.
-- Demonstrate a hard veto, a conditional feature, an unresolved clock and a useful comparison with no bill. Check what users see when a benefit is absent, unknown, physically unreachable or requires enrolment.
+### P8a.1 First visit
 
-**Done when** the owner can review a concrete mockup or worked comparison, identify why each plan might suit a household and see which fields the backend must supply. Capture feedback and open decisions before finalising the interface. Production UI work follows later.
+Ask for a four-digit postcode and independent solar and battery answers. Show local candidate offers immediately using visible example assumptions. Start with the existing four archived Adelaide plans. Explain gaps in geographic coverage. Offer capacity edits and a current-plan comparison without interrupting discovery.
+
+For the optional reference, use a retailer dropdown and searchable plans with automatic rate fill. Offer plan ID lookup if the list misses the plan. Fall back to manual editing if the ID is missing or unmatched. Prove the interaction with local data and reuse the existing editor. Defer exhaustive historical lookup.
+
+**Done when** someone can identify plausible choices on desktop and mobile from those three answers alone, see one reason to prefer a plan and add a reference without retyping known rates. Aim for a useful shortlist in about 15 seconds as a usability target. Test ambiguous and unsupported postcodes, no reference and each equipment combination.
+
+### P8a.2 Battery strategy presets
+
+Apply [three editable strategies](design/README.md#battery-presets) to the same equipment, weather and household needs. Let the proposed schedule respond to each tariff. Start with a useful summer and winter comparison. Make the reserve, opportunity cost of sales, winter top-up, level of automation and required actions understandable. Retain the ability to refine the suggested days. Keep preset parameters open for testing.
+
+**Done when** changing strategy can change the shortlist or crossover for an understandable reason. Costs, charts and the pinned current plan must reflect the same scenario. A preset cannot waive a veto, invent an entitlement or make backup energy available for sale.
+
+### P8a.3 Useful South Australian comparison
+
+Widen the scanner to battery-relevant SA offers in the available archive. Reproduce the [regional sample](#readiness-baseline-at-p7f) first. The 13 records with windows among 71 Adelaide matches measure only that sample. Include useful flat alternatives, variants and imperfect evidence. State which postcodes, networks, dates and retailers the sample covers. Never publish the private archive.
+
+**Done when** a battery owner can shortlist plans, compare with their own, explain a seasonal difference, identify the export threshold or why there is none and see what action or missing term could reverse the choice. Check this with someone using the page without a walkthrough. Record feedback and coverage gaps before P8b.
 
 ### P8b. Reassess the backend against that design
 
-Map each required field to its source, transformations, confidence, missing-data behaviour and tests. Compare [evidence](src/comparison/evidence.ts), [screening](src/opportunities/screen.ts), [window estimates](src/comparison/windows.md), [scenarios](src/comparison/README.md) and [reports](src/report/README.md). Identify what to keep, consolidate, isolate as research or defer. Preserve working edge cases.
+Use findings from P8a.1–P8a.3 to map each required field to its source, transformations, confidence, missing-data behaviour and tests. Include current-plan lookup, strategy-dependent actions, conditional estimates, partial evidence and exclusions. Compare [evidence](src/comparison/evidence.ts), [screening](src/opportunities/screen.ts), [window estimates](src/comparison/windows.md), [scenarios](src/comparison/README.md) and [reports](src/report/README.md). Identify what to keep, consolidate, isolate as research or defer. Preserve working edge cases.
 
 **Done when** one proposed comparison interface and example responses cover P8a, including partial data and exclusions. Document gaps, ownership of logic and a migration path. No frontend should need to choose trusted assumptions or interpret raw retailer terms.
 
@@ -78,7 +94,7 @@ Fix the older test diagnostics and add explicit type checks for tests and exampl
 
 ### P9. Generalise comparison across real plans
 
-Build reusable rules for the observed window shapes. Exercise them against the 13 regional cases and the wider archive. Preserve raw source precision and dates. Include shared allowances, weekend restrictions, price tails, conflicting clocks and missing evidence. Keep exceptions narrowly scoped. Provide editable seasonal assumptions and show the effect of changing them.
+Turn the regional cases explored in P8a.3 into reusable comparison rules and repeatable coverage reports through the reviewed interface. Exercise them against the 13 regional cases and the wider archive. Preserve raw source precision and dates. Include shared allowances, weekend restrictions, price tails, conflicting clocks and missing evidence. Keep exceptions narrowly scoped. Carry the editable seasonal assumptions and presets into the shared engine.
 
 **Done when** every regional case has an explained outcome through the P8 interface, including unsupported cases. Measure feature visibility, conditional hardware estimates, confirmed permissions and priced results separately. Record denominators and regressions. Validate comparisons with different household priorities without requiring a simulation.
 
@@ -108,7 +124,7 @@ Set measurable budgets for catalogue size, time to first comparison, worker memo
 
 ## Effort and open decisions
 
-The original rough estimate was **23–45 engineering days**, excluding frontend implementation, ongoing retailer research, external evidence acquisition and legal review. It assumed one experienced engineer and a focused first release. AI assistance may shorten implementation. Re-estimate after P8b using the actual scope and measured progress. No launch date has been set.
+The original **23–45 engineering days** below are a historical estimate made before the expanded P8a product work. The old P8a–b allowance does not cover the newly agreed milestones. It excluded frontend implementation, ongoing research, external evidence acquisition and legal review. Re-estimate after P8b using measured progress. No launch date has been set.
 
 | Work | Engineering days |
 | --- | ---: |

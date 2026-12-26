@@ -1,11 +1,12 @@
+import { household, scenarios } from './legacy-study.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { assumptions, example, household, plan } from '../examples/opportunities.ts'
+import { assumptions, example, plan } from '../examples/opportunities.ts'
 import { detail } from '../src/ingest/source.ts'
 import { normalise } from '../src/offer.ts'
 import { dispatch } from '../src/dispatch/run.ts'
 import type { OpportunityTerms } from '../src/opportunities/day.ts'
-import { flat, uncapped, policies, scenarios } from '../examples/dispatch.ts'
+import { flat, uncapped, policies } from '../examples/dispatch.ts'
 import type { Scenario, Policy } from '../src/dispatch/scenario.ts'
 
 const terms = {

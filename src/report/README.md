@@ -8,7 +8,7 @@ node examples/report.ts > .enket/examples/study.report.json
 node examples/report.ts --csv > .enket/examples/study.csv
 ```
 
-The CSV has 27 rows. Eighteen contain adjusted costs. Nine keep the reason that the free tier could not be priced. The winter scheduled policy on the free afternoon offer shows a $3.54 bill and $2.48 adjusted cost. Its −$2.17 difference is relative to flat self-consumption in that same winter case.
+The CSV has 27 rows. Eighteen contain adjusted costs. Nine keep the reason that the free tier could not be priced. The winter scheduled policy on the free afternoon offer shows a $3.58 bill and $2.29 adjusted cost. Its −$2.36 difference is relative to flat self-consumption in that same winter case.
 
 ## File boundary
 

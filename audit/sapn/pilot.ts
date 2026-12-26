@@ -13,9 +13,12 @@ import { profile } from '../../src/profile.ts'
 import { household } from '../../examples/opportunities.ts'
 
 export const at = '2026-12-25T00:00:00Z'
+// Preserve the hardware used to record the P7 matrix independently of
+// the current household examples.
 export const home = profile.parse({
   ...household,
-  site: { ...household.site, smartMeter: true, governmentFit: false },
+  site: { ...household.site, solarPeakW: 8000, smartMeter: true, governmentFit: false },
+  battery: { ...household.battery, usableWh: 13500 },
 })
 export const pins = {
   flat: {

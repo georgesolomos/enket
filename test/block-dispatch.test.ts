@@ -1,11 +1,12 @@
+import { household, scenarios, cases } from './legacy-study.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { household, plan } from '../examples/opportunities.ts'
-import { scenarios, uncapped } from '../examples/dispatch.ts'
+import { plan } from '../examples/opportunities.ts'
+import { uncapped } from '../examples/dispatch.ts'
 import { dispatch } from '../src/dispatch/run.ts'
 import { settleDailyBlocks } from '../src/billing/blocks.ts'
 import { scenarioRange, type Scenario } from '../src/dispatch/scenario.ts'
-import { cases, contract } from '../examples/block-dispatch.ts'
+import { contract } from '../examples/block-dispatch.ts'
 import { compareBlockPolicies, type BlockPolicy } from '../src/dispatch/blocks.ts'
 
 const base = cases[0]!

@@ -6,20 +6,20 @@ Run the [example](../../examples/block-dispatch.ts) with `mise exec -- node exam
 
 ## Two winter days
 
-The same 13.5 kWh battery starts at its 2 kWh reserve in every run. Scheduled charging targets 12 kWh at zero or lower prices. Both sales policies also schedule charging and keep 6 kWh against discretionary sales. The house may use that energy down to reserve.
+The same 32 kWh battery starts at its 2 kWh reserve in every run. Scheduled charging targets 12 kWh at zero or lower prices. Both sales policies also schedule charging and keep 6 kWh against discretionary sales. The house may use that energy down to reserve.
 
 | Policy | Free imports | Evening sales at 15¢ | Evening sales at 5¢ | Net energy cost | Final charge | Adjusted cost at 25¢ per stored kWh |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Self-consumption | 0 | 0 | 0 | $2.61 | 2.001 kWh | $2.61 |
-| Scheduled charging | 10 kWh | 0 | 0 | $1.09 | 6.236 kWh | $0.03 |
+| Scheduled charging | 10 kWh | 0 | 0 | $1.10 | 6.547 kWh | −$0.03 |
 | Sell from 15¢ | 10 kWh | 6 kWh | 0 | $1.02 | 2.932 kWh | $0.79 |
 | Sell from 5¢ | 10 kWh | 6 kWh | 0.6 kWh | $1.09 | 2.617 kWh | $0.94 |
 
-**The 90¢ premium sales credit translates into about 6.3¢ less in net energy costs.** The 15¢ policy spends $1.9233152 on imports and earns $0.90. Scheduled charging spends $1.102965 and earns $0.01635 from passive exports. The difference between their unrounded net amounts is $0.0632998. The sales policy leaves 3.304 kWh less in storage.
+**The 90¢ premium sales credit translates into about 8.0¢ less in net energy costs.** The 15¢ policy spends $1.9233152 on imports and earns $0.90. Scheduled charging spends $1.102965 and has no exports. The difference between their unrounded net amounts is $0.0796498. The sales policy leaves 3.615 kWh less in storage.
 
-The choice changes at about **1.92¢ per stored kWh** for this pair of days. At 1¢, selling costs $1.01 after adjustment versus $1.04 for charging alone. At 2¢ both display $1.00. At 3¢, charging alone costs $0.96 versus $1.00 for selling. These values describe how much the household values the remaining charge. They do not predict the next day's prices or weather.
+The choice changes at about **2.20¢ per stored kWh** for this pair of days. At 1¢, selling costs $1.01 after adjustment versus $1.06 for charging alone. At 2¢, selling costs $1.00 and charging alone costs $1.01. At 3¢, charging alone costs $0.97 versus $1.00 for selling. These values describe how much the household values the remaining charge. They do not predict the next day's prices or weather.
 
-On the consecutive cloudy days all three scheduled policies use the full 10 kWh free allowance and finish at $4.09 adjusted. None can spare energy for evening sales above the chosen floor. On sunny summer days the 5¢ policy sells another 1.548 kWh beyond the premium blocks, yet produces a smaller adjusted credit than the 15¢ policy.
+On the consecutive cloudy days all three scheduled policies use the full 10 kWh free allowance and finish at $4.09 adjusted. None can spare energy for evening sales above the chosen floor. On sunny summer days the 5¢ policy sells another 15.2 kWh beyond the premium blocks, yet produces a smaller adjusted credit than the 15¢ policy.
 
 ## Controller and settlement
 

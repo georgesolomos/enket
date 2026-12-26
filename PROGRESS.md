@@ -1,16 +1,18 @@
-# Enket implementation checkpoint · 25 December 2026
+# Enket implementation checkpoint · 26 December 2026
 
-**Complete through [P7g](review/exports.md). [P8a](#next-steps) is next and has not started.** Pause retailer-specific pricing work. The owner wants a polished, easily understood comparison of real offers that works even without reliable bill estimates.
+**Next is [P8a.1 · First visit](#next-steps). Implementation has not started.** The owner approved the [product sequence](ROADMAP.md#p8a-define-the-household-comparison). Make the [existing local scanner](design/household.html) useful after postcode, solar ownership and battery ownership alone. Continue through P8a.2 presets and P8a.3 SA coverage before P8b. No complete pilot bill is approved.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
 ## Product decisions to preserve
 
-- The owner already has **enket.au**. Build the TypeScript data layer and API first, then the website. No accounts for now. Household inputs, import/export and results should stay local. The intended architecture is a scheduled public-data collector, versioned static catalogue and pure comparison code that can run in Node and a browser worker. The current archive is private. There is no deployed service or scheduler.
+- The owner already has **enket.au**. Prioritise getting the one-page comparison right on the existing technical foundation. Keep production publishing, deployment and the broader backend assessment for later. The intended architecture remains a scheduled public-data collector, versioned static catalogue and pure comparison code shared by Node and a browser worker. The archive is private. No accounts, deployed service or scheduler. Household inputs, files and results stay local.
+- Only postcode and the two equipment answers are required. Start with indicative seasonal comparisons using visible, editable assumptions. Sizes and an existing plan are optional. ZEROHERO is the owner's example reference. For a new visitor, show savings only after establishing a comparable current plan.
+- The owner endorsed **Set and forget**, **Balanced** (default) and **Maximise earnings**. The preset determines the proposed effort and battery behaviour for each tariff. VPP participation, control and consent stay independent. Exact preset numbers are open.
 - Help people see **when their choice would change**. Two identical homes can rationally choose different offers because of price stability, profit, backup reserve, willingness to automate, VPP participation or hands-on effort. Show the actions, trade-offs and unknowns. Avoid a universal ranking or precise annual prediction.
 - A battery owner adapts dispatch and even flexible demand to the plan. Historical NEM12 flows reflect the old policy and cannot uniquely identify load, PV and battery behaviour. Start with hardware and household preferences. Later, optional telemetry can inform seasonal scenarios. Winter recharge and cloudy-day insurance may matter much more than summer charging.
 - Free import windows and premium feed-in periods are core features wherever a retailer encodes them. Separate import and export pricing and distinguish both from optional rewards. Display useful export terms even when imports are algorithmically adjusted. Defer wholesale simulation. Avoid subjective service ratings.
-- The owner expects imperfect data to persist. Carry individual facts, conditional opportunities, hardware limits, estimates and review questions separately. Block only calculations that depend on an unresolved condition. The private reviewer can use AI to propose cited interpretations for human review. Neither a proposal nor an approved note can execute a tariff.
+- The owner wants imperfect plans to remain useful. Show a clearly labelled indicative estimate under defensible assumptions, with the uncertainty and its practical effect beside the result. Without a basis, withhold only dependent amounts. Keep facts, hardware limits and conditions visible. A private reviewer can use AI to propose cited interpretations. Neither a proposal nor an approved note can execute a tariff.
 - Complexity matters to the owner. Show concrete actions and conflicts without assigning a dollar cost to effort. Keep capability, willingness and contractual permission distinct. Unknown answers grant no permission.
 
 ## Completed and checked
@@ -83,7 +85,23 @@ P7g added [rehearseExports](src/components/exports.ts) and a [test-only interpre
 
 P7g verification passed strict source checking, separate strict compilation of fifteen suites and three examples, and **243/243 tests** in UTC, Australia/Adelaide and America/New_York. [Fifteen new tests](test/exports.test.ts) cover overlap, absolute dates, overnight boundaries, clock choice, 25-hour reset, source precision, origin, eligibility and review scope. The private export, timed import, flat component, windows, daily blocks, block dispatch and scenario JSON matched across zones. The original matrix, v1 study JSON and CSV, coverage register and proposal schema reproduced. Existing Chromium worker parity passed including v1 replay. The review adapters run in Node only. Eligibility and readiness replayed 981 captures with 214 window-bearing comparisons, 922 exclusions and 59 pending. All 358 cached details verified. No live refresh.
 
-**Workspace state at P7g handover.** Main was at `7e583b3` (P7e). P7f, the roadmap and session guide, and P7g were uncommitted and unstaged. They overlap in shared review code, tests and documentation. Check git status before resuming. [.gitignore](.gitignore) excludes node_modules, audit/raw and .enket. A fresh checkout will lack the local archives and example outputs. Tests use portable fixtures. Do not publish raw responses or retailer prose without checking redistribution rights.
+**P8a prototype delivered.** The owner found four text-heavy cards and then separate views less useful than the original scanner. [The working page](design/household.html) combines buy and sell timelines, seasonal net costs, an optional pinned reference, seasonal bars, an interactive export crossover and adjustments. Keep the first view free of time sliders. The owner has now endorsed a simpler entry and preset strategies. See the [agreed design](design/README.md#agreed-product-direction).
+
+**State of the code** · The scanner fixes Adelaide 5000 and embeds four offers. It currently requires numeric sizes for estimates and opens with 10 kW solar, 32 kWh battery and ZEROHERO selected. The dropdown has four plans, a no-reference option and manual rates. It has no postcode entry, ownership questions, retailer search, ID lookup, strategy presets or wider SA catalogue. Preserve the worked example as a reproducible scenario while changing the first visit. Filters keep the current reference pinned. Other ZEROHERO access under No VPP stays in review. Show charger input first in the expanded breakdown.
+
+[The worked comparison](design/README.md) assumes conditional charging, eligible battery sales, an 85% low-import reward frequency, local hours, purchase tax uplift and two repeatable days. SolarMax leads in summer, Free 4 in winter. SolarMax and ZEROHERO cross at 4.86 kWh of summer evening sales with other flows fixed. The scenario uses a maximum of 13.5 kWh per evening. Keep its arithmetic separate from approved prices, dispatch and v1 reports. The first block covers the entire graph. Revisit the line model before increasing the upper bound.
+
+**OVO correction** · [Energy Made Easy](audit/sapn/README.md#free-4) showed a 1¢/kWh retailer credit excluding GST for the exact revision despite the conflicting archived dates. Show the listed rate with a warning and leave battery earnings unresolved. Preserve independent import rates and their tax basis. No approval, fresh catalogue or settlement authority was added.
+
+The [current profile](examples/home.json) drives the runnable household examples. The synthetic AC traces and policy targets remain fixed. In the new [winter comparison](src/comparison/README.md), the order switches between 23¢ and 25¢ per stored kWh. The earlier P5–P7 results above describe the old hardware. Preserve the [historical regression cases](test/legacy-study.ts) and [pinned P7 pilot](audit/sapn/pilot.ts). No v1 schema or engine changes.
+
+**One-page verification** · Source typecheck and **246/246 tests** passed in the default time zone. The new [offline Chromium check](test/scanner.mjs) passed for default costs, seasonal picks, changing sides of the crossover, no crossover, custom and absent references, filters, assumptions, keyboard and pointer interaction and layouts from 320 to 1280 px. Local previews are under `.enket/examples/p8a-one-page.png` and `.enket/examples/p8a-seasonal.png`. No engine changes, worker rerun, other browsers, archive replay, live collection or deployment in this revision.
+
+Earlier in P8a, the hardware change passed strict compilation of changed test suites, [three new checks](test/example-home.test.ts), **246/246 tests** under UTC, Australia/Adelaide and America/New_York and Chromium worker parity. All runnable examples ran. Synthetic reports are under `.enket/examples/10kw-32kwh/`. The original matrix and coverage register reproduced. The private window, component, timed and export exercises ran. Eligibility and readiness replayed 981 captures with the same counts. The public OVO page was checked separately.
+
+**Documentation handover · 26 December 2026** · Updated AGENTS.md, README.md, ROADMAP.md, design/README.md and this checkpoint for the agreed phases. Checked local links, headings, file references and the working tree. No implementation in this handover. Typecheck, unit tests, browser checks and archive replays above are earlier results. They were not rerun for documentation changes.
+
+**Workspace** · Main at `308ccf4` includes P7f and P7g. The earlier P8a implementation and this handover await commit. Preserve the modified top-level docs, audit/sapn files, examples, source documentation and tests. In particular, `design/README.md`, `design/household.html`, `test/scanner.mjs`, `test/example-home.test.ts` and `test/legacy-study.ts` are untracked. [Ignored](.gitignore) local outputs and archives are unnecessary for P8a.1.
 
 ## Code map and invariants
 
@@ -129,19 +147,27 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P8a · Define the household comparison
+### P8a.1 · First visit
 
-**First task when requested** — sketch the [four SA Power Networks offers](audit/sapn/README.md) side by side for the [same pilot home](audit/sapn/pilot.ts), once prioritising predictable costs and backup, then seeking export income. Start from [matrix.json](audit/sapn/matrix.json) and the [window studies](audit/sapn/windows.ts). Include a useful first view with no bill. Show why summer, winter heating or a cloudy spell might change the choice. Use the fourth-hour example and distinguish the SolarMax clock alternatives, battery rights and direct solar sales.
+**First action** · Open [design/household.html](design/household.html) and read the [agreed entry flow](design/README.md#first-visit). Start by replacing the fixed Adelaide heading and mandatory capacity fields with a postcode and independent solar and battery answers. Use the four local Adelaide offers to deliver an immediate comparison for 5000. Show an honest coverage message elsewhere. Sizes are editable example assumptions. Avoid adding a mandatory network, usage, preference or current-plan step.
 
-Follow [P8a's exit criteria](ROADMAP.md#p8a-define-the-household-comparison). Include a veto, a conditional feature, unresolved terms and the minimum questions needed to refine the comparison. Capture owner feedback before settling the interface. No more single-retailer pricing phases are planned. Use the design for the P8b backend assessment, then P8c cleanup and CI. The [roadmap](ROADMAP.md#phases-and-completion-criteria) covers generalisation, review, publication, website and beta.
+1. Inspect `plans`, `sizesValid()`, `limits()`, `suggest()`, `settings()`, `selection()` and `render()`. Separate presence from capacity. Today empty sizes suppress estimates and `current = 'hero'` sets a reference at startup and reset. Support all four equipment combinations. Keep battery households central. Without storage, prefer a simple usage example or relevant facts over the battery model. Preserve seasonal costs, timelines and controls wherever meaningful.
+2. Add the lightweight [current-plan lookup](design/README.md#current-plan-lookup) after the first result. Start with a retailer dropdown and a searchable list of that retailer’s plans. Autofill known terms from the selected revision. If missing, accept a plan ID. If unknown or unmatched, reuse the manual editor. Keep skip and clear available. Inspect `currentOptions()`, `changeCurrent()`, the custom form and reset handler. [matrix.json](audit/sapn/matrix.json) holds the exact pilot IDs. Keep local changes private. Defer comprehensive historic matching.
+3. Update [test/scanner.mjs](test/scanner.mjs). It currently asserts preselected ZEROHERO and numeric sizes. Cover three-answer entry, missing and unsupported postcodes, no baseline, successful search, ID fallback, manual entry and cancellation. Retain the earlier 4 versus 12 kWh crossover test by choosing the example explicitly. Check the page on desktop and mobile. Run the first two [offline commands](#offline-commands) and `mise exec -- node test/scanner.mjs` with Chromium installed. Neither the original scanner download nor private captures are needed.
 
-Real timed offers remain conditional until clock precedence, tariff, circuit scope, reset, tail, benefit interaction and permitted origin are established. Keep OVO fair use and ZEROHERO's conflicting periods out of hard daily settlement. Real sign-off on Future X remains pending.
+### After first use
+
+- **P8a.2** · Implement the [three battery presets](design/README.md#battery-presets). Hold the household needs fixed and let each offer change how they are met. Keep individual adjustments below the comparison. Show why a change in strategy moves the seasonal pick or export threshold.
+- **P8a.3** · Expand to a useful SA comparison. Start from the [regional observations](ROADMAP.md#readiness-baseline-at-p7f), reproduce the archive population and distinguish display coverage, indicative estimates and confirmed eligibility. The 13 of 71 figure is exploratory. Wider replay needs the ignored `audit/raw/discovery/` captures used by [audit/readiness.mjs](audit/readiness.mjs). Preserve a portable local experience. Include uncertain plans with specific caveats.
+- **P8b → P8c** · Only then assess the backend against the proven journey and establish engineering standards. Document gaps and the migration path before changing public contracts. P9 generalises the regional work. [Roadmap and exit criteria](ROADMAP.md#phases-and-completion-criteria).
+
+Keep real tariff approvals separate. Clock precedence, circuit scope, tariff eligibility, resets, excess prices, energy origin and benefit interactions remain open. OVO fair use and ZEROHERO’s conflicting periods do not authorise daily settlement. Real sign-off on Future X remains pending.
 
 ### Before public use
 
 - Expand beyond the four selected revisions only after checking plan variants, network conditions and current source evidence. Retain unverified cases. Measure coverage separately for displayed features, hardware bounds and priced plans. AGL Battery Rewards remains partial. Wholesale simulation stays deferred.
 - Give households editable seasonal load and PV assumptions without requiring traces or NEM12. Add heating and cloudy sequences, then optional flexible demand with equal service needs. Keep the shared inverter, fixed load, interval average and degradation assumptions visible.
-- Verify catalogue provenance, reuse rights, stale-age policy, observed response metadata and scheduler before publication. Add a separate strict check for tests and examples after fixing existing diagnostics in the audit, discovery and ingest suites. No UI or deployment work has begun.
+- Verify catalogue provenance, reuse rights, stale-age policy, observed response metadata and scheduler before publication. Add a separate strict check for tests and examples after fixing existing diagnostics in the audit, discovery and ingest suites. Production UI and deployment remain planned.
 
 ## Offline commands
 
@@ -161,6 +187,7 @@ mise exec -- node examples/report.ts
 mise exec -- node examples/report.ts --csv
 # Install the matching Chromium shell once as described in src/report/README.md.
 mise exec -- npm run test:browser
+mise exec -- node test/scanner.mjs
 # The remaining commands require the local source archive or audit captures.
 mise exec -- node src/ingest/cli.ts verify
 mise exec -- node src/ingest/cli.ts inspect globird 'GLO1127666MRE2@EME' examples/home.json

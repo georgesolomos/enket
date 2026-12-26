@@ -8,7 +8,7 @@ The four offers below provide four supply charges, three zero-price windows and 
 
 ## Selection and scope
 
-Use the [example home](../../examples/home.json) with a Type 4 smart meter, 5 kW shared inverter, 6 kW import limit and no government feed-in entitlement. Assume no controlled load for the questions below. Profile v1 cannot establish that last condition. Check it explicitly before applying a non-controlled-load offer. The decision instant is 25 December 2026 at 00:00 UTC. The two seasonal clock examples fall within each listed revision's apparent dates.
+Use the [historical pilot](pilot.ts) with 8 kW solar, 13.5 kWh battery, Type 4 smart meter, 5 kW shared inverter, 6 kW import limit and no government feed-in entitlement. The [current examples](../../examples/home.json) use a larger system. Assume no controlled load for the questions below. Profile v1 cannot establish that last condition. Check it explicitly before applying a non-controlled-load offer. The decision instant is 25 December 2026 at 00:00 UTC. The two seasonal clock examples fall within each listed revision's apparent dates.
 
 The [P0 Alinta comparator](../README.md) lists only Type 6, so it would exclude this household. Future X has one import rate, one retailer feed-in entry and a matching meter. One SolarMax, four Free 4 and two ZEROHERO listings matched postcode and distributor in the [discovery archive](../discovery/README.md). Use the specific sampled detail for each. Other variants require independent checks. All four selected details matched the archived listings, geography, meter and dates. No new API fetch was necessary for this historical check. Current availability and the site's actual network tariff remain open.
 
@@ -75,6 +75,8 @@ The [P7f import rehearsal](../../review/timed.md) keeps the clock unresolved and
 The [P7g export rehearsal](../../review/exports.md) tests the evening rates as successive tiers under each clock. Run `mise exec -- node audit/sapn/report.mjs --exports`. The same 3 kWh of direct solar exports produce test credits of 35¢ under LOCAL and 25¢ under AEST. A single Wh from storage or an unknown source withholds the credit. Keep the battery ceiling separate.
 
 ### Free 4
+
+**26 December 2026 follow-up** · [Energy Made Easy](https://www.energymadeeasy.gov.au/plan?id=OVO704475MRE26&postcode=5000) displayed the exact ID OVO704475MRE26 and **1¢/kWh retailer feed-in excluding GST**. It showed 207.05¢/day and import rates of 56.22¢ peak, 17.04¢ shoulder, 32.55¢ overnight and 0¢ from 11 am to 3 pm, including GST. The 1¢ amount matches the archived retailer entry, whose dates end in June 2024. Keep the public listing visible with that conflict. Neither the government entry nor a right to resell battery energy follows from the public summary. The historical matrix is unchanged.
 
 The [product page](https://www.ovoenergy.com.au/the-free-4-plan) presents 24 kWh/day. Its [fair use policy](https://www.ovoenergy.com.au/terms-fair-use) addresses repeated excess and possible loss of the plan. Neither establishes the marginal price of the next kWh in this SA revision. Check personal use, grid charging, commercial export restrictions, circuit scope, the paid tail and current retailer FiT. Controlled load is excluded from free usage. Confirm whether GreenPower is selected and whether other fees apply beyond connection and disconnection. The retailer export description specifies ex GST. Do not extend that wording to unrelated charges. The detected plan conditions pass for this meter, but billing still needs these answers.
 

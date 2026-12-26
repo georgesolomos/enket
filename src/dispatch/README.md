@@ -6,25 +6,25 @@ For daily volumes with known excess prices, see the separate [synthetic block co
 
 ## What changes the result?
 
-The free-window plan offers free imports from 11 am to 2 pm and charges 40¢/kWh otherwise. The flat plan charges 30¢/kWh. Both pay 28¢/kWh from 5 pm to 9 pm and 2¢ otherwise, with $1.10 daily supply. These synthetic variants are uncapped. The home has a 13.5 kWh battery, 2 kWh reserve, 5 kW shared inverter, 6 kW import and 5 kW export limits and 95% charge and discharge efficiency.
+The free-window plan offers free imports from 11 am to 2 pm and charges 40¢/kWh otherwise. The flat plan charges 30¢/kWh. Both pay 28¢/kWh from 5 pm to 9 pm and 2¢ otherwise, with $1.10 daily supply. These synthetic variants are uncapped. The home has 10 kW solar, a 32 kWh battery, 2 kWh reserve, 5 kW shared inverter, 6 kW import and 5 kW export limits and 95% charge and discharge efficiency.
 
 The table shows **two-day comparison costs** with remaining battery energy valued at an illustrative 25¢ per stored kWh. Every run starts at reserve.
 
 | Scenario | Policy | Free window | Flat |
 | --- | --- | ---: | ---: |
-| Sunny summer | Self-consumption | $1.44 | $1.15 |
-| Sunny summer | Scheduled charging | $1.42 | $1.15 |
-| Sunny summer | Scheduled charging and selective export | $1.17 | $0.57 |
+| Sunny summer | Self-consumption | −$2.80 | −$3.08 |
+| Sunny summer | Scheduled charging | −$2.81 | −$3.08 |
+| Sunny summer | Scheduled charging and selective export | −$5.66 | −$5.66 |
 | Winter | Self-consumption | $5.46 | $4.65 |
-| Winter | Scheduled charging | $2.48 | $4.65 |
-| Winter | Scheduled charging and selective export | $2.73 | $4.70 |
+| Winter | Scheduled charging | $2.29 | $4.65 |
+| Winter | Scheduled charging and selective export | $2.34 | $4.70 |
 | Consecutive cloudy days | Self-consumption | $10.93 | $8.75 |
 | Consecutive cloudy days | Scheduled charging | $3.72 | $8.75 |
 | Consecutive cloudy days | Scheduled charging and selective export | $4.41 | $8.75 |
 
-In winter, the free-window plan with scheduled charging produces a **$3.54 bill** and ends with 6.236 kWh. Adding selective export cuts the bill to **$2.73** but leaves only 2.001 kWh. Valuing the extra 4.236 kWh at 25¢ offsets about $1.06. The order reverses at [about 19.145¢ per stored kWh](../../audit/readiness.md#what-the-numbers-mean) before rounding. A household expecting abundant solar the next morning might value the remaining charge differently.
+In winter, the free-window plan with scheduled charging produces a **$3.58 bill** and ends with 7.159 kWh. Adding selective export cuts the bill to **$2.34** but leaves only 2.001 kWh. Valuing the extra 5.158 kWh at 25¢ offsets about $1.29. The order reverses at about 24.05¢ per stored kWh before rounding. A household expecting abundant solar the next morning might value the remaining charge differently.
 
-These are illustrative results for the specified traces. Weather labels carry no statistical weight. The [simpler acceptance test](../../README.md#dispatch-acceptance-test) separately checks ideal efficiency, equal terminal charge and the 1 kWh break-even point.
+The illustrative AC production series stays fixed across the change in example system size. The array rating alone does not determine production. A negative adjusted cost can include the value of remaining energy. These are illustrative results for the specified traces. Weather labels carry no statistical weight. The [simpler acceptance test](../../README.md#dispatch-acceptance-test) separately checks ideal efficiency, equal terminal charge and the 1 kWh break-even point.
 
 ## Running a scenario
 

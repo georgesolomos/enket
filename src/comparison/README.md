@@ -8,25 +8,25 @@ Run `mise exec -- node examples/scenarios.ts` for [three weather cases](../../ex
 
 | Offer and fixed policy | Sunny summer | Winter | Consecutive cloudy days | Worst tested cost | Least stored above reserve at 8 pm |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Free afternoon, self-consumption | $1.44 | $5.46 | $10.93 | $10.93 | 0 kWh |
-| Free afternoon, scheduled charging | $1.42 | $2.48 | $3.72 | $3.72 | 5.157 kWh |
-| Free afternoon, charging and selective export | $1.17 | $2.73 | $4.41 | $4.41 | 0.736 kWh |
-| Flat, self-consumption | $1.15 | $4.65 | $8.75 | $8.75 | 0 kWh |
-| Flat, scheduled charging | $1.15 | $4.65 | $8.75 | $8.75 | 0 kWh |
-| Flat, charging and selective export | $0.57 | $4.70 | $8.75 | $8.75 | 0 kWh |
+| Free afternoon, self-consumption | −$2.80 | $5.46 | $10.93 | $10.93 | 0 kWh |
+| Free afternoon, scheduled charging | −$2.81 | $2.29 | $3.72 | $3.72 | 5.157 kWh |
+| Free afternoon, charging and selective export | −$5.66 | $2.34 | $4.41 | $4.41 | 0.736 kWh |
+| Flat, self-consumption | −$3.08 | $4.65 | $8.75 | $8.75 | 0 kWh |
+| Flat, scheduled charging | −$3.08 | $4.65 | $8.75 | $8.75 | 0 kWh |
+| Flat, charging and selective export | −$5.66 | $4.70 | $8.75 | $8.75 | 0 kWh |
 | Capped free tier, each policy | Pending | Pending | Pending | Unknown | Unknown |
 
-The scheduled policy only buys for storage at zero or below, so it never triggers on the flat offer. On the free afternoon offer, selective export improves the sunny case by 25¢ but costs 69¢ more in the cloudy case. A household wanting more energy in reserve for the evening can see what it would give up for the extra export income.
+The scheduled policy only buys for storage at zero or below, so it never triggers on the flat offer. On the free afternoon offer, selective export improves the sunny case by $2.85 but costs 69¢ more in the cloudy case. A household wanting more energy in reserve for the evening can see what it would give up for the extra export income.
 
-**What changes the winter choice?** With selective export the battery sells 8.548 kWh at 28¢/kWh. The resulting $2.39344 is already part of the $2.42726 export credit. The bill falls from $3.54 to $2.73. Scheduled charging ends with about 4.236 kWh more in storage. Rerunning the same weather and policies with different assumptions about that energy gives the following results.
+**What changes the winter choice?** With selective export the battery sells 10.074 kWh at 28¢/kWh. The $2.82072 credit is included in the bill. The bill falls from $3.58 to $2.34. Scheduled charging ends with about 5.158 kWh more in storage. Rerunning the same weather and policies with different assumptions about that energy gives the following results.
 
 | Value of stored energy | Scheduled adjusted cost | Selective adjusted cost | Selective minus scheduled |
 | --- | ---: | ---: | ---: |
-| 19¢/kWh | $2.74 | $2.73 | −$0.01 |
-| 20¢/kWh | $2.70 | $2.73 | +$0.03 |
+| 23¢/kWh | $2.39 | $2.34 | −$0.05 |
+| 25¢/kWh | $2.29 | $2.34 | +$0.05 |
 | Unknown | Withheld | Withheld | Withheld |
 
-The two bills remain available in every row. The [unrounded crossover](../../audit/readiness.md#what-the-numbers-mean) is about 19.145¢ per stored kWh. The illustrative 25¢ assumption carries no prediction about tomorrow's weather or prices.
+The two bills remain available in every row. The unrounded crossover is about 24.05¢ per stored kWh. The illustrative 25¢ assumption carries no prediction about tomorrow's weather or prices.
 
 ### API and interpretation
 
@@ -47,12 +47,12 @@ Run `mise exec -- node examples/comparison.ts` for the [winter example](../../ex
 | Offer | Zero import tier | Independent evening export estimate | Bill | With end charge valued at 25¢/stored kWh |
 | --- | --- | --- | ---: | ---: |
 | Free tier | 11 am–2 pm, 12 kWh, P1D | Bounded | Pending | Pending |
-| Free afternoon | 11 am–2 pm, assumed uncapped | Bounded | $3.54 | $2.48 |
+| Free afternoon | 11 am–2 pm, assumed uncapped | Bounded | $3.58 | $2.29 |
 | Flat | None | Bounded | $4.65 | $4.65 |
 
 **What can the owner learn about the first offer?** There is a zero tier and a separate 28¢/kWh rate from 5 to 9 pm. Check tier order, how household usage shares the 12 kWh and when the allowance resets. The first offer has no assumed daily charging allowance. Even supplying one cannot clear the published tier hold.
 
-The independent evening case assumes a full 13.5 kWh battery, 2 kWh reserve, 95% discharge efficiency and 500 W of household demand for four hours. That leaves up to 8.925 kWh for sale, worth $2.499 in gross credit under the synthetic export assumptions. The household may reach 5 pm with much less stored energy. Only dispatch links earlier charging to that evening. Never add an independent estimate to the bill.
+The independent evening case assumes a full 32 kWh battery, 2 kWh reserve, 95% discharge efficiency and 500 W of household demand for four hours. The 5 kW inverter leaves 4.5 kW for sale, up to 18 kWh worth $5.04 in gross credit under the synthetic export assumptions. The household may reach 5 pm with much less stored energy. Only dispatch links earlier charging to that evening. Never add an independent estimate to the bill.
 
 ## Reading a comparison
 

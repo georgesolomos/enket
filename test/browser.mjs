@@ -54,7 +54,7 @@ const dst = {
         start,
         loadWh: Array(hours).fill(0),
         solarWh,
-        initialBatteryWh: 13500,
+        initialBatteryWh: study.profile.battery.usableWh,
       },
       day: input.day,
     }

@@ -4,7 +4,7 @@ Run `node examples/opportunities.ts` from the repository root. The [example](../
 
 ## A winter comparison
 
-Plan A offers free imports from 11 am to 2 pm, capped at **12 kWh per day shared with the house**, then charges 40¢/kWh for the later shortfall. Plan B charges 30¢/kWh. Assume equal daily supply, no other differences, a 6 kW import connection, a 5 kW charger and inverter, 13.5 kWh usable capacity, a 2 kWh reserve and 95% efficiency each way.
+Plan A offers free imports from 11 am to 2 pm, capped at **12 kWh per day shared with the house**, then charges 40¢/kWh for the later shortfall. Plan B charges 30¢/kWh. Assume equal daily supply, no other differences, a 6 kW import connection, a 5 kW charger and inverter, 10 kW solar, 32 kWh usable capacity, a 2 kWh reserve and 95% efficiency each way.
 
 | Scenario | Midday grid use by house | Free energy into charger, max | Delivered to later load, max | A's advantage on later load alone | Including direct midday use |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -18,9 +18,9 @@ Each result is an upper bound for the selected uses. Only charge needed for late
 
 ## A separate export decision
 
-The same synthetic plan pays 28¢/kWh between 5 pm and 9 pm on up to 30 kWh. With a full battery, the 2 kWh reserve leaves 11.5 kWh. Discharging at 95% yields 10.925 kWh AC. Serving a 500 W household load for four hours leaves **8.925 kWh** to export, worth **$2.499 gross**.
+The same synthetic plan pays 28¢/kWh between 5 pm and 9 pm on up to 30 kWh. With a full battery, the 2 kWh reserve leaves 30 kWh. Discharging at 95% could yield 28.5 kWh AC. The inverter limits delivery to 5 kW. Serving a 500 W household load leaves 4.5 kW for sale over four hours, or **18 kWh** worth **$5.04 gross**.
 
-This bound reserves enough for **all four hours** of household demand. A controller that sells earlier can export more and buy energy back for later load. [The same starting conditions in P5](../../audit/readiness.md#what-the-numbers-mean) illustrate the difference. For mandatory retailer control, treat the physical limit as hypothetical until dispatch rights are established.
+This bound reserves enough for **all four hours** of household demand. In this case the inverter limits exports before available energy or the tariff cap does. For mandatory retailer control, treat the physical limit as hypothetical until dispatch rights are established.
 
 Restoring the energy used for that export breaks even at 28¢ × 0.95 × 0.95 = **25.27¢/kWh**. Paying 30¢/kWh to refill would lose money even before cycling costs. This marginal test establishes a price threshold only. It assumes an available replacement source and ignores any opportunity to sell the same energy elsewhere. The feed-in rate is the full credit, with no base FiT added.
 

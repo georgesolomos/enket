@@ -33,7 +33,8 @@ export const uncapped = {
 } satisfies OpportunityTerms
 
 // Two days, repeated household routine. PV below is available AC Wh from
-// 07:00 to 18:00 each day. The solver sees one interval at a time.
+// 07:00 to 18:00 each day. These illustrative Wh are held fixed when
+// comparing storage sizes. The solver sees one interval at a time.
 function pair(id: string, start: string, days: number[][]): Scenario {
   const routine = [
     250, 250, 250, 250, 250, 250, 900, 850, 400, 300, 300, 350, 500, 350, 300, 300, 450, 800, 1700,
@@ -43,7 +44,7 @@ function pair(id: string, start: string, days: number[][]): Scenario {
     id,
     label: id,
     provenance: 'Synthetic hourly load and available solar in Adelaide',
-    solarBasis: { arrayPeakW: 8000 },
+    solarBasis: { arrayPeakW: household.site.solarPeakW },
     start,
     intervalMinutes: 60,
     loadWh: days.flatMap(() => routine),

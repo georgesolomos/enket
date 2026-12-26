@@ -47,6 +47,7 @@ const input = {
     {
       scenario: {
         ...study.cases[0].scenario,
+        solarBasis: { arrayPeakW: home.site.solarPeakW },
         start: '2026-12-25T13:30:00Z',
       },
     },

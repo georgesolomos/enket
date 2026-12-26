@@ -98,7 +98,7 @@ test('availability uses instants and rejects invalid inputs', () => {
     )
   for (const input of [
     { ...home, version: 2 },
-    { ...home, battery: { ...home.battery, reserveWh: 14000 } },
+    { ...home, battery: { ...home.battery, reserveWh: home.battery.usableWh + 1 } },
   ])
     assert.throws(() => assessEligibility(normalise(d), input, at))
 })

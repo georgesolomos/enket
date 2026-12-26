@@ -11,10 +11,10 @@
     "totalInverterW": null,
     "governmentFit": null,
     "exportLimitW": 5000,
-    "solarPeakW": 8000
+    "solarPeakW": 10000
   },
   "battery": {
-    "usableWh": 13500,
+    "usableWh": 32000,
     "reserveWh": 2000,
     "maxChargeW": 5000,
     "maxDischargeW": 5000,

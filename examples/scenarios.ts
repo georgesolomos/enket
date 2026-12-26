@@ -49,7 +49,7 @@ if (import.meta.main) {
       'Winter on free-afternoon. Positive differences mean selective export costs more than scheduled charging.',
     )
     console.table(
-      ['0.19', '0.20', undefined].map((value) => {
+      ['0.23', '0.25', undefined].map((value) => {
         const { offers } = compareScenarios(
           {
             ...study,
