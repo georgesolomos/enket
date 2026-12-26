@@ -99,7 +99,7 @@ input{accent-color:var(--sea)}
 .band.free,.band.higher{container-type:inline-size}
 .free-label{text-align:center;line-height:1;font-size:min(.74rem,14cqi);letter-spacing:-.02em}
 @container (width < 70px){
- .free-label{font-size:min(10px,28cqi)}
+ .free-label{font-size:min(10px,25cqi)}
  .free-label span{display:block}
 }
 .cheap{background:#c6dafa}
@@ -474,23 +474,25 @@ dialog::backdrop{background:#102d38aa}
  #edit{font-size:.78rem;padding:.52rem .58rem}
  #strategy{gap:.28rem;margin-bottom:.55rem}
  #strategy-note{font-size:.78rem}
- .verdict{padding:.65rem .78rem;gap:.5rem;margin-bottom:.44rem}
+ .verdict{padding:.55rem .65rem;gap:.38rem;margin-bottom:.44rem}
  .verdict span{font-size:.66rem}
- .verdict strong{font-size:.91rem;margin:.1rem 0}
+ .verdict strong{font-size:.875rem;margin:.1rem 0;text-wrap:balance}
  .verdict small{display:block;font-size:.75rem;line-height:1.32}
- .verdict>div:first-child strong{display:inline-block;margin-right:.4rem}
- .verdict>div:first-child small{display:inline}
+ .verdict>div:first-child{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:.35rem}
+ .verdict>div:first-child span{letter-spacing:.02em}
  #archive{font-size:.74rem;margin-bottom:.42rem}
  #archive #sample{display:none}
  #short-sample{display:inline}
  #sample-detail{display:block}
+ #tariffs{padding-block:.38rem}
  .filters{gap:.25rem;padding-inline:.5rem}
- .filters button{padding-inline:.34rem;font-size:.71rem}
- .row-controls .legend{gap:.28rem .43rem;font-size:.68rem}
+ .filters button{flex:auto;padding-inline:.25rem;font-size:.71rem;letter-spacing:-.015em}
+ .row-controls .legend{gap:.28rem .3rem;justify-content:space-between;padding-inline:.5rem;font-size:.68rem;font-weight:500}
  .row-controls .legend i{margin-right:.16rem}
  #browse{gap:.2rem .45rem}
- #browse label{font-size:0;gap:0}
- #sort{width:8.25rem;padding-inline:.3rem}
+ #browse label{font-size:0;gap:0;flex:1 1 7rem;min-width:0}
+ #sort{width:100%;padding-inline:.3rem}
+ .plan>.grid{padding-block:.5rem;row-gap:.4rem}
  #browse.cost-sort label,#browse:has(#suggestions[hidden]) label{font-size:.78rem;gap:.45rem;flex-basis:100%}
  #browse.cost-sort #sort,#browse:has(#suggestions[hidden]) #sort{width:auto;flex:1}
 }

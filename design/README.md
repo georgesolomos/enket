@@ -4,6 +4,8 @@
 
 The local comparison now starts with a blank postcode and two unanswered questions. Try **5000** for the [eleven-plan Adelaide selection](#expanded-adelaide-selection). All four equipment combinations have editable examples. Adding a current plan is optional. [The worked comparison](#first-comparison) is still available. Choose a battery strategy without re-entering anything. Open [Compare versions on Free 4](#p8a3a-free-4-worked-case) to see what changes outside free hours.
 
+**Prototype scope** · Use this page to explore decisions and preserve worked examples. The [production frontend](../ROADMAP.md#p12-build-the-website) will be a separate implementation backed by the shared comparison engine. Keep these files out of the production build.
+
 ## Agreed product direction
 
 A battery owner should be able to answer **“Which plans are worth looking at here?”** before doing any homework. Then help them see whether to stay with their current plan, how the answer changes in winter and how much energy they would have to sell to justify switching.
@@ -125,7 +127,7 @@ The original fixed-flow comparison remains in commit `5d40d1a`. To replay it wit
 
 ### P8a.3d worked journeys
 
-Start with a blank visit to 5000, leave sizes empty and skip the current plan. [The scanner](../test/scanner.mjs) exercises both 390 and 1434 px layouts. These are illustrated choices for the backend review. No household has been confirmed eligible.
+Start with a blank visit to 5000, leave sizes empty and skip the current plan. [The plan comparison check](../test/plan-comparison.mjs) exercises both 390 and 1434 px layouts. These are illustrated choices for the backend review. No household has been confirmed eligible.
 
 | Household | What to check |
 | --- | --- |
@@ -229,7 +231,7 @@ Choose **Discounts** above the table or open **Comparison assumptions**. Direct 
 - Both FOUR4FREE revisions list 2% for paying on time. The extra 1% explicitly requires paying on time by direct debit. Assume the two percentages add on the same usage and supply charges, including paid refills. Assume 2% with on-time payment alone and 0% whenever on-time payment is off. Check that both discounts can apply together.
 - Supply and timeline prices stay as listed in the example. The breakdown deducts the discount before export credits, with no intermediate rounding. On the 10 kW Maximise earnings summer day, $1.98 supply × 0.97 − $1.65 evening credit gives $0.2706. Against ZEROHERO the annual difference falls from $206 more to $180 more. ZEROHERO’s separate $1 reward is counted only once.
 - **Try 4.4 kW solar** with the 32 kWh example and Balanced. FOUR4FREE at about $639 edges ahead of ZEROHERO at $648. Turn off Pay on time and FOUR4FREE rises to $661, reversing the choice. Confirm the discount and export conditions before relying on a small difference.
-- One-off sign-up credits belong on the exact plan as a note only. They do not enter the controls, prices, savings, charts or picks. None is documented in this selection. The scanner injects a temporary note on one version to test its scope.
+- One-off sign-up credits belong on the exact plan as a note only. They do not enter the controls, prices, savings, charts or picks. None is documented in this selection. The plan comparison check injects a temporary note on one version to test its scope.
 
 ### Suggested days
 
@@ -316,4 +318,4 @@ Later, show which parameters each strategy changes, distinguish edited settings 
 
 Keep this design exercise separate from production billing and v1 reports. The [offline correction experiment](../audit/p8b.md#reproduce-the-experiment) checks how the solar-only suggestion would change without editing the page.
 
-Run `mise exec -- node test/scanner.mjs` with the project's Chromium shell to check the page offline.
+Run `mise exec -- npm run test:plan-comparison` with the project's Chromium shell to check the page offline.

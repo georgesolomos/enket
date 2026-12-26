@@ -22,5 +22,5 @@ jobs:
       - run: npm run check
       - run: node_modules/.bin/playwright-core install --with-deps --only-shell chromium
       - run: npm run test:browser
-      - run: npm run test:scanner
+      - run: npm run test:plan-comparison
       - run: npm run test:prototype

@@ -4,7 +4,7 @@
 
 **Make it easy for Australian battery owners to discover which electricity plans make their battery more valuable.** A household should see which offers deserve a closer look, how the choice changes between summer and winter and what it would need to do differently. Once the household adds its current plan, answer whether switching looks worthwhile.
 
-**Next up is [P9 · Generalise comparison across real plans](#p9-generalise-comparison-across-real-plans).** Start with four Free 4 revisions and a flat comparator. The [P8b review](audit/p8b.md) proposes how to bring the [four household journeys](design/README.md#p8a3d-worked-journeys) into the shared engine. The 15-second shortlist target still needs a usability check. [PROGRESS.md](PROGRESS.md#next-steps) records verification and the first task.
+**Next up is [P8d · Consolidate prototype regression coverage](#p8d-consolidate-prototype-regression-coverage).** Preserve the [four household journeys](design/README.md#p8a3d-worked-journeys), test each rule as it moves into the [P9 engine](#p9-generalise-comparison-across-real-plans), then build the [P12 production UI and Playwright suite](#p12-build-the-website) together. The 15-second shortlist target still needs a usability check. [PROGRESS.md](PROGRESS.md#next-steps) records verification and the first task.
 
 **Launch nationwide.** SA Power Networks is the development pilot. The owner wants a polished hobby project to share with a few friends before inviting geographically dispersed Facebook and Whirlpool groups to an Australian beta. Iterate privately through the pilot and backend work. Plan for national coverage before those invitations, with clear limitations by location.
 
@@ -45,6 +45,8 @@ This is an engineering assessment of the local prototype. The December 2026 arch
 The regional and overlap breakdowns came from an exploratory replay. Reproduce the population from [readiness](audit/readiness.mjs), match the [pilot household](audit/sapn/pilot.ts) and pass actual digests to [compareWindows](src/comparison/windows.ts). Count each offer once. Turn those checks into repeatable coverage reports in P9. Keep the discovery archive and the collector snapshot separate.
 
 ## Target architecture
+
+**The prototype stays a design reference.** Keep [household.html](design/household.html), [guide.js](design/guide.js) and [curation.js](design/curation.js) out of the production build. Carry forward the household decisions, interaction design and acceptance cases. Build a separate production frontend against the shared comparison API in P12. This lets us replace the prototype's DOM and pricing shortcuts without losing the evidence for why a household would switch.
 
 1. A scheduled Node collector stores exact responses and versioned manifests privately. Interpretation and review run here. Public requests never depend on a live regulator or AI call.
 2. A publisher validates an explicit selection of fields and releases immutable, versioned catalogue files with a small current-version manifest. Start with one network. [Storage and endpoint sketches](README.md#architecture-and-storage) are proposals.
@@ -115,15 +117,26 @@ Use findings from P8a.1–P8a.3 to map each required field to its source, transf
 
 ### P8c. Establish engineering standards
 
-**Implemented and checked locally.** The [portable checks](README.md#setup-and-checks) clear all 73 earlier test diagnostics and protect the [shared engine boundary](README.md#module-boundaries). The [CI workflow](.github/workflows/check.yml) runs a clean install, formatting, lint, both strict projects, tests, worker parity, the four journeys and a separate Free 4 experiment. Private replays remain optional. The [baseline](README.md#performance-baseline) covers synthetic comparisons, memory and bundle size. Verify the first Ubuntu run after push.
+**Implemented and checked locally.** The [portable checks](README.md#setup-and-checks) clear all 73 earlier test diagnostics and protect the [shared engine boundary](README.md#module-boundaries). The [CI workflow](.github/workflows/check.yml) runs a clean install, formatting, lint, both strict projects, tests, worker parity, the four journeys and a separate Free 4 experiment. Private replays remain optional. The [baseline](README.md#performance-baseline) covers synthetic comparisons, memory and bundle size. Verify the mobile layout fix on the next Ubuntu run.
 
 **Done when** a clean checkout can run the documented checks without private data, regressions fail CI and the supported public module boundaries are clear. Carry the P8b cleanup plan into P9. Before production, review the resulting code for readability, clear responsibilities and duplicate decision logic across the browser and backend.
+
+### P8d. Consolidate prototype regression coverage
+
+Keep this phase small. The [current script](README.md#how-the-plan-comparison-check-works) already exercises the prototype. Its shared state and limited failure diagnostics make regressions hard to locate. Preserve that coverage while avoiding a second test suite tied to a temporary DOM.
+
+1. Map the existing checks by household decision, assumptions and expected results. Identify missing cases, independent calculations for P9 and interaction checks for P12. Start with the [battery-only winter reversal](design/README.md#p8a3a-free-4-worked-case).
+2. Give scenarios clear names and make shared setup explicit where it helps debugging. Include the failing scenario, viewport, relevant measurements and a screenshot on failure. Use only portable data. Keep the current command, offline checks and assertions running through P9.
+
+**Done when** the coverage inventory accounts for all four homes and existing regression cases, a deliberate failure demonstrates useful diagnostics, and the restored checks pass on macOS and Ubuntu CI. Preserve the 390 × 844 first action requirement and narrow-screen label checks. Keep [worker parity](test/browser.mjs) and the [hypothetical correction](audit/p8b.mjs) separate. Defer the Playwright Test migration and page objects to P12.
 
 ### P9. Generalise comparison across real plans
 
 Start with the [Free 4 correction and a flat comparator](audit/p8b.md#delivery-order) through the proposed Node and worker interface. Turn the regional cases explored in P8a.3 into reusable comparison rules and repeatable coverage reports through the reviewed interface. Exercise them against the 13 regional cases and the wider archive. Preserve raw source precision and dates. Include shared allowances, weekend restrictions, price tails, conflicting clocks and missing evidence. Keep exceptions narrowly scoped. Carry the editable seasonal assumptions and presets into the shared engine.
 
-**Done when** every regional case has an explained outcome through the P8 interface, including unsupported cases. Measure feature visibility, conditional hardware estimates, confirmed permissions and priced results separately. Record denominators and regressions. Validate comparisons with different household priorities without requiring a simulation. Map coverage and source gaps across all states and territories, including networks where a household has limited choice. Identify where additional sources or rules are needed for national launch.
+**Automated coverage is part of each rule change.** Add focused TypeScript unit and integration tests with portable fixtures as each rule moves into the engine. Calculate expected values independently. A browser-free test should explain why changing strategy reverses the winter choice. Cover boundaries on either side of thresholds, zero versus missing values, conflicts, vetoes, withdrawn corrections and partial results. Verify the same comparison through Node and the worker. Link each migrated case to its tests and document intentional differences from the prototype.
+
+**Done when** every regional case has an explained outcome through the P8 interface, including unsupported cases. Report line and branch coverage for the shared engine in CI, review uncovered paths and require regression tests for every decision-changing branch. Track market coverage separately by feature visibility, conditional hardware estimates, confirmed permissions and priced results. Record denominators and regressions. Validate comparisons with different household priorities without requiring a simulation. Map coverage and source gaps across all states and territories, including networks where a household has limited choice. Identify where additional sources or rules are needed for national launch.
 
 ### P10. Make private review manageable
 
@@ -141,11 +154,17 @@ Harden the [collector](src/ingest/snapshot.ts) and [store](src/ingest/store.ts).
 
 ### P12. Build the website
 
+Build the production UI in its own source tree. Render the shared worker's results and explanations. Check the production dependency graph in CI to prevent imports from `design/`. Build the automated browser suite alongside the first user journey and extend it with every feature.
+
+- Use `@playwright/test` with strict TypeScript, isolated contexts and desktop and phone projects. Fixtures own network policy, page errors and test data. Page objects and component helpers own locators and actions. Named specs assert observable outcomes with retrying assertions.
+- Cover the four homes, versions, exact references, shortlist, filters, sorting, discounts, partial results and crossovers. Add keyboard and accessibility checks and targeted visual regressions for timelines, charts and narrow layouts. Keep numerical edge cases in the engine suite.
+- Run the suite in CI from a clean checkout. Make individual tests easy to run locally. Capture failure screenshots, traces and reports using portable data. Verify tests pass alone, together and in parallel, and that a deliberate failure identifies the journey without preventing unrelated tests from running.
+
 Implement the reviewed design with progressive input, side-by-side comparison, local profile import/export and result export. Make clock, energy and price units legible. Test long labels, keyboard navigation, small screens, screen readers, loading, empty results, missing data and recovery from bad files. Avoid reliance on colour alone.
 
 Address the [owner’s feedback on the battery assumptions](design/README.md#explaining-the-battery-assumptions). A household should understand which choice changes battery behaviour, which depends on retailer terms and what happens when it switches each option off. Show which settings a preset changes and when the household has edited them. Consider saving named configurations locally. Keep both refinements out of the SA coverage exercise.
 
-**Done when** the polished comparison is ready to try with a few friends ahead of public release. Use the private preview to see whether someone can shortlist offers, explain the trade-offs and revise assumptions without assistance. Verify the core journey on desktop and mobile and confirm household data stays local.
+**Done when** every P8d acceptance case has equivalent engine or production UI coverage, or a documented reason for an intentional change. Only then retire the prototype check. Verify the core journey on desktop and mobile and confirm household data stays local. Use the private preview to see whether someone can shortlist offers, explain the trade-offs and revise assumptions without assistance.
 
 ### P13. Harden and run a public beta
 
@@ -164,6 +183,7 @@ The original **23–45 engineering days** below are a historical estimate made b
 | P7g export exercise | 1–2 |
 | P8a–b product and architecture review | 2–4 |
 | P8c cleanup and CI | 2–4 |
+| P8d prototype regression coverage | Estimate after the coverage inventory |
 | P9 feature coverage and comparison | 5–10 |
 | P10 review workflow | 3–7 |
 | P11 collection hardening | 3–5 |

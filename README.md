@@ -28,7 +28,7 @@ If mise is installed but inactive, prefix each npm or Node command with `mise ex
 
 `npm run check` needs neither a browser nor private data. It runs these checks in order.
 
-- `npm run format:check` checks Prettier formatting. Use `npm run format` to apply it. `npm run lint` runs Oxlint correctness rules and fails on warnings. Both cover standalone TypeScript and JavaScript in `src`, `test`, `examples`, `audit` and `design`. Keep the two classic script globals consumed by the HTML page. The embedded page code is exercised by the scanner.
+- `npm run format:check` checks Prettier formatting. Use `npm run format` to apply it. `npm run lint` runs Oxlint correctness rules and fails on warnings. Both cover standalone TypeScript and JavaScript in `src`, `test`, `examples`, `audit` and `design`. Keep the two classic script globals consumed by the HTML page. The embedded page code is exercised by the plan comparison check.
 - `npm run typecheck` checks source and dependency declarations. `npm run typecheck:all` [extends that project](tsconfig.all.json) to tests, examples and audit TypeScript with the same strict settings. Neither emits JavaScript.
 - `npm test` runs Node's portable tests, including browser bundle checks. `npm run test:probe` exercises the [four Free 4 revisions](audit/p8b.md#reproduce-the-experiment) with reduced facts.
 
@@ -37,11 +37,21 @@ To run the remaining [CI checks](.github/workflows/check.yml), install the match
 ```sh
 node_modules/.bin/playwright-core install chromium --only-shell
 npm run test:browser
-npm run test:scanner
+npm run test:plan-comparison
 npm run test:prototype
 ```
 
-The [worker](test/browser.mjs) must match Node on synthetic inputs. The [scanner](test/scanner.mjs) checks the four existing desktop and phone journeys. The [isolated experiment](audit/p8b.mjs) then tests the hypothetical credit correction in a fresh page. It changes the solar-only suggestion and preserves the battery-only winter reversal. Keep the two sets of expectations separate until the P9 migration. No private replay, live collection or retailer approval is part of CI.
+The [worker](test/browser.mjs) must match Node on synthetic inputs. The [plan comparison script](test/plan-comparison.mjs) exercises the current prototype. The [isolated experiment](audit/p8b.mjs) then tests the hypothetical credit correction in a fresh page. It changes the solar-only suggestion and preserves the battery-only winter reversal. Keep the two sets of expectations separate until the P9 migration. No private replay, live collection or retailer approval is part of CI.
+
+### How the plan comparison check works
+
+`npm run test:plan-comparison` runs one Node script using `playwright-core` and `node:assert/strict`. It sits outside `npm test`. Start at the `P8a.3d` comment for the [four household journeys](design/README.md#p8a3d-worked-journeys). The earlier sections cover individual features in the order they were added. [P8d](ROADMAP.md#p8d-consolidate-prototype-regression-coverage) keeps this script and improves diagnostics. P9 adds browser-free coverage for the shared rules. [P12](ROADMAP.md#p12-build-the-website) builds the production frontend and its Playwright Test suite together.
+
+- The [launcher](test/chromium.mjs) opens Chromium. The script loads [household.html](design/household.html) from disk once. The page contains the example catalogue and loads [pricing](design/guide.js) and [curation](design/curation.js) locally. The request handler aborts HTTP(S) requests and records them as failures.
+- Helpers such as `enter()` and `choose()` drive the UI. Calls to `page.evaluate()` also exercise page functions directly, measure layout and inject temporary examples. For the Free 4 case, the script computes expected winter costs independently and compares them with the guide's output.
+- All scenarios share one page. `reset()` clicks the site's Reset button. The viewport, media settings and any changes to the in-memory catalogue survive that click. The final network coverage example changes the catalogue until the browser closes.
+
+An assertion failure stops the script at that line. When reproducing a failure, check the preceding setup as well as the failing expression. Playwright waits for actionable controls, but Node assertions on values already read from the page run once.
 
 ### Why Oxlint
 

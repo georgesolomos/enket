@@ -1,4 +1,4 @@
-// Optional local check of the standalone P8a comparison. No network or archive.
+// Offline plan comparison regression script. One Chromium page runs all journeys in order.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { launchTestBrowser } from './chromium.mjs'
@@ -1250,23 +1250,29 @@ try {
   // viewport geometry separately from any claim about human completion time.
   await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const width of [390, 1434]) {
-    await page.setViewportSize({ width, height: 844 })
+    const height = 844
+    await page.setViewportSize({ width, height })
     await reset()
     await blank()
     await enter(true, true)
     await noReference()
     const firstAction = await el('.action').first().boundingBox()
-    assert.ok(firstAction.y > 0 && firstAction.y + firstAction.height <= 844)
+    assert.ok(firstAction, `Missing first plan action at ${width}px`)
+    const bottom = firstAction.y + firstAction.height
+    assert.ok(
+      firstAction.y > 0 && bottom <= height,
+      `First plan action spans y=${firstAction.y}–${bottom} in a ${width}×${height} viewport`,
+    )
     await el('[data-star=agl]').click()
     await el('[data-star=max]').click()
     await matches('[data-filter=saved]', /Shortlist 2/)
     await el('[data-plan=ovo]').scrollIntoViewIfNeeded()
     const button = await el('[data-filter=saved]').boundingBox()
-    assert.ok(button.y >= 0 && button.y + button.height <= 844)
+    assert.ok(button.y >= 0 && button.y + button.height <= height)
     await filter('saved')
     assert.deepEqual(await ids(), ['agl', 'max'])
     const firstStar = await el('[data-star=agl]').boundingBox()
-    assert.ok(firstStar.y >= button.height && firstStar.y + firstStar.height <= 844)
+    assert.ok(firstStar.y >= button.height && firstStar.y + firstStar.height <= height)
     await choose('GloBird', 'hero')
     assert.doesNotMatch(await read('.baseline'), /Not shortlisted|Outside filters/)
     assert.deepEqual(await ids(), ['hero', 'agl', 'max'])
@@ -1367,12 +1373,23 @@ try {
           document.querySelector('.charts').getBoundingClientRect().top,
         rows.every((r) => r.x === axis.x && r.width === axis.width),
         ticks.every((r, i) => !i || r.left >= ticks[i - 1].right),
-        [...document.querySelectorAll('.band')].every(
-          (el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1,
-        ),
       ]
     })
     assert.ok(layout.every(Boolean), width + ' px ' + layout)
+    const clipped = await el('.band').evaluateAll((bands) =>
+      bands
+        .filter(
+          (el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1,
+        )
+        .map((el) => [
+          el.textContent,
+          el.scrollWidth,
+          el.clientWidth,
+          el.scrollHeight,
+          el.clientHeight,
+        ]),
+    )
+    assert.deepEqual(clipped, [], `Clipped tariff labels at ${width}px`)
     await summary.press('Space')
     await el('#ranges').waitFor({ state: 'hidden' })
   }
