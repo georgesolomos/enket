@@ -34,7 +34,7 @@ If mise is installed but inactive, prefix each npm or Node command with `mise ex
 - `npm run typecheck` checks source and dependency declarations. `npm run typecheck:all` [extends that project](tsconfig.all.json) to tests, examples and audit TypeScript with the same strict settings. Neither emits JavaScript.
 - `npm test` runs Node's portable tests, including browser bundle checks. `npm run test:probe` exercises the [four Free 4 revisions](audit/p8b.md#reproduce-the-experiment) with reduced facts.
 
-CI also runs `npm run test:coverage` for Node line and branch coverage of source exercised by the portable tests. The [household pilot](src/home/README.md) has independent browser-free tests for four Free 4 revisions and a flat comparator. Keep code coverage separate from the regional offer counts.
+CI also runs `npm run test:coverage` for Node line and branch coverage of source exercised by the portable tests. The [household pilot](src/home/README.md) has independent browser-free tests for four Free 4 revisions, a flat comparator, three Flow Power revisions and both standard ZEROHERO circuits. Keep code coverage separate from the regional offer counts.
 
 To run the remaining [CI checks](.github/workflows/check.yml), install the matching Chromium shell once after `npm ci`.
 
@@ -77,7 +77,7 @@ In GitHub, open **Actions → Check Enket → a run → portable** and expand th
 
 ### Module boundaries
 
-- Import [`src/engine.ts`](src/engine.ts) for the supported local Node and worker API. Use `compareHome` for the [eight-version household pilot](src/home/README.md), `compareScenario` for one trace and policy, `compareScenarios` for a matched study and the [v1 file functions](src/report/README.md) for private profile and report exchange. Callers provide trusted candidates separately. Imported results and review notes cannot authorise pricing.
+- Import [`src/engine.ts`](src/engine.ts) for the supported local Node and worker API. Use `compareHome` for the [ten-version household pilot](src/home/README.md), `compareScenario` for one trace and policy, `compareScenarios` for a matched study and the [v1 file functions](src/report/README.md) for private profile and report exchange. Callers provide trusted candidates separately. Imported results and review notes cannot authorise pricing.
 - [Ingestion](src/ingest/snapshot.ts), [archived inspection](src/interpret/inspect.ts), [normalisation](src/offer.ts) and [component decisions](src/components/decisions.ts) stay on the private side. A candidate can contain raw terms. Never publish that shape. The [private pilot builder](src/ingest/catalogue.ts) projects only the [household catalogue fields](src/home/catalogue.ts).
 - [Window bounds](src/comparison/windows.md), [daily blocks](src/billing/blocks.md) and [block dispatch](src/dispatch/blocks.md) have separate research entry points. The [parity worker](test/worker.mjs) exercises those as well. [Bundle tests](test/boundary.test.ts) check the engine exports and both runtime dependency graphs. Only portable inputs cross into this worker. The [design guide](design/guide.js) remains a separate prototype.
 

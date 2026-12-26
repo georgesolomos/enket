@@ -1,4 +1,5 @@
-import { refill, solarSale } from './adjusted.ts'
+import { refill } from './adjusted.ts'
+import { solarSale } from './sales.ts'
 import { catalogue, type Catalogue, type Version } from './catalogue.ts'
 import {
   aud,
@@ -8,6 +9,7 @@ import {
   days,
   example,
   household,
+  lowImportReward,
   quantity,
   request,
   type HomeRequest,
@@ -32,15 +34,20 @@ function retailer(v: Version, date: string) {
 const held = (reasons: string[]) => ({ status: 'held' as const, reasons })
 const indicative = (value: string) => ({ status: 'indicative' as const, value })
 type Sample = ReturnType<typeof household>
+type Benefits = ReturnType<typeof request.parse>['zerohero']
 function season(
   v: Version,
   samples: Sample[],
   months: number[],
   credit: ReturnType<typeof retailer>,
   exclusions: string[],
+  benefits: Benefits,
 ) {
   const count = months.reduce((sum, m) => sum + days[m]!, 0)
   const adjusted = 'importBasis' in v
+  const seller = v.retailer
+  const timed = seller.basis === 'timed'
+  const hero = v.family === 'zerohero'
   const excluded = exclusions.length > 0
   const holds = new Set(exclusions)
   if (adjusted) holds.add(v.importBasis === 'adjusted' ? 'adjusted-imports' : 'import-terms')
@@ -53,15 +60,17 @@ function season(
     stored = 0n,
     evening = 0n,
     available = 0n
+  let reward = 0n
+  let missingReward = false
   let missingFlows = excluded
   const saleHolds = new Set(exclusions)
   for (const m of months) {
     if (excluded) break
     const f = samples[m]!
     const n = BigInt(days[m]!)
-    if (adjusted) {
+    if (timed) {
       available += f.available * n
-      const sale = solarSale(v.retailer, f)
+      const sale = solarSale(seller, f, benefits.eveningIncentive)
       if ('hold' in sale) saleHolds.add(sale.hold)
       else {
         direct += sale.direct * n
@@ -69,7 +78,7 @@ function season(
         evening += sale.credit * n
       }
     } else direct += f.direct * n
-    const d = adjusted ? refill(v, f) : day(v, f)
+    const d = adjusted ? refill(v, f) : day(v, f, benefits.assumeDailyTier)
     if (d.hold) {
       missingFlows = true
       holds.add(d.hold)
@@ -78,6 +87,13 @@ function season(
     freeHouse += d.freeHouse * n
     freeCharge += d.freeCharge * n
     delivered += d.delivered * n
+    if (hero) {
+      const amount = lowImportReward(d.delivered, v.lowImport, benefits.rewardPercent)
+      if (amount === null) {
+        missingReward = true
+        holds.add('low-import-reward')
+      } else reward += amount * n
+    }
     if ('purchases' in d) {
       paidCharge += d.paidCharge * n
       purchases += d.purchases * n
@@ -91,9 +107,9 @@ function season(
   if (daytime === null) holds.add(credit.reason!)
   const exports = saleHolds.size || daytime === null ? null : daytime + evening
   const total =
-    adjusted || missingFlows || supply === null || exports === null
+    adjusted || missingFlows || missingReward || supply === null || exports === null
       ? null
-      : purchases + supply - exports
+      : purchases + supply - exports - reward
   const flow = (value: bigint) => (missingFlows ? null : quantity(value, count))
   return {
     total,
@@ -104,16 +120,24 @@ function season(
       paidChargeKWh: adjusted ? null : flow(paidCharge),
       deliveredKWh: flow(delivered),
       directSolarKWh: saleHolds.size ? null : quantity(direct, count),
-      availableStoredSolarKWh: adjusted && !excluded ? quantity(available, count) : null,
-      storedSolarKWh: adjusted && !saleHolds.size ? quantity(stored, count) : null,
-      eveningCreditAUD: !adjusted
+      availableStoredSolarKWh: timed && !excluded ? quantity(available, count) : null,
+      storedSolarKWh: timed && !saleHolds.size ? quantity(stored, count) : null,
+      eveningCreditAUD: !timed
         ? null
         : saleHolds.size
           ? held([...saleHolds])
           : {
               ...indicative(aud(evening, count)),
-              assumptions: ['eligible-stored-solar', 'daily-tiers'],
+              assumptions: hero
+                ? [
+                    'eligible-stored-solar',
+                    benefits.eveningIncentive ? 'inclusive-incentive' : 'base-only',
+                  ]
+                : ['eligible-stored-solar', 'daily-tiers'],
             },
+      ...(hero
+        ? { lowImportRewardAUD: missingFlows || missingReward ? null : aud(reward, count) }
+        : {}),
       purchasesAUD: adjusted || missingFlows ? null : aud(purchases, count),
       supplyAUD: supply === null ? null : aud(supply, count),
       creditAUD: exports === null ? null : aud(exports, count),
@@ -128,16 +152,17 @@ function evaluate(
   at: number,
   date: string,
   home: HomeRequest['home'],
+  benefits: Benefits,
 ) {
   const credit = retailer(v, date)
   const adjusted = 'importBasis' in v
   const exclusions: string[] = []
-  if (adjusted) {
+  if ('requires' in v) {
     if (!home.solar) exclusions.push('requires-solar')
     if (!home.battery) exclusions.push('requires-battery')
   }
-  const summer = season(v, samples, [9, 10, 11, 0, 1, 2], credit, exclusions)
-  const winter = season(v, samples, [3, 4, 5, 6, 7, 8], credit, exclusions)
+  const summer = season(v, samples, [9, 10, 11, 0, 1, 2], credit, exclusions, benefits)
+  const winter = season(v, samples, [3, 4, 5, 6, 7, 8], credit, exclusions, benefits)
   const holds = new Set<string>()
   for (const {
     summary: { netAUD },
@@ -165,6 +190,18 @@ function evaluate(
       'daily-tiers',
       'market-adjustment',
     )
+  if (v.family === 'zerohero')
+    checks.push(
+      'smart-meter',
+      'new-customer',
+      'retailer-control',
+      'charging-pauses',
+      'daily-vs-28-day',
+      'stored-solar-rights',
+      'evening-incentive',
+      'low-import-reward',
+      'reward-interactions',
+    )
   if (v.family === 'flow-4free') checks.push('hourly-cap-wording', 'shared-free-window')
   if (v.government.length) checks.push('government-eligibility', 'scheme-combination')
   if (v.controlledLoad) checks.push('controlled-load')
@@ -177,7 +214,10 @@ function evaluate(
       checks,
       eligibility: exclusions.length ? 'excluded' : 'needs-confirmation',
       exclusions,
-      exportOrigin: adjusted ? 'stored-solar-and-direct' : 'direct-solar-only',
+      exportOrigin: r.basis === 'timed' ? 'stored-solar-and-direct' : 'direct-solar-only',
+      ...(v.family === 'zerohero'
+        ? { retailerControlPermission: 'unknown', rewardEligibility: 'unknown' }
+        : {}),
       gridPermission: 'unknown',
       storedExportPermission: 'unknown',
       directSolarRate: credit,
@@ -234,15 +274,16 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
         Date.parse(v.effectiveFrom) <= at &&
         (!v.effectiveTo || at < Date.parse(v.effectiveTo)),
     )
-    .map((v) => evaluate(v, samples, at, date, q.home))
+    .map((v) => evaluate(v, samples, at, date, q.home, q.zerohero))
   return {
-    version: 2,
+    version: 3,
     catalogueId: c.catalogueId,
     rulesId: c.rulesId,
     at: q.at,
     coverage: supported ? 'pilot' : 'unsupported',
     assumptions: {
       ...settings,
+      zerohero: { ...q.zerohero, rewardBasis: 'no-evening-imports' },
       localHours: true,
       purchaseUpliftPercent: 10,
       constantFixedRates: true,

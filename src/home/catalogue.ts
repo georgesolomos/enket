@@ -9,6 +9,8 @@ const dates = z
 
 // Daily Adelaide local hours. Only schedules verified against these exact
 // intervals by the private builder enter this first set of household rules.
+// Hours in the comments below describe Free 4. Future X is flat.
+// ZEROHERO uses the separate noon and peak boundaries described below.
 const purchases = z.strictObject({
   midnightTo6: price,
   peak: price, // 06–10 and 16–24
@@ -73,6 +75,8 @@ const fixed = identity
         Number(p.midnightTo6) > 0)
     )
   })
+const requires = z.tuple([z.literal('solar'), z.literal('battery'), z.literal('smart-meter')])
+
 // Only the reviewed Adelaide schedule. The estimated import figure must
 // never occupy a fixed-price field, including for single-rate Happy Hour.
 const adjusted = identity
@@ -84,7 +88,7 @@ const adjusted = identity
     government: z.tuple([]),
     importBasis: z.enum(['adjusted', 'unresolved']),
     usage: z.enum(['TIME_OF_USE', 'SINGLE_RATE']),
-    requires: z.tuple([z.literal('solar'), z.literal('battery'), z.literal('smart-meter')]),
+    requires,
     freeWindow: z
       .strictObject({
         from: z.literal('11:00'),
@@ -114,15 +118,74 @@ const adjusted = identity
       ? v.usage === 'TIME_OF_USE' && v.freeWindow !== 'none'
       : v.freeWindow === null || v.freeWindow === 'none',
   )
+// ZEROHERO has three midday hours (12–15), peak 16–23 and the same
+// shoulder price at all other times. Keep the two benefits out of base rates.
+const benefitHours = { from: z.literal('18:00'), until: z.literal('21:00') }
+const zerohero = identity
+  .extend({
+    family: z.literal('zerohero'),
+    controlledLoad: z.boolean(),
+    requires,
+    vpp: z.strictObject({
+      participation: z.literal('optional'),
+      signUpCheckbox: z.literal('required'),
+      connection: z.literal('separate-inverter-details'),
+      selfScheduling: z.literal(true),
+      eventCredit: z.literal('excluded'),
+    }),
+    fairUseExampleKWh: z.null(),
+    government: z.tuple([]),
+    purchases: purchases
+      .refine(
+        (p) =>
+          p.unit === 'KWH' &&
+          Number(p.midday) === 0 &&
+          Number(p.peak) > 0 &&
+          Number(p.shoulder) > 0 &&
+          p.shoulder === p.midnightTo6,
+      )
+      .nullable(),
+    noonWindow: z
+      .strictObject({
+        from: z.literal('12:00'),
+        until: z.literal('15:00'),
+        listedDailyKWh: z.literal(50).nullable(),
+        excessAUDPerKWh: price.nullable(),
+        conflictingPeriodDays: z.literal(28),
+      })
+      .nullable(),
+    retailer: z.strictObject({
+      basis: z.literal('timed'),
+      outsideAUDPerKWh: price.regex(/^0+(?:\.0+)?$/).nullable(),
+      base: z.strictObject({
+        from: z.literal('16:00'),
+        until: z.literal('23:00'),
+        audPerKWh: price.nullable(),
+      }),
+      inclusive: z
+        .strictObject({ ...benefitHours, firstKWh: z.literal(15), audPerKWh: z.literal('0.10') })
+        .nullable(),
+    }),
+    lowImport: z
+      .strictObject({
+        ...benefitHours,
+        audPerDay: z.literal('1'),
+        maxKWhPerHour: z.literal('0.03'),
+      })
+      .nullable(),
+  })
+  .refine((v) => (v.purchases === null) === (v.noonWindow === null))
+export type ZeroheroVersion = z.infer<typeof zerohero>
+export type ZeroheroTerms = Omit<ZeroheroVersion, keyof z.infer<typeof identity>>
 const version = z
-  .union([fixed, adjusted])
+  .union([fixed, adjusted, zerohero])
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
 export const catalogue = z
   .strictObject({
-    schema: z.literal('home-2'),
-    rulesId: z.literal('adelaide-2'),
+    schema: z.literal('home-3'),
+    rulesId: z.literal('adelaide-3'),
     catalogueId: digest,
     observedAt: instant,
     postcode: z.literal('5000'),

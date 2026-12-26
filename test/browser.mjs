@@ -7,6 +7,7 @@ import { study } from '../examples/scenarios.ts'
 import { example, period } from '../examples/opportunities.ts'
 import { normalise } from '../src/offer.ts'
 import { flowVersions, fourFree, flowCatalogue } from './flow-fixture.ts'
+import { zerohero, heroCatalogue } from './zerohero-fixture.ts'
 import { buildCatalogue } from '../src/ingest/catalogue.ts'
 import { at, pilot, correction, input as homeInput, versions, anytime } from './home-fixture.ts'
 import { compareHome, exportReport, importReport, replayReport, summaryCSV } from '../src/engine.ts'
@@ -113,6 +114,31 @@ const partial = fourFree()
 partial.electricityContract.variation = 'Test monthly PEA.'
 partial.selection.eveningOrder = null
 homeCases.push([flowCatalogue(partial), both])
+
+const ten = buildCatalogue(
+  at,
+  [...versions(), anytime(), ...flowVersions(), zerohero(), zerohero(true)].map(homeInput),
+  [correction],
+)
+const independent = { ...both, vpp: 'decline', retailerControl: 'decline' }
+for (const request of [
+  both,
+  independent,
+  { ...independent, home: { ...both.home, solar: false } },
+  { ...independent, home: { ...both.home, battery: false } },
+  { ...independent, home: { ...both.home, solar: false, battery: false } },
+  { ...independent, home: { ...both.home, solarKW: 4.4 } },
+  { ...both, vpp: 'allow', retailerControl: 'allow', strategy: 'maximise-earnings' },
+  { ...independent, storedSales: 'decline', gridCharging: 'decline' },
+  { ...independent, zerohero: { eveningIncentive: false } },
+  { ...independent, zerohero: { rewardPercent: 0 } },
+  { ...independent, zerohero: { assumeDailyTier: false } },
+])
+  homeCases.push([ten, request])
+const missingReward = zerohero()
+missingReward.electricityContract.incentives.splice(1, 1)
+homeCases.push([heroCatalogue(missingReward), independent])
+
 const worker = await browserBundle('test/worker.mjs')
 const browser = await launchTestBrowser()
 try {

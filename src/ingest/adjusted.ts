@@ -1,27 +1,12 @@
-import { z } from 'zod'
-import { price, type AdjustedVersion, type AdjustedTerms } from '../home/catalogue.ts'
-import { extract, missingUnit, windows, zero, type Band } from '../interpret/bands.ts'
+import { daily, requiresSystems, timed } from './windows.ts'
+import type { AdjustedVersion, AdjustedTerms } from '../home/catalogue.ts'
+import { extract, missingUnit, zero } from '../interpret/bands.ts'
 import { interpret, type Interpretation } from '../interpret/rules.ts'
 import type { Detail } from './source.ts'
 
 type Contract = Detail['electricityContract']
 type Retailer = AdjustedVersion['retailer']
 export type EveningOrder = NonNullable<Retailer['evening']>['dailyOrder']
-
-// EME inclusive end minutes, including the overnight outside band.
-function daily(spans: Band['windows'], ...expected: string[]) {
-  return (
-    spans?.length === expected.length &&
-    expected.every((pair) =>
-      spans.some(
-        (w) =>
-          w.days.length === 7 &&
-          new Set(w.days).size === 7 &&
-          w.startTime + '-' + w.endTime === pair,
-      ),
-    )
-  )
-}
 
 // Both Happy Hour versions list only positive estimates. Validate the
 // complete shape before reporting no free period. Never price these rates.
@@ -95,36 +80,14 @@ function freeWindow(
   }
 }
 
+const feedBands = timed('P1D')
+
 // Retain a missing price separately from the identity of its block. A
 // missing second price need not prevent a sale wholly in the first block.
-const timed = z.array(
-  z.object({
-    payerType: z.literal('RETAILER'),
-    scheme: z.literal('OTHER'),
-    startDate: z.never().optional(),
-    endDate: z.never().optional(),
-    tariffUType: z.literal('timeVaryingTariffs'),
-    singleTariff: z.never().optional(),
-    timeVaryingTariffs: z.tuple([
-      z.object({
-        period: z.literal('P1D'),
-        timeVariations: windows,
-        rates: z.tuple([
-          z.object({
-            measureUnit: z.literal('KWH'),
-            volume: z.literal(15).optional(),
-            unitPrice: price.nullable().catch(null).optional(),
-          }),
-        ]),
-      }),
-    ]),
-  }),
-)
-
 function timedRetailer(c: Contract, published: boolean, order: EveningOrder): Retailer {
   const result: Retailer = { basis: 'timed', outsideAUDPerKWh: null, evening: null }
   if (!published || c['timeZone'] !== 'LOCAL') return result
-  const parsed = timed.safeParse(c['solarFeedInTariff']).data
+  const parsed = feedBands.safeParse(c['solarFeedInTariff']).data
   if (!parsed) return result
   const blocks = parsed.map((s) => s.timeVaryingTariffs[0])
   const outside = blocks.filter((b) => daily(b.timeVariations, '21:30-17:29'))
@@ -154,16 +117,10 @@ export function adjustedTerms(
 ): AdjustedTerms {
   const c = d.electricityContract
   const usage = c['pricingModel']
-  const types = z
-    .array(z.object({ type: z.string() }))
-    .parse(c['eligibility'])
-    .map((e) => e.type)
   if (
     d.brand !== 'flow-power' ||
     (usage !== 'TIME_OF_USE' && !(family === 'happy-hour' && usage === 'SINGLE_RATE')) ||
-    !['EXISTING_SOLAR', 'EXISTING_BATTERY', 'EXISTING_SMART_METER'].every((type) =>
-      types.includes(type),
-    )
+    !requiresSystems(c)
   )
     throw Error('Unreviewed adjusted product or equipment')
   const i = interpret(d)

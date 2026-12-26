@@ -1,0 +1,55 @@
+import { priceUnits } from '../billing/money.ts'
+import type { AdjustedVersion, ZeroheroVersion } from './catalogue.ts'
+import { creditFor, inputFor, kWh, min, type household } from './day.ts'
+
+type Sample = ReturnType<typeof household>
+type Tiers = Omit<NonNullable<AdjustedVersion['retailer']['evening']>, 'from' | 'until'>
+
+// Non-stacking daily tiers. Missing prices hold only positive dependent
+// quantities. Never shift energy for an explicitly zero return.
+export function eveningSale(offered: bigint, tiers: Tiers | null) {
+  const none = { sold: 0n, credit: 0n }
+  if (offered === 0n) return none
+  if (!tiers?.dailyOrder) return { hold: 'evening-tiers' } as const
+  const { firstAUDPerKWh: first, tailAUDPerKWh: tail } = tiers
+  if (first === null) return { hold: 'first-price' } as const
+  if (priceUnits(first) === 0n) return none
+  const block = BigInt(tiers.firstKWh) * kWh
+  const base = min(block, offered)
+  const credit = creditFor(base, first)
+  if (offered === base) return { sold: base, credit }
+  if (tail === null) return { hold: 'tail-price' } as const
+  if (priceUnits(tail) === 0n) return { sold: base, credit }
+  return { sold: offered, credit: credit + creditFor(offered - base, tail) }
+}
+
+// ZEROHERO's 10 cents already includes the base credit. With the
+// incentive switched off, only the published evening rate applies.
+function inclusiveSale(offered: bigint, r: ZeroheroVersion['retailer'], enabled: boolean) {
+  const base = r.base.audPerKWh
+  if (!enabled) {
+    if (base === null) return { hold: 'evening-price' } as const
+    const sold = priceUnits(base) === 0n ? 0n : offered
+    return { sold, credit: creditFor(sold, base) }
+  }
+  if (!r.inclusive) return { hold: 'evening-incentive' } as const
+  return eveningSale(offered, {
+    firstKWh: r.inclusive.firstKWh,
+    firstAUDPerKWh: r.inclusive.audPerKWh,
+    tailAUDPerKWh: base,
+    dailyOrder: 'volume-first',
+  })
+}
+
+export function solarSale(
+  r: AdjustedVersion['retailer'] | ZeroheroVersion['retailer'],
+  f: Sample,
+  incentive: boolean,
+) {
+  if (f.offered === 0n) return { sold: 0n, credit: 0n, direct: f.direct }
+  if (r.outsideAUDPerKWh === null) return { hold: 'daytime-price' } as const
+  const sale =
+    'base' in r ? inclusiveSale(f.offered, r, incentive) : eveningSale(f.offered, r.evening)
+  if ('hold' in sale) return sale
+  return { ...sale, direct: f.direct - inputFor(sale.sold) }
+}

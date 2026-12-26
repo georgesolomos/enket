@@ -1,8 +1,16 @@
 import { z } from 'zod'
 import { displayAUD, priceUnits, scale } from '../billing/money.ts'
-import { instant, type Version } from './catalogue.ts'
+import { instant, type Version, type ZeroheroVersion } from './catalogue.ts'
 
 const size = z.number().positive().max(100).multipleOf(0.01)
+const preference = z.enum(['ask', 'allow', 'decline']).default('ask')
+const zerohero = z
+  .strictObject({
+    eveningIncentive: z.boolean().default(true),
+    rewardPercent: z.int().min(0).max(100).default(85),
+    assumeDailyTier: z.boolean().default(true),
+  })
+  .prefault({})
 export const request = z.strictObject({
   at: instant,
   home: z.strictObject({
@@ -13,8 +21,11 @@ export const request = z.strictObject({
     usableKWh: size.optional(),
   }),
   strategy: z.enum(['balanced', 'set-and-forget', 'maximise-earnings']).default('balanced'),
-  storedSales: z.enum(['ask', 'allow', 'decline']).default('ask'),
-  gridCharging: z.enum(['ask', 'allow', 'decline']).default('ask'),
+  storedSales: preference,
+  gridCharging: preference,
+  vpp: preference,
+  retailerControl: preference,
+  zerohero,
   circuit: z.enum(['unsure', 'yes', 'no']).default('unsure'),
 })
 export type HomeRequest = z.input<typeof request>
@@ -49,6 +60,8 @@ export function example(q: Input) {
     strategy: q.home.battery ? q.strategy : null,
     gridCharging: q.gridCharging,
     storedSales: q.storedSales,
+    vpp: q.vpp,
+    retailerControl: q.retailerControl,
   }
 }
 
@@ -101,6 +114,18 @@ export function creditFor(direct: bigint, price: string) {
   return direct * priceUnits(price)! * 10n
 }
 
+// Uniform 16–20 demand. Cover all 8 kWh before assuming no imports
+// at 18–21. Never decide equality at the unverified hourly threshold.
+export function lowImportReward(
+  delivered: bigint,
+  terms: ZeroheroVersion['lowImport'],
+  percent: number,
+) {
+  if (percent === 0 || delivered < 8n * kWh) return 0n
+  if (!terms) return null
+  return (priceUnits(terms.audPerDay)! * kWh * 10n * BigInt(percent)) / 100n
+}
+
 export function supplyFor(price: string, count: number) {
   return priceUnits(price)! * kWh * 11n * BigInt(count)
 }
@@ -120,16 +145,22 @@ export function sharedWindow(
   return { freeHouse: house, freeCharge: limit === null ? 0n : min(opportunity, limit - house) }
 }
 
-export function day(v: Version, f: Day) {
+export function day(v: Version, f: Day, assumeDailyTier: boolean) {
   const p = v.purchases
   if (!p) return { hold: 'import-terms' } as const
+  // The four identical midday hours begin at 11. ZEROHERO buys the
+  // first hour at shoulder price and shares only the last three.
+  const noon = v.family === 'zerohero'
+  const before = noon ? f.midday / 4n : 0n
+  const room = noon ? (f.room * 3n) / 4n : f.room
+  const limit = noon ? (assumeDailyTier ? v.noonWindow!.listedDailyKWh : null) : v.fairUseExampleKWh
   const window = sharedWindow(
-    v.family === 'free4',
-    v.fairUseExampleKWh === null ? null : energy(v.fairUseExampleKWh),
-    f.midday,
-    min(f.needed, f.room),
+    noon || v.family === 'free4',
+    limit === null ? null : energy(limit),
+    f.midday - before,
+    min(f.needed, room),
   )
-  if (window.hold) return window
+  if (window.hold) return noon ? ({ hold: 'daily-tier-unconfirmed' } as const) : window
   const { freeHouse, freeCharge } = window
   const peak = priceUnits(p.peak)!,
     night = priceUnits(p.midnightTo6)!,
@@ -148,13 +179,18 @@ export function day(v: Version, f: Day) {
     storedInput += add
     remaining -= add
   }
-  if (shoulder < night) topUp(shoulder, f.shoulderRoom)
+  if (!noon && shoulder < night) topUp(shoulder, f.shoulderRoom)
   topUp(night, f.nightRoom)
-  if (shoulder >= night) topUp(shoulder, f.shoulderRoom)
+  if (!noon && shoulder >= night) topUp(shoulder, f.shoulderRoom)
   const delivered = outputFor(storedInput)
   const peakGrid = positive(8n * kWh - delivered)
   const nightGrid = 4n * kWh - positive(delivered - 8n * kWh)
   const purchases =
-    (peakGrid * peak + nightGrid * night + paidCost + f.midday * priceUnits(p.midday)!) * 11n
+    (peakGrid * peak +
+      nightGrid * night +
+      paidCost +
+      before * shoulder +
+      (f.midday - before) * priceUnits(p.midday)!) *
+    11n
   return { freeHouse, freeCharge, paidCharge, delivered, purchases }
 }

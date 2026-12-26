@@ -1,6 +1,7 @@
 import { extract, zero } from '../interpret/bands.ts'
 import { catalogue, price, type Version } from '../home/catalogue.ts'
 import { adjustedTerms, type EveningOrder } from './adjusted.ts'
+import { zeroheroTerms } from './zerohero.ts'
 import { canonical, hash } from './store.ts'
 import {
   availability,
@@ -126,7 +127,9 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     d['type'] !== (family === 'anytime' ? 'STANDING' : 'MARKET') ||
     (adjusted
       ? controlledLoad || fairUseExampleKWh !== null
-      : d.brand === 'flow-power' || c['pricingModel'] !== model)
+      : d.brand === 'flow-power' ||
+        (d.brand === 'globird') !== (family === 'zerohero') ||
+        c['pricingModel'] !== model)
   )
     throw Error('Unreviewed product or revision')
   const circuit = c['controlledLoad']
@@ -145,6 +148,11 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     lastUpdated,
     ...availability(o),
     supplyAUD,
+  }
+  if (family === 'zerohero') {
+    if (fairUseExampleKWh !== null || s.eveningOrder !== undefined)
+      throw Error('Unexpected ZEROHERO assumptions')
+    return { ...identity, ...zeroheroTerms(d, controlledLoad) }
   }
   if (adjusted) return { ...identity, ...adjustedTerms(d, family, s.eveningOrder ?? null) }
   return {
@@ -174,6 +182,6 @@ export function buildCatalogue(
   const versions = inputs.map(({ capture, selection }) =>
     project(observe(capture, area), selection, active),
   )
-  const content = { schema: 'home-2', rulesId: 'adelaide-2', ...area, observedAt, versions }
+  const content = { schema: 'home-3', rulesId: 'adelaide-3', ...area, observedAt, versions }
   return catalogue.parse({ ...content, catalogueId: hash(canonical(content)) })
 }

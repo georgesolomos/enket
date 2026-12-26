@@ -1,8 +1,8 @@
 # P9 household comparison pilot
 
-[The first five versions](../../test/home-fixture.ts) answer two questions for Adelaide 5000. Does the retailer credit make the two general Free 4 versions comparable for solar only? Does a paid refill change the winter choice for battery only? Future X Anytime provides a separate flat control. The [three Flow versions](#flow-power) show how a household can weigh winter charging against summer sales even when it cannot estimate the bill.
+[The first five versions](../../test/home-fixture.ts) answer two questions for Adelaide 5000. Does the retailer credit make the two general Free 4 versions comparable for solar only? Does a paid refill change the winter choice for battery only? Future X Anytime provides a separate flat control. The [three Flow versions](#flow-power) show how a household can weigh winter charging against summer sales even when it cannot estimate the bill. [Both standard ZEROHERO circuits](#standard-zerohero) show what a household could do while managing the battery itself.
 
-Run the [catalogue](../../test/catalogue.test.ts), [household](../../test/home.test.ts) and [Flow](../../test/flow.test.ts) tests with `mise exec -- node --test test/catalogue.test.ts test/home.test.ts test/flow.test.ts`. To inspect the test scenario locally from the repository root, run
+Run the [catalogue](../../test/catalogue.test.ts), [household](../../test/home.test.ts), [Flow](../../test/flow.test.ts) and [ZEROHERO](../../test/zerohero.test.ts) tests with `mise exec -- node --test test/catalogue.test.ts test/home.test.ts test/flow.test.ts test/zerohero.test.ts`. To inspect the test scenario locally from the repository root, run
 
 ```sh
 mise exec -- node --input-type=module <<'JS'
@@ -51,4 +51,22 @@ The [portable fixtures](../../test/flow-fixture.ts) pair 4Free with both Happy H
 
 **What can recharge for free.** At 11 am–3 pm, house imports count against both 4Free limits. Apply the 8 kWh/hour wording assumption in each hour, then the 32 kWh structured daily tier across all four. No carry between hours. The example connection allows only 6 kW. [Independent tests](../../test/flow.test.ts) concentrate demand in one hour and relax the hourly limit in a separate synthetic case so each cap can fail independently. Missing evidence holds a used window. `none` means a checked schedule without free hours. A charging veto still allows free house use.
 
-**Compatibility.** Rebuild the pilot catalogue as `home-2` with `adelaide-2` rules for result version 2. Each row states its export origin in place of the global direct-only assumption. The browser receives allowlisted facts and local requests only. The private v1 report format and prototype remain separate.
+## Standard ZEROHERO
+
+**Can I keep control of my battery?** The [two Adelaide revisions](../../test/zerohero-fixture.ts) require existing solar, a battery and a smart meter. A missing system excludes the offer even if a size remains in the request. Keep both versions and the reasons visible, without any proposed flows or prices for the home. With both systems, access still needs confirmation. The meter, network tariff, fees, new-customer conditions and charging pauses are among the checks.
+
+The [confirmed membership fact](../../audit/sapn/README.md#zerohero) applies to both circuits. The sign-up checkbox is required. Connection needs separate inverter details. A household can decline VPP participation and retailer control and still compare self-scheduling. The two preferences default to `ask`. Even `allow` supplies no consent or contractual permission. The example always excludes the VPP event payment.
+
+The [private builder](../ingest/zerohero.ts) checks the selected revision, equipment codes, circuit, local hours and structured prices. The [shared rules](compare.ts) keep three assumptions editable under `zerohero` in the request.
+
+| Setting | Default and effect |
+| --- | --- |
+| `assumeDailyTier` | `true` tests the listed 50 kWh daily block at noon–3 pm, shared with house use. The conflicting 28-day rule and possible pauses still need checking. Set to `false` to hold days that use the block. A missing limit also holds those days. |
+| `eveningIncentive` | `true` tests 10¢ total for the first 15 kWh at 6–9 pm, then the 2¢ base. Set to `false` for the base alone. Declining stored sales leaves direct solar at the published daytime 0¢. |
+| `rewardPercent` | `85` tests the separate $1 reward on 85% of days with no modelled 6–9 pm imports. Use an integer from 0 (off) to 100. Count it once, including when an annual equivalent appears under discounts. Leave equality at 0.03 kWh/hour unresolved. |
+
+The [monthly example](day.ts) buys the 11 am heating shortfall at 45¢ before uplift. Free charging shares the remaining three hours with the home. Balanced and Maximise earnings can buy at 45¢ at 4–6 am to displace 52¢ peak purchases after losses. Grid refills are for home use only. The controlled-load version gives general-use days and holds the annual total.
+
+**What changes the result?** At 10 kW and 32 kWh, Balanced offers 8.25 kWh of stored solar on a summer day. Indicative daily cost is $2.035 supply − $0.825 export credit − $0.85 reward = **$0.36**. With only the base credit it becomes $1.02. With the incentive but no reward it becomes $1.21. Maximise earnings sells 16.5 kWh for $1.53 with the incentive. [Independent tests](../../test/zerohero.test.ts) also check the 4.4 kW Balanced reference at about $648/year for the [payment example](../../design/README.md#payment-discounts). No annual ranking or permission follows from these examples.
+
+**Compatibility.** Rebuild the pilot catalogue as `home-3` with `adelaide-3` rules for result version 3. The new version carries the ZEROHERO facts, separate preferences, assumptions and seasonal reward. The eight prior versions retain their results. The browser receives allowlisted facts and local requests only. The private v1 report format and prototype remain separate.

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { compareHome, type HomeRequest } from '../src/engine.ts'
-import { cappedRefill, eveningSale } from '../src/home/adjusted.ts'
+import { cappedRefill } from '../src/home/adjusted.ts'
+import { eveningSale } from '../src/home/sales.ts'
 import { aud, kWh } from '../src/home/day.ts'
 import { buildCatalogue } from '../src/ingest/catalogue.ts'
 import { at, input, pilot, correction, versions, anytime } from './home-fixture.ts'
@@ -181,7 +182,7 @@ test('mixed catalogue preserves all five earlier rows and compares both Happy Ho
   ])
   const baseline = compareHome(pilot([correction]), maximise)
   const r = compareHome(c, maximise)
-  assert.equal(r.version, 2)
+  assert.equal(r.version, 3)
   assert.equal(Object.keys(r.versions).length, 8)
   assert.deepEqual(r.free4, baseline.free4)
   for (const [k, v] of Object.entries(baseline.versions)) assert.deepEqual(r.versions[k], v)
