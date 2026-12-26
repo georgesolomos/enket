@@ -26,7 +26,14 @@ function offsetReader(clock: 'AEST' | 'LOCAL', zone: string) {
       format.formatToParts(minute * minuteMs).map((p) => [p.type, Number(p.value)]),
     )
     return (
-      Date.UTC(parts['year']!, parts['month']! - 1, parts['day']!, parts['hour']!, parts['minute']!) / minuteMs -
+      Date.UTC(
+        parts['year']!,
+        parts['month']! - 1,
+        parts['day']!,
+        parts['hour']!,
+        parts['minute']!,
+      ) /
+        minuteMs -
       minute
     )
   }

@@ -1,13 +1,12 @@
-// Optional integration check. Bundle only the pure engine and synthetic fixtures.
+// Integration check for the shared engine and separate research exercises.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
-import { build } from 'esbuild'
+import { browserBundle } from './bundle.ts'
 import { candidates, input } from '../examples/comparison.ts'
 import { study } from '../examples/scenarios.ts'
 import { example, period } from '../examples/opportunities.ts'
 import { normalise } from '../src/offer.ts'
-import { exportReport, importReport, replayReport } from '../src/report/files.ts'
-import { summaryCSV } from '../src/report/csv.ts'
+import { exportReport, importReport, replayReport, summaryCSV } from '../src/engine.ts'
 import { compareWindows } from '../src/comparison/windows.ts'
 import { fixture, input as windowInput } from './window-fixture.ts'
 import { day } from '../examples/billing.ts'
@@ -80,32 +79,7 @@ assert.deepEqual(
   ['2026-04-05T10:30:00.000Z', '2026-10-04T09:30:00.000Z'],
 )
 
-const worker = await build({
-  write: false,
-  bundle: true,
-  platform: 'browser',
-  stdin: {
-    resolveDir: process.cwd(),
-    contents: `
-    import {exportReport,importReport,replayReport} from './src/report/files.ts'
-    import {summaryCSV} from './src/report/csv.ts'
-    import {compareWindows} from './src/comparison/windows.ts'
-    import {settleDailyBlocks} from './src/billing/blocks.ts'
-    import {compareBlockPolicies} from './src/dispatch/blocks.ts'
-    self.onmessage=({data:{fixtures,generatedAt,windowCases,blockCases,dispatchCases}})=>self.postMessage({
-      dispatch: dispatchCases.map(input=>JSON.stringify(compareBlockPolicies(input))),
-      blocks: blockCases.map(args=>JSON.stringify(settleDailyBlocks(...args))),
-      windows: windowCases.map(args=>JSON.stringify(compareWindows(...args))),
-      results: fixtures.map(([set,offers])=>{
-        const json=exportReport(set,offers,generatedAt)
-        const replay=replayReport(json,offers)
-        const snapshot=importReport(json)
-        return {json,csv:summaryCSV(json), replay, snapshot:snapshot.comparison}
-      })
-    })
-  `,
-  },
-})
+const worker = await browserBundle('test/worker.mjs')
 const browser = await chromium.launch({
   chromiumSandbox: true,
 })
@@ -122,7 +96,7 @@ try {
         setTimeout(() => reject(Error('Worker timed out')), 15000)
       }),
     {
-      source: worker.outputFiles[0].text,
+      source: worker.text,
       fixtures,
       generatedAt,
       windowCases,

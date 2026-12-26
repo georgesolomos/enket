@@ -3,12 +3,24 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { refresh, verify, load } from '../src/ingest/snapshot.ts'
+import { refresh, verify, load, type Snapshot } from '../src/ingest/snapshot.ts'
 import { httpReader, type RequestSpec } from '../src/ingest/source.ts'
 import { approve, check, task, queue } from '../src/ingest/review.ts'
 import { assessOffer, inspectOffer } from '../src/interpret/inspect.ts'
 import home from '../examples/home.json' with { type: 'json' }
 import { exclusive } from '../src/ingest/store.ts'
+
+function retailer(snapshot: { data: Snapshot }, endpoint = 'grid') {
+  const entry = snapshot.data.retailers[endpoint]
+  assert.ok(entry, 'Missing retailer ' + endpoint)
+  return entry
+}
+
+function firstJob(...args: Parameters<typeof queue>) {
+  const [job] = queue(...args).jobs
+  assert.ok(job, 'Expected a review job')
+  return job
+}
 
 function setup(t: TestContext) {
   const root = mkdtempSync(join(tmpdir(), 'enket-'))
@@ -22,6 +34,8 @@ function setup(t: TestContext) {
     planId: 'one@EME',
     lastUpdated: new Date(time).toISOString(),
   }
+  const rate = { unitPrice: '0.32' }
+  const window = { startTime: '12:00' }
   const contract = {
     terms: 'Participation is optional.',
     tariffPeriod: [
@@ -29,8 +43,8 @@ function setup(t: TestContext) {
         rateBlockUType: 'timeOfUseRates',
         timeOfUseRates: [
           {
-            rates: [{ unitPrice: '0.32' }],
-            timeOfUse: [{ startTime: '12:00' }],
+            rates: [rate],
+            timeOfUse: [window],
           },
         ],
       },
@@ -59,9 +73,9 @@ function setup(t: TestContext) {
       )
     }
     state.details++
-    const p = state.rows.find(
-      (p) => p.planId === decodeURIComponent(u.pathname.split('/').at(-1)!),
-    )!
+    const id = decodeURIComponent(u.pathname.slice(u.pathname.lastIndexOf('/') + 1))
+    const p = state.rows.find((p) => p.planId === id)
+    assert.ok(p, 'Unexpected detail request ' + id)
     return Buffer.from(
       JSON.stringify({
         data: { ...p, planId: state.wrongId ? 'wrong' : p.planId, electricityContract: contract },
@@ -73,7 +87,7 @@ function setup(t: TestContext) {
   }
   const run = (force = false) =>
     refresh({ root, endpoints: ['grid'], reader, delayMs: 0, now: () => new Date(time), force })
-  return { root, state, row, run, tick }
+  return { root, state, row, run, tick, rate, window }
 }
 const proposalFor = (reviewId: string) => ({
   format: 'enket.proposal',
@@ -108,7 +122,7 @@ test('paged list, deferred wholesale, weekly refetch and immutable replay', asyn
   const { root, state, row, run, tick } = setup(t)
   state.rows.push({ ...row, planId: 'two', displayName: 'Wholesale prices' })
   const first = await run()
-  assert.deepEqual(first.data.retailers.grid.deferred, ['two'])
+  assert.deepEqual(retailer(first).deferred, ['two'])
   tick()
   await run()
   assert.equal(state.details, 1)
@@ -117,29 +131,30 @@ test('paged list, deferred wholesale, weekly refetch and immutable replay', asyn
   assert.equal(state.details, 2)
   state.rows = []
   const last = await run()
-  assert.deepEqual(last.data.retailers.grid.withdrawn, ['one@EME', 'two'])
+  assert.deepEqual(retailer(last).withdrawn, ['one@EME', 'two'])
   assert.equal((await verify(root, first.id)).verified, 1)
   assert.equal((await verify(root)).verified, 0)
 })
 
 test('failed refreshes retain previous retailer and never infer withdrawals', async (t) => {
   const { state, row, run, root } = setup(t)
-  const initial = (await run()).data.retailers.grid
+  const initial = retailer(await run())
   state.rows = [
     { ...row, planId: 'new' },
     { ...row, planId: 'more' },
   ]
   for (const flag of ['fail', 'duplicate', 'wrongId', 'empty'] as const) {
     state[flag] = true
-    const r = (await run()).data.retailers.grid
+    const r = retailer(await run())
     assert.ok(r.error)
     assert.deepEqual(r.plans, initial.plans)
     assert.deepEqual(r.withdrawn, [])
-    assert.equal(queue(root).jobs[0].state, 'stale')
-    assert.throws(() => task(root, queue(root).jobs[0].reviewId))
+    const job = firstJob(root)
+    assert.equal(job.state, 'stale')
+    assert.throws(() => task(root, job.reviewId))
     state[flag] = false
   }
-  const recovered = (await run()).data.retailers.grid
+  const recovered = retailer(await run())
   assert.equal(recovered.error, null)
   assert.deepEqual(recovered.withdrawn, ['one@EME'])
   assert.equal((await verify(root)).verified, 2)
@@ -148,53 +163,54 @@ test('failed refreshes retain previous retailer and never infer withdrawals', as
 test('proposals require current quoted evidence, human approval and expiry', async (t) => {
   const { root, run, state } = setup(t)
   await run()
-  const id = queue(root).jobs[0].reviewId
+  const id = firstJob(root).reviewId
   const p = proposalFor(id)
   assert.deepEqual(check(root, p), p)
-  assert.equal(queue(root).jobs[0].state, 'pending')
+  assert.equal(firstJob(root).state, 'pending')
   assert.throws(() => check(root, { ...p, approved: true }))
   assert.throws(() => check(root, { ...p, reviewId: 'a'.repeat(64) }))
   const bad = structuredClone(p)
-  bad.findings[0].evidence[0].quote = 'Mandatory'
+  const evidence = bad.findings[0]?.evidence[0]
+  assert.ok(evidence)
+  evidence.quote = 'Mandatory'
   assert.throws(() => check(root, bad), /Unmatched/)
   await assert.rejects(approve(root, { ...p, questions: ['Confirm?'] }, expiry()))
   await assert.rejects(approve(root, p, '2000-01-01T00:00:00.000Z'))
   await approve(root, p, expiry())
-  assert.equal(queue(root).jobs[0].state, 'approved')
+  assert.equal(firstJob(root).state, 'approved')
   assert.deepEqual(inspectOffer(root, 'grid', 'one@EME').review.notes, p.findings)
-  assert.equal(queue(root, new Date(Date.now() + 172800000)).jobs[0].state, 'expired')
+  assert.equal(firstJob(root, new Date(Date.now() + 172800000)).state, 'expired')
   state.contract.terms = 'New conditions'
   await run(true)
-  assert.deepEqual(queue(root).jobs[0].plans[0].changes, ['wording'])
+  assert.deepEqual(firstJob(root).plans[0]?.changes, ['wording'])
   assert.throws(() => check(root, p))
 })
 
 test('positive prices reuse a reviewed scope, changed IDs retain evidence and schedule changes reopen it', async (t) => {
-  const { root, state, row, run, tick } = setup(t)
+  const { root, state, row, run, tick, rate, window } = setup(t)
   await run()
-  const id = queue(root).jobs[0].reviewId
+  const id = firstJob(root).reviewId
   await approve(root, proposalFor(id), expiry())
-  const band = state.contract.tariffPeriod[0].timeOfUseRates[0]
-  band.rates[0].unitPrice = '0.45'
+  rate.unitPrice = '0.45'
   tick()
   row.lastUpdated = new Date(Date.parse(row.lastUpdated) + 1000).toISOString()
   await run()
   assert.equal(state.details, 2)
-  let job = queue(root).jobs[0]
+  let job = firstJob(root)
   assert.equal(job.state, 'approved')
-  assert.deepEqual(job.plans[0].changes, ['prices'])
+  assert.deepEqual(job.plans[0]?.changes, ['prices'])
   row.planId = 'new@EME'
   const r = await run()
-  assert.deepEqual(r.data.retailers.grid.withdrawn, ['one@EME'])
-  assert.equal(queue(root).jobs[0].state, 'approved')
-  band.timeOfUse[0].startTime = '13:00'
+  assert.deepEqual(retailer(r).withdrawn, ['one@EME'])
+  assert.equal(firstJob(root).state, 'approved')
+  window.startTime = '13:00'
   await run(true)
-  job = queue(root).jobs[0]
+  job = firstJob(root)
   assert.equal(job.state, 'pending')
-  assert.ok(job.plans[0].changes.includes('schedule'))
-  band.rates[0].unitPrice = '0.00'
+  assert.ok(job.plans[0]?.changes.includes('schedule'))
+  rate.unitPrice = '0.00'
   await run(true)
-  assert.notEqual(queue(root).jobs[0].reviewId, job.reviewId)
+  assert.notEqual(firstJob(root).reviewId, job.reviewId)
 })
 
 test('concurrent publishers are excluded and replay detects damaged objects', async (t) => {
@@ -203,7 +219,8 @@ test('concurrent publishers are excluded and replay detects damaged objects', as
     await assert.rejects(run(), /EEXIST/)
   })
   assert.equal(load(root), null)
-  const ref = (await run()).data.retailers.grid.plans[0].detail
+  const ref = retailer(await run()).plans[0]?.detail
+  assert.ok(ref)
   writeFileSync(join(root, 'objects', ref.sha256), 'corrupt')
   await assert.rejects(verify(root), /Corrupt/)
 })
@@ -235,20 +252,22 @@ test('partial refresh isolates retailers and leaves successful neighbours availa
     },
   })
   assert.equal(other.data.parent, first.id)
-  assert.deepEqual(other.data.retailers.grid, first.data.retailers.grid)
-  assert.equal(other.data.retailers.second.lastSuccess, null)
-  assert.match(other.data.retailers.second.error, /offline/)
+  assert.deepEqual(retailer(other), retailer(first))
+  const second = retailer(other, 'second')
+  assert.equal(second.lastSuccess, null)
+  assert.ok(second.error)
+  assert.match(second.error, /offline/)
   assert.equal((await verify(root)).verified, 1)
 })
 
 test('identical wording is a review aid across different schedules, not shared approval', async (t) => {
-  const { root, run, state } = setup(t)
+  const { root, run, window } = setup(t)
   await run()
-  const old = queue(root).jobs[0]
+  const old = firstJob(root)
   await approve(root, proposalFor(old.reviewId), expiry())
-  state.contract.tariffPeriod[0].timeOfUseRates[0].timeOfUse[0].startTime = '11:00'
+  window.startTime = '11:00'
   await run(true)
-  const fresh = queue(root).jobs[0]
+  const fresh = firstJob(root)
   assert.equal(fresh.wordingGroup, old.wordingGroup)
   assert.equal(fresh.state, 'pending')
 })

@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": { "correctness": "error" },
+  "rules": {
+    "no-unused-vars": ["error", { "ignoreRestSiblings": true }]
+  },
+  "overrides": [
+    {
+      "files": ["design/guide.js", "design/curation.js"],
+      "rules": {
+        "no-unused-vars": ["error", { "varsIgnorePattern": "^(guide|curatePlans)$" }]
+      }
+    }
+  ]
+}

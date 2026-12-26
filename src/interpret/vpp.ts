@@ -9,7 +9,9 @@ function standardZerohero(d: Detail) {
     return false
   if (d.planId === 'GLO1127666MRE2@EME' || d.planId === 'GLO1127667MRE2@EME') return true
   const name = d.displayName.trim().replace(/\s+/g, ' ')
-  return /^(?:globird )?zerohero(?: vpp)?(?: residential(?: \(flexible rate(?: ctl| with cl)? ?\)(?:-| ).+)?)?$/i.test(name)
+  return /^(?:globird )?zerohero(?: vpp)?(?: residential(?: \(flexible rate(?: ctl| with cl)? ?\)(?:-| ).+)?)?$/i.test(
+    name,
+  )
 }
 
 // One field can describe both compulsory membership and an optional bonus.

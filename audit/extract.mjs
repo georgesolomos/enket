@@ -28,14 +28,27 @@ export function extract() {
     const c = d.electricityContract
     const { tariffPeriod, solarFeedInTariff, timeZone, pricingModel, isFixed } = c
     return {
-      example, url: 'https://cdr.energymadeeasy.gov.au/' + brand + '/cds-au/v1/energy/plans/' + d.planId,
-      version: 3, sha256: createHash('sha256').update(raw).digest('hex'),
-      brand: d.brand, planId: d.planId, lastUpdated: d.lastUpdated, effectiveFrom: d.effectiveFrom,
+      example,
+      url: 'https://cdr.energymadeeasy.gov.au/' + brand + '/cds-au/v1/energy/plans/' + d.planId,
+      version: 3,
+      sha256: createHash('sha256').update(raw).digest('hex'),
+      brand: d.brand,
+      planId: d.planId,
+      lastUpdated: d.lastUpdated,
+      effectiveFrom: d.effectiveFrom,
       electricityContract: {
-        pricingModel, isFixed, timeZone, tariffPeriod, solarFeedInTariff,
+        pricingModel,
+        isFixed,
+        timeZone,
+        tariffPeriod,
+        solarFeedInTariff,
         eligibility: c.eligibility?.map(({ type }) => ({ type })),
-        discounts: c.discounts?.map(({ category, methodUType, fixedAmount, percentOfBill }) =>
-          ({ category, methodUType, fixedAmount, percentOfBill })),
+        discounts: c.discounts?.map(({ category, methodUType, fixedAmount, percentOfBill }) => ({
+          category,
+          methodUType,
+          fixedAmount,
+          percentOfBill,
+        })),
         incentiveCount: c.incentives?.length ?? 0,
       },
     }
@@ -43,6 +56,11 @@ export function extract() {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  console.log(JSON.stringify(extract(), (key, value) =>
-    ['displayName', 'description'].includes(key) ? undefined : value, 2))
+  console.log(
+    JSON.stringify(
+      extract(),
+      (key, value) => (['displayName', 'description'].includes(key) ? undefined : value),
+      2,
+    ),
+  )
 }

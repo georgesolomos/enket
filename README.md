@@ -8,7 +8,7 @@
 
 Enter **5000** and answer the two ownership questions, or choose **Try the Adelaide example**. Other postcodes are outside the sample. The comparison starts without a current plan. Battery homes start on [Balanced](design/README.md#battery-presets). Use **Compare versions** on [OVO Free 4](design/README.md#p8a3a-free-4-worked-case) to see how a winter refill changes the choice. Choose **Any** under Usage rates to include single-rate alternatives.
 
-[Why these nine plans appear](design/README.md#why-these-plans-appear-by-default) · The Adelaide example starts with every matching time-of-use plan in a hand-picked sample. Six have indicative annual costs. The other three still show useful charging or export opportunities. Row order follows the sample, and the seasonal picks use the plans with annual estimates.
+[How suggestions work](design/README.md#why-these-plans-appear-by-default) · The Adelaide example starts with nine time-of-use suggestions. Seven have indicative annual costs. [Discounts](design/README.md#payment-discounts) lets you test direct debit and on-time payment. Each row explains an action and a trade-off. Try **Set and forget** without solar to narrow six matches to four free charging timers. **All matches** keeps the other plans available under the same filters. Stars and the current plan stay independent of suggestions.
 
 ## Developer guide
 
@@ -21,13 +21,53 @@ From the repository root with mise activated in your shell, run
 ```sh
 mise install
 npm ci
-npm run typecheck
-npm test
+npm run check
 ```
 
 If mise is installed but inactive, prefix each npm or Node command with `mise exec --`, for example `mise exec -- npm ci`. With Node 26 and npm already on your PATH, you can skip `mise install`.
 
-`npm run typecheck` checks `src/**/*.ts` and dependency declarations without emitting JavaScript. `npm test` runs `test/*.test.ts` with Node’s built-in test runner. Run `mise exec -- node test/scanner.mjs` separately to check the plan comparison with the [Chromium shell](src/report/README.md).
+`npm run check` needs neither a browser nor private data. It runs these checks in order.
+
+- `npm run format:check` checks Prettier formatting. Use `npm run format` to apply it. `npm run lint` runs Oxlint correctness rules and fails on warnings. Both cover standalone TypeScript and JavaScript in `src`, `test`, `examples`, `audit` and `design`. Keep the two classic script globals consumed by the HTML page. The embedded page code is exercised by the scanner.
+- `npm run typecheck` checks source and dependency declarations. `npm run typecheck:all` [extends that project](tsconfig.all.json) to tests, examples and audit TypeScript with the same strict settings. Neither emits JavaScript.
+- `npm test` runs Node's portable tests, including browser bundle checks. `npm run test:probe` exercises the [four Free 4 revisions](audit/p8b.md#reproduce-the-experiment) with reduced facts.
+
+To run the remaining [CI checks](.github/workflows/check.yml), install the matching Chromium shell once after `npm ci`.
+
+```sh
+node_modules/.bin/playwright-core install chromium --only-shell
+npm run test:browser
+npm run test:scanner
+npm run test:prototype
+```
+
+The [worker](test/browser.mjs) must match Node on synthetic inputs. The [scanner](test/scanner.mjs) checks the four existing desktop and phone journeys. The [isolated experiment](audit/p8b.mjs) then tests the hypothetical credit correction in a fresh page. It changes the solar-only suggestion and preserves the battery-only winter reversal. Keep the two sets of expectations separate until the P9 migration. No private replay, live collection or retailer approval is part of CI.
+
+### Why Oxlint
+
+We chose [Oxlint](.oxlintrc.json) for fast local feedback, built-in TypeScript rules and a small configuration. Enket has no dependency on ESLint-specific plugins. Prettier owns formatting. Oxlint checks for likely mistakes in standalone JavaScript and TypeScript. Both strict `tsc` projects remain authoritative for type errors.
+
+The current lint command uses Oxlint's own parser and scope analysis. It does not call the TypeScript 7 compiler API or enable [type-aware linting](https://oxc.rs/docs/guide/usage/linter/type-aware). For example, it catches a duplicate price key but can miss a call to an asynchronous catalogue refresh whose promise is silently discarded. Strict TypeScript also accepts that call.
+
+**Future direction** · Trial type-aware Oxlint with `oxlint-tsgolint` alongside both compiler checks. Start with unhandled promises in collection and missing cases when comparison outcomes change. Evaluate boolean checks on prices and allowances, where zero and missing have different meanings. Verify coverage of tests, examples and audits as well as source, review false positives and measure the added runtime before making individual rules mandatory in CI.
+
+### Reading a GitHub Actions run
+
+The [Check Enket workflow](.github/workflows/check.yml) has one job, `portable`. Its steps share a fresh macOS 15 runner and a 15-minute time limit. A push checks the pushed revision. For a mergeable pull request, GitHub normally checks the prospective merge with the target branch. Pushing to a branch with an open pull request can trigger both runs.
+
+In GitHub, open **Actions → Check Enket → a run → portable** and expand the first failed step. Steps using `uses` invoke reusable actions such as checkout and Node setup. Steps using `run` execute shell commands. For a failure in `npm run check`, find the last npm script heading in the log and rerun that script locally. Later steps normally skip after a failure. The workflow reports results. Requiring a passing check to merge is a separate repository setting.
+
+### Module boundaries
+
+- Import [`src/engine.ts`](src/engine.ts) for the supported local Node and worker API. Use `compareScenario` for one trace and policy, `compareScenarios` for a matched study and the [v1 file functions](src/report/README.md) for private profile and report exchange. Callers provide trusted candidates separately. Imported results and review notes cannot authorise pricing.
+- [Ingestion](src/ingest/snapshot.ts), [archived inspection](src/interpret/inspect.ts), [normalisation](src/offer.ts) and [component decisions](src/components/decisions.ts) stay on the private side. A candidate can contain raw terms. Never publish that shape. The [proposed household interface](audit/p8b.md#one-local-comparison) needs its own allowlisted catalogue.
+- [Window bounds](src/comparison/windows.md), [daily blocks](src/billing/blocks.md) and [block dispatch](src/dispatch/blocks.md) have separate research entry points. The [parity worker](test/worker.mjs) exercises those as well. [Bundle tests](test/boundary.test.ts) check the engine exports and both runtime dependency graphs. Only synthetic inputs cross into this worker. The [design guide](design/guide.js) remains a separate prototype.
+
+### Performance baseline
+
+Run `npm run bench` in a fresh process. The [benchmark](test/benchmark.ts) measures [three offers, three policies and three two-day cases](examples/scenarios.ts) together, including 18 modelled and nine unresolved results. It times the first Node call after imports, warms up five times and reports nearest-rank percentiles over 30 more calls. Memory covers the entire Node process through the comparison loop. Bundling runs afterwards.
+
+On an Apple M1 Pro with Node 26.15.1, one run took 38.53 ms on the first call, 9.83 ms at p50 and 11.49 ms at p95. Resident memory was 103.2 MiB before the first call and peaked at 169.8 MiB. The minified engine was 510,043 bytes (112,610 gzip). The classic parity worker including research code was 523,908 bytes (117,749 gzip). These are local reference measurements. Browser memory, catalogue loading and time to a first shortlist still need separate measurements. Timing is outside the CI pass criteria.
 
 ## First comparison
 

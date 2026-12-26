@@ -20,12 +20,21 @@ export function assessEffort(plan: Interpretation, profile: Preferences) {
       return { ...factor, fit: appliesTo === 'imports' ? 'conflict' : 'check-export-exposure' }
     if (kind === 'control') {
       if (plan.vpp.participation === 'optional')
-        return { ...factor, fit: prefs?.vppParticipation === 'decline' ? 'skip-vpp' : 'optional-vpp' }
+        return {
+          ...factor,
+          fit: prefs?.vppParticipation === 'decline' ? 'skip-vpp' : 'optional-vpp',
+        }
       if (prefs?.vppParticipation === 'decline') return { ...factor, fit: 'conflict' }
-      return { ...factor, fit: consent === 'decline' ? 'check-for-mandatory-control' : 'check-control' }
+      return {
+        ...factor,
+        fit: consent === 'decline' ? 'check-for-mandatory-control' : 'check-control',
+      }
     }
     if (kind === 'schedule' && consent === 'decline')
-      return { ...factor, fit: appliesTo === 'imports' ? 'skip-grid-charging' : 'skip-battery-export' }
+      return {
+        ...factor,
+        fit: appliesTo === 'imports' ? 'skip-grid-charging' : 'skip-battery-export',
+      }
     if (kind === 'schedule' && consent === 'allow' && prefs?.willingness.includes('scheduled'))
       return { ...factor, fit: 'schedule-acceptable' }
     if (simple && ['market', 'events', 'threshold', 'demand'].includes(kind))

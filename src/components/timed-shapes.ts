@@ -1,4 +1,23 @@
 import { z } from 'zod'
+import { approval, common } from './decisions.ts'
+
+// Both timed exercises require a test decision and an explicit clock.
+// Keep the conflict order, tax treatment and origin rules in each adapter.
+export const testApproval = approval.extend({ kind: z.literal('test') })
+export const timedFields = {
+  purpose: z.literal('test'),
+  qualification: z.literal('/electricityContract/eligibility/0'),
+  clock: z.enum(['AEST', 'LOCAL']),
+  windowEnd: z.literal('inclusive'),
+  reset: z.literal('contract-midnight'),
+  stacking: z.literal('no-other-benefits'),
+}
+export function requiredEvidence(topics: readonly string[]) {
+  return common.shape.evidence.refine(
+    (docs) => topics.every((topic) => docs.some((doc) => doc.sections.includes(topic))),
+    'Missing evidence section',
+  )
+}
 
 // Narrow all-week shapes shared by the two historical timed exercises.
 const days = z.tuple([

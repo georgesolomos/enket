@@ -10,7 +10,6 @@ import { parseDetail } from '../ingest/source.ts'
 import { normalise, type NormalisedOffer } from '../offer.ts'
 import { profile } from '../profile.ts'
 import {
-  approval,
   archiveContext,
   common,
   service,
@@ -18,11 +17,17 @@ import {
   type Archive,
   type ReadEvidence,
 } from './decisions.ts'
-import { eligibility, rate, window } from './timed-shapes.ts'
+import {
+  eligibility,
+  rate,
+  window,
+  timedFields,
+  requiredEvidence,
+  testApproval,
+} from './timed-shapes.ts'
 
 const root = '/electricityContract/solarFeedInTariff'
 const path = (i: number) => root + '/' + i + '/timeVaryingTariffs/0'
-const clock = z.enum(['AEST', 'LOCAL'])
 const conditions = service.extend({
   circuit: z.literal('general-supply'),
   retailerSolarAgreement: z.literal(true),
@@ -31,26 +36,19 @@ const conditions = service.extend({
 const topics = ['Clock', 'Scope', 'Service', 'Rates', 'Origin', 'Tax']
 const decision = common
   .extend({
-    purpose: z.literal('test'),
+    ...timedFields,
     component: z.literal('exports'),
     scope: common.shape.scope.extend(conditions.shape),
-    qualification: z.literal('/electricityContract/eligibility/0'),
     path: z.literal(path(0)),
     tailPath: z.literal(path(1)),
     outsidePath: z.literal(path(2)),
     effect: z.literal('daily-premium-then-tail'),
-    stacking: z.literal('no-other-benefits'),
     origin: z.literal('direct-solar-only'),
-    clock,
-    reset: z.literal('contract-midnight'),
-    windowEnd: z.literal('inclusive'),
     dates: z.literal('inclusive-sale-date'),
     tax: z.literal('exclusive-no-uplift'),
-    evidence: common.shape.evidence.refine((docs) =>
-      topics.every((topic) => docs.some((doc) => doc.sections.includes(topic))),
-    ),
+    evidence: requiredEvidence(topics),
     conflicts: z.tuple([
-      z.strictObject({ issue: z.literal('clock'), precedence: clock }),
+      z.strictObject({ issue: z.literal('clock'), precedence: timedFields.clock }),
       z.strictObject({ issue: z.literal('overlap'), precedence: z.literal('successive-tiers') }),
       z.strictObject({ issue: z.literal('tax'), precedence: z.literal('exclusive') }),
     ]),
@@ -59,9 +57,7 @@ const decision = common
 const records = z.strictObject({
   format: z.literal('enket.timed-export-exercise'),
   version: z.literal(1),
-  exports: z.array(
-    z.strictObject({ decision, approval: approval.extend({ kind: z.literal('test') }) }),
-  ),
+  exports: z.array(z.strictObject({ decision, approval: testApproval })),
 })
 
 const wh = z.int().nonnegative()

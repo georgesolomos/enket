@@ -68,7 +68,14 @@ export const detailRequest = (endpoint: string, id: string): RequestSpec => ({
 })
 export function parseDetail(raw: Buffer, p: Listing) {
   const d = detail.parse(JSON.parse(raw.toString()).data)
-  for (const k of ['planId', 'brand', 'displayName', 'lastUpdated', 'customerType', 'fuelType'] as const)
+  for (const k of [
+    'planId',
+    'brand',
+    'displayName',
+    'lastUpdated',
+    'customerType',
+    'fuelType',
+  ] as const)
     if (d[k] !== p[k]) throw Error('Detail mismatch ' + p.planId + ' ' + k)
   return d
 }

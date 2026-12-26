@@ -8,13 +8,23 @@
   "scripts": {
     "test": "node --test test/*.test.ts",
     "typecheck": "tsc",
-    "test:browser": "node test/browser.mjs"
+    "typecheck:all": "tsc -p tsconfig.all.json",
+    "test:browser": "node test/browser.mjs",
+    "format": "prettier --write \"{src,test,examples,audit,design}/**/*.{ts,mjs,js}\"",
+    "format:check": "prettier --check \"{src,test,examples,audit,design}/**/*.{ts,mjs,js}\"",
+    "lint": "oxlint --deny-warnings src test examples audit design",
+    "test:probe": "node audit/p8b.mjs",
+    "test:scanner": "node test/scanner.mjs",
+    "test:prototype": "node audit/p8b.mjs --prototype",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run typecheck:all && npm test && npm run test:probe",
+    "bench": "node test/benchmark.ts"
   },
   "devDependencies": {
     "@tsconfig/node26": "26.0.2",
     "@tsconfig/strictest": "2.0.9",
     "@types/node": "26.6.12",
     "esbuild": "0.28.2",
+    "oxlint": "1.99.0",
     "playwright-core": "1.66.1",
     "prettier": "3.7.4",
     "typescript": "7.1.2"

@@ -4,7 +4,7 @@
 
 **Make it easy for Australian battery owners to discover which electricity plans make their battery more valuable.** A household should see which offers deserve a closer look, how the choice changes between summer and winter and what it would need to do differently. Once the household adds its current plan, answer whether switching looks worthwhile.
 
-**Next up is [P8a.3c · Intelligent curation](#p8a3c-intelligent-curation).** The first visit, battery strategies, [Free 4 version comparison](design/README.md#p8a3a-free-4-worked-case) and [expanded Adelaide selection](design/README.md#expanded-adelaide-selection) work locally. Prove the experience on one page in South Australia before reassessing the backend. The 15-second shortlist target still needs a usability check. [PROGRESS.md](PROGRESS.md) records verification and the first task.
+**Next up is [P9 · Generalise comparison across real plans](#p9-generalise-comparison-across-real-plans).** Start with four Free 4 revisions and a flat comparator. The [P8b review](audit/p8b.md) proposes how to bring the [four household journeys](design/README.md#p8a3d-worked-journeys) into the shared engine. The 15-second shortlist target still needs a usability check. [PROGRESS.md](PROGRESS.md#next-steps) records verification and the first task.
 
 **Launch nationwide.** SA Power Networks is the development pilot. The owner wants a polished hobby project to share with a few friends before inviting geographically dispersed Facebook and Whirlpool groups to an Australian beta. Iterate privately through the pilot and backend work. Plan for national coverage before those invitations, with clear limitations by location.
 
@@ -91,19 +91,21 @@ The [four Free 4 versions](design/README.md#p8a3a-free-4-worked-case) are implem
 
 #### P8a.3b Expanded catalogue
 
-The [worked selection](design/README.md#expanded-adelaide-selection) covers eleven plans across eight retailers. With both systems, nine alternatives appear at first use and six have annual estimates. **Single rate** includes a version with timed exports. Keep eligibility unconfirmed, wholesale imports unpriced and payment discounts outside rankings. Keep standard ZEROHERO available without VPP participation. Preserve version-specific free limits and export rates.
+The [worked selection](design/README.md#expanded-adelaide-selection) covers eleven plans across eight retailers. With both systems, nine alternatives appear at first use and seven now have annual estimates. **Single rate** includes a version with timed exports. Keep eligibility unconfirmed and wholesale imports unpriced. Keep standard ZEROHERO available without VPP participation. Preserve version-specific free limits and export rates.
 
 #### P8a.3c Intelligent curation
 
-The [current default list](design/README.md#why-these-plans-appear-by-default) shows every matching plan in the sample. Test which rows deserve a separate suggestion by comparing a solar-and-battery home with a battery-only home, then changing strategy. Aim for 8–12 useful suggestions covering [distinct household actions](design/README.md#p8a3-shortlist-and-variants), with at most two suggested plans per retailer. Keep the exact current plan pinned independently. Make the full local selection easy to explore. Explain why each suggestion fits and what could change it.
+The [worked household cases](design/README.md#p8a3c-household-action-review) now drive suggestions. Aim for 8–12 distinct options where the sample supports them, with at most two per retailer. Set and forget changes nine suggestions to eight with both systems and six to four without solar. **All matches** keeps the full filtered selection accessible. A current plan stays pinned independently. Revisit the hand-written rules and explanations before scaling beyond Adelaide.
 
 #### P8a.3d Polish and validation
 
-Exercise the four household types, preferences, seasonal reversals, eligibility assumptions and current-plan comparisons on desktop and mobile. Defer general discount modelling and a comprehensive eligibility questionnaire. Keep known restrictions and omitted benefits visible.
+The [four household journeys](design/README.md#p8a3d-worked-journeys) now have desktop and mobile checks for preferences, seasonal reversals, eligibility assumptions and current-plan comparisons. Keep [Direct debit and Pay on time](design/README.md#payment-discounts) on by default for supported offers. One-off sign-up credits are plan notes only. Defer other discount modelling and a comprehensive eligibility questionnaire. Keep known restrictions and omitted benefits visible.
 
-**P8a.3 is done when** a battery owner can shortlist plans, compare with their own, explain a seasonal difference, identify the export threshold or why there is none and see what action or missing term could reverse the choice. Record grouping decisions and coverage gaps before P8b. External feedback can wait until the experience is polished.
+**P8a.3 completed with worked cases.** The local prototype supports shortlisting, comparison against a current plan, seasonal differences, reachable export thresholds, missing terms and actions that reverse the choice. [Grouping decisions and coverage gaps](design/README.md#p8a3c-household-action-review) are recorded. Actual speed and comprehension still need external feedback before beta.
 
 ### P8b. Reassess the backend against that design
+
+**Review complete.** The [architecture review](audit/p8b.md) proposes a private correction step before deriving features and one [local comparison interface](audit/p8b.md#one-local-comparison) alongside the existing trace engine. The [Free 4 experiment](audit/p8b.mjs) changes the solar-only choice between two versions by exposing a $281/year difference in purchases. No live fact has been applied. Carry the [field map](audit/p8b.md#field-ownership-and-acceptance-cases) and [migration order](audit/p8b.md#delivery-order) into P8c and P9.
 
 Design how to apply manual overrides before deriving features and pricing decisions. Use the [Free 4 export dates](design/README.md#p8a3a-free-4-worked-case) as the first test. Correcting the applicable retailer credit must resolve the stale date conflict for that credit only. Verify that a refresh within scope preserves the correction, a different offer stays untouched and removing the override restores the underlying evidence. Define how to handle changed revisions and overlapping corrections explicitly.
 
@@ -113,13 +115,13 @@ Use findings from P8a.1–P8a.3 to map each required field to its source, transf
 
 ### P8c. Establish engineering standards
 
-Fix the older test diagnostics and add explicit type checks for tests and examples. Standardise formatting and linting. Automate clean installs, strict checks, portable tests and worker parity in CI. Keep private replays optional. Consolidate duplicated schemas or tariff logic only where semantics agree. Establish representative performance measurements.
+**Implemented and checked locally.** The [portable checks](README.md#setup-and-checks) clear all 73 earlier test diagnostics and protect the [shared engine boundary](README.md#module-boundaries). The [CI workflow](.github/workflows/check.yml) runs a clean install, formatting, lint, both strict projects, tests, worker parity, the four journeys and a separate Free 4 experiment. Private replays remain optional. The [baseline](README.md#performance-baseline) covers synthetic comparisons, memory and bundle size. Verify the first hosted run after push.
 
 **Done when** a clean checkout can run the documented checks without private data, regressions fail CI and the supported public module boundaries are clear. Carry the P8b cleanup plan into P9. Before production, review the resulting code for readability, clear responsibilities and duplicate decision logic across the browser and backend.
 
 ### P9. Generalise comparison across real plans
 
-Turn the regional cases explored in P8a.3 into reusable comparison rules and repeatable coverage reports through the reviewed interface. Exercise them against the 13 regional cases and the wider archive. Preserve raw source precision and dates. Include shared allowances, weekend restrictions, price tails, conflicting clocks and missing evidence. Keep exceptions narrowly scoped. Carry the editable seasonal assumptions and presets into the shared engine.
+Start with the [Free 4 correction and a flat comparator](audit/p8b.md#delivery-order) through the proposed Node and worker interface. Turn the regional cases explored in P8a.3 into reusable comparison rules and repeatable coverage reports through the reviewed interface. Exercise them against the 13 regional cases and the wider archive. Preserve raw source precision and dates. Include shared allowances, weekend restrictions, price tails, conflicting clocks and missing evidence. Keep exceptions narrowly scoped. Carry the editable seasonal assumptions and presets into the shared engine.
 
 **Done when** every regional case has an explained outcome through the P8 interface, including unsupported cases. Measure feature visibility, conditional hardware estimates, confirmed permissions and priced results separately. Record denominators and regressions. Validate comparisons with different household priorities without requiring a simulation. Map coverage and source gaps across all states and territories, including networks where a household has limited choice. Identify where additional sources or rules are needed for national launch.
 
@@ -141,7 +143,7 @@ Harden the [collector](src/ingest/snapshot.ts) and [store](src/ingest/store.ts).
 
 Implement the reviewed design with progressive input, side-by-side comparison, local profile import/export and result export. Make clock, energy and price units legible. Test long labels, keyboard navigation, small screens, screen readers, loading, empty results, missing data and recovery from bad files. Avoid reliance on colour alone.
 
-Show which settings a preset changes and when the household has edited them. Consider saving named configurations locally. Keep both refinements out of the SA coverage exercise.
+Address the [owner’s feedback on the battery assumptions](design/README.md#explaining-the-battery-assumptions). A household should understand which choice changes battery behaviour, which depends on retailer terms and what happens when it switches each option off. Show which settings a preset changes and when the household has edited them. Consider saving named configurations locally. Keep both refinements out of the SA coverage exercise.
 
 **Done when** the polished comparison is ready to try with a few friends ahead of public release. Use the private preview to see whether someone can shortlist offers, explain the trade-offs and revise assumptions without assistance. Verify the core journey on desktop and mobile and confirm household data stays local.
 
@@ -153,7 +155,9 @@ Set measurable budgets for catalogue size, time to first comparison, worker memo
 
 ## Effort and open decisions
 
-The original **23–45 engineering days** below are a historical estimate made before the expanded P8a product work. The old P8a–b allowance does not cover the newly agreed milestones. It excluded frontend implementation, ongoing research, external evidence acquisition and legal review. Re-estimate after P8b using measured progress. No launch date has been set.
+The original **23–45 engineering days** below are a historical estimate made before the expanded P8a product work. The old P8a–b allowance does not cover the newly agreed milestones. It excluded frontend implementation, ongoing research, external evidence acquisition and legal review. No launch date has been set.
+
+**P8b planning update** · Keep 2–4 engineering days as a provisional P8c allowance given the reproduced 73 test diagnostics, existing portable suite and worker check. Treat the old 5–10 days for P9 as a first regional milestone only. It cannot budget nationwide coverage. The prototype hand-selects 19 archived revisions plus a quote and the later SA study alone found 90 in-date window records. Measure the first five-version migration and inventory by network before estimating the rest. Track new rule families and review time separately from record counts.
 
 | Work | Engineering days |
 | --- | ---: |

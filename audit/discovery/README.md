@@ -20,7 +20,7 @@ The [AER January directory](https://www.aer.gov.au/documents/consumer-data-right
 
 Origin returned 3,962 rows across all fuels with four repeated IDs. Re-querying with fuelType=ELECTRICITY gave 3,197 unique rows and the identical set of 1,762 residential electricity IDs. Check uniqueness as well as page totals before inferring withdrawals.
 
-[Grouping](catalogue.mjs) removes common geography, date, tariff and controlled-load modifiers. It can merge different products or split a single product. The groups are research hypotheses. Never inherit prices, eligibility or control requirements by title. The wholesale filter is deliberately approximate. Seven retained details still mentioned wholesale or spot prices, which warrants checking before pricing.
+[Grouping](selection.ts) removes common geography, date, tariff and controlled-load modifiers. It can merge different products or split a single product. The groups are research hypotheses. Never inherit prices, eligibility or control requirements by title. The wholesale filter is deliberately approximate. Seven retained details still mentioned wholesale or spot prices, which warrants checking before pricing.
 
 ## What the sample tells us
 
@@ -40,7 +40,7 @@ We took one deterministic example per retained family and a second example for 1
 
 Rows overlap. A zero tier is evidence of a pricing opportunity. Check eligibility, tier order, daily or billing-period allowance, circuit exclusions and grid-to-battery rights. Missing volume does not establish unlimited charging. Different export prices may belong to separate schemes. Confirm applicability and stacking before calling a rate a premium.
 
-The sample contained five pricing models and 66 coarse tariff structures. [The structure test](features.mjs) combines pricing model, import block kinds, tiering, season ranges, demand, controlled load, export types and export volumes. It excludes actual times and prices. Only **28 of 120** pairs shared even this structure. Each offer needs its own parsed schedule.
+The sample contained five pricing models and 66 coarse tariff structures. [The structure test](features.ts) combines pricing model, import block kinds, tiering, season ranges, demand, controlled load, export types and export volumes. It excludes actual times and prices. Only **28 of 120** pairs shared even this structure. Each offer needs its own parsed schedule.
 
 ### What can be reviewed once?
 

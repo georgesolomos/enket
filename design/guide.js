@@ -95,6 +95,13 @@ const guide = (() => {
     return { daytime, evening, sold, daytimeKWh }
   }
 
+  // FOUR4FREE lists both percentages against usage and supply. Assume
+  // they add on the same base. Direct debit also requires on-time payment.
+  function paymentPercent(p, s) {
+    if (!p.payment || !s.onTime) return 0
+    return p.payment.onTime + (s.directDebit ? p.payment.onTimeDebit : 0)
+  }
+
   function day(p, s, f, share) {
     const peakRate = rate(p.buy, 17),
       nightRate = rate(p.buy, 1)
@@ -171,10 +178,12 @@ const guide = (() => {
     // no evening imports, avoiding the unconfirmed 0.03 kWh boundary.
     const reward = p.family === 'zerohero' && s.reward && s.usage - peakUsed < 1e-8 ? s.hit : 0
     const { daytime, evening } = exports
-    const net =
-      daytime === null ? null : p.supply + ordinary + peak + paid - reward - daytime - evening
+    const charges = p.supply + ordinary + peak + paid
+    const discount = (charges * paymentPercent(p, s)) / 100
+    const net = daytime === null ? null : charges - discount - reward - daytime - evening
     return {
       supply: p.supply,
+      discount,
       ordinary,
       peak,
       paid,
@@ -199,5 +208,5 @@ const guide = (() => {
     return result
   }
 
-  return { adelaide, season, cost, count, efficiency, day }
+  return { adelaide, season, cost, count, efficiency, day, paymentPercent }
 })()

@@ -1,6 +1,13 @@
 // Private, historical rehearsal only. No live register or dispatch entry point.
 import { z } from 'zod'
-import { window, rate, eligibility } from './timed-shapes.ts'
+import {
+  eligibility,
+  rate,
+  window,
+  timedFields,
+  requiredEvidence,
+  testApproval,
+} from './timed-shapes.ts'
 import { meterTrace } from '../billing/bill.ts'
 import { minuteMs } from '../billing/clock.ts'
 import { displayAUD, priceUnits, scale } from '../billing/money.ts'
@@ -10,7 +17,6 @@ import { parseDetail } from '../ingest/source.ts'
 import { normalise, type NormalisedOffer } from '../offer.ts'
 import { profile } from '../profile.ts'
 import {
-  approval,
   archiveContext,
   purchase,
   service,
@@ -20,8 +26,6 @@ import {
 } from './decisions.ts'
 
 const midday = '/electricityContract/tariffPeriod/0/timeOfUseRates/3'
-const qualification = '/electricityContract/eligibility/0'
-const clock = z.enum(['AEST', 'LOCAL'])
 const conditions = service.extend({
   circuit: z.literal('general-supply'),
   origin: z.literal('household-load-only'),
@@ -37,23 +41,15 @@ const request = z.strictObject({
 const topics = ['Clock', 'Scope', 'Service', 'Rates', 'Tax']
 const decision = purchase
   .extend({
-    purpose: z.literal('test'),
-    evidence: purchase.shape.evidence.refine(
-      (docs) => topics.every((topic) => docs.some((doc) => doc.sections.includes(topic))),
-      'Missing evidence section',
-    ),
+    ...timedFields,
+    evidence: requiredEvidence(topics),
     component: z.literal('imports'),
     path: z.literal(midday),
     effect: z.literal('daily-free-then-off-peak'),
     scope: purchase.shape.scope.extend(conditions.shape),
-    qualification: z.literal(qualification),
-    clock,
-    windowEnd: z.literal('inclusive'),
-    reset: z.literal('contract-midnight'),
     tailPath: z.literal(midday + '/rates/1'),
-    stacking: z.literal('no-other-benefits'),
     conflicts: z.tuple([
-      z.strictObject({ issue: z.literal('clock'), precedence: clock }),
+      z.strictObject({ issue: z.literal('clock'), precedence: timedFields.clock }),
       z.strictObject({ issue: z.literal('tax'), precedence: z.literal('exclusive') }),
     ]),
   })
@@ -61,9 +57,7 @@ const decision = purchase
 const records = z.strictObject({
   format: z.literal('enket.timed-import-exercise'),
   version: z.literal(1),
-  imports: z.array(
-    z.strictObject({ decision, approval: approval.extend({ kind: z.literal('test') }) }),
-  ),
+  imports: z.array(z.strictObject({ decision, approval: testApproval })),
 })
 
 // One verified source shape. Validate every window and rate, including

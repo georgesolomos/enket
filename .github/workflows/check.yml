@@ -1,0 +1,24 @@
+name: Check Enket
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  portable:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '26'
+      - run: npm ci
+      - run: npm run check
+      - run: node_modules/.bin/playwright-core install chromium --only-shell
+      - run: npm run test:browser
+      - run: npm run test:scanner
+      - run: npm run test:prototype

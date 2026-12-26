@@ -33,7 +33,11 @@ export const proposal = z.strictObject({
   findings: z.array(finding).max(60),
   questions: z.array(nonempty).max(40),
 })
-const decision = z.strictObject({ approvedAt: z.iso.datetime(), expiresAt: z.iso.datetime(), proposal })
+const decision = z.strictObject({
+  approvedAt: z.iso.datetime(),
+  expiresAt: z.iso.datetime(),
+  proposal,
+})
 type Proposal = z.infer<typeof proposal>
 const tariff = /^\/electricityContract\/(tariffPeriod|solarFeedInTariff)\/\d+\//
 const priceField = /\/(rates\/\d+\/unitPrice|dailySupplyCharge)$/
@@ -124,7 +128,11 @@ export function reviewStatus(root: string, scope: Scope, stale: boolean, now = n
   const approval = decision.parse(JSON.parse(readFileSync(path, 'utf8')))
   validate(scope, approval.proposal)
   if (Date.parse(approval.expiresAt) <= now.getTime()) return { state: 'expired' as const }
-  return { state: 'approved' as const, expiresAt: approval.expiresAt, notes: approval.proposal.findings }
+  return {
+    state: 'approved' as const,
+    expiresAt: approval.expiresAt,
+    notes: approval.proposal.findings,
+  }
 }
 
 function index(root: string, now: Date, requested?: string) {
@@ -163,7 +171,10 @@ function index(root: string, now: Date, requested?: string) {
         const before = scopeOf(endpoint, prev.detail.sha256)
         for (const field of ['prices', 'schedule', 'wording'] as const)
           if (before[field] !== scope[field]) changes.push(field)
-        if (before.reviewId !== reviewId && !changes.some((c) => c === 'schedule' || c === 'wording'))
+        if (
+          before.reviewId !== reviewId &&
+          !changes.some((c) => c === 'schedule' || c === 'wording')
+        )
           changes.push('context')
         if (!changes.length) changes.push('metadata')
       }
@@ -192,7 +203,11 @@ export function approve(root: string, input: unknown, expiresAt: string) {
     const result = check(root, input)
     if (result.questions.length || result.findings.some((f) => f.status === 'unclear'))
       throw Error('Resolve unanswered questions before approval')
-    const record = decision.parse({ approvedAt: new Date().toISOString(), expiresAt, proposal: result })
+    const record = decision.parse({
+      approvedAt: new Date().toISOString(),
+      expiresAt,
+      proposal: result,
+    })
     if (Date.parse(expiresAt) <= Date.now()) throw Error('Approval must expire in the future')
     atomic(file(root, result.reviewId), record)
     return { approved: result.reviewId, expiresAt }

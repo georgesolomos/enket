@@ -171,7 +171,8 @@ export async function verify(root: string, id?: string) {
     let n = 0
     const list = await listings(endpoint, (spec) => {
       const ref = r.pages[n++]
-      if (!ref || ref.url !== spec.url || ref.version !== spec.version) throw Error('Mismatched page')
+      if (!ref || ref.url !== spec.url || ref.version !== spec.version)
+        throw Error('Mismatched page')
       return Promise.resolve(read(root, ref.sha256))
     })
     const expected = new Map(list.map((p) => [p.planId, p]))
