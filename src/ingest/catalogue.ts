@@ -1,5 +1,6 @@
 import { extract, zero } from '../interpret/bands.ts'
 import { catalogue, price, type Version } from '../home/catalogue.ts'
+import { adjustedTerms, type EveningOrder } from './adjusted.ts'
 import { canonical, hash } from './store.ts'
 import {
   availability,
@@ -17,6 +18,7 @@ import {
 export type Selection = {
   scope: Scope
   family: Version['family']
+  eveningOrder?: EveningOrder
   controlledLoad: boolean
   fairUseExampleKWh: 24 | null
 }
@@ -113,6 +115,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
   const { detail: d, scope } = o
   const c = d.electricityContract
   const { family, controlledLoad, fairUseExampleKWh } = s
+  const adjusted = family === 'flow-4free' || family === 'happy-hour'
   const model =
     family === 'anytime' ? 'SINGLE_RATE' : controlledLoad ? 'TIME_OF_USE_CONT_LOAD' : 'TIME_OF_USE'
   if (
@@ -120,32 +123,37 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     d.brand !== scope.endpoint ||
     d.customerType !== 'RESIDENTIAL' ||
     d.fuelType !== 'ELECTRICITY' ||
-    d['type'] !== (family === 'free4' ? 'MARKET' : 'STANDING') ||
-    c['pricingModel'] !== model
+    d['type'] !== (family === 'anytime' ? 'STANDING' : 'MARKET') ||
+    (adjusted
+      ? controlledLoad || fairUseExampleKWh !== null
+      : d.brand === 'flow-power' || c['pricingModel'] !== model)
   )
     throw Error('Unreviewed product or revision')
   const circuit = c['controlledLoad']
   if (controlledLoad ? !Array.isArray(circuit) || !circuit.length : circuit !== undefined)
     throw Error('Check circuit scope')
-  const credits = resolveCredits(o, active)
   const [period] = c.tariffPeriod
   const supplyAUD =
     c.tariffPeriod.length === 1 && period?.['dailySupplyChargeType'] === 'SINGLE'
       ? (price.safeParse(period['dailySupplyCharge']).data ?? null)
       : null
   const { endpoint, planId, lastUpdated } = scope
-  return {
+  const identity = {
     key: hash(canonical([scope, o.sha256])),
     endpoint,
     planId,
     lastUpdated,
     ...availability(o),
+    supplyAUD,
+  }
+  if (adjusted) return { ...identity, ...adjustedTerms(d, family, s.eveningOrder ?? null) }
+  return {
+    ...identity,
     family,
     controlledLoad,
     fairUseExampleKWh,
-    supplyAUD,
     purchases: purchases(o, family),
-    ...credits,
+    ...resolveCredits(o, active),
   }
 }
 
@@ -166,6 +174,6 @@ export function buildCatalogue(
   const versions = inputs.map(({ capture, selection }) =>
     project(observe(capture, area), selection, active),
   )
-  const content = { schema: 'home-1', rulesId: 'adelaide-1', ...area, observedAt, versions }
+  const content = { schema: 'home-2', rulesId: 'adelaide-2', ...area, observedAt, versions }
   return catalogue.parse({ ...content, catalogueId: hash(canonical(content)) })
 }

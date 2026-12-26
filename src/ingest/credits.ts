@@ -120,7 +120,7 @@ export function resolveCredits(o: Observation, active: readonly CreditCorrection
     .map((s) => ({ scheme: 'PREMIUM' as const, ...listed(s) }))
   const [slot] = slots
   const d = o.detail
-  let retailer: Version['retailer']
+  let retailer: Exclude<Version['retailer'], { basis: 'timed' }>
   if (o.malformed || o.credits.some((s) => !s.payer || !s.scheme) || slots.length > 1)
     retailer = { basis: 'unresolved', reason: 'ambiguous-retailer' }
   else if (!slot) retailer = { basis: 'unresolved', reason: 'missing-retailer' }

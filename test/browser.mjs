@@ -6,7 +6,9 @@ import { candidates, input } from '../examples/comparison.ts'
 import { study } from '../examples/scenarios.ts'
 import { example, period } from '../examples/opportunities.ts'
 import { normalise } from '../src/offer.ts'
-import { at, pilot, correction } from './home-fixture.ts'
+import { flowVersions, fourFree, flowCatalogue } from './flow-fixture.ts'
+import { buildCatalogue } from '../src/ingest/catalogue.ts'
+import { at, pilot, correction, input as homeInput, versions, anytime } from './home-fixture.ts'
 import { compareHome, exportReport, importReport, replayReport, summaryCSV } from '../src/engine.ts'
 import { compareWindows } from '../src/comparison/windows.ts'
 import { fixture, input as windowInput } from './window-fixture.ts'
@@ -93,6 +95,24 @@ const homeCases = [pilot(), pilot([correction])].flatMap((c) =>
     { at, home: { postcode: '5000', solar, battery }, strategy },
   ]),
 )
+const expanded = buildCatalogue(at, [...versions(), anytime(), ...flowVersions()].map(homeInput), [
+  correction,
+])
+const both = { at, home: { postcode: '5000', solar: true, battery: true } }
+for (const request of [
+  both,
+  { ...both, strategy: 'maximise-earnings' },
+  { ...both, strategy: 'set-and-forget' },
+  { ...both, storedSales: 'decline' },
+  { ...both, gridCharging: 'decline' },
+  { ...both, home: { ...both.home, solar: false } },
+  { ...both, home: { ...both.home, battery: false } },
+])
+  homeCases.push([expanded, request])
+const partial = fourFree()
+partial.electricityContract.variation = 'Test monthly PEA.'
+partial.selection.eveningOrder = null
+homeCases.push([flowCatalogue(partial), both])
 const worker = await browserBundle('test/worker.mjs')
 const browser = await launchTestBrowser()
 try {
@@ -148,7 +168,8 @@ try {
     assert.deepEqual(replay, snapshot)
   }
   console.log(
-    'Node and Chromium worker matched household comparisons, daily block dispatch and settlement, conditional windows, report replay, CSV, both Adelaide DST transitions and ±0.5 cent ties.',
+    `Node and Chromium worker matched ${homeCases.length} household comparisons,` +
+      ' daily block dispatch and settlement, conditional windows, report replay, CSV, both Adelaide DST transitions and ±0.5 cent ties.',
   )
 } finally {
   await browser.close()

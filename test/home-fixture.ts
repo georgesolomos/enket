@@ -7,7 +7,7 @@ export const at = '2026-12-26T05:17:00Z'
 export const area = { postcode: '5000', distributor: 'SA Power Networks' }
 const stale = { startDate: '2023-07-01', endDate: '2024-06-30' }
 const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
-function band(unitPrice: string, ...windows: string[]) {
+export function band(unitPrice: string, ...windows: string[]) {
   return {
     period: 'P1D',
     rates: [{ unitPrice, measureUnit: 'KWH' }],
@@ -131,7 +131,13 @@ export function anytime() {
 export function input({
   selection,
   ...fields
-}: ReturnType<typeof free4> | ReturnType<typeof anytime>) {
+}: {
+  selection: Selection
+  displayName: string
+  electricityContract: object
+  type: string
+  effectiveFrom: string
+}) {
   const { endpoint, planId, lastUpdated } = selection.scope
   const listing = {
     brand: endpoint,

@@ -13,6 +13,7 @@ export const request = z.strictObject({
     usableKWh: size.optional(),
   }),
   strategy: z.enum(['balanced', 'set-and-forget', 'maximise-earnings']).default('balanced'),
+  storedSales: z.enum(['ask', 'allow', 'decline']).default('ask'),
   gridCharging: z.enum(['ask', 'allow', 'decline']).default('ask'),
   circuit: z.enum(['unsure', 'yes', 'no']).default('unsure'),
 })
@@ -24,12 +25,12 @@ const sun = [631, 580, 466, 337, 240, 195, 215, 285, 393, 495, 569, 641]
 export const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 // Sizes to 0.01 kW × generation to 0.01 × shares to 0.01. Include both
 // denominators so 95% each way and the inverse refill are exact.
-const kWh = 1_000_000n * 361n * 400n
+export const kWh = 1_000_000n * 361n * 400n
 const energy = (n: number) => (BigInt(Math.round(n * 100)) * kWh) / 100n
-const min = (a: bigint, b: bigint) => (a < b ? a : b)
+export const min = (a: bigint, b: bigint) => (a < b ? a : b)
 const positive = (a: bigint) => (a > 0n ? a : 0n)
-const inputFor = (delivered: bigint) => (delivered * 400n) / 361n
-const outputFor = (input: bigint) => (input * 361n) / 400n
+export const inputFor = (delivered: bigint) => (delivered * 400n) / 361n
+export const outputFor = (input: bigint) => (input * 361n) / 400n
 export const quantity = (value: bigint, count: number) => displayAUD(value, kWh * BigInt(count), 12)
 export const aud = (value: bigint, count = 1) =>
   displayAUD(value, kWh * scale * 10n * BigInt(count), 12)
@@ -47,11 +48,12 @@ export function example(q: Input) {
     efficiencyEachWay: 0.95,
     strategy: q.home.battery ? q.strategy : null,
     gridCharging: q.gridCharging,
+    storedSales: q.storedSales,
   }
 }
 
 // Repeating monthly day. Store only for the evening and following night.
-// No paid energy or stored PV is ever offered for export on these flat credits.
+// Keep spare solar separate from all grid charging.
 export function household(e: ReturnType<typeof example>, month: number) {
   const winter = month >= 3 && month <= 8
   const production = (energy(e.solarKW) * BigInt(sun[month]!)) / 100n
@@ -63,10 +65,24 @@ export function household(e: ReturnType<typeof example>, month: number) {
   const imports = positive(load - pv)
   const surplus = positive(pv - load) * 4n + side * (winter ? 2n : 4n)
   const capacity = energy(e.usableKWh) - energy(e.reserveKWh)
-  const target = min((capacity * 20n) / 19n, inputFor(12n * kWh))
+  const inputRoom = (capacity * 20n) / 19n
+  const target = min(inputRoom, inputFor(12n * kWh))
   const solarCharge = min(surplus, target)
   const canCharge = e.gridCharging !== 'decline' && target > solarCharge
+  // Sell at 18–21 only. Two hours share the inverter with 2 kW of
+  // evening load. Preserve enough stored energy for the home first.
+  const limit = energy(e.exportLimitKW)
+  const saleRoom = 2n * min(limit, inverter - 2n * kWh) + min(limit, inverter)
+  const available = min(saleRoom, outputFor(min(surplus - solarCharge, inputRoom - solarCharge)))
+  const offered =
+    e.storedSales === 'decline' || e.strategy === 'set-and-forget'
+      ? 0n
+      : e.strategy === 'maximise-earnings'
+        ? available
+        : available / 2n
   return {
+    available,
+    offered,
     midday: imports * 4n,
     solarCharge,
     direct: surplus - solarCharge,

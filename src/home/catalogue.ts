@@ -33,17 +33,19 @@ const retailer = z.discriminatedUnion('basis', [
     reason: z.enum(['missing-retailer', 'ambiguous-retailer', 'unsupported-retailer']),
   }),
 ])
-const version = z
-  .strictObject({
-    key: digest,
-    endpoint: z.string().regex(/^[a-z0-9-]+$/),
-    planId: z.string().regex(/^[A-Z0-9]+@EME$/),
-    lastUpdated: instant,
-    effectiveFrom: instant,
-    effectiveTo: instant.nullable(),
+const identity = z.strictObject({
+  key: digest,
+  endpoint: z.string().regex(/^[a-z0-9-]+$/),
+  planId: z.string().regex(/^[A-Z0-9]+@EME$/),
+  lastUpdated: instant,
+  effectiveFrom: instant,
+  effectiveTo: instant.nullable(),
+  supplyAUD: price.nullable(),
+})
+const fixed = identity
+  .extend({
     family: z.enum(['free4', 'anytime']),
     controlledLoad: z.boolean(),
-    supplyAUD: price.nullable(),
     purchases: purchases.nullable(),
     fairUseExampleKWh: z.literal(24).nullable(),
     retailer,
@@ -55,7 +57,6 @@ const version = z
       }),
     ),
   })
-  .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
   .refine(({ family, purchases: p, controlledLoad, fairUseExampleKWh }) => {
     if (family === 'anytime')
       return (
@@ -72,10 +73,56 @@ const version = z
         Number(p.midnightTo6) > 0)
     )
   })
+// Only the reviewed Adelaide schedule. The estimated import figure must
+// never occupy a fixed-price field, including for single-rate Happy Hour.
+const adjusted = identity
+  .extend({
+    family: z.enum(['flow-4free', 'happy-hour']),
+    controlledLoad: z.literal(false),
+    fairUseExampleKWh: z.null(),
+    purchases: z.null(),
+    government: z.tuple([]),
+    importBasis: z.enum(['adjusted', 'unresolved']),
+    usage: z.enum(['TIME_OF_USE', 'SINGLE_RATE']),
+    requires: z.tuple([z.literal('solar'), z.literal('battery'), z.literal('smart-meter')]),
+    freeWindow: z
+      .strictObject({
+        from: z.literal('11:00'),
+        until: z.literal('15:00'),
+        hourlyKWh: z.literal(8).nullable(),
+        totalKWh: z.literal(32).nullable(),
+      })
+      .or(z.literal('none'))
+      .nullable(),
+    retailer: z.strictObject({
+      basis: z.literal('timed'),
+      outsideAUDPerKWh: price.regex(/^0+(?:\.0+)?$/).nullable(),
+      evening: z
+        .strictObject({
+          from: z.literal('17:30'),
+          until: z.literal('21:30'),
+          firstKWh: z.literal(15),
+          firstAUDPerKWh: price.nullable(),
+          tailAUDPerKWh: price.nullable(),
+          dailyOrder: z.literal('volume-first').nullable(),
+        })
+        .nullable(),
+    }),
+  })
+  .refine((v) =>
+    v.family === 'flow-4free'
+      ? v.usage === 'TIME_OF_USE' && v.freeWindow !== 'none'
+      : v.freeWindow === null || v.freeWindow === 'none',
+  )
+const version = z
+  .union([fixed, adjusted])
+  .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
+export type AdjustedVersion = z.infer<typeof adjusted>
+export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
 export const catalogue = z
   .strictObject({
-    schema: z.literal('home-1'),
-    rulesId: z.literal('adelaide-1'),
+    schema: z.literal('home-2'),
+    rulesId: z.literal('adelaide-2'),
     catalogueId: digest,
     observedAt: instant,
     postcode: z.literal('5000'),

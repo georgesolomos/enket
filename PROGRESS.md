@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 26 December 2026
 
-**P8d passed on [Ubuntu 24.04](https://github.com/georgesolomos/enket/actions/runs/51942137084/job/160594843996) at `0692193`. [P9](#next-steps) has begun with the [five-version household pilot](src/home/README.md).** Local P9 changes await commit and hosted CI. No live override, household eligibility or complete pilot bill is approved.
+**The first five P9 versions passed [Ubuntu 24.04](https://github.com/georgesolomos/enket/actions/runs/51944645958/job/160602765798) at `c59ef3a`. [P9](#next-steps) now includes [Flow Power 4Free and both Happy Hour versions](src/home/README.md#flow-power) locally.** The Flow changes await commit and hosted CI. No live override, household eligibility or complete pilot bill is approved.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -230,7 +230,17 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 **Verified locally** · Node 26.15.1 on macOS. `mise exec -- npm run check` passed all 266 tests and the probe in the workspace and a portable copy with no private archives. The copy used `npm ci --offline --no-audit --no-fund` from cache. npm warned about esbuild postinstall. Both bundles worked. The 17 new tests also passed under UTC, Australia/Adelaide and America/New_York. `npm run test:coverage` reported 99.37% lines and 95.27% branches across measured source, 100% of both on the five new source modules after checking the uncovered paths. The [workflow](.github/workflows/check.yml) now reports coverage. The portable copy passed sandboxed Chromium worker parity including ten household comparisons, the complete plan comparison and the isolated prototype experiment. A separate local replay verified the saved regional manifest digest and matched the five archived listings and details to the reduced projection with and without the correction, excluding byte-dependent keys. No full archive replay, live collection, approval, deployment, other browser or P9 hosted CI run.
 
-**Awaiting commit** · Include `src/home/`, `src/ingest/catalogue.ts`, `src/ingest/credits.ts`, `src/engine.ts`, `test/home-fixture.ts`, `test/catalogue.test.ts`, `test/home.test.ts`, the boundary and worker checks, workflow, package scripts and documentation.
+**Ubuntu verification** · The GitHub Actions [portable job](https://github.com/georgesolomos/enket/actions/runs/51944645958/job/160602765798) matched commit `c59ef3a` and completed successfully on Ubuntu 24.04. Installation, checks, coverage, worker parity, plan comparison and the isolated experiment all passed. Failure-only upload skipped.
+
+### P9 · Flow Power
+
+**Household decision** · Is winter charging worth a lower summer credit? The [portable cases](test/flow-fixture.ts) add 4Free and the two Happy Hour import types to the original five. With 10 kW solar and 32 kWh usable, Maximise earnings can move 16.5 kWh of spare solar after reserve, losses and home use. Under the [daily tier assumption](src/home/README.md#flow-power), summer credits are $3.075 on 4Free and $5.40 on either Happy Hour. Balanced halves the volume. Set and forget keeps the 4Free winter refill of 3.06 kWh/day beside 0.80 kWh of free household use. The monthly import adjustment prevents a net comparison. No claim about the better bill.
+
+**Boundary** · [Private extraction](src/ingest/adjusted.ts) checks the exact selection, structured equipment requirements, daily local intervals and independent rates. An hourly wording hint constrains the example. A separate volume-first assumption is needed for the two matching evening windows. No paid estimate enters the [strict projection](src/home/catalogue.ts). Rebuild as `home-2` and `adelaide-2` for [compareHome](src/home/compare.ts) result v2. The [shared calculations](src/home/adjusted.ts) use only stored surplus solar, respect independent grid and sale vetoes, and retain physical bounds on missing prices. Equipment exclusions retain facts only. Contractual permissions and household access remain unconfirmed. The [tests](test/flow.test.ts) isolate the hourly and daily limits because four hours at 8 kWh already cap use at 32 kWh, and the example connection is smaller still. Private v1 reports and the page are unchanged.
+
+**Verified locally** · Node 26.15.1 on macOS. `mise exec -- npm run check` passed 279/279 tests and the Free 4 probe in the workspace and in a portable copy with no private archives. The copy installed from cache with `npm ci --offline --no-audit --no-fund`. npm warned about esbuild postinstall and both bundles worked. All 30 catalogue, household and Flow tests passed in UTC, Australia/Adelaide and America/New_York. `npm run test:coverage` reported 99.44% lines and 95.72% branches overall, 100% of both on the changed household and ingest modules after adding a one-minute Happy Hour gap. The portable copy passed sandboxed Chromium `test:browser` with 18 household comparisons including the ten originals, desktop and phone `test:plan-comparison` and isolated `test:prototype`. Separately, the three local historical Flow listings and details in `.enket/p8a3` matched the reduced projections except byte-dependent keys. No full archive replay, live collection, approval, deployment, other browsers or hosted run of the Flow changes.
+
+**Awaiting commit** · Include the shared rules and guide in `src/home/`, private `src/ingest/{adjusted,catalogue,credits}.ts`, `test/flow-fixture.ts`, `test/flow.test.ts`, the shared fixture, worker check, inventory and documentation.
 
 ## Code map and invariants
 
@@ -276,11 +286,11 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P9 · Expand independent import and export coverage
+### P9 · Equipment conditions and payment discounts
 
-**First action** · Follow the [delivery order](audit/p8b.md#delivery-order) and [Flow acceptance cases](test/plan-comparison.md#other-scenario-groups). Start with a portable Flow Power 4Free fixture and a failing browser-free test for retaining the conditional evening export credit when adjusted imports hold the net amount. Keep household access, battery origin and permissions explicit. Test the hourly and total constraints independently. Extend the [pilot catalogue and household rules](src/home/README.md) only for supported shapes. Preserve the five-version checks, version any incompatible changes and verify the same results in Node and the worker.
+**First action** · Follow the [delivery order](audit/p8b.md#delivery-order). Start with portable standard ZEROHERO versions and a failing browser-free test that distinguishes a missing system from declining optional VPP participation. Both pieces of equipment are required. Keep membership, retailer control, battery sales, the inclusive evening incentive and the separate daily reward independent. ZEROHERO provides the reference for the [4.4 kW payment reversal](design/README.md#payment-discounts) against GloBird FOUR4FREE. Then exercise the two FOUR4FREE circuits, discount combinations and clock cases. Preserve the eight versions, Node/worker parity and separate prototype checks.
 
-Check the first hosted P9 run after the local changes are committed and pushed. Continue with equipment exclusions, discounts, circuits, clocks and the other worked plans. Keep the 13/71 historical sample separate from the later 90/624 window study and national inventory. The managed register and publication remain P10 and P11. No private files are required for the next portable tests.
+Check hosted CI for the Flow changes after they are committed and pushed. Keep the 13/71 historical sample separate from the later 90/624 window study and national inventory. The managed register and publication remain P10 and P11. No private files are required for the next portable tests.
 
 **Default filter check** · Of 345 in-date time-of-use records, 86 have a recognised timed zero tier or timed export. The four other window records are Flow Power single-rate variants with timed exports. Of the 86, ten have conditional discount entries and none has a guaranteed discount entry, SENIOR_CARD or LOYALTY_MEMBER condition. Across all 345 there are 37 with guaranteed and 32 with conditional discounts. Eligibility codes miss some membership terms, including AGL Velocity under OTHER. Retain relevant caveats and known restrictions when deferring filters.
 
@@ -304,7 +314,7 @@ mise exec -- npm run typecheck:all
 mise exec -- npm test
 mise exec -- node audit/p8b.mjs
 mise exec -- npm run test:coverage
-mise exec -- node --test test/catalogue.test.ts test/home.test.ts
+mise exec -- node --test test/catalogue.test.ts test/home.test.ts test/flow.test.ts
 # Optional local measurements and examples
 mise exec -- npm run bench
 mise exec -- node examples/billing.ts
