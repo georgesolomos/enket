@@ -70,57 +70,12 @@ const guide = (() => {
     return { samples, limit: mean('available'), production: mean('production') }
   }
 
-  function day(p, s, f, share) {
-    const peakRate = rate(p.buy, 17),
-      nightRate = rate(p.buy, 1)
-    const base = rate(p.sell, 13)
-    const bonus = p.id === 'hero' && s.rewards
+  function exportsForDay(p, s, f, share) {
+    const overLimit =
+      p.solarCreditLimit && (s.solar > p.solarCreditLimit || s.inverter > p.solarCreditLimit)
+    const base = overLimit ? null : rate(p.sell, 13)
+    const bonus = p.family === 'zerohero' && s.rewards
     const saleRate = bonus ? 10 : rate(p.sell, 19)
-    let midday = 0,
-      room = 0,
-      shoulder = 0,
-      freeHouse = 0
-    for (const hour of f.hours) {
-      const price = rate(p.buy, hour.h)
-      midday += hour.grid * price
-      if (p.hours && price === 0) {
-        freeHouse += hour.grid
-        room += hour.room
-      }
-      if (p.id === 'ovo' && (hour.h === 10 || hour.h === 15)) shoulder += hour.room
-    }
-    // Stop at Free 4's shared threshold. Never assign a price above it.
-    // The editor limits house demand to 6 kW over the four hours.
-    if (p.id === 'ovo') room = Math.min(room, positive(p.freeWindow.kWh - freeHouse))
-    const inWindow = s.grid && s.free ? Math.min(f.homeInput - f.solarInput, room) : 0
-    let input = f.solarInput + inWindow,
-      outside = 0,
-      paid = 0
-    // On a repeating day a 4–6 am charge is carried to the next peak.
-    // Overnight use ends at 4 am. No paid energy is bought for export.
-    function topUp(price, room) {
-      if (!s.grid || s.strategy === 'simple') return
-      const peak = price < peakRate * efficiency ? f.peak : 0
-      const night = peak === f.peak && price < nightRate * efficiency ? f.night : 0
-      const add = Math.min(
-        room,
-        positive(f.homeInput - input),
-        positive((peak + night) / efficiency - input),
-      )
-      input += add
-      outside += add
-      paid += add * price
-    }
-    if (p.id === 'ovo') topUp(p.topup, shoulder)
-    topUp(nightRate, 2 * Math.min(6, s.inverter))
-    const delivered = input * efficiency
-    const peakUsed = Math.min(f.peak, delivered)
-    const peak = positive(s.usage - peakUsed) * peakRate
-    const ordinary = midday + positive(4 - (delivered - peakUsed)) * nightRate
-
-    // Evenly serve the 4–8 pm load. Only assume the reward on days with
-    // no evening imports, avoiding the unconfirmed 0.03 kWh boundary.
-    const reward = p.id === 'hero' && s.reward && s.usage - peakUsed < 1e-8 ? s.hit : 0
     // Store only otherwise spare solar. For a flat credit, export directly.
     // The 10 kW ceiling keeps SolarMax within 30 kWh. ZEROHERO's incentive
     // replaces the base on the first 15 kWh only.
@@ -131,8 +86,91 @@ const guide = (() => {
       : 0
     const daytimeKWh = positive(f.unused - Math.max(f.clipped, sold / efficiency))
     const daytime = daytimeKWh === 0 ? 0 : base === null ? null : daytimeKWh * base
-    const evening =
-      sold === 0 ? 0 : bonus ? Math.min(15, sold) * 10 + positive(sold - 15) * 2 : sold * saleRate
+    const tier = bonus ? { kWh: 15, tail: 2 } : p.exportTier
+    const evening = tier
+      ? Math.min(tier.kWh, sold) * saleRate + positive(sold - tier.kWh) * tier.tail
+      : sold === 0
+        ? 0
+        : sold * saleRate
+    return { daytime, evening, sold, daytimeKWh }
+  }
+
+  function day(p, s, f, share) {
+    const peakRate = rate(p.buy, 17),
+      nightRate = rate(p.buy, 1)
+    // Uniform 4–8 pm and midnight–4 am loads. Prioritise peak hours
+    // for battery discharge. Origin starts at 5 pm, AGL ends at 1 am.
+    const early = rate(p.buy, 16) !== peakRate ? 0.25 : 0
+    const late = rate(p.buy, 0) !== nightRate ? 0.25 : 0
+    const peakDemand = f.peak * (1 - early) + f.night * late
+    const offPeakDemand = f.night * (1 - late) + f.peak * early
+    const exports = exportsForDay(p, s, f, share)
+    const limit = p.freeWindow
+    let midday = 0,
+      room = 0,
+      shoulder = 0,
+      freeHouse = 0
+    for (const hour of f.hours) {
+      const price = rate(p.buy, hour.h)
+      if (price !== null) midday += hour.grid * price
+      if (p.hours && price === 0) {
+        freeHouse += hour.grid
+        room += limit.hourly ? Math.min(hour.room, positive(limit.hourly - hour.grid)) : hour.room
+      }
+      if (p.shoulder?.includes(hour.h)) shoulder += hour.room
+    }
+    // At 6 kW the house alone fits inside every known block. A missing
+    // block withholds only days that use it, even with charging disabled.
+    const needed = s.grid && s.free ? Math.min(f.homeInput - f.solarInput, room) : 0
+    if (limit?.kWh === null && (freeHouse > 0 || needed > 0)) {
+      return {
+        ...exports,
+        supply: p.supply,
+        freeHouse: null,
+        inWindow: null,
+        ordinary: null,
+        paid: null,
+        peak: null,
+        outside: null,
+        shoulderInput: null,
+        net: null,
+      }
+    }
+    const inWindow = limit ? Math.min(needed, positive(limit.kWh - freeHouse)) : 0
+    // Keep independent export and free charging opportunities. Never pass
+    // wholesale-adjusted rates into the fixed-price top-up calculation.
+    if (p.variable) return { ...exports, freeHouse, inWindow, net: null }
+    let input = f.solarInput + inWindow,
+      outside = 0,
+      paid = 0
+    // On a repeating day a 4–6 am charge is carried to the next peak.
+    // Overnight use ends at 4 am. No paid energy is bought for export.
+    function topUp(price, room) {
+      if (!s.grid || s.strategy === 'simple') return
+      const peak = price < peakRate * efficiency ? peakDemand : 0
+      const night = peak === peakDemand && price < nightRate * efficiency ? offPeakDemand : 0
+      const add = Math.min(
+        room,
+        positive(f.homeInput - input),
+        positive((peak + night) / efficiency - input),
+      )
+      input += add
+      outside += add
+      paid += add * price
+    }
+    if (p.shoulder) topUp(rate(p.buy, 10), shoulder)
+    const shoulderInput = outside
+    topUp(nightRate, 2 * Math.min(6, s.inverter))
+    const delivered = input * efficiency
+    const peakUsed = Math.min(peakDemand, delivered)
+    const peak = positive(s.usage * (1 - early) + 4 * late - peakUsed) * peakRate
+    const ordinary =
+      midday + positive(4 * (1 - late) + s.usage * early - (delivered - peakUsed)) * nightRate
+
+    // Evenly serve the 4–8 pm load. Only assume the reward on days with
+    // no evening imports, avoiding the unconfirmed 0.03 kWh boundary.
+    const reward = p.family === 'zerohero' && s.reward && s.usage - peakUsed < 1e-8 ? s.hit : 0
+    const { daytime, evening } = exports
     const net =
       daytime === null ? null : p.supply + ordinary + peak + paid - reward - daytime - evening
     return {
@@ -141,14 +179,12 @@ const guide = (() => {
       peak,
       paid,
       reward,
-      daytime,
-      evening,
+      ...exports,
       net,
       inWindow,
       outside,
+      shoulderInput,
       freeHouse,
-      sold,
-      daytimeKWh,
     }
   }
 

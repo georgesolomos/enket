@@ -20,6 +20,11 @@ try {
   const set = (id, value) => el('#' + id).fill(String(value))
   const matches = async (selector, pattern) => assert.match(await read(selector), pattern)
   const filter = (key) => el('[data-filter="' + key + '"]').click()
+  const tariffFilter = (key, value) => el(`[name="${key}"][value="${value}"]`).check()
+  const rates = (value) => tariffFilter('usageRates', value)
+  const load = (value) => tariffFilter('load', value)
+  const versions = el('[data-versions="free4"]')
+  const keep = (id) => el(`[data-choose="${id}"]`).click()
   const reset = () => el('#reset').click()
 
   const click = (id) => el('#' + id).click()
@@ -107,7 +112,14 @@ try {
     el('.band.free').evaluateAll((bands) =>
       bands.map((band) => band.innerText.replace(/\s+/g, ' ')),
     )
-  assert.deepEqual(await freeLabels(), ['Free* 50kWh', 'Free 50kWh', 'Free* 24kWh'])
+  assert.deepEqual(await freeLabels(), [
+    'Free* 50kWh',
+    'Free 50kWh',
+    'Free* 24kWh',
+    'Free 24kWh',
+    'Free 30kWh',
+    'Free* 32kWh',
+  ])
   for (const [i, terms] of [
     /50 kWh .*28-day rule/,
     /50 kWh .*First daily tier/,
@@ -158,7 +170,15 @@ try {
   near(capped.sold, 4.5)
   near(weakPremium.sold, 0) // 11¢ after storage losses is worse than 10¢ directly.
   assert.equal(await el('[data-strategy=balanced]').getAttribute('aria-pressed'), 'true')
-  assert.equal(await el('.plan').count(), 4)
+  assert.equal(await el('.plan').count(), 9)
+  assert.ok(await el('[name=usageRates][value=tou]').isChecked())
+  assert.ok(await el('[name=load][value=unsure]').isChecked())
+  // Replay the original four revisions, including the single-rate comparator.
+  await rates('any')
+  await versions.click()
+  await keep('ovo')
+  await versions.click()
+  assert.equal(await el('.plan').count(), 11)
   await openAssumptions()
   await set('solar', 5)
   await matches('#cross-note', /1\.6 kWh/)
@@ -182,7 +202,7 @@ try {
   await matches('.baseline', /\$0\.36/) // 203.5 - 85 - 82.5 cents
   await matches('#verdict', /\$281 with SolarMax/)
   await matches('#cross-note', /SolarMax costs \$1\.37 less/)
-  assert.equal(await el('.track').count(), 8)
+  assert.equal(await el('.track').count(), 22)
   await el('[data-plan="ovo"]').click()
   await matches('#detail-ovo', /1¢ retailer/)
   await matches('#detail-ovo', /no forced sales/)
@@ -192,17 +212,25 @@ try {
   await matches('#detail-max', /2\.77 kWh available/)
   await strategy('active')
   await matches('#detail-max', /16\.5 kWh sold/)
-  await matches('#verdict', /\$294 with SolarMax/)
+  await matches('#verdict', /\$296 with Battery Rewards/)
+  await matches('.plan:has([data-plan=max]) .grid', /Save \$294/)
   await matches('.baseline', /−\$0\.34/) // 15 × 10¢ plus 1.5 × 2¢
   await strategy('simple')
   await matches('#verdict', /\$277 with SolarMax/)
   await matches('#detail-max', /no forced sales/)
   assert.doesNotMatch(await read('#detail-max'), /paid top-ups/)
   assert.ok(await el('#graph').isHidden())
+  const annualPair = () =>
+    page.evaluate(() => {
+      const s = settings()
+      return ['hero', 'ovo'].map((id) => Math.round(estimate(byId(id), s).year / 100))
+    })
   await set('solar', 4)
+  assert.deepEqual(await annualPair(), [762, 749])
   await matches('#verdict', /\$13 with Free 4/)
   await strategy('balanced')
   await matches('#verdict', /ZEROHERO leads/)
+  assert.deepEqual(await annualPair(), [719, 748])
   await matches('#season-note', /Set and forget favours Free 4/)
   await matches('#bars', /\$0\.95/)
   await set('solar', 5)
@@ -248,13 +276,12 @@ try {
   await click('defaults')
   await filter('free')
   await filter('vpp')
-  assert.equal(await el('.plan').count(), 3) // Current plan stays pinned
+  assert.equal(await el('.plan').count(), 6) // Current plan stays pinned
   await matches('#verdict', /\$281 with SolarMax/)
   await choose('Future X', 'flat')
-  await matches('#review', /membership needs checking/)
-  await el('#show').click()
-  await matches('#rows', /Check VPP/)
-  assert.equal(await el('.bar-row').count(), 3)
+  await matches('#review', /consent checkbox/)
+  await matches('#bars', /ZEROHERO/)
+  assert.equal(await el('.bar-row').count(), 5)
   await el('#clear').click()
   await click('edit')
   await click('remove')
@@ -378,16 +405,17 @@ try {
   await matches('#rows', /\$3\.45/)
   assert.ok(await el('#sales').isHidden())
   assert.ok(await el('#cross').isHidden())
-  assert.equal(await el('.track').count(), 3)
+  assert.equal(await el('.track').count(), 6)
+  await rates('any')
   await el('[data-plan="ovo"]').click()
-  await matches('#detail-ovo', /Summer · 13\.3 kWh of free charging/)
-  await matches('#detail-ovo', /Winter · 5\.2 kWh of free charging/)
+  await matches('#detail-ovo', /Summer · 4 kWh for the house .*13\.3 kWh of free charging/)
+  await matches('#detail-ovo', /Winter · 18\.8 kWh for the house .*5\.2 kWh of free charging/)
   await click('change')
   await enter(true, false)
   await openAssumptions()
   assert.ok(await el('#strategy').isHidden())
   await matches('#verdict', /SolarMax .*\$6\.67/)
-  assert.equal(await el('.track').count(), 6)
+  assert.equal(await el('.track').count(), 14)
   for (const key of ['battery', 'grid', 'cross', 'reserve', 'sales'])
     assert.ok(await el('#' + key).isHidden())
   await set('generation', 0)
@@ -400,12 +428,13 @@ try {
   await reset()
   await enter(false, false)
   await noReference()
-  assert.deepEqual(await freeLabels(), ['Free 50kWh', 'Free* 24kWh'])
+  assert.deepEqual(await freeLabels(), ['Free 50kWh', 'Free* 24kWh', 'Free 24kWh', 'Free 30kWh'])
   assert.ok(await el('#stars').isVisible())
   await matches('#basis', /16 kWh\/day/)
+  await rates('any')
   // Flat comparator buys all 16 kWh plus supply.
   await matches('#rows', /\$8\.51/)
-  assert.equal(await el('.track').count(), 3)
+  assert.equal(await el('.track').count(), 6)
   await openAssumptions()
   assert.ok(await el('#sizes').isHidden())
   await click('edit')
@@ -422,6 +451,500 @@ try {
   await noReference()
   await choose('GloBird', 'hero')
   await matches('#verdict', /\$281 with SolarMax/)
+  // P8a.3a. Start without a profile or explicit capacity. Verify both general
+  // schedules independently against the four published supplies before GST.
+  await reset()
+  await enter(false, true)
+  await matches('#summary', /Example .*32 kWh battery/)
+  await matches('#circuit', /assume no controlled load/)
+  await matches('.version-bar:has([data-versions=free4])', /Suggested · Cheaper top-ups/)
+  assert.match(await versions.getAttribute('aria-label'), /4 of 4 match your filters/)
+  await openAssumptions()
+  await el('#grid').uncheck()
+  await matches('.version-bar:has([data-versions=free4])', /Suggested · One paid rate/)
+  await el('#grid').check()
+  await matches('.version-bar:has([data-versions=free4])', /Suggested · Cheaper top-ups/)
+  await click('back')
+  const options = [
+    ['ovo-one', 'OVO704473MRE26@EME', 188.23, false],
+    ['ovo', 'OVO704475MRE26@EME', 188.23, true],
+    ['ovo-one-cl', 'OVO704474MRE26@EME', 188.2, false],
+    ['ovo-cl', 'OVO704476MRE26@EME', 188.17, true],
+  ]
+  const remaining = 12 - 5.2 * 0.95 ** 2
+  near(remaining, 7.307)
+  for (const [id, planId, supply, shoulder] of options) {
+    const actual = await page.evaluate((id) => {
+      const p = byId(id)
+      const s = settings()
+      return {
+        id: p.planId,
+        simple: guide.cost(p, { ...s, strategy: 'simple' }, 'winter'),
+        balanced: guide.cost(p, s, 'winter'),
+      }
+    }, id)
+    assert.equal(actual.id, planId)
+    for (const d of [actual.simple, actual.balanced]) {
+      near(d.freeHouse, 18.8)
+      near(d.inWindow, 5.2)
+      near(d.supply, supply * 1.1)
+    }
+    const direct = shoulder ? (remaining - 4) * 51.11 + 4 * 29.59 : remaining * 38.1
+    const charge = shoulder ? remaining / 0.95 ** 2 : 0
+    near(actual.simple.outside, 0)
+    near(actual.simple.net, (supply + direct) * 1.1)
+    near(actual.balanced.outside, charge)
+    near(actual.balanced.shoulderInput, charge)
+    near(actual.balanced.net, (supply + (shoulder ? charge * 15.49 : direct)) * 1.1)
+  }
+  await el('[name=load][value=unsure]').press('ArrowRight')
+  await matches('#rows', /General use only/)
+  await matches('#circuit', /expired/)
+  assert.ok(await el('#verdict').isHidden())
+  assert.ok(await el('.charts').isHidden())
+  await el('[name=load][value=yes]').press('ArrowRight')
+  assert.ok(await el('[name=load][value=no]').isChecked())
+  await matches('#rows', /Check network tariff/)
+  await matches('.version-bar:has([data-versions=free4])', /8.1 kWh .*\$1.68 less per winter day/)
+  assert.match(
+    await versions.getAttribute('aria-label'),
+    /Compare versions .*2 of 4 match your filters/,
+  )
+  await versions.press('Enter')
+  assert.equal(await versions.getAttribute('aria-expanded'), 'true')
+  assert.ok(await versions.evaluate((node) => node === document.activeElement))
+  assert.equal(await el('.option').count(), 4)
+  assert.equal(await el('.option.outside').count(), 2)
+  assert.equal(await el('.option.outside button').count(), 0)
+  for (const [id] of options.slice(2)) await matches(`[data-version="${id}"]`, /Outside filters/)
+  await matches('[data-version=ovo-one]', /\$5.13/)
+  await matches('[data-version=ovo]', /\$3.45/)
+  await matches('#bars', /\$3.45/)
+  await strategy('simple')
+  await matches('.version-bar:has([data-versions=free4])', /Suggested · One paid rate\s+.*10¢ less/)
+  await matches('[data-version=ovo]', /\$5.23/)
+  await matches('#bars', /\$5.13/)
+  assert.match(
+    await el('.plan:has([data-plan=ovo-one]) .track').getAttribute('aria-label'),
+    /41.91¢/,
+  )
+  await el('[data-choose=ovo-one]').press('Space')
+  await strategy('active')
+  await matches('.version-bar:has([data-versions=free4])', /Your choice · One paid rate/)
+  await el('[data-star=ovo-one]').click()
+  await el('[data-star=ovo-one]').click()
+  await matches('.version-bar:has([data-versions=free4])', /Your choice · One paid rate/)
+  await matches('#bars', /\$5.13/)
+  await load('yes')
+  await matches('.version-bar:has([data-versions=free4])', /outside your filters/)
+  assert.equal(await el('[data-plan=ovo-cl]').count(), 1)
+  await load('no')
+  await matches('.version-bar:has([data-versions=free4])', /Your choice · One paid rate/)
+  await el('[data-auto]').press('Enter')
+  await matches('.version-bar:has([data-versions=free4])', /Suggested · Cheaper top-ups/)
+  await el('[data-star=ovo]').click()
+  await strategy('simple')
+  assert.equal(await el('[data-star=ovo]').getAttribute('aria-pressed'), 'true')
+  await filter('saved')
+  assert.match(await versions.getAttribute('aria-label'), /1 of 4 matches/)
+  await matches('#rows .grid', /\$5.23/)
+  await filter('saved')
+  await rates('single')
+  await matches('.version-bar:has([data-versions=free4])', /Outside your filters/)
+  assert.equal(await el('.bar-row').count(), 2)
+  await matches('#bars', /Anytime/)
+  await rates('tou')
+  await el('[data-star=ovo]').click()
+  await matches('.version-bar:has([data-versions=free4])', /Suggested · One paid rate/)
+  await strategy('balanced')
+  // Search ignores discovery filters. Each reference retains its own dates,
+  // usage rates and circuit when the automatic suggestion changes.
+  for (const [id, planId] of options) {
+    await click('edit')
+    await pick('retailer', 'OVO')
+    assert.equal(await el('#matches button').count(), 4)
+    await click('mode')
+    await set('plan-id', planId)
+    assert.equal(await el('#matches button').count(), 1)
+    await el(`[data-use="${id}"]`).click()
+    assert.ok(await el(`.baseline [data-plan="${id}"]`).isVisible())
+    if (id.endsWith('-cl')) {
+      await matches('.baseline', /General use only/)
+      assert.doesNotMatch(await read('#rows'), /Save \$/)
+    }
+  }
+  await choose('OVO', 'ovo-one')
+  await matches('.baseline .grid', /\$5.13/)
+  await matches('.plan:has([data-plan=ovo]) .grid', /Save \$308/)
+  await matches('#bars', /Free 4 \(current\)/)
+  await strategy('simple')
+  assert.equal(await el('.baseline [data-plan=ovo-one]').count(), 1)
+  await matches('[data-version=ovo]', /\$5.23/)
+  await rates('single')
+  await matches('.baseline', /Outside filters/)
+  await matches('#bars', /Anytime/)
+  await reset()
+  await enter(true, true)
+  await versions.click()
+  await keep('ovo-one')
+  await matches('.plan:has([data-plan=ovo-one]) .grid', /Export unknown/)
+  await matches('[data-version=ovo]', /1¢ export/)
+  await openAssumptions()
+  await set('solar', 4)
+  await matches('.plan:has([data-plan=ovo-one]) .grid', /—[\s\S]*\$2\.09/)
+  await set('solar', '')
+  await click('back')
+  assert.equal(await el('.bar-row').count(), 5)
+  assert.equal(await el('#first option[value=ovo-one]').count(), 0)
+  await el('[data-plan=ovo-one]').click()
+  await matches('#detail-ovo-one', /Annual cost unavailable/)
+  assert.doesNotMatch(await read('#detail-ovo-one'), /1¢ retailer/)
+  await keep('ovo')
+  assert.equal(await el('#first option[value=ovo]').count(), 1)
+  await pick('first', 'ovo')
+  await matches('#cross-note', /Free 4/)
+  await load('yes')
+  assert.ok(await el('#verdict').isHidden())
+  await matches('.version-bar:has([data-versions=free4])', /For review/)
+  await rates('single')
+  await matches('.empty', /Try Any/)
+  // AGL is a GST-inclusive 5000 quote. Origin has three archived revisions.
+  await reset()
+  await enter(true, true)
+  const agl = '.plan:has([data-plan=agl])'
+  const origin = '.plan:has([data-plan=origin])'
+  await matches(agl, /5000 quote/)
+  await matches(agl, /−\$0\.70[\s\S]*\$3\.00[\s\S]*\$423/)
+  await el('[data-plan=agl]').click()
+  await matches('#detail-agl', /VPP enrolment is separate/)
+  await matches('#detail-agl', /10 kVA per phase/)
+  assert.equal(await el('#first option[value=agl]').count(), 1)
+  await matches('#bars', /Battery Rewards/)
+  const quote = await page.evaluate(() => {
+    const p = byId('agl')
+    const s = settings()
+    const dark = guide.season({ ...s, solar: 0 }, 'winter').samples[0]
+    return {
+      buy: p.buy,
+      sell: p.sell,
+      simple: guide.day(p, { ...s, strategy: 'simple' }, dark, 0),
+      balanced: guide.day(p, s, dark, 0),
+      october: guide.day(p, s, s.days.summer.samples[0], 0.5),
+    }
+  })
+  assert.deepEqual(quote.buy, [
+    [0, 48.004],
+    [1, 31.207],
+    [6, 48.004],
+    [10, 22.055],
+    [15, 48.004],
+  ])
+  assert.deepEqual(quote.sell, [
+    [0, 1],
+    [17, 26],
+    [21, 1],
+  ])
+  // 8 kWh evening plus midnight–1 am at peak. No second GST uplift.
+  near(quote.simple.net, 174.603 + 9 * 48.004 + 3 * 31.207 + 18.8 * 22.055)
+  near(quote.october.evening, 8.25 * 26)
+  near(quote.october.daytime, quote.october.daytimeKWh)
+  // 10–11 am has 6 kWh of headroom, then 1.3 kWh per hour under heating.
+  near(quote.balanced.shoulderInput, 11.2)
+  near(quote.balanced.net, 174.603 + 30 * 22.055 + (12 - 11.2 * 0.95 ** 2) * 31.207)
+  await matches(origin, /−\$0\.99[\s\S]*\$3\.45[\s\S]*\$452/)
+  const originBands = el(origin + ' .track')
+  assert.match(await originBands.first().getAttribute('aria-label'), /17:00–21:00 · 58\.96¢/)
+  assert.match(await originBands.last().getAttribute('aria-label'), /17:00–21:00 · 27¢/)
+  // A single match should occupy just the standard row. Opening the
+  // plan still exposes the other revisions without relaxing a filter.
+  const originToggle = el('[data-versions=earner]')
+  const originName = el('[data-plan=origin]')
+  await load('no')
+  for (const width of [1434, 390]) {
+    await page.setViewportSize({ width, height: 850 })
+    assert.ok(await originToggle.isHidden())
+    assert.equal(
+      (await el(origin).boundingBox()).height,
+      (await el(origin + ' .grid').boundingBox()).height + 1,
+    )
+    assert.ok(await versions.isVisible())
+    await originName.press('Enter')
+    await matches(origin, /8\.25 kWh/)
+    assert.match(await originToggle.getAttribute('aria-label'), /1 of 3 matches/)
+    await originToggle.press('Space')
+    assert.equal(await el('#versions-earner .option.outside').count(), 2)
+    await originName.press('Enter')
+    assert.ok(await originToggle.isHidden())
+  }
+  await load('unsure')
+  assert.ok(await originToggle.isVisible())
+  await originToggle.click()
+  await keep('origin-cl')
+  await originToggle.click()
+  await load('no')
+  await matches(origin, /outside your filters/)
+  await originToggle.click()
+  await el('[data-auto=earner]').click()
+  await originToggle.press('Enter')
+  assert.ok(await originToggle.isHidden())
+  assert.ok(await originName.evaluate((node) => node === document.activeElement))
+  await load('unsure')
+  const earner = await page.evaluate(() => {
+    const s = settings()
+    const p = byId('origin')
+    const october = guide.day(p, s, s.days.summer.samples[0], 0.5)
+    const dark = guide.season({ ...s, solar: 0 }, 'winter').samples[0]
+    const run = (strategy) => guide.day(p, { ...s, strategy }, dark, 0)
+    return { october, simple: run('simple'), balanced: run('balanced') }
+  })
+  near(earner.october.evening, 8.25 * 27)
+  near(earner.october.daytime, earner.october.daytimeKWh * 2)
+  // Only 5–8 pm is peak in the uniform 8 kWh evening example.
+  near(earner.simple.peak, 6 * 58.96)
+  near(earner.simple.ordinary, (18.8 + 2 + 4) * 33)
+  near(earner.balanced.outside, 6 / 0.95 ** 2)
+  near(earner.balanced.net, 184.03 + (18.8 + 2 + 4 + 6 / 0.95 ** 2) * 33)
+  await strategy('active')
+  await matches('#verdict', /Battery Earner .*−\$3\.03/)
+  await filter('evening')
+  await filter('vpp')
+  assert.ok(await el(agl).isVisible())
+  assert.ok(await el(origin).isVisible())
+  await filter('free')
+  assert.equal(await el(agl).count(), 0)
+  assert.equal(await el(origin).count(), 0)
+  await click('clear')
+  await el('[data-star=agl]').click()
+  await filter('saved')
+  await matches('#rows', /Battery Rewards/)
+  assert.equal(await el('.bar-row').count(), 1)
+  await click('clear')
+  await click('edit')
+  await pick('retailer', 'AGL')
+  await set('query', 'Energy Rewards')
+  await el('[data-use=agl]').click()
+  await matches('.baseline', /Battery Rewards/)
+  await matches('#annual', /vs current/)
+  assert.equal(await el('#first').inputValue(), 'agl')
+  await click('edit')
+  await click('manual')
+  assert.equal(await el('#custom [name=supply]').inputValue(), '174.603')
+  assert.equal(await el('#custom [name=day]').inputValue(), '')
+  await click('cancel')
+  await choose('Origin', 'origin')
+  await matches('.baseline', /Battery Earner/)
+  await pick('second', 'max')
+  await matches('#cross-note', /Battery Earner/)
+  await load('yes')
+  await el('[data-versions=earner]').click()
+  await matches('#versions-earner', /22\.19¢/)
+  await matches('#versions-earner', /13\.95¢/)
+  await keep('origin-tou')
+  await strategy('simple')
+  await matches('.plan:has([data-plan=origin-tou]) .grid', /General use only/)
+  await matches('.baseline', /Outside filters/)
+  assert.doesNotMatch(await read('#rows'), /Save \$/)
+  await click('edit')
+  await pick('retailer', 'Origin')
+  assert.equal(await el('#matches button').count(), 3)
+  await click('mode')
+  await set('plan-id', 'ORI1206310MRE1@EME')
+  await el('[data-use=origin-cl]').click()
+  await matches('.baseline', /Flat circuit rate/)
+  await matches('#review', /circuit usage/)
+  // Expanded 5000 selection. Published features, conditional estimates
+  // and confirmed access are three different questions.
+  await reset()
+  await enter(true, true)
+  await matches('#location', /5000 .*SA Power Networks/)
+  await matches(
+    '#archive',
+    /8 retailers .*19 archived versions .*24–26 Dec 2026.*AGL quote .*Eligibility unconfirmed/,
+  )
+  await matches(
+    '#scope',
+    /9 total .*6 with free hours .*7 with timed exports .*6 with annual estimates/,
+  )
+  const plan = (id) => '.plan:has([data-plan="' + id + '"])'
+  const track = (id, side) =>
+    el(plan(id) + ' .track')
+      .nth(side === 'buy' ? 0 : 1)
+      .getAttribute('aria-label')
+  const toggle = (family) => el('[data-versions="' + family + '"]').click()
+  const additions = [
+    ['GloBird', 'hero-cl', 'GLO1127667MRE2@EME'],
+    ['GloBird', 'four', 'GLO1221670MRE1@EME'],
+    ['GloBird', 'four-cl', 'GLO1221671MRE1@EME'],
+    ['Dodo', 'dodo', 'DOD1110329SRE1@EME'],
+    ['Dodo', 'dodo-cl', 'DOD1212809SRE1@EME'],
+    ['Flow Power', 'flow-free', 'FP11199378MRE1@EME'],
+    ['Flow Power', 'happy', 'FP11199048MRE2@EME'],
+    ['Flow Power', 'happy-flat', 'FP11199047MRE2@EME'],
+    ['AGL', 'standing', 'AGL15385SRE34@EME'],
+  ]
+  await click('edit')
+  for (const [brand, id, planId] of additions) {
+    await pick('retailer', brand)
+    await click('mode')
+    await set('plan-id', planId)
+    assert.equal(await el('#matches button').count(), 1)
+    assert.ok(await el('[data-use="' + id + '"]').isVisible())
+  }
+  await click('cancel')
+  const extra = await page.evaluate(() => {
+    const s = settings()
+    const dark = guide.season({ ...s, solar: 0 }, 'winter').samples[0]
+    const sunny = s.days.summer.samples[0]
+    const run = (id, f, opts = {}) => guide.day(byId(id), { ...s, ...opts }, f, 1)
+    return {
+      dark: run('dodo', dark),
+      unknown: run('dodo-cl', dark, { grid: false }),
+      sunny: run('dodo-cl', sunny),
+      four: ['four', 'four-cl'].map((id) => run(id, sunny)),
+      flow: ['flow-free', 'happy', 'happy-flat'].map((id) => run(id, sunny)),
+      free: run('flow-free', dark),
+      off: run('flow-free', dark, { free: false }),
+      standing: run('standing', dark),
+    }
+  })
+  // Noon to 3 pm only. Heating at 11 am is paid, leaving 1.3 kW of
+  // charging headroom for that hour and 6 kW each at 10 am and 3 pm.
+  near(extra.dark.freeHouse, 14.1)
+  near(extra.dark.inWindow, 3.9)
+  near(extra.dark.shoulderInput, 12 / 0.95 ** 2 - 3.9)
+  near(extra.dark.net, (163.6829 + (4.7 + extra.dark.shoulderInput) * 17.8756) * 1.1)
+  assert.equal(extra.unknown.net, null)
+  assert.equal(extra.unknown.inWindow, null)
+  near(extra.sunny.net, 163.6829 * 1.1 - extra.sunny.daytimeKWh)
+  near(extra.standing.net, (163.6828 + 30.8 * 38.1002) * 1.1)
+  await toggle('sharer')
+  await matches('[data-version=dodo-cl]', /DOD1212809SRE1@EME[\s\S]*Limit and excess price unknown/)
+  await keep('dodo-cl')
+  assert.match(await track('dodo-cl', 'buy'), /12:00–15:00 .*Allowance and excess rate unknown/)
+  await matches(plan('dodo-cl') + ' .grid', /\$1\.41[\s\S]*—[\s\S]*—/)
+  await el('[data-plan=dodo-cl]').click()
+  assert.doesNotMatch(await read('#detail-dodo-cl'), /NaN|undefined|Infinity/)
+  await load('no')
+  await matches(plan('dodo'), /outside your filters/)
+  await openAssumptions()
+  await set('solar', 11)
+  await matches(plan('dodo'), /Over 10 kW/)
+  assert.equal(await el('#first option[value=dodo]').count(), 0)
+  await set('solar', 10)
+  assert.equal(await el('#first option[value=dodo]').count(), 1)
+  await load('unsure')
+  assert.ok(await el('[data-plan=dodo-cl]').isVisible())
+  await el('[data-auto=sharer]').click()
+  await toggle('four4free')
+  for (const [i, id, first, tail] of [
+    [0, 'four', 10, 6],
+    [1, 'four-cl', 8, 5],
+  ]) {
+    near(extra.four[i].evening, 16.5 * first)
+    await keep(id)
+    assert.match(
+      await track(id, 'sell'),
+      new RegExp('16:00–23:00 .*' + first + '¢.*30 kWh, then ' + tail + '¢'),
+    )
+    await matches(plan(id), /Before discounts/)
+    assert.equal(await el('#first option[value="' + id + '"]').count(), 0)
+  }
+  await choose('GloBird', 'four')
+  await matches('#review', /payment discounts/)
+  assert.doesNotMatch(await read('#rows'), /Save \$/)
+
+  // Both standard ZEROHERO versions work without joining. The required
+  // sign-up checkbox is separate from connection and event credits.
+  await reset()
+  await enter(true, true)
+  await toggle('zerohero')
+  await matches('#versions-zerohero', /membership is optional on both/)
+  await matches('[data-version=hero]', /GLO1127666MRE2@EME[\s\S]*No separate circuit/)
+  await matches('[data-version=hero-cl]', /GLO1127667MRE2@EME[\s\S]*28¢/)
+  await filter('vpp')
+  await matches('#review', /consent checkbox.*inverter details/)
+  await matches(plan('hero') + ' .grid', /VPP optional[\s\S]*\$456/)
+  await matches('#bars', /ZEROHERO/)
+  await load('yes')
+  await matches(plan('hero-cl'), /VPP optional/)
+  await el('[data-plan=hero-cl]').click()
+  await matches('#detail-hero-cl', /consent checkbox.*inverter details.*\$1\/kWh VPP event credit is excluded/)
+  await load('unsure')
+  await matches(plan('hero'), /VPP optional/)
+  await choose('GloBird', 'hero-cl')
+  await matches('.baseline', /VPP optional/)
+  await strategy('active')
+  await matches('.baseline', /General use only/)
+  await matches('#annual', /Cost/)
+  assert.equal(await el('#first option[value=hero-cl]').count(), 0)
+  await filter('vpp')
+  await openAssumptions()
+  await el('#rewards').uncheck()
+  await el('#reward').uncheck()
+  await matches('.baseline .grid', /\$1\.71/)
+  assert.doesNotMatch(await track('hero-cl', 'sell'), /10¢/)
+
+  // Compare export tiers without flattening the monthly import adjustment.
+  await reset()
+  await enter(true, true)
+  near(extra.free.inWindow, 5.2)
+  near(extra.off.inWindow, 0)
+  for (const [i, first, tail] of [
+    [0, 20, 5],
+    [1, 35, 10],
+    [2, 35, 10],
+  ]) {
+    assert.equal(extra.flow[i].net, null)
+    near(extra.flow[i].evening, 15 * first + 1.5 * tail)
+  }
+  assert.match(await track('flow-free', 'buy'), /32 kWh .*8 kWh per hour/)
+  assert.match(await track('flow-free', 'sell'), /17:30–21:30 .*20¢.*15 kWh, then 5¢/)
+  await el('[data-plan=happy]').click()
+  await matches(
+    '#detail-happy',
+    /Possible export credit[\s\S]*−\$2\.89[\s\S]*five-minute wholesale/,
+  )
+  await strategy('simple')
+  assert.doesNotMatch(await read('#detail-happy'), /Possible export credit/)
+  await strategy('balanced')
+  await rates('single')
+  assert.equal(await el('.plan').count(), 3)
+  await matches(
+    '#scope',
+    /3 total .*0 with free hours .*1 with timed exports .*2 with annual estimates/,
+  )
+  assert.match(await track('happy-flat', 'sell'), /17:30–21:30 .*35¢.*15 kWh, then 10¢/)
+  assert.doesNotMatch(await read('#bars'), /Happy Hour|4Free/)
+  await filter('evening')
+  assert.equal(await el('.plan').count(), 1)
+  assert.ok(await el('.charts').isHidden())
+  await el('[data-star=happy-flat]').click()
+  await rates('tou')
+  await matches(plan('happy'), /outside your filters/)
+  await rates('any')
+  await matches(plan('happy-flat'), /Your choice/)
+  await click('edit')
+  await pick('retailer', 'Flow Power')
+  await click('mode')
+  await set('plan-id', 'FP11199047MRE2@EME')
+  await el('[data-use=happy-flat]').click()
+  await click('clear')
+  await matches('#review', /wholesale adjustment/)
+  await matches('.baseline', /Single rate/)
+  assert.doesNotMatch(await read('#rows'), /Save \$/)
+  await click('edit')
+  await click('manual')
+  assert.equal(await el('#custom [name=day]').inputValue(), '')
+  assert.equal(await el('#custom [name=fit]').inputValue(), '')
+  await click('cancel')
+  await reset()
+  await enter(true, true)
+  await choose('GloBird', 'hero')
+  await versions.click()
+  await el('[data-versions=earner]').click()
+  for (const family of ['sharer', 'four4free', 'zerohero']) await toggle(family)
+  await el('[data-plan=happy]').click()
+  await toggle('happy')
   for (const width of [1280, 1024, 791, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 820 })
     await click('change')
@@ -430,7 +953,9 @@ try {
     await click('edit')
     assert.ok(await el('#editor').evaluate((d) => d.scrollWidth <= d.clientWidth))
     await click('cancel')
-    await page.emulateMedia({ reducedMotion: width === 320 ? 'reduce' : 'no-preference' })
+    await page.emulateMedia({
+      reducedMotion: width === 320 ? 'reduce' : 'no-preference',
+    })
     await summary.press('Enter')
     await el('#ranges').waitFor({ state: 'visible' })
     const layout = await page.evaluate(() => {
@@ -441,6 +966,10 @@ try {
         .filter((r) => r.width)
       return [
         document.body.scrollWidth <= innerWidth,
+        document.querySelectorAll('.option').length === 15,
+        [...document.querySelectorAll('.option, #tariffs, .version-bar')].every(
+          (el) => el.scrollWidth <= el.clientWidth + 1,
+        ),
         document.querySelector('#rows').getBoundingClientRect().bottom <=
           document.querySelector('#adjust').getBoundingClientRect().top,
         document.querySelector('#adjust').getBoundingClientRect().bottom <=
@@ -481,7 +1010,7 @@ try {
   assert.ok(await el('#verdict').isHidden())
   assert.deepEqual(errors, [])
   console.log(
-    'Plan comparison passed strategies, entry, optional capacities, collapsible assumptions, coverage, four home types, lookup, rates, seasons, crossovers, filters and layouts.',
+    'Plan comparison passed Adelaide coverage, missing allowances, variable imports, VPP scope, AGL and Origin, version selection, winter reversal, strategies, entry, optional capacities, collapsible assumptions, coverage, four home types, lookup, rates, seasons, crossovers, filters and layouts.',
   )
 } finally {
   await browser.close()

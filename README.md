@@ -4,9 +4,11 @@
 
 **Which electricity plans could make my battery more valuable?** Enket helps Australian households compare free charging, evening export income, winter costs and the work involved in changing how they run a battery. A household can adapt its routine to a new plan. Last year's meter readings reflect the old one.
 
-**Try the [one-page plan comparison](design/household.html)** in a local browser. It compares four archived Adelaide offers using suggested summer and winter days. Change the current plan or tap the export chart to see when the choice changes. No account, server, private archive or meter file required. The figures are illustrative.
+**Try the [one-page plan comparison](design/household.html)** in a local browser. It compares [eleven Adelaide plans from eight retailers](design/README.md#expanded-adelaide-selection) using suggested summer and winter days. Explore free refills and evening credits even where net costs remain unknown. Change the current plan or tap the export chart to see when the choice changes. No account, server, private archive or meter file required. The figures are illustrative.
 
-Enter **5000** and answer the two ownership questions, or choose **Try the Adelaide example**. Other postcodes are outside the sample. The comparison starts without a current plan. Battery homes start on [Balanced](design/README.md#battery-presets). [Wider SA coverage](PROGRESS.md#next-steps) comes next.
+Enter **5000** and answer the two ownership questions, or choose **Try the Adelaide example**. Other postcodes are outside the sample. The comparison starts without a current plan. Battery homes start on [Balanced](design/README.md#battery-presets). Use **Compare versions** on [OVO Free 4](design/README.md#p8a3a-free-4-worked-case) to see how a winter refill changes the choice. Choose **Any** under Usage rates to include single-rate alternatives.
+
+[Why these nine plans appear](design/README.md#why-these-plans-appear-by-default) · The Adelaide example starts with every matching time-of-use plan in a hand-picked sample. Six have indicative annual costs. The other three still show useful charging or export opportunities. Row order follows the sample, and the seasonal picks use the plans with annual estimates.
 
 ## Developer guide
 
@@ -29,7 +31,7 @@ If mise is installed but inactive, prefix each npm or Node command with `mise ex
 
 ## First comparison
 
-To reproduce the [worked example](design/README.md#first-comparison), choose **Yes** for both solar and battery. Leave the example sizes at 10 kW and 32 kWh. Choose **Add my current plan**, then GloBird and ZEROHERO. Try 4 kW solar to see the annual choice change between Set and forget and Balanced. Try 5 kW for a summer export crossover. **Change plan** lets you search by retailer and name or exact ID, enter rates or clear the reference.
+To reproduce the [worked example](design/README.md#first-comparison), choose **Yes** for both solar and battery. Leave the example sizes at 10 kW and 32 kWh. Select **Any** under Usage rates for the full worked table. Choose **Add my current plan → GloBird → ZEROHERO · General use** (`GLO1127666MRE2@EME`). Try 4 kW solar to see the annual choice change between Set and forget and Balanced. Try 5 kW for a summer export crossover. **Change plan** lets you search by retailer and name or exact ID, enter rates or clear the reference.
 
 The plan comparison is a local design exercise. The TypeScript engine separately implements the [profile](examples/home.json), [rate lookup](src/rates.ts), [opportunity analysis](src/opportunities/README.md), [dispatch](src/dispatch/README.md), [synthetic billing](src/billing/README.md) and [private report replay](src/report/README.md). The rate lookup expects validated, clock-adjusted inputs. Public catalogue, production website and scheduled deployment remain planned.
 

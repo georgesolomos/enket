@@ -4,7 +4,7 @@
 
 **Make it easy for Australian battery owners to discover which electricity plans make their battery more valuable.** A household should see which offers deserve a closer look, how the choice changes between summer and winter and what it would need to do differently. Once the household adds its current plan, answer whether switching looks worthwhile.
 
-**Next up is [P8a.3](#p8a3-useful-south-australian-comparison).** The first visit and battery strategies work locally. The 15-second shortlist target still needs a usability check. The owner has endorsed the product sequence below. Prove the experience on one page in South Australia before reassessing the backend. [PROGRESS.md](PROGRESS.md) records what already works, verification and the first task.
+**Next up is [P8a.3c · Intelligent curation](#p8a3c-intelligent-curation).** The first visit, battery strategies, [Free 4 version comparison](design/README.md#p8a3a-free-4-worked-case) and [expanded Adelaide selection](design/README.md#expanded-adelaide-selection) work locally. Prove the experience on one page in South Australia before reassessing the backend. The 15-second shortlist target still needs a usability check. [PROGRESS.md](PROGRESS.md) records verification and the first task.
 
 **Launch nationwide.** SA Power Networks is the development pilot. The owner wants a polished hobby project to share with a few friends before inviting geographically dispersed Facebook and Whirlpool groups to an Australian beta. Iterate privately through the pilot and backend work. Plan for national coverage before those invitations, with clear limitations by location.
 
@@ -23,8 +23,9 @@ The [one-page plan comparison](design/household.html) demonstrated the value of 
 - Show uncertain offers when they could inform the decision. Label indicative estimates, disclose the assumptions that matter and show what to check. If an amount cannot be supported, retain the features and leave that amount unpriced. Keep the current plan optional and the household’s own rates local.
 - Two identical systems can have different shortlists. Respect hard vetoes and show what changes with priorities such as stability, surplus income, reserve and willingness to automate. Explain effort in concrete actions. Avoid a universal score, annual prediction or default winner.
 - Make free charging and premium feed-in windows first-class comparison features. Distinguish imports, exports and rewards. Keep a useful export schedule visible if import pricing is algorithmic. Defer wholesale simulation and explain market exposure separately.
+- **Manual catalogue overrides are authoritative.** Within their stated scope they take precedence over missing or contradictory retailer data. Use the corrected fact consistently in the catalogue, filters, calculations and explanations. A refresh must never silently undo it. Keep the original response and the correction history private for audit and replay.
 - Distinguish advertised terms, household eligibility, physical capability, willingness, contractual permission and priced results. Attach uncertainty to the affected feature. Preserve useful facts, the question to resolve and its impact. A missing allowance is unknown. A timed export rate is not automatically a premium.
-- Follow the [VPP policy and revision-specific ZEROHERO exception](PROGRESS.md#code-map-and-invariants). Assume participation for a VPP-labelled offer unless clearly optional or specifically reviewed. Check retailer control, reward access and battery export rights independently.
+- Follow the [VPP policy and confirmed ZEROHERO fact](PROGRESS.md#code-map-and-invariants). Assume participation for a VPP-labelled offer unless clearly optional or specifically reviewed. Check retailer control, reward access and battery export rights independently.
 - No accounts for the first release. Keep profiles, traces, results and file import/export local. Use deterministic extraction first. AI may propose cited interpretations in a private review process. Human approval of a note grants no pricing or dispatch authority.
 
 ## Readiness baseline at P7f
@@ -60,7 +61,7 @@ The [worked example](review/exports.md) checks successive rates under two clocks
 
 ### P8a. Define the household comparison
 
-**The local prototype now supports a first visit and three battery strategies.** Keep the shared buy and sell timeline, seasonal bars, export crossover, filters and shortlist on one page. Put adjustments below the results. The [design brief](design/README.md#agreed-product-direction) covers the four household types, current-plan lookup, preset behaviours and uncertainty examples.
+**The local prototype now supports a first visit, three battery strategies and inline plan versions.** Keep the shared buy and sell timeline, seasonal bars, export crossover, filters and shortlist on one page. Put adjustments below the results. The [design brief](design/README.md#agreed-product-direction) covers the four household types, current-plan lookup, preset behaviours and uncertainty examples.
 
 ### P8a.1 First visit
 
@@ -80,13 +81,31 @@ Apply [three editable strategies](design/README.md#battery-presets) to the same 
 
 ### P8a.3 Useful South Australian comparison
 
-Widen the comparison to battery-relevant SA offers in the available archive. Reproduce the [regional sample](#readiness-baseline-at-p7f) first. The 13 records with windows among 71 Adelaide matches measure only that sample. Include useful flat alternatives, variants and imperfect evidence. State which postcodes, networks, dates and retailers the sample covers. Never publish the private archive.
+The [regional sample](#readiness-baseline-at-p7f) reproduced 13 records with recognised windows among 71 Adelaide matches. The separate 26 December collection covers 681 SA Power Networks records across 27 brands. Of 624 within the listed dates, 90 have a recognised timed zero tier or timed export. These counts describe evidence in the feed. Whether a household can join or benefit still needs checking. Keep the private archive separate from the portable comparison.
 
-Prioritise distinct household choices. Investigate repeated listings and near-identical variants before widening the table. Group equivalent choices for display while retaining each revision and exact current-plan lookup. Explain differences in network, meter, rates, eligibility, rewards or control that could change the choice. Matching names or example totals alone cannot establish equivalence.
+#### P8a.3a Plan variants
 
-**Done when** a battery owner can shortlist plans, compare with their own, explain a seasonal difference, identify the export threshold or why there is none and see what action or missing term could reverse the choice. Verify this with worked cases on desktop and mobile. Record grouping decisions and coverage gaps before P8b. External feedback can wait until the experience is polished.
+The [four Free 4 versions](design/README.md#p8a3a-free-4-worked-case) are implemented and checked locally. The prominent usage-rate and controlled-load filters default to Time of use and Unsure. Filter individual versions first. Show one suggested version per plan with a reason and an inline way to compare the others. Keep the three entry questions, strategies and one-page layout. Matching names or example totals alone cannot establish equivalence.
+
+**Done when** the battery-only winter example changes the suggested Free 4 version for an understandable reason when switching strategies. The user can inspect all four, identify the two matching a home without controlled load and pin an exact revision. Strategy changes never silently replace a choice, a star or the current plan. Verify the interaction on desktop and mobile before widening the list.
+
+#### P8a.3b Expanded catalogue
+
+The [worked selection](design/README.md#expanded-adelaide-selection) covers eleven plans across eight retailers. With both systems, nine alternatives appear at first use and six have annual estimates. **Single rate** includes a version with timed exports. Keep eligibility unconfirmed, wholesale imports unpriced and payment discounts outside rankings. Keep standard ZEROHERO available without VPP participation. Preserve version-specific free limits and export rates.
+
+#### P8a.3c Intelligent curation
+
+The [current default list](design/README.md#why-these-plans-appear-by-default) shows every matching plan in the sample. Test which rows deserve a separate suggestion by comparing a solar-and-battery home with a battery-only home, then changing strategy. Aim for 8–12 useful suggestions covering [distinct household actions](design/README.md#p8a3-shortlist-and-variants), with at most two suggested plans per retailer. Keep the exact current plan pinned independently. Make the full local selection easy to explore. Explain why each suggestion fits and what could change it.
+
+#### P8a.3d Polish and validation
+
+Exercise the four household types, preferences, seasonal reversals, eligibility assumptions and current-plan comparisons on desktop and mobile. Defer general discount modelling and a comprehensive eligibility questionnaire. Keep known restrictions and omitted benefits visible.
+
+**P8a.3 is done when** a battery owner can shortlist plans, compare with their own, explain a seasonal difference, identify the export threshold or why there is none and see what action or missing term could reverse the choice. Record grouping decisions and coverage gaps before P8b. External feedback can wait until the experience is polished.
 
 ### P8b. Reassess the backend against that design
+
+Design how to apply manual overrides before deriving features and pricing decisions. Use the [Free 4 export dates](design/README.md#p8a3a-free-4-worked-case) as the first test. Correcting the applicable retailer credit must resolve the stale date conflict for that credit only. Verify that a refresh within scope preserves the correction, a different offer stays untouched and removing the override restores the underlying evidence. Define how to handle changed revisions and overlapping corrections explicitly.
 
 Use findings from P8a.1–P8a.3 to map each required field to its source, transformations, confidence, missing-data behaviour and tests. Include current-plan lookup, strategy-dependent actions, conditional estimates, partial evidence and exclusions. Compare [evidence](src/comparison/evidence.ts), [screening](src/opportunities/screen.ts), [window estimates](src/comparison/windows.md), [scenarios](src/comparison/README.md) and [reports](src/report/README.md). Identify what to keep, consolidate, isolate as research or defer. Preserve working edge cases.
 
@@ -105,6 +124,8 @@ Turn the regional cases explored in P8a.3 into reusable comparison rules and rep
 **Done when** every regional case has an explained outcome through the P8 interface, including unsupported cases. Measure feature visibility, conditional hardware estimates, confirmed permissions and priced results separately. Record denominators and regressions. Validate comparisons with different household priorities without requiring a simulation. Map coverage and source gaps across all states and territories, including networks where a household has limited choice. Identify where additional sources or rules are needed for national launch.
 
 ### P10. Make private review manageable
+
+Give the owner a way to set, inspect, replace and withdraw a structured catalogue override. Record the affected offers, fields, applicability, value, author, reason and evidence. A reusable wording review can span different prices and plan IDs, so its approval cannot serve as the key for a price correction. AI suggestions, review notes and household rate edits remain separate from catalogue overrides.
 
 Use the [review workflow](review/README.md), [prompt](review/prompt.md) and [proposal schema](review/proposal.schema.json) as the starting point for an optional local AI bridge. Prioritise ambiguities that affect user decisions. Reuse wording for triage. Keep evidence for displaying a claim separate from the stronger requirements for calculating a price.
 

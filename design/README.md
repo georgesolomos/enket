@@ -2,7 +2,7 @@
 
 [Open the plan comparison](household.html) · [Next task](../PROGRESS.md#next-steps) · [Roadmap](../ROADMAP.md#p8a-define-the-household-comparison)
 
-The local comparison now starts with a blank postcode and two unanswered questions. Try **5000** for four archived Adelaide plans. All four equipment combinations have editable examples. Adding a current plan is optional. [The worked comparison](#first-comparison) is still available. Choose a battery strategy without re-entering anything. Broader SA coverage is next.
+The local comparison now starts with a blank postcode and two unanswered questions. Try **5000** for the [eleven-plan Adelaide selection](#expanded-adelaide-selection). All four equipment combinations have editable examples. Adding a current plan is optional. [The worked comparison](#first-comparison) is still available. Choose a battery strategy without re-entering anything. Open [Compare versions on Free 4](#p8a3a-free-4-worked-case) to see what changes outside free hours.
 
 ## Agreed product direction
 
@@ -85,7 +85,7 @@ For example, keep OVO’s listed 1¢ visible with the conflicting dates. A label
 
 ### First comparison
 
-Choose **5000**, **Yes** and **Yes** or try the Adelaide example. Leave 10 kW solar and 32 kWh usable storage. Choose **Add my current plan → GloBird → Use ZEROHERO**. With Balanced, the [four archived offers](../audit/sapn/README.md) give these indicative results at the suggested settings.
+Choose **5000**, **Yes** and **Yes** or try the Adelaide example. Leave 10 kW solar and 32 kWh usable storage. Choose **Any** under Usage rates for Future X. In **Compare versions** keep Free 4’s cheaper top-ups without controlled load (OVO704475MRE26@EME). Choose **Add my current plan → GloBird → Use ZEROHERO** without controlled load (GLO1127666MRE2@EME). With Balanced, the [pilot offers](../audit/sapn/README.md), [AGL and Origin](#agl-and-origin-evening-exports) and [additional Adelaide cases](#expanded-adelaide-selection) give these indicative results at the suggested settings.
 
 | Plan | Summer day | Winter day | Annual example vs ZEROHERO |
 | --- | ---: | ---: | ---: |
@@ -93,23 +93,89 @@ Choose **5000**, **Yes** and **Yes** or try the Adelaide example. Leave 10 kW so
 | CovaU SolarMax | $1.01 credit | $1.96 | Save $281 |
 | OVO Free 4 | $1.68 | $2.44 | Pay $296 more |
 | Future X Anytime | $0.63 | $4.00 | Pay $390 more |
+| Origin Battery Earner | $0.99 credit | $3.45 | Save $4 |
+| AGL Battery Rewards | $0.70 credit | $3.00 | Save $33 |
+| Dodo Solar Sharer | $1.41 | $2.26 | Pay $214 more |
+| AGL Standing Offer | $1.80 | $4.04 | Pay $612 more |
+| GloBird FOUR4FREE | $1.16 | $2.59 | Check discounts |
+| Flow Power 4Free | Unknown | Unknown | Wholesale adjustment |
+| Flow Power Happy Hour | Unknown | Unknown | Wholesale adjustment |
 
-SolarMax leads for this home under all three strategies. Each summer example day can deliver 28.5 kWh above reserve from a full battery. After 12 kWh of evening and overnight demand, Balanced proposes selling 8.25 kWh. SolarMax earns 15¢ for each kWh but gives up a 5¢ daytime credit on about 1.11 kWh to deliver it. ZEROHERO gives up no daytime credit and earns 10¢ if eligible.
+SolarMax leads under Set and forget and Balanced. With Maximise earnings the AGL quote edges ahead by about $2/year, small enough that a change in rates or export access could reverse the order. Each summer example day can deliver 28.5 kWh above reserve from a full battery. After 12 kWh of evening and overnight demand, Balanced proposes selling 8.25 kWh. SolarMax earns 15¢ for each kWh but gives up a 5¢ daytime credit on about 1.11 kWh to deliver it. ZEROHERO gives up no daytime credit and earns 10¢ if eligible.
 
-**Try 4 kW solar** with the same battery. Set and forget favours Free 4 ($749/year) over ZEROHERO ($762). Balanced sells about 2.36 kWh on an average summer evening on ZEROHERO, bringing its annual example to $719 against $748 for Free 4. Switch off the $1 reward to test that dependence. Free 4 still leads in winter.
+**Try 4 kW solar** with the same battery. Set and forget favours Free 4 ($749/year) over ZEROHERO ($762). Balanced sells about 2.36 kWh on an average summer evening on ZEROHERO, bringing its annual example to $719 against $748 for Free 4. Switch off the $1 reward to test that dependence. Free 4 still leads in winter among the annual comparisons. FOUR4FREE’s $2.00 winter day is worth checking against Free 4’s $2.08 before deciding.
 
 **Try 5 kW solar** for a close summer decision. SolarMax leads below 1.60 kWh offered per evening and ZEROHERO above it. Tap the chart or use the arrow keys. At 10 kW the extra daytime credit keeps SolarMax ahead throughout. The graph varies each month's proposed share together and shows the weighted average kWh offered. Actual sales differ by plan. Recalculate at each monthly bend where daytime exports are displaced or ZEROHERO's 15 kWh incentive runs out. The 10 kW ceiling keeps solar sales in the three-hour window within SolarMax's first 30 kWh.
 
 The original fixed-flow comparison remains in commit `5d40d1a`. To replay it without touching the working tree, extract that commit's design directory with `git archive 5d40d1a design | tar -x -C "$temporary_directory"` into an empty temporary directory. Its 4.86 kWh crossover assumed no change to daytime sales. The current guide accounts for that trade-off.
+
+### AGL and Origin evening exports
+
+Both offers pay more for eligible exports from 5–9 pm. Keep the common 6–9 pm sale example within those hours. With Balanced the example household earns more on Origin in summer but pays less on AGL in winter. AGL allows a cheaper daytime refill. The estimated annual costs are $423 for AGL and $452 for Origin. Check battery scheduling, network limits, tariff access and the absence of a government feed-in scheme. Without solar, the page shows conditional usage examples and withholds the annual result pending confirmation.
+
+- **[AGL Battery Rewards](https://www.agl.com.au/residential/energy/compare-plans/battery-rewards-plan)** · The owner provided a postcode 5000 SA Power Networks time-of-use quote. The SA-selected retailer page confirms 26¢/kWh total at 5–9 pm and 1¢ otherwise. The household controls exports. VPP enrolment is separate. Confirm the solar battery, digital meter and 10 kVA per phase inverter or export limit. The 174.603¢ daily supply and import rates already include GST. Pay 48.004¢ at 6–10 am and 3 pm–1 am, 22.055¢ at 10 am–3 pm and 31.207¢ at 1–6 am. Of the 4 kWh midnight load, 1 kWh falls at peak. AGL offers the Basic Plan Information Document on request. Keep this illustrative quote separate from the archive and confirm the address-specific rates. No street address, gas product, AER benchmark or controlled-load terms are used.
+- **[Origin Battery Earner](https://www.originenergy.com.au/solar/battery-plans/origin-battery-earner/)** · The three SA Power Networks records in the 26 December collection began 27 October 2026. The guide applies its illustrative uplift once to $1.673/day, 53.6¢/kWh at 5–9 pm and 30¢ otherwise. With uniform 4–8 pm demand, 6 of 8 kWh fall at peak. [Origin’s SA export window](https://www.originenergy.com.au/solar/battery-plans/) pays 27¢/kWh and the records list 2¢ otherwise. Check smart metering, net metering and the 50 kW inverter or export condition. Rates and export limits can change.
+- **Origin versions** · ORI1214874MRE1@EME covers general use. ORI1206310MRE1@EME adds a separate single-rate circuit at 20.172¢/kWh before uplift. ORI1214875MRE1@EME lists 12.679¢ from 9:30 am to 4:30 pm, 26.125¢ from 11:30 pm to 6:30 am and 38.324¢ otherwise before uplift. All three general schedules match. Compare the circuit terms on the bill. The guide excludes separate circuit consumption and never uses it to charge the battery.
+
+### Expanded Adelaide selection
+
+**Coverage** · The local comparison contains 19 archived revisions and one AGL quote across eight retailers. The 26 December 2026 SA Power Networks study found 624 in-date records at 5000. These eleven plans are worked cases from that larger set and the supplementary quote. None has confirmed household eligibility or an approved bill.
+
+With both systems, example sizes, Balanced and no current plan, **Time of use** and **Unsure** show nine rows. Six list free hours and seven have timed exports, with overlap. Six have indicative annual costs. Select **Any** for eleven rows and eight annual costs. The counts below the rows describe matching alternatives only. The counts exclude the pinned reference and any retained choices outside the filters. Only annual examples enter the charts, picks and savings comparisons.
+
+#### Why these plans appear by default
+
+The [comparison](household.html) uses a hand-picked sample to show different ways a household could use its battery. It never searches the 624 regional records in the browser. With postcode 5000, both systems and blank sizes, the first visit works as follows.
+
+1. **Which plans appear?** Time of use reflects the tariffs the owner saw in address-level quotes. It filters general **import** rates. Controlled load starts on Unsure, which keeps both circuit types available. The VPP, free window, evening boost and shortlist filters start off. Every matching plan appears once in catalogue order.
+2. **Which version appears?** Unsure favours general supply without controlled load. Free 4 compares priced versions for the selected strategy, with a [winter fallback](#p8a3a-free-4-worked-case). Other families take the first matching version for that circuit type. A matching manual choice takes precedence. A pinned reference stays independent.
+3. **Which plans enter the picks?** Balanced changes the charging and sales examples. The page compares annual costs and picks the lowest summer and winter days among rows with annual estimates. A strategy change can change those results and the suggested Free 4 version. The plan list itself stays in catalogue order.
+
+| Default row | Decision the example helps a household explore |
+| --- | --- |
+| GloBird ZEROHERO | Can the battery avoid evening imports and earn a daily reward while the owner manages it independently? |
+| CovaU SolarMax | Is it worth giving up a daytime solar credit to sell later, with cheap overnight power as a fallback? |
+| OVO Free 4 | How much of the four-hour refill remains after winter heating, and is a paid top-up worthwhile? |
+| Origin Battery Earner | Should the battery cover expensive 5–9 pm home use before selling surplus at 27¢/kWh? |
+| Dodo Solar Sharer | How does starting free charging at noon change the cost of heating from 11 am? |
+| GloBird FOUR4FREE | What does a four-hour refill plus evening sales offer before payment discounts? |
+| Flow Power 4Free | Is a capped four-hour refill worth a lower evening credit than Happy Hour offers? |
+| Flow Power Happy Hour | How much could the first 15 kWh of evening sales earn if the household accepts variable import costs? |
+| AGL Battery Rewards | How does a cheaper 10 am–3 pm refill affect the trade-off against Origin’s slightly higher evening credit? |
+
+**Any** adds Future X Anytime and AGL Standing Offer. Happy Hour’s single-rate imports give it a second version in the same row. **Single rate** shows those three plans. A battery-only household starts with six time-of-use rows because ZEROHERO and both Flow Power examples require solar. The remaining AGL Battery Rewards and Origin Battery Earner examples withhold annual costs until access without solar is confirmed.
+
+[Household-specific curation](../ROADMAP.md#p8a3c-intelligent-curation) is next. The questions above explain why the examples were chosen. Whether two offers warrant separate suggestions for a particular home remains open.
+
+#### Evidence and assumptions
+
+The new cases use the same illustrative local clock and purchase uplift as the pilot. Supply and purchase rates below precede that uplift. All credits are in cents per kWh.
+
+- **Dodo Solar Sharer** · Compare the noon–3 pm refill with OVO’s earlier start. On a battery-only winter day, the house buys 4.7 kWh at 11 am and uses 14.1 kWh in free hours, leaving 3.9 kWh of charging headroom. Balanced can buy another 9.40 kWh at 17.8756¢ from 10 am to noon and 3–4 pm. The general version lists 24 kWh/day free then 17.8756¢. The controlled-load version omits both limit and excess price. Withhold days depending on free use, including heating alone. Keep the sunny summer result when the window is unused. The 1¢ credit through June 2027 requires eligible solar with panels and inverter each at most 10 kW. Larger panels leave days with direct exports unpriced. Check Type 4 or 4a access.
+- **GloBird FOUR4FREE** · Both versions share 30 kWh of free general use at 11 am–3 pm, then 20¢. At 4–11 pm the first 30 kWh of exports earn 10¢ then 6¢ without controlled load, or 8¢ then 5¢ with it. On 8.25 kWh, that first rate changes the credit by 16.5¢. Daily examples assume the daily reset and 0¢ at other times from the wording. The structured export periods say yearly and the 0¢ entry covers only 11 pm–midnight. Confirm those terms and stored solar rights. Check smart metering. Conditional direct debit (1%) and on-time (2%) discounts on usage and supply are omitted. Leave this base example out of annual comparisons.
+- **GloBird ZEROHERO** · The two records independently list the same general prices and benefits. Both require eligible solar, battery and smart metering. [GloBird confirms VPP participation is optional](../audit/sapn/README.md#zerohero) on standard ZEROHERO. Both versions remain available under **No VPP**. Sign-up requires a consent checkbox. Without the inverter details the household stays disconnected and can schedule the battery itself. The $1/kWh VPP event credit is excluded from the guide. Keep the separate $1/day low-import reward and 10¢ evening incentive conditional.
+- **Flow Power** · The selected Battery + Solar versions require both systems and a smart meter. Check direct debit and metering fees. Both Happy Hour tariffs offer 35¢ for the first 15 kWh daily from 5:30–9:30 pm then 10¢. On 4Free the rates are 20¢ then 5¢, plus an 11 am–3 pm refill capped at both 8 kWh per hour and 32 kWh total. Other exports earn 0¢. Maximise earnings sells 16.5 kWh at 6–9 pm in the summer example, giving conditional credits of $5.40 and $3.075 respectively. The 35.581818¢ purchase estimate reflects 5 kW solar and 12.5 kWh storage. Actual imports depend on a monthly adjustment against five-minute wholesale prices. Keep the import tariff type, supply, free opportunity and conditional sales. Withhold net costs and never prefill an estimated purchase rate in the editor.
+- **AGL Standing Offer** · The two annual blocks either side of 4,000 kWh both cost 38.1002¢. Assume the standard kWh unit and omit optional GreenPower. Check the applicable network tariff. Compare the listed 0¢ credit with Future X’s 3¢ when the house has daytime surplus. This archived record is separate from the Battery Rewards quote.
+
+The [page](household.html) embeds the exact IDs, updates and start dates. The nine additions are listed below. For each pair, the second ID has controlled load except Happy Hour, where it has single-rate imports. General supply never includes separately billed usage or battery access to that circuit.
+
+| Plan | Archive ID including source suffix | Supply AUD/day |
+| --- | --- | ---: |
+| Solar Sharer | DOD1110329SRE1@EME, DOD1212809SRE1@EME | 1.636829 |
+| FOUR4FREE | GLO1221670MRE1@EME, GLO1221671MRE1@EME | 1.80 |
+| ZEROHERO with controlled load | GLO1127667MRE2@EME | 1.85 |
+| Happy Hour | FP11199048MRE2@EME, FP11199047MRE2@EME | 2.275208 |
+| 4Free | FP11199378MRE1@EME | 2.27520775 |
+| Standing Offer | AGL15385SRE34@EME | 1.636828 |
 
 ### Suggested days
 
 - **Demand** · Every plan serves 4 kWh from midnight to 4 am, 4 kWh from 11 am to 3 pm and 8 kWh from 4 to 8 pm. Winter adds 3.7 kW of heating from 11 am to 3 pm. The heating and evening load are editable. The import limit is 6 kW.
 - **Solar** · Use a repeated day for each month, weighted by calendar days. Summer covers October through March (182 days) and winter April through September (183 days). Spread 60% of summer generation and 80% of winter generation evenly over 11 am to 3 pm. Split the rest equally over 8–11 am and 3–4 pm in summer, or 9–11 am in winter. This rough timing shapes the free charging opportunity. The city data only provides daily totals.
 - **Storage** · Solar serves the house first. Cover later evening demand and then overnight demand from surplus solar, eligible free imports, then cheaper paid top-ups if enabled. The illustrative controller leaves midday shortfalls to the grid. It assumes repeating conditions and the same stored energy at the start and end, with no net draw from yesterday. It can plan ahead for each monthly example. It does not forecast changing weather. Protect up to 2 kWh by default and allow 95% efficiency each way.
-- **Charging** · Use free hours after the house, subject to connection and inverter headroom. Stop at 24 kWh combined for Free 4. Set and forget uses no paid battery charging. Otherwise allow Free 4's 10–11 am and 3–4 pm shoulder periods and a 4–6 am top-up where worthwhile. No paid or free grid energy is resold.
+- **Charging** · Use free hours after the house, subject to connection and inverter headroom. Stop at 24 kWh combined for Free 4. Set and forget uses no paid battery charging. Otherwise allow a 4–6 am top-up where worthwhile. On the two Free 4 versions with cheaper shoulder prices, test a 10–11 am and 3–4 pm refill. On Dodo test 10 am–noon and 3–4 pm. On AGL Battery Rewards test 10 am–3 pm. Each refill uses available headroom after home use. No paid or free grid energy is resold.
 - **Exports** · Only shift spare solar for a higher evening price that covers foregone direct credits. Use otherwise constrained surplus first. Never force battery sales under Set and forget. Direct solar exports still apply. Both the export and inverter examples default to 10 kW. Change them independently.
-- **Pricing** · Use local hours, an illustrative 10% GST uplift on listed purchases and supply, and no uplift on export prices. If selected, the inclusive ZEROHERO 10¢ credit applies to the first 15 kWh at 6–9 pm, then 2¢. Separately assume the $1 reward on 85% of days with no modelled imports during that interval. Rates, eligibility, benefit interactions and equipment permissions are conditional. Annual examples exclude fees beyond supply, switching costs, wear and special events.
+- **Pricing** · Use local hours, an illustrative 10% GST uplift on archived purchases and supply (only the separate AGL Battery Rewards quote already includes GST), and no uplift on export prices. If selected, the inclusive ZEROHERO 10¢ credit applies to the first 15 kWh at 6–9 pm, then 2¢. Separately assume the $1 reward on 85% of days with no modelled imports during that interval. Rates, eligibility, benefit interactions and equipment permissions are conditional. Annual examples exclude fees beyond supply, switching costs, wear and special events.
 
 ### Other household examples
 
@@ -117,11 +183,11 @@ The same household demand applies throughout. A battery-only home compares timer
 
 ### Current plan and filters
 
-Search by retailer and name, or match the exact ID including @EME. A match uses the embedded revision, including its time bands, tiers and caveats. The four-offer sample has one revision per retailer. All four are historical examples with unconfirmed availability. There is no closed-plan archive. A network selector appears only for multiple candidate networks, currently exercised by a temporary test fixture.
+Search by retailer and name, or match the exact ID including @EME. A match uses the embedded revision, including its time bands, tiers and caveats. The sample includes four Free 4 revisions, three Battery Earner revisions and the [expanded selection](#expanded-adelaide-selection). AGL Battery Rewards uses a separate retailer quote with no archived ID. Search by name. Availability is unconfirmed throughout. Lookup includes versions outside the discovery filters. There is no closed-plan archive. A network selector appears only for multiple candidate networks, currently exercised by a temporary test fixture.
 
 **Enter or edit rates** creates a household override. The editor reuses compatible fields from an already selected plan. A failed search supplies no rates. Manual prices are flat or representative daytime and evening rates without special windows, caps, fees or rewards. Blank evening fields explicitly inherit daytime rates. Leave an unknown export rate blank or enter zero for a confirmed zero. A missing price with positive exports withholds the affected day and annual comparison. **Change plan → Clear current plan** restores annual costs alone. All changes stay in the tab.
 
-The current plan stays pinned as a reference even when a filter removes alternatives. Filters intersect. A star marks a shortlist candidate. **No VPP** excludes compulsory membership. The [customer report](../src/interpret/vpp.ts) supports optional membership on this one ZEROHERO revision. When comparing it as an alternative under No VPP, place it in review until access is confirmed. When it is current, leave the reference intact. Membership, control, reward access and export rights are separate questions. An explicit No to either ownership question rules out ZEROHERO. Blank sizes use the example. An invalid size retains the timeline and withholds estimates until corrected.
+The current plan stays pinned as a reference even when a filter removes alternatives. Filters intersect. A star marks a shortlist candidate. **No VPP** excludes compulsory membership. Both ZEROHERO versions support self-scheduling. Show the required sign-up checkbox separately and keep the current plan pinned. Membership, control, reward access and export rights are separate questions. An explicit No to either ownership question rules out ZEROHERO. Blank sizes use the example. An invalid size retains the timeline and withholds estimates until corrected.
 
 ### What still needs checking
 
@@ -131,9 +197,57 @@ SolarMax assumes local time and successive tiers. The fixed AEST alternative shi
 
 The owner found the first text-heavy cards impenetrable. The next version split decisions across tabs and showed fixed purchase examples that excluded the reason for choosing a battery plan. The owner wants the speed of the earlier SA prototype, an opinionated starting point and a comparison against the existing plan. The new page supersedes both earlier designs. Keep the first view free of a time slider. Place editable seasonal assumptions below the results.
 
-The owner has agreed to [P8a.1 through P8a.3](../ROADMAP.md#p8a1-first-visit). The first visit and strategies have automated and visual checks. Next widen the local SA comparison, preserving useful uncertain offers. Help households find distinct options quickly. In the owner's CheaperLiving screenshots, both the table and cards repeat similar names and figures across IDs. Some rows show supply alone beside complete-looking annual estimates. Treat these as design warnings. The screenshots cannot establish whether the underlying terms match.
+The owner has agreed to [P8a.1 through P8a.3](../ROADMAP.md#p8a1-first-visit). The first visit, strategies and Free 4 interaction have automated and visual checks. Next curate the expanded SA selection around household actions, preserving useful uncertain offers. In the owner's CheaperLiving screenshots, both the table and cards repeat similar names and figures across IDs. Some rows show supply alone beside complete-looking annual estimates. Treat these as design warnings. The screenshots cannot establish whether the underlying terms match.
 
-For P8a.3, group equivalent variants only when supported by evidence. Keep each ID accessible and explain differences that matter to the household. A tariff, meter requirement, export right or membership condition can change the choice even if the example totals match. Keep unpriced usage out of annual rankings. Preserve the import window labels and their conditions, including the conflicting ZEROHERO reset and Free 4 fair-use threshold.
+### P8a.3 shortlist and variants
+
+**Agreed direction** · Curate the first view around what the household could do. Show at most two suggested plans per retailer. Cover different reasons to switch, including a free refill, evening earnings, cheaper paid charging, weekend use, VPP events and low fixed costs. A household should be able to discover these without working through a long list of filters. Keep the single page and three required answers.
+
+**One suggested version per plan** · Check each version against the home, filters and preferences first. Show one row for each plan in the curated list. Lead with the version that best suits the household's strategy and give a short reason. Flag unresolved access beside the estimate. A retailer's second suggestion should offer a different reason to switch. The current plan stays pinned independently.
+
+When several versions match, use the compact **Compare versions** control in the row. When only one matches, open the plan name to find the same control. Keep a conflict with a previous choice visible even in the collapsed row. Lead with what changes for the household, such as cheaper charging hours, a different export credit or a meter requirement. Distinguish versions matching the filters from the total available to inspect. Never recommend a known exclusion. If a household selects or stars a specific version, keep that exact revision when the strategy changes. Keep every ID searchable. Grouping for display does not transfer rates, conditions or permissions between versions.
+
+- The owner reports that address-level quotes across several retailers only offered time-of-use pricing. The regional feed often lists both pricing models for Type 4 meters. Meter compatibility alone cannot establish what a retailer will offer at an address.
+- **Usage rates** · The owner wants **Time of use** selected on first visit, with **Single rate** and **Any** equally easy to find above the results. Use the general import tariff for this filter. A timed feed-in credit alone does not make imports time of use. Keep the exact reference pinned regardless of the filter. The default says nothing about the household's meter or eligibility.
+- **Controlled load** · Start on “Unsure” alongside Yes and No. Explain with an example such as separately billed hot water. Never assume the battery can use that circuit. Apply both filters to individual versions before curating suggestions. Show demand charges and market exposure separately.
+- **Discounts** · Defer general discount controls and calculations during P8a.3. Keep known omissions visible alongside indicative base prices. Avoid a winner or savings claim when an unresolved adjustment could change it. Preserve the existing ZEROHERO benefit switches and optional VPP participation. Count the low-import reward only once even when the source also lists it as a discount.
+- **Eligibility** · Defer the broader questionnaire. Keep solar and battery checks, separate VPP preferences and any known access conditions. Flag restricted offers where they appear. Revisit rewards membership and seniors cards first. Some retailers put membership in free text under OTHER. Distinguish a requirement to join from a condition for earning a bonus.
+- Filter and shortlist by the actual version. Preserve the import window labels and conditions, including the conflicting ZEROHERO reset and Free 4 fair-use threshold. Keep unpriced usage out of annual rankings.
+
+### P8a.3a Free 4 worked case
+
+**Try it** · Enter 5000, No solar, Yes battery and leave capacity blank for the 32 kWh example. Keep Time of use selected and change Controlled load from Unsure to No. Two of the four versions remain. Both are time-of-use offers, including the version with one paid rate outside the free window. Distinguish them by what happens outside the free hours.
+
+For the battery-only [suggested winter day](#suggested-days), the house uses 18.8 kWh during the window. At the example 6 kW connection limit, 5.2 kWh can enter the charger, delivering 4.693 kWh later.
+
+| Version without controlled load | Set and forget | Balanced |
+| --- | ---: | ---: |
+| OVO704473MRE26@EME · one rate outside free hours | $5.13 | $5.13 |
+| OVO704475MRE26@EME · cheaper shoulder and overnight rates | $5.23 | $3.45 |
+
+Switch between Balanced and Set and forget with **Compare versions** open. The two matches appear first. Balanced makes the cheaper top-ups worth $1.68 per winter day compared with buying as needed on the one-rate version. With Set and forget, the lower evening price on the one-rate version makes that day about 10¢ cheaper overall. Check which network tariff OVO offers at the address.
+
+**How the suggestion works** · For this family, **Unsure** includes all four versions for inspection and favours those without controlled load. Within the chosen circuit type, the page prefers a priced annual example and compares costs before rounding. Summer costs coincide for the battery-only case, so winter changes the choice. If neither annual example is available, compare supported winter days for general use only. With neither winter price, show a version for review. Controlled-load examples never enter annual rankings. A missing export credit only blocks days with exports and totals that depend on them.
+
+**Keep a version** · Use **Keep this version** or **Select version** to hold a revision across strategy edits. Starring the main row also holds and shortlists that exact version. **Use automatic suggestion** resumes automatic selection without clearing stars. A filter mismatch is explained and the choice returns when it matches again. An exact current plan stays pinned independently. If it is also the version being shown, compare the others in that row.
+
+The first version costs less when the home buys the remaining energy as needed. On the second, buying about 8.10 kWh across 10–11 am and 3–4 pm replaces 7.307 kWh of later purchases after losses. The guide's original version is the second. These are illustrative supply and usage costs only. Assume the existing 32 kWh battery, 95% efficiency each way, local hours, a 10% uplift, access to the free window and permitted grid charging. The test stops at 24 kWh combined. Access to either network tariff, fees and fair-use terms still need checking. No right to switch between these versions is established.
+
+**Portable evidence for the exercise** · All four records in the 26 December 2026 regional collection use endpoint `ovo-energy`, SA Power Networks, postcode 5000, Type 4, local hours and a start date of 1 October 2026. Supply below is in source AUD per day before the guide's illustrative uplift. All update times are on 30 September 2026 UTC.
+
+| Exact ID | Updated UTC | General usage outside 11 am–3 pm | Controlled load | Supply |
+| --- | --- | --- | --- | ---: |
+| OVO704473MRE26@EME | 14:07:51.065 | One paid rate | No | 1.8823 |
+| OVO704474MRE26@EME | 14:07:45.942 | One paid rate | Yes | 1.882 |
+| OVO704475MRE26@EME | 14:07:42.209 | Shoulder, overnight and peak | No | 1.8823 |
+| OVO704476MRE26@EME | 14:07:42.394 | Shoulder, overnight and peak | Yes | 1.8817 |
+
+- Daily general usage in source AUD/kWh is zero from 11 am to 3 pm. The one-rate versions charge 0.381 outside. The others charge 0.2959 from midnight to 6 am, 0.1549 from 10–11 am and 3–4 pm, and 0.5111 from 6–10 am and 4 pm to midnight. Keep the [24 kWh fair-use assumption](../audit/sapn/README.md#free-4) explicit. The structured zero tiers omit the volume.
+- The archived controlled-load and retailer feed-in entries end on 30 June 2024, before the offers began. Do not price the separate circuit from these entries or assume free access for it. Label any general-use-only comparison.
+- **Manual override example** · All four archived records contain a retailer credit of 1¢/kWh excluding GST. Energy Made Easy also displays that rate for each exact postcode 5000 listing, [704473](https://www.energymadeeasy.gov.au/plan?id=OVO704473MRE26&postcode=5000), [704474](https://www.energymadeeasy.gov.au/plan?id=OVO704474MRE26&postcode=5000), [704475](https://www.energymadeeasy.gov.au/plan?id=OVO704475MRE26&postcode=5000) and [704476](https://www.energymadeeasy.gov.au/plan?id=OVO704476MRE26&postcode=5000). The conflict concerns whether the credit applies to these revisions. Re-entering the same number alone leaves the stale end date in place.
+- Under the [backend decision](../ROADMAP.md#decisions-to-preserve), a manual correction establishing that the credit applies would make 1¢/kWh authoritative for the specified revisions. The date conflict would remain in the private history. Government feed-in eligibility, controlled load, fair use and permission to resell stored energy remain independent. The current prototype still models the credit conditionally for 704475 alone.
+- With Controlled load set to Unsure, show the assumption behind any suggestion. Do not infer circuit access or silently select the lowest supply charge. With Yes, keep relevant versions and visible terms even when the whole-home estimate is unavailable. With No, exercise the reversal above. Retain an explicit selection when it falls outside a filter and explain the mismatch.
+- Check the same version drives the timeline, costs, seasonal bars, comparison with the current plan and crossover where supported. Preserve the [4 kW and 5 kW examples](#first-comparison) by selecting the original versions for regression checks. Use Any to include Future X Anytime.
 
 Later, show which parameters each strategy changes, distinguish edited settings and consider locally saved configurations. The owner prefers to polish the experience before asking friends to try it. The 15-second shortlist target remains unmeasured. The planned nationwide beta will reach hobbyist groups across Australia.
 

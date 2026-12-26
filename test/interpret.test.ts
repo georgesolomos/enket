@@ -120,12 +120,33 @@ test('malformed data is isolated and missing fields are never inferred as zero',
   assert.equal(interpret(d).exports.basis, 'unresolved')
 })
 
-test('ZEROHERO override only covers the sampled revision', () => {
+test('GloBird standard ZEROHERO participation stays optional across circuits and refreshes', () => {
   const d = example('vpp')
-  const x = interpret(d)
-  assert.equal(x.vpp.basis, 'manual')
-  assert.ok(assessEffort(x, cautious).some((f) => f.fit === 'skip-vpp'))
-  d.lastUpdated = '2026-12-01T00:00:00Z'
+  for (const planId of ['GLO1127666MRE2@EME', 'GLO1127667MRE2@EME']) {
+    d.planId = planId
+    d.lastUpdated = '2026-12-01T00:00:00Z'
+    const x = interpret(d)
+    assert.equal(x.vpp.basis, 'manual')
+    assert.equal(x.vpp.participation, 'optional')
+    assert.ok(assessEffort(x, cautious).some((f) => f.fit === 'skip-vpp'))
+  }
+  d.planId = 'new@EME'
+  for (const name of [
+    'ZEROHERO VPP Residential (Flexible Rate CTL)-SAPN',
+    'GloBird  ZEROHERO Residential (Flexible Rate With CL) AusNet Services (electricity)',
+  ]) {
+    d.displayName = name
+    assert.equal(interpret(d).vpp.participation, 'optional')
+  }
+})
+
+test('ZEROHERO participation fact does not waive other VPP requirements', () => {
+  const d = example('vpp')
+  d.planId = 'other@EME'
+  d.displayName = 'ZEROHERO Plus VPP'
+  assert.equal(interpret(d).vpp.participation, 'assumed-required')
+  d.displayName = 'ZEROHERO VPP'
+  d.brand = 'other'
   assert.equal(interpret(d).vpp.participation, 'assumed-required')
 })
 

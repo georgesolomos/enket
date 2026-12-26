@@ -1,15 +1,16 @@
 import type { Detail } from '../ingest/source.ts'
 
-// Comparison assumptions only. Never infer reward eligibility or dispatch rights.
-const exceptions = [
-  {
-    brand: 'globird',
-    planId: 'GLO1127666MRE2@EME',
-    lastUpdated: '2026-07-03T07:56:29.600Z',
-    reason:
-      'A ZEROHERO customer reports using the plan without VPP enrolment. Confirm availability for new customers.',
-  },
-]
+// Owner-confirmed product fact for standard residential ZEROHERO.
+// https://www.globirdenergy.com.au/join-vpp/ and /energy-saver/battery/
+// The Adelaide IDs also identify the product in reduced records without its title.
+// No rate, reward eligibility, household consent or dispatch right follows.
+function standardZerohero(d: Detail) {
+  if (d.brand !== 'globird' || d.customerType !== 'RESIDENTIAL' || d.fuelType !== 'ELECTRICITY')
+    return false
+  if (d.planId === 'GLO1127666MRE2@EME' || d.planId === 'GLO1127667MRE2@EME') return true
+  const name = d.displayName.trim().replace(/\s+/g, ' ')
+  return /^(?:globird )?zerohero(?: vpp)?(?: residential(?: \(flexible rate(?: ctl| with cl)? ?\)(?:-| ).+)?)?$/i.test(name)
+}
 
 // One field can describe both compulsory membership and an optional bonus.
 // Account for each reference. A bare reference still defaults to required.
@@ -37,16 +38,14 @@ function optionalOnly(statement: string) {
 }
 
 export function classifyVpp(d: Detail, mentions: { path: string; statement: string }[]) {
-  if (!mentions.length) return { participation: 'not-indicated' as const }
-  const exception = exceptions.find(
-    (x) => x.brand === d.brand && x.planId === d.planId && x.lastUpdated === d.lastUpdated,
-  )
-  if (exception)
+  if (standardZerohero(d))
     return {
       participation: 'optional' as const,
       basis: 'manual' as const,
-      reason: exception.reason,
+      reason:
+        'GloBird confirms ZEROHERO works without joining its VPP. Sign-up requires a consent checkbox. Connection requires separate inverter details.',
     }
+  if (!mentions.length) return { participation: 'not-indicated' as const }
   if (mentions.every((m) => optionalOnly(m.statement)))
     return { participation: 'optional' as const, basis: 'offer-text' as const }
   return { participation: 'assumed-required' as const, basis: 'vpp-label' as const }

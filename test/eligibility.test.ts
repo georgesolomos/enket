@@ -196,6 +196,9 @@ test('ZEROHERO allows declining the VPP without waiving required equipment', () 
   assert.equal(assessEligibility(o, { ...home, battery: null }, at).plan.status, 'ineligible')
   assert.equal(assess(d, { solarPeakW: 0 }).plan.status, 'ineligible')
   d.lastUpdated = at
+  assert.ok(assess(d, { smartMeter: true }).preferences.some((x) => x.fit === 'skip-vpp'))
+  d.planId = 'another@EME'
+  d.displayName = 'Other VPP'
   const assumed = assess(d, { smartMeter: true })
   assert.equal(assumed.plan.status, 'needs-confirmation')
   assert.ok(assumed.preferences.some((x) => x.fit === 'conflict'))

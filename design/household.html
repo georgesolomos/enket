@@ -94,7 +94,7 @@ input{accent-color:var(--sea)}
 .band{display:grid;place-items:center;background:#edf2f4;font-size:.74rem;font-weight:650;white-space:nowrap;overflow:hidden}
 .band+.band{border-left:1px solid white}
 .free{background:#007c68;color:white}
-.band.free{container-type:inline-size}
+.band.free,.band.higher{container-type:inline-size}
 .free-label{text-align:center;line-height:1;font-size:min(.74rem,14cqi);letter-spacing:-.02em}
 @container (width < 70px){
  .free-label{font-size:min(10px,28cqi)}
@@ -177,6 +177,7 @@ dialog::backdrop{background:#102d38aa}
  .verdict>div+div{padding-left:.8rem}
  .num{font-size:.9rem}
  .band{font-size:.67rem}
+ .band.short-rate{font-size:.6rem}
 }
 @media(max-width:790px){
  .grid{grid-template-columns:minmax(0,1fr) auto auto auto;gap:.6rem .9rem}
@@ -261,6 +262,7 @@ dialog::backdrop{background:#102d38aa}
 #networks{display:block;margin-bottom:1rem}
 #network{max-width:100%}
 #archive{margin-bottom:.6rem}
+#scope{padding:.7rem 1.15rem;border-top:1px solid var(--line)}
 #archive a{white-space:nowrap}
 #setup{margin:.35rem 0 0;font-size:.86rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:.3rem .55rem}
 #place:focus{outline:none}
@@ -307,6 +309,11 @@ dialog::backdrop{background:#102d38aa}
 #matches button{width:100%;text-align:left;border:1px solid #afd7cb;background:#eff9f6;border-radius:10px;padding:.8rem;color:var(--sea);margin:.25rem 0}
 #matches small{display:block;font-weight:500}
 #lookup .link{padding:.45rem 0}
+#search{display:flow-root}
+#search #mode{float:right;margin-top:.52rem}
+#search label{margin-bottom:.5rem}
+#search input{clear:both}
+#matches button{padding:.65rem .8rem}
 #editor .actions{border-top:1px solid var(--line);padding-top:1rem}
 #remove{margin-right:auto;color:#963f2a}
 #custom{border-top:1px solid var(--line);margin-top:.55rem;padding-top:.6rem}
@@ -342,6 +349,82 @@ dialog::backdrop{background:#102d38aa}
 @media(max-width:550px){
  #strategy .choices{width:100%}
  #strategy button{flex:1 1 auto;padding:.45rem .38rem;min-height:44px;font-size:.79rem}
+}
+#tariffs{display:flex;align-items:center;gap:1rem 2rem;padding:1rem 1.15rem .9rem;border-bottom:1px solid var(--line)}
+#tariffs fieldset{padding:0;margin:0;border:0;min-width:0}
+#tariffs legend{padding:0;margin-bottom:.4rem;font-size:.86rem;font-weight:700}
+#tariffs legend small{font-size:.75rem;font-weight:450;margin-left:.25rem}
+#tariffs .choice{background:#f1f5f5;border-radius:10px;padding:3px;gap:2px}
+#tariffs label{flex:auto}
+#tariffs span{width:auto;min-width:4rem;padding:.5rem .78rem;font-size:.82rem;font-weight:620;border-color:transparent;border-radius:8px;white-space:nowrap}
+#tariffs input:checked+span{background:white;border-color:#87bfb1;color:var(--sea);box-shadow:0 1px 3px #143d4515}
+#tariffs input:not(:checked):hover+span{background:#e1eceb}
+#tariffs input:checked+span:before{content:none}
+#circuit{flex:1;max-width:42ch;text-wrap:pretty}
+.version-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.2rem .8rem;margin:-.25rem 1.15rem .48rem 2.9rem;font-size:.79rem;color:var(--muted)}
+.version-bar p{display:flex;align-items:baseline;flex-wrap:wrap;gap:.12rem .65rem}
+.version-bar b{color:var(--ink);font-weight:620}
+.version-bar button{font-size:inherit;display:flex;align-items:center;gap:.25rem;min-height:28px;text-align:left}
+.version-bar button:after{content:'';width:6px;height:6px;border-right:1.5px solid;border-bottom:1.5px solid;transform:translateY(-1px) rotate(45deg);margin:0 .2rem}
+.version-bar button[aria-expanded=true]:after{transform:translateY(2px) rotate(225deg)}
+.version-bar small{color:inherit;font-size:inherit;font-weight:480}
+.version-bar .caveat{flex-basis:100%}
+.version-bar .short{display:none}
+@media(max-width:1110px){
+ .version-bar{margin-inline:2.65rem .9rem}
+ .version-bar .long{display:none}
+ .version-bar .short{display:inline}
+}
+.versions{margin:0 1.15rem 1rem;font-size:.83rem}
+.versions .line{padding:.3rem 0 .65rem}
+.versions h3{font-size:.96rem}
+.option{display:grid;grid-template-columns:1.1fr 1.4fr .94fr 8.5rem;gap:.85rem;align-items:center;border-top:1px solid var(--line);padding:.72rem .8rem}
+.option small{font-size:.76rem;display:block}
+.option.shown{background:#f2faf6;box-shadow:inset 3px 0 var(--sea)}
+.option.outside{background:#f8f9fa;color:var(--muted)}
+.option .badge{font-size:.73rem;font-weight:680;color:var(--sea)}
+.option .totals{display:flex;gap:1.2rem;justify-content:flex-end;text-align:right;font-size:.94rem}
+.option button{font-size:.8rem;border-radius:8px;padding:.48rem;border:1px solid #aaccc6;color:var(--sea);background:white}
+.option button[aria-pressed=true]{background:var(--sea);color:white}
+.option .status{text-align:center;font-weight:620;font-size:.79rem}
+.versions>p.muted{margin-bottom:.75rem}
+.versions .sub{margin:.7rem 0 0;max-width:100ch}
+@media(max-width:1000px){
+ #tariffs{flex-wrap:wrap;gap:.6rem 1.5rem}
+ #circuit{flex-basis:100%;max-width:none}
+ .option{grid-template-columns:1.1fr 1fr auto 7rem;gap:.6rem}
+ .option .totals{gap:.7rem}
+}
+@media(max-width:790px){
+ .option{grid-template-columns:minmax(0,1fr) auto;padding:.75rem;gap:.45rem .3rem}
+ .option .totals{grid-column:2;grid-row:1;align-self:start}
+ .option .rates{grid-column:1}
+ .option button{min-height:40px}
+ .version-bar,.versions{margin-inline:.75rem}
+ .version-bar{margin-block:-.25rem .3rem;gap:.1rem .4rem}
+ .version-bar p{display:contents}
+ .version-bar .reason{order:1;flex-basis:100%;margin-bottom:.35rem}
+ .version-bar button{min-height:34px}
+ .version-bar .caveat{margin-bottom:.4rem}
+ #tariffs{padding:.85rem .75rem}
+ #tariffs fieldset{flex:1 1 270px}
+}
+@media(max-width:540px){
+ #tariffs legend small{font-size:.7rem}
+ #tariffs span{min-width:0;padding:.55rem .4rem;font-size:.8rem}
+ #circuit,.versions .sub{font-size:.78rem}
+ .version-bar{font-size:.74rem}
+ .option{font-size:.78rem;padding:.7rem .42rem}
+ .option small{font-size:.69rem}
+ .option .totals{font-size:.82rem;gap:.5rem}
+ .option .rates{font-size:.75rem;text-wrap:pretty}
+ .option button{font-size:.75rem}
+}
+@media(max-width:360px){
+ .option{padding-inline:.3rem}
+ .option small{font-size:.66rem}
+ .version-bar{font-size:.7rem}
+ .version-bar button{gap:.15rem}
 }
 </style>
 </head>
@@ -412,8 +495,27 @@ dialog::backdrop{background:#102d38aa}
     <p id="strategy-note" aria-live="polite"></p>
   </div>
   <div class="verdict" id="verdict" aria-live="polite"></div>
-  <p class="muted" id="archive">Indicative · 24 Dec 2026 archive · Check eligibility. <a href="#adjust">Edit assumptions ↓</a></p>
+  <p class="muted" id="archive">Indicative · <span id="sample"></span> · Eligibility unconfirmed. <a href="#adjust">Edit assumptions ↓</a></p>
   <section class="panel" aria-label="Plan comparison">
+    <form id="tariffs">
+      <fieldset>
+        <legend>Usage rates</legend>
+        <div class="choice">
+          <label><input type="radio" name="usageRates" value="tou" checked><span>Time of use</span></label>
+          <label><input type="radio" name="usageRates" value="single"><span>Single rate</span></label>
+          <label><input type="radio" name="usageRates" value="any"><span>Any</span></label>
+        </div>
+      </fieldset>
+      <fieldset aria-describedby="circuit">
+        <legend>Controlled load <small>e.g. separately billed hot water</small></legend>
+        <div class="choice">
+          <label><input type="radio" name="load" value="unsure" checked><span>Unsure</span></label>
+          <label><input type="radio" name="load" value="yes"><span>Yes</span></label>
+          <label><input type="radio" name="load" value="no"><span>No</span></label>
+        </div>
+      </fieldset>
+      <p class="muted" id="circuit"></p>
+    </form>
     <div class="row-controls">
       <div class="filters" role="group" aria-label="Combine filters">
         <button data-filter="vpp" aria-pressed="false">No VPP</button>
@@ -430,6 +532,7 @@ dialog::backdrop{background:#102d38aa}
       <span>Summer<br>$/day</span><span>Winter<br>$/day</span><span id="annual"></span>
     </div>
     <div id="rows"></div>
+    <p id="scope" class="muted"></p>
     <div id="review" class="check-note" hidden></div>
     <details id="adjust">
       <summary>
@@ -493,26 +596,26 @@ dialog::backdrop{background:#102d38aa}
   <details id="method">
     <summary>How the examples work</summary>
     <p>One example day per month, weighted by days in a non-leap year. Summer covers October to March (182 days) and winter covers April to September (183 days). It assumes rates stay the same, with no switching fees, extra charges, battery wear or special events. Check the offer and your equipment before switching.</p>
-    <p>Assume a Type 4 smart meter, general supply, no controlled load and a 6 kW grid import limit. Winter heating runs from 11 am to 3 pm.</p>
+    <p>Assume a Type 4 smart meter, general supply and a 6 kW grid import limit. Winter heating runs from 11 am to 3 pm. Controlled load is excluded from all costs and charging. Separate circuit prices for Free 4 ended in June 2024.</p>
     <p id="defaults-info"></p>
     <p id="storage-info">Each day repeats with the same starting and finishing charge. Leave the reserve untouched. Any spare energy kept for later carries over, with no extra credit. The battery and solar share the inverter, with 95% efficiency each way for storage. Solar serves the home first. Use eligible free charging for later shortfalls. Balanced and Maximise earnings can also top up at cheaper times if that saves more than buying directly. The battery serves evening use first, then overnight use. No grid power is bought for resale. Confirm charging rights and control.</p>
     <p id="sale-info">At 6–9 pm, only sell spare stored solar after allowing for evening and overnight use. The chart varies the share offered across the six months. Each plan takes worthwhile sales only. Selling can reduce daytime credits. The 10¢ ZEROHERO incentive includes the base rate for the first 15 kWh, then 2¢ applies in this example. Only count the separate $1 reward on days with no modelled imports during those hours.</p>
-    <p>Published purchase prices use an illustrative 10% GST uplift on the archived amounts. Solar credits use listed amounts without an uplift. Local time is assumed. The listed free blocks, OVO fair use, SolarMax clock, stored energy rights and ZEROHERO rewards are conditional. Expand each plan for its arithmetic and restrictions.</p>
+    <p>Archived supply and purchases use an illustrative 10% GST uplift. The AGL quote already includes GST. Solar credits use listed amounts without an uplift. Local time is assumed. The listed free blocks, OVO fair use, SolarMax clock, stored energy rights and ZEROHERO rewards are conditional. Expand each plan for its arithmetic and restrictions.</p>
     <p>Use “Enter or edit rates” for a flat or two-rate comparison. For a different tariff you can enter representative rates for these hours. Entries stay in this tab and clear on reload.</p>
   </details>
   </div>
 </main>
-<footer class="line"><span>Design study · Archived 24 Dec 2026 · Eligibility unconfirmed</span><a href="../audit/sapn/README.md">Plan evidence</a></footer>
+<footer class="line"><span>Design study · Archived 24–26 Dec 2026 · Eligibility unconfirmed</span><a href="README.md">Plan evidence</a></footer>
 <dialog id="editor" aria-labelledby="editor-title">
   <h2 id="editor-title">My current plan</h2>
-  <p class="sub">Use a matching archived plan to fill in its rates and time windows.</p>
+  <p class="sub">Choose a plan to fill in its known rates and time windows.</p>
   <div id="lookup">
     <label>Retailer<select id="retailer"></select></label>
     <div id="search" hidden>
-      <label id="by-name">Plan name<input type="text" id="query" placeholder="Search plans"></label>
-      <label id="by-id" hidden>Exact plan ID, including @EME<input type="text" id="plan-id" autocapitalize="off"></label>
-      <div id="matches" aria-live="polite"></div>
       <button id="mode" class="link">Find by plan ID</button>
+      <label id="by-name">Plan name<input type="text" id="query" placeholder="Search plans"></label>
+      <label id="by-id" hidden>Exact plan ID<input type="text" placeholder="Include @EME" id="plan-id" autocapitalize="off"></label>
+      <div id="matches" aria-live="polite"></div>
     </div>
     <button class="link" id="manual">Enter or edit rates</button>
   </div>
@@ -539,13 +642,122 @@ dialog::backdrop{background:#102d38aa}
 // Local design exercise. Prices are cents. The example assumes GST on
 // archived supply and purchases, with no uplift to feed-in credits.
 const $ = (id) => document.getElementById(id)
+// Postcode 5000 quote, GST already included. Keep separate from the
+// archived revisions. No public ID or controlled circuit was quoted.
+const aglRewards = {
+  id: 'agl',
+  brand: 'AGL',
+  name: 'Battery Rewards',
+  aliases: ['Energy Rewards'],
+  quote: true,
+  controlled: false,
+  caveat: '5000 quote · Check access',
+  supply: 174.603,
+  buy: [
+    [0, 48.004],
+    [1, 31.207],
+    [6, 48.004],
+    [10, 22.055],
+    [15, 48.004],
+  ],
+  sell: [
+    [0, 1],
+    [17, 26],
+    [21, 1],
+  ],
+  hours: 0,
+  shoulder: [10, 11, 12, 13, 14],
+  note: 'Schedule your own battery exports at 26¢/kWh from 5–9 pm, or keep the energy to avoid peak purchases until 1 am. Other exports earn 1¢. VPP enrolment is separate. Check your solar battery, digital meter, SA inverter or export limit of 10 kVA per phase and absence of a government feed-in tariff.',
+  condition:
+    'The <a href="https://www.agl.com.au/residential/energy/compare-plans/battery-rewards-plan">AGL Battery Rewards</a> quote for 5000 includes GST. Supply is 174.603¢/day. Imports cost 48.004¢/kWh at 6–10 am and 3 pm–1 am, 22.055¢ at 10 am–3 pm and 31.207¢ at 1–6 am. Rates can vary by address. Request the plan document to confirm your tariff.',
+}
 const gst = (n) => n * 1.1
-const plans = [
-  {
-    id: 'hero',
-    caveat: 'Check reward access',
-    planId: 'GLO1127666MRE2@EME',
-    updated: '2026-07-03T07:56:29.600Z',
+// Preserve the original conditional credit until the date override is implemented.
+function free4({ id, planId, updated, supply, controlled, shoulder }) {
+  const listed = planId === 'OVO704475MRE26@EME' && updated === '2026-09-30T14:07:42.209Z'
+  return {
+    id,
+    family: 'free4',
+    controlled,
+    shoulder: shoulder ? [10, 15] : null,
+    version: shoulder ? 'Shoulder and peak' : 'One paid rate',
+    caveat: 'Check network tariff',
+    planId,
+    updated,
+    start: '2026-10-01',
+    name: 'Free 4',
+    brand: 'OVO',
+    supply: gst(supply),
+    buy: shoulder
+      ? [
+          [0, gst(29.59)],
+          [6, gst(51.11)],
+          [10, gst(15.49)],
+          [11, 0],
+          [15, gst(15.49)],
+          [16, gst(51.11)],
+        ]
+      : [
+          [0, gst(38.1)],
+          [11, 0],
+          [15, gst(38.1)],
+        ],
+    sell: [[0, listed ? 1 : null]],
+    hours: 4,
+    freeWindow: { kWh: 24, check: 'Shared daily fair-use threshold', fairUse: true },
+    note: 'The 24 kWh daily fair-use threshold is shared with the house. Repeated excess could cost you access. The example stops at that threshold. Confirm your network tariff and charging rights with OVO.',
+    condition: listed
+      ? '<a href="https://www.energymadeeasy.gov.au/plan?id=OVO704475MRE26&amp;postcode=5000">Energy Made Easy</a> lists a 1¢ retailer credit excluding GST. Archived entries end in June 2024. The example uses the public rate conditionally. Check dates and battery rights.'
+      : 'The archived export rates ended in June 2024, before this offer began. Confirm the credit for this exact version.',
+  }
+}
+// All three 5000 revisions have identical general rates and feed-in terms.
+// The optional circuit is never available to the battery in these examples.
+function batteryEarner(id, planId, updated, version, circuit) {
+  return {
+    id,
+    planId,
+    updated,
+    start: '2026-10-27',
+    family: 'earner',
+    version,
+    controlled: Boolean(circuit),
+    circuit,
+    brand: 'Origin',
+    name: 'Battery Earner',
+    caveat: 'Check export eligibility',
+    supply: gst(167.3),
+    buy: [
+      [0, gst(30)],
+      [17, gst(53.6)],
+      [21, gst(30)],
+    ],
+    sell: [
+      [0, 2],
+      [17, 27],
+      [21, 2],
+    ],
+    hours: 0,
+    note: 'Pay peak rates and earn 27¢/kWh for eligible exports from 5–9 pm daily. Our example sells spare solar from 6–9 pm inside that window. Cover peak home use first. Schedule exports in your inverter app. Rates and export limits can change.',
+    condition:
+      'Check the network tariff and smart meter. For solar, confirm net metering, no government feed-in scheme and inverter capacity or export limited to 50 kW. Losing eligibility can cost you the credits. <a href="https://www.originenergy.com.au/solar/battery-plans/origin-battery-earner/">Origin Battery Earner ↗</a>',
+  }
+}
+// Each pair was checked against both 5000 listings. Share only the fields
+// that agree. A circuit is never a source of battery charging in this guide.
+function zerohero(controlled) {
+  const planId = controlled ? 'GLO1127667MRE2@EME' : 'GLO1127666MRE2@EME'
+  const updated = controlled ? '2026-07-03T07:57:15.594Z' : '2026-07-03T07:56:29.600Z'
+  return {
+    id: controlled ? 'hero-cl' : 'hero',
+    family: 'zerohero',
+    version: controlled ? 'Separate circuit' : 'General use',
+    vpp: 'optional',
+    requiresBoth: true,
+    controlled,
+    caveat: 'VPP optional · Check rewards',
+    planId,
+    updated,
     start: '2026-07-03',
     name: 'ZEROHERO',
     brand: 'GloBird',
@@ -564,13 +776,148 @@ const plans = [
     ],
     hours: 3,
     freeWindow: { kWh: 50, check: 'Listed daily tier conflicts with a 28-day rule' },
-    topup: gst(45),
-    note: 'The listing says 50 kWh per day, then 28¢ before GST. A 28-day rule conflicts. Confirm charging pauses and equipment access. One customer reports optional VPP membership for this revision. Confirm retailer control separately.',
+    note:
+      '<a href="https://www.globirdenergy.com.au/join-vpp/">VPP membership is optional</a>. You can schedule the battery yourself. <a href="https://www.globirdenergy.com.au/energy-saver/battery/">GloBird requires a consent checkbox at sign-up</a> but only connects your battery if you supply your inverter details. The $1/kWh VPP event credit is excluded here.' +
+      (controlled ? ' Controlled load costs 28¢/kWh before GST and is excluded from free hours.' : '') +
+      ' Requires eligible solar, battery and smart meter. Check control and charging pauses separately. The listing says 50 kWh/day, then 28¢ before GST. A 28-day rule conflicts.',
     condition:
       'If selected, the 10¢ total for the first 15 kWh from 6–9 pm includes the 2¢ base. The separate $1 reward is counted once at the selected frequency on days without imports then. Confirm access, event rules and the 0.03 kWh/hour boundary.',
-  },
+  }
+}
+
+function solarSharer(controlled) {
+  return {
+    id: controlled ? 'dodo-cl' : 'dodo',
+    family: 'sharer',
+    controlled,
+    version: controlled ? 'Allowance unknown' : '24 kWh free',
+    caveat: controlled ? 'Free limit unknown' : 'Check smart meter',
+    planId: controlled ? 'DOD1212809SRE1@EME' : 'DOD1110329SRE1@EME',
+    updated: controlled ? '2026-10-20T02:44:24.439Z' : '2026-06-30T14:07:35.996Z',
+    start: controlled ? '2026-10-20' : '2026-07-01',
+    name: 'Solar Sharer',
+    brand: 'Dodo',
+    supply: gst(163.6829),
+    buy: [
+      [0, gst(31.9735)],
+      [6, gst(53.4927)],
+      [10, gst(17.8756)],
+      [12, 0],
+      [15, gst(17.8756)],
+      [16, gst(53.4927)],
+    ],
+    shoulder: [10, 11, 15],
+    sell: [[0, 1]],
+    solarCreditLimit: 10,
+    hours: 3,
+    freeWindow: controlled
+      ? { kWh: null, check: 'Allowance and excess rate unknown' }
+      : { kWh: 24 },
+    note: controlled
+      ? 'Dodo lists a zero rate from noon to 3 pm without an allowance or excess price. We leave days that rely on it unpriced. The distributor sets separate circuit hours at 20.227¢/kWh before GST.'
+      : 'Share 24 kWh free each day from noon to 3 pm, then pay 17.8756¢/kWh before GST. Top up at that same price from 10 am to noon or 3–4 pm.',
+    condition:
+      'Check Type 4 or 4a metering and grid charging. The 1¢ credit through 30 June 2027 requires eligible solar with panels and inverter each at most 10 kW.',
+  }
+}
+
+function four4free(controlled) {
+  const first = controlled ? 8 : 10
+  const tail = controlled ? 5 : 6
+  return {
+    id: controlled ? 'four-cl' : 'four',
+    family: 'four4free',
+    controlled,
+    version: first + '¢ then ' + tail + '¢ exports',
+    caveat: 'Before discounts · Check FiT',
+    baseOnly: true,
+    planId: controlled ? 'GLO1221671MRE1@EME' : 'GLO1221670MRE1@EME',
+    updated: controlled ? '2026-11-29T14:05:28.709Z' : '2026-11-29T14:05:28.707Z',
+    start: '2026-11-30',
+    name: 'FOUR4FREE',
+    brand: 'GloBird',
+    supply: gst(180),
+    buy: [
+      [0, gst(33)],
+      [11, 0],
+      [15, gst(33)],
+      [16, gst(58)],
+      [23, gst(33)],
+    ],
+    sell: [
+      [0, 0],
+      [16, first],
+      [23, 0],
+    ],
+    exportTier: { kWh: 30, tail },
+    hours: 4,
+    freeWindow: { kWh: 30 },
+    note: 'Eligible smart meter required. Share 30 kWh daily from 11 am to 3 pm, then pay 20¢/kWh before GST. Controlled load is excluded. The daily examples omit conditional 1% direct debit and 2% on-time discounts. Check how they combine before comparing annual costs.',
+    condition:
+      'At 4–11 pm the first 30 kWh earn ' +
+      first +
+      '¢/kWh, then ' +
+      tail +
+      '¢. We assume daily tiers and 0¢ otherwise from the wording. The rate fields say yearly and only list 0¢ for 11 pm to midnight. Confirm daytime rates and stored solar rights.',
+  }
+}
+
+// Flow's example import figures are adjusted against wholesale prices.
+// The general tariff type and timed export tiers remain useful independently.
+function flowPower(id, planId, updated, usage) {
+  const free = id === 'flow-free'
+  const first = free ? 20 : 35
+  const tail = free ? 5 : 10
+  return {
+    id,
+    planId,
+    updated,
+    usage,
+    start: free ? '2026-10-01' : '2026-11-25',
+    end: '2027-07-31',
+    name: free ? '4Free' : 'Happy Hour',
+    aliases: [(free ? '4Free' : 'Happy Hour') + ' Battery + Solar'],
+    brand: 'Flow Power',
+    family: free ? undefined : 'happy',
+    version: free ? undefined : usage === 'single' ? 'Single rate' : 'Time of use',
+    controlled: false,
+    requiresBoth: true,
+    variable: true,
+    caveat: 'Wholesale adjustment',
+    supply: gst(free ? 227.520775 : 227.5208),
+    buy: free
+      ? [
+          [0, null],
+          [11, 0],
+          [15, null],
+        ]
+      : [[0, null]],
+    sell: [
+      [0, 0],
+      [17.5, first],
+      [21.5, 0],
+    ],
+    exportTier: { kWh: 15, tail },
+    hours: free ? 4 : 0,
+    freeWindow: free ? { kWh: 32, hourly: 8, check: 'Also capped at 8 kWh per hour' } : null,
+    note:
+      'From 5:30 to 9:30 pm, the first 15 kWh each day earn ' +
+      first +
+      '¢/kWh, then ' +
+      tail +
+      '¢. Other exports earn 0¢. Confirm stored solar rights.' +
+      (free
+        ? ' From 11 am to 3 pm, share up to 8 kWh per hour and 32 kWh in total. Excess uses the adjusted rate.'
+        : ''),
+    condition:
+      'Battery + Solar version. Requires solar, battery and a smart meter. Check direct debit and metering fees. The retailer estimates purchases for 5 kW solar and 12.5 kWh storage. Your monthly adjustment depends on usage against five-minute wholesale prices, so we omit net costs.',
+  }
+}
+const plans = [
+  zerohero(false),
   {
     id: 'max',
+    controlled: false,
     caveat: 'Check local hours',
     planId: 'COV1117616MRE3@EME',
     updated: '2026-09-30T14:05:31.090Z',
@@ -593,38 +940,45 @@ const plans = [
     ],
     hours: 3,
     freeWindow: { kWh: 50 },
-    topup: gst(15),
     note: 'Assumes local time, overnight access and successive tiers. The first 50 kWh at midday are free, then 31.97¢ before GST. The first 30 kWh in the evening earn 15¢, then 5¢. Confirm eligibility and which energy can be resold.',
     condition:
       'The listing specifies fixed AEST. If that overrides local time, buy 11:30–14:30 and sell 18:30–21:30 in summer. In winter buy 10:30–13:30 and sell 17:30–20:30. The estimates use the local-time reading only.',
   },
-  {
+  free4({
+    id: 'ovo-one',
+    planId: 'OVO704473MRE26@EME',
+    updated: '2026-09-30T14:07:51.065Z',
+    supply: 188.23,
+    controlled: false,
+    shoulder: false,
+  }),
+  free4({
     id: 'ovo',
-    caveat: '24 kWh fair use',
     planId: 'OVO704475MRE26@EME',
     updated: '2026-09-30T14:07:42.209Z',
-    start: '2026-10-01',
-    name: 'Free 4',
-    brand: 'OVO',
-    supply: gst(188.23),
-    buy: [
-      [0, gst(29.59)],
-      [6, gst(51.11)],
-      [10, gst(15.49)],
-      [11, 0],
-      [15, gst(15.49)],
-      [16, gst(51.11)],
-    ],
-    sell: [[0, 1]],
-    hours: 4,
-    freeWindow: { kWh: 24, check: 'Shared daily fair-use threshold' },
-    topup: gst(15.49),
-    note: 'The 24 kWh daily fair-use threshold is shared with the house. Repeated excess could cost you access. The example stops at that threshold and moves extra charging to paid hours. This does not establish the price of a kWh over the threshold.',
-    condition:
-      '<a href="https://www.energymadeeasy.gov.au/plan?id=OVO704475MRE26&amp;postcode=5000">Energy Made Easy</a> lists a 1¢ retailer credit excluding GST. Archived entries end in June 2024. The example uses the public rate conditionally. Check dates and battery rights.',
-  },
+    supply: 188.23,
+    controlled: false,
+    shoulder: true,
+  }),
+  free4({
+    id: 'ovo-one-cl',
+    planId: 'OVO704474MRE26@EME',
+    updated: '2026-09-30T14:07:45.942Z',
+    supply: 188.2,
+    controlled: true,
+    shoulder: false,
+  }),
+  free4({
+    id: 'ovo-cl',
+    planId: 'OVO704476MRE26@EME',
+    updated: '2026-09-30T14:07:42.394Z',
+    supply: 188.17,
+    controlled: true,
+    shoulder: true,
+  }),
   {
     id: 'flat',
+    controlled: false,
     caveat: 'Check network tariff',
     planId: 'FXP1125552SRE1@EME',
     updated: '2026-07-01T00:32:10.439Z',
@@ -635,12 +989,54 @@ const plans = [
     buy: [[0, gst(38.100273)]],
     sell: [[0, 3]],
     hours: 0,
-    topup: gst(38.100273),
     note: 'One import rate all day. The example assumes the standard kWh unit for the missing field. Check network eligibility, fees and the solar agreement.',
+  },
+  batteryEarner('origin', 'ORI1214874MRE1@EME', '2026-10-27T02:32:35.800Z', 'General use'),
+  batteryEarner(
+    'origin-cl',
+    'ORI1206310MRE1@EME',
+    '2026-10-27T02:32:35.846Z',
+    'Flat circuit rate',
+    '22.19¢/kWh all day',
+  ),
+  batteryEarner(
+    'origin-tou',
+    'ORI1214875MRE1@EME',
+    '2026-10-27T02:32:35.766Z',
+    'Timed circuit rates',
+    '13.95¢ 9:30 am–4:30 pm<small>28.74¢ 11:30 pm–6:30 am · 42.16¢ otherwise</small>',
+  ),
+  zerohero(true),
+  solarSharer(false),
+  solarSharer(true),
+  four4free(false),
+  four4free(true),
+  flowPower('flow-free', 'FP11199378MRE1@EME', '2026-09-30T14:05:50.178Z', 'tou'),
+  flowPower('happy', 'FP11199048MRE2@EME', '2026-11-25T01:00:32.614Z', 'tou'),
+  flowPower('happy-flat', 'FP11199047MRE2@EME', '2026-11-25T01:00:32.378Z', 'single'),
+  {
+    id: 'standing',
+    name: 'Standing Offer',
+    brand: 'AGL',
+    planId: 'AGL15385SRE34@EME',
+    updated: '2026-12-09T01:02:51.843Z',
+    start: '2026-12-09',
+    controlled: false,
+    caveat: 'Check network tariff',
+    hours: 0,
+    supply: gst(163.6828),
+    buy: [[0, gst(38.1002)]],
+    sell: [[0, 0]],
+    note: 'The same import rate applies either side of 4,000 kWh a year. The example assumes the standard kWh unit and excludes optional GreenPower. Check network access. With a listed 0¢ retailer credit, use spare solar at home first.',
   },
 ]
 const coverage = [
-  { postcode: '5000', place: 'Adelaide', network: 'SA Power Networks', offers: plans },
+  {
+    postcode: '5000',
+    place: 'Adelaide',
+    network: 'SA Power Networks',
+    offers: [...plans, aglRewards],
+  },
 ]
 const networksFor = (code) => coverage.filter((area) => area.postcode === code)
 let home,
@@ -649,9 +1045,10 @@ let home,
   pair = ['hero', 'max']
 const filters = new Set(),
   saved = new Set(),
-  expanded = new Set()
-let review = false
-const allPlans = () => (custom ? [...plans, custom] : plans)
+  expanded = new Set(),
+  choices = new Map(),
+  comparing = new Set()
+const allPlans = () => [...plans, aglRewards, custom].filter(Boolean)
 const byId = (id) => allPlans().find((p) => p.id === id)
 const selected = (id) => filters.has(id)
 const escaped = (text) =>
@@ -665,7 +1062,7 @@ const number = (n) => Number(n.toFixed(2)).toString()
 const money = (cents, digits = 2) =>
   (cents <= -50 / 10 ** digits ? '−' : '') + '$' + (Math.abs(cents) / 100).toFixed(digits)
 const cents = (n) => (n === null ? 'Unknown' : number(n) + '¢')
-const time = (h) => String(h).padStart(2, '0') + ':00'
+const time = (h) => String(Math.floor(h)).padStart(2, '0') + (h % 1 ? ':30' : ':00')
 const rateAt = (bands, h) => bands.findLast(([from]) => from <= h)[1]
 let strategy = 'balanced'
 const tags = {
@@ -735,7 +1132,7 @@ function settings() {
   return s
 }
 function sellBands(p, s) {
-  return p.id === 'hero' && s.rewards
+  return p.family === 'zerohero' && s.rewards
     ? [
         [0, 0],
         [16, 2],
@@ -753,56 +1150,127 @@ function estimate(p, s) {
     summer,
     winter,
     year:
-      summer.net === null || winter.net === null
+      p.controlled ||
+      p.baseOnly ||
+      ((p.family === 'earner' || p.quote) && !s.solar) ||
+      summer.net === null ||
+      winter.net === null
         ? null
         : guide.count('summer') * summer.net + guide.count('winter') * winter.net,
   }
 }
+const tariff = () => $('tariffs').elements
+const usageType = (p) => p.usage ?? (p.buy.length === 1 ? 'single' : 'tou')
+const controlledLabel = (p) => (p.controlled ? 'With controlled load' : 'No controlled load')
+function versionTitle(p) {
+  if (home.battery && p.family === 'free4' && p.shoulder) return 'Cheaper top-ups'
+  if (!home.solar && p.family === 'four4free') return '30 kWh free'
+  return p.version
+}
+const versionLabel = (p) => versionTitle(p) + (p.controlled ? ' · Controlled load' : '')
+// Keep the current revision identifiable when two rows belong to the same plan.
+const displayName = (p) =>
+  p.family === 'free4' && p.family === byId(current)?.family
+    ? name(p) + (p.id === current ? ' (current)' : ' · ' + versionTitle(p))
+    : name(p)
+
+function filterReason(p, s) {
+  const { usageRates, load } = tariff()
+  if (selected('saved') && !saved.has(p.id)) return 'Not shortlisted'
+  if (usageRates.value !== 'any' && usageRates.value !== usageType(p))
+    return usageType(p) === 'single' ? 'Single rate' : 'Time of use'
+  if (load.value !== 'unsure' && (load.value === 'yes') !== p.controlled) return controlledLabel(p)
+  if (selected('vpp') && p.vpp === 'required') return 'Assume VPP required'
+  if (selected('free') && !p.hours) return 'No free window'
+  if (selected('evening') && !(rateAt(sellBands(p, s), 19) > rateAt(p.sell, 13)))
+    return 'No evening boost'
+  return ''
+}
+
+// Only compare like circuits. With no answer, use general supply alone.
+// Prefer a complete example, then the winter day if export evidence is missing.
+function suggestVersion(matches) {
+  const general = matches.filter((r) => !r.p.controlled)
+  const pool = general.length ? general : matches
+  // Other families have one applicable circuit, identical general rates
+  // or no annual estimate. Keep the catalogue order for inspection.
+  if (pool[0]?.p.family !== 'free4') return pool[0]
+  const priced = pool.filter((r) => Number.isFinite(r.year))
+  if (priced.length) return priced.reduce((a, b) => (a.year <= b.year ? a : b))
+  const winter = pool.filter((r) => Number.isFinite(r.winter?.net))
+  return winter.length ? winter.reduce((a, b) => (a.winter.net <= b.winter.net ? a : b)) : pool[0]
+}
+
 function selection(s) {
   const base = byId(current)
-  const missing = (p) => p.id === 'hero' && !home.both
-  const matches = (p) =>
-    (!selected('saved') || saved.has(p.id)) &&
-    (!selected('free') || p.hours > 0) &&
-    (!selected('evening') || rateAt(sellBands(p, s), 19) > rateAt(p.sell, 13))
+  const missing = (p) =>
+    (p.requiresBoth && !home.both) ||
+    (p.quote && !home.battery) ||
+    (p.family === 'earner' && !home.solar && !home.battery)
   const { offers } = home.area
   const outside = base && (base === custom ? base.area !== home.area : !offers.includes(base))
-  const eligible = offers.filter((p) => !missing(p) && matches(p))
-  const pending = selected('vpp') && base?.id !== 'hero' && eligible.some((p) => p.id === 'hero')
-  const others = eligible.filter((p) => p !== base && !(p.id === 'hero' && pending))
   const row = (p) => (s.days ? estimate(p, s) : { p })
   const reference = base && (outside || missing(base) ? { p: base } : row(base))
+  if (reference && !outside && base !== custom) reference.excluded = filterReason(base, s)
+  const rows = []
+  // Group only the explicitly curated versions. A matching name carries no terms.
+  const available = offers.filter((p) => !missing(p))
+  for (const group of Map.groupBy(available, (p) => p.family ?? p.id).values()) {
+    const first = group[0]
+    if (!first.family) {
+      if (first === base || filterReason(first, s)) continue
+      rows.push(row(first))
+      continue
+    }
+    const options = group.map((p) => ({ ...row(p), excluded: filterReason(p, s) }))
+    const matches = options.filter((r) => !r.excluded)
+    const choice = options.find((r) => r.p.id === choices.get(first.family)?.id)
+    const automatic = suggestVersion(matches)
+    const pick = choice && !choice.excluded ? choice : automatic
+    // A retained choice outside the filters is for inspection only.
+    const retain = choice && (!selected('saved') || saved.has(choice.p.id))
+    const showing = pick ?? (retain ? choice : null)
+    const panel = { options, matches, choice, automatic }
+    if (showing && showing.p !== base) rows.push({ ...showing, panel })
+    else if (group.includes(base)) reference.panel = panel
+  }
   const held = reference && (outside || missing(base) || reference.year === null) ? reference : null
   const baseline = held ? null : reference
-  const rows = others.map(row)
   if (baseline) rows.unshift(baseline)
+  const comparable = rows.filter((r) => Number.isFinite(r.year) && (!r.excluded || r === baseline))
   return {
     rows,
+    comparable,
     baseline,
-    pending,
     held,
     outside,
     mismatch: base && missing(base),
-    equipment: offers.some(missing),
+    equipment: offers.some((p) => p.requiresBoth && missing(p)),
   }
 }
 function timeline(p, view, s) {
   const buying = view === 'buy',
     bands = buying ? p.buy : sellBands(p, s)
   const limit = buying && p.freeWindow
-  const describe = (_, i) => {
-    const [h, v] = bands[i],
-      end = bands[i + 1]?.[0] ?? 24
-    const detail = limit && v === 0
-      ? `Free ${limit.kWh} kWh · ${limit.check ?? 'First daily tier'}`
-      : cents(v) + '/kWh'
+  const tier = !buying && p.exportTier
+  const describe = ([h, v], i) => {
+    const end = bands[i + 1]?.[0] ?? 24
+    let detail = cents(v) + '/kWh'
+    if (limit && v === 0) {
+      detail =
+        limit.kWh === null
+          ? 'Zero tier · ' + limit.check
+          : `Free ${limit.kWh} kWh · ${limit.check ?? 'First daily tier'}`
+    } else if (tier && v > 0) {
+      detail += ` for the first ${tier.kWh} kWh, then ${cents(tier.tail)}/kWh`
+    } else if (buying && p.variable) detail = 'Wholesale-adjusted imports'
     return time(h) + '–' + time(end) + ' · ' + detail
   }
   const html = bands
     .map(([h, v], i) => {
       const end = bands[i + 1]?.[0] ?? 24,
         len = end - h
-      const bonus = !buying && p.id === 'hero' && h === 18
+      const bonus = !buying && p.family === 'zerohero' && h === 18
       const kind =
         v === null
           ? 'missing'
@@ -811,7 +1279,7 @@ function timeline(p, view, s) {
               ? 'free'
               : v < 25
                 ? 'cheap'
-                : v >= 50
+                : v >= 50 || (p.id === 'agl' && v === rateAt(p.buy, 17))
                   ? 'peak'
                   : ''
             : bonus
@@ -821,15 +1289,16 @@ function timeline(p, view, s) {
                 : v > rateAt(p.sell, 13)
                   ? 'higher'
                   : ''
-      const label =
-        v === null
-          ? '—'
-          : buying && v === 0
-            ? limit
-              ? `<span class="free-label">Free${limit.check ? '*' : ''} <span>${limit.kWh}kWh</span></span>`
-              : 'Free'
-            : Math.round(v) + '¢' + (bonus || (!buying && p.id === 'ovo') ? '*' : '')
-      return `<span class="band ${kind}" title="${describe(v, i)}" style="width:${(len / 24) * 100}%">${len >= 2 ? label : ''}</span>`
+      let label
+      if (v === null) label = buying && p.variable ? 'Variable' : '—'
+      else if (buying && v === 0) {
+        label = limit
+          ? `<span class="free-label">Free${limit.check ? '*' : ''} <span>${limit.kWh === null ? 'Limit?' : limit.kWh + 'kWh'}</span></span>`
+          : 'Free'
+      } else if (tier && v > 0) {
+        label = `<span class="free-label">${v}¢ <span>${tier.kWh}kWh</span></span>`
+      } else label = Math.round(v) + '¢' + (bonus || (!buying && p.id === 'ovo') ? '*' : '')
+      return `<span class="band ${kind}${len === 2 ? ' short-rate' : ''}" title="${describe(bands[i], i)}" style="width:${(len / 24) * 100}%">${len >= 2 ? label : ''}</span>`
     })
     .join('')
   return `<div class="track" role="img" aria-label="${view} · ${bands.map(describe).join(', ')}">${html}</div>`
@@ -838,23 +1307,26 @@ function breakdown(r) {
   const { p, summer, winter } = r
   const parts = [
     ['Supply', 'supply'],
-    ['Midday, heating + night', 'ordinary'],
+    [p.family === 'earner' || p.quote ? 'Other imports' : 'Midday, heating + night', 'ordinary'],
     ['Paid refill', 'paid'],
     ['Peak imports', 'peak'],
     ['Daytime exports', 'daytime', -1],
-    ['Evening exports', 'evening', -1],
+    [p.variable ? 'Possible export credit' : 'Evening exports', 'evening', -1],
     ['Low-import reward', 'reward', -1],
     ['Net cost', 'net'],
   ]
   const lines = parts
-    .filter(([_, k]) => k === 'net' || summer[k] || winter[k])
+    .filter(
+      ([_, k]) => k === 'net' || summer[k] || winter[k] || summer[k] === null || winter[k] === null,
+    )
     .map(
       ([label, k, sign = 1]) =>
-        `<tr><td>${label}</td><td>${money(summer[k] * sign)}</td><td>${money(winter[k] * sign)}</td></tr>`,
+        `<tr><td>${label}</td><td>${!Number.isFinite(summer[k]) ? '—' : money(summer[k] * sign)}</td><td>${!Number.isFinite(winter[k]) ? '—' : money(winter[k] * sign)}</td></tr>`,
     )
     .join('')
   const action = (d, label) => {
     const parts = []
+    if (d.freeHouse > 0) parts.push(number(d.freeHouse) + ' kWh for the house in free hours')
     if (d.inWindow > 0)
       parts.push(
         number(d.inWindow) +
@@ -862,61 +1334,263 @@ function breakdown(r) {
           number(d.inWindow * guide.efficiency) +
           ' kWh available later)',
       )
-    if (d.outside > 0)
+    if (d.shoulderInput > 0)
       parts.push(
-        number(d.outside) +
-          ' kWh of paid top-ups ' +
-          (p.id === 'ovo' ? 'in shoulder hours or overnight' : 'overnight'),
+        number(d.shoulderInput) +
+          ' kWh of paid top-ups at ' +
+          (p.quote
+            ? '10 am–3 pm'
+            : p.family === 'sharer'
+              ? '10 am–noon and 3–4 pm'
+              : '10–11 am and 3–4 pm'),
       )
+    if (d.outside > d.shoulderInput + 1e-8)
+      parts.push(number(d.outside - d.shoulderInput) + ' kWh of paid top-ups overnight')
     if (d.sold > 0) parts.push(number(d.sold) + ' kWh sold at 6–9 pm')
     if (d.daytimeKWh > 0) parts.push(number(d.daytimeKWh) + ' kWh exported directly')
     if (home.battery && !d.sold) parts.push('no forced sales')
-    if (p.id === 'hero' && d.reward) parts.push(number(d.reward) + '¢ average daily reward')
-    else if (p.id === 'hero' && d.peak > 0)
+    if (p.family === 'zerohero' && d.reward) parts.push(number(d.reward) + '¢ average daily reward')
+    else if (p.family === 'zerohero' && d.peak > 0)
       parts.push('evening imports rule out the $1 reward here')
     return parts.length ? `<p><b>${label}</b> · ${parts.join(' · ')}</p>` : ''
   }
   const actions = action(summer, 'Summer') + action(winter, 'Winter')
   const charging = actions ? '<h3>Average day</h3>' + actions : ''
   return `<div class="explain"><div><table><thead><tr><th>Per day</th><th>Summer</th><th>Winter</th></tr></thead><tbody>${lines}</tbody></table>
-    <small>Annual example ${money(r.year, 0)} · Daily figures rounded for display.</small></div>
+    <small>${r.year === null ? 'Annual cost unavailable' : 'Annual example ' + money(r.year, 0)} · Daily figures rounded for display.</small></div>
     <div>${charging}
-    <p>${p.note}</p>${p.planId ? '<p class="muted">' + p.planId + ' · Updated ' + p.updated + '</p>' : ''}${p.condition ? '<p>' + p.condition + '</p>' : ''}</div></div>`
+    ${terms(p)}</div></div>`
 }
-function planRow(r, baseline, s, checking = false) {
+function terms(p) {
+  const dates = p.planId
+    ? `<p class="muted">${p.planId} · From ${p.start}${p.end ? ' to ' + p.end : ''} · Updated ${p.updated}</p>`
+    : ''
+  return `<p>${p.note}</p>${p.condition ? '<p>' + p.condition + '</p>' : ''}${dates}`
+}
+function versionReason(r) {
+  const { p, winter, panel } = r
+  if (!winter || r.excluded) return ''
+  if (p.family === 'zerohero') return 'You can manage your own battery on either version.'
+  if (p.family === 'sharer')
+    return p.controlled
+      ? 'Confirm the free allowance before relying on a midday refill.'
+      : 'The version without controlled load lists the daily allowance and excess rate.'
+  if (p.family === 'four4free')
+    return 'Only general use qualifies for the free window. Discounts could change the comparison.'
+  if (p.family === 'happy')
+    return 'Match the import tariff to your bill. Both have the same export window.'
+  if (p.family === 'earner') {
+    if (!home.solar) return 'Confirm access without solar. No grid energy is resold.'
+    if (p.controlled) return 'Match the separate circuit on your bill. Its use is excluded here.'
+    if (r.summer.sold > 0)
+      return `Sell ${number(r.summer.sold)} kWh of spare solar on a summer evening at 27¢/kWh if eligible.`
+    return 'Exports earn 27¢/kWh from 5–9 pm, when purchases also cost more.'
+  }
+  const other = panel.matches.find((x) => x.p.controlled === p.controlled && x.p !== p)
+  if (Number.isFinite(r.year) && other?.year === null)
+    return 'Only this version has a listed export credit we can test.'
+  if (winter.net === null) return 'Check the export rate before comparing costs.'
+  const delta = Number.isFinite(other?.winter.net) ? other.winter.net - winter.net : 0
+  const less = delta >= 100 ? money(delta) : Math.round(delta) + '¢'
+  if (delta >= 0.5 && winter.shoulderInput > 0.005)
+    return `Top up ${number(winter.shoulderInput)} kWh at ${cents(rateAt(p.buy, 10))}/kWh for ${less} less per winter day.`
+  if (delta >= 0.5 && winter.peak > 0 && !p.shoulder)
+    return `Pay ${cents(rateAt(p.buy, 17))}/kWh in the evening. That’s ${less} less per winter day overall.`
+  if (winter.shoulderInput > 0.005)
+    return `Top up ${number(winter.shoulderInput)} kWh at ${cents(rateAt(p.buy, 10))}/kWh on a winter day.`
+  if (winter.outside > 0.005) return `Top up ${number(winter.outside)} kWh overnight in winter.`
+  if (winter.peak > 0 && !p.shoulder)
+    return `Buy as needed at ${cents(rateAt(p.buy, 17))}/kWh outside free hours.`
+  if (winter.inWindow > 0)
+    return `Use ${number(winter.inWindow)} kWh of free charging on a winter day.`
+  return p.shoulder
+    ? 'Lower prices overnight and either side of the free hours.'
+    : 'Same price outside the free hours.'
+}
+
+// Keep each comparison about the difference between these particular versions.
+const versionInfo = {
+  free4: {
+    title: 'Rates outside free hours · ¢/kWh',
+    intro:
+      'All four use time-of-use pricing. We assume up to 24 kWh free from 11 am to 3 pm, shared across the home and battery. Daily costs cover general use only.',
+    rates: (plan) =>
+      plan.shoulder
+        ? `${cents(rateAt(plan.buy, 10))} at 10–11 am & 3–4 pm<small>${cents(rateAt(plan.buy, 1))} midnight–6 am · ${cents(rateAt(plan.buy, 17))} peak</small>`
+        : `${cents(rateAt(plan.buy, 17))} outside free hours<small>No evening peak premium</small>`,
+    check:
+      'A Type 4 smart meter alone doesn’t confirm access. Check which network tariff OVO offers at your address. The separate circuit rates expired in June 2024. We exclude that circuit from costs and battery charging.',
+  },
+  earner: {
+    title: 'Controlled load · ¢/kWh',
+    intro:
+      'All three have the same general rates and 5–9 pm export boost. Only the separate circuit changes. Daily figures exclude that circuit.',
+    rates: (plan) => plan.circuit ?? 'No separate circuit',
+    check:
+      'Check which circuit tariff your meter supports. We assume no battery access to separately billed power.',
+  },
+  zerohero: {
+    title: 'Controlled load',
+    intro:
+      'VPP membership is optional on both versions. Both require eligible solar, a battery and smart metering. General prices and conditional rewards match.',
+    rates: (p) =>
+      p.controlled ? '28¢/kWh separate circuit before GST' : 'No separate circuit',
+    check: 'GloBird requires a consent checkbox at sign-up. VPP connection needs your inverter details. Check reward eligibility separately.',
+  },
+  sharer: {
+    title: 'Noon–3 pm allowance',
+    intro: 'Both list a zero rate. Only one gives a daily limit and an excess price.',
+    rates: (p) =>
+      p.controlled
+        ? 'Limit and excess price unknown<small>20.227¢/kWh separate circuit before GST</small>'
+        : '24 kWh/day, then ' + cents(rateAt(p.buy, 10)) + '/kWh',
+    check:
+      'Check metering and solar eligibility for the 1¢ credit. Separately billed use is excluded.',
+  },
+  four4free: {
+    title: '4–11 pm export rates',
+    intro:
+      'Both share 30 kWh of free general use from 11 am to 3 pm. The evening export rates differ.',
+    rates: (p) =>
+      cents(rateAt(p.sell, 19)) +
+      ' for 30 kWh, then ' +
+      cents(p.exportTier.tail) +
+      '/kWh' +
+      (p.controlled ? '<small>27¢/kWh separate circuit before GST</small>' : ''),
+    check:
+      'Check the daily reset, daytime credit and payment discounts. Separate circuit use is excluded.',
+  },
+  happy: {
+    title: 'Import tariff',
+    intro:
+      'Both Battery + Solar versions offer 35¢/kWh for the first 15 kWh from 5:30–9:30 pm, then 10¢.',
+    rates: (p) => p.version + ' with monthly adjustment',
+    check: 'Check your network tariff. Neither import estimate gives a fixed price for this home.',
+  },
+}
+function versionPanel(r) {
+  const { p, panel } = r
+  const { options, matches, choice, automatic } = panel
+  const open = comparing.has(p.family)
+  const detailsOpen = expanded.has(p.id)
+  const locked = choice?.p === p
+  const origin = p.family === 'earner'
+  const info = versionInfo[p.family]
+  // Only Free 4 has a worked winter fallback when annual prices are unavailable.
+  const ranked =
+    Number.isFinite(automatic?.year) ||
+    (p.family === 'free4' && Number.isFinite(automatic?.winter?.net))
+  const status =
+    p.id === current ? 'Current' : locked ? 'Your choice' : ranked ? 'Suggested' : 'For review'
+  const mismatch = choice?.excluded
+    ? `<span class="caveat">${locked ? 'Outside your filters' : 'Your choice of ' + versionLabel(choice.p) + ' is outside your filters'} · ${choice.excluded}</span>`
+    : ''
+  const count = matches.length + ' of ' + options.length
+  const description = count + (matches.length === 1 ? ' matches' : ' match') + ' your filters'
+  const reason =
+    p.family === 'free4' || (origin && !home.solar) || (detailsOpen && !open)
+      ? versionReason(r)
+      : ''
+  const summary = `<div class="version-bar">
+    <p aria-live="polite"><b>${status} · ${versionLabel(p)}</b>
+    ${reason ? '<span class="reason">' + reason + '</span>' : ''}</p>
+    <button class="link" data-versions="${p.family}" aria-label="Compare versions of ${name(p)} · ${description}" aria-expanded="${open}" aria-controls="versions-${p.family}">
+      <span class="long">Compare versions <small>· ${description}</small></span>
+      <span class="short">Compare <small>· ${matches.length}/${options.length}</small></span>
+    </button>
+    ${mismatch}
+  </div>`
+  const id = 'versions-' + p.family
+  if (!open) return summary + `<div id="${id}" hidden></div>`
+  const card = (option) => {
+    const { p: plan, excluded } = option
+    const shown = p === plan
+    const price = (k) => (Number.isFinite(option[k]?.net) ? money(option[k].net) : '—')
+    const rates = info.rates(plan)
+    const label = [
+      plan.id === current ? 'Current' : '',
+      choice === option ? 'Your choice' : '',
+      ranked && option === automatic ? 'Suggested' : '',
+      saved.has(plan.id) ? '★ Shortlisted' : '',
+    ]
+      .filter(Boolean)
+      .join(' · ')
+    const button = option === choice ? '✓ Selected' : shown ? 'Keep this version' : 'Select version'
+    const action =
+      excluded || plan.id === current
+        ? `<span class="status">${excluded ? 'Outside filters' : 'Current plan'}</span>`
+        : `<button data-choose="${plan.id}" aria-pressed="${option === choice}" aria-label="${button} · ${versionLabel(plan)}">${button}</button>`
+    return `<div class="option ${shown ? 'shown' : ''} ${excluded ? 'outside' : ''}" data-version="${plan.id}">
+      <div>${label ? '<div class="badge">' + label + '</div>' : ''}<b>${versionTitle(plan)}</b>
+      <small>${controlledLabel(plan)}</small><small>${plan.planId}</small></div>
+      <div class="rates">${rates}<small>${number(plan.supply)}¢/day supply${home.solar && plan.family === 'free4' ? (plan.sell[0][1] === null ? ' · Export unknown' : ' · 1¢ export*') : ''}</small></div>
+      <div class="totals"><b><small>Summer</small>${price('summer')}</b><b><small>Winter</small>${price('winter')}</b></div>
+      ${action}
+    </div>`
+  }
+  const switching = choice
+    ? `<button data-auto="${p.family}" class="link">Use automatic suggestion</button>`
+    : ''
+  return (
+    summary +
+    `<div class="versions" id="${id}">
+    <div class="line"><h3>${info.title}</h3>${switching}</div>
+    <p class="muted">${info.intro}</p>
+    ${[...matches, ...options.filter((o) => o.excluded)].map(card).join('')}
+    <p class="sub">${info.check}${p.family === 'free4' && home.solar ? ' The 1¢ export credit is conditional on the listed version. A dash means we need a price to value exports.' : ''}</p>
+  </div>`
+  )
+}
+function planRow(r, baseline, s) {
   const { p } = r
   const pinned = saved.has(p.id),
     open = expanded.has(p.id),
     active = r === baseline
-  const diff = baseline ? baseline.year - r.year : 0
+  const diff = baseline && Number.isFinite(r.year) ? baseline.year - r.year : null
   const cost = (value, season) =>
-    `<div class="num ${value < 0 ? 'credit' : ''}"><span class="mobile">${season}</span>${checking || !Number.isFinite(value) ? '—' : money(value)}</div>`
+    `<div class="num ${value < 0 ? 'credit' : ''}"><span class="mobile">${season}</span>${!Number.isFinite(value) ? '—' : money(value)}</div>`
   let change = Number.isFinite(r.year) ? money(r.year, 0) : '—',
     style = ''
-  if (checking) change = 'Check VPP'
-  else if (active) {
+  if (active) {
     change = 'Current'
     style = 'ref'
-  } else if (baseline && s.days) {
+  } else if (r.excluded) change = '—'
+  else if (Number.isFinite(diff)) {
     style = diff >= 0 ? 'win' : 'loss'
     change =
       Math.abs(diff) < 50
         ? 'Even'
         : (diff > 0 ? 'Save ' : 'Pay ') + money(Math.abs(diff), 0) + (diff < 0 ? ' more' : '')
   }
-  return `<section class="plan ${active ? 'baseline' : ''}">
+  // With one match, expose the other revisions through the plan name.
+  // Keep an open comparison or a conflict with an earlier choice visible.
+  const singleMatch = r.panel?.matches.length === 1 && !r.panel.choice?.excluded
+  const showVersions = r.panel && (!singleMatch || open || comparing.has(p.family))
+  const identify =
+    p.version && !showVersions && (active || r.panel?.choice || p.family === byId(current)?.family)
+  const caveat =
+    p.solarCreditLimit && s.solar > p.solarCreditLimit
+      ? 'Over 10 kW · Check credit'
+      : (p.quote || p.family === 'earner') && !home.solar
+        ? 'Check access without solar'
+        : p.caveat
+  return `<section class="plan ${active ? 'baseline' : ''}" ${singleMatch ? 'data-single-match' : ''}>
     <div class="grid">
       <div class="star-name">
-        <button class="star" aria-label="Shortlist ${name(p)}" data-star="${p.id}" aria-pressed="${pinned}">${pinned ? '★' : '☆'}</button>
+        <button class="star" aria-label="Shortlist ${name(p)}${p.version ? ' · ' + versionLabel(p) : ''}" data-star="${p.id}" aria-pressed="${pinned}">${pinned ? '★' : '☆'}</button>
         <div><button class="name" data-plan="${p.id}" aria-controls="detail-${p.id}" aria-expanded="${open}">${name(p)}</button>
         <small>${p.brand} · ${money(p.supply)}/day</small>
-        <small class="caveat">${p.caveat}${p.id === 'ovo' && home.solar ? ' · Check 1¢ dates' : ''}</small></div>
+        ${identify ? '<small>' + versionLabel(p) + '</small>' : ''}
+        <small class="caveat">${caveat}${p.family === 'free4' && home.solar ? (p.sell[0][1] === null ? ' · Export unknown' : ' · Check 1¢ dates') : ''}</small>
+        ${p.controlled ? '<small class="caveat">General use only</small>' : ''}
+        ${active && r.excluded ? '<small class="caveat">Outside filters · ' + r.excluded + '</small>' : ''}</div>
       </div>
       <div class="tracks">${timeline(p, 'buy', s)}${home.solar ? timeline(p, 'sell', s) : ''}</div>
       ${cost(r.summer?.net, 'Summer')}${cost(r.winter?.net, 'Winter')}
       <div class="num ${style}"><span class="mobile">Per year</span>${change}</div>
     </div>
-    <div id="detail-${p.id}" ${open ? '' : 'hidden'}>${open ? (!Number.isFinite(r.year) ? '<div class="explain">' + p.note + '</div>' : breakdown(r)) : ''}</div>
+    ${showVersions ? versionPanel(r) : ''}
+    <div id="detail-${p.id}" ${open ? '' : 'hidden'}>${open ? (!r.summer ? '<div class="explain"><div>' + terms(p) + '</div></div>' : breakdown(r)) : ''}</div>
   </section>`
 }
 function reason(p, k, d, s) {
@@ -924,8 +1598,9 @@ function reason(p, k, d, s) {
     return `${number(d.inWindow)} kWh of free charging if eligible`
   if (d.sold > 0) return `Sell ${number(d.sold)} kWh in the evening if eligible`
   if (d.inWindow > 0) return `${number(d.inWindow)} kWh of free charging if eligible`
-  if (p.id === 'hero' && d.reward) return `Includes ${number(d.reward)}¢/day in low-import rewards`
-  if (p.id === 'flat' && d.peak > 0)
+  if (p.family === 'zerohero' && d.reward)
+    return `Includes ${number(d.reward)}¢/day in low-import rewards`
+  if (usageType(p) === 'single' && d.peak > 0)
     return `Flat ${cents(rateAt(p.buy, 17))}/kWh even at peak times`
   if (d.daytimeKWh > 0)
     return `${number(d.daytimeKWh)} kWh of surplus at ${cents(rateAt(p.sell, 13))} if eligible`
@@ -942,19 +1617,19 @@ function verdict(rows, base, s) {
       ? 'Current plan'
       : 'Potential annual saving'
   const headline = !base
-    ? name(overall.p)
+    ? name(overall.p) + (overall.p.version ? ' · ' + versionLabel(overall.p) : '')
     : overall === base
-      ? name(base.p) + ' leads'
-      : money(gain, 0) + ' with ' + name(overall.p)
+      ? displayName(base.p) + ' leads'
+      : money(gain, 0) + ' with ' + displayName(overall.p)
   const detail = !base
     ? money(overall.year, 0) + ' for 182 summer + 183 winter days'
     : overall === base
       ? 'Lowest combined cost in this example'
-      : 'Compared with ' + name(base.p) + ' at these settings'
+      : 'Compared with ' + displayName(base.p) + ' at these settings'
   const highlight = (k) => {
     const pick = best((r) => r[k].net)
     const amount = pick[k].net
-    return `<div><span>${k} pick</span><strong>${name(pick.p)} · ${money(amount)}/day</strong><small>${reason(pick.p, k, pick[k], s)}</small></div>`
+    return `<div><span>${k} pick</span><strong>${displayName(pick.p)} · ${money(amount)}/day</strong><small>${reason(pick.p, k, pick[k], s)}</small></div>`
   }
   return `<div><span>${title}</span><strong>${headline}</strong><small>${detail}</small></div>${highlight('summer')}${highlight('winter')}`
 }
@@ -977,7 +1652,7 @@ function seasonBars(rows, base, s) {
         <div class="bar-bg"><i class="${k}" style="left:${((Math.min(0, v) - lo) / span) * 100}%;width:${(Math.abs(v) / span) * 100}%"></i></div>
         <span>${money(v)}</span></div>`
       }
-      return `<div class="bar-row"><strong class="${r === base ? 'ref' : ''}">${name(r.p)}</strong><div class="bar-group">${bar('summer')}${bar('winter')}</div></div>`
+      return `<div class="bar-row"><strong class="${r === base ? 'ref' : ''}">${displayName(r.p)}</strong><div class="bar-group">${bar('summer')}${bar('winter')}</div></div>`
     })
     .join('')
   const best = (key) => rows.reduce((a, b) => (a[key].net <= b[key].net ? a : b))
@@ -989,21 +1664,22 @@ function seasonBars(rows, base, s) {
   $('season-note').hidden = rows.length < 2
   $('season-note').innerHTML =
     advantage >= 50
-      ? `<b>${money(advantage, 0)} less than the best single plan</b> with ${name(a.p)} in summer and ${name(b.p)} in winter, before any switching costs.`
-      : `<b>${name(rows.find((r) => r.year === single).p)}</b> is a year-round option. A seasonal switch adds less than $1 here.`
+      ? `<b>${money(advantage, 0)} less than the best single plan</b> with ${displayName(a.p)} in summer and ${displayName(b.p)} in winter, before any switching costs.`
+      : `<b>${displayName(rows.find((r) => r.year === single).p)}</b> is a year-round option. A seasonal switch adds less than $1 here.`
   if (home.battery && strategy !== 'simple' && rows.length > 1) {
     const simple = { ...s, strategy: 'simple', sales: false }
-    const before = rows.map((r) => estimate(r.p, simple))
+    const before = selection(simple).comparable
+    if (!before.length) return
     const previous = before.reduce((a, b) => (a.year <= b.year ? a : b))
     const now = rows.find((r) => r.year === single)
-    if (previous.p !== now.p) {
+    if (previous.p !== now.p && !(previous.p.family && previous.p.family === now.p.family)) {
       const withoutSales = estimate(now.p, { ...s, sales: false })
       const action =
         withoutSales.year - single >= 50
           ? 'Evening sales after lost daytime credits'
           : 'Differences in the value of top-ups and sales'
       $('season-note').innerHTML +=
-        `<br>Set and forget favours ${name(previous.p)}. ${action} help ${name(now.p)} take the annual lead.`
+        `<br>Set and forget favours ${displayName(previous.p)}. ${action} help ${displayName(now.p)} take the annual lead.`
     }
   }
 }
@@ -1012,7 +1688,11 @@ function fillOptions(select, list, choice) {
   select.value = choice
 }
 function drawCurve(rows, s) {
-  const options = rows.map((r) => [r.p.id, r.p.name + (r.p === custom ? ' (my rates)' : '')])
+  const options = rows.map((r) => [
+    r.p.id,
+    (r.p.family === 'free4' ? r.p.name + ' · ' + versionLabel(r.p) : r.p.name) +
+      (r.p === custom ? ' (my rates)' : ''),
+  ])
   const contains = (id) => options.some(([key]) => id === key)
   if (!contains(pair[0])) pair[0] = options[0]?.[0]
   if (!contains(pair[1]) || pair[1] === pair[0])
@@ -1051,7 +1731,7 @@ function drawCurve(rows, s) {
   const line = (p) => ({ at: (x) => guide.cost(p, s, k, x / limit).net })
   const [u, v] = [line(a), line(b)]
   const diff = (x) => u.at(x) - v.at(x)
-  const cheapest = (x) => name(diff(x) < 0 ? a : b)
+  const cheapest = (x) => displayName(diff(x) < 0 ? a : b)
   const crossings = []
   const sign = (x) => (Math.abs(diff(x)) < 1e-7 ? 0 : Math.sign(diff(x)))
   for (let i = 1; i < xs.length; i++) {
@@ -1087,7 +1767,7 @@ function drawCurve(rows, s) {
     why +
     ' ' +
     (same ? '' : atPick) +
-    `<br>Average sold · ${name(a)} ${actual(a)} kWh · ${name(b)} ${actual(b)} kWh`
+    `<br>Average sold · ${displayName(a)} ${actual(a)} kWh · ${displayName(b)} ${actual(b)} kWh`
   const width = 540,
     height = 235,
     left = 58,
@@ -1260,6 +1940,10 @@ function configureHome() {
     network,
   )
   const retailers = [...new Set(offers.map((p) => p.brand))].sort()
+  const archived = offers.filter((p) => p.planId).length
+  $('sample').textContent =
+    `Sample of ${retailers.length} retailers · ${archived} archived versions (24–26 Dec 2026)` +
+    (offers.some((p) => p.quote) ? ' + AGL quote' : '')
   fillOptions(
     $('retailer'),
     [['', 'Choose retailer'], ...retailers.map((r) => [r, r]), ['other', 'Other retailer']],
@@ -1305,7 +1989,9 @@ function updateSummary(valid) {
     : (allExamples ? 'Example · ' : '') + (sizes.join(' + ') || 'No solar or battery')
   const base = byId(current)
   $('current').hidden = !base
-  $('current').textContent = base ? 'Current · ' + base.name : ''
+  $('current').textContent = base
+    ? 'Current · ' + base.name + (base.version ? ' · ' + versionLabel(base) : '')
+    : ''
   $('edit').textContent = base ? 'Change plan' : 'Add my current plan'
 }
 function render() {
@@ -1320,24 +2006,45 @@ function render() {
   $('clear').hidden = !filters.size
   const s = valid ? settings() : { rewards: home.both && $('rewards').checked }
   if (valid) updateInputs(s)
-  const { rows, baseline, pending, held, outside, mismatch, equipment } = selection(s)
-  $('verdict').hidden = !valid || rows.length < 2
-  $('verdict').innerHTML = valid && rows.length >= 2 ? verdict(rows, baseline, s) : ''
+  const { rows, comparable, baseline, held, outside, mismatch, equipment } = selection(s)
+  const { load, usageRates } = tariff()
+  $('circuit').textContent =
+    load.value === 'yes'
+      ? 'General use only. Free 4’s separate circuit rates have expired. Whole-home costs are unavailable.'
+      : load.value === 'unsure'
+        ? 'We assume no controlled load. Separately billed use is excluded from costs.'
+        : 'Only plans without controlled load. Check the tariff offered at your address.'
+  const visible = rows.filter((r) => !r.excluded || r === baseline)
+  const count = visible.length
+  $('verdict').hidden = comparable.length < 2
+  $('verdict').innerHTML = comparable.length >= 2 ? verdict(comparable, baseline, s) : ''
   $('annual').innerHTML = baseline ? 'vs current<br>per year' : 'Cost<br>per year'
-  $('count').textContent =
-    rows.length + ' plan' + (rows.length === 1 ? '' : 's') + (pending ? ' · 1 to check' : '')
+  $('count').textContent = count + ' plan' + (count === 1 ? '' : 's')
+  const shown = visible.filter((r) => r !== baseline)
+  const free = shown.filter((r) => r.p.hours).length
+  const timed = shown.filter((r) => r.p.sell.length > 1).length
+  const annual = shown.filter((r) => Number.isFinite(r.year)).length
+  $('scope').hidden = !shown.length
+  $('scope').textContent =
+    `Alternatives shown · ${shown.length} total · ${free} with free hours` +
+    (home.solar ? ` · ${timed} with timed exports` : '') +
+    ` · ${annual} with annual estimates. Picks and charts use only plans with annual estimates.`
   $('rows').innerHTML =
     (held ? planRow(held, held, s) : '') +
-    rows.map((r) => planRow(r, baseline, s)).join('') +
-    (pending && review ? planRow({ p: byId('hero') }, baseline, s, true) : '')
-  if (valid && (!rows.length || (rows.length === 1 && baseline))) {
+    rows.map((r) => planRow(r, baseline, s)).join('')
+  if (
+    valid &&
+    (!visible.length || (visible.length === 1 && baseline && !baseline.panel?.matches.length))
+  ) {
     $('rows').innerHTML +=
       '<p class="empty">' +
       (selected('saved') && !saved.size
         ? 'Star a plan to build your shortlist.'
-        : filters.size
-          ? 'No other offers match. Try clearing a filter.'
-          : 'No other matching offers in this sample.') +
+        : usageRates.value === 'single' && load.value === 'yes'
+          ? 'No single-rate plan with controlled load in this sample. Try Any under Usage rates.'
+          : filters.size
+            ? 'No other offers match. Try clearing a filter.'
+            : 'No other matching offers in this sample.') +
       '</p>'
   }
   const notes = []
@@ -1347,37 +2054,59 @@ function render() {
     )
   else if (mismatch)
     notes.push(
-      'Your selected plan requires solar and a battery. Choose a different current plan to compare savings.',
+      held.p.requiresBoth
+        ? 'Your selected plan requires solar and a battery. Choose a different current plan to compare savings.'
+        : 'Check the equipment required by your current plan before comparing costs.',
+    )
+  else if ((held?.p.quote || held?.p.family === 'earner') && !home.solar)
+    notes.push('Check eligibility without solar before comparing annual costs.')
+  else if (held?.p.variable)
+    notes.push(
+      'Your wholesale adjustment is unknown. Compare export windows without annual savings.',
+    )
+  else if (held?.p.baseOnly && !held.p.controlled)
+    notes.push(
+      'Your daily costs exclude payment discounts. Confirm them before comparing annual savings.',
+    )
+  else if (held?.p.controlled)
+    notes.push(
+      'Your current plan excludes separately billed use here. Confirm circuit usage and prices to compare annual costs.',
+    )
+  else if (held?.p.solarCreditLimit && s.solar > held.p.solarCreditLimit)
+    notes.push(
+      'Your panels exceed the 10 kW credit limit. Confirm the export rate before comparing annual costs.',
     )
   else if (held)
     notes.push(
-      'Add the missing export rate to compare annual costs. Your other estimates are unchanged.',
+      held.p === custom
+        ? 'Add the missing export rate to compare annual costs. Your other estimates are unchanged.'
+        : 'Check the missing export rate for this version before comparing annual costs.',
     )
-  else if (equipment) notes.push('ZEROHERO requires both solar and a battery.')
-  if (pending)
-    notes.push(
-      `ZEROHERO membership needs checking. <button class="link" id="show">${review ? 'Hide' : 'Show for review'}</button>`,
-    )
-  if (selected('vpp'))
-    notes.push(
-      'No compulsory VPP listed for alternatives. Your current plan stays visible for comparison.',
-    )
+  else if (equipment)
+    notes.push('ZEROHERO and the Flow Power examples require both solar and a battery.')
+  if (selected('vpp')) {
+    notes.push('No VPP excludes plans requiring participation.')
+    if (visible.some((r) => r.p.vpp === 'optional') || held?.p.vpp === 'optional')
+      notes.push('ZEROHERO requires a consent checkbox at sign-up. Leave out your inverter details to stay disconnected.')
+  }
   $('review').innerHTML = notes.join(' ')
   $('review').hidden = !notes.length
   if (!valid) $('basis').textContent = ''
-  if (!valid || !home.both || !rows.length) $('graph').replaceChildren()
-  document.querySelector('.charts').hidden = !valid || !rows.length
+  if (!home.both || !comparable.length) $('graph').replaceChildren()
+  document.querySelector('.charts').hidden = !comparable.length
   $('ranges').hidden = !valid
   if (!valid) {
     $('strategy-note').textContent = ''
     $('limits').textContent = $('error').textContent
     $('defaults-info').textContent = ''
   }
-  if (valid && rows.length) {
-    seasonBars(rows, baseline, s)
+  if (comparable.length) {
+    seasonBars(comparable, baseline, s)
     if (home.both)
       drawCurve(
-        rows.filter((r) => rateAt(sellBands(r.p, s), 19) !== null && rateAt(r.p.sell, 13) !== null),
+        comparable.filter(
+          (r) => rateAt(sellBands(r.p, s), 19) !== null && rateAt(r.p.sell, 13) !== null,
+        ),
         s,
       )
   }
@@ -1398,20 +2127,43 @@ function findPlans() {
   if ($('search').hidden) return
   const exact = !$('by-id').hidden
   const query = $(exact ? 'plan-id' : 'query').value.trim()
+  const description = (p) => {
+    if (p.variable)
+      return (
+        'Wholesale adjustment · Battery + Solar · ' +
+        cents(rateAt(p.sell, 19)) +
+        ' for 15 kWh at 5:30–9:30 pm'
+      )
+    if (p.family === 'zerohero') return 'VPP optional · ' + controlledLabel(p)
+    if (p.family === 'sharer') return 'Noon–3 pm · ' + controlledLabel(p)
+    if (p.family === 'four4free') return '4–11 pm · Before discounts · ' + controlledLabel(p)
+    if (p.family === 'earner') return '27¢ exports 5–9 pm · ' + controlledLabel(p)
+    if (!p.version) return 'Updated ' + p.updated.slice(0, 10)
+    const peak = cents(rateAt(p.buy, 17))
+    const rates = p.shoulder
+      ? cents(rateAt(p.buy, 10)) + ' shoulder · ' + peak + ' peak'
+      : peak + ' outside free hours'
+    return rates + ' · ' + controlledLabel(p)
+  }
   const hits = home.area.offers.filter(
     (p) =>
       p.brand === brand &&
-      (exact ? p.planId === query : p.name.toLowerCase().includes(query.toLowerCase())),
+      (exact
+        ? p.planId === query
+        : [p.name, ...(p.aliases ?? [])].some((label) =>
+            label.toLowerCase().includes(query.toLowerCase()),
+          )),
   )
   $('matches').innerHTML =
     exact && !query
       ? ''
       : hits
-          .map(
-            (p) =>
-              `<button data-use="${p.id}">Use ${name(p)} →<small>${p.planId} · From ${p.start}</small>
-    <small>${escaped(home.area.network)} · ${money(p.supply)}/day · ${p.hours ? p.hours + ' free hours' : cents(p.buy[0][1]) + '/kWh'}</small>
-    <small>Updated ${p.updated.slice(0, 10)}</small></button>`,
+          .map((p) =>
+            p.quote
+              ? `<button data-use="${p.id}">Use ${name(p)} →<small>SA Power Networks · 5000 quote · 26¢ exports 5–9 pm</small><small>Check your bill against the quoted rates. Plan ID unavailable.</small></button>`
+              : `<button data-use="${p.id}">Use ${name(p)}${p.version ? ' · ' + versionLabel(p) : ''} →<small>${p.planId} · From ${p.start}</small>
+    <small>${escaped(home.area.network)} · ${money(p.supply)}/day · ${p.hours ? p.hours + ' free hours' : p.variable ? 'Variable' : cents(p.buy[0][1]) + '/kWh'}</small>
+    <small>${description(p)}</small></button>`,
           )
           .join('') ||
         '<p class="sub">No match for this retailer in the sample. Check the details or enter your rates.</p>'
@@ -1441,8 +2193,8 @@ function showManual(show) {
     const values = base.fields ?? {
       title: base.name,
       supply: Number(base.supply.toFixed(8)),
-      day: base.buy.length === 1 ? Number(base.buy[0][1].toFixed(8)) : '',
-      fit: base.id === 'flat' ? base.sell[0][1] : '',
+      day: base.buy.length === 1 && !base.variable ? Number(base.buy[0][1].toFixed(8)) : '',
+      fit: base.id === 'flat' || base.id === 'standing' ? base.sell[0][1] : '',
     }
     for (const [key, value] of Object.entries(values)) fields.namedItem(key).value = value
   }
@@ -1531,7 +2283,6 @@ $('custom').onsubmit = (e) => {
             [21, fit],
           ],
     supply: Number(f.supply),
-    topup: day,
     hours: 0,
     note: 'Your entered rates. No additional reward or special window assumed.',
   }
@@ -1633,43 +2384,61 @@ $('defaults').onclick = () => {
 }
 function clearFilters() {
   filters.clear()
-  review = false
   render()
 }
+$('tariffs').onchange = render
 $('clear').onclick = clearFilters
 for (const button of document.querySelectorAll('[data-filter]'))
   button.onclick = () => {
     const id = button.dataset.filter
     if (selected(id)) filters.delete(id)
     else filters.add(id)
-    review = false
     render()
   }
-$('review').onclick = (e) => {
-  if (e.target.id !== 'show') return
-  review = !review
-  render()
-  $('show').focus()
-}
 $('rows').onclick = (e) => {
   const btn = e.target.closest('button')
   if (!btn) return
-  const key = btn.dataset.star ? 'star' : 'plan',
-    id = btn.dataset[key]
-  const set = key === 'star' ? saved : expanded
-  if (set.has(id)) set.delete(id)
-  else set.add(id)
+  const key = ['choose', 'auto', 'versions', 'star', 'plan'].find((k) => k in btn.dataset)
+  if (!key) return
+  const id = btn.dataset[key]
+  const p = byId(id)
+  const planId = btn.closest('.plan').querySelector('.name').dataset.plan
+  if (key === 'choose') {
+    if (choices.get(p.family)?.id === id) choices.delete(p.family)
+    else choices.set(p.family, { id })
+  } else if (key === 'auto') choices.delete(id)
+  else {
+    const set = { star: saved, plan: expanded, versions: comparing }[key]
+    if (set.has(id)) set.delete(id)
+    else set.add(id)
+    if (
+      key === 'plan' &&
+      !expanded.has(id) &&
+      btn.closest('.plan').hasAttribute('data-single-match')
+    )
+      comparing.delete(p.family)
+    if (key === 'star' && p.family && p.id !== current) {
+      const prior = choices.get(p.family)
+      if (saved.has(id) && prior?.id !== id) choices.set(p.family, { id, starred: true })
+      else if (!saved.has(id) && prior?.id === id && prior.starred) choices.delete(p.family)
+    }
+  }
   render()
-  ;(document.querySelector('[data-' + key + '="' + id + '"]') || $('clear')).focus({
-    preventScroll: true,
-  })
+  const focus =
+    document.querySelector('[data-' + key + '="' + id + '"]') ??
+    document.querySelector('[data-versions="' + (p?.family ?? id) + '"]') ??
+    document.querySelector('[data-plan="' + planId + '"]') ??
+    $('clear')
+  focus.focus({ preventScroll: true })
 }
 function clearStudy() {
   $('solar').value = $('battery').value = ''
   saved.clear()
   expanded.clear()
+  choices.clear()
+  comparing.clear()
+  $('tariffs').reset()
   filters.clear()
-  review = false
   custom = null
   $('custom').reset()
   $('method').open = false
