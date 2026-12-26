@@ -1,13 +1,22 @@
 // Offline plan comparison regression script. One Chromium page runs all journeys in order.
+// See test/plan-comparison.md for acceptance criteria and state carried between scenarios.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { launchTestBrowser } from './chromium.mjs'
 
 const browser = await launchTestBrowser()
+let page
+let current = 'Load the offline comparison'
+const errors = []
+function scenario(name) {
+  // Attribute page errors and blocked requests before leaving the scenario.
+  assert.deepEqual(errors, [])
+  current = name
+}
+
 try {
-  const page = await browser.newPage()
+  page = await browser.newPage()
   page.setDefaultTimeout(3500)
-  const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.route(/^https?:/, (route) => {
     errors.push(route.request().url())
@@ -25,6 +34,7 @@ try {
   const load = (value) => tariffFilter('load', value)
   const versions = el('[data-versions="free4"]')
   const keep = (id) => el(`[data-choose="${id}"]`).click()
+  // Reset clears the household study only. Viewport, motion and catalogue survive.
   const reset = () => el('#reset').click()
 
   const click = (id) => el('#' + id).click()
@@ -76,6 +86,7 @@ try {
     .slice(1)
     .map((r) => Number(r.split(',')[1]))
   assert.deepEqual(await page.evaluate(() => guide.adelaide), monthly)
+  scenario('First visit and coverage')
   await blank()
   for (const invalid of ['', '500', '5e03', '50000', '5000 / 5001']) {
     await set('postcode', invalid)
@@ -104,6 +115,7 @@ try {
   await matches('#entry-error', /battery/)
   await answer('storage', true)
   await submit()
+  scenario('Default shortlist and energy limits')
   await noReference()
   await matches('#summary', /10 kW solar .* 32 kWh battery/)
   await matches('#verdict', /SolarMax .*−\$1\.01\/day/)
@@ -154,7 +166,12 @@ try {
       weakPremium: guide.day(manual, s, sunny, 1),
     }
   })
-  const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-8, String(actual))
+  // Subtraction alone would accept a missing amount (null) as zero.
+  const near = (actual, expected) =>
+    assert.ok(
+      Number.isFinite(actual) && Number.isFinite(expected) && Math.abs(actual - expected) < 1e-8,
+      `Expected ${expected} ± 1e-8, got ${actual}`,
+    )
   near(october.production, 49.5)
   near(october.sold, 16.5)
   near(october.production, october.direct + (12 + october.sold) / 0.95 ** 2 + october.daytimeKWh)
@@ -173,7 +190,8 @@ try {
   assert.equal(await el('.plan').count(), 9)
   assert.ok(await el('[name=usageRates][value=tou]').isChecked())
   assert.ok(await el('[name=load][value=unsure]').isChecked())
-  // Replay the original four revisions, including the single-rate comparator.
+  scenario('Sizes, lookup and strategy savings')
+  // Include the single-rate comparator and hold 704475 for the original pair below.
   await rates('any')
   await versions.click()
   await keep('ovo')
@@ -220,6 +238,8 @@ try {
   await matches('#detail-max', /no forced sales/)
   assert.doesNotMatch(await read('#detail-max'), /paid top-ups/)
   assert.ok(await el('#graph').isHidden())
+  scenario('Annual reversal and summer crossover')
+  // ZEROHERO is current, Free 4 is fixed and Set and forget is active.
   const annualPair = () =>
     page.evaluate(() => {
       const s = settings()
@@ -255,6 +275,7 @@ try {
   await matches('#cross-note', /No spare solar/)
   await set('solar', '')
   await pick('curve-season', 'summer')
+  scenario('Operating choices and reserve')
   await el('#sales').uncheck()
   assert.equal(await el('#curve').count(), 0)
   await matches('#cross-note', /Enable/)
@@ -282,6 +303,7 @@ try {
   assert.equal(await el('#reserve').inputValue(), '32')
   await strategy('balanced')
   await click('defaults')
+  scenario('Filters and shortlist')
   await filter('free')
   await filter('vpp')
   assert.equal(await el('.plan').count(), 6) // Current plan stays pinned
@@ -303,6 +325,7 @@ try {
   assert.equal(await el('.plan').count(), 1)
   await el('#clear').click()
 
+  scenario('Exact lookup and manual rates')
   await click('edit')
   await pick('retailer', 'OVO')
   await click('mode')
@@ -358,6 +381,7 @@ try {
   await reset()
   await blank()
 
+  scenario('Optional sizes and assumption edits')
   await page.setViewportSize({ width: 390, height: 820 })
   await set('postcode', '5000')
   await answer('storage', true)
@@ -403,6 +427,7 @@ try {
   assert.ok(await el('#entry-solar').isDisabled())
   await submit()
   await matches('#summary', /^24 kWh battery$/)
+  scenario('Equipment changes and incompatible references')
   await reset()
   await blank()
   await enter(false, true)
@@ -461,6 +486,7 @@ try {
   await noReference()
   await choose('GloBird', 'hero')
   await matches('#verdict', /\$281 with SolarMax/)
+  scenario('Free 4 grid charging choice')
   // P8a.3a. Start without a profile or explicit capacity. Verify both general
   // schedules independently against the four published supplies before GST.
   await reset()
@@ -484,6 +510,7 @@ try {
   const remaining = 12 - 5.2 * 0.95 ** 2
   near(remaining, 7.307)
   for (const [id, planId, supply, shoulder] of options) {
+    scenario(`Free 4 winter arithmetic · ${planId}`)
     const actual = await page.evaluate((id) => {
       const p = byId(id)
       const s = settings()
@@ -507,6 +534,7 @@ try {
     near(actual.balanced.shoulderInput, charge)
     near(actual.balanced.net, (supply + (shoulder ? charge * 15.49 : direct)) * 1.1)
   }
+  scenario('Free 4 winter reversal')
   await el('[name=load][value=unsure]').press('ArrowRight')
   await matches('#rows', /General use only/)
   await matches('#circuit', /expired/)
@@ -538,6 +566,8 @@ try {
     await el('.plan:has([data-plan=ovo-one]) .track').getAttribute('aria-label'),
     /41.91¢/,
   )
+  scenario('Free 4 choice and stars')
+  // Versions still open, no controlled load, Set and forget.
   await el('[data-choose=ovo-one]').press('Space')
   await strategy('active')
   await matches('.version-bar:has([data-versions=free4])', /Your choice · One paid rate/)
@@ -573,6 +603,7 @@ try {
   // Search ignores discovery filters. Each reference retains its own dates,
   // usage rates and circuit when the automatic suggestion changes.
   for (const [id, planId] of options) {
+    scenario(`Free 4 current plan · ${planId}`)
     await click('edit')
     await pick('retailer', 'OVO')
     assert.equal(await el('#matches button').count(), 4)
@@ -586,6 +617,7 @@ try {
       assert.doesNotMatch(await read('#rows'), /Save \$/)
     }
   }
+  scenario('Free 4 pinned comparator')
   await choose('OVO', 'ovo-one')
   await matches('.baseline .grid', /\$5.13/)
   await matches('.plan:has([data-plan=ovo]) .grid', /Save \$308/)
@@ -596,6 +628,7 @@ try {
   await rates('single')
   await matches('.baseline', /Outside filters/)
   await matches('#bars', /Anytime/)
+  scenario('Free 4 missing exports and circuit holds')
   await reset()
   await enter(true, true)
   await versions.click()
@@ -621,6 +654,7 @@ try {
   await matches('.version-bar:has([data-versions=free4])', /For review/)
   await rates('single')
   await matches('.empty', /Try Any/)
+  scenario('AGL quote and charging hours')
   // AGL is a GST-inclusive 5000 quote. Origin has three archived revisions.
   await reset()
   await enter(true, true)
@@ -664,6 +698,7 @@ try {
   // 10–11 am has 6 kWh of headroom, then 1.3 kWh per hour under heating.
   near(quote.balanced.shoulderInput, 11.2)
   near(quote.balanced.net, 174.603 + 30 * 22.055 + (12 - 11.2 * 0.95 ** 2) * 31.207)
+  scenario('Origin versions and peak hours')
   await matches(origin, /−\$0\.99[\s\S]*\$3\.45[\s\S]*\$452/)
   const originBands = el(origin + ' .track')
   assert.match(await originBands.first().getAttribute('aria-label'), /17:00–21:00 · 58\.96¢/)
@@ -719,6 +754,7 @@ try {
   near(earner.balanced.net, 184.03 + (18.8 + 2 + 4 + 6 / 0.95 ** 2) * 33)
   await strategy('active')
   await matches('#verdict', /Battery Earner .*−\$3\.03/)
+  scenario('Evening filters and pinned revisions')
   await filter('evening')
   await filter('vpp')
   assert.ok(await el(agl).isVisible())
@@ -765,6 +801,7 @@ try {
   await el('[data-use=origin-cl]').click()
   await matches('.baseline', /Flat circuit rate/)
   await matches('#review', /circuit usage/)
+  scenario('Adelaide selection and exact IDs')
   // Expanded 5000 selection. Published features, conditional estimates
   // and confirmed access are three different questions.
   await reset()
@@ -795,6 +832,7 @@ try {
   ]
   await click('edit')
   for (const [brand, id, planId] of additions) {
+    scenario(`Adelaide selection and exact IDs · ${planId}`)
     await pick('retailer', brand)
     await click('mode')
     await set('plan-id', planId)
@@ -802,6 +840,8 @@ try {
     assert.ok(await el('[data-use="' + id + '"]').isVisible())
   }
   await click('cancel')
+  scenario('Dodo limits and standing offer')
+  // Capture the same default examples for Dodo, FOUR4FREE and Flow before editing.
   const extra = await page.evaluate(() => {
     const s = settings()
     const dark = guide.season({ ...s, solar: 0 }, 'winter').samples[0]
@@ -846,6 +886,7 @@ try {
   await load('unsure')
   assert.ok(await el('[data-plan=dodo-cl]').isVisible())
   await el('[data-auto=sharer]').click()
+  scenario('FOUR4FREE export versions')
   await toggle('four4free')
   for (const [i, id, first, tail] of [
     [0, 'four', 10, 6],
@@ -867,6 +908,7 @@ try {
   await matches(plan('max'), /Save \$483/)
   await matches(plan('four-cl'), /General use only/)
 
+  scenario('Payment discount reversal')
   // Discounts are household assumptions for all home types. The extra 1%
   // requires both answers. Export credits and ZEROHERO rewards stay separate.
   await reset()
@@ -938,6 +980,7 @@ try {
   assert.ok(await debit.isVisible())
   await onTime.uncheck()
   await matches(plan('four') + ' .grid', /No discount/)
+  scenario('One-off credit scope')
   // No documented sign-up credit in the sample. A synthetic one belongs
   // only to its exact revision and cannot affect either price comparison.
   const before = await read('#verdict')
@@ -958,6 +1001,7 @@ try {
   await matches(plan('four'), /3% discount assumed/)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
 
+  scenario('ZEROHERO without VPP membership')
   // Both standard ZEROHERO versions work without joining. The required
   // sign-up checkbox is separate from connection and event credits.
   await reset()
@@ -992,6 +1036,7 @@ try {
   await matches('.baseline .grid', /\$1\.71/)
   assert.doesNotMatch(await track('hero-cl', 'sell'), /10¢/)
 
+  scenario('Flow export tiers and unpriced imports')
   // Compare export tiers without flattening the monthly import adjustment.
   await reset()
   await enter(true, true)
@@ -1049,6 +1094,7 @@ try {
   assert.equal(await el('#custom [name=fit]').inputValue(), '')
   await click('cancel')
 
+  scenario('Sort without changing the comparison')
   // Sorting changes only the display. Keep the current revision first,
   // including when its amount is missing, and put unpriced alternatives last.
   await reset()
@@ -1117,6 +1163,7 @@ try {
     'ovo-one-cl',
   ])
 
+  scenario('Useful actions with both systems')
   // P8a.3c. A suggestion needs a distinct use for this household. Compare
   // the same filters and exact revisions in both views, including partial rows.
   const counts = async (suggested, total) => {
@@ -1204,6 +1251,7 @@ try {
     [2, 11],
   )
 
+  scenario('Useful actions without solar')
   await reset()
   await enter(false, true)
   await counts(6, 6)
@@ -1250,12 +1298,15 @@ try {
   // viewport geometry separately from any claim about human completion time.
   await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const width of [390, 1434]) {
+    scenario('Journey · solar and battery')
     const height = 844
     await page.setViewportSize({ width, height })
     await reset()
     await blank()
     await enter(true, true)
     await noReference()
+    await counts(9, 9)
+    await matches('#scope', /7 with annual estimates/)
     const firstAction = await el('.action').first().boundingBox()
     assert.ok(firstAction, `Missing first plan action at ${width}px`)
     const bottom = firstAction.y + firstAction.height
@@ -1268,11 +1319,17 @@ try {
     await matches('[data-filter=saved]', /Shortlist 2/)
     await el('[data-plan=ovo]').scrollIntoViewIfNeeded()
     const button = await el('[data-filter=saved]').boundingBox()
-    assert.ok(button.y >= 0 && button.y + button.height <= height)
+    assert.ok(
+      button && button.y >= 0 && button.y + button.height <= height,
+      `Shortlist button bounds ${JSON.stringify(button)}`,
+    )
     await filter('saved')
     assert.deepEqual(await ids(), ['agl', 'max'])
     const firstStar = await el('[data-star=agl]').boundingBox()
-    assert.ok(firstStar.y >= button.height && firstStar.y + firstStar.height <= height)
+    assert.ok(
+      firstStar && firstStar.y >= button.height && firstStar.y + firstStar.height <= height,
+      `First star bounds ${JSON.stringify(firstStar)}, button height ${button.height}`,
+    )
     await choose('GloBird', 'hero')
     assert.doesNotMatch(await read('.baseline'), /Not shortlisted|Outside filters/)
     assert.deepEqual(await ids(), ['hero', 'agl', 'max'])
@@ -1310,28 +1367,43 @@ try {
     await load('yes')
     await matches('#scope', /break-even needs two priced plans/)
     assert.ok(await el('.charts').isHidden())
-    for (const [solar, battery, size] of [
-      [false, true, 6],
-      [true, false, 5],
-      [false, false, 4],
+    for (const [household, solar, battery, size, priced] of [
+      ['battery only', false, true, 6, 4],
+      ['solar only', true, false, 5, 5],
+      ['neither', false, false, 4, 4],
     ]) {
+      scenario(`Journey · ${household}`)
       await reset()
+      await blank()
       await enter(solar, battery)
       await noReference()
       await counts(size, size)
+      await matches('#scope', new RegExp(priced + ' with annual estimates'))
       assert.equal(await el('#strategy').isVisible(), battery)
       assert.ok(await el('#cross').isHidden())
       assert.equal(await el('.track').count(), size * (solar ? 2 : 1))
       if (battery) {
         await matches(plan('agl') + ' .hold', /Check access/)
+        await matches(plan('ovo') + ' .grid', /\$3\.45/)
         await strategy('simple')
         await counts(4, 6)
         await matches(plan('ovo-one'), /\$5\.13/)
       }
       assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth))
+      if (solar) {
+        assert.ok(await el('[data-plan=ovo]').isVisible()) // Uncorrected 704475.
+        await el('[data-plan=max]').click()
+        await matches('#detail-max', /Summer .*52\.34 kWh exported directly/)
+        await matches('#detail-max', /Winter .*9\.7 kWh exported directly/)
+      } else if (!battery) {
+        await el('[data-plan=ovo-one]').click()
+        await matches('#detail-ovo-one', /Summer · 4 kWh for the house in free hours/)
+        await matches('#detail-ovo-one', /Winter · 18\.8 kWh for the house in free hours/)
+      }
     }
   }
 
+  scenario('Expanded comparison layout')
   await reset()
   await enter(true, true)
   await choose('GloBird', 'hero')
@@ -1359,23 +1431,35 @@ try {
       const ticks = [...document.querySelectorAll('.axis span')]
         .map((el) => el.getBoundingClientRect())
         .filter((r) => r.width)
-      return [
-        document.body.scrollWidth <= innerWidth,
-        document.querySelectorAll('.option').length === 15,
-        [
+      return {
+        fitsViewport: document.body.scrollWidth <= innerWidth,
+        options: document.querySelectorAll('.option').length,
+        overflowing: [
           ...document.querySelectorAll(
             '.option, #tariffs, .version-bar, #browse, .action, #discounts',
           ),
-        ].every((el) => el.scrollWidth <= el.clientWidth + 1),
-        document.querySelector('#rows').getBoundingClientRect().bottom <=
+        ]
+          .filter((el) => el.scrollWidth > el.clientWidth + 1)
+          .map((el) => [el.id || el.className, el.scrollWidth, el.clientWidth]),
+        rowsBeforeAdjustments:
+          document.querySelector('#rows').getBoundingClientRect().bottom <=
           document.querySelector('#adjust').getBoundingClientRect().top,
-        document.querySelector('#adjust').getBoundingClientRect().bottom <=
+        adjustmentsBeforeCharts:
+          document.querySelector('#adjust').getBoundingClientRect().bottom <=
           document.querySelector('.charts').getBoundingClientRect().top,
-        rows.every((r) => r.x === axis.x && r.width === axis.width),
-        ticks.every((r, i) => !i || r.left >= ticks[i - 1].right),
-      ]
+        aligned: rows.every((r) => r.x === axis.x && r.width === axis.width),
+        ticksClear: ticks.every((r, i) => !i || r.left >= ticks[i - 1].right),
+      }
     })
-    assert.ok(layout.every(Boolean), width + ' px ' + layout)
+    assert.deepEqual(layout, {
+      fitsViewport: true,
+      options: 15,
+      overflowing: [],
+      rowsBeforeAdjustments: true,
+      adjustmentsBeforeCharts: true,
+      aligned: true,
+      ticksClear: true,
+    })
     const clipped = await el('.band').evaluateAll((bands) =>
       bands
         .filter(
@@ -1393,6 +1477,7 @@ try {
     await summary.press('Space')
     await el('#ranges').waitFor({ state: 'hidden' })
   }
+  scenario('Split and empty networks')
   // No multi-network postcode in the pilot. Split its plans in this tab only.
   await reset()
   await page.evaluate(() => {
@@ -1420,6 +1505,34 @@ try {
   console.log(
     'Plan comparison passed phone and desktop shortlists, seasonal choices, missing price explanations, stable sorting, payment discounts, one-off notes, household curation, Adelaide coverage, missing allowances, variable imports, VPP scope, AGL and Origin, version selection, winter reversal, strategies, entry, optional capacities, collapsible assumptions, coverage, four home types, lookup, rates, seasons, crossovers, filters and layouts.',
   )
+} catch (error) {
+  const viewport = page?.viewportSize()
+  const size = viewport ? `${viewport.width}×${viewport.height}` : 'viewport unavailable'
+  console.error(`Plan comparison failed · ${current} · ${size}`)
+  if (errors.length) console.error('Page errors or blocked requests', errors)
+  // Diagnostics are best effort. Keep the original assertion and stack even on a page crash.
+  if (page && !page.isClosed()) {
+    const path = 'test-results/plan-comparison.png'
+    try {
+      const measurements = await page.evaluate(() => ({
+        scrollY,
+        bodyWidth: document.body.scrollWidth,
+        font: getComputedStyle(document.body).fontFamily,
+        focus: document.activeElement?.id || document.activeElement?.tagName,
+        firstAction: document.querySelector('.action')?.getBoundingClientRect().toJSON(),
+      }))
+      console.error('Page measurements', measurements)
+    } catch (cause) {
+      console.error('Could not measure page', cause.message)
+    }
+    try {
+      await page.screenshot({ path, fullPage: true })
+      console.error('Failure screenshot', path)
+    } catch (cause) {
+      console.error('Could not capture screenshot', cause.message)
+    }
+  }
+  throw error
 } finally {
   await browser.close()
 }

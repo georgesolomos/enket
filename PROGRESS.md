@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 26 December 2026
 
-**[P8d · Consolidate prototype regression coverage](#next-steps) is next.** Keep P8d small. P9 adds comprehensive automated tests for the shared engine. Build the full Playwright Test suite with the separate production UI in P12. The [four household journeys](design/README.md#p8a3d-worked-journeys) remain the product baseline. No live override, household eligibility or complete pilot bill is approved. P8a.3c–d, P8b and P8c are committed as `3da5a91`. Linux CI is committed as `f3ae763`. **The mobile layout fix, plan comparison test rename and P8d planning changes await commit.** Verify the fix on the next Ubuntu run.
+**[P8d · Prototype regression coverage](#next-steps) is implemented locally and awaits Ubuntu CI.** The [inventory](test/plan-comparison.md) connects the four household journeys to P9 engine tests and P12 production interactions. The mobile fix, script rename and planning changes are committed as `cba0d3f`. **P8d changes await commit.** No live override, household eligibility or complete pilot bill is approved.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -211,6 +211,14 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 **Verified on macOS** · `npm run check` passed including 249 tests. The full plan comparison script passed with the system font and separately with a temporary DejaVu Sans override. Inspected phone and desktop screenshots. Worker parity, isolated prototype and private regional report and expanded selection checks passed. No tariff logic changes. The hosted Ubuntu rerun still needs a new push.
 
+### P8d · Prototype regression coverage
+
+**Outcome** · The [scenario inventory](test/plan-comparison.md) records assumptions, expected outcomes and remaining gaps, starting with why battery-only Free 4 changes from 704475 at $3.45/day on Balanced to 704473 at $5.13/day on Set and forget. The [existing script](test/plan-comparison.mjs) keeps its independent arithmetic, offline guard and shared page. Fresh visits at 390 and 1434 px now also check annual estimate counts, battery-only prices, solar-only direct exports and household free use without either system. Numeric checks reject missing amounts even when zero is expected. No page, engine, dependency or launcher changes.
+
+**Failure checks** · In a disposable portable copy, injected extra summary padding. The first action failed at y=960.34–994.41 in the solar and battery journey at 390 × 844. Inspected the full-page screenshot. A separate injected null charging amount failed with expected 0 and actual null. Both preserved the assertion stack and reported the scenario, viewport and measurements. Restored the script from the working tree. [CI](.github/workflows/check.yml) is configured to upload only `test-results/plan-comparison.png` on comparison failure. See [diagnostics](README.md#how-the-plan-comparison-check-works).
+
+**Local verification** · Node 26.15.1 on macOS. Baseline and restored `mise exec -- npm run check` (249/249 and portable probe) and `mise exec -- npm run test:plan-comparison` passed. A copy without private files used `npm ci --offline --no-audit --no-fund` from cache and passed the portable checks, sandboxed Chromium comparison, separate `npm run test:browser` and `npm run test:prototype`. The hypothetical correction alone changed the solar-only suggestion to 704473. Actionlint 1.7.7 passed. Hosted Ubuntu and artifact delivery remain unverified. No private replays, retailer requests, other browsers or external usability checks.
+
 ## Code map and invariants
 
 - [Dependencies](package.json) and [lockfile](package-lock.json) target Node 26+ native TypeScript, ESM, Zod 4.6.7, TypeScript 7.1.2, Node types 26.6.12 and Prettier 3.7.4. P6c upgraded Zod following an npm advisory about memory use during collection validation. The install audit reported zero vulnerabilities. esbuild 0.28.2 and playwright-core 1.66.1 are dev-only for worker verification. Use `npm ci` on a fresh install. Use `mise exec -- npm` if npm is absent from PATH. [tsconfig](tsconfig.json) checks src only with strict optional and indexed access. [tsconfig.all](tsconfig.all.json) adds test, examples and audit TypeScript.
@@ -255,21 +263,17 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P8d · Consolidate prototype regression coverage
+### P8d · Verify the Ubuntu run
 
-**First action** · Map the checks in [test/plan-comparison.mjs](test/plan-comparison.mjs) by household decision. Begin with the [four journeys](design/README.md#p8a3d-worked-journeys) and [Free 4 winter reversal](design/README.md#p8a3a-free-4-worked-case), then cover the remaining groups. Record setup, expected outcomes, gaps and where each check belongs long term. Distinguish P9 engine rules from P12 interactions. See [how the script works](README.md#how-the-plan-comparison-check-works) and [P8d exit criteria](ROADMAP.md#p8d-consolidate-prototype-regression-coverage).
+**First action** · Check the [portable job](.github/workflows/check.yml) on the next push containing P8d. Verify the comparison passes on Ubuntu, including the 390 × 844 first action and narrow labels. On failure inspect the named scenario, bounds and [screenshot](README.md#how-the-plan-comparison-check-works) before changing layout or assertions. Keep the [sandbox policy](test/chromium.mjs). No private files are needed.
 
-**Keep the existing script** · Run `mise exec -- npm run check` and `mise exec -- npm run test:plan-comparison` for the baseline. Use the [Chromium setup](README.md#setup-and-checks) on a clean checkout. Name scenario groups and clarify inherited state where useful. Add failure screenshots and report the scenario, viewport and relevant measurements in [CI](.github/workflows/check.yml). Exercise a deliberate failure, restore it and verify the checks. Keep the 390 × 844 first action check, narrow labels, offline enforcement and [sandbox policy](test/chromium.mjs). Keep worker parity and the correction experiment separate. No new Playwright framework, page objects or frontend rewrite in P8d.
-
-**Example to carry forward** · For 5000 with no solar, a battery, blank capacity, time of use and no controlled load, the winter choice changes from 704475 at $3.45/day on Balanced to 704473 at $5.13/day on Set and forget. Preserve the independent arithmetic. In P9 prove this reversal without a browser and check Node/worker agreement. In P12 verify a household can change strategy and see the reason and price on the production page.
-
-**Handover** · P8d is planned only. The renamed script and `npm run check` passed locally in the preceding step. The Ubuntu rerun is outstanding. No code, dependency changes or test reruns during this planning handover. At handover the renamed script is untracked and Git shows its old path as deleted. Preserve both sides of the rename along with the pending [workflow](.github/workflows/check.yml), [package scripts](package.json), [mobile styles](design/household.html) and documentation. No private files are required.
+**Awaiting commit** · Include the new `test/plan-comparison.md` with `test/plan-comparison.mjs`, `.github/workflows/check.yml`, `.gitignore`, `README.md`, `ROADMAP.md` and `PROGRESS.md`. Keep the prototype running through migration. Build isolated Playwright Test specs alongside the separate production frontend in P12.
 
 ### After P8d · P9 starts with four Free 4 revisions and a flat comparator
 
 **First action** · Read the [P8b correction boundary](audit/p8b.md#proposed-correction-boundary) and [delivery order](audit/p8b.md#delivery-order). Write a portable five-version regression fixture and tests for the four [exact Free 4 revisions](design/README.md#p8a3a-free-4-worked-case) and an unaffected flat comparator. Start at private extraction. Carry payer, scheme, exact price, source dates and revision scope into observations before deriving features. Exercise uncorrected, test-corrected, refreshed and withdrawn states, including changed scope, ambiguity and overlap. A withdrawn correction must restore current observations. Keep the live catalogue untouched.
 
-Add independent TypeScript tests with each rule, including missing evidence, exact boundaries and withheld amounts. Track the P8d cases through migration. Report line and branch coverage in CI and close gaps affecting decisions. Keep test coverage separate from the regional inventory.
+Add independent TypeScript tests with each rule, including missing evidence, exact boundaries and withheld amounts. Link migrated tests from the [P8d inventory](test/plan-comparison.md) and record intentional differences. Report line and branch coverage in CI and close gaps affecting decisions. Keep test coverage separate from the regional inventory.
 
 Then project only allowed facts into a versioned catalogue, implement [compareHome](audit/p8b.md#one-local-comparison) in Node and worker, and verify the $281.2106 solar-only purchase difference, both controlled-load holds and the battery-only reversal. Keep government evidence, origin, permissions and eligibility independent. Preserve the current plan comparison check, separate probe and v1 file contract until the intentional differences are reconciled. Private archives are optional cross-checks.
 

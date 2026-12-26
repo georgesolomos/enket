@@ -45,13 +45,15 @@ The [worker](test/browser.mjs) must match Node on synthetic inputs. The [plan co
 
 ### How the plan comparison check works
 
-`npm run test:plan-comparison` runs one Node script using `playwright-core` and `node:assert/strict`. It sits outside `npm test`. Start at the `P8a.3d` comment for the [four household journeys](design/README.md#p8a3d-worked-journeys). The earlier sections cover individual features in the order they were added. [P8d](ROADMAP.md#p8d-consolidate-prototype-regression-coverage) keeps this script and improves diagnostics. P9 adds browser-free coverage for the shared rules. [P12](ROADMAP.md#p12-build-the-website) builds the production frontend and its Playwright Test suite together.
+`npm run test:plan-comparison` runs one Node script using `playwright-core` and `node:assert/strict`. It sits outside `npm test`. The [regression inventory](test/plan-comparison.md) maps the named scenarios to household decisions, expected values, P9 engine gaps and [P12 production interactions](ROADMAP.md#p12-build-the-website). Look for `Journey ·` in the script for the [four worked visits](design/README.md#p8a3d-worked-journeys).
 
 - The [launcher](test/chromium.mjs) opens Chromium. The script loads [household.html](design/household.html) from disk once. The page contains the example catalogue and loads [pricing](design/guide.js) and [curation](design/curation.js) locally. The request handler aborts HTTP(S) requests and records them as failures.
 - Helpers such as `enter()` and `choose()` drive the UI. Calls to `page.evaluate()` also exercise page functions directly, measure layout and inject temporary examples. For the Free 4 case, the script computes expected winter costs independently and compares them with the guide's output.
 - All scenarios share one page. `reset()` clicks the site's Reset button. The viewport, media settings and any changes to the in-memory catalogue survive that click. The final network coverage example changes the catalogue until the browser closes.
 
-An assertion failure stops the script at that line. When reproducing a failure, check the preceding setup as well as the failing expression. Playwright waits for actionable controls, but Node assertions on values already read from the page run once.
+The first failure stops the script. Find the scenario and viewport above the original stack, then check the preceding setup. Playwright waits for actionable controls, but Node assertions on values already read from the page run once. The script logs page measurements and saves a full-page screenshot to `test-results/plan-comparison.png` when the page is available. The ignored file shows the last captured failure. A passing run leaves it untouched.
+
+On a failed comparison step, [CI](.github/workflows/check.yml) uploads only that PNG as **plan-comparison-failure** for seven days. Download it from the run summary. Keep fixtures portable and private data out of diagnostics.
 
 ### Why Oxlint
 

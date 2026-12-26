@@ -4,7 +4,7 @@
 
 **Make it easy for Australian battery owners to discover which electricity plans make their battery more valuable.** A household should see which offers deserve a closer look, how the choice changes between summer and winter and what it would need to do differently. Once the household adds its current plan, answer whether switching looks worthwhile.
 
-**Next up is [P8d · Consolidate prototype regression coverage](#p8d-consolidate-prototype-regression-coverage).** Preserve the [four household journeys](design/README.md#p8a3d-worked-journeys), test each rule as it moves into the [P9 engine](#p9-generalise-comparison-across-real-plans), then build the [P12 production UI and Playwright suite](#p12-build-the-website) together. The 15-second shortlist target still needs a usability check. [PROGRESS.md](PROGRESS.md#next-steps) records verification and the first task.
+**[P8d](#p8d-consolidate-prototype-regression-coverage) is verified locally and awaits Ubuntu CI.** Preserve the [household acceptance cases](test/plan-comparison.md), test each rule as it moves into the [P9 engine](#p9-generalise-comparison-across-real-plans), then build the [P12 production UI and Playwright suite](#p12-build-the-website) together. The 15-second shortlist target still needs a usability check. [PROGRESS.md](PROGRESS.md#next-steps) records verification and the first task.
 
 **Launch nationwide.** SA Power Networks is the development pilot. The owner wants a polished hobby project to share with a few friends before inviting geographically dispersed Facebook and Whirlpool groups to an Australian beta. Iterate privately through the pilot and backend work. Plan for national coverage before those invitations, with clear limitations by location.
 
@@ -123,10 +123,7 @@ Use findings from P8a.1–P8a.3 to map each required field to its source, transf
 
 ### P8d. Consolidate prototype regression coverage
 
-Keep this phase small. The [current script](README.md#how-the-plan-comparison-check-works) already exercises the prototype. Its shared state and limited failure diagnostics make regressions hard to locate. Preserve that coverage while avoiding a second test suite tied to a temporary DOM.
-
-1. Map the existing checks by household decision, assumptions and expected results. Identify missing cases, independent calculations for P9 and interaction checks for P12. Start with the [battery-only winter reversal](design/README.md#p8a3a-free-4-worked-case).
-2. Give scenarios clear names and make shared setup explicit where it helps debugging. Include the failing scenario, viewport, relevant measurements and a screenshot on failure. Use only portable data. Keep the current command, offline checks and assertions running through P9.
+The [regression inventory](test/plan-comparison.md) starts with the battery-only winter reversal and maps the four journeys and remaining checks to P9 rules and P12 interactions. The [existing script](README.md#how-the-plan-comparison-check-works) retains shared setup and reports the failing scenario, viewport, measurements and screenshot. Keep the current command, portable data, offline checks and assertions running through P9.
 
 **Done when** the coverage inventory accounts for all four homes and existing regression cases, a deliberate failure demonstrates useful diagnostics, and the restored checks pass on macOS and Ubuntu CI. Preserve the 390 × 844 first action requirement and narrow-screen label checks. Keep [worker parity](test/browser.mjs) and the [hypothetical correction](audit/p8b.mjs) separate. Defer the Playwright Test migration and page objects to P12.
 
@@ -183,7 +180,7 @@ The original **23–45 engineering days** below are a historical estimate made b
 | P7g export exercise | 1–2 |
 | P8a–b product and architecture review | 2–4 |
 | P8c cleanup and CI | 2–4 |
-| P8d prototype regression coverage | Estimate after the coverage inventory |
+| P8d prototype regression coverage | Implemented locally, Ubuntu verification pending |
 | P9 feature coverage and comparison | 5–10 |
 | P10 review workflow | 3–7 |
 | P11 collection hardening | 3–5 |

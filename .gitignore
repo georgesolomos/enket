@@ -1,3 +1,4 @@
 node_modules/
 /audit/raw/
 /.enket/
+/test-results/plan-comparison.png
