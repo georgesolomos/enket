@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { priceUnits } from '../billing/money.ts'
 
 export const instant = z.iso.datetime({ offset: true })
 export const price = z.string().regex(/^\d+(?:\.\d{1,18})?$/)
@@ -7,7 +8,7 @@ const dates = z
   .strictObject({ from: z.iso.date(), through: z.iso.date() })
   .refine(({ from, through }) => from <= through)
 
-// Daily Adelaide local hours. Only schedules verified against these exact
+// Daily contract hours. Only schedules verified against these exact
 // intervals by the private builder enter this first set of household rules.
 // Hours in the comments below describe Free 4. Future X is flat.
 // GloBird peak is 16–23. ZEROHERO starts its free period at noon.
@@ -237,15 +238,64 @@ const four4free = identity
   .refine((v) => (v.purchases === null) === (v.freeWindow === null))
 export type Four4freeVersion = z.infer<typeof four4free>
 export type Four4freeTerms = Omit<Four4freeVersion, keyof z.infer<typeof identity>>
+// SolarMax contract hours. The site-local alternative remains a hypothesis.
+export const solarMaxPurchases = purchases.refine(
+  (p) =>
+    p.unit === 'KWH' &&
+    priceUnits(p.midday) === 0n &&
+    priceUnits(p.peak)! > priceUnits(p.shoulder)! &&
+    priceUnits(p.shoulder)! > priceUnits(p.midnightTo6)! &&
+    priceUnits(p.midnightTo6)! > 0n,
+  { when: ({ issues }) => issues.length === 0 },
+)
+const solarmax = identity
+  .extend({
+    family: z.literal('solarmax'),
+    controlledLoad: z.literal(false),
+    fairUseExampleKWh: z.null(),
+    government: z.tuple([]),
+    listedClock: z.literal('AEST'),
+    clockPrecedence: z.literal('unresolved'),
+    purchases: solarMaxPurchases.nullable(),
+    freeWindow: z
+      .strictObject({
+        from: z.literal('11:00'),
+        until: z.literal('14:00'),
+        listedDailyKWh: z.literal(50).nullable(),
+        excessAUDPerKWh: price,
+      })
+      .nullable(),
+    retailer: z
+      .strictObject({
+        basis: z.literal('timed'),
+        applies: dates.nullable(),
+        outsideAUDPerKWh: price.nullable(),
+        evening: z
+          .strictObject({
+            ...benefitHours,
+            firstKWh: z.literal(30),
+            firstAUDPerKWh: price.nullable(),
+            tailAUDPerKWh: price.nullable(),
+            dailyOrder: z.literal('volume-first').nullable(),
+          })
+          .nullable(),
+      })
+      .refine((r) => r.applies !== null || (r.outsideAUDPerKWh === null && r.evening === null)),
+  })
+  .refine((v) =>
+    v.purchases ? v.purchases.shoulder === v.freeWindow?.excessAUDPerKWh : v.freeWindow === null,
+  )
+export type SolarMaxVersion = z.infer<typeof solarmax>
+export type SolarMaxTerms = Omit<SolarMaxVersion, keyof z.infer<typeof identity>>
 const version = z
-  .union([fixed, adjusted, zerohero, four4free])
+  .union([fixed, adjusted, zerohero, four4free, solarmax])
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
 export const catalogue = z
   .strictObject({
-    schema: z.literal('home-4'),
-    rulesId: z.literal('adelaide-4'),
+    schema: z.literal('home-5'),
+    rulesId: z.literal('adelaide-5'),
     catalogueId: digest,
     observedAt: instant,
     postcode: z.literal('5000'),

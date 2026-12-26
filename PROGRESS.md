@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 26 December 2026
 
-**[P9](#next-steps) now compares twelve Adelaide versions locally, including [both FOUR4FREE circuits](src/home/README.md#four4free).** Flow Power and standard ZEROHERO are committed at `abacfcb` and `9640435`. FOUR4FREE awaits commit and hosted CI. The first five versions passed [Ubuntu 24.04](https://github.com/georgesolomos/enket/actions/runs/51944645958/job/160602765798) at `c59ef3a`. No live override, household eligibility or complete pilot bill is approved.
+**[P9](#next-steps) now compares thirteen Adelaide versions locally, including [SolarMax under both clocks](src/home/README.md#solarmax).** FOUR4FREE is committed at `9306ff1`. SolarMax awaits commit and hosted CI. The first five versions passed [Ubuntu 24.04](https://github.com/georgesolomos/enket/actions/runs/51944645958/job/160602765798) at `c59ef3a`. No live override, household eligibility or complete pilot bill is approved.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -258,7 +258,17 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 **Verified locally** · Node 26.15.1 on macOS. `mise exec -- npm run check` passed 305/305 tests and the probe here and in a clean portable copy without private archives. The copy used cached `npm ci --offline --no-audit --no-fund`. npm warned about esbuild postinstall. Both bundles worked. The 56 catalogue and household tests passed under UTC, Australia/Adelaide and America/New_York. Coverage reached 99.48% lines and 96.03% branches overall and 100% of both on all changed source modules. A local comparison with `9640435` matched all ten earlier rows and Free 4 suggestions in 384 cases across hardware, strategies, vetoes and correction states. The portable copy passed sandboxed Chromium worker parity for all 41 household cases including the previous 30, the desktop and phone plan comparison and the separate prototype experiment. Both historical listing and detail projections from `.enket/p8a3` matched the [reduced fixtures](test/four4free-fixture.ts) except byte-dependent keys. No full archive replay, live refresh, other browser, hosted CI verification, approval or deployment.
 
-**Awaiting commit** · Include `src/home/`, `src/ingest/{adjusted,catalogue,four4free,windows,zerohero}.ts`, `test/four4free-fixture.ts`, `test/four4free.test.ts`, updated Flow and worker tests, [inventory](test/plan-comparison.md) and documentation. No prototype or v1 report changes.
+**Committed** · `9306ff1`. No prototype or v1 report changes.
+
+### P9 · SolarMax
+
+**Household decision** · At 6 kW of solar and 32 kWh usable on Balanced, SolarMax's indicative annual cost changes from **$485.09 local to $572.06 fixed AEST**. Standard ZEROHERO stays at $549.62 with the example benefits. The [portable case](test/solarmax-home.test.ts) checks winter purchases independently. The earlier AEST timer leaves half an hour of heating at peak prices. With the default 10 kW, local time reproduces the prototype's $1.01 summer credit, 3.06 kWh winter refill and $281 annual advantage against ZEROHERO. A summer sale of 8.25 kWh displaces about 46¢ of direct credits.
+
+**Boundary** · The [private projection](src/ingest/solarmax.ts) checks the selected revision, structured AEST clock, complete bands, absolute sale dates and daily tiers. [matchTiers](src/ingest/windows.ts) separates the two coincident prices and the overnight complement. A single revision stays inspectable with clock precedence unresolved. [compareHome](src/home/compare.ts) defaults `solarMaxClock` to `LOCAL` as in the prototype. Select `AEST` to change only that example. The [repeated days](src/home/solarmax.ts) use representative daylight and standard offsets, shift the timers, share the inverter and keep heating and overnight demand on site time. The [worked example](src/home/README.md#solarmax) distinguishes this from holding the December readings fixed in P7f/g. Neither clock, overnight access, successive tiers, tax treatment nor stored-solar eligibility is confirmed. Rebuild as `home-5` with `adelaide-5` for result v5.
+
+**Verified locally** · Node 26.15.1 on macOS. `mise exec -- npm run check` passed 319/319 tests and the probe here and in a clean copy without private files. The copy used cached `npm ci --offline --no-audit --no-fund` with an esbuild postinstall warning. All 70 catalogue and household tests passed in UTC, Australia/Adelaide and America/New_York. Coverage reached 99.50% lines and 96.28% branches overall, 100% of both on all changed source modules. A local replay matched all twelve previous rows and Free 4 suggestions against `9306ff1` in 768 cases. The [pinned discovery listing and bytes](audit/sapn/pilot.ts) matched the [reduced fixture](test/solarmax-home-fixture.ts) projection except its byte-dependent key. The clean copy passed sandboxed Chromium worker parity on 56 household comparisons including the previous 41, phone and desktop plan comparison and the separate prototype experiment. No full archive replay, live refresh, other browser, hosted CI verification, approvals or deployment.
+
+**Awaiting commit** · Include `src/home/`, `src/ingest/{catalogue,solarmax,windows}.ts`, `test/solarmax-home-fixture.ts`, `test/solarmax-home.test.ts`, the Flow result version check, worker cases, [regression inventory](test/plan-comparison.md) and documentation. No prototype or v1 report changes.
 
 ## Code map and invariants
 
@@ -304,11 +314,11 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P9 · Clock cases
+### P9 · Dodo Solar Sharer
 
-**First action** · Start with a failing portable SolarMax clock case. Use the [earlier import](review/timed.md) and [export](review/exports.md) exercises to distinguish Adelaide local time from fixed AEST at the same instants. Keep the household example conditional. Preserve the daytime credit displaced by evening sales, both directions' tier limits and uncertainty about clock precedence. Follow the [P8b field map](audit/p8b.md#field-ownership-and-acceptance-cases) and [delivery order](audit/p8b.md#delivery-order). Retain all twelve versions, worker parity and separate prototype checks.
+**First action** · Start with a portable [Dodo Solar Sharer](design/README.md#p8a3c-household-action-review) noon-start case for both circuits. At 11 am the battery-only home still buys 4.7 kWh of winter heating. Keep a sunny unused window distinct from a used window with a missing allowance on the controlled version. Check the separate panel and inverter thresholds and credit dates. Preserve all thirteen versions, worker parity and the separate prototype checks. Follow the [P8b field map](audit/p8b.md#field-ownership-and-acceptance-cases) and [delivery order](audit/p8b.md#delivery-order).
 
-Check hosted CI for Flow Power, ZEROHERO and FOUR4FREE when available. Keep the 13/71 historical sample separate from the later 90/624 window study and national inventory. The managed register and publication remain P10 and P11. No private files are required for the next portable tests.
+Check hosted CI for Flow Power, ZEROHERO, FOUR4FREE and SolarMax when available. Keep the 13/71 historical sample separate from the later 90/624 window study and national inventory. The managed register and publication remain P10 and P11. No private files are required for the next portable tests.
 
 **Default filter check** · Of 345 in-date time-of-use records, 86 have a recognised timed zero tier or timed export. The four other window records are Flow Power single-rate variants with timed exports. Of the 86, ten have conditional discount entries and none has a guaranteed discount entry, SENIOR_CARD or LOYALTY_MEMBER condition. Across all 345 there are 37 with guaranteed and 32 with conditional discounts. Eligibility codes miss some membership terms, including AGL Velocity under OTHER. Retain relevant caveats and known restrictions when deferring filters.
 

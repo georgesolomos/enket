@@ -1,3 +1,4 @@
+import { schedule, solarMaxDay } from './solarmax.ts'
 import { refill } from './adjusted.ts'
 import { solarSale } from './sales.ts'
 import { catalogue, type Catalogue, type Version } from './catalogue.ts'
@@ -9,6 +10,7 @@ import {
   days,
   example,
   household,
+  inputFor,
   lowImportReward,
   quantity,
   request,
@@ -17,6 +19,12 @@ import {
 
 function retailer(v: Version, date: string) {
   const r = v.retailer
+  if (
+    r.basis === 'timed' &&
+    'applies' in r &&
+    (!r.applies || date < r.applies.from || date > r.applies.through)
+  )
+    return { price: null, reason: 'retailer-applicability' }
   if (r.basis === 'timed')
     return {
       price: r.outsideAUDPerKWh,
@@ -49,12 +57,19 @@ function paymentPercent(v: Version, payment: Settings['payment']) {
 function season(
   v: Version,
   samples: Sample[],
-  months: number[],
+  period: 'summer' | 'winter',
   credit: ReturnType<typeof retailer>,
   exclusions: string[],
-  benefits: Settings['zerohero'],
+  q: Settings,
   percent: number | null,
 ) {
+  const benefits = q.zerohero
+  const summer = period === 'summer'
+  const months = summer ? [9, 10, 11, 0, 1, 2] : [3, 4, 5, 6, 7, 8]
+  // Representative daylight and standard time offsets for repeating days.
+  const timer =
+    v.family === 'solarmax' ? schedule(q.solarMaxClock, summer ? '2027-01-15' : '2027-07-15') : null
+  const shifted = timer && timer.sharedSaleSlots !== 4 ? example(q) : null
   const count = months.reduce((sum, m) => sum + days[m]!, 0)
   const adjusted = 'importBasis' in v
   const seller = v.retailer
@@ -78,11 +93,14 @@ function season(
   const saleHolds = new Set(exclusions)
   for (const m of months) {
     if (excluded) break
-    const f = samples[m]!
+    const f = shifted ? household(shifted, m, timer!.sharedSaleSlots) : samples[m]!
     const n = BigInt(days[m]!)
     if (timed) {
       available += f.available * n
-      const sale = solarSale(seller, f, benefits.eveningIncentive)
+      const sale =
+        f.offered > 0n && credit.reason === 'retailer-applicability'
+          ? { hold: credit.reason }
+          : solarSale(seller, f, benefits.eveningIncentive)
       if ('hold' in sale) saleHolds.add(sale.hold)
       else {
         direct += sale.direct * n
@@ -90,7 +108,11 @@ function season(
         evening += sale.credit * n
       }
     } else direct += f.direct * n
-    const d = adjusted ? refill(v, f) : day(v, f, benefits.assumeDailyTier)
+    const d = adjusted
+      ? refill(v, f)
+      : v.family === 'solarmax'
+        ? solarMaxDay(v, f, timer!)
+        : day(v, f, benefits.assumeDailyTier)
     if (d.hold) {
       missingFlows = true
       holds.add(d.hold)
@@ -132,6 +154,14 @@ function season(
     total,
     summary: {
       days: count,
+      ...(timer && v.family === 'solarmax'
+        ? {
+            adelaideWindows: {
+              free: v.freeWindow ? timer.windows.free : null,
+              evening: v.retailer.evening ? timer.windows.evening : null,
+            },
+          }
+        : {}),
       freeHouseKWh: flow(freeHouse),
       freeChargeKWh: flow(freeCharge),
       paidChargeKWh: adjusted ? null : flow(paidCharge),
@@ -160,6 +190,16 @@ function season(
         : {}),
       purchasesAUD: adjusted || missingFlows ? null : aud(purchases, count),
       supplyAUD: supply === null ? null : aud(supply, count),
+      ...(timer
+        ? {
+            daytimeCreditAUD: saleHolds.size || daytime === null ? null : aud(daytime, count),
+            displacedCreditAUD: saleHolds.size
+              ? null
+              : stored === 0n
+                ? '0'
+                : aud(creditFor(inputFor(stored), credit.price!), count),
+          }
+        : {}),
       creditAUD: exports === null ? null : aud(exports, count),
       netAUD: total === null ? held([...holds]) : indicative(aud(total, count)),
     },
@@ -167,7 +207,7 @@ function season(
 }
 
 function evaluate(v: Version, samples: Sample[], at: number, date: string, q: Settings) {
-  const { home, zerohero: benefits } = q
+  const { home } = q
   const percent = paymentPercent(v, q.payment)
   const credit = retailer(v, date)
   const adjusted = 'importBasis' in v
@@ -176,8 +216,8 @@ function evaluate(v: Version, samples: Sample[], at: number, date: string, q: Se
     if (!home.solar) exclusions.push('requires-solar')
     if (!home.battery) exclusions.push('requires-battery')
   }
-  const summer = season(v, samples, [9, 10, 11, 0, 1, 2], credit, exclusions, benefits, percent)
-  const winter = season(v, samples, [3, 4, 5, 6, 7, 8], credit, exclusions, benefits, percent)
+  const summer = season(v, samples, 'summer', credit, exclusions, q, percent)
+  const winter = season(v, samples, 'winter', credit, exclusions, q, percent)
   const holds = new Set<string>()
   for (const {
     summary: { netAUD },
@@ -187,7 +227,7 @@ function evaluate(v: Version, samples: Sample[], at: number, date: string, q: Se
   if (v.effectiveTo && Date.parse(v.effectiveTo) < at + 365 * 86400000) holds.add('offer-end')
   const r = v.retailer
   if (
-    r.basis === 'listed' &&
+    (r.basis === 'listed' || (r.basis === 'timed' && 'applies' in r)) &&
     r.applies &&
     credit.price !== null &&
     samples.some((f) => f.direct > 0n) &&
@@ -227,6 +267,19 @@ function evaluate(v: Version, samples: Sample[], at: number, date: string, q: Se
       'on-time-direct-debit',
       'discount-stacking',
     )
+  if (v.family === 'solarmax')
+    checks.push(
+      'smart-meter',
+      'no-controlled-load',
+      'clock-precedence',
+      'contract-midnight',
+      'shared-free-window',
+      'overnight-access',
+      'daily-tiers',
+      'stored-solar-rights',
+      'benefit-interactions',
+      'gst-basis',
+    )
   if (v.family === 'flow-4free') checks.push('hourly-cap-wording', 'shared-free-window')
   if (v.government.length) checks.push('government-eligibility', 'scheme-combination')
   if (v.controlledLoad) checks.push('controlled-load')
@@ -245,6 +298,9 @@ function evaluate(v: Version, samples: Sample[], at: number, date: string, q: Se
         : {}),
       ...(v.family === 'four4free'
         ? { paymentDiscountPercent: percent, discountEligibility: 'unknown' }
+        : {}),
+      ...(v.family === 'solarmax'
+        ? { assumedClock: q.solarMaxClock, resetAssumption: 'contract-midnight' }
         : {}),
       gridPermission: 'unknown',
       storedExportPermission: 'unknown',
@@ -304,7 +360,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
     )
     .map((v) => evaluate(v, samples, at, date, q))
   return {
-    version: 4,
+    version: 5,
     catalogueId: c.catalogueId,
     rulesId: c.rulesId,
     at: q.at,
@@ -313,7 +369,9 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
       ...settings,
       payment: q.payment,
       zerohero: { ...q.zerohero, rewardBasis: 'no-evening-imports' },
-      localHours: true,
+      localHours:
+        q.solarMaxClock === 'LOCAL' || !rows.some((row) => row.result.facts.family === 'solarmax'),
+      solarMaxClock: q.solarMaxClock,
       purchaseUpliftPercent: 10,
       constantFixedRates: true,
       feesExcluded: true,

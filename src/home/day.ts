@@ -26,6 +26,7 @@ export const request = z.strictObject({
   vpp: preference,
   retailerControl: preference,
   zerohero,
+  solarMaxClock: z.enum(['LOCAL', 'AEST']).default('LOCAL'),
   payment: z
     .strictObject({
       payOnTime: z.boolean().default(true),
@@ -74,7 +75,7 @@ export function example(q: Input) {
 
 // Repeating monthly day. Store only for the evening and following night.
 // Keep spare solar separate from all grid charging.
-export function household(e: ReturnType<typeof example>, month: number) {
+export function household(e: ReturnType<typeof example>, month: number, sharedSaleSlots = 4) {
   const winter = month >= 3 && month <= 8
   const production = (energy(e.solarKW) * BigInt(sun[month]!)) / 100n
   const load = energy(winter ? 4.7 : 1)
@@ -89,10 +90,13 @@ export function household(e: ReturnType<typeof example>, month: number) {
   const target = min(inputRoom, inputFor(12n * kWh))
   const solarCharge = min(surplus, target)
   const canCharge = e.gridCharging !== 'decline' && target > solarCharge
-  // Sell at 18–21 only. Two hours share the inverter with 2 kW of
-  // evening load. Preserve enough stored energy for the home first.
+  // The three-hour sale shares the inverter with 2 kW of demand until
+  // 20:00. SolarMax may move the timer by half an hour.
   const limit = energy(e.exportLimitKW)
-  const saleRoom = 2n * min(limit, inverter - 2n * kWh) + min(limit, inverter)
+  const saleRoom =
+    (BigInt(sharedSaleSlots) * min(limit, inverter - 2n * kWh) +
+      BigInt(6 - sharedSaleSlots) * min(limit, inverter)) /
+    2n
   const available = min(saleRoom, outputFor(min(surplus - solarCharge, inputRoom - solarCharge)))
   const offered =
     e.storedSales === 'decline' || e.strategy === 'set-and-forget'
@@ -110,6 +114,7 @@ export function household(e: ReturnType<typeof example>, month: number) {
     room: pv > load ? 0n : 4n * min(inverter - pv, connection - imports),
     // No simultaneous surplus export and grid refill. In winter only
     // 10–11 receives PV, in summer both shoulder hours do.
+    before11Room: side === 0n ? connection / 2n : 0n,
     shoulderRoom: connection * (side === 0n ? 2n : winter ? 1n : 0n),
     nightRoom: connection * 2n,
     paid: e.strategy !== 'set-and-forget',
@@ -152,7 +157,7 @@ export function sharedWindow(
   return { freeHouse: house, freeCharge: limit === null ? 0n : min(opportunity, limit - house) }
 }
 
-export function day(v: Version, f: Day, assumeDailyTier: boolean) {
+export function day(v: Exclude<Version, { family: 'solarmax' }>, f: Day, assumeDailyTier: boolean) {
   const p = v.purchases
   if (!p) return { hold: 'import-terms' } as const
   // The four identical midday hours begin at 11. ZEROHERO buys the

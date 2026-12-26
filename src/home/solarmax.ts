@@ -1,0 +1,110 @@
+import { clockSpans, minuteMs } from '../billing/clock.ts'
+import { priceUnits } from '../billing/money.ts'
+import type { SolarMaxVersion } from './catalogue.ts'
+import { inputFor, kWh, min, outputFor, sharedWindow, type household } from './day.ts'
+
+// Half-hour slots on a repeated Adelaide day. Use the offset at midday
+// for timers after the DST change and at midnight for the preceding night.
+function shiftAt(utcMinute: number) {
+  const [span] = clockSpans(utcMinute, utcMinute + 1, 'LOCAL', 'Australia/Adelaide')
+  return (span!.offset - 600) / 30
+}
+const time = (slot: number) =>
+  String(Math.floor(slot / 2)).padStart(2, '0') + (slot % 2 ? ':30' : ':00')
+
+export function schedule(clock: 'LOCAL' | 'AEST', date: string) {
+  const utc = Date.parse(date) / minuteMs
+  const shift = clock === 'LOCAL' ? 0 : shiftAt(utc + 120)
+  const midnight = clock === 'LOCAL' ? 0 : shiftAt(utc - 11 * 60)
+  const window = (start: number) => ({ from: time(start + shift), until: time(start + 6 + shift) })
+  const evening = (slot: number) => slot >= 36 + shift && slot < 42 + shift
+  return {
+    windows: { free: window(22), evening: window(36) },
+    // Evening demand runs until 20:00, sharing the inverter.
+    sharedSaleSlots: [32, 33, 34, 35, 36, 37, 38, 39].filter(evening).length,
+    evening,
+    buy(slot: number) {
+      const h = (slot - (slot === 0 ? midnight : shift) + 48) % 48
+      if (h < 12) return 'midnightTo6'
+      if (h >= 22 && h < 28) return 'midday'
+      if (h >= 30 && h < 42) return 'peak'
+      return 'shoulder'
+    },
+  }
+}
+
+type Groups = Record<'midnightTo6' | 'peak' | 'shoulder' | 'midday', bigint>
+
+// Grouped purchases for a single example day. The entire midday
+// window is on one contract date. Only excess Wh pay the second price.
+export function importsFor(v: SolarMaxVersion, g: Groups) {
+  const p = v.purchases
+  const w = v.freeWindow
+  if (!p || !w || (g.midday > 0n && w.listedDailyKWh === null)) return null
+  const excess = g.midday - min(g.midday, BigInt(w.listedDailyKWh ?? 0) * kWh)
+  return (
+    (g.midnightTo6 * priceUnits(p.midnightTo6)! +
+      g.peak * priceUnits(p.peak)! +
+      g.shoulder * priceUnits(p.shoulder)! +
+      excess * priceUnits(w.excessAUDPerKWh)!) *
+    11n
+  )
+}
+
+export function solarMaxDay(
+  v: SolarMaxVersion,
+  f: ReturnType<typeof household>,
+  s: ReturnType<typeof schedule>,
+) {
+  const p = v.purchases
+  if (!p) return { hold: 'import-terms' } as const
+  const g: Groups = { midnightTo6: 0n, peak: 0n, shoulder: 0n, midday: 0n }
+  let room = 0n,
+    nightRoom = 0n
+  // 00–04 load, 04–06 top-up. In summer 00:00 can still be on the
+  // previous contract day's shoulder. In winter cheap power ends at 05:30.
+  for (let slot = 0; slot < 8; slot++) g[s.buy(slot)] += kWh / 2n
+  for (let slot = 8; slot < 12; slot++)
+    if (s.buy(slot) === 'midnightTo6') nightRoom += f.nightRoom / 4n
+  const shoulderLoad = g.shoulder
+  // The winter timer can begin at 10:30. Keep the PV-only half hour
+  // clear if it already has a surplus. Heating runs 11–15 regardless.
+  if (s.buy(21) === 'midday') room += f.before11Room
+  for (let slot = 22; slot < 30; slot++) {
+    const band = s.buy(slot)
+    g[band] += f.midday / 8n
+    if (band === 'midday') room += f.room / 8n
+  }
+  const limit = v.freeWindow!.listedDailyKWh
+  const window = sharedWindow(
+    true,
+    limit === null ? null : BigInt(limit) * kWh,
+    g.midday,
+    min(room, f.needed),
+  )
+  if (window.hold) return { hold: 'daily-tier-unconfirmed' } as const
+  const { freeHouse, freeCharge } = window
+  g.midday += freeCharge
+  const stored = f.solarCharge + freeCharge
+  // All 16–20 demand is peak under either clock. Supply that first,
+  // then the dearer part of 00–04. Never buy a refill to resell.
+  const peak = 8n * kWh
+  const refill = priceUnits(p.midnightTo6)! * 400n
+  const target =
+    refill < priceUnits(p.shoulder)! * 361n
+      ? peak + shoulderLoad
+      : refill < priceUnits(p.peak)! * 361n
+        ? peak
+        : 0n
+  const paidCharge =
+    f.paid && inputFor(target) > stored
+      ? min(nightRoom, min(f.needed - freeCharge, inputFor(target) - stored))
+      : 0n
+  const delivered = outputFor(stored + paidCharge)
+  const peakUsed = min(delivered, peak)
+  const shoulderUsed = min(delivered - peakUsed, shoulderLoad)
+  g.peak += peak - peakUsed
+  g.shoulder -= shoulderUsed
+  g.midnightTo6 += paidCharge - (delivered - peakUsed - shoulderUsed)
+  return { freeHouse, freeCharge, paidCharge, delivered, purchases: importsFor(v, g)! }
+}

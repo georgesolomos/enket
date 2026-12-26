@@ -7,6 +7,7 @@ import { study } from '../examples/scenarios.ts'
 import { example, period } from '../examples/opportunities.ts'
 import { normalise } from '../src/offer.ts'
 import { flowVersions, fourFree, flowCatalogue } from './flow-fixture.ts'
+import { solarMax } from './solarmax-home-fixture.ts'
 import { four4free } from './four4free-fixture.ts'
 import { zerohero, heroCatalogue } from './zerohero-fixture.ts'
 import { buildCatalogue } from '../src/ingest/catalogue.ts'
@@ -164,6 +165,26 @@ missingDebit.electricityContract.discounts.shift()
 const noReset = four4free(true)
 noReset.selection.eveningOrder = null
 homeCases.push([buildCatalogue(at, [missingDebit, noReset].map(homeInput), []), both])
+
+const thirteen = buildCatalogue(
+  at,
+  [...originals, four4free(), four4free(true), solarMax()].map(homeInput),
+  [correction],
+)
+for (const solarMaxClock of ['LOCAL', 'AEST'])
+  for (const request of [
+    both,
+    { ...both, home: { ...both.home, solarKW: 6 } },
+    { ...both, strategy: 'maximise-earnings', home: { ...both.home, usableKWh: 60 } },
+    { ...both, storedSales: 'decline', gridCharging: 'decline' },
+    { ...both, home: { ...both.home, solar: false } },
+    { ...both, home: { ...both.home, battery: false } },
+    { ...both, home: { ...both.home, solar: false, battery: false } },
+  ])
+    homeCases.push([thirteen, { ...request, solarMaxClock }])
+const ambiguous = solarMax()
+ambiguous.selection.eveningOrder = null
+homeCases.push([buildCatalogue(at, [homeInput(ambiguous)], []), both])
 
 const worker = await browserBundle('test/worker.mjs')
 const browser = await launchTestBrowser()

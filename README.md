@@ -34,7 +34,7 @@ If mise is installed but inactive, prefix each npm or Node command with `mise ex
 - `npm run typecheck` checks source and dependency declarations. `npm run typecheck:all` [extends that project](tsconfig.all.json) to tests, examples and audit TypeScript with the same strict settings. Neither emits JavaScript.
 - `npm test` runs Node's portable tests, including browser bundle checks. `npm run test:probe` exercises the [four Free 4 revisions](audit/p8b.md#reproduce-the-experiment) with reduced facts.
 
-CI also runs `npm run test:coverage` for Node line and branch coverage of source exercised by the portable tests. The [household pilot](src/home/README.md) has independent browser-free tests for four Free 4 revisions, a flat comparator, three Flow Power revisions and both circuits of standard ZEROHERO and [FOUR4FREE](src/home/README.md#four4free). Keep code coverage separate from the regional offer counts.
+CI also runs `npm run test:coverage` for Node line and branch coverage of source exercised by the portable tests. The [household pilot](src/home/README.md) has independent browser-free tests for four Free 4 revisions, a flat comparator, three Flow Power revisions, both circuits of standard ZEROHERO and [FOUR4FREE](src/home/README.md#four4free), and the [SolarMax clock alternatives](src/home/README.md#solarmax). Keep code coverage separate from the regional offer counts.
 
 To run the remaining [CI checks](.github/workflows/check.yml), install the matching Chromium shell once after `npm ci`.
 

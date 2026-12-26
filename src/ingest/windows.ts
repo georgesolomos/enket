@@ -56,9 +56,36 @@ export const timed = (period: 'P1D' | 'P1Y', volume: 15 | 30 = 15) =>
   )
 
 export type EveningOrder = 'volume-first' | null
+type FeedEntry = z.infer<ReturnType<typeof timed>>[number]
 
 // Match structured bands by window and volume, independently of order or
 // missing prices. The caller still needs evidence for reset and stacking.
+export function matchTiers(
+  entries: readonly Pick<FeedEntry, 'description' | 'timeVaryingTariffs'>[],
+  volume: 15 | 30,
+  peakHours: string,
+  outsideHours: string,
+) {
+  const blocks = entries.map((s) => {
+    const band = s.timeVaryingTariffs[0]
+    return { ...band.rates[0], windows: band.timeVariations, description: s.description }
+  })
+  const outside = blocks.filter((b) => daily(b.windows, outsideHours))
+  const peak = blocks.filter((b) => daily(b.windows, peakHours))
+  if (outside.length + peak.length !== blocks.length) return null
+  const [off] = outside
+  const first = peak.find((b) => b.volume === volume)
+  const tail = peak.find((b) => b.volume === undefined)
+  return {
+    outside:
+      outside.length === 1 && off?.volume === undefined && off?.unitPrice
+        ? { audPerKWh: off.unitPrice, description: off.description }
+        : null,
+    evening: peak.length === 2 && first && tail ? { first, tail } : null,
+  }
+}
+
+// Flow and FOUR4FREE require an undated, explicit outside zero.
 export function tieredFeed(
   period: 'P1D' | 'P1Y',
   volume: 15 | 30,
@@ -67,24 +94,11 @@ export function tieredFeed(
 ) {
   const schema = timed(period, volume)
   return (c: Detail['electricityContract']) => {
-    const blocks = schema.safeParse(c['solarFeedInTariff']).data?.map((s) => {
-      const band = s.timeVaryingTariffs[0]
-      return { ...band.rates[0], windows: band.timeVariations, description: s.description }
-    })
-    if (!blocks) return null
-    const outside = blocks.filter((b) => daily(b.windows, outsideHours))
-    const peak = blocks.filter((b) => daily(b.windows, peakHours))
-    if (outside.length + peak.length !== blocks.length) return null
-    const [off] = outside
-    const first = peak.find((b) => b.volume === volume)
-    const tail = peak.find((b) => b.volume === undefined)
-    return {
-      outside:
-        outside.length === 1 && off?.volume === undefined && off?.unitPrice && zero(off.unitPrice)
-          ? { audPerKWh: off.unitPrice, description: off.description }
-          : null,
-      evening: peak.length === 2 && first && tail ? { first, tail } : null,
-    }
+    const list = schema.safeParse(c['solarFeedInTariff']).data
+    if (!list) return null
+    const tiers = matchTiers(list, volume, peakHours, outsideHours)
+    if (tiers?.outside && !zero(tiers.outside.audPerKWh)) tiers.outside = null
+    return tiers
   }
 }
 

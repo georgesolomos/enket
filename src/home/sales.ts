@@ -1,26 +1,37 @@
 import { priceUnits } from '../billing/money.ts'
-import type { AdjustedVersion, Four4freeVersion, ZeroheroVersion } from './catalogue.ts'
+import type {
+  AdjustedVersion,
+  Four4freeVersion,
+  SolarMaxVersion,
+  ZeroheroVersion,
+} from './catalogue.ts'
 import { creditFor, inputFor, kWh, min, type household } from './day.ts'
 
 type Sample = ReturnType<typeof household>
-type Tiered = AdjustedVersion['retailer'] | Four4freeVersion['retailer']
+type Tiered =
+  | AdjustedVersion['retailer']
+  | Four4freeVersion['retailer']
+  | SolarMaxVersion['retailer']
 type Tiers = Omit<NonNullable<Tiered['evening']>, 'from' | 'until'>
 
 // Non-stacking daily tiers. Missing prices hold only positive dependent
 // quantities. Never shift energy for an explicitly zero return.
-export function eveningSale(offered: bigint, tiers: Tiers | null) {
+export function eveningSale(offered: bigint, tiers: Tiers | null, displaced = '0') {
   const none = { sold: 0n, credit: 0n }
   if (offered === 0n) return none
   if (!tiers?.dailyOrder) return { hold: 'evening-tiers' } as const
   const { firstAUDPerKWh: first, tailAUDPerKWh: tail } = tiers
   if (first === null) return { hold: 'first-price' } as const
-  if (priceUnits(first) === 0n) return none
+  // To deliver one stored kWh, forgo 400/361 kWh of direct exports.
+  // At equality leave the energy for direct sale.
+  const worthwhile = (price: string) => priceUnits(price)! * 361n > priceUnits(displaced)! * 400n
+  if (!worthwhile(first)) return none
   const block = BigInt(tiers.firstKWh) * kWh
   const base = min(block, offered)
   const credit = creditFor(base, first)
   if (offered === base) return { sold: base, credit }
   if (tail === null) return { hold: 'tail-price' } as const
-  if (priceUnits(tail) === 0n) return { sold: base, credit }
+  if (!worthwhile(tail)) return { sold: base, credit }
   return { sold: offered, credit: credit + creditFor(offered - base, tail) }
 }
 
@@ -46,7 +57,9 @@ export function solarSale(r: Tiered | ZeroheroVersion['retailer'], f: Sample, in
   if (f.offered === 0n) return { sold: 0n, credit: 0n, direct: f.direct }
   if (r.outsideAUDPerKWh === null) return { hold: 'daytime-price' } as const
   const sale =
-    'base' in r ? inclusiveSale(f.offered, r, incentive) : eveningSale(f.offered, r.evening)
+    'base' in r
+      ? inclusiveSale(f.offered, r, incentive)
+      : eveningSale(f.offered, r.evening, r.outsideAUDPerKWh)
   if ('hold' in sale) return sale
   return { ...sale, direct: f.direct - inputFor(sale.sold) }
 }
