@@ -121,15 +121,15 @@ test('the thirteenth row keeps all twelve prior versions and Free 4 choices acro
   for (const active of [[], [correction]]) {
     const twelve = buildCatalogue(at, prior.map(input), active)
     const c = buildCatalogue(at, [...prior, solarMax()].map(input), active)
-    assert.equal(c.schema, 'home-5')
-    assert.equal(c.rulesId, 'adelaide-5')
+    assert.equal(c.schema, 'home-6')
+    assert.equal(c.rulesId, 'adelaide-6')
     for (const h of [home, solarOnly, batteryOnly, { ...batteryOnly, battery: false }])
       for (const strategy of ['balanced', 'set-and-forget', 'maximise-earnings'] as const) {
         const q = { at, home: h, strategy }
         const previous = compareHome(twelve, q)
         for (const solarMaxClock of ['LOCAL', 'AEST'] as const) {
           const current = compareHome(c, { ...q, solarMaxClock })
-          assert.equal(current.version, 5)
+          assert.equal(current.version, 6)
           assert.equal(Object.keys(current.versions).length, 13)
           assert.deepEqual(current.free4, previous.free4)
           for (const [key, expected] of Object.entries(previous.versions))

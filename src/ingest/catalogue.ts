@@ -1,5 +1,6 @@
 import { extract, zero } from '../interpret/bands.ts'
 import { catalogue, price, type Version, type Four4freeTerms } from '../home/catalogue.ts'
+import { dodoTerms } from './dodo.ts'
 import { solarMaxTerms } from './solarmax.ts'
 import { adjustedTerms } from './adjusted.ts'
 import type { EveningOrder } from './windows.ts'
@@ -126,10 +127,11 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
   if (
     !sameScope(scope, s.scope) ||
     d.brand !== scope.endpoint ||
+    (d.brand === 'dodo') !== (family === 'dodo') ||
     (d.brand === 'covau') !== (family === 'solarmax') ||
     d.customerType !== 'RESIDENTIAL' ||
     d.fuelType !== 'ELECTRICITY' ||
-    d['type'] !== (family === 'anytime' ? 'STANDING' : 'MARKET') ||
+    d['type'] !== (family === 'anytime' || family === 'dodo' ? 'STANDING' : 'MARKET') ||
     (adjusted
       ? controlledLoad || fairUseExampleKWh !== null
       : d.brand === 'flow-power' ||
@@ -162,6 +164,11 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     }
   }
   if (s.signupNote !== undefined) throw Error('Unexpected sign-up note')
+  if (family === 'dodo') {
+    if (fairUseExampleKWh !== null || s.eveningOrder !== undefined)
+      throw Error('Unexpected Dodo assumptions')
+    return { ...identity, ...dodoTerms(o, controlledLoad, active) }
+  }
   if (family === 'solarmax') {
     if (controlledLoad || fairUseExampleKWh !== null) throw Error('Unexpected SolarMax assumptions')
     return { ...identity, ...solarMaxTerms(d, s.eveningOrder ?? null) }
@@ -199,6 +206,6 @@ export function buildCatalogue(
   const versions = inputs.map(({ capture, selection }) =>
     project(observe(capture, area), selection, active),
   )
-  const content = { schema: 'home-5', rulesId: 'adelaide-5', ...area, observedAt, versions }
+  const content = { schema: 'home-6', rulesId: 'adelaide-6', ...area, observedAt, versions }
   return catalogue.parse({ ...content, catalogueId: hash(canonical(content)) })
 }

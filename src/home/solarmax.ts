@@ -88,11 +88,12 @@ export function solarMaxDay(
   const stored = f.solarCharge + freeCharge
   // All 16–20 demand is peak under either clock. Supply that first,
   // then the dearer part of 00–04. Never buy a refill to resell.
-  const peak = 8n * kWh
+  const peak = f.peakTarget
+  const shoulderTarget = (shoulderLoad * f.nightTarget) / (4n * kWh)
   const refill = priceUnits(p.midnightTo6)! * 400n
   const target =
     refill < priceUnits(p.shoulder)! * 361n
-      ? peak + shoulderLoad
+      ? peak + shoulderTarget
       : refill < priceUnits(p.peak)! * 361n
         ? peak
         : 0n
@@ -102,8 +103,8 @@ export function solarMaxDay(
       : 0n
   const delivered = outputFor(stored + paidCharge)
   const peakUsed = min(delivered, peak)
-  const shoulderUsed = min(delivered - peakUsed, shoulderLoad)
-  g.peak += peak - peakUsed
+  const shoulderUsed = min(delivered - peakUsed, shoulderTarget)
+  g.peak += 8n * kWh - peakUsed
   g.shoulder -= shoulderUsed
   g.midnightTo6 += paidCharge - (delivered - peakUsed - shoulderUsed)
   return { freeHouse, freeCharge, paidCharge, delivered, purchases: importsFor(v, g)! }

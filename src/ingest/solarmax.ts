@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { solarMaxPurchases, type SolarMaxTerms } from '../home/catalogue.ts'
 import { interpret, type Interpretation } from '../interpret/rules.ts'
 import type { Detail } from './source.ts'
-import { daily, matchTiers, timed, type EveningOrder } from './windows.ts'
+import { daily, singleRate, matchTiers, timed, type EveningOrder } from './windows.ts'
 
 function purchases(i: Interpretation) {
   const { bands, issues, basis } = i.imports
@@ -13,17 +13,12 @@ function purchases(i: Interpretation) {
     bands.some((b) => b.startDate !== '01-01' || b.endDate !== '12-31' || b.period !== 'P1D')
   )
     return null
-  function single(...hours: string[]) {
-    const rates = bands.find((b) => daily(b.windows, ...hours))?.rates
-    if (rates?.length !== 1 || rates[0]!.volume !== undefined) return null
-    return rates[0]!.unitPrice
-  }
   const midday = bands.find((b) => daily(b.windows, '11:00-13:59'))?.rates
   if (midday?.length !== 2 || midday[1]!.volume !== undefined) return null
   const rates = solarMaxPurchases.safeParse({
-    peak: single('15:00-20:59'),
-    shoulder: single('06:00-10:59', '14:00-14:59', '21:00-23:59'),
-    midnightTo6: single('00:00-05:59'),
+    peak: singleRate(bands, '15:00-20:59'),
+    shoulder: singleRate(bands, '06:00-10:59', '14:00-14:59', '21:00-23:59'),
+    midnightTo6: singleRate(bands, '00:00-05:59'),
     midday: midday[0]!.unitPrice,
     unit: 'KWH',
   }).data

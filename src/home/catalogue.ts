@@ -19,13 +19,7 @@ const purchases = z.strictObject({
   midday: price, // 11–15
   unit: z.enum(['KWH', 'assumed-KWH']),
 })
-const retailer = z.discriminatedUnion('basis', [
-  z.strictObject({
-    basis: z.literal('corrected'),
-    audPerKWh: price,
-    gst: z.literal('excluded'),
-    applies: z.literal('revision'),
-  }),
+const observedRetailer = z.discriminatedUnion('basis', [
   z.strictObject({
     basis: z.literal('listed'),
     audPerKWh: price.nullable(),
@@ -35,6 +29,15 @@ const retailer = z.discriminatedUnion('basis', [
     basis: z.literal('unresolved'),
     reason: z.enum(['missing-retailer', 'ambiguous-retailer', 'unsupported-retailer']),
   }),
+])
+const retailer = z.discriminatedUnion('basis', [
+  z.strictObject({
+    basis: z.literal('corrected'),
+    audPerKWh: price,
+    gst: z.literal('excluded'),
+    applies: z.literal('revision'),
+  }),
+  ...observedRetailer.options,
 ])
 const identity = z.strictObject({
   key: digest,
@@ -287,15 +290,51 @@ const solarmax = identity
   )
 export type SolarMaxVersion = z.infer<typeof solarmax>
 export type SolarMaxTerms = Omit<SolarMaxVersion, keyof z.infer<typeof identity>>
+// Dodo uses the Free 4 peak hours but buys the 11 am hour at shoulder.
+// Neither a zero price nor the other circuit establishes a daily allowance.
+export const dodoPurchases = purchases.refine(
+  (p) =>
+    p.unit === 'KWH' &&
+    priceUnits(p.midday) === 0n &&
+    priceUnits(p.peak)! > priceUnits(p.midnightTo6)! &&
+    priceUnits(p.midnightTo6)! > priceUnits(p.shoulder)! &&
+    priceUnits(p.shoulder)! > 0n,
+  { when: ({ issues }) => issues.length === 0 },
+)
+const dodo = identity
+  .extend({
+    family: z.literal('dodo'),
+    controlledLoad: z.boolean(),
+    meterTypes: z.tuple([z.literal('Type 4'), z.literal('Type 4a')]),
+    fairUseExampleKWh: z.null(),
+    purchases: dodoPurchases.nullable(),
+    freeWindow: z
+      .strictObject({
+        from: z.literal('12:00'),
+        until: z.literal('15:00'),
+        listedDailyKWh: z.literal(24).nullable(),
+        excessAUDPerKWh: price.nullable(),
+      })
+      .nullable(),
+    retailer: observedRetailer,
+    government: z.tuple([]),
+    creditLimits: z.strictObject({ panelsKW: z.literal(10), inverterKW: z.literal(10) }).nullable(),
+  })
+  .refine(({ purchases: p, freeWindow: w, controlledLoad }) => {
+    if (!p || !w) return p === null && w === null
+    if (controlledLoad) return w.listedDailyKWh === null && w.excessAUDPerKWh === null
+    return w.excessAUDPerKWh === null || w.excessAUDPerKWh === p.shoulder
+  })
+export type DodoTerms = Omit<z.infer<typeof dodo>, keyof z.infer<typeof identity>>
 const version = z
-  .union([fixed, adjusted, zerohero, four4free, solarmax])
+  .union([fixed, adjusted, zerohero, four4free, solarmax, dodo])
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
 export const catalogue = z
   .strictObject({
-    schema: z.literal('home-5'),
-    rulesId: z.literal('adelaide-5'),
+    schema: z.literal('home-6'),
+    rulesId: z.literal('adelaide-6'),
     catalogueId: digest,
     observedAt: instant,
     postcode: z.literal('5000'),

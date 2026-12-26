@@ -11,7 +11,11 @@ export function band(unitPrice: string, ...windows: string[]) {
   return {
     period: 'P1D',
     rates: [{ unitPrice, measureUnit: 'KWH' }],
-    timeOfUse: windows.map((w) => ({ days, startTime: w.slice(0, 5), endTime: w.slice(6) })),
+    timeOfUse: windows.map((w) => ({
+      days: [...days],
+      startTime: w.slice(0, 5),
+      endTime: w.slice(6),
+    })),
   }
 }
 function credit(payerType: string, scheme: string, unitPrice: string) {

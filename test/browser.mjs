@@ -7,6 +7,7 @@ import { study } from '../examples/scenarios.ts'
 import { example, period } from '../examples/opportunities.ts'
 import { normalise } from '../src/offer.ts'
 import { flowVersions, fourFree, flowCatalogue } from './flow-fixture.ts'
+import { dodo } from './dodo-fixture.ts'
 import { solarMax } from './solarmax-home-fixture.ts'
 import { four4free } from './four4free-fixture.ts'
 import { zerohero, heroCatalogue } from './zerohero-fixture.ts'
@@ -166,11 +167,8 @@ const noReset = four4free(true)
 noReset.selection.eveningOrder = null
 homeCases.push([buildCatalogue(at, [missingDebit, noReset].map(homeInput), []), both])
 
-const thirteen = buildCatalogue(
-  at,
-  [...originals, four4free(), four4free(true), solarMax()].map(homeInput),
-  [correction],
-)
+const withSolarMax = [...originals, four4free(), four4free(true), solarMax()]
+const thirteen = buildCatalogue(at, withSolarMax.map(homeInput), [correction])
 for (const solarMaxClock of ['LOCAL', 'AEST'])
   for (const request of [
     both,
@@ -185,6 +183,25 @@ for (const solarMaxClock of ['LOCAL', 'AEST'])
 const ambiguous = solarMax()
 ambiguous.selection.eveningOrder = null
 homeCases.push([buildCatalogue(at, [homeInput(ambiguous)], []), both])
+
+const fifteen = buildCatalogue(at, [...withSolarMax, dodo(), dodo(true)].map(homeInput), [
+  correction,
+])
+const batteryOnly = { ...both, home: { ...both.home, solar: false } }
+for (const request of [
+  both,
+  batteryOnly,
+  { ...batteryOnly, strategy: 'set-and-forget' },
+  { ...batteryOnly, gridCharging: 'decline', circuit: 'yes' },
+  { ...batteryOnly, home: { ...batteryOnly.home, battery: false } },
+  { ...both, home: { ...both.home, battery: false } },
+  { ...both, home: { ...both.home, solarKW: 10.01 } },
+  { ...both, home: { ...both.home, inverterKW: 10.01 } },
+  { ...both, home: { ...both.home, inverterKW: 1.5 }, solarMaxClock: 'AEST' },
+  { ...both, at: '2027-06-30T14:29:59Z' },
+  { ...both, at: '2027-06-30T14:30:00Z' },
+])
+  homeCases.push([fifteen, request])
 
 const worker = await browserBundle('test/worker.mjs')
 const browser = await launchTestBrowser()

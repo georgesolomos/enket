@@ -29,6 +29,12 @@ export function daily(spans: Band['windows'], ...expected: string[]) {
   )
 }
 
+export function singleRate(bands: readonly Band[], ...hours: string[]) {
+  const rates = bands.find((b) => daily(b.windows, ...hours))?.rates
+  if (rates?.length !== 1 || rates[0]!.volume !== undefined) return null
+  return rates[0]!.unitPrice
+}
+
 export const timed = (period: 'P1D' | 'P1Y', volume: 15 | 30 = 15) =>
   z.array(
     z.object({

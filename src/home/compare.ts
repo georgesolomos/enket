@@ -12,12 +12,13 @@ import {
   household,
   inputFor,
   lowImportReward,
+  min,
   quantity,
   request,
   type HomeRequest,
 } from './day.ts'
 
-function retailer(v: Version, date: string) {
+function retailer(v: Version, date: string, settings: ReturnType<typeof example>) {
   const r = v.retailer
   if (
     r.basis === 'timed' &&
@@ -38,6 +39,12 @@ function retailer(v: Version, date: string) {
     if (r.applies ? date < r.applies.from || date > r.applies.through : v.family !== 'anytime')
       return { price: null, reason: 'retailer-applicability' }
     if (r.audPerKWh === null) return { price: null, reason: 'missing-price' }
+  }
+  if (v.family === 'dodo') {
+    if (!v.creditLimits) return { price: null, reason: 'credit-limits-unconfirmed' }
+    if (settings.solarKW > v.creditLimits.panelsKW) return { price: null, reason: 'panel-limit' }
+    if (settings.inverterKW > v.creditLimits.inverterKW)
+      return { price: null, reason: 'inverter-limit' }
   }
   return { price: r.audPerKWh, reason: null }
 }
@@ -78,6 +85,7 @@ function season(
   const excluded = exclusions.length > 0
   const holds = new Set(exclusions)
   if (adjusted) holds.add(v.importBasis === 'adjusted' ? 'adjusted-imports' : 'import-terms')
+  let beforeNoonHouse = 0n
   let freeHouse = 0n,
     freeCharge = 0n,
     paidCharge = 0n,
@@ -108,6 +116,7 @@ function season(
         evening += sale.credit * n
       }
     } else direct += f.direct * n
+    if (v.family === 'dodo') beforeNoonHouse += (f.midday / 4n) * n
     const d = adjusted
       ? refill(v, f)
       : v.family === 'solarmax'
@@ -122,7 +131,11 @@ function season(
     freeCharge += d.freeCharge * n
     delivered += d.delivered * n
     if (hero) {
-      const amount = lowImportReward(d.delivered, v.lowImport, benefits.rewardPercent)
+      const amount = lowImportReward(
+        min(d.delivered, f.peakTarget),
+        v.lowImport,
+        benefits.rewardPercent,
+      )
       if (amount === null) {
         missingReward = true
         holds.add('low-import-reward')
@@ -162,6 +175,7 @@ function season(
             },
           }
         : {}),
+      ...(v.family === 'dodo' ? { beforeNoonHouseKWh: quantity(beforeNoonHouse, count) } : {}),
       freeHouseKWh: flow(freeHouse),
       freeChargeKWh: flow(freeCharge),
       paidChargeKWh: adjusted ? null : flow(paidCharge),
@@ -206,10 +220,17 @@ function season(
   }
 }
 
-function evaluate(v: Version, samples: Sample[], at: number, date: string, q: Settings) {
+function evaluate(
+  v: Version,
+  samples: Sample[],
+  at: number,
+  date: string,
+  q: Settings,
+  settings: ReturnType<typeof example>,
+) {
   const { home } = q
   const percent = paymentPercent(v, q.payment)
-  const credit = retailer(v, date)
+  const credit = retailer(v, date, settings)
   const adjusted = 'importBasis' in v
   const exclusions: string[] = []
   if ('requires' in v) {
@@ -279,6 +300,14 @@ function evaluate(v: Version, samples: Sample[], at: number, date: string, q: Se
       'stored-solar-rights',
       'benefit-interactions',
       'gst-basis',
+    )
+  if (v.family === 'dodo')
+    checks.push(
+      'smart-meter',
+      'shared-free-window',
+      'small-solar-contract',
+      'panel-limit',
+      'inverter-limit',
     )
   if (v.family === 'flow-4free') checks.push('hourly-cap-wording', 'shared-free-window')
   if (v.government.length) checks.push('government-eligibility', 'scheme-combination')
@@ -358,9 +387,9 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
         Date.parse(v.effectiveFrom) <= at &&
         (!v.effectiveTo || at < Date.parse(v.effectiveTo)),
     )
-    .map((v) => evaluate(v, samples, at, date, q))
+    .map((v) => evaluate(v, samples, at, date, q, settings))
   return {
-    version: 5,
+    version: 6,
     catalogueId: c.catalogueId,
     rulesId: c.rulesId,
     at: q.at,
