@@ -14,7 +14,7 @@ mise exec -- node audit/sapn/coverage.mjs --json
 
 [Readiness](../readiness.mjs) and [this replay](regional.ts) use the same [population and counting rules](../discovery/population.ts). Reconcile each detail against its listing and hash the original bytes. Count one record per endpoint and full plan ID. Require explicit inclusion of 5000 and SA Power Networks, with no postcode exclusion. A malformed exclusion list fails the match. Apply no meter, date, household or product filters to the geography count.
 
-Of **981 captures**, 214 had a recognised window. **71** matched the geography. Twelve of those showed a timed zero import tier and three showed timed exports. Two had both, giving **13 distinct captures**. All thirteen need confirmation. A timed export may pay zero, and a zero tier may have a limit. These figures describe this historical sample only. Keep the later 90/624 study, the collector snapshot and the supplementary AGL quote separate.
+Of **981 captures**, 214 had a recognised window. **71** matched the geography. Twelve of those showed a timed zero import tier and three showed timed exports. Two had both, giving **13 distinct captures**. All thirteen need confirmation. A timed export may pay zero, and a zero tier may have a limit. These figures describe this historical sample only. Keep the later [90/624 study](study.md), the collector snapshot and the supplementary AGL quote separate.
 
 ## What can the household compare?
 

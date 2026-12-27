@@ -7,7 +7,8 @@ import { study } from '../examples/scenarios.ts'
 import { example, period } from '../examples/opportunities.ts'
 import { normalise } from '../src/offer.ts'
 import { flowVersions, fourFree, flowCatalogue } from './flow-fixture.ts'
-import { origin, originVersions } from './origin-fixture.ts'
+import { archivedInputs, studyAt } from './archived-fixture.ts'
+import { origin } from './origin-fixture.ts'
 import { aglRewards } from './agl-rewards-fixture.ts'
 import { aglStanding } from './agl-standing-fixture.ts'
 import { dodo } from './dodo-fixture.ts'
@@ -225,7 +226,9 @@ missingCredit.electricityContract.solarFeedInTariff = []
 for (const offer of [unequal, missingCredit])
   homeCases.push([buildCatalogue(at, [offer, anytime()].map(homeInput), []), both])
 
-const archived = [...withDodo, aglStanding(), ...originVersions()].map(homeInput)
+const archived = archivedInputs()
+// The 26 December replay uses the listed evidence without the test correction.
+homeCases.push([buildCatalogue(studyAt, archived, []), { ...both, at: studyAt }])
 const nineteen = buildCatalogue(at, archived, [correction])
 for (const request of [
   both,

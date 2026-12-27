@@ -14,11 +14,11 @@ import { at, home, pins } from './pilot.ts'
 import { heating, studies } from './windows.ts'
 
 type Captures = readonly DiscoveryCapture[]
-type Target = {
+type HistoricalTarget = {
   pin: Pick<WindowStudy, 'endpoint' | 'planId' | 'lastUpdated' | 'sha256'>
   family: Extract<Selection['family'], 'anytime' | 'free4' | 'solarmax' | 'zerohero' | 'dodo'>
 }
-const targets: Target[] = [
+const targets: HistoricalTarget[] = [
   { pin: pins.flat, family: 'anytime' },
   { pin: pins.free4, family: 'free4' },
   { pin: pins.solarMax, family: 'solarmax' },
@@ -33,37 +33,25 @@ const targets: Target[] = [
     family: 'dodo',
   },
 ]
-const postcode = home.site.postcode
-const distributor = home.site.distributor!
-const date = '2026-12-26'
+export const postcode = home.site.postcode
+export const distributor = home.site.distributor!
+export const date = '2026-12-26'
 
-// Only the general-use versions common to the pilot and this archive.
-// The decision instant stands in for a catalogue build time in this exercise.
-// No inferred retrieval timestamp, credit correction or supplementary quote.
-function household(region: Captures, selected: readonly Target[]) {
+export type Target = { selection: Selection; sha256: string }
+
+// Use the decision instant for the test catalogue. No credit corrections or quote.
+function household(at: string, region: Captures, selected: readonly Target[]) {
   const inputs = region.flatMap(({ capture }) => {
-    const {
-      endpoint,
-      listing: { planId, lastUpdated },
-      sha256,
-    } = capture
     const matches = selected.filter(
-      ({ pin }) =>
-        pin.endpoint === endpoint &&
-        pin.planId === planId &&
-        pin.lastUpdated === lastUpdated &&
-        pin.sha256 === sha256,
+      ({ selection: { scope }, sha256 }) =>
+        scope.endpoint === capture.endpoint &&
+        scope.planId === capture.listing.planId &&
+        scope.lastUpdated === capture.listing.lastUpdated &&
+        scope.postcode === postcode &&
+        scope.distributor === distributor &&
+        sha256 === capture.sha256,
     )
-    if (matches.length !== 1) return []
-    const { family } = matches[0]!
-    const selection: Selection = {
-      scope: { endpoint, planId, lastUpdated, postcode, distributor },
-      family,
-      controlledLoad: false,
-      fairUseExampleKWh: family === 'free4' ? 24 : null,
-      ...(family === 'solarmax' ? { eveningOrder: 'volume-first' } : {}),
-    }
-    return [{ capture, selection }]
+    return matches.length === 1 ? [{ capture, selection: matches[0]!.selection }] : []
   })
   if (!inputs.length) return null
   const source = buildCatalogue(at, inputs, [])
@@ -76,7 +64,7 @@ function household(region: Captures, selected: readonly Target[]) {
 
 type WindowRow = ReturnType<typeof compareWindows>['rows'][number]
 
-// Describe the ten gaps in the original studies. These shapes are for
+// Describe gaps in the original studies. These shapes are for
 // counting only. They never select a study or another retailer's rules.
 function unstudiedShape({ study, evidence: e }: WindowRow) {
   if (study || !hasWindow(e)) return null
@@ -108,15 +96,19 @@ function unstudiedShape({ study, evidence: e }: WindowRow) {
   return 'other'
 }
 
-function replay(region: Captures, questions: readonly WindowStudy[], selected: readonly Target[]) {
+export function replay(
+  at: string,
+  region: Captures,
+  questions: readonly WindowStudy[],
+  selected: readonly Target[],
+) {
   const candidates = region.map(({ offer, capture: { endpoint, sha256 } }) => ({
     offer,
     capture: { endpoint, sha256 },
   }))
   const { rows } = compareWindows({ at, date, profile: home, day: heating }, candidates, questions)
-  const examples = household(region, selected)
-  // Match the P7 pilot date and solar basis. Discovery has no review or
-  // snapshot identity, so the trace receives evidence alone.
+  const examples = household(at, region, selected)
+  // Match the P7 pilot day and solar basis. Both archives supply evidence alone.
   const trace = compareScenario(
     {
       at,
@@ -177,11 +169,11 @@ function replay(region: Captures, questions: readonly WindowStudy[], selected: r
       trace: result,
     }
   })
-  return { assumptions: examples?.assumptions ?? null, results }
+  return { assumptions: examples?.assumptions ?? null, results, screens: rows.map((r) => r.screen) }
 }
 
 type Rows = ReturnType<typeof replay>['results']
-function counts(rows: Rows) {
+export function counts(rows: Rows) {
   const count = (condition: (row: Rows[number]) => boolean) => rows.filter(condition).length
   return {
     ...visibility(rows),
@@ -202,18 +194,39 @@ function counts(rows: Rows) {
   }
 }
 
+export function unstudiedShapes(rows: Rows) {
+  const gaps: Record<string, number> = {}
+  for (const { unstudied } of rows) {
+    if (unstudied) gaps[unstudied] = (gaps[unstudied] ?? 0) + 1
+  }
+  return gaps
+}
+
+export const hardwarePilot = {
+  solarPeakW: home.site.solarPeakW,
+  usableWh: home.battery!.usableWh,
+  day: heating,
+}
+
 export function regionalCoverage(
   captures: Captures,
   questions: readonly WindowStudy[] = studies,
-  selected: readonly Target[] = targets,
+  selected: readonly HistoricalTarget[] = targets,
 ) {
   const region = captures.filter(({ offer }) => matchesGeography(offer, postcode, distributor))
-  const { assumptions, results } = replay(region, questions, selected)
+  // The historical discovery baseline covers just five general-use revisions.
+  const worked: Target[] = selected.map(({ pin: { sha256, ...identity }, family }) => ({
+    sha256,
+    selection: {
+      scope: { ...identity, postcode, distributor },
+      family,
+      controlledLoad: false,
+      fairUseExampleKWh: family === 'free4' ? 24 : null,
+      ...(family === 'solarmax' ? { eveningOrder: 'volume-first' } : {}),
+    },
+  }))
+  const { assumptions, results } = replay(at, region, questions, worked)
   const featured = results.filter(hasWindow)
-  const gaps: Record<string, number> = {}
-  for (const { unstudied } of featured) {
-    if (unstudied) gaps[unstudied] = (gaps[unstudied] ?? 0) + 1
-  }
   return {
     at,
     date,
@@ -222,12 +235,8 @@ export function regionalCoverage(
     discovery: visibility(captures.map(({ offer }) => offer.interpretation)),
     region: counts(results),
     withWindows: counts(featured),
-    unstudied: gaps,
-    hardwarePilot: {
-      solarPeakW: home.site.solarPeakW,
-      usableWh: home.battery!.usableWh,
-      day: heating,
-    },
+    unstudied: unstudiedShapes(featured),
+    hardwarePilot,
     householdAssumptions: assumptions,
     results,
   }

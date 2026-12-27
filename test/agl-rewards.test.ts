@@ -3,13 +3,11 @@ import test from 'node:test'
 import { compareHome, type HomeRequest } from '../src/engine.ts'
 import { buildCatalogue } from '../src/ingest/catalogue.ts'
 import { aglStanding } from './agl-standing-fixture.ts'
-import { dodo } from './dodo-fixture.ts'
-import { flowVersions } from './flow-fixture.ts'
-import { four4free } from './four4free-fixture.ts'
+import { archivedInputs } from './archived-fixture.ts'
 import { originVersions } from './origin-fixture.ts'
 import { solarMax } from './solarmax-home-fixture.ts'
 import { zerohero } from './zerohero-fixture.ts'
-import { at, input, anytime, versions, correction } from './home-fixture.ts'
+import { at, input, correction } from './home-fixture.ts'
 import { aglRewards } from './agl-rewards-fixture.ts'
 
 const home = { postcode: '5000', solar: true, battery: true }
@@ -304,20 +302,7 @@ test('the 5000 quote stands alone, carries no AER fields, and cannot change scop
 })
 
 test('adding and withdrawing the quote preserves all nineteen archived rows and Free 4 suggestions', () => {
-  const archived = [
-    ...versions(),
-    anytime(),
-    ...flowVersions(),
-    zerohero(),
-    zerohero(true),
-    four4free(),
-    four4free(true),
-    solarMax(),
-    dodo(),
-    dodo(true),
-    aglStanding(),
-    ...originVersions(),
-  ].map(input)
+  const archived = archivedInputs()
   for (const active of [[], [correction]]) {
     const old = buildCatalogue(at, archived, active)
     const current = buildCatalogue(at, archived, active, aglRewards())
