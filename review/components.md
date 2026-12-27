@@ -1,9 +1,9 @@
 # P7c · Reviewed supply and flat imports
 
-[Check the adapter](../src/components/flat.ts) against the [portable tests](../test/components.test.ts) or replay the pinned [Future X example](../audit/sapn/README.md#first-flat-component-check) with the private archive.
+[Check the adapter](../src/components/flat.ts) against the [portable tests](../test/integration/components/flat.test.ts) or replay the pinned [Future X example](../audit/sapn/README.md#first-flat-component-check) with the private archive.
 
 ```sh
-mise exec -- node --test test/components.test.ts
+mise exec -- node --test test/integration/components/flat.test.ts
 mise exec -- node audit/sapn/report.mjs --components
 ```
 

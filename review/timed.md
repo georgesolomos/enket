@@ -2,10 +2,10 @@
 
 **The clock changes which kWh are free.** The [archived SolarMax detail](../audit/sapn/README.md#solarmax) specifies AEST. The plan terms describe a local default with exceptions. P7f keeps both [window hypotheses](../src/comparison/windows.md) visible. The ordinary result has no import amount. Two separate exercises show the consequences of choosing each clock, without deciding which one the retailer applies.
 
-Run the [portable tests](../test/timed.test.ts) without private files. The other commands require the discovery archive.
+Run the [portable tests](../test/integration/components/imports.test.ts) without private files. The other commands require the discovery archive.
 
 ```sh
-mise exec -- node --test test/timed.test.ts
+mise exec -- node --test test/integration/components/imports.test.ts
 mise exec -- node audit/sapn/report.mjs --timed
 mise exec -- node audit/sapn/report.mjs --timed --json
 ```

@@ -26,7 +26,7 @@ For synthetic hard daily limits and paid excess, see [daily allowances in time o
 
 [bill](bill.ts) accepts the in-memory Schedule and a MeterTrace. Supply equal-length arrays of nonnegative safe integer Wh starting at the schedule start. Intervals are consecutive elapsed minutes of equal duration (1–1,440) and must cover the entire range. Invalid inputs throw. Unresolved contract facts return null amounts and blockers with paths.
 
-Default `exact` allocation blocks a direction when a non-zero reading straddles different prices. Choose `uniform` only when assuming constant flow within each interval. For example, a 1 kWh reading from 11:00 to noon with free imports starting at 11:20 incurs exactly one third of the paid rate under that assumption. No energy is rounded at the boundary. The [tests](../../test/billing.test.ts) include a full year of five-minute readings, both DST changes and independent timed exports.
+Default `exact` allocation blocks a direction when a non-zero reading straddles different prices. Choose `uniform` only when assuming constant flow within each interval. For example, a 1 kWh reading from 11:00 to noon with free imports starting at 11:20 incurs exactly one third of the paid rate under that assumption. No energy is rounded at the boundary. The [tests](../../test/integration/billing/bill.test.ts) include a full year of five-minute readings, both DST changes and independent timed exports.
 
 ## Settlement convention
 

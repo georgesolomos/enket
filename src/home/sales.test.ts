@@ -4,6 +4,10 @@ import { aud, kWh } from './day.ts'
 import { eveningSale } from './sales.ts'
 
 describe('eveningSale', () => {
+  it('needs no price when nothing is sold', () => {
+    assert.deepEqual(eveningSale(0n, null), { sold: 0n, credit: 0n })
+  })
+
   const tiers = {
     firstKWh: 15,
     firstAUDPerKWh: '0.20',

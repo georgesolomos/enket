@@ -4,10 +4,10 @@
 
 ## Reproduce the study
 
-Run from the repository root. The [tests](../../test/study.test.ts) and [Chromium worker check](../../test/browser.mjs) use portable fixtures. The [offline replay](study.mjs) requires the original private `.enket/p8a3/capture.json` and its object store. Keep detailed JSON local.
+Run from the repository root. The [tests](../../test/integration/audit/study.test.ts) and [Chromium worker check](../../test/browser.mjs) use portable fixtures. The [offline replay](study.mjs) requires the original private `.enket/p8a3/capture.json` and its object store. Keep detailed JSON local.
 
 ```sh
-mise exec -- node --test test/dodo.test.ts test/midday.test.ts test/seasonal.test.ts test/resets.test.ts test/solar-sharer.test.ts test/volume.test.ts test/surplus.test.ts test/combined.test.ts test/amber.test.ts test/study.test.ts test/regional.test.ts
+mise exec -- node --test "test/integration/audit/*.test.ts" "src/home/*.test.ts" test/integration/home/dodo.test.ts test/integration/home/flow.test.ts
 mise exec -- npm run test:browser
 mise exec -- node audit/sapn/study.mjs
 mise exec -- node audit/sapn/study.mjs --json
@@ -77,7 +77,7 @@ Repeat 12 and 13 June 2027 in Adelaide with a 32 kWh usable battery starting at 
 
 The connection can import at most 18 kWh in three hours. Without solar, heating leaves (6 − 4.7) × 3 = 3.9 kWh for charging and **6 kWh of the daily allowance goes unused**. The refill delivers 3.51975 kWh later each day. The remaining 8.48025 kWh would need other supply or less demand. A larger battery alone cannot close that gap.
 
-Without solar, covering 12 kWh later requires 12 ÷ 0.95² ≈ 13.2964 kWh into the battery. A steady **1.56 kW** house load in the window leaves enough room. At **1.57 kW** the home falls short by 0.005775 kWh. That boundary illustrates the effect of moving loads, with no allowance for real-world variability. With 10 kW of panels the example June generation suffices. On two sunless days the same system would face the battery-only result. The [two-day calculation](../../src/home/midday.ts) reports each day's gap against the full 12 kWh after stored solar and grid charging losses, even if the battery or inverter is small. [Portable checks](../../test/amber.test.ts).
+Without solar, covering 12 kWh later requires 12 ÷ 0.95² ≈ 13.2964 kWh into the battery. A steady **1.56 kW** house load in the window leaves enough room. At **1.57 kW** the home falls short by 0.005775 kWh. That boundary illustrates the effect of moving loads, with no allowance for real-world variability. With 10 kW of panels the example June generation suffices. On two sunless days the same system would face the battery-only result. The [two-day calculation](../../src/home/midday.ts) reports each day's gap against the full 12 kWh after stored solar and grid charging losses, even if the battery or inverter is small. [Portable checks](../../test/integration/audit/amber.test.ts).
 
 ### Evidence for AMB1127898SRE1@EME
 
@@ -131,7 +131,7 @@ Checked 27 December 2026 against the seven public Energy Made Easy listings belo
 - **Origin Battery Charge** · [ORI1202136MRE1](https://www.energymadeeasy.gov.au/plan?id=ORI1202136MRE1&postcode=5000) and [ORI1202137MRE2](https://www.energymadeeasy.gov.au/plan?id=ORI1202137MRE2&postcode=5000). Use the [reviewed 11:00–15:00 import allowance](#zero-tiers-without-a-listed-volume). [Origin](https://www.originenergy.com.au/solar/battery-plans/origin-battery-charge/) describes 11¢/kWh from 18:00–21:00 and a standard rate after 10 kWh. The exact listings average 10 kWh per day over the bill. Assume a remaining **billing-period** balance without a midnight reset. Both show 2¢ outside in the rate field but 3¢ for outside and excess in the description. Use 3¢ for excess only as a hypothesis. Once the peak balance runs out, the disputed direct rate reverses the choice. Verify both rates and the balance before scheduling. [Battery exports](https://www.originenergy.com.au/terms-and-conditions/origin-battery-charge-terms-and-conditions/) need their own setup even if automatic charging is enabled.
 - **Flow 4Free** · [FP11199364MRE1](https://www.energymadeeasy.gov.au/plan?id=FP11199364MRE1&postcode=5000) retains the Type 0 meter exclusion and unresolved imports. [FP11199377MRE1](https://www.energymadeeasy.gov.au/plan?id=FP11199377MRE1&postcode=5000) requires an EV, solar, battery and smart meter. Its adjusted imports trigger the pilot market veto. Both zero tiers need verification. [Flow](https://flowpower.com.au/residential/flow-power-4free/) describes separate 8 kWh hourly credits from 11:00–15:00, no carry and a 32 kWh total. Keep purchases unpriced. For 17:30–21:30 use the first 15 kWh at 20¢/kWh then 5¢, with zero outside. The overlapping bands share one daily tier. The [SA index](https://flowpower.com.au/residential/pricing/sa-energy-fact-sheets/) links other IDs. No meter correction or sign-up conclusion follows.
 
-The [portable tests](../../test/combined.test.ts) and worker cover the alternative flows and credits. Inspect `combined.samples` for the two solar sizes and smaller battery and `combined.exportOnly` for the independent price cases. Five of these seven records already appear under `resets` or `volume`. The two Flow exclusions remain outside the charging examples. The seven complete the **16 unmatched timed exports** alongside the [nine below](#when-to-sell-spare-solar). No additional catalogue entries, permissions or priced bills.
+The [evidence tests](../../test/integration/audit/combined.test.ts), [household tests](../../src/home/midday.test.ts) and worker cover the alternative flows and credits. Inspect `combined.samples` for the two solar sizes and smaller battery and `combined.exportOnly` for the independent price cases. Five of these seven records already appear under `resets` or `volume`. The two Flow exclusions remain outside the charging examples. The seven complete the **16 unmatched timed exports** alongside the [nine below](#when-to-sell-spare-solar). No additional catalogue entries, permissions or priced bills.
 
 ## When to sell spare solar
 
@@ -162,7 +162,7 @@ Checked 27 December 2026. The links below are the exact Energy Made Easy listing
 
 All six Flow records have 240 minutes of overlapping prices. The descriptions support successive rates, first 15 kWh at 35¢ or 40¢, then 10¢, with zero outside. The first block says P1D. The EV pair has P1D throughout. The other four have P1Y on the balance and outside bands. Preserve those periods and test a daily first tier only. Keep the [worked sales rule](../../src/home/sales.ts) and its stricter catalogue checks unchanged. No direct or stored permission, meter correction, whole-plan price or dispatch follows from these examples.
 
-The [portable tests](../../test/surplus.test.ts) compare [surplusKWh](../../src/home/surplus.ts) against the incremental credit from two calls to `eveningSale` and check missing prices, elapsed dates and revision changes. In the private JSON, inspect `surplus`, `exportBands`, `pilotExclusions` and `pilotVetoes` together. All six excluded Flow records remain visible. Both EASYEV records and EVMax still need confirmation.
+The [portable tests](../../test/integration/audit/surplus.test.ts) compare [surplusKWh](../../src/home/surplus.ts) against the incremental credit from two calls to `eveningSale` and check missing prices, elapsed dates and revision changes. In the private JSON, inspect `surplus`, `exportBands`, `pilotExclusions` and `pilotVetoes` together. All six excluded Flow records remain visible. Both EASYEV records and EVMax still need confirmation.
 
 ## Worked Dodo Solar Sharer revisions
 
@@ -177,13 +177,13 @@ Both contracts identify standing terms, Type 4 or 4a metering and a specific Sol
 
 Apply the [Code and AER determination](#regulated-solar-sharer-evidence) to general use on each verified revision. The [adapter](../../src/ingest/dodo.ts) checks the reviewed digest and listing agreement after the [catalogue builder](../../src/ingest/catalogue.ts) checks the class, network, pricing model and circuit. A changed capture needs a new review. The worker receives the decision separately from the listed quantity and excess price. In the replay, compare `household.solarSharer` with `freeImport` and `importBands`. The controlled version retains both nulls. Its first Wh of household use beyond the guarantee holds the day. Neither the other version's excess price nor the adjacent Solar Sponge band resolves it.
 
-The [household tests](../../test/dodo.test.ts) use the Adelaide decision date for both seasonal examples. The minimum expires after 30 June 2027. Only the first revision has an independent listed tier. Fees, opt-in, smart meter configuration, network tariff, charging rights and retailer credit eligibility still need checking. The 1¢ direct solar credit has its own end date of 30 June 2027. No whole-home controlled-load annual amount, battery permission or trace bill follows.
+The [household tests](../../test/integration/home/dodo.test.ts) use the Adelaide decision date for both seasonal examples. The minimum expires after 30 June 2027. Only the first revision has an independent listed tier. Fees, opt-in, smart meter configuration, network tariff, charging rights and retailer credit eligibility still need checking. The 1¢ direct solar credit has its own end date of 30 June 2027. No whole-home controlled-load annual amount, battery permission or trace bill follows.
 
 ## Winter charging after heating
 
 **A household can run out of connection capacity long before it uses a 24 kWh tier.** With a battery alone, heating at 4.7 kW on a 6 kW connection leaves 1.3 kW for charging. Over three hours that gives **3.9 kWh in and 3.51975 kWh back** at 95% efficiency each way. The house takes 14.1 kWh. Even charging continuously leaves 6 kWh of the tier unreachable. A longer weekend window can leave less for the battery because the house uses the entire smaller tier.
 
-The [private replay](midday.ts) asks a separate question about 40 of the 73 records without an exact household example. It uses the [shared June calculation](../../src/home/midday.ts) and [portable checks](../../test/midday.test.ts). These results sit under `midday` in the study output. They add no catalogue entries, P7 studies, permissions, approvals, prices or bills.
+The [private replay](midday.ts) asks a separate question about 40 of the 73 records without an exact household example. It uses the [shared June calculation](../../src/home/midday.ts) and [portable checks](../../test/integration/audit/midday.test.ts). These results sit under `midday` in the study output. They add no catalogue entries, P7 studies, permissions, approvals, prices or bills.
 
 | Evidence on the captured revision | Daily noon | Weekend |
 | --- | ---: | ---: |
@@ -226,7 +226,7 @@ The [P9 monthly day](../../src/home/day.ts) uses 32 kWh usable, 2 kWh reserve, a
 
 ### When to change the timer
 
-All eight [seasonal records](seasonal.ts) use fixed AEST. Their seasons start on the first of the month. Adelaide changes clocks on different dates. Start the year at **11:30–15:30 local**. The [portable tests](../../test/seasonal.test.ts) check UTC instants and Adelaide hours on both sides of each change. Times here exclude the end.
+All eight [seasonal records](seasonal.ts) use fixed AEST. Their seasons start on the first of the month. Adelaide changes clocks on different dates. Start the year at **11:30–15:30 local**. The [portable tests](../../test/integration/audit/seasonal.test.ts) check UTC instants and Adelaide hours on both sides of each change. Times here exclude the end.
 
 | 2027 dates | Active AEST window | Adelaide timer | Heating outside |
 | --- | --- | --- | --- |
@@ -300,7 +300,7 @@ Use the [same June assumptions](#which-limit-matters) on both days. Heating runs
 
 All quantities are AC kWh. Without solar the 6 kW connection limits charging to 1.3 kW after heating. With solar, 3.9 kWh of other generation goes into the battery each day. The remaining useful grid refill is 12 ÷ 0.95² − 3.9 ≈ 9.3964 kWh. The household uses that energy in the evening and overnight. Each new window starts with 24 kWh regardless of yesterday’s use.
 
-The study's `resets` section has six physical examples and five daily splits. Three source discrepancies are resolved by the regulated rule. One Three for Free revision retains the hours hold. The [portable checks](../../test/resets.test.ts) cover scope drift, missing evidence, charging vetoes and exact arithmetic. Before the [missing-volume review](#zero-tiers-without-a-listed-volume), 54 of 64 unmatched imports had physical examples and 49 had conditional splits. Conflicting hours hold the split on five records. The earlier [national archive](../discovery/national.md) has only seven matching single noon tiers, all P1D without timed exports. No changes to P7, exact household coverage, permissions or bills.
+The study's `resets` section has six physical examples and five daily splits. Three source discrepancies are resolved by the regulated rule. One Three for Free revision retains the hours hold. The [study checks](../../test/integration/audit/resets.test.ts) and [household tests](../../src/home/midday.test.ts) cover scope drift, missing evidence, charging vetoes and exact arithmetic. Before the [missing-volume review](#zero-tiers-without-a-listed-volume), 54 of 64 unmatched imports had physical examples and 49 had conditional splits. Conflicting hours hold the split on five records. The earlier [national archive](../discovery/national.md) has only seven matching single noon tiers, all P1D without timed exports. No changes to P7, exact household coverage, permissions or bills.
 
 ## Zero tiers without a listed volume
 
@@ -340,4 +340,4 @@ Use [the same 6 kW connection and 32 kWh battery](#which-limit-matters) on 12 Ju
 
 All energy is AC kWh. At 5 kW solar, 1.95 kW of generation reduces heating imports to 2.75 kW, leaving 3.25 kW for the charger. Another 1.95 kWh goes into storage from solar outside the heating hours. The useful grid target is 12 ÷ 0.95² − 1.95 ≈ 11.3464 kWh. Three hours fall short. Four suffice. Even a 24 kWh tier would cover the four-hour example. No excess price is applied.
 
-[Portable tests](../../test/volume.test.ts) cover the new decisions. Before the [Amber check](#amber-solar-sharer-and-winter-charging), **59** of **64** unmatched imports had independent physical examples and **54** had conditional splits. Five have conflicting hours, two require a managed monthly comparison and the other three (Amber and two Flow Power) retain pilot exclusions. All seven reviewed here still need confirmation. No new catalogue versions, confirmed permissions or bills.
+[Portable tests](../../test/integration/audit/volume.test.ts) cover the new decisions. Before the [Amber check](#amber-solar-sharer-and-winter-charging), **59** of **64** unmatched imports had independent physical examples and **54** had conditional splits. Five have conflicting hours, two require a managed monthly comparison and the other three (Amber and two Flow Power) retain pilot exclusions. All seven reviewed here still need confirmation. No new catalogue versions, confirmed permissions or bills.

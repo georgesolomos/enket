@@ -1,6 +1,6 @@
 # P7b · Conditional charging and export windows
 
-[compareWindows](windows.ts) answers a narrower question than a bill. If this reading of the offer is right, how much of the window could the home use? Run the [archived example](../../audit/sapn/README.md#conditional-comparisons) or the [portable tests](../../test/windows.test.ts). These are historical examples. No retailer has been cleared for dispatch.
+[compareWindows](windows.ts) answers a narrower question than a bill. If this reading of the offer is right, how much of the window could the home use? Run the [archived example](../../audit/sapn/README.md#conditional-comparisons) or the [portable tests](../../test/integration/comparison/windows.test.ts). These are historical examples. No retailer has been cleared for dispatch.
 
 ## Calling the engine
 
@@ -29,6 +29,6 @@ Keep the original evidence, holds and screen beside every window. Never add alte
 
 `hardware.wh` is the maximum AC battery flow ignoring commercial limits. `totalWh` includes existing house imports or PV exports. The split allocates these existing flows first. This answers how much room is left for the battery after serving those uses across the window. It cannot establish the order of an actual meter trace. [P7d](../billing/blocks.md) shows how the allocation changes with time-ordered flows and explicit synthetic terms. The two parts of `block` show the allocation at maximum throughput. A fractional existing Wh withholds that split. A null block means unknown or withheld. A zero means the model found none.
 
-For example, in the [larger synthetic home](../../test/windows.test.ts), 12 kWh to the house and 60 kWh to the charger would use 38 kWh of the 50 kWh first block for charging and put 22 kWh into the paid tail. In a separate sale test, 9 kWh of PV exports leave 21 kWh of the 30 kWh premium block for the battery. The remaining 30 kWh of battery sales take the lower rate. Each Wh enters one block only.
+For example, in the [larger synthetic home](../../test/integration/comparison/windows.test.ts), 12 kWh to the house and 60 kWh to the charger would use 38 kWh of the 50 kWh first block for charging and put 22 kWh into the paid tail. In a separate sale test, 9 kWh of PV exports leave 21 kWh of the 30 kWh premium block for the battery. The remaining 30 kWh of battery sales take the lower rate. Each Wh enters one block only.
 
 No money, tariff permissions or dispatch instructions result. The existing [v1 reports](../report/README.md) retain their original replay semantics. The local audit JSON is a diagnostic projection outside that file format.

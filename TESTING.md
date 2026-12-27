@@ -15,7 +15,7 @@ Start with the mistake the test would catch and what it would cost a household. 
 
 ## Placement and style
 
-Use `node:test` and `node:assert/strict`. Apply these conventions to new and migrated suites. Existing suites at the root of `test/` remain runnable during cleanup.
+Use `node:test` and `node:assert/strict`. Choose the location by the behaviour being protected. For example, the [midday tests](src/home/midday.test.ts) check how much charging remains after heating. The [study tests](test/integration/audit/midday.test.ts) check which captured offers support that calculation.
 
 | Scope | Location |
 | --- | --- |

@@ -4,10 +4,10 @@
 
 ## Reproduce the sample
 
-Run from the repository root. The [tests](../../test/regional.test.ts) use portable fixtures. The [audit](coverage.mjs) needs the private December 2026 discovery archive in `audit/raw/discovery/`. The default output lists the thirteen cases. Keep the detailed JSON local.
+Run from the repository root. The [tests](../../test/integration/audit/regional.test.ts) use portable fixtures. The [audit](coverage.mjs) needs the private December 2026 discovery archive in `audit/raw/discovery/`. The default output lists the thirteen cases. Keep the detailed JSON local.
 
 ```sh
-mise exec -- node --test test/regional.test.ts
+mise exec -- node --test test/integration/audit/regional.test.ts
 mise exec -- node audit/sapn/coverage.mjs
 mise exec -- node audit/sapn/coverage.mjs --json
 ```
@@ -34,7 +34,7 @@ Each measure counts a capture at most once. The columns overlap. A physical limi
 
 **P7** uses the 8 kW solar, 13.5 kWh usable [pilot](pilot.ts) at 25 December 2026 00:00 UTC, with [independent heating and export questions](windows.ts) on 26 December. The export test starts full with 500 W residual demand. A conditional split allocates Wh under a stated allowance hypothesis. Never add these independent quantities or treat them as earnings. The separate trace receives no billing terms.
 
-**P9** runs [compareHome](../../src/home/README.md) on the five matching revisions using Balanced, 10 kW solar and 32 kWh usable. The decision instant supplies the test catalogue timestamp because per-response retrieval times are unavailable. No corrections are active. The [nineteen-version comparison and separate quote](../../test/agl-rewards.test.ts) remain a different exercise. The JSON includes every regional capture, exact source identity, listed windows, prices and dates, screen, study results and any household example. A null household result leaves the evidence visible.
+**P9** runs [compareHome](../../src/home/README.md) on the five matching revisions using Balanced, 10 kW solar and 32 kWh usable. The decision instant supplies the test catalogue timestamp because per-response retrieval times are unavailable. No corrections are active. The [nineteen-version comparison and separate quote](../../test/integration/home/agl-rewards.test.ts) remain a different exercise. The JSON includes every regional capture, exact source identity, listed windows, prices and dates, screen, study results and any household example. A null household result leaves the evidence visible.
 
 | Window capture | What the evidence supports and what remains open |
 | --- | --- |

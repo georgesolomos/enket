@@ -34,10 +34,10 @@ A separate stress test sells 30,001 Wh in the evening and 1,000 Wh on each side 
 - Each UTC reading must account for the metered Wh as direct PV, battery or unknown. A total alone cannot identify origin. For an unattributed reading put the entire sale in `unknownWh`. A single unknown or stored Wh holds the exercise credit because its entitlement and effect on the shared allowance are unresolved. This includes stored solar. No grid-charged resale rights are inferred.
 - [settleExportBlock](../src/billing/blocks.ts) reuses the chronological [daily-block calculation](../src/billing/blocks.md) for one direction. It requires complete contract days, aligned midnights and consecutive readings. A positive sale straddling a price boundary holds the result. The test makes no import calculation. Fee and import holds remain. No full bill, dispatch, live approval or v1 file change follows.
 
-Run the [portable tests](../test/exports.test.ts) anywhere. The other commands need the private discovery archive.
+Run the [portable tests](../test/integration/components/exports.test.ts) anywhere. The other commands need the private discovery archive.
 
 ```sh
-mise exec -- node --test test/exports.test.ts
+mise exec -- node --test test/integration/components/exports.test.ts
 mise exec -- node audit/sapn/report.mjs --exports
 mise exec -- node audit/sapn/report.mjs --exports --json
 ```

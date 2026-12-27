@@ -110,6 +110,26 @@ describe('review after refresh', () => {
     assert.equal(onlyJob(root).state, 'approved')
   })
 
+  it('keeps approval after a timestamp change but reopens review for new postcode coverage', async (t) => {
+    const { root, proposal, options, retailer } = await captureForReview(t)
+    await approve(root, proposal, expiresAt)
+    retailer.listing.lastUpdated = '2026-12-01T00:00:00Z'
+
+    await refresh(options)
+
+    const unchanged = onlyJob(root)
+    assert.deepEqual(unchanged.plans[0]?.changes, ['metadata'])
+    assert.equal(unchanged.state, 'approved')
+
+    Object.assign(retailer.listing, { geography: { includedPostcodes: ['5000'] } })
+    await refresh(options)
+
+    const changed = onlyJob(root)
+    assert.deepEqual(changed.plans[0]?.changes, ['context'])
+    assert.equal(changed.state, 'pending')
+    assert.notEqual(changed.reviewId, proposal.reviewId)
+  })
+
   it('keeps identical wording grouped without extending approval to different hours', async (t) => {
     const { root, proposal, options, retailer } = await captureForReview(t)
     const old = onlyJob(root)

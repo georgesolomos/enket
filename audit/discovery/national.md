@@ -2,7 +2,7 @@
 
 **A household may need to choose its network before it can compare charging windows.** Of 2,221 postcodes in the December 2026 listings, 158 appear under more than one network group. Show the candidate networks locally and let the household check its bill. A missing plan detail, a plan without a recognised window and a location with limited retailer choice need different explanations.
 
-[State and network counts](national-counts.md) · [Counting rules](national.ts) · [Portable tests](../../test/national.test.ts)
+[State and network counts](national-counts.md) · [Counting rules](national.ts) · [Portable tests](../../test/integration/audit/national.test.ts)
 
 ## What the archive can answer
 
@@ -56,7 +56,7 @@ Only the SA replays measure independent hardware bounds, conditional amounts, ex
 Run the portable tests anywhere with the locked dependencies. The other commands require the original ignored `audit/raw/discovery/` lists and details including pilots. The first diff also checks the separate electricity pagination used to reconcile duplicate IDs. The second checks every saved table. JSON includes the two populations’ separate window counts and geography diagnostics. No live requests or household inputs.
 
 ```sh
-mise exec -- node --test test/national.test.ts test/seasonal.test.ts
+mise exec -- node --test test/integration/audit/national.test.ts test/integration/audit/seasonal.test.ts
 mise exec -- node audit/discovery/report.mjs | diff - audit/discovery/summary.json
 mise exec -- node audit/discovery/national.mjs | diff - audit/discovery/national-counts.md
 mise exec -- node audit/discovery/national.mjs --json

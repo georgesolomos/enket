@@ -23,7 +23,7 @@ The output includes retailer wording. Keep it private. Check source.error, lastS
 - Keep postcodes as four digits. Explicit exclusions win. Require matching distributor and meter labels, ignoring case and surrounding whitespace. Use retailer labels, with no alias or meter upgrade inference. Missing lists or unknown household values need confirmation. A stated installation alternative warrants a check.
 - Optional site fields are meterType (for example Type 4), smartMeter, governmentFit (currently receiving a government FiT) and totalInverterW. Null or absent means unknown. Meter class, smart capability, inverter rating and solar array peak are separate facts.
 - The discovery sample has no structured network tariff code lists. When wording requires an applicable network tariff, ask for the code if missing and confirm acceptance even when supplied. No mapping is inferred from the offer name. Prose detection is incomplete. A missing restriction in the feed cannot guarantee acceptance.
-- The [tests](../test/eligibility.test.ts) use synthetic geography, dates and conditions with reduced fixtures. The following replay uses the full captures, including additional restrictions absent from those tests.
+- The [tests](../test/integration/ingest/eligibility.test.ts) use synthetic geography, dates and conditions with reduced fixtures. The following replay uses the full captures, including additional restrictions absent from those tests.
 
 ## Offline evidence
 

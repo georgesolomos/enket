@@ -33,7 +33,7 @@ const current = replayReport(json, candidates)
 
 The initial [limits](files.ts) are local resource budgets. Check file size before reading in a future browser picker. Profiles are limited to 64 KiB, reports to 8 MiB and CSV output to 16 MiB. Reports allow 100 offers, 16 policy configurations, 32 cases and 4,096 runs. Count the sum of case intervals and elapsed days (rounded up per case) times offers times policies. Limits are two million intervals and 40,000 days. A full year of five-minute readings on three offers and three policies fits the work budget. The 367-day scenario limit still applies. Large catalogues need smaller selections. These checks apply to file operations. Direct trusted engine calls retain their existing behaviour.
 
-[Portable tests](../../test/report.test.ts) cover all six statuses, both unpriced outcomes, rate links, order, malicious text and work limits. The [archive audit](../../audit/readiness.mjs) round-trips selections without supplying permissions. To check [worker parity](../../test/browser.mjs), install the matching test browser once after `npm ci`, then run the separate integration test.
+[Portable tests](../../test/integration/report/replay.test.ts) cover all six statuses, both unpriced outcomes, rate links, order, malicious text and work limits. The [archive audit](../../audit/readiness.mjs) round-trips selections without supplying permissions. To check [worker parity](../../test/browser.mjs), install the matching test browser once after `npm ci`, then run the separate integration test.
 
 ```sh
 node_modules/.bin/playwright-core install chromium --only-shell

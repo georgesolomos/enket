@@ -113,7 +113,7 @@ These are five independent questions across three offers. Future X stays visible
 Run from the repository root. The first command works without private data. The second requires the local discovery archive.
 
 ```sh
-mise exec -- node --test test/sapn.test.ts test/windows.test.ts test/components.test.ts test/timed.test.ts
+mise exec -- node --test test/integration/audit/pilot.test.ts test/integration/comparison/windows.test.ts test/integration/components/flat.test.ts test/integration/components/imports.test.ts
 mise exec -- node audit/sapn/report.mjs | diff - audit/sapn/matrix.json
 ```
 
