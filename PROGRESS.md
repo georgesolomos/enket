@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 27 December 2026
 
-**[P9](#next-steps) checked [Amber Solar Sharer](audit/sapn/study.md#amber-solar-sharer-and-winter-charging).** This exact standing offer has fixed rates. The historical pilot still excludes it for market exposure and metering. A sunless June heating day leaves 8.48 kWh of later demand uncovered. The SA study now accounts for all 73 unmatched window records. Next, bring the nine unmatched historical Adelaide windows into the household comparison. Amber and the earlier combined work await commit and hosted CI.
+**[P9](#next-steps) checked [Amber Solar Sharer](audit/sapn/study.md#amber-solar-sharer-and-winter-charging).** This exact standing offer has fixed rates. The historical pilot still excludes it for market exposure and metering. A sunless June heating day leaves 8.48 kWh of later demand uncovered. The SA study now accounts for all 73 unmatched window records. Next, bring the nine unmatched historical Adelaide windows into the household comparison. Commit `0c8591e` includes Amber and the earlier combined work. Hosted CI remains pending.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -423,7 +423,7 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 **Verified locally** · Node 26.15.1. `mise exec -- npm run check` passed 451/451 and the Free 4 probe here and in a portable copy without private files. Copied the locked dependencies locally because a symlink correctly failed the browser dependency boundary. Coverage 99.56% lines and 96.85% branches, both 100% in midday and surplus. All 90 focused tests passed in UTC, Australia/Adelaide and America/New_York, with matching regional, SA study and national JSON. Removing only `combined` reproduced the prior study byte for byte. Verified 681 private details offline, expanded selection, 13/71, 90/624, P7 matrix and national tables. Chromium matched 10 diversion cases, 20 surplus comparisons and all earlier checks including 108 household comparisons. Phone, desktop and isolated prototype checks passed. Chromium required execution outside the command sandbox with its own sandbox enabled. Checked the seven public EME listings and targeted retailer pages. No collector refresh, other browser, hosted CI or deployment.
 
-**Awaiting commit** · Include README, ROADMAP, this checkpoint, `audit/sapn/{combined.ts,study.md,study.mjs,study.ts,surplus.ts,volume.ts}`, `src/home/midday.ts` and `test/{browser.mjs,combined.test.ts,worker.mjs}`. Keep detailed results and raw evidence local.
+**Committed** · `0c8591e` includes the combined work and Amber study. Keep detailed results and raw evidence local.
 
 ### P9 · Fixed Amber standing offer
 
@@ -435,7 +435,7 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 **Verified locally** · Node 26.15.1. `mise exec -- npm run check` passed 457/457 and the Free 4 probe here and in a portable copy using locked dependencies without private files. Coverage 99.56% lines, 96.86% branches and 100% of both in home/day and home/midday. All 96 focused tests passed in UTC, Australia/Adelaide and America/New_York. Regional, SA study and national JSON matched across zones. Removing only the new fields reproduced the previous study byte for byte. Verified all 681 details offline, expanded selection, 13/71, 90/624, national tables and P7 matrix. Chromium matched 108 household comparisons, 18 June pairs and the other worker checks. Phone, desktop and isolated prototype checks passed. Chromium required execution outside the command sandbox with browser sandbox enabled. No collector refresh, other browser, hosted CI or deployment.
 
-**Awaiting commit** · In addition to the preceding combined work, include README, ROADMAP, this checkpoint, `audit/sapn/{amber.ts,midday.ts,study.ts,study.mjs,study.md}`, `src/home/{day.ts,midday.ts}` and `test/{amber.test.ts,browser.mjs,study.test.ts}`. Keep private results out of git.
+**Committed** · `0c8591e` includes the Amber study. Keep private results out of Git.
 
 ## Code map and invariants
 

@@ -30,10 +30,16 @@ The repository is Enket's long-term memory. Prefer a fresh chat at major phase b
 - Keep `design/` as a working reference for household decisions and interaction design. Build the production UI separately against the shared comparison API in P12. Keep prototype pricing, curation and DOM dependencies out of production.
 - Maintain high automated coverage with each change. Preserve the prototype regression checks through the migration. Add independent browser-free tests for each shared rule, its boundaries, failure cases and missing inputs. Review uncovered branches and reproduce bugs with regression tests. Build isolated Playwright Test specs alongside the production UI in P12. Use only portable data in screenshots, reports and traces.
 
+## Committing completed work
+
+At the end of each completed phase or self-contained milestone, run the relevant checks, review the diff and commit the work to local Git without waiting for a separate request. Include any handover updates in the same commit. Leave unrelated changes and private files out of the commit.
+
+Use a short imperative subject, a blank line and a few concise bullet points covering the outcome, key decisions and verification. In the final reply, include the short commit hash and message. If a commit is blocked, explain why and identify what remains uncommitted. Push only when the owner asks.
+
 ## Handing over
 
 At a major milestone or when the owner requests a handover, leave enough context for someone with only the repository to continue.
 
-1. Update `PROGRESS.md` with completed and unfinished work, verification results, skipped checks, outstanding issues and the exact next task. Include relevant paths, functions, commands and any dependency on private files. Flag work still awaiting a commit.
+1. Update `PROGRESS.md` with completed and unfinished work, verification results, skipped checks, outstanding issues and the exact next task. Include relevant paths, functions, commands and any dependency on private files. Flag only work that will remain uncommitted after handover.
 2. Preserve decisions and their rationale, especially owner preferences, trade-offs and edge cases that the code alone cannot explain. Update `ROADMAP.md` when scope or priorities change and `AGENTS.md` when working practices change.
 3. Check the handover against the working tree. End with a short, copyable prompt for the next chat naming the phase and first action. For a handover-only request, stop before starting further implementation.
