@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 27 December 2026
 
-**P9 now compares all 13 historical Adelaide windows.** Four have recurring examples. Nine have dated examples covering six daily windows, two Radian weekends and [CovaU EVMax sales](src/home/README.md#covau-evmax). **Next** · Start a fresh chat for the [independent architecture and code quality review](#p9--architecture-review-after-evmax) before expanding SA coverage. Keep the [13/71](audit/sapn/coverage.md) and [90/624](audit/sapn/study.md) populations separate.
+**P9 architecture review complete.** All 13 historical Adelaide windows have examples, four recurring and nine dated. The [review after EVMax](audit/p9-review.md) found five more standing offers that pass the daily parser but cannot coexist with today's one-revision-per-endpoint lookup. **Next** · [Support multiple daily revisions per endpoint](#p9--multiple-daily-revisions-per-endpoint) without changing the six supported offers. Expand SA coverage in a subsequent milestone. Keep [13/71](audit/sapn/coverage.md) and [90/624](audit/sapn/study.md) separate.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -501,6 +501,14 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 **Verified locally** · Node 26.15.1 passed `mise exec -- npm run check` here and in a clean offline copy without private data. The locked offline install warned about esbuild postinstall. All 578 tests passed. `mise exec -- npm run test:coverage` passed at 98.63% lines and 97.13% branches. The 316 household, catalogue and audit tests passed with seed 47 under UTC, Australia/Adelaide and America/New_York. Regional and historical JSON matched across zones. Replayed both private samples, expanded selection, national counts and the P7 matrix. Chromium exited with SIGTRAP inside the command sandbox. Outside it, with browser sandboxing enabled, `mise exec -- npm run test:browser` matched all 118 household comparisons and the other worker checks. No prototype changes or prototype browser runs, live collection, hosted CI or deployment.
 
+### P9 · Architecture review after EVMax
+
+**Decision at `05316f1`** · [Review and evidence](audit/p9-review.md). Keep the local comparison, exact scope, worker validation and separate dated questions. Connection headroom explains the 3.9 kWh refill. EVMax needs its own sale comparison to show when waiting loses money. Among the 38 later noon records, five additional standing offers pass the daily parser. Four have a different controlled-load block count from the supported offer at that endpoint. No new offer, correction, implementation or approval in the review.
+
+**Verification** · Node 26.15.1 passed `mise exec -- npm run check` (578 tests and Free 4 probe), coverage (98.63% lines, 97.13% branches), worker parity (118 household comparisons), desktop and phone prototype journeys and the separate correction experiment. Chromium required running outside the command sandbox after SIGTRAP, with Chromium sandboxing enabled. Replayed regional, later SA and historical checks, expanded selection, national counts and P7 matrix with both private archives. Ran the trace benchmark and a separate [local household measurement](audit/p9-review.md#nationwide-cost). No live collection, external evidence review, clean-copy or multi-zone rerun, hosted CI, production browser benchmark or deployment.
+
+**Open** · [Synthetic refresh checks](audit/p9-review.md#where-refresh-can-go-wrong) found that extra restrictive Lumo wording can survive the positive fragment check and that a listing-only Free 4 expiry can be missed. Keep independent digest pins and listing reconciliation. Address those cases separately before automatic reselection. Revisit regional release binding and performance before P11, the consumer API and four journeys before P12.
+
 ## Code map and invariants
 
 - [Dependencies](package.json) and [lockfile](package-lock.json) target Node 26+ native TypeScript, ESM, Zod 4.6.7, TypeScript 7.1.2, Node types 26.6.12 and Prettier 3.7.4. P6c upgraded Zod following an npm advisory about memory use during collection validation. The install audit reported zero vulnerabilities. esbuild 0.28.2 and playwright-core 1.66.1 are dev-only for worker verification. Use `npm ci` on a fresh install. Use `mise exec -- npm` if npm is absent from PATH. [tsconfig](tsconfig.json) checks src only with strict optional and indexed access. [tsconfig.all](tsconfig.all.json) adds test, examples and audit TypeScript.
@@ -545,15 +553,17 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P9 · Architecture review after EVMax
+### P9 · Multiple daily revisions per endpoint
 
-**Next milestone** · Follow the [independent review brief and copyable prompt](audit/p9-review-brief.md#prompt-for-the-next-chat) in a fresh chat. Write and commit `audit/p9-review.md` and the handover only. Decide whether to refactor before expanding SA coverage. Schedule any justified changes separately.
+**Next milestone** · Follow the [review's migration and verification steps](audit/p9-review.md#next-milestone). Start with [portable daily tests](test/integration/home/daily.test.ts) and [fixtures](test/fixtures/offers/daily.ts). Protect the six exact rows and exercise a synthetic same-endpoint pair with different circuits and checks in both orders. Replace the singleton in [dailyRevisions](src/home/daily.ts) with exact lookup shared by [catalogue validation](src/home/catalogue.ts) and [datedResult](src/home/dated.ts). Keep synthetic entries out of the shipped list. Preserve the accepted inputs, results and rejection checks. No new real offers in this refactor.
 
-**First action** · Trace the battery-only 3.9 kWh winter refill from [dailyTerms](src/ingest/daily.ts) through the [catalogue](src/home/catalogue.ts), [dated examples](src/home/dated.ts) and [comparison](src/home/compare.ts) to the [portable tests](test/integration/home/daily.test.ts). Inspect `git show aeb7984`. Compare the work needed for a seventh familiar offer with [EVMax's different sale decision](test/integration/home/evmax.test.ts). Challenge [P8b](audit/p8b.md) against a recurring comparison and the Free 4 correction. The portable suite needs no private files. The optional historical cross-check uses both `audit/raw/discovery/` and `.enket/p8a3/`.
+**Checks** · Run `mise exec -- npm run check`, `mise exec -- npm run test:coverage` and `mise exec -- npm run test:browser`. Preserve all nineteen recurring archived rows, the separate quote, nine dated rows and the [four journeys](test/plan-comparison.md). The portable suite needs no private files. Recheck [13/71](audit/sapn/coverage.md), [90/624](audit/sapn/study.md) and [national counts](audit/discovery/national-counts.md) where available. The [historical cross-check](#offline-commands) needs both `audit/raw/discovery/` and `.enket/p8a3/`.
 
-### After the review
+> Continue Enket P9 with the daily revision refactor. Read audit/p9-review.md#next-milestone and start in test/integration/home/daily.test.ts. Prove two revisions can share an endpoint while preserving the existing six. Leave new offers for the next milestone.
 
-Follow the [P8b delivery order](audit/p8b.md#delivery-order) subject to the review. Preserve [13/71](audit/sapn/coverage.md), [90/624](audit/sapn/study.md), the [national counts](audit/discovery/national-counts.md), all nineteen archived versions, the separate quote and worker parity. No retailer rule or permission follows from matching hours alone. The managed register and publication remain P10 and P11.
+### After the refactor
+
+Resume [P9 coverage](audit/p8b.md#delivery-order) by checking the additional Lumo standing revision with the same circuit count and schedule in the larger study. Review exact conditions and evidence before adding it. Keep new coverage measures separate from the frozen baselines. Matching hours grant no permission or regulated benefit. The managed register and publication remain P10 and P11.
 
 **Default filter check** · Of 345 in-date time-of-use records, 86 have a recognised timed zero tier or timed export. The four other window records are Flow Power single-rate variants with timed exports. Of the 86, ten have conditional discount entries and none has a guaranteed discount entry, SENIOR_CARD or LOYALTY_MEMBER condition. Across all 345 there are 37 with guaranteed and 32 with conditional discounts. Eligibility codes miss some membership terms, including AGL Velocity under OTHER. Retain relevant caveats and known restrictions when deferring filters.
 
