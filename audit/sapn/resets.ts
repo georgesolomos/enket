@@ -67,7 +67,7 @@ export function resetEvidence(
     )
       return held('revision')
   }
-  const reviewed = reviewedSolarSharer(item, reviews)
+  const reviewed = reviewedSolarSharer(item, reviews)?.terms ?? null
   const regulated = solarSharerWindow(reviewed, dates[0])
   // This replay only models two identical local noon windows within one determination.
   if (

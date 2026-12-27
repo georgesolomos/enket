@@ -11,20 +11,36 @@ import { windowShape } from '../discovery/population.ts'
 const saturday = '2027-06-12'
 const monday = '2027-06-14'
 
-// Test the inclusive-minute assumption against the whole day's general
-// schedule. A matching end suffix alone cannot establish continuity.
-function continuous(bands: Band[], date: string) {
-  const spans = bands
-    .flatMap((b) =>
-      b.windows!.flatMap((w) => onDate({ ...b, windows: [w] }, date, 'inclusive', false) ?? []),
-    )
-    .sort((a, b) => a.startMinute - b.startMinute)
-  let next = 0
-  for (const span of spans) {
-    if (span.startMinute !== next) return false
-    next = span.endMinute
+// As in P3, a wrapping band belongs to its starting day. Count unpriced
+// and multiply covered minutes separately. A midnight fault need not
+// invalidate an independently continuous daytime window.
+export function joins(bands: Band[], date: string) {
+  const previous = new Date(Date.parse(date) - 86400000).toISOString().slice(0, 10)
+  const coverage = new Uint16Array(1440)
+  for (const b of bands) {
+    for (const w of b.windows!) {
+      function add(day: string, startTime: string, endTime: string) {
+        const span = onDate(
+          { ...b, windows: [{ ...w, startTime, endTime }] },
+          day,
+          'inclusive',
+          false,
+        )
+        if (span) for (let i = span.startMinute; i < span.endMinute; i++) coverage[i]!++
+      }
+      if (w.startTime <= w.endTime) add(date, w.startTime, w.endTime)
+      else {
+        add(date, w.startTime, '23:59')
+        add(previous, '00:00', w.endTime)
+      }
+    }
   }
-  return next === 1440
+  return {
+    gapMinutes: coverage.filter((n) => !n).length,
+    overlapMinutes: coverage.filter((n) => n > 1).length,
+    // Include both neighbours of either zero band.
+    daytimeContinuous: coverage.subarray(600, 1020).every((n) => n === 1),
+  }
 }
 
 const descriptions = z.array(z.object({ description: z.string().optional() }))
@@ -87,12 +103,15 @@ export function inclusiveSchedule(offer: NormalisedOffer, band: Band, dates: rea
     c.tariffPeriod.length === 1 &&
     p.imports.bands.every(
       (b) =>
-        b.windows?.every((w) => w.startTime <= w.endTime && w.endTime < '24:00') &&
+        b.windows?.every((w) => w.startTime < '24:00' && w.endTime < '24:00') &&
         b.startDate === band.startDate &&
         b.endDate === band.endDate,
     ) &&
     p.imports.issues.every((issue) => issue.reason === missingUnit) &&
-    dates.every((date) => continuous(p.imports.bands, date))
+    dates.every((date) => {
+      const { gapMinutes, overlapMinutes } = joins(p.imports.bands, date)
+      return !gapMinutes && !overlapMinutes
+    })
   )
 }
 

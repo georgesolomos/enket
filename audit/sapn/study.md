@@ -7,7 +7,7 @@
 Run from the repository root. The [tests](../../test/study.test.ts) and [Chromium worker check](../../test/browser.mjs) use portable fixtures. The [offline replay](study.mjs) requires the original private `.enket/p8a3/capture.json` and its object store. Keep detailed JSON local.
 
 ```sh
-mise exec -- node --test test/midday.test.ts test/seasonal.test.ts test/resets.test.ts test/solar-sharer.test.ts test/study.test.ts test/regional.test.ts
+mise exec -- node --test test/midday.test.ts test/seasonal.test.ts test/resets.test.ts test/solar-sharer.test.ts test/volume.test.ts test/study.test.ts test/regional.test.ts
 mise exec -- npm run test:browser
 mise exec -- node audit/sapn/study.mjs
 mise exec -- node audit/sapn/study.mjs --json
@@ -154,7 +154,7 @@ Checked 27 December 2026. The owner accepted the daily allowance for the three S
 - [AGL's Solar Sharer terms and FAQ](https://www.agl.com.au/residential/energy/solar-sharer-offer?cidi=AGL-B1004591) confirm the daily quantity, SA hours, controlled-load exclusion and charges above 24 kWh. AGL distinguishes this regulated standing offer from Three for Free, its separate market offer.
 - All three archived Solar Sharer incentives describe a daily limit. Their structured import fields explicitly contain P1Y. The [CDR time-of-use schema](https://consumerdatastandardsaustralia.github.io/standards/#energyplantariffperiodv2) also defaults an absent period to P1Y. We do not know how the discrepancy arose. Keep the captured value for audit. The earlier experiment with a balance shared between days survives only as a synthetic regression test.
 
-The [reviewed list](solar-sharer.ts) binds the three residential electricity standing offers to endpoint, ID, update time, response digest and network. It uses the verified local archive. A changed revision needs a new match. The [comparison](resets.ts) checks both local days and preserves the source conflict separately from the effective rule. A matching title, noon rate or standing status alone establishes no membership.
+The [reviewed list](solar-sharer.ts) binds these three AGL residential electricity standing offers to endpoint, ID, update time, response digest and network. It uses the verified local archive. A changed revision needs a new match. The [comparison](resets.ts) checks both local days and preserves the source conflict separately from the effective rule. A matching title, noon rate or standing status alone establishes no membership.
 
 ### Which records support a daily reset?
 
@@ -182,4 +182,44 @@ Use the [same June assumptions](#which-limit-matters) on both days. Heating runs
 
 All quantities are AC kWh. Without solar the 6 kW connection limits charging to 1.3 kW after heating. With solar, 3.9 kWh of other generation goes into the battery each day. The remaining useful grid refill is 12 ÷ 0.95² − 3.9 ≈ 9.3964 kWh. The household uses that energy in the evening and overnight. Each new window starts with 24 kWh regardless of yesterday’s use.
 
-The study's `resets` section has six physical examples and five daily splits. Three source discrepancies are resolved by the regulated rule. One Three for Free revision retains the hours hold. The [portable checks](../../test/resets.test.ts) cover scope drift, missing evidence, charging vetoes and exact arithmetic. Across the 64 unmatched import records, **54** have physical examples and **49** have conditional splits. Conflicting hours hold the split on five records. The earlier [national archive](../discovery/national.md) has only seven matching single noon tiers, all P1D without timed exports. No changes to P7, exact household coverage, permissions or bills.
+The study's `resets` section has six physical examples and five daily splits. Three source discrepancies are resolved by the regulated rule. One Three for Free revision retains the hours hold. The [portable checks](../../test/resets.test.ts) cover scope drift, missing evidence, charging vetoes and exact arithmetic. Before the [missing-volume review](#zero-tiers-without-a-listed-volume), 54 of 64 unmatched imports had physical examples and 49 had conditional splits. Conflicting hours hold the split on five records. The earlier [national archive](../discovery/national.md) has only seven matching single noon tiers, all P1D without timed exports. No changes to P7, exact household coverage, permissions or bills.
+
+## Zero tiers without a listed volume
+
+**An extra hour can matter more than an extra 4 kWh of allowance.** With 5 kW of solar on the June heating day, starting at 11 am lets the household cover all 12 kWh of later demand. Starting at noon leaves about 1.44 kWh to find elsewhere, even with 6 kWh of the daily allowance unused. With 10 kW of solar either window covers the refill. The earlier start still covers another 0.8 kWh of heating imports.
+
+### Which revisions are regulated?
+
+Checked 27 December 2026 against the private 26 December listings and details. **Three of seven** are residential Solar Sharer standing offers. The [AER describes the opt-in standing class](https://www.aer.gov.au/industry/retail/default-market-offer). The [Code and determination](#regulated-solar-sharer-evidence) establish the daily minimum and SA local hours for 2026–27. Both retailers confirm 24 kWh daily. The four market offers have their own terms.
+
+| SA Power Networks revision at EME | Effective from (UTC date) | Class | Separate controlled load listed | General-use evidence |
+| --- | --- | --- | --- | --- |
+| OVO1110158SRE3 | 1 July 2026 | Solar Sharer standing | No | 24 kWh daily, noon–15:00 |
+| OVO1110157SRE3 | 1 July 2026 | Solar Sharer standing | Yes, dates expired | 24 kWh daily, noon–15:00 |
+| ORI1139976SRE4 | 1 October 2026 | Solar Sharer standing | No | 24 kWh daily, noon–15:00 |
+| ORI1202136MRE1 | 2 October 2026 | Battery Charge market | No | 28 kWh daily, 11:00–15:00 |
+| ORI1202137MRE2 | 27 October 2026 | Battery Charge market | Yes | 28 kWh daily, 11:00–15:00 |
+| ENG1230062MRE1 | 16 December 2026 | Battery Set & Forget Extra market | No | Monthly allowance, retailer control |
+| ENG1230061MRE1 | 16 December 2026 | Battery Set & Forget Extra market | Yes, timed | Monthly allowance, retailer control |
+
+All seven lack a listed end date. The [standing reviews](solar-sharer.ts) and [market reviews](volume.ts) use [one exact match](revision.ts) including endpoint, full ID with `@EME`, timestamp, digest, offer class and geography. Public product pages corroborate the terms. The archive fixes the version. Changed bytes need a new review. The [replay](study.mjs) retains each original zero rate, null volume, period, clock and circuit count. The separate `volume` result reports the decision. No change to the worked Dodo or Free 4 versions.
+
+- **OVO** · [OVO pricing](https://www.ovoenergy.com.au/pricing) identifies both standing versions, linking to [general](https://www.energymadeeasy.gov.au/plan?id=OVO1110158SRE) and [CL1](https://www.energymadeeasy.gov.au/plan?id=OVO1110157SRE) by base ID. The [Solar Sharer FAQ](https://helpdesk.ovoenergy.com.au/HelpCentre/s/article/What-is-Solar-Sharer-20260930) confirms the smart meter requirement, SA hours and daily quantity. Both P1D bands omit an excess price. OVO warns of potential charges above the allowance. Leave the rate unknown. The nearby Solar Sponge rate and the regulatory ceiling cannot supply it. CL1 ends on 30 June 2024 in the capture. Keep that circuit outside the example and check the meter even though the listings include Type 5.
+- **Origin Standing** · The captured terms identify a regulated contract, daily quantity, separate supply and controlled-load charges, and Solar Soak for excess. [Origin's SA schedule](https://www.originenergy.com.au/electricity-gas/plans/origin-standing-solar-sharer/) confirms the local clock, cap and smart meter requirement. The unique Solar Soak band gives **0.17875 AUD/kWh** in the source. Preserve P1Y on the zero band without treating it as a shared annual quantity.
+- **Origin Battery Charge** · Both captured contracts describe a fresh daily allowance despite the P1Y band. [Origin confirms the four hours, 28 kWh and overnight excess basis](https://www.originenergy.com.au/solar/battery-plans/origin-battery-charge/). The single off-peak band named Overnight lists **0.4627273 AUD/kWh**. Supply and controlled load remain separate. Check smart metering, eligible network tariff, net-metered solar and government feed-in status. Scheduling and [tariff changes](https://www.originenergy.com.au/terms-and-conditions/origin-battery-charge-terms-and-conditions/) matter. Retain the separate 18:00–21:00 export evidence. Both captures mention averaging the 10 kWh daily peak limit over the billing period. Their 3¢ outside wording conflicts with the 2¢ structured rate. No export earnings follow from this import study.
+- **ENGIE** · Three zero bands cover the full AEST day on each version. [ENGIE describes a weekly subscription](https://engie.com.au/residential/energy-efficiency/set-and-forget) with monthly grid use and carry-forward. [Special conditions 2, 4 and 6](https://engie.com.au/set-and-forget-special-conditions) require VPP registration and retailer control, count VPP grid charging, specify a 20% fair-use buffer and clear carry-forward at the anniversary. Check the applicable subscription, balance, equipment, connectivity, export capability and reserve with the household. The listing, product page and special conditions give different inverter ranges. Leave eligibility open. No independent daily timer or split follows from the zero bands. The pilot screen describes the archived fields alone.
+
+### What does the earlier hour buy?
+
+Use [the same 6 kW connection and 32 kWh battery](#which-limit-matters) on 12 June 2027 with 4.7 kW heating. Both examples have solar because Battery Charge specifies net metering. Check a complete tariff day with inclusive EME ends, including the previous day's carry for an overnight band. Use local time for the five daily windows. Reserve general-use house imports first. Assume a configurable charger for this comparison only. Permission, consent, meter eligibility and any separate circuit remain unresolved.
+
+| Solar | Daily window | Heating inside / outside | Physical grid refill ceiling | Useful grid refill | Delivered later from grid refill |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 10 kW | Noon–15:00 | 2.4 / 0.8 | 15.6 | 9.3964 | 8.48025 |
+| 10 kW | 11:00–15:00 | 3.2 / 0 | 20.8 | 9.3964 | 8.48025 |
+| 5 kW | Noon–15:00 | 8.25 / 2.75 | 9.75 | 9.75 | 8.799375 |
+| 5 kW | 11:00–15:00 | 11 / 0 | 13 | 11.3464 | 10.240125 |
+
+All energy is AC kWh. At 5 kW solar, 1.95 kW of generation reduces heating imports to 2.75 kW, leaving 3.25 kW for the charger. Another 1.95 kWh goes into storage from solar outside the heating hours. The useful grid target is 12 ÷ 0.95² − 1.95 ≈ 11.3464 kWh. Three hours fall short. Four suffice. Even a 24 kWh tier would cover the four-hour example. No excess price is applied.
+
+[Portable tests](../../test/volume.test.ts) cover the new decisions. Across **64** unmatched imports, **59** now have independent physical examples and **54** have conditional splits. Five have conflicting hours, two require a managed monthly comparison and the other three (Amber and two Flow Power) retain pilot exclusions. All seven reviewed here still need confirmation. No new catalogue versions, confirmed permissions or bills.

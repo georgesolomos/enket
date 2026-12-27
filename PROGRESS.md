@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 27 December 2026
 
-**[P9](#next-steps) resolved the [AGL Solar Sharer daily allowance](audit/sapn/study.md#regulated-solar-sharer-evidence).** Each of three verified SA standing offers gives the household a fresh 24 kWh from noon to 3 pm local every day. A battery-only household can charge 3.9 kWh on each June heating day. The separate Three for Free hours conflict remains. Next, check regulated membership and zero rates on seven records without a listed volume. Changes await commit and hosted CI.
+**[P9](#next-steps) checked [seven records without listed volumes](audit/sapn/study.md#zero-tiers-without-a-listed-volume).** Three Solar Sharer standing revisions provide 24 kWh daily, two Origin market revisions provide 28 kWh daily and two ENGIE subscriptions require monthly usage and retailer control. With 5 kW solar the earlier start covers a 1.44 kWh shortfall in later demand. Next, verify the two worked Dodo revisions independently. Changes await commit and hosted CI.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -383,7 +383,17 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 **Verified locally** · Node 26.15.1. [Regional rule](test/solar-sharer.test.ts) and [revision tests](test/resets.test.ts) added seven cases. `mise exec -- npm run check` passed 424/424 tests and the Free 4 probe here and in a clean copy without private files. Offline install warned about esbuild postinstall. Source coverage reached 99.55% of lines and 96.76% of branches. The focused suites covered all lines and branches of both Solar Sharer modules, both midday modules, resets and discovery population. All 53 focused tests passed and study, regional and national JSON matched across UTC, Australia/Adelaide and America/New_York. Earlier daily quantities and all fields outside `resets` matched. Verified 681 details without new requests, expanded selection, 13/71, 90/624, national tables and P7 matrix. Chromium matched nine Solar Sharer checks, 15 June pairs, 44 midday examples, 105 household comparisons and prior research and reports. Desktop, phone and isolated prototype checks passed. Chromium ran outside the command sandbox with its own sandbox enabled. Checked public regulator and AGL sources. No live catalogue refresh, hosted CI, deployment or other browser checks.
 
-**Awaiting commit** · Include `src/home/{solar-sharer.ts,midday.ts,README.md}`, `audit/sapn/{solar-sharer.ts,midday.ts,resets.ts,study.ts,study.mjs,study.md}`, `test/{solar-sharer.test.ts,resets.test.ts,browser.mjs,worker.mjs}`, AGENTS, README, ROADMAP and this checkpoint. Keep the archive and detailed JSON private.
+**Committed** · `56c6830`. Hosted CI not checked here.
+
+### P9 · Seven missing volumes
+
+**Household decision** · The [verified revisions and evidence](audit/sapn/study.md#zero-tiers-without-a-listed-volume) distinguish three Solar Sharer standing offers (two OVO, one Origin) from Origin Battery Charge and ENGIE Battery Set & Forget Extra. With 10 kW solar, 32 kWh usable and 4.7 kW heating, the household can take 9.3964 kWh from the grid on either daily window. With 5 kW solar an 11 am start allows 11.3464 kWh versus 9.75 from noon and covers another 2.75 kWh of heating imports. The extra hour matters even though neither allowance binds.
+
+**Boundary** · [reviewedRevision](audit/sapn/revision.ts) verifies class and exact archived identity. [volumeEvidence](audit/sapn/volume.ts) reuses [solarSharerWindow](src/home/solar-sharer.ts) only on verified standing offers. Keep P1Y, null volumes, timed export evidence and separate circuits in the private replay. [joins](audit/sapn/midday.ts) checks overnight carry from the preceding day. Both Origin products identify their excess bands. OVO's excess rate stays unknown and its controlled circuit has expired dates. ENGIE's managed monthly usage includes VPP charging. Do not offer independent daily charging there. Across 64 unmatched imports, 59 now have physical examples and 54 have conditional splits. Five hours conflicts and three pilot exclusions remain. No catalogue, prototype, public API, permission, price calculation or Dodo changes.
+
+**Verified locally** · Node 26.15.1. [Seven portable tests](test/volume.test.ts). `mise exec -- npm run check` passed 431/431 tests and the Free 4 probe here and in a clean copy with no private archive. Offline installation warned about esbuild postinstall. Source coverage was 99.55% of lines and 96.76% of branches. The focused suites exercised every line and branch of the changed audit TypeScript modules. All 60 focused tests passed and study, regional and national JSON matched across UTC, Australia/Adelaide and America/New_York. All previous study fields matched after removing `volume`. Verified all 681 details without new requests, expanded selection, 13/71, 90/624, national tables and P7 matrix. Chromium matched 48 midday examples, 15 June pairs, nine Solar Sharer checks, 105 household comparisons and prior research and reports. Desktop, phone and isolated prototype checks passed. Chromium required launch outside the command sandbox. Checked public regulator and retailer sources. No live catalogue refresh, hosted CI, deployment or other browser checks.
+
+**Awaiting commit** · Include `audit/sapn/{revision.ts,volume.ts,solar-sharer.ts,midday.ts,seasonal.ts,resets.ts,study.ts,study.mjs,study.md}`, `test/{volume.test.ts,browser.mjs}`, README, ROADMAP and this checkpoint. Keep the private archive and detailed JSON local.
 
 ## Code map and invariants
 
@@ -429,11 +439,11 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P9 · Zero tiers without a listed volume
+### P9 · Dodo Solar Sharer
 
-**Next chat** · Continue P9 with the seven records missing a listed volume. First verify which are regulated Solar Sharer standing offers.
+**Next chat** · Continue P9 by checking regulated membership of both worked Dodo Solar Sharer revisions before changing the controlled-load winter example.
 
-**First action** · Run `mise exec -- node audit/sapn/study.mjs --json` against the private 26 December archive. Filter `results` to `unstudied === 'other'` without `household`, `seasonal` or `resets`. Of ten import or combined cases left, two ENGIE, two OVO and three Origin records have no listed volume. Distinguish the two ENGIE records with multiple zero bands from the five individual midday windows. Check the exact revisions and primary sources for verified regulated membership first. The [shared rule](src/home/solar-sharer.ts) gives a daily minimum only within scope. Use local time and keep more generous verified terms. The [AGL review](audit/sapn/solar-sharer.ts) covers no other offers. The six-record [reset study](audit/sapn/resets.ts) deliberately requires a listed 24 kWh tier. Use the shared rule independently for new shapes. Check the general-use charge basis, wording, clocks, circuits and fair-use evidence before showing physical quantities or conditional amounts. Missing volume cannot establish uncapped charging. Keep the other three cases with pilot exclusions (Amber and two Flow Power) visible and separate.
+**First action** · Run `mise exec -- node audit/sapn/study.mjs --json` on the private 26 December archive and inspect the two Dodo household rows, DOD1110329SRE1@EME and DOD1212809SRE1@EME. Compare the exact listings and details with current primary evidence for each network, revision, circuit and date. The [worked case](src/home/README.md#dodo-solar-sharer) currently holds the controlled-load version's winter net because the general-use volume and excess price are missing. Test whether a verified [minimum](src/home/solar-sharer.ts) suffices where no excess is used. Keep controlled-load charges, eligibility, permissions and export dates independent. Start with [dodoTerms](src/ingest/dodo.ts), [catalogue checks](src/home/catalogue.ts), [day](src/home/day.ts) and [tests](test/dodo.test.ts). Preserve the worker boundary, use portable fixtures and keep this separate from the seven unmatched records. Do not transfer evidence from OVO, Origin or AGL.
 
 Follow the [P8b delivery order](audit/p8b.md#delivery-order). Preserve [13/71](audit/sapn/coverage.md), [90/624](audit/sapn/study.md), the [national counts](audit/discovery/national-counts.md), all nineteen archived versions, the separate quote and worker parity. No retailer rule or permission follows from matching hours alone. The managed register and publication remain P10 and P11.
 
@@ -459,7 +469,7 @@ mise exec -- npm run typecheck:all
 mise exec -- npm test
 mise exec -- node audit/p8b.mjs
 mise exec -- npm run test:coverage
-mise exec -- node --test test/midday.test.ts test/seasonal.test.ts test/resets.test.ts test/solar-sharer.test.ts test/study.test.ts test/regional.test.ts test/national.test.ts
+mise exec -- node --test test/midday.test.ts test/seasonal.test.ts test/resets.test.ts test/solar-sharer.test.ts test/volume.test.ts test/study.test.ts test/regional.test.ts test/national.test.ts
 mise exec -- node --test test/catalogue.test.ts test/home.test.ts test/flow.test.ts test/zerohero.test.ts test/four4free.test.ts test/solarmax-home.test.ts test/dodo.test.ts test/agl-standing.test.ts test/origin.test.ts test/agl-rewards.test.ts
 # Optional local measurements and examples
 mise exec -- npm run bench

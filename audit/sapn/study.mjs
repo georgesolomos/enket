@@ -211,6 +211,54 @@ for (const period of ['P1D', 'P1Y']) {
     assert.equal(withSolar.conditional.totalDeliveredKWh, '16.9605')
   }
 }
+assert.deepEqual(summary.volume, {
+  records: 7,
+  multipleBands: 2,
+  regulatedDaily: 3,
+  marketDaily: 2,
+  managedMonthly: 2,
+  controlled: 3,
+  excess: 3,
+  physical: 5,
+  conditional: 5,
+})
+const volumeRows = results.filter((r) => r.volume)
+for (const row of volumeRows) {
+  const { product, daily, reason, samples, excess, circuit } = row.volume
+  assert.ok(!row.study && !row.household && !row.midday && !row.seasonal && !row.resets)
+  assert.equal(row.unstudied, 'other')
+  assert.equal(row.screen, 'needs-confirmation')
+  assert.equal(circuit, row.controlledLoadBlocks ? 'with-controlled-load' : 'general')
+  assert.ok(row.freeImport.every((t) => t.volume === null && t.unitPrice === '0.00'))
+  if (row.endpoint === 'engie') {
+    assert.equal(product, 'set-and-forget')
+    assert.equal(row.clock, 'AEST')
+    assert.equal(row.freeImport.length, 3)
+    assert.equal(reason, 'monthly-allowance-and-retailer-control')
+    assert.equal(samples, null)
+    assert.equal(daily, null)
+    assert.equal(excess, null)
+    continue
+  }
+  const ovo = row.endpoint === 'ovo-energy'
+  const charge = row.planId === 'ORI1202136MRE1@EME' || row.planId === 'ORI1202137MRE2@EME'
+  assert.equal(row.freeImport[0].period, ovo ? 'P1D' : 'P1Y')
+  assert.equal(row.timedExport.length, charge ? 2 : 0)
+  assert.equal(row.clock, 'LOCAL')
+  assert.equal(product, charge ? 'battery-charge' : 'solar-sharer')
+  assert.equal(daily.basis, charge ? 'battery-charge' : 'solar-sharer-2026-27')
+  assert.equal(daily.dailyKWh, charge ? 28 : 24)
+  if (ovo) assert.equal(excess, null)
+  else assert.equal(excess.audPerKWh, charge ? '0.4627273' : '0.17875')
+  assert.equal(samples.solar10.conditional.firstChargeKWh, '9.396398891967')
+  assert.equal(samples.solar5.conditional.firstChargeKWh, charge ? '11.346398891967' : '9.75')
+  for (const sample of Object.values(samples)) assert.equal(sample.permission, 'unknown')
+}
+const remaining = results.filter(
+  (r) => r.unstudied === 'other' && !r.household && !r.seasonal && !r.resets && !r.volume,
+)
+assert.deepEqual(remaining.map((r) => r.endpoint).sort(), ['amber', 'flow-power', 'flow-power'])
+assert.ok(remaining.every((r) => r.screen === 'excluded'))
 const featured = results.filter(hasWindow)
 assert.equal(featured.filter((r) => r.screen === 'excluded').length, 12)
 assert.equal(featured.filter((r) => r.screen === 'needs-confirmation').length, 78)
@@ -263,6 +311,7 @@ if (process.argv.includes('--json')) {
         midday: summary.midday,
         seasonal: summary.seasonal,
         resets: summary.resets,
+        volume: summary.volume,
       },
       null,
       2,
@@ -345,6 +394,27 @@ if (process.argv.includes('--json')) {
       '· delivered',
       totalDeliveredKWh,
     )
+  }
+  console.log('12 June · no listed volume · general use only · permissions unknown')
+  for (const {
+    planId,
+    volume: { reason, daily, samples, excess },
+  } of volumeRows) {
+    if (reason) console.log(planId, '·', reason)
+    else
+      console.log(
+        planId,
+        '·',
+        daily.basis,
+        daily.from + '–' + daily.until,
+        daily.dailyKWh,
+        'kWh/day · excess AUD/kWh',
+        excess?.audPerKWh ?? 'unknown',
+        '· conditional grid refill with 10 / 5 kW solar (kWh)',
+        samples.solar10.conditional.firstChargeKWh,
+        '/',
+        samples.solar5.conditional.firstChargeKWh,
+      )
   }
   console.log('P9 Balanced · 10 kW solar and 32 kWh usable · indicative AUD per day / year')
   for (const row of results) {

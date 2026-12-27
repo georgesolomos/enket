@@ -1,16 +1,13 @@
 // Private scope of the evidence reviewed in study.md. Classification is
 // specific to each captured revision. The regional rule lives in src/home.
 import type { SolarSharerTerms } from '../../src/home/solar-sharer.ts'
-import { hash } from '../../src/ingest/store.ts'
-import { matchesGeography, type DiscoveryCapture } from '../discovery/population.ts'
-import { postcode, distributor } from './regional.ts'
+import type { DiscoveryCapture } from '../discovery/population.ts'
+import { reviewedRevision, type Revision } from './revision.ts'
 
-export type SolarSharerReview = SolarSharerTerms & {
-  endpoint: string
-  planId: string
-  lastUpdated: string
-  sha256: string
-}
+export type SolarSharerReview = SolarSharerTerms &
+  Revision & {
+    excessBand?: 'Solar Soak'
+  }
 
 const agl = { endpoint: 'agl', distributor: 'SA Power Networks', retailerDailyKWh: 24 } as const
 const reviewed: readonly SolarSharerReview[] = [
@@ -32,32 +29,39 @@ const reviewed: readonly SolarSharerReview[] = [
     lastUpdated: '2026-12-09T04:45:16.492Z',
     sha256: '5bcf03afd3b0b88df55e3e719c7e0d32f489b8501923a58fa8fbd5370968ee6c',
   },
+  {
+    endpoint: 'ovo-energy',
+    distributor: 'SA Power Networks',
+    retailerDailyKWh: 24,
+    planId: 'OVO1110158SRE3@EME',
+    lastUpdated: '2026-06-30T23:13:30.989Z',
+    sha256: '31fca4f15a80707fbd8951f2e5289175eae925cb935efd55e17f418108779941',
+  },
+  {
+    endpoint: 'ovo-energy',
+    distributor: 'SA Power Networks',
+    retailerDailyKWh: 24,
+    planId: 'OVO1110157SRE3@EME',
+    lastUpdated: '2026-06-30T23:13:30.896Z',
+    sha256: '228af30f80aa86bdd14415e559201c8ad0bdc185c89d64b24e597c43931d092c',
+  },
+  {
+    endpoint: 'origin',
+    distributor: 'SA Power Networks',
+    retailerDailyKWh: 24,
+    excessBand: 'Solar Soak',
+    planId: 'ORI1139976SRE4@EME',
+    lastUpdated: '2026-09-30T14:06:48.574Z',
+    sha256: '2bc17a64c91181e7da03754a17095d36aa831839119aa27dc20357bd19e5cd5b',
+  },
 ]
 
-// population() has already checked the listing against the detail.
 export function reviewedSolarSharer(
-  { capture, offer }: DiscoveryCapture,
+  item: DiscoveryCapture,
   reviews: readonly SolarSharerReview[] = reviewed,
-): SolarSharerTerms | null {
-  const d = offer.detail
-  const matches = reviews.filter(
-    (r) =>
-      r.endpoint === capture.endpoint &&
-      r.planId === d.planId &&
-      r.lastUpdated === d.lastUpdated &&
-      r.distributor === distributor &&
-      r.sha256 === capture.sha256,
-  )
-  if (
-    matches.length !== 1 ||
-    d.brand !== capture.endpoint ||
-    d['type'] !== 'STANDING' ||
-    d.customerType !== 'RESIDENTIAL' ||
-    d.fuelType !== 'ELECTRICITY' ||
-    !matchesGeography(offer, postcode, distributor) ||
-    hash(capture.raw) !== capture.sha256
-  )
-    return null
-  const { distributor: network, retailerDailyKWh } = matches[0]!
-  return { distributor: network, retailerDailyKWh }
+) {
+  const review = reviewedRevision(item, 'STANDING', reviews)
+  if (!review) return null
+  const { distributor, retailerDailyKWh, excessBand } = review
+  return { terms: { distributor, retailerDailyKWh }, excessBand }
 }

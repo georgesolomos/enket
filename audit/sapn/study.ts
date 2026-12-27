@@ -25,6 +25,7 @@ import {
 import { middayCounts, middayEvidence } from './midday.ts'
 import { seasonalCounts, seasonalEvidence } from './seasonal.ts'
 import { resetCounts, resetEvidence } from './resets.ts'
+import { volumeCounts, volumeEvidence } from './volume.ts'
 import { studies } from './windows.ts'
 
 const refs = z.record(z.string(), z.object({ sha256: z.string() }))
@@ -140,6 +141,7 @@ export function studyCoverage(
       midday: skip ? null : middayEvidence(offer, at, excluded),
       seasonal: skip ? null : seasonalEvidence(offer, at, excluded),
       resets: skip ? null : resetEvidence(inDate[i]!, at, excluded),
+      volume: skip ? null : volumeEvidence(inDate[i]!, at, excluded),
       usage,
       pilotVetoes: screen.vetoes,
       pilotExclusions: screen.plan.reasons.filter((r) => r.status === 'ineligible'),
@@ -159,6 +161,7 @@ export function studyCoverage(
     midday: middayCounts(unmatched),
     seasonal: seasonalCounts(unmatched),
     resets: resetCounts(unmatched),
+    volume: volumeCounts(unmatched),
     hardwarePilot,
     householdAssumptions: assumptions,
     omitted,

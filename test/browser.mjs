@@ -309,6 +309,18 @@ for (const [month, from, until] of [
   )
 }
 
+for (const [from, assumedDailyKWh] of [
+  ['12:00', 24],
+  ['11:00', 28],
+]) {
+  for (const solarKW of [5, 10])
+    middayCases.push([
+      { ...both, home: { ...both.home, solarKW } },
+      { from, until: '15:00', assumedDailyKWh },
+      6,
+    ])
+}
+
 const pairCases = [batteryOnly, both, { ...batteryOnly, gridCharging: 'decline' }].flatMap(
   (input) =>
     [

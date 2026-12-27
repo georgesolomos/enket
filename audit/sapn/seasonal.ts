@@ -6,7 +6,7 @@ import { onDate, timingFor } from '../../src/opportunities/window.ts'
 import { missingUnit, type Band } from '../../src/interpret/bands.ts'
 import type { NormalisedOffer } from '../../src/offer.ts'
 import { seasonalPair } from '../discovery/population.ts'
-import { excessPrice, generalCircuit } from './midday.ts'
+import { excessPrice, generalCircuit, joins } from './midday.ts'
 
 const dates = [
   '2027-01-12',
@@ -22,38 +22,6 @@ const dates = [
   '2027-10-02',
   '2027-10-03',
 ]
-
-// As in P3, a wrapping band belongs to its starting day. Count unpriced
-// and multiply covered minutes separately. A midnight fault need not
-// invalidate an independently continuous daytime window.
-function joins(bands: Band[], date: string) {
-  const previous = new Date(Date.parse(date) - 86400000).toISOString().slice(0, 10)
-  const coverage = new Uint16Array(1440)
-  for (const b of bands) {
-    for (const w of b.windows!) {
-      function add(day: string, startTime: string, endTime: string) {
-        const span = onDate(
-          { ...b, windows: [{ ...w, startTime, endTime }] },
-          day,
-          'inclusive',
-          false,
-        )
-        if (span) for (let i = span.startMinute; i < span.endMinute; i++) coverage[i]!++
-      }
-      if (w.startTime <= w.endTime) add(date, w.startTime, w.endTime)
-      else {
-        add(date, w.startTime, '23:59')
-        add(previous, '00:00', w.endTime)
-      }
-    }
-  }
-  return {
-    gapMinutes: coverage.filter((n) => !n).length,
-    overlapMinutes: coverage.filter((n) => n > 1).length,
-    // Include both neighbours of either zero band.
-    daytimeContinuous: coverage.subarray(600, 1020).every((n) => n === 1),
-  }
-}
 
 const descriptions = z.array(z.object({ description: z.string().optional() }))
 function bandFacts(offer: NormalisedOffer, band: Band) {
