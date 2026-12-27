@@ -13,7 +13,7 @@ export type DailyFixture = {
 
 // Reduced standing offers. Keep the exact noon tail and use illustrative
 // positive rates elsewhere. Each separate circuit stays outside general use.
-export const dailyFixtures = {
+export const discoveryDailyFixtures = {
   alinta: {
     endpoint: 'alinta',
     planId: 'ALI1138361SRE2@EME',
@@ -63,6 +63,18 @@ export const dailyFixtures = {
     start: '2026-12-10',
     tail: '0.178756',
     blocks: 1,
+  },
+} as const satisfies Record<string, DailyFixture>
+
+export const dailyFixtures = {
+  ...discoveryDailyFixtures,
+  lumoSR: {
+    endpoint: 'lumo',
+    planId: 'LUM1116704SRE3@EME',
+    lastUpdated: '2026-12-14T14:05:26.573Z',
+    start: '2026-12-15',
+    tail: '0.17875',
+    blocks: 0,
   },
 } as const satisfies Record<string, DailyFixture>
 

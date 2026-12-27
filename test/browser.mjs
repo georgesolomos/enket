@@ -7,7 +7,7 @@ import { study } from '../examples/scenarios.ts'
 import { example, period } from '../examples/opportunities.ts'
 import { normalise } from '../src/offer.ts'
 import { flowVersions, fourFree } from './fixtures/offers/flow.ts'
-import { archivedInputs, datedInputs, studyAt } from './fixtures/archived.ts'
+import { archivedInputs, studyAt, studyDatedInputs } from './fixtures/archived.ts'
 import { dailyFixtures, dailyOffer } from './fixtures/offers/daily.ts'
 import { radian } from './fixtures/offers/radian.ts'
 import { origin } from './fixtures/offers/origin.ts'
@@ -302,7 +302,7 @@ for (const change of [
 
 const mixed = buildCatalogue(
   at,
-  [...archived, ...datedInputs()],
+  [...archived, ...studyDatedInputs()],
   [createCorrection()],
   aglRewards(),
 )

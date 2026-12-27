@@ -11,6 +11,7 @@ mise exec -- node --test "test/integration/audit/*.test.ts" "src/home/*.test.ts"
 mise exec -- npm run test:browser
 mise exec -- node audit/sapn/study.mjs
 mise exec -- node audit/sapn/study.mjs --json
+mise exec -- node audit/sapn/study.mjs --dated
 ```
 
 The [loader](study.ts) checks the pinned manifest digest and reads only the accepted list pages and their SA Power Networks residential electricity details. It verifies object hashes and reconciles each detail with its listing. Rejected pagination attempts stay outside the sample. The original [private verification and report commands](../../PROGRESS.md#offline-commands) provide an independent check.
@@ -26,6 +27,12 @@ Count once per endpoint and full plan ID. All **681** details included postcode 
 | Either | 98 | 90 |
 
 Of 345 in-date time-of-use records, 86 have a window. The remaining four window records are Flow Power single-rate versions with timed exports. A single import price can still leave a reason to shift sales. A timed export can pay zero. A zero import tier can be capped or conditional. These historical figures measure recognised features before any household screen. They say nothing about current availability.
+
+## Additional dated coverage
+
+Run `--dated` to measure the [current dated selection](../../test/fixtures/archived.ts) separately from the frozen results below. It uses only the pinned SA archive. The [driver](study.mjs) checks that every selected revision is in the 90, outside the recurring set and present in the household result. It compares the dated outcomes, checks, meters and charging windows with portable fixtures. Capture keys and unrelated prices differ.
+
+After the [second Lumo reference](../../src/home/README.md#daily-24-kwh-windows), **27 of 90** have a household example. Seventeen are recurring and ten are dated (nine charging, one sale). The other 63 still have audit evidence only. The new ID adds one conditional charging example with the same timer and circuit choice. Seasonal and annual counts, confirmed permissions and priced bills are unchanged. Keep the [nine exact discovery matches](coverage.md#nine-exact-matches-to-the-26-december-study) inside the ten, counted once.
 
 ## What could a home compare?
 

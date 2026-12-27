@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 27 December 2026
 
-**P9 [daily revision lookup](src/home/daily.ts) complete.** The six supported daily revisions and version 13 are unchanged. Next, [review the second general-use Lumo revision](#next-steps) as a separate milestone. Follow the [P9 delivery order](ROADMAP.md#p9-delivery-order).
+**P9 [second Lumo reference](#p9--second-lumo-reference) complete.** Seven daily revisions now use version 13. Next, [review the general-only GloBird alternative](#next-steps) as a separate milestone. Follow the [P9 delivery order](ROADMAP.md#p9-delivery-order).
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -529,6 +529,24 @@ The owner endorsed the [revised order and refactoring priorities](ROADMAP.md#p9-
 
 **Verified locally** · Node 26.15.1 passed `mise exec -- npm run check` (585 tests and Free 4 probe) and `mise exec -- npm run test:coverage` (98.64% lines, 97.13% branches). All 179 household integration tests passed with seed 47 in UTC, Australia/Adelaide and America/New_York. Chromium exited with SIGTRAP in the command sandbox. Outside it with browser sandboxing enabled, `mise exec -- npm run test:browser` matched 118 household comparisons and the other worker checks. `mise exec -- npm run test:plan-comparison` passed the desktop and phone journeys. Both private archives reproduced 13/71 discovery windows (four recurring, nine dated), 90/624 in the SA study (17 recurring) and nine historical matches. Expanded selection, national counts and P7 matrix checks passed. No live collection, clean checkout, hosted CI, separate prototype correction run or deployment.
 
+### P9 · Second Lumo reference
+
+**Decision on 27 December 2026** · A household can identify its exact [Lumo revision](src/home/README.md#daily-24-kwh-windows) by ID. The pinned SA listings and details differ only by ID, name and update. LUM1116704SRE3@EME (Flexible Ref SR, 14:05:26.573 UTC) and LUM1116702SRE3@EME (Flexible Ref TU, 14:05:26.023 UTC) were updated on 14 December. Both are residential SAPN standing offers for 5000 from 15 December 00:00 UTC with no listed end. Both have Type 4/4a, time-of-use general supply, no controlled circuit and the same July–June schedule. The labels do not establish tariff eligibility.
+
+**Scope** · Each lists 24 kWh at zero daily from noon through 14:59 on primary load, then $0.17875/kWh. The incentive confirms reasonable use and excludes controlled load. LOCAL and the interval-meter daylight saving clause support the June timer. Check meter clock, applicable network tariff, fees, primary load and charging rights. Under the shared house-first hypothesis, 4.7 kW of heating leaves 3.9 kWh for the battery over three hours on either reference. No additional timer, circuit choice, recommendation, regulatory approval or net cost.
+
+**Effort measured separately** · Local agent wall time, rounded. These timings cover this pinned pair only.
+
+| Work | Measurement |
+| --- | --- |
+| Evidence review | 24 seconds from first private inspection through the pre-change projection check. Verified the pinned manifest and accepted Lumo page, compared two listings against their two hashed details, read the terms and incentive, checked all four bands, dates and access. Both projected. Only TU passed catalogue validation. Zero refreshes. Recheck the listing, bytes and restrictions before admitting a refresh. The [wording risk](audit/p9-review.md#where-refresh-can-go-wrong) remains open. |
+| Engineering and checks | About four minutes from that decision through the expanded replay, excluding handover and final reruns. One 13-line [revision entry](src/home/daily.ts), one comment update, one [reduced fixture](test/fixtures/offers/daily.ts), one SA selection and one independent expectations row. Six additional [daily cases](test/integration/home/daily.test.ts) cover two days, both orders with an isolated incentive hold and both crossed updates. No calculation, validation logic, routing, result shape or release number changes. Rebuild the worker to recognise SR. |
+| Shared test and audit setup | Split the [SA dated selection](test/fixtures/archived.ts) from the frozen discovery nine for the mixed test and worker. Added [`study.mjs --dated`](audit/sapn/study.md#additional-dated-coverage) for repeatable comparison against the private archive. This setup and the earlier lookup refactor are reusable. |
+
+**Verified locally** · Node 26.15.1 passed `mise exec -- npm run check` (591 tests and the portable Free 4 probe) and `mise exec -- npm run test:coverage` (98.64% lines, 97.13% branches). Both daily modules reached 100% lines and branches. All 185 household tests passed with seed 47 in UTC, Australia/Adelaide and America/New_York. Chromium exited with SIGTRAP inside the command sandbox. Outside it with Chromium sandboxing enabled, `mise exec -- npm run test:browser` matched 118 household comparisons and the other worker checks. No UI changes, prototype runs, live verification, hosted CI or deployment.
+
+**Offline** · Discovery JSON (13/71, four recurring and nine dated), SA JSON (90/624, 17 recurring window examples) and the nine historical matches reproduced byte for byte against `c6c784e`. Separately, the SA selection gives 17 recurring plus ten dated, leaving 63 audit-only. A one-off replay on the pinned bytes across all four homes with grid charging allowed and declined preserved all nine prior rows and matched all ten by key in reverse order.
+
 ## Code map and invariants
 
 - [Dependencies](package.json) and [lockfile](package-lock.json) target Node 26+ native TypeScript, ESM, Zod 4.6.7, TypeScript 7.1.2, Node types 26.6.12 and Prettier 3.7.4. P6c upgraded Zod following an npm advisory about memory use during collection validation. The install audit reported zero vulnerabilities. esbuild 0.28.2 and playwright-core 1.66.1 are dev-only for worker verification. Use `npm ci` on a fresh install. Use `mise exec -- npm` if npm is absent from PATH. [tsconfig](tsconfig.json) checks src only with strict optional and indexed access. [tsconfig.all](tsconfig.all.json) adds test, examples and audit TypeScript.
@@ -573,13 +591,13 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P9 · Review the second general-use Lumo revision
+### P9 · Review the general-only GloBird revision
 
-**First action** · Compare LUM1116704SRE3@EME with LUM1116702SRE3@EME in the pinned [SA study](audit/sapn/study.md) using `.enket/p8a3/`. Check the reference tariff, exact listing and detail, dates, access restrictions and primary-load terms independently. Follow the [classification sequence](audit/p9-classification.md#recommended-sequence). Matching hours and circuit counts alone cannot establish access.
+**First action** · Compare GLO1128316SRE2@EME with controlled GLO1128317SRE2@EME in the pinned [SA study](audit/sapn/study.md) using `.enket/p8a3/`. Check each listing, detail, meter, dates, access, general-use terms and circuit evidence independently. Follow the [classification sequence](audit/p9-classification.md#recommended-sequence).
 
-If supported, demonstrate coexistence through [dailyRevision](src/home/daily.ts) and [portable tests](test/integration/home/daily.test.ts) without changing calculations, routing or response shape. Document a hold if the terms cannot be represented safely. Measure evidence review separately from data, fixtures, tests and engine changes. Report new coverage beside the frozen [13/71 discovery](audit/sapn/coverage.md) and [90/624 SA study](audit/sapn/study.md) results. The [historical cross-check](#offline-commands) needs both `audit/raw/discovery/` and `.enket/p8a3/`. Keep the general-only GLO1128316SRE2@EME alternative for a later milestone. Follow the [remaining sequence](ROADMAP.md#p9-delivery-order).
+If supported, use [dailyRevision](src/home/daily.ts) and [portable tests](test/integration/home/daily.test.ts) to show that only the controlled version carries the circuit check and both respect their exact expiry. Document a hold if needed. Measure review effort separately from engineering. Extend `studyDatedInputs` and the [separate dated replay](audit/sapn/study.md#additional-dated-coverage). Preserve [13/71 discovery](audit/sapn/coverage.md), [90/624 SA study](audit/sapn/study.md) and the nine historical matches. Only the historical join needs both `audit/raw/discovery/` and `.enket/p8a3/`. Follow the [remaining sequence](ROADMAP.md#p9-delivery-order).
 
-> Continue Enket P9. Follow AGENTS.md and PROGRESS.md#next-steps. Start by checking LUM1116704SRE3@EME against LUM1116702SRE3@EME in the pinned SA study. Keep the GloBird addition separate.
+> Continue Enket P9. Follow AGENTS.md and PROGRESS.md#next-steps. Independently review GLO1128316SRE2@EME against GLO1128317SRE2@EME in the pinned SA study. If supported, implement and commit the general-only addition. Measure review effort separately and preserve both frozen baselines.
 
 **Default filter check** · Of 345 in-date time-of-use records, 86 have a recognised timed zero tier or timed export. The four other window records are Flow Power single-rate variants with timed exports. Of the 86, ten have conditional discount entries and none has a guaranteed discount entry, SENIOR_CARD or LOYALTY_MEMBER condition. Across all 345 there are 37 with guaranteed and 32 with conditional discounts. Eligibility codes miss some membership terms, including AGL Velocity under OTHER. Retain relevant caveats and known restrictions when deferring filters.
 
@@ -642,6 +660,7 @@ mise exec -- node audit/sapn/coverage.mjs
 mise exec -- node audit/sapn/coverage.mjs --json
 mise exec -- node audit/sapn/study.mjs
 mise exec -- node audit/sapn/study.mjs --json
+mise exec -- node audit/sapn/study.mjs --dated
 mise exec -- node audit/sapn/study.mjs --historical
 mise exec -- node audit/sapn/report.mjs | diff - audit/sapn/matrix.json
 mise exec -- node audit/sapn/report.mjs --windows

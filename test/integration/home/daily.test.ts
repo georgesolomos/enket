@@ -141,8 +141,48 @@ describe('Two daily revisions at one endpoint', () => {
   })
 })
 
+describe('Lumo general-use references', () => {
+  const tu = dailyFixtures.lumo
+  const sr = dailyFixtures.lumoSR
+
+  for (const [first, second] of [
+    [tu, sr],
+    [sr, tu],
+  ] as const) {
+    it('isolates a missing SR incentive with ' + first.planId + ' first', () => {
+      const original = dailyOffer(tu)
+      const missing = dailyOffer(sr)
+      missing.electricityContract.incentives = []
+      const offers = first === tu ? [original, missing] : [missing, original]
+      const request = createRequest({ home: batteryOnly })
+
+      const result = compareHome(createCatalogue(...offers), request)
+      const prior = onlyChargingVersion(compareHome(createCatalogue(original), request))
+      assert.equal(prior.facts.planId, 'LUM1116702SRE3@EME')
+      assert.equal(prior.facts.lastUpdated, '2026-12-14T14:05:26.023Z')
+      assert.equal(prior.datedExamples.monday.status, 'indicative')
+      assert.deepEqual(result.versions[prior.facts.key], prior)
+
+      const other = Object.values(result.versions).find(
+        (r) => r.facts.planId === 'LUM1116704SRE3@EME',
+      )
+      assert.ok(other && 'datedExamples' in other && other.exampleKind === 'charging')
+      assert.equal(other.facts.lastUpdated, '2026-12-14T14:05:26.573Z')
+      assert.notEqual(other.facts.key, prior.facts.key)
+      const { monday } = other.datedExamples
+      assert.equal(monday.status, 'held')
+      assert.equal(monday.reason, 'shared-daily-tier')
+    })
+
+    it('rejects ' + first.planId + ' with the other reference’s update', () => {
+      const crossed = dailyOffer({ ...first, lastUpdated: second.lastUpdated })
+      assert.throws(() => createCatalogue(crossed), /Invalid input/)
+    })
+  }
+})
+
 describe('Daily access and limits', () => {
-  it('keeps the six meter lists, separate circuits, prices and conditions with their revisions', () => {
+  it('keeps meter lists, separate circuits, prices and conditions with their revisions', () => {
     const catalogue = createCatalogue(...Object.values(dailyFixtures).map(dailyOffer))
     const result = compareHome(
       catalogue,
@@ -166,6 +206,12 @@ describe('Daily access and limits', () => {
         '0.17875',
         ['meter', 'meter-clock', 'network-tariff', 'primary-load', 'reasonable-use'],
       ],
+      'LUM1116704SRE3@EME': [
+        meters,
+        0,
+        '0.17875',
+        ['meter', 'meter-clock', 'network-tariff', 'primary-load', 'reasonable-use'],
+      ],
       'PSH1221650SRE1@EME': [
         withFive,
         1,
@@ -173,7 +219,7 @@ describe('Daily access and limits', () => {
         ['smart-meter', 'network-tariff', 'qualifications'],
       ],
     } as const
-    assert.equal(Object.keys(result.versions).length, 6)
+    assert.equal(Object.keys(result.versions).length, 7)
     assert.deepEqual(result.free4, { period: 'review', keys: [] })
     for (const [planId, [types, blocks, tail, checks]] of Object.entries(expected)) {
       const version = catalogue.versions.find((v) => v.planId === planId)
@@ -220,10 +266,18 @@ describe('Daily access and limits', () => {
     const catalogue = createCatalogue(...Object.values(dailyFixtures).map(dailyOffer))
     const before = compareHome(catalogue, createRequest({ at: '2027-06-29T23:59:59Z' }))
     const end = compareHome(catalogue, createRequest({ at: '2027-06-30T00:00:00Z' }))
-    assert.equal(Object.keys(before.versions).length, 6)
+    assert.equal(Object.keys(before.versions).length, 7)
     assert.deepEqual(
-      Object.values(end.versions).map((r) => r.facts.endpoint),
-      ['alinta', 'covau', 'lumo', 'powershop'],
+      Object.values(end.versions)
+        .map((r) => r.facts.planId)
+        .sort(),
+      [
+        'ALI1138361SRE2@EME',
+        'COV1117999SRE1@EME',
+        'LUM1116702SRE3@EME',
+        'LUM1116704SRE3@EME',
+        'PSH1221650SRE1@EME',
+      ],
     )
   })
 

@@ -6,7 +6,7 @@ import { interpret } from '../interpret/rules.ts'
 import type { Observation } from './credits.ts'
 import { daily, singleRate } from './windows.ts'
 
-// Only Lumo has a separate incentive in these six captures. Do not
+// Only Lumo has a separate incentive in the reviewed daily captures. Do not
 // extrapolate dated wording or a changed load restriction to both days.
 const primaryLoad = z.tuple([
   z.object({

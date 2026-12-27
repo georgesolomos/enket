@@ -2,7 +2,7 @@
 import { input } from './catalogue.ts'
 import { anytime, versions } from './pilot.ts'
 import { aglStanding } from './offers/agl-standing.ts'
-import { dailyFixtures, dailyOffer } from './offers/daily.ts'
+import { dailyFixtures, dailyOffer, discoveryDailyFixtures } from './offers/daily.ts'
 import { evMax } from './offers/evmax.ts'
 import { radian } from './offers/radian.ts'
 import { dodo } from './offers/dodo.ts'
@@ -31,12 +31,16 @@ export function archivedInputs() {
   ].map(input)
 }
 
-// Keep the partial discovery examples outside the nineteen recurring rows.
+// Freeze the nine discovery examples independently of later SA additions.
 export function datedInputs() {
   return [
     radian(),
     radian({ controlledLoad: true }),
-    ...Object.values(dailyFixtures).map(dailyOffer),
+    ...Object.values(discoveryDailyFixtures).map(dailyOffer),
     evMax(),
   ].map(input)
+}
+
+export function studyDatedInputs() {
+  return [...datedInputs(), input(dailyOffer(dailyFixtures.lumoSR))]
 }

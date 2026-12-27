@@ -1,7 +1,9 @@
 // No collection, prototype, corrections or supplementary quote.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { archivedInputs, studyAt } from '../../test/fixtures/archived.ts'
+import { compareHome } from '../../src/engine.ts'
+import { buildCatalogue } from '../../src/ingest/catalogue.ts'
+import { archivedInputs, studyAt, studyDatedInputs } from '../../test/fixtures/archived.ts'
 import { hasWindow, population } from '../discovery/population.ts'
 import { loadStudy, studyCoverage } from './study.ts'
 
@@ -468,7 +470,56 @@ function amount(a) {
   return a.status === 'indicative' ? Number(a.value).toFixed(2) : a.reasons.join(', ')
 }
 
-if (process.argv.includes('--historical')) {
+if (process.argv.includes('--dated')) {
+  // Measure additions against the pinned study without changing either frozen selection.
+  const reduced = studyDatedInputs()
+  const sources = reduced.map(({ selection }) => {
+    const { endpoint, planId, lastUpdated } = selection.scope
+    const row = featured.find((r) => r.endpoint === endpoint && r.planId === planId)
+    assert.ok(row && !row.household && row.lastUpdated === lastUpdated, planId)
+    const source = captures.find(
+      ({ capture }) =>
+        capture.endpoint === endpoint &&
+        capture.listing.planId === planId &&
+        capture.sha256 === row.sha256,
+    )
+    assert.ok(source, planId)
+    return { capture: source.capture, selection }
+  })
+  const run = (entries) => {
+    const catalogue = buildCatalogue(at, entries, [])
+    const { versions } = compareHome(catalogue, {
+      at,
+      home: { postcode: '5000', solar: true, battery: true },
+    })
+    assert.equal(Object.keys(versions).length, entries.length)
+    return catalogue.versions.map(({ key }) => {
+      // Reduced inputs omit unrelated prices and have different capture keys.
+      const { facts, ...outcome } = versions[key]
+      assert.ok(outcome.datedExamples, facts.planId)
+      const { planId, lastUpdated, controlledLoad, meterTypes, freeWindow } = facts
+      return { planId, lastUpdated, controlledLoad, meterTypes, freeWindow, ...outcome }
+    })
+  }
+  const rows = run(sources)
+  assert.deepEqual(rows, run(reduced))
+  const charging = rows.filter((r) => r.exampleKind === 'charging')
+  assert.equal(charging.length, 9)
+  assert.ok(charging.every((r) => r.datedExamples.saturday.status === 'indicative'))
+  const sales = rows.filter((r) => r.exampleKind === 'surplus')
+  assert.equal(sales.length, 1)
+  assert.equal(sales[0].datedExamples.january.status, 'indicative')
+  assert.equal(sales[0].datedExamples.june.status, 'indicative')
+  const recurring = summary.withWindows.householdExamples
+  console.log({
+    windows: featured.length,
+    recurring,
+    dated: rows.length,
+    charging: charging.length,
+    sales: sales.length,
+    remaining: featured.length - recurring - rows.length,
+  })
+} else if (process.argv.includes('--historical')) {
   // Only the cross-check needs the earlier discovery archive.
   const { discoveryCaptures } = await import('../discovery/captures.mjs')
   const { matchHistorical } = await import('./historical.ts')
