@@ -41,6 +41,8 @@ The [June quantity check](midday.ts) uses the same household, reserve, solar, in
 
 The [seasonal check](../../audit/sapn/study.md#seasonal-aest-charging) reuses this calculation through `middayCharging`. Supply a local month from 1 to 12 for the solar profile. An optional charging timer must fit within the local tariff window. It narrows useful grid input while preserving the full physical ceiling and the household's entire share of the tier. The [seasonal tests](../../test/seasonal.test.ts) compare following the four-hour window against keeping one three-hour timer year-round. With solar the shorter timer suffices in June but misses 3 kWh in August.
 
+The [two-day check](../../audit/sapn/study.md#consecutive-winter-days-on-agl) uses `junePair` for two identical June days. Supply local hours and one explicit hypothesis. `dailyKWh` renews the balance before the second window. `sharedOpeningKWh` gives the amount left before day one, which can be zero. A null hypothesis withholds both splits. Each refill serves only the evening and following night. The counter subtracts actual first-tier house imports and useful charging before rounding. The [tests](../../test/resets.test.ts) show how solar can leave enough for both days even when the balance does not renew. This calculation never chooses between a listed period and conflicting wording.
+
 ## Flow Power
 
 The [portable fixtures](../../test/flow-fixture.ts) pair 4Free with both Happy Hour versions. A household with solar and a battery can compare a capped refill with a higher evening credit. Neither the headline import estimate nor the export credit establishes which plan has the lower bill.

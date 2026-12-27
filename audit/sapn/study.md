@@ -7,7 +7,7 @@
 Run from the repository root. The [tests](../../test/study.test.ts) and [Chromium worker check](../../test/browser.mjs) use portable fixtures. The [offline replay](study.mjs) requires the original private `.enket/p8a3/capture.json` and its object store. Keep detailed JSON local.
 
 ```sh
-mise exec -- node --test test/midday.test.ts test/seasonal.test.ts test/study.test.ts test/regional.test.ts
+mise exec -- node --test test/midday.test.ts test/seasonal.test.ts test/resets.test.ts test/study.test.ts test/regional.test.ts
 mise exec -- npm run test:browser
 mise exec -- node audit/sapn/study.mjs
 mise exec -- node audit/sapn/study.mjs --json
@@ -139,4 +139,44 @@ The [monthly calculation](../../src/home/midday.ts) uses 95% efficiency each way
 - The eight ENGIE revisions are a subset of the 24 other import or combined records. They remain in that denominator. All eight require a smart meter and four specify home business customers only. Four list a separate controlled load. The calculation covers general use only. Eligibility needs confirmation on all eight.
 - The two all-week first tiers each list 24 KWH and P1D. **Only the active season contributes.** Both descriptions and the terms support the AEST reading with inclusive EME end minutes. Neither the descriptions nor an incentive independently establishes a daily reset or battery access. Each second rate has an explicit KWH unit and no further volume. The replay preserves its decimal string without pricing any imports.
 - **Overnight hold.** Under the [P3 starting-day convention](../../src/billing/schedule.ts), the October–April 23:00–05:59 band carries into 1 May, overlapping the new rate for six hours. On 1 October there is no carry from September, leaving a six-hour gap. Both start at midnight AEST. Check the retailer's rollover rule before pricing either day. The adjacent daytime bands join across 10:00–17:00 AEST on every sampled date.
-- The study JSON keeps these twelve dates per record under `seasonal`, separate from `midday`. All eight support the physical and conditional examples. Together the independent checks now cover 48 of the 64 unmatched import records physically and 44 conditionally. No additions to the exact household, P7, permission or bill counts. The [national sample](../discovery/national.md#next-comparison-decision) contains no exact seasonal pair.
+- The study JSON keeps these twelve dates per record under `seasonal`, separate from `midday`. All eight support the physical and conditional examples. Together the midday and seasonal checks cover 48 of the 64 unmatched import records physically and 44 conditionally. No additions to the exact household, P7, permission or bill counts. The [national sample](../discovery/national.md#next-comparison-decision) contains no exact seasonal pair.
+
+## Consecutive winter days on AGL
+
+**A daily reset can double the useful first-tier refill over two heating days.** With a battery alone, the example can take 3.9 kWh from the grid each day. If both days share a single 24 kWh allowance, even starting with the full amount leaves nothing for charging on day two after heating. With 10 kW of solar, a full shared allowance just covers both days. Earlier use of that allowance could change the result.
+
+### Which records support a daily reset?
+
+All six archived revisions list a zero first tier of 24 kWh from **12:00 through 14:59 LOCAL** every day. The [offline check](resets.ts) confirms that including the last minute joins all general-use bands on Saturday 12 and Sunday 13 June 2027. Both complete Adelaide days fall inside the listed revision dates. The two families differ in the period attached to the import tier.
+
+| Archived AGL plan | General use only | With single-rate controlled load | With timed controlled load | Import period | Excess AUD/kWh |
+| --- | --- | --- | --- | --- | ---: |
+| Three for Free | AGL1175228MRE2 | AGL1175234MRE3 | AGL1175233MRE2 | P1D | 0.1787 |
+| Solar Sharer Offer | AGL1123054SRE3 | AGL1175154SRE3 | AGL1175153SRE3 | P1Y | 0.178756 |
+
+IDs omit the common `@EME` suffix. Each family has one version with no separate circuit, one with a single controlled-load block and one with three timed blocks. All six list Type 4 or 4a metering and need confirmation of the network tariff. The examples assume general use only, with no separate load drawing on connection headroom. The second import rate has an explicit KWH unit and no further volume. No price is applied.
+
+- **Three for Free** has matching daily wording and P1D. The incentive keeps controlled-load charges separate. The [original product-page review](../README.md) found 11:00–14:00 against the listed noon start on **AGL1175228MRE2**. Keep that revision's [hours hold](../../src/offer.ts) and show only the physical question there. The other two get a conditional daily split. The earlier review does not establish a timer for either.
+- **Solar Sharer Offer** describes a reasonable-use cap of 24 kWh **per day**, yet the structured tier says **P1Y**. The wording also rounds the excess rate to 17.88¢. Compare the daily reading with a single shared balance that does not renew between these dates. The full and exhausted balances bracket possible prior use. No annual reset date or starting balance is known. Neither reading is selected for billing.
+- **Exports** remain separate. All three Three for Free versions list 15¢/kWh from 17:00 to 21:00 and zero outside, with dates from 1 October 2026 through 31 December 9999. Keep the two entries and their own P1Y fields. Their interaction and eligibility for stored energy need checking. Solar Sharer lists a flat zero on the general-use version. Its other two versions have no captured export band. Missing export evidence cannot supply a zero rate. The supplementary Battery Rewards quote plays no part.
+
+### How much can be used twice?
+
+Use the [same June assumptions](#which-limit-matters) on both days. Heating runs at 4.7 kW from 11:00 to 15:00. Allocate the in-window house imports first on each day, then take only useful first-tier grid input. Evening and overnight use consume that refill before the next window. Only the unused allowance carries in the shared example. The allowance counts the full AC grid input before losses. Outside-window imports and solar put into storage consume none of it. There is no paid refill, sale or assumption of permission.
+
+| Home and assumed allowance | Day 1 grid refill | Day 2 grid refill | Day 2 house above tier | Delivered later from both grid refills |
+| --- | ---: | ---: | ---: | ---: |
+| Battery only, 24 kWh daily | 3.9 | 3.9 | 0 | 7.0395 |
+| Battery only, 24 kWh shared | 3.9 | 0 | 8.1 | 3.51975 |
+| Battery only, shared balance already spent | 0 | 0 | 14.1 | 0 |
+| With solar, 24 kWh daily | 9.3964 | 9.3964 | 0 | 16.9605 |
+| With solar, 24 kWh shared | 9.3964 | 9.3964 | 0 | 16.9605 |
+| With solar, shared balance already spent | 0 | 0 | 2.4 | 0 |
+
+All quantities are AC kWh. The [shared rule](../../src/home/midday.ts) carries unrounded amounts and converts grid input to later output at 95% each way. A zero in the refill columns means no **first-tier** charging. The physical connection can still have spare capacity.
+
+**Without solar**, day one uses 14.1 kWh of heating plus 3.9 kWh of charging. The remaining 6 kWh covers only part of the next day's heating. With lighter heating on both days, the crossover is **2 kW**. At 1.99 kW there is 0.03 kWh for charging on day two. At 2.01 kW the house exceeds the balance by 0.03 kWh.
+
+**With solar**, each day needs 2.4 kWh of heating imports and about 9.3964 kWh of grid charging after 3.9 kWh of solar charging. The two days together require about **23.5928 kWh**. Using more than about 0.4072 kWh of the shared tier before Saturday would cut the second refill. The [portable tests](../../test/resets.test.ts) check both sides of this threshold, exhaustion, missing evidence, a charging veto, the revision boundary and independent export evidence.
+
+The study's `resets` field adds six physical examples, two daily splits with matching period and wording, and three comparisons with unresolved resets. Across the 64 unmatched import records, **54** now have physical examples and **49** have at least one conditional split, including the three records with competing readings. Conflicting hours hold the split on five records. The earlier [national archive](../discovery/national.md) has only seven matching single noon tiers, all P1D without timed exports. No changes to P7, exact household coverage, permissions or bills.

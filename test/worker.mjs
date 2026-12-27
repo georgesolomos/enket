@@ -1,14 +1,24 @@
 // Parity harness only. Portable inputs arrive by message from the Node test.
 import { compareHome, exportReport, importReport, replayReport, summaryCSV } from '../src/engine.ts'
-import { middayCharging } from '../src/home/midday.ts'
+import { junePair, middayCharging } from '../src/home/midday.ts'
 import { compareWindows } from '../src/comparison/windows.ts'
 import { settleDailyBlocks } from '../src/billing/blocks.ts'
 import { compareBlockPolicies } from '../src/dispatch/blocks.ts'
 
 self.onmessage = ({
-  data: { fixtures, generatedAt, windowCases, blockCases, dispatchCases, homeCases, middayCases },
+  data: {
+    fixtures,
+    generatedAt,
+    windowCases,
+    blockCases,
+    dispatchCases,
+    homeCases,
+    middayCases,
+    pairCases,
+  },
 }) =>
   self.postMessage({
+    pairs: pairCases.map((args) => JSON.stringify(junePair(...args))),
     midday: middayCases.map((args) => JSON.stringify(middayCharging(...args))),
     homes: homeCases.map((args) => JSON.stringify(compareHome(...args))),
     dispatch: dispatchCases.map((input) => JSON.stringify(compareBlockPolicies(input))),

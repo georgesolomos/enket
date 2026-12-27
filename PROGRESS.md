@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 27 December 2026
 
-**[P9](#next-steps) checked [eight seasonal AEST records](audit/sapn/study.md#seasonal-aest-charging).** Following the four-hour window gives 7.55 kWh of battery input under heating, versus 3.9 kWh on a fixed three-hour Adelaide timer. With solar, adjusting the timer helps in May and August but makes no difference in June and July. Next, compare the six AGL noon records among the remaining 16 import or combined cases. Changes await commit and hosted CI. No live override, permission or new bill.
+**[P9](#next-steps) checked [six AGL noon records](audit/sapn/study.md#consecutive-winter-days-on-agl).** A battery-only home can charge 3.9 kWh on each of two heating days with daily renewal. If the days share 24 kWh, the second refill disappears. With solar both fit if the whole allowance is left. The reset remains disputed on three records and the hours on one. Next, check seven records with no listed volume. Changes await commit and hosted CI. No live override, permission or new bill.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -362,7 +362,17 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 **Verified locally** · Node 26.15.1. [Nine new tests](test/seasonal.test.ts). `mise exec -- npm run check` passed 409/409 tests and the Free 4 probe in the working tree and a clean copy without private files. Offline npm installation warned about esbuild postinstall. Source coverage was 99.55% of lines and 96.75% of branches. The five focused suites covered all lines and branches of seasonal, both midday modules and discovery population. All 38 focused tests passed and study, regional and national JSON matched across UTC, Australia/Adelaide and America/New_York. Every previous study result matched after omitting the new seasonal fields. A separate local sweep of all 2,920 record-days in 2027 found one four-hour window per day with the four expected local changes. Verified 681 private details without new requests, expanded selection, 13/71, 90/624, national tables and P7 matrix. Chromium matched 105 household comparisons, 44 midday cases and existing research and reports. Desktop and phone journeys and the separate prototype experiment passed. Chromium required launch outside the command sandbox with its own sandbox enabled. No live refresh, hosted CI, other browser or deployment.
 
-**Awaiting commit** · Include `src/home/{midday.ts,README.md}`, `audit/sapn/{midday.ts,seasonal.ts,study.ts,study.mjs,study.md}`, `audit/discovery/{population.ts,national.ts,national.mjs,national.md}`, `test/{seasonal.test.ts,browser.mjs,worker.mjs}`, README, ROADMAP and this checkpoint. Keep the archive and detailed JSON private.
+**Committed** · `a255cec`. Hosted CI not checked here.
+
+### P9 · Consecutive winter days on AGL
+
+**Household decision** · The [two-day study](audit/sapn/study.md#consecutive-winter-days-on-agl) tests Saturday 12 and Sunday 13 June 2027 in Adelaide. With no solar, 4.7 kW of heating and a 6 kW connection, a daily tier delivers 7.0395 kWh later across both refills. A shared balance starting at 24 kWh delivers 3.51975 kWh. Day two has 8.1 kWh of heating above the tier. With 10 kW solar both full refills need about 23.5928 kWh including heating imports. Even limited prior use could change that result.
+
+**Boundary** · [noonPeriod](audit/discovery/population.ts) keeps P1D and P1Y separate from timed exports. All seven matching discovery captures have P1D without timed exports. In the later SA archive, [resetEvidence](audit/sapn/resets.ts) checks two full local schedules with inclusive EME ends. Three for Free has P1D and daily wording on all three. Preserve the [revision-specific hours hold](src/offer.ts) on AGL1175228MRE2 and all three independent evening export schedules. Solar Sharer Offer has P1Y against daily reasonable-use wording on three. [junePair](src/home/midday.ts) compares daily renewal with explicit shared opening balances. Only the unrounded tier balance carries between identical household days. No reset date, prior usage, permission, circuit eligibility, new family or price is inferred. Of 64 unmatched import records, 54 have physical examples and 49 have conditional splits including three with competing readings.
+
+**Verified locally** · Node 26.15.1. [Eight new tests](test/resets.test.ts). `mise exec -- npm run check` passed 417/417 tests and the Free 4 probe here and in a clean copy without private files. Offline installation warned about esbuild postinstall. Source coverage was 99.55% of lines and 96.75% of branches. The six focused suites covered all lines and branches in the reset module, both midday modules and discovery population. All 46 focused tests passed and study, regional and national JSON matched under UTC, Australia/Adelaide and America/New_York. All previous study fields matched after removing `resets`. Verified 681 private details without new requests, expanded selection, 13/71, 90/624, national tables and P7 matrix. Chromium matched 105 household comparisons, 44 midday cases, 15 June pairs and existing research and reports. Desktop and phone journeys and the separate prototype experiment passed. Chromium required launch outside the command sandbox with its own sandbox enabled. No live refresh, hosted CI, other browser or deployment.
+
+**Awaiting commit** · Include `src/home/{midday.ts,README.md}`, `audit/discovery/population.ts`, `audit/sapn/{midday.ts,resets.ts,study.ts,study.mjs,study.md}`, `test/{resets.test.ts,browser.mjs,worker.mjs}`, README, ROADMAP and this checkpoint. Keep the archive and detailed JSON private.
 
 ## Code map and invariants
 
@@ -408,11 +418,11 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P9 · Noon tiers and reset periods
+### P9 · Zero tiers without a listed volume
 
-**Next chat** · Continue P9 with the six AGL noon records. Check how the listed reset periods change usable charging on consecutive winter days.
+**Next chat** · Continue P9 with the seven records missing a listed volume. Check what a household can infer about winter charging from their zero rates.
 
-**First action** · Run `mise exec -- node audit/sapn/study.mjs --json` against the private 26 December archive. Filter `results` to `unstudied === 'other'` without `household` or `seasonal`. Six of the remaining 16 import or combined records are AGL noon versions. Three show 24 kWh with P1D alongside timed exports and three show 24 kWh with P1Y. Compare the reset, circuit, clock, wording and tail evidence before modelling what a battery owner could use on successive heating days. Preserve independent export evidence. Never infer a daily reset from matching hours or import the separate Battery Rewards quote.
+**First action** · Run `mise exec -- node audit/sapn/study.mjs --json` against the private 26 December archive. Filter `results` to `unstudied === 'other'` without `household`, `seasonal` or `resets`. Of ten import or combined cases left, two ENGIE, two OVO and three Origin records have no listed volume. Start by distinguishing the two ENGIE records with multiple zero bands from the five individual midday windows. Check the general-use charge basis, wording, clocks, circuits and fair-use evidence before showing physical quantities or conditional amounts. Missing volume cannot establish uncapped charging. Keep the other three cases with pilot exclusions (Amber and two Flow Power) visible and separate.
 
 Follow the [P8b delivery order](audit/p8b.md#delivery-order). Preserve [13/71](audit/sapn/coverage.md), [90/624](audit/sapn/study.md), the [national counts](audit/discovery/national-counts.md), all nineteen archived versions, the separate quote and worker parity. No retailer rule or permission follows from matching hours alone. The managed register and publication remain P10 and P11.
 
@@ -438,7 +448,7 @@ mise exec -- npm run typecheck:all
 mise exec -- npm test
 mise exec -- node audit/p8b.mjs
 mise exec -- npm run test:coverage
-mise exec -- node --test test/midday.test.ts test/seasonal.test.ts test/study.test.ts test/regional.test.ts test/national.test.ts
+mise exec -- node --test test/midday.test.ts test/seasonal.test.ts test/resets.test.ts test/study.test.ts test/regional.test.ts test/national.test.ts
 mise exec -- node --test test/catalogue.test.ts test/home.test.ts test/flow.test.ts test/zerohero.test.ts test/four4free.test.ts test/solarmax-home.test.ts test/dodo.test.ts test/agl-standing.test.ts test/origin.test.ts test/agl-rewards.test.ts
 # Optional local measurements and examples
 mise exec -- npm run bench

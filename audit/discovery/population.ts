@@ -46,37 +46,56 @@ export function visibility(rows: readonly Features[]) {
   }
 }
 
+type Plan = NormalisedOffer['interpretation']
+function singleWindow(p: Plan) {
+  const [tier] = p.freeImport
+  if (
+    p.freeImport.length !== 1 ||
+    tier?.status !== 'listed' ||
+    tier.measureUnit !== 'KWH' ||
+    tier.windows.length !== 1
+  )
+    return null
+  const w = tier.windows[0]!
+  const days = new Set(w.days)
+  if (days.size !== w.days.length) return null
+  return { tier, w, days }
+}
+
+// Look at imports independently of any timed export. Keep the source
+// period even when the incentive describes a different reset.
+export function noonPeriod(p: Plan) {
+  const one = singleWindow(p)
+  if (!one) return null
+  const { tier, w, days } = one
+  return tier.volume === 24 &&
+    days.size === 7 &&
+    w.startTime === '12:00' &&
+    w.endTime === '14:59' &&
+    (tier.period === 'P1D' || tier.period === 'P1Y')
+    ? tier.period
+    : null
+}
+
 // Count comparable source shapes before checking the clock, circuit, dates
 // or neighbouring rates. This never selects a study or a retailer rule.
-export function windowShape(e: NormalisedOffer['interpretation']) {
+export function windowShape(e: Plan) {
   if (!hasWindow(e)) return null
   if (!e.freeImport.length) return 'timed-export-only'
-  const [tier] = e.freeImport
-  const w = tier?.windows[0]
-  if (
-    e.freeImport.length === 1 &&
-    !e.timedExport.length &&
-    tier?.status === 'listed' &&
-    tier.period === 'P1D' &&
-    tier.measureUnit === 'KWH' &&
-    tier.windows.length === 1 &&
-    w
-  ) {
-    const days = new Set(w.days)
-    if (days.size !== w.days.length) return 'other'
-    if (tier.volume === 24 && days.size === 7 && w.startTime === '12:00' && w.endTime === '14:59')
-      return 'daily-24kWh'
-    if (
-      tier.volume === 15 &&
-      days.size === 2 &&
-      days.has('SAT') &&
-      days.has('SUN') &&
-      w.startTime === '10:00' &&
-      w.endTime === '15:59'
-    )
-      return 'weekend-15kWh'
-  }
-  return 'other'
+  if (e.timedExport.length) return 'other'
+  if (noonPeriod(e) === 'P1D') return 'daily-24kWh'
+  const one = singleWindow(e)
+  if (!one) return 'other'
+  const { tier, w, days } = one
+  return tier.period === 'P1D' &&
+    tier.volume === 15 &&
+    days.size === 2 &&
+    days.has('SAT') &&
+    days.has('SUN') &&
+    w.startTime === '10:00' &&
+    w.endTime === '15:59'
+    ? 'weekend-15kWh'
+    : 'other'
 }
 
 // Other networks can have the same volume with different hours, several
@@ -97,7 +116,6 @@ export function middayInventory(captures: readonly DiscoveryCapture[]) {
 
 // Source pattern only. Keep the existing single-window inventory and the
 // "other" denominator stable. Order in the response need not be chronological.
-type Plan = NormalisedOffer['interpretation']
 function daily24(t: Plan['freeImport'][number]) {
   const w = t.windows[0]!
   return (

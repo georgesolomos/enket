@@ -141,6 +141,69 @@ for (const row of seasonalRows) {
     if (date === '2027-06-12') assert.equal(withSolar.conditional.firstChargeKWh, '9.396398891967')
   }
 }
+assert.deepEqual(summary.resets, {
+  records: 6,
+  dailyPeriod: 3,
+  annualPeriod: 3,
+  dailyMention: 6,
+  resetConflict: 3,
+  hoursHold: 1,
+  controlled: 4,
+  physical: 6,
+  dailyExample: 5,
+  alternatives: 3,
+})
+const resetRows = results.filter((r) => r.resets)
+for (const period of ['P1D', 'P1Y']) {
+  const cohort = resetRows.filter((r) => r.resets.period === period)
+  assert.deepEqual(cohort.map((r) => r.controlledLoadBlocks).sort(), [1, 3, null])
+  for (const row of cohort) {
+    const r = row.resets
+    const daily = period === 'P1D'
+    assert.equal(row.endpoint, 'agl')
+    assert.equal(row.clock, 'LOCAL')
+    assert.equal(row.unstudied, 'other')
+    assert.ok(!row.study && !row.household && !row.midday && !row.seasonal)
+    assert.deepEqual(row.pendingChecks, ['network-tariff'])
+    assert.deepEqual(r.meterTypes, ['Type 4', 'Type 4a'])
+    assert.equal(r.notes.fairUse, !daily)
+    assert.equal(r.notes.separateCharges, daily)
+    assert.equal(r.excessAUDPerKWh, daily ? '0.1787' : '0.178756')
+    assert.equal(r.hoursHold, row.planId === 'AGL1175228MRE2@EME')
+    assert.equal(row.timedExport.length, daily ? 2 : 0)
+    assert.deepEqual(
+      row.exportBands.map((b) => [
+        b.windows?.[0].startTime,
+        b.windows?.[0].endTime,
+        b.rates[0].unitPrice,
+      ]),
+      daily
+        ? [
+            ['17:00', '20:59', '0.15'],
+            ['21:00', '16:59', '0.00'],
+          ]
+        : row.controlledLoadBlocks
+          ? []
+          : [[undefined, undefined, '0.00']],
+    )
+    const { heating, withSolar } = r.samples
+    assert.equal(heating.daily.permission, 'unknown')
+    assert.equal(heating.daily.physicalInputKWh, '3.9')
+    if (r.hoursHold) {
+      assert.equal(heating.daily.conditional, null)
+      assert.equal(withSolar.daily.conditional, null)
+      continue
+    }
+    assert.equal(heating.daily.conditional.totalDeliveredKWh, '7.0395')
+    assert.equal(withSolar.daily.conditional.totalDeliveredKWh, '16.9605')
+    if (!daily) {
+      assert.equal(heating.sharedFull.conditional.second.excessHouseKWh, '8.1')
+      assert.equal(heating.sharedFull.conditional.totalDeliveredKWh, '3.51975')
+      assert.equal(withSolar.sharedFull.conditional.second.unusedKWh, '0.407202216066')
+      assert.equal(heating.sharedSpent.conditional.totalDeliveredKWh, '0')
+    }
+  }
+}
 const featured = results.filter(hasWindow)
 assert.equal(featured.filter((r) => r.screen === 'excluded').length, 12)
 assert.equal(featured.filter((r) => r.screen === 'needs-confirmation').length, 78)
@@ -192,6 +255,7 @@ if (process.argv.includes('--json')) {
         withoutHousehold: summary.withoutHousehold,
         midday: summary.midday,
         seasonal: summary.seasonal,
+        resets: summary.resets,
       },
       null,
       2,
@@ -240,6 +304,45 @@ if (process.argv.includes('--json')) {
       '/',
       overlapMinutes,
     )
+  }
+  console.log('12–13 June · noon–15:00 Adelaide · general use only · permissions unknown')
+  for (const row of resetRows) {
+    const { period, reason, conflict } = row.resets
+    console.log(
+      row.planId,
+      period,
+      '· controlled load blocks',
+      row.controlledLoadBlocks ?? 0,
+      '· excess AUD/kWh',
+      row.resets.excessAUDPerKWh,
+      '·',
+      reason ?? (conflict ? 'daily wording conflicts with period' : 'daily wording agrees'),
+    )
+  }
+  const { heating, withSolar } = resetRows.find((r) => r.resets.conflict).resets.samples
+  console.log('Conditional first-tier grid input by day and total delivered later (kWh)')
+  for (const [home, sample] of [
+    ['Battery only', heating],
+    ['With solar', withSolar],
+  ]) {
+    for (const [label, pair] of [
+      ['Daily', sample.daily],
+      ['Shared, 24 kWh left', sample.sharedFull],
+      ['Shared, exhausted', sample.sharedSpent],
+    ]) {
+      const { first, second, totalDeliveredKWh } = pair.conditional
+      console.log(
+        home,
+        '·',
+        label,
+        '·',
+        first.firstChargeKWh,
+        '/',
+        second.firstChargeKWh,
+        '· delivered',
+        totalDeliveredKWh,
+      )
+    }
   }
   console.log('P9 Balanced · 10 kW solar and 32 kWh usable · indicative AUD per day / year')
   for (const row of results) {

@@ -24,6 +24,7 @@ import {
 } from './regional.ts'
 import { middayCounts, middayEvidence } from './midday.ts'
 import { seasonalCounts, seasonalEvidence } from './seasonal.ts'
+import { resetCounts, resetEvidence } from './resets.ts'
 import { studies } from './windows.ts'
 
 const refs = z.record(z.string(), z.object({ sha256: z.string() }))
@@ -123,7 +124,8 @@ export function studyCoverage(
   }
   const { assumptions, results: rows, screens } = replay(at, inDate, studies, targets)
   const results = rows.map((row, i) => {
-    const model = inDate[i]!.offer.detail.electricityContract['pricingModel']
+    const { offer } = inDate[i]!
+    const model = offer.detail.electricityContract['pricingModel']
     const usage =
       model === 'TIME_OF_USE' || model === 'TIME_OF_USE_CONT_LOAD'
         ? 'time-of-use'
@@ -131,16 +133,13 @@ export function studyCoverage(
           ? 'single-rate'
           : null
     const screen = screens[i]!
+    const skip = row.household || row.study
+    const excluded = row.screen === 'excluded'
     return {
       ...row,
-      midday:
-        row.household || row.study
-          ? null
-          : middayEvidence(inDate[i]!.offer, at, row.screen === 'excluded'),
-      seasonal:
-        row.household || row.study
-          ? null
-          : seasonalEvidence(inDate[i]!.offer, at, row.screen === 'excluded'),
+      midday: skip ? null : middayEvidence(offer, at, excluded),
+      seasonal: skip ? null : seasonalEvidence(offer, at, excluded),
+      resets: skip ? null : resetEvidence(offer, at, excluded),
       usage,
       pilotVetoes: screen.vetoes,
       pilotExclusions: screen.plan.reasons.filter((r) => r.status === 'ineligible'),
@@ -159,6 +158,7 @@ export function studyCoverage(
     withoutHousehold: { ...visibility(unmatched), unstudied: unstudiedShapes(unmatched) },
     midday: middayCounts(unmatched),
     seasonal: seasonalCounts(unmatched),
+    resets: resetCounts(unmatched),
     hardwarePilot,
     householdAssumptions: assumptions,
     omitted,

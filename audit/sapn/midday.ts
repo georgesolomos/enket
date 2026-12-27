@@ -79,6 +79,23 @@ export function excessPrice(band: Band) {
     : null
 }
 
+export function inclusiveSchedule(offer: NormalisedOffer, band: Band, dates: string[]) {
+  const p = offer.interpretation
+  const c = offer.detail.electricityContract
+  return (
+    offer.detail.planId.endsWith('@EME') &&
+    c.tariffPeriod.length === 1 &&
+    p.imports.bands.every(
+      (b) =>
+        b.windows?.every((w) => w.startTime <= w.endTime && w.endTime < '24:00') &&
+        b.startDate === band.startDate &&
+        b.endDate === band.endDate,
+    ) &&
+    p.imports.issues.every((issue) => issue.reason === missingUnit) &&
+    dates.every((date) => continuous(p.imports.bands, date))
+  )
+}
+
 export function middayEvidence(offer: NormalisedOffer, at: string, excluded: boolean) {
   const p = offer.interpretation
   const shape = windowShape(p)
@@ -90,18 +107,7 @@ export function middayEvidence(offer: NormalisedOffer, at: string, excluded: boo
   const excess = excessPrice(band)
   const notes = wording(c, band)
   const clock = p.clock === 'LOCAL' || p.clock === 'AEST' ? p.clock : null
-  const inclusive =
-    offer.detail.planId.endsWith('@EME') &&
-    c.tariffPeriod.length === 1 &&
-    p.imports.bands.every(
-      (b) =>
-        b.windows?.every((w) => w.startTime <= w.endTime && w.endTime < '24:00') &&
-        b.startDate === band.startDate &&
-        b.endDate === band.endDate,
-    ) &&
-    p.imports.issues.every((issue) => issue.reason === missingUnit) &&
-    continuous(p.imports.bands, saturday) &&
-    continuous(p.imports.bands, monday)
+  const inclusive = inclusiveSchedule(offer, band, [saturday, monday])
   const facts = { shape, circuit, clock, inclusive, excessAUDPerKWh: excess, notes }
   const held = (reason: string) => ({ ...facts, reason, samples: null })
   if (excluded) return held('excluded')

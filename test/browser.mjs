@@ -18,7 +18,7 @@ import { zerohero, heroCatalogue } from './zerohero-fixture.ts'
 import { buildCatalogue } from '../src/ingest/catalogue.ts'
 import { at, pilot, correction, input as homeInput, versions, anytime } from './home-fixture.ts'
 import { compareHome, exportReport, importReport, replayReport, summaryCSV } from '../src/engine.ts'
-import { middayCharging } from '../src/home/midday.ts'
+import { junePair, middayCharging } from '../src/home/midday.ts'
 import { compareWindows } from '../src/comparison/windows.ts'
 import { fixture, input as windowInput } from './window-fixture.ts'
 import { day } from '../examples/billing.ts'
@@ -308,11 +308,22 @@ for (const [month, from, until] of [
   )
 }
 
+const pairCases = [batteryOnly, both, { ...batteryOnly, gridCharging: 'decline' }].flatMap(
+  (input) =>
+    [
+      null,
+      { dailyKWh: 24 },
+      { sharedOpeningKWh: 24 },
+      { sharedOpeningKWh: 0 },
+      { sharedOpeningKWh: 14.11 },
+    ].map((assumption) => [input, { from: '12:00', until: '15:00' }, assumption]),
+)
+
 const worker = await browserBundle('test/worker.mjs')
 const browser = await launchTestBrowser()
 try {
   const page = await browser.newPage()
-  const { results, windows, blocks, dispatch, homes, midday } = await page.evaluate(
+  const { results, windows, blocks, dispatch, homes, midday, pairs } = await page.evaluate(
     ({
       source,
       fixtures,
@@ -322,6 +333,7 @@ try {
       dispatchCases,
       homeCases,
       middayCases,
+      pairCases,
     }) =>
       new Promise((resolve, reject) => {
         const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
@@ -336,6 +348,7 @@ try {
           dispatchCases,
           homeCases,
           middayCases,
+          pairCases,
         })
         setTimeout(() => reject(Error('Worker timed out')), 15000)
       }),
@@ -348,7 +361,12 @@ try {
       dispatchCases,
       homeCases,
       middayCases,
+      pairCases,
     },
+  )
+  assert.deepEqual(
+    pairs,
+    pairCases.map((args) => JSON.stringify(junePair(...args))),
   )
   assert.deepEqual(
     midday,
@@ -378,7 +396,7 @@ try {
     assert.deepEqual(replay, snapshot)
   }
   console.log(
-    `Node and Chromium worker matched ${homeCases.length} household comparisons, ${middayCases.length} midday charging examples,` +
+    `Node and Chromium worker matched ${homeCases.length} household comparisons, ${middayCases.length} midday charging examples, ${pairCases.length} June pairs,` +
       ' daily block dispatch and settlement, conditional windows, report replay, CSV, both Adelaide DST transitions and ±0.5 cent ties.',
   )
 } finally {
