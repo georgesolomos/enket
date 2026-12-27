@@ -477,7 +477,7 @@ if (process.argv.includes('--historical')) {
   assert.equal(report.discovery.region.captures, 71)
   assert.equal(report.discovery.withWindows.captures, 13)
   assert.equal(report.discovery.withWindows.householdExamples, 4)
-  assert.equal(report.discovery.withWindows.datedExamples, 8)
+  assert.equal(report.discovery.withWindows.datedExamples, 9)
   assert.deepEqual(report.matches.map((r) => r.endpoint + '/' + r.planId).sort(), [
     'alinta/ALI1138361SRE2@EME',
     'covau/COV1117615MRE3@EME',

@@ -8,6 +8,7 @@ import {
   type Four4freeTerms,
 } from '../home/catalogue.ts'
 import { aglStandingTerms } from './agl-standing.ts'
+import { evMaxTerms } from './evmax.ts'
 import { dailyTerms } from './daily.ts'
 import { radianTerms } from './radian.ts'
 import { originTerms } from './origin.ts'
@@ -141,7 +142,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     (d.brand === 'origin') !== (family === 'origin') ||
     (d.brand === 'agl') !== (family === 'agl-standing') ||
     (d.brand === 'dodo') !== (family === 'dodo') ||
-    (!daily && (d.brand === 'covau') !== (family === 'solarmax')) ||
+    (!daily && (d.brand === 'covau') !== (family === 'solarmax' || family === 'evmax')) ||
     d.customerType !== 'RESIDENTIAL' ||
     d.fuelType !== 'ELECTRICITY' ||
     d['type'] !== (flat || family === 'dodo' || daily ? 'STANDING' : 'MARKET') ||
@@ -177,13 +178,17 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     }
   }
   if (s.signupNote !== undefined) throw Error('Unexpected sign-up note')
-  if (family === 'radian' || daily) {
+  if (family === 'radian' || daily || family === 'evmax') {
     if (
       fairUseExampleKWh !== null ||
       s.eveningOrder !== undefined ||
       s.solarSharerSha256 !== undefined
     )
       throw Error('Unexpected dated window assumptions')
+    if (family === 'evmax') {
+      if (controlledLoad) throw Error('Unexpected EVMax circuit')
+      return { ...identity, ...evMaxTerms(o) }
+    }
     return {
       ...identity,
       ...(daily ? dailyTerms(o, controlledLoad) : radianTerms(d, controlledLoad)),
@@ -250,8 +255,8 @@ export function buildCatalogue(
     project(observe(capture, area), selection, active),
   )
   const content = {
-    schema: 'home-12',
-    rulesId: 'adelaide-12',
+    schema: 'home-13',
+    rulesId: 'adelaide-13',
     ...area,
     observedAt,
     versions,

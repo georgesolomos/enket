@@ -454,13 +454,14 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
   )
   const rows: ReturnType<typeof evaluate<SeasonalVersion>>[] = []
   const results = current.map((v) => {
-    if (v.family === 'radian' || v.family === 'daily-24kWh') return datedResult(v, q)
+    if (v.family === 'radian' || v.family === 'daily-24kWh' || v.family === 'evmax')
+      return datedResult(v, q, settings)
     const row = evaluate(v, samples, at, date, q, settings)
     rows.push(row)
     return row.result
   })
   return {
-    version: 12,
+    version: 13,
     catalogueId: c.catalogueId,
     rulesId: c.rulesId,
     at: q.at,
@@ -471,6 +472,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
       zerohero: { ...q.zerohero, rewardBasis: 'no-evening-imports' },
       localHours: !current.some(
         (v) =>
+          v.family === 'evmax' ||
           (v.family === 'solarmax' && q.solarMaxClock === 'AEST') ||
           (v.family === 'daily-24kWh' && v.freeWindow.clock === 'AEST'),
       ),

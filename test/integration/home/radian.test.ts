@@ -8,7 +8,7 @@ import { createCorrection } from '../../fixtures/pilot.ts'
 import { createCatalogue } from '../../fixtures/catalogue.ts'
 import { at, createRequest } from '../../fixtures/home.ts'
 import { radian } from '../../fixtures/offers/radian.ts'
-import { onlyDatedVersion } from '../../helpers/comparison.ts'
+import { onlyChargingVersion } from '../../helpers/comparison.ts'
 
 const batteryOnly = { solar: false, battery: true, usableKWh: 32 }
 
@@ -17,7 +17,7 @@ for (const controlledLoad of [false, true]) {
     it('has no Monday window, while Saturday heating exhausts the tier despite physical room', () => {
       const catalogue = createCatalogue(radian({ controlledLoad }))
       const result = compareHome(catalogue, createRequest({ home: batteryOnly }))
-      const row = onlyDatedVersion(result)
+      const row = onlyChargingVersion(result)
       const { monday, saturday } = row.datedExamples
       assert.deepEqual(monday, { date: '2027-06-14', status: 'inapplicable', reason: 'no-window' })
       assert.equal(saturday.date, '2027-06-12')
@@ -33,7 +33,7 @@ for (const controlledLoad of [false, true]) {
 
     it('leaves 11 kWh for charging after four hours at 1 kW on Saturday', () => {
       const catalogue = createCatalogue(radian({ controlledLoad }))
-      const row = onlyDatedVersion(compareHome(catalogue, createRequest({ home: batteryOnly })))
+      const row = onlyChargingVersion(compareHome(catalogue, createRequest({ home: batteryOnly })))
       const { lightSaturday } = row.datedExamples
       assert.equal(lightSaturday.status, 'indicative')
       assert.equal(lightSaturday.date, '2027-06-12')
@@ -53,12 +53,13 @@ describe('Dated weekend comparisons', () => {
       createRequest({ home: batteryOnly, gridCharging: 'allow' }),
     )
 
-    assert.equal(result.version, 12)
+    assert.equal(result.version, 13)
     assert.deepEqual(result.free4, { period: 'review', keys: [] })
     assert.equal(Object.keys(result.versions).length, 2)
     for (const v of catalogue.versions) {
       const row = result.versions[v.key]!
       assert.ok('datedExamples' in row)
+      assert.equal(row.exampleKind, 'charging')
       const { facts } = row
       const controlled = facts.planId === 'IOR1219570MRE1@EME'
       assert.equal(facts.controlledLoad, controlled)
@@ -95,7 +96,7 @@ describe('Dated weekend comparisons', () => {
   it('uses June solar and battery room from this home', () => {
     const catalogue = createCatalogue(radian())
     const request = createRequest({ home: { solarKW: 10, usableKWh: 32 } })
-    const { saturday } = onlyDatedVersion(compareHome(catalogue, request)).datedExamples
+    const { saturday } = onlyChargingVersion(compareHome(catalogue, request)).datedExamples
     assert.equal(saturday.status, 'indicative')
     assert.equal(saturday.houseKWh, '3.2')
     assert.equal(saturday.solarChargeKWh, '3.9')
@@ -103,7 +104,7 @@ describe('Dated weekend comparisons', () => {
     assert.equal(saturday.firstChargeKWh, '9.396398891967')
 
     const small = createRequest({ home: { solar: false, usableKWh: 3.9 } })
-    const { lightSaturday } = onlyDatedVersion(compareHome(catalogue, small)).datedExamples
+    const { lightSaturday } = onlyChargingVersion(compareHome(catalogue, small)).datedExamples
     assert.equal(lightSaturday.status, 'indicative')
     assert.equal(lightSaturday.firstChargeKWh, '2')
   })
@@ -111,7 +112,7 @@ describe('Dated weekend comparisons', () => {
   it('a grid veto removes charging without losing the house share or physical ceiling', () => {
     const catalogue = createCatalogue(radian({ controlledLoad: true }))
     const request = createRequest({ home: batteryOnly, gridCharging: 'decline' })
-    const { lightSaturday } = onlyDatedVersion(compareHome(catalogue, request)).datedExamples
+    const { lightSaturday } = onlyChargingVersion(compareHome(catalogue, request)).datedExamples
     assert.equal(lightSaturday.status, 'indicative')
     assert.equal(lightSaturday.gridCharging, 'decline')
     assert.equal(lightSaturday.physicalInputKWh, '31.578947368421')
@@ -128,7 +129,7 @@ describe('Dated weekend comparisons', () => {
     const before = compareHome(build(archived), q)
     const mixed = build([...archived, ...datedInputs()])
     const after = compareHome(mixed, q)
-    assert.equal(Object.keys(after.versions).length, 27)
+    assert.equal(Object.keys(after.versions).length, 28)
     for (const [key, prior] of Object.entries(before.versions))
       assert.deepEqual(after.versions[key], prior)
     assert.deepEqual(after.quote, before.quote)
@@ -150,7 +151,7 @@ describe('Weekend evidence boundaries', () => {
         Object.assign(contract.incentives[0]!, { endDate: '2027-06-11' })
 
       const result = compareHome(createCatalogue(offer), createRequest({ home: batteryOnly }))
-      const { saturday } = onlyDatedVersion(result).datedExamples
+      const { saturday } = onlyChargingVersion(result).datedExamples
       assert.equal(saturday.status, 'held')
       assert.equal(saturday.reason, 'shared-daily-tier')
       assert.ok('physicalInputKWh' in saturday)
@@ -165,11 +166,11 @@ describe('Weekend evidence boundaries', () => {
     const request = createRequest({ home: batteryOnly })
     const v = c.versions[0]!
     v.effectiveTo = '2027-06-12T14:30:00Z'
-    const full = onlyDatedVersion(compareHome(c, request)).datedExamples
+    const full = onlyChargingVersion(compareHome(c, request)).datedExamples
     assert.equal(full.saturday.status, 'indicative')
     assert.deepEqual(full.monday, { date: '2027-06-14', status: 'held', reason: 'revision' })
     v.effectiveTo = '2027-06-12T14:29:59Z'
-    const short = onlyDatedVersion(compareHome(c, request)).datedExamples
+    const short = onlyChargingVersion(compareHome(c, request)).datedExamples
     assert.deepEqual(short.saturday, { date: '2027-06-12', status: 'held', reason: 'revision' })
   })
 

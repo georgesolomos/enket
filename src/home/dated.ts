@@ -1,17 +1,17 @@
 import { civilDay } from '../billing/clock.ts'
 import { timingFor } from '../opportunities/window.ts'
 import { inSeason } from '../rates.ts'
-import type { DatedVersion } from './catalogue.ts'
+import type { DatedVersion, ChargingVersion, EvMaxVersion } from './catalogue.ts'
 import { dailyRevisions } from './daily.ts'
-import type { HomeRequest } from './day.ts'
+import type { example, HomeRequest } from './day.ts'
+import { surplusKWh } from './surplus.ts'
 import { juneCharging } from './midday.ts'
 
 const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const
 const minute = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
 
-function juneExample(v: DatedVersion, input: HomeRequest, date: string, middayKW?: number) {
-  const w = v.freeWindow
-  const { monthDay, day } = civilDay(date)
+function localWindow(v: DatedVersion, date: string) {
+  const w = v.family === 'evmax' ? v.retailer : v.freeWindow
   const timing = timingFor(date, w.clock, 'Australia/Adelaide', {
     startMinute: minute(w.from),
     endMinute: minute(w.until),
@@ -21,15 +21,22 @@ function juneExample(v: DatedVersion, input: HomeRequest, date: string, middayKW
     Date.parse(timing.dayStart) < Date.parse(v.effectiveFrom) ||
     (v.effectiveTo && Date.parse(timing.nextDayStart) > Date.parse(v.effectiveTo))
   )
-    return { date, status: 'held' as const, reason: 'revision' }
+    return null
+  return { from: timing.localStart.slice(11), until: timing.localEnd.slice(11) }
+}
+
+function juneExample(v: ChargingVersion, input: HomeRequest, date: string, middayKW?: number) {
+  const w = v.freeWindow
+  const { monthDay, day } = civilDay(date)
+  const timing = localWindow(v, date)
+  if (!timing) return { date, status: 'held' as const, reason: 'revision' as const }
   if (!inSeason(w.season, monthDay) || !w.days.some((d) => d === weekdays[day - 1]))
     return { date, status: 'inapplicable' as const, reason: 'no-window' }
 
   const { conditional, ...limits } = juneCharging(
     input,
     {
-      from: timing.localStart.slice(11),
-      until: timing.localEnd.slice(11),
+      ...timing,
       assumedDailyKWh: w.assumption ? w.listedDailyKWh : null,
     },
     middayKW,
@@ -44,28 +51,104 @@ function juneExample(v: DatedVersion, input: HomeRequest, date: string, middayKW
   }
 }
 
-export function datedResult(facts: DatedVersion, input: HomeRequest) {
+type Settings = ReturnType<typeof example>
+
+function storedSaleHold(settings: Settings) {
+  if (!settings.usableKWh) return 'no-battery'
+  if (settings.storedSales === 'decline') return 'declined'
+  if (settings.strategy === 'set-and-forget') return 'set-and-forget'
+  if (settings.usableKWh < settings.reserveKWh + settings.efficiencyEachWay) return 'reserve'
+  return null
+}
+
+// A half hour of spare AC solar after home use, independent of monthly
+// production and dispatch. Storing 1 kWh needs 0.95 kWh above reserve.
+function saleExample(v: EvMaxVersion, settings: Settings, date: string) {
+  const timing = localWindow(v, date)
+  if (!timing) return { date, status: 'held' as const, reason: 'revision' as const }
+  const window = { date, ...timing, directAt: '16:00', storedAt: '20:30' }
+  const { applies, audPerKWh, outsideAUDPerKWh } = v.retailer
+  // The early hours of this AEST day depend on the previous overnight band.
+  if (!applies || date <= applies.from || date > applies.through)
+    return { ...window, status: 'held' as const, reason: 'retailer-applicability' as const }
+  if (settings.solarKW < 2 || settings.inverterOperatingKW < 2)
+    return {
+      ...window,
+      status: 'inapplicable' as const,
+      reason: settings.solarKW ? 'power-limit' : 'no-solar',
+    }
+
+  const storedHold = storedSaleHold(settings)
+  // Both sample slots lie entirely on one side of a half-hour boundary.
+  const rate = (time: string) =>
+    timing.from <= time && time < timing.until ? audPerKWh : outsideAUDPerKWh
+  const later = rate(window.storedAt)
+  const sale = surplusKWh(
+    rate(window.directAt),
+    storedHold || later === null ? null : { sampleAUDPerKWh: later },
+  )
+  return {
+    ...window,
+    ...(sale.directCreditAUD === null && sale.storedCreditAUD === null
+      ? { status: 'held' as const, reason: 'rate' as const }
+      : { status: 'indicative' as const }),
+    assumption: 'spare-solar-after-use-and-reserve',
+    directKWh: sale.directKWh,
+    directCreditAUD: sale.directCreditAUD,
+    storedExportKWh: storedHold ? null : sale.storedExportKWh,
+    storedCreditAUD: sale.storedCreditAUD,
+    shiftGainAUD: sale.shiftGainAUD,
+    directHold: sale.directCreditAUD === null ? 'rate' : null,
+    storedHold: storedHold ?? (later === null ? 'rate' : null),
+  }
+}
+
+export function datedResult(facts: DatedVersion, input: HomeRequest, settings: Settings) {
+  const held = () => ({ status: 'held' as const, reasons: ['dated-window-only'] })
+  const common = {
+    eligibility: 'needs-confirmation',
+    exclusions: [],
+    gridPermission: 'unknown',
+    storedExportPermission: 'unknown',
+    summer: { netAUD: held() },
+    winter: { netAUD: held() },
+    annualAUD: held(),
+  }
+  if (facts.family === 'evmax')
+    return {
+      ...common,
+      facts,
+      exampleKind: 'surplus' as const,
+      checks: [
+        'smart-meter',
+        'fixed-aest',
+        'fees',
+        'export-origin',
+        'direct-solar-rights',
+        'stored-solar-rights',
+      ],
+      directExportPermission: 'unknown',
+      datedExamples: {
+        january: saleExample(facts, settings, '2027-01-12'),
+        june: saleExample(facts, settings, '2027-06-12'),
+      },
+    }
+
   const requirements =
     facts.family === 'radian'
       ? ['type-4-meter', 'network-tariff']
       : dailyRevisions[facts.endpoint].checks
   const checks = [...requirements, 'fees', 'shared-free-window', 'grid-charging']
   if (facts.controlledLoad) checks.push('controlled-load')
-  const held = () => ({ status: 'held' as const, reasons: ['dated-window-only'] })
   return {
+    ...common,
     facts,
+    exampleKind: 'charging' as const,
     checks,
-    eligibility: 'needs-confirmation',
-    exclusions: [],
-    gridPermission: 'unknown',
-    storedExportPermission: 'unknown',
     datedExamples: {
       monday: juneExample(facts, input, '2027-06-14'),
       saturday: juneExample(facts, input, '2027-06-12'),
       lightSaturday: juneExample(facts, input, '2027-06-12', 1),
     },
-    summer: { netAUD: held() },
-    winter: { netAUD: held() },
-    annualAUD: held(),
   }
 }

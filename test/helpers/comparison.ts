@@ -15,6 +15,12 @@ export function onlyDatedVersion(result: Comparison) {
   return row
 }
 
+export function onlyChargingVersion(result: Comparison) {
+  const row = onlyDatedVersion(result)
+  assert.equal(row.exampleKind, 'charging')
+  return row
+}
+
 export function seasonal(row: Comparison['versions'][string]) {
   assert.ok(!('datedExamples' in row), 'Expected a seasonal comparison')
   return row

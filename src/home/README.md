@@ -227,4 +227,19 @@ Use the local timer in each [dated example](dated.ts). The [six historical revis
 
 The [builder](../ingest/daily.ts) checks the listing, circuit, eligibility fields and full weekly schedule. The [catalogue](catalogue.ts) binds the meter list, clock, season, dates, circuit count and excess price to [each revision](daily.ts). A missing volume, missing tail or unsupported incentive holds the split while preserving the physical example. The shared daily reset and house-first allocation are hypotheses. No regulated benefit, eligibility, charging permission or net price follows. The [portable tests](../../test/integration/home/daily.test.ts) also cover the exclusive end of the Future X and GloBird offers. Keep their results separate from Future X Anytime and ZEROHERO.
 
-**Compatibility.** Rebuild as `home-12` with `adelaide-12` rules for result version 12. Check for `datedExamples` before reading recurring flows. The uplift assumption remains `archivedPurchaseUpliftPercent`. The nineteen archived rows stay in `versions`, including AGL Standing Offer. Only allowlisted facts and local requests reach the worker. The private v1 report format and prototype are unchanged.
+### CovaU EVMax
+
+**Sell one spare solar kWh at 4 pm or wait until 8:30 pm?** The [historical revision](../../audit/sapn/study.md#evidence-for-the-nine-revisions) lists 2¢/kWh from 16:00 to 23:00 fixed AEST, end exclusive, and zero otherwise. Check the smart meter and clock before relying on these Adelaide times. The SolarMax setting has no effect here.
+
+| Example day | Paying hours in Adelaide | Direct at 16:00 | Stored at 20:30 | Change from waiting |
+| --- | --- | ---: | ---: | ---: |
+| 12 January 2027 | 16:30–23:30 | 0¢ | 1.805¢ | +1.805¢ |
+| 12 June 2027 | 15:30–22:30 | 2¢ | 1.805¢ | −0.195¢ |
+
+[These examples](dated.ts) assume 1 AC kWh left after household use in the half hour starting at 16:00, with spare inverter and export capacity. The ordinary monthly day has no solar then. At 95% each way, storing the kWh requires 0.95 kWh above reserve and delivers 0.9025 kWh for sale. [surplusKWh](surplus.ts) compares conditional credits for that quantity only. No grid refill, wear cost, change in household purchases or proposed dispatch enters the calculation.
+
+Read `datedExamples.january` and `.june`. Missing solar or less than 2 kW of array or inverter power leaves the schedule visible. No battery, insufficient space above reserve, Set and forget or declining stored sales leaves only the direct option. An unanswered preference allows a conditional illustration. Check export origin, eligibility, `directExportPermission` and `storedExportPermission` separately. Both rights stay unknown. A missing price holds only dependent amounts. Inspect `directHold` and `storedHold` when a credit is null.
+
+The [private projection](../ingest/evmax.ts) requires both daily bands, including the overnight outside hours. The [catalogue](catalogue.ts) checks the exact market revision and the [dated result](dated.ts) needs a full AEST day inside the revision and benefit, including the previous overnight start. Seasonal and annual costs stay held. Run `mise exec -- node --test test/integration/home/evmax.test.ts` with the [portable fixture](../../test/fixtures/offers/evmax.ts).
+
+**Compatibility.** Rebuild as `home-13` with `adelaide-13` rules for result version 13. Check for `datedExamples` before reading recurring flows. On dated rows, `exampleKind` distinguishes `charging` from `surplus`. The uplift assumption remains `archivedPurchaseUpliftPercent`. The nineteen archived rows stay in `versions`, including AGL Standing Offer. Only allowlisted facts and local requests reach the worker. The private v1 report format and prototype are unchanged.

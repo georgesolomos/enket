@@ -17,7 +17,7 @@ assert.deepEqual(region, {
   hardware: 3,
   conditionalBlocks: 2,
   householdExamples: 5,
-  datedExamples: 8,
+  datedExamples: 9,
   indicativeSummer: 4,
   indicativeWinter: 4,
   indicativeAnnual: 2,
@@ -40,6 +40,14 @@ for (const row of results) {
     assert.equal(row.dated.eligibility, 'needs-confirmation')
     assert.equal(row.dated.gridPermission, 'unknown')
     assert.equal(row.dated.storedExportPermission, 'unknown')
+    if (row.dated.exampleKind === 'surplus') {
+      assert.equal(row.planId, 'COV1117615MRE3@EME')
+      assert.equal(row.dated.directExportPermission, 'unknown')
+      const { january, june } = row.dated.datedExamples
+      assert.equal(january.shiftGainAUD, '0.01805')
+      assert.equal(june.shiftGainAUD, '-0.00195')
+      continue
+    }
     const { monday, saturday } = row.dated.datedExamples
     if (row.dated.facts.family === 'radian') assert.equal(monday.reason, 'no-window')
     else {
@@ -58,7 +66,12 @@ for (const row of results) {
   }
 }
 
-function datedOutcome({ datedExamples: { monday, saturday } }) {
+function datedOutcome({ exampleKind, datedExamples }) {
+  if (exampleKind === 'surplus') {
+    const { january, june } = datedExamples
+    return `1 spare solar kWh · waiting from 16:00 to 20:30 Adelaide changes credit by ${january.shiftGainAUD} AUD in January and ${june.shiftGainAUD} AUD in June if eligible · net held`
+  }
+  const { monday, saturday } = datedExamples
   const days = monday.reason === 'no-window' ? 'Monday no window · Saturday' : 'Monday and Saturday'
   return `${days} ${saturday.from}–${saturday.until} Adelaide · ${saturday.firstChargeKWh} kWh indicative grid input · net held`
 }

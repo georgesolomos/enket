@@ -81,7 +81,7 @@ describe('Adelaide discovery sample', () => {
     const offers = datedInputs()
     const pins = offers.map(({ capture, selection }) => {
       const { family, controlledLoad, scope } = selection
-      assert.ok(family === 'radian' || family === 'daily-24kWh')
+      assert.ok(family === 'radian' || family === 'daily-24kWh' || family === 'evmax')
       return { pin: { ...scope, sha256: capture.sha256 }, family, controlledLoad }
     })
     const report = regionalCoverage(
@@ -89,15 +89,22 @@ describe('Adelaide discovery sample', () => {
       [],
       [...targets, ...pins],
     )
-    assert.equal(report.withWindows.captures, 9)
-    assert.equal(report.withWindows.datedExamples, 8)
+    assert.equal(report.withWindows.captures, 10)
+    assert.equal(report.withWindows.datedExamples, 9)
     assert.equal(report.withWindows.householdExamples, 1)
     assert.equal(report.withWindows.indicativeWinter, 1)
     assert.equal(report.withWindows.confirmedPermissions, 0)
     assert.equal(report.withWindows.pricedBills, 0)
     for (const row of report.results.slice(1)) {
       assert.equal(row.household, null)
-      const saturday = row.dated!.datedExamples.saturday
+      const dated = row.dated!
+      if (dated.exampleKind === 'surplus') {
+        assert.equal(row.planId, 'COV1117615MRE3@EME')
+        assert.equal(dated.datedExamples.january.status, 'indicative')
+        assert.equal(dated.datedExamples.june.status, 'indicative')
+        continue
+      }
+      const saturday = dated.datedExamples.saturday
       assert.equal(saturday.status, 'indicative')
       assert.equal(saturday.firstChargeKWh, '9.396398891967')
     }

@@ -5,7 +5,7 @@ import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
 import { createCatalogue, input } from '../../fixtures/catalogue.ts'
 import { at, createRequest } from '../../fixtures/home.ts'
 import { dailyOffer, dailyEndpoints } from '../../fixtures/offers/daily.ts'
-import { onlyDatedVersion } from '../../helpers/comparison.ts'
+import { onlyChargingVersion } from '../../helpers/comparison.ts'
 
 const batteryOnly = { solar: false, battery: true, usableKWh: 32 }
 
@@ -18,7 +18,7 @@ for (const endpoint of dailyEndpoints) {
       it(day + ' heating leaves 3.9 kWh for charging despite 6 kWh of unused tier', () => {
         const catalogue = createCatalogue(dailyOffer(endpoint))
         const result = compareHome(catalogue, createRequest({ home: batteryOnly }))
-        const row = onlyDatedVersion(result)
+        const row = onlyChargingVersion(result)
         const example = row.datedExamples[day]
         const aest = endpoint === 'covau'
 
@@ -75,6 +75,7 @@ describe('Daily access and limits', () => {
     for (const { key } of catalogue.versions) {
       const row = result.versions[key]!
       assert.ok('datedExamples' in row)
+      assert.equal(row.exampleKind, 'charging')
       const { facts } = row
       assert.equal(facts.family, 'daily-24kWh')
       const [types, blocks, tail, checks] = expected[facts.endpoint]
@@ -120,7 +121,7 @@ describe('Daily access and limits', () => {
   it('uses the actual home and respects a grid veto without losing the house share', () => {
     const catalogue = createCatalogue(dailyOffer('covau'))
     const solar = compareHome(catalogue, createRequest({ home: { solarKW: 10, usableKWh: 32 } }))
-    const { monday } = onlyDatedVersion(solar).datedExamples
+    const { monday } = onlyChargingVersion(solar).datedExamples
     assert.equal(monday.status, 'indicative')
     assert.equal(monday.houseKWh, '2.4')
     assert.equal(monday.firstChargeKWh, '9.396398891967')
@@ -129,7 +130,7 @@ describe('Daily access and limits', () => {
       catalogue,
       createRequest({ home: batteryOnly, gridCharging: 'decline' }),
     )
-    const { saturday } = onlyDatedVersion(veto).datedExamples
+    const { saturday } = onlyChargingVersion(veto).datedExamples
     assert.equal(saturday.status, 'indicative')
     assert.equal(saturday.firstHouseKWh, '14.1')
     assert.equal(saturday.physicalInputKWh, '3.9')
@@ -150,7 +151,7 @@ describe('Daily evidence boundaries', () => {
         Object.assign(c.incentives![0]!, { endDate: '2027-06-11' })
       if (missing === 'primary load') c.incentives = []
       const result = compareHome(createCatalogue(offer), createRequest({ home: batteryOnly }))
-      const { monday } = onlyDatedVersion(result).datedExamples
+      const { monday } = onlyChargingVersion(result).datedExamples
       assert.equal(monday.status, 'held')
       assert.equal(monday.reason, 'shared-daily-tier')
       assert.ok('physicalInputKWh' in monday)

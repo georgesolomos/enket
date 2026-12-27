@@ -528,6 +528,15 @@ const radian = dated
 export type RadianVersion = z.infer<typeof radian>
 
 export const dailyEndpoint = z.enum(['alinta', 'covau', 'future-x', 'globird', 'lumo', 'powershop'])
+const allWeek = z.tuple([
+  z.literal('MON'),
+  z.literal('TUE'),
+  z.literal('WED'),
+  z.literal('THU'),
+  z.literal('FRI'),
+  z.literal('SAT'),
+  z.literal('SUN'),
+])
 const daily = dated
   .extend({
     family: z.literal('daily-24kWh'),
@@ -538,15 +547,7 @@ const daily = dated
       .extend({
         clock: z.enum(['LOCAL', 'AEST']),
         season: z.strictObject({ from: z.string(), through: z.string() }),
-        days: z.tuple([
-          z.literal('MON'),
-          z.literal('TUE'),
-          z.literal('WED'),
-          z.literal('THU'),
-          z.literal('FRI'),
-          z.literal('SAT'),
-          z.literal('SUN'),
-        ]),
+        days: allWeek,
         from: z.literal('12:00'),
         until: z.literal('15:00'),
         listedDailyKWh: z.literal(24).nullable(),
@@ -573,7 +574,40 @@ const daily = dated
     )
   })
 export type DailyVersion = z.infer<typeof daily>
-export type DatedVersion = RadianVersion | DailyVersion
+export type ChargingVersion = RadianVersion | DailyVersion
+
+// Two complementary daily rates for one export sensitivity. The EV import
+// allowance gives no evidence about the volume eligible to earn a credit.
+export const evMaxFields = z.strictObject({
+  family: z.literal('evmax'),
+  endpoint: z.literal('covau'),
+  controlledLoad: z.literal(false),
+  meterTypes: z.tuple([z.literal('Type 4'), z.literal('Type 4a')]),
+  purchases: z.null(),
+  fairUseExampleKWh: z.null(),
+  government: z.tuple([]),
+  retailer: z.strictObject({
+    basis: z.literal('timed'),
+    clock: z.literal('AEST'),
+    period: z.literal('P1D'),
+    days: allWeek,
+    applies: dates.refine((d) => d.from >= '2026-07-01' && d.through <= '2030-06-30').nullable(),
+    from: z.literal('16:00'),
+    until: z.literal('23:00'),
+    audPerKWh: z.literal('0.02').nullable(),
+    outsideAUDPerKWh: z.literal('0.00').nullable(),
+  }),
+})
+const evMax = identity
+  .extend(evMaxFields.shape)
+  .refine(
+    (v) =>
+      v.planId === 'COV1117615MRE3@EME' &&
+      v.lastUpdated === '2026-09-30T14:08:00.190Z' &&
+      v.effectiveFrom === '2026-10-01T00:00:00.000Z',
+  )
+export type EvMaxVersion = z.infer<typeof evMax>
+export type DatedVersion = ChargingVersion | EvMaxVersion
 
 // One supplementary quote, with no archive identity, availability dates or
 // circuit evidence. Only the supplied hours and prices belong to this key.
@@ -610,14 +644,26 @@ const quote = z.strictObject({
 export type Quote = z.infer<typeof quote>
 
 const version = z
-  .union([fixed, adjusted, zerohero, four4free, solarmax, dodo, aglStanding, origin, radian, daily])
+  .union([
+    fixed,
+    adjusted,
+    zerohero,
+    four4free,
+    solarmax,
+    dodo,
+    aglStanding,
+    origin,
+    radian,
+    daily,
+    evMax,
+  ])
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
 export const catalogue = z
   .strictObject({
-    schema: z.literal('home-12'),
-    rulesId: z.literal('adelaide-12'),
+    schema: z.literal('home-13'),
+    rulesId: z.literal('adelaide-13'),
     catalogueId: digest,
     observedAt: instant,
     postcode: z.literal('5000'),

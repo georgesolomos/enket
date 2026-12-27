@@ -19,7 +19,7 @@ type HistoricalTarget = {
   pin: Pick<WindowStudy, 'endpoint' | 'planId' | 'lastUpdated' | 'sha256'>
   family: Extract<
     Selection['family'],
-    'anytime' | 'free4' | 'solarmax' | 'zerohero' | 'dodo' | 'radian' | 'daily-24kWh'
+    'anytime' | 'free4' | 'solarmax' | 'zerohero' | 'dodo' | 'radian' | 'daily-24kWh' | 'evmax'
   >
   controlledLoad?: boolean
 }
@@ -99,6 +99,15 @@ const targets: HistoricalTarget[] = [
     },
     family: 'daily-24kWh',
     controlledLoad: true,
+  },
+  {
+    pin: {
+      endpoint: 'covau',
+      planId: 'COV1117615MRE3@EME',
+      lastUpdated: '2026-09-30T14:08:00.190Z',
+      sha256: 'a3c29fddb8f1275a931a76a7ade2b5305fed34650beb5b1fd539d32595f98158',
+    },
+    family: 'evmax',
   },
   { pin: pins.flat, family: 'anytime' },
   { pin: pins.free4, family: 'free4' },
@@ -238,6 +247,7 @@ export function counts(rows: Rows) {
       (r) =>
         r.windows.some((w) => w.action.permission === true) ||
         r.dated?.gridPermission === 'confirmed' ||
+        (r.dated?.exampleKind === 'surplus' && r.dated.directExportPermission === 'confirmed') ||
         r.dated?.storedExportPermission === 'confirmed' ||
         r.household?.gridPermission === 'confirmed' ||
         r.household?.storedExportPermission === 'confirmed',

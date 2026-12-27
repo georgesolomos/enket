@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 27 December 2026
 
-**P9 now compares 12 of 13 historical Adelaide windows.** Four have recurring examples, two have dated Radian weekends and six have [dated daily charging examples](src/home/README.md#daily-24-kwh-windows). [Next](#p9--historical-adelaide-window-decisions) cover the EVMax sale decision. Keep the [testing conventions](TESTING.md) and the [13/71](audit/sapn/coverage.md) and [90/624](audit/sapn/study.md) populations separate.
+**P9 now compares all 13 historical Adelaide windows.** Four have recurring examples. Nine have dated examples covering six daily windows, two Radian weekends and [CovaU EVMax sales](src/home/README.md#covau-evmax). **Next** · Start a fresh chat for the [independent architecture and code quality review](#p9--architecture-review-after-evmax) before expanding SA coverage. Keep the [13/71](audit/sapn/coverage.md) and [90/624](audit/sapn/study.md) populations separate.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -493,6 +493,14 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 **Verified locally** · Node 26.15.1 passed `mise exec -- npm run check` here and in a clean offline copy without private data. The locked offline install warned about esbuild postinstall. All 556 tests passed. `mise exec -- npm run test:coverage` passed at 98.61% lines and 97.04% branches. The 294 household, catalogue and audit tests passed with seed 47 under UTC, Australia/Adelaide and America/New_York. Regional and historical JSON matched across zones. Replayed both private samples, expanded selection, national counts and P7 matrix. Chromium matched 114 household comparisons and the other worker checks outside the command sandbox with browser sandboxing enabled. No prototype changes or browser journeys, live collection, hosted CI or deployment.
 
+### P9 · CovaU EVMax sale timing
+
+**Household decision** · On the [listed AEST schedule](src/home/README.md#covau-evmax), a spare solar kWh sold at 4 pm Adelaide time earns zero on 12 January 2027 and 2¢ on 12 June. Waiting until 8:30 pm delivers 0.9025 kWh worth 1.805¢ if eligible. This example assumes late production, spare capacity and household needs already met. The recurring profile has no 4 pm solar. No EV charging allowance, proposed dispatch, seasonal net, annual cost or pick follows from the example.
+
+**Boundary** · Rebuild as `home-13` with `adelaide-13` rules for [compareHome](src/home/compare.ts) version 13. [evMaxTerms](src/ingest/evmax.ts) checks the two complementary bands for COV1117615MRE3@EME against the [catalogue](src/home/catalogue.ts). [datedResult](src/home/dated.ts) distinguishes charging and surplus via `exampleKind`. Its `saleExample` uses [surplusKWh](src/home/surplus.ts) independently of the SolarMax setting. The [portable tests](test/integration/home/evmax.test.ts) cover missing prices, dates, equipment, preferences and reserve. Keep meter, clock, export origin and separate direct and stored rights unresolved. [Regional replay](audit/sapn/regional.ts) counts four recurring and nine dated window examples. The separate study retains 17 recurring examples among 90 windows. Neither replay confirms permissions or prices a bill.
+
+**Verified locally** · Node 26.15.1 passed `mise exec -- npm run check` here and in a clean offline copy without private data. The locked offline install warned about esbuild postinstall. All 578 tests passed. `mise exec -- npm run test:coverage` passed at 98.63% lines and 97.13% branches. The 316 household, catalogue and audit tests passed with seed 47 under UTC, Australia/Adelaide and America/New_York. Regional and historical JSON matched across zones. Replayed both private samples, expanded selection, national counts and the P7 matrix. Chromium exited with SIGTRAP inside the command sandbox. Outside it, with browser sandboxing enabled, `mise exec -- npm run test:browser` matched all 118 household comparisons and the other worker checks. No prototype changes or prototype browser runs, live collection, hosted CI or deployment.
+
 ## Code map and invariants
 
 - [Dependencies](package.json) and [lockfile](package-lock.json) target Node 26+ native TypeScript, ESM, Zod 4.6.7, TypeScript 7.1.2, Node types 26.6.12 and Prettier 3.7.4. P6c upgraded Zod following an npm advisory about memory use during collection validation. The install audit reported zero vulnerabilities. esbuild 0.28.2 and playwright-core 1.66.1 are dev-only for worker verification. Use `npm ci` on a fresh install. Use `mise exec -- npm` if npm is absent from PATH. [tsconfig](tsconfig.json) checks src only with strict optional and indexed access. [tsconfig.all](tsconfig.all.json) adds test, examples and audit TypeScript.
@@ -537,23 +545,21 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P9 · Historical Adelaide window decisions
+### P9 · Architecture review after EVMax
 
-**Next** · Extend [partial results](audit/sapn/coverage.md#partial-results-in-comparehome) through [compareHome](src/home/compare.ts) for CovaU EVMax `COV1117615MRE3@EME`, the last discovery window without a household comparison. Keep dated examples outside recurring prices and picks.
+**Next milestone** · Follow the [independent review brief and copyable prompt](audit/p9-review-brief.md#prompt-for-the-next-chat) in a fresh chat. Write and commit `audit/p9-review.md` and the handover only. Decide whether to refactor before expanding SA coverage. Schedule any justified changes separately.
 
-**First action** · Add portable January and June tests for [one spare solar kWh](audit/sapn/study.md#when-to-sell-spare-solar) at 4 pm Adelaide time. On fixed AEST, selling directly earns zero in January and 2¢ in June. Waiting until 8:30 pm yields 0.9025 kWh worth 1.805¢ in either month if eligible. Use [surplusKWh](src/home/surplus.ts) as a sensitivity separate from dispatch. Keep the schedule visible without equipment or willingness. Preserve meter, origin and separate direct and stored rights checks. Extend the strict catalogue, dated result types, regional counts and mixed worker checks without audit dependencies in the engine.
+**First action** · Trace the battery-only 3.9 kWh winter refill from [dailyTerms](src/ingest/daily.ts) through the [catalogue](src/home/catalogue.ts), [dated examples](src/home/dated.ts) and [comparison](src/home/compare.ts) to the [portable tests](test/integration/home/daily.test.ts). Inspect `git show aeb7984`. Compare the work needed for a seventh familiar offer with [EVMax's different sale decision](test/integration/home/evmax.test.ts). Challenge [P8b](audit/p8b.md) against a recurring comparison and the Free 4 correction. The portable suite needs no private files. The optional historical cross-check uses both `audit/raw/discovery/` and `.enket/p8a3/`.
 
-Follow the [P8b delivery order](audit/p8b.md#delivery-order). Preserve [13/71](audit/sapn/coverage.md), [90/624](audit/sapn/study.md), the [national counts](audit/discovery/national-counts.md), all nineteen archived versions, the separate quote and worker parity. No retailer rule or permission follows from matching hours alone. The managed register and publication remain P10 and P11.
+### After the review
+
+Follow the [P8b delivery order](audit/p8b.md#delivery-order) subject to the review. Preserve [13/71](audit/sapn/coverage.md), [90/624](audit/sapn/study.md), the [national counts](audit/discovery/national-counts.md), all nineteen archived versions, the separate quote and worker parity. No retailer rule or permission follows from matching hours alone. The managed register and publication remain P10 and P11.
 
 **Default filter check** · Of 345 in-date time-of-use records, 86 have a recognised timed zero tier or timed export. The four other window records are Flow Power single-rate variants with timed exports. Of the 86, ten have conditional discount entries and none has a guaranteed discount entry, SENIOR_CARD or LOYALTY_MEMBER condition. Across all 345 there are 37 with guaranteed and 32 with conditional discounts. Eligibility codes miss some membership terms, including AGL Velocity under OTHER. Retain relevant caveats and known restrictions when deferring filters.
 
 Leave broader eligibility questions, additional discount types and new retailer pricing work deferred.
 
 Keep real tariff approvals separate. Clock precedence, circuit scope, tariff eligibility, resets, excess prices, energy origin and benefit interactions remain open. OVO fair use and ZEROHERO’s conflicting periods do not authorise daily settlement. Real sign-off on Future X remains pending.
-
-### P9 · Architecture review after EVMax
-
-**Queued after EVMax** · When handing over the completed EVMax milestone, make the [architecture review](audit/p9-review-brief.md) the next task before expanding SA coverage. Start a fresh chat with the [copyable prompt](audit/p9-review-brief.md#prompt-for-the-next-chat). Trace the winter refill and compare the cost of adding a familiar offer with introducing the EVMax sale decision. Record findings and recommendations first. Keep any refactoring in a separate milestone.
 
 ### Before public use
 

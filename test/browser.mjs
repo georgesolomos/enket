@@ -309,6 +309,10 @@ const mixed = buildCatalogue(
 for (const request of [
   batteryOnly,
   both,
+  { ...both, home: { ...both.home, battery: false } },
+  { ...both, storedSales: 'decline' },
+  { ...both, strategy: 'set-and-forget' },
+  { ...both, storedSales: 'allow', solarMaxClock: 'AEST' },
   { ...batteryOnly, gridCharging: 'decline' },
   { ...batteryOnly, at: '2027-06-30T00:00:00Z' },
 ])

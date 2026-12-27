@@ -148,7 +148,7 @@ describe('Flow Power', () => {
     ])
     const baseline = compareHome(pilot([createCorrection()]), maximise)
     const r = compareHome(c, maximise)
-    assert.equal(r.version, 12)
+    assert.equal(r.version, 13)
     assert.equal(Object.keys(r.versions).length, 8)
     assert.deepEqual(r.free4, baseline.free4)
     for (const [k, v] of Object.entries(baseline.versions)) assert.deepEqual(r.versions[k], v)
