@@ -12,7 +12,17 @@ const { at, captures, targets } = loadStudy(
   root,
   readFileSync(root + '/capture.json'),
   fingerprint,
-  inputs.map((i) => i.selection),
+  inputs.map(({ selection }) =>
+    selection.family !== 'dodo'
+      ? selection
+      : {
+          ...selection,
+          // Reviewed on 27 December. Never derive approval from the incoming bytes.
+          solarSharerSha256: selection.controlledLoad
+            ? '330ed42afc31d8abe868f9cc46500cba4f9e77a52117bf375b44fe194e13ad42'
+            : 'b341633cea0f51befbb7a54734fffe0e0b1d36fc6aa725332ab07083b3ae6b13',
+        },
+  ),
 )
 assert.equal(at, studyAt)
 const { omitted, results, ...summary } = studyCoverage(at, captures, targets)
@@ -31,7 +41,7 @@ assert.deepEqual(summary.inDate, {
   conditionalBlocks: 2,
   householdExamples: 19,
   indicativeSummer: 12,
-  indicativeWinter: 11,
+  indicativeWinter: 12,
   indicativeAnnual: 5,
   confirmedPermissions: 0,
   pricedBills: 0,
@@ -41,7 +51,7 @@ assert.deepEqual(summary.withWindows, {
   captures: 90,
   householdExamples: 17,
   indicativeSummer: 10,
-  indicativeWinter: 9,
+  indicativeWinter: 10,
   indicativeAnnual: 4,
 })
 assert.deepEqual(summary.withoutHousehold, {

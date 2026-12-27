@@ -27,7 +27,7 @@ test('seventeen worked window records and two flat controls stay independent of 
     conditionalBlocks: 0,
     householdExamples: 19,
     indicativeSummer: 12,
-    indicativeWinter: 11,
+    indicativeWinter: 12,
     indicativeAnnual: 5,
     confirmedPermissions: 0,
     pricedBills: 0,
@@ -37,7 +37,7 @@ test('seventeen worked window records and two flat controls stay independent of 
     captures: 17,
     householdExamples: 17,
     indicativeSummer: 10,
-    indicativeWinter: 9,
+    indicativeWinter: 10,
     indicativeAnnual: 4,
   })
   assert.deepEqual(worked.omitted, [])
@@ -67,13 +67,18 @@ test('seventeen worked window records and two flat controls stay independent of 
   )
 })
 
-test('keep useful quantities and credits when winter charging, the credit or adjusted imports hold a net', () => {
-  const cl = worked.results.find((r) => r.planId === 'DOD1212809SRE1@EME')!.household!
+test('preserve the source gap alongside the regulated winter example and independent holds', () => {
+  const record = worked.results.find((r) => r.planId === 'DOD1212809SRE1@EME')!
+  const cl = record.household!
+  assert.equal(record.freeImport[0]!.volume, null)
+  assert.equal(record.volume, null)
+  assert.equal(cl.solarSharer?.minimumDailyKWh, 24)
+  assert.equal(cl.solarSharer?.retailerDailyKWh, null)
   assert.equal(cl.summer.netAUD.status, 'indicative')
-  assert.deepEqual(cl.winter.netAUD, { status: 'held', reasons: ['daily-tier-unconfirmed'] })
+  assert.deepEqual(cl.winter.netAUD, { status: 'indicative', value: '2.257556981074' })
   assert.deepEqual(cl.annualAUD, {
     status: 'held',
-    reasons: ['daily-tier-unconfirmed', 'controlled-load', 'retailer-end'],
+    reasons: ['controlled-load', 'retailer-end'],
   })
   const free = worked.results.filter((r) => r.household?.family === 'free4')
   assert.equal(free.length, 4)

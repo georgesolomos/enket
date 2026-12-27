@@ -7,6 +7,7 @@ import {
   creditFor,
   supplyFor,
   day,
+  dodoAllowance,
   days,
   example,
   household,
@@ -67,10 +68,11 @@ function purchasesForDay(
   f: Sample,
   timer: ReturnType<typeof schedule> | null,
   assumeDailyTier: boolean,
+  date: string,
 ): ReturnType<typeof day | typeof refill | typeof solarMaxDay> {
   if ('importBasis' in v) return refill(v, f)
   if (v.family === 'solarmax') return solarMaxDay(v, f, timer!)
-  return day(v, f, assumeDailyTier)
+  return day(v, f, assumeDailyTier, date)
 }
 
 function season(
@@ -81,6 +83,7 @@ function season(
   exclusions: string[],
   q: Settings,
   percent: number | null,
+  date: string,
 ) {
   const benefits = q.zerohero
   const summer = period === 'summer'
@@ -133,7 +136,7 @@ function season(
       }
     } else direct += f.direct * n
     if (v.family === 'dodo') beforeNoonHouse += (f.midday / 4n) * n
-    const d = purchasesForDay(v, f, timer, benefits.assumeDailyTier)
+    const d = purchasesForDay(v, f, timer, benefits.assumeDailyTier, date)
     if (d.hold) {
       missingFlows = true
       holds.add(d.hold)
@@ -267,8 +270,8 @@ function evaluate<T extends Offer>(
       if (item === 'battery' && !home.battery) exclusions.push('requires-battery')
     }
   }
-  const summer = season(v, samples, 'summer', credit, exclusions, q, percent)
-  const winter = season(v, samples, 'winter', credit, exclusions, q, percent)
+  const summer = season(v, samples, 'summer', credit, exclusions, q, percent, date)
+  const winter = season(v, samples, 'winter', credit, exclusions, q, percent, date)
   const holds = new Set<string>()
   for (const {
     summary: { netAUD },
@@ -359,6 +362,7 @@ function evaluate<T extends Offer>(
   if (v.family === 'dodo')
     checks.push(
       'smart-meter',
+      'solar-sharer-opt-in',
       'shared-free-window',
       'small-solar-contract',
       'panel-limit',
@@ -374,6 +378,7 @@ function evaluate<T extends Offer>(
     winter: winter.total,
     result: {
       facts: v,
+      ...(v.family === 'dodo' ? { solarSharer: dodoAllowance(v, date) } : {}),
       checks,
       eligibility: exclusions.length ? 'excluded' : 'needs-confirmation',
       exclusions,
@@ -446,7 +451,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
     )
     .map((v) => evaluate(v, samples, at, date, q, settings))
   return {
-    version: 9,
+    version: 10,
     catalogueId: c.catalogueId,
     rulesId: c.rulesId,
     at: q.at,

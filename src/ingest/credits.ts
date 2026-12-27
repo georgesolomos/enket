@@ -80,6 +80,7 @@ export function observe(capture: Capture, area: Pick<Scope, 'distributor' | 'pos
       postcode: area.postcode,
     },
     sha256,
+    listing,
     detail,
     credits: slots.map(observeSlot),
     malformed: list !== undefined && !Array.isArray(list),

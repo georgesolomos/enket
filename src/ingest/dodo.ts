@@ -1,5 +1,6 @@
+import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
-import { dodoPurchases, type DodoTerms } from '../home/catalogue.ts'
+import { dodoRevision, dodoPurchases, type DodoTerms } from '../home/catalogue.ts'
 import { interpret, type Interpretation } from '../interpret/rules.ts'
 import { standingCredit, type CreditCorrection, type Observation } from './credits.ts'
 import { daily, singleRate } from './windows.ts'
@@ -51,16 +52,20 @@ export function dodoTerms(
   o: Observation,
   controlledLoad: boolean,
   active: readonly CreditCorrection[],
+  reviewedDigest: string | undefined,
 ): DodoTerms {
   const d = o.detail,
     c = d.electricityContract
   const i = interpret(d)
+  const revision = dodoRevision(controlledLoad)
   const meterTypes = z
     .tuple([z.literal('Type 4'), z.literal('Type 4a')])
     .safeParse(c['meterTypes']).data
   if (
-    d.planId !== (controlledLoad ? 'DOD1212809SRE1@EME' : 'DOD1110329SRE1@EME') ||
-    d.lastUpdated !== (controlledLoad ? '2026-10-20T02:44:24.439Z' : '2026-06-30T14:07:35.996Z') ||
+    d.planId !== revision.planId ||
+    d.lastUpdated !== revision.lastUpdated ||
+    d['effectiveFrom'] !== revision.effectiveFrom ||
+    d['effectiveTo'] !== undefined ||
     !meterTypes ||
     c['eligibility'] !== undefined ||
     i.vpp.participation !== 'not-indicated'
@@ -81,7 +86,16 @@ export function dodoTerms(
     meterTypes,
     fairUseExampleKWh: null,
     purchases: rates?.purchases ?? null,
-    freeWindow: rates?.freeWindow ?? null,
+    freeWindow: rates
+      ? {
+          ...rates.freeWindow,
+          reviewedSolarSharer:
+            reviewedDigest === o.sha256 &&
+            ['type', 'effectiveFrom', 'effectiveTo', 'geography'].every((key) =>
+              isDeepStrictEqual(o.listing[key], d[key]),
+            ),
+        }
+      : null,
     government: [],
     retailer: standingCredit(o, active, i.exports.basis === 'published'),
     creditLimits: condition.safeParse(c['solarFeedInTariff']).success

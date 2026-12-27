@@ -118,7 +118,7 @@ test('the two annual prices agree one Wh below, at and one Wh above 4,000 kWh', 
   const dark = household(example(request.parse({ at, home: batteryOnly })), 0)
   const sunny = household(example(request.parse({ at, home })), 0)
   const cost = (sample: typeof dark) => {
-    const d = day(v, sample, true)
+    const d = day(v, sample, true, '2026-12-26')
     assert.ok(!d.hold)
     return d.purchases
   }
@@ -177,7 +177,7 @@ test('a difference in the eighteenth place cannot become a flat price', () => {
     { ...sunny, midday: wh },
     { ...sunny, solarCharge: sunny.solarCharge - wh },
   ])
-    assert.equal(day(agl.facts, f, true).hold, 'import-terms')
+    assert.equal(day(agl.facts, f, true, '2026-12-26').hold, 'import-terms')
   assert.deepEqual(future, compare().future)
 })
 

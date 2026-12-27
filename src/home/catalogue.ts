@@ -303,9 +303,25 @@ export const dodoPurchases = purchases.refine(
     priceUnits(p.shoulder)! > 0n,
   { when: ({ issues }) => issues.length === 0 },
 )
+// The catalogue can only carry the reviewed decision on these SAPN revisions.
+// The private builder also checks the response digest and standing offer class.
+export function dodoRevision(controlledLoad: boolean) {
+  return controlledLoad
+    ? {
+        planId: 'DOD1212809SRE1@EME',
+        lastUpdated: '2026-10-20T02:44:24.439Z',
+        effectiveFrom: '2026-10-20T00:00:00.000Z',
+      }
+    : {
+        planId: 'DOD1110329SRE1@EME',
+        lastUpdated: '2026-06-30T14:07:35.996Z',
+        effectiveFrom: '2026-07-01T00:00:00.000Z',
+      }
+}
 const dodo = identity
   .extend({
     family: z.literal('dodo'),
+    endpoint: z.literal('dodo'),
     controlledLoad: z.boolean(),
     meterTypes: z.tuple([z.literal('Type 4'), z.literal('Type 4a')]),
     fairUseExampleKWh: z.null(),
@@ -315,6 +331,7 @@ const dodo = identity
         from: z.literal('12:00'),
         until: z.literal('15:00'),
         listedDailyKWh: z.literal(24).nullable(),
+        reviewedSolarSharer: z.boolean(),
         excessAUDPerKWh: price.nullable(),
       })
       .nullable(),
@@ -322,10 +339,22 @@ const dodo = identity
     government: z.tuple([]),
     creditLimits: z.strictObject({ panelsKW: z.literal(10), inverterKW: z.literal(10) }).nullable(),
   })
-  .refine(({ purchases: p, freeWindow: w, controlledLoad }) => {
+  .refine((v) => {
+    const { purchases: p, freeWindow: w, controlledLoad } = v
+    const revision = dodoRevision(controlledLoad)
+    if (
+      v.planId !== revision.planId ||
+      v.lastUpdated !== revision.lastUpdated ||
+      v.effectiveFrom !== revision.effectiveFrom ||
+      v.effectiveTo !== null
+    )
+      return false
     if (!p || !w) return p === null && w === null
     if (controlledLoad) return w.listedDailyKWh === null && w.excessAUDPerKWh === null
-    return w.excessAUDPerKWh === null || w.excessAUDPerKWh === p.shoulder
+    return (
+      (!w.reviewedSolarSharer || (w.listedDailyKWh === 24 && w.excessAUDPerKWh !== null)) &&
+      (w.excessAUDPerKWh === null || w.excessAUDPerKWh === p.shoulder)
+    )
   })
 export type DodoTerms = Omit<z.infer<typeof dodo>, keyof z.infer<typeof identity>>
 
@@ -489,8 +518,8 @@ export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
 export const catalogue = z
   .strictObject({
-    schema: z.literal('home-9'),
-    rulesId: z.literal('adelaide-9'),
+    schema: z.literal('home-10'),
+    rulesId: z.literal('adelaide-10'),
     catalogueId: digest,
     observedAt: instant,
     postcode: z.literal('5000'),

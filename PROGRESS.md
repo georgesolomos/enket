@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 27 December 2026
 
-**[P9](#next-steps) checked [seven records without listed volumes](audit/sapn/study.md#zero-tiers-without-a-listed-volume).** Three Solar Sharer standing revisions provide 24 kWh daily, two Origin market revisions provide 28 kWh daily and two ENGIE subscriptions require monthly usage and retailer control. With 5 kW solar the earlier start covers a 1.44 kWh shortfall in later demand. Next, verify the two worked Dodo revisions independently. Changes await commit and hosted CI.
+**[P9](#next-steps) verified [both Dodo Solar Sharer revisions](audit/sapn/study.md#worked-dodo-solar-sharer-revisions).** Both give a $2.26 indicative general-use winter day with 10 kW solar and 32 kWh usable. The regulated minimum covers the example. Separate controlled-load consumption and the excess rate on that version remain unresolved. Rebuild household catalogues at v10. Next, inspect the nine unmatched timed-export-only records. Changes await commit and hosted CI.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -393,7 +393,17 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 **Verified locally** · Node 26.15.1. [Seven portable tests](test/volume.test.ts). `mise exec -- npm run check` passed 431/431 tests and the Free 4 probe here and in a clean copy with no private archive. Offline installation warned about esbuild postinstall. Source coverage was 99.55% of lines and 96.76% of branches. The focused suites exercised every line and branch of the changed audit TypeScript modules. All 60 focused tests passed and study, regional and national JSON matched across UTC, Australia/Adelaide and America/New_York. All previous study fields matched after removing `volume`. Verified all 681 details without new requests, expanded selection, 13/71, 90/624, national tables and P7 matrix. Chromium matched 48 midday examples, 15 June pairs, nine Solar Sharer checks, 105 household comparisons and prior research and reports. Desktop, phone and isolated prototype checks passed. Chromium required launch outside the command sandbox. Checked public regulator and retailer sources. No live catalogue refresh, hosted CI, deployment or other browser checks.
 
-**Awaiting commit** · Include `audit/sapn/{revision.ts,volume.ts,solar-sharer.ts,midday.ts,seasonal.ts,resets.ts,study.ts,study.mjs,study.md}`, `test/{volume.test.ts,browser.mjs}`, README, ROADMAP and this checkpoint. Keep the private archive and detailed JSON local.
+**Committed** · `52e6c17`. Keep the private archive and detailed JSON local.
+
+### P9 · Dodo general-use minimum
+
+**Household decision** · This [evidence check](audit/sapn/study.md#worked-dodo-solar-sharer-revisions) supersedes the earlier controlled-version winter hold in P9. On either version, a battery-only home can use 14.1 kWh for heating and 3.9 kWh for charging in the free period. A veto leaves the heating. The [Balanced example](src/home/README.md#dodo-solar-sharer) gives $4.57 for that winter day, or $2.26 with 10 kW solar. A 6 kW site can draw only 18 kWh in three hours. The [tests](test/dodo.test.ts) hold the controlled version at one Wh of household use beyond the 24 kWh minimum. Both keep the $1.41 summer example with solar.
+
+**Boundary** · Matched both public Dodo listings and exact detail bytes to the 26 December archive on 27 December. Dodo confirms the SAPN hours, daily threshold and separate controlled-load charges. Keep the [private digest pins](audit/sapn/study.mjs) independent of the observed bytes and [portable pins](test/dodo-fixture.ts). [dodoTerms](src/ingest/dodo.ts) sets the reviewed flag. [dodoAllowance](src/home/day.ts) resolves the shared rule on the Adelaide decision date through 30 June 2027. The [catalogue](src/home/catalogue.ts) and [comparison](src/home/compare.ts) now use `home-10`, `adelaide-10` and result version 10. Keep the listed volume and excess price null on the controlled revision. Its annual amount stays held. The other version retains independent listed terms. No credit extension, consent, permission, eligibility decision, trace billing, prototype or v1 report changes.
+
+**Verified locally** · Node 26.15.1. `mise exec -- npm run check` passed 434/434 tests and the Free 4 probe here and in a clean copy without private files. Offline npm installation warned about esbuild postinstall. Coverage reached 99.56% lines and 96.78% branches overall and 100% of both across changed source modules. All 66 focused tests passed and study, regional and national JSON matched under UTC, Australia/Adelaide and America/New_York. Verified 681 archived details, expanded selection, 13/71, 90/624, national tables and P7 matrix. Only the two Dodo household rows and winter counts changed in the study. Ten of 90 and twelve of 624 now have winter nets. No further changes to the seven unmatched volume cases. Chromium matched 108 household comparisons, 48 midday examples, 15 June pairs, nine Solar Sharer checks and previous research and reports. Desktop, phone and isolated prototype checks passed. Chromium required launch outside the command sandbox with its own sandbox enabled. Targeted public checks only. No catalogue refresh, other browser, hosted CI or deployment.
+
+**Awaiting commit** · Include the changes under `src/home`, `src/ingest`, `audit/sapn` and `test`, README, ROADMAP and this checkpoint. Keep raw responses and replay JSON private.
 
 ## Code map and invariants
 
@@ -439,11 +449,11 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P9 · Dodo Solar Sharer
+### P9 · Timed exports
 
-**Next chat** · Continue P9 by checking regulated membership of both worked Dodo Solar Sharer revisions before changing the controlled-load winter example.
+**Next chat** · Continue P9 by inspecting the nine unmatched timed-export-only records for a household deciding when to sell surplus solar.
 
-**First action** · Run `mise exec -- node audit/sapn/study.mjs --json` on the private 26 December archive and inspect the two Dodo household rows, DOD1110329SRE1@EME and DOD1212809SRE1@EME. Compare the exact listings and details with current primary evidence for each network, revision, circuit and date. The [worked case](src/home/README.md#dodo-solar-sharer) currently holds the controlled-load version's winter net because the general-use volume and excess price are missing. Test whether a verified [minimum](src/home/solar-sharer.ts) suffices where no excess is used. Keep controlled-load charges, eligibility, permissions and export dates independent. Start with [dodoTerms](src/ingest/dodo.ts), [catalogue checks](src/home/catalogue.ts), [day](src/home/day.ts) and [tests](test/dodo.test.ts). Preserve the worker boundary, use portable fixtures and keep this separate from the seven unmatched records. Do not transfer evidence from OVO, Origin or AGL.
+**First action** · Run `mise exec -- node audit/sapn/study.mjs --json` against the private 26 December archive. Filter results to those without a household example or free import and with timed exports. Check the CovaU, six Flow Power and two GloBird revisions separately. Compare the clock, usable windows, price changes, overlapping bands and volume evidence with [the thirteen historical cases](audit/sapn/coverage.md) and [sales](src/home/sales.ts). Identify which facts would change a solar-only or battery household's decision before coding. Preserve adjusted-import holds and separate direct solar from stored-energy rights. Count the seven unmatched records with both features separately.
 
 Follow the [P8b delivery order](audit/p8b.md#delivery-order). Preserve [13/71](audit/sapn/coverage.md), [90/624](audit/sapn/study.md), the [national counts](audit/discovery/national-counts.md), all nineteen archived versions, the separate quote and worker parity. No retailer rule or permission follows from matching hours alone. The managed register and publication remain P10 and P11.
 

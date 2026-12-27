@@ -153,7 +153,12 @@ export function input({
   }
   const geography = { includedPostcodes: ['5000'], distributors: [area.distributor] }
   const raw = Buffer.from(JSON.stringify({ data: { ...fields, ...listing, geography } }))
-  const capture: Capture = { endpoint, listing, raw, sha256: hash(raw) }
+  const capture: Capture = {
+    endpoint,
+    listing: { ...listing, type: fields.type, effectiveFrom: fields.effectiveFrom, geography },
+    raw,
+    sha256: hash(raw),
+  }
   return { capture, selection }
 }
 export const correction: CreditCorrection = {

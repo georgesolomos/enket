@@ -130,13 +130,15 @@ The winter refill covers remaining household needs. Summer supplies 615.282715 k
 | --- | ---: | ---: | ---: |
 | Free 4, 11 am–3 pm | 0 kWh paid | 18.8 kWh | 5.2 kWh |
 | Solar Sharer, noon–3 pm | 4.7 kWh paid | 14.1 kWh | 3.9 kWh |
-| Solar Sharer with controlled load | 4.7 kWh paid | Unknown allowance | Unknown allowance |
+| Solar Sharer with controlled load, general use only | 4.7 kWh paid | 14.1 kWh | 3.9 kWh |
 
-On general supply the house and battery share 24 kWh per day, then pay 17.8756¢/kWh before uplift. The example connection can draw at most 18 kWh in three hours. Separate tests cross the listed threshold by one Wh. Balanced can buy another 12 ÷ 0.95² − 3.9 = **9.3964 kWh** at 10 am–noon and 3–4 pm at the same shoulder price. This brings the indicative winter day to **$4.57** including supply. Set and forget skips paid charging. A grid charging veto stops both refills and leaves household imports in place.
+Both versions cover the first 24 kWh per day shared by the house and battery. The version without controlled load also lists the excess price of 17.8756¢/kWh before uplift. The example connection can draw at most 18 kWh in three hours. Separate tests cross the listed threshold by one Wh. Balanced can buy another 12 ÷ 0.95² − 3.9 = **9.3964 kWh** at 10 am–noon and 3–4 pm at the same shoulder price. This brings the indicative winter day to **$4.57** including supply. Set and forget skips paid charging. A grid charging veto stops both refills and leaves household imports in place.
 
-**What if the allowance is missing?** The [controlled-load revision](../ingest/dodo.ts) lists neither volume nor excess rate. Heating alone can make the general-use day depend on that missing block. Keep supply, direct solar and the 11 am quantity visible. At 10 kW solar and 32 kWh usable the sunny summer example never uses the window, so both versions give **$1.41/day**. Winter gives **$2.26/day** on general supply and stays unpriced on the controlled version. The separate circuit is always excluded from the example and holds the whole-home annual amount.
+**Does the missing volume change the choice?** The [two verified revisions](../../audit/sapn/study.md#worked-dodo-solar-sharer-revisions) give the same general-use examples. With 10 kW solar and 32 kWh usable, both give **$1.41/day in summer and $2.26/day in winter**. The separate controlled-load circuit is excluded from both seasonal examples and holds the whole-home annual amount.
 
-**Will I receive the 1¢ credit?** Check Type 4 or 4a metering, grid charging rights and eligibility for an ongoing small solar contract. Both panel and inverter ratings must be at most 10 kW. A larger rating or an unverified condition holds the credit on positive direct exports. No stored sales are proposed. The listed credit runs from 1 July 2026 through 30 June 2027 inclusive in Adelaide. The seasonal examples use the decision date. Unlike the prototype, the December 2026 comparison withholds a full year depending on that credit because it ends during the year. A battery-only home needs no credit.
+The [private selection](../ingest/catalogue.ts) supplies a reviewed digest independent of the incoming capture. The worker uses `facts.freeWindow.reviewedSolarSharer` to resolve `solarSharer` on the Adelaide decision date. The controlled version keeps `listedDailyKWh` and `excessAUDPerKWh` null. It can use the [regulated minimum](#regulated-solar-sharer) through 30 June 2027. Above that quantity, household imports need an excess price. With a missing review or after expiry, a used window needs independent evidence. The prototype retains the earlier hold.
+
+**Will I receive the 1¢ credit?** Check opt-in, network tariff, Type 4 or 4a metering, grid charging rights and eligibility for an ongoing small solar contract. Both panel and inverter ratings must be at most 10 kW. A larger rating or an unverified condition holds the credit on positive direct exports. No stored sales are proposed. The listed credit runs from 1 July 2026 through 30 June 2027 inclusive in Adelaide. The seasonal examples use the decision date. Unlike the prototype, the December 2026 comparison withholds a full year depending on that credit because it ends during the year. A battery-only home needs no credit.
 
 ## AGL Standing Offer
 
@@ -208,4 +210,4 @@ for (const solar of [false, true]) {
 JS
 ```
 
-**Compatibility.** Rebuild as `home-9` with `adelaide-9` rules for result version 9. The uplift assumption is now `archivedPurchaseUpliftPercent`. The nineteen archived rows stay in `versions`, including AGL Standing Offer. Only allowlisted facts and local requests reach the worker. The private v1 report format and prototype are unchanged.
+**Compatibility.** Rebuild as `home-10` with `adelaide-10` rules for result version 10. Dodo adds the reviewed membership flag and a date-specific allowance. The uplift assumption remains `archivedPurchaseUpliftPercent`. The nineteen archived rows stay in `versions`, including AGL Standing Offer. Only allowlisted facts and local requests reach the worker. The private v1 report format and prototype are unchanged.

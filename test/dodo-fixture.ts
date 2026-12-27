@@ -11,6 +11,10 @@ export function dodo(controlledLoad = false) {
       lastUpdated: controlledLoad ? '2026-10-20T02:44:24.439Z' : '2026-06-30T14:07:35.996Z',
     },
     family: 'dodo',
+    // Only these reduced examples. The private replay supplies its own pins.
+    solarSharerSha256: controlledLoad
+      ? 'f1ac68a373e61c524e89d491128caa24d62bf24d29a6e7af0bdbf8e846433676'
+      : 'aa642a6d58533e74b30f00329522f04607589adbbf83fee291770563b3fa366f',
     controlledLoad,
     fairUseExampleKWh: null,
   }

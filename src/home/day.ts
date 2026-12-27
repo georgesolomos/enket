@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { solarSharerWindow } from './solar-sharer.ts'
 import { displayAUD, priceUnits, scale } from '../billing/money.ts'
 import { instant, type Offer, type ZeroheroVersion } from './catalogue.ts'
 
@@ -191,7 +192,24 @@ export function sharedWindow(
   return { ...firstTier(limit, house, opportunity) }
 }
 
-export function day(v: Exclude<Offer, { family: 'solarmax' }>, f: Day, assumeDailyTier: boolean) {
+export function dodoAllowance(v: Extract<Offer, { family: 'dodo' }>, localDate: string) {
+  const window = v.freeWindow
+  if (!window?.reviewedSolarSharer) return null
+  return solarSharerWindow(
+    {
+      distributor: 'SA Power Networks',
+      retailerDailyKWh: window.listedDailyKWh,
+    },
+    localDate,
+  )
+}
+
+export function day(
+  v: Exclude<Offer, { family: 'solarmax' }>,
+  f: Day,
+  assumeDailyTier: boolean,
+  localDate: string,
+) {
   const p = v.purchases
   if (!p) {
     // A fully solar-supplied day needs no purchase price. Standing Offer
@@ -215,7 +233,9 @@ export function day(v: Exclude<Offer, { family: 'solarmax' }>, f: Day, assumeDai
   const listedTier = noon || v.family === 'four4free'
   let limit: number | null = v.family === 'free4' ? v.fairUseExampleKWh : null
   if (v.family === 'zerohero') limit = assumeDailyTier ? v.noonWindow!.listedDailyKWh : null
-  if (dodo || v.family === 'four4free') limit = v.freeWindow!.listedDailyKWh
+  if (v.family === 'four4free') limit = v.freeWindow!.listedDailyKWh
+  // Outside the determination only an independently listed tier can apply.
+  if (dodo) limit = dodoAllowance(v, localDate)?.dailyKWh ?? v.freeWindow!.listedDailyKWh
   const house = f.midday - before
   const excess = dodo && limit !== null ? positive(house - energy(limit)) : 0n
   if (dodo && excess > 0n && v.freeWindow!.excessAUDPerKWh === null)

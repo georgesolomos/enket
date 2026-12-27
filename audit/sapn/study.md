@@ -1,13 +1,13 @@
 # SA Power Networks coverage on 26 December 2026
 
-**A household can compare summer costs on both Dodo Solar Sharer versions, but only one gives a winter cost.** In the [Balanced example](../../src/home/README.md#dodo-solar-sharer), the sunny day costs $1.41 on either version because the home never needs the noon tier. In winter the general-use version gives $2.26 per day. The controlled-load version leaves the allowance and excess price unclear. Counting visible windows alone would miss that difference.
+**Both Dodo Solar Sharer versions give an indicative $2.26 winter day for general use.** In the [Balanced example](../../src/home/README.md#dodo-solar-sharer), a 6 kW connection can draw at most 18 kWh in the free period. The [verified minimum](#worked-dodo-solar-sharer-revisions) covers that even where the listing omits a volume. The separate controlled-load circuit still needs its own consumption estimate. Both versions give $1.41 on the sunny day.
 
 ## Reproduce the study
 
 Run from the repository root. The [tests](../../test/study.test.ts) and [Chromium worker check](../../test/browser.mjs) use portable fixtures. The [offline replay](study.mjs) requires the original private `.enket/p8a3/capture.json` and its object store. Keep detailed JSON local.
 
 ```sh
-mise exec -- node --test test/midday.test.ts test/seasonal.test.ts test/resets.test.ts test/solar-sharer.test.ts test/volume.test.ts test/study.test.ts test/regional.test.ts
+mise exec -- node --test test/dodo.test.ts test/midday.test.ts test/seasonal.test.ts test/resets.test.ts test/solar-sharer.test.ts test/volume.test.ts test/study.test.ts test/regional.test.ts
 mise exec -- npm run test:browser
 mise exec -- node audit/sapn/study.mjs
 mise exec -- node audit/sapn/study.mjs --json
@@ -38,7 +38,7 @@ The measures overlap. Hardware, conditional splits, household examples, permissi
 | Conditional volume split | 2 | 2 |
 | Exact P9 household example | 19 | 17 |
 | Indicative summer net | 12 | 10 |
-| Indicative winter net | 11 | 9 |
+| Indicative winter net | 12 | 10 |
 | Indicative annual net | 5 | 4 |
 | Confirmed battery action permissions | 0 | 0 |
 | Priced trace bills | 0 | 0 |
@@ -51,7 +51,7 @@ The measures overlap. Hardware, conditional splits, household examples, permissi
 | --- | --- |
 | SolarMax, ZEROHERO, FOUR4FREE and Origin Battery Earner, one general-use version each | Both seasonal nets and an annual estimate, subject to the [household assumptions](../../src/home/README.md). |
 | ZEROHERO and FOUR4FREE with controlled load, plus two Origin circuits | General-use days only. Separate circuit consumption is missing from the annual comparison. |
-| Two Dodo Solar Sharer versions | Both show summer. Only general use shows winter. Retailer credit dates end within the example year. |
+| Two Dodo Solar Sharer versions | Both show general-use days in summer and winter. Retailer credit dates end within the example year. |
 | Four OVO Free 4 versions | Conditional charging with a 24 kWh example. Stale retailer credit dates hold the seasonal and annual nets. |
 | Flow 4Free and two Happy Hour versions | Conditional sales survive adjusted imports. Net costs stay unpriced. |
 
@@ -60,6 +60,21 @@ The other two examples have flat usage and no recognised window. AGL Standing Of
 **73 window records have no matching household example.** Of these, 57 have only a timed zero tier, nine only timed exports and seven both. The [same shape check](../discovery/population.ts) as the earlier study finds 38 daily 24 kWh noon tiers and two weekend 15 kWh tiers. Another 24 have other import or combined patterns. Matching schedules cannot settle circuit scope, clocks, allowance resets, excess prices or battery rights. The JSON retains these records, their bands and the pilot screen even when the household result is null.
 
 The [13/71 historical replay](coverage.md) keeps its original discovery population and decision instant. The two samples overlap. Never add their counts or interpret the difference as growth in the market.
+
+## Worked Dodo Solar Sharer revisions
+
+Checked 27 December 2026. The current [Energy Made Easy product data](https://www.aer.gov.au/energy-product-reference-data) for endpoint `dodo` matched both 26 December list entries field for field and both detail responses byte for byte. Use list version 1 and detail version 3 with the full IDs below. The [private replay](study.mjs) pins the response digests independently of the [portable examples](../../test/dodo-fixture.ts). Keep the original responses private.
+
+| SA Power Networks residential standing offer | Updated UTC | Effective from UTC, no listed end | General-use noon tier, before uplift |
+| --- | --- | --- | --- |
+| DOD1110329SRE1@EME | 2026-06-30T14:07:35.996Z | 2026-07-01T00:00:00Z | 24 kWh daily, then $0.178756/kWh |
+| DOD1212809SRE1@EME | 2026-10-20T02:44:24.439Z | 2026-10-20T00:00:00Z | Zero rate, volume and excess price absent |
+
+Both contracts identify standing terms, Type 4 or 4a metering and a specific Solar Sharer free period in the general-use rate description. Each has a daily local schedule covering 12:00 through 14:59 inclusive. [Dodo's standing prices](https://www.dodo.com/price_var) effective 1 July 2026 confirm the SAPN Solar Sharer hours, daily 24 kWh threshold, opt-in requirement and continued controlled-load charges. Supply and the three paid general-use rates on each revision agree with the GST-inclusive table after the illustrative uplift and rounding. [Dodo's residential index](https://www.dodo.com/energy/price-fact-sheet-search?postcode=5000&customerType=res) links only the first base ID. The second revision has its own EME contract and a separate distributor-timed circuit at $0.20227/kWh before uplift from 1 July 2026 through 30 June 2027. Its offer starts in October.
+
+Apply the [Code and AER determination](#regulated-solar-sharer-evidence) to general use on each verified revision. The [adapter](../../src/ingest/dodo.ts) checks the reviewed digest and listing agreement after the [catalogue builder](../../src/ingest/catalogue.ts) checks the class, network, pricing model and circuit. A changed capture needs a new review. The worker receives the decision separately from the listed quantity and excess price. In the replay, compare `household.solarSharer` with `freeImport` and `importBands`. The controlled version retains both nulls. Its first Wh of household use beyond the guarantee holds the day. Neither the other version's excess price nor the adjacent Solar Sponge band resolves it.
+
+The [household tests](../../test/dodo.test.ts) use the Adelaide decision date for both seasonal examples. The minimum expires after 30 June 2027. Only the first revision has an independent listed tier. Fees, opt-in, smart meter configuration, network tariff, charging rights and retailer credit eligibility still need checking. The 1¢ direct solar credit has its own end date of 30 June 2027. No whole-home controlled-load annual amount, battery permission or trace bill follows.
 
 ## Winter charging after heating
 
@@ -202,7 +217,7 @@ Checked 27 December 2026 against the private 26 December listings and details. *
 | ENG1230062MRE1 | 16 December 2026 | Battery Set & Forget Extra market | No | Monthly allowance, retailer control |
 | ENG1230061MRE1 | 16 December 2026 | Battery Set & Forget Extra market | Yes, timed | Monthly allowance, retailer control |
 
-All seven lack a listed end date. The [standing reviews](solar-sharer.ts) and [market reviews](volume.ts) use [one exact match](revision.ts) including endpoint, full ID with `@EME`, timestamp, digest, offer class and geography. Public product pages corroborate the terms. The archive fixes the version. Changed bytes need a new review. The [replay](study.mjs) retains each original zero rate, null volume, period, clock and circuit count. The separate `volume` result reports the decision. No change to the worked Dodo or Free 4 versions.
+All seven lack a listed end date. The [standing reviews](solar-sharer.ts) and [market reviews](volume.ts) use [one exact match](revision.ts) including endpoint, full ID with `@EME`, timestamp, digest, offer class and geography. Public product pages corroborate the terms. The archive fixes the version. Changed bytes need a new review. The [replay](study.mjs) retains each original zero rate, null volume, period, clock and circuit count. The separate `volume` result reports the decision. The seven exclude the worked Dodo and Free 4 versions.
 
 - **OVO** · [OVO pricing](https://www.ovoenergy.com.au/pricing) identifies both standing versions, linking to [general](https://www.energymadeeasy.gov.au/plan?id=OVO1110158SRE) and [CL1](https://www.energymadeeasy.gov.au/plan?id=OVO1110157SRE) by base ID. The [Solar Sharer FAQ](https://helpdesk.ovoenergy.com.au/HelpCentre/s/article/What-is-Solar-Sharer-20260930) confirms the smart meter requirement, SA hours and daily quantity. Both P1D bands omit an excess price. OVO warns of potential charges above the allowance. Leave the rate unknown. The nearby Solar Sponge rate and the regulatory ceiling cannot supply it. CL1 ends on 30 June 2024 in the capture. Keep that circuit outside the example and check the meter even though the listings include Type 5.
 - **Origin Standing** · The captured terms identify a regulated contract, daily quantity, separate supply and controlled-load charges, and Solar Soak for excess. [Origin's SA schedule](https://www.originenergy.com.au/electricity-gas/plans/origin-standing-solar-sharer/) confirms the local clock, cap and smart meter requirement. The unique Solar Soak band gives **0.17875 AUD/kWh** in the source. Preserve P1Y on the zero band without treating it as a shared annual quantity.

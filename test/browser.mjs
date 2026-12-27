@@ -207,6 +207,12 @@ for (const request of [
   { ...both, at: '2027-06-30T14:30:00Z' },
 ])
   homeCases.push([fifteen, request])
+// Isolate the last covered instant from the independent solar credit expiry.
+for (const instant of ['2027-06-30T14:29:59.999Z', '2027-06-30T14:30:00Z'])
+  homeCases.push([fifteen, { ...batteryOnly, at: instant }])
+const unreviewed = dodo(true)
+delete unreviewed.selection.solarSharerSha256
+homeCases.push([buildCatalogue(at, [homeInput(unreviewed)], []), both])
 
 const sixteen = buildCatalogue(at, [...withDodo, aglStanding()].map(homeInput), [correction])
 for (const request of [

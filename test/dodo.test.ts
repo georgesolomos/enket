@@ -30,9 +30,22 @@ test('winter heating starts an hour before both Dodo windows, only general suppl
     assert.deepEqual(v.freeWindow, {
       from: '12:00',
       until: '15:00',
+      reviewedSolarSharer: true,
       listedDailyKWh: v.controlledLoad ? null : 24,
       excessAUDPerKWh: v.controlledLoad ? null : '0.178756',
     })
+    assert.deepEqual(r.solarSharer, {
+      basis: 'solar-sharer-2026-27',
+      clock: 'LOCAL',
+      from: '12:00',
+      until: '15:00',
+      minimumDailyKWh: 24,
+      retailerDailyKWh: v.controlledLoad ? null : 24,
+      dailyKWh: 24,
+    })
+    assert.ok(r.checks.includes('solar-sharer-opt-in'))
+    assert.equal(r.checks.includes('controlled-load'), v.controlledLoad)
+    assert.equal(r.storedExportPermission, 'unknown')
     assert.equal(r.winter.beforeNoonHouseKWh, '4.7')
     assert.equal(r.winter.supplyAUD, '1.8005119')
     assert.equal(r.eligibility, 'needs-confirmation')
@@ -45,13 +58,9 @@ test('winter heating starts an hour before both Dodo windows, only general suppl
   near(winter.paidChargeKWh, topUp)
   near(winter.purchasesAUD, (4.7 + topUp) * 0.178756 * 1.1)
   assert.equal(winter.deliveredKWh, '12')
-  assert.equal(controlled.winter.freeHouseKWh, null)
-  assert.equal(controlled.winter.freeChargeKWh, null)
-  assert.equal(controlled.winter.purchasesAUD, null)
-  assert.deepEqual(controlled.winter.netAUD, {
-    status: 'held',
-    reasons: ['daily-tier-unconfirmed'],
-  })
+  assert.deepEqual(controlled.winter, winter)
+  assert.equal(winter.netAUD.status, 'indicative')
+  near(winter.netAUD.value, (1.636829 + (4.7 + topUp) * 0.178756) * 1.1)
 })
 
 test('an earlier timer covers an extra hour of heating and gives 1.3 kWh more free charging', () => {
@@ -73,7 +82,7 @@ test('an earlier timer covers an extra hour of heating and gives 1.3 kWh more fr
   }
 })
 
-test('a veto stops both refills, heating alone still depends on the missing block', () => {
+test('a veto stops both refills and leaves the same free heating on either version', () => {
   for (const battery of [true, false]) {
     const q = { home: { ...batteryOnly, battery }, gridCharging: 'decline' as const }
     const general = row(q)
@@ -84,10 +93,10 @@ test('a veto stops both refills, heating alone still depends on the missing bloc
     near(general.winter.purchasesAUD, (4.7 * 0.178756 + 8 * 0.534927 + 4 * 0.319735) * 1.1)
     assert.equal(general.annualAUD.status, 'indicative')
     assert.equal(cl.winter.creditAUD, '0')
-    assert.equal(cl.winter.purchasesAUD, null)
+    assert.deepEqual(cl.winter, general.winter)
     assert.deepEqual(cl.annualAUD, {
       status: 'held',
-      reasons: ['daily-tier-unconfirmed', 'controlled-load'],
+      reasons: ['controlled-load'],
     })
   }
 })
@@ -111,12 +120,11 @@ test('unused noon window preserves the sunny general-use day on both circuits', 
   near(summer.netAUD.value, 1.636829 * 1.1 - exported * 0.01)
   assert.equal(general.winter.netAUD.status, 'indicative')
   assert.equal(Number(general.winter.netAUD.value).toFixed(2), '2.26')
-  assert.equal(cl.winter.netAUD.status, 'held')
-  assert.equal(cl.winter.creditAUD, general.winter.creditAUD)
+  assert.deepEqual(cl.winter, general.winter)
   assert.deepEqual(general.annualAUD, { status: 'held', reasons: ['retailer-end'] })
   assert.deepEqual(cl.annualAUD, {
     status: 'held',
-    reasons: ['daily-tier-unconfirmed', 'controlled-load', 'retailer-end'],
+    reasons: ['controlled-load', 'retailer-end'],
   })
 })
 
@@ -125,8 +133,9 @@ test('one Wh of charging alone needs a limit, with no headroom it stays unused',
   assert.equal(v.family, 'dodo')
   const f = household(example(request.parse({ home: batteryOnly, at })), 5)
   const sample = { ...f, midday: 0n, needed: kWh / 1000n }
-  assert.deepEqual(day(v, sample, true), { hold: 'daily-tier-unconfirmed' })
-  assert.equal(day(v, { ...sample, room: 0n }, true).hold, undefined)
+  assert.equal(day(v, sample, true, '2027-06-30').freeCharge, sample.needed)
+  assert.deepEqual(day(v, sample, true, '2027-07-01'), { hold: 'daily-tier-unconfirmed' })
+  assert.equal(day(v, { ...sample, room: 0n }, true, '2027-07-01').hold, undefined)
 })
 
 test('the first Wh after the shared 24 kWh block costs the listed excess price', () => {
@@ -138,7 +147,7 @@ test('the first Wh after the shared 24 kWh block costs the listed excess price',
   const wh = kWh / 1000n
   for (const delta of [-1n, 0n, 1n]) {
     const house = (24000n + delta) * wh
-    const out = day(v, { ...f, midday: (house * 4n) / 3n }, true)
+    const out = day(v, { ...f, midday: (house * 4n) / 3n }, true, '2027-06-12')
     assert.ok(!out.hold)
     assert.equal(out.freeHouse, delta === 1n ? 24n * kWh : house)
     const shoulder = Number(24000n + delta) / 3000 + (delta === 1n ? 0.001 : 0)
@@ -148,8 +157,82 @@ test('the first Wh after the shared 24 kWh block costs the listed excess price',
   missing.electricityContract.tariffPeriod[0]!.timeOfUseRates[1]!.rates.pop()
   const noTail = row({}, missing).facts
   assert.equal(noTail.family, 'dodo')
-  assert.equal(day(noTail, { ...f, midday: 32n * kWh }, true).hold, undefined)
-  assert.equal(day(noTail, { ...f, midday: 32n * kWh + 4n * wh }, true).hold, 'unknown-excess')
+  assert.equal(day(noTail, { ...f, midday: 32n * kWh }, true, '2027-06-12').hold, undefined)
+  assert.equal(
+    day(noTail, { ...f, midday: 32n * kWh + 4n * wh }, true, '2027-06-12').hold,
+    'unknown-excess',
+  )
+})
+
+test('the minimum alone covers exactly 24 kWh and never prices excess on the controlled version', () => {
+  const v = row({}, dodo(true)).facts
+  assert.equal(v.family, 'dodo')
+  const f = household(example(request.parse({ home: batteryOnly, at })), 5)
+  const wh = kWh / 1000n
+  for (const delta of [-1n, 0n, 1n]) {
+    const house = 24n * kWh + delta * wh
+    const out = day(v, { ...f, midday: (house * 4n) / 3n }, true, '2027-06-12')
+    if (delta > 0n) assert.deepEqual(out, { hold: 'unknown-excess' })
+    else {
+      assert.equal(out.freeHouse, house)
+      assert.equal(out.freeCharge, -delta * wh)
+    }
+  }
+})
+
+test('new bytes, missing or swapped pins and mismatched listings cannot inherit the minimum', () => {
+  for (const controlled of [true, false]) {
+    const source = dodo(controlled)
+    const prior = input(source)
+    for (const change of [
+      { type: 'MARKET' },
+      { effectiveFrom: at },
+      { effectiveTo: at },
+      { geography: { distributors: ['Ausgrid'] } },
+    ]) {
+      const capture = { ...prior.capture, listing: { ...prior.capture.listing, ...change } }
+      const c = buildCatalogue(at, [{ capture, selection: prior.selection }], [])
+      const v = c.versions[0]!
+      assert.equal(v.family, 'dodo')
+      assert.equal(v.freeWindow?.reviewedSolarSharer, false)
+    }
+    for (const change of ['missing', 'swapped', 'changed']) {
+      const next = dodo(controlled)
+      if (change === 'missing') delete next.selection.solarSharerSha256
+      if (change === 'swapped')
+        next.selection.solarSharerSha256 = dodo(!controlled).selection.solarSharerSha256!
+      if (change === 'changed') Object.assign(next.electricityContract, { terms: 'New terms.' })
+      const r = row({}, next)
+      assert.equal(r.solarSharer, null)
+      assert.equal(r.summer.netAUD.status, 'indicative')
+      if (controlled)
+        assert.deepEqual(r.winter.netAUD, { status: 'held', reasons: ['daily-tier-unconfirmed'] })
+      else assert.deepEqual(r.winter, row().winter)
+    }
+  }
+})
+
+test('the listing starts at its own instant and the minimum ends at Adelaide midnight independently of exports', () => {
+  for (const controlled of [true, false]) {
+    const source = dodo(controlled)
+    const c = buildCatalogue(at, [input(source)], [])
+    const before = new Date(Date.parse(source.effectiveFrom) - 1).toISOString()
+    assert.deepEqual(compareHome(c, { at: before, home }).versions, {})
+    assert.equal(row({ at: source.effectiveFrom }, source).solarSharer?.dailyKWh, 24)
+    const last = row({ at: '2027-06-30T14:29:59.999Z', home: batteryOnly }, source)
+    assert.equal(last.solarSharer?.dailyKWh, 24)
+    assert.equal(last.winter.netAUD.status, 'indicative')
+    const expired = row({ at: '2027-06-30T14:30:00Z', home: batteryOnly }, source)
+    assert.equal(expired.solarSharer, null)
+    assert.equal(expired.winter.creditAUD, '0')
+    assert.equal(expired.winter.netAUD.status, controlled ? 'held' : 'indicative')
+    if (controlled) assert.equal(expired.winter.purchasesAUD, null)
+    assert.throws(() => row({}, { ...source, effectiveFrom: at }), /Unreviewed/)
+    assert.throws(
+      () => row({}, Object.assign(source, { effectiveTo: '2027-06-30T00:00:00Z' })),
+      /Unreviewed/,
+    )
+  }
 })
 
 test('panels and inverter each have their own inclusive 10 kW credit test', () => {
@@ -342,6 +425,12 @@ test('standing identity, circuit, exact revision and meter requirements gate the
       JSON.stringify(c),
       /description|ongoing contract|electricityContract|sha256/,
     )
+    assert.throws(() =>
+      compareHome({ ...c, schema: 'home-9', rulesId: 'adelaide-9' } as unknown as typeof c, {
+        at,
+        home,
+      }),
+    )
     assert.throws(() => row({}, { ...source, type: 'MARKET' }))
     for (const change of [{ planId: 'OTHER@EME' }, { lastUpdated: at }, { endpoint: 'another' }]) {
       const v = dodo(controlled)
@@ -370,6 +459,17 @@ test('standing identity, circuit, exact revision and meter requirements gate the
     const v = c.versions[0]!
     assert.equal(v.family, 'dodo')
     for (const change of [
+      { endpoint: 'other' },
+      { lastUpdated: at },
+      { planId: 'OTHER@EME' },
+      { effectiveFrom: at },
+      { effectiveTo: '2027-06-30T00:00:00Z' },
+      { controlledLoad: !controlled },
+      { freeWindow: { ...v.freeWindow, reviewedSolarSharer: 'yes' } },
+      { freeWindow: { ...v.freeWindow, listedDailyKWh: controlled ? 24 : null } },
+      {
+        freeWindow: { ...v.freeWindow, excessAUDPerKWh: controlled ? v.purchases!.shoulder : null },
+      },
       { creditLimits: { inverterKW: 12, panelsKW: 10 } },
       { freeWindow: null },
       { freeWindow: { ...v.freeWindow, listedDailyKWh: 24, excessAUDPerKWh: '0.20' } },

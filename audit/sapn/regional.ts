@@ -124,6 +124,7 @@ export function replay(
       household: example
         ? {
             family: example.facts.family,
+            ...(example.solarSharer ? { solarSharer: example.solarSharer } : {}),
             checks: example.checks,
             eligibility: example.eligibility,
             gridPermission: example.gridPermission,
@@ -189,6 +190,7 @@ export function regionalCoverage(
       family,
       controlledLoad: false,
       fairUseExampleKWh: family === 'free4' ? 24 : null,
+      ...(family === 'dodo' ? { solarSharerSha256: sha256 } : {}),
       ...(family === 'solarmax' ? { eveningOrder: 'volume-first' } : {}),
     },
   }))

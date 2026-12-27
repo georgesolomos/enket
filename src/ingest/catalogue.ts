@@ -31,6 +31,8 @@ import {
 // or infer an allowance from a zero rate with no volume.
 export type Selection = {
   scope: Scope
+  // Trusted private review pin, independent of a newly observed digest.
+  solarSharerSha256?: string
   family: Version['family']
   eveningOrder?: EveningOrder
   signupNote?: Four4freeTerms['signupNote']
@@ -184,7 +186,11 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
   if (family === 'dodo') {
     if (fairUseExampleKWh !== null || s.eveningOrder !== undefined)
       throw Error('Unexpected Dodo assumptions')
-    return { ...identity, ...dodoTerms(o, controlledLoad, active) }
+    return {
+      ...identity,
+      endpoint: 'dodo',
+      ...dodoTerms(o, controlledLoad, active, s.solarSharerSha256),
+    }
   }
   if (family === 'solarmax') {
     if (controlledLoad || fairUseExampleKWh !== null) throw Error('Unexpected SolarMax assumptions')
@@ -224,6 +230,13 @@ export function buildCatalogue(
   const versions = inputs.map(({ capture, selection }) =>
     project(observe(capture, area), selection, active),
   )
-  const content = { schema: 'home-9', rulesId: 'adelaide-9', ...area, observedAt, versions, quote }
+  const content = {
+    schema: 'home-10',
+    rulesId: 'adelaide-10',
+    ...area,
+    observedAt,
+    versions,
+    quote,
+  }
   return catalogue.parse({ ...content, catalogueId: hash(canonical(content)) })
 }
