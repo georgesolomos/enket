@@ -551,6 +551,10 @@ Leave broader eligibility questions, additional discount types and new retailer 
 
 Keep real tariff approvals separate. Clock precedence, circuit scope, tariff eligibility, resets, excess prices, energy origin and benefit interactions remain open. OVO fair use and ZEROHERO’s conflicting periods do not authorise daily settlement. Real sign-off on Future X remains pending.
 
+### P9 · Architecture review after EVMax
+
+**Queued after EVMax** · When handing over the completed EVMax milestone, make the [architecture review](audit/p9-review-brief.md) the next task before expanding SA coverage. Start a fresh chat with the [copyable prompt](audit/p9-review-brief.md#prompt-for-the-next-chat). Trace the winter refill and compare the cost of adding a familiar offer with introducing the EVMax sale decision. Record findings and recommendations first. Keep any refactoring in a separate milestone.
+
 ### Before public use
 
 - Expand beyond the selected offers only after checking plan variants, network conditions and current source evidence. Retain unverified cases. Measure coverage separately for displayed features, hardware bounds and priced plans. AGL Battery Rewards remains partial. Wholesale simulation stays deferred.
