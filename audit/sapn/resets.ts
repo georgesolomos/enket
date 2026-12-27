@@ -1,13 +1,15 @@
-// Additional noon shapes in the pinned SA archive. Test a stated daily
-// quantity against the listed period without choosing a settlement rule.
+// Keep the original import period for audit. Only verified Solar Sharer
+// revisions can resolve a conflicting period using the regulated window.
 import { z } from 'zod'
+import { solarSharerWindow } from '../../src/home/solar-sharer.ts'
 import { junePair } from '../../src/home/midday.ts'
 import type { NormalisedOffer } from '../../src/offer.ts'
 import { onDate, timingFor } from '../../src/opportunities/window.ts'
-import { noonPeriod } from '../discovery/population.ts'
+import { reviewedSolarSharer, type SolarSharerReview } from './solar-sharer.ts'
+import { noonPeriod, type DiscoveryCapture } from '../discovery/population.ts'
 import { excessPrice, generalCircuit, inclusiveSchedule } from './midday.ts'
 
-const dates = ['2027-06-12', '2027-06-13']
+const dates = ['2027-06-12', '2027-06-13'] as const
 const incentive = z.tuple([z.object({ description: z.string() })])
 function wording(c: NormalisedOffer['detail']['electricityContract']) {
   const note = incentive.safeParse(c['incentives']).data?.[0].description ?? ''
@@ -19,7 +21,13 @@ function wording(c: NormalisedOffer['detail']['electricityContract']) {
   }
 }
 
-export function resetEvidence(offer: NormalisedOffer, at: string, excluded: boolean) {
+export function resetEvidence(
+  item: DiscoveryCapture,
+  at: string,
+  excluded: boolean,
+  reviews?: readonly SolarSharerReview[],
+) {
+  const { offer } = item
   const p = offer.interpretation
   const period = noonPeriod(p)
   // The existing single-window study already covers daily import-only cases.
@@ -29,7 +37,7 @@ export function resetEvidence(offer: NormalisedOffer, at: string, excluded: bool
   const band = p.imports.bands.find((b) => b.path + '/rates/0' === tier.path)!
   const circuit = generalCircuit(c)
   const notes = wording(c)
-  const conflict = period === 'P1Y' && notes.daily
+  const sourceConflict = period === 'P1Y' && notes.daily
   // Respect the prior revision-specific product page check in normalise.
   const hoursHold = offer.blockers.some(
     (b) => b.affects === 'imports' && b.path === '/electricityContract/tariffPeriod',
@@ -38,12 +46,12 @@ export function resetEvidence(offer: NormalisedOffer, at: string, excluded: bool
     period,
     circuit,
     notes,
-    conflict,
+    sourceConflict,
     hoursHold,
     meterTypes: offer.constraints.meterTypes,
     excessAUDPerKWh: excessPrice(band),
   }
-  const held = (reason: string) => ({ ...facts, reason, samples: null })
+  const held = (reason: string) => ({ ...facts, reason, regulated: null, samples: null })
   if (excluded) return held('excluded')
   if (p.clock !== 'LOCAL' || c.tariffPeriod[0]!['timeZone'] !== undefined) return held('clock')
   if (!inclusiveSchedule(offer, band, dates)) return held('schedule')
@@ -59,24 +67,39 @@ export function resetEvidence(offer: NormalisedOffer, at: string, excluded: bool
     )
       return held('revision')
   }
-  const reason = hoursHold
-    ? 'conflicting-hours'
-    : !circuit
-      ? 'circuit'
-      : !notes.noon || !notes.daily
-        ? 'wording'
-        : null
-  const hours = { from: '12:00', until: '15:00' }
-  const volume = tier.volume!
+  const reviewed = reviewedSolarSharer(item, reviews)
+  const regulated = solarSharerWindow(reviewed, dates[0])
+  // This replay only models two identical local noon windows within one determination.
+  if (
+    reviewed &&
+    (!regulated ||
+      !solarSharerWindow(reviewed, dates[1]) ||
+      regulated.from !== '12:00' ||
+      regulated.until !== '15:00')
+  )
+    return held('regulatory-scope')
+  function hold() {
+    if (hoursHold) return 'conflicting-hours'
+    if (!circuit) return 'circuit'
+    if (!notes.noon || !notes.daily) return 'wording'
+    if (period === 'P1Y' && !regulated) return 'unverified-reset'
+    return null
+  }
+  const reason = hold()
+  const hours = regulated
+    ? { from: regulated.from, until: regulated.until }
+    : { from: '12:00', until: '15:00' }
+  const dailyKWh = regulated?.dailyKWh ?? tier.volume!
   function compare(solar: boolean) {
     const input = { at, home: { postcode: '5000', solar, battery: true } }
-    return {
-      daily: junePair(input, hours, reason ? null : { dailyKWh: volume }),
-      sharedFull: !reason && conflict ? junePair(input, hours, { sharedOpeningKWh: volume }) : null,
-      sharedSpent: !reason && conflict ? junePair(input, hours, { sharedOpeningKWh: 0 }) : null,
-    }
+    return junePair(input, hours, reason ? null : { dailyKWh })
   }
-  return { ...facts, reason, samples: { dates, heating: compare(false), withSolar: compare(true) } }
+  return {
+    ...facts,
+    regulated,
+    reason,
+    samples: { dates, heating: compare(false), withSolar: compare(true) },
+  }
 }
 
 export function resetCounts(rows: { resets: ReturnType<typeof resetEvidence> }[]) {
@@ -87,11 +110,12 @@ export function resetCounts(rows: { resets: ReturnType<typeof resetEvidence> }[]
     dailyPeriod: n((r) => r.period === 'P1D'),
     annualPeriod: n((r) => r.period === 'P1Y'),
     dailyMention: n((r) => r.notes.daily),
-    resetConflict: n((r) => r.conflict),
+    sourceConflict: n((r) => r.sourceConflict),
+    regulatedDaily: n((r) => !!r.regulated),
+    unresolvedReset: n((r) => r.sourceConflict && !r.regulated),
     hoursHold: n((r) => r.hoursHold),
     controlled: n((r) => r.circuit === 'with-controlled-load'),
     physical: n((r) => !!r.samples),
-    dailyExample: n((r) => !!r.samples?.heating.daily.conditional),
-    alternatives: n((r) => !!r.samples?.heating.sharedFull),
+    dailyExample: n((r) => !!r.samples?.heating.conditional),
   }
 }

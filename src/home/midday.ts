@@ -26,7 +26,7 @@ const hoursSchema = z
   .refine((w) => !w.timer || (w.from <= w.timer.from && w.timer.until <= w.until))
 const limit = z.int().nonnegative()
 const window = hoursSchema.safeExtend({ assumedDailyKWh: limit.nullable() })
-const assumption = z
+const pairAllowance = z
   .union([
     z.strictObject({ dailyKWh: limit }),
     z.strictObject({
@@ -142,22 +142,22 @@ function allocate({ house, useful }: ReturnType<typeof opportunity>, balance: bi
 export function junePair(
   input: HomeRequest,
   hours: z.infer<typeof hoursSchema>,
-  hypothesis: z.infer<typeof assumption>,
+  inputAllowance: z.infer<typeof pairAllowance>,
   middayKW = winterMiddayKW,
 ) {
   const day = opportunity(input, hoursSchema.parse(hours), 6, middayKW)
-  const assumed = assumption.parse(hypothesis)
-  if (!assumed) return { ...day.facts, assumed, conditional: null }
-  const daily = 'dailyKWh' in assumed
+  const allowance = pairAllowance.parse(inputAllowance)
+  if (!allowance) return { ...day.facts, allowance, conditional: null }
+  const daily = 'dailyKWh' in allowance
   const opening = daily
-    ? BigInt(assumed.dailyKWh) * kWh
-    : (BigInt(Math.round(assumed.sharedOpeningKWh * 100)) * kWh) / 100n
+    ? BigInt(allowance.dailyKWh) * kWh
+    : (BigInt(Math.round(allowance.sharedOpeningKWh * 100)) * kWh) / 100n
   const first = allocate(day, opening)
   const second = allocate(day, daily ? opening : first.remaining)
   const total = first.freeCharge + second.freeCharge
   return {
     ...day.facts,
-    assumed,
+    allowance,
     conditional: {
       first: first.split,
       second: second.split,

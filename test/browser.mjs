@@ -18,6 +18,7 @@ import { zerohero, heroCatalogue } from './zerohero-fixture.ts'
 import { buildCatalogue } from '../src/ingest/catalogue.ts'
 import { at, pilot, correction, input as homeInput, versions, anytime } from './home-fixture.ts'
 import { compareHome, exportReport, importReport, replayReport, summaryCSV } from '../src/engine.ts'
+import { solarSharerWindow } from '../src/home/solar-sharer.ts'
 import { junePair, middayCharging } from '../src/home/midday.ts'
 import { compareWindows } from '../src/comparison/windows.ts'
 import { fixture, input as windowInput } from './window-fixture.ts'
@@ -319,50 +320,47 @@ const pairCases = [batteryOnly, both, { ...batteryOnly, gridCharging: 'decline' 
     ].map((assumption) => [input, { from: '12:00', until: '15:00' }, assumption]),
 )
 
+const solarSharerCases = [
+  ...['SA Power Networks', 'Ausgrid', 'Endeavour Energy', 'Essential Energy', 'Energex'].map(
+    (distributor) => [{ distributor, retailerDailyKWh: 24 }, '2027-06-12'],
+  ),
+  [{ distributor: 'SA Power Networks', retailerDailyKWh: 30 }, '2026-07-01'],
+  [{ distributor: 'SA Power Networks', retailerDailyKWh: null }, '2027-06-30'],
+  [{ distributor: 'SA Power Networks', retailerDailyKWh: 24 }, '2027-07-01'],
+  [null, '2027-06-12'],
+]
+
 const worker = await browserBundle('test/worker.mjs')
 const browser = await launchTestBrowser()
 try {
   const page = await browser.newPage()
-  const { results, windows, blocks, dispatch, homes, midday, pairs } = await page.evaluate(
-    ({
-      source,
-      fixtures,
-      generatedAt,
-      windowCases,
-      blockCases,
-      dispatchCases,
-      homeCases,
-      middayCases,
-      pairCases,
-    }) =>
-      new Promise((resolve, reject) => {
-        const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
-        const worker = new Worker(url)
-        worker.onmessage = (e) => resolve(e.data)
-        worker.onerror = (e) => reject(Error(e.message + ' at worker line ' + e.lineno))
-        worker.postMessage({
-          fixtures,
-          generatedAt,
-          windowCases,
-          blockCases,
-          dispatchCases,
-          homeCases,
-          middayCases,
-          pairCases,
-        })
-        setTimeout(() => reject(Error('Worker timed out')), 15000)
-      }),
-    {
-      source: worker.text,
-      fixtures,
-      generatedAt,
-      windowCases,
-      blockCases,
-      dispatchCases,
-      homeCases,
-      middayCases,
-      pairCases,
-    },
+  const { results, windows, blocks, dispatch, homes, midday, pairs, solarSharer } =
+    await page.evaluate(
+      ({ source, ...cases }) =>
+        new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
+          const worker = new Worker(url)
+          worker.onmessage = (e) => resolve(e.data)
+          worker.onerror = (e) => reject(Error(e.message + ' at worker line ' + e.lineno))
+          worker.postMessage(cases)
+          setTimeout(() => reject(Error('Worker timed out')), 15000)
+        }),
+      {
+        source: worker.text,
+        fixtures,
+        generatedAt,
+        windowCases,
+        blockCases,
+        dispatchCases,
+        homeCases,
+        middayCases,
+        pairCases,
+        solarSharerCases,
+      },
+    )
+  assert.deepEqual(
+    solarSharer,
+    solarSharerCases.map((args) => solarSharerWindow(...args)),
   )
   assert.deepEqual(
     pairs,
@@ -396,7 +394,7 @@ try {
     assert.deepEqual(replay, snapshot)
   }
   console.log(
-    `Node and Chromium worker matched ${homeCases.length} household comparisons, ${middayCases.length} midday charging examples, ${pairCases.length} June pairs,` +
+    `Node and Chromium worker matched ${homeCases.length} household comparisons, ${middayCases.length} midday charging examples, ${pairCases.length} June pairs, ${solarSharerCases.length} Solar Sharer checks,` +
       ' daily block dispatch and settlement, conditional windows, report replay, CSV, both Adelaide DST transitions and ±0.5 cent ties.',
   )
 } finally {

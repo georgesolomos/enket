@@ -79,7 +79,7 @@ export function excessPrice(band: Band) {
     : null
 }
 
-export function inclusiveSchedule(offer: NormalisedOffer, band: Band, dates: string[]) {
+export function inclusiveSchedule(offer: NormalisedOffer, band: Band, dates: readonly string[]) {
   const p = offer.interpretation
   const c = offer.detail.electricityContract
   return (

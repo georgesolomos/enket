@@ -139,7 +139,7 @@ export function studyCoverage(
       ...row,
       midday: skip ? null : middayEvidence(offer, at, excluded),
       seasonal: skip ? null : seasonalEvidence(offer, at, excluded),
-      resets: skip ? null : resetEvidence(offer, at, excluded),
+      resets: skip ? null : resetEvidence(inDate[i]!, at, excluded),
       usage,
       pilotVetoes: screen.vetoes,
       pilotExclusions: screen.plan.reasons.filter((r) => r.status === 'ineligible'),
