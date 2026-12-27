@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { middayInventory, population } from '../../../audit/discovery/population.ts'
+import { matchHistorical } from '../../../audit/sapn/historical.ts'
 import { middayEvidence } from '../../../audit/sapn/midday.ts'
 import { studyCoverage } from '../../../audit/sapn/study.ts'
 import { dodo } from '../../fixtures/offers/dodo.ts'
+import { studyAt } from '../../fixtures/archived.ts'
 import { at } from '../../fixtures/home.ts'
 import { band } from '../../fixtures/tariff.ts'
 import { input } from '../../fixtures/catalogue.ts'
@@ -17,6 +19,7 @@ function source(
     contract?: object
     period?: object
     tier?: object
+    start?: string
     end?: string
   } = {},
 ) {
@@ -55,9 +58,16 @@ function source(
     ],
     ...options.contract,
   }
-  const item = { ...base, electricityContract, effectiveTo: options.end }
+  const item = {
+    ...base,
+    electricityContract,
+    effectiveFrom: options.start ?? base.effectiveFrom,
+    ...(options.end && { effectiveTo: options.end }),
+  }
   item.selection.scope = { ...base.selection.scope, endpoint: 'sample', planId: id }
-  return input(item).capture
+  const { capture } = input(item)
+  if (options.end) capture.listing['effectiveTo'] = options.end
+  return capture
 }
 function check(options: Parameters<typeof source>[1], excluded = false) {
   return middayEvidence(population([source('test@EME', options)])[0]!.offer, at, excluded)
@@ -190,5 +200,70 @@ describe('Midday windows in the study', () => {
       missingUnit: 1,
       multipleTiers: 1,
     })
+  })
+})
+
+describe('Matching discovery windows to the later SA study', () => {
+  it('keeps a Saturday with no tier left distinct from a Monday without a window', () => {
+    const weekend = source('weekend@EME', { weekend: true, controlled: true })
+    const noon = source('noon@EME')
+    const study = studyCoverage(studyAt, population([noon, weekend]), [])
+
+    const report = matchHistorical(population([weekend]), study)
+
+    assert.equal(report.discovery.at, '2026-12-25T00:00:00Z')
+    assert.equal(report.study.at, '2026-12-26T05:17:18.132Z')
+    assert.equal(report.discovery.withWindows.captures, 1)
+    assert.equal(report.study.withWindows.captures, 2)
+    assert.equal(report.matches.length, 1)
+    const match = report.matches[0]!
+    assert.equal(match.planId, 'weekend@EME')
+    assert.equal(match.controlledLoadBlocks, 1)
+    assert.deepEqual(match.meterTypes, ['Type 4', 'Type 4a'])
+    const { heating, mondayWindow } = match.midday!.samples!
+    assert.equal(heating.conditional!.firstChargeKWh, '0')
+    assert.equal(heating.permission, 'unknown')
+    assert.equal(mondayWindow, false)
+    assert.equal(report.discovery.withWindows.householdExamples, 0)
+    assert.doesNotMatch(JSON.stringify(report), /"electricityContract"|"raw"|"description"/)
+  })
+
+  it('identical hours, ID and update cannot carry evidence across a changed response', () => {
+    const noon = source('noon@EME')
+    const changed = { ...noon, raw: Buffer.concat([noon.raw, Buffer.from('\n')]) }
+    const study = studyCoverage(studyAt, population([changed]), [])
+
+    assert.throws(() => matchHistorical(population([noon]), study), /Changed response/)
+  })
+
+  it('the same ID at another endpoint cannot supply the missing study row', () => {
+    const noon = source('noon@EME')
+    const study = studyCoverage(studyAt, population([{ ...noon, endpoint: 'other' }]), [])
+
+    assert.throws(() => matchHistorical(population([noon]), study), /Expected one in-date/)
+  })
+
+  it('a discovery listing with different network evidence stops the match', () => {
+    const noon = source('noon@EME')
+    const study = studyCoverage(studyAt, population([noon]), [])
+    noon.listing['geography'] = { includedPostcodes: ['5000'], distributors: ['Other'] }
+
+    assert.throws(() => matchHistorical(population([noon]), study), /Study mismatch geography/)
+  })
+
+  it('a revision starting between decisions stays outside the earlier comparison', () => {
+    const captures = population([source('new@EME', { start: '2026-12-25T00:00:01Z' })])
+    const study = studyCoverage(studyAt, captures, [])
+
+    assert.equal(study.inDate.captures, 1)
+    assert.throws(() => matchHistorical(captures, study), /Outside discovery dates/)
+  })
+
+  it('a revision ending at the study instant cannot match through the omitted list', () => {
+    const captures = population([source('old@EME', { end: studyAt })])
+    const study = studyCoverage(studyAt, captures, [])
+
+    assert.equal(study.omitted[0]?.reason, 'expired')
+    assert.throws(() => matchHistorical(captures, study), /Expected one in-date/)
   })
 })

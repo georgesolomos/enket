@@ -42,16 +42,46 @@ Each measure counts a capture at most once. The columns overlap. A physical limi
 | GloBird ZEROHERO · GLO1127666MRE2@EME | Charging has a physical bound only because daily and 28-day terms conflict. The separate 9.425 kWh export fits the conditional 15 kWh incentive. The annual example assumes a daily reset and an inclusive credit. |
 | OVO Free 4 · OVO704475MRE26@EME | The 9.2 kWh hardware limit survives the missing volume. The household example can show charging under a 24 kWh assumption. Stale feed-in dates hold both seasonal nets and the annual amount. |
 | Dodo Solar Sharer · DOD1110329SRE1@EME | No pinned P7 study. The reviewed household rule keeps seasonal examples, with the annual amount held because the retailer credit ends in June 2027. |
-| Alinta · ALI1138361SRE2@EME | Local noon tier with controlled load. Check circuit scope and network tariff. |
-| CovaU · COV1117999SRE1@EME | Noon uses the listed AEST clock. A local timer would shift the opportunity in Adelaide. |
-| Future X · FXP1125577SRE1@EME | Local noon tier with a 0.17875636 AUD/kWh tail. The offer ends in June 2027. The flat control has a different ID. |
-| GloBird · GLO1128317SRE2@EME | Local noon tier with controlled load. No basis to transfer ZEROHERO benefits. |
-| Lumo · LUM1116702SRE3@EME | Local noon tier. Check network tariff and benefit conditions. |
-| Powershop · PSH1221650SRE1@EME | Local noon tier with controlled load. Confirm circuit and network tariff. |
-| Radian · IOR1219569MRE1@EME | Weekend tier only. Weekday charging cannot use this window. |
-| Radian · IOR1219570MRE1@EME | Same weekend hours with controlled load. Which circuit can use the tier remains open. |
-| CovaU EVMax · COV1117615MRE3@EME | Timed exports only. Listed 2¢/kWh from 16:00 through 22:59 AEST and zero otherwise. No assumption that stored energy qualifies. |
-
-The seven noon tiers from Dodo through Powershop list 24 kWh at zero from 12:00 through 14:59 daily. Only Dodo has a matching household rule. Both weekend tiers list 15 kWh at zero from 10:00 through 15:59 on Saturday and Sunday, then 0.072727 AUD/kWh. The last nine rows have neither a matching study nor a household rule. Matching hours and volumes alone cannot establish a shared allowance, reset, circuit or permission.
 
 The other 58 regional records have no recognised window. Future X Anytime (FXP1125552SRE1@EME) supplies the fifth household example and both seasonal nets. Its offer ends inside the example year. The other 57 stay outside the worked selection.
+
+## Nine exact matches to the 26 December study
+
+**Radian gives a battery-only home two different reasons to skip a free refill.** On Monday 14 June 2027 there is no zero tier. On Saturday 12 June, the tier runs 10 am–4 pm local. Heating at 4.7 kW from 11 am to 3 pm takes 18.8 kWh. Reserving the house's share first exhausts the 15 kWh and leaves 3.8 kWh above it. The battery could physically take 17.2 kWh through the 6 kW connection, yet **0 kWh** remains in the first tier. Charging before the heating starts could move more household use to the second price.
+
+Both versions list Saturday and Sunday, 15 kWh per day on general usage, then 0.072727 AUD/kWh. Both require a Type 4 meter in the feed. Keep the separate controlled-load circuit outside the split. With the same 32 kWh usable battery, reducing demand to 1 kW leaves **11 kWh** for Saturday charging. With the original heating and 10 kW of example June solar, **9.3964 kWh** of grid input covers the remaining refill. See the [independent quantities and assumptions](study.md#which-limit-matters). None of these examples establishes access or a right to charge.
+
+### Reproduce the match
+
+Run `mise exec -- node audit/sapn/study.mjs --historical` with both private archives. Keep the JSON local. [Portable tests](../../test/integration/audit/midday.test.ts) run without either archive.
+
+The [cross-check](historical.ts) starts with the **13/71** discovery geography sample at `2026-12-25T00:00:00Z`. Four windows already have household examples. Each of the other nine matches exactly one of the **90/624** in-date windows at `2026-12-26T05:17:18.132Z`. All nine belong to the [73 without household examples](study.md#coverage-of-all-73-unmatched-records). The two samples overlap. Their counts stay separate.
+
+Both archives resolve 5000 to SA Power Networks for these records. The check reconciles listing and detail, then requires the same endpoint, full ID, update instant, SHA-256 of the original bytes and effective bounds. It checks the discovery instant separately because geography alone does not filter expired plans. The [study loader](study.ts) pins the later manifest and verifies the accepted objects. All nine still need confirmation in both pilot screens. The Type 4 pilot supplies no meter answer for a new visitor.
+
+Times below are UTC. Effective dates start at midnight and exclude the end. A dash means no listed end. The JSON includes the full digests, both screens, circuit counts, source windows and study samples.
+
+| Endpoint and full ID | Last update | Effective from / to | Listed meter types | What to check |
+| --- | --- | --- | --- | --- |
+| radian · IOR1219569MRE1@EME | 2026-11-18 04:53:15.978 | 2026-11-18 / — | 4 | General usage, weekend timer |
+| radian · IOR1219570MRE1@EME | 2026-11-18 04:53:16.438 | 2026-11-18 / — | 4 | Same timer, separate controlled load |
+| alinta · ALI1138361SRE2@EME | 2026-07-09 05:07:16.178 | 2026-07-09 / — | 4, 4a, 5 | Controlled load, network tariff, contract and qualifications |
+| covau · COV1117999SRE1@EME | 2026-06-30 14:06:51.067 | 2026-07-01 / — | 4, 4a | Fixed AEST and qualifications |
+| future-x · FXP1125577SRE1@EME | 2026-07-01 00:32:10.606 | 2026-07-01 / 2027-06-30 | 4, 4a | Expiry and 0.17875636 AUD/kWh tail. Keep the flat control separate |
+| globird · GLO1128317SRE2@EME | 2026-07-03 07:56:30.462 | 2026-07-03 / 2027-06-30 | 4 | Expiry and controlled load. No ZEROHERO benefits inferred |
+| lumo · LUM1116702SRE3@EME | 2026-12-14 14:05:26.023 | 2026-12-15 / — | 4, 4a | Meter clock, network tariff and reasonable use on primary load |
+| powershop · PSH1221650SRE1@EME | 2026-12-09 14:05:25.109 | 2026-12-10 / — | 4, 4a, 5 | Controlled load, network tariff and qualifications |
+| covau · COV1117615MRE3@EME | 2026-09-30 14:08:00.190 | 2026-10-01 / — | 4, 4a | EVMax smart meter, fixed AEST and export origin |
+
+**Six daily windows** list 24 kWh from noon through 14:59 every day. The Saturday and Monday schedules both include this tier. In June, five run noon–3 pm local. CovaU's AEST field gives 11:30 am–2:30 pm in Adelaide. At 4.7 kW, the house takes 14.1 kWh inside either window. Connection headroom limits battery input to **3.9 kWh**, leaving 6 kWh of the assumed shared tier unused. Keep this a conditional split. The match establishes no regulated entitlement or verified reset.
+
+**EVMax** lists 2¢/kWh from 16:00 through 22:59 AEST and zero otherwise. [One spare solar kWh](study.md#when-to-sell-spare-solar) sold directly at 4 pm Adelaide time would earn zero in January and 2¢ in June. Waiting until 8:30 pm would deliver 0.9025 kWh after losses, worth 1.805¢ in either month if eligible. This changes the preferred sale time without establishing actual surplus, storage room or permission.
+
+### Proposed partial results in compareHome
+
+The [current evaluator](../../src/home/compare.ts) builds recurring seasonal days and looks for purchase and retailer terms. Feeding a Saturday quantity into that path would overstate weekday charging. Keep the [P8b version key and tagged amounts](../p8b.md#one-local-comparison) and distinguish a dated opportunity from a seasonal estimate.
+
+- Project a strict, versioned window variant through the private catalogue builder. Carry the exact revision key, dates, listed meter types, circuit, tariff clock, applicable days, hours, tier and tail or export prices, and supported assumptions. Keep paths, prose, raw bytes and audit modules out of the worker. Validate complete example days against the revision and benefit dates.
+- Return each partial entry under `versions[key]` with facts, checks, eligibility, permissions and dated examples. For Radian, Monday is `inapplicable` with reason `no-window`. Saturday has a physical ceiling and an `indicative` first-tier input of `"0"` under the shared daily, house-first assumption. If the split lacks support, mark it `held` and preserve independent limits. Recompute [June charging](../../src/home/midday.ts) from the actual request. Declining grid charging removes the refill while preserving household use.
+- For EVMax, keep the [one-kWh sensitivity](../../src/home/surplus.ts) separate from proposed dispatch. A sale requires suitable equipment, spare energy and willingness. Retain the listed schedule when a sale is unavailable. Keep direct and stored rights separate.
+- Hold summer, winter and annual nets for all nine. Omit unsupported flows from comparisons and picks. Count dated examples separately from the four worked window versions. Test the mixed catalogue through Node and the worker before extending the selection.

@@ -68,13 +68,7 @@ export function loadStudy(
   })
   const captures = population(sources)
   assert.equal(captures.length, Object.keys(details).length, 'Unmatched study detail')
-  for (const {
-    capture: { listing },
-    offer: { detail },
-  } of captures) {
-    for (const field of ['geography', 'effectiveFrom', 'effectiveTo', 'type'])
-      assert.deepEqual(detail[field], listing[field], 'Study mismatch ' + field)
-  }
+  for (const item of captures) checkStudyListing(item)
   const targets = selections.map((selection) => {
     const { endpoint, planId } = selection.scope
     const ref = details[endpoint + '/' + planId]
@@ -84,7 +78,12 @@ export function loadStudy(
   return { at: started, captures, targets }
 }
 
-function outside({ offer }: DiscoveryCapture, now: number) {
+export function checkStudyListing({ capture: { listing }, offer: { detail } }: DiscoveryCapture) {
+  for (const field of ['geography', 'effectiveFrom', 'effectiveTo', 'type'])
+    assert.deepEqual(detail[field], listing[field], 'Study mismatch ' + field)
+}
+
+export function outsideStudy({ offer }: DiscoveryCapture, now: number) {
   if (!matchesGeography(offer, postcode, distributor)) return 'geography'
   const { effectiveFrom: start, effectiveTo: end } = offer.constraints
   if (!start || end === 'invalid' || (end && Date.parse(end) <= Date.parse(start)))
@@ -103,7 +102,7 @@ export function studyCoverage(
   const omitted = []
   const inDate: DiscoveryCapture[] = []
   for (const item of captures) {
-    const reason = outside(item, now)
+    const reason = outsideStudy(item, now)
     if (!reason) inDate.push(item)
     else {
       const {

@@ -25,7 +25,8 @@ const { at, captures, targets } = loadStudy(
   ),
 )
 assert.equal(at, studyAt)
-const { omitted, results, ...summary } = studyCoverage(at, captures, targets)
+const study = studyCoverage(at, captures, targets)
+const { omitted, results, ...summary } = study
 assert.deepEqual(summary.scope, { captures: 681, free: 84, timed: 27, both: 13, either: 98 })
 assert.equal(omitted.length, 57)
 assert.ok(omitted.every((r) => r.reason === 'expired'))
@@ -467,7 +468,52 @@ function amount(a) {
   return a.status === 'indicative' ? Number(a.value).toFixed(2) : a.reasons.join(', ')
 }
 
-if (process.argv.includes('--json')) {
+if (process.argv.includes('--historical')) {
+  // Only the cross-check needs the earlier discovery archive.
+  const { discoveryCaptures } = await import('../discovery/captures.mjs')
+  const { matchHistorical } = await import('./historical.ts')
+  const report = matchHistorical(discoveryCaptures(), study)
+  assert.equal(report.discovery.at, '2026-12-25T00:00:00Z')
+  assert.equal(report.discovery.region.captures, 71)
+  assert.equal(report.discovery.withWindows.captures, 13)
+  assert.equal(report.discovery.withWindows.householdExamples, 4)
+  assert.deepEqual(report.matches.map((r) => r.endpoint + '/' + r.planId).sort(), [
+    'alinta/ALI1138361SRE2@EME',
+    'covau/COV1117615MRE3@EME',
+    'covau/COV1117999SRE1@EME',
+    'future-x/FXP1125577SRE1@EME',
+    'globird/GLO1128317SRE2@EME',
+    'lumo/LUM1116702SRE3@EME',
+    'powershop/PSH1221650SRE1@EME',
+    'radian/IOR1219569MRE1@EME',
+    'radian/IOR1219570MRE1@EME',
+  ])
+  for (const r of report.matches) {
+    assert.equal(r.discoveryScreen.status, 'needs-confirmation')
+    assert.equal(r.studyScreen.status, 'needs-confirmation')
+    assert.ok(r.meterTypes?.includes('Type 4'))
+    if (r.endpoint === 'radian') {
+      assert.deepEqual(r.meterTypes, ['Type 4'])
+      assert.equal(r.midday.shape, 'weekend-15kWh')
+      assert.equal(r.midday.notes.generalOnlyMention, true)
+      assert.equal(r.midday.notes.dailyMention, true)
+      assert.equal(r.midday.excessAUDPerKWh, '0.072727')
+      assert.equal(r.midday.samples.mondayWindow, false)
+      assert.equal(r.midday.samples.heating.conditional.firstChargeKWh, '0')
+      assert.equal(r.controlledLoadBlocks, r.planId === 'IOR1219570MRE1@EME' ? 3 : null)
+    } else if (r.planId === 'COV1117615MRE3@EME') {
+      assert.equal(r.surplus.product, 'evmax')
+      assert.equal(r.surplus.january.at16.shiftGainAUD, '0.01805')
+      assert.equal(r.surplus.june.at16.shiftGainAUD, '-0.00195')
+    } else {
+      assert.equal(r.midday.shape, 'daily-24kWh')
+      assert.equal(r.midday.samples.mondayWindow, true)
+      assert.equal(r.midday.samples.heating.from, r.endpoint === 'covau' ? '11:30' : '12:00')
+      assert.equal(r.midday.samples.heating.conditional.firstChargeKWh, '3.9')
+    }
+  }
+  console.log(JSON.stringify({ fingerprint, ...report }, null, 2))
+} else if (process.argv.includes('--json')) {
   console.log(JSON.stringify({ fingerprint, ...summary, omitted, results }, null, 2))
 } else {
   console.log('26 December 2026 · SA Power Networks · Adelaide 5000 ·', at)

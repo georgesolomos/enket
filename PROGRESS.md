@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 27 December 2026
 
-**Test cleanup complete. Resume [P9 historical Adelaide window decisions](#p9--historical-adelaide-window-decisions).** Start by matching nine historical windows to the 26 December study. Keep both decision instants distinct. The [testing guide](TESTING.md) records the agreed conventions and the [suite organisation](#test-cleanup--suite-organisation) records the last portable checks.
+**P9 matched all nine remaining historical windows.** The [cross-check](audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study) links each to the same response in the 26 December study. [Next](#p9--historical-adelaide-window-decisions) bring the two Radian weekend cases into `compareHome` as dated partial results. Keep the [testing conventions](TESTING.md) and the two historical populations separate.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -469,6 +469,14 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 **Verified locally** · Node 26.15.1 passed `mise exec -- npm run check` and `mise exec -- npm run test:coverage` in the workspace and an offline clean copy without private data. The locked offline install warned about esbuild postinstall. All 511 tests passed with 98.54% lines and 96.91% branches. Paired LCOV reports before and after reorganisation had the same 115 uncovered branches by source line. Full randomised runs passed under UTC (11), Australia/Adelaide (47) and America/New_York (89). Chromium worker parity including 108 household comparisons, phone and desktop journeys and the separate correction experiment passed outside the command sandbox with browser sandboxing enabled. No production logic changes, private replays, live collection, hosted CI or deployment.
 
+### P9 · Nine exact Adelaide matches
+
+**Household decision** · On both Radian versions a battery-only home has no Monday window. On Saturday a 4.7 kW heater uses 18.8 kWh, leaving zero of the 15 kWh first tier under the house-first assumption. At 1 kW, 11 kWh remains. The six daily noon versions allow 3.9 kWh under heating. EVMax favours waiting to sell a spare 4 pm solar kWh in January and selling directly in June under the listed AEST clock. [Revision table and proposed partial results](audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study).
+
+**Scope** · `mise exec -- node audit/sapn/study.mjs --historical` needs both `audit/raw/discovery/` and `.enket/p8a3/`. [matchHistorical](audit/sapn/historical.ts) checks all nine discovery windows without a household result against the pinned study, including listing geography, full identity, digest and dates at both instants. All nine still need confirmation. Four of 13 discovery windows and 17 of 90 study windows have worked household examples. No catalogue, shared engine, price, permission or prototype changes.
+
+**Verified locally** · Node 26.15.1 passed `mise exec -- npm run check` here and in a clean offline copy without private data. The offline install warned about esbuild postinstall. [Six new portable tests](test/integration/audit/midday.test.ts) bring the total to 517. Workspace coverage passed at 98.54% lines and 96.91% branches. All 51 focused tests passed under UTC, Australia/Adelaide and America/New_York. The new match JSON was identical across zones and both original JSON reports matched their pre-change outputs byte for byte. Verified 681/681 objects with zero requests, expanded selection, national counts and P7 matrix. Chromium worker parity passed outside the command sandbox with browser sandboxing enabled, including 108 household comparisons. No prototype journeys, isolated browser experiment, live collection, hosted CI or deployment.
+
 ## Code map and invariants
 
 - [Dependencies](package.json) and [lockfile](package-lock.json) target Node 26+ native TypeScript, ESM, Zod 4.6.7, TypeScript 7.1.2, Node types 26.6.12 and Prettier 3.7.4. P6c upgraded Zod following an npm advisory about memory use during collection validation. The install audit reported zero vulnerabilities. esbuild 0.28.2 and playwright-core 1.66.1 are dev-only for worker verification. Use `npm ci` on a fresh install. Use `mise exec -- npm` if npm is absent from PATH. [tsconfig](tsconfig.json) checks src only with strict optional and indexed access. [tsconfig.all](tsconfig.all.json) adds test, examples and audit TypeScript.
@@ -515,9 +523,9 @@ The live register trusts local file access. Human authorship and document meanin
 
 ### P9 · Historical Adelaide window decisions
 
-**Next** · Continue P9 by matching the nine historical Adelaide windows without household examples to the 26 December study and designing their partial compareHome results.
+**Next** · Implement the [partial result design](audit/sapn/coverage.md#proposed-partial-results-in-comparehome) for both Radian weekend revisions through the [household interface](src/home/README.md). Keep the existing worked results, the quote and separate historical counts intact.
 
-**First action** · Run `mise exec -- node audit/sapn/coverage.mjs --json` and `mise exec -- node audit/sapn/study.mjs --json` locally. Check endpoint, full ID, last update, digest, network and dates for each of the nine. Keep the two decision instants and counts separate. Start with the two Radian weekend cases and the weekday versus Saturday heating decision. Compare the [P8b response](audit/p8b.md#one-local-comparison) with [compareHome](src/home/README.md). Preserve the six other noon cases, EVMax sale timing, unsupported amounts and meter checks. Keep private audit dependencies out of the worker. The goal is an explained outcome through one household interface for all thirteen historical window cases.
+**First action** · Add portable Radian cases for Monday 14 June 2027 (no window) and Saturday 12 June (zero left after heating, 11 kWh at light load) with separate general and controlled-load revisions. Test the Type 4 check, a grid-charging veto and held net costs. Project checked hours, days, circuit and tier through [buildCatalogue](src/ingest/catalogue.ts) and a versioned [catalogue](src/home/catalogue.ts). Reuse [juneCharging](src/home/midday.ts) in [compareHome](src/home/compare.ts) and check Node and worker parity. Keep audit dependencies private. Then cover the six daily windows and the EVMax sale decision so all thirteen have explained outcomes.
 
 Follow the [P8b delivery order](audit/p8b.md#delivery-order). Preserve [13/71](audit/sapn/coverage.md), [90/624](audit/sapn/study.md), the [national counts](audit/discovery/national-counts.md), all nineteen archived versions, the separate quote and worker parity. No retailer rule or permission follows from matching hours alone. The managed register and publication remain P10 and P11.
 
@@ -582,6 +590,7 @@ mise exec -- node audit/sapn/coverage.mjs
 mise exec -- node audit/sapn/coverage.mjs --json
 mise exec -- node audit/sapn/study.mjs
 mise exec -- node audit/sapn/study.mjs --json
+mise exec -- node audit/sapn/study.mjs --historical
 mise exec -- node audit/sapn/report.mjs | diff - audit/sapn/matrix.json
 mise exec -- node audit/sapn/report.mjs --windows
 mise exec -- node audit/sapn/report.mjs --windows --json
