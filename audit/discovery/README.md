@@ -74,7 +74,7 @@ From the repository root, the first two commands use the network for missing ent
 node audit/discovery/fetch.mjs list
 node audit/discovery/fetch.mjs details
 node audit/discovery/report.mjs | diff - audit/discovery/summary.json
-node --test test/*.test.ts
+npm test
 ```
 
 Lists use x-v 1 with 1,000 rows per page. Detail requests use x-v 3, at most three workers. Within each family the smallest SHA-256 of endpoint/planId selects the first offer, then the first different distributor set. Pairs are selected by the first offer's hash. The offline report reads only selected details. Raw responses remain local. Tests run without cached data.

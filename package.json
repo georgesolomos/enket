@@ -6,8 +6,8 @@
     "node": ">=26"
   },
   "scripts": {
-    "test": "node --test test/*.test.ts",
-    "test:coverage": "node --experimental-test-coverage --test-coverage-include='src/**/*.ts' --test test/*.test.ts",
+    "test": "node --test \"src/**/*.test.ts\" \"test/**/*.test.ts\"",
+    "test:coverage": "node --experimental-test-coverage --test-coverage-include-all --test-coverage-include=\"src/**/*.ts\" --test-coverage-exclude=\"src/**/*.{test,spec}.ts\" --test-coverage-lines=90 --test-coverage-branches=90 --test-forbid-only --test \"src/**/*.test.ts\" \"test/**/*.test.ts\"",
     "typecheck": "tsc",
     "typecheck:all": "tsc -p tsconfig.all.json",
     "test:browser": "node test/browser.mjs",

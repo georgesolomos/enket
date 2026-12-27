@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 27 December 2026
 
-**[P9](#next-steps) checked [Amber Solar Sharer](audit/sapn/study.md#amber-solar-sharer-and-winter-charging).** This exact standing offer has fixed rates. The historical pilot still excludes it for market exposure and metering. A sunless June heating day leaves 8.48 kWh of later demand uncovered. The SA study now accounts for all 73 unmatched window records. Next, bring the nine unmatched historical Adelaide windows into the household comparison. Commit `0c8591e` includes Amber and the earlier combined work. Hosted CI remains pending.
+**[Testing standards](TESTING.md) before the next P9 migration.** The Node suite now enforces 90% aggregate lines and branches in the coverage command. The first colocated suite is [rateAt](src/rates.test.ts). [Next](#next-steps), settle shared fixture and helper conventions with the owner before reorganising the remaining suites. The SA study accounts for all 73 unmatched records through Amber in `0c8591e`. Keep the historical Adelaide comparison queued behind the test cleanup.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -437,6 +437,14 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 **Committed** · `0c8591e` includes the Amber study. Keep private results out of Git.
 
+### Testing standards before continuing P9
+
+**Owner decision** · Keep Node's native runner. Use [behaviour-focused tests](TESTING.md) with independent expectations and remove redundant cases when the important protections remain clear. Both aggregate lines and branches must reach 90%. No per-file, function or rising minimum. Colocate unit tests, separate integration suites and use shallow `describe` groups, named `it` cases and Arrange, Act, Assert.
+
+**Implementation** · [Scripts](package.json) discover `*.test.ts` recursively in `src/` and `test/`. CI already runs `npm run test:coverage` separately. It includes unloaded source and rejects exclusive tests. Use Node 26.14+ for that command. Both the source project and coverage exclude test and spec files. The full project checks them and the [bundle guard](test/bundle.ts) rejects them. Splitting the three original rate tests into seven named cases accounts for the increase from 457 to 461.
+
+**Verified locally** · Node 26.15.1 passed `mise exec -- npm run check` and `mise exec -- npm run test:coverage` here and in an offline clean copy without private files. The offline install warned about esbuild's postinstall. All 461 tests passed with 98.54% lines and 96.86% branches. The previously omitted `src/ingest/cli.ts` now counts with zero lines exercised. The source project listed zero test files and the full project listed all 42. Temporary examples failed independently for low lines, low branches and an exclusive test. Chromium worker parity passed with browser sandboxing enabled. No production logic changes, UI checks, private replays or hosted CI run for this milestone.
+
 ## Code map and invariants
 
 - [Dependencies](package.json) and [lockfile](package-lock.json) target Node 26+ native TypeScript, ESM, Zod 4.6.7, TypeScript 7.1.2, Node types 26.6.12 and Prettier 3.7.4. P6c upgraded Zod following an npm advisory about memory use during collection validation. The install audit reported zero vulnerabilities. esbuild 0.28.2 and playwright-core 1.66.1 are dev-only for worker verification. Use `npm ci` on a fresh install. Use `mise exec -- npm` if npm is absent from PATH. [tsconfig](tsconfig.json) checks src only with strict optional and indexed access. [tsconfig.all](tsconfig.all.json) adds test, examples and audit TypeScript.
@@ -481,9 +489,13 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
+### Test cleanup · Fixtures and helpers
+
+**Next chat** · Review fixture design and shared assertions before reorganising more tests. Compare the eight local `near()` helpers, the retailer-specific `row()` builders and [home-fixture.ts](test/home-fixture.ts). Decide which defaults and numeric tolerances can safely be shared while keeping decision-changing inputs and independent arithmetic visible. Preserve the [rateAt example](src/rates.test.ts), the portable CI boundary and the existing household journeys.
+
 ### P9 · Historical Adelaide window decisions
 
-**Next chat** · Continue P9 by matching the nine historical Adelaide windows without household examples to the 26 December study and designing their partial compareHome results.
+**After test cleanup** · Continue P9 by matching the nine historical Adelaide windows without household examples to the 26 December study and designing their partial compareHome results.
 
 **First action** · Run `mise exec -- node audit/sapn/coverage.mjs --json` and `mise exec -- node audit/sapn/study.mjs --json` locally. Check endpoint, full ID, last update, digest, network and dates for each of the nine. Keep the two decision instants and counts separate. Start with the two Radian weekend cases and the weekday versus Saturday heating decision. Compare the [P8b response](audit/p8b.md#one-local-comparison) with [compareHome](src/home/README.md). Preserve the six other noon cases, EVMax sale timing, unsupported amounts and meter checks. Keep private audit dependencies out of the worker. The goal is an explained outcome through one household interface for all thirteen historical window cases.
 

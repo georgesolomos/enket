@@ -15,6 +15,7 @@ export async function browserBundle(entry: 'src/engine.ts' | 'test/worker.mjs') 
   for (const file of Object.keys(metafile.inputs)) {
     if (file === entry || file.startsWith('node_modules/zod/')) continue
     assert.match(file, /^src\/.+\.ts$/, 'Unexpected browser dependency ' + file)
+    assert.doesNotMatch(file, /\.(test|spec)\.ts$/)
     assert.doesNotMatch(file, /^src\/(ingest\/|components\/|interpret\/inspect\.ts|offer\.ts)/)
   }
   const [output] = outputFiles
