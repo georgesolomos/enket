@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 27 December 2026
 
-**[P9](#next-steps) now covers the worked Adelaide selection of nineteen archived versions plus the separate [AGL Battery Rewards quote](src/home/README.md#agl-battery-rewards).** Hosted checks passed through [Origin at `6497f05`](https://github.com/georgesolomos/enket/actions/runs/52033605590). The quote changes await commit and hosted CI. The next task is the historical 13/71 regional coverage replay. No live override, household eligibility or complete pilot bill is approved.
+**[P9](#next-steps) reproduced the [13/71 historical Adelaide baseline](audit/sapn/coverage.md).** Four of those thirteen have household examples. The worked selection still covers nineteen archived versions and the separate [AGL Battery Rewards quote](src/home/README.md#agl-battery-rewards). Hosted checks passed through [the quote at `8a00d85`](https://github.com/georgesolomos/enket/actions/runs/52036840012). The historical replay awaits commit and hosted CI. Next, measure the separate 90/624 study. No live override, household eligibility or complete pilot bill is approved.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -308,7 +308,17 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 **Verified locally** · Node 26.15.1 on macOS. `mise exec -- npm run check` passed 371/371 tests and the Free 4 probe here and in a portable copy without private files. Offline install warned about esbuild postinstall. Both bundles worked. The 122 catalogue and household tests passed in UTC, Australia/Adelaide and America/New_York. Coverage was 99.54% lines and 96.63% branches overall and 100% of both on all changed source modules. A separate replay against `6497f05` matched all nineteen portable rows, Free 4 choices and assumptions after the uplift rename across 3,072 comparisons. Chromium needed to launch outside the command sandbox. With Chromium sandboxing enabled, the portable copy passed [worker parity](test/browser.mjs) for 104 household comparisons including all previous 90, the desktop and phone journeys and the isolated prototype experiment. No private archive replay, live collection, quote hosted CI, other browser or deployment.
 
-**Awaiting commit** · Include `src/home/{catalogue,compare,day,sales,solarmax}.ts`, `src/ingest/catalogue.ts`, the [fixture](test/agl-rewards-fixture.ts), [tests](test/agl-rewards.test.ts), Flow and SolarMax version assertions, [worker cases](test/browser.mjs), [inventory](test/plan-comparison.md), both READMEs, ROADMAP and this checkpoint.
+**Committed** · [Hosted checks](https://github.com/georgesolomos/enket/actions/runs/52036840012) passed for `8a00d85`.
+
+### P9 · Historical Adelaide coverage
+
+**Household decision** · The [offline replay](audit/sapn/coverage.md) explains all thirteen window cases among 71 Adelaide matches in the 981 discovery captures. The P7 heating example can put 6.9 kWh into the charger in three hours or 9.2 kWh in four. The fourth hour reaches the Free 4 threshold. Three offers have hardware bounds, two have conditional volume splits. Of the other ten, seven show a daily 24 kWh noon tier, two show a 15 kWh weekend tier and one shows timed exports only.
+
+**Boundary** · [Readiness](audit/readiness.mjs) shares the [archive loader](audit/discovery/captures.mjs) and [counting rules](audit/discovery/population.ts) with [regionalCoverage](audit/sapn/regional.ts). Use actual response digests and the historical P7 home for the independent window studies. Keep the P9 Balanced example at 10 kW solar and 32 kWh usable separate. Of the thirteen, SolarMax and ZEROHERO have indicative annual amounts, Dodo retains seasonal nets and Free 4 retains charging with net costs held. The fifth exact match is the flat Future X control. No credit corrections, quote, confirmed battery permissions or priced trace bills in the replay. No shared engine, catalogue version or page changes.
+
+**Verified locally** · Node 26.15.1 on macOS. `mise exec -- npm run check` passed 378/378 tests and the Free 4 probe here and in an offline clean copy without private files. npm warned about esbuild postinstall. [Seven new tests](test/regional.test.ts) cover identities, geography, overlap, clocks, weekend shapes, held studies, missing inputs and unsupported cases. The two new audit TypeScript modules reached 100% lines and 99.01% branches together. The remaining branch reads a bill total when present, which the evidence-only trace never returns. The 31 regional, window and quote tests passed in UTC, Australia/Adelaide and America/New_York with identical regional JSON. Readiness output matched `8a00d85` byte for byte. The P7 matrix reproduced and the window replay passed. Chromium required launch outside the command sandbox with its browser sandbox enabled. [Worker parity](test/browser.mjs) passed on 104 household comparisons plus existing research and report cases. Desktop and phone journeys and the isolated prototype experiment passed. No later SA or national replay, live collection, other browser, deployment or hosted check for this change.
+
+**Awaiting commit** · Include `audit/discovery/{captures.mjs,population.ts}`, `audit/readiness.mjs`, `audit/sapn/{coverage.md,coverage.mjs,regional.ts}`, `test/regional.test.ts`, README, ROADMAP and this checkpoint.
 
 ## Code map and invariants
 
@@ -354,11 +364,11 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P9 · Historical Adelaide coverage
+### P9 · Later SA Power Networks coverage
 
-**First action** · Reproduce the [13 of 71 regional baseline](ROADMAP.md#readiness-baseline-at-p7f) with a repeatable offline audit. Start from the [981 discovery captures](audit/readiness.mjs) in private `audit/raw/discovery/` and the [pilot household](audit/sapn/pilot.ts). Count each capture once and explain all thirteen window cases, including unsupported ones. Use actual source digests for [window comparisons](src/comparison/windows.ts). Keep feature visibility, physical limits, conditional amounts, permissions and priced results separate. Preserve portable tests for the counting rules and all nineteen archived versions plus the quote. Exclude the supplementary quote from archive counts.
+**First action** · Verify the private 26 December manifest with `mise exec -- node .enket/p8a3/collect.mjs --verify` and reproduce the saved study using the [offline commands](#offline-commands). Account for the 681 records, 624 within the listed dates and 90 with recognised windows. Measure how many exact revisions have household examples and what is held. Reuse the [counting rules](audit/discovery/population.ts) where applicable and add portable tests. Keep the [13/71 discovery replay](audit/sapn/coverage.md), the nineteen worked versions and the supplementary AGL quote distinct. Exclude the quote from archive counts and preserve worker parity.
 
-Follow the [P8b delivery order](audit/p8b.md#delivery-order). Keep the later 90/624 study in `.enket/p8a3/` and the national inventory separate. Check hosted CI for the quote when available. The managed register and publication remain P10 and P11.
+Follow the [P8b delivery order](audit/p8b.md#delivery-order). Inventory national gaps separately before extending retailer rules. The managed register and publication remain P10 and P11.
 
 **Default filter check** · Of 345 in-date time-of-use records, 86 have a recognised timed zero tier or timed export. The four other window records are Flow Power single-rate variants with timed exports. Of the 86, ten have conditional discount entries and none has a guaranteed discount entry, SENIOR_CARD or LOYALTY_MEMBER condition. Across all 345 there are 37 with guaranteed and 32 with conditional discounts. Eligibility codes miss some membership terms, including AGL Velocity under OTHER. Retain relevant caveats and known restrictions when deferring filters.
 
@@ -413,6 +423,8 @@ mise exec -- node src/ingest/cli.ts assess globird 'GLO1127666MRE2@EME' examples
 mise exec -- node audit/interpret.mjs
 mise exec -- node audit/eligibility.mjs
 mise exec -- node audit/readiness.mjs
+mise exec -- node audit/sapn/coverage.mjs
+mise exec -- node audit/sapn/coverage.mjs --json
 mise exec -- node audit/sapn/report.mjs | diff - audit/sapn/matrix.json
 mise exec -- node audit/sapn/report.mjs --windows
 mise exec -- node audit/sapn/report.mjs --windows --json

@@ -1,0 +1,93 @@
+// Offline regression against the December discovery archive only.
+import assert from 'node:assert/strict'
+import { discoveryCaptures } from '../discovery/captures.mjs'
+import { hasWindow } from '../discovery/population.ts'
+import { regionalCoverage } from './regional.ts'
+
+const report = regionalCoverage(discoveryCaptures())
+const { discovery, region, withWindows, unstudied, results } = report
+assert.deepEqual(discovery, { captures: 981, free: 131, timed: 105, both: 22, either: 214 })
+assert.deepEqual(region, {
+  captures: 71,
+  free: 12,
+  timed: 3,
+  both: 2,
+  either: 13,
+  studies: 3,
+  hardware: 3,
+  conditionalBlocks: 2,
+  householdExamples: 5,
+  indicativeSummer: 4,
+  indicativeWinter: 4,
+  indicativeAnnual: 2,
+  confirmedPermissions: 0,
+  pricedBills: 0,
+})
+assert.deepEqual(withWindows, {
+  ...region,
+  captures: 13,
+  householdExamples: 4,
+  indicativeSummer: 3,
+  indicativeWinter: 3,
+})
+assert.deepEqual(unstudied, { 'daily-24kWh': 7, 'weekend-15kWh': 2, 'timed-export-only': 1 })
+for (const row of results) {
+  if (hasWindow(row)) assert.equal(row.screen, 'needs-confirmation', row.planId)
+  assert.equal(row.trace.code, 'missing-terms', row.planId)
+  for (const w of row.windows) assert.equal(w.action.permission, null, row.planId)
+  if (row.household) {
+    assert.equal(row.household.gridPermission, 'unknown')
+    assert.equal(row.household.storedExportPermission, 'unknown')
+  }
+}
+
+function amount(a) {
+  return a.status === 'indicative' ? Number(a.value).toFixed(2) : a.reasons.join(', ')
+}
+
+// Show the source's literal end minutes, units and prices. An unstudied
+// band gets no inferred clock conversion, tier allocation or battery rights.
+function bands(row) {
+  const buying = row.freeImport.length > 0
+  const prices = buying ? row.importBands : row.exportBands
+  return prices
+    .map((b) => {
+      const rates = b.rates
+        .map((r) => (r.volume === null ? '' : r.volume + ' kWh at ') + r.unitPrice)
+        .join(' / ')
+      const times = b.windows.map((w) => w.startTime + '–' + w.endTime).join(', ')
+      return times + ' ' + row.clock + ' · ' + rates + ' AUD/kWh'
+    })
+    .join(' · ')
+}
+
+if (process.argv.includes('--json')) {
+  console.log(JSON.stringify(report, null, 2))
+} else {
+  console.log('Historical Adelaide 5000 · SA Power Networks · discovery captures only')
+  console.log(JSON.stringify({ discovery, region, withWindows, unstudied }, null, 2))
+  console.log('P7 independent bounds · 8 kW solar and 13.5 kWh usable')
+  console.log('P9 Balanced · 10 kW solar and 32 kWh usable · indicative AUD per day / year')
+  console.log('All thirteen need confirmation. Source hours below retain the listed final minute.')
+  for (const r of results.filter(hasWindow)) {
+    const h = r.household
+    const circuit = r.controlledLoadBlocks ? ' · controlled load listed' : ''
+    const measures = r.windows.map((w) => {
+      const limit = w.hardware ? w.hardware.wh + ' Wh' : w.reason
+      return [w.clock, w.kind, limit, w.status].join(' ')
+    })
+    const outcome = h
+      ? [
+          h.family,
+          'summer ' + amount(h.summer.netAUD),
+          'winter ' + amount(h.winter.netAUD),
+          'annual ' + amount(h.annualAUD),
+        ].join(' · ')
+      : 'Evidence only · no household rule for this revision'
+    console.log(r.endpoint, r.planId + circuit)
+    if (r.unstudied) {
+      console.log(' ', r.unstudied, '· no pinned study ·', bands(r))
+    } else console.log(' ', measures.join(' / '))
+    console.log(' ', outcome)
+  }
+}

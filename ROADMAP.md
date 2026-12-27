@@ -52,7 +52,7 @@ This is an engineering assessment of the local prototype. The December 2026 arch
 | Engineering hygiene | The [configured check](tsconfig.json) covers source only. A broader strict TypeScript check found 73 diagnostics in older tests, 11 in audit, 3 in discovery and 59 in ingest. These are test typing issues. CI and performance baselines remain outstanding. |
 | Public operation | The collector and internal APIs work locally. Public catalogue generation, freshness policy, scheduled publishing, monitoring, website and deployment are outstanding. Raw captures and test decisions remain private. |
 
-The regional and overlap breakdowns came from an exploratory replay. Reproduce the population from [readiness](audit/readiness.mjs), match the [pilot household](audit/sapn/pilot.ts) and pass actual digests to [compareWindows](src/comparison/windows.ts). Count each offer once. Turn those checks into repeatable coverage reports in P9. Keep the discovery archive and the collector snapshot separate.
+The [P9 regional replay](audit/sapn/coverage.md) now reproduces 13/71 from the [readiness population](audit/readiness.mjs) using actual source digests. Four of the thirteen have household examples, three have indicative seasonal nets and two have indicative annual amounts. All thirteen still need confirmation. The wider export overlap breakdown remains exploratory. Keep the discovery archive and the collector snapshot separate.
 
 ## Target architecture
 

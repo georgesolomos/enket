@@ -95,6 +95,8 @@ The plan comparison is a local design exercise. The TypeScript engine separately
 
 The [SA Power Networks pilot](audit/sapn/README.md) checks four archived offers. It shows when a fourth charging hour helps, why a tariff clock can shift a battery schedule by half an hour and how a flat usage subtotal can be verified while a complete bill remains unresolved.
 
+Run `mise exec -- node audit/sapn/coverage.mjs` with the private discovery archive to [replay all thirteen historical Adelaide window cases](audit/sapn/coverage.md). Add `--json` for the 71 regional records. The [counting tests](test/regional.test.ts) work without private data.
+
 Run `node audit/sapn/report.mjs --windows` with the private discovery archive to [compare conditional windows](src/comparison/windows.md) in summer and winter. The [portable tests](test/windows.test.ts) use the reduced data without the archive.
 
 Run `node audit/sapn/report.mjs --components` with the same archive to [check supply and flat imports independently](review/components.md). The historical exercise uses test decisions and keeps the full bill withheld.
