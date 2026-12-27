@@ -499,7 +499,11 @@ The live register trusts local file access. Human authorship and document meanin
 
 ### Test cleanup · Mocking, isolation and determinism
 
-**Next chat** · Review the [ingest clock and reader](test/ingest.test.ts), [temporary archive and mocked time](test/components.test.ts) and [comparison expiry](test/comparison.test.ts) with the owner. Propose when to inject a clock, use Node test timers, exercise a real temporary filesystem or replace external I/O. Settle the remaining conventions before migrating more mixed suites. Preserve portable offline execution and the four household journeys.
+**Handover** · The [testing policy](TESTING.md) and first colocated suite landed in `0085d7c`. The [fixture and helper changes](#test-cleanup--fixtures-and-helpers) landed in `8c80b39`. The working tree was clean at handover. The 478 passing tests, coverage and browser results above are from that milestone. This documentation-only handover checked Git history, the working tree and the linked examples. No tests rerun.
+
+**Next chat starts with a discussion.** Compare the [ingest clock and reader](test/ingest.test.ts), [temporary archive and mocked time](test/components.test.ts) and [comparison expiry](test/comparison.test.ts). Ingest seeds its injected clock with `Date.now()`. The comparison test also computes expiry relative to wall time. Components uses `t.mock.timers` to advance the date. Trace which code reads each clock before recommending a convention. Cover temporary directory cleanup, replacing external I/O and keeping real collaborators where useful. Explain the trade-offs with concrete Enket examples and settle the guidelines with the owner before implementation.
+
+**After agreement** · Record the conventions in `TESTING.md`, then separate the remaining mixed suites by behaviour. Preserve the [four journeys](test/plan-comparison.md), independent expectations and offline execution. No private files are needed for the discussion or portable tests. Run `mise exec -- npm run check` and `mise exec -- npm run test:coverage` for changes. Follow [the commit convention](AGENTS.md#committing-completed-work) at each completed milestone.
 
 ### P9 · Historical Adelaide window decisions
 
