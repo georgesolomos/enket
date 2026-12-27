@@ -99,7 +99,7 @@ With the private discovery archive, run `mise exec -- node audit/discovery/natio
 
 Run `mise exec -- node audit/sapn/coverage.mjs` with the private discovery archive to [replay all thirteen historical Adelaide window cases](audit/sapn/coverage.md). Add `--json` for the 71 regional records. The [counting tests](test/regional.test.ts) work without private data.
 
-Run `mise exec -- node audit/sapn/study.mjs` with the separate private 26 December study to [replay the 90 window records among 624 in date](audit/sapn/study.md). Add `--json` for all 681 outcomes. The [portable tests](test/study.test.ts) include all nineteen worked revisions. The supplementary quote stays separate.
+Run `mise exec -- node audit/sapn/study.mjs` with the separate private 26 December study to [replay the 90 window records among 624 in date](audit/sapn/study.md). Add `--json` for all 681 outcomes. The [portable tests](test/study.test.ts) include all nineteen worked revisions. The supplementary quote stays separate. The [winter charging check](audit/sapn/study.md#winter-charging-after-heating) compares 38 noon records and two weekend versions independently. Run `mise exec -- node --test test/midday.test.ts` without the archive.
 
 Run `node audit/sapn/report.mjs --windows` with the private discovery archive to [compare conditional windows](src/comparison/windows.md) in summer and winter. The [portable tests](test/windows.test.ts) use the reduced data without the archive.
 

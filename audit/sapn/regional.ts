@@ -6,6 +6,7 @@ import { buildCatalogue, type Selection } from '../../src/ingest/catalogue.ts'
 import { policies, scenarios } from '../../examples/dispatch.ts'
 import {
   hasWindow,
+  windowShape,
   matchesGeography,
   visibility,
   type DiscoveryCapture,
@@ -60,40 +61,6 @@ function household(at: string, region: Captures, selected: readonly Target[]) {
     assumptions: result.assumptions,
     versions: Object.values(result.versions),
   }
-}
-
-type WindowRow = ReturnType<typeof compareWindows>['rows'][number]
-
-// Describe gaps in the original studies. These shapes are for
-// counting only. They never select a study or another retailer's rules.
-function unstudiedShape({ study, evidence: e }: WindowRow) {
-  if (study || !hasWindow(e)) return null
-  if (!e.freeImport.length) return 'timed-export-only'
-  const [tier] = e.freeImport
-  const w = tier?.windows[0]
-  if (
-    e.freeImport.length === 1 &&
-    !e.timedExport.length &&
-    tier?.status === 'listed' &&
-    tier.period === 'P1D' &&
-    tier.measureUnit === 'KWH' &&
-    tier.windows.length === 1 &&
-    w
-  ) {
-    const days = new Set(w.days)
-    if (tier.volume === 24 && days.size === 7 && w.startTime === '12:00' && w.endTime === '14:59')
-      return 'daily-24kWh'
-    if (
-      tier.volume === 15 &&
-      days.size === 2 &&
-      days.has('SAT') &&
-      days.has('SUN') &&
-      w.startTime === '10:00' &&
-      w.endTime === '15:59'
-    )
-      return 'weekend-15kWh'
-  }
-  return 'other'
 }
 
 export function replay(
@@ -153,7 +120,7 @@ export function replay(
       ],
       study,
       windows,
-      unstudied: unstudiedShape(row),
+      unstudied: study ? null : windowShape(region[i]!.offer.interpretation),
       household: example
         ? {
             family: example.facts.family,

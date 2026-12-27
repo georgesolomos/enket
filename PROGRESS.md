@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 27 December 2026
 
-**[P9](#next-steps) mapped the [national discovery sample](audit/discovery/national.md).** Of 2,221 listed postcodes, 158 occur across network groups. WA and NT need separate sources. The [13/71 discovery baseline](audit/sapn/coverage.md), [90/624 later study](audit/sapn/study.md), nineteen archived versions and [AGL quote](src/home/README.md#agl-battery-rewards) remain separate. Next, examine winter charging on the 38 daily 24 kWh noon records without household examples. The inventory awaits commit and hosted CI. No live override, household eligibility or complete pilot bill is approved.
+**[P9](#next-steps) checked [winter charging](audit/sapn/study.md#winter-charging-after-heating).** Heating leaves 3.9 kWh of battery input in three hours. On a six-hour weekend window the home alone can use the entire 15 kWh tier. All 38 daily noon records support an independent physical example, 34 a conditional split. Four have conflicting hours. Next, examine eight seasonal AEST records in the remaining 24 import or combined cases. Changes await commit and hosted CI. No live override, permission or new bill.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -342,7 +342,17 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 `mise exec -- npm run check` passed 390/390 tests and the Free 4 probe here and in a clean copy without private files. Offline npm installation warned about esbuild postinstall. Chromium needed launch outside the command sandbox with its own sandbox enabled. [Worker parity](test/browser.mjs) matched all 105 household comparisons and existing research cases. Desktop and phone journeys and the isolated prototype experiment passed. Checked official distributor and retail guidance. No live catalogue collection, hosted CI, other browser or deployment.
 
-**Awaiting commit** · Include `audit/discovery/{captures.mjs,national.ts,national.mjs,national.md,national-counts.md,README.md}`, `test/national.test.ts`, README, ROADMAP and this checkpoint. Leave private archives local.
+**Committed** · `c265f16`. Hosted CI not checked here.
+
+### P9 · Shared midday charging evidence
+
+**Household decision** · [Winter charging after heating](audit/sapn/study.md#winter-charging-after-heating) compares a June Saturday with a Monday schedule check. On a 6 kW connection, 4.7 kW of heating leaves 3.9 kWh of grid input in three hours, delivering 3.51975 kWh later. On the weekend offer, four hours at 3.75 kW consume all 15 kWh. At 4.7 kW the house exceeds the tier by 3.8 kWh. With the June 10 kW solar example both windows can cover the remaining 9.3964 kWh of useful charging.
+
+**Boundary** · [windowShape and middayInventory](audit/discovery/population.ts) compare source patterns only. Of 981 discovery captures, seven match the daily noon shape and two the weekend shape, all in SA. Of 93 with P1D and volume 24, 36 omit a unit and 16 have multiple timed zero tiers. The separate [26 December study](audit/sapn/study.ts) now records [middayEvidence](audit/sapn/midday.ts) outside the exact household and P7 counts. Keep incentive, meter and fair-use flags local. Assume the structured clock, inclusive EME ends, a fresh general-use tier and house first. Hold the split on four incentive conflicts. The [shared June example](src/home/midday.ts) uses the [monthly household and firstTier](src/home/day.ts). No new family, price, API export, permission or prototype change.
+
+**Verified locally** · Node 26.15.1. [Ten new tests](test/midday.test.ts). All 400 tests and the Free 4 probe passed in `mise exec -- npm run check` here and in a clean copy without private archives. Offline installation warned about esbuild postinstall. Source coverage reached 99.55% of lines and 96.73% of branches. The two new midday modules and discovery population reached 100% of lines and branches in the four targeted suites. All 29 targeted tests passed and study, regional and national JSON matched across UTC, Australia/Adelaide and America/New_York. Verified 681 private details without new requests, expanded selection, historical 13/71, later 90/624, national tables and P7 matrix. Chromium matched 105 household comparisons and 12 June examples plus existing research and reports. Desktop, phone and isolated prototype checks passed. Chromium required launch outside the command sandbox with its own sandbox enabled. No live refresh, hosted CI, other browser or deployment.
+
+**Awaiting commit** · Include `src/home/{day.ts,midday.ts,README.md}`, `audit/sapn/{regional.ts,midday.ts,study.ts,study.mjs,study.md}`, `audit/discovery/{population.ts,national.ts,national.mjs,national.md}`, `test/{midday.test.ts,browser.mjs,worker.mjs}`, README, ROADMAP and this checkpoint. Keep the archive and detailed JSON private.
 
 ## Code map and invariants
 
@@ -388,9 +398,9 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P9 · Shared midday charging evidence
+### P9 · Seasonal midday windows
 
-**First action** · Run `mise exec -- node audit/sapn/study.mjs` against the private 26 December archive. Check the 38 daily 24 kWh noon records in the 73 without a household example against [unstudiedShape and replay](audit/sapn/regional.ts). Group the evidence needed to answer how much charging remains after winter heating. Contrast the two weekend-only records. Check clock, end minute, circuit, allowance reset, excess price and missing evidence independently. Compare shapes against the [national archive](audit/discovery/national.md#next-comparison-decision) before proposing a reusable rule. Use portable tests and keep raw responses private.
+**First action** · Run `mise exec -- node audit/sapn/study.mjs --json` against the private 26 December archive. Filter rows without a household example where `unstudied` is `other` and `freeImport.length` is two. Eight of the 24 other import or combined cases list 24 kWh at 11:00–14:59 October–April and noon–15:59 May–September, fixed AEST. Four have separate controlled load. Check how much heating and useful charging each covers on Adelaide time. Verify the active season at both boundaries and the local DST transitions independently. Never sum two seasonal allowances. Check wording, reset, circuit and tail evidence before extending [the private check](audit/sapn/midday.ts). Compare the repeated national patterns and keep the current single-window counts reproducible.
 
 Follow the [P8b delivery order](audit/p8b.md#delivery-order). Preserve [13/71](audit/sapn/coverage.md), [90/624](audit/sapn/study.md), the [national counts](audit/discovery/national-counts.md), all nineteen archived versions, the separate quote and worker parity. No retailer rule or permission follows from matching hours alone. The managed register and publication remain P10 and P11.
 
@@ -416,6 +426,7 @@ mise exec -- npm run typecheck:all
 mise exec -- npm test
 mise exec -- node audit/p8b.mjs
 mise exec -- npm run test:coverage
+mise exec -- node --test test/midday.test.ts test/study.test.ts test/regional.test.ts test/national.test.ts
 mise exec -- node --test test/catalogue.test.ts test/home.test.ts test/flow.test.ts test/zerohero.test.ts test/four4free.test.ts test/solarmax-home.test.ts test/dodo.test.ts test/agl-standing.test.ts test/origin.test.ts test/agl-rewards.test.ts
 # Optional local measurements and examples
 mise exec -- npm run bench

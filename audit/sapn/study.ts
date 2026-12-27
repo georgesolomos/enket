@@ -22,6 +22,7 @@ import {
   unstudiedShapes,
   type Target,
 } from './regional.ts'
+import { middayCounts, middayEvidence } from './midday.ts'
 import { studies } from './windows.ts'
 
 const refs = z.record(z.string(), z.object({ sha256: z.string() }))
@@ -131,6 +132,10 @@ export function studyCoverage(
     const screen = screens[i]!
     return {
       ...row,
+      midday:
+        row.household || row.study
+          ? null
+          : middayEvidence(inDate[i]!.offer, at, row.screen === 'excluded'),
       usage,
       pilotVetoes: screen.vetoes,
       pilotExclusions: screen.plan.reasons.filter((r) => r.status === 'ineligible'),
@@ -147,6 +152,7 @@ export function studyCoverage(
     inDate: counts(results),
     withWindows: counts(featured),
     withoutHousehold: { ...visibility(unmatched), unstudied: unstudiedShapes(unmatched) },
+    midday: middayCounts(unmatched),
     hardwarePilot,
     householdAssumptions: assumptions,
     omitted,

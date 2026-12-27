@@ -45,3 +45,52 @@ export function visibility(rows: readonly Features[]) {
     either: rows.filter(hasWindow).length,
   }
 }
+
+// Count comparable source shapes before checking the clock, circuit, dates
+// or neighbouring rates. This never selects a study or a retailer rule.
+export function windowShape(e: NormalisedOffer['interpretation']) {
+  if (!hasWindow(e)) return null
+  if (!e.freeImport.length) return 'timed-export-only'
+  const [tier] = e.freeImport
+  const w = tier?.windows[0]
+  if (
+    e.freeImport.length === 1 &&
+    !e.timedExport.length &&
+    tier?.status === 'listed' &&
+    tier.period === 'P1D' &&
+    tier.measureUnit === 'KWH' &&
+    tier.windows.length === 1 &&
+    w
+  ) {
+    const days = new Set(w.days)
+    if (days.size !== w.days.length) return 'other'
+    if (tier.volume === 24 && days.size === 7 && w.startTime === '12:00' && w.endTime === '14:59')
+      return 'daily-24kWh'
+    if (
+      tier.volume === 15 &&
+      days.size === 2 &&
+      days.has('SAT') &&
+      days.has('SUN') &&
+      w.startTime === '10:00' &&
+      w.endTime === '15:59'
+    )
+      return 'weekend-15kWh'
+  }
+  return 'other'
+}
+
+// Other networks can have the same volume with different hours, several
+// seasons or no explicit unit. Count records, never bands, in each measure.
+export function middayInventory(captures: readonly DiscoveryCapture[]) {
+  const plans = captures.map((c) => c.offer.interpretation)
+  const daily = plans.filter((p) => p.freeImport.some((t) => t.volume === 24 && t.period === 'P1D'))
+  return {
+    noon: plans.filter((p) => windowShape(p) === 'daily-24kWh').length,
+    weekend: plans.filter((p) => windowShape(p) === 'weekend-15kWh').length,
+    daily24: daily.length,
+    missingUnit: daily.filter((p) =>
+      p.freeImport.some((t) => t.volume === 24 && t.period === 'P1D' && !t.measureUnit),
+    ).length,
+    multipleTiers: daily.filter((p) => p.freeImport.length > 1).length,
+  }
+}

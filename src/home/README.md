@@ -35,6 +35,10 @@ Seasonal flows are daily AC kWh means. Costs are AUD per day or per 365-day exam
 
 **Intentional difference from the prototype** · Without a correction the four stale Free 4 listings support no solar-only suggestion. The page separately assumes 1¢ on 704475. Applying the test fact to all four makes 704473 cheaper by $281.2106 in purchases. No household access, battery export permission or real settlement follows. Keep the [isolated experiment](../../audit/p8b.md#reproduce-the-experiment) separate.
 
+### Independent June charging evidence
+
+The [June quantity check](midday.ts) uses the same household, reserve, solar, inverter and [house-first tier allocation](day.ts) for the [SA winter study](../../audit/sapn/study.md#winter-charging-after-heating). A 6 kW site with 4.7 kW of heating can put 3.9 kWh into storage over three hours. Both weekend versions have six hours, yet heating alone can exhaust their 15 kWh tier. [Tests](../../test/midday.test.ts) protect the crossover, missing evidence, vetoes and clock joins. This is an independent worker exercise outside the supported catalogue. Its inputs are local half-hour boundaries and an explicit daily hypothesis. A null hypothesis preserves physical quantities only. No new family, price or permission is inferred.
+
 ## Flow Power
 
 The [portable fixtures](../../test/flow-fixture.ts) pair 4Free with both Happy Hour versions. A household with solar and a battery can compare a capped refill with a higher evening credit. Neither the headline import estimate nor the export credit establishes which plan has the lower bill.

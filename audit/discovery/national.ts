@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { inspect } from './features.ts'
-import { hasWindow, visibility, type DiscoveryCapture } from './population.ts'
+import { hasWindow, middayInventory, visibility, type DiscoveryCapture } from './population.ts'
 
 // Reporting groups only. Neither state boundaries nor aliases for eligibility.
 // Keep the three Essential Energy labels separate in the source breakdown.
@@ -176,6 +176,7 @@ export function nationalCoverage(
     }))
   return {
     national: measure(rows),
+    midday: middayInventory(captures),
     states,
     networks,
     geography: {

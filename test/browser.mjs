@@ -18,6 +18,7 @@ import { zerohero, heroCatalogue } from './zerohero-fixture.ts'
 import { buildCatalogue } from '../src/ingest/catalogue.ts'
 import { at, pilot, correction, input as homeInput, versions, anytime } from './home-fixture.ts'
 import { compareHome, exportReport, importReport, replayReport, summaryCSV } from '../src/engine.ts'
+import { juneCharging } from '../src/home/midday.ts'
 import { compareWindows } from '../src/comparison/windows.ts'
 import { fixture, input as windowInput } from './window-fixture.ts'
 import { day } from '../examples/billing.ts'
@@ -277,12 +278,32 @@ for (const change of [
 ])
   homeCases.push([buildCatalogue(at, [], [], { ...aglRewards(), ...change }), both])
 
+const middayCases = [
+  { from: '12:00', until: '15:00', assumedDailyKWh: 24 },
+  { from: '11:30', until: '14:30', assumedDailyKWh: 24 },
+  { from: '12:00', until: '15:00', assumedDailyKWh: null },
+  { from: '10:00', until: '16:00', assumedDailyKWh: 15 },
+].flatMap((hours) => [
+  [batteryOnly, hours, 1],
+  [batteryOnly, hours],
+  [both, hours],
+])
+
 const worker = await browserBundle('test/worker.mjs')
 const browser = await launchTestBrowser()
 try {
   const page = await browser.newPage()
-  const { results, windows, blocks, dispatch, homes } = await page.evaluate(
-    ({ source, fixtures, generatedAt, windowCases, blockCases, dispatchCases, homeCases }) =>
+  const { results, windows, blocks, dispatch, homes, midday } = await page.evaluate(
+    ({
+      source,
+      fixtures,
+      generatedAt,
+      windowCases,
+      blockCases,
+      dispatchCases,
+      homeCases,
+      middayCases,
+    }) =>
       new Promise((resolve, reject) => {
         const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
         const worker = new Worker(url)
@@ -295,6 +316,7 @@ try {
           blockCases,
           dispatchCases,
           homeCases,
+          middayCases,
         })
         setTimeout(() => reject(Error('Worker timed out')), 15000)
       }),
@@ -306,7 +328,12 @@ try {
       blockCases,
       dispatchCases,
       homeCases,
+      middayCases,
     },
+  )
+  assert.deepEqual(
+    midday,
+    middayCases.map((args) => JSON.stringify(juneCharging(...args))),
   )
   assert.deepEqual(
     homes,
@@ -332,7 +359,7 @@ try {
     assert.deepEqual(replay, snapshot)
   }
   console.log(
-    `Node and Chromium worker matched ${homeCases.length} household comparisons,` +
+    `Node and Chromium worker matched ${homeCases.length} household comparisons, ${middayCases.length} June charging examples,` +
       ' daily block dispatch and settlement, conditional windows, report replay, CSV, both Adelaide DST transitions and ±0.5 cent ties.',
   )
 } finally {

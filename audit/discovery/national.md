@@ -43,7 +43,9 @@ WA and NT have no source in this archive. Neither receives a zero-offer claim. R
 
 ## Next comparison decision
 
-Start with the **38 daily 24 kWh noon records** among the 73 [SA window cases without a household example](../sapn/study.md). Measure which have enough independent evidence to explain how much charging remains after winter heating. Compare clocks, daily resets, eligible circuits, excess prices and missing terms against the two weekend cases. Check the same shapes on other networks before generalising. A shared shape alone cannot establish a price or entitlement.
+The [shape check](population.ts) finds **seven** daily 24 kWh noon records and **two** weekend 15 kWh records across the 981 captures. All nine are in the [historical SA replay](../sapn/coverage.md). The separate [winter charging study](../sapn/study.md#winter-charging-after-heating) examines 38 and two respectively in its own population. Keep the denominators separate.
+
+The JSON field `midday` also counts **93** captures with at least one timed zero tier listing volume 24 and period P1D. **36** lack an explicit unit on such a tier and **16** show multiple zero tiers. Those groups overlap. Other networks include 11:00–13:59, repeated seasonal entries and VEC records ending at 14:00. A common volume cannot supply a unit, clock, reset, end-minute convention or a second allowance. Check the active season and competing windows before extending the Adelaide calculation.
 
 Only the SA replays measure independent hardware bounds, conditional amounts, exact household examples, permissions and priced bills. Leave these measures unassessed elsewhere. The [AGL Battery Rewards quote](../../src/home/README.md#agl-battery-rewards) contributes to none of the archive counts.
 

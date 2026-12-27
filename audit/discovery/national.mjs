@@ -19,6 +19,13 @@ assert.deepEqual(national.sample, {
   either: 188,
 })
 assert.deepEqual(national.all, { captures: 981, free: 131, timed: 105, both: 22, either: 214 })
+assert.deepEqual(report.midday, {
+  noon: 7,
+  weekend: 2,
+  daily24: 93,
+  missingUnit: 36,
+  multipleTiers: 16,
+})
 assert.equal(geography.missingDistributors, 0)
 assert.equal(geography.unknownDistributor, 0)
 assert.equal(geography.noUsablePostcode, 0)

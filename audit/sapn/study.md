@@ -7,7 +7,7 @@
 Run from the repository root. The [tests](../../test/study.test.ts) and [Chromium worker check](../../test/browser.mjs) use portable fixtures. The [offline replay](study.mjs) requires the original private `.enket/p8a3/capture.json` and its object store. Keep detailed JSON local.
 
 ```sh
-mise exec -- node --test test/study.test.ts test/regional.test.ts
+mise exec -- node --test test/midday.test.ts test/study.test.ts test/regional.test.ts
 mise exec -- npm run test:browser
 mise exec -- node audit/sapn/study.mjs
 mise exec -- node audit/sapn/study.mjs --json
@@ -57,6 +57,47 @@ The measures overlap. Hardware, conditional splits, household examples, permissi
 
 The other two examples have flat usage and no recognised window. AGL Standing Offer supplies seasonal and annual estimates. Future X Anytime supplies seasonal nets and ends within the example year. The [AGL Battery Rewards quote](../../src/home/README.md#agl-battery-rewards) has no archived revision and contributes to none of these counts.
 
-**73 window records have no matching household example.** Of these, 57 have only a timed zero tier, nine only timed exports and seven both. The [same shape check](regional.ts) as the earlier study finds 38 daily 24 kWh noon tiers and two weekend 15 kWh tiers. Another 24 have other import or combined patterns. Matching schedules cannot settle circuit scope, clocks, allowance resets, excess prices or battery rights. The JSON retains these records, their bands and the pilot screen even when the household result is null.
+**73 window records have no matching household example.** Of these, 57 have only a timed zero tier, nine only timed exports and seven both. The [same shape check](../discovery/population.ts) as the earlier study finds 38 daily 24 kWh noon tiers and two weekend 15 kWh tiers. Another 24 have other import or combined patterns. Matching schedules cannot settle circuit scope, clocks, allowance resets, excess prices or battery rights. The JSON retains these records, their bands and the pilot screen even when the household result is null.
 
 The [13/71 historical replay](coverage.md) keeps its original discovery population and decision instant. The two samples overlap. Never add their counts or interpret the difference as growth in the market.
+
+## Winter charging after heating
+
+**A household can run out of connection capacity long before it uses a 24 kWh tier.** With a battery alone, heating at 4.7 kW on a 6 kW connection leaves 1.3 kW for charging. Over three hours that gives **3.9 kWh in and 3.51975 kWh back** at 95% efficiency each way. The house takes 14.1 kWh. Even charging continuously leaves 6 kWh of the tier unreachable. A longer weekend window can leave less for the battery because the house uses the entire smaller tier.
+
+The [private replay](midday.ts) asks a separate question about 40 of the 73 records without an exact household example. It uses the [shared June calculation](../../src/home/midday.ts) and [portable checks](../../test/midday.test.ts). These results sit under `midday` in the study output. They add no catalogue entries, P7 studies, permissions, approvals, prices or bills.
+
+| Evidence on the captured revision | Daily noon | Weekend |
+| --- | ---: | ---: |
+| Records with a single listed zero tier, P1D and explicit KWH | 38 | 2 |
+| Structured LOCAL / fixed AEST | 32 / 6 | 2 / 0 |
+| General only / separate controlled load listed | 20 / 18 | 1 / 1 |
+| Inclusive end produces continuous Saturday and Monday schedules | 38 | 2 |
+| Positive second price with explicit KWH and no further volume | 38 | 2 |
+| Daily quantity mentioned in band or incentive wording | 18 | 2 |
+| Primary or general usage, or controlled-load exclusion, mentioned in incentive | 12 | 2 |
+| Conflicting incentive hours | 4 | 0 |
+| Physical example at the structured hours | 38 | 2 |
+| Conditional split with household use first | 34 | 2 |
+| Zero tier on Monday | 38 | 0 |
+
+**Hours.** Use Saturday 12 June and Monday 14 June 2027, within the revisions' listed dates. The EME source ends at 14:59 or 15:59. Including the final minute joins the adjacent bands without a gap or overlap. The structured daily window is noon–3 pm local or **11:30 am–2:30 pm Adelaide time** under fixed AEST in June. Each leaves an hour of the 11 am–3 pm load outside. Fixed AEST leaves half an hour on each side. Two AEST records mention possible local adjustment. Eight LOCAL records qualify daylight saving by meter type. These notes still need checking before setting a timer. Both weekend windows run 10 am–4 pm local on Saturday and Sunday only.
+
+**How much evidence supports the volume?** All 38 show a 24 kWh first tier. Six repeat a daily quantity in the band description and eight in a primary-load incentive with reasonable-use wording. Four more have incentives with incompatible hours, two starting at 11 am and two at 11 pm. Keep the structured physical question for these four and withhold the split. The other twenty have no matching daily quantity in the checked text. The two weekend records describe 15 kWh per day on general usage. These are narrow checks of the pinned sample. Silence cannot confirm the reset, circuit or battery rights. The second prices remain separate decimal strings in the local output. No price is applied to a volume.
+
+### Which limit matters?
+
+The [P9 monthly day](../../src/home/day.ts) uses 32 kWh usable, 2 kWh reserve, a 10 kW inverter and 12 kWh of later demand. Take grid energy for home use only. Test the first tier as a fresh daily allowance shared across all general usage in the window. Reserve the house's share before considering a refill. A separate controlled load is outside the example. Keep the owner preference at `ask` and permission unknown. The figures below apply only where the split is shown.
+
+| June day · AC kWh | House in window | House outside window | Physical grid input ceiling | Useful first-tier charging | House above tier |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Daily, battery only, 1 kW | 3 | 1 | 15 | 13.2964 | 0 |
+| Daily, battery only, 4.7 kW | 14.1 | 4.7 | 3.9 | 3.9 | 0 |
+| Daily, 10 kW solar, 4.7 kW | 2.4 | 0.8 | 15.6 | 9.3964 | 0 |
+| Weekend, battery only, 1 kW | 4 | 0 | 31.5789 | 11 | 0 |
+| Weekend, battery only, 4.7 kW | 18.8 | 0 | 17.2 | 0 | 3.8 |
+| Weekend, 10 kW solar, 4.7 kW | 3.2 | 0 | 26.8 | 9.3964 | 0 |
+
+- **Battery alone.** At **3.75 kW** for four hours the home uses all 15 kWh on Saturday. Just below that threshold each 0.01 kW reduction releases 0.04 kWh for the battery. Charging earlier could move heating into the second price. It cannot create more first-tier energy. At 1 kW the weekend window has 32 kWh of connection room, but only 30 ÷ 0.95 kWh fits above reserve and only 11 kWh is left in the first tier.
+- **With solar.** June production of 19.5 kWh gives 3.9 kW during each heating hour. The home imports 0.8 kW and puts 3.9 kWh of other solar into storage. Each window can cover the remaining 12 ÷ 0.95² − 3.9 ≈ **9.3964 kWh**. Less sun can reverse that result. The example keeps the hour with morning surplus clear of simultaneous grid charging.
+- **Conditions.** The ceiling allows for inverter use, connection headroom and storage room after the planned solar charge. Useful input also respects later demand and a charging veto. No paid top-up, chronological allocation, outage promise or saving is inferred. For these two shapes the [national sample](../discovery/national.md#next-comparison-decision) supplies no matching record on another network.

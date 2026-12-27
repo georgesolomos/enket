@@ -52,6 +52,62 @@ assert.deepEqual(summary.withoutHousehold, {
   either: 73,
   unstudied: { 'daily-24kWh': 38, 'weekend-15kWh': 2, 'timed-export-only': 9, other: 24 },
 })
+assert.deepEqual(summary.midday, {
+  noon: {
+    records: 38,
+    local: 32,
+    aest: 6,
+    general: 20,
+    controlled: 18,
+    continuous: 38,
+    excess: 38,
+    dailyMention: 18,
+    generalOnlyMention: 12,
+    fairUse: 8,
+    meterClock: 8,
+    adjustment: 2,
+    hoursConflict: 4,
+    physical: 38,
+    conditional: 34,
+    mondayWindow: 38,
+  },
+  weekend: {
+    records: 2,
+    local: 2,
+    aest: 0,
+    general: 1,
+    controlled: 1,
+    continuous: 2,
+    excess: 2,
+    dailyMention: 2,
+    generalOnlyMention: 2,
+    fairUse: 0,
+    meterClock: 0,
+    adjustment: 0,
+    hoursConflict: 0,
+    physical: 2,
+    conditional: 2,
+    mondayWindow: 0,
+  },
+})
+for (const { midday, household, study } of results) {
+  if (!midday) continue
+  assert.ok(!household && !study)
+  const { heating, light, withSolar } = midday.samples
+  const daily = midday.shape === 'daily-24kWh'
+  assert.equal(heating.permission, 'unknown')
+  assert.equal(heating.from, daily ? (midday.clock === 'LOCAL' ? '12:00' : '11:30') : '10:00')
+  assert.equal(heating.physicalInputKWh, daily ? '3.9' : '17.2')
+  assert.equal(heating.houseKWh, daily ? '14.1' : '18.8')
+  if (midday.notes.hoursConflict) {
+    for (const sample of [heating, light, withSolar]) assert.equal(sample.conditional, null)
+  } else {
+    assert.equal(heating.conditional.firstChargeKWh, daily ? '3.9' : '0')
+    assert.equal(heating.conditional.excessHouseKWh, daily ? '0' : '3.8')
+    assert.equal(light.conditional.firstChargeKWh, daily ? '13.296398891967' : '11')
+    assert.equal(withSolar.conditional.firstChargeKWh, '9.396398891967')
+  }
+}
 const featured = results.filter(hasWindow)
 assert.equal(featured.filter((r) => r.screen === 'excluded').length, 12)
 assert.equal(featured.filter((r) => r.screen === 'needs-confirmation').length, 78)
@@ -101,6 +157,7 @@ if (process.argv.includes('--json')) {
         inDate: summary.inDate,
         withWindows: summary.withWindows,
         withoutHousehold: summary.withoutHousehold,
+        midday: summary.midday,
       },
       null,
       2,
@@ -109,6 +166,23 @@ if (process.argv.includes('--json')) {
   console.log(
     'P7 screen · 8 kW solar and 13.5 kWh usable · 78 windows need confirmation, 12 excluded',
   )
+  console.log(
+    'June Saturday · general use · assumed daily reset and house first · no battery rights confirmed',
+  )
+  for (const shape of ['daily-24kWh', 'weekend-15kWh']) {
+    const { light, heating, withSolar } = results.find(
+      (r) => r.midday?.shape === shape && r.midday.samples?.heating.conditional,
+    ).midday.samples
+    console.log(
+      shape,
+      '· conditional first-tier charging in kWh · light',
+      light.conditional.firstChargeKWh,
+      '· heating',
+      heating.conditional.firstChargeKWh,
+      '· heating with June solar',
+      withSolar.conditional.firstChargeKWh,
+    )
+  }
   console.log('P9 Balanced · 10 kW solar and 32 kWh usable · indicative AUD per day / year')
   for (const row of results) {
     const h = row.household

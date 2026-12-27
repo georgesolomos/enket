@@ -46,6 +46,7 @@ export const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 // denominators so 95% each way and the inverse refill are exact.
 // The last factor preserves whole percentage discounts on exact costs.
 export const kWh = 1_000_000n * 361n * 400n * 100n
+export const winterMiddayKW = 4.7
 const eveningDemand = 8n * kWh
 const overnightDemand = 4n * kWh
 const energy = (n: number) => (BigInt(Math.round(n * 100)) * kWh) / 100n
@@ -82,10 +83,15 @@ export function example(q: Input) {
 
 // Repeating monthly day. Store only for the evening and following night.
 // Keep spare solar separate from all grid charging.
-export function household(e: ReturnType<typeof example>, month: number, sharedSaleSlots = 4) {
+export function household(
+  e: ReturnType<typeof example>,
+  month: number,
+  sharedSaleSlots = 4,
+  middayKW?: number,
+) {
   const winter = month >= 3 && month <= 8
   const production = (energy(e.solarKW) * BigInt(sun[month]!)) / 100n
-  const load = energy(winter ? 4.7 : 1)
+  const load = energy(middayKW ?? (winter ? winterMiddayKW : 1))
   const inverter = energy(e.inverterOperatingKW),
     connection = energy(e.importLimitKW)
   const pv = min(inverter, (production * (winter ? 20n : 15n)) / 100n)
@@ -122,6 +128,7 @@ export function household(e: ReturnType<typeof example>, month: number, sharedSa
     midday: imports * 4n,
     solarCharge,
     direct: surplus - solarCharge,
+    inputRoomAfterSolar: inputRoom - solarCharge,
     needed: canCharge ? target - solarCharge : 0n,
     room: pv > load ? 0n : 4n * min(inverter - pv, connection - imports),
     // No simultaneous surplus export and grid refill. In winter only
@@ -162,6 +169,11 @@ export function supplyFor(v: Offer, count: number) {
     : priceUnits(v.supplyAUD)! * kWh * purchaseFactor(v) * BigInt(count)
 }
 
+export function firstTier(limit: bigint, house: bigint, opportunity: bigint) {
+  const freeHouse = min(house, limit)
+  return { freeHouse, freeCharge: min(opportunity, limit - freeHouse) }
+}
+
 // All arguments use the same integer energy unit. House imports take
 // precedence. An excess price cannot be inferred from a fair-use threshold.
 export function sharedWindow(
@@ -171,10 +183,12 @@ export function sharedWindow(
   opportunity: bigint,
 ) {
   if (!free) return { freeHouse: 0n, freeCharge: 0n }
-  if (limit === null && (house > 0n || opportunity > 0n))
-    return { hold: 'missing-fair-use' } as const
-  if (limit !== null && house > limit) return { hold: 'unknown-excess' } as const
-  return { freeHouse: house, freeCharge: limit === null ? 0n : min(opportunity, limit - house) }
+  if (limit === null) {
+    if (house > 0n || opportunity > 0n) return { hold: 'missing-fair-use' } as const
+    return { freeHouse: 0n, freeCharge: 0n }
+  }
+  if (house > limit) return { hold: 'unknown-excess' } as const
+  return { ...firstTier(limit, house, opportunity) }
 }
 
 export function day(v: Exclude<Offer, { family: 'solarmax' }>, f: Day, assumeDailyTier: boolean) {
