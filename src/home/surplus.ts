@@ -1,0 +1,46 @@
+// Independent marginal question. The home has one AC kWh left after all
+// other uses. Neither route assumes access to the plan or a right to sell.
+import { z } from 'zod'
+import { price } from './catalogue.ts'
+import { aud, creditFor, kWh, min, outputFor, quantity } from './day.ts'
+
+// A single quoted rate is an assumption for this one sale only. For
+// successive tiers the caller must explicitly supply the remaining balance.
+const later = z
+  .union([
+    z.strictObject({ sampleAUDPerKWh: price }),
+    z.strictObject({
+      remainingWh: z.int().nonnegative(),
+      firstAUDPerKWh: price.nullable(),
+      tailAUDPerKWh: price.nullable(),
+    }),
+  ])
+  .nullable()
+
+function storedCredit(delivered: bigint, terms: z.infer<typeof later>) {
+  if (!terms) return null
+  if ('sampleAUDPerKWh' in terms) return creditFor(delivered, terms.sampleAUDPerKWh)
+  const { remainingWh, firstAUDPerKWh, tailAUDPerKWh } = terms
+  const first = min(BigInt(remainingWh) * (kWh / 1000n), delivered)
+  const tail = delivered - first
+  if ((first && firstAUDPerKWh === null) || (tail && tailAUDPerKWh === null)) return null
+  return (
+    (first ? creditFor(first, firstAUDPerKWh!) : 0n) + (tail ? creditFor(tail, tailAUDPerKWh!) : 0n)
+  )
+}
+
+export function surplusKWh(directAUDPerKWh: string | null, laterTerms: z.infer<typeof later>) {
+  const now = price.nullable().parse(directAUDPerKWh)
+  const direct = now === null ? null : creditFor(kWh, now)
+  const delivered = outputFor(kWh)
+  const stored = storedCredit(delivered, later.parse(laterTerms))
+  return {
+    directPermission: 'unknown' as const,
+    storedPermission: 'unknown' as const,
+    directKWh: '1',
+    storedExportKWh: quantity(delivered, 1),
+    directCreditAUD: direct === null ? null : aud(direct),
+    storedCreditAUD: stored === null ? null : aud(stored),
+    shiftGainAUD: direct === null || stored === null ? null : aud(stored - direct),
+  }
+}

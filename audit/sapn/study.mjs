@@ -264,6 +264,68 @@ for (const row of volumeRows) {
   assert.equal(samples.solar5.conditional.firstChargeKWh, charge ? '11.346398891967' : '9.75')
   for (const sample of Object.values(samples)) assert.equal(sample.permission, 'unknown')
 }
+assert.deepEqual(summary.surplus, {
+  records: 9,
+  excluded: 6,
+  compared: 9,
+  gaps: 2,
+  overlaps: 6,
+  adjusted: 2,
+  unresolved: 4,
+})
+const exportsOnly = results.filter((r) => r.surplus)
+for (const row of exportsOnly) {
+  assert.equal(row.unstudied, 'timed-export-only')
+  assert.ok(!row.household && !row.study && !row.freeImport.length)
+  const { product, january, june, importBasis, meterTypes } = row.surplus
+  const flow = row.endpoint === 'flow-power'
+  const ev = product === 'happy-hour-ev'
+  const plus = product === 'happy-hour-plus'
+  const fixed = row.endpoint === 'covau'
+  assert.equal(row.screen, flow ? 'excluded' : 'needs-confirmation')
+  assert.equal(importBasis, flow ? (ev ? 'adjusted' : 'unresolved') : 'published')
+  if (flow) {
+    assert.deepEqual(meterTypes, [ev ? 'Type 4' : 'Type 0'])
+    assert.deepEqual(row.pilotVetoes, ev ? ['Owner declines market exposure'] : [])
+    assert.deepEqual(
+      row.pilotExclusions.map((r) => r.code),
+      ev ? [] : ['meter'],
+    )
+    assert.deepEqual(
+      row.exportBands.map((b) => b.period),
+      ev ? ['P1D', 'P1D', 'P1D'] : ['P1D', 'P1Y', 'P1Y'],
+    )
+  }
+  for (const sample of [january, june]) {
+    const summer = sample === january
+    assert.equal(sample.from, flow ? '17:30' : fixed ? (summer ? '16:30' : '15:30') : '16:00')
+    assert.equal(sample.until, flow ? '21:30' : fixed ? (summer ? '23:30' : '22:30') : '23:00')
+    assert.equal(sample.noonBasis, product === 'easyev' ? 'all-other-times-wording' : 'listed')
+    assert.equal(sample.noon.directCreditAUD, '0')
+    assert.equal(sample.at16.directPermission, 'unknown')
+    assert.equal(sample.at16.storedPermission, 'unknown')
+    assert.equal(
+      sample.at16.shiftGainAUD,
+      flow ? (plus ? '0.361' : '0.315875') : fixed && summer ? '0.01805' : '-0.00195',
+    )
+    assert.equal(
+      sample.after14500Wh?.shiftGainAUD,
+      flow ? (plus ? '0.24025' : '0.21525') : undefined,
+    )
+    assert.equal(sample.after15000Wh?.shiftGainAUD, flow ? '0.09025' : undefined)
+  }
+}
+const both = results.filter((r) => !r.household && r.freeImport.length && r.timedExport.length)
+assert.deepEqual(both.map((r) => r.endpoint).sort(), [
+  'agl',
+  'agl',
+  'agl',
+  'flow-power',
+  'flow-power',
+  'origin',
+  'origin',
+])
+assert.ok(both.every((r) => !r.surplus))
 const remaining = results.filter(
   (r) => r.unstudied === 'other' && !r.household && !r.seasonal && !r.resets && !r.volume,
 )
@@ -322,6 +384,7 @@ if (process.argv.includes('--json')) {
         seasonal: summary.seasonal,
         resets: summary.resets,
         volume: summary.volume,
+        surplus: summary.surplus,
       },
       null,
       2,
@@ -425,6 +488,26 @@ if (process.argv.includes('--json')) {
         '/',
         samples.solar5.conditional.firstChargeKWh,
       )
+  }
+  console.log(
+    'One spare kWh at 16:00 vs 20:30 Adelaide · conditional change in credit AUD · rights unknown',
+  )
+  for (const {
+    planId,
+    screen,
+    surplus: { january, june, importBasis, review },
+  } of exportsOnly) {
+    console.log(
+      planId,
+      screen,
+      '· imports',
+      importBasis,
+      '· January / June',
+      ...[january, june].map((s) => s.from + '–' + s.until + ' ' + s.at16.shiftGainAUD),
+      ...(january.after15000Wh ? ['· after 15 kWh', january.after15000Wh.shiftGainAUD] : []),
+      '·',
+      review.checks.join(', '),
+    )
   }
   console.log('P9 Balanced · 10 kW solar and 32 kWh usable · indicative AUD per day / year')
   for (const row of results) {

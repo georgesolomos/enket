@@ -7,7 +7,7 @@
 Run from the repository root. The [tests](../../test/study.test.ts) and [Chromium worker check](../../test/browser.mjs) use portable fixtures. The [offline replay](study.mjs) requires the original private `.enket/p8a3/capture.json` and its object store. Keep detailed JSON local.
 
 ```sh
-mise exec -- node --test test/dodo.test.ts test/midday.test.ts test/seasonal.test.ts test/resets.test.ts test/solar-sharer.test.ts test/volume.test.ts test/study.test.ts test/regional.test.ts
+mise exec -- node --test test/dodo.test.ts test/midday.test.ts test/seasonal.test.ts test/resets.test.ts test/solar-sharer.test.ts test/volume.test.ts test/surplus.test.ts test/study.test.ts test/regional.test.ts
 mise exec -- npm run test:browser
 mise exec -- node audit/sapn/study.mjs
 mise exec -- node audit/sapn/study.mjs --json
@@ -60,6 +60,37 @@ The other two examples have flat usage and no recognised window. AGL Standing Of
 **73 window records have no matching household example.** Of these, 57 have only a timed zero tier, nine only timed exports and seven both. The [same shape check](../discovery/population.ts) as the earlier study finds 38 daily 24 kWh noon tiers and two weekend 15 kWh tiers. Another 24 have other import or combined patterns. Matching schedules cannot settle circuit scope, clocks, allowance resets, excess prices or battery rights. The JSON retains these records, their bands and the pilot screen even when the household result is null.
 
 The [13/71 historical replay](coverage.md) keeps its original discovery population and decision instant. The two samples overlap. Never add their counts or interpret the difference as growth in the market.
+
+## When to sell spare solar
+
+**At 4 pm in Adelaide, the answer changes with the clock.** With one spare kWh in the half hour starting at 16:00, the listed CovaU clock puts a January sale outside the 2¢ period. A June sale already earns 2¢. GloBird's 2¢ period includes that half hour on both days. A solar-only household needs actual surplus during the paying hours. Check late afternoon generation after household demand. The [standard example days](../../design/README.md#suggested-days) have no solar after 16:00, so this is a separate test for a home with later production.
+
+**What would a battery change?** Compare selling that one AC kWh directly with exporting 0.9025 kWh at 20:30 after 95% efficiency each way. Assume room in the battery, sufficient inverter and connection capacity, household needs and reserve already covered, and both routes eligible for the quoted rates for this amount only. No grid refill. The difference is the change in feed-in credit before wear or any additional costs. It says nothing about the value of displacing household purchases or the total bill. If the battery cannot sell, only the direct column matters.
+
+| Offer and number of revisions | Paying hours in Adelaide, end exclusive | Direct at 16:00 | Stored at 20:30 | Change from waiting |
+| --- | --- | ---: | ---: | ---: |
+| EVMax (1), January | 16:30–23:30 | 0¢ | 1.805¢ | +1.805¢ |
+| Same EVMax, June | 15:30–22:30 | 2¢ | 1.805¢ | −0.195¢ |
+| EASYEV (2) | 16:00–23:00 | 2¢ | 1.805¢ | −0.195¢ |
+| Happy Hour (2) and Battery + Solar + EV (2), first tier available | 17:30–21:30 | 0¢ | 31.5875¢ | +31.5875¢ |
+| Happy Hour Plus (2), first tier available | 17:30–21:30 | 0¢ | 36.1¢ | +36.1¢ |
+| Same six Flow versions after 15 kWh of qualifying exports | 17:30–21:30 | 0¢ | 9.025¢ | +9.025¢ |
+
+**Earlier exports can use the higher rate.** At 14.5 kWh already sold inside the window, only 0.5 kWh remains in the first tier. The other 0.4025 kWh earns 10¢/kWh. The resulting credit is 21.525¢ on Happy Hour or 24.025¢ on Plus. After 15 kWh the difference between the two rates disappears. Count each qualifying kWh once, including direct solar if it qualifies. A different balance, origin restriction or unconfirmed order can change the answer.
+
+### Evidence for the nine revisions
+
+Checked 27 December 2026. The links below are the exact Energy Made Easy listings viewed for postcode 5000. The [private adapter](surplus.ts) pins the archived SA Power Networks market revisions by endpoint, full ID including `@EME`, update time and response digest. It checks the inclusive end minute, all seven days, previous-day carry, absolute dates and Adelaide conversion on 12 January and 12 June 2027. The same CovaU detail is the sole export-only case among the [earlier thirteen](coverage.md). The seven other unmatched timed exports have zero import tiers too, comprising three AGL, two Origin and two Flow records. They stay outside these nine.
+
+- **[CovaU EVMax](https://www.energymadeeasy.gov.au/plan?id=COV1117615MRE3&postcode=5000)** · COV1117615MRE3. Both P1D bands run from 1 July 2026 through 30 June 2030. The offer starts in October 2026. The clock field says AEST. [CovaU](https://www.covau.com.au/ev-plans/) and the listing describe 4–11 pm and zero otherwise. Confirm the meter clock before setting a timer. If 4 pm means local time, the January result becomes the June result. Check smart metering. The EV charging allowance supplies no export volume.
+- **GloBird EASYEV** · [GLO1221660MRE1](https://www.energymadeeasy.gov.au/plan?id=GLO1221660MRE1&postcode=5000) and [GLO1221661MRE1 with controlled load](https://www.energymadeeasy.gov.au/plan?id=GLO1221661MRE1&postcode=5000). The undated P1Y zero band covers only 23:00–23:59. Preserve the 960 missing minutes. Both EME listings explicitly describe 0¢ at all other times. Use that wording only for the separate noon example, which gives a conditional 1.805¢ gain from waiting. The 16:00 comparison needs no gap assumption. Check the smart meter and [EV access](https://www.globirdenergy.com.au/energy-saver/easy-ev/) including charging at home. Separate controlled-load consumption remains outside the example.
+- **Flow Happy Hour** · [FP11199031MRE2 single](https://www.energymadeeasy.gov.au/plan?id=FP11199031MRE2&postcode=5000) and [FP11199034MRE2 time of use](https://www.energymadeeasy.gov.au/plan?id=FP11199034MRE2&postcode=5000). The P7 Type 4 pilot excludes both against Type 0. Imports remain unresolved. The [retailer index](https://flowpower.com.au/residential/pricing/sa-energy-fact-sheets/) marks Happy Hour closed to new customers and links earlier revisions. Keep the archived examples for comparison only.
+- **Flow Happy Hour Battery + Solar + EV** · [FP11199061MRE2 single](https://www.energymadeeasy.gov.au/plan?id=FP11199061MRE2&postcode=5000) and [FP11199062MRE2 time of use](https://www.energymadeeasy.gov.au/plan?id=FP11199062MRE2&postcode=5000). Also closed to new customers. Require all three systems and a smart meter. A solar-only household cannot use these versions. The P7 owner vetoes market exposure. Both explicitly adjust imports.
+- **Flow Happy Hour Plus** · [FP11215332MRE1 single](https://www.energymadeeasy.gov.au/plan?id=FP11215332MRE1&postcode=5000) and [FP11215331MRE1 time of use](https://www.energymadeeasy.gov.au/plan?id=FP11215331MRE1&postcode=5000). The matching [single](https://flowpower.com.au/residential/wp-content/uploads/Flow_Power_SA_SA_Power_Networks_Home_Happy_Hour_Plus_Generally_Available_Single_Rate_FP11215332MRE1.pdf) and [time-of-use](https://flowpower.com.au/residential/wp-content/uploads/Flow_Power_SA_SA_Power_Networks_Home_Happy_Hour_Plus_Generally_Available_TOU_FP11215331MRE1.pdf) fact sheets include smart meters despite Type 0 in both records. Keep the historical meter exclusions reproducible and check access separately. [Flow's trial terms](https://flowpower.com.au/residential/battery-happy-hour/) describe owner-scheduled stored solar, adjusted purchases, a possible two-way network tariff and joining by 31 December 2026. The January and June examples assume earlier enrolment. The July 2027 listed end does not guarantee sign-up until then.
+
+All six Flow records have 240 minutes of overlapping prices. The descriptions support successive rates, first 15 kWh at 35¢ or 40¢, then 10¢, with zero outside. The first block says P1D. The EV pair has P1D throughout. The other four have P1Y on the balance and outside bands. Preserve those periods and test a daily first tier only. Keep the [worked sales rule](../../src/home/sales.ts) and its stricter catalogue checks unchanged. No direct or stored permission, meter correction, whole-plan price or dispatch follows from these examples.
+
+The [portable tests](../../test/surplus.test.ts) compare [surplusKWh](../../src/home/surplus.ts) against the incremental credit from two calls to `eveningSale` and check missing prices, elapsed dates and revision changes. In the private JSON, inspect `surplus`, `exportBands`, `pilotExclusions` and `pilotVetoes` together. All six excluded Flow records remain visible. Both EASYEV records and EVMax still need confirmation.
 
 ## Worked Dodo Solar Sharer revisions
 

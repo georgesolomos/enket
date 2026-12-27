@@ -14,7 +14,7 @@ const monday = '2027-06-14'
 // As in P3, a wrapping band belongs to its starting day. Count unpriced
 // and multiply covered minutes separately. A midnight fault need not
 // invalidate an independently continuous daytime window.
-export function joins(bands: Band[], date: string) {
+export function joins(bands: Band[], date: string, exporting = false) {
   const previous = new Date(Date.parse(date) - 86400000).toISOString().slice(0, 10)
   const coverage = new Uint16Array(1440)
   for (const b of bands) {
@@ -24,7 +24,7 @@ export function joins(bands: Band[], date: string) {
           { ...b, windows: [{ ...w, startTime, endTime }] },
           day,
           'inclusive',
-          false,
+          exporting,
         )
         if (span) for (let i = span.startMinute; i < span.endMinute; i++) coverage[i]!++
       }

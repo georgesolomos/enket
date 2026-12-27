@@ -18,6 +18,7 @@ import { zerohero, heroCatalogue } from './zerohero-fixture.ts'
 import { buildCatalogue } from '../src/ingest/catalogue.ts'
 import { at, pilot, correction, input as homeInput, versions, anytime } from './home-fixture.ts'
 import { compareHome, exportReport, importReport, replayReport, summaryCSV } from '../src/engine.ts'
+import { surplusKWh } from '../src/home/surplus.ts'
 import { solarSharerWindow } from '../src/home/solar-sharer.ts'
 import { junePair, middayCharging } from '../src/home/midday.ts'
 import { compareWindows } from '../src/comparison/windows.ts'
@@ -338,6 +339,17 @@ const pairCases = [batteryOnly, both, { ...batteryOnly, gridCharging: 'decline' 
     ].map((assumption) => [input, { from: '12:00', until: '15:00' }, assumption]),
 )
 
+const surplusCases = [
+  ...['0.00', '0.02', null].map((rate) => [rate, { sampleAUDPerKWh: '0.02' }]),
+  ['0.02', null],
+  ...['0.35', '0.40'].flatMap((firstAUDPerKWh) =>
+    [15000, 500, 0].map((remainingWh) => [
+      '0.00',
+      { firstAUDPerKWh, remainingWh, tailAUDPerKWh: '0.10' },
+    ]),
+  ),
+]
+
 const solarSharerCases = [
   ...['SA Power Networks', 'Ausgrid', 'Endeavour Energy', 'Essential Energy', 'Energex'].map(
     (distributor) => [{ distributor, retailerDailyKWh: 24 }, '2027-06-12'],
@@ -352,7 +364,7 @@ const worker = await browserBundle('test/worker.mjs')
 const browser = await launchTestBrowser()
 try {
   const page = await browser.newPage()
-  const { results, windows, blocks, dispatch, homes, midday, pairs, solarSharer } =
+  const { results, windows, blocks, dispatch, homes, midday, pairs, solarSharer, surplus } =
     await page.evaluate(
       ({ source, ...cases }) =>
         new Promise((resolve, reject) => {
@@ -374,8 +386,13 @@ try {
         middayCases,
         pairCases,
         solarSharerCases,
+        surplusCases,
       },
     )
+  assert.deepEqual(
+    surplus,
+    surplusCases.map((args) => surplusKWh(...args)),
+  )
   assert.deepEqual(
     solarSharer,
     solarSharerCases.map((args) => solarSharerWindow(...args)),
@@ -412,7 +429,7 @@ try {
     assert.deepEqual(replay, snapshot)
   }
   console.log(
-    `Node and Chromium worker matched ${homeCases.length} household comparisons, ${middayCases.length} midday charging examples, ${pairCases.length} June pairs, ${solarSharerCases.length} Solar Sharer checks,` +
+    `Node and Chromium worker matched ${homeCases.length} household comparisons, ${middayCases.length} midday charging examples, ${pairCases.length} June pairs, ${solarSharerCases.length} Solar Sharer checks, ${surplusCases.length} surplus comparisons,` +
       ' daily block dispatch and settlement, conditional windows, report replay, CSV, both Adelaide DST transitions and ±0.5 cent ties.',
   )
 } finally {

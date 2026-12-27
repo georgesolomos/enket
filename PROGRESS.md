@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 27 December 2026
 
-**[P9](#next-steps) verified [both Dodo Solar Sharer revisions](audit/sapn/study.md#worked-dodo-solar-sharer-revisions).** Both give a $2.26 indicative general-use winter day with 10 kW solar and 32 kWh usable. The regulated minimum covers the example. Separate controlled-load consumption and the excess rate on that version remain unresolved. Rebuild household catalogues at v10. Next, inspect the nine unmatched timed-export-only records. Changes await commit and hosted CI.
+**[P9](#next-steps) inspected [nine unmatched timed-export-only revisions](audit/sapn/study.md#when-to-sell-spare-solar).** At 16:00 Adelaide, the listed CovaU clock changes whether waiting earns more between January and June. Six Flow records retain pilot exclusions and two GloBird records have incomplete outside hours. All nine have independent one-kWh comparisons. No new household catalogue entries. Next, inspect the seven unmatched records with both features. Changes await commit and hosted CI.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -405,6 +405,16 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 **Awaiting commit** · Include the changes under `src/home`, `src/ingest`, `audit/sapn` and `test`, README, ROADMAP and this checkpoint. Keep raw responses and replay JSON private.
 
+### P9 · One spare kWh
+
+**Household decision** · For a separate late-solar example, [surplusKWh](src/home/surplus.ts) compares one AC kWh after household use with 0.9025 kWh sold from storage at 20:30. The change in credit for waiting from 16:00 is +1.805¢ in January or −0.195¢ in June on EVMax using AEST, and −0.195¢ on both EASYEV versions using local time. Flow gives 31.5875¢ or 36.1¢ before prior exports, falling to 9.025¢ after 15 kWh. The [tests](test/surplus.test.ts) reconcile the incremental sale against [eveningSale](src/home/sales.ts). The example assumes spare hardware capacity and unchanged home use. The ordinary monthly profile has no solar at 16:00. Neither a schedule nor this sensitivity establishes any right to export.
+
+**Boundary** · [surplusEvidence](audit/sapn/surplus.ts) matches the exact nine historical revisions. See the [27 December listing and retailer checks](audit/sapn/study.md#evidence-for-the-nine-revisions). Keep the two EASYEV gaps of 960 minutes even though both listings give 0¢ outside. The conditional noon example uses that wording. Treat each Flow overlap as successive prices under a stated daily first tier. Keep two adjusted and four unresolved import classifications, four Type 0 exclusions and two market vetoes. Happy Hour is closed to new customers. Both exact Plus sheets include smart meters despite the source field. Check the trial deadline, network change and market adjustment before drawing a household conclusion. No correction, catalogue, public API, eligibility, permission, prototype or billing changes.
+
+**Verified locally** · Node 26.15.1. `mise exec -- npm run check` passed 442/442 and the Free 4 probe here and in a clean copy without private files. Offline npm warned about esbuild postinstall. Source coverage 99.56% lines and 96.83% branches, with 100% of both in the new source module. All 81 focused tests passed and regional, study and national JSON matched in UTC, Australia/Adelaide and America/New_York. Verified 681 details, expanded selection, 13/71, 90/624, the national tables and P7 matrix. CovaU's digest matches across archives. Removing the new surplus fields reproduced the entire previous study result. Chromium matched ten new comparisons and all earlier worker checks including 108 household comparisons. Desktop, phone and isolated prototype checks passed with Chromium sandboxed outside the command sandbox. Checked nine exact public EME listings and targeted retailer sources. No collection refresh, other browser, hosted CI or deployment.
+
+**Awaiting commit** · Include README, ROADMAP, this checkpoint, `audit/sapn/{midday.ts,study.ts,study.mjs,study.md,surplus.ts}`, `src/home/surplus.ts` and `test/{surplus.test.ts,browser.mjs,worker.mjs}`. Keep the local JSON and review material private.
+
 ## Code map and invariants
 
 - [Dependencies](package.json) and [lockfile](package-lock.json) target Node 26+ native TypeScript, ESM, Zod 4.6.7, TypeScript 7.1.2, Node types 26.6.12 and Prettier 3.7.4. P6c upgraded Zod following an npm advisory about memory use during collection validation. The install audit reported zero vulnerabilities. esbuild 0.28.2 and playwright-core 1.66.1 are dev-only for worker verification. Use `npm ci` on a fresh install. Use `mise exec -- npm` if npm is absent from PATH. [tsconfig](tsconfig.json) checks src only with strict optional and indexed access. [tsconfig.all](tsconfig.all.json) adds test, examples and audit TypeScript.
@@ -449,11 +459,11 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P9 · Timed exports
+### P9 · Combined charging and export windows
 
-**Next chat** · Continue P9 by inspecting the nine unmatched timed-export-only records for a household deciding when to sell surplus solar.
+**Next chat** · Continue P9 by inspecting the seven unmatched records with both features for a household weighing free charging against keeping solar for evening exports.
 
-**First action** · Run `mise exec -- node audit/sapn/study.mjs --json` against the private 26 December archive. Filter results to those without a household example or free import and with timed exports. Check the CovaU, six Flow Power and two GloBird revisions separately. Compare the clock, usable windows, price changes, overlapping bands and volume evidence with [the thirteen historical cases](audit/sapn/coverage.md) and [sales](src/home/sales.ts). Identify which facts would change a solar-only or battery household's decision before coding. Preserve adjusted-import holds and separate direct solar from stored-energy rights. Count the seven unmatched records with both features separately.
+**First action** · Run `mise exec -- node audit/sapn/study.mjs --json` against the private 26 December archive. Filter results to those without a household example and with both `freeImport.length` and `timedExport.length` positive. Compare the three AGL Three for Free, two Origin Battery Charge and two Flow 4Free revisions with the [existing charging checks](audit/sapn/study.md#consecutive-winter-days-on-agl) and [one-kWh export experiment](audit/sapn/study.md#when-to-sell-spare-solar). Establish whether reserve, a shared allowance, the alternative direct credit or a restriction changes the action before coding. Keep the AGL hours conflict, Flow pilot exclusions and import holds. Do not add independent bounds or count the same solar twice. Separate direct solar, stored solar and grid energy.
 
 Follow the [P8b delivery order](audit/p8b.md#delivery-order). Preserve [13/71](audit/sapn/coverage.md), [90/624](audit/sapn/study.md), the [national counts](audit/discovery/national-counts.md), all nineteen archived versions, the separate quote and worker parity. No retailer rule or permission follows from matching hours alone. The managed register and publication remain P10 and P11.
 
@@ -479,7 +489,7 @@ mise exec -- npm run typecheck:all
 mise exec -- npm test
 mise exec -- node audit/p8b.mjs
 mise exec -- npm run test:coverage
-mise exec -- node --test test/midday.test.ts test/seasonal.test.ts test/resets.test.ts test/solar-sharer.test.ts test/volume.test.ts test/study.test.ts test/regional.test.ts test/national.test.ts
+mise exec -- node --test test/midday.test.ts test/seasonal.test.ts test/resets.test.ts test/solar-sharer.test.ts test/volume.test.ts test/surplus.test.ts test/study.test.ts test/regional.test.ts test/national.test.ts test/flow.test.ts
 mise exec -- node --test test/catalogue.test.ts test/home.test.ts test/flow.test.ts test/zerohero.test.ts test/four4free.test.ts test/solarmax-home.test.ts test/dodo.test.ts test/agl-standing.test.ts test/origin.test.ts test/agl-rewards.test.ts
 # Optional local measurements and examples
 mise exec -- npm run bench
