@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 27 December 2026
 
-**[P9](#next-steps) inspected [nine unmatched timed-export-only revisions](audit/sapn/study.md#when-to-sell-spare-solar).** At 16:00 Adelaide, the listed CovaU clock changes whether waiting earns more between January and June. Six Flow records retain pilot exclusions and two GloBird records have incomplete outside hours. All nine have independent one-kWh comparisons. No new household catalogue entries. Next, inspect the seven unmatched records with both features. Changes await commit and hosted CI.
+**[P9](#next-steps) checked [Amber Solar Sharer](audit/sapn/study.md#amber-solar-sharer-and-winter-charging).** This exact standing offer has fixed rates. The historical pilot still excludes it for market exposure and metering. A sunless June heating day leaves 8.48 kWh of later demand uncovered. The SA study now accounts for all 73 unmatched window records. Next, bring the nine unmatched historical Adelaide windows into the household comparison. Amber and the earlier combined work await commit and hosted CI.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -415,6 +415,28 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 **Awaiting commit** · Include README, ROADMAP, this checkpoint, `audit/sapn/{midday.ts,study.ts,study.mjs,study.md,surplus.ts}`, `src/home/surplus.ts` and `test/{surplus.test.ts,browser.mjs,worker.mjs}`. Keep the local JSON and review material private.
 
+### P9 · Free charging and evening exports
+
+**Household decision** · [juneDiversion](src/home/midday.ts) compares keeping all morning solar for later home use with selling one AC kWh directly or 0.9025 kWh from storage at 20:30. Both sales require an extra kWh of free charging for the home. Preserve 12 kWh of evening and overnight use and a 2 kWh reserve. At 10 kW solar and 32 kWh usable both conditional AGL and both Origin examples fit. With 5 kW solar AGL falls 1.44075 kWh short even before a sale. With 10 kW and 15 kWh usable, only direct sale fits. The marginal example leaves preset fractions unchanged. [Portable tests](test/combined.test.ts).
+
+**Boundary** · [combinedEvidence](audit/sapn/combined.ts) takes the same record's reset or volume checks and a separate [export schedule](audit/sapn/surplus.ts). The [seven exact listing checks](audit/sapn/study.md#evidence-for-the-seven-revisions) retain AGL1175228MRE2's hours conflict, Flow's meter exclusion and market veto, and Origin's billing-period average. At zero peak balance, assuming 3¢ for excess, waiting gains 0.7075¢ against 2¢ direct or loses 0.2925¢ against 3¢. Withhold a single conclusion. All seven have a separate comparison if the kWh is already spare. No new household entries, corrections, approvals, rights, bills, API or prototype changes.
+
+**Verified locally** · Node 26.15.1. `mise exec -- npm run check` passed 451/451 and the Free 4 probe here and in a portable copy without private files. Copied the locked dependencies locally because a symlink correctly failed the browser dependency boundary. Coverage 99.56% lines and 96.85% branches, both 100% in midday and surplus. All 90 focused tests passed in UTC, Australia/Adelaide and America/New_York, with matching regional, SA study and national JSON. Removing only `combined` reproduced the prior study byte for byte. Verified 681 private details offline, expanded selection, 13/71, 90/624, P7 matrix and national tables. Chromium matched 10 diversion cases, 20 surplus comparisons and all earlier checks including 108 household comparisons. Phone, desktop and isolated prototype checks passed. Chromium required execution outside the command sandbox with its own sandbox enabled. Checked the seven public EME listings and targeted retailer pages. No collector refresh, other browser, hosted CI or deployment.
+
+**Awaiting commit** · Include README, ROADMAP, this checkpoint, `audit/sapn/{combined.ts,study.md,study.mjs,study.ts,surplus.ts,volume.ts}`, `src/home/midday.ts` and `test/{browser.mjs,combined.test.ts,worker.mjs}`. Keep detailed results and raw evidence local.
+
+### P9 · Fixed Amber standing offer
+
+**Household decision** · [AMB1127898SRE1@EME](audit/sapn/study.md#amber-solar-sharer-and-winter-charging) can suit a household declining wholesale exposure if it can opt in and schedule its own charging. With 4.7 kW of heating, 6 kW connection and 32 kWh usable, 12 kWh of evening and overnight use leaves a daily gap of 8.48025 kWh without sun, 1.44075 kWh with 5 kW of example solar or zero with 10 kW. [junePair](src/home/midday.ts) now measures the gap separately each day, including stored solar. Without solar a steady 1.56 kW home load permits the complete refill while 1.57 kW falls just short. [Portable cases](test/amber.test.ts).
+
+**Evidence** · On 27 December the public EME v1 listing matched the archive field for field and v3 detail matched byte for byte. Checked Amber's index and FAQ, Code and AER determination. The [pinned exercise](audit/sapn/amber.ts) resolves fixed pricing and the 24 kWh daily noon–15:00 local allowance for this comparison only. The P7 brand veto, Type 0 versus Type 4 exclusion and original verify flag survive. Check smart meter, opt-in and charging rights. No SmartShift or retailer export income. The monthly versus quarterly billing discrepancy remains open. The collector still defers Amber. No override, new household version, wholesale model, permission, bill or prototype change.
+
+**Coverage** · [unmatchedEvidence](audit/sapn/study.ts) counts 57 import only, nine export only and seven both. Of 64 imports, 60 have physical and 55 conditional examples. All 16 timed exports have comparisons. These are independent exercises outside compareHome. The earlier discovery sample has nine window records without a household example. A local comparison found all nine match the separate study by endpoint, full ID and response digest.
+
+**Verified locally** · Node 26.15.1. `mise exec -- npm run check` passed 457/457 and the Free 4 probe here and in a portable copy using locked dependencies without private files. Coverage 99.56% lines, 96.86% branches and 100% of both in home/day and home/midday. All 96 focused tests passed in UTC, Australia/Adelaide and America/New_York. Regional, SA study and national JSON matched across zones. Removing only the new fields reproduced the previous study byte for byte. Verified all 681 details offline, expanded selection, 13/71, 90/624, national tables and P7 matrix. Chromium matched 108 household comparisons, 18 June pairs and the other worker checks. Phone, desktop and isolated prototype checks passed. Chromium required execution outside the command sandbox with browser sandbox enabled. No collector refresh, other browser, hosted CI or deployment.
+
+**Awaiting commit** · In addition to the preceding combined work, include README, ROADMAP, this checkpoint, `audit/sapn/{amber.ts,midday.ts,study.ts,study.mjs,study.md}`, `src/home/{day.ts,midday.ts}` and `test/{amber.test.ts,browser.mjs,study.test.ts}`. Keep private results out of git.
+
 ## Code map and invariants
 
 - [Dependencies](package.json) and [lockfile](package-lock.json) target Node 26+ native TypeScript, ESM, Zod 4.6.7, TypeScript 7.1.2, Node types 26.6.12 and Prettier 3.7.4. P6c upgraded Zod following an npm advisory about memory use during collection validation. The install audit reported zero vulnerabilities. esbuild 0.28.2 and playwright-core 1.66.1 are dev-only for worker verification. Use `npm ci` on a fresh install. Use `mise exec -- npm` if npm is absent from PATH. [tsconfig](tsconfig.json) checks src only with strict optional and indexed access. [tsconfig.all](tsconfig.all.json) adds test, examples and audit TypeScript.
@@ -459,11 +481,11 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P9 · Combined charging and export windows
+### P9 · Historical Adelaide window decisions
 
-**Next chat** · Continue P9 by inspecting the seven unmatched records with both features for a household weighing free charging against keeping solar for evening exports.
+**Next chat** · Continue P9 by matching the nine historical Adelaide windows without household examples to the 26 December study and designing their partial compareHome results.
 
-**First action** · Run `mise exec -- node audit/sapn/study.mjs --json` against the private 26 December archive. Filter results to those without a household example and with both `freeImport.length` and `timedExport.length` positive. Compare the three AGL Three for Free, two Origin Battery Charge and two Flow 4Free revisions with the [existing charging checks](audit/sapn/study.md#consecutive-winter-days-on-agl) and [one-kWh export experiment](audit/sapn/study.md#when-to-sell-spare-solar). Establish whether reserve, a shared allowance, the alternative direct credit or a restriction changes the action before coding. Keep the AGL hours conflict, Flow pilot exclusions and import holds. Do not add independent bounds or count the same solar twice. Separate direct solar, stored solar and grid energy.
+**First action** · Run `mise exec -- node audit/sapn/coverage.mjs --json` and `mise exec -- node audit/sapn/study.mjs --json` locally. Check endpoint, full ID, last update, digest, network and dates for each of the nine. Keep the two decision instants and counts separate. Start with the two Radian weekend cases and the weekday versus Saturday heating decision. Compare the [P8b response](audit/p8b.md#one-local-comparison) with [compareHome](src/home/README.md). Preserve the six other noon cases, EVMax sale timing, unsupported amounts and meter checks. Keep private audit dependencies out of the worker. The goal is an explained outcome through one household interface for all thirteen historical window cases.
 
 Follow the [P8b delivery order](audit/p8b.md#delivery-order). Preserve [13/71](audit/sapn/coverage.md), [90/624](audit/sapn/study.md), the [national counts](audit/discovery/national-counts.md), all nineteen archived versions, the separate quote and worker parity. No retailer rule or permission follows from matching hours alone. The managed register and publication remain P10 and P11.
 
@@ -489,7 +511,7 @@ mise exec -- npm run typecheck:all
 mise exec -- npm test
 mise exec -- node audit/p8b.mjs
 mise exec -- npm run test:coverage
-mise exec -- node --test test/midday.test.ts test/seasonal.test.ts test/resets.test.ts test/solar-sharer.test.ts test/volume.test.ts test/surplus.test.ts test/study.test.ts test/regional.test.ts test/national.test.ts test/flow.test.ts
+mise exec -- node --test test/midday.test.ts test/seasonal.test.ts test/resets.test.ts test/solar-sharer.test.ts test/volume.test.ts test/surplus.test.ts test/combined.test.ts test/amber.test.ts test/study.test.ts test/regional.test.ts test/national.test.ts test/flow.test.ts
 mise exec -- node --test test/catalogue.test.ts test/home.test.ts test/flow.test.ts test/zerohero.test.ts test/four4free.test.ts test/solarmax-home.test.ts test/dodo.test.ts test/agl-standing.test.ts test/origin.test.ts test/agl-rewards.test.ts
 # Optional local measurements and examples
 mise exec -- npm run bench

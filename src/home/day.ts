@@ -50,6 +50,7 @@ export const kWh = 1_000_000n * 361n * 400n * 100n
 export const winterMiddayKW = 4.7
 const eveningDemand = 8n * kWh
 const overnightDemand = 4n * kWh
+export const laterDemand = eveningDemand + overnightDemand
 const energy = (n: number) => (BigInt(Math.round(n * 100)) * kWh) / 100n
 export const min = (a: bigint, b: bigint) => (a < b ? a : b)
 const positive = (a: bigint) => (a > 0n ? a : 0n)

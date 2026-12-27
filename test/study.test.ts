@@ -106,6 +106,34 @@ function variant(planId: string, change: object) {
   return { ...noon, listing, raw: Buffer.from(JSON.stringify({ data })) }
 }
 
+test('count each unmatched revision once across import, export and combined questions', () => {
+  const base = dodo().electricityContract
+  const sale = origin().electricityContract.solarFeedInTariff
+  const both = variant('both@EME', {
+    electricityContract: {
+      ...base,
+      solarFeedInTariff: sale,
+      incentives: [{ description: '24kWh/day 12pm-3pm every day' }],
+    },
+  })
+  const rows = population([noon, input(origin()).capture, both])
+  const study = studyCoverage(studyAt, rows, [])
+  assert.ok(study.results[2]?.resets?.samples?.heating.conditional)
+  assert.equal(study.results[2]?.combined?.reason, 'unreviewed')
+  assert.deepEqual(study.unmatchedEvidence, {
+    importOnly: 1,
+    exportOnly: 1,
+    both: 1,
+    withoutStudy: 0,
+    physicalImports: 2,
+    conditionalImports: 2,
+    exportComparisons: 0,
+  })
+  const selected = studyCoverage(studyAt, rows, [{ selection, sha256: noon.sha256 }])
+  assert.equal(selected.unmatchedEvidence.importOnly, 0)
+  assert.equal(selected.unmatchedEvidence.conditionalImports, 1)
+})
+
 test('study start includes the first instant and excludes the final instant regardless of local zone', () => {
   const rows = population([
     variant('start', { effectiveFrom: '2026-12-26T15:47:18.132+10:30' }),

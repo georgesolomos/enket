@@ -95,21 +95,26 @@ export function excessPrice(band: Band) {
     : null
 }
 
-export function inclusiveSchedule(offer: NormalisedOffer, band: Band, dates: readonly string[]) {
-  const p = offer.interpretation
+export function inclusiveSchedule(
+  offer: NormalisedOffer,
+  band: Band,
+  dates: readonly string[],
+  imports: Pick<NormalisedOffer['interpretation']['imports'], 'bands' | 'issues'> = offer
+    .interpretation.imports,
+) {
   const c = offer.detail.electricityContract
   return (
     offer.detail.planId.endsWith('@EME') &&
     c.tariffPeriod.length === 1 &&
-    p.imports.bands.every(
+    imports.bands.every(
       (b) =>
         b.windows?.every((w) => w.startTime < '24:00' && w.endTime < '24:00') &&
         b.startDate === band.startDate &&
         b.endDate === band.endDate,
     ) &&
-    p.imports.issues.every((issue) => issue.reason === missingUnit) &&
+    imports.issues.every((issue) => issue.reason === missingUnit) &&
     dates.every((date) => {
-      const { gapMinutes, overlapMinutes } = joins(p.imports.bands, date)
+      const { gapMinutes, overlapMinutes } = joins(imports.bands, date)
       return !gapMinutes && !overlapMinutes
     })
   )

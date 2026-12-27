@@ -27,6 +27,8 @@ import { seasonalCounts, seasonalEvidence } from './seasonal.ts'
 import { resetCounts, resetEvidence } from './resets.ts'
 import { volumeCounts, volumeEvidence } from './volume.ts'
 import { surplusCounts, surplusEvidence } from './surplus.ts'
+import { combinedCounts, combinedEvidence } from './combined.ts'
+import { amberEvidence } from './amber.ts'
 import { studies } from './windows.ts'
 
 const refs = z.record(z.string(), z.object({ sha256: z.string() }))
@@ -137,13 +139,17 @@ export function studyCoverage(
     const screen = screens[i]!
     const skip = row.household || row.study
     const excluded = row.screen === 'excluded'
+    const resets = skip ? null : resetEvidence(inDate[i]!, at, excluded)
+    const volume = skip ? null : volumeEvidence(inDate[i]!, at, excluded)
     return {
       ...row,
       midday: skip ? null : middayEvidence(offer, at, excluded),
       seasonal: skip ? null : seasonalEvidence(offer, at, excluded),
-      resets: skip ? null : resetEvidence(inDate[i]!, at, excluded),
-      volume: skip ? null : volumeEvidence(inDate[i]!, at, excluded),
+      resets,
+      volume,
       surplus: skip ? null : surplusEvidence(inDate[i]!),
+      combined: skip ? null : combinedEvidence(inDate[i]!, at, { excluded, resets, volume }),
+      amber: skip ? null : amberEvidence(inDate[i]!, at),
       usage,
       pilotVetoes: screen.vetoes,
       pilotExclusions: screen.plan.reasons.filter((r) => r.status === 'ineligible'),
@@ -151,6 +157,27 @@ export function studyCoverage(
   })
   const featured = results.filter(hasWindow)
   const unmatched = featured.filter((r) => !r.household)
+  // Combined records already have an import outcome (including a hold).
+  // Count by revision, even when two studies contribute to one answer.
+  const imports = unmatched.filter((r) => r.freeImport.length)
+  const exports = unmatched.filter((r) => r.timedExport.length)
+  const both = imports.filter((r) => r.timedExport.length)
+  const physical = imports.filter(
+    (r) =>
+      r.midday?.samples ||
+      r.seasonal?.samples?.every((s) => s.comparison) ||
+      r.resets?.samples ||
+      r.volume?.samples ||
+      r.amber?.samples,
+  )
+  const conditional = physical.filter(
+    (r) =>
+      r.midday?.samples?.heating.conditional ||
+      r.seasonal?.samples?.every((s) => s.comparison?.heating.conditional) ||
+      r.resets?.samples?.heating.conditional ||
+      r.volume?.samples?.solar10.conditional ||
+      r.amber?.samples?.batteryOnly.conditional,
+  )
   return {
     at,
     date,
@@ -160,11 +187,32 @@ export function studyCoverage(
     inDate: counts(results),
     withWindows: counts(featured),
     withoutHousehold: { ...visibility(unmatched), unstudied: unstudiedShapes(unmatched) },
+    unmatchedEvidence: {
+      importOnly: imports.length - both.length,
+      exportOnly: exports.length - both.length,
+      both: both.length,
+      withoutStudy: unmatched.filter(
+        (r) =>
+          !r.midday &&
+          !r.seasonal &&
+          !r.resets &&
+          !r.volume &&
+          !r.amber &&
+          !r.surplus &&
+          !r.combined,
+      ).length,
+      physicalImports: physical.length,
+      conditionalImports: conditional.length,
+      exportComparisons: exports.filter(
+        (r) => (r.surplus?.january && r.surplus.june) || r.combined?.exportOnly,
+      ).length,
+    },
     midday: middayCounts(unmatched),
     seasonal: seasonalCounts(unmatched),
     resets: resetCounts(unmatched),
     volume: volumeCounts(unmatched),
     surplus: surplusCounts(unmatched),
+    combined: combinedCounts(unmatched),
     hardwarePilot,
     householdAssumptions: assumptions,
     omitted,

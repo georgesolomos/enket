@@ -20,7 +20,7 @@ import { at, pilot, correction, input as homeInput, versions, anytime } from './
 import { compareHome, exportReport, importReport, replayReport, summaryCSV } from '../src/engine.ts'
 import { surplusKWh } from '../src/home/surplus.ts'
 import { solarSharerWindow } from '../src/home/solar-sharer.ts'
-import { junePair, middayCharging } from '../src/home/midday.ts'
+import { juneDiversion, junePair, middayCharging } from '../src/home/midday.ts'
 import { compareWindows } from '../src/comparison/windows.ts'
 import { fixture, input as windowInput } from './window-fixture.ts'
 import { day } from '../examples/billing.ts'
@@ -339,7 +339,39 @@ const pairCases = [batteryOnly, both, { ...batteryOnly, gridCharging: 'decline' 
     ].map((assumption) => [input, { from: '12:00', until: '15:00' }, assumption]),
 )
 
+for (const load of [1.56, 1.57])
+  pairCases.push([batteryOnly, { from: '12:00', until: '15:00' }, { dailyKWh: 24 }, load])
+pairCases.push([
+  { ...both, home: { ...both.home, solarKW: 5 } },
+  { from: '12:00', until: '15:00' },
+  { dailyKWh: 24 },
+])
+
+const diversionCases = [
+  { from: '12:00', until: '15:00', assumedDailyKWh: 24 },
+  { from: '11:00', until: '15:00', assumedDailyKWh: 28 },
+].flatMap((hours) =>
+  [
+    both,
+    { ...both, home: { ...both.home, solarKW: 5 } },
+    { ...both, home: { ...both.home, usableKWh: 15 } },
+    { ...both, storedSales: 'decline' },
+    { ...both, gridCharging: 'decline' },
+  ].map((q) => [q, hours]),
+)
+
 const surplusCases = [
+  ['0', { sampleAUDPerKWh: '0.15' }],
+  ...['0.02', '0.03'].flatMap((direct) =>
+    [1000, 500, 0].map((remainingWh) => [
+      direct,
+      { remainingWh, firstAUDPerKWh: '0.11', tailAUDPerKWh: '0.03' },
+    ]),
+  ),
+  ...[15000, 500, 0].map((remainingWh) => [
+    '0',
+    { remainingWh, firstAUDPerKWh: '0.20', tailAUDPerKWh: '0.05' },
+  ]),
   ...['0.00', '0.02', null].map((rate) => [rate, { sampleAUDPerKWh: '0.02' }]),
   ['0.02', null],
   ...['0.35', '0.40'].flatMap((firstAUDPerKWh) =>
@@ -364,31 +396,46 @@ const worker = await browserBundle('test/worker.mjs')
 const browser = await launchTestBrowser()
 try {
   const page = await browser.newPage()
-  const { results, windows, blocks, dispatch, homes, midday, pairs, solarSharer, surplus } =
-    await page.evaluate(
-      ({ source, ...cases }) =>
-        new Promise((resolve, reject) => {
-          const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
-          const worker = new Worker(url)
-          worker.onmessage = (e) => resolve(e.data)
-          worker.onerror = (e) => reject(Error(e.message + ' at worker line ' + e.lineno))
-          worker.postMessage(cases)
-          setTimeout(() => reject(Error('Worker timed out')), 15000)
-        }),
-      {
-        source: worker.text,
-        fixtures,
-        generatedAt,
-        windowCases,
-        blockCases,
-        dispatchCases,
-        homeCases,
-        middayCases,
-        pairCases,
-        solarSharerCases,
-        surplusCases,
-      },
-    )
+  const {
+    results,
+    windows,
+    blocks,
+    dispatch,
+    homes,
+    midday,
+    pairs,
+    solarSharer,
+    diversions,
+    surplus,
+  } = await page.evaluate(
+    ({ source, ...cases }) =>
+      new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
+        const worker = new Worker(url)
+        worker.onmessage = (e) => resolve(e.data)
+        worker.onerror = (e) => reject(Error(e.message + ' at worker line ' + e.lineno))
+        worker.postMessage(cases)
+        setTimeout(() => reject(Error('Worker timed out')), 15000)
+      }),
+    {
+      source: worker.text,
+      fixtures,
+      generatedAt,
+      windowCases,
+      blockCases,
+      dispatchCases,
+      homeCases,
+      middayCases,
+      pairCases,
+      solarSharerCases,
+      diversionCases,
+      surplusCases,
+    },
+  )
+  assert.deepEqual(
+    diversions,
+    diversionCases.map((args) => juneDiversion(...args)),
+  )
   assert.deepEqual(
     surplus,
     surplusCases.map((args) => surplusKWh(...args)),
@@ -429,7 +476,7 @@ try {
     assert.deepEqual(replay, snapshot)
   }
   console.log(
-    `Node and Chromium worker matched ${homeCases.length} household comparisons, ${middayCases.length} midday charging examples, ${pairCases.length} June pairs, ${solarSharerCases.length} Solar Sharer checks, ${surplusCases.length} surplus comparisons,` +
+    `Node and Chromium worker matched ${homeCases.length} household comparisons, ${middayCases.length} midday charging examples, ${pairCases.length} June pairs, ${solarSharerCases.length} Solar Sharer checks, ${surplusCases.length} surplus comparisons, ${diversionCases.length} solar diversions,` +
       ' daily block dispatch and settlement, conditional windows, report replay, CSV, both Adelaide DST transitions and ±0.5 cent ties.',
   )
 } finally {

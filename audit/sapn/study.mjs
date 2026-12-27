@@ -326,11 +326,110 @@ assert.deepEqual(both.map((r) => r.endpoint).sort(), [
   'origin',
 ])
 assert.ok(both.every((r) => !r.surplus))
-const remaining = results.filter(
-  (r) => r.unstudied === 'other' && !r.household && !r.seasonal && !r.resets && !r.volume,
+assert.deepEqual(summary.combined, {
+  records: 7,
+  exportComparisons: 7,
+  excluded: 2,
+  conflictingHours: 1,
+  withRefill10kW: 4,
+  withRefill5kW: 2,
+})
+assert.deepEqual(
+  results.filter((r) => r.combined),
+  both,
 )
-assert.deepEqual(remaining.map((r) => r.endpoint).sort(), ['amber', 'flow-power', 'flow-power'])
-assert.ok(remaining.every((r) => r.screen === 'excluded'))
+for (const row of both) {
+  const { reason, samples, exportOnly, product, importBasis, meterTypes } = row.combined
+  const flow = row.endpoint === 'flow-power'
+  const origin = row.endpoint === 'origin'
+  const ev = row.planId === 'FP11199377MRE1@EME'
+  const conflict = row.planId === 'AGL1175228MRE2@EME'
+  assert.equal(
+    product,
+    flow ? (ev ? '4free-ev' : '4free') : origin ? 'battery-charge' : 'three-for-free',
+  )
+  assert.equal(row.screen, flow ? 'excluded' : 'needs-confirmation')
+  assert.equal(reason, flow ? 'excluded' : conflict ? 'conflicting-hours' : null)
+  assert.equal(importBasis, flow ? (ev ? 'adjusted' : 'unresolved') : 'published')
+  assert.equal(row.freeImport[0].status, flow ? 'verify' : 'listed')
+  assert.equal(row.freeImport[0].volume, flow ? 32 : origin ? null : 24)
+  if (flow) {
+    assert.deepEqual(meterTypes, [ev ? 'Type 4' : 'Type 0'])
+    assert.deepEqual(
+      row.pilotExclusions.map((r) => r.code),
+      ev ? [] : ['meter'],
+    )
+    assert.deepEqual(row.pilotVetoes, ev ? ['Owner declines market exposure'] : [])
+  }
+  assert.equal(exportOnly.schedule.from, flow ? '17:30' : origin ? '18:00' : '17:00')
+  assert.equal(exportOnly.schedule.until, flow ? '21:30' : '21:00')
+  assert.deepEqual(
+    exportOnly.cases.map((c) => c.comparison.shiftGainAUD),
+    flow
+      ? ['0.1805', '0.120125', '0.045125']
+      : origin
+        ? ['0.079275', '0.047075', '0.007075', '0.069275', '0.037075', '-0.002925']
+        : ['0.135375'],
+  )
+  if (reason) {
+    assert.equal(samples, null)
+    continue
+  }
+  const { solar10, solar5, smallerBattery } = samples
+  const prior = origin
+    ? row.volume.samples.solar10.conditional
+    : row.resets.samples.withSolar.conditional.first
+  assert.equal(solar10.keep.gridForHomeKWh, prior.firstChargeKWh)
+  assert.equal(solar10.evening.gridForHomeKWh, '10.396398891967')
+  assert.equal(solar10.evening.storedSolarExportKWh, '0.9025')
+  assert.equal(solar5.keep.shortfallKWh, origin ? '0' : '1.44075')
+  assert.equal(solar5.evening?.gridForHomeKWh, origin ? '12.346398891967' : undefined)
+  assert.equal(smallerBattery.reason, 'storage-room')
+  assert.equal(smallerBattery.direct.directSolarKWh, '1')
+  assert.equal(smallerBattery.evening, null)
+}
+assert.deepEqual(summary.unmatchedEvidence, {
+  importOnly: 57,
+  exportOnly: 9,
+  both: 7,
+  withoutStudy: 0,
+  physicalImports: 60,
+  conditionalImports: 55,
+  exportComparisons: 16,
+})
+const amberRows = results.filter((r) => r.amber)
+assert.deepEqual(
+  amberRows.map((r) => r.planId),
+  ['AMB1127898SRE1@EME'],
+)
+const [amber] = amberRows
+assert.equal(amber.screen, 'excluded')
+assert.deepEqual(amber.pilotVetoes, ['Owner declines market exposure'])
+assert.deepEqual(
+  amber.pilotExclusions.map((r) => r.code),
+  ['meter'],
+)
+assert.equal(amber.freeImport[0].status, 'verify')
+assert.equal(amber.freeImport[0].unitPrice, '0.00')
+assert.equal(amber.amber.pilotSource, '/brand')
+assert.deepEqual(amber.amber.meterTypes, ['Type 0'])
+const { fixed, samples } = amber.amber
+assert.equal(fixed.marketExposure, false)
+assert.equal(fixed.regulated.dailyKWh, 24)
+assert.equal(fixed.excessAUDPerKWh, '0.178756')
+assert.equal(fixed.retailerCreditAUDPerKWh, '0.00')
+for (const [sample, shortfall] of [
+  [samples.batteryOnly, '8.48025'],
+  [samples.solar5, '1.44075'],
+  [samples.solar10, '0'],
+  [samples.lighterLoad, '0'],
+  [samples.justShort, '0.005775'],
+]) {
+  assert.equal(sample.permission, 'unknown')
+  assert.equal(sample.gridCharging, 'ask')
+  assert.equal(sample.conditional.firstShortfallKWh, shortfall)
+  assert.equal(sample.conditional.secondShortfallKWh, shortfall)
+}
 const featured = results.filter(hasWindow)
 assert.equal(featured.filter((r) => r.screen === 'excluded').length, 12)
 assert.equal(featured.filter((r) => r.screen === 'needs-confirmation').length, 78)
@@ -380,11 +479,13 @@ if (process.argv.includes('--json')) {
         inDate: summary.inDate,
         withWindows: summary.withWindows,
         withoutHousehold: summary.withoutHousehold,
+        unmatchedEvidence: summary.unmatchedEvidence,
         midday: summary.midday,
         seasonal: summary.seasonal,
         resets: summary.resets,
         volume: summary.volume,
         surplus: summary.surplus,
+        combined: summary.combined,
       },
       null,
       2,
@@ -507,6 +608,47 @@ if (process.argv.includes('--json')) {
       ...(january.after15000Wh ? ['· after 15 kWh', january.after15000Wh.shiftGainAUD] : []),
       '·',
       review.checks.join(', '),
+    )
+  }
+  console.log('June · replace 1 kWh morning solar with free charging for home use · rights unknown')
+  for (const {
+    planId,
+    combined: { reason, samples, exportOnly },
+  } of both) {
+    console.log(
+      planId,
+      reason ??
+        'grid kWh for home · 10 kW ' +
+          samples.solar10.evening.gridForHomeKWh +
+          ' · 5 kW ' +
+          (samples.solar5.evening?.gridForHomeKWh ?? samples.solar5.reason),
+      '· independent gain AUD at 20:30 if already spare ·',
+      exportOnly.balance,
+      ...exportOnly.cases.map(
+        ({ remainingWh, directAUDPerKWh, comparison }) =>
+          (remainingWh === null ? '' : remainingWh + ' Wh remaining, ') +
+          'direct ' +
+          directAUDPerKWh +
+          ' → ' +
+          comparison.shiftGainAUD,
+      ),
+    )
+  }
+  console.log(
+    amber.planId,
+    '· pilot excluded on brand and meter · reviewed fixed Solar Sharer, no wholesale exposure or SmartShift, zero retailer credit · confirm smart meter, opt-in and charging rights',
+  )
+  console.log('12–13 June · noon–15:00 Adelaide · 24 kWh/day shared · 12 kWh later demand each day')
+  for (const key of ['batteryOnly', 'solar5', 'solar10', 'lighterLoad', 'justShort']) {
+    const s = samples[key]
+    console.log(
+      key,
+      '· load kW',
+      s.middayKW,
+      '· conditional daily grid charge kWh',
+      s.conditional.first.firstChargeKWh,
+      '· daily shortfall kWh',
+      s.conditional.firstShortfallKWh,
     )
   }
   console.log('P9 Balanced · 10 kW solar and 32 kWh usable · indicative AUD per day / year')

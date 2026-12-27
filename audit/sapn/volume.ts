@@ -12,7 +12,7 @@ import { reviewedSolarSharer, type SolarSharerReview } from './solar-sharer.ts'
 
 const date = '2027-06-12'
 export type MarketReview = Revision & { product: 'battery-charge' | 'set-and-forget' }
-const market: readonly MarketReview[] = [
+export const batteryChargeReviews = [
   {
     product: 'battery-charge',
     distributor: 'SA Power Networks',
@@ -29,6 +29,9 @@ const market: readonly MarketReview[] = [
     lastUpdated: '2026-10-27T02:10:50.030Z',
     sha256: '76686f6b39a6e3713495739256e4ecfcf8310702252c7f6dde4ee868037b0d38',
   },
+] as const satisfies readonly MarketReview[]
+const market: readonly MarketReview[] = [
+  ...batteryChargeReviews,
   {
     product: 'set-and-forget',
     distributor: 'SA Power Networks',

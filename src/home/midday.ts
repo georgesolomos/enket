@@ -4,7 +4,9 @@ import { z } from 'zod'
 import {
   example,
   household,
+  inputFor,
   kWh,
+  laterDemand,
   min,
   outputFor,
   quantity,
@@ -104,6 +106,9 @@ function opportunity(
   return {
     house,
     useful,
+    timedRoom,
+    settings,
+    f,
     facts: {
       from,
       until,
@@ -155,14 +160,90 @@ export function junePair(
   const first = allocate(day, opening)
   const second = allocate(day, daily ? opening : first.remaining)
   const total = first.freeCharge + second.freeCharge
+  // Count stored solar as well as the refill. Keep the full household
+  // demand even if a small battery or inverter limits the charge target.
+  const shortfall = (grid: bigint) => show(laterDemand - outputFor(day.f.solarCharge + grid))
   return {
     ...day.facts,
     allowance,
     conditional: {
       first: first.split,
       second: second.split,
+      firstShortfallKWh: shortfall(first.freeCharge),
+      secondShortfallKWh: shortfall(second.freeCharge),
       totalChargeKWh: show(total),
       totalDeliveredKWh: show(outputFor(total)),
     },
   }
+}
+
+// A one-kWh sensitivity, independent of the preset sale fraction. The June
+// morning PV normally serves the home via storage. Both sale routes need one
+// extra AC kWh of free refill for the home. Only waiting needs extra storage.
+const juneWindow = z.strictObject({
+  from: z.enum(['11:00', '12:00']),
+  until: z.literal('15:00'),
+  assumedDailyKWh: limit.nullable(),
+})
+
+export function juneDiversion(input: HomeRequest, hours: z.infer<typeof juneWindow>) {
+  const { assumedDailyKWh, ...local } = juneWindow.parse(hours)
+  const day = opportunity(input, local, 6, winterMiddayKW)
+  const { settings, f, timedRoom, house } = day
+  const facts = {
+    ...local,
+    assumedDailyKWh,
+    solarKW: settings.solarKW,
+    usableKWh: settings.usableKWh,
+    houseKWh: day.facts.houseKWh,
+    outsideHouseKWh: day.facts.outsideHouseKWh,
+    gridCharging: settings.gridCharging,
+    permission: day.facts.permission,
+    reserveKWh: settings.reserveKWh,
+    storedSales: settings.storedSales,
+    directPermission: 'unknown' as const,
+    storedPermission: 'unknown' as const,
+  }
+  const hold = (reason: string) => ({ ...facts, reason, keep: null, direct: null, evening: null })
+  if (!settings.solarKW || !settings.usableKWh) return hold('equipment')
+  if (settings.gridCharging === 'decline') return hold('grid-declined')
+  if (assumedDailyKWh === null) return hold('unknown-allowance')
+  // Only compare a complete 8 kWh evening and 4 kWh overnight refill.
+  // At 2 kW or more the inverter also covers 0.9025 kWh at 20:30–21:00.
+  const target = inputFor(f.peakTarget + f.nightTarget)
+  if (settings.inverterOperatingKW < 2 || f.inputRoomAfterSolar + f.solarCharge < target)
+    return hold('home-and-reserve')
+  if (f.solarCharge < kWh) return hold('insufficient-solar')
+  const { freeCharge } = firstTier(BigInt(assumedDailyKWh) * kWh, house, timedRoom)
+  const refill = target - f.solarCharge
+  const keptRefill = min(refill, freeCharge)
+  const keep = {
+    solarForHomeKWh: show(f.solarCharge),
+    gridForHomeKWh: show(keptRefill),
+    shortfallKWh: show(outputFor(refill - keptRefill)),
+  }
+  // When midday PV exceeds the load there is no simultaneous grid refill.
+  // Otherwise all of the solar charge comes from 09:00–11:00.
+  if (freeCharge < refill + kWh)
+    return { ...facts, keep, reason: 'insufficient-refill', direct: null, evening: null }
+  const home = {
+    solarForHomeKWh: show(f.solarCharge - kWh),
+    gridForHomeKWh: show(refill + kWh),
+    deliveredToHomeKWh: show(outputFor(target)),
+  }
+  const direct = { ...home, directSolarKWh: '1' }
+  const reason =
+    settings.storedSales === 'decline' || settings.strategy === 'set-and-forget'
+      ? 'stored-sale-off'
+      : f.inputRoomAfterSolar < refill + kWh
+        ? 'storage-room'
+        : null
+  const evening = reason
+    ? null
+    : {
+        ...home,
+        solarForSaleKWh: '1',
+        storedSolarExportKWh: show(outputFor(kWh)),
+      }
+  return { ...facts, keep, reason, direct, evening }
 }

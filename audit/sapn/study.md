@@ -7,7 +7,7 @@
 Run from the repository root. The [tests](../../test/study.test.ts) and [Chromium worker check](../../test/browser.mjs) use portable fixtures. The [offline replay](study.mjs) requires the original private `.enket/p8a3/capture.json` and its object store. Keep detailed JSON local.
 
 ```sh
-mise exec -- node --test test/dodo.test.ts test/midday.test.ts test/seasonal.test.ts test/resets.test.ts test/solar-sharer.test.ts test/volume.test.ts test/surplus.test.ts test/study.test.ts test/regional.test.ts
+mise exec -- node --test test/dodo.test.ts test/midday.test.ts test/seasonal.test.ts test/resets.test.ts test/solar-sharer.test.ts test/volume.test.ts test/surplus.test.ts test/combined.test.ts test/amber.test.ts test/study.test.ts test/regional.test.ts
 mise exec -- npm run test:browser
 mise exec -- node audit/sapn/study.mjs
 mise exec -- node audit/sapn/study.mjs --json
@@ -60,6 +60,78 @@ The other two examples have flat usage and no recognised window. AGL Standing Of
 **73 window records have no matching household example.** Of these, 57 have only a timed zero tier, nine only timed exports and seven both. The [same shape check](../discovery/population.ts) as the earlier study finds 38 daily 24 kWh noon tiers and two weekend 15 kWh tiers. Another 24 have other import or combined patterns. Matching schedules cannot settle circuit scope, clocks, allowance resets, excess prices or battery rights. The JSON retains these records, their bands and the pilot screen even when the household result is null.
 
 The [13/71 historical replay](coverage.md) keeps its original discovery population and decision instant. The two samples overlap. Never add their counts or interpret the difference as growth in the market.
+
+## Amber Solar Sharer and winter charging
+
+**A household declining wholesale prices can consider this fixed standing offer.** Confirm the smart meter, opt-in and battery charging terms first. Set a local timer on the battery if supported. Amber supplies neither SmartShift nor its app on this plan, and the retailer pays zero for exports. The household would need another way to cover a winter shortfall.
+
+### How dependable is the refill?
+
+Repeat 12 and 13 June 2027 in Adelaide with a 32 kWh usable battery starting at its 2 kWh reserve, 10 kW inverter, 6 kW grid import limit and 95% efficiency each way. The house takes its share first. Assume 4.7 kW of demand from 11 am to 3 pm. Only the last three hours fall within the free period. Keep 8 kWh for the evening and 4 kWh overnight. Use stored solar and free charging only. These are conditional examples for general use, with no paid top-up or assumed permission.
+
+| Each day | House imports in window | Solar into storage | Grid into storage | Demand still to cover later |
+| --- | ---: | ---: | ---: | ---: |
+| Battery only | 14.1 kWh | 0 | 3.9 kWh | 8.48025 kWh |
+| 5 kW solar | 8.25 kWh | 1.95 kWh | 9.75 kWh | 1.44075 kWh |
+| 10 kW solar | 2.4 kWh | 3.9 kWh | 9.3964 kWh | 0 |
+
+The connection can import at most 18 kWh in three hours. Without solar, heating leaves (6 − 4.7) × 3 = 3.9 kWh for charging and **6 kWh of the daily allowance goes unused**. The refill delivers 3.51975 kWh later each day. The remaining 8.48025 kWh would need other supply or less demand. A larger battery alone cannot close that gap.
+
+Without solar, covering 12 kWh later requires 12 ÷ 0.95² ≈ 13.2964 kWh into the battery. A steady **1.56 kW** house load in the window leaves enough room. At **1.57 kW** the home falls short by 0.005775 kWh. That boundary illustrates the effect of moving loads, with no allowance for real-world variability. With 10 kW of panels the example June generation suffices. On two sunless days the same system would face the battery-only result. The [two-day calculation](../../src/home/midday.ts) reports each day's gap against the full 12 kWh after stored solar and grid charging losses, even if the battery or inverter is small. [Portable checks](../../test/amber.test.ts).
+
+### Evidence for AMB1127898SRE1@EME
+
+Checked 27 December 2026. [Amber’s fact sheet index](https://www.amber.com.au/factsheets/factsheets) links the SA Power Networks Solar Sharer standing offer by base ID. The current [Energy Made Easy product data](https://www.aer.gov.au/energy-product-reference-data) matched the archived listing field for field and the detail byte for byte using endpoint `amber`, list v1 and detail v3. The [private study](amber.ts) pins the full ID, endpoint, distributor, timestamp and digest. The residential electricity standing revision was updated at `2026-07-01T23:27:23.537Z`, starts at `2026-07-02T00:00:00.000Z` and lists no end.
+
+- **Exposure** · The [original classifier](../../src/interpret/rules.ts) withholds both directions as wholesale at `/brand`. That makes the structured zero tier `verify` and triggers the owner's market veto. Preserve the pilot result. On this exact revision `isFixed` is true and the variation excludes wholesale access. [Amber’s FAQ](https://help.amber.com.au/hc/en-us/articles/47020992588045-Solar-Sharer-3-free-hours-vs-Amber-s-wholesale-offer-what-you-need-to-know) confirms fixed usage rates without wholesale pass-through, no subscription or SmartShift and zero retailer credit. An excess usage charge does not imply market exposure. No wholesale simulation or brand-wide change.
+- **Hours and cap** · Both dates fall within the [2026–27 determination](#regulated-solar-sharer-evidence). The LOCAL general-use bands join with an inclusive 14:59 end. The first 24 kWh from noon to 3 pm each day are free. Amber confirms the cap and charges above it. Preserve the source P1D, 0.00 and 0.178756 AUD/kWh excess separately from the flat zero retailer credit. No bill or tax conversion. Recheck after 30 June 2027.
+- **Access** · The source lists Type 0 only, excluding the Type 4 pilot independently. [Electricity Retail Code section 11](https://www.legislation.gov.au/F2019L00530/2026-08-08/2026-08-08/text/original/epub/OEBPS/document_1/document_1.html) and Amber describe smart-meter access and affirmative enrolment. Keep the mismatch for verification without remapping meter codes or assuming eligibility. Confirm the applicable tariff, ability to schedule and grid charging rights. The API lists monthly billing while Amber describes quarterly billing for Solar Sharer. Leave billing frequency open.
+- **Scope** · The [collector](../../src/ingest/source.ts) still defers Amber. This check uses the separate SA study. A new response needs a fresh review. It supplies no catalogue correction, automatic shortlist entry or pricing approval.
+
+### Coverage of all 73 unmatched records
+
+The [replay](study.ts) counts **57 import only + 9 export only + 7 both = 73**. All have an investigation or an explicit hold. Of 64 with import windows, **60** have physical examples and **55** have conditional splits, including Amber's independent example. Five have conflicting hours. Two ENGIE subscriptions require a monthly balance and retailer control. Two excluded Flow records have independent export comparisons only. All **16** with timed exports have a one-kWh comparison. Five of the seven combined records also appear under resets or missing volumes. Count each record once per measure. The 17 worked window records, historical pilot screens, permissions and bill counts are unchanged.
+
+## Free charging or keeping solar for evening exports
+
+**Can free charging release a morning solar kWh for sale without leaving the home short?** On 12 June 2027 in Adelaide, four of the seven unmatched records with both features support that conditional comparison. With half the panels, only the two Origin versions do. With a smaller battery, selling directly can still work when waiting cannot.
+
+Use the [June heating day](../../src/home/midday.ts), 10 kW solar, 32 kWh usable, a protected 2 kWh, 6 kW import limit and 10 kW inverter and export limit. Start at reserve. The home uses 4.7 kW from 11:00 to 15:00. Keep 8 kWh for 16:00–20:00 and 4 kWh for midnight–04:00. At 95% efficiency each way the battery needs 12 ÷ 0.95² ≈ 13.2964 kWh of AC input for those loads. The house takes its share of the free general-use tier first. Assume separate controlled-load charges and no paid top-up.
+
+| Alternative for the same day | Morning solar for later home use | Free grid charging for later home use | Solar exported |
+| --- | ---: | ---: | --- |
+| Keep all solar for the home | 3.9 kWh | 9.3964 kWh | None |
+| Sell directly | 2.9 kWh | 10.3964 kWh | 1 kWh during 09:00–11:00 |
+| Keep that kWh for the evening | 2.9 kWh | 10.3964 kWh | 0.9025 kWh during 20:30–21:00 |
+
+The last route stores one additional solar kWh at the charger. No grid energy is sold. All three routes leave the same reserve after the night. This is a marginal test of scheduling and energy origin, independent of the usual preset sale fraction. It assumes the inverter can schedule the actions and the retailer accepts the origin accounting. Confirm grid charging, export limits, metering, eligibility and direct and stored-solar rights separately. A mixed battery alone cannot prove origin. No credits here include wear or establish a bill.
+
+- **5 kW solar, 32 kWh usable** · The morning produces 1.95 kWh. After heating, 3.25 kW of grid capacity remains. Three hours allow 9.75 kWh. Even keeping all the solar leaves 1.44075 kWh of later use uncovered. Four hours allow 13 kWh, enough for the 12.3464 kWh refill after diverting one kWh. On Origin the house and battery then share 11 + 12.3464 kWh of the 28 kWh allowance.
+- **10 kW solar, 15 kWh usable** · Direct sale needs 2 + 12 ÷ 0.95 ≈ 14.632 kWh of capacity. Waiting requires another 0.95 kWh stored before discharge. Preserve reserve and consider direct sale only. A zero direct rate gives no extra credit for taking the additional grid kWh.
+
+### What changes the credit
+
+Assume the kWh is already spare if the charging example is held. These are alternative credits for that one kWh. Compare the evening credit after losses with the forgone morning credit. Use the remaining qualifying export balance after all other sales, including any eligible direct solar. An unknown balance leaves a set of scenarios.
+
+| Earlier qualifying sales | Morning credit | Evening credit | Change from waiting |
+| --- | ---: | ---: | ---: |
+| AGL Three for Free, quoted rate for this sale only | 0¢ | 13.5375¢ | +13.5375¢ |
+| Origin Battery Charge, 1 kWh of peak allowance left | 2¢ or 3¢ | 9.9275¢ | +7.9275¢ or +6.9275¢ |
+| Origin, 0.5 kWh left | 2¢ or 3¢ | 6.7075¢ | +4.7075¢ or +3.7075¢ |
+| Origin, exhausted | 2¢ or 3¢ | 2.7075¢ | +0.7075¢ or −0.2925¢ |
+| Flow 4Free, unused 15 kWh tier | 0¢ | 18.05¢ | +18.05¢ |
+| Flow, 14.5 kWh sold | 0¢ | 12.0125¢ | +12.0125¢ |
+| Flow, 15 kWh sold | 0¢ | 4.5125¢ | +4.5125¢ |
+
+### Evidence for the seven revisions
+
+Checked 27 December 2026 against the seven public Energy Made Easy listings below at the study postcode. The [adapter](combined.ts) requires the archived SA Power Networks residential market revision, endpoint, update time and digest. The [schedule check](surplus.ts) uses local time, inclusive source ends, the previous day's overnight band and the full June date. Keep the original fields and holds.
+
+- **AGL Three for Free** · [AGL1175228MRE2](https://www.energymadeeasy.gov.au/plan?id=AGL1175228MRE2&postcode=5000), [AGL1175233MRE2](https://www.energymadeeasy.gov.au/plan?id=AGL1175233MRE2&postcode=5000) and [AGL1175234MRE3](https://www.energymadeeasy.gov.au/plan?id=AGL1175234MRE3&postcode=5000). All list noon–15:00, 24 kWh daily and 15¢/kWh at 17:00–21:00. [AGL's SA guidance](https://www.agl.com.au/discover/home/renters-guide-to-free-elec) supports noon while the [product page](https://www.agl.com.au/residential/energy/compare-plans/three-free-plan?cide=dis-C1006139) shows 11:00–14:00. Preserve the [existing hold](#consecutive-winter-days-on-agl) on the first revision. The other two use noon conditionally. Check the [SA feed-in terms, section 1](https://www.agl.com.au/content/dam/digital/agl/documents/terms-and-conditions/energy/agl-solar-feed-in-terms-nsw-qld-sa-010726.pdf#page=4) including the qualifying generator and 10 kVA per phase inverter or export limit. An example in kW cannot establish compliance.
+- **Origin Battery Charge** · [ORI1202136MRE1](https://www.energymadeeasy.gov.au/plan?id=ORI1202136MRE1&postcode=5000) and [ORI1202137MRE2](https://www.energymadeeasy.gov.au/plan?id=ORI1202137MRE2&postcode=5000). Use the [reviewed 11:00–15:00 import allowance](#zero-tiers-without-a-listed-volume). [Origin](https://www.originenergy.com.au/solar/battery-plans/origin-battery-charge/) describes 11¢/kWh from 18:00–21:00 and a standard rate after 10 kWh. The exact listings average 10 kWh per day over the bill. Assume a remaining **billing-period** balance without a midnight reset. Both show 2¢ outside in the rate field but 3¢ for outside and excess in the description. Use 3¢ for excess only as a hypothesis. Once the peak balance runs out, the disputed direct rate reverses the choice. Verify both rates and the balance before scheduling. [Battery exports](https://www.originenergy.com.au/terms-and-conditions/origin-battery-charge-terms-and-conditions/) need their own setup even if automatic charging is enabled.
+- **Flow 4Free** · [FP11199364MRE1](https://www.energymadeeasy.gov.au/plan?id=FP11199364MRE1&postcode=5000) retains the Type 0 meter exclusion and unresolved imports. [FP11199377MRE1](https://www.energymadeeasy.gov.au/plan?id=FP11199377MRE1&postcode=5000) requires an EV, solar, battery and smart meter. Its adjusted imports trigger the pilot market veto. Both zero tiers need verification. [Flow](https://flowpower.com.au/residential/flow-power-4free/) describes separate 8 kWh hourly credits from 11:00–15:00, no carry and a 32 kWh total. Keep purchases unpriced. For 17:30–21:30 use the first 15 kWh at 20¢/kWh then 5¢, with zero outside. The overlapping bands share one daily tier. The [SA index](https://flowpower.com.au/residential/pricing/sa-energy-fact-sheets/) links other IDs. No meter correction or sign-up conclusion follows.
+
+The [portable tests](../../test/combined.test.ts) and worker cover the alternative flows and credits. Inspect `combined.samples` for the two solar sizes and smaller battery and `combined.exportOnly` for the independent price cases. Five of these seven records already appear under `resets` or `volume`. The two Flow exclusions remain outside the charging examples. The seven complete the **16 unmatched timed exports** alongside the [nine below](#when-to-sell-spare-solar). No additional catalogue entries, permissions or priced bills.
 
 ## When to sell spare solar
 
@@ -268,4 +340,4 @@ Use [the same 6 kW connection and 32 kWh battery](#which-limit-matters) on 12 Ju
 
 All energy is AC kWh. At 5 kW solar, 1.95 kW of generation reduces heating imports to 2.75 kW, leaving 3.25 kW for the charger. Another 1.95 kWh goes into storage from solar outside the heating hours. The useful grid target is 12 ÷ 0.95² − 1.95 ≈ 11.3464 kWh. Three hours fall short. Four suffice. Even a 24 kWh tier would cover the four-hour example. No excess price is applied.
 
-[Portable tests](../../test/volume.test.ts) cover the new decisions. Across **64** unmatched imports, **59** now have independent physical examples and **54** have conditional splits. Five have conflicting hours, two require a managed monthly comparison and the other three (Amber and two Flow Power) retain pilot exclusions. All seven reviewed here still need confirmation. No new catalogue versions, confirmed permissions or bills.
+[Portable tests](../../test/volume.test.ts) cover the new decisions. Before the [Amber check](#amber-solar-sharer-and-winter-charging), **59** of **64** unmatched imports had independent physical examples and **54** had conditional splits. Five have conflicting hours, two require a managed monthly comparison and the other three (Amber and two Flow Power) retain pilot exclusions. All seven reviewed here still need confirmation. No new catalogue versions, confirmed permissions or bills.

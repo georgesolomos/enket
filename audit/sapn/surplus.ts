@@ -109,15 +109,27 @@ const checks = {
   ],
 } as const
 
+const exportHours = {
+  flow: ['17:30-21:29', '21:30-17:29'],
+  easyev: ['16:00-22:59', '23:00-23:59'],
+  evmax: ['16:00-22:59', '23:00-15:59'],
+  'three-for-free': ['17:00-20:59', '21:00-16:59'],
+  'battery-charge': ['18:00-20:59', '21:00-17:59'],
+} as const
+
 // Inspect complete contract days independently using EME inclusive ends.
-function sample(item: DiscoveryCapture, product: ExportReview['product'], date: string) {
+export function exportSchedule(
+  item: DiscoveryCapture,
+  date: string,
+  shape: keyof typeof exportHours,
+) {
   const { constraints, interpretation: p } = item.offer
   // A reviewed tier hypothesis can explain the interpretation's overlap
   // warning. Structural extraction errors must still hold the comparison.
   const { bands, issues } = extract(item.offer.detail.electricityContract, 'export')
-  const covau = product === 'evmax'
-  const easy = product === 'easyev'
-  const tiered = !covau && !easy
+  const covau = shape === 'evmax'
+  const easy = shape === 'easyev'
+  const tiered = shape === 'flow'
   if (p.clock !== (covau ? 'AEST' : 'LOCAL')) return null
   if (
     p.exports.basis !== 'published' ||
@@ -133,8 +145,7 @@ function sample(item: DiscoveryCapture, product: ExportReview['product'], date: 
     )
   )
     return null
-  const peakHours = tiered ? '17:30-21:29' : '16:00-22:59'
-  const outsideHours = tiered ? '21:30-17:29' : easy ? '23:00-23:59' : '23:00-15:59'
+  const [peakHours, outsideHours] = exportHours[shape]
   const peak = bands.filter((b) => daily(b.windows, peakHours))
   const first = peak.find((b) => b.rates[0]!.volume === (tiered ? 15 : undefined))
   const tail = tiered ? peak.find((b) => b.rates[0]!.volume === undefined) : null
@@ -162,13 +173,28 @@ function sample(item: DiscoveryCapture, product: ExportReview['product'], date: 
   if (gapMinutes !== (easy ? 960 : 0) || overlapMinutes !== (tiered ? 240 : 0)) return null
   const from = timing.localStart.slice(11)
   const until = timing.localEnd.slice(11)
+  return {
+    date,
+    from,
+    until,
+    gapMinutes,
+    overlapMinutes,
+    firstAUDPerKWh: first.rates[0]!.unitPrice,
+    tailAUDPerKWh: tail?.rates[0]!.unitPrice ?? null,
+    outsideAUDPerKWh: outside.rates[0]!.unitPrice,
+  }
+}
+
+function sample(item: DiscoveryCapture, product: ExportReview['product'], date: string) {
+  const easy = product === 'easyev'
+  const tiered = product !== 'evmax' && !easy
+  const schedule = exportSchedule(item, date, tiered ? 'flow' : product)
+  if (!schedule) return null
+  const { from, until, firstAUDPerKWh, tailAUDPerKWh, outsideAUDPerKWh } = schedule
   // Independent half-hour examples starting at noon or 16:00, with a
   // possible sale at 20:30. Never apportion a sample across a boundary.
   if (from < '12:30' || (from > '16:00' && from < '16:30') || from > '20:30' || until < '21:00')
     return null
-  const firstAUDPerKWh = first.rates[0]!.unitPrice
-  const tailAUDPerKWh = tail?.rates[0]!.unitPrice ?? null
-  const outsideAUDPerKWh = outside.rates[0]!.unitPrice
   // EASYEV's midnight–16:00 gap stays in the structured schedule. Only
   // the separate noon illustration uses the reviewed "all other time" text.
   const direct = from <= '16:00' ? firstAUDPerKWh : outsideAUDPerKWh
@@ -176,14 +202,7 @@ function sample(item: DiscoveryCapture, product: ExportReview['product'], date: 
     ? { remainingWh: 15000, firstAUDPerKWh, tailAUDPerKWh }
     : { sampleAUDPerKWh: firstAUDPerKWh }
   return {
-    date,
-    from,
-    until,
-    gapMinutes,
-    overlapMinutes,
-    firstAUDPerKWh,
-    tailAUDPerKWh,
-    outsideAUDPerKWh,
+    ...schedule,
     noonBasis: easy ? 'all-other-times-wording' : 'listed',
     noon: surplusKWh(outsideAUDPerKWh, later),
     at16: surplusKWh(direct, later),

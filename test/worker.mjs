@@ -2,7 +2,7 @@
 import { compareHome, exportReport, importReport, replayReport, summaryCSV } from '../src/engine.ts'
 import { surplusKWh } from '../src/home/surplus.ts'
 import { solarSharerWindow } from '../src/home/solar-sharer.ts'
-import { junePair, middayCharging } from '../src/home/midday.ts'
+import { juneDiversion, junePair, middayCharging } from '../src/home/midday.ts'
 import { compareWindows } from '../src/comparison/windows.ts'
 import { settleDailyBlocks } from '../src/billing/blocks.ts'
 import { compareBlockPolicies } from '../src/dispatch/blocks.ts'
@@ -18,10 +18,12 @@ self.onmessage = ({
     middayCases,
     pairCases,
     solarSharerCases,
+    diversionCases,
     surplusCases,
   },
 }) =>
   self.postMessage({
+    diversions: diversionCases.map((args) => juneDiversion(...args)),
     surplus: surplusCases.map((args) => surplusKWh(...args)),
     solarSharer: solarSharerCases.map((args) => solarSharerWindow(...args)),
     pairs: pairCases.map((args) => JSON.stringify(junePair(...args))),
