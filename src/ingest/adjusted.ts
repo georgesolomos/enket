@@ -1,3 +1,4 @@
+import { canonical, hash } from './store.ts'
 import { daily, requiresSystems, tieredFeed, type EveningOrder } from './windows.ts'
 import type { AdjustedVersion, AdjustedTerms } from '../home/catalogue.ts'
 import { extract, missingUnit, zero } from '../interpret/bands.ts'
@@ -101,19 +102,29 @@ function timedRetailer(c: Contract, published: boolean, order: EveningOrder): Re
   return result
 }
 
+export type AccessReview = {
+  eligibilitySha256: string
+  additionalRequirements: ('ev' | 'existing-customer')[]
+}
+
 export function adjustedTerms(
   d: Detail,
   family: AdjustedVersion['family'],
   order: EveningOrder,
+  review: AccessReview | undefined,
 ): AdjustedTerms {
   const c = d.electricityContract
   const usage = c['pricingModel']
   if (
     d.brand !== 'flow-power' ||
     (usage !== 'TIME_OF_USE' && !(family === 'happy-hour' && usage === 'SINGLE_RATE')) ||
-    !requiresSystems(c)
+    !requiresSystems(c, 'OTHER')
   )
     throw Error('Unreviewed adjusted product or equipment')
+  // OTHER mixes eligibility with price assumptions. Bind the decision to
+  // the whole array, including fields outside the equipment check.
+  if (!review || hash(canonical(c['eligibility'])) !== review.eligibilitySha256)
+    throw Error('Unreviewed access conditions')
   const i = interpret(d)
   return {
     family,
@@ -122,7 +133,7 @@ export function adjustedTerms(
     fairUseExampleKWh: null,
     purchases: null,
     government: [],
-    requires: ['solar', 'battery', 'smart-meter'],
+    requires: ['solar', 'battery', 'smart-meter', ...review.additionalRequirements],
     importBasis: i.imports.basis === 'adjusted' ? 'adjusted' : 'unresolved',
     freeWindow: family === 'flow-4free' ? freeWindow(c, i.unverifiedTerms) : noFreeWindow(c),
     retailer: timedRetailer(c, i.exports.basis === 'published', order),

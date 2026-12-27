@@ -14,17 +14,24 @@ const { at, captures, targets } = loadStudy(
   root,
   readFileSync(root + '/capture.json'),
   fingerprint,
-  inputs.map(({ selection }) =>
-    selection.family !== 'dodo'
-      ? selection
-      : {
-          ...selection,
-          // Reviewed on 27 December. Never derive approval from the incoming bytes.
-          solarSharerSha256: selection.controlledLoad
-            ? '330ed42afc31d8abe868f9cc46500cba4f9e77a52117bf375b44fe194e13ad42'
-            : 'b341633cea0f51befbb7a54734fffe0e0b1d36fc6aa725332ab07083b3ae6b13',
+  inputs.map(({ selection }) => {
+    // Reviewed independently of the incoming bytes and reduced examples.
+    if (selection.scope.endpoint === 'flow-power')
+      return {
+        ...selection,
+        accessReview: {
+          eligibilitySha256: '237051d1d2f5c75aec9147e6e2dfe89f8e7220e688503c6290ea611b89a6993c',
+          additionalRequirements: [],
         },
-  ),
+      }
+    if (selection.family !== 'dodo') return selection
+    return {
+      ...selection,
+      solarSharerSha256: selection.controlledLoad
+        ? '330ed42afc31d8abe868f9cc46500cba4f9e77a52117bf375b44fe194e13ad42'
+        : 'b341633cea0f51befbb7a54734fffe0e0b1d36fc6aa725332ab07083b3ae6b13',
+    }
+  }),
 )
 assert.equal(at, studyAt)
 const study = studyCoverage(at, captures, targets)
@@ -443,6 +450,43 @@ assert.equal(singles.length, 4)
 assert.ok(
   singles.every((r) => r.endpoint === 'flow-power' && !r.freeImport.length && r.timedExport.length),
 )
+
+// Probe access only, outside the frozen and expanded household selections.
+const evRows = featured.filter(
+  (r) => r.surplus?.product === 'happy-hour-ev' || r.combined?.product === '4free-ev',
+)
+assert.equal(evRows.length, 3)
+for (const row of evRows) {
+  const { endpoint, planId, lastUpdated } = row
+  const { capture } = captures.find((item) => item.capture.sha256 === row.sha256)
+  const selection = {
+    scope: {
+      endpoint,
+      planId,
+      lastUpdated,
+      postcode: study.postcode,
+      distributor: study.distributor,
+    },
+    family: row.surplus ? 'happy-hour' : 'flow-4free',
+    controlledLoad: false,
+    fairUseExampleKWh: null,
+    accessReview: {
+      eligibilitySha256: 'f41bfeaded07eeb5ba7a7b87b069411b833d9168e1910c92ece912f9d6793deb',
+      additionalRequirements: row.surplus ? ['ev', 'existing-customer'] : ['ev'],
+    },
+  }
+  const probe = buildCatalogue(at, [{ capture, selection }], [])
+  const result = compareHome(probe, {
+    at,
+    home: { postcode: study.postcode, solar: true, battery: true },
+  })
+  const offer = result.versions[probe.versions[0].key]
+  assert.ok(offer.checks.includes('requires-ev'), planId)
+  assert.equal(offer.checks.includes('closed-to-new-customers'), !!row.surplus)
+  assert.equal(offer.eligibility, 'needs-confirmation')
+  assert.equal(offer.facts.retailer.evening.dailyOrder, null)
+  assert.equal(offer.summer.purchasesAUD, null)
+}
 
 // Compare the full household outcomes, including holds and unrounded amounts,
 // against the portable selection used for worker parity. Source digests differ.

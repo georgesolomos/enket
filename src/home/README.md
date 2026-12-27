@@ -10,7 +10,7 @@ Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [p
 
 ## Compatibility
 
-Use `home-13` with `adelaide-13` rules for result version 13. Rebuild the worker when the reviewed revision list changes. Older workers reject unfamiliar revisions. In `versions[key]`, check for `datedExamples` before reading recurring flows. On dated rows, `exampleKind` distinguishes `charging` from `surplus`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
+Use `home-14` with `adelaide-14` rules for result version 14. Rebuild the catalogue and worker together. Version 13 fixed adjusted offers at three equipment requirements and could lose an EV restriction. Version 14 validates the full list against the [reviewed revision](access.ts). In `versions[key]`, check for `datedExamples` before reading recurring flows. On dated rows, `exampleKind` distinguishes `charging` from `surplus`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
 
 Run the [portable household tests](../../test/integration/home) with `mise exec -- node --test test/integration/ingest/catalogue.test.ts "src/home/*.test.ts" "test/integration/home/*.test.ts"`. To compare the Free 4 example before and after the test correction, run from the repository root.
 
@@ -71,6 +71,8 @@ The [portable fixtures](../../test/fixtures/offers/flow.ts) pair 4Free with both
 | Summer, Maximise earnings, 16.5 kWh sold | $3.075 | $5.40 |
 | Winter, free house use and battery input | 0.80 and 3.06 kWh | Neither |
 | Seasonal net and annual cost | Held | Held |
+
+**Do I need an EV?** The three worked versions have no reviewed EV requirement. In the [separate access probes](../../audit/p9-classification.md#flow-access-review), `facts.requires` includes `ev` and `checks` includes `requires-ev`. Both Happy Hour EV revisions also require an `existing-customer` and show `closed-to-new-customers`. The first visit asks neither question. The household can see those conditions even when missing solar or a battery already excludes the offer. Otherwise access still needs confirmation.
 
 **Possible credits only.** The [private projection](../ingest/adjusted.ts) checks daily Adelaide intervals, including the overnight 0¢ band. The listed 5:30–9:30 pm bands overlap. The exact selection supplies a conditional volume-first interpretation. Each example day uses 20¢ then 5¢ on 4Free or 35¢ then 10¢ on Happy Hour, changing after 15 kWh. Without that interpretation, retain the bands and hold the dependent sale. A missing second price affects only days that reach it. Adjusted imports never enter fixed purchases, paid refill decisions or a net amount. The supply example remains available.
 

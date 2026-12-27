@@ -7,7 +7,7 @@ import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
 import { at, createHome, createRequest } from '../../fixtures/home.ts'
 import { createCatalogue, input } from '../../fixtures/catalogue.ts'
 import { pilot, createCorrection, versions, anytime } from '../../fixtures/pilot.ts'
-import { fourFree, flowVersions } from '../../fixtures/offers/flow.ts'
+import { fourFree, flowVersions, flowEV } from '../../fixtures/offers/flow.ts'
 
 describe('Flow Power', () => {
   it('4Free keeps the possible evening credit without pricing adjusted purchases', () => {
@@ -160,6 +160,9 @@ describe('Flow Power', () => {
       assert.equal(v.supplyAUD, index ? '2.275208' : '2.27520775')
       assert.equal(plan.eligibility, 'needs-confirmation')
       assert.ok(plan.checks.includes('smart-meter') && plan.checks.includes('direct-debit'))
+      assert.deepEqual(v.requires, ['solar', 'battery', 'smart-meter'])
+      assert.ok(!plan.checks.includes('requires-ev'))
+      assert.ok(!plan.checks.includes('closed-to-new-customers'))
       assert.equal(plan.gridPermission, 'unknown')
       assert.equal(plan.storedExportPermission, 'unknown')
       assert.equal(plan.summer.storedSolarKWh, '16.5')
@@ -351,5 +354,125 @@ describe('Flow Power', () => {
     })
     assert.equal(r.winter.freeChargeKWh, null)
     assert.equal(r.summer.creditAUD, '5.4')
+  })
+})
+
+describe('Flow access conditions outside the worked selection', () => {
+  for (const [kind, id, usage, closed, first, tail] of [
+    ['single', 'FP11199061MRE2@EME', 'SINGLE_RATE', true, '0.35', '0.10'],
+    ['tou', 'FP11199062MRE2@EME', 'TIME_OF_USE', true, '0.35', '0.10'],
+    ['4free', 'FP11199377MRE1@EME', 'TIME_OF_USE', false, '0.20', '0.05'],
+  ] as const) {
+    it(id + ' keeps EV access separate from estimates, enrolment and sale permissions', () => {
+      const catalogue = createCatalogue(flowEV(kind))
+      const r = onlyVersion(compareHome(catalogue, createRequest()))
+      assert.equal(r.facts.planId, id)
+      assert.ok('importBasis' in r.facts)
+      assert.equal(r.facts.usage, usage)
+      assert.deepEqual(r.facts.requires, [
+        'solar',
+        'battery',
+        'smart-meter',
+        'ev',
+        ...(closed ? ['existing-customer'] : []),
+      ])
+      assert.ok(r.checks.includes('requires-ev'))
+      assert.equal(r.checks.includes('closed-to-new-customers'), closed)
+      assert.ok(r.checks.includes('smart-meter'))
+      assert.equal(r.eligibility, 'needs-confirmation')
+      assert.equal(r.gridPermission, 'unknown')
+      assert.equal(r.storedExportPermission, 'unknown')
+      assert.equal(r.summer.purchasesAUD, null)
+      assert.deepEqual(r.annualAUD, {
+        status: 'held',
+        reasons: ['adjusted-imports', 'evening-tiers', 'offer-end'],
+      })
+      assert.deepEqual(r.facts.retailer.evening, {
+        from: '17:30',
+        until: '21:30',
+        firstKWh: 15,
+        firstAUDPerKWh: first,
+        tailAUDPerKWh: tail,
+        dailyOrder: null,
+      })
+      assert.equal(r.summer.creditAUD, null)
+      assert.deepEqual(
+        r.facts.freeWindow,
+        kind === '4free' ? { from: '11:00', until: '15:00', hourlyKWh: 8, totalKWh: 32 } : 'none',
+      )
+      assert.doesNotMatch(
+        JSON.stringify(r),
+        /Driving distance|Vehicle and estimate|eligibilitySha256/,
+      )
+
+      const excluded = onlyVersion(
+        compareHome(catalogue, createRequest({ home: { battery: false } })),
+      )
+      assert.equal(excluded.eligibility, 'excluded')
+      assert.deepEqual(excluded.exclusions, ['requires-battery'])
+      assert.ok(excluded.checks.includes('requires-ev'))
+      assert.equal(excluded.summer.storedSolarKWh, null)
+    })
+  }
+
+  it('mentioning an EV in an estimate or title does not require one', () => {
+    const regular = fourFree()
+    regular.displayName = 'EV price example'
+    Object.assign(regular.electricityContract.eligibility[3]!, {
+      description: 'EV use is an example only.',
+    })
+    regular.selection.accessReview = {
+      eligibilitySha256: 'b3f3e5ee4b711a00deee6fdb113bccbe5d95b8263d5712a6fb207582cc3ee610',
+      additionalRequirements: [],
+    }
+
+    const r = onlyVersion(compareHome(createCatalogue(regular), createRequest()))
+    assert.ok(!r.checks.includes('requires-ev'))
+    assert.equal(r.eligibility, 'needs-confirmation')
+  })
+
+  it('a fresh capture digest cannot carry a review across changed or unhandled conditions', () => {
+    const changed = flowEV('single')
+    const other = changed.electricityContract.eligibility[3]!
+    Object.assign(other, { information: 'Also requires membership' })
+    assert.throws(() => createCatalogue(changed), /Unreviewed access/)
+
+    const extra = fourFree()
+    extra.electricityContract.eligibility.push({ type: 'LOYALTY_MEMBER' })
+    assert.throws(() => createCatalogue(extra), /equipment/)
+
+    const missing = flowEV('4free')
+    delete missing.selection.accessReview
+    assert.throws(() => createCatalogue(missing), /Unreviewed access/)
+  })
+
+  it('rejects transplanting reviewed EV evidence onto a regular offer even with a matching digest', () => {
+    const regular = fourFree()
+    const ev = flowEV('4free')
+    regular.electricityContract.eligibility = ev.electricityContract.eligibility
+    assert.throws(() => createCatalogue(regular), /Unreviewed access/)
+    regular.selection.accessReview = ev.selection.accessReview!
+    assert.throws(() => createCatalogue(regular), /Invalid input/)
+
+    const flat = anytime()
+    flat.selection.accessReview = ev.selection.accessReview!
+    assert.throws(() => createCatalogue(flat), /Unexpected access review/)
+  })
+
+  it('rechecks access against the exact revision when reading a public catalogue', () => {
+    const catalogue = createCatalogue(flowEV('single'))
+    const row = catalogue.versions[0]!
+    const request = createRequest()
+    for (const change of [
+      { requires: ['solar', 'battery', 'smart-meter'] },
+      { requires: ['solar', 'battery', 'smart-meter', 'ev'] },
+      { lastUpdated: '2026-11-25T01:00:32.215Z' },
+      { planId: 'FP11199062MRE2@EME' },
+      { endpoint: 'other' },
+      { family: 'flow-4free', usage: 'TIME_OF_USE', freeWindow: null },
+    ]) {
+      const altered = { ...catalogue, versions: [Object.assign({}, row, change)] }
+      assert.throws(() => compareHome(altered, request), /Invalid input/)
+    }
   })
 })

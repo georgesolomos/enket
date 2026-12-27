@@ -29,6 +29,10 @@ export function fourFree() {
   const selection: Selection = {
     scope,
     family: 'flow-4free',
+    accessReview: {
+      eligibilitySha256: 'ffe42b7bb9a7dbaa9b3181f3105e74ae6b912c8c3a28453c1c78bea9ede02ce8',
+      additionalRequirements: [],
+    },
     controlledLoad: false,
     fairUseExampleKWh: null,
     eveningOrder: 'volume-first',
@@ -120,4 +124,27 @@ export function happyHour({ singleRate }: { singleRate: boolean }) {
 }
 export function flowVersions() {
   return [fourFree(), happyHour({ singleRate: false }), happyHour({ singleRate: true })] as const
+}
+
+// Isolated probes only. Keep the same titles as the non-EV controls and
+// leave the evening order unreviewed on all three.
+export function flowEV(kind: 'single' | 'tou' | '4free') {
+  const v = kind === '4free' ? fourFree() : happyHour({ singleRate: kind === 'single' })
+  const revisions = {
+    single: ['FP11199061MRE2@EME', '2026-11-25T01:00:32.214Z'],
+    tou: ['FP11199062MRE2@EME', '2026-11-25T01:00:32.476Z'],
+    '4free': ['FP11199377MRE1@EME', '2026-09-30T14:05:49.555Z'],
+  } as const
+  const [planId, lastUpdated] = revisions[kind]
+  Object.assign(v.selection.scope, { planId, lastUpdated })
+  v.selection.accessReview = {
+    eligibilitySha256: 'a70705c6a5aa7a03b5e2a52af7f9020c1b2ecc2eeeb42e7070bce8184d4bcc92',
+    additionalRequirements: kind === '4free' ? ['ev'] : ['ev', 'existing-customer'],
+  }
+  delete v.selection.eveningOrder
+  Object.assign(v.electricityContract.eligibility[3]!, {
+    description: 'An EV is required. Driving distance is an estimate only.',
+    information: 'Vehicle and estimate',
+  })
+  return v
 }

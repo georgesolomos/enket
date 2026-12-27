@@ -1,6 +1,7 @@
 import { extract, zero } from '../interpret/bands.ts'
 import {
   catalogue,
+  release,
   flatPurchases,
   price,
   type Version,
@@ -14,7 +15,7 @@ import { radianTerms } from './radian.ts'
 import { originTerms } from './origin.ts'
 import { dodoTerms } from './dodo.ts'
 import { solarMaxTerms } from './solarmax.ts'
-import { adjustedTerms } from './adjusted.ts'
+import { adjustedTerms, type AccessReview } from './adjusted.ts'
 import type { EveningOrder } from './windows.ts'
 import { four4freeTerms } from './four4free.ts'
 import { zeroheroTerms } from './zerohero.ts'
@@ -36,6 +37,7 @@ export type Selection = {
   scope: Scope
   // Trusted private review pin, independent of a newly observed digest.
   solarSharerSha256?: string
+  accessReview?: AccessReview
   family: Version['family']
   eveningOrder?: EveningOrder
   signupNote?: Four4freeTerms['signupNote']
@@ -153,6 +155,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
         c['pricingModel'] !== model)
   )
     throw Error('Unreviewed product or revision')
+  if (!adjusted && s.accessReview) throw Error('Unexpected access review')
   const circuit = c['controlledLoad']
   if (controlledLoad ? !Array.isArray(circuit) || !circuit.length : circuit !== undefined)
     throw Error('Check circuit scope')
@@ -225,7 +228,8 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
       throw Error('Unexpected ZEROHERO assumptions')
     return { ...identity, ...zeroheroTerms(d, controlledLoad) }
   }
-  if (adjusted) return { ...identity, ...adjustedTerms(d, family, s.eveningOrder ?? null) }
+  if (adjusted)
+    return { ...identity, ...adjustedTerms(d, family, s.eveningOrder ?? null, s.accessReview) }
   return {
     ...identity,
     family,
@@ -255,8 +259,8 @@ export function buildCatalogue(
     project(observe(capture, area), selection, active),
   )
   const content = {
-    schema: 'home-13',
-    rulesId: 'adelaide-13',
+    schema: release.schema,
+    rulesId: release.rulesId,
     ...area,
     observedAt,
     versions,

@@ -4,14 +4,15 @@ import { windows, zero, type Band } from '../interpret/bands.ts'
 import type { Interpretation } from '../interpret/rules.ts'
 import type { Detail } from './source.ts'
 
-export function requiresSystems(c: Detail['electricityContract']) {
+// Extra conditions require a separate review of the complete evidence.
+export function requiresSystems(c: Detail['electricityContract'], extra?: 'OTHER') {
   const types = z
     .array(z.object({ type: z.string() }))
     .parse(c['eligibility'])
     .map((e) => e.type)
-  return ['EXISTING_SOLAR', 'EXISTING_BATTERY', 'EXISTING_SMART_METER'].every((type) =>
-    types.includes(type),
-  )
+  const expected = ['EXISTING_SOLAR', 'EXISTING_BATTERY', 'EXISTING_SMART_METER']
+  if (extra) expected.push(extra)
+  return types.length === expected.length && expected.every((type) => types.includes(type))
 }
 
 // EME inclusive end minutes, including the overnight outside band.

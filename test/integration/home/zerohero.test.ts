@@ -479,6 +479,7 @@ describe('ZEROHERO', () => {
       'other',
       'circuit',
       'selection',
+      'extra-condition',
       'solar',
       'battery',
       'meter',
@@ -489,6 +490,7 @@ describe('ZEROHERO', () => {
       if (edit === 'other') v.selection.scope.planId = 'GLO123MRE2@EME'
       if (edit === 'circuit') v.selection.scope.planId = 'GLO1127667MRE2@EME'
       if (edit === 'selection') v.selection.fairUseExampleKWh = 24
+      if (edit === 'extra-condition') v.electricityContract.eligibility.push({ type: 'OTHER' })
       if (edit === 'solar') v.electricityContract.eligibility.shift()
       if (edit === 'battery') v.electricityContract.eligibility.pop()
       if (edit === 'meter') v.electricityContract.eligibility.splice(1, 1)

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { adjustedAccess } from './access.ts'
 import { dailyRevision } from './daily.ts'
 import { priceUnits } from '../billing/money.ts'
 
@@ -95,7 +96,7 @@ const adjusted = identity
     government: z.tuple([]),
     importBasis: z.enum(['adjusted', 'unresolved']),
     usage: z.enum(['TIME_OF_USE', 'SINGLE_RATE']),
-    requires,
+    requires: requires.rest(z.enum(['ev', 'existing-customer'])),
     freeWindow: z
       .strictObject({
         from: z.literal('11:00'),
@@ -120,11 +121,18 @@ const adjusted = identity
         .nullable(),
     }),
   })
-  .refine((v) =>
-    v.family === 'flow-4free'
-      ? v.usage === 'TIME_OF_USE' && v.freeWindow !== 'none'
-      : v.freeWindow === null || v.freeWindow === 'none',
-  )
+  .refine((v) => {
+    const access = adjustedAccess(v)
+    return (
+      v.endpoint === 'flow-power' &&
+      access !== undefined &&
+      v.requires.length === access.length &&
+      access.every((item, i) => v.requires[i] === item) &&
+      (v.family === 'flow-4free'
+        ? v.freeWindow !== 'none'
+        : v.freeWindow === null || v.freeWindow === 'none')
+    )
+  })
 const globirdPurchases = purchases
   .refine(
     (p) =>
@@ -641,10 +649,11 @@ const version = z
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
+export const release = { schema: 'home-14', rulesId: 'adelaide-14', version: 14 } as const
 export const catalogue = z
   .strictObject({
-    schema: z.literal('home-13'),
-    rulesId: z.literal('adelaide-13'),
+    schema: z.literal(release.schema),
+    rulesId: z.literal(release.rulesId),
     catalogueId: digest,
     observedAt: instant,
     postcode: z.literal('5000'),

@@ -6,7 +6,7 @@ import { candidates, input } from '../examples/comparison.ts'
 import { study } from '../examples/scenarios.ts'
 import { example, period } from '../examples/opportunities.ts'
 import { normalise } from '../src/offer.ts'
-import { flowVersions, fourFree } from './fixtures/offers/flow.ts'
+import { flowVersions, fourFree, flowEV } from './fixtures/offers/flow.ts'
 import { archivedInputs, studyAt, studyDatedInputs } from './fixtures/archived.ts'
 import { dailyFixtures, dailyOffer } from './fixtures/offers/daily.ts'
 import { radian } from './fixtures/offers/radian.ts'
@@ -124,6 +124,7 @@ for (const request of [
   { ...both, home: { ...both.home, battery: false } },
 ])
   homeCases.push([expanded, request])
+homeCases.push([createCatalogue(flowEV('tou'), flowEV('4free'), flowEV('single')), both])
 const partial = fourFree()
 partial.electricityContract.variation = 'Test monthly PEA.'
 partial.selection.eveningOrder = null

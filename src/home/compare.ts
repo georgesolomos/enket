@@ -2,7 +2,13 @@ import { datedResult } from './dated.ts'
 import { schedule, solarMaxDay } from './solarmax.ts'
 import { refill } from './adjusted.ts'
 import { solarSale } from './sales.ts'
-import { catalogue, type Catalogue, type Offer, type SeasonalVersion } from './catalogue.ts'
+import {
+  catalogue,
+  release,
+  type Catalogue,
+  type Offer,
+  type SeasonalVersion,
+} from './catalogue.ts'
 import {
   aud,
   creditFor,
@@ -264,11 +270,14 @@ function evaluate<T extends Offer>(
   const percent = paymentPercent(v, q.payment)
   const credit = retailer(v, date, settings)
   const adjusted = 'importBasis' in v
+  const checks = ['meter', 'network-tariff', 'fees', 'export-origin', 'retailer-entitlement']
   const exclusions: string[] = []
   if ('requires' in v) {
     for (const item of v.requires) {
       if (item === 'solar' && !home.solar) exclusions.push('requires-solar')
       if (item === 'battery' && !home.battery) exclusions.push('requires-battery')
+      if (item === 'ev') checks.push('requires-ev')
+      if (item === 'existing-customer') checks.push('closed-to-new-customers')
     }
   }
   const summer = season(v, samples, 'summer', credit, exclusions, q, percent, date)
@@ -293,7 +302,6 @@ function evaluate<T extends Offer>(
   )
     holds.add('retailer-end')
   const annual = holds.size ? null : summer.total! + winter.total!
-  const checks = ['meter', 'network-tariff', 'fees', 'export-origin', 'retailer-entitlement']
   if (adjusted)
     checks.push(
       'smart-meter',
@@ -461,7 +469,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
     return row.result
   })
   return {
-    version: 13,
+    version: release.version,
     catalogueId: c.catalogueId,
     rulesId: c.rulesId,
     at: q.at,
