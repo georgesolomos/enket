@@ -9,6 +9,7 @@ export type DailyFixture = {
   end?: string
   tail: string
   blocks: number
+  primaryLoadSha256?: string
 }
 
 // Reduced standing offers. Keep the exact noon tail and use illustrative
@@ -52,6 +53,7 @@ export const discoveryDailyFixtures = {
     endpoint: 'lumo',
     planId: 'LUM1116702SRE3@EME',
     lastUpdated: '2026-12-14T14:05:26.023Z',
+    primaryLoadSha256: 'c982deef26b32449a2d70ed034c9de16e50447bc802b873717e5cf3aebe4a6f7',
     start: '2026-12-15',
     tail: '0.17875',
     blocks: 0,
@@ -81,6 +83,7 @@ export const dailyFixtures = {
     endpoint: 'lumo',
     planId: 'LUM1116704SRE3@EME',
     lastUpdated: '2026-12-14T14:05:26.573Z',
+    primaryLoadSha256: '171a63e8590c72513f0ba9851db4ab2b7ea0f817b920141e365057f5e20c3b82',
     start: '2026-12-15',
     tail: '0.17875',
     blocks: 0,
@@ -92,6 +95,7 @@ export function dailyOffer(fixture: DailyFixture) {
   const selection: Selection = {
     scope: { ...area, endpoint, planId, lastUpdated },
     family: 'daily-24kWh',
+    ...(fixture.primaryLoadSha256 && { primaryLoadSha256: fixture.primaryLoadSha256 }),
     controlledLoad: blocks > 0,
     fairUseExampleKWh: null,
   }

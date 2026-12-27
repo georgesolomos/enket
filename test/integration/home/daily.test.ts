@@ -145,6 +145,21 @@ describe('Lumo general-use references', () => {
   const tu = dailyFixtures.lumo
   const sr = dailyFixtures.lumoSR
 
+  it('keeps the reviewed split across an unrelated change to the capture', () => {
+    const offer = dailyOffer(tu)
+    offer.displayName = 'Renamed example'
+    const result = compareHome(createCatalogue(offer), createRequest({ home: batteryOnly }))
+    const { monday } = onlyChargingVersion(result).datedExamples
+    assert.equal(monday.status, 'indicative')
+    assert.equal(monday.firstChargeKWh, '3.9')
+  })
+
+  it('rejects a primary load review attached to a different product', () => {
+    const offer = dailyOffer(dailyFixtures.covau)
+    offer.selection.primaryLoadSha256 = tu.primaryLoadSha256
+    assert.throws(() => createCatalogue(offer), /Unexpected primary load review/)
+  })
+
   for (const [first, second] of [
     [tu, sr],
     [sr, tu],
@@ -335,16 +350,60 @@ describe('Daily access and limits', () => {
 })
 
 describe('Daily evidence boundaries', () => {
-  for (const missing of ['volume', 'tail', 'undated incentive', 'primary load']) {
-    it('preserves hardware but holds the split without ' + missing, () => {
+  for (const fixture of [dailyFixtures.lumo, dailyFixtures.lumoSR]) {
+    it('keeps only the physical refill after a new exclusion on ' + fixture.planId, () => {
+      const offer = dailyOffer(fixture)
+      offer.electricityContract.incentives![0]!.description += ' Battery charging is excluded.'
+
+      const result = compareHome(createCatalogue(offer), createRequest({ home: batteryOnly }))
+      const row = onlyChargingVersion(result)
+      const window = row.facts.freeWindow
+      assert.equal(window.listedDailyKWh, 24)
+      assert.equal(window.excessAUDPerKWh, '0.17875')
+      assert.equal(window.assumption, null)
+      assert.equal(row.gridPermission, 'unknown')
+      for (const example of Object.values(row.datedExamples)) {
+        assert.equal(example.status, 'held')
+        assert.equal(example.reason, 'shared-daily-tier')
+        assert.ok('physicalInputKWh' in example)
+        assert.equal(example.from, '12:00')
+        assert.equal(example.until, '15:00')
+        assert.equal(example.assumedDailyKWh, null)
+        assert.ok(!('firstHouseKWh' in example))
+        assert.ok(!('firstChargeKWh' in example))
+        assert.ok(!('deliveredFromChargeKWh' in example))
+      }
+      const { monday } = row.datedExamples
+      assert.ok('physicalInputKWh' in monday)
+      assert.equal(monday.houseKWh, '14.1')
+      assert.equal(monday.physicalInputKWh, '3.9')
+    })
+  }
+
+  const changes: Record<string, (offer: ReturnType<typeof dailyOffer>) => void> = {
+    'missing volume': ({ electricityContract: c }) =>
+      Reflect.deleteProperty(c.tariffPeriod[0]!.timeOfUseRates[0]!.rates[0]!, 'volume'),
+    'missing tail': ({ electricityContract: c }) =>
+      c.tariffPeriod[0]!.timeOfUseRates[0]!.rates.pop(),
+    'dated incentive': ({ electricityContract: c }) =>
+      Object.assign(c.incentives![0]!, { endDate: '2027-06-11' }),
+    'missing incentive': ({ electricityContract: c }) => {
+      c.incentives = []
+    },
+    'new field with unchanged wording': ({ electricityContract: c }) =>
+      Object.assign(c.incentives![0]!, { displayName: 'Appliances only' }),
+    'missing review': ({ selection }) => {
+      delete selection.primaryLoadSha256
+    },
+    'review for the other reference': ({ selection }) => {
+      selection.primaryLoadSha256 = dailyFixtures.lumoSR.primaryLoadSha256
+    },
+  }
+  for (const [reason, change] of Object.entries(changes)) {
+    it('preserves hardware but holds the split for a ' + reason, () => {
       const offer = dailyOffer(dailyFixtures.lumo)
-      const c = offer.electricityContract
-      const rates = c.tariffPeriod[0]!.timeOfUseRates[0]!.rates
-      if (missing === 'volume') Reflect.deleteProperty(rates[0]!, 'volume')
-      if (missing === 'tail') rates.pop()
-      if (missing === 'undated incentive')
-        Object.assign(c.incentives![0]!, { endDate: '2027-06-11' })
-      if (missing === 'primary load') c.incentives = []
+      change(offer)
+
       const result = compareHome(createCatalogue(offer), createRequest({ home: batteryOnly }))
       const { monday } = onlyChargingVersion(result).datedExamples
       assert.equal(monday.status, 'held')

@@ -14,8 +14,15 @@ import {
 import { at, home, pins } from './pilot.ts'
 import { heating, studies } from './windows.ts'
 
+// Reviewed scope and complete incentives in the pinned archives. Discovery
+// contains only TU. The expanded SA replay also checks SR.
+export const lumoPrimaryLoad = {
+  'LUM1116702SRE3@EME': '4e7059c946544a308f67e9cd7b4e022279948fb7acfe25adac16c1a3174c638f',
+  'LUM1116704SRE3@EME': '0d25b0ef9435773e650044909fd578255dc199be54300f0a29b505a9238b730b',
+} as const
+
 type Captures = readonly DiscoveryCapture[]
-type HistoricalTarget = {
+type HistoricalTarget = Pick<Selection, 'primaryLoadSha256'> & {
   pin: Pick<WindowStudy, 'endpoint' | 'planId' | 'lastUpdated' | 'sha256'>
   family: Extract<
     Selection['family'],
@@ -89,6 +96,7 @@ const targets: HistoricalTarget[] = [
       sha256: '7d4953e03d5eb3445e5d28a0c307095bcfe6b21d1edcc8e9dfa4a98339337286',
     },
     family: 'daily-24kWh',
+    primaryLoadSha256: lumoPrimaryLoad['LUM1116702SRE3@EME'],
   },
   {
     pin: {
@@ -278,12 +286,13 @@ export function regionalCoverage(
   const region = captures.filter(({ offer }) => matchesGeography(offer, postcode, distributor))
   // Count dated opportunities apart from the five recurring household examples.
   const worked: Target[] = selected.map(
-    ({ pin: { sha256, ...identity }, family, controlledLoad = false }) => ({
+    ({ pin: { sha256, ...identity }, family, controlledLoad = false, primaryLoadSha256 }) => ({
       sha256,
       selection: {
         scope: { ...identity, postcode, distributor },
         family,
         controlledLoad,
+        ...(primaryLoadSha256 && { primaryLoadSha256 }),
         fairUseExampleKWh: family === 'free4' ? 24 : null,
         ...(family === 'dodo' ? { solarSharerSha256: sha256 } : {}),
         ...(family === 'solarmax' ? { eveningOrder: 'volume-first' } : {}),

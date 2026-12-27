@@ -3,6 +3,7 @@ import { dailyEndpoint, type DailyVersion } from '../home/catalogue.ts'
 import { zero } from '../interpret/bands.ts'
 import { interpret } from '../interpret/rules.ts'
 import type { Observation } from './credits.ts'
+import { canonical, hash } from './store.ts'
 import { daily, singleRate } from './windows.ts'
 
 // Only Lumo has a separate incentive in the reviewed daily captures. Do not
@@ -22,7 +23,11 @@ const primaryLoad = z.tuple([
 ])
 const smartMeter = z.tuple([z.object({ type: z.literal('EXISTING_SMART_METER') })])
 
-export function dailyTerms({ detail: d }: Observation, controlledLoad: boolean) {
+export function dailyTerms(
+  { detail: d, scope }: Observation,
+  controlledLoad: boolean,
+  primaryLoadSha256?: string,
+) {
   const endpoint = dailyEndpoint.parse(d.brand)
   const c = d.electricityContract
   const i = interpret(d)
@@ -57,10 +62,14 @@ export function dailyTerms({ detail: d }: Observation, controlledLoad: boolean) 
   )
     throw Error('Unreviewed daily requirements or schedule')
 
+  // Both references share wording. Bind the complete array (including fields
+  // outside the wording check) to the reviewed revision and area.
+  const incentives = c['incentives']
   const supported =
     endpoint === 'lumo'
-      ? primaryLoad.safeParse(c['incentives']).success
-      : c['incentives'] === undefined
+      ? primaryLoad.safeParse(incentives).success &&
+        hash(canonical([scope, incentives])) === primaryLoadSha256
+      : incentives === undefined
   const listedDailyKWh = first.volume === 24 ? 24 : null
   const freeWindow: DailyVersion['freeWindow'] = {
     circuit: 'general',

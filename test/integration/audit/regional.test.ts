@@ -80,9 +80,14 @@ describe('Adelaide discovery sample', () => {
   it('counts dated versions separately from recurring comparisons and priced results', () => {
     const offers = datedInputs()
     const pins = offers.map(({ capture, selection }) => {
-      const { family, controlledLoad, scope } = selection
+      const { family, controlledLoad, scope, primaryLoadSha256 } = selection
       assert.ok(family === 'radian' || family === 'daily-24kWh' || family === 'evmax')
-      return { pin: { ...scope, sha256: capture.sha256 }, family, controlledLoad }
+      return {
+        pin: { ...scope, sha256: capture.sha256 },
+        family,
+        controlledLoad,
+        ...(primaryLoadSha256 && { primaryLoadSha256 }),
+      }
     })
     const report = regionalCoverage(
       population([noon, ...offers.map((o) => o.capture)]),

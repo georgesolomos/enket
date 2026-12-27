@@ -34,8 +34,9 @@ import {
 // or infer an allowance from a zero rate with no volume.
 export type Selection = {
   scope: Scope
-  // Trusted private review pin, independent of a newly observed digest.
+  // Trusted private review pins, independent of a newly observed digest.
   solarSharerSha256?: string
+  primaryLoadSha256?: string
   accessReview?: AccessReview
   family: Version['family']
   eveningOrder?: EveningOrder
@@ -155,6 +156,8 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
   )
     throw Error('Unreviewed product or revision')
   if (!adjusted && s.accessReview) throw Error('Unexpected access review')
+  if (s.primaryLoadSha256 !== undefined && !(daily && scope.endpoint === 'lumo'))
+    throw Error('Unexpected primary load review')
   const circuit = c['controlledLoad']
   if (controlledLoad ? !Array.isArray(circuit) || !circuit.length : circuit !== undefined)
     throw Error('Check circuit scope')
@@ -193,7 +196,9 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     }
     return {
       ...identity,
-      ...(daily ? dailyTerms(o, controlledLoad) : radianTerms(d, controlledLoad)),
+      ...(daily
+        ? dailyTerms(o, controlledLoad, s.primaryLoadSha256)
+        : radianTerms(d, controlledLoad)),
       purchases: null,
       fairUseExampleKWh,
       ...resolveCredits(o, active),

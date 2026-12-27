@@ -5,6 +5,7 @@ import { compareHome } from '../../src/engine.ts'
 import { buildCatalogue } from '../../src/ingest/catalogue.ts'
 import { archivedInputs, studyAt, studyDatedInputs } from '../../test/fixtures/archived.ts'
 import { hasWindow, population } from '../discovery/population.ts'
+import { lumoPrimaryLoad } from './regional.ts'
 import { loadStudy, studyCoverage } from './study.ts'
 
 const root = '.enket/p8a3'
@@ -528,7 +529,13 @@ if (process.argv.includes('--dated')) {
         capture.sha256 === row.sha256,
     )
     assert.ok(source, planId)
-    return { capture: source.capture, selection }
+    return {
+      capture: source.capture,
+      selection:
+        endpoint === 'lumo'
+          ? { ...selection, primaryLoadSha256: lumoPrimaryLoad[planId] }
+          : selection,
+    }
   })
   const run = (entries) => {
     const catalogue = buildCatalogue(at, entries, [])

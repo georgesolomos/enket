@@ -321,6 +321,9 @@ for (const request of [
 const missingTail = dailyOffer(dailyFixtures.covau)
 missingTail.electricityContract.tariffPeriod[0].timeOfUseRates[0].rates.pop()
 homeCases.push([createCatalogue(missingTail), batteryOnly])
+const changedLumo = dailyOffer(dailyFixtures.lumo)
+changedLumo.electricityContract.incentives[0].description += ' Battery charging is excluded.'
+homeCases.push([createCatalogue(changedLumo, dailyOffer(dailyFixtures.lumoSR)), batteryOnly])
 const uncertain = radian()
 uncertain.electricityContract.incentives = []
 homeCases.push([createCatalogue(uncertain), batteryOnly])
