@@ -10,7 +10,7 @@ const dates = z
 
 // Daily contract hours. Only schedules verified against these exact
 // intervals by the private builder enter this first set of household rules.
-// Hours in the comments below describe Free 4. Future X is flat.
+// Hours in the comments below describe Free 4. Both standing comparators are flat.
 // GloBird peak is 16–23. ZEROHERO starts its free period at noon.
 const purchases = z.strictObject({
   midnightTo6: price,
@@ -19,6 +19,12 @@ const purchases = z.strictObject({
   midday: price, // 11–15
   unit: z.enum(['KWH', 'assumed-KWH']),
 })
+export function flatPurchases(rate: string, unit: z.infer<typeof purchases>['unit']) {
+  return { peak: rate, midday: rate, shoulder: rate, midnightTo6: rate, unit }
+}
+function flat(p: z.infer<typeof purchases>) {
+  return p.peak === p.midday && p.midday === p.shoulder && p.shoulder === p.midnightTo6
+}
 const observedRetailer = z.discriminatedUnion('basis', [
   z.strictObject({
     basis: z.literal('listed'),
@@ -65,11 +71,7 @@ const fixed = identity
   })
   .refine(({ family, purchases: p, controlledLoad, fairUseExampleKWh }) => {
     if (family === 'anytime')
-      return (
-        !controlledLoad &&
-        fairUseExampleKWh === null &&
-        (!p || (p.peak === p.midday && p.midday === p.shoulder && p.shoulder === p.midnightTo6))
-      )
+      return !controlledLoad && fairUseExampleKWh === null && (!p || flat(p))
     return (
       !p ||
       (p.unit === 'KWH' &&
@@ -326,15 +328,66 @@ const dodo = identity
     return w.excessAUDPerKWh === null || w.excessAUDPerKWh === p.shoulder
   })
 export type DodoTerms = Omit<z.infer<typeof dodo>, keyof z.infer<typeof identity>>
+
+// Repeating days have no annual meter counter. A single price can represent
+// both blocks only when they agree at full source precision.
+export const annualBlocks = z.strictObject({
+  firstKWh: z.literal(4000),
+  firstAUDPerKWh: price,
+  tailAUDPerKWh: price,
+  unit: purchases.shape.unit,
+})
+export function equalAnnualPrice(b: z.infer<typeof annualBlocks>) {
+  const first = priceUnits(b.firstAUDPerKWh)!
+  return first > 0n && first === priceUnits(b.tailAUDPerKWh)
+}
+export const aglStandingRevision = z.object({
+  endpoint: z.literal('agl'),
+  planId: z.literal('AGL15385SRE34@EME'),
+  lastUpdated: z.literal('2026-12-09T01:02:51.843Z'),
+})
+export const aglMeters = z.tuple([
+  z.literal('Type 4'),
+  z.literal('Type 4a'),
+  z.literal('Type 5'),
+  z.literal('Type 6'),
+])
+const aglStanding = identity
+  .extend({
+    family: z.literal('agl-standing'),
+    ...aglStandingRevision.shape,
+    controlledLoad: z.literal(false),
+    meterTypes: aglMeters,
+    fairUseExampleKWh: z.null(),
+    annualBlocks: annualBlocks.nullable(),
+    purchases: purchases.refine(flat).nullable(),
+    greenPower: z
+      .strictObject({ audPerKWh: z.literal('0.011'), treatment: z.literal('excluded') })
+      .nullable(),
+    retailer: observedRetailer,
+    government: z.tuple([]),
+  })
+  .refine(
+    ({ annualBlocks: b, purchases: p, greenPower }) =>
+      !p ||
+      (!!b &&
+        !!greenPower &&
+        equalAnnualPrice(b) &&
+        p.peak === b.firstAUDPerKWh &&
+        p.unit === b.unit),
+    { when: ({ issues }) => issues.length === 0 },
+  )
+export type AglStandingTerms = Omit<z.infer<typeof aglStanding>, keyof z.infer<typeof identity>> &
+  z.infer<typeof aglStandingRevision>
 const version = z
-  .union([fixed, adjusted, zerohero, four4free, solarmax, dodo])
+  .union([fixed, adjusted, zerohero, four4free, solarmax, dodo, aglStanding])
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
 export const catalogue = z
   .strictObject({
-    schema: z.literal('home-6'),
-    rulesId: z.literal('adelaide-6'),
+    schema: z.literal('home-7'),
+    rulesId: z.literal('adelaide-7'),
     catalogueId: digest,
     observedAt: instant,
     postcode: z.literal('5000'),

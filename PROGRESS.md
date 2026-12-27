@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 26 December 2026
 
-**[P9](#next-steps) now compares fifteen Adelaide versions locally, including [both Dodo Solar Sharer circuits](src/home/README.md#dodo-solar-sharer).** SolarMax is committed at `417a8dd`. Hosted checks passed through SolarMax. Dodo awaits commit and hosted CI. No live override, household eligibility or complete pilot bill is approved.
+**[P9](#next-steps) now compares sixteen Adelaide versions locally, including [AGL Standing Offer against Future X Anytime](src/home/README.md#agl-standing-offer).** Hosted checks passed through Dodo at `70b009b`. AGL Standing Offer awaits commit and hosted CI. No live override, household eligibility or complete pilot bill is approved.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -278,7 +278,17 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 **Verified locally** · Node 26.15.1 on macOS. `mise exec -- npm run check` passed 333/333 tests and the probe here and in a portable copy without private files. Cached `npm ci --offline --no-audit --no-fund` warned about esbuild postinstall. Both bundles worked. All 84 catalogue and household tests passed in UTC, Australia/Adelaide and America/New_York. Coverage reached 99.51% lines and 96.38% branches overall, 100% of both on changed source modules. A separate replay against `417a8dd` matched all thirteen earlier rows and Free 4 choices across 1,536 cases. Both historical listings and details from the verified `.enket/p8a3/capture.json` manifest matched the [reduced projections](test/dodo-fixture.ts) except byte-dependent keys. The portable copy passed sandboxed Chromium worker parity for 67 household comparisons including all previous 56, phone and desktop plan comparison and the isolated prototype check. No full archive replay, live refresh, Dodo hosted CI, other browser, approval or deployment.
 
-**Awaiting commit** · Include `src/home/{catalogue,compare,day,solarmax}.ts`, `src/ingest/{catalogue,dodo,solarmax,windows}.ts`, `test/dodo-fixture.ts`, `test/dodo.test.ts`, the shared fixture, Flow and SolarMax version checks, [worker cases](test/browser.mjs), [regression inventory](test/plan-comparison.md) and documentation. No prototype or v1 file changes.
+**Ubuntu verification** · The [Dodo portable job](https://github.com/georgesolomos/enket/actions/runs/51952004159/job/160625773394) matched `70b009b` on Ubuntu 24.04. Installation, checks, coverage, worker parity, plan comparison and the isolated experiment passed. Failure-only upload skipped.
+
+### P9 · AGL Standing Offer
+
+**Household decision** · [Both flat plans](src/home/README.md#agl-standing-offer) cost $14.71 on the 30.8 kWh battery-only winter day. Neither justifies grid charging. At 10 kW solar and 32 kWh usable storage the summer day leaves 39.04 kWh to export after self-use. The listed 0¢ on Standing Offer gives $1.80/day against $0.63 on Future X at 3¢. Winter gives $4.04 versus $4.00. Future X’s listed end still holds its annual amount.
+
+**Boundary** · [aglStandingTerms](src/ingest/agl-standing.ts) checks AGL15385SRE34@EME, the meter list, annual blocks, missing unit and optional GreenPower. Both sides of 4,000 kWh list 38.1002¢ before uplift. [Catalogue validation](src/home/catalogue.ts) requires exact price equality to project a flat schedule. Under unequal prices a [day](src/home/day.ts) fully served by solar retains supply and exports while one Wh of purchases holds the net. A missing credit affects positive exports only. The Battery Rewards quote is separate. Rebuild as `home-7` with `adelaide-7` for result v7. No prototype or v1 file changes.
+
+**Verified locally** · Node 26.15.1 on macOS. `mise exec -- npm run check` passed 346/346 tests and the Free 4 probe here and in a portable copy without private files. Cached `npm ci --offline --no-audit --no-fund` warned about esbuild postinstall. Both bundles worked. All 97 catalogue and household tests passed in UTC, Australia/Adelaide and America/New_York. Coverage reached 99.52% lines and 96.48% branches overall, 100% of both on all changed source modules. A separate replay against `70b009b` matched all fifteen earlier rows and Free 4 choices across 3,072 cases. The historical AGL listing and detail from the verified `.enket/p8a3/capture.json` manifest matched the [portable projection](test/agl-standing-fixture.ts) except the byte-dependent key. The portable copy passed sandboxed Chromium worker parity for 78 household comparisons including the previous 67, desktop and phone plan comparison and the isolated prototype experiment. No full archive replay, live refresh, AGL hosted CI, other browser, approval or deployment.
+
+**Awaiting commit** · Include `src/home/{catalogue,compare,day}.ts`, `src/ingest/{agl-standing,catalogue,credits,dodo}.ts`, [fixture](test/agl-standing-fixture.ts), [tests](test/agl-standing.test.ts), Flow and SolarMax version checks, [worker cases](test/browser.mjs), [inventory](test/plan-comparison.md) and documentation.
 
 ## Code map and invariants
 
@@ -324,11 +334,11 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P9 · AGL Standing Offer
+### P9 · Origin Battery Earner
 
-**First action** · Start with a portable [AGL Standing Offer](design/README.md#evidence-and-assumptions) comparison against Future X Anytime. Confirm the same price on either side of the annual 4,000 kWh threshold, including the battery-only 30.8 kWh winter day without free hours. Check the assumed unit, excluded GreenPower option and listed 0¢ direct credit against Future X’s 3¢. Keep the AGL Battery Rewards quote separate. Preserve all fifteen versions, worker parity and the separate prototype checks. Follow the [P8b field map](audit/p8b.md#field-ownership-and-acceptance-cases) and [delivery order](audit/p8b.md#delivery-order).
+**First action** · Start with portable cases for the [three Origin Battery Earner versions](design/README.md#agl-and-origin-evening-exports). Check that 6 of the 8 kWh of evening demand fall in the 5–9 pm peak, then compare the battery-only 6.65 kWh refill with Set and forget. Distinguish the 27¢ evening credit from the 2¢ outside rate and keep access without solar unconfirmed. Preserve separate circuit terms, the sixteen existing rows, worker parity and the separate prototype checks. Follow the [P8b field map](audit/p8b.md#field-ownership-and-acceptance-cases) and [delivery order](audit/p8b.md#delivery-order). Keep the supplementary AGL Battery Rewards quote separate.
 
-Check hosted CI for Dodo when available. Keep the 13/71 historical sample separate from the later 90/624 window study and national inventory. The managed register and publication remain P10 and P11. No private files are required for the next portable tests.
+Check hosted CI for AGL Standing Offer when available. Keep the 13/71 historical sample separate from the later 90/624 window study and national inventory. The managed register and publication remain P10 and P11. No private files are required for the next portable tests.
 
 **Default filter check** · Of 345 in-date time-of-use records, 86 have a recognised timed zero tier or timed export. The four other window records are Flow Power single-rate variants with timed exports. Of the 86, ten have conditional discount entries and none has a guaranteed discount entry, SENIOR_CARD or LOYALTY_MEMBER condition. Across all 345 there are 37 with guaranteed and 32 with conditional discounts. Eligibility codes miss some membership terms, including AGL Velocity under OTHER. Retain relevant caveats and known restrictions when deferring filters.
 

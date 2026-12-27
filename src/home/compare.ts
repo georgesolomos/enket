@@ -36,7 +36,8 @@ function retailer(v: Version, date: string, settings: ReturnType<typeof example>
     }
   if (r.basis === 'unresolved') return { price: null, reason: r.reason }
   if (r.basis === 'listed') {
-    if (r.applies ? date < r.applies.from || date > r.applies.through : v.family !== 'anytime')
+    const undated = v.family === 'anytime' || v.family === 'agl-standing'
+    if (r.applies ? date < r.applies.from || date > r.applies.through : !undated)
       return { price: null, reason: 'retailer-applicability' }
     if (r.audPerKWh === null) return { price: null, reason: 'missing-price' }
   }
@@ -389,7 +390,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
     )
     .map((v) => evaluate(v, samples, at, date, q, settings))
   return {
-    version: 6,
+    version: 7,
     catalogueId: c.catalogueId,
     rulesId: c.rulesId,
     at: q.at,

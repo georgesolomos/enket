@@ -7,6 +7,7 @@ import { study } from '../examples/scenarios.ts'
 import { example, period } from '../examples/opportunities.ts'
 import { normalise } from '../src/offer.ts'
 import { flowVersions, fourFree, flowCatalogue } from './flow-fixture.ts'
+import { aglStanding } from './agl-standing-fixture.ts'
 import { dodo } from './dodo-fixture.ts'
 import { solarMax } from './solarmax-home-fixture.ts'
 import { four4free } from './four4free-fixture.ts'
@@ -184,9 +185,8 @@ const ambiguous = solarMax()
 ambiguous.selection.eveningOrder = null
 homeCases.push([buildCatalogue(at, [homeInput(ambiguous)], []), both])
 
-const fifteen = buildCatalogue(at, [...withSolarMax, dodo(), dodo(true)].map(homeInput), [
-  correction,
-])
+const withDodo = [...withSolarMax, dodo(), dodo(true)]
+const fifteen = buildCatalogue(at, withDodo.map(homeInput), [correction])
 const batteryOnly = { ...both, home: { ...both.home, solar: false } }
 for (const request of [
   both,
@@ -202,6 +202,26 @@ for (const request of [
   { ...both, at: '2027-06-30T14:30:00Z' },
 ])
   homeCases.push([fifteen, request])
+
+const sixteen = buildCatalogue(at, [...withDodo, aglStanding()].map(homeInput), [correction])
+for (const request of [
+  both,
+  batteryOnly,
+  { ...batteryOnly, strategy: 'set-and-forget' },
+  { ...batteryOnly, home: { ...batteryOnly.home, battery: false } },
+  { ...both, home: { ...both.home, battery: false } },
+  { ...both, strategy: 'maximise-earnings' },
+  { ...both, gridCharging: 'decline', storedSales: 'decline', solarMaxClock: 'AEST' },
+  { ...both, at: '2026-12-08T23:59:59Z' },
+  { ...both, at: '2027-06-30T00:00:00Z' },
+])
+  homeCases.push([sixteen, request])
+const unequal = aglStanding()
+unequal.electricityContract.tariffPeriod[0].singleRate.rates[1].unitPrice = '0.381002000000000001'
+const missingCredit = aglStanding()
+missingCredit.electricityContract.solarFeedInTariff = []
+for (const offer of [unequal, missingCredit])
+  homeCases.push([buildCatalogue(at, [offer, anytime()].map(homeInput), []), both])
 
 const worker = await browserBundle('test/worker.mjs')
 const browser = await launchTestBrowser()

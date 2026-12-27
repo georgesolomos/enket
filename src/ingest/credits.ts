@@ -140,6 +140,21 @@ export function resolveCredits(o: Observation, active: readonly CreditCorrection
   return { retailer, government }
 }
 
+// Flat credit corrections currently apply only to market offers.
+export function standingCredit(
+  o: Observation,
+  active: readonly CreditCorrection[],
+  published: boolean,
+) {
+  const { retailer } = resolveCredits(o, active)
+  if (
+    retailer.basis === 'corrected' ||
+    (retailer.basis === 'listed' && retailer.audPerKWh !== null && !published)
+  )
+    return { basis: 'unresolved', reason: 'unsupported-retailer' } as const
+  return retailer
+}
+
 export function availability(o: Observation) {
   const d = o.detail
   return {

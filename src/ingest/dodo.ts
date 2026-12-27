@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { dodoPurchases, type DodoTerms } from '../home/catalogue.ts'
 import { interpret, type Interpretation } from '../interpret/rules.ts'
-import { resolveCredits, type CreditCorrection, type Observation } from './credits.ts'
+import { standingCredit, type CreditCorrection, type Observation } from './credits.ts'
 import { daily, singleRate } from './windows.ts'
 
 function imports({ bands, issues, basis }: Interpretation['imports'], controlled: boolean) {
@@ -75,13 +75,6 @@ export function dodoTerms(
     period['singleRate'] === undefined
       ? imports(i.imports, controlledLoad)
       : null
-  const { retailer } = resolveCredits(o, active)
-  // Flat credit corrections currently apply only to market offers.
-  const supported =
-    retailer.basis !== 'corrected' &&
-    (retailer.basis === 'unresolved' ||
-      retailer.audPerKWh === null ||
-      i.exports.basis === 'published')
   return {
     family: 'dodo',
     controlledLoad,
@@ -90,7 +83,7 @@ export function dodoTerms(
     purchases: rates?.purchases ?? null,
     freeWindow: rates?.freeWindow ?? null,
     government: [],
-    retailer: supported ? retailer : { basis: 'unresolved', reason: 'unsupported-retailer' },
+    retailer: standingCredit(o, active, i.exports.basis === 'published'),
     creditLimits: condition.safeParse(c['solarFeedInTariff']).success
       ? { panelsKW: 10, inverterKW: 10 }
       : null,

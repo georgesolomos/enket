@@ -1,5 +1,12 @@
 import { extract, zero } from '../interpret/bands.ts'
-import { catalogue, price, type Version, type Four4freeTerms } from '../home/catalogue.ts'
+import {
+  catalogue,
+  flatPurchases,
+  price,
+  type Version,
+  type Four4freeTerms,
+} from '../home/catalogue.ts'
+import { aglStandingTerms } from './agl-standing.ts'
 import { dodoTerms } from './dodo.ts'
 import { solarMaxTerms } from './solarmax.ts'
 import { adjustedTerms } from './adjusted.ts'
@@ -57,14 +64,7 @@ function purchases(o: Observation, family: Selection['family']): Version['purcha
       !price.safeParse(rate.unitPrice).success
     )
       return null
-    const p = rate.unitPrice
-    return {
-      peak: p,
-      midday: p,
-      shoulder: p,
-      midnightTo6: p,
-      unit: rate.measureUnit ?? 'assumed-KWH',
-    }
+    return flatPurchases(rate.unitPrice, rate.measureUnit ?? 'assumed-KWH')
   }
   if (issues.length) return null
   // Accept only whole-hour EME windows (inclusive final minute) every day.
@@ -122,16 +122,17 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
   const c = d.electricityContract
   const { family, controlledLoad, fairUseExampleKWh } = s
   const adjusted = family === 'flow-4free' || family === 'happy-hour'
-  const model =
-    family === 'anytime' ? 'SINGLE_RATE' : controlledLoad ? 'TIME_OF_USE_CONT_LOAD' : 'TIME_OF_USE'
+  const flat = family === 'anytime' || family === 'agl-standing'
+  const model = flat ? 'SINGLE_RATE' : controlledLoad ? 'TIME_OF_USE_CONT_LOAD' : 'TIME_OF_USE'
   if (
     !sameScope(scope, s.scope) ||
     d.brand !== scope.endpoint ||
+    (d.brand === 'agl') !== (family === 'agl-standing') ||
     (d.brand === 'dodo') !== (family === 'dodo') ||
     (d.brand === 'covau') !== (family === 'solarmax') ||
     d.customerType !== 'RESIDENTIAL' ||
     d.fuelType !== 'ELECTRICITY' ||
-    d['type'] !== (family === 'anytime' || family === 'dodo' ? 'STANDING' : 'MARKET') ||
+    d['type'] !== (flat || family === 'dodo' ? 'STANDING' : 'MARKET') ||
     (adjusted
       ? controlledLoad || fairUseExampleKWh !== null
       : d.brand === 'flow-power' ||
@@ -164,6 +165,11 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     }
   }
   if (s.signupNote !== undefined) throw Error('Unexpected sign-up note')
+  if (family === 'agl-standing') {
+    if (controlledLoad || fairUseExampleKWh !== null || s.eveningOrder !== undefined)
+      throw Error('Unexpected AGL Standing Offer assumptions')
+    return { ...identity, ...aglStandingTerms(o, active) }
+  }
   if (family === 'dodo') {
     if (fairUseExampleKWh !== null || s.eveningOrder !== undefined)
       throw Error('Unexpected Dodo assumptions')
@@ -206,6 +212,6 @@ export function buildCatalogue(
   const versions = inputs.map(({ capture, selection }) =>
     project(observe(capture, area), selection, active),
   )
-  const content = { schema: 'home-6', rulesId: 'adelaide-6', ...area, observedAt, versions }
+  const content = { schema: 'home-7', rulesId: 'adelaide-7', ...area, observedAt, versions }
   return catalogue.parse({ ...content, catalogueId: hash(canonical(content)) })
 }

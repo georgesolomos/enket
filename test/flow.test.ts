@@ -182,7 +182,7 @@ test('mixed catalogue preserves all five earlier rows and compares both Happy Ho
   ])
   const baseline = compareHome(pilot([correction]), maximise)
   const r = compareHome(c, maximise)
-  assert.equal(r.version, 6)
+  assert.equal(r.version, 7)
   assert.equal(Object.keys(r.versions).length, 8)
   assert.deepEqual(r.free4, baseline.free4)
   for (const [k, v] of Object.entries(baseline.versions)) assert.deepEqual(r.versions[k], v)

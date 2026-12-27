@@ -46,6 +46,8 @@ export const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 // denominators so 95% each way and the inverse refill are exact.
 // The last factor preserves whole percentage discounts on exact costs.
 export const kWh = 1_000_000n * 361n * 400n * 100n
+const eveningDemand = 8n * kWh
+const overnightDemand = 4n * kWh
 const energy = (n: number) => (BigInt(Math.round(n * 100)) * kWh) / 100n
 export const min = (a: bigint, b: bigint) => (a < b ? a : b)
 const positive = (a: bigint) => (a > 0n ? a : 0n)
@@ -93,8 +95,8 @@ export function household(e: ReturnType<typeof example>, month: number, sharedSa
   const capacity = energy(e.usableKWh) - energy(e.reserveKWh)
   const inputRoom = (capacity * 20n) / 19n
   const gridRoom = min(inverter, connection)
-  const peakTarget = min(8n * kWh, 4n * inverter)
-  const nightTarget = min(4n * kWh, 4n * inverter)
+  const peakTarget = min(eveningDemand, 4n * inverter)
+  const nightTarget = min(overnightDemand, 4n * inverter)
   const target = min(inputRoom, inputFor(peakTarget + nightTarget))
   const solarCharge = min(surplus, target)
   const canCharge = e.gridCharging !== 'decline' && target > solarCharge
@@ -143,7 +145,7 @@ export function lowImportReward(
   terms: ZeroheroVersion['lowImport'],
   percent: number,
 ) {
-  if (percent === 0 || delivered < 8n * kWh) return 0n
+  if (percent === 0 || delivered < eveningDemand) return 0n
   if (!terms) return null
   return (priceUnits(terms.audPerDay)! * kWh * 10n * BigInt(percent)) / 100n
 }
@@ -169,7 +171,20 @@ export function sharedWindow(
 
 export function day(v: Exclude<Version, { family: 'solarmax' }>, f: Day, assumeDailyTier: boolean) {
   const p = v.purchases
-  if (!p) return { hold: 'import-terms' } as const
+  if (!p) {
+    // Different annual prices need a meter position only if the home buys
+    // energy. Require the reviewed schedule and option even on a sunny day.
+    const delivered = outputFor(f.solarCharge)
+    if (
+      v.family === 'agl-standing' &&
+      v.annualBlocks &&
+      v.greenPower &&
+      f.midday === 0n &&
+      delivered === eveningDemand + overnightDemand
+    )
+      return { freeHouse: 0n, freeCharge: 0n, paidCharge: 0n, delivered, purchases: 0n }
+    return { hold: 'import-terms' } as const
+  }
   // The four identical midday hours begin at 11. Noon plans buy the
   // first hour at shoulder price and share only the last three.
   const dodo = v.family === 'dodo'
@@ -215,8 +230,8 @@ export function day(v: Exclude<Version, { family: 'solarmax' }>, f: Day, assumeD
   topUp(night, f.nightRoom)
   if (v.family === 'free4' && shoulder >= night) topUp(shoulder, f.shoulderRoom)
   const delivered = outputFor(storedInput)
-  const peakGrid = 8n * kWh - min(delivered, f.peakTarget)
-  const nightGrid = 4n * kWh - positive(delivered - f.peakTarget)
+  const peakGrid = eveningDemand - min(delivered, f.peakTarget)
+  const nightGrid = overnightDemand - positive(delivered - f.peakTarget)
   const purchases =
     (peakGrid * peak +
       nightGrid * night +

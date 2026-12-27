@@ -1,8 +1,8 @@
 # P9 household comparison pilot
 
-[The first five versions](../../test/home-fixture.ts) answer two questions for Adelaide 5000. Does the retailer credit make the two general Free 4 versions comparable for solar only? Does a paid refill change the winter choice for battery only? Future X Anytime provides a separate flat control. The [three Flow versions](#flow-power) show how a household can weigh winter charging against summer sales even when it cannot estimate the bill. [Both standard ZEROHERO circuits](#standard-zerohero) show what a household could do while managing the battery itself. [FOUR4FREE](#four4free) shows when paying on time changes the choice. [SolarMax](#solarmax) shows when to check the clock before choosing a plan. [Dodo Solar Sharer](#dodo-solar-sharer) shows how much heating falls outside a later free window.
+[The first five versions](../../test/home-fixture.ts) answer two questions for Adelaide 5000. Does the retailer credit make the two general Free 4 versions comparable for solar only? Does a paid refill change the winter choice for battery only? Future X Anytime provides a separate flat control. The [three Flow versions](#flow-power) show how a household can weigh winter charging against summer sales even when it cannot estimate the bill. [Both standard ZEROHERO circuits](#standard-zerohero) show what a household could do while managing the battery itself. [FOUR4FREE](#four4free) shows when paying on time changes the choice. [SolarMax](#solarmax) shows when to check the clock before choosing a plan. [Dodo Solar Sharer](#dodo-solar-sharer) shows how much heating falls outside a later free window. [AGL Standing Offer](#agl-standing-offer) shows when a flat export credit changes the choice between two nearly identical purchase rates.
 
-Run the [catalogue](../../test/catalogue.test.ts), [household](../../test/home.test.ts), [Flow](../../test/flow.test.ts), [ZEROHERO](../../test/zerohero.test.ts), [FOUR4FREE](../../test/four4free.test.ts), [SolarMax](../../test/solarmax-home.test.ts) and [Dodo](../../test/dodo.test.ts) tests with `mise exec -- node --test test/catalogue.test.ts test/home.test.ts test/flow.test.ts test/zerohero.test.ts test/four4free.test.ts test/solarmax-home.test.ts test/dodo.test.ts`. To inspect the test scenario locally from the repository root, run
+Run the [catalogue](../../test/catalogue.test.ts), [household](../../test/home.test.ts), [Flow](../../test/flow.test.ts), [ZEROHERO](../../test/zerohero.test.ts), [FOUR4FREE](../../test/four4free.test.ts), [SolarMax](../../test/solarmax-home.test.ts), [Dodo](../../test/dodo.test.ts) and [AGL Standing Offer](../../test/agl-standing.test.ts) tests with `mise exec -- node --test test/catalogue.test.ts test/home.test.ts test/flow.test.ts test/zerohero.test.ts test/four4free.test.ts test/solarmax-home.test.ts test/dodo.test.ts test/agl-standing.test.ts`. To inspect the test scenario locally from the repository root, run
 
 ```sh
 mise exec -- node --input-type=module <<'JS'
@@ -124,4 +124,20 @@ On general supply the house and battery share 24 kWh per day, then pay 17.8756¢
 
 **Will I receive the 1¢ credit?** Check Type 4 or 4a metering, grid charging rights and eligibility for an ongoing small solar contract. Both panel and inverter ratings must be at most 10 kW. A larger rating or an unverified condition holds the credit on positive direct exports. No stored sales are proposed. The listed credit runs from 1 July 2026 through 30 June 2027 inclusive in Adelaide. The seasonal examples use the decision date. Unlike the prototype, the December 2026 comparison withholds a full year depending on that credit because it ends during the year. A battery-only home needs no credit.
 
-**Compatibility.** Rebuild as `home-6` with `adelaide-6` rules for result version 6. The thirteen earlier rows retain their results with the original settings. Only allowlisted facts and local requests reach the worker. The private v1 report format and prototype remain separate.
+## AGL Standing Offer
+
+**Will a flat plan reward a battery timer?** Neither [Standing Offer](../../test/agl-standing-fixture.ts) nor [Future X Anytime](../../test/home-fixture.ts) has cheap hours. Shifting grid purchases through the battery would add losses. The [portable comparison](../../test/agl-standing.test.ts) buys 4 × 4.7 kWh of heating, 8 kWh in the evening and 4 kWh overnight on both plans for a battery-only winter day.
+
+| Indicative daily example | AGL Standing Offer | Future X Anytime |
+| --- | ---: | ---: |
+| Winter, battery only, 30.8 kWh bought | $14.71 | $14.71 |
+| Winter, 10 kW solar and 32 kWh usable | $4.04 | $4.00 |
+| Summer, same systems | $1.80 | $0.63 |
+
+**What changes the choice?** Both plans store spare solar for the house. In summer that takes 12 ÷ 0.95² kWh of input and leaves 39.04 kWh/day for direct export. Future X’s conditional 3¢ credit is worth about $1.17/day. AGL lists 0¢. Neither example sells stored energy. A missing credit holds only days with exports. Future X’s end date still prevents a full-year comparison at the December decision date.
+
+**Why can we use one import price?** The [private projection](../ingest/agl-standing.ts) checks the exact Adelaide general-use revision. Both prices in the annual block are $0.381002/kWh before the illustrative 10% uplift. The first covers 4,000 kWh. The [catalogue](catalogue.ts) keeps both decimal strings and requires exact equality before using a flat price. A difference would require knowing how much the home has already bought in the tariff year. A sunny day buying nothing still needs only supply and direct credits when the block structure and optional charge are known.
+
+**What to confirm.** Both offers assume kWh for the missing import unit. AGL supply is $1.636828/day before uplift. Exclude optional 100% GreenPower at 1.1¢/kWh. Confirm the applicable network tariff, meter, fees, export entitlement and tax basis. Keep the separate [Battery Rewards quote](../../design/README.md#agl-and-origin-evening-exports) outside this archived offer.
+
+**Compatibility.** Rebuild as `home-7` with `adelaide-7` rules for result version 7. The fifteen earlier rows retain their results with the original settings. Only allowlisted facts and local requests reach the worker. The private v1 report format and prototype remain separate.
