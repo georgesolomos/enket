@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 27 December 2026
 
-**P9 architecture review complete. Next, [classify all 90 SA window records](#next-steps) before changing code.** The [review after EVMax](audit/p9-review.md) found five more standing offers that pass the daily parser but cannot coexist with today's one-revision-per-endpoint lookup. Check how much of the wider sample needs reviewed data, new behaviour or better evidence. The [updated roadmap](ROADMAP.md#p9-delivery-order) schedules the daily refactor and the first Lumo addition separately.
+**P9 [classification of all 90 SA window records](audit/p9-classification.md) complete. Next, [support multiple daily revisions at one endpoint](#next-steps).** Keep this refactor behaviour-preserving. Review a second Lumo revision in a separate milestone. The [updated sequence](ROADMAP.md#p9-delivery-order) brings access checks and explanations for partial results forward.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -513,6 +513,14 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 The owner endorsed the [revised order and refactoring priorities](ROADMAP.md#p9-delivery-order) after the review in `22cdda7`. The review established a specific issue on the 38 daily records. Classifying the whole sample first will show whether another dependency changes the order. The classification, refactor and new offers remain outstanding. This planning handover changes documentation only. Checked local links, the handover against the study commands and the Git diff. The tests and archive results above belong to the review. No code, browser or private replay checks were rerun for this handover.
 
+### P9 · SA engineering classification
+
+**Outcome at `b675c61`** · The [ledger](audit/p9-classification.md#revision-ledger) accounts for 17 recurring and nine dated answers, five candidates for data and tests after the refactor, 40 variations, 12 new comparisons, five hours conflicts and two unsupported subscriptions. The 12 compare changing a timer or diverting solar for sale using existing helpers. The 38 noon schedules share the four general-use bands. Only five additional standing versions get through to the exact revision check. The two general Lumo contracts match, so a circuit count cannot identify a reference either.
+
+**Priorities** · [Reviewed all 19](audit/p9-classification.md#review-of-the-19-priorities). The pinned selection allows the small daily change first. Three unselected Flow EV versions pass the adjusted builder with only a generic other-conditions check for the EV requirement. Address that loss alongside the synthetic refresh cases before broader admission. Move explicit unsupported outcomes and partial reasons into P9. Retain separate tests for the calculations when replacing audit decisions.
+
+**Verified for this assessment** · Node 26.15.1 with both private archives. Ran [the five commands](audit/p9-classification.md#reproduction-and-checks) including the 90/624 study, historical match, 13/71 replay, national counts diff and 316 passing portable tests. Checked all 90 ledger IDs once each against the pinned records, categories and direction totals, and all 19 priority numbers. Replayed the nine dated selections on the later bytes and compared their full version results with discovery. Probed the 38 noon and eight remaining Flow sale cases separately in memory. Checked document links and Git diff. No changes to code, selections, approvals or tests. No live verification, full check, coverage, browser, CI or performance rerun in this documentation milestone.
+
 ## Code map and invariants
 
 - [Dependencies](package.json) and [lockfile](package-lock.json) target Node 26+ native TypeScript, ESM, Zod 4.6.7, TypeScript 7.1.2, Node types 26.6.12 and Prettier 3.7.4. P6c upgraded Zod following an npm advisory about memory use during collection validation. The install audit reported zero vulnerabilities. esbuild 0.28.2 and playwright-core 1.66.1 are dev-only for worker verification. Use `npm ci` on a fresh install. Use `mise exec -- npm` if npm is absent from PATH. [tsconfig](tsconfig.json) checks src only with strict optional and indexed access. [tsconfig.all](tsconfig.all.json) adds test, examples and audit TypeScript.
@@ -557,35 +565,19 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P9 · Classify the 90 SA window records
-
-**First action** · Read [the seventh-offer investigation](audit/p9-review.md#the-seventh-offer) and [the SA study](audit/sapn/study.md). Reproduce the study's in-date window population using [`studyCoverage`](audit/sapn/study.ts) and the pinned selection in [study.mjs](audit/sapn/study.mjs). Use `mise exec -- node audit/sapn/study.mjs --json` with `.enket/p8a3/`. Cross-check the nine dated matches using `mise exec -- node audit/sapn/study.mjs --historical` with `audit/raw/discovery/` as well. Keep JSON and per-capture review material local. If archives are missing, use the committed summaries and portable tests, identify unverified rows and state the limits.
-
-**Account for every revision once.** Start with [90/624](audit/sapn/study.md), including 17 recurring examples. Of the other 73, nine match the dated examples from [13/71](audit/sapn/coverage.md) and 64 remain outside both selections. The 73 also split into 57 import-only, nine export-only and seven with both. These are different ways to group the same records. Keep the nineteen worked archived versions and separate quote distinct from the 90. A dated example can answer one question while another stays open.
-
-**Classify by the household decision.** Record what [`compareHome`](src/home/compare.ts) answers today, what the audit alone demonstrates and the smallest change needed for a useful comparison. For each revision give one primary category with a reason. Explain how mixed cases are counted and flag additional evidence gaps independently.
-
-| Category | Decision to record |
-| --- | --- |
-| Existing behaviour | Already covered, or a familiar calculation requiring only reviewed facts and tests. Show those counts separately. |
-| Small variation | An existing calculation can handle a new parameter or a limited change to the projection. Name the change. |
-| New behaviour | A different household question requires a new rule. Give an example where it changes a choice. |
-| Evidence limitation | The rule exists but a missing or contradictory fact blocks its use. Identify what could resolve it. |
-| Unsupported | Explain what can still be shown and why a fuller example remains out of scope. |
-
-**Deliverable** · Write `audit/p9-classification.md` with reproducible grouping criteria, reconciled totals, representative cases, remaining uncertainty and a proposed order for the next offers. Separate one-time engineering work from recurring evidence checks. Challenge the [refactoring priorities](ROADMAP.md#refactoring-priorities), especially whether anything needs to precede the daily lookup change. Commit the analysis and handover only. No implementation, new offers, live collection or tariff decisions in this milestone.
-
-> Continue Enket P9. Follow AGENTS.md and PROGRESS.md#next-steps. Start by reconciling the 90 SA window records, then classify the work needed for each household decision. Recommend whether the daily revision refactor should still come first. Commit the analysis and handover only.
-
 ### P9 · Multiple daily revisions per endpoint
 
-**First proposed implementation after classification** · Follow the [review's migration and verification steps](audit/p9-review.md#next-milestone). Start with [portable daily tests](test/integration/home/daily.test.ts) and [fixtures](test/fixtures/offers/daily.ts). Protect the six exact rows and exercise a synthetic same-endpoint pair with different circuits and checks in both orders. Replace the singleton in [dailyRevisions](src/home/daily.ts) with exact lookup shared by [catalogue validation](src/home/catalogue.ts) and [datedResult](src/home/dated.ts). Keep synthetic entries out of the shipped list. Preserve the accepted inputs, results and rejection checks. No new real offers in this refactor.
+**First action** · Start in [daily tests](test/integration/home/daily.test.ts) and [fixtures](test/fixtures/offers/daily.ts). Follow the [migration](audit/p9-review.md#next-milestone) and [classification](audit/p9-classification.md#recommended-sequence). Preserve the six independent expected rows. Exercise a synthetic pair at one endpoint with different circuits, dates and checks in both orders. Check changed update, duplicate identity, unknown revision and wrong circuit. Keep synthetic entries out of the shipped list.
+
+Replace the singleton in [dailyRevisions](src/home/daily.ts) with exact lookup by endpoint, full ID and update within the fixed scope. Share it between [catalogue validation](src/home/catalogue.ts) and [datedResult](src/home/dated.ts). Keep all fact checks, accepted inputs, rejection behaviour and outputs unchanged. Consolidate repeated release literals only where useful. Preserve independent incompatibility checks and version 13. No new real offers, rule changes or refresh work in this refactor.
 
 **Checks** · Run `mise exec -- npm run check`, `mise exec -- npm run test:coverage` and `mise exec -- npm run test:browser`. Preserve all nineteen recurring archived rows, the separate quote, nine dated rows and the [four journeys](test/plan-comparison.md). The portable suite needs no private files. Recheck [13/71](audit/sapn/coverage.md), [90/624](audit/sapn/study.md) and [national counts](audit/discovery/national-counts.md) where available. The [historical cross-check](#offline-commands) needs both `audit/raw/discovery/` and `.enket/p8a3/`.
 
+> Continue Enket P9. Follow AGENTS.md and PROGRESS.md#next-steps. Start with the daily tests and fixtures for two revisions at one endpoint. Implement and commit only the behaviour-preserving lookup refactor. Leave the Lumo addition separate.
+
 ### After the refactor
 
-Resume [P9 coverage](ROADMAP.md#p9-delivery-order) by checking the additional Lumo standing revision with the same circuit count and schedule in the larger study. Review exact conditions and evidence before adding it. Measure what changed in data, tests and engine code separately from the effort to review the evidence. Keep new coverage measures separate from the frozen baselines. Matching hours grant no permission or regulated benefit. The managed register and publication remain P10 and P11.
+Review LUM1116704SRE3@EME against LUM1116702SRE3@EME on the pinned SA study. Check the reference tariff and exact terms independently. If supported, demonstrate coexistence without changing calculations, routing or response shape. Then try GLO1128316SRE2@EME as a general-only alternative to the controlled version. Measure review effort separately from data, fixtures, tests and engine changes. Report new results beside the frozen studies. Follow the [remaining sequence](ROADMAP.md#p9-delivery-order). Keep managed corrections in P10 and publication in P11.
 
 **Default filter check** · Of 345 in-date time-of-use records, 86 have a recognised timed zero tier or timed export. The four other window records are Flow Power single-rate variants with timed exports. Of the 86, ten have conditional discount entries and none has a guaranteed discount entry, SENIOR_CARD or LOYALTY_MEMBER condition. Across all 345 there are 37 with guaranteed and 32 with conditional discounts. Eligibility codes miss some membership terms, including AGL Velocity under OTHER. Retain relevant caveats and known restrictions when deferring filters.
 
