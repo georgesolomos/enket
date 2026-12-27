@@ -122,6 +122,8 @@ For a fixed set of rules expect roughly linear work and retained rows as the sel
 
 ## Next milestone
 
+**Planning update after this review** · [Classify all 90 SA window records](../ROADMAP.md#p9-delivery-order) before starting the refactor below. The wider analysis will check whether the five familiar standing offers are representative and whether any other change needs to come first.
+
 **P9 · Support multiple reviewed daily revisions per endpoint.** Keep the change behaviour-preserving. No additional real offers in that commit.
 
 1. Start in [daily tests](../test/integration/home/daily.test.ts) and [fixtures](../test/fixtures/offers/daily.ts). Preserve literal expectations for the six and the negative mutations. Exercise lookup on a synthetic pair sharing an endpoint with different circuits, checks and effective dates. Test both orders, an unknown update, duplicate identity and a mismatched circuit. Use a test-local table for the lookup. Never put synthetic approvals in the shipped list or expose a request override.
