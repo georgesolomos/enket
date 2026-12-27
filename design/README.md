@@ -1,6 +1,6 @@
 # P8a · Should I switch plans?
 
-[Open the plan comparison](household.html) · [Next task](../PROGRESS.md#next-steps) · [Roadmap](../ROADMAP.md#p8a-define-the-household-comparison)
+[Open the plan comparison](household.html) · [Next task](../PROGRESS.md#next-steps) · [Roadmap](../ROADMAP.md#completed-through-p8d)
 
 The local comparison now starts with a blank postcode and two unanswered questions. Try **5000** for the [eleven-plan Adelaide selection](#expanded-adelaide-selection). All four equipment combinations have editable examples. Adding a current plan is optional. [The worked comparison](#first-comparison) is still available. Choose a battery strategy without re-entering anything. Open [Compare versions on Free 4](#p8a3a-free-4-worked-case) to see what changes outside free hours.
 
@@ -29,7 +29,7 @@ The household can change how it uses the battery when it changes plans. Keep hou
 
 Battery households are the priority. Start the other two paths with useful facts and a simple example where supported. The current battery assumptions would understate ordinary household purchases if reused unchanged without storage.
 
-**Location** · Start P8a.1 with [the four portable records](../audit/sapn/matrix.json) for Adelaide 5000. Where multiple networks could apply, distinguish the candidates and offer optional clarification. If the sample lacks a postcode, say so and offer a clearly labelled example. Keep unavailable coverage distinct from a postcode with no matching offers. Do not relabel Adelaide prices for an unsupported area.
+**Location** · The [expanded selection](#expanded-adelaide-selection) covers Adelaide 5000. Where multiple networks could apply, distinguish the candidates and offer optional clarification. If the sample lacks a postcode, say so and offer a clearly labelled example. Keep unavailable coverage distinct from a postcode with no matching offers. Do not relabel Adelaide prices for an unsupported area.
 
 ### Current plan lookup
 
@@ -67,11 +67,11 @@ The owner found the five checkboxes under the sliders hard to interpret. For the
 
 A person should be able to explain what changes without knowing the contract terms. Keep uncertain retailer conditions explicit and testable without asking the household to certify them.
 
-### P8a.2 design discussion
+### Strategy assumptions
 
 Use **Enket** and **plan comparison** throughout the product. Keep the existing first visit and one-page layout. Describe the action first, for example “Charge at midday and keep enough for tonight.” Show quantities and conditions when the household expands a plan. Leave detailed settings under Comparison assumptions.
 
-**First trial.** Use the same weather, demand, hardware and starting charge for each offer, including the pinned reference. Account for any difference in finishing charge. Meet expected household needs and protect the owner's reserve before considering a sale. Balanced offers half of each month’s spare solar for sale. This leaves more room for unexpected use than selling all of it. On repeated days the unused share can instead flow out as direct solar. Maximise earnings can sell all the worthwhile surplus. Test this simple rule before adding a second percentage buffer. Neither strategy should sell when the lost daytime credit, later purchases or lost rewards outweigh the proceeds.
+**Comparable days.** Use the same weather, demand, hardware and starting charge for each offer, including the pinned reference. Account for any difference in finishing charge. Meet expected household needs and protect the owner's reserve before considering a sale. Balanced offers half of each month’s spare solar for sale. This leaves more room for unexpected use than selling all of it. On repeated days the unused share can instead flow out as direct solar. Maximise earnings can sell all the worthwhile surplus. Keep the single percentage adjustment unless a worked example needs another buffer. Neither strategy should sell when the lost daytime credit, later purchases or lost rewards outweigh the proceeds.
 
 - Use the 10 kW solar and 32 kWh usable example. Use a 10 kW inverter and up to 10 kW of exports as separate editable assumptions. [SA Power Networks](https://www.sapowernetworks.com.au/industry/flexible-exports/) can vary the available export limit. The example assumes the battery can use the full shared inverter and a 6 kW grid import limit. Real limits need checking.
 - Compare SolarMax's evening sales with what the same solar would earn during the day. On Free 4, include heating in the shared free window before charging. On Anytime, keep energy for home use when shifting it adds losses without a price advantage. Allow paid top-ups for home use when they reduce later costs. Skip paid charging for resale on these four examples. Even SolarMax's 16.5¢ overnight purchase costs about 18.28¢ per kWh delivered after losses and earns at most 15¢. Free charging does not establish resale rights.
@@ -258,11 +258,11 @@ The current plan stays pinned as a reference even when a filter removes alternat
 
 SolarMax assumes local time and successive tiers. The fixed AEST alternative shifts both windows by half an hour and appears in the row details. Free 4 can reach its 24 kWh fair-use threshold under heating with no solar. The public [1¢ listing](../audit/sapn/README.md#free-4) conflicts with the archived dates. ZEROHERO has conflicting daily and 28-day terms, possible pauses and unconfirmed benefit access. The Anytime example assumes the standard kWh unit. Keep each uncertainty attached to the affected term.
 
-## Owner feedback and next decision
+## Owner feedback and design decisions
 
 The owner found the first text-heavy cards impenetrable. The next version split decisions across tabs and showed fixed purchase examples that excluded the reason for choosing a battery plan. The owner wants the speed of the earlier SA prototype, an opinionated starting point and a comparison against the existing plan. The new page supersedes both earlier designs. Keep the first view free of a time slider. Place editable seasonal assumptions below the results.
 
-The owner has agreed to [P8a.1 through P8a.3](../ROADMAP.md#p8a1-first-visit). The first visit, strategies and Free 4 interaction have automated and visual checks. The expanded SA selection now has household-specific suggestions. The [P8b review](../audit/p8b.md) maps the [worked journeys](#p8a3d-worked-journeys) to the proposed shared comparison. Check speed and comprehension with people later. In the owner's CheaperLiving screenshots, both the table and cards repeat similar names and figures across IDs. Some rows show supply alone beside complete-looking annual estimates. Treat these as design warnings. The screenshots cannot establish whether the underlying terms match.
+The first visit, strategies and Free 4 interaction have automated and visual checks. The expanded SA selection now has household-specific suggestions. The [P8b review](../audit/p8b.md) maps the [worked journeys](#p8a3d-worked-journeys) to the proposed shared comparison. Check speed and comprehension with people later. In the owner's CheaperLiving screenshots, both the table and cards repeat similar names and figures across IDs. Some rows show supply alone beside complete-looking annual estimates. Treat these as design warnings. The screenshots cannot establish whether the underlying terms match.
 
 ### P8a.3 shortlist and variants
 

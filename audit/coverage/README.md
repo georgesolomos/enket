@@ -2,7 +2,7 @@
 
 24 December 2026 · [Retailer evidence register](register.md) · [Source records](products.json)
 
-**Keep a small, manually reviewed list of supplementary offers and conditions.** Start with AGL Battery Rewards. A general crawler would still miss address-specific rates and invitations, and a title match can hide an important condition. The audit files are discovery evidence only. They make no changes to eligibility, billing or the cached offers.
+**Keep a small, manually reviewed list of supplementary offers and conditions.** The later [AGL Battery Rewards quote](../../src/home/README.md#agl-battery-rewards) supplies a separate illustration for Adelaide 5000. It leaves this historical register and the evidence needed for publication unchanged. A general crawler would still miss address-specific rates and invitations, and a title match can hide an important condition. The audit files are discovery evidence only. They make no changes to eligibility, billing or the cached offers.
 
 ## Scope and results
 

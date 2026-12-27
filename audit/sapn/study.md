@@ -28,6 +28,14 @@ Count once per endpoint and full plan ID. All **681** details included postcode 
 
 Of 345 in-date time-of-use records, 86 have a window. The remaining four window records are Flow Power single-rate versions with timed exports. A single import price can still leave a reason to shift sales. A timed export can pay zero. A zero import tier can be capped or conditional. These historical figures measure recognised features before any household screen. They say nothing about current availability.
 
+### Collection and filter observations
+
+The original collection covered 76 directory endpoints and returned SAPN details from 27 brands, including 39 details normally deferred by collector selection v2. Origin and Red Energy repeated IDs across pages of 1,000. Retrying with 950 reconciled counts and unique IDs. Keep rejected attempts outside replay. All 71 Adelaide discovery hashes matched. Of the postcodes seen, 332 shared the full set and 5960 omitted 92 ENGIE records. The pilot remains scoped to 5000.
+
+Across the 624 in date, 141 of 283 titles repeated within endpoint, brand and offer type. Even with Type 4 listed and no controlled load, 84 of 90 repeated titles spanned single-rate and time-of-use models. There were 285 records with controlled load, 330 with explicit eligibility, 74 with guaranteed discounts and 51 with conditional discounts. Of 345 time-of-use records, 37 had guaranteed and 32 had conditional discounts. Among the 86 with windows, ten had conditional discounts and none had guaranteed discounts, SENIOR_CARD or LOYALTY_MEMBER. OTHER can still carry membership restrictions such as AGL Velocity.
+
+These are original collection observations. The window count misses Ezi Peak's conditional VPP dispatch because wholesale wording suppresses the export bands. Keep Momentum's two tiny positive prices distinct from zero. The [national study](../discovery/national.md) measures a different population.
+
 ## Additional dated coverage
 
 Run `--dated` to measure the [current dated selection](../../test/fixtures/archived.ts) separately from the frozen results below. It uses only the pinned SA archive. The [driver](study.mjs) checks that every selected revision is in the 90, outside the recurring set and present in the household result. It compares the dated outcomes, checks, meters and charging windows with portable fixtures. Capture keys and unrelated prices differ.
@@ -35,6 +43,20 @@ Run `--dated` to measure the [current dated selection](../../test/fixtures/archi
 **28 of 90** now have a household example. Seventeen are recurring and eleven are dated (ten charging, one sale). The other 62 have audit evidence only. The eleven include the [nine exact discovery matches](coverage.md#nine-exact-matches-to-the-26-december-study) once each, the second Lumo reference and the [general-only GloBird revision](../../src/home/README.md#daily-24-kwh-windows). Seasonal and annual counts, confirmed permissions and priced bills are unchanged.
 
 GLO1128316SRE2@EME adds a circuit choice to the previous ten dated examples. Both GloBird revisions have the same general-use timer and conditional charging quantities. Only GLO1128317SRE2@EME needs the separate controlled-load check. The [paired tests](../../test/integration/home/daily.test.ts) cover both input orders, swapped circuits and the exclusive expiry.
+
+### Review effort for daily additions
+
+Reviewed 27 December 2026 against the pinned study. In each pair, the accepted list page matched both hashed details on all listing fields. Checked residential standing status, SAPN, postcode 5000, dates, meter, circuit, access wording, incentives, fees, credits and all four general-use bands. Both versions projected before each change. Only the previously selected version passed catalogue validation. No live refresh. Recheck listings, bytes and restrictions on refresh.
+
+| Pair and commit | Evidence review | Engineering and checks |
+| --- | --- | --- |
+| Lumo · `00f78e9` | 24 seconds | About four minutes through expanded replay, including separating the [SA selection](../../test/fixtures/archived.ts) from discovery and adding `--dated`. |
+| GloBird · `85852c2` | 29 seconds | About a minute through expanded replay, then 50 seconds for remaining checks. Reused the selection, worker suite and replay. |
+
+Local agent wall time from first private inspection to the pre-change probe, then from the decision through the stated checks. Excludes handover, commit and later reruns. The [lookup refactor](../../src/home/daily.ts) in `c6c784e` was separate. Each addition took one 13-line revision entry, one reduced fixture, one selection, one expectation row and six [daily cases](../../test/integration/home/daily.test.ts). No calculation, validation logic, routing or response changes. The worker still needs a rebuild. These two familiar pairs cannot predict national effort.
+
+- **Lumo** · LUM1116704SRE3@EME (SR) and LUM1116702SRE3@EME (TU) differ only in ID, name and update on 14 December 2026 at 14:05:26.573 and 14:05:26.023 UTC respectively. Both start on 15 December at 00:00 UTC with no listed end. Type 4/4a, general use only, 24 kWh daily noon–3 pm local then $0.17875/kWh. The incentive covers primary load with reasonable use. Confirm the meter clock, qualifying network tariff and charging rights. The labels add an exact reference only. Tests isolate an incentive hold and reject crossed updates.
+- **GloBird** · GLO1128316SRE2@EME and GLO1128317SRE2@EME start on 3 July 2026 at 00:00 UTC with updates at 07:56:30.474 and 07:56:30.462 UTC respectively. Both expire at 00:00 UTC on 30 June 2027. Type 4, 24 kWh daily noon–3 pm local then $0.178756/kWh. Only the pricing model and controlled load differ between contracts. The latter revision adds one $0.20227/kWh circuit. Its consumption stays unpriced. Both July–June schedules leave 3.9 kWh for general-use charging under the [heating assumptions](../../src/home/README.md#daily-24-kwh-windows).
 
 ## What could a home compare?
 
@@ -45,7 +67,7 @@ The measures overlap. Hardware, conditional splits, household examples, permissi
 | Exact P7 study | 3 | 3 |
 | Independent hardware bound | 3 | 3 |
 | Conditional volume split | 2 | 2 |
-| Exact P9 household example | 19 | 17 |
+| Recurring P9 household example | 19 | 17 |
 | Indicative summer net | 12 | 10 |
 | Indicative winter net | 12 | 10 |
 | Indicative annual net | 5 | 4 |
@@ -66,7 +88,7 @@ The measures overlap. Hardware, conditional splits, household examples, permissi
 
 The other two examples have flat usage and no recognised window. AGL Standing Offer supplies seasonal and annual estimates. Future X Anytime supplies seasonal nets and ends within the example year. The [AGL Battery Rewards quote](../../src/home/README.md#agl-battery-rewards) has no archived revision and contributes to none of these counts.
 
-**73 window records have no matching household example.** Of these, 57 have only a timed zero tier, nine only timed exports and seven both. The [same shape check](../discovery/population.ts) as the earlier study finds 38 daily 24 kWh noon tiers and two weekend 15 kWh tiers. Another 24 have other import or combined patterns. Matching schedules cannot settle circuit scope, clocks, allowance resets, excess prices or battery rights. The JSON retains these records, their bands and the pilot screen even when the household result is null.
+**73 window records lack a recurring example in the frozen study.** Throughout the audit below, “unmatched” refers to those 73, including the [dated examples](#additional-dated-coverage). Of these, 57 have only a timed zero tier, nine only timed exports and seven both. The [same shape check](../discovery/population.ts) as the earlier study finds 38 daily 24 kWh noon tiers and two weekend 15 kWh tiers. Another 24 have other import or combined patterns. Matching schedules cannot settle circuit scope, clocks, allowance resets, excess prices or battery rights. The JSON retains these records, their bands and the pilot screen even when the household result is null.
 
 The [13/71 historical replay](coverage.md) keeps its original discovery population and decision instant. The two samples overlap. Never add their counts or interpret the difference as growth in the market.
 

@@ -15,7 +15,7 @@ The repository is Enket's long-term memory. Prefer a fresh chat at major phase b
 ## Resuming a session
 
 1. Read the opening of [PROGRESS.md](PROGRESS.md) and its [next steps](PROGRESS.md#next-steps) for the current checkpoint and first task. Check `git status --short --untracked-files=all` and `git log -3 --oneline`. A checkpoint can include work awaiting a commit. Preserve it.
-2. Read [ROADMAP.md](ROADMAP.md) for the product direction and phase outcomes. P8d is complete. Follow the [P9 sequence after EVMax](ROADMAP.md#p9-delivery-order) and preserve the [four worked journeys](design/README.md#p8a3d-worked-journeys). SA is the development pilot for a nationwide beta. Leave external feedback until the owner has a polished version to share. Keep retailer-specific pricing work paused unless a concrete household decision needs it.
+2. Read [ROADMAP.md](ROADMAP.md) for product decisions and phase outcomes. Follow the [P9 delivery order](ROADMAP.md#p9-delivery-order) and preserve the [four worked journeys](design/README.md#p8a3d-worked-journeys). SA is the development pilot for a nationwide beta. Leave external feedback until the owner has a polished version to share. Keep retailer-specific pricing work paused unless a concrete household decision needs it.
 3. Follow the relevant links in the [code map](PROGRESS.md#code-map-and-invariants). The [README](README.md) covers setup. Earlier audit documents record observations at the time of capture.
 
 ## Engineering context
@@ -42,6 +42,6 @@ Use a short imperative subject, a blank line and a few concise bullet points cov
 
 At a major milestone or when the owner requests a handover, leave enough context for someone with only the repository to continue.
 
-1. Update `PROGRESS.md` with completed and unfinished work, verification results, skipped checks, outstanding issues and the exact next task. Include relevant paths, functions, commands and any dependency on private files. Flag only work that will remain uncommitted after handover.
+1. Update `PROGRESS.md` with completed and unfinished work, verification results, skipped checks, outstanding issues and the exact next task. Include relevant paths, functions, commands and any dependency on private files. Flag only work that will remain uncommitted after handover. Replace superseded checkpoint text. Keep detailed evidence and worked cases in the relevant audit or module guide, link them from the checkpoint and leave older run logs in Git history.
 2. Preserve decisions and their rationale, especially owner preferences, trade-offs and edge cases that the code alone cannot explain. Update `ROADMAP.md` when scope or priorities change and `AGENTS.md` when working practices change.
 3. Check the handover against the working tree. End with a short, copyable prompt for the next chat naming the phase and first action. For a handover-only request, stop before starting further implementation.

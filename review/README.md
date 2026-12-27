@@ -6,11 +6,12 @@ The [P7c component register](components.md) is separate. Approving an advisory p
 
 ## Cache and replay
 
+For a live collection, run `node src/ingest/cli.ts refresh globird`. This contacts the retailer endpoint and updates the local archive. With an existing snapshot these commands work offline.
+
 ```sh
-node src/ingest/cli.ts refresh globird
 node src/ingest/cli.ts verify
 node src/ingest/cli.ts snapshot
-node src/ingest/cli.ts queue > .enket/queue.json
+node src/ingest/cli.ts queue > "${ENKET_HOME:-.enket}/queue.json"
 ```
 
 Pass multiple [directory slugs](../audit/discovery/endpoints.txt) to refresh a subset. Use `refresh --all` for the entire directory, which can require thousands of requests on the first pass. Add `--force` to recheck details regardless of age. Use a daily invocation of refresh from a scheduler when ready. Regenerate queue.json after refreshes and approvals. It is an export, not the source of truth.
@@ -28,12 +29,15 @@ Pass multiple [directory slugs](../audit/discovery/endpoints.txt) to refresh a s
 4. Show the human the proposal, sources and outstanding questions. Check contract-specific evidence before approving. Unclear findings and open questions block approval. Leave unsupported claims pending. The command line is a local trust boundary. Do not give the reviewer permission to run approve or write approved files.
 
 ```sh
-node src/ingest/cli.ts task "$REVIEW_ID" > task.json
-node src/ingest/cli.ts check proposal.json
-node src/ingest/cli.ts approve proposal.json "$EXPIRY_UTC"
+archive="${ENKET_HOME:-.enket}"
+node src/ingest/cli.ts task "$REVIEW_ID" > "$archive/task.json"
+# Save the reviewer’s response privately as "$archive/proposal.json".
+node src/ingest/cli.ts check "$archive/proposal.json"
+# Only after human review and a decision to approve
+node src/ingest/cli.ts approve "$archive/proposal.json" "$EXPIRY_UTC"
 ```
 
-Use an explicit future UTC instant such as `2027-06-01T00:00:00Z`. The last command records a human decision in approved/ and replaces a previous decision for that scope. No approvals are bundled. Regenerate the checked-in JSON Schema with `node src/ingest/cli.ts schema > review/proposal.schema.json` after a schema change.
+Set `EXPIRY_UTC` to an explicit future UTC instant within the evidence validity period. The last command records a human decision in approved/ and replaces a previous decision for that scope. No approvals are bundled. Regenerate the checked-in JSON Schema with `node src/ingest/cli.ts schema > review/proposal.schema.json` after a schema change.
 
 ### What survives a rate change?
 

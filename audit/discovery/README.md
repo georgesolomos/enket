@@ -63,18 +63,18 @@ Wording combines available labels, information, descriptions and incentive eligi
 
 ## Decisions at the discovery checkpoint
 
-1. P1b should archive raw versioned responses with timestamps, validate every page, reconcile duplicates and retain the last good snapshot on partial failure. Separate changes in prices, schedules and contractual wording.
-2. P1c should prioritise free charging and premium export extraction. Preserve source field paths for each feature and collect uncertain claims for review. Measure the remaining review workload before considering AI. Leave wholesale-linked offers visible as a distinct category without modelling returns.
+The [local collector](../../review/README.md) retains the last good snapshot on partial failure. [Interpretation](../../src/interpret/README.md) preserves source paths for free charging and timed exports and identifies uncertain claims for review. Keep wholesale-linked offers visible without modelling returns.
 
 ## Replay with Node 26
 
-From the repository root, the first two commands use the network for missing entries. They reuse ignored files in audit/raw/discovery. Use a clean checkout for a new capture. The directory is pinned in endpoints.txt. The live feed changes and cannot reproduce withdrawn revisions.
+From the repository root with the original ignored `audit/raw/discovery/` captures, reproduce the selected sample offline.
 
 ```sh
-node audit/discovery/fetch.mjs list
-node audit/discovery/fetch.mjs details
-node audit/discovery/report.mjs | diff - audit/discovery/summary.json
-npm test
+mise exec -- node audit/discovery/report.mjs | diff - audit/discovery/summary.json
 ```
+
+### Separate live collection
+
+For a new capture in a clean checkout, run `mise exec -- node audit/discovery/fetch.mjs list` then `mise exec -- node audit/discovery/fetch.mjs details`. Both use the network for missing entries and reuse any local captures. The directory is pinned in [endpoints.txt](endpoints.txt). A new collection cannot recover withdrawn revisions.
 
 Lists use x-v 1 with 1,000 rows per page. Detail requests use x-v 3, at most three workers. Within each family the smallest SHA-256 of endpoint/planId selects the first offer, then the first different distributor set. Pairs are selected by the first offer's hash. The offline report reads only selected details. Raw responses remain local. Tests run without cached data.

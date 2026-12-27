@@ -40,4 +40,4 @@ node_modules/.bin/playwright-core install chromium --only-shell
 npm run test:browser
 ```
 
-esbuild bundles the pure engine in memory. Playwright runs a dedicated Web Worker in headless Chromium. Only synthetic data crosses the worker boundary. The test compares JSON and CSV byte for byte, checks replay, and independently asserts 20:00 local on both Adelaide DST transitions and rounding of ±0.5 cent to ±1 cent. The ordinary Node test suite needs no browser.
+esbuild bundles the pure engine in memory. Playwright runs a dedicated Web Worker in headless Chromium. The worker test uses only synthetic and reduced portable inputs. The test compares JSON and CSV byte for byte, checks replay, and independently asserts 20:00 local on both Adelaide DST transitions and rounding of ±0.5 cent to ±1 cent. The ordinary Node test suite needs no browser.

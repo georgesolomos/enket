@@ -1,10 +1,10 @@
 # P8b · Backend review against the household comparison
 
-26 December 2026 · [Prototype and worked journeys](../design/README.md#p8a3d-worked-journeys) · [Phase criteria](../ROADMAP.md#p8b-reassess-the-backend-against-that-design) · [Checkpoint](../PROGRESS.md#next-steps)
+26 December 2026 · [Prototype and worked journeys](../design/README.md#p8a3d-worked-journeys) · [Completed phases](../ROADMAP.md#completed-through-p8d) · [Checkpoint](../PROGRESS.md#next-steps)
 
 **Keep the private collector and the pure Node/worker engine. Add a small, versioned catalogue of effective facts and a local household comparison alongside the trace engine.** The first decision is which offers merit a closer look. Requiring a dispatchable contract to answer that question loses even the well-supported differences. A household should be able to compare two winter refills while checking its meter, or value an evening sale while purchases remain unknown.
 
-The proposed interface below is a design for P9. The [probe](p8b.mjs) exercises the first correction in isolation. Nothing here changes the prototype, authorises a tariff or makes a live correction.
+The interface below was the P8b proposal. For the implemented API, use the [household pilot](../src/home/README.md#compatibility). The [probe](p8b.mjs) exercises the first correction in isolation. Nothing here changes the prototype, authorises a tariff or makes a live correction.
 
 ## Start with the decision that changes
 
@@ -195,9 +195,4 @@ The tables map the [one-page controls](../design/household.html) to proposed own
 
 ### Delivery order
 
-1. **P8c** · Establish the strict test/example check, portable CI, worker parity, module boundaries and a baseline for comparison time, bundle size and memory. Keep private audits optional. Freeze the four journeys and both sides of the Free 4 correction before refactoring.
-2. **P9, first slice** · Take the four revisions plus a flat control through private extraction, a test-only typed correction, allowlisted catalogue and `compareHome` in Node and worker. Assert uncorrected, corrected and withdrawn outcomes, exact keys, unaffected holds and absence of stale retailer copy. Reconcile the solar-only change explicitly before updating plan comparison expectations. Do not carry the 704475 branch into the new path.
-3. **P9, expand** · Add both Flow directions, equipment exclusion, discounts, controlled-load and clock cases, all four homes and the rest of the worked selection. Compare against the plan comparison check and independently check quantities and costs. Exercise 13/71 historical regional cases separately from the 90/624 in-date window records in the later 681-record study. Report visibility, hardware, conditional amounts, permissions and priced coverage separately. Inventory national gaps before extending the rule set.
-4. **P10–12** · Add managed private review and correction history, then validated publication, rollback and freshness checks, then replace page logic with the worker response. Defer wholesale simulation, comprehensive eligibility, extra discount classes and new retailer settlement work. Revisit only for a demonstrated household decision.
-
-The main sizing uncertainty is how often a new region needs a new rule or external evidence. The two historical samples measure detected features. National coverage and review throughput remain unknown. Re-estimate expansion after measuring the first P9 slice and the national inventory.
+[The P8c–d checks](../README.md#setup-and-checks) and the [first P9 comparisons](../src/home/README.md) are in place. Use the [current delivery order](../ROADMAP.md#p9-delivery-order) for coverage, evidence gaps and publication. The [architecture review](p9-review.md) revisits the original assumptions against the working engine.

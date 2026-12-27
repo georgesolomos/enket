@@ -36,8 +36,6 @@ If mise is installed but inactive, prefix each npm or Node command with `mise ex
 
 Follow the [testing guidelines](TESTING.md) for test placement, structure and independent expectations. CI runs `npm run test:coverage` separately with Node 26.14 or later. It enforces **90% aggregate line coverage and 90% aggregate branch coverage** across TypeScript in `src/`, including unloaded files and excluding tests and specs.
 
-The [household pilot](src/home/README.md) has independent browser-free tests for four Free 4 revisions, [two flat offers](src/home/README.md#agl-standing-offer), three Flow Power revisions, both circuits of standard ZEROHERO, [FOUR4FREE](src/home/README.md#four4free) and [Dodo Solar Sharer](src/home/README.md#dodo-solar-sharer), the [SolarMax clock alternatives](src/home/README.md#solarmax), [three Origin circuits](src/home/README.md#origin-battery-earner) and the [supplementary AGL quote](src/home/README.md#agl-battery-rewards). Keep code coverage separate from the regional offer counts.
-
 To run the remaining [CI checks](.github/workflows/check.yml), install the matching Chromium shell once after `npm ci`.
 
 ```sh
@@ -87,7 +85,7 @@ In GitHub, open **Actions → Check Enket → a run → portable** and expand th
 
 Run `npm run bench` in a fresh process. The [benchmark](test/benchmark.ts) measures [three offers, three policies and three two-day cases](examples/scenarios.ts) together, including 18 modelled and nine unresolved results. It times the first Node call after imports, warms up five times and reports nearest-rank percentiles over 30 more calls. Memory covers the entire Node process through the comparison loop. Bundling runs afterwards.
 
-On an Apple M1 Pro with Node 26.15.1, one run took 38.53 ms on the first call, 9.83 ms at p50 and 11.49 ms at p95. Resident memory was 103.2 MiB before the first call and peaked at 169.8 MiB. The minified engine was 510,043 bytes (112,610 gzip). The classic parity worker including research code was 523,908 bytes (117,749 gzip). These are local reference measurements. Browser memory, catalogue loading and time to a first shortlist still need separate measurements. Timing is outside the CI pass criteria.
+At P8c on an Apple M1 Pro with Node 26.15.1, one run took 38.53 ms on the first call, 9.83 ms at p50 and 11.49 ms at p95. Resident memory was 103.2 MiB before the first call and peaked at 169.8 MiB. The minified engine was 510,043 bytes (112,610 gzip). The classic parity worker including research code was 523,908 bytes (117,749 gzip). These are local reference measurements. Browser memory, catalogue loading and time to a first shortlist still need separate measurements. Timing is outside the CI pass criteria.
 
 ## First comparison
 
@@ -95,49 +93,35 @@ To reproduce the [worked example](design/README.md#first-comparison), choose **Y
 
 The plan comparison is a local design exercise. The TypeScript engine separately implements the [profile](examples/home.json), [rate lookup](src/rates.ts), [opportunity analysis](src/opportunities/README.md), [dispatch](src/dispatch/README.md), [synthetic billing](src/billing/README.md) and [private report replay](src/report/README.md). The rate lookup expects validated, clock-adjusted inputs. Public catalogue, production website and scheduled deployment remain planned.
 
-The [SA Power Networks pilot](audit/sapn/README.md) checks four archived offers. It shows when a fourth charging hour helps, why a tariff clock can shift a battery schedule by half an hour and how a flat usage subtotal can be verified while a complete bill remains unresolved.
+## Worked examples
 
-With the private discovery archive, run `mise exec -- node audit/discovery/national.mjs | diff - audit/discovery/national-counts.md` to reproduce the [national inventory](audit/discovery/national.md). Add `--json` to the Node command for aggregate diagnostics. The [counting tests](test/integration/audit/national.test.ts) need no archive.
+Run from the repository root with Node 26. All examples here use portable data.
 
-Run `mise exec -- node audit/sapn/coverage.mjs` with the private discovery archive to [replay all thirteen historical Adelaide window cases](audit/sapn/coverage.md). Add `--json` for the 71 regional records. The [counting tests](test/integration/audit/regional.test.ts) work without private data.
+| Household question | Command or guide |
+| --- | --- |
+| How do the shared rules handle real plan variants? | [Adelaide household pilot](src/home/README.md) and [prototype differences](test/plan-comparison.md#coverage-gaps-and-separate-checks) |
+| Can a battery use the advertised free hours after heating? | `node examples/opportunities.ts` · [Hardware and break-even](src/opportunities/README.md) |
+| Can I reproduce a $1.80 day from known flows? | `node examples/billing.ts` · [Independent billing](src/billing/README.md) |
+| Should I keep energy for tomorrow or sell it tonight? | `node examples/dispatch.ts` · [Physical constraints](src/dispatch/README.md) |
+| What can I compare when one allowance is uncertain? | `node examples/comparison.ts` · [Evidence and one scenario](src/comparison/README.md#evidence-and-one-scenario) |
+| When does the value of stored energy reverse the winter choice? | `node examples/scenarios.ts` · [Matched cases](src/comparison/README.md#matched-scenarios) |
+| Does the order of use change which kWh earn a premium? | `node examples/blocks.ts` · [Chronological settlement](src/billing/blocks.md) and `node examples/block-dispatch.ts` · [Policy comparison](src/dispatch/blocks.md) |
+| Can I reproduce the same study privately? | `node examples/report.ts` · [v1 replay and CSV](src/report/README.md) |
 
-Run `mise exec -- node audit/sapn/study.mjs` with the separate private 26 December study to [replay the 90 window records among 624 in date](audit/sapn/study.md). Add `--json` for all 681 outcomes. The [portable tests](test/integration/audit/study.test.ts) include all nineteen worked revisions. The supplementary quote stays separate. [Both Dodo revisions](audit/sapn/study.md#worked-dodo-solar-sharer-revisions) support the winter general-use example within the regulated minimum. The [winter charging check](audit/sapn/study.md#winter-charging-after-heating) compares 38 noon records and two weekend versions independently. The [seasonal comparison](audit/sapn/study.md#seasonal-aest-charging) checks eight more records against fixed and adjusted Adelaide timers. The [two-day comparison](audit/sapn/study.md#consecutive-winter-days-on-agl) checks six AGL records, including [three verified Solar Sharer daily allowances](audit/sapn/study.md#regulated-solar-sharer-evidence). The [seven records without a listed volume](audit/sapn/study.md#zero-tiers-without-a-listed-volume) separate three regulated standing offers, two daily market allowances and two managed subscriptions. The [nine timed-export-only cases](audit/sapn/study.md#when-to-sell-spare-solar) compare one spare kWh now with a later battery sale. The [seven combined cases](audit/sapn/study.md#free-charging-or-keeping-solar-for-evening-exports) test whether a free refill can release one morning solar kWh without drawing on reserve. Run `mise exec -- node --test "test/integration/audit/*.test.ts" "src/home/*.test.ts" test/integration/home/dodo.test.ts test/integration/home/flow.test.ts` without the archive.
-
-[Amber Solar Sharer](audit/sapn/study.md#amber-solar-sharer-and-winter-charging) keeps the pilot market veto visible alongside the verified fixed offer. The [coverage summary](audit/sapn/study.md#coverage-of-all-73-unmatched-records) counts each unmatched revision once per measure.
-
-Run `node audit/sapn/report.mjs --windows` with the private discovery archive to [compare conditional windows](src/comparison/windows.md) in summer and winter. The [portable tests](test/integration/comparison/windows.test.ts) use the reduced data without the archive.
-
-Run `node audit/sapn/report.mjs --components` with the same archive to [check supply and flat imports independently](review/components.md). The historical exercise uses test decisions and keeps the full bill withheld.
-
-Run `node audit/sapn/report.mjs --timed` with the archive to [compare the two SolarMax clock assumptions](review/timed.md). The same five readings produce different import costs. The actual clock remains unresolved.
-
-Run `node audit/sapn/report.mjs --exports` with the archive to [check overlapping SolarMax feed-in rates](review/exports.md). The same direct solar exports earn 35¢ or 25¢ under two test clocks. Battery export rights remain open.
-
-Run `node examples/blocks.ts` to [compare daily allowances in time order](src/billing/blocks.md). See how identical daily imports and exports can yield a credit or a cost under the same synthetic plan.
-
-Run `node examples/block-dispatch.ts` to [compare battery policies under the same daily allowances](src/dispatch/blocks.md). In winter, selling 6 kWh at the premium price saves about 8¢ in net energy costs and leaves 3.6 kWh less in storage.
-
-Start with hardware and preferences. Two owners with identical systems may choose differently because one wants an unattended schedule and the other will trade control for upside. Show what each benefit requires and which conditions the user can decline. Historical meter data is optional.
-
-Run `node examples/report.ts` to export the synthetic study as [versioned JSON](src/report/README.md), or add `--csv` for a spreadsheet summary. The example verifies replay against the original offers.
-
-Run `node examples/scenarios.ts` to [compare fixed policies across weather cases](src/comparison/README.md#matched-scenarios). See how a change from 23¢ to 25¢ per stored kWh reverses a winter decision and how much energy each policy leaves above reserve at 8 pm.
-
-Run `node examples/comparison.ts` to [compare three fictional offers](src/comparison/README.md) on one winter scenario. One has a 12 kWh zero-price tier with unresolved conditions. Its free hours and independent evening export estimate remain visible alongside the other two bills. Add `--json` for the full evidence and decision details.
-
-Run `node examples/opportunities.ts` to compare three synthetic days on the same hardware. In the cloudy winter example, heating leaves only 0.9 kWh of free imports for the charger. The battery alone misses the break-even point, yet free household heating puts the plan ahead. See [the calculations and limits](src/opportunities/README.md).
-
-Run `node examples/dispatch.ts` to compare two plans and three operating policies over sunny, winter and consecutive cloudy days. The example separates the bill from the value of energy left in the battery. See [the results and assumptions](src/dispatch/README.md).
-
-The [P0 evidence and support matrix](audit/README.md) covers seven SA Power Networks offers. Free charging can have a volume cap, export rewards can sit outside feed-in tables, and a single rate can represent a wholesale estimate. The private collector retains source bytes alongside derived fields.
+Add `--json` to the comparison, scenarios or block examples for details. Use `--csv` with the report example for a summary.
 
 ### Catalogue discovery
 
-P1a found 11,674 residential electricity listings across 38 brands. A sample of 920 details supports deterministic extraction of timed imports, free allowances and timed feed-in rates, with separate evidence for text-only benefits. Treat plan families as review aids. Assume VPP participation for VPP offers unless explicitly optional or covered by a manual exception. Check dispatch rights separately. Defer wholesale simulation.
+[Initial evidence](audit/README.md) · [National sample](audit/discovery/README.md) · [Retailer gaps](audit/coverage/README.md) · [Interpretation](src/interpret/README.md) · [Eligibility](audit/eligibility.md)
 
-P1b adds incremental source snapshots and a [review queue](review/README.md). Run `npm ci`, then `node src/ingest/cli.ts refresh globird` and `node src/ingest/cli.ts verify`. Review is optional and independent of any AI provider. [P1c interpretation](src/interpret/README.md) separates published export opportunities from import pricing, preserves review evidence and compares operating effort with household preferences. P2 adds [normalisation and eligibility](audit/eligibility.md). Run `node src/ingest/cli.ts assess globird 'GLO1127666MRE2@EME' examples/home.json 2026-12-24T06:00:00Z` after caching the example revision.
+The [local collector](review/README.md) can refresh selected retailers and prepare a private review queue. Refresh uses the network. Local checks and [historical replays](PROGRESS.md#offline-commands) run independently. An archive records what was published at capture time. It cannot confirm current availability, household eligibility or rights to charge or sell.
 
-[P2b](audit/coverage/README.md) found seven unmatched names among 26 advertised plan families. Keep a small supplementary review list for these and for conditions missing from matched offers. The [evidence register](audit/coverage/register.md) tracks them separately from billable plans.
+| Private input | What to reproduce |
+| --- | --- |
+| `audit/raw/` | [Seven original offers](audit/README.md#reproduce). With discovery captures, also run `node audit/interpret.mjs` and `node audit/eligibility.mjs`. |
+| `audit/raw/discovery/` | [Discovery counts](audit/discovery/README.md#replay-with-node-26), [retailer register](audit/coverage/README.md#method-and-replay), [national inventory](audit/discovery/national.md), [regional pilot](audit/sapn/README.md#reproduction-and-limits) and [Adelaide coverage](audit/sapn/coverage.md). See [readiness](audit/readiness.md) for `node audit/readiness.mjs`. |
+| `.enket/p8a3/` | [SA study and expanded dated replay](audit/sapn/study.md#reproduce-the-study). The [historical match](audit/sapn/coverage.md#reproduce-the-match) also needs discovery. |
+| `.enket/` collector snapshot or `ENKET_HOME` | [Offline verification and review](review/README.md#cache-and-replay). Keep review files private. |
 
 ## Dispatch acceptance test
 
@@ -165,24 +149,8 @@ The [product commitment](ROADMAP.md#privacy-and-transparency) is a static site w
 
 Parse all external JSON as unknown. Use [strict runtime schemas](src/report/files.ts) at the file boundary, derive types from them and migrate older formats explicitly. Reject unknown versions. Validate timestamps, IANA zones, finite values, units, bounds, unique IDs and references, matching trace lengths and file size. Keep postcodes as strings. Missing limits need a stated assumption or an unresolved result. Schema, snapshot, adapter and engine versions vary independently.
 
-## Implementation background
-
-The list below records the original engineering goals through the regional pilot. See the [current roadmap](ROADMAP.md) for the sequence through public beta and [PROGRESS.md](PROGRESS.md#next-steps) for the next task.
-
-1. **P0 · Audit real offers.** [Initial sample complete](audit/README.md). Resolve flagged questions against revision-specific terms before enabling affected calculations.
-2. **P1 · Make collection repeatable.** Maintain retailer base URIs from the AER list. Page through lists, fetch details for new or changed (base URI, plan ID, lastUpdated) tuples and periodically recheck unchanged entries. Start daily with bounded concurrency, backoff and Retry-After. Validate identity, page counts and duplicates. Publish atomically after validation. On failure retain the previous retailer snapshot with visible age and error. Infer withdrawals only from a complete successful listing. Test an interrupted refresh, a new plan ID and replay from the archive without network access.
-3. **P2 · Normalise and check eligibility.** Separate source facts from household-specific decisions. Filter residential electricity, dates, included/excluded postcodes, distributor, meter and network tariff. Return eligible, ineligible or needs confirmation with reasons. Require evidence for combining export schemes. Preserve contract variation terms, fees, tax basis and unsupported fields. Block affected totals for unresolved demand, tiering, controlled load, dynamic rates or material conditions. Still show verified windows and restrictions. Exit when every fixture has an explained outcome.
-4. **P2b · Audit retailer coverage.** [Initial audit of 15 retailers](audit/coverage/README.md) complete. Compare public battery, solar and EV offers from 10–15 retailers against the full residential list and sampled details. Distinguish unmatched products from add-ons, trials, aliases and missing benefits. Record sources, uncertainty and what can be shown independently. Decide whether manual curation, monitoring or bespoke adapters are justified before automating retailer access.
-5. **P3 · Compile schedules and verify billing independently.** [Synthetic cases complete](src/billing/README.md). The compiler supports daily supply, flat and timed imports, and a single confirmed export scheme. Preserve decimal strings, compile UTC intervals against local time or fixed AEST and round the net once. Run `node examples/billing.ts` to reproduce a hand-worked $1.80 day. Keep live offers out until evidence supports the relevant assumptions.
-6. **P4 · Compare hardware opportunities.** [Synthetic cases complete](src/opportunities/README.md). No history required. Apply explicit vetoes on retailer control and operation first. Bound free charging by window duration, shared allowance, connection, inverter, efficiency and available capacity. Bound exports by reserve, discharge power, shared inverter, export limit, window and paid volume. Show assumptions for unknown headroom or load. Compare summer, winter and cloudy-day needs. Show break-even conditions and avoid adding incompatible maxima. Verify identical hardware produces different shortlists when control preferences differ.
-7. **P5 · Model physical dispatch.** [Synthetic cases complete](src/dispatch/README.md). Use explicit load and PV traces for sunny, cloudy and winter multi-day scenarios. Meter import/export reflects the old controller's decisions and cannot uniquely recover gross load, PV or battery state. Use NEM12 for fixed-flow replay or calibration later. For counterfactuals request inverter data or label synthetic assumptions. Enforce energy balance, reserve, efficiency, power, shared inverter and connection limits, export permissions and no simultaneous charge/discharge or grid import/export. Compare self-consumption, scheduled grid charging and selective export under the same information budget. Require equal terminal energy or account for its value. Label perfect foresight as an upper bound. Pass the worked example and conservation tests.
-8. **P5a · Address review findings.** [Completed](PROGRESS.md#completed-and-checked). Mixed VPP clauses retain mandatory participation. Malformed demand charges hold dependent pricing. Mandatory control limits owner actions to physical estimates. Solar trace checks flag incompatible systems before simulation.
-9. **P6 · Compare and export locally.** [Comparison](src/comparison/README.md) and [private files](src/report/README.md) complete. Compare windows, limits, actions and unresolved conditions alongside supported bills on a shared calendar. Compare matched scenarios and policies. Highlight free use, premium exports, backup headroom, effort and downside according to owner priorities. Keep contractual stability separate from tested cost. The separate Chromium worker test checks exports and replay against Node.
-10. **P7 · Test a regional sample.** The [SA Power Networks pilot](audit/sapn/README.md) investigates what can be displayed, bounded and priced independently. Use it to test the limits of the engine. Production catalogue coverage and publication are separate milestones.
-
 ## Source evidence
 
 The [AER product reference guide](https://www.aer.gov.au/energy-product-reference-data) describes public access, per-retailer pagination, current offers and coverage (ACT, NSW, Qld, SA, Tas and Vic). Use the [CDR Energy APIs](https://consumerdatastandardsaustralia.github.io/standards/index.html#energy-apis) for wire schemas. Keep endpoint versions independent.
 
 A live probe of the AGL list (x-v 1) and detail (x-v 3) for AGL1067312MRE5@EME returned a July–June period, LOCAL clock, a 09:59 end followed by a 10:00 start, and separate retailer and government feed-in entries. Verify inclusive minute conventions against descriptions before converting to half-open windows. This sample establishes a parsing case only. It says nothing about a particular household's entitlement.
-

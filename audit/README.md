@@ -29,6 +29,8 @@ Each ID below has the suffix `@EME`. [Captured fields and source URLs](sample.js
 
 ### Why ZEROHERO needs a review
 
+**Later confirmation** · [Standard ZEROHERO participation is optional](sapn/README.md#zerohero). The sign-up checkbox, dispatch control and reward access remain distinct. The observations below concern the original capture.
+
 The API's incentive descriptions contain three distinct decisions.
 
 1. A 6–9 pm credit pays 10¢/kWh total on the first 15 kWh exported. The 2¢ base is included. At 5 kW sustained net export, the ceiling is $1.50 for that block, of which $1.20 is incremental. Losses, household load, equipment limits and reserve can reduce it.
