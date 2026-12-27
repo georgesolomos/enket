@@ -6,6 +6,8 @@
 
 ## Coverage
 
+The later [P9 national inventory](national.md) breaks down the listings, the 920 selected details and the 981 captures including pilots by network. It reconciles the original 80 timed export schedules in the sample with 79 recognised by the comparison rules.
+
 The [AER January directory](https://www.aer.gov.au/documents/consumer-data-right-energy-retailer-base-uris-and-cdr-brands) supplied 76 unique base paths. All returned lists. 37 returned residential electricity offers across 38 distinct trimmed CDR brands. An endpoint can carry multiple brands. These counts describe the [AER feed](https://www.aer.gov.au/energy-product-reference-data), including Victorian records. They exclude WA, NT and products absent from that directory.
 
 | List measure | Count |

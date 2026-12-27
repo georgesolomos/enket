@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 27 December 2026
 
-**[P9](#next-steps) reproduced both SA Power Networks samples.** The [26 December study](audit/sapn/study.md) found 90 window records among 624 in date, with seventeen exact household examples. Two flat controls bring the archived selection to nineteen. The [13/71 discovery baseline](audit/sapn/coverage.md) and supplementary [AGL Battery Rewards quote](src/home/README.md#agl-battery-rewards) remain separate. The later replay awaits commit and hosted CI. Next, inventory national gaps before adding retailer rules. No live override, household eligibility or complete pilot bill is approved.
+**[P9](#next-steps) mapped the [national discovery sample](audit/discovery/national.md).** Of 2,221 listed postcodes, 158 occur across network groups. WA and NT need separate sources. The [13/71 discovery baseline](audit/sapn/coverage.md), [90/624 later study](audit/sapn/study.md), nineteen archived versions and [AGL quote](src/home/README.md#agl-battery-rewards) remain separate. Next, examine winter charging on the 38 daily 24 kWh noon records without household examples. The inventory awaits commit and hosted CI. No live override, household eligibility or complete pilot bill is approved.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -330,7 +330,19 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 `mise exec -- npm run check` passed all 384 tests and the Free 4 probe here and in a clean copy without private files. Offline npm installation warned about esbuild postinstall. Chromium needed launch outside the command sandbox with its browser sandbox enabled. [Worker parity](test/browser.mjs) passed 105 household comparisons including the uncorrected nineteen, plus the existing research and report cases. Desktop and phone journeys and the isolated prototype experiment passed. No national inventory, live collection, other browser, deployment or hosted check for this change.
 
-**Awaiting commit** · Include `audit/sapn/{study.md,study.mjs,study.ts,regional.ts,coverage.md}`, `test/{study.test.ts,archived-fixture.ts,agl-rewards.test.ts,browser.mjs}`, README, ROADMAP and this checkpoint. Leave private captures and detailed output local.
+**Committed** · `2bd142c`. Hosted CI not checked here.
+
+### P9 · National coverage inventory
+
+**Household decision** · A postcode alone may leave more than one network. [The tables](audit/discovery/national-counts.md) count 2,221 distinct postcodes with 158 shared between groups. Three Ergon postcodes have listings without any captured detail. TasNetworks has no recognised window among 59 captures, with 16 listings still unexamined. WA and NT are absent from this source. [The inventory](audit/discovery/national.md) distinguishes limited retail choice, missing evidence and ordinary tariffs for each area.
+
+**Boundary** · [nationalCoverage](audit/discovery/national.ts) joins 11,674 listings to the 920 selected details inside the 981 captures including pilots. The sample has 188 recognised window records, the full archive 214. One SA export schedule flagged as potentially estimated or indexed explains 80 source schedules versus 79 recognised in the sample. The 1,509 multi-label listings all fall within Essential Energy. Group by main network area for reporting only. Do not transfer eligibility or infer a household state. No shared engine, pricing, catalogue, prototype or publication changes.
+
+**Verified locally** · Node 26.15.1 on macOS. The original discovery summary, generated national tables and P7 matrix reproduced. Verified all 681 SA objects without new requests, the expanded selection, [13/71](audit/sapn/coverage.md), [90/624](audit/sapn/study.md) and readiness with 214/981 windows, 922 exclusions and 59 pending. All three coverage JSON outputs matched across UTC, Australia/Adelaide and America/New_York with 43 targeted tests passing in each. [Six new tests](test/national.test.ts) reached 100% of lines and branches in the new audit TypeScript module.
+
+`mise exec -- npm run check` passed 390/390 tests and the Free 4 probe here and in a clean copy without private files. Offline npm installation warned about esbuild postinstall. Chromium needed launch outside the command sandbox with its own sandbox enabled. [Worker parity](test/browser.mjs) matched all 105 household comparisons and existing research cases. Desktop and phone journeys and the isolated prototype experiment passed. Checked official distributor and retail guidance. No live catalogue collection, hosted CI, other browser or deployment.
+
+**Awaiting commit** · Include `audit/discovery/{captures.mjs,national.ts,national.mjs,national.md,national-counts.md,README.md}`, `test/national.test.ts`, README, ROADMAP and this checkpoint. Leave private archives local.
 
 ## Code map and invariants
 
@@ -376,11 +388,11 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P9 · National coverage inventory
+### P9 · Shared midday charging evidence
 
-**First action** · Reproduce the private [discovery summary](audit/discovery/README.md) with `mise exec -- node audit/discovery/report.mjs | diff - audit/discovery/summary.json`. Inspect [catalogue](audit/discovery/catalogue.mjs) and [captures](audit/discovery/captures.mjs) for available geography before choosing a state and network breakdown. Separate the 11,674 listings from the 920 sampled details and the 981 captures including pilots. Account for multiple networks, missing geography and source gaps, including WA and NT. Distinguish missing evidence from limited retail choice. Keep raw records private and add portable counting tests.
+**First action** · Run `mise exec -- node audit/sapn/study.mjs` against the private 26 December archive. Check the 38 daily 24 kWh noon records in the 73 without a household example against [unstudiedShape and replay](audit/sapn/regional.ts). Group the evidence needed to answer how much charging remains after winter heating. Contrast the two weekend-only records. Check clock, end minute, circuit, allowance reset, excess price and missing evidence independently. Compare shapes against the [national archive](audit/discovery/national.md#next-comparison-decision) before proposing a reusable rule. Use portable tests and keep raw responses private.
 
-Follow the [P8b delivery order](audit/p8b.md#delivery-order). Preserve both [13/71](audit/sapn/coverage.md) and [90/624](audit/sapn/study.md), all nineteen archived versions, the separate quote and worker parity. Keep the national inventory separate from the regional samples. The managed register and publication remain P10 and P11.
+Follow the [P8b delivery order](audit/p8b.md#delivery-order). Preserve [13/71](audit/sapn/coverage.md), [90/624](audit/sapn/study.md), the [national counts](audit/discovery/national-counts.md), all nineteen archived versions, the separate quote and worker parity. No retailer rule or permission follows from matching hours alone. The managed register and publication remain P10 and P11.
 
 **Default filter check** · Of 345 in-date time-of-use records, 86 have a recognised timed zero tier or timed export. The four other window records are Flow Power single-rate variants with timed exports. Of the 86, ten have conditional discount entries and none has a guaranteed discount entry, SENIOR_CARD or LOYALTY_MEMBER condition. Across all 345 there are 37 with guaranteed and 32 with conditional discounts. Eligibility codes miss some membership terms, including AGL Velocity under OTHER. Retain relevant caveats and known restrictions when deferring filters.
 
@@ -433,6 +445,8 @@ mise exec -- node src/ingest/cli.ts verify
 mise exec -- node src/ingest/cli.ts inspect globird 'GLO1127666MRE2@EME' examples/home.json
 mise exec -- node src/ingest/cli.ts assess globird 'GLO1127666MRE2@EME' examples/home.json 2026-12-24T06:00:00Z
 mise exec -- node audit/discovery/report.mjs | diff - audit/discovery/summary.json
+mise exec -- node audit/discovery/national.mjs | diff - audit/discovery/national-counts.md
+mise exec -- node audit/discovery/national.mjs --json
 mise exec -- node audit/interpret.mjs
 mise exec -- node audit/eligibility.mjs
 mise exec -- node audit/readiness.mjs

@@ -4,9 +4,9 @@ import { catalogue, root } from './catalogue.mjs'
 import { page } from '../../src/ingest/source.ts'
 import { population } from './population.ts'
 
-export function discoveryCaptures() {
+export function discoveryCaptures(offers = catalogue().offers) {
   const listings = new Map(
-    catalogue().offers.map((p) => [p.endpoint + '-' + encodeURIComponent(p.planId) + '.json', p]),
+    offers.map((p) => [p.endpoint + '-' + encodeURIComponent(p.planId) + '.json', p]),
   )
   const files = readdirSync(root)
     .filter((f) => f.includes('%40') && f.endsWith('.json'))
