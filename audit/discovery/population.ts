@@ -94,3 +94,60 @@ export function middayInventory(captures: readonly DiscoveryCapture[]) {
     multipleTiers: daily.filter((p) => p.freeImport.length > 1).length,
   }
 }
+
+// Source pattern only. Keep the existing single-window inventory and the
+// "other" denominator stable. Order in the response need not be chronological.
+type Plan = NormalisedOffer['interpretation']
+function daily24(t: Plan['freeImport'][number]) {
+  const w = t.windows[0]!
+  return (
+    t.period === 'P1D' &&
+    t.volume === 24 &&
+    t.windows.length === 1 &&
+    w.days.length === 7 &&
+    new Set(w.days).size === 7
+  )
+}
+
+export function seasonalPair(p: Plan) {
+  const tiers = p.freeImport
+  if (tiers.length !== 2 || p.timedExport.length) return false
+  function matches(from: string, through: string, start: string, end: string) {
+    return tiers.some((t) => {
+      const w = t.windows[0]!
+      return (
+        t.startDate === from &&
+        t.endDate === through &&
+        daily24(t) &&
+        t.measureUnit === 'KWH' &&
+        t.status === 'listed' &&
+        w.startTime === start &&
+        w.endTime === end
+      )
+    })
+  }
+  return matches('10-01', '04-30', '11:00', '14:59') && matches('05-01', '09-30', '12:00', '15:59')
+}
+
+// Compare repeated source hours, without assuming how either feed treats
+// the last minute or whether the seasons actually cover the year.
+export function repeatedInventory(captures: readonly DiscoveryCapture[]) {
+  const plans = captures
+    .map((c) => c.offer.interpretation)
+    .filter((p) => p.freeImport.length > 1 && p.freeImport.every(daily24))
+  const changes = (p: Plan) =>
+    new Set(
+      p.freeImport.map((t) => {
+        const w = t.windows[0]!
+        return w.startTime + '-' + w.endTime
+      }),
+    ).size > 1
+  const shifting = plans.filter(changes)
+  return {
+    records: plans.length,
+    sameHours: plans.length - shifting.length,
+    shifting: shifting.length,
+    shiftingMissingUnit: shifting.filter((p) => p.freeImport.some((t) => !t.measureUnit)).length,
+    saPair: plans.filter(seasonalPair).length,
+  }
+}

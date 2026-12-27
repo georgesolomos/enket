@@ -18,7 +18,7 @@ import { zerohero, heroCatalogue } from './zerohero-fixture.ts'
 import { buildCatalogue } from '../src/ingest/catalogue.ts'
 import { at, pilot, correction, input as homeInput, versions, anytime } from './home-fixture.ts'
 import { compareHome, exportReport, importReport, replayReport, summaryCSV } from '../src/engine.ts'
-import { juneCharging } from '../src/home/midday.ts'
+import { middayCharging } from '../src/home/midday.ts'
 import { compareWindows } from '../src/comparison/windows.ts'
 import { fixture, input as windowInput } from './window-fixture.ts'
 import { day } from '../examples/billing.ts'
@@ -284,10 +284,29 @@ const middayCases = [
   { from: '12:00', until: '15:00', assumedDailyKWh: null },
   { from: '10:00', until: '16:00', assumedDailyKWh: 15 },
 ].flatMap((hours) => [
-  [batteryOnly, hours, 1],
-  [batteryOnly, hours],
-  [both, hours],
+  [batteryOnly, hours, 6, 1],
+  [batteryOnly, hours, 6],
+  [both, hours, 6],
 ])
+for (const [month, from, until] of [
+  [4, '11:30', '15:30'],
+  [4, '10:30', '14:30'],
+  [5, '11:30', '15:30'],
+  [6, '11:30', '15:30'],
+  [7, '11:30', '15:30'],
+  [8, '11:30', '15:30'],
+  [10, '10:30', '14:30'],
+  [10, '11:30', '15:30'],
+]) {
+  const hours = { from, until, assumedDailyKWh: 24 }
+  const timer = { from: '11:30', until: '14:30' }
+  middayCases.push(
+    [batteryOnly, hours, month],
+    [batteryOnly, { ...hours, timer }, month],
+    [both, hours, month],
+    [both, { ...hours, timer }, month],
+  )
+}
 
 const worker = await browserBundle('test/worker.mjs')
 const browser = await launchTestBrowser()
@@ -333,7 +352,7 @@ try {
   )
   assert.deepEqual(
     midday,
-    middayCases.map((args) => JSON.stringify(juneCharging(...args))),
+    middayCases.map((args) => JSON.stringify(middayCharging(...args))),
   )
   assert.deepEqual(
     homes,
@@ -359,7 +378,7 @@ try {
     assert.deepEqual(replay, snapshot)
   }
   console.log(
-    `Node and Chromium worker matched ${homeCases.length} household comparisons, ${middayCases.length} June charging examples,` +
+    `Node and Chromium worker matched ${homeCases.length} household comparisons, ${middayCases.length} midday charging examples,` +
       ' daily block dispatch and settlement, conditional windows, report replay, CSV, both Adelaide DST transitions and ±0.5 cent ties.',
   )
 } finally {

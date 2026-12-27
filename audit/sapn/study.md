@@ -7,7 +7,7 @@
 Run from the repository root. The [tests](../../test/study.test.ts) and [Chromium worker check](../../test/browser.mjs) use portable fixtures. The [offline replay](study.mjs) requires the original private `.enket/p8a3/capture.json` and its object store. Keep detailed JSON local.
 
 ```sh
-mise exec -- node --test test/midday.test.ts test/study.test.ts test/regional.test.ts
+mise exec -- node --test test/midday.test.ts test/seasonal.test.ts test/study.test.ts test/regional.test.ts
 mise exec -- npm run test:browser
 mise exec -- node audit/sapn/study.mjs
 mise exec -- node audit/sapn/study.mjs --json
@@ -101,3 +101,42 @@ The [P9 monthly day](../../src/home/day.ts) uses 32 kWh usable, 2 kWh reserve, a
 - **Battery alone.** At **3.75 kW** for four hours the home uses all 15 kWh on Saturday. Just below that threshold each 0.01 kW reduction releases 0.04 kWh for the battery. Charging earlier could move heating into the second price. It cannot create more first-tier energy. At 1 kW the weekend window has 32 kWh of connection room, but only 30 ÷ 0.95 kWh fits above reserve and only 11 kWh is left in the first tier.
 - **With solar.** June production of 19.5 kWh gives 3.9 kW during each heating hour. The home imports 0.8 kW and puts 3.9 kWh of other solar into storage. Each window can cover the remaining 12 ÷ 0.95² − 3.9 ≈ **9.3964 kWh**. Less sun can reverse that result. The example keeps the hour with morning surplus clear of simultaneous grid charging.
 - **Conditions.** The ceiling allows for inverter use, connection headroom and storage room after the planned solar charge. Useful input also respects later demand and a charging veto. No paid top-up, chronological allocation, outage promise or saving is inferred. For these two shapes the [national sample](../discovery/national.md#next-comparison-decision) supplies no matching record on another network.
+
+## Seasonal AEST charging
+
+**A battery-only home could get 6.81 kWh back later by following the four-hour window, or 3.52 kWh with one fixed Adelaide timer.** With 10 kW of solar, the shorter timer can cover the whole useful refill in June and July. In May and August it misses the only useful half-hour. These are independent examples on the [same household assumptions](#which-limit-matters). They assume a fresh general-use allowance, household imports first and permission still unknown.
+
+### When to change the timer
+
+All eight [seasonal records](seasonal.ts) use fixed AEST. Their seasons start on the first of the month. Adelaide changes clocks on different dates. Start the year at **11:30–15:30 local**. The [portable tests](../../test/seasonal.test.ts) check UTC instants and Adelaide hours on both sides of each change. Times here exclude the end.
+
+| 2027 dates | Active AEST window | Adelaide timer | Heating outside |
+| --- | --- | --- | --- |
+| 1 January–3 April | 11:00–15:00 | 11:30–15:30 | 11:00–11:30 |
+| 4–30 April | 11:00–15:00 | 10:30–14:30 | 14:30–15:00 |
+| 1 May–30 September | 12:00–16:00 | 11:30–15:30 | 11:00–11:30 |
+| 1–2 October | 11:00–15:00 | 10:30–14:30 | 14:30–15:00 |
+| 3 October–31 December | 11:00–15:00 | 11:30–15:30 | 11:00–11:30 |
+
+A fixed **11:30–14:30** timer fits both windows. Leaving a four-hour local timer unchanged would put one hour outside the listed zero tier when the window moves. The example avoids those purchases. It holds the 11:00–15:00 load at 4.7 kW even on the summer test dates to isolate the timing effect. The lighter case uses 1 kW. Neither is a forecast.
+
+### How much can the battery use?
+
+With no solar, **16.45 kWh** of heating falls inside either window and **2.35 kWh** outside. At the 6 kW connection limit, the charger can take 1.3 kW for 3½ hours and 6 kW for the remaining half-hour. That gives **7.55 kWh** of input and uses the last of the 24 kWh tier. With the shorter timer the house still takes 16.45 kWh from the tier, leaving 3.65 kWh unused after charging. At 1 kW of demand the later 12 kWh load limits useful input to about 13.2964 kWh with either full window.
+
+| 4.7 kW load · AC kWh per example day | Follow window | Fixed three hours | Delivered from grid refill, adjusted / fixed |
+| --- | ---: | ---: | ---: |
+| Battery only | 7.55 | 3.9 | 6.813875 / 3.51975 |
+| With solar, May or August | 3 | 0 | 2.7075 / 0 |
+| With solar, June | 9.3964 | 9.3964 | 8.48025 / 8.48025 |
+| With solar, July | 8.9964 | 8.9964 | 8.11925 / 8.11925 |
+| With solar, April or September | 0 | 0 | 0 / 0 |
+
+The [monthly calculation](../../src/home/midday.ts) uses 95% efficiency each way. It reserves surplus solar for later demand and avoids grid charging while there is surplus generation. In May and August only **15:00–15:30** remains for the grid refill. In June, solar supplies 3.9 kW during heating and provides another 3.9 kWh for storage. The home imports 2.8 kWh in the window and 0.4 kWh outside. Three hours already allow 15.6 kWh of grid input against a need of just 12 ÷ 0.95² − 3.9 ≈ 9.3964 kWh. Less sun or different load timing could change the value of adjusting the timer.
+
+### Evidence and limits
+
+- The eight ENGIE revisions are a subset of the 24 other import or combined records. They remain in that denominator. All eight require a smart meter and four specify home business customers only. Four list a separate controlled load. The calculation covers general use only. Eligibility needs confirmation on all eight.
+- The two all-week first tiers each list 24 KWH and P1D. **Only the active season contributes.** Both descriptions and the terms support the AEST reading with inclusive EME end minutes. Neither the descriptions nor an incentive independently establishes a daily reset or battery access. Each second rate has an explicit KWH unit and no further volume. The replay preserves its decimal string without pricing any imports.
+- **Overnight hold.** Under the [P3 starting-day convention](../../src/billing/schedule.ts), the October–April 23:00–05:59 band carries into 1 May, overlapping the new rate for six hours. On 1 October there is no carry from September, leaving a six-hour gap. Both start at midnight AEST. Check the retailer's rollover rule before pricing either day. The adjacent daytime bands join across 10:00–17:00 AEST on every sampled date.
+- The study JSON keeps these twelve dates per record under `seasonal`, separate from `midday`. All eight support the physical and conditional examples. Together the independent checks now cover 48 of the 64 unmatched import records physically and 44 conditionally. No additions to the exact household, P7, permission or bill counts. The [national sample](../discovery/national.md#next-comparison-decision) contains no exact seasonal pair.

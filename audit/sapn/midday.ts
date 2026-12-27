@@ -1,4 +1,4 @@
-// Private checks for the two unworked SA cohorts. Only a local timer and
+// Private checks for the single-window SA cohorts. Only a local timer and
 // an explicit volume hypothesis enter the independent household calculation.
 import { z } from 'zod'
 import { juneCharging } from '../../src/home/midday.ts'
@@ -58,30 +58,36 @@ function wording(c: NormalisedOffer['detail']['electricityContract'], band: Band
   }
 }
 
+export function generalCircuit(c: NormalisedOffer['detail']['electricityContract']) {
+  const controlled = c['controlledLoad']
+  return c['pricingModel'] === 'TIME_OF_USE' && controlled === undefined
+    ? 'general'
+    : c['pricingModel'] === 'TIME_OF_USE_CONT_LOAD' &&
+        Array.isArray(controlled) &&
+        controlled.length
+      ? 'with-controlled-load'
+      : null
+}
+
+export function excessPrice(band: Band) {
+  const tail = band.rates[1]
+  return band.rates.length === 2 &&
+    tail?.measureUnit === 'KWH' &&
+    tail.volume === undefined &&
+    (priceUnits(tail.unitPrice) ?? 0n) > 0n
+    ? tail.unitPrice
+    : null
+}
+
 export function middayEvidence(offer: NormalisedOffer, at: string, excluded: boolean) {
   const p = offer.interpretation
   const shape = windowShape(p)
   if (shape !== 'daily-24kWh' && shape !== 'weekend-15kWh') return null
   const c = offer.detail.electricityContract
-  const controlled = c['controlledLoad']
-  const circuit =
-    c['pricingModel'] === 'TIME_OF_USE' && controlled === undefined
-      ? 'general'
-      : c['pricingModel'] === 'TIME_OF_USE_CONT_LOAD' &&
-          Array.isArray(controlled) &&
-          controlled.length
-        ? 'with-controlled-load'
-        : null
+  const circuit = generalCircuit(c)
   const tier = p.freeImport[0]!
   const band = p.imports.bands.find((b) => b.path + '/rates/0' === tier.path)!
-  const tail = band.rates[1]
-  const excess =
-    band.rates.length === 2 &&
-    tail?.measureUnit === 'KWH' &&
-    tail.volume === undefined &&
-    (priceUnits(tail.unitPrice) ?? 0n) > 0n
-      ? tail.unitPrice
-      : null
+  const excess = excessPrice(band)
   const notes = wording(c, band)
   const clock = p.clock === 'LOCAL' || p.clock === 'AEST' ? p.clock : null
   const inclusive =

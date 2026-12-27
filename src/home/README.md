@@ -39,6 +39,8 @@ Seasonal flows are daily AC kWh means. Costs are AUD per day or per 365-day exam
 
 The [June quantity check](midday.ts) uses the same household, reserve, solar, inverter and [house-first tier allocation](day.ts) for the [SA winter study](../../audit/sapn/study.md#winter-charging-after-heating). A 6 kW site with 4.7 kW of heating can put 3.9 kWh into storage over three hours. Both weekend versions have six hours, yet heating alone can exhaust their 15 kWh tier. [Tests](../../test/midday.test.ts) protect the crossover, missing evidence, vetoes and clock joins. This is an independent worker exercise outside the supported catalogue. Its inputs are local half-hour boundaries and an explicit daily hypothesis. A null hypothesis preserves physical quantities only. No new family, price or permission is inferred.
 
+The [seasonal check](../../audit/sapn/study.md#seasonal-aest-charging) reuses this calculation through `middayCharging`. Supply a local month from 1 to 12 for the solar profile. An optional charging timer must fit within the local tariff window. It narrows useful grid input while preserving the full physical ceiling and the household's entire share of the tier. The [seasonal tests](../../test/seasonal.test.ts) compare following the four-hour window against keeping one three-hour timer year-round. With solar the shorter timer suffices in June but misses 3 kWh in August.
+
 ## Flow Power
 
 The [portable fixtures](../../test/flow-fixture.ts) pair 4Free with both Happy Hour versions. A household with solar and a battery can compare a capped refill with a higher evening credit. Neither the headline import estimate nor the export credit establishes which plan has the lower bill.

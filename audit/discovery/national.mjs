@@ -26,6 +26,13 @@ assert.deepEqual(report.midday, {
   missingUnit: 36,
   multipleTiers: 16,
 })
+assert.deepEqual(report.repeated, {
+  records: 16,
+  sameHours: 14,
+  shifting: 2,
+  shiftingMissingUnit: 2,
+  saPair: 0,
+})
 assert.equal(geography.missingDistributors, 0)
 assert.equal(geography.unknownDistributor, 0)
 assert.equal(geography.noUsablePostcode, 0)

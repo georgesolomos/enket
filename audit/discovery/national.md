@@ -47,6 +47,8 @@ The [shape check](population.ts) finds **seven** daily 24 kWh noon records and *
 
 The JSON field `midday` also counts **93** captures with at least one timed zero tier listing volume 24 and period P1D. **36** lack an explicit unit on such a tier and **16** show multiple zero tiers. Those groups overlap. Other networks include 11:00–13:59, repeated seasonal entries and VEC records ending at 14:00. A common volume cannot supply a unit, clock, reset, end-minute convention or a second allowance. Check the active season and competing windows before extending the Adelaide calculation.
 
+The `repeated` check finds that all 16 have one all-week window per tier with volume 24 and P1D. Fourteen repeat the same source hours across seasons, thirteen on Ausgrid and one on Endeavour. The other two, on AusNet Services and Powercor, shift from a 10:00 start to 11:00 in May–September, end at 14:00 and omit the unit. None has the [SA seasonal pair](../sapn/study.md#seasonal-aest-charging). Repeated source hours can still shift on a local clock when the contract uses fixed AEST.
+
 Only the SA replays measure independent hardware bounds, conditional amounts, exact household examples, permissions and priced bills. Leave these measures unassessed elsewhere. The [AGL Battery Rewards quote](../../src/home/README.md#agl-battery-rewards) contributes to none of the archive counts.
 
 ## Offline replay
@@ -54,7 +56,7 @@ Only the SA replays measure independent hardware bounds, conditional amounts, ex
 Run the portable tests anywhere with the locked dependencies. The other commands require the original ignored `audit/raw/discovery/` lists and details including pilots. The first diff also checks the separate electricity pagination used to reconcile duplicate IDs. The second checks every saved table. JSON includes the two populations’ separate window counts and geography diagnostics. No live requests or household inputs.
 
 ```sh
-mise exec -- node --test test/national.test.ts
+mise exec -- node --test test/national.test.ts test/seasonal.test.ts
 mise exec -- node audit/discovery/report.mjs | diff - audit/discovery/summary.json
 mise exec -- node audit/discovery/national.mjs | diff - audit/discovery/national-counts.md
 mise exec -- node audit/discovery/national.mjs --json

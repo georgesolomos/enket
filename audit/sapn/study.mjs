@@ -108,6 +108,39 @@ for (const { midday, household, study } of results) {
     assert.equal(withSolar.conditional.firstChargeKWh, '9.396398891967')
   }
 }
+assert.deepEqual(summary.seasonal, {
+  records: 8,
+  general: 4,
+  controlled: 4,
+  smartMeter: 8,
+  homeBusinessOnly: 4,
+  wording: 8,
+  bothExcess: 8,
+  physicalAllDates: 8,
+  conditionalAllDates: 8,
+})
+const seasonalRows = results.filter((r) => r.seasonal)
+for (const row of seasonalRows) {
+  assert.ok(!row.household && !row.study && !row.midday)
+  assert.equal(row.unstudied, 'other')
+  assert.equal(row.screen, 'needs-confirmation')
+  assert.ok(row.seasonal.bands.every((b) => b.excessAUDPerKWh === '0.1787'))
+  for (const { date, gapMinutes, overlapMinutes, comparison } of row.seasonal.samples) {
+    assert.equal(gapMinutes, date === '2027-10-01' ? 360 : 0)
+    assert.equal(overlapMinutes, date === '2027-05-01' ? 360 : 0)
+    const { heating, light, withSolar, commonTimer } = comparison
+    const early =
+      (date >= '2027-04-04' && date < '2027-05-01') || (date >= '2027-10-01' && date < '2027-10-03')
+    assert.equal(heating.from, early ? '10:30' : '11:30')
+    assert.equal(heating.until, early ? '14:30' : '15:30')
+    assert.equal(heating.permission, 'unknown')
+    assert.equal(heating.houseKWh, '16.45')
+    assert.equal(heating.conditional.firstChargeKWh, '7.55')
+    assert.equal(commonTimer.conditional.firstChargeKWh, '3.9')
+    assert.equal(light.conditional.firstChargeKWh, '13.296398891967')
+    if (date === '2027-06-12') assert.equal(withSolar.conditional.firstChargeKWh, '9.396398891967')
+  }
+}
 const featured = results.filter(hasWindow)
 assert.equal(featured.filter((r) => r.screen === 'excluded').length, 12)
 assert.equal(featured.filter((r) => r.screen === 'needs-confirmation').length, 78)
@@ -158,6 +191,7 @@ if (process.argv.includes('--json')) {
         withWindows: summary.withWindows,
         withoutHousehold: summary.withoutHousehold,
         midday: summary.midday,
+        seasonal: summary.seasonal,
       },
       null,
       2,
@@ -181,6 +215,30 @@ if (process.argv.includes('--json')) {
       heating.conditional.firstChargeKWh,
       '· heating with June solar',
       withSolar.conditional.firstChargeKWh,
+    )
+  }
+  console.log('Seasonal AEST · Adelaide hours · 4.7 kW heating · conditional general use in kWh')
+  for (const { date, comparison, gapMinutes, overlapMinutes } of seasonalRows[0].seasonal.samples) {
+    const { heating, withSolar, commonTimer, solarCommonTimer } = comparison
+    console.log(
+      date,
+      heating.from + '–' + heating.until,
+      '· heating inside / outside',
+      heating.houseKWh,
+      '/',
+      heating.outsideHouseKWh,
+      '· charging with adjusted timer / fixed 11:30–14:30',
+      heating.conditional.firstChargeKWh,
+      '/',
+      commonTimer.conditional.firstChargeKWh,
+      '· adjusted / fixed with solar',
+      withSolar.conditional.firstChargeKWh,
+      '/',
+      solarCommonTimer.conditional.firstChargeKWh,
+      '· schedule gap / overlap in minutes',
+      gapMinutes,
+      '/',
+      overlapMinutes,
     )
   }
   console.log('P9 Balanced · 10 kW solar and 32 kWh usable · indicative AUD per day / year')
