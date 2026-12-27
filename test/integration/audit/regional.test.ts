@@ -8,6 +8,7 @@ import { anytime, versions } from '../../fixtures/pilot.ts'
 import { area } from '../../fixtures/tariff.ts'
 import { input } from '../../fixtures/catalogue.ts'
 import { dodo } from '../../fixtures/offers/dodo.ts'
+import { radian } from '../../fixtures/offers/radian.ts'
 import { solarMax } from '../../fixtures/offers/solarmax.ts'
 import { zerohero } from '../../fixtures/offers/zerohero.ts'
 
@@ -32,6 +33,7 @@ describe('Adelaide discovery sample', () => {
       hardware: 3,
       conditionalBlocks: 2,
       householdExamples: 5,
+      datedExamples: 0,
       indicativeSummer: 4,
       indicativeWinter: 4,
       indicativeAnnual: 2,
@@ -73,6 +75,32 @@ describe('Adelaide discovery sample', () => {
       JSON.stringify(report),
       /"(electricityContract|displayName|raw|description|reviewId|quote)":|supplementary-quote/,
     )
+  })
+
+  it('counts dated versions separately from recurring comparisons and priced results', () => {
+    const offers = [radian(), radian({ controlledLoad: true })].map(input)
+    const pins = offers.map(({ capture, selection }) => ({
+      pin: { ...selection.scope, sha256: capture.sha256 },
+      family: 'radian' as const,
+      controlledLoad: selection.controlledLoad,
+    }))
+    const report = regionalCoverage(
+      population([noon, ...offers.map((o) => o.capture)]),
+      [],
+      [...targets, ...pins],
+    )
+    assert.equal(report.withWindows.captures, 3)
+    assert.equal(report.withWindows.datedExamples, 2)
+    assert.equal(report.withWindows.householdExamples, 1)
+    assert.equal(report.withWindows.indicativeWinter, 1)
+    assert.equal(report.withWindows.confirmedPermissions, 0)
+    assert.equal(report.withWindows.pricedBills, 0)
+    for (const row of report.results.slice(1)) {
+      assert.equal(row.household, null)
+      const saturday = row.dated!.datedExamples.saturday
+      assert.equal(saturday.status, 'indicative')
+      assert.equal(saturday.firstChargeKWh, '9.396398891967')
+    }
   })
 
   it('recompute identities from bytes and keep changed or ambiguous captures as evidence only', () => {

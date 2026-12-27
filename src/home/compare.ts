@@ -1,7 +1,8 @@
+import { datedResult } from './dated.ts'
 import { schedule, solarMaxDay } from './solarmax.ts'
 import { refill } from './adjusted.ts'
 import { solarSale } from './sales.ts'
-import { catalogue, type Catalogue, type Offer, type Version } from './catalogue.ts'
+import { catalogue, type Catalogue, type Offer, type SeasonalVersion } from './catalogue.ts'
 import {
   aud,
   creditFor,
@@ -405,7 +406,10 @@ function evaluate<T extends Offer>(
 
 // Compare like circuits only. A general-use winter example can help inspect
 // a controlled-load version without ever providing a whole-home annual pick.
-function suggest(rows: ReturnType<typeof evaluate<Version>>[], circuit: 'yes' | 'no' | 'unsure') {
+function suggest(
+  rows: ReturnType<typeof evaluate<SeasonalVersion>>[],
+  circuit: 'yes' | 'no' | 'unsure',
+) {
   const matches = rows.filter(
     (r) =>
       r.result.facts.family === 'free4' &&
@@ -442,16 +446,21 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
   const settings = example(q)
   const supported = c.postcode === q.home.postcode
   const samples = days.map((_, m) => household(settings, m))
-  const rows = c.versions
-    .filter(
-      (v) =>
-        supported &&
-        Date.parse(v.effectiveFrom) <= at &&
-        (!v.effectiveTo || at < Date.parse(v.effectiveTo)),
-    )
-    .map((v) => evaluate(v, samples, at, date, q, settings))
+  const current = c.versions.filter(
+    (v) =>
+      supported &&
+      Date.parse(v.effectiveFrom) <= at &&
+      (!v.effectiveTo || at < Date.parse(v.effectiveTo)),
+  )
+  const rows: ReturnType<typeof evaluate<SeasonalVersion>>[] = []
+  const results = current.map((v) => {
+    if (v.family === 'radian') return datedResult(v, q)
+    const row = evaluate(v, samples, at, date, q, settings)
+    rows.push(row)
+    return row.result
+  })
   return {
-    version: 10,
+    version: 11,
     catalogueId: c.catalogueId,
     rulesId: c.rulesId,
     at: q.at,
@@ -473,7 +482,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
         settings.storedSales !== 'decline',
       conditionalGridCharging: q.home.battery && q.gridCharging !== 'decline',
     },
-    versions: Object.fromEntries(rows.map((r) => [r.result.facts.key, r.result])),
+    versions: Object.fromEntries(results.map((r) => [r.facts.key, r])),
     quote: supported && c.quote ? evaluate(c.quote, samples, at, date, q, settings).result : null,
     free4: suggest(rows, q.circuit),
   }

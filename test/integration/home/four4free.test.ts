@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { assertNear, decimalNumber } from '../../helpers/assertions.ts'
-import { onlyVersion } from '../../helpers/comparison.ts'
+import { onlyVersion, seasonal } from '../../helpers/comparison.ts'
 import { aud, kWh } from '../../../src/home/day.ts'
 import { eveningSale } from '../../../src/home/sales.ts'
 import { compareHome, type HomeRequest } from '../../../src/engine.ts'
@@ -27,7 +27,7 @@ describe('FOUR4FREE', () => {
       [false, false, 0, '661.1717285'],
     ] as const) {
       const result = compareHome(c, { ...q, payment: { payOnTime, directDebit } })
-      const four = result.versions[c.versions[0]!.key]!
+      const four = seasonal(result.versions[c.versions[0]!.key]!)
       const hero = result.versions[c.versions[1]!.key]!
       assertNear(cost, 365 * 1.98 * (1 - percent / 100) - 0.1 * sold)
       assert.deepEqual(result.assumptions.payment, { payOnTime, directDebit })
@@ -69,7 +69,7 @@ describe('FOUR4FREE', () => {
           for (const [key, prior] of Object.entries(original.versions))
             assert.deepEqual(r.versions[key], prior)
           for (const v of c.versions.slice(10)) {
-            const item = r.versions[v.key]!
+            const item = seasonal(r.versions[v.key]!)
             assert.equal(item.eligibility, 'needs-confirmation')
             assert.equal(item.discountEligibility, 'unknown')
             assert.equal(item.gridPermission, 'unknown')

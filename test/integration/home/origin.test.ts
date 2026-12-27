@@ -28,6 +28,7 @@ describe('Origin Battery Earner', () => {
       ['ORI1214874MRE1@EME', 'ORI1206310MRE1@EME', 'ORI1214875MRE1@EME'],
     )
     for (const row of rows) {
+      assert.ok(!('datedExamples' in row))
       assert.equal(row.facts.family, 'origin')
       assert.deepEqual(row.facts.purchases?.peakWindow, { from: '17:00', until: '21:00' })
       for (const [day, heat] of [

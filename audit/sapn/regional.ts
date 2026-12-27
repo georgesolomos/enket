@@ -17,9 +17,32 @@ import { heating, studies } from './windows.ts'
 type Captures = readonly DiscoveryCapture[]
 type HistoricalTarget = {
   pin: Pick<WindowStudy, 'endpoint' | 'planId' | 'lastUpdated' | 'sha256'>
-  family: Extract<Selection['family'], 'anytime' | 'free4' | 'solarmax' | 'zerohero' | 'dodo'>
+  family: Extract<
+    Selection['family'],
+    'anytime' | 'free4' | 'solarmax' | 'zerohero' | 'dodo' | 'radian'
+  >
+  controlledLoad?: boolean
 }
 const targets: HistoricalTarget[] = [
+  {
+    pin: {
+      endpoint: 'radian',
+      planId: 'IOR1219569MRE1@EME',
+      lastUpdated: '2026-11-18T04:53:15.978Z',
+      sha256: 'c91b70cbe365a154d9772b75d96f6195c24bb5b4f783a493f590b2a7f4643d14',
+    },
+    family: 'radian',
+  },
+  {
+    pin: {
+      endpoint: 'radian',
+      planId: 'IOR1219570MRE1@EME',
+      lastUpdated: '2026-11-18T04:53:16.438Z',
+      sha256: 'f5ef59a252dcac04c2e46b9b37eb8f8ebf7fb828e2934a9f4b1decc686bd06b4',
+    },
+    family: 'radian',
+    controlledLoad: true,
+  },
   { pin: pins.flat, family: 'anytime' },
   { pin: pins.free4, family: 'free4' },
   { pin: pins.solarMax, family: 'solarmax' },
@@ -121,19 +144,21 @@ export function replay(
       study,
       windows,
       unstudied: study ? null : windowShape(region[i]!.offer.interpretation),
-      household: example
-        ? {
-            family: example.facts.family,
-            ...(example.solarSharer ? { solarSharer: example.solarSharer } : {}),
-            checks: example.checks,
-            eligibility: example.eligibility,
-            gridPermission: example.gridPermission,
-            storedExportPermission: example.storedExportPermission,
-            summer: example.summer,
-            winter: example.winter,
-            annualAUD: example.annualAUD,
-          }
-        : null,
+      ...(example && 'datedExamples' in example ? { dated: example } : {}),
+      household:
+        example && !('datedExamples' in example)
+          ? {
+              family: example.facts.family,
+              ...(example.solarSharer ? { solarSharer: example.solarSharer } : {}),
+              checks: example.checks,
+              eligibility: example.eligibility,
+              gridPermission: example.gridPermission,
+              storedExportPermission: example.storedExportPermission,
+              summer: example.summer,
+              winter: example.winter,
+              annualAUD: example.annualAUD,
+            }
+          : null,
       trace: result,
     }
   })
@@ -155,6 +180,8 @@ export function counts(rows: Rows) {
     confirmedPermissions: count(
       (r) =>
         r.windows.some((w) => w.action.permission === true) ||
+        r.dated?.gridPermission === 'confirmed' ||
+        r.dated?.storedExportPermission === 'confirmed' ||
         r.household?.gridPermission === 'confirmed' ||
         r.household?.storedExportPermission === 'confirmed',
     ),
@@ -182,28 +209,34 @@ export function regionalCoverage(
   selected: readonly HistoricalTarget[] = targets,
 ) {
   const region = captures.filter(({ offer }) => matchesGeography(offer, postcode, distributor))
-  // The historical discovery baseline covers just five general-use revisions.
-  const worked: Target[] = selected.map(({ pin: { sha256, ...identity }, family }) => ({
-    sha256,
-    selection: {
-      scope: { ...identity, postcode, distributor },
-      family,
-      controlledLoad: false,
-      fairUseExampleKWh: family === 'free4' ? 24 : null,
-      ...(family === 'dodo' ? { solarSharerSha256: sha256 } : {}),
-      ...(family === 'solarmax' ? { eveningOrder: 'volume-first' } : {}),
-    },
-  }))
+  // Count dated opportunities apart from the five recurring household examples.
+  const worked: Target[] = selected.map(
+    ({ pin: { sha256, ...identity }, family, controlledLoad = false }) => ({
+      sha256,
+      selection: {
+        scope: { ...identity, postcode, distributor },
+        family,
+        controlledLoad,
+        fairUseExampleKWh: family === 'free4' ? 24 : null,
+        ...(family === 'dodo' ? { solarSharerSha256: sha256 } : {}),
+        ...(family === 'solarmax' ? { eveningOrder: 'volume-first' } : {}),
+      },
+    }),
+  )
   const { assumptions, results } = replay(at, region, questions, worked)
   const featured = results.filter(hasWindow)
+  const discoveryCounts = (rows: Rows) => ({
+    ...counts(rows),
+    datedExamples: rows.filter((r) => r.dated).length,
+  })
   return {
     at,
     date,
     postcode,
     distributor,
     discovery: visibility(captures.map(({ offer }) => offer.interpretation)),
-    region: counts(results),
-    withWindows: counts(featured),
+    region: discoveryCounts(results),
+    withWindows: discoveryCounts(featured),
     unstudied: unstudiedShapes(featured),
     hardwarePilot,
     householdAssumptions: assumptions,

@@ -142,6 +142,7 @@ describe('AGL Battery Rewards quote', () => {
       assert.equal(s.netAUD.status, 'indicative')
       assertNear(s.netAUD.value, 1.74603 - direct * 0.01 - sold * 0.26)
       for (const origin of Object.values(r.versions)) {
+        assert.ok(!('datedExamples' in origin))
         assert.equal(origin.summer.peakDemandKWh, '6')
         const credit = origin.summer.eveningCreditAUD
         assert.equal(credit?.status, 'indicative')
@@ -358,7 +359,7 @@ describe('AGL Battery Rewards quote', () => {
       assert.notEqual(current.catalogueId, old.catalogueId)
       assert.deepEqual(current.versions, old.versions)
       assert.deepEqual(buildCatalogue(at, archived, active, null), old)
-      assert.equal(current.schema, 'home-10')
+      assert.equal(current.schema, 'home-11')
       for (const solar of [true, false])
         for (const battery of [true, false])
           for (const strategy of ['set-and-forget', 'balanced', 'maximise-earnings'] as const)

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { assertNear, decimalNumber } from '../../helpers/assertions.ts'
-import { onlyVersion } from '../../helpers/comparison.ts'
+import { onlyVersion, seasonal } from '../../helpers/comparison.ts'
 import { compareHome } from '../../../src/engine.ts'
 import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
 import { aud, day, example, household, kWh, request } from '../../../src/home/day.ts'
@@ -69,7 +69,7 @@ describe('Dodo Solar Sharer', () => {
     const c = buildCatalogue(at, [versions()[2], dodo()].map(input), [])
     for (const strategy of ['balanced', 'maximise-earnings', 'set-and-forget'] as const) {
       const r = compareHome(c, { at, home: batteryOnly, strategy })
-      const [ovo, sharer] = c.versions.map((v) => r.versions[v.key]!.winter)
+      const [ovo, sharer] = c.versions.map((v) => seasonal(r.versions[v.key]!).winter)
       assert.equal(ovo!.freeHouseKWh, '18.8')
       assert.equal(ovo!.freeChargeKWh, '5.2')
       assert.equal(sharer!.freeHouseKWh, '14.1')
@@ -349,16 +349,19 @@ describe('Dodo Solar Sharer', () => {
     const large = compare(11)
     assert.equal(large.assumptions.inverterKW, 11)
     assert.equal(large.assumptions.inverterOperatingKW, 10)
-    assert.equal(large.versions[c.versions[0]!.key]!.directSolarRate.reason, 'inverter-limit')
+    assert.equal(
+      seasonal(large.versions[c.versions[0]!.key]!).directSolarRate.reason,
+      'inverter-limit',
+    )
     // 1.9 kW leaves 0.4 kWh of grid purchases across the four evening
     // hours, even though the battery supplies over 8 kWh in the day.
-    const hero = compare(1.9).versions[c.versions[1]!.key]!.summer
+    const hero = seasonal(compare(1.9).versions[c.versions[1]!.key]!).summer
     assertNear(hero.deliveredKWh, 11.2 * 0.95 ** 2)
     assert.equal(hero.lowImportRewardAUD, '0')
     assert.equal(hero.availableStoredSolarKWh, '0')
     // In daylight time the first half hour is shoulder. A 0.5 kW
     // inverter can cover only 0.25 of that 0.5 kWh after serving 2 at peak.
-    const max = compare(0.5).versions[c.versions[2]!.key]!.summer
+    const max = seasonal(compare(0.5).versions[c.versions[2]!.key]!).summer
     const topUp = 2.25 / 0.95 ** 2 - 2
     assertNear(max.paidChargeKWh, topUp)
     assertNear(max.purchasesAUD, 1.1 * (6 * 0.5344 + (0.5 + 0.25) * 0.3197 + (3.5 + topUp) * 0.15))

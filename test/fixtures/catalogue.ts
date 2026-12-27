@@ -6,6 +6,7 @@ import { area } from './tariff.ts'
 
 type OfferFixture = {
   selection: Selection
+  brand?: string
   displayName: string
   electricityContract: object
   type: string
@@ -15,7 +16,7 @@ type OfferFixture = {
 export function input({ selection, ...fields }: OfferFixture) {
   const { endpoint, planId, lastUpdated } = selection.scope
   const listing = {
-    brand: endpoint,
+    brand: fields.brand ?? endpoint,
     planId,
     lastUpdated,
     customerType: 'RESIDENTIAL',

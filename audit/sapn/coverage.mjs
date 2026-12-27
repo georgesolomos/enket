@@ -17,6 +17,7 @@ assert.deepEqual(region, {
   hardware: 3,
   conditionalBlocks: 2,
   householdExamples: 5,
+  datedExamples: 2,
   indicativeSummer: 4,
   indicativeWinter: 4,
   indicativeAnnual: 2,
@@ -35,6 +36,14 @@ for (const row of results) {
   if (hasWindow(row)) assert.equal(row.screen, 'needs-confirmation', row.planId)
   assert.equal(row.trace.code, 'missing-terms', row.planId)
   for (const w of row.windows) assert.equal(w.action.permission, null, row.planId)
+  if (row.dated) {
+    assert.equal(row.dated.eligibility, 'needs-confirmation')
+    assert.equal(row.dated.gridPermission, 'unknown')
+    assert.equal(row.dated.storedExportPermission, 'unknown')
+    const { monday, saturday } = row.dated.datedExamples
+    assert.equal(monday.reason, 'no-window')
+    assert.equal(saturday.firstChargeKWh, '9.396398891967')
+  }
   if (row.household) {
     assert.equal(row.household.gridPermission, 'unknown')
     assert.equal(row.household.storedExportPermission, 'unknown')
@@ -83,7 +92,11 @@ if (process.argv.includes('--json')) {
           'winter ' + amount(h.winter.netAUD),
           'annual ' + amount(h.annualAUD),
         ].join(' · ')
-      : 'Evidence only · no household rule for this revision'
+      : r.dated
+        ? 'Monday no window · Saturday ' +
+          r.dated.datedExamples.saturday.firstChargeKWh +
+          ' kWh indicative grid input · net held'
+        : 'Evidence only · no household rule for this revision'
     console.log(r.endpoint, r.planId + circuit)
     if (r.unstudied) {
       console.log(' ', r.unstudied, '· no pinned study ·', bands(r))

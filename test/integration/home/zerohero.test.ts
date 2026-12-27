@@ -28,6 +28,7 @@ describe('ZEROHERO', () => {
         )
         assert.equal(rows.length, 2)
         for (const r of rows) {
+          assert.ok(!('datedExamples' in r))
           assert.equal(r.eligibility, 'excluded')
           assert.deepEqual(r.exclusions, reasons)
           assert.equal(r.facts.family, 'zerohero')
@@ -55,6 +56,7 @@ describe('ZEROHERO', () => {
     assert.equal(Object.keys(result.versions).length, 2)
     assert.deepEqual(result.versions, compareHome(c, { at, home }).versions)
     for (const r of Object.values(result.versions)) {
+      assert.ok(!('datedExamples' in r))
       assert.equal(r.eligibility, 'needs-confirmation')
       assert.deepEqual(r.exclusions, [])
       assert.equal(r.facts.family, 'zerohero')

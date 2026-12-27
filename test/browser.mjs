@@ -8,6 +8,7 @@ import { example, period } from '../examples/opportunities.ts'
 import { normalise } from '../src/offer.ts'
 import { flowVersions, fourFree } from './fixtures/offers/flow.ts'
 import { archivedInputs, studyAt } from './fixtures/archived.ts'
+import { radian } from './fixtures/offers/radian.ts'
 import { origin } from './fixtures/offers/origin.ts'
 import { aglRewards } from './fixtures/offers/agl-rewards.ts'
 import { aglStanding } from './fixtures/offers/agl-standing.ts'
@@ -297,6 +298,18 @@ for (const change of [
   { retailer: { ...aglRewards().retailer, outsideAUDPerKWh: null } },
 ])
   homeCases.push([buildCatalogue(at, [], [], { ...aglRewards(), ...change }), both])
+
+const mixed = buildCatalogue(
+  at,
+  [...archived, homeInput(radian()), homeInput(radian({ controlledLoad: true }))],
+  [createCorrection()],
+  aglRewards(),
+)
+for (const request of [batteryOnly, both, { ...batteryOnly, gridCharging: 'decline' }])
+  homeCases.push([mixed, request])
+const uncertain = radian()
+uncertain.electricityContract.incentives = []
+homeCases.push([createCatalogue(uncertain), batteryOnly])
 
 const middayCases = [
   { from: '12:00', until: '15:00', assumedDailyKWh: 24 },

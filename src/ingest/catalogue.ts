@@ -8,6 +8,7 @@ import {
   type Four4freeTerms,
 } from '../home/catalogue.ts'
 import { aglStandingTerms } from './agl-standing.ts'
+import { radianTerms } from './radian.ts'
 import { originTerms } from './origin.ts'
 import { dodoTerms } from './dodo.ts'
 import { solarMaxTerms } from './solarmax.ts'
@@ -133,7 +134,8 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
   const model = flat ? 'SINGLE_RATE' : controlledLoad ? 'TIME_OF_USE_CONT_LOAD' : 'TIME_OF_USE'
   if (
     !sameScope(scope, s.scope) ||
-    d.brand !== scope.endpoint ||
+    (scope.endpoint === 'radian') !== (family === 'radian') ||
+    d.brand !== (family === 'radian' ? 'io-energy' : scope.endpoint) ||
     (d.brand === 'origin') !== (family === 'origin') ||
     (d.brand === 'agl') !== (family === 'agl-standing') ||
     (d.brand === 'dodo') !== (family === 'dodo') ||
@@ -173,6 +175,21 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     }
   }
   if (s.signupNote !== undefined) throw Error('Unexpected sign-up note')
+  if (family === 'radian') {
+    if (
+      fairUseExampleKWh !== null ||
+      s.eveningOrder !== undefined ||
+      s.solarSharerSha256 !== undefined
+    )
+      throw Error('Unexpected Radian assumptions')
+    return {
+      ...identity,
+      ...radianTerms(d, controlledLoad),
+      purchases: null,
+      fairUseExampleKWh,
+      ...resolveCredits(o, active),
+    }
+  }
   if (family === 'origin') {
     if (fairUseExampleKWh !== null || s.eveningOrder !== undefined)
       throw Error('Unexpected Origin assumptions')
@@ -231,8 +248,8 @@ export function buildCatalogue(
     project(observe(capture, area), selection, active),
   )
   const content = {
-    schema: 'home-10',
-    rulesId: 'adelaide-10',
+    schema: 'home-11',
+    rulesId: 'adelaide-11',
     ...area,
     observedAt,
     versions,

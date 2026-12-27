@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { assertNear, decimalNumber } from '../../helpers/assertions.ts'
-import { onlyVersion } from '../../helpers/comparison.ts'
+import { onlyVersion, seasonal } from '../../helpers/comparison.ts'
 import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
 import { compareHome, type HomeRequest } from '../../../src/engine.ts'
 import { flowVersions } from '../../fixtures/offers/flow.ts'
@@ -86,15 +86,15 @@ describe('SolarMax', () => {
     for (const active of [[], [createCorrection()]]) {
       const twelve = buildCatalogue(at, prior.map(input), active)
       const c = buildCatalogue(at, [...prior, solarMax()].map(input), active)
-      assert.equal(c.schema, 'home-10')
-      assert.equal(c.rulesId, 'adelaide-10')
+      assert.equal(c.schema, 'home-11')
+      assert.equal(c.rulesId, 'adelaide-11')
       for (const h of [home, solarOnly, batteryOnly, createHome({ solar: false, battery: false })])
         for (const strategy of ['balanced', 'set-and-forget', 'maximise-earnings'] as const) {
           const q = { at, home: h, strategy }
           const previous = compareHome(twelve, q)
           for (const solarMaxClock of ['LOCAL', 'AEST'] as const) {
             const current = compareHome(c, { ...q, solarMaxClock })
-            assert.equal(current.version, 10)
+            assert.equal(current.version, 11)
             assert.equal(Object.keys(current.versions).length, 13)
             assert.deepEqual(current.free4, previous.free4)
             for (const [key, expected] of Object.entries(previous.versions))
@@ -473,7 +473,7 @@ describe('SolarMax', () => {
     const c = buildCatalogue(at, [solarMax(), zerohero()].map(input), [])
     for (const solarMaxClock of ['LOCAL', 'AEST'] as const) {
       const r = compareHome(c, { at, home: createHome({ solarKW: 6 }), solarMaxClock })
-      const solar = r.versions[c.versions[0]!.key]!
+      const solar = seasonal(r.versions[c.versions[0]!.key]!)
       const hero = r.versions[c.versions[1]!.key]!
       assert.equal(hero.annualAUD.status, 'indicative')
       assert.equal(hero.annualAUD.value, '549.616714030471')

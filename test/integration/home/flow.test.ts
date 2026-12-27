@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { assertNear, decimalNumber } from '../../helpers/assertions.ts'
-import { onlyVersion } from '../../helpers/comparison.ts'
+import { onlyVersion, seasonal } from '../../helpers/comparison.ts'
 import { compareHome } from '../../../src/engine.ts'
 import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
 import { at, createHome, createRequest } from '../../fixtures/home.ts'
@@ -148,13 +148,13 @@ describe('Flow Power', () => {
     ])
     const baseline = compareHome(pilot([createCorrection()]), maximise)
     const r = compareHome(c, maximise)
-    assert.equal(r.version, 10)
+    assert.equal(r.version, 11)
     assert.equal(Object.keys(r.versions).length, 8)
     assert.deepEqual(r.free4, baseline.free4)
     for (const [k, v] of Object.entries(baseline.versions)) assert.deepEqual(r.versions[k], v)
     for (const [index, v] of c.versions.slice(5).entries()) {
       assert.ok('importBasis' in v)
-      const plan = r.versions[v.key]!
+      const plan = seasonal(r.versions[v.key]!)
       assert.equal(v.usage, index === 2 ? 'SINGLE_RATE' : 'TIME_OF_USE')
       assert.equal(v.purchases, null)
       assert.equal(v.importBasis, 'adjusted')

@@ -38,7 +38,7 @@ Share repetitive construction, mechanical operations and reusable assertions. Ke
 - Share immutable constants. Give every call its own mutable objects and arrays, including nested rates and weekday lists. A test that removes Sunday from one band must leave other windows and tests untouched.
 - [`createHome` and `createRequest`](test/fixtures/home.ts) start with postcode 5000, solar and a battery. The request adds a fixed decision time. Sizes, strategy, willingness and other optional fields stay absent unless supplied. Specify any value that drives the expected outcome, even when it matches a default. Omit it when testing the default itself.
 - [`createCatalogue`](test/fixtures/catalogue.ts) projects reduced offers without corrections. Keep corrections explicit and the [supplementary quote](test/fixtures/offers/agl-rewards.ts) separate from [archived revisions](test/fixtures/archived.ts). Use `buildCatalogue` directly when testing projection or supplying a quote.
-- Call `compareHome` in the test. [`onlyVersion` and `versionFor`](test/helpers/comparison.ts) select results and fail on missing or ambiguous matches. A selector should never choose a strategy, retailer or consent setting.
+- Call `compareHome` in the test. [`onlyVersion` and `versionFor`](test/helpers/comparison.ts) select recurring comparisons and fail on missing or ambiguous matches. Use `onlyDatedVersion` for a single dated result and `seasonal` to check a recurring row selected by key. A selector should never choose a strategy, retailer or consent setting.
 
 The [Flow comparison](test/integration/home/flow.test.ts) keeps the household choice visible. The [charging limits](src/home/adjusted.test.ts) and [export tier](src/home/sales.test.ts) have independent boundary tests.
 
