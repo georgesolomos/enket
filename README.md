@@ -26,7 +26,7 @@ npm ci
 npm run check
 ```
 
-If mise is installed but inactive, prefix each npm or Node command with `mise exec --`, for example `mise exec -- npm ci`. With Node 26 and npm already on your PATH, you can skip `mise install`.
+If mise is installed but inactive, prefix each npm or Node command with `mise exec --`, for example `mise exec -- npm ci`. Use Node 26.14.0 or newer within Node 26. If mise already has an older Node 26 installed, run `mise upgrade node`. With a compatible Node and npm already on your PATH, you can skip `mise install`.
 
 `npm run check` needs neither a browser nor private data. It runs these checks in order.
 
@@ -34,7 +34,7 @@ If mise is installed but inactive, prefix each npm or Node command with `mise ex
 - `npm run typecheck` checks source and dependency declarations. `npm run typecheck:all` [extends that project](tsconfig.all.json) to tests, examples and audit TypeScript with the same strict settings. Neither emits JavaScript.
 - `npm test` runs Node's portable tests, including browser bundle checks. `npm run test:probe` exercises the [four Free 4 revisions](audit/p8b.md#reproduce-the-experiment) with reduced facts.
 
-Follow the [testing guidelines](TESTING.md) for test placement, structure and independent expectations. CI runs `npm run test:coverage` separately with Node 26.14 or later. It enforces **90% aggregate line coverage and 90% aggregate branch coverage** across TypeScript in `src/`, including unloaded files and excluding tests and specs.
+Follow the [testing guidelines](TESTING.md) for test placement, structure and independent expectations. [CI](.github/workflows/check.yml) reads the Node range from [package.json](package.json) and runs `npm run test:coverage` separately. It enforces **90% aggregate line coverage and 90% aggregate branch coverage** across TypeScript in `src/`, including unloaded files and excluding tests and specs.
 
 To run the remaining [CI checks](.github/workflows/check.yml), install the matching Chromium shell once after `npm ci`.
 
