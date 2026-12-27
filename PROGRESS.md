@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 27 December 2026
 
-**P9 [second Lumo reference](#p9--second-lumo-reference) complete.** Seven daily revisions now use version 13. Next, [review the general-only GloBird alternative](#next-steps) as a separate milestone. Follow the [P9 delivery order](ROADMAP.md#p9-delivery-order).
+**P9 [general-only GloBird](#p9--general-only-globird) complete.** Eight daily revisions now use version 13. Next, [reproduce the missing Flow EV restriction](#next-steps) before admitting more offers. Follow the [P9 delivery order](ROADMAP.md#p9-delivery-order).
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -547,6 +547,23 @@ The owner endorsed the [revised order and refactoring priorities](ROADMAP.md#p9-
 
 **Offline** · Discovery JSON (13/71, four recurring and nine dated), SA JSON (90/624, 17 recurring window examples) and the nine historical matches reproduced byte for byte against `c6c784e`. Separately, the SA selection gives 17 recurring plus ten dated, leaving 63 audit-only. A one-off replay on the pinned bytes across all four homes with grid charging allowed and declined preserved all nine prior rows and matched all ten by key in reverse order.
 
+### P9 · General-only GloBird
+
+**Decision on 27 December 2026** · A home without a separate circuit can compare [GLO1128316SRE2@EME](src/home/README.md#daily-24-kwh-windows) without a controlled-load check. The pinned SA listing and detail show time-of-use general supply only. GLO1128317SRE2@EME alone adds a single-rate controlled circuit at $0.20227/kWh and the `controlled-load` check. Leave that consumption unpriced and outside the general-use example.
+
+Both residential SAPN standing offers include 5000 and list Type 4 only. They start 3 July 2026 at 00:00 UTC, with updates at 07:56:30.474 UTC (general) and 07:56:30.462 UTC (controlled). Both end exclusively at 00:00 UTC on 30 June 2027. The contracts differ only in pricing model and controlled load. Each July–June schedule lists 24 kWh at zero daily from noon through 14:59 local, then $0.178756/kWh. Under the shared house-first assumption, 4.7 kW of heating leaves 3.9 kWh for the battery on either version. No new timer, regulated entitlement, confirmed access, charging permission or bill. Check fees and battery treatment with the retailer.
+
+**Effort measured separately** · Local agent wall time for this pair, excluding handover and commit.
+
+| Work | Measurement |
+| --- | --- |
+| Evidence review | 29 seconds from first private inspection through the pre-change catalogue probe. Verified the pinned manifest, accepted GloBird page and two hashed details. Matched every listing field separately, checked access, dates, meters, four general bands, circuit evidence, fees, terms and feed-in conditions. Both projected. Only the controlled version passed catalogue validation. Zero refreshes. Recheck exact evidence and restrictions on refresh. |
+| Engineering and verification | About one minute through the first expanded replay, then about 50 seconds for the remaining checks. One 13-line [revision entry](src/home/daily.ts), one [reduced fixture](test/fixtures/offers/daily.ts), one [SA selection](test/fixtures/archived.ts) and one independent expectations row. Six new [daily cases](test/integration/home/daily.test.ts) cover two heating days, both orders and both crossed circuits. Tested expiry one millisecond before and at the exact end. Updated count assertions. Reused the existing lookup, projection, fixture builder, worker suite and replay. No calculation, validation logic, routing, response shape or release number changes. Rebuild the worker for this ID. |
+
+**Verification** · Node 26.15.1 passed `mise exec -- npm run check` (597 tests and Free 4 probe), `mise exec -- npm run test:coverage` (98.64% lines, 97.13% branches, both daily modules 100%) and 191 household tests with seed 47 in UTC, Australia/Adelaide and America/New_York. Chromium exited with SIGTRAP in the command sandbox. Outside it with Chromium sandboxing enabled, `mise exec -- npm run test:browser` matched 118 household comparisons and the other worker checks. No UI changes, prototype runs, live verification, hosted CI or deployment.
+
+**Offline** · Discovery JSON (13/71 with four recurring and nine dated), SA JSON (90/624 with 17 recurring window examples) and the nine historical matches retained their SHA-256 digests from `00f78e9`. Separately, [`study.mjs --dated`](audit/sapn/study.md#additional-dated-coverage) gives 17 recurring plus eleven dated (ten charging, one sale), leaving 62 audit-only. On pinned bytes a one-off check preserved all ten prior rows across four homes with grid charging allowed and declined, matched all eleven by key in reverse order and confirmed the paired checks and exact expiry.
+
 ## Code map and invariants
 
 - [Dependencies](package.json) and [lockfile](package-lock.json) target Node 26+ native TypeScript, ESM, Zod 4.6.7, TypeScript 7.1.2, Node types 26.6.12 and Prettier 3.7.4. P6c upgraded Zod following an npm advisory about memory use during collection validation. The install audit reported zero vulnerabilities. esbuild 0.28.2 and playwright-core 1.66.1 are dev-only for worker verification. Use `npm ci` on a fresh install. Use `mise exec -- npm` if npm is absent from PATH. [tsconfig](tsconfig.json) checks src only with strict optional and indexed access. [tsconfig.all](tsconfig.all.json) adds test, examples and audit TypeScript.
@@ -591,13 +608,13 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P9 · Review the general-only GloBird revision
+### P9 · Preserve restrictions before widening admission
 
-**First action** · Compare GLO1128316SRE2@EME with controlled GLO1128317SRE2@EME in the pinned [SA study](audit/sapn/study.md) using `.enket/p8a3/`. Check each listing, detail, meter, dates, access, general-use terms and circuit evidence independently. Follow the [classification sequence](audit/p9-classification.md#recommended-sequence).
+**First action** · Reproduce the [Flow EV omission](audit/p9-classification.md#sale-timing-and-competing-uses-of-solar--15) in FP11199061MRE2, FP11199062MRE2 and FP11199377MRE1 (all `@EME`) from the pinned [SA study](audit/sapn/study.md) in `.enket/p8a3/`. Trace the OTHER condition through [requiresSystems](src/ingest/windows.ts), [adjustedTerms](src/ingest/adjusted.ts) and [compareHome](src/home/compare.ts). Protect the household from losing that restriction with reduced portable tests. Preserve historical exclusions, equipment checks and import holds. Leave those offers outside the selection.
 
-If supported, use [dailyRevision](src/home/daily.ts) and [portable tests](test/integration/home/daily.test.ts) to show that only the controlled version carries the circuit check and both respect their exact expiry. Document a hold if needed. Measure review effort separately from engineering. Extend `studyDatedInputs` and the [separate dated replay](audit/sapn/study.md#additional-dated-coverage). Preserve [13/71 discovery](audit/sapn/coverage.md), [90/624 SA study](audit/sapn/study.md) and the nine historical matches. Only the historical join needs both `audit/raw/discovery/` and `.enket/p8a3/`. Follow the [remaining sequence](ROADMAP.md#p9-delivery-order).
+Follow the [P9 delivery order](ROADMAP.md#p9-delivery-order). Keep [listing-only expiry and changed Lumo wording](audit/p9-review.md#where-refresh-can-go-wrong), FREELUNCH hours conflicts and managed ENGIE outcomes separate from further additions. Preserve [13/71 discovery](audit/sapn/coverage.md), [90/624 SA study](audit/sapn/study.md), the nine historical matches and the [separate dated replay](audit/sapn/study.md#additional-dated-coverage). Only the historical join needs both `audit/raw/discovery/` and `.enket/p8a3/`.
 
-> Continue Enket P9. Follow AGENTS.md and PROGRESS.md#next-steps. Independently review GLO1128316SRE2@EME against GLO1128317SRE2@EME in the pinned SA study. If supported, implement and commit the general-only addition. Measure review effort separately and preserve both frozen baselines.
+> Continue Enket P9. Follow AGENTS.md and PROGRESS.md#next-steps. Reproduce the three missing Flow EV restrictions with portable tests and address the evidence gap without adding offers.
 
 **Default filter check** · Of 345 in-date time-of-use records, 86 have a recognised timed zero tier or timed export. The four other window records are Flow Power single-rate variants with timed exports. Of the 86, ten have conditional discount entries and none has a guaranteed discount entry, SENIOR_CARD or LOYALTY_MEMBER condition. Across all 345 there are 37 with guaranteed and 32 with conditional discounts. Eligibility codes miss some membership terms, including AGL Velocity under OTHER. Retain relevant caveats and known restrictions when deferring filters.
 

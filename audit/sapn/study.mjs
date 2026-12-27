@@ -504,7 +504,7 @@ if (process.argv.includes('--dated')) {
   const rows = run(sources)
   assert.deepEqual(rows, run(reduced))
   const charging = rows.filter((r) => r.exampleKind === 'charging')
-  assert.equal(charging.length, 9)
+  assert.equal(charging.length, 10)
   assert.ok(charging.every((r) => r.datedExamples.saturday.status === 'indicative'))
   const sales = rows.filter((r) => r.exampleKind === 'surplus')
   assert.equal(sales.length, 1)

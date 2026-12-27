@@ -32,7 +32,9 @@ Of 345 in-date time-of-use records, 86 have a window. The remaining four window 
 
 Run `--dated` to measure the [current dated selection](../../test/fixtures/archived.ts) separately from the frozen results below. It uses only the pinned SA archive. The [driver](study.mjs) checks that every selected revision is in the 90, outside the recurring set and present in the household result. It compares the dated outcomes, checks, meters and charging windows with portable fixtures. Capture keys and unrelated prices differ.
 
-After the [second Lumo reference](../../src/home/README.md#daily-24-kwh-windows), **27 of 90** have a household example. Seventeen are recurring and ten are dated (nine charging, one sale). The other 63 still have audit evidence only. The new ID adds one conditional charging example with the same timer and circuit choice. Seasonal and annual counts, confirmed permissions and priced bills are unchanged. Keep the [nine exact discovery matches](coverage.md#nine-exact-matches-to-the-26-december-study) inside the ten, counted once.
+**28 of 90** now have a household example. Seventeen are recurring and eleven are dated (ten charging, one sale). The other 62 have audit evidence only. The eleven include the [nine exact discovery matches](coverage.md#nine-exact-matches-to-the-26-december-study) once each, the second Lumo reference and the [general-only GloBird revision](../../src/home/README.md#daily-24-kwh-windows). Seasonal and annual counts, confirmed permissions and priced bills are unchanged.
+
+GLO1128316SRE2@EME adds a circuit choice to the previous ten dated examples. Both GloBird revisions have the same general-use timer and conditional charging quantities. Only GLO1128317SRE2@EME needs the separate controlled-load check. The [paired tests](../../test/integration/home/daily.test.ts) cover both input orders, swapped circuits and the exclusive expiry.
 
 ## What could a home compare?
 

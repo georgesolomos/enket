@@ -42,5 +42,9 @@ export function datedInputs() {
 }
 
 export function studyDatedInputs() {
-  return [...datedInputs(), input(dailyOffer(dailyFixtures.lumoSR))]
+  return [
+    ...datedInputs(),
+    input(dailyOffer(dailyFixtures.lumoSR)),
+    input(dailyOffer(dailyFixtures.globirdGeneral)),
+  ]
 }

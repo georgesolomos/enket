@@ -68,6 +68,15 @@ export const discoveryDailyFixtures = {
 
 export const dailyFixtures = {
   ...discoveryDailyFixtures,
+  globirdGeneral: {
+    endpoint: 'globird',
+    planId: 'GLO1128316SRE2@EME',
+    lastUpdated: '2026-07-03T07:56:30.474Z',
+    start: '2026-07-03',
+    end: '2027-06-30',
+    tail: '0.178756',
+    blocks: 0,
+  },
   lumoSR: {
     endpoint: 'lumo',
     planId: 'LUM1116704SRE3@EME',
