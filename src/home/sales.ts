@@ -2,13 +2,14 @@ import { priceUnits } from '../billing/money.ts'
 import type {
   AdjustedVersion,
   Four4freeVersion,
-  OriginVersion,
+  Offer,
   SolarMaxVersion,
   ZeroheroVersion,
 } from './catalogue.ts'
 import { creditFor, inputFor, kWh, min, type household } from './day.ts'
 
 type Sample = ReturnType<typeof household>
+type SingleWindow = Extract<Offer['retailer'], { pricing: 'single-per-window' }>
 type Tiered =
   | AdjustedVersion['retailer']
   | Four4freeVersion['retailer']
@@ -56,7 +57,7 @@ function inclusiveSale(offered: bigint, r: ZeroheroVersion['retailer'], enabled:
   })
 }
 
-function singleSale(offered: bigint, r: OriginVersion['retailer'], displaced: string) {
+function singleSale(offered: bigint, r: SingleWindow, displaced: string) {
   const rate = r.evening?.audPerKWh
   if (rate == null) return { hold: 'evening-price' } as const
   const sold = worthwhile(rate, displaced) ? offered : 0n
@@ -64,7 +65,7 @@ function singleSale(offered: bigint, r: OriginVersion['retailer'], displaced: st
 }
 
 export function solarSale(
-  r: Tiered | OriginVersion['retailer'] | ZeroheroVersion['retailer'],
+  r: Tiered | SingleWindow | ZeroheroVersion['retailer'],
   f: Sample,
   incentive: boolean,
 ) {

@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 27 December 2026
 
-**[P9](#next-steps) now compares all nineteen archived Adelaide versions in the worked selection, including [three Origin Battery Earner revisions](src/home/README.md#origin-battery-earner).** Hosted checks passed through AGL Standing Offer at `f3c3259`. Origin awaits commit and hosted CI. The supplementary AGL Battery Rewards quote remains separate. No live override, household eligibility or complete pilot bill is approved.
+**[P9](#next-steps) now covers the worked Adelaide selection of nineteen archived versions plus the separate [AGL Battery Rewards quote](src/home/README.md#agl-battery-rewards).** Hosted checks passed through [Origin at `6497f05`](https://github.com/georgesolomos/enket/actions/runs/52033605590). The quote changes await commit and hosted CI. The next task is the historical 13/71 regional coverage replay. No live override, household eligibility or complete pilot bill is approved.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -298,7 +298,17 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 **Verified locally** · Node 26.15.1 on macOS. `mise exec -- npm run check` passed 361/361 tests and the Free 4 probe here and in a portable copy without private files. Offline installation warned about esbuild postinstall. Both bundles worked. All 112 catalogue and household tests passed under UTC, Australia/Adelaide and America/New_York. Coverage reached 99.54% lines and 96.59% branches overall and 100% of both on every changed source module. A separate replay against `f3c3259` matched the sixteen earlier rows, assumptions and Free 4 choices across 3,072 comparisons. The three historical listings and details from the verified `.enket/p8a3/capture.json` manifest matched the [reduced fixtures](test/origin-fixture.ts) except byte-dependent keys. Chromium needed to launch outside the command sandbox. With Chromium sandboxing enabled the portable copy passed [worker parity](test/browser.mjs) on 90 household comparisons including all previous 78, phone and desktop plan comparison and the isolated prototype experiment. No full archive replay, live refresh, Origin hosted CI, other browser, approval or deployment.
 
-**Awaiting commit** · Include `src/home/{catalogue,compare,day,sales}.ts`, `src/ingest/{catalogue,origin,windows}.ts`, the [fixture](test/origin-fixture.ts), [tests](test/origin.test.ts), Flow and SolarMax version checks, [worker cases](test/browser.mjs), [inventory](test/plan-comparison.md) and documentation.
+**Committed** · [Hosted checks](https://github.com/georgesolomos/enket/actions/runs/52033605590) passed for `6497f05`.
+
+### P9 · AGL Battery Rewards
+
+**Household decision** · The [5000 quote](src/home/README.md#agl-battery-rewards) adds 1 kWh at midnight to the evening’s 8 kWh peak. For battery only, the 10 am–3 pm winter refill buys 11.2 kWh after heating and delivers 10.108 kWh. Balanced costs $8.95/day versus $11.15 on Set and forget. Access without solar holds annual figures. With 10 kW solar and 32 kWh usable storage, 8.25 kWh sold on a summer evening earns $2.145 at 26¢ versus Origin’s $2.2275 at 27¢. Balanced costs $422.81/year versus Origin’s $452.09. Maximise earnings puts the quote $1.89 ahead of SolarMax, which still leads in winter.
+
+**Boundary** · [buildCatalogue](src/ingest/catalogue.ts) accepts the [portable quote](test/agl-rewards-fixture.ts) separately as its fourth argument. [compareHome](src/home/compare.ts) returns it in `quote` outside `versions`. Rebuild as `home-9` with `adelaide-9` rules for result v9. The renamed `archivedPurchaseUpliftPercent` keeps the 10% example uplift confined to archived purchases and supply. The quote includes GST. Check address-specific prices, digital metering, the solar battery, government feed-in status, 10 kVA per phase inverter or export limit and stored-solar rights. VPP enrolment is separate. No AER ID, validity dates, controlled circuit, approval or current availability inferred. No page or v1 file changes.
+
+**Verified locally** · Node 26.15.1 on macOS. `mise exec -- npm run check` passed 371/371 tests and the Free 4 probe here and in a portable copy without private files. Offline install warned about esbuild postinstall. Both bundles worked. The 122 catalogue and household tests passed in UTC, Australia/Adelaide and America/New_York. Coverage was 99.54% lines and 96.63% branches overall and 100% of both on all changed source modules. A separate replay against `6497f05` matched all nineteen portable rows, Free 4 choices and assumptions after the uplift rename across 3,072 comparisons. Chromium needed to launch outside the command sandbox. With Chromium sandboxing enabled, the portable copy passed [worker parity](test/browser.mjs) for 104 household comparisons including all previous 90, the desktop and phone journeys and the isolated prototype experiment. No private archive replay, live collection, quote hosted CI, other browser or deployment.
+
+**Awaiting commit** · Include `src/home/{catalogue,compare,day,sales,solarmax}.ts`, `src/ingest/catalogue.ts`, the [fixture](test/agl-rewards-fixture.ts), [tests](test/agl-rewards.test.ts), Flow and SolarMax version assertions, [worker cases](test/browser.mjs), [inventory](test/plan-comparison.md), both READMEs, ROADMAP and this checkpoint.
 
 ## Code map and invariants
 
@@ -344,11 +354,11 @@ The live register trusts local file access. Human authorship and document meanin
 
 ## Next steps
 
-### P9 · Supplementary AGL Battery Rewards quote
+### P9 · Historical Adelaide coverage
 
-**First action** · Start with a portable, separately identified [postcode 5000 quote](design/README.md#agl-and-origin-evening-exports) and a test showing that the midnight–1 am hour adds 1 kWh of peak demand. Preserve the already GST-inclusive supply and imports, the 10 am–3 pm refill, 26¢ versus Origin’s 27¢ and unconfirmed access without solar. Keep the quote separate from AGL Standing Offer and all nineteen archived revisions. No invented plan ID or archive provenance. Follow the [P8b field map](audit/p8b.md#field-ownership-and-acceptance-cases) and [delivery order](audit/p8b.md#delivery-order). Preserve worker parity and the separate prototype checks.
+**First action** · Reproduce the [13 of 71 regional baseline](ROADMAP.md#readiness-baseline-at-p7f) with a repeatable offline audit. Start from the [981 discovery captures](audit/readiness.mjs) in private `audit/raw/discovery/` and the [pilot household](audit/sapn/pilot.ts). Count each capture once and explain all thirteen window cases, including unsupported ones. Use actual source digests for [window comparisons](src/comparison/windows.ts). Keep feature visibility, physical limits, conditional amounts, permissions and priced results separate. Preserve portable tests for the counting rules and all nineteen archived versions plus the quote. Exclude the supplementary quote from archive counts.
 
-Check hosted CI for Origin when available. After the worked selection, exercise the 13/71 historical sample separately from the later 90/624 window study and national inventory. The managed register and publication remain P10 and P11. No private files are required for the next portable tests.
+Follow the [P8b delivery order](audit/p8b.md#delivery-order). Keep the later 90/624 study in `.enket/p8a3/` and the national inventory separate. Check hosted CI for the quote when available. The managed register and publication remain P10 and P11.
 
 **Default filter check** · Of 345 in-date time-of-use records, 86 have a recognised timed zero tier or timed export. The four other window records are Flow Power single-rate variants with timed exports. Of the 86, ten have conditional discount entries and none has a guaranteed discount entry, SENIOR_CARD or LOYALTY_MEMBER condition. Across all 345 there are 37 with guaranteed and 32 with conditional discounts. Eligibility codes miss some membership terms, including AGL Velocity under OTHER. Retain relevant caveats and known restrictions when deferring filters.
 
@@ -372,7 +382,7 @@ mise exec -- npm run typecheck:all
 mise exec -- npm test
 mise exec -- node audit/p8b.mjs
 mise exec -- npm run test:coverage
-mise exec -- node --test test/catalogue.test.ts test/home.test.ts test/flow.test.ts test/zerohero.test.ts test/four4free.test.ts test/solarmax-home.test.ts test/dodo.test.ts test/agl-standing.test.ts test/origin.test.ts
+mise exec -- node --test test/catalogue.test.ts test/home.test.ts test/flow.test.ts test/zerohero.test.ts test/four4free.test.ts test/solarmax-home.test.ts test/dodo.test.ts test/agl-standing.test.ts test/origin.test.ts test/agl-rewards.test.ts
 # Optional local measurements and examples
 mise exec -- npm run bench
 mise exec -- node examples/billing.ts

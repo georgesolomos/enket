@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { displayAUD, priceUnits, scale } from '../billing/money.ts'
-import { instant, type Version, type ZeroheroVersion } from './catalogue.ts'
+import { instant, type Offer, type ZeroheroVersion } from './catalogue.ts'
 
 const size = z.number().positive().max(100).multipleOf(0.01)
 const preference = z.enum(['ask', 'allow', 'decline']).default('ask')
@@ -126,7 +126,7 @@ export function household(e: ReturnType<typeof example>, month: number, sharedSa
     room: pv > load ? 0n : 4n * min(inverter - pv, connection - imports),
     // No simultaneous surplus export and grid refill. In winter only
     // 10–11 receives PV, in summer both shoulder hours do.
-    before11Room: side === 0n ? gridRoom / 2n : 0n,
+    tenTo11Room: side === 0n ? gridRoom : 0n,
     shoulderRoom: gridRoom * (side === 0n ? 2n : winter ? 1n : 0n),
     nightRoom: gridRoom * 2n,
     paid: e.strategy !== 'set-and-forget',
@@ -150,8 +150,16 @@ export function lowImportReward(
   return (priceUnits(terms.audPerDay)! * kWh * 10n * BigInt(percent)) / 100n
 }
 
-export function supplyFor(price: string, count: number) {
-  return priceUnits(price)! * kWh * 11n * BigInt(count)
+// AUD uses a common denominator of ten for the archived 10% uplift.
+// The quoted supply and purchases already include GST.
+function purchaseFactor(v: Offer) {
+  return 'purchaseGST' in v ? 10n : 11n
+}
+
+export function supplyFor(v: Offer, count: number) {
+  return v.supplyAUD === null
+    ? null
+    : priceUnits(v.supplyAUD)! * kWh * purchaseFactor(v) * BigInt(count)
 }
 
 // All arguments use the same integer energy unit. House imports take
@@ -169,16 +177,15 @@ export function sharedWindow(
   return { freeHouse: house, freeCharge: limit === null ? 0n : min(opportunity, limit - house) }
 }
 
-export function day(v: Exclude<Version, { family: 'solarmax' }>, f: Day, assumeDailyTier: boolean) {
+export function day(v: Exclude<Offer, { family: 'solarmax' }>, f: Day, assumeDailyTier: boolean) {
   const p = v.purchases
   if (!p) {
-    // Different annual prices need a meter position only if the home buys
-    // energy. Require the reviewed schedule and option even on a sunny day.
+    // A fully solar-supplied day needs no purchase price. Standing Offer
+    // still needs reviewed annual blocks and the GreenPower option.
     const delivered = outputFor(f.solarCharge)
     if (
-      v.family === 'agl-standing' &&
-      v.annualBlocks &&
-      v.greenPower &&
+      (v.family === 'agl-rewards' ||
+        (v.family === 'agl-standing' && v.annualBlocks && v.greenPower)) &&
       f.midday === 0n &&
       delivered === eveningDemand + overnightDemand
     )
@@ -192,7 +199,7 @@ export function day(v: Exclude<Version, { family: 'solarmax' }>, f: Day, assumeD
   const before = noon ? f.midday / 4n : 0n
   const room = noon ? (f.room * 3n) / 4n : f.room
   const listedTier = noon || v.family === 'four4free'
-  let limit: number | null = v.fairUseExampleKWh
+  let limit: number | null = v.family === 'free4' ? v.fairUseExampleKWh : null
   if (v.family === 'zerohero') limit = assumeDailyTier ? v.noonWindow!.listedDailyKWh : null
   if (dodo || v.family === 'four4free') limit = v.freeWindow!.listedDailyKWh
   const house = f.midday - before
@@ -207,20 +214,26 @@ export function day(v: Exclude<Version, { family: 'solarmax' }>, f: Day, assumeD
   )
   if (window.hold) return listedTier ? ({ hold: 'daily-tier-unconfirmed' } as const) : window
   const { freeHouse, freeCharge } = window
+  const quoted = 'oneTo6' in p
   const peak = priceUnits(p.peak)!,
-    night = priceUnits(p.midnightTo6)!,
-    shoulder = priceUnits(p.shoulder)!
-  // Split the uniform 16–20 load and its inverter-limited target at
-  // the tariff boundary. The early hour costs the same as overnight.
-  const peakHours =
-    'peakWindow' in p
-      ? BigInt(
-          Math.min(20, Number(p.peakWindow.until.slice(0, 2))) -
-            Math.max(16, Number(p.peakWindow.from.slice(0, 2))),
-        )
-      : 4n
-  const peakDemand = (eveningDemand * peakHours) / 4n
-  const peakTarget = (f.peakTarget * peakHours) / 4n
+    night = priceUnits(quoted ? p.oneTo6 : p.midnightTo6)!,
+    midday = priceUnits(p.midday)!,
+    shoulder = quoted ? midday : priceUnits(p.shoulder)!
+  // Split both uniform four-hour loads and their inverter-limited targets.
+  // Origin starts at 17, AGL continues until 01 the following morning.
+  let eveningHours = 4n,
+    overnightHours = 0n
+  if ('peakWindow' in p) {
+    const from = Number(p.peakWindow.from.slice(0, 2))
+    const end = Number(p.peakWindow.until.slice(0, 2))
+    const until = end < from ? end + 24 : end
+    const overlap = (start: number) =>
+      BigInt(Math.max(0, Math.min(start + 4, until) - Math.max(start, from)))
+    eveningHours = overlap(16)
+    overnightHours = overlap(24)
+  }
+  const peakDemand = (eveningDemand * eveningHours + overnightDemand * overnightHours) / 4n
+  const peakTarget = (f.peakTarget * eveningHours + f.nightTarget * overnightHours) / 4n
   const otherDemand = overnightDemand + eveningDemand - peakDemand
   let remaining = f.needed - freeCharge
   let storedInput = f.solarCharge + freeCharge
@@ -236,6 +249,9 @@ export function day(v: Exclude<Version, { family: 'solarmax' }>, f: Day, assumeD
     storedInput += add
     remaining -= add
   }
+  // The quote buys 10–15 after solar and the home. The 15–16 hour is peak.
+  if (quoted) topUp(midday, f.tenTo11Room + f.room)
+  const middayCharge = paidCharge
   // Dodo can also use 11–12 after household imports and PV.
   if (dodo) topUp(shoulder, f.shoulderRoom + f.room / 4n)
   if (v.family === 'free4' && shoulder < night) topUp(shoulder, f.shoulderRoom)
@@ -249,14 +265,14 @@ export function day(v: Exclude<Version, { family: 'solarmax' }>, f: Day, assumeD
       otherGrid * night +
       paidCost +
       (before + excess) * shoulder +
-      (house - excess) * priceUnits(p.midday)!) *
-    11n
+      (house - excess) * midday) *
+    purchaseFactor(v)
   return {
     freeHouse,
     freeCharge,
     paidCharge,
     delivered,
     purchases,
-    peakUsage: { demand: peakDemand, grid: peakGrid },
+    timedUsage: { peakDemand, peakGrid, middayCharge },
   }
 }

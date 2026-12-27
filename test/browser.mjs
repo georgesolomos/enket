@@ -8,6 +8,7 @@ import { example, period } from '../examples/opportunities.ts'
 import { normalise } from '../src/offer.ts'
 import { flowVersions, fourFree, flowCatalogue } from './flow-fixture.ts'
 import { origin, originVersions } from './origin-fixture.ts'
+import { aglRewards } from './agl-rewards-fixture.ts'
 import { aglStanding } from './agl-standing-fixture.ts'
 import { dodo } from './dodo-fixture.ts'
 import { solarMax } from './solarmax-home-fixture.ts'
@@ -224,11 +225,8 @@ missingCredit.electricityContract.solarFeedInTariff = []
 for (const offer of [unequal, missingCredit])
   homeCases.push([buildCatalogue(at, [offer, anytime()].map(homeInput), []), both])
 
-const nineteen = buildCatalogue(
-  at,
-  [...withDodo, aglStanding(), ...originVersions()].map(homeInput),
-  [correction],
-)
+const archived = [...withDodo, aglStanding(), ...originVersions()].map(homeInput)
+const nineteen = buildCatalogue(at, archived, [correction])
 for (const request of [
   both,
   batteryOnly,
@@ -253,6 +251,28 @@ homeCases.push([
   buildCatalogue(at, [missingPeak, missingOutside, shiftedPeak].map(homeInput), []),
   both,
 ])
+
+const withQuote = buildCatalogue(at, archived, [correction], aglRewards())
+for (const request of [
+  both,
+  { ...both, strategy: 'maximise-earnings', vpp: 'decline', retailerControl: 'decline' },
+  { ...both, storedSales: 'decline', solarMaxClock: 'AEST' },
+  { ...both, home: { ...both.home, battery: false } },
+  batteryOnly,
+  { ...batteryOnly, strategy: 'set-and-forget' },
+  { ...batteryOnly, gridCharging: 'decline' },
+  { ...batteryOnly, home: { ...batteryOnly.home, inverterKW: 2 } },
+  { ...batteryOnly, home: { ...batteryOnly.home, battery: false } },
+  { ...both, home: { ...both.home, postcode: '5001' } },
+])
+  homeCases.push([withQuote, request])
+for (const change of [
+  { purchases: null },
+  { supplyAUD: null },
+  { retailer: { ...aglRewards().retailer, evening: null } },
+  { retailer: { ...aglRewards().retailer, outsideAUDPerKWh: null } },
+])
+  homeCases.push([buildCatalogue(at, [], [], { ...aglRewards(), ...change }), both])
 
 const worker = await browserBundle('test/worker.mjs')
 const browser = await launchTestBrowser()

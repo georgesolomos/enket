@@ -1,7 +1,7 @@
 import { schedule, solarMaxDay } from './solarmax.ts'
 import { refill } from './adjusted.ts'
 import { solarSale } from './sales.ts'
-import { catalogue, type Catalogue, type Version } from './catalogue.ts'
+import { catalogue, type Catalogue, type Offer, type Version } from './catalogue.ts'
 import {
   aud,
   creditFor,
@@ -18,7 +18,7 @@ import {
   type HomeRequest,
 } from './day.ts'
 
-function retailer(v: Version, date: string, settings: ReturnType<typeof example>) {
+function retailer(v: Offer, date: string, settings: ReturnType<typeof example>) {
   const r = v.retailer
   if (
     r.basis === 'timed' &&
@@ -55,7 +55,7 @@ const indicative = (value: string) => ({ status: 'indicative' as const, value })
 type Sample = ReturnType<typeof household>
 type Settings = ReturnType<typeof request.parse>
 
-function paymentPercent(v: Version, payment: Settings['payment']) {
+function paymentPercent(v: Offer, payment: Settings['payment']) {
   if (v.family !== 'four4free' || !payment.payOnTime) return 0
   const { onTimePercent, additionalOnTimeDebitPercent } = v.payment
   const extra = payment.directDebit ? additionalOnTimeDebitPercent : 0
@@ -63,7 +63,7 @@ function paymentPercent(v: Version, payment: Settings['payment']) {
 }
 
 function purchasesForDay(
-  v: Version,
+  v: Offer,
   f: Sample,
   timer: ReturnType<typeof schedule> | null,
   assumeDailyTier: boolean,
@@ -74,7 +74,7 @@ function purchasesForDay(
 }
 
 function season(
-  v: Version,
+  v: Offer,
   samples: Sample[],
   period: 'summer' | 'winter',
   credit: ReturnType<typeof retailer>,
@@ -93,12 +93,14 @@ function season(
   const adjusted = 'importBasis' in v
   const seller = v.retailer
   const timed = seller.basis === 'timed'
+  const singleWindow = 'pricing' in seller
   const hero = v.family === 'zerohero'
   const excluded = exclusions.length > 0
   const holds = new Set(exclusions)
   if (adjusted) holds.add(v.importBasis === 'adjusted' ? 'adjusted-imports' : 'import-terms')
   let peakDemand = 0n,
-    peakGrid = 0n
+    peakGrid = 0n,
+    middayCharge = 0n
   let beforeNoonHouse = 0n
   let freeHouse = 0n,
     freeCharge = 0n,
@@ -137,9 +139,10 @@ function season(
       holds.add(d.hold)
       continue
     }
-    if ('peakUsage' in d) {
-      peakDemand += d.peakUsage.demand * n
-      peakGrid += d.peakUsage.grid * n
+    if ('timedUsage' in d) {
+      middayCharge += d.timedUsage.middayCharge * n
+      peakDemand += d.timedUsage.peakDemand * n
+      peakGrid += d.timedUsage.peakGrid * n
     }
     freeHouse += d.freeHouse * n
     freeCharge += d.freeCharge * n
@@ -160,7 +163,7 @@ function season(
       purchases += d.purchases * n
     }
   }
-  const supply = excluded || v.supplyAUD === null ? null : supplyFor(v.supplyAUD, count)
+  const supply = excluded ? null : supplyFor(v, count)
   if (v.supplyAUD === null) holds.add('missing-supply')
   for (const reason of saleHolds) holds.add(reason)
   const daytime =
@@ -189,8 +192,14 @@ function season(
             },
           }
         : {}),
-      ...(v.family === 'origin'
-        ? { peakDemandKWh: flow(peakDemand), peakGridKWh: flow(peakGrid) }
+      ...(v.family === 'agl-rewards'
+        ? {
+            middayChargeKWh: flow(middayCharge),
+            overnightChargeKWh: flow(paidCharge - middayCharge),
+          }
+        : {}),
+      ...(v.family === 'origin' || v.family === 'agl-rewards'
+        ? { peakDemandKWh: v.purchases ? flow(peakDemand) : null, peakGridKWh: flow(peakGrid) }
         : {}),
       ...(v.family === 'dodo' ? { beforeNoonHouseKWh: quantity(beforeNoonHouse, count) } : {}),
       freeHouseKWh: flow(freeHouse),
@@ -211,7 +220,7 @@ function season(
                     'eligible-stored-solar',
                     benefits.eveningIncentive ? 'inclusive-incentive' : 'base-only',
                   ]
-                : v.family === 'origin'
+                : singleWindow
                   ? ['eligible-stored-solar', 'single-per-window']
                   : ['eligible-stored-solar', 'daily-tiers'],
             },
@@ -223,7 +232,7 @@ function season(
         : {}),
       purchasesAUD: adjusted || missingFlows ? null : aud(purchases, count),
       supplyAUD: supply === null ? null : aud(supply, count),
-      ...(timer || v.family === 'origin'
+      ...(timer || singleWindow
         ? {
             daytimeCreditAUD: saleHolds.size || daytime === null ? null : aud(daytime, count),
             displacedCreditAUD: saleHolds.size
@@ -239,8 +248,8 @@ function season(
   }
 }
 
-function evaluate(
-  v: Version,
+function evaluate<T extends Offer>(
+  v: T,
   samples: Sample[],
   at: number,
   date: string,
@@ -253,8 +262,10 @@ function evaluate(
   const adjusted = 'importBasis' in v
   const exclusions: string[] = []
   if ('requires' in v) {
-    if (!home.solar) exclusions.push('requires-solar')
-    if (!home.battery) exclusions.push('requires-battery')
+    for (const item of v.requires) {
+      if (item === 'solar' && !home.solar) exclusions.push('requires-solar')
+      if (item === 'battery' && !home.battery) exclusions.push('requires-battery')
+    }
   }
   const summer = season(v, samples, 'summer', credit, exclusions, q, percent)
   const winter = season(v, samples, 'winter', credit, exclusions, q, percent)
@@ -263,9 +274,11 @@ function evaluate(
     summary: { netAUD },
   } of [summer, winter])
     if (netAUD.status === 'held') for (const reason of netAUD.reasons) holds.add(reason)
-  if (v.controlledLoad) holds.add('controlled-load')
-  if (v.family === 'origin' && !home.solar) holds.add('access-without-solar')
-  if (v.effectiveTo && Date.parse(v.effectiveTo) < at + 365 * 86400000) holds.add('offer-end')
+  if ('controlledLoad' in v && v.controlledLoad) holds.add('controlled-load')
+  const checkAccess = (v.family === 'origin' || v.family === 'agl-rewards') && !home.solar
+  if (checkAccess) holds.add('access-without-solar')
+  if ('effectiveTo' in v && v.effectiveTo && Date.parse(v.effectiveTo) < at + 365 * 86400000)
+    holds.add('offer-end')
   const r = v.retailer
   if (
     (r.basis === 'listed' || (r.basis === 'timed' && 'applies' in r)) &&
@@ -321,6 +334,16 @@ function evaluate(
       'benefit-interactions',
       'gst-basis',
     )
+  if (v.family === 'agl-rewards') {
+    checks.push(
+      'quote-at-address',
+      'solar-battery',
+      'digital-meter',
+      'no-government-feed-in',
+      'inverter-or-export-limit-per-phase',
+      'stored-solar-rights',
+    )
+  }
   if (v.family === 'origin') {
     checks.push(
       'smart-meter',
@@ -330,9 +353,9 @@ function evaluate(
       'stored-solar-rights',
       'export-limits',
     )
-    if (!home.solar) checks.push('access-without-solar')
-    if (v.controlledLoad && !v.circuit) checks.push('circuit-terms')
   }
+  if (checkAccess) checks.push('access-without-solar')
+  if (v.family === 'origin' && v.controlledLoad && !v.circuit) checks.push('circuit-terms')
   if (v.family === 'dodo')
     checks.push(
       'smart-meter',
@@ -342,8 +365,9 @@ function evaluate(
       'inverter-limit',
     )
   if (v.family === 'flow-4free') checks.push('hourly-cap-wording', 'shared-free-window')
-  if (v.government.length) checks.push('government-eligibility', 'scheme-combination')
-  if (v.controlledLoad) checks.push('controlled-load')
+  if ('government' in v && v.government.length)
+    checks.push('government-eligibility', 'scheme-combination')
+  if ('controlledLoad' in v && v.controlledLoad) checks.push('controlled-load')
   if (v.family === 'free4') checks.push('fair-use')
   return {
     annual,
@@ -360,6 +384,7 @@ function evaluate(
       ...(v.family === 'four4free'
         ? { paymentDiscountPercent: percent, discountEligibility: 'unknown' }
         : {}),
+      ...(v.family === 'agl-rewards' ? { assumedClock: 'LOCAL' } : {}),
       ...(v.family === 'solarmax'
         ? { assumedClock: q.solarMaxClock, resetAssumption: 'contract-midnight' }
         : {}),
@@ -375,7 +400,7 @@ function evaluate(
 
 // Compare like circuits only. A general-use winter example can help inspect
 // a controlled-load version without ever providing a whole-home annual pick.
-function suggest(rows: ReturnType<typeof evaluate>[], circuit: 'yes' | 'no' | 'unsure') {
+function suggest(rows: ReturnType<typeof evaluate<Version>>[], circuit: 'yes' | 'no' | 'unsure') {
   const matches = rows.filter(
     (r) =>
       r.result.facts.family === 'free4' &&
@@ -421,7 +446,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
     )
     .map((v) => evaluate(v, samples, at, date, q, settings))
   return {
-    version: 8,
+    version: 9,
     catalogueId: c.catalogueId,
     rulesId: c.rulesId,
     at: q.at,
@@ -433,7 +458,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
       localHours:
         q.solarMaxClock === 'LOCAL' || !rows.some((row) => row.result.facts.family === 'solarmax'),
       solarMaxClock: q.solarMaxClock,
-      purchaseUpliftPercent: 10,
+      archivedPurchaseUpliftPercent: 10,
       constantFixedRates: true,
       feesExcluded: true,
       conditionalStoredSales:
@@ -444,6 +469,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
       conditionalGridCharging: q.home.battery && q.gridCharging !== 'decline',
     },
     versions: Object.fromEntries(rows.map((r) => [r.result.facts.key, r.result])),
+    quote: supported && c.quote ? evaluate(c.quote, samples, at, date, q, settings).result : null,
     free4: suggest(rows, q.circuit),
   }
 }

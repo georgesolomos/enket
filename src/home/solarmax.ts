@@ -69,7 +69,7 @@ export function solarMaxDay(
   const shoulderLoad = g.shoulder
   // The winter timer can begin at 10:30. Keep the PV-only half hour
   // clear if it already has a surplus. Heating runs 11–15 regardless.
-  if (s.buy(21) === 'midday') room += f.before11Room
+  if (s.buy(21) === 'midday') room += f.tenTo11Room / 2n
   for (let slot = 22; slot < 30; slot++) {
     const band = s.buy(slot)
     g[band] += f.midday / 8n

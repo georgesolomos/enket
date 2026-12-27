@@ -4,6 +4,7 @@ import {
   flatPurchases,
   price,
   type Version,
+  type Quote,
   type Four4freeTerms,
 } from '../home/catalogue.ts'
 import { aglStandingTerms } from './agl-standing.ts'
@@ -209,6 +210,7 @@ export function buildCatalogue(
   observedAt: string,
   inputs: readonly { capture: Capture; selection: Selection }[],
   active: readonly CreditCorrection[],
+  quote: Quote | null = null,
 ) {
   const targets: Scope[] = []
   for (const decision of active) {
@@ -222,6 +224,6 @@ export function buildCatalogue(
   const versions = inputs.map(({ capture, selection }) =>
     project(observe(capture, area), selection, active),
   )
-  const content = { schema: 'home-8', rulesId: 'adelaide-8', ...area, observedAt, versions }
+  const content = { schema: 'home-9', rulesId: 'adelaide-9', ...area, observedAt, versions, quote }
   return catalogue.parse({ ...content, catalogueId: hash(canonical(content)) })
 }

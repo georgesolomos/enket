@@ -382,9 +382,9 @@ export type AglStandingTerms = Omit<z.infer<typeof aglStanding>, keyof z.infer<t
 
 // The three Battery Earner revisions share general hours. A separate
 // circuit is evidence for the household to check, never a refill source.
-const originHours = z.strictObject({ from: z.literal('17:00'), until: z.literal('21:00') })
+const eveningHours = z.strictObject({ from: z.literal('17:00'), until: z.literal('21:00') })
 export const originPurchases = purchases
-  .extend({ peakWindow: originHours })
+  .extend({ peakWindow: eveningHours })
   .refine(
     (p) =>
       p.unit === 'KWH' &&
@@ -433,7 +433,7 @@ const origin = identity
       basis: z.literal('timed'),
       pricing: z.literal('single-per-window'),
       outsideAUDPerKWh: price.nullable(),
-      evening: originHours.extend({ audPerKWh: price.nullable() }).nullable(),
+      evening: eveningHours.extend({ audPerKWh: price.nullable() }).nullable(),
     }),
   })
   .refine((v) =>
@@ -448,6 +448,40 @@ const origin = identity
 export type OriginVersion = z.infer<typeof origin>
 export type OriginTerms = Omit<OriginVersion, keyof z.infer<typeof identity>>
 
+// One supplementary quote, with no archive identity, availability dates or
+// circuit evidence. Only the supplied hours and prices belong to this key.
+const quote = z.strictObject({
+  key: z.literal('agl-battery-rewards-5000'),
+  family: z.literal('agl-rewards'),
+  source: z.literal('supplementary-quote'),
+  postcode: z.literal('5000'),
+  distributor: z.literal('SA Power Networks'),
+  usage: z.literal('TIME_OF_USE'),
+  requires: z.tuple([z.literal('battery'), z.literal('digital-meter')]),
+  purchaseGST: z.literal('included'),
+  supplyAUD: z.literal('1.74603').nullable(),
+  purchases: z
+    .strictObject({
+      unit: z.literal('KWH'),
+      peak: z.literal('0.48004'),
+      morningPeak: z.strictObject({ from: z.literal('06:00'), until: z.literal('10:00') }),
+      peakWindow: z.strictObject({ from: z.literal('15:00'), until: z.literal('01:00') }),
+      oneTo6: z.literal('0.31207'),
+      midday: z.literal('0.22055'),
+      refillWindow: z.strictObject({ from: z.literal('10:00'), until: z.literal('15:00') }),
+    })
+    .nullable(),
+  retailer: z.strictObject({
+    basis: z.literal('timed'),
+    pricing: z.literal('single-per-window'),
+    outsideAUDPerKWh: z.literal('0.01').nullable(),
+    evening: eveningHours.extend({ audPerKWh: z.literal('0.26').nullable() }).nullable(),
+  }),
+  inverterOrExportLimitKVAPerPhase: z.literal(10),
+  vpp: z.strictObject({ enrolment: z.literal('separate'), selfScheduling: z.literal(true) }),
+})
+export type Quote = z.infer<typeof quote>
+
 const version = z
   .union([fixed, adjusted, zerohero, four4free, solarmax, dodo, aglStanding, origin])
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
@@ -455,14 +489,16 @@ export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
 export const catalogue = z
   .strictObject({
-    schema: z.literal('home-8'),
-    rulesId: z.literal('adelaide-8'),
+    schema: z.literal('home-9'),
+    rulesId: z.literal('adelaide-9'),
     catalogueId: digest,
     observedAt: instant,
     postcode: z.literal('5000'),
     distributor: z.literal('SA Power Networks'),
-    versions: z.array(version).min(1),
+    versions: z.array(version),
+    quote: quote.nullable(),
   })
+  .refine(({ versions, quote }) => versions.length > 0 || quote !== null, 'Empty catalogue')
   .refine(
     ({ versions }) =>
       new Set(versions.map((v) => v.key)).size === versions.length &&
@@ -472,3 +508,4 @@ export const catalogue = z
   )
 export type Catalogue = z.infer<typeof catalogue>
 export type Version = z.infer<typeof version>
+export type Offer = Version | Quote

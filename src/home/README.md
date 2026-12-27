@@ -1,8 +1,8 @@
 # P9 household comparison pilot
 
-[The first five versions](../../test/home-fixture.ts) answer two questions for Adelaide 5000. Does the retailer credit make the two general Free 4 versions comparable for solar only? Does a paid refill change the winter choice for battery only? Future X Anytime provides a separate flat control. The [three Flow versions](#flow-power) show how a household can weigh winter charging against summer sales even when it cannot estimate the bill. [Both standard ZEROHERO circuits](#standard-zerohero) show what a household could do while managing the battery itself. [FOUR4FREE](#four4free) shows when paying on time changes the choice. [SolarMax](#solarmax) shows when to check the clock before choosing a plan. [Dodo Solar Sharer](#dodo-solar-sharer) shows how much heating falls outside a later free window. [AGL Standing Offer](#agl-standing-offer) shows when a flat export credit changes the choice between two nearly identical purchase rates. [Origin Battery Earner](#origin-battery-earner) shows how much to buy overnight when the peak begins an hour after evening demand starts.
+[The first five versions](../../test/home-fixture.ts) answer two questions for Adelaide 5000. Does the retailer credit make the two general Free 4 versions comparable for solar only? Does a paid refill change the winter choice for battery only? Future X Anytime provides a separate flat control. The [three Flow versions](#flow-power) show how a household can weigh winter charging against summer sales even when it cannot estimate the bill. [Both standard ZEROHERO circuits](#standard-zerohero) show what a household could do while managing the battery itself. [FOUR4FREE](#four4free) shows when paying on time changes the choice. [SolarMax](#solarmax) shows when to check the clock before choosing a plan. [Dodo Solar Sharer](#dodo-solar-sharer) shows how much heating falls outside a later free window. [AGL Standing Offer](#agl-standing-offer) shows when a flat export credit changes the choice between two nearly identical purchase rates. [Origin Battery Earner](#origin-battery-earner) shows how much to buy overnight when the peak begins an hour after evening demand starts. The [AGL Battery Rewards quote](#agl-battery-rewards) shows when a cheaper refill can outweigh a lower evening credit.
 
-Run the [catalogue](../../test/catalogue.test.ts), [household](../../test/home.test.ts), [Flow](../../test/flow.test.ts), [ZEROHERO](../../test/zerohero.test.ts), [FOUR4FREE](../../test/four4free.test.ts), [SolarMax](../../test/solarmax-home.test.ts), [Dodo](../../test/dodo.test.ts), [AGL Standing Offer](../../test/agl-standing.test.ts) and [Origin](../../test/origin.test.ts) tests with `mise exec -- node --test test/catalogue.test.ts test/home.test.ts test/flow.test.ts test/zerohero.test.ts test/four4free.test.ts test/solarmax-home.test.ts test/dodo.test.ts test/agl-standing.test.ts test/origin.test.ts`. To inspect the test scenario locally from the repository root, run
+Run the [catalogue](../../test/catalogue.test.ts), [household](../../test/home.test.ts), [Flow](../../test/flow.test.ts), [ZEROHERO](../../test/zerohero.test.ts), [FOUR4FREE](../../test/four4free.test.ts), [SolarMax](../../test/solarmax-home.test.ts), [Dodo](../../test/dodo.test.ts), [AGL Standing Offer](../../test/agl-standing.test.ts), [Origin](../../test/origin.test.ts) and [AGL Battery Rewards](../../test/agl-rewards.test.ts) tests with `mise exec -- node --test test/catalogue.test.ts test/home.test.ts test/flow.test.ts test/zerohero.test.ts test/four4free.test.ts test/solarmax-home.test.ts test/dodo.test.ts test/agl-standing.test.ts test/origin.test.ts test/agl-rewards.test.ts`. To inspect the test scenario locally from the repository root, run
 
 ```sh
 mise exec -- node --input-type=module <<'JS'
@@ -31,7 +31,7 @@ JS
 
 For Free 4 the 24 kWh shared threshold is an explicit example. Its source zero tier has no volume. Free 4 uses 11 am–3 pm, with possible refills at 10–11 am, 3–4 pm and 4–6 am. Preserve the household load and replace only dearer later purchases after losses. No stored sales on flat credits, so Balanced and Maximise earnings coincide. This is a repeating energy balance with advance knowledge of the day. It cannot verify chronological dispatch.
 
-Seasonal flows are daily AC kWh means. Costs are AUD per day or per 365-day example. The 10% illustrative purchase and supply uplift excludes credits. Integer ratios preserve energy, efficiency and price precision through aggregation and ranking. Return decimal strings to 12 places at most. Zero direct sales need no credit. An unavailable input holds dependent amounts. Separate controlled-load circuits stay unpriced. Future X assumes the missing purchase unit is kWh and uses its undated 3¢ credit conditionally. The example withholds its annual amount because the listed end falls inside the next 365 days.
+Seasonal flows are daily AC kWh means. Costs are AUD per day or per 365-day example. The illustrative 10% uplift applies only to archived purchases and supply. The AGL quote already includes GST. Export credits receive no uplift. Integer ratios preserve energy, efficiency and price precision through aggregation and ranking. Return decimal strings to 12 places at most. Zero direct sales need no credit. An unavailable input holds dependent amounts. Separate controlled-load circuits stay unpriced. Future X assumes the missing purchase unit is kWh and uses its undated 3¢ credit conditionally. The example withholds its annual amount because the listed end falls inside the next 365 days.
 
 **Intentional difference from the prototype** · Without a correction the four stale Free 4 listings support no solar-only suggestion. The page separately assumes 1¢ on 704475. Applying the test fact to all four makes 704473 cheaper by $281.2106 in purchases. No household access, battery export permission or real settlement follows. Keep the [isolated experiment](../../audit/p8b.md#reproduce-the-experiment) separate.
 
@@ -159,4 +159,39 @@ The illustrative 10% uplift gives $1.8403/day supply, 58.96¢/kWh peak and 33¢ 
 
 **What to confirm.** Check Type 4 or 4a metering, network tariff, net metering, absence of a premium feed-in tariff, the 50 kW inverter or export limit, scheduling and stored-solar rights. The three OTHER conditions leave access without solar unanswered. The comparison keeps daily examples and holds the annual amount in that case. No preset establishes eligibility or permission.
 
-**Compatibility.** Rebuild as `home-8` with `adelaide-8` rules for result version 8. The sixteen earlier rows retain their results with the original settings. Only allowlisted facts and local requests reach the worker. The supplementary AGL Battery Rewards quote, private v1 report format and prototype remain separate.
+## AGL Battery Rewards
+
+**What happens at midnight?** The [postcode 5000 quote](../../design/README.md#agl-and-origin-evening-exports) charges 48.004¢/kWh at 6–10 am and 3 pm–1 am. All 8 kWh of the 4–8 pm load and the first 1 kWh of the following midnight–4 am load fall at peak. The remaining 3 kWh cost 31.207¢/kWh. Supply is $1.74603/day. All these prices and the 22.055¢/kWh daytime rate include GST.
+
+| Battery only, 32 kWh usable, winter | Set and forget | Balanced or Maximise earnings |
+| --- | ---: | ---: |
+| 10 am–3 pm grid charging | 0 kWh | 11.2 kWh |
+| Delivered after losses | 0 kWh | 10.108 kWh |
+| Peak purchases | 9 kWh | 0 kWh |
+| Other overnight purchases | 3 kWh | 1.892 kWh |
+| Day including supply | $11.15 | $8.95 |
+
+The 6 kW connection leaves 6 kWh for charging from 10–11 am. Heating and household demand leave another 1.3 kWh per hour for four hours. At 95% efficiency each way the battery covers all 9 kWh of peak use first. A smaller inverter can leave room for an additional 4–6 am refill to cover peak demand. The [day calculation](day.ts) limits discharge separately for the evening and overnight loads. Grid energy never earns an export credit.
+
+**Which plan could cost less?** With 10 kW solar and 32 kWh usable storage, Balanced shifts 8.25 kWh of spare solar to 6–9 pm within the 5–9 pm window. The 26¢ total rate earns $2.145 and displaces about 9.14¢ of direct credit at 1¢. Origin earns $2.2275 at 27¢. Origin costs less in summer, but AGL’s cheaper refill helps in winter. The quote gives a **$0.70 summer daily credit, $3.00 winter daily cost and $422.81 annual example** against Origin’s $452.09. SolarMax beats both on Balanced. Maximise earnings puts the quote just $1.89 ahead of SolarMax over the example year. Check address-specific prices and stored-solar rights before relying on that margin.
+
+**What to confirm.** The worked quote requires a battery. A battery-only home retains daily examples pending confirmation of access without solar. Confirm digital metering, the network tariff, absence of a government feed-in tariff and the inverter or export limit of 10 kVA per phase. The example’s kW settings cannot establish compliance. The household schedules exports and VPP enrolment is separate. No controlled-load terms were quoted. Eligibility, charging and export permissions remain unconfirmed.
+
+**How to reproduce it.** Pass the [portable quote](../../test/agl-rewards-fixture.ts) as the fourth argument to `buildCatalogue`. It can stand alone or accompany archived selections. The quote changes the catalogue ID and has its own key under `result.quote.facts`. It has no regulator ID, inferred validity dates or archive provenance. Omitting it or comparing outside 5000 returns `quote: null`. The [tests](../../test/agl-rewards.test.ts) cover all four homes, missing inputs, vetoes and the nineteen archived results.
+
+```sh
+mise exec -- node --input-type=module <<'JS'
+import { compareHome } from './src/engine.ts'
+import { buildCatalogue } from './src/ingest/catalogue.ts'
+import { at } from './test/home-fixture.ts'
+import { aglRewards } from './test/agl-rewards-fixture.ts'
+
+const source = buildCatalogue(at, [], [], aglRewards())
+for (const solar of [false, true]) {
+  const { quote } = compareHome(source, { at, home: { postcode: '5000', solar, battery: true } })
+  console.log(quote.winter.peakDemandKWh, quote.winter.middayChargeKWh, quote.annualAUD)
+}
+JS
+```
+
+**Compatibility.** Rebuild as `home-9` with `adelaide-9` rules for result version 9. The uplift assumption is now `archivedPurchaseUpliftPercent`. The nineteen archived rows stay in `versions`, including AGL Standing Offer. Only allowlisted facts and local requests reach the worker. The private v1 report format and prototype are unchanged.
