@@ -35,7 +35,7 @@ export function singleRate(bands: readonly Band[], ...hours: string[]) {
   return rates[0]!.unitPrice
 }
 
-export const timed = (period: 'P1D' | 'P1Y', volume: 15 | 30 = 15) =>
+export const timed = (period: 'P1D' | 'P1Y', volume: 15 | 30 | 'any' = 15) =>
   z.array(
     z.object({
       payerType: z.literal('RETAILER'),
@@ -52,7 +52,7 @@ export const timed = (period: 'P1D' | 'P1Y', volume: 15 | 30 = 15) =>
           rates: z.tuple([
             z.object({
               measureUnit: z.literal('KWH'),
-              volume: z.literal(volume).optional(),
+              volume: (volume === 'any' ? z.number().positive() : z.literal(volume)).optional(),
               unitPrice: price.nullable().catch(null).optional(),
             }),
           ]),

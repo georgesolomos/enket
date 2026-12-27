@@ -7,6 +7,7 @@ import {
   type Four4freeTerms,
 } from '../home/catalogue.ts'
 import { aglStandingTerms } from './agl-standing.ts'
+import { originTerms } from './origin.ts'
 import { dodoTerms } from './dodo.ts'
 import { solarMaxTerms } from './solarmax.ts'
 import { adjustedTerms } from './adjusted.ts'
@@ -36,7 +37,10 @@ export type Selection = {
   fairUseExampleKWh: 24 | null
 }
 
-function purchases(o: Observation, family: Selection['family']): Version['purchases'] {
+function purchases(
+  o: Observation,
+  family: 'free4' | 'anytime',
+): ReturnType<typeof flatPurchases> | null {
   const c = o.detail.electricityContract
   const [period] = c.tariffPeriod
   if (
@@ -127,6 +131,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
   if (
     !sameScope(scope, s.scope) ||
     d.brand !== scope.endpoint ||
+    (d.brand === 'origin') !== (family === 'origin') ||
     (d.brand === 'agl') !== (family === 'agl-standing') ||
     (d.brand === 'dodo') !== (family === 'dodo') ||
     (d.brand === 'covau') !== (family === 'solarmax') ||
@@ -165,6 +170,11 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     }
   }
   if (s.signupNote !== undefined) throw Error('Unexpected sign-up note')
+  if (family === 'origin') {
+    if (fairUseExampleKWh !== null || s.eveningOrder !== undefined)
+      throw Error('Unexpected Origin assumptions')
+    return { ...identity, endpoint: 'origin', ...originTerms(d, controlledLoad) }
+  }
   if (family === 'agl-standing') {
     if (controlledLoad || fairUseExampleKWh !== null || s.eveningOrder !== undefined)
       throw Error('Unexpected AGL Standing Offer assumptions')
@@ -212,6 +222,6 @@ export function buildCatalogue(
   const versions = inputs.map(({ capture, selection }) =>
     project(observe(capture, area), selection, active),
   )
-  const content = { schema: 'home-7', rulesId: 'adelaide-7', ...area, observedAt, versions }
+  const content = { schema: 'home-8', rulesId: 'adelaide-8', ...area, observedAt, versions }
   return catalogue.parse({ ...content, catalogueId: hash(canonical(content)) })
 }

@@ -62,6 +62,17 @@ function paymentPercent(v: Version, payment: Settings['payment']) {
   return onTimePercent === null || extra === null ? null : onTimePercent + extra
 }
 
+function purchasesForDay(
+  v: Version,
+  f: Sample,
+  timer: ReturnType<typeof schedule> | null,
+  assumeDailyTier: boolean,
+): ReturnType<typeof day | typeof refill | typeof solarMaxDay> {
+  if ('importBasis' in v) return refill(v, f)
+  if (v.family === 'solarmax') return solarMaxDay(v, f, timer!)
+  return day(v, f, assumeDailyTier)
+}
+
 function season(
   v: Version,
   samples: Sample[],
@@ -86,6 +97,8 @@ function season(
   const excluded = exclusions.length > 0
   const holds = new Set(exclusions)
   if (adjusted) holds.add(v.importBasis === 'adjusted' ? 'adjusted-imports' : 'import-terms')
+  let peakDemand = 0n,
+    peakGrid = 0n
   let beforeNoonHouse = 0n
   let freeHouse = 0n,
     freeCharge = 0n,
@@ -118,15 +131,15 @@ function season(
       }
     } else direct += f.direct * n
     if (v.family === 'dodo') beforeNoonHouse += (f.midday / 4n) * n
-    const d = adjusted
-      ? refill(v, f)
-      : v.family === 'solarmax'
-        ? solarMaxDay(v, f, timer!)
-        : day(v, f, benefits.assumeDailyTier)
+    const d = purchasesForDay(v, f, timer, benefits.assumeDailyTier)
     if (d.hold) {
       missingFlows = true
       holds.add(d.hold)
       continue
+    }
+    if ('peakUsage' in d) {
+      peakDemand += d.peakUsage.demand * n
+      peakGrid += d.peakUsage.grid * n
     }
     freeHouse += d.freeHouse * n
     freeCharge += d.freeCharge * n
@@ -176,6 +189,9 @@ function season(
             },
           }
         : {}),
+      ...(v.family === 'origin'
+        ? { peakDemandKWh: flow(peakDemand), peakGridKWh: flow(peakGrid) }
+        : {}),
       ...(v.family === 'dodo' ? { beforeNoonHouseKWh: quantity(beforeNoonHouse, count) } : {}),
       freeHouseKWh: flow(freeHouse),
       freeChargeKWh: flow(freeCharge),
@@ -195,7 +211,9 @@ function season(
                     'eligible-stored-solar',
                     benefits.eveningIncentive ? 'inclusive-incentive' : 'base-only',
                   ]
-                : ['eligible-stored-solar', 'daily-tiers'],
+                : v.family === 'origin'
+                  ? ['eligible-stored-solar', 'single-per-window']
+                  : ['eligible-stored-solar', 'daily-tiers'],
             },
       ...(hero
         ? { lowImportRewardAUD: missingFlows || missingReward ? null : aud(reward, count) }
@@ -205,7 +223,7 @@ function season(
         : {}),
       purchasesAUD: adjusted || missingFlows ? null : aud(purchases, count),
       supplyAUD: supply === null ? null : aud(supply, count),
-      ...(timer
+      ...(timer || v.family === 'origin'
         ? {
             daytimeCreditAUD: saleHolds.size || daytime === null ? null : aud(daytime, count),
             displacedCreditAUD: saleHolds.size
@@ -246,6 +264,7 @@ function evaluate(
   } of [summer, winter])
     if (netAUD.status === 'held') for (const reason of netAUD.reasons) holds.add(reason)
   if (v.controlledLoad) holds.add('controlled-load')
+  if (v.family === 'origin' && !home.solar) holds.add('access-without-solar')
   if (v.effectiveTo && Date.parse(v.effectiveTo) < at + 365 * 86400000) holds.add('offer-end')
   const r = v.retailer
   if (
@@ -302,6 +321,18 @@ function evaluate(
       'benefit-interactions',
       'gst-basis',
     )
+  if (v.family === 'origin') {
+    checks.push(
+      'smart-meter',
+      'net-metering',
+      'no-premium-feed-in',
+      'inverter-or-export-limit',
+      'stored-solar-rights',
+      'export-limits',
+    )
+    if (!home.solar) checks.push('access-without-solar')
+    if (v.controlledLoad && !v.circuit) checks.push('circuit-terms')
+  }
   if (v.family === 'dodo')
     checks.push(
       'smart-meter',
@@ -390,7 +421,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
     )
     .map((v) => evaluate(v, samples, at, date, q, settings))
   return {
-    version: 7,
+    version: 8,
     catalogueId: c.catalogueId,
     rulesId: c.rulesId,
     at: q.at,

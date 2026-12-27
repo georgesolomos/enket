@@ -379,15 +379,84 @@ const aglStanding = identity
   )
 export type AglStandingTerms = Omit<z.infer<typeof aglStanding>, keyof z.infer<typeof identity>> &
   z.infer<typeof aglStandingRevision>
+
+// The three Battery Earner revisions share general hours. A separate
+// circuit is evidence for the household to check, never a refill source.
+const originHours = z.strictObject({ from: z.literal('17:00'), until: z.literal('21:00') })
+export const originPurchases = purchases
+  .extend({ peakWindow: originHours })
+  .refine(
+    (p) =>
+      p.unit === 'KWH' &&
+      p.midday === p.shoulder &&
+      p.shoulder === p.midnightTo6 &&
+      priceUnits(p.peak)! > priceUnits(p.midday)! &&
+      priceUnits(p.midday)! > 0n,
+    { when: ({ issues }) => issues.length === 0 },
+  )
+const circuit = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('flat'), supplyAUD: price, audPerKWh: price }),
+  z.strictObject({
+    kind: z.literal('timed'),
+    applies: dates,
+    supplyAUD: price,
+    daytime: z.strictObject({
+      from: z.literal('09:30'),
+      until: z.literal('16:30'),
+      audPerKWh: price,
+    }),
+    overnight: z.strictObject({
+      from: z.literal('23:30'),
+      until: z.literal('06:30'),
+      audPerKWh: price,
+    }),
+    outsideAUDPerKWh: price,
+  }),
+])
+export const originRevisions = [
+  { planId: 'ORI1214874MRE1@EME', lastUpdated: '2026-10-27T02:32:35.800Z', kind: 'general' },
+  { planId: 'ORI1206310MRE1@EME', lastUpdated: '2026-10-27T02:32:35.846Z', kind: 'flat' },
+  { planId: 'ORI1214875MRE1@EME', lastUpdated: '2026-10-27T02:32:35.766Z', kind: 'timed' },
+] as const
+const origin = identity
+  .extend({
+    family: z.literal('origin'),
+    endpoint: z.literal('origin'),
+    controlledLoad: z.boolean(),
+    circuit: circuit.nullable(),
+    meterTypes: z.tuple([z.literal('Type 4'), z.literal('Type 4a')]),
+    inverterOrExportLimitKW: z.literal(50),
+    government: z.tuple([]),
+    fairUseExampleKWh: z.null(),
+    purchases: originPurchases.nullable(),
+    retailer: z.strictObject({
+      basis: z.literal('timed'),
+      pricing: z.literal('single-per-window'),
+      outsideAUDPerKWh: price.nullable(),
+      evening: originHours.extend({ audPerKWh: price.nullable() }).nullable(),
+    }),
+  })
+  .refine((v) =>
+    originRevisions.some(
+      (r) =>
+        r.planId === v.planId &&
+        r.lastUpdated === v.lastUpdated &&
+        v.controlledLoad === (r.kind !== 'general') &&
+        (!v.circuit || v.circuit.kind === r.kind),
+    ),
+  )
+export type OriginVersion = z.infer<typeof origin>
+export type OriginTerms = Omit<OriginVersion, keyof z.infer<typeof identity>>
+
 const version = z
-  .union([fixed, adjusted, zerohero, four4free, solarmax, dodo, aglStanding])
+  .union([fixed, adjusted, zerohero, four4free, solarmax, dodo, aglStanding, origin])
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
 export const catalogue = z
   .strictObject({
-    schema: z.literal('home-7'),
-    rulesId: z.literal('adelaide-7'),
+    schema: z.literal('home-8'),
+    rulesId: z.literal('adelaide-8'),
     catalogueId: digest,
     observedAt: instant,
     postcode: z.literal('5000'),

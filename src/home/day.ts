@@ -210,6 +210,18 @@ export function day(v: Exclude<Version, { family: 'solarmax' }>, f: Day, assumeD
   const peak = priceUnits(p.peak)!,
     night = priceUnits(p.midnightTo6)!,
     shoulder = priceUnits(p.shoulder)!
+  // Split the uniform 16–20 load and its inverter-limited target at
+  // the tariff boundary. The early hour costs the same as overnight.
+  const peakHours =
+    'peakWindow' in p
+      ? BigInt(
+          Math.min(20, Number(p.peakWindow.until.slice(0, 2))) -
+            Math.max(16, Number(p.peakWindow.from.slice(0, 2))),
+        )
+      : 4n
+  const peakDemand = (eveningDemand * peakHours) / 4n
+  const peakTarget = (f.peakTarget * peakHours) / 4n
+  const otherDemand = overnightDemand + eveningDemand - peakDemand
   let remaining = f.needed - freeCharge
   let storedInput = f.solarCharge + freeCharge
   let paidCharge = 0n,
@@ -217,7 +229,7 @@ export function day(v: Exclude<Version, { family: 'solarmax' }>, f: Day, assumeD
   // Prefer the cheaper refill. At equality avoid charging and losses.
   const topUp = (rate: bigint, room: bigint) => {
     if (!f.paid || rate * 400n >= peak * 361n) return
-    const load = rate * 400n < night * 361n ? f.peakTarget + f.nightTarget : f.peakTarget
+    const load = rate * 400n < night * 361n ? f.peakTarget + f.nightTarget : peakTarget
     const add = min(room, min(remaining, positive(inputFor(load) - storedInput)))
     paidCharge += add
     paidCost += add * rate
@@ -230,14 +242,21 @@ export function day(v: Exclude<Version, { family: 'solarmax' }>, f: Day, assumeD
   topUp(night, f.nightRoom)
   if (v.family === 'free4' && shoulder >= night) topUp(shoulder, f.shoulderRoom)
   const delivered = outputFor(storedInput)
-  const peakGrid = eveningDemand - min(delivered, f.peakTarget)
-  const nightGrid = overnightDemand - positive(delivered - f.peakTarget)
+  const peakGrid = peakDemand - min(delivered, peakTarget)
+  const otherGrid = otherDemand - positive(delivered - peakTarget)
   const purchases =
     (peakGrid * peak +
-      nightGrid * night +
+      otherGrid * night +
       paidCost +
       (before + excess) * shoulder +
       (house - excess) * priceUnits(p.midday)!) *
     11n
-  return { freeHouse, freeCharge, paidCharge, delivered, purchases }
+  return {
+    freeHouse,
+    freeCharge,
+    paidCharge,
+    delivered,
+    purchases,
+    peakUsage: { demand: peakDemand, grid: peakGrid },
+  }
 }

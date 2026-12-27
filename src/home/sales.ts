@@ -2,6 +2,7 @@ import { priceUnits } from '../billing/money.ts'
 import type {
   AdjustedVersion,
   Four4freeVersion,
+  OriginVersion,
   SolarMaxVersion,
   ZeroheroVersion,
 } from './catalogue.ts'
@@ -14,6 +15,11 @@ type Tiered =
   | SolarMaxVersion['retailer']
 type Tiers = Omit<NonNullable<Tiered['evening']>, 'from' | 'until'>
 
+// To deliver one stored kWh, forgo 400/361 kWh of direct exports.
+// At equality leave the energy for direct sale.
+const worthwhile = (price: string, displaced: string) =>
+  priceUnits(price)! * 361n > priceUnits(displaced)! * 400n
+
 // Non-stacking daily tiers. Missing prices hold only positive dependent
 // quantities. Never shift energy for an explicitly zero return.
 export function eveningSale(offered: bigint, tiers: Tiers | null, displaced = '0') {
@@ -22,16 +28,13 @@ export function eveningSale(offered: bigint, tiers: Tiers | null, displaced = '0
   if (!tiers?.dailyOrder) return { hold: 'evening-tiers' } as const
   const { firstAUDPerKWh: first, tailAUDPerKWh: tail } = tiers
   if (first === null) return { hold: 'first-price' } as const
-  // To deliver one stored kWh, forgo 400/361 kWh of direct exports.
-  // At equality leave the energy for direct sale.
-  const worthwhile = (price: string) => priceUnits(price)! * 361n > priceUnits(displaced)! * 400n
-  if (!worthwhile(first)) return none
+  if (!worthwhile(first, displaced)) return none
   const block = BigInt(tiers.firstKWh) * kWh
   const base = min(block, offered)
   const credit = creditFor(base, first)
   if (offered === base) return { sold: base, credit }
   if (tail === null) return { hold: 'tail-price' } as const
-  if (!worthwhile(tail)) return { sold: base, credit }
+  if (!worthwhile(tail, displaced)) return { sold: base, credit }
   return { sold: offered, credit: credit + creditFor(offered - base, tail) }
 }
 
@@ -53,13 +56,26 @@ function inclusiveSale(offered: bigint, r: ZeroheroVersion['retailer'], enabled:
   })
 }
 
-export function solarSale(r: Tiered | ZeroheroVersion['retailer'], f: Sample, incentive: boolean) {
+function singleSale(offered: bigint, r: OriginVersion['retailer'], displaced: string) {
+  const rate = r.evening?.audPerKWh
+  if (rate == null) return { hold: 'evening-price' } as const
+  const sold = worthwhile(rate, displaced) ? offered : 0n
+  return { sold, credit: creditFor(sold, rate) }
+}
+
+export function solarSale(
+  r: Tiered | OriginVersion['retailer'] | ZeroheroVersion['retailer'],
+  f: Sample,
+  incentive: boolean,
+) {
   if (f.offered === 0n) return { sold: 0n, credit: 0n, direct: f.direct }
   if (r.outsideAUDPerKWh === null) return { hold: 'daytime-price' } as const
   const sale =
     'base' in r
       ? inclusiveSale(f.offered, r, incentive)
-      : eveningSale(f.offered, r.evening, r.outsideAUDPerKWh)
+      : 'pricing' in r
+        ? singleSale(f.offered, r, r.outsideAUDPerKWh)
+        : eveningSale(f.offered, r.evening, r.outsideAUDPerKWh)
   if ('hold' in sale) return sale
   return { ...sale, direct: f.direct - inputFor(sale.sold) }
 }

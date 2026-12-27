@@ -7,6 +7,7 @@ import { study } from '../examples/scenarios.ts'
 import { example, period } from '../examples/opportunities.ts'
 import { normalise } from '../src/offer.ts'
 import { flowVersions, fourFree, flowCatalogue } from './flow-fixture.ts'
+import { origin, originVersions } from './origin-fixture.ts'
 import { aglStanding } from './agl-standing-fixture.ts'
 import { dodo } from './dodo-fixture.ts'
 import { solarMax } from './solarmax-home-fixture.ts'
@@ -222,6 +223,36 @@ const missingCredit = aglStanding()
 missingCredit.electricityContract.solarFeedInTariff = []
 for (const offer of [unequal, missingCredit])
   homeCases.push([buildCatalogue(at, [offer, anytime()].map(homeInput), []), both])
+
+const nineteen = buildCatalogue(
+  at,
+  [...withDodo, aglStanding(), ...originVersions()].map(homeInput),
+  [correction],
+)
+for (const request of [
+  both,
+  batteryOnly,
+  { ...batteryOnly, strategy: 'set-and-forget' },
+  { ...batteryOnly, gridCharging: 'decline', circuit: 'yes' },
+  { ...batteryOnly, home: { ...batteryOnly.home, inverterKW: 1.5 } },
+  { ...batteryOnly, home: { ...batteryOnly.home, battery: false } },
+  { ...both, home: { ...both.home, battery: false } },
+  { ...both, strategy: 'maximise-earnings' },
+  { ...both, storedSales: 'decline', solarMaxClock: 'AEST' },
+  { ...both, at: '2026-10-26T23:59:59Z' },
+  { ...both, at: '2026-10-27T00:00:00Z' },
+])
+  homeCases.push([nineteen, request])
+const missingPeak = origin()
+missingPeak.electricityContract.solarFeedInTariff.shift()
+const missingOutside = origin('flat')
+missingOutside.electricityContract.solarFeedInTariff.pop()
+const shiftedPeak = origin('timed')
+shiftedPeak.electricityContract.tariffPeriod[0].timeOfUseRates[0].timeOfUse[0].startTime = '16:00'
+homeCases.push([
+  buildCatalogue(at, [missingPeak, missingOutside, shiftedPeak].map(homeInput), []),
+  both,
+])
 
 const worker = await browserBundle('test/worker.mjs')
 const browser = await launchTestBrowser()
