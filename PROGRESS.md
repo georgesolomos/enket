@@ -1,6 +1,6 @@
 # Enket implementation checkpoint · 27 December 2026
 
-**[Test cleanup](TESTING.md#fixtures-factories-and-helpers) before the next P9 migration.** Household tests now use typed factories, explicit strategies and shared decimal checks. [Flow](test/integration/home/flow.test.ts) illustrates the split between integration and colocated unit tests. [Next](#next-steps), settle mocking, isolation and determinism with the owner. The historical Adelaide comparison remains queued behind the cleanup.
+**[Test cleanup](TESTING.md) before the next P9 migration.** The owner has agreed the [mocking and isolation conventions](TESTING.md#mocking-isolation-and-determinism). The portable archive tests now exercise exact expiry and freshness boundaries. [Next](#next-steps), finish organising the remaining suites by behaviour. The historical Adelaide comparison remains queued behind the cleanup.
 
 **Resuming after a new chat or compaction?** Read the [session guide](AGENTS.md) and [product roadmap](ROADMAP.md) for the rationale, production-readiness assessment and exit criteria through P13. This file tracks implementation, tests and the next starting point. The [pre-P6 review](audit/readiness.md) is historical.
 
@@ -495,15 +495,19 @@ Both archived FOUR4FREE versions require on-time payment for the 1% direct debit
 
 The live register trusts local file access. Human authorship and document meaning cannot be proven from digests. Current limits include one active scope per component per response, manual register management, a seven-day freshness rule and full snapshot verification per call. The discovery archive cannot satisfy the live evidence requirement. The [SA review priorities](audit/sapn/README.md#review-priorities) still require evidence before settlement. The later ZEROHERO membership confirmation and Free 4 credit checks above resolve specific questions only.
 
-## Next steps
-
 ### Test cleanup · Mocking, isolation and determinism
 
-**Handover** · The [testing policy](TESTING.md) and first colocated suite landed in `0085d7c`. The [fixture and helper changes](#test-cleanup--fixtures-and-helpers) landed in `8c80b39`. The working tree was clean at handover. The 478 passing tests, coverage and browser results above are from that milestone. This documentation-only handover checked Git history, the working tree and the linked examples. No tests rerun.
+**Owner decision** · Use real domain logic, small typed fakes at external boundaries and [selective dependency injection](TESTING.md#mocking-isolation-and-determinism). Adding parameters solely to thread a clock through unrelated functions increases complexity and the risk of inconsistent values. Prefer explicit business instants, existing clock inputs for isolated operations and test-scoped Date mocks for trusted system-time workflows.
 
-**Next chat starts with a discussion.** Compare the [ingest clock and reader](test/ingest.test.ts), [temporary archive and mocked time](test/components.test.ts) and [comparison expiry](test/comparison.test.ts). Ingest seeds its injected clock with `Date.now()`. The comparison test also computes expiry relative to wall time. Components uses `t.mock.timers` to advance the date. Trace which code reads each clock before recommending a convention. Cover temporary directory cleanup, replacing external I/O and keeping real collaborators where useful. Explain the trade-offs with concrete Enket examples and settle the guidelines with the owner before implementation.
+**Changes** · [HTTP retry](src/ingest/source.test.ts), [snapshot](test/integration/ingest/snapshot.test.ts), [review](test/integration/ingest/review.test.ts) and [cached evidence](test/integration/ingest/cached.test.ts) tests use portable inputs. A positive price change occurs while review is current. Review expiry, capture age, failed refresh and revocation are independently observable. Four suites share [temporary directory cleanup](test/helpers/temp-directory.ts). No production interfaces changed.
 
-**After agreement** · Record the conventions in `TESTING.md`, then separate the remaining mixed suites by behaviour. Preserve the [four journeys](test/plan-comparison.md), independent expectations and offline execution. No private files are needed for the discussion or portable tests. Run `mise exec -- npm run check` and `mise exec -- npm run test:coverage` for changes. Follow [the commit convention](AGENTS.md#committing-completed-work) at each completed milestone.
+**Verified locally** · Node 26.15.1 passed `mise exec -- npm run check` and `mise exec -- npm run test:coverage` with 492 passing tests, 98.54% lines and 96.91% branches. All 492 passed in random order under UTC (seed 11), Australia/Adelaide (47) and America/New_York (89). No private replay, live collection, UI, worker or hosted CI run for this test-only change.
+
+## Next steps
+
+### Test cleanup · Suite organisation
+
+Move the remaining root suites by behaviour. Colocate focused unit tests and keep cross-module checks in `test/integration/<feature>/`. Preserve independent expectations, the [four journeys](test/plan-comparison.md), offline execution and existing links to regression cases. Use [Flow](test/integration/home/flow.test.ts) and the [testing guide](TESTING.md). Run both check and coverage commands before resuming P9.
 
 ### P9 · Historical Adelaide window decisions
 

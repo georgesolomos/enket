@@ -56,6 +56,25 @@ assert.equal(offer.summer.creditAUD, '3.075')
 assert.equal(offer.summer.purchasesAUD, null)
 ```
 
+## Mocking, isolation and determinism
+
+Exercise real domain logic, validation, hashing and persistence together when their interaction matters. Keep production interfaces simple. Passing a dependency through unrelated functions solely for tests adds complexity and creates opportunities for callers to supply inconsistent values.
+
+- Replace external I/O at its boundary. Prefer a small typed function returning synthetic bytes or a real `Response`. Inject a recording pause for retries. Never sleep or contact a retailer. Reject unexpected requests. When the [collector](src/ingest/snapshot.ts) catches failures, check the specific cause and the resulting state so a broken fake cannot satisfy the test.
+- Assert interactions when they are observable requirements, such as [retry budgets](src/ingest/source.test.ts) or avoiding redundant downloads. Avoid mocking modules, spying on internal calls or building generic test environments. Use `t.mock` when its tracking or automatic restoration helps.
+- Give each test fresh mutable state. Use [createTempDirectory(t)](test/helpers/temp-directory.ts) for real archive writes, locking, corruption and replay. It registers cleanup immediately. Random temporary paths are fine when they cannot affect results. Await all work and keep each case runnable alone or in any order.
+- Keep related transitions such as approval and revocation together. Start independent failures from separate known-good states. Keep Node's default file isolation. Avoid changing process state. If essential, restore it even on failure and keep affected tests sequential within the file.
+
+### Time
+
+Pass a fixed instant into a rule when time is a business input. Keep decision time, scenario dates, source revision, capture and approval separate. Use ISO instants with an explicit offset and exercise real tariff clocks and daylight saving transitions.
+
+- Use an existing clock dependency for an isolated operation such as [cache refresh](test/integration/ingest/snapshot.test.ts). Check meaningful cutoffs immediately before and at the boundary.
+- When a workflow reads system time across modules, freeze only `Date` with `t.mock.timers.enable({ apis: ['Date'], now: Date.parse(at) })`. Move to explicit instants with `t.mock.timers.setTime`. All participants see the same current time. Keep live verification time outside household requests.
+- Choose dates that isolate the rule. In the [review tests](test/integration/ingest/review.test.ts), approval lasts past the price change. Expiry has its own case. Avoid wall-clock-relative fixtures, far-future sentinel dates and test-only clock plumbing.
+
+Run time-sensitive cases with different host time zones and use seeded order when checking independence. For example, `TZ=Australia/Adelaide mise exec -- node --test --test-randomize --test-random-seed=47 "test/integration/ingest/*.test.ts"`. Keep the seed to reproduce a failure.
+
 ## Numeric assertions
 
 Use exact equality wherever the domain permits it. Apply numerical tolerances only where justified by representation or calculation precision. Missing and invalid values must never compare equal to zero.

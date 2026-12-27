@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { writeFileSync } from 'node:fs'
+import { createTempDirectory } from './helpers/temp-directory.ts'
 import { join } from 'node:path'
 import test from 'node:test'
 import { population } from '../audit/discovery/population.ts'
@@ -245,8 +245,7 @@ test('out-of-date pins and near matches cannot borrow a household result', () =>
 })
 
 test('the offline adapter pins accepted pages and response bytes and reconciles the listing', (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'enket-study-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const root = createTempDirectory(t)
   const { electricityContract: _, ...listing } = JSON.parse(noon.raw.toString()).data
   const key = noon.endpoint + '/' + listing.planId
   const ref = { sha256: put(root, noon.raw) }

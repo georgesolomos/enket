@@ -1,12 +1,6 @@
 import { createLegacyStudy } from './fixtures/legacy-study.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { refresh } from '../src/ingest/snapshot.ts'
-import { approve } from '../src/ingest/review.ts'
-import { cachedCandidate } from '../src/interpret/inspect.ts'
 import { flat, policies, uncapped } from '../examples/dispatch.ts'
 import { tiered } from '../examples/comparison.ts'
 import { example, plan } from '../examples/opportunities.ts'
@@ -247,58 +241,6 @@ test('the independent day follows a 23 or 25 hour contract day across Adelaide D
     assert.equal(rows[0]!.day?.charge.minutes, 180)
     assert.equal(rows[0]!.result.status, 'modelled')
   }
-})
-
-test('approved cached evidence identifies its snapshot and review without granting permission', async (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'enket-comparison-'))
-  t.after(() => rmSync(root, { recursive: true, force: true }))
-  const d = {
-    ...example,
-    electricityContract: { ...example.electricityContract, terms: 'PRIVATE clause' },
-  }
-  const snapshot = await refresh({
-    root,
-    endpoints: [d.brand],
-    delayMs: 0,
-    reader: async ({ version }) =>
-      Buffer.from(
-        JSON.stringify(
-          version === 1
-            ? { data: { plans: [d] }, meta: { totalRecords: 1, totalPages: 1 } }
-            : { data: d },
-        ),
-      ),
-  })
-  const read = () => cachedCandidate(root, d.brand, d.planId)
-  const { reviewId, reviewState } = read().capture
-  assert.equal(reviewState, 'pending')
-  await approve(
-    root,
-    {
-      format: 'enket.proposal',
-      version: 1,
-      reviewId,
-      questions: [],
-      findings: [
-        {
-          feature: 'grid-charge',
-          status: 'stated',
-          interpretation: 'PRIVATE note',
-          evidence: [{ pointer: '/electricityContract/terms', quote: 'PRIVATE clause' }],
-        },
-      ],
-    },
-    new Date(Date.now() + 86400000).toISOString(),
-  )
-  const row = compareScenario(input, [read()]).rows[0]!
-  assert.equal(row.source?.snapshot, snapshot.id)
-  assert.equal(row.source?.sha256, snapshot.data.retailers[d.brand]!.plans[0]!.detail.sha256)
-  assert.equal(row.source?.reviewState, 'approved')
-  assert.equal(row.source.reviewId, reviewId)
-  assert.equal(row.evidence.freeImport.length, 1)
-  assert.equal(row.result.status, 'needs-confirmation')
-  assert.equal(row.assumptions, null)
-  assert.doesNotMatch(JSON.stringify(row), /PRIVATE/)
 })
 
 test('diagnostic flows and infeasible runs have distinct outcomes and never a cost', () => {
