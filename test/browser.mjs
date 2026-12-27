@@ -8,7 +8,7 @@ import { example, period } from '../examples/opportunities.ts'
 import { normalise } from '../src/offer.ts'
 import { flowVersions, fourFree } from './fixtures/offers/flow.ts'
 import { archivedInputs, datedInputs, studyAt } from './fixtures/archived.ts'
-import { dailyOffer } from './fixtures/offers/daily.ts'
+import { dailyFixtures, dailyOffer } from './fixtures/offers/daily.ts'
 import { radian } from './fixtures/offers/radian.ts'
 import { origin } from './fixtures/offers/origin.ts'
 import { aglRewards } from './fixtures/offers/agl-rewards.ts'
@@ -317,7 +317,7 @@ for (const request of [
   { ...batteryOnly, at: '2027-06-30T00:00:00Z' },
 ])
   homeCases.push([mixed, request])
-const missingTail = dailyOffer('covau')
+const missingTail = dailyOffer(dailyFixtures.covau)
 missingTail.electricityContract.tariffPeriod[0].timeOfUseRates[0].rates.pop()
 homeCases.push([createCatalogue(missingTail), batteryOnly])
 const uncertain = radian()

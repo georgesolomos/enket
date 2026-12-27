@@ -2,7 +2,7 @@
 import { input } from './catalogue.ts'
 import { anytime, versions } from './pilot.ts'
 import { aglStanding } from './offers/agl-standing.ts'
-import { dailyEndpoints, dailyOffer } from './offers/daily.ts'
+import { dailyFixtures, dailyOffer } from './offers/daily.ts'
 import { evMax } from './offers/evmax.ts'
 import { radian } from './offers/radian.ts'
 import { dodo } from './offers/dodo.ts'
@@ -36,7 +36,7 @@ export function datedInputs() {
   return [
     radian(),
     radian({ controlledLoad: true }),
-    ...dailyEndpoints.map(dailyOffer),
+    ...Object.values(dailyFixtures).map(dailyOffer),
     evMax(),
   ].map(input)
 }

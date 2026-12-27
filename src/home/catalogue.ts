@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { dailyRevisions } from './daily.ts'
+import { dailyRevision } from './daily.ts'
 import { priceUnits } from '../billing/money.ts'
 
 export const instant = z.iso.datetime({ offset: true })
@@ -537,43 +537,24 @@ const allWeek = z.tuple([
   z.literal('SAT'),
   z.literal('SUN'),
 ])
-const daily = dated
-  .extend({
-    family: z.literal('daily-24kWh'),
-    endpoint: dailyEndpoint,
-    meterTypes: z.array(z.string()),
-    controlledLoadBlocks: z.int().nonnegative(),
-    freeWindow: chargingTier
-      .extend({
-        clock: z.enum(['LOCAL', 'AEST']),
-        season: z.strictObject({ from: z.string(), through: z.string() }),
-        days: allWeek,
-        from: z.literal('12:00'),
-        until: z.literal('15:00'),
-        listedDailyKWh: z.literal(24).nullable(),
-      })
-      .refine(supportedTier),
-  })
-  .refine((v) => {
-    const r = dailyRevisions[v.endpoint]
-    const controlled = r.controlledLoadBlocks > 0
-    const w = v.freeWindow
-    return (
-      v.planId === r.planId &&
-      v.lastUpdated === r.lastUpdated &&
-      v.effectiveFrom === r.effectiveFrom &&
-      v.effectiveTo === r.effectiveTo &&
-      v.controlledLoadBlocks === r.controlledLoadBlocks &&
-      v.controlledLoad === controlled &&
-      v.meterTypes.length === r.meterTypes.length &&
-      v.meterTypes.every((m, i) => m === r.meterTypes[i]) &&
-      w.clock === r.clock &&
-      w.season.from === r.season.from &&
-      w.season.through === r.season.through &&
-      (w.excessAUDPerKWh === null || w.excessAUDPerKWh === r.tail)
-    )
-  })
-export type DailyVersion = z.infer<typeof daily>
+const dailyFacts = dated.extend({
+  family: z.literal('daily-24kWh'),
+  endpoint: dailyEndpoint,
+  meterTypes: z.array(z.string()),
+  controlledLoadBlocks: z.int().nonnegative(),
+  freeWindow: chargingTier
+    .extend({
+      clock: z.enum(['LOCAL', 'AEST']),
+      season: z.strictObject({ from: z.string(), through: z.string() }),
+      days: allWeek,
+      from: z.literal('12:00'),
+      until: z.literal('15:00'),
+      listedDailyKWh: z.literal(24).nullable(),
+    })
+    .refine(supportedTier),
+})
+export type DailyVersion = z.infer<typeof dailyFacts>
+const daily = dailyFacts.refine((v) => dailyRevision(v) !== undefined)
 export type ChargingVersion = RadianVersion | DailyVersion
 
 // Two complementary daily rates for one export sensitivity. The EV import

@@ -2,7 +2,7 @@ import { civilDay } from '../billing/clock.ts'
 import { timingFor } from '../opportunities/window.ts'
 import { inSeason } from '../rates.ts'
 import type { DatedVersion, ChargingVersion, EvMaxVersion } from './catalogue.ts'
-import { dailyRevisions } from './daily.ts'
+import { dailyRevision } from './daily.ts'
 import type { example, HomeRequest } from './day.ts'
 import { surplusKWh } from './surplus.ts'
 import { juneCharging } from './midday.ts'
@@ -135,9 +135,7 @@ export function datedResult(facts: DatedVersion, input: HomeRequest, settings: S
     }
 
   const requirements =
-    facts.family === 'radian'
-      ? ['type-4-meter', 'network-tariff']
-      : dailyRevisions[facts.endpoint].checks
+    facts.family === 'radian' ? ['type-4-meter', 'network-tariff'] : dailyRevision(facts)!.checks
   const checks = [...requirements, 'fees', 'shared-free-window', 'grid-charging']
   if (facts.controlledLoad) checks.push('controlled-load')
   return {

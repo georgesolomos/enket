@@ -359,7 +359,6 @@ describe('AGL Battery Rewards quote', () => {
       assert.notEqual(current.catalogueId, old.catalogueId)
       assert.deepEqual(current.versions, old.versions)
       assert.deepEqual(buildCatalogue(at, archived, active, null), old)
-      assert.equal(current.schema, 'home-13')
       for (const solar of [true, false])
         for (const battery of [true, false])
           for (const strategy of ['set-and-forget', 'balanced', 'maximise-earnings'] as const)

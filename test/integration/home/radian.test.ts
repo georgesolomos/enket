@@ -53,7 +53,6 @@ describe('Dated weekend comparisons', () => {
       createRequest({ home: batteryOnly, gridCharging: 'allow' }),
     )
 
-    assert.equal(result.version, 13)
     assert.deepEqual(result.free4, { period: 'review', keys: [] })
     assert.equal(Object.keys(result.versions).length, 2)
     for (const v of catalogue.versions) {
@@ -129,6 +128,9 @@ describe('Dated weekend comparisons', () => {
     const before = compareHome(build(archived), q)
     const mixed = build([...archived, ...datedInputs()])
     const after = compareHome(mixed, q)
+    assert.equal(mixed.schema, 'home-13')
+    assert.equal(mixed.rulesId, 'adelaide-13')
+    assert.equal(after.version, 13)
     assert.equal(Object.keys(after.versions).length, 28)
     for (const [key, prior] of Object.entries(before.versions))
       assert.deepEqual(after.versions[key], prior)

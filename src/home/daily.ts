@@ -1,11 +1,27 @@
+import type { DailyVersion } from './catalogue.ts'
+
+type DailyTerms = Pick<
+  DailyVersion,
+  'endpoint' | 'planId' | 'lastUpdated' | 'effectiveFrom' | 'effectiveTo' | 'controlledLoadBlocks'
+>
+type DailyRevision = DailyTerms & {
+  meterTypes: readonly string[]
+  clock: DailyVersion['freeWindow']['clock']
+  season: DailyVersion['freeWindow']['season']
+  tail: string
+  checks: readonly string[]
+}
+type DailyFacts = DailyTerms & Pick<DailyVersion, 'controlledLoad' | 'meterTypes' | 'freeWindow'>
+
 // Exact historical standing offers. Matching hours do not establish a
 // regulated entitlement, a shared allowance or a right to charge.
 const january = { from: '01-01', through: '12-31' }
 const july = { from: '07-01', through: '06-30' }
 const juneEnd = '2027-06-30T00:00:00.000Z'
 const meters = ['Type 4', 'Type 4a']
-export const dailyRevisions = {
-  alinta: {
+const dailyRevisions: readonly DailyRevision[] = [
+  {
+    endpoint: 'alinta',
     planId: 'ALI1138361SRE2@EME',
     lastUpdated: '2026-07-09T05:07:16.178Z',
     effectiveFrom: '2026-07-09T00:00:00.000Z',
@@ -17,7 +33,8 @@ export const dailyRevisions = {
     tail: '0.17876',
     checks: ['smart-meter', 'network-tariff', 'contract', 'qualifications'],
   },
-  covau: {
+  {
+    endpoint: 'covau',
     planId: 'COV1117999SRE1@EME',
     lastUpdated: '2026-06-30T14:06:51.067Z',
     effectiveFrom: '2026-07-01T00:00:00.000Z',
@@ -29,7 +46,8 @@ export const dailyRevisions = {
     tail: '0.1787',
     checks: ['smart-meter', 'fixed-aest', 'qualifications'],
   },
-  'future-x': {
+  {
+    endpoint: 'future-x',
     planId: 'FXP1125577SRE1@EME',
     lastUpdated: '2026-07-01T00:32:10.606Z',
     effectiveFrom: '2026-07-01T00:00:00.000Z',
@@ -41,7 +59,8 @@ export const dailyRevisions = {
     tail: '0.17875636',
     checks: ['meter', 'offer-end'],
   },
-  globird: {
+  {
+    endpoint: 'globird',
     planId: 'GLO1128317SRE2@EME',
     lastUpdated: '2026-07-03T07:56:30.462Z',
     effectiveFrom: '2026-07-03T00:00:00.000Z',
@@ -53,7 +72,8 @@ export const dailyRevisions = {
     tail: '0.178756',
     checks: ['type-4-meter', 'offer-end'],
   },
-  lumo: {
+  {
+    endpoint: 'lumo',
     planId: 'LUM1116702SRE3@EME',
     lastUpdated: '2026-12-14T14:05:26.023Z',
     effectiveFrom: '2026-12-15T00:00:00.000Z',
@@ -65,7 +85,8 @@ export const dailyRevisions = {
     tail: '0.17875',
     checks: ['meter', 'meter-clock', 'network-tariff', 'primary-load', 'reasonable-use'],
   },
-  powershop: {
+  {
+    endpoint: 'powershop',
     planId: 'PSH1221650SRE1@EME',
     lastUpdated: '2026-12-09T14:05:25.109Z',
     effectiveFrom: '2026-12-10T00:00:00.000Z',
@@ -77,4 +98,31 @@ export const dailyRevisions = {
     tail: '0.178756',
     checks: ['smart-meter', 'network-tariff', 'qualifications'],
   },
-} as const
+]
+
+// Postcode and distributor are fixed by the catalogue. Resolve identity
+// before checking terms so conflicting entries cannot authorise each other.
+export function createDailyLookup(revisions: readonly DailyRevision[]) {
+  return (v: DailyFacts) => {
+    const [r, duplicate] = revisions.filter(
+      (r) => v.endpoint === r.endpoint && v.planId === r.planId && v.lastUpdated === r.lastUpdated,
+    )
+    if (!r || duplicate) return undefined
+    const controlled = r.controlledLoadBlocks > 0
+    const w = v.freeWindow
+    const matches =
+      v.effectiveFrom === r.effectiveFrom &&
+      v.effectiveTo === r.effectiveTo &&
+      v.controlledLoadBlocks === r.controlledLoadBlocks &&
+      v.controlledLoad === controlled &&
+      v.meterTypes.length === r.meterTypes.length &&
+      v.meterTypes.every((m, i) => m === r.meterTypes[i]) &&
+      w.clock === r.clock &&
+      w.season.from === r.season.from &&
+      w.season.through === r.season.through &&
+      (w.excessAUDPerKWh === null || w.excessAUDPerKWh === r.tail)
+    return matches ? r : undefined
+  }
+}
+
+export const dailyRevision = createDailyLookup(dailyRevisions)
