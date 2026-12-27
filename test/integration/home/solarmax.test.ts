@@ -86,15 +86,15 @@ describe('SolarMax', () => {
     for (const active of [[], [createCorrection()]]) {
       const twelve = buildCatalogue(at, prior.map(input), active)
       const c = buildCatalogue(at, [...prior, solarMax()].map(input), active)
-      assert.equal(c.schema, 'home-11')
-      assert.equal(c.rulesId, 'adelaide-11')
+      assert.equal(c.schema, 'home-12')
+      assert.equal(c.rulesId, 'adelaide-12')
       for (const h of [home, solarOnly, batteryOnly, createHome({ solar: false, battery: false })])
         for (const strategy of ['balanced', 'set-and-forget', 'maximise-earnings'] as const) {
           const q = { at, home: h, strategy }
           const previous = compareHome(twelve, q)
           for (const solarMaxClock of ['LOCAL', 'AEST'] as const) {
             const current = compareHome(c, { ...q, solarMaxClock })
-            assert.equal(current.version, 11)
+            assert.equal(current.version, 12)
             assert.equal(Object.keys(current.versions).length, 13)
             assert.deepEqual(current.free4, previous.free4)
             for (const [key, expected] of Object.entries(previous.versions))

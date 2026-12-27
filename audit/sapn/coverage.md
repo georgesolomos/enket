@@ -23,10 +23,10 @@ Each measure counts a capture at most once. The columns overlap. A physical limi
 | Measure | Of 71 regional captures | Of 13 with windows |
 | --- | ---: | ---: |
 | Matched a pinned P7 study | 3 | 3 |
-| At least one independent hardware bound | 3 | 3 |
-| At least one conditional volume split | 2 | 2 |
+| At least one P7 hardware bound | 3 | 3 |
+| At least one P7 conditional volume split | 2 | 2 |
 | Recurring P9 household example | 5 | 4 |
-| Dated P9 household example | 2 | 2 |
+| Dated P9 household example | 8 | 8 |
 | Indicative summer net | 4 | 3 |
 | Indicative winter net | 4 | 3 |
 | Indicative annual net | 2 | 2 |
@@ -35,7 +35,7 @@ Each measure counts a capture at most once. The columns overlap. A physical limi
 
 **P7** uses the 8 kW solar, 13.5 kWh usable [pilot](pilot.ts) at 25 December 2026 00:00 UTC, with [independent heating and export questions](windows.ts) on 26 December. The export test starts full with 500 W residual demand. A conditional split allocates Wh under a stated allowance hypothesis. Never add these independent quantities or treat them as earnings. The separate trace receives no billing terms.
 
-**P9** runs [compareHome](../../src/home/README.md) on five recurring revisions and [two dated weekend revisions](../../src/home/README.md#radian-weekends) using Balanced, 10 kW solar and 32 kWh usable. The decision instant supplies the test catalogue timestamp because per-response retrieval times are unavailable. No corrections are active. The [nineteen-version comparison and separate quote](../../test/integration/home/agl-rewards.test.ts) remain a different exercise. The JSON includes every regional capture, exact source identity, listed windows, prices and dates, screen, study results and any household example. The `household` field counts recurring comparisons. The separate `dated` field counts each weekend revision once, across all loads and dates. Seven window records still have evidence only.
+**P9** runs [compareHome](../../src/home/README.md) on five recurring revisions, [six dated daily revisions](../../src/home/README.md#daily-24-kwh-windows) and [two dated weekend revisions](../../src/home/README.md#radian-weekends) using Balanced, 10 kW solar and 32 kWh usable. The decision instant supplies the test catalogue timestamp because per-response retrieval times are unavailable. No corrections are active. The [nineteen-version comparison and separate quote](../../test/integration/home/agl-rewards.test.ts) remain a different exercise. The JSON includes every regional capture, exact source identity, listed windows, prices and dates, screen, study results and any household example. The `household` field counts recurring comparisons. The separate `dated` field counts each daily or weekend revision once across all loads and dates. EVMax is the only window still awaiting a household example.
 
 | Window capture | What the evidence supports and what remains open |
 | --- | --- |
@@ -56,7 +56,7 @@ Both versions list Saturday and Sunday, 15 kWh per day on general usage, then 0.
 
 Run `mise exec -- node audit/sapn/study.mjs --historical` with both private archives. Keep the JSON local. [Portable tests](../../test/integration/audit/midday.test.ts) run without either archive.
 
-The [cross-check](historical.ts) starts with the **13/71** discovery geography sample at `2026-12-25T00:00:00Z`. Four windows have recurring household examples. Each of the other nine matches exactly one of the **90/624** in-date windows at `2026-12-26T05:17:18.132Z`. All nine, including the two dated Radian results, belong to the [73 outside the recurring selection](study.md#coverage-of-all-73-unmatched-records). The two samples overlap. Their counts stay separate.
+The [cross-check](historical.ts) starts with the **13/71** discovery geography sample at `2026-12-25T00:00:00Z`. Four windows have recurring household examples. Each of the other nine matches exactly one of the **90/624** in-date windows at `2026-12-26T05:17:18.132Z`. All nine, including the eight dated comparisons, belong to the [73 outside the recurring selection](study.md#coverage-of-all-73-unmatched-records). The two samples overlap. Their counts stay separate.
 
 Both archives resolve 5000 to SA Power Networks for these records. The check reconciles listing and detail, then requires the same endpoint, full ID, update instant, SHA-256 of the original bytes and effective bounds. It checks the discovery instant separately because geography alone does not filter expired plans. The [study loader](study.ts) pins the later manifest and verifies the accepted objects. All nine still need confirmation in both pilot screens. The Type 4 pilot supplies no meter answer for a new visitor.
 
@@ -74,13 +74,13 @@ Times below are UTC. Effective dates start at midnight and exclude the end. A da
 | powershop · PSH1221650SRE1@EME | 2026-12-09 14:05:25.109 | 2026-12-10 / — | 4, 4a, 5 | Controlled load, network tariff and qualifications |
 | covau · COV1117615MRE3@EME | 2026-09-30 14:08:00.190 | 2026-10-01 / — | 4, 4a | EVMax smart meter, fixed AEST and export origin |
 
-**Six daily windows** list 24 kWh from noon through 14:59 every day. The Saturday and Monday schedules both include this tier. In June, five run noon–3 pm local. CovaU's AEST field gives 11:30 am–2:30 pm in Adelaide. At 4.7 kW, the house takes 14.1 kWh inside either window. Connection headroom limits battery input to **3.9 kWh**, leaving 6 kWh of the assumed shared tier unused. Keep this a conditional split. The match establishes no regulated entitlement or verified reset.
+**Six daily windows** list 24 kWh from noon through 14:59 every day. The Saturday and Monday schedules both include this tier. In June, five run noon–3 pm local. CovaU's AEST field gives 11:30 am–2:30 pm in Adelaide. At 4.7 kW, the house takes 14.1 kWh inside either window. Connection headroom limits battery input to **3.9 kWh**, leaving 6 kWh of the assumed shared tier unused. With 10 kW solar and 32 kWh usable, the June example can take the remaining 9.3964 kWh refill on either day. Keep this a conditional split. The match establishes no regulated entitlement or verified reset.
 
 **EVMax** lists 2¢/kWh from 16:00 through 22:59 AEST and zero otherwise. [One spare solar kWh](study.md#when-to-sell-spare-solar) sold directly at 4 pm Adelaide time would earn zero in January and 2¢ in June. Waiting until 8:30 pm would deliver 0.9025 kWh after losses, worth 1.805¢ in either month if eligible. This changes the preferred sale time without establishing actual surplus, storage room or permission.
 
 ### Partial results in compareHome
 
-[Radian is implemented](../../test/integration/home/radian.test.ts) in Node and the worker. [compareHome](../../src/home/compare.ts) keeps these dates outside the recurring seasonal calculation because treating Saturday as a typical winter day would overstate weekday charging. Keep the [P8b version key and tagged amounts](../p8b.md#one-local-comparison) when extending the same approach to the six daily windows and EVMax.
+[Radian](../../test/integration/home/radian.test.ts) and [all six daily versions](../../test/integration/home/daily.test.ts) have dated results in Node and the worker. [compareHome](../../src/home/compare.ts) keeps these dates outside the recurring seasonal calculation because treating Saturday as a typical winter day would overstate weekday charging. Keep the [P8b version key and tagged amounts](../p8b.md#one-local-comparison) when extending the approach to EVMax.
 
 - Project a strict, versioned window variant through the private catalogue builder. Carry the exact revision key, dates, listed meter types, circuit, tariff clock, applicable days, hours, tier and tail or export prices, and supported assumptions. Keep paths, prose, raw bytes and audit modules out of the worker. Validate complete example days against the revision and benefit dates.
 - Return each partial entry under `versions[key]` with facts, checks, eligibility, permissions and dated examples. For Radian, Monday is `inapplicable` with reason `no-window`. Saturday has a physical ceiling and an `indicative` first-tier input of `"0"` under the shared daily, house-first assumption. If the split lacks support, mark it `held` and preserve independent limits. Recompute [June charging](../../src/home/midday.ts) from the actual request. Declining grid charging removes the refill while preserving household use.

@@ -8,6 +8,7 @@ import {
   type Four4freeTerms,
 } from '../home/catalogue.ts'
 import { aglStandingTerms } from './agl-standing.ts'
+import { dailyTerms } from './daily.ts'
 import { radianTerms } from './radian.ts'
 import { originTerms } from './origin.ts'
 import { dodoTerms } from './dodo.ts'
@@ -129,6 +130,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
   const { detail: d, scope } = o
   const c = d.electricityContract
   const { family, controlledLoad, fairUseExampleKWh } = s
+  const daily = family === 'daily-24kWh'
   const adjusted = family === 'flow-4free' || family === 'happy-hour'
   const flat = family === 'anytime' || family === 'agl-standing'
   const model = flat ? 'SINGLE_RATE' : controlledLoad ? 'TIME_OF_USE_CONT_LOAD' : 'TIME_OF_USE'
@@ -139,14 +141,14 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     (d.brand === 'origin') !== (family === 'origin') ||
     (d.brand === 'agl') !== (family === 'agl-standing') ||
     (d.brand === 'dodo') !== (family === 'dodo') ||
-    (d.brand === 'covau') !== (family === 'solarmax') ||
+    (!daily && (d.brand === 'covau') !== (family === 'solarmax')) ||
     d.customerType !== 'RESIDENTIAL' ||
     d.fuelType !== 'ELECTRICITY' ||
-    d['type'] !== (flat || family === 'dodo' ? 'STANDING' : 'MARKET') ||
+    d['type'] !== (flat || family === 'dodo' || daily ? 'STANDING' : 'MARKET') ||
     (adjusted
       ? controlledLoad || fairUseExampleKWh !== null
       : d.brand === 'flow-power' ||
-        (d.brand === 'globird') !== (family === 'zerohero' || family === 'four4free') ||
+        (!daily && (d.brand === 'globird') !== (family === 'zerohero' || family === 'four4free')) ||
         c['pricingModel'] !== model)
   )
     throw Error('Unreviewed product or revision')
@@ -175,16 +177,16 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     }
   }
   if (s.signupNote !== undefined) throw Error('Unexpected sign-up note')
-  if (family === 'radian') {
+  if (family === 'radian' || daily) {
     if (
       fairUseExampleKWh !== null ||
       s.eveningOrder !== undefined ||
       s.solarSharerSha256 !== undefined
     )
-      throw Error('Unexpected Radian assumptions')
+      throw Error('Unexpected dated window assumptions')
     return {
       ...identity,
-      ...radianTerms(d, controlledLoad),
+      ...(daily ? dailyTerms(o, controlledLoad) : radianTerms(d, controlledLoad)),
       purchases: null,
       fairUseExampleKWh,
       ...resolveCredits(o, active),
@@ -248,8 +250,8 @@ export function buildCatalogue(
     project(observe(capture, area), selection, active),
   )
   const content = {
-    schema: 'home-11',
-    rulesId: 'adelaide-11',
+    schema: 'home-12',
+    rulesId: 'adelaide-12',
     ...area,
     observedAt,
     versions,

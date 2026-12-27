@@ -8,7 +8,7 @@ import { anytime, versions } from '../../fixtures/pilot.ts'
 import { area } from '../../fixtures/tariff.ts'
 import { input } from '../../fixtures/catalogue.ts'
 import { dodo } from '../../fixtures/offers/dodo.ts'
-import { radian } from '../../fixtures/offers/radian.ts'
+import { datedInputs } from '../../fixtures/archived.ts'
 import { solarMax } from '../../fixtures/offers/solarmax.ts'
 import { zerohero } from '../../fixtures/offers/zerohero.ts'
 
@@ -78,19 +78,19 @@ describe('Adelaide discovery sample', () => {
   })
 
   it('counts dated versions separately from recurring comparisons and priced results', () => {
-    const offers = [radian(), radian({ controlledLoad: true })].map(input)
-    const pins = offers.map(({ capture, selection }) => ({
-      pin: { ...selection.scope, sha256: capture.sha256 },
-      family: 'radian' as const,
-      controlledLoad: selection.controlledLoad,
-    }))
+    const offers = datedInputs()
+    const pins = offers.map(({ capture, selection }) => {
+      const { family, controlledLoad, scope } = selection
+      assert.ok(family === 'radian' || family === 'daily-24kWh')
+      return { pin: { ...scope, sha256: capture.sha256 }, family, controlledLoad }
+    })
     const report = regionalCoverage(
       population([noon, ...offers.map((o) => o.capture)]),
       [],
       [...targets, ...pins],
     )
-    assert.equal(report.withWindows.captures, 3)
-    assert.equal(report.withWindows.datedExamples, 2)
+    assert.equal(report.withWindows.captures, 9)
+    assert.equal(report.withWindows.datedExamples, 8)
     assert.equal(report.withWindows.householdExamples, 1)
     assert.equal(report.withWindows.indicativeWinter, 1)
     assert.equal(report.withWindows.confirmedPermissions, 0)

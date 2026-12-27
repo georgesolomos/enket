@@ -19,7 +19,7 @@ type HistoricalTarget = {
   pin: Pick<WindowStudy, 'endpoint' | 'planId' | 'lastUpdated' | 'sha256'>
   family: Extract<
     Selection['family'],
-    'anytime' | 'free4' | 'solarmax' | 'zerohero' | 'dodo' | 'radian'
+    'anytime' | 'free4' | 'solarmax' | 'zerohero' | 'dodo' | 'radian' | 'daily-24kWh'
   >
   controlledLoad?: boolean
 }
@@ -41,6 +41,63 @@ const targets: HistoricalTarget[] = [
       sha256: 'f5ef59a252dcac04c2e46b9b37eb8f8ebf7fb828e2934a9f4b1decc686bd06b4',
     },
     family: 'radian',
+    controlledLoad: true,
+  },
+  {
+    pin: {
+      endpoint: 'alinta',
+      planId: 'ALI1138361SRE2@EME',
+      lastUpdated: '2026-07-09T05:07:16.178Z',
+      sha256: 'f0677632c1326d71e90c19fbf10ef89bafa08fb843453392379a1ace88f4be6b',
+    },
+    family: 'daily-24kWh',
+    controlledLoad: true,
+  },
+  {
+    pin: {
+      endpoint: 'covau',
+      planId: 'COV1117999SRE1@EME',
+      lastUpdated: '2026-06-30T14:06:51.067Z',
+      sha256: 'b7ab76c03edd35a02d36b3d3be8938d9d345be25baba4352c246f16de24db988',
+    },
+    family: 'daily-24kWh',
+  },
+  {
+    pin: {
+      endpoint: 'future-x',
+      planId: 'FXP1125577SRE1@EME',
+      lastUpdated: '2026-07-01T00:32:10.606Z',
+      sha256: 'e91a25fe6e60fff15dcc0fe623a6c6790b230f6252222f248d1ec323f283f751',
+    },
+    family: 'daily-24kWh',
+  },
+  {
+    pin: {
+      endpoint: 'globird',
+      planId: 'GLO1128317SRE2@EME',
+      lastUpdated: '2026-07-03T07:56:30.462Z',
+      sha256: '54569fd269677a318987f021a526e52d782390e7d5a00c3ba158bdaedbbedbce',
+    },
+    family: 'daily-24kWh',
+    controlledLoad: true,
+  },
+  {
+    pin: {
+      endpoint: 'lumo',
+      planId: 'LUM1116702SRE3@EME',
+      lastUpdated: '2026-12-14T14:05:26.023Z',
+      sha256: '7d4953e03d5eb3445e5d28a0c307095bcfe6b21d1edcc8e9dfa4a98339337286',
+    },
+    family: 'daily-24kWh',
+  },
+  {
+    pin: {
+      endpoint: 'powershop',
+      planId: 'PSH1221650SRE1@EME',
+      lastUpdated: '2026-12-09T14:05:25.109Z',
+      sha256: '374f2e5fc442690ba925e7a086eebe3941a41bcb228be345289fed22af2e1441',
+    },
+    family: 'daily-24kWh',
     controlledLoad: true,
   },
   { pin: pins.flat, family: 'anytime' },

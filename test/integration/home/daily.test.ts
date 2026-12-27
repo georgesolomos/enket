@@ -1,0 +1,223 @@
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { compareHome } from '../../../src/engine.ts'
+import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
+import { createCatalogue, input } from '../../fixtures/catalogue.ts'
+import { at, createRequest } from '../../fixtures/home.ts'
+import { dailyOffer, dailyEndpoints } from '../../fixtures/offers/daily.ts'
+import { onlyDatedVersion } from '../../helpers/comparison.ts'
+
+const batteryOnly = { solar: false, battery: true, usableKWh: 32 }
+
+for (const endpoint of dailyEndpoints) {
+  describe(endpoint + ' daily general-use window', () => {
+    for (const [day, date] of [
+      ['monday', '2027-06-14'],
+      ['saturday', '2027-06-12'],
+    ] as const) {
+      it(day + ' heating leaves 3.9 kWh for charging despite 6 kWh of unused tier', () => {
+        const catalogue = createCatalogue(dailyOffer(endpoint))
+        const result = compareHome(catalogue, createRequest({ home: batteryOnly }))
+        const row = onlyDatedVersion(result)
+        const example = row.datedExamples[day]
+        const aest = endpoint === 'covau'
+
+        assert.equal(example.date, date)
+        assert.equal(example.status, 'indicative')
+        assert.equal(row.facts.freeWindow.clock, aest ? 'AEST' : 'LOCAL')
+        assert.equal(result.assumptions.localHours, !aest)
+        assert.equal(example.from, aest ? '11:30' : '12:00')
+        assert.equal(example.until, aest ? '14:30' : '15:00')
+        assert.equal(example.middayKW, 4.7)
+        assert.equal(example.assumption, 'shared-daily-house-first')
+        assert.equal(example.assumedDailyKWh, 24)
+        assert.equal(example.houseKWh, '14.1')
+        assert.equal(example.outsideHouseKWh, '4.7')
+        assert.equal(example.physicalInputKWh, '3.9')
+        assert.equal(example.firstHouseKWh, '14.1')
+        assert.equal(example.firstChargeKWh, '3.9')
+        assert.equal(example.deliveredFromChargeKWh, '3.51975')
+        assert.equal(example.unusedKWh, '6')
+      })
+    }
+  })
+}
+
+describe('Daily access and limits', () => {
+  it('keeps the six meter lists, separate circuits, prices and conditions with their revisions', () => {
+    const catalogue = createCatalogue(...dailyEndpoints.map(dailyOffer))
+    const result = compareHome(
+      catalogue,
+      createRequest({ home: batteryOnly, gridCharging: 'allow' }),
+    )
+    const meters = ['Type 4', 'Type 4a']
+    const withFive = [...meters, 'Type 5']
+    const expected = {
+      alinta: [
+        withFive,
+        3,
+        '0.17876',
+        ['smart-meter', 'network-tariff', 'contract', 'qualifications'],
+      ],
+      covau: [meters, 0, '0.1787', ['smart-meter', 'fixed-aest', 'qualifications']],
+      'future-x': [meters, 0, '0.17875636', ['meter', 'offer-end']],
+      globird: [['Type 4'], 1, '0.178756', ['type-4-meter', 'offer-end']],
+      lumo: [
+        meters,
+        0,
+        '0.17875',
+        ['meter', 'meter-clock', 'network-tariff', 'primary-load', 'reasonable-use'],
+      ],
+      powershop: [withFive, 1, '0.178756', ['smart-meter', 'network-tariff', 'qualifications']],
+    } as const
+    assert.equal(Object.keys(result.versions).length, 6)
+    assert.deepEqual(result.free4, { period: 'review', keys: [] })
+    for (const { key } of catalogue.versions) {
+      const row = result.versions[key]!
+      assert.ok('datedExamples' in row)
+      const { facts } = row
+      assert.equal(facts.family, 'daily-24kWh')
+      const [types, blocks, tail, checks] = expected[facts.endpoint]
+      assert.deepEqual(facts.meterTypes, types)
+      assert.equal(facts.controlledLoadBlocks, blocks)
+      assert.equal(facts.controlledLoad, blocks > 0)
+      assert.equal(row.checks.includes('controlled-load'), blocks > 0)
+      for (const check of [...checks, 'shared-free-window', 'grid-charging'])
+        assert.ok(row.checks.includes(check), check)
+      const window = facts.freeWindow
+      assert.equal(window.circuit, 'general')
+      assert.deepEqual(window.days, ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'])
+      assert.equal(window.from, '12:00')
+      assert.equal(window.until, '15:00')
+      assert.equal(window.period, 'P1D')
+      assert.equal(window.firstAUDPerKWh, '0.00')
+      assert.equal(window.excessAUDPerKWh, tail)
+      assert.equal(row.eligibility, 'needs-confirmation')
+      assert.equal(row.gridPermission, 'unknown')
+      assert.equal(row.storedExportPermission, 'unknown')
+      const netAUD = { status: 'held', reasons: ['dated-window-only'] }
+      assert.deepEqual(row.summer, { netAUD })
+      assert.deepEqual(row.winter, { netAUD })
+      assert.deepEqual(row.annualAUD, netAUD)
+    }
+    assert.doesNotMatch(
+      JSON.stringify(result),
+      /electricityContract|description|incentives|\/tariffPeriod|sha256|lowImport|reviewedSolarSharer/,
+    )
+  })
+
+  it('drops only Future X and GloBird at their exclusive end', () => {
+    const catalogue = createCatalogue(...dailyEndpoints.map(dailyOffer))
+    const before = compareHome(catalogue, createRequest({ at: '2027-06-29T23:59:59Z' }))
+    const end = compareHome(catalogue, createRequest({ at: '2027-06-30T00:00:00Z' }))
+    assert.equal(Object.keys(before.versions).length, 6)
+    assert.deepEqual(
+      Object.values(end.versions).map((r) => r.facts.endpoint),
+      ['alinta', 'covau', 'lumo', 'powershop'],
+    )
+  })
+
+  it('uses the actual home and respects a grid veto without losing the house share', () => {
+    const catalogue = createCatalogue(dailyOffer('covau'))
+    const solar = compareHome(catalogue, createRequest({ home: { solarKW: 10, usableKWh: 32 } }))
+    const { monday } = onlyDatedVersion(solar).datedExamples
+    assert.equal(monday.status, 'indicative')
+    assert.equal(monday.houseKWh, '2.4')
+    assert.equal(monday.firstChargeKWh, '9.396398891967')
+
+    const veto = compareHome(
+      catalogue,
+      createRequest({ home: batteryOnly, gridCharging: 'decline' }),
+    )
+    const { saturday } = onlyDatedVersion(veto).datedExamples
+    assert.equal(saturday.status, 'indicative')
+    assert.equal(saturday.firstHouseKWh, '14.1')
+    assert.equal(saturday.physicalInputKWh, '3.9')
+    assert.equal(saturday.firstChargeKWh, '0')
+    assert.equal(saturday.unusedKWh, '9.9')
+  })
+})
+
+describe('Daily evidence boundaries', () => {
+  for (const missing of ['volume', 'tail', 'undated incentive', 'primary load']) {
+    it('preserves hardware but holds the split without ' + missing, () => {
+      const offer = dailyOffer('lumo')
+      const c = offer.electricityContract
+      const rates = c.tariffPeriod[0]!.timeOfUseRates[0]!.rates
+      if (missing === 'volume') Reflect.deleteProperty(rates[0]!, 'volume')
+      if (missing === 'tail') rates.pop()
+      if (missing === 'undated incentive')
+        Object.assign(c.incentives![0]!, { endDate: '2027-06-11' })
+      if (missing === 'primary load') c.incentives = []
+      const result = compareHome(createCatalogue(offer), createRequest({ home: batteryOnly }))
+      const { monday } = onlyDatedVersion(result).datedExamples
+      assert.equal(monday.status, 'held')
+      assert.equal(monday.reason, 'shared-daily-tier')
+      assert.ok('physicalInputKWh' in monday)
+      assert.equal(monday.physicalInputKWh, '3.9')
+      assert.equal(monday.houseKWh, '14.1')
+      assert.ok(!('firstChargeKWh' in monday))
+    })
+  }
+
+  it('rejects a listing that omits the expiry recorded in the detail', () => {
+    const source = input(dailyOffer('future-x'))
+    delete source.capture.listing['effectiveTo']
+    assert.throws(() => buildCatalogue(at, [source], []), /Daily listing mismatch/)
+  })
+
+  it('rejects a different revision, class, eligibility or circuit with the same hours', () => {
+    const offer = dailyOffer('alinta')
+    assert.throws(() => createCatalogue({ ...offer, type: 'MARKET' }), /Unreviewed product/)
+    const c = offer.electricityContract
+    c.eligibility!.push({ type: 'EXISTING_SOLAR' })
+    assert.throws(() => createCatalogue(offer), /Unreviewed daily/)
+    c.eligibility!.pop()
+    c.controlledLoad!.pop()
+    assert.throws(() => createCatalogue(offer), /Invalid input/)
+    const other = dailyOffer('future-x')
+    other.selection.scope.planId = 'FXP1125552SRE1@EME'
+    assert.throws(() => createCatalogue(other), /Invalid input/)
+  })
+
+  it('requires an unbroken all-week schedule with daily blocks and no competing clock', () => {
+    const offer = dailyOffer('covau')
+    const period = offer.electricityContract.tariffPeriod[0]!
+    const [noon, peak] = period.timeOfUseRates
+    const span = noon!.timeOfUse[0]!
+    const reject = () => assert.throws(() => createCatalogue(offer), /Unreviewed daily/)
+    span.days.pop()
+    reject()
+    span.days.push('SUN')
+    span.endTime = '15:00'
+    reject()
+    span.endTime = '14:59'
+    noon!.period = 'P1Y'
+    reject()
+    noon!.period = 'P1D'
+    peak!.timeOfUse[0]!.endTime = '12:59'
+    reject()
+    peak!.timeOfUse[0]!.endTime = '09:59'
+    Object.assign(period, { timeZone: 'LOCAL' })
+    reject()
+  })
+
+  it('rechecks the scoped clock, meter list, dates and tier before comparison', () => {
+    const catalogue = createCatalogue(dailyOffer('covau'))
+    const v = catalogue.versions[0]!
+    assert.equal(v.family, 'daily-24kWh')
+    const reject = () =>
+      assert.throws(() => compareHome(catalogue, createRequest()), /Invalid input/)
+    v.freeWindow.clock = 'LOCAL'
+    reject()
+    v.freeWindow.clock = 'AEST'
+    v.meterTypes.push('Type 5')
+    reject()
+    v.meterTypes.pop()
+    v.effectiveTo = '2027-06-30T00:00:00Z'
+    reject()
+    v.effectiveTo = null
+    v.freeWindow.listedDailyKWh = null
+    reject()
+  })
+})

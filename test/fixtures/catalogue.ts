@@ -11,6 +11,7 @@ type OfferFixture = {
   electricityContract: object
   type: string
   effectiveFrom: string
+  effectiveTo?: string | undefined
 }
 
 export function input({ selection, ...fields }: OfferFixture) {
@@ -27,7 +28,13 @@ export function input({ selection, ...fields }: OfferFixture) {
   const raw = Buffer.from(JSON.stringify({ data: { ...fields, ...listing, geography } }))
   const capture: Capture = {
     endpoint,
-    listing: { ...listing, type: fields.type, effectiveFrom: fields.effectiveFrom, geography },
+    listing: {
+      ...listing,
+      type: fields.type,
+      effectiveFrom: fields.effectiveFrom,
+      ...(fields.effectiveTo && { effectiveTo: fields.effectiveTo }),
+      geography,
+    },
     raw,
     sha256: hash(raw),
   }

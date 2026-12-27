@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { dailyRevisions } from './daily.ts'
 import { priceUnits } from '../billing/money.ts'
 
 export const instant = z.iso.datetime({ offset: true })
@@ -483,31 +484,38 @@ const radianRevisions = [
   { planId: 'IOR1219569MRE1@EME', lastUpdated: '2026-11-18T04:53:15.978Z', controlledLoad: false },
   { planId: 'IOR1219570MRE1@EME', lastUpdated: '2026-11-18T04:53:16.438Z', controlledLoad: true },
 ] as const
-const radian = identity
+const dated = identity.extend({
+  purchases: z.null(),
+  fairUseExampleKWh: z.null(),
+  retailer,
+  government: fixed.shape.government,
+  controlledLoad: z.boolean(),
+})
+const chargingTier = z.strictObject({
+  circuit: z.literal('general'),
+  period: z.literal('P1D'),
+  firstAUDPerKWh: price.regex(/^0+(?:\.0+)?$/),
+  excessAUDPerKWh: price.refine((p) => priceUnits(p)! > 0n).nullable(),
+  assumption: z.literal('shared-daily-house-first').nullable(),
+})
+function supportedTier(w: z.infer<typeof chargingTier> & { listedDailyKWh: number | null }) {
+  return !w.assumption || (w.listedDailyKWh !== null && w.excessAUDPerKWh !== null)
+}
+const radian = dated
   .extend({
     family: z.literal('radian'),
     endpoint: z.literal('radian'),
-    purchases: z.null(),
-    fairUseExampleKWh: z.null(),
-    retailer,
-    government: fixed.shape.government,
-    controlledLoad: z.boolean(),
     meterTypes: z.tuple([z.literal('Type 4')]),
-    freeWindow: z
-      .strictObject({
-        circuit: z.literal('general'),
+    freeWindow: chargingTier
+      .extend({
         clock: z.literal('LOCAL'),
         season: z.strictObject({ from: z.literal('08-01'), through: z.literal('07-31') }),
         days: z.tuple([z.literal('SAT'), z.literal('SUN')]),
         from: z.literal('10:00'),
         until: z.literal('16:00'),
-        period: z.literal('P1D'),
-        firstAUDPerKWh: price.regex(/^0+(?:\.0+)?$/),
         listedDailyKWh: z.literal(15).nullable(),
-        excessAUDPerKWh: price.refine((p) => priceUnits(p)! > 0n).nullable(),
-        assumption: z.literal('shared-daily-house-first').nullable(),
       })
-      .refine((w) => !w.assumption || (w.listedDailyKWh !== null && w.excessAUDPerKWh !== null)),
+      .refine(supportedTier),
   })
   .refine((v) =>
     radianRevisions.some(
@@ -518,6 +526,54 @@ const radian = identity
     ),
   )
 export type RadianVersion = z.infer<typeof radian>
+
+export const dailyEndpoint = z.enum(['alinta', 'covau', 'future-x', 'globird', 'lumo', 'powershop'])
+const daily = dated
+  .extend({
+    family: z.literal('daily-24kWh'),
+    endpoint: dailyEndpoint,
+    meterTypes: z.array(z.string()),
+    controlledLoadBlocks: z.int().nonnegative(),
+    freeWindow: chargingTier
+      .extend({
+        clock: z.enum(['LOCAL', 'AEST']),
+        season: z.strictObject({ from: z.string(), through: z.string() }),
+        days: z.tuple([
+          z.literal('MON'),
+          z.literal('TUE'),
+          z.literal('WED'),
+          z.literal('THU'),
+          z.literal('FRI'),
+          z.literal('SAT'),
+          z.literal('SUN'),
+        ]),
+        from: z.literal('12:00'),
+        until: z.literal('15:00'),
+        listedDailyKWh: z.literal(24).nullable(),
+      })
+      .refine(supportedTier),
+  })
+  .refine((v) => {
+    const r = dailyRevisions[v.endpoint]
+    const controlled = r.controlledLoadBlocks > 0
+    const w = v.freeWindow
+    return (
+      v.planId === r.planId &&
+      v.lastUpdated === r.lastUpdated &&
+      v.effectiveFrom === r.effectiveFrom &&
+      v.effectiveTo === r.effectiveTo &&
+      v.controlledLoadBlocks === r.controlledLoadBlocks &&
+      v.controlledLoad === controlled &&
+      v.meterTypes.length === r.meterTypes.length &&
+      v.meterTypes.every((m, i) => m === r.meterTypes[i]) &&
+      w.clock === r.clock &&
+      w.season.from === r.season.from &&
+      w.season.through === r.season.through &&
+      (w.excessAUDPerKWh === null || w.excessAUDPerKWh === r.tail)
+    )
+  })
+export type DailyVersion = z.infer<typeof daily>
+export type DatedVersion = RadianVersion | DailyVersion
 
 // One supplementary quote, with no archive identity, availability dates or
 // circuit evidence. Only the supplied hours and prices belong to this key.
@@ -554,14 +610,14 @@ const quote = z.strictObject({
 export type Quote = z.infer<typeof quote>
 
 const version = z
-  .union([fixed, adjusted, zerohero, four4free, solarmax, dodo, aglStanding, origin, radian])
+  .union([fixed, adjusted, zerohero, four4free, solarmax, dodo, aglStanding, origin, radian, daily])
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
 export const catalogue = z
   .strictObject({
-    schema: z.literal('home-11'),
-    rulesId: z.literal('adelaide-11'),
+    schema: z.literal('home-12'),
+    rulesId: z.literal('adelaide-12'),
     catalogueId: digest,
     observedAt: instant,
     postcode: z.literal('5000'),
@@ -579,5 +635,5 @@ export const catalogue = z
   )
 export type Catalogue = z.infer<typeof catalogue>
 export type Version = z.infer<typeof version>
-export type SeasonalVersion = Exclude<Version, RadianVersion>
+export type SeasonalVersion = Exclude<Version, DatedVersion>
 export type Offer = SeasonalVersion | Quote

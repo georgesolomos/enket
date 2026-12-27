@@ -2,6 +2,8 @@
 import { input } from './catalogue.ts'
 import { anytime, versions } from './pilot.ts'
 import { aglStanding } from './offers/agl-standing.ts'
+import { dailyEndpoints, dailyOffer } from './offers/daily.ts'
+import { radian } from './offers/radian.ts'
 import { dodo } from './offers/dodo.ts'
 import { flowVersions } from './offers/flow.ts'
 import { four4free } from './offers/four4free.ts'
@@ -26,4 +28,9 @@ export function archivedInputs() {
     aglStanding(),
     ...originVersions(),
   ].map(input)
+}
+
+// Keep the partial discovery examples outside the nineteen recurring rows.
+export function datedInputs() {
+  return [radian(), radian({ controlledLoad: true }), ...dailyEndpoints.map(dailyOffer)].map(input)
 }

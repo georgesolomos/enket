@@ -1,0 +1,107 @@
+import { isDeepStrictEqual } from 'node:util'
+import { z } from 'zod'
+import { dailyEndpoint, type DailyVersion } from '../home/catalogue.ts'
+import { zero } from '../interpret/bands.ts'
+import { interpret } from '../interpret/rules.ts'
+import type { Observation } from './credits.ts'
+import { daily, singleRate } from './windows.ts'
+
+// Only Lumo has a separate incentive in these six captures. Do not
+// extrapolate dated wording or a changed load restriction to both days.
+const primaryLoad = z.tuple([
+  z.object({
+    description: z
+      .string()
+      .regex(/\b24\s*kwh\b/i)
+      .regex(/per day|\/day|daily/i)
+      .regex(/\b12pm-3pm\b/i)
+      .regex(/primary load/i)
+      .regex(/reasonable use/i),
+    startDate: z.never().optional(),
+    endDate: z.never().optional(),
+  }),
+])
+const smartMeter = z.tuple([z.object({ type: z.literal('EXISTING_SMART_METER') })])
+
+export function dailyTerms({ detail: d, listing }: Observation, controlledLoad: boolean) {
+  if (
+    ['type', 'effectiveFrom', 'effectiveTo', 'geography'].some(
+      (key) => !isDeepStrictEqual(listing[key], d[key]),
+    )
+  )
+    throw Error('Daily listing mismatch')
+  const endpoint = dailyEndpoint.parse(d.brand)
+  const c = d.electricityContract
+  const i = interpret(d)
+  const { bands, basis, issues } = i.imports
+  const period = c.tariffPeriod[0]!
+  const requiresMeter = endpoint === 'alinta' || endpoint === 'covau' || endpoint === 'powershop'
+  const [first, tail, extra] = bands.find((b) => daily(b.windows, '12:00-14:59'))?.rates ?? []
+  const shoulder = singleRate(bands, '10:00-11:59', '15:00-15:59')
+  if (
+    (requiresMeter
+      ? !smartMeter.safeParse(c['eligibility']).success
+      : c['eligibility'] !== undefined) ||
+    i.vpp.participation !== 'not-indicated' ||
+    (i.clock !== 'LOCAL' && i.clock !== 'AEST') ||
+    c.tariffPeriod.length !== 1 ||
+    period['timeZone'] !== undefined ||
+    period['singleRate'] !== undefined ||
+    period['demandCharges'] !== undefined ||
+    basis !== 'published' ||
+    issues.length ||
+    bands.length !== 4 ||
+    bands.some((b) => b.period !== 'P1D') ||
+    ![
+      shoulder,
+      singleRate(bands, '00:00-05:59'),
+      singleRate(bands, '06:00-09:59', '16:00-23:59'),
+    ].every((p) => Number(p) > 0) ||
+    !first ||
+    !zero(first.unitPrice) ||
+    extra ||
+    (tail && (tail.volume !== undefined || tail.unitPrice !== shoulder))
+  )
+    throw Error('Unreviewed daily requirements or schedule')
+
+  const supported =
+    endpoint === 'lumo'
+      ? primaryLoad.safeParse(c['incentives']).success
+      : c['incentives'] === undefined
+  const listedDailyKWh = first.volume === 24 ? 24 : null
+  const freeWindow: DailyVersion['freeWindow'] = {
+    circuit: 'general',
+    clock: i.clock,
+    season: {
+      from: z.string().parse(period['startDate']),
+      through: z.string().parse(period['endDate']),
+    },
+    days: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'],
+    from: '12:00',
+    until: '15:00',
+    period: 'P1D',
+    firstAUDPerKWh: first.unitPrice,
+    listedDailyKWh,
+    excessAUDPerKWh: tail?.unitPrice ?? null,
+    assumption:
+      listedDailyKWh && tail && i.freeImport[0]?.status === 'listed' && supported
+        ? 'shared-daily-house-first'
+        : null,
+  }
+  const circuits = z
+    .array(
+      z.object({
+        rateBlockUType: z.literal(endpoint === 'alinta' ? 'timeOfUseRates' : 'singleRate'),
+      }),
+    )
+    .optional()
+    .parse(c['controlledLoad'])
+  return {
+    family: 'daily-24kWh' as const,
+    endpoint,
+    controlledLoad,
+    controlledLoadBlocks: circuits?.length ?? 0,
+    meterTypes: z.array(z.string()).parse(c['meterTypes']),
+    freeWindow,
+  }
+}

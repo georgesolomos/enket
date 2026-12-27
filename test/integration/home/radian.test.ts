@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { compareHome } from '../../../src/engine.ts'
 import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
-import { archivedInputs } from '../../fixtures/archived.ts'
+import { archivedInputs, datedInputs } from '../../fixtures/archived.ts'
 import { aglRewards } from '../../fixtures/offers/agl-rewards.ts'
 import { createCorrection } from '../../fixtures/pilot.ts'
-import { createCatalogue, input } from '../../fixtures/catalogue.ts'
+import { createCatalogue } from '../../fixtures/catalogue.ts'
 import { at, createRequest } from '../../fixtures/home.ts'
 import { radian } from '../../fixtures/offers/radian.ts'
 import { onlyDatedVersion } from '../../helpers/comparison.ts'
@@ -53,7 +53,7 @@ describe('Dated weekend comparisons', () => {
       createRequest({ home: batteryOnly, gridCharging: 'allow' }),
     )
 
-    assert.equal(result.version, 11)
+    assert.equal(result.version, 12)
     assert.deepEqual(result.free4, { period: 'review', keys: [] })
     assert.equal(Object.keys(result.versions).length, 2)
     for (const v of catalogue.versions) {
@@ -126,9 +126,9 @@ describe('Dated weekend comparisons', () => {
       buildCatalogue(at, rows, [createCorrection()], aglRewards())
     const q = createRequest()
     const before = compareHome(build(archived), q)
-    const mixed = build([...archived, input(radian()), input(radian({ controlledLoad: true }))])
+    const mixed = build([...archived, ...datedInputs()])
     const after = compareHome(mixed, q)
-    assert.equal(Object.keys(after.versions).length, 21)
+    assert.equal(Object.keys(after.versions).length, 27)
     for (const [key, prior] of Object.entries(before.versions))
       assert.deepEqual(after.versions[key], prior)
     assert.deepEqual(after.quote, before.quote)

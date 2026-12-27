@@ -1,14 +1,15 @@
 import { civilDay } from '../billing/clock.ts'
 import { timingFor } from '../opportunities/window.ts'
 import { inSeason } from '../rates.ts'
-import type { RadianVersion } from './catalogue.ts'
+import type { DatedVersion } from './catalogue.ts'
+import { dailyRevisions } from './daily.ts'
 import type { HomeRequest } from './day.ts'
 import { juneCharging } from './midday.ts'
 
 const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const
 const minute = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
 
-function juneExample(v: RadianVersion, input: HomeRequest, date: string, middayKW?: number) {
+function juneExample(v: DatedVersion, input: HomeRequest, date: string, middayKW?: number) {
   const w = v.freeWindow
   const { monthDay, day } = civilDay(date)
   const timing = timingFor(date, w.clock, 'Australia/Adelaide', {
@@ -43,8 +44,12 @@ function juneExample(v: RadianVersion, input: HomeRequest, date: string, middayK
   }
 }
 
-export function datedResult(facts: RadianVersion, input: HomeRequest) {
-  const checks = ['type-4-meter', 'network-tariff', 'fees', 'shared-free-window', 'grid-charging']
+export function datedResult(facts: DatedVersion, input: HomeRequest) {
+  const requirements =
+    facts.family === 'radian'
+      ? ['type-4-meter', 'network-tariff']
+      : dailyRevisions[facts.endpoint].checks
+  const checks = [...requirements, 'fees', 'shared-free-window', 'grid-charging']
   if (facts.controlledLoad) checks.push('controlled-load')
   const held = () => ({ status: 'held' as const, reasons: ['dated-window-only'] })
   return {

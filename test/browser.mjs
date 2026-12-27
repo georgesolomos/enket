@@ -7,7 +7,8 @@ import { study } from '../examples/scenarios.ts'
 import { example, period } from '../examples/opportunities.ts'
 import { normalise } from '../src/offer.ts'
 import { flowVersions, fourFree } from './fixtures/offers/flow.ts'
-import { archivedInputs, studyAt } from './fixtures/archived.ts'
+import { archivedInputs, datedInputs, studyAt } from './fixtures/archived.ts'
+import { dailyOffer } from './fixtures/offers/daily.ts'
 import { radian } from './fixtures/offers/radian.ts'
 import { origin } from './fixtures/offers/origin.ts'
 import { aglRewards } from './fixtures/offers/agl-rewards.ts'
@@ -301,12 +302,20 @@ for (const change of [
 
 const mixed = buildCatalogue(
   at,
-  [...archived, homeInput(radian()), homeInput(radian({ controlledLoad: true }))],
+  [...archived, ...datedInputs()],
   [createCorrection()],
   aglRewards(),
 )
-for (const request of [batteryOnly, both, { ...batteryOnly, gridCharging: 'decline' }])
+for (const request of [
+  batteryOnly,
+  both,
+  { ...batteryOnly, gridCharging: 'decline' },
+  { ...batteryOnly, at: '2027-06-30T00:00:00Z' },
+])
   homeCases.push([mixed, request])
+const missingTail = dailyOffer('covau')
+missingTail.electricityContract.tariffPeriod[0].timeOfUseRates[0].rates.pop()
+homeCases.push([createCatalogue(missingTail), batteryOnly])
 const uncertain = radian()
 uncertain.electricityContract.incentives = []
 homeCases.push([createCatalogue(uncertain), batteryOnly])

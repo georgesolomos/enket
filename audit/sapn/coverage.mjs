@@ -17,7 +17,7 @@ assert.deepEqual(region, {
   hardware: 3,
   conditionalBlocks: 2,
   householdExamples: 5,
-  datedExamples: 2,
+  datedExamples: 8,
   indicativeSummer: 4,
   indicativeWinter: 4,
   indicativeAnnual: 2,
@@ -41,7 +41,15 @@ for (const row of results) {
     assert.equal(row.dated.gridPermission, 'unknown')
     assert.equal(row.dated.storedExportPermission, 'unknown')
     const { monday, saturday } = row.dated.datedExamples
-    assert.equal(monday.reason, 'no-window')
+    if (row.dated.facts.family === 'radian') assert.equal(monday.reason, 'no-window')
+    else {
+      assert.equal(monday.firstChargeKWh, '9.396398891967')
+      for (const example of [monday, saturday]) {
+        assert.equal(example.from, row.endpoint === 'covau' ? '11:30' : '12:00')
+        assert.equal(example.until, row.endpoint === 'covau' ? '14:30' : '15:00')
+        assert.equal(example.assumedDailyKWh, 24)
+      }
+    }
     assert.equal(saturday.firstChargeKWh, '9.396398891967')
   }
   if (row.household) {
@@ -50,12 +58,17 @@ for (const row of results) {
   }
 }
 
+function datedOutcome({ datedExamples: { monday, saturday } }) {
+  const days = monday.reason === 'no-window' ? 'Monday no window · Saturday' : 'Monday and Saturday'
+  return `${days} ${saturday.from}–${saturday.until} Adelaide · ${saturday.firstChargeKWh} kWh indicative grid input · net held`
+}
+
 function amount(a) {
   return a.status === 'indicative' ? Number(a.value).toFixed(2) : a.reasons.join(', ')
 }
 
-// Show the source's literal end minutes, units and prices. An unstudied
-// band gets no inferred clock conversion, tier allocation or battery rights.
+// Show the source's literal end minutes, units and prices. Keep the
+// converted Adelaide timers in the separate household examples.
 function bands(row) {
   const buying = row.freeImport.length > 0
   const prices = buying ? row.importBands : row.exportBands
@@ -93,9 +106,7 @@ if (process.argv.includes('--json')) {
           'annual ' + amount(h.annualAUD),
         ].join(' · ')
       : r.dated
-        ? 'Monday no window · Saturday ' +
-          r.dated.datedExamples.saturday.firstChargeKWh +
-          ' kWh indicative grid input · net held'
+        ? datedOutcome(r.dated)
         : 'Evidence only · no household rule for this revision'
     console.log(r.endpoint, r.planId + circuit)
     if (r.unstudied) {
