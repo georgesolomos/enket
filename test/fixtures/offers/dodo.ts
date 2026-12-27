@@ -1,8 +1,8 @@
 // Reduced fields and a synthetic credit condition. No retailer response.
-import type { Selection } from '../src/ingest/catalogue.ts'
-import { area, band } from './home-fixture.ts'
+import type { Selection } from '../../../src/ingest/catalogue.ts'
+import { area, band } from '../tariff.ts'
 
-export function dodo(controlledLoad = false) {
+export function dodo({ controlledLoad = false } = {}) {
   const selection: Selection = {
     scope: {
       ...area,

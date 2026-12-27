@@ -1,9 +1,9 @@
-import { at, home } from '../audit/sapn/pilot.ts'
-import { studies, heating } from '../audit/sapn/windows.ts'
-import matrix from '../audit/sapn/matrix.json' with { type: 'json' }
-import { example, period } from '../examples/opportunities.ts'
-import { detail } from '../src/ingest/source.ts'
-import { normalise } from '../src/offer.ts'
+import { at, home } from '../../audit/sapn/pilot.ts'
+import { studies, heating } from '../../audit/sapn/windows.ts'
+import matrix from '../../audit/sapn/matrix.json' with { type: 'json' }
+import { example, period } from '../../examples/opportunities.ts'
+import { detail } from '../../src/ingest/source.ts'
+import { normalise } from '../../src/offer.ts'
 
 // Use the reduced source numbers and windows with a fictional identity.
 // Never claim the private archive digest for a reconstructed test fixture.
@@ -15,7 +15,7 @@ export function fixture(index = 0) {
   Object.assign(study, capture, { planId: example.planId, lastUpdated: example.lastUpdated })
   const band = (b: (typeof row)['imports' | 'exports'][number], key: string) => ({
     period: b.period,
-    [key]: b.times?.map(([startTime, endTime]) => ({ startTime, endTime, days })),
+    [key]: b.times?.map(([startTime, endTime]) => ({ startTime, endTime, days: [...days] })),
     rates: b.rates.map(({ unitPrice, measureUnit, volume }) => ({
       unitPrice,
       measureUnit,
@@ -60,4 +60,8 @@ export function fixture(index = 0) {
     })
   return { study, candidate: { offer, capture } }
 }
-export const input = { at, profile: home, date: '2026-12-26', day: heating }
+export const windowDate = '2026-12-26'
+
+export function createWindowInput() {
+  return structuredClone({ at, profile: home, date: windowDate, day: heating })
+}

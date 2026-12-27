@@ -1,15 +1,16 @@
 # P9 household comparison pilot
 
-[The first five versions](../../test/home-fixture.ts) answer two questions for Adelaide 5000. Does the retailer credit make the two general Free 4 versions comparable for solar only? Does a paid refill change the winter choice for battery only? Future X Anytime provides a separate flat control. The [three Flow versions](#flow-power) show how a household can weigh winter charging against summer sales even when it cannot estimate the bill. [Both standard ZEROHERO circuits](#standard-zerohero) show what a household could do while managing the battery itself. [FOUR4FREE](#four4free) shows when paying on time changes the choice. [SolarMax](#solarmax) shows when to check the clock before choosing a plan. [Dodo Solar Sharer](#dodo-solar-sharer) shows how much heating falls outside a later free window. [AGL Standing Offer](#agl-standing-offer) shows when a flat export credit changes the choice between two nearly identical purchase rates. [Origin Battery Earner](#origin-battery-earner) shows how much to buy overnight when the peak begins an hour after evening demand starts. The [AGL Battery Rewards quote](#agl-battery-rewards) shows when a cheaper refill can outweigh a lower evening credit.
+[The first five versions](../../test/fixtures/pilot.ts) answer two questions for Adelaide 5000. Does the retailer credit make the two general Free 4 versions comparable for solar only? Does a paid refill change the winter choice for battery only? Future X Anytime provides a separate flat control. The [three Flow versions](#flow-power) show how a household can weigh winter charging against summer sales even when it cannot estimate the bill. [Both standard ZEROHERO circuits](#standard-zerohero) show what a household could do while managing the battery itself. [FOUR4FREE](#four4free) shows when paying on time changes the choice. [SolarMax](#solarmax) shows when to check the clock before choosing a plan. [Dodo Solar Sharer](#dodo-solar-sharer) shows how much heating falls outside a later free window. [AGL Standing Offer](#agl-standing-offer) shows when a flat export credit changes the choice between two nearly identical purchase rates. [Origin Battery Earner](#origin-battery-earner) shows how much to buy overnight when the peak begins an hour after evening demand starts. The [AGL Battery Rewards quote](#agl-battery-rewards) shows when a cheaper refill can outweigh a lower evening credit.
 
-Run the [catalogue](../../test/catalogue.test.ts), [household](../../test/home.test.ts), [Flow](../../test/flow.test.ts), [ZEROHERO](../../test/zerohero.test.ts), [FOUR4FREE](../../test/four4free.test.ts), [SolarMax](../../test/solarmax-home.test.ts), [Dodo](../../test/dodo.test.ts), [AGL Standing Offer](../../test/agl-standing.test.ts), [Origin](../../test/origin.test.ts) and [AGL Battery Rewards](../../test/agl-rewards.test.ts) tests with `mise exec -- node --test test/catalogue.test.ts test/home.test.ts test/flow.test.ts test/zerohero.test.ts test/four4free.test.ts test/solarmax-home.test.ts test/dodo.test.ts test/agl-standing.test.ts test/origin.test.ts test/agl-rewards.test.ts`. To inspect the test scenario locally from the repository root, run
+Run the [catalogue](../../test/catalogue.test.ts), [household](../../test/home.test.ts), [Flow](../../test/integration/home/flow.test.ts), [ZEROHERO](../../test/zerohero.test.ts), [FOUR4FREE](../../test/four4free.test.ts), [SolarMax](../../test/solarmax-home.test.ts), [Dodo](../../test/dodo.test.ts), [AGL Standing Offer](../../test/agl-standing.test.ts), [Origin](../../test/origin.test.ts) and [AGL Battery Rewards](../../test/agl-rewards.test.ts) tests with `mise exec -- node --test test/catalogue.test.ts test/home.test.ts src/home/adjusted.test.ts src/home/sales.test.ts test/integration/home/flow.test.ts test/zerohero.test.ts test/four4free.test.ts test/solarmax-home.test.ts test/dodo.test.ts test/agl-standing.test.ts test/origin.test.ts test/agl-rewards.test.ts`. To inspect the test scenario locally from the repository root, run
 
 ```sh
 mise exec -- node --input-type=module <<'JS'
 import { compareHome } from './src/engine.ts'
-import { at, pilot, correction } from './test/home-fixture.ts'
+import { at } from './test/fixtures/home.ts'
+import { pilot, createCorrection } from './test/fixtures/pilot.ts'
 
-for (const source of [pilot(), pilot([correction])]) {
+for (const source of [pilot(), pilot([createCorrection()])]) {
   const result = compareHome(source, { at, home: { postcode: '5000', solar: true, battery: false } })
   console.log(result.free4.period, result.free4.keys.map(key => result.versions[key].facts.planId))
   for (const row of Object.values(result.versions)) console.log(row.facts.planId, row.annualAUD)
@@ -51,7 +52,7 @@ The three verified AGL standing revisions each provide 24 kWh per day for genera
 
 ## Flow Power
 
-The [portable fixtures](../../test/flow-fixture.ts) pair 4Free with both Happy Hour versions. A household with solar and a battery can compare a capped refill with a higher evening credit. Neither the headline import estimate nor the export credit establishes which plan has the lower bill.
+The [portable fixtures](../../test/fixtures/offers/flow.ts) pair 4Free with both Happy Hour versions. A household with solar and a battery can compare a capped refill with a higher evening credit. Neither the headline import estimate nor the export credit establishes which plan has the lower bill.
 
 | Daily example at 10 kW solar, 32 kWh usable | 4Free | Happy Hour, time of use or single rate |
 | --- | ---: | ---: |
@@ -65,11 +66,11 @@ The [portable fixtures](../../test/flow-fixture.ts) pair 4Free with both Happy H
 
 **What the battery could do.** The [shared rules](adjusted.ts) use only surplus solar after the home's 12 kWh evening and overnight needs, the 2 kWh reserve and 95% efficiency each way. A full battery can deliver (32 − 2) × 0.95 − 12 = 16.5 kWh extra. The 6–9 pm sale shares the inverter with two hours of home use. Subtract the charging input from direct exports. Never sell a grid refill. Balanced offers half the available energy. Set and forget or an independent `storedSales: 'decline'` offers none. Physical availability stays visible. Eligibility, the smart meter, fees, daily tier order and stored-solar rights still need checking. A home missing either system keeps the listing and exclusion reasons with no proposed flows.
 
-**What can recharge for free.** At 11 am–3 pm, house imports count against both 4Free limits. Apply the 8 kWh/hour wording assumption in each hour, then the 32 kWh structured daily tier across all four. No carry between hours. The example connection allows only 6 kW. [Independent tests](../../test/flow.test.ts) concentrate demand in one hour and relax the hourly limit in a separate synthetic case so each cap can fail independently. Missing evidence holds a used window. `none` means a checked schedule without free hours. A charging veto still allows free house use.
+**What can recharge for free.** At 11 am–3 pm, house imports count against both 4Free limits. Apply the 8 kWh/hour wording assumption in each hour, then the 32 kWh structured daily tier across all four. No carry between hours. The example connection allows only 6 kW. [Charging tests](adjusted.test.ts) concentrate demand in one hour and relax the hourly limit in a separate synthetic case so each cap can fail independently. Missing evidence holds a used window. `none` means a checked schedule without free hours. A charging veto still allows free house use.
 
 ## Standard ZEROHERO
 
-**Can I keep control of my battery?** The [two Adelaide revisions](../../test/zerohero-fixture.ts) require existing solar, a battery and a smart meter. A missing system excludes the offer even if a size remains in the request. Keep both versions and the reasons visible, without any proposed flows or prices for the home. With both systems, access still needs confirmation. The meter, network tariff, fees, new-customer conditions and charging pauses are among the checks.
+**Can I keep control of my battery?** The [two Adelaide revisions](../../test/fixtures/offers/zerohero.ts) require existing solar, a battery and a smart meter. A missing system excludes the offer even if a size remains in the request. Keep both versions and the reasons visible, without any proposed flows or prices for the home. With both systems, access still needs confirmation. The meter, network tariff, fees, new-customer conditions and charging pauses are among the checks.
 
 The [confirmed membership fact](../../audit/sapn/README.md#zerohero) applies to both circuits. The sign-up checkbox is required. Connection needs separate inverter details. A household can decline VPP participation and retailer control and still compare self-scheduling. The two preferences default to `ask`. Even `allow` supplies no consent or contractual permission. The example always excludes the VPP event payment.
 
@@ -100,13 +101,13 @@ The [monthly example](day.ts) buys the 11 am heating shortfall at 45¢ before up
 
 The winter refill covers remaining household needs. Summer supplies 615.282715 kWh of evening sales over 182 days after home use, losses and the half-share on Balanced. The annual example is 365 × $1.98 × (1 − discount fraction) − $61.5282715. **Compare before rounding.** With the extra 1% the difference is $8.8448772, which the prototype displays as $9. The extra 1% requires both conditions. Confirm that the discounts add on the same charges. Where energy purchases occur, discount supply and all usage including paid refills before subtracting credits. Keep gross amounts and the deduction separate. Missing or conflicting evidence holds a requested discount and the net, leaving independent amounts visible. A one-off credit is an excluded note confined to its revision. Neither selected revision has one.
 
-**What the hours mean.** [Both versions](../../test/four4free-fixture.ts) share the first 30 kWh of general use daily at 11 am–3 pm between the house and battery. The listed 20¢ excess before uplift is beyond the example connection's four-hour maximum of 24 kWh. With a battery alone, winter heating leaves 5.2 kWh for charging. Balanced can buy another 3.6643 kWh at 4–6 am to cover the evening peak after losses. Check smart metering, access and charging rights. The controlled version retains general-use days and holds the annual amount.
+**What the hours mean.** [Both versions](../../test/fixtures/offers/four4free.ts) share the first 30 kWh of general use daily at 11 am–3 pm between the house and battery. The listed 20¢ excess before uplift is beyond the example connection's four-hour maximum of 24 kWh. With a battery alone, winter heating leaves 5.2 kWh for charging. Balanced can buy another 3.6643 kWh at 4–6 am to cover the evening peak after losses. Check smart metering, access and charging rights. The controlled version retains general-use days and holds the annual amount.
 
 **What the exports assume.** From 4–11 pm the listed prices are 10¢ then 6¢ on the general version, or 8¢ then 5¢ with controlled load. The [private projection](../ingest/four4free.ts) retains the yearly period and the 11 pm–midnight zero band. A daily reset after the first 30 kWh needs matching wording and an explicit tier interpretation. Extending zero to daytime separately needs the all-other-hours clause. Verify both assumptions and stored-solar rights. The 6–9 pm example cannot reach the tail, so the tests also price 29,999, 30,000 and 30,001 Wh directly against each projected schedule.
 
 ## SolarMax
 
-**Which timer should I set?** The [selected Adelaide revision](../../test/solarmax-home-fixture.ts) lists fixed AEST. The [plan terms](../../audit/sapn/README.md#solarmax) describe a local default with exceptions. Confirm which takes precedence. Pass `solarMaxClock: 'LOCAL'` (the prototype default) or `'AEST'` to [compareHome](compare.ts). Each run keeps one SolarMax row with the same key, unresolved clock precedence and the assumed timer in Adelaide time. Other plans keep their own hours.
+**Which timer should I set?** The [selected Adelaide revision](../../test/fixtures/offers/solarmax.ts) lists fixed AEST. The [plan terms](../../audit/sapn/README.md#solarmax) describe a local default with exceptions. Confirm which takes precedence. Pass `solarMaxClock: 'LOCAL'` (the prototype default) or `'AEST'` to [compareHome](compare.ts). Each run keeps one SolarMax row with the same key, unresolved clock precedence and the assumed timer in Adelaide time. Other plans keep their own hours.
 
 | Assumption | Free imports, Adelaide | Evening sales, Adelaide |
 | --- | --- | --- |
@@ -124,7 +125,7 @@ The winter refill covers remaining household needs. Summer supplies 615.282715 k
 
 ## Dodo Solar Sharer
 
-**When can I start heating?** Both [Adelaide standing offers](../../test/dodo-fixture.ts) start the zero rate at noon local time. A battery-only home using 4.7 kW for heating from 11 am to 3 pm has 1.3 kW left on its 6 kW connection. The [winter comparison](../../test/dodo.test.ts) keeps the 11 am purchase in `beforeNoonHouseKWh` even if the noon terms are incomplete.
+**When can I start heating?** Both [Adelaide standing offers](../../test/fixtures/offers/dodo.ts) start the zero rate at noon local time. A battery-only home using 4.7 kW for heating from 11 am to 3 pm has 1.3 kW left on its 6 kW connection. The [winter comparison](../../test/dodo.test.ts) keeps the 11 am purchase in `beforeNoonHouseKWh` even if the noon terms are incomplete.
 
 | Winter day, Balanced | House purchases at 11 am | Free house use | Free battery input |
 | --- | ---: | ---: | ---: |
@@ -142,7 +143,7 @@ The [private selection](../ingest/catalogue.ts) supplies a reviewed digest indep
 
 ## AGL Standing Offer
 
-**Will a flat plan reward a battery timer?** Neither [Standing Offer](../../test/agl-standing-fixture.ts) nor [Future X Anytime](../../test/home-fixture.ts) has cheap hours. Shifting grid purchases through the battery would add losses. The [portable comparison](../../test/agl-standing.test.ts) buys 4 × 4.7 kWh of heating, 8 kWh in the evening and 4 kWh overnight on both plans for a battery-only winter day.
+**Will a flat plan reward a battery timer?** Neither [Standing Offer](../../test/fixtures/offers/agl-standing.ts) nor [Future X Anytime](../../test/fixtures/pilot.ts) has cheap hours. Shifting grid purchases through the battery would add losses. The [portable comparison](../../test/agl-standing.test.ts) buys 4 × 4.7 kWh of heating, 8 kWh in the evening and 4 kWh overnight on both plans for a battery-only winter day.
 
 | Indicative daily example | AGL Standing Offer | Future X Anytime |
 | --- | ---: | ---: |
@@ -158,7 +159,7 @@ The [private selection](../ingest/catalogue.ts) supplies a reviewed digest indep
 
 ## Origin Battery Earner
 
-**How much is worth buying overnight?** The [three portable versions](../../test/origin-fixture.ts) share a 5–9 pm local peak every day. The 4–8 pm example uses 2 kWh per hour. Only 5–8 pm overlaps, so the [day calculation](day.ts) reserves battery output for those 6 kWh first. The first 2 kWh and the 4 kWh midnight load cost the same as a refill. Buying extra for them would waste energy in conversion.
+**How much is worth buying overnight?** The [three portable versions](../../test/fixtures/offers/origin.ts) share a 5–9 pm local peak every day. The 4–8 pm example uses 2 kWh per hour. Only 5–8 pm overlaps, so the [day calculation](day.ts) reserves battery output for those 6 kWh first. The first 2 kWh and the 4 kWh midnight load cost the same as a refill. Buying extra for them would waste energy in conversion.
 
 | Battery only, 32 kWh usable | Set and forget | Balanced or Maximise earnings |
 | --- | ---: | ---: |
@@ -193,14 +194,14 @@ The 6 kW connection leaves 6 kWh for charging from 10–11 am. Heating and house
 
 **What to confirm.** The worked quote requires a battery. A battery-only home retains daily examples pending confirmation of access without solar. Confirm digital metering, the network tariff, absence of a government feed-in tariff and the inverter or export limit of 10 kVA per phase. The example’s kW settings cannot establish compliance. The household schedules exports and VPP enrolment is separate. No controlled-load terms were quoted. Eligibility, charging and export permissions remain unconfirmed.
 
-**How to reproduce it.** Pass the [portable quote](../../test/agl-rewards-fixture.ts) as the fourth argument to `buildCatalogue`. It can stand alone or accompany archived selections. The quote changes the catalogue ID and has its own key under `result.quote.facts`. It has no regulator ID, inferred validity dates or archive provenance. Omitting it or comparing outside 5000 returns `quote: null`. The [tests](../../test/agl-rewards.test.ts) cover all four homes, missing inputs, vetoes and the nineteen archived results.
+**How to reproduce it.** Pass the [portable quote](../../test/fixtures/offers/agl-rewards.ts) as the fourth argument to `buildCatalogue`. It can stand alone or accompany archived selections. The quote changes the catalogue ID and has its own key under `result.quote.facts`. It has no regulator ID, inferred validity dates or archive provenance. Omitting it or comparing outside 5000 returns `quote: null`. The [tests](../../test/agl-rewards.test.ts) cover all four homes, missing inputs, vetoes and the nineteen archived results.
 
 ```sh
 mise exec -- node --input-type=module <<'JS'
 import { compareHome } from './src/engine.ts'
 import { buildCatalogue } from './src/ingest/catalogue.ts'
-import { at } from './test/home-fixture.ts'
-import { aglRewards } from './test/agl-rewards-fixture.ts'
+import { at } from './test/fixtures/home.ts'
+import { aglRewards } from './test/fixtures/offers/agl-rewards.ts'
 
 const source = buildCatalogue(at, [], [], aglRewards())
 for (const solar of [false, true]) {

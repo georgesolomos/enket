@@ -1,4 +1,4 @@
-import { household, scenarios, input } from './legacy-study.ts'
+import { createLegacyStudy } from './fixtures/legacy-study.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -13,6 +13,8 @@ import { example, plan } from '../examples/opportunities.ts'
 import { detail } from '../src/ingest/source.ts'
 import { normalise, type NormalisedOffer } from '../src/offer.ts'
 import { compareScenario } from '../src/comparison/compare.ts'
+
+const { household, scenarios, input } = createLegacyStudy()
 
 function candidate(offer: NormalisedOffer) {
   const { brand, planId, lastUpdated } = offer.detail

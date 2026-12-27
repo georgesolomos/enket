@@ -4,7 +4,10 @@ import { buildCatalogue } from '../src/ingest/catalogue.ts'
 import { observe, resolveCredits } from '../src/ingest/credits.ts'
 import { hash } from '../src/ingest/store.ts'
 import { catalogue } from '../src/home/catalogue.ts'
-import { anytime, area, at, correction, input, pilot, versions } from './home-fixture.ts'
+import { anytime, createCorrection, pilot, versions } from './fixtures/pilot.ts'
+import { area } from './fixtures/tariff.ts'
+import { at } from './fixtures/home.ts'
+import { input } from './fixtures/catalogue.ts'
 
 const dates = { from: '2023-07-01', through: '2024-06-30' }
 const stale = { basis: 'listed', audPerKWh: '0.01', applies: dates }
@@ -13,7 +16,7 @@ const government = [{ scheme: 'PREMIUM', audPerKWh: '0.44', applies: dates }]
 
 test('four exact targets change applicability and price as one fact, leaving Future X untouched', () => {
   const original = pilot()
-  const corrected = pilot([correction])
+  const corrected = pilot([createCorrection()])
   assert.notEqual(corrected.catalogueId, original.catalogueId)
   assert.deepEqual(
     original.versions.map((v) => [v.planId, v.lastUpdated, v.supplyAUD, v.controlledLoad]),
@@ -49,9 +52,9 @@ test('refresh rebinds by payer and scheme, withdrawal replays current evidence',
   assert.equal(o.credits[1]?.path, '/electricityContract/solarFeedInTariff/1')
   assert.equal(o.credits[1]?.unitPrice, '0.09000001')
   const before = structuredClone(o)
-  assert.deepEqual(resolveCredits(o, [correction]), { retailer: effective, government })
+  assert.deepEqual(resolveCredits(o, [createCorrection()]), { retailer: effective, government })
   assert.deepEqual(o, before)
-  const refreshed = buildCatalogue(at, [source], [correction])
+  const refreshed = buildCatalogue(at, [source], [createCorrection()])
   assert.notEqual(refreshed.versions[0]?.key, pilot().versions[0]?.key)
   const withdrawn = buildCatalogue(at, [source], [])
   assert.deepEqual(withdrawn.versions[0]?.retailer, {
@@ -59,13 +62,13 @@ test('refresh rebinds by payer and scheme, withdrawal replays current evidence',
     audPerKWh: '0.09000001',
     applies: { from: '2026-10-01', through: '2027-12-31' },
   })
-  assert.deepEqual(buildCatalogue(at, [source], [correction]), refreshed)
+  assert.deepEqual(buildCatalogue(at, [source], [createCorrection()]), refreshed)
 })
 
 test('absent owned fields can be supplied, absent or ambiguous slots cannot', () => {
   const v = versions()[0]
   const slots = v.electricityContract.solarFeedInTariff
-  const result = () => buildCatalogue(at, [input(v)], [correction]).versions[0]!
+  const result = () => buildCatalogue(at, [input(v)], [createCorrection()]).versions[0]!
   const r = slots[0]!
   Reflect.deleteProperty(r.singleTariff.rates[0]!, 'unitPrice')
   assert.deepEqual(buildCatalogue(at, [input(v)], []).versions[0]?.retailer, {
@@ -96,7 +99,7 @@ test('a changed export shape holds only the dependent fact', () => {
     if (edit === 'volume') Object.assign(rate, { volume: 1 })
     if (edit === 'timed') r.tariffUType = 'timeVaryingTariffs'
     if (edit === 'tier') r.singleTariff.rates.push(rate)
-    const row = buildCatalogue(at, [input(v)], [correction]).versions[0]!
+    const row = buildCatalogue(at, [input(v)], [createCorrection()]).versions[0]!
     assert.deepEqual(row.retailer, { basis: 'unresolved', reason: 'unsupported-retailer' })
     assert.deepEqual(row.government, government)
     assert.equal(row.purchases?.midday, '0.00')
@@ -113,22 +116,25 @@ test('a changed target never inherits a decision and overlapping writes fail in 
     { planId: 'OVO704473MRE26@VEC' },
     { lastUpdated: '2026-09-30T14:07:51.066Z' },
   ]) {
-    const d = { ...correction, targets: [{ ...o.scope, ...drift }] }
+    const d = { ...createCorrection(), targets: [{ ...o.scope, ...drift }] }
     assert.deepEqual(resolveCredits(o, [d]).retailer, stale)
   }
-  const duplicate = { ...correction, id: 'other', targets: [o.scope] }
+  const duplicate = { ...createCorrection(), id: 'other', targets: [o.scope] }
   for (const decisions of [
-    [correction, duplicate],
-    [duplicate, correction],
+    [createCorrection(), duplicate],
+    [duplicate, createCorrection()],
   ]) {
     assert.throws(() => resolveCredits(o, decisions), /Overlapping/)
     assert.throws(() => buildCatalogue(at, [input(anytime())], decisions), /Overlapping/)
   }
   const changed = versions()[0]
   changed.selection.scope.lastUpdated = '2026-10-02T00:00:00Z'
-  assert.deepEqual(buildCatalogue(at, [input(changed)], [correction]).versions[0]?.retailer, stale)
+  assert.deepEqual(
+    buildCatalogue(at, [input(changed)], [createCorrection()]).versions[0]?.retailer,
+    stale,
+  )
   const commercial = { ...o, detail: { ...o.detail, customerType: 'BUSINESS' } }
-  assert.equal(resolveCredits(commercial, [correction]).retailer.basis, 'unresolved')
+  assert.equal(resolveCredits(commercial, [createCorrection()]).retailer.basis, 'unresolved')
 })
 
 test('match bytes, listing, geography and product before projecting an allowlist', () => {
@@ -162,7 +168,7 @@ test('match bytes, listing, geography and product before projecting an allowlist
   assert.throws(() => buildCatalogue(at, [input(circuit)], []), /circuit/)
   const v = versions()[0]
   Object.assign(v.electricityContract, { terms: 'private-data', fees: ['private-data'] })
-  const c = buildCatalogue(at, [input(v)], [correction])
+  const c = buildCatalogue(at, [input(v)], [createCorrection()])
   assert.doesNotMatch(
     JSON.stringify(c),
     /private-data|exercise-only|electricityContract|sha256|singleTariff|RETAILER/,
@@ -200,7 +206,7 @@ test('reject missing, overlapping or non-daily hours, tiny prices and unreviewed
     if (edit === 'clock') v.electricityContract.timeZone = 'AEST'
     if (edit === 'season') period.startDate = '07-02'
     if (edit === 'boundary') window.endTime = '15:00'
-    const row = buildCatalogue(at, [input(v)], [correction]).versions[0]!
+    const row = buildCatalogue(at, [input(v)], [createCorrection()]).versions[0]!
     assert.equal(row.purchases, null, edit)
     assert.deepEqual(row.retailer, effective)
   }
@@ -221,7 +227,7 @@ test('distinguish a missing list from a malformed list, retaining an independent
       Reflect.deleteProperty(c, 'solarFeedInTariff')
       Reflect.deleteProperty(period, 'dailySupplyChargeType')
     }
-    const row = buildCatalogue(at, [input(v)], [correction]).versions[0]!
+    const row = buildCatalogue(at, [input(v)], [createCorrection()]).versions[0]!
     assert.deepEqual(row.retailer, {
       basis: 'unresolved',
       reason: malformed ? 'ambiguous-retailer' : 'missing-retailer',

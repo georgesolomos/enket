@@ -5,11 +5,13 @@ import { combinedCounts, combinedEvidence, type CombinedReview } from '../audit/
 import { resetEvidence } from '../audit/sapn/resets.ts'
 import { volumeEvidence } from '../audit/sapn/volume.ts'
 import { juneCharging, juneDiversion } from '../src/home/midday.ts'
-import { fourFree } from './flow-fixture.ts'
-import { at, band, input } from './home-fixture.ts'
+import { fourFree } from './fixtures/offers/flow.ts'
+import { at, createHome, createRequest } from './fixtures/home.ts'
+import { band } from './fixtures/tariff.ts'
+import { input } from './fixtures/catalogue.ts'
 
-const home = { postcode: '5000', solar: true, battery: true }
-const both = { at, home }
+const home = createHome()
+const both = createRequest()
 const noon = { from: '12:00', until: '15:00', assumedDailyKWh: 24 } as const
 const early = { from: '11:00', until: '15:00', assumedDailyKWh: 28 } as const
 

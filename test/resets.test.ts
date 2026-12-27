@@ -5,8 +5,10 @@ import { resetEvidence } from '../audit/sapn/resets.ts'
 import { reviewedSolarSharer, type SolarSharerReview } from '../audit/sapn/solar-sharer.ts'
 import { studyCoverage } from '../audit/sapn/study.ts'
 import { junePair } from '../src/home/midday.ts'
-import { dodo } from './dodo-fixture.ts'
-import { at, band, input } from './home-fixture.ts'
+import { dodo } from './fixtures/offers/dodo.ts'
+import { at } from './fixtures/home.ts'
+import { band } from './fixtures/tariff.ts'
+import { input } from './fixtures/catalogue.ts'
 
 const battery = { at, home: { postcode: '5000', battery: true, solar: false } }
 const both = { at, home: { ...battery.home, solar: true } }
@@ -147,7 +149,7 @@ function source(
       ...(options.controlled
         ? {
             pricingModel: 'TIME_OF_USE_CONT_LOAD',
-            controlledLoad: dodo(true).electricityContract.controlledLoad,
+            controlledLoad: dodo({ controlledLoad: true }).electricityContract.controlledLoad,
           }
         : {}),
       tariffPeriod: [

@@ -45,7 +45,7 @@ The measures overlap. Hardware, conditional splits, household examples, permissi
 
 **P7** uses the [pilot home](pilot.ts) with 8 kW solar, 13.5 kWh usable and a Type 4 meter. Among the 90, 78 need confirmation and 12 are excluded by metering or market exposure. The [independent heating and export questions](windows.ts) apply only to the three pinned responses. The trace receives no billing terms.
 
-**P9** uses [compareHome](../../src/home/README.md) with Balanced, 10 kW solar, 32 kWh usable and no corrections. The study start supplies the test catalogue time and the decision instant. Exact membership requires the [worked selection](../../test/archived-fixture.ts), matching geography, endpoint, ID, revision timestamp and response digest from the pinned manifest. The replay checks the resulting amounts and holds against the portable examples. All nineteen still need eligibility confirmation. The first comparison leaves permissions unknown. In particular, Flow's sales remain visible here even though the P7 home declines market exposure.
+**P9** uses [compareHome](../../src/home/README.md) with Balanced, 10 kW solar, 32 kWh usable and no corrections. The study start supplies the test catalogue time and the decision instant. Exact membership requires the [worked selection](../../test/fixtures/archived.ts), matching geography, endpoint, ID, revision timestamp and response digest from the pinned manifest. The replay checks the resulting amounts and holds against the portable examples. All nineteen still need eligibility confirmation. The first comparison leaves permissions unknown. In particular, Flow's sales remain visible here even though the P7 home declines market exposure.
 
 | Worked versions with windows | What the household can see |
 | --- | --- |
@@ -166,7 +166,7 @@ The [portable tests](../../test/surplus.test.ts) compare [surplusKWh](../../src/
 
 ## Worked Dodo Solar Sharer revisions
 
-Checked 27 December 2026. The current [Energy Made Easy product data](https://www.aer.gov.au/energy-product-reference-data) for endpoint `dodo` matched both 26 December list entries field for field and both detail responses byte for byte. Use list version 1 and detail version 3 with the full IDs below. The [private replay](study.mjs) pins the response digests independently of the [portable examples](../../test/dodo-fixture.ts). Keep the original responses private.
+Checked 27 December 2026. The current [Energy Made Easy product data](https://www.aer.gov.au/energy-product-reference-data) for endpoint `dodo` matched both 26 December list entries field for field and both detail responses byte for byte. Use list version 1 and detail version 3 with the full IDs below. The [private replay](study.mjs) pins the response digests independently of the [portable examples](../../test/fixtures/offers/dodo.ts). Keep the original responses private.
 
 | SA Power Networks residential standing offer | Updated UTC | Effective from UTC, no listed end | General-use noon tier, before uplift |
 | --- | --- | --- | --- |

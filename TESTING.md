@@ -28,6 +28,42 @@ Group related behaviour with `describe` and name each `it` case by its observabl
 
 Check one behaviour per case. Related assertions can stay together. Give distinct parameterised scenarios their own names so a failure identifies the relevant input and the other cases still run.
 
+## Fixtures, factories and helpers
+
+Prefer small, typed factory functions that produce fresh, deterministic test inputs. Use named overrides and keep decision-changing inputs explicit. Never silently grant eligibility, consent or contractual permissions through fixture defaults.
+
+Share repetitive construction, mechanical operations and reusable assertions. Keep the behaviour under test, relevant inputs and independently derived expectations visible within each test. Prefer straightforward duplication over abstractions that obscure intent.
+
+- Start with a literal for a simple one-off input. Extract a factory when a domain concept recurs or setup obscures the scenario. Use plain functions and named options. Avoid builder classes, generic deep merges and random defaults.
+- Share immutable constants. Give every call its own mutable objects and arrays, including nested rates and weekday lists. A test that removes Sunday from one band must leave other windows and tests untouched.
+- [`createHome` and `createRequest`](test/fixtures/home.ts) start with postcode 5000, solar and a battery. The request adds a fixed decision time. Sizes, strategy, willingness and other optional fields stay absent unless supplied. Specify any value that drives the expected outcome, even when it matches a default. Omit it when testing the default itself.
+- [`createCatalogue`](test/fixtures/catalogue.ts) projects reduced offers without corrections. Keep corrections explicit and the [supplementary quote](test/fixtures/offers/agl-rewards.ts) separate from [archived revisions](test/fixtures/archived.ts). Use `buildCatalogue` directly when testing projection or supplying a quote.
+- Call `compareHome` in the test. [`onlyVersion` and `versionFor`](test/helpers/comparison.ts) select results and fail on missing or ambiguous matches. A selector should never choose a strategy, retailer or consent setting.
+
+The [Flow comparison](test/integration/home/flow.test.ts) keeps the household choice visible. The [charging limits](src/home/adjusted.test.ts) and [export tier](src/home/sales.test.ts) have independent boundary tests.
+
+```ts
+const catalogue = createCatalogue(fourFree())
+const request = createRequest({
+  home: { solarKW: 10, usableKWh: 32 },
+  strategy: 'maximise-earnings',
+})
+
+const result = compareHome(catalogue, request)
+
+const offer = onlyVersion(result)
+assert.equal(offer.summer.creditAUD, '3.075')
+assert.equal(offer.summer.purchasesAUD, null)
+```
+
+## Numeric assertions
+
+Use exact equality wherever the domain permits it. Apply numerical tolerances only where justified by representation or calculation precision. Missing and invalid values must never compare equal to zero.
+
+- Compare integer Wh, published decimal rates, rounded monetary amounts, statuses and permissions exactly. Keep price thresholds in their original precision.
+- Use [`assertNear`](test/helpers/assertions.ts) for decimal results checked against independently calculated floating-point values, such as weighted seasonal averages. The absolute difference must be less than `1e-10` in the stated unit. Zero is exact. Explain any different tolerance at the calculation.
+- For arithmetic on a decimal result, check its status first and convert the value with `decimalNumber`. It rejects missing, blank, malformed, non-finite and underflowing values. Do not coerce a nullable amount with `Number()`.
+
 ## Running the checks
 
 Use the [repository setup](README.md#setup-and-checks) with a current Node 26 release. The coverage command needs Node 26.14 or later for `--test-forbid-only`.

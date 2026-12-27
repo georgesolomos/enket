@@ -4,8 +4,10 @@ import { middayInventory, population } from '../audit/discovery/population.ts'
 import { middayEvidence } from '../audit/sapn/midday.ts'
 import { studyCoverage } from '../audit/sapn/study.ts'
 import { juneCharging } from '../src/home/midday.ts'
-import { dodo } from './dodo-fixture.ts'
-import { at, band, input } from './home-fixture.ts'
+import { dodo } from './fixtures/offers/dodo.ts'
+import { at } from './fixtures/home.ts'
+import { band } from './fixtures/tariff.ts'
+import { input } from './fixtures/catalogue.ts'
 
 const home = { postcode: '5000', solar: false, battery: true }
 const battery = { at, home }
@@ -126,7 +128,7 @@ function source(
     ...(options.controlled
       ? {
           pricingModel: 'TIME_OF_USE_CONT_LOAD',
-          controlledLoad: dodo(true).electricityContract.controlledLoad,
+          controlledLoad: dodo({ controlledLoad: true }).electricityContract.controlledLoad,
         }
       : {}),
     tariffPeriod: [

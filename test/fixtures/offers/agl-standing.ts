@@ -1,6 +1,6 @@
 // Reduced structured fields for the archived offer. Battery Rewards is a separate quote.
-import type { Selection } from '../src/ingest/catalogue.ts'
-import { area } from './home-fixture.ts'
+import type { Selection } from '../../../src/ingest/catalogue.ts'
+import { area } from '../tariff.ts'
 
 export function aglStanding() {
   const selection: Selection = {

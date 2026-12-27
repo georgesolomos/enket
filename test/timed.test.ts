@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { compareWindows } from '../src/comparison/windows.ts'
-import { input } from './window-fixture.ts'
+import { createWindowInput } from './fixtures/window.ts'
 import { at } from '../audit/sapn/pilot.ts'
 import { testRegister, reference } from '../audit/sapn/components.ts'
 import { canonical, hash } from '../src/ingest/store.ts'
-import { solarFixture } from './solarmax-fixture.ts'
+import { solarFixture } from './fixtures/solarmax-review.ts'
 import { rehearseTimed } from '../src/components/timed.ts'
 import { exercise, timedRequest } from '../audit/sapn/timed.ts'
 
@@ -25,7 +25,7 @@ function setup(clock: 'LOCAL' | 'AEST' = 'LOCAL') {
 
 test('11:00 Adelaide can be free or paid. Neither clock nor a flat approval can settle it by default', () => {
   const { study, candidate, pin, source, req } = setup()
-  const windows = compareWindows(input, [candidate], [study]).rows[0]!.windows.filter(
+  const windows = compareWindows(createWindowInput(), [candidate], [study]).rows[0]!.windows.filter(
     (w) => w.kind === 'charge',
   )
   assert.deepEqual(

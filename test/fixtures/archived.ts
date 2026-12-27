@@ -1,0 +1,29 @@
+// Worked regulatory revisions only. The supplementary AGL quote has no capture.
+import { input } from './catalogue.ts'
+import { anytime, versions } from './pilot.ts'
+import { aglStanding } from './offers/agl-standing.ts'
+import { dodo } from './offers/dodo.ts'
+import { flowVersions } from './offers/flow.ts'
+import { four4free } from './offers/four4free.ts'
+import { originVersions } from './offers/origin.ts'
+import { solarMax } from './offers/solarmax.ts'
+import { zerohero } from './offers/zerohero.ts'
+
+export const studyAt = '2026-12-26T05:17:18.132Z'
+
+export function archivedInputs() {
+  return [
+    ...versions(),
+    anytime(),
+    ...flowVersions(),
+    zerohero(),
+    zerohero({ controlledLoad: true }),
+    four4free(),
+    four4free({ controlledLoad: true }),
+    solarMax(),
+    dodo(),
+    dodo({ controlledLoad: true }),
+    aglStanding(),
+    ...originVersions(),
+  ].map(input)
+}

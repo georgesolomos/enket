@@ -2,8 +2,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { nationalCoverage } from '../audit/discovery/national.ts'
 import { population } from '../audit/discovery/population.ts'
-import { band, input } from './home-fixture.ts'
-import { solarMax } from './solarmax-home-fixture.ts'
+import { band } from './fixtures/tariff.ts'
+import { input } from './fixtures/catalogue.ts'
+import { solarMax } from './fixtures/offers/solarmax.ts'
 
 const area = (distributors: string[], includedPostcodes = ['2000']) => ({
   distributors,

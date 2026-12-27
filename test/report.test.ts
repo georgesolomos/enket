@@ -1,4 +1,4 @@
-import { input, study } from './legacy-study.ts'
+import { createLegacyStudy } from './fixtures/legacy-study.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { candidates } from '../examples/comparison.ts'
@@ -16,6 +16,8 @@ import {
   limits,
   type Report,
 } from '../src/report/files.ts'
+
+const { input, study } = createLegacyStudy()
 
 const generatedAt = '2026-12-24T00:00:00Z'
 const variant = (planId: string, postcode = '5000') =>

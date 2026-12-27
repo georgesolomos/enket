@@ -6,10 +6,12 @@ import test from 'node:test'
 import { population } from '../audit/discovery/population.ts'
 import { loadStudy, studyCoverage } from '../audit/sapn/study.ts'
 import { hash, put } from '../src/ingest/store.ts'
-import { archivedInputs, studyAt } from './archived-fixture.ts'
-import { origin } from './origin-fixture.ts'
-import { dodo } from './dodo-fixture.ts'
-import { anytime, area, input } from './home-fixture.ts'
+import { archivedInputs, studyAt } from './fixtures/archived.ts'
+import { origin } from './fixtures/offers/origin.ts'
+import { dodo } from './fixtures/offers/dodo.ts'
+import { anytime } from './fixtures/pilot.ts'
+import { area } from './fixtures/tariff.ts'
+import { input } from './fixtures/catalogue.ts'
 
 const inputs = archivedInputs()
 const targets = inputs.map(({ selection, capture }) => ({ selection, sha256: capture.sha256 }))
@@ -184,7 +186,7 @@ test('study start includes the first instant and excludes the final instant rega
 })
 
 test('single-rate circuits, missing models and meter exclusions preserve the window evidence', () => {
-  const base = dodo(true).electricityContract
+  const base = dodo({ controlledLoad: true }).electricityContract
   const rows = population(
     ['SINGLE_RATE_CONT_LOAD', undefined].map((pricingModel, i) =>
       variant('flat-' + i, {
@@ -284,7 +286,7 @@ test('the offline adapter pins accepted pages and response bytes and reconciles 
   assert.throws(() => load(make({ effectiveTo: studyAt })), /Study mismatch effectiveTo/)
   assert.throws(() => load(make({ lastUpdated: studyAt })), /Detail mismatch/)
   assert.throws(
-    () => loadStudy(root, bytes, hash(bytes), [dodo(true).selection]),
+    () => loadStudy(root, bytes, hash(bytes), [dodo({ controlledLoad: true }).selection]),
     /Missing worked revision/,
   )
   writeFileSync(join(root, 'objects', ref.sha256), 'corrupt')

@@ -1,4 +1,4 @@
-import { household, scenarios } from './legacy-study.ts'
+import { createLegacyStudy } from './fixtures/legacy-study.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { assumptions, example, plan } from '../examples/opportunities.ts'
@@ -8,6 +8,8 @@ import { dispatch } from '../src/dispatch/run.ts'
 import type { OpportunityTerms } from '../src/opportunities/day.ts'
 import { flat, uncapped, policies } from '../examples/dispatch.ts'
 import type { Scenario, Policy } from '../src/dispatch/scenario.ts'
+
+const { household, scenarios } = createLegacyStudy()
 
 const terms = {
   ...uncapped,

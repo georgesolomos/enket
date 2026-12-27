@@ -1,23 +1,11 @@
-// Reduced structured fields only. No responses, wording, reviews or household files.
-import { hash } from '../src/ingest/store.ts'
-import type { Capture, CreditCorrection } from '../src/ingest/credits.ts'
-import { buildCatalogue, type Selection } from '../src/ingest/catalogue.ts'
+// Original five reduced offers. The correction is a separate test input.
+import type { CreditCorrection } from '../../src/ingest/credits.ts'
+import { buildCatalogue, type Selection } from '../../src/ingest/catalogue.ts'
+import { at } from './home.ts'
+import { area, band } from './tariff.ts'
+import { input } from './catalogue.ts'
 
-export const at = '2026-12-26T05:17:00Z'
-export const area = { postcode: '5000', distributor: 'SA Power Networks' }
 const stale = { startDate: '2023-07-01', endDate: '2024-06-30' }
-const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
-export function band(unitPrice: string, ...windows: string[]) {
-  return {
-    period: 'P1D',
-    rates: [{ unitPrice, measureUnit: 'KWH' }],
-    timeOfUse: windows.map((w) => ({
-      days: [...days],
-      startTime: w.slice(0, 5),
-      endTime: w.slice(6),
-    })),
-  }
-}
 function credit(payerType: string, scheme: string, unitPrice: string) {
   return {
     payerType,
@@ -26,7 +14,12 @@ function credit(payerType: string, scheme: string, unitPrice: string) {
     singleTariff: { period: 'P1Y', rates: [{ unitPrice, measureUnit: 'KWH' }] },
   }
 }
-function free4(id: string, time: string, supply: string, controlled: boolean, shoulder: boolean) {
+function free4(
+  id: string,
+  time: string,
+  supply: string,
+  { controlledLoad, shoulder }: { controlledLoad: boolean; shoulder: boolean },
+) {
   const scope = {
     ...area,
     endpoint: 'ovo-energy',
@@ -36,7 +29,7 @@ function free4(id: string, time: string, supply: string, controlled: boolean, sh
   const selection: Selection = {
     scope,
     family: 'free4',
-    controlledLoad: controlled,
+    controlledLoad,
     fairUseExampleKWh: 24,
   }
   return {
@@ -45,7 +38,7 @@ function free4(id: string, time: string, supply: string, controlled: boolean, sh
     effectiveFrom: '2026-10-01T00:00:00.000Z',
     displayName: 'The Free 4 Plan',
     electricityContract: {
-      pricingModel: controlled ? 'TIME_OF_USE_CONT_LOAD' : 'TIME_OF_USE',
+      pricingModel: controlledLoad ? 'TIME_OF_USE_CONT_LOAD' : 'TIME_OF_USE',
       meterTypes: ['Type 4'],
       timeZone: 'LOCAL',
       tariffPeriod: [
@@ -67,7 +60,7 @@ function free4(id: string, time: string, supply: string, controlled: boolean, sh
           ],
         },
       ],
-      controlledLoad: controlled
+      controlledLoad: controlledLoad
         ? [
             {
               ...stale,
@@ -89,10 +82,16 @@ function free4(id: string, time: string, supply: string, controlled: boolean, sh
 }
 export function versions() {
   return [
-    free4('OVO704473MRE26@EME', '14:07:51.065', '1.8823', false, false),
-    free4('OVO704474MRE26@EME', '14:07:45.942', '1.882', true, false),
-    free4('OVO704475MRE26@EME', '14:07:42.209', '1.8823', false, true),
-    free4('OVO704476MRE26@EME', '14:07:42.394', '1.8817', true, true),
+    free4('OVO704473MRE26@EME', '14:07:51.065', '1.8823', {
+      controlledLoad: false,
+      shoulder: false,
+    }),
+    free4('OVO704474MRE26@EME', '14:07:45.942', '1.882', { controlledLoad: true, shoulder: false }),
+    free4('OVO704475MRE26@EME', '14:07:42.209', '1.8823', {
+      controlledLoad: false,
+      shoulder: true,
+    }),
+    free4('OVO704476MRE26@EME', '14:07:42.394', '1.8817', { controlledLoad: true, shoulder: true }),
   ] as const
 }
 export function anytime() {
@@ -132,39 +131,12 @@ export function anytime() {
     },
   }
 }
-export function input({
-  selection,
-  ...fields
-}: {
-  selection: Selection
-  displayName: string
-  electricityContract: object
-  type: string
-  effectiveFrom: string
-}) {
-  const { endpoint, planId, lastUpdated } = selection.scope
-  const listing = {
-    brand: endpoint,
-    planId,
-    lastUpdated,
-    customerType: 'RESIDENTIAL',
-    fuelType: 'ELECTRICITY',
-    displayName: fields.displayName,
+export function createCorrection(): CreditCorrection {
+  return {
+    id: 'exercise-only',
+    targets: versions().map((v) => v.selection.scope),
+    value: { basis: 'corrected', audPerKWh: '0.01', gst: 'excluded', applies: 'revision' },
   }
-  const geography = { includedPostcodes: ['5000'], distributors: [area.distributor] }
-  const raw = Buffer.from(JSON.stringify({ data: { ...fields, ...listing, geography } }))
-  const capture: Capture = {
-    endpoint,
-    listing: { ...listing, type: fields.type, effectiveFrom: fields.effectiveFrom, geography },
-    raw,
-    sha256: hash(raw),
-  }
-  return { capture, selection }
-}
-export const correction: CreditCorrection = {
-  id: 'exercise-only',
-  targets: versions().map((v) => v.selection.scope),
-  value: { basis: 'corrected', audPerKWh: '0.01', gst: 'excluded', applies: 'revision' },
 }
 export function pilot(active: CreditCorrection[] = []) {
   return buildCatalogue(at, [...versions(), anytime()].map(input), active)

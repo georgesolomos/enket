@@ -3,8 +3,10 @@ import test from 'node:test'
 import { population } from '../audit/discovery/population.ts'
 import { studyCoverage } from '../audit/sapn/study.ts'
 import { volumeCounts, volumeEvidence, type MarketReview } from '../audit/sapn/volume.ts'
-import { dodo } from './dodo-fixture.ts'
-import { area, at, band, input } from './home-fixture.ts'
+import { dodo } from './fixtures/offers/dodo.ts'
+import { area, band } from './fixtures/tariff.ts'
+import { at } from './fixtures/home.ts'
+import { input } from './fixtures/catalogue.ts'
 
 // Synthetic terms and review keys only. A new digest needs a new decision.
 function fixture(
@@ -16,7 +18,7 @@ function fixture(
     controlled?: boolean
   } = {},
 ) {
-  const base = dodo(change.controlled)
+  const base = dodo({ controlledLoad: change.controlled ?? false })
   const managed = product === 'set-and-forget'
   const standing = product === 'standing'
   const from = standing ? '12:00' : '11:00'

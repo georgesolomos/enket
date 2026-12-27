@@ -1,6 +1,6 @@
 // Reduced Adelaide revisions and short synthetic clauses for the wording checks.
-import type { Selection } from '../src/ingest/catalogue.ts'
-import { area, band } from './home-fixture.ts'
+import type { Selection } from '../../../src/ingest/catalogue.ts'
+import { area, band } from '../tariff.ts'
 
 function feed(unitPrice: string, description: string, window: string, volume?: number) {
   const { timeOfUse } = band(unitPrice, window)
@@ -29,7 +29,7 @@ function discount(category: string, rate: string, description: string) {
   }
 }
 
-export function four4free(controlledLoad = false) {
+export function four4free({ controlledLoad = false } = {}) {
   const selection: Selection = {
     scope: {
       ...area,

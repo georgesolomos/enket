@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { contract } from './audit-fixture.ts'
+import { contract } from './fixtures/audit.ts'
 
 test('flat, demand and estimated wholesale prices share the same pricing model', () => {
   for (const name of ['flat', 'demand', 'wholesale']) {

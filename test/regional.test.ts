@@ -4,10 +4,12 @@ import { createHash } from 'node:crypto'
 import { population } from '../audit/discovery/population.ts'
 import { regionalCoverage } from '../audit/sapn/regional.ts'
 import { studies } from '../audit/sapn/windows.ts'
-import { anytime, area, input, versions } from './home-fixture.ts'
-import { dodo } from './dodo-fixture.ts'
-import { solarMax } from './solarmax-home-fixture.ts'
-import { zerohero } from './zerohero-fixture.ts'
+import { anytime, versions } from './fixtures/pilot.ts'
+import { area } from './fixtures/tariff.ts'
+import { input } from './fixtures/catalogue.ts'
+import { dodo } from './fixtures/offers/dodo.ts'
+import { solarMax } from './fixtures/offers/solarmax.ts'
+import { zerohero } from './fixtures/offers/zerohero.ts'
 
 const solar = input(solarMax()).capture
 const four = input(versions()[2]).capture
@@ -201,7 +203,10 @@ test('a study held at the source path adds no hardware or conditional coverage',
     ...questions[0]!,
     questions: [{ kind: 'charge', path: '/missing', allowance: 'daily' } as const],
   }
-  const report = regionalCoverage(population([solar, input(dodo(true)).capture]), [held])
+  const report = regionalCoverage(
+    population([solar, input(dodo({ controlledLoad: true })).capture]),
+    [held],
+  )
   assert.equal(report.region.captures, 2)
   assert.equal(report.region.studies, 1)
   assert.equal(report.results[0]!.windows[0]!.status, 'held')

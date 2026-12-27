@@ -1,4 +1,4 @@
-import { household, scenarios, cases } from './legacy-study.ts'
+import { createLegacyStudy } from './fixtures/legacy-study.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { plan } from '../examples/opportunities.ts'
@@ -8,6 +8,8 @@ import { settleDailyBlocks } from '../src/billing/blocks.ts'
 import { scenarioRange, type Scenario } from '../src/dispatch/scenario.ts'
 import { contract } from '../examples/block-dispatch.ts'
 import { compareBlockPolicies, type BlockPolicy } from '../src/dispatch/blocks.ts'
+
+const { household, scenarios, cases } = createLegacyStudy()
 
 const base = cases[0]!
 function model(scenario: Scenario, policy: BlockPolicy, pricing = contract.pricing) {

@@ -5,8 +5,9 @@ import { surplusEvidence, type ExportReview } from '../audit/sapn/surplus.ts'
 import { surplusKWh } from '../src/home/surplus.ts'
 import { eveningSale } from '../src/home/sales.ts'
 import { aud, kWh } from '../src/home/day.ts'
-import { fourFree, happyHour } from './flow-fixture.ts'
-import { area, band, input } from './home-fixture.ts'
+import { fourFree, happyHour } from './fixtures/offers/flow.ts'
+import { area, band } from './fixtures/tariff.ts'
+import { input } from './fixtures/catalogue.ts'
 
 const two = { sampleAUDPerKWh: '0.02' }
 const terms = { remainingWh: 15000, firstAUDPerKWh: '0.35', tailAUDPerKWh: '0.10' }
@@ -87,7 +88,7 @@ function singleSpan(unitPrice: string, hours: string) {
 
 // Independent synthetic reviews. A matching clock or name never suffices.
 function fixture(product: ExportReview['product'], changes: object = {}, fields: object = {}) {
-  const base = happyHour(false)
+  const base = happyHour({ singleRate: false })
   const covau = product === 'evmax'
   const easy = product === 'easyev'
   const c = base.electricityContract
@@ -148,7 +149,7 @@ test('a reviewed outside price example preserves the source gap and fails closed
 })
 
 test('the price after earlier exports is independent of import adjustment and source order', () => {
-  const bands = happyHour(true).electricityContract.solarFeedInTariff
+  const bands = happyHour({ singleRate: true }).electricityContract.solarFeedInTariff
   for (const b of bands.slice(1)) b.timeVaryingTariffs[0]!.period = 'P1Y'
   const { result: r } = fixture('happy-hour', { solarFeedInTariff: bands.toReversed() })
   assert.equal(r.importBasis, 'adjusted')
@@ -163,7 +164,7 @@ test('missing evidence, altered shapes and expiry do not silently extend the exa
   const { result: r } = fixture('evmax', {}, { effectiveTo: '2027-06-12T00:00:00Z' })
   assert.ok(r.january)
   assert.equal(r.june, null)
-  const bands = happyHour(true).electricityContract.solarFeedInTariff
+  const bands = happyHour({ singleRate: true }).electricityContract.solarFeedInTariff
   const [first, tail, off] = bands
   for (const solarFeedInTariff of [
     [first, off],
@@ -183,7 +184,7 @@ test('missing evidence, altered shapes and expiry do not silently extend the exa
 })
 
 test('Plus retains the meter discrepancy and trial deadline without making a household eligible', () => {
-  const bands = happyHour(false).electricityContract.solarFeedInTariff
+  const bands = happyHour({ singleRate: false }).electricityContract.solarFeedInTariff
   bands[0]!.timeVaryingTariffs[0]!.rates[0]!.unitPrice = '0.40'
   const { result: r } = fixture('happy-hour-plus', {
     meterTypes: ['Type 0'],

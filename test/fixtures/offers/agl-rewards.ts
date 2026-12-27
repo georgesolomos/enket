@@ -1,5 +1,5 @@
 // Reduced owner-supplied postcode quote. No address, source response or AER revision.
-import type { Quote } from '../src/home/catalogue.ts'
+import type { Quote } from '../../../src/home/catalogue.ts'
 
 export function aglRewards(): Quote {
   return {

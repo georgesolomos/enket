@@ -1,7 +1,7 @@
 // Reduced published fields from the SAPN matrix. Rebuild the capture with
 // its own digest and no private terms or review records.
-import type { Selection } from '../src/ingest/catalogue.ts'
-import { area, band } from './home-fixture.ts'
+import type { Selection } from '../../../src/ingest/catalogue.ts'
+import { area, band } from '../tariff.ts'
 
 function feed(unitPrice: string, hours: string, volume?: number) {
   return {

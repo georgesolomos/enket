@@ -1,4 +1,4 @@
-import { household, input, study } from './legacy-study.ts'
+import { createLegacyStudy } from './fixtures/legacy-study.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { candidates } from '../examples/comparison.ts'
@@ -8,6 +8,8 @@ import { compareScenarios } from '../src/comparison/scenarios.ts'
 import { compareScenario } from '../src/comparison/compare.ts'
 import { detail } from '../src/ingest/source.ts'
 import { normalise } from '../src/offer.ts'
+
+const { household, input, study } = createLegacyStudy()
 
 const free = { offer: plan, terms: uncapped }
 const winter = input.scenario

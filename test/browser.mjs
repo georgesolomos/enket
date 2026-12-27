@@ -6,23 +6,25 @@ import { candidates, input } from '../examples/comparison.ts'
 import { study } from '../examples/scenarios.ts'
 import { example, period } from '../examples/opportunities.ts'
 import { normalise } from '../src/offer.ts'
-import { flowVersions, fourFree, flowCatalogue } from './flow-fixture.ts'
-import { archivedInputs, studyAt } from './archived-fixture.ts'
-import { origin } from './origin-fixture.ts'
-import { aglRewards } from './agl-rewards-fixture.ts'
-import { aglStanding } from './agl-standing-fixture.ts'
-import { dodo } from './dodo-fixture.ts'
-import { solarMax } from './solarmax-home-fixture.ts'
-import { four4free } from './four4free-fixture.ts'
-import { zerohero, heroCatalogue } from './zerohero-fixture.ts'
+import { flowVersions, fourFree } from './fixtures/offers/flow.ts'
+import { archivedInputs, studyAt } from './fixtures/archived.ts'
+import { origin } from './fixtures/offers/origin.ts'
+import { aglRewards } from './fixtures/offers/agl-rewards.ts'
+import { aglStanding } from './fixtures/offers/agl-standing.ts'
+import { dodo } from './fixtures/offers/dodo.ts'
+import { solarMax } from './fixtures/offers/solarmax.ts'
+import { four4free } from './fixtures/offers/four4free.ts'
+import { zerohero } from './fixtures/offers/zerohero.ts'
 import { buildCatalogue } from '../src/ingest/catalogue.ts'
-import { at, pilot, correction, input as homeInput, versions, anytime } from './home-fixture.ts'
+import { at } from './fixtures/home.ts'
+import { pilot, createCorrection, versions, anytime } from './fixtures/pilot.ts'
+import { createCatalogue, input as homeInput } from './fixtures/catalogue.ts'
 import { compareHome, exportReport, importReport, replayReport, summaryCSV } from '../src/engine.ts'
 import { surplusKWh } from '../src/home/surplus.ts'
 import { solarSharerWindow } from '../src/home/solar-sharer.ts'
 import { juneDiversion, junePair, middayCharging } from '../src/home/midday.ts'
 import { compareWindows } from '../src/comparison/windows.ts'
-import { fixture, input as windowInput } from './window-fixture.ts'
+import { fixture, createWindowInput } from './fixtures/window.ts'
 import { day } from '../examples/billing.ts'
 import { flows, terms as blockTerms } from '../examples/blocks.ts'
 import { settleDailyBlocks } from '../src/billing/blocks.ts'
@@ -37,7 +39,7 @@ const blockCases = ['house-and-pv-first', 'battery-first', 'delayed'].map((order
 const windowCases = [0, 1, 2].flatMap((index) => {
   const { candidate, study } = fixture(index)
   return ['2026-12-26', '2027-06-12'].map((date) => [
-    { ...windowInput, date },
+    { ...createWindowInput(), date },
     [candidate],
     [study],
   ])
@@ -94,7 +96,7 @@ assert.deepEqual(
 )
 
 // Only the allowlisted projection crosses the worker boundary.
-const homeCases = [pilot(), pilot([correction])].flatMap((c) =>
+const homeCases = [pilot(), pilot([createCorrection()])].flatMap((c) =>
   [
     [true, false],
     [false, true],
@@ -107,7 +109,7 @@ const homeCases = [pilot(), pilot([correction])].flatMap((c) =>
   ]),
 )
 const expanded = buildCatalogue(at, [...versions(), anytime(), ...flowVersions()].map(homeInput), [
-  correction,
+  createCorrection(),
 ])
 const both = { at, home: { postcode: '5000', solar: true, battery: true } }
 for (const request of [
@@ -123,10 +125,16 @@ for (const request of [
 const partial = fourFree()
 partial.electricityContract.variation = 'Test monthly PEA.'
 partial.selection.eveningOrder = null
-homeCases.push([flowCatalogue(partial), both])
+homeCases.push([createCatalogue(partial), both])
 
-const originals = [...versions(), anytime(), ...flowVersions(), zerohero(), zerohero(true)]
-const ten = buildCatalogue(at, originals.map(homeInput), [correction])
+const originals = [
+  ...versions(),
+  anytime(),
+  ...flowVersions(),
+  zerohero(),
+  zerohero({ controlledLoad: true }),
+]
+const ten = buildCatalogue(at, originals.map(homeInput), [createCorrection()])
 const independent = { ...both, vpp: 'decline', retailerControl: 'decline' }
 for (const request of [
   both,
@@ -144,11 +152,13 @@ for (const request of [
   homeCases.push([ten, request])
 const missingReward = zerohero()
 missingReward.electricityContract.incentives.splice(1, 1)
-homeCases.push([heroCatalogue(missingReward), independent])
+homeCases.push([createCatalogue(missingReward), independent])
 
-const twelve = buildCatalogue(at, [...originals, four4free(), four4free(true)].map(homeInput), [
-  correction,
-])
+const twelve = buildCatalogue(
+  at,
+  [...originals, four4free(), four4free({ controlledLoad: true })].map(homeInput),
+  [createCorrection()],
+)
 for (const payOnTime of [true, false])
   for (const directDebit of [true, false])
     homeCases.push([
@@ -170,12 +180,12 @@ for (const request of [
   homeCases.push([twelve, request])
 const missingDebit = four4free()
 missingDebit.electricityContract.discounts.shift()
-const noReset = four4free(true)
+const noReset = four4free({ controlledLoad: true })
 noReset.selection.eveningOrder = null
 homeCases.push([buildCatalogue(at, [missingDebit, noReset].map(homeInput), []), both])
 
-const withSolarMax = [...originals, four4free(), four4free(true), solarMax()]
-const thirteen = buildCatalogue(at, withSolarMax.map(homeInput), [correction])
+const withSolarMax = [...originals, four4free(), four4free({ controlledLoad: true }), solarMax()]
+const thirteen = buildCatalogue(at, withSolarMax.map(homeInput), [createCorrection()])
 for (const solarMaxClock of ['LOCAL', 'AEST'])
   for (const request of [
     both,
@@ -191,8 +201,8 @@ const ambiguous = solarMax()
 ambiguous.selection.eveningOrder = null
 homeCases.push([buildCatalogue(at, [homeInput(ambiguous)], []), both])
 
-const withDodo = [...withSolarMax, dodo(), dodo(true)]
-const fifteen = buildCatalogue(at, withDodo.map(homeInput), [correction])
+const withDodo = [...withSolarMax, dodo(), dodo({ controlledLoad: true })]
+const fifteen = buildCatalogue(at, withDodo.map(homeInput), [createCorrection()])
 const batteryOnly = { ...both, home: { ...both.home, solar: false } }
 for (const request of [
   both,
@@ -211,11 +221,13 @@ for (const request of [
 // Isolate the last covered instant from the independent solar credit expiry.
 for (const instant of ['2027-06-30T14:29:59.999Z', '2027-06-30T14:30:00Z'])
   homeCases.push([fifteen, { ...batteryOnly, at: instant }])
-const unreviewed = dodo(true)
+const unreviewed = dodo({ controlledLoad: true })
 delete unreviewed.selection.solarSharerSha256
 homeCases.push([buildCatalogue(at, [homeInput(unreviewed)], []), both])
 
-const sixteen = buildCatalogue(at, [...withDodo, aglStanding()].map(homeInput), [correction])
+const sixteen = buildCatalogue(at, [...withDodo, aglStanding()].map(homeInput), [
+  createCorrection(),
+])
 for (const request of [
   both,
   batteryOnly,
@@ -238,7 +250,7 @@ for (const offer of [unequal, missingCredit])
 const archived = archivedInputs()
 // The 26 December replay uses the listed evidence without the test correction.
 homeCases.push([buildCatalogue(studyAt, archived, []), { ...both, at: studyAt }])
-const nineteen = buildCatalogue(at, archived, [correction])
+const nineteen = buildCatalogue(at, archived, [createCorrection()])
 for (const request of [
   both,
   batteryOnly,
@@ -264,7 +276,7 @@ homeCases.push([
   both,
 ])
 
-const withQuote = buildCatalogue(at, archived, [correction], aglRewards())
+const withQuote = buildCatalogue(at, archived, [createCorrection()], aglRewards())
 for (const request of [
   both,
   { ...both, strategy: 'maximise-earnings', vpp: 'decline', retailerControl: 'decline' },

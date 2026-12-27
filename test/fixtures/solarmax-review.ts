@@ -1,6 +1,6 @@
-import { fixture } from './window-fixture.ts'
-import { hash } from '../src/ingest/store.ts'
-import { normalise } from '../src/offer.ts'
+import { fixture } from './window.ts'
+import { hash } from '../../src/ingest/store.ts'
+import { normalise } from '../../src/offer.ts'
 
 // Complete the reduced shapes with fictional service and qualification data.
 export function solarFixture() {

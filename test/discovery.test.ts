@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { family, select } from '../audit/discovery/selection.ts'
 import { inspect } from '../audit/discovery/features.ts'
-import { contract } from './audit-fixture.ts'
+import { contract } from './fixtures/audit.ts'
 
 const plan = (planId: string, displayName: string, distributor: string) => ({
   endpoint: 'example',

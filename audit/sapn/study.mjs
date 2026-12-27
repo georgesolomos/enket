@@ -1,7 +1,7 @@
 // No collection, prototype, corrections or supplementary quote.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { archivedInputs, studyAt } from '../../test/archived-fixture.ts'
+import { archivedInputs, studyAt } from '../../test/fixtures/archived.ts'
 import { hasWindow, population } from '../discovery/population.ts'
 import { loadStudy, studyCoverage } from './study.ts'
 

@@ -1,7 +1,7 @@
 // Reduced Adelaide fields. Use synthetic event and discount examples and
 // the portable interpretation templates, never archived responses.
-import { buildCatalogue, type Selection } from '../src/ingest/catalogue.ts'
-import { area, at, band, input } from './home-fixture.ts'
+import type { Selection } from '../../../src/ingest/catalogue.ts'
+import { area, band } from '../tariff.ts'
 
 function feed(unitPrice: string, window: string) {
   const { rates, timeOfUse } = band(unitPrice, window)
@@ -13,7 +13,7 @@ function feed(unitPrice: string, window: string) {
   }
 }
 
-export function zerohero(controlledLoad = false) {
+export function zerohero({ controlledLoad = false } = {}) {
   const selection: Selection = {
     scope: {
       ...area,
@@ -81,7 +81,4 @@ export function zerohero(controlledLoad = false) {
       discounts: [{ description: 'Test annual equivalent of low-import reward', amount: '365' }],
     },
   }
-}
-export function heroCatalogue(...offers: ReturnType<typeof zerohero>[]) {
-  return buildCatalogue(at, offers.map(input), [])
 }

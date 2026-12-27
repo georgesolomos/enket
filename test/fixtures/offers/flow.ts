@@ -1,7 +1,7 @@
 // Reduced Adelaide fields with synthetic wording for the two interpretation rules.
 // No archived bytes or review text required.
-import { buildCatalogue, type Selection } from '../src/ingest/catalogue.ts'
-import { area, at, band, input } from './home-fixture.ts'
+import type { Selection } from '../../../src/ingest/catalogue.ts'
+import { area, band } from '../tariff.ts'
 
 function timed(unitPrice: string, window: string, volume?: number) {
   const { period, timeOfUse } = band(unitPrice, window)
@@ -70,11 +70,8 @@ export function fourFree() {
     },
   }
 }
-export function flowCatalogue(v = fourFree()) {
-  return buildCatalogue(at, [input(v)], [])
-}
 
-export function happyHour(single: boolean) {
+export function happyHour({ singleRate }: { singleRate: boolean }) {
   const v = fourFree()
   const tou = (...spans: string[]) => ({ ...band('0.35581818', ...spans), period: 'P1Y' })
   const selection: Selection = {
@@ -82,11 +79,11 @@ export function happyHour(single: boolean) {
     family: 'happy-hour',
     scope: {
       ...v.selection.scope,
-      planId: single ? 'FP11199047MRE2@EME' : 'FP11199048MRE2@EME',
-      lastUpdated: single ? '2026-11-25T01:00:32.378Z' : '2026-11-25T01:00:32.614Z',
+      planId: singleRate ? 'FP11199047MRE2@EME' : 'FP11199048MRE2@EME',
+      lastUpdated: singleRate ? '2026-11-25T01:00:32.378Z' : '2026-11-25T01:00:32.614Z',
     },
   }
-  const rates = single
+  const rates = singleRate
     ? {
         rateBlockUType: 'singleRate',
         singleRate: { period: 'P1Y', rates: [{ unitPrice: '0.35581818' }] },
@@ -102,7 +99,7 @@ export function happyHour(single: boolean) {
     effectiveFrom: '2026-11-25T00:00:00.000Z',
     electricityContract: {
       ...v.electricityContract,
-      pricingModel: single ? 'SINGLE_RATE' : 'TIME_OF_USE',
+      pricingModel: singleRate ? 'SINGLE_RATE' : 'TIME_OF_USE',
       variation: 'Test monthly PEA.',
       tariffPeriod: [
         {
@@ -122,5 +119,5 @@ export function happyHour(single: boolean) {
   }
 }
 export function flowVersions() {
-  return [fourFree(), happyHour(false), happyHour(true)] as const
+  return [fourFree(), happyHour({ singleRate: false }), happyHour({ singleRate: true })] as const
 }

@@ -4,10 +4,10 @@ import { home } from '../audit/sapn/pilot.ts'
 import { heating } from '../audit/sapn/windows.ts'
 import matrix from '../audit/sapn/matrix.json' with { type: 'json' }
 import { compareWindows, type WindowStudy } from '../src/comparison/windows.ts'
-import { fixture, input } from './window-fixture.ts'
+import { fixture, createWindowInput, windowDate } from './fixtures/window.ts'
 
 function solar(date: string, study: WindowStudy = fixture().study) {
-  return compareWindows({ ...input, date }, [fixture().candidate], [study]).rows[0]!
+  return compareWindows({ ...createWindowInput(), date }, [fixture().candidate], [study]).rows[0]!
 }
 
 test('the same SolarMax evidence supports two clock hypotheses without lifting any holds', () => {
@@ -36,7 +36,7 @@ test('the same SolarMax evidence supports two clock hypotheses without lifting a
 })
 
 test('independent battery states, evidence paths and unknown dispatch rights stay separate', () => {
-  const row = solar(input.date)
+  const row = solar(windowDate)
   const [buy, sell] = row.windows
   assert.equal(buy!.hardware?.wh, 6900)
   assert.equal(buy!.totalWh, 18000)
@@ -53,7 +53,7 @@ test('independent battery states, evidence paths and unknown dispatch rights sta
 
 // A larger connection and battery make both published limits reachable.
 const large = {
-  ...input,
+  ...createWindowInput(),
   profile: {
     ...home,
     site: { ...home.site, importLimitW: 24000, totalInverterW: 20000, exportLimitW: 20000 },
@@ -148,7 +148,7 @@ test('each hypothetical contract midnight resets the allowance including 25 and 
       assert.equal(tomorrow[i]!.block!.unusedWh, 32000)
     }
   }
-  const [aest, , local] = solar(input.date).windows
+  const [aest, , local] = solar(windowDate).windows
   assert.equal(aest!.timing!.dayStart, '2026-12-25T14:00:00.000Z')
   assert.equal(local!.timing!.dayStart, '2026-12-25T13:30:00.000Z')
 })
@@ -161,7 +161,8 @@ test('Free 4 fair use remains distinct from an unknown allowance below, at and o
     [6100, 24400, 'above'],
   ] as const) {
     const profile = { ...home, site: { ...home.site, importLimitW: limit } }
-    const [w] = compareWindows({ ...input, profile }, [candidate], [study]).rows[0]!.windows
+    const [w] = compareWindows({ ...createWindowInput(), profile }, [candidate], [study]).rows[0]!
+      .windows
     assert.equal(w!.hardware?.wh, wh - 14800)
     assert.equal(w!.totalWh, wh)
     assert.equal(w!.fairUse, level)
@@ -197,12 +198,15 @@ test('changed pins, distributor or duplicate interpretations never inherit a stu
     { lastUpdated: '2026-12-01T00:00:00Z' },
     { distributor: 'other' },
   ]) {
-    const row = compareWindows(input, [candidate], [{ ...study, ...change }]).rows[0]!
+    const row = compareWindows(createWindowInput(), [candidate], [{ ...study, ...change }]).rows[0]!
     assert.equal(row.study, null)
     assert.deepEqual(row.windows, [])
     assert.equal(row.evidence.freeImport.length, 1)
   }
-  assert.deepEqual(compareWindows(input, [candidate], [study, study]).rows[0]!.windows, [])
+  assert.deepEqual(
+    compareWindows(createWindowInput(), [candidate], [study, study]).rows[0]!.windows,
+    [],
+  )
 })
 
 test('unmatched tails, expired absolute dates and partial revision days cannot supply a split', () => {
@@ -210,7 +214,7 @@ test('unmatched tails, expired absolute dates and partial revision days cannot s
   const sale = study.questions[1]!
   assert.equal(sale.kind, 'export')
   sale.tailPath = sale.path.replace('/0/time', '/2/time')
-  const windows = solar(input.date, study).windows
+  const windows = solar(windowDate, study).windows
   assert.equal(windows[0]!.status, 'conditional')
   assert.equal(windows[1]!.status, 'hardware-only')
   assert.equal(windows[1]!.block, null)
@@ -228,13 +232,14 @@ test('a declined action, unknown mode or disabled capability leaves a physical l
     { ...home, operatingPreferences: { ...home.operatingPreferences, willingness: ['manual'] } },
     { ...home, battery: { ...home.battery, gridChargingEnabled: false } },
   ]) {
-    const [w] = compareWindows({ ...input, profile }, [candidate], [study]).rows[0]!.windows
+    const [w] = compareWindows({ ...createWindowInput(), profile }, [candidate], [study]).rows[0]!
+      .windows
     assert.equal(w!.hardware?.wh, 6900)
     assert.equal(w!.status, 'hardware-only')
     assert.equal(w!.block, null)
   }
   const excluded = compareWindows(
-    { ...input, profile: { ...home, site: { ...home.site, postcode: '4000' } } },
+    { ...createWindowInput(), profile: { ...home, site: { ...home.site, postcode: '4000' } } },
     [candidate],
     [study],
   ).rows[0]!
@@ -245,7 +250,7 @@ test('a declined action, unknown mode or disabled capability leaves a physical l
 test('missing hardware inputs hold only their own side and site limits remain enforced', () => {
   const { candidate, study } = fixture()
   const run = (day: Parameters<typeof compareWindows>[0]['day']) =>
-    compareWindows({ ...input, day }, [candidate], [study]).rows[0]!.windows
+    compareWindows({ ...createWindowInput(), day }, [candidate], [study]).rows[0]!.windows
   const [buy, sell] = run({ ...heating, charge: { ...heating.charge, startWh: null } })
   assert.equal(buy!.hardware, null)
   assert.equal(sell!.hardware?.wh, 9425)
@@ -266,7 +271,7 @@ test('one contiguous elapsed window includes repeated time and skips missing tim
   span.startTime = '01:00'
   span.endTime = '03:59'
   const run = (date: string) =>
-    compareWindows({ ...input, date }, [candidate], [study]).rows[0]!.windows[0]!
+    compareWindows({ ...createWindowInput(), date }, [candidate], [study]).rows[0]!.windows[0]!
   assert.equal(run('2027-04-04').timing?.minutes, 240)
   assert.equal(run('2027-10-03').timing?.minutes, 120)
   span.startTime = '02:10'
@@ -277,7 +282,7 @@ test('one contiguous elapsed window includes repeated time and skips missing tim
 test('fractional existing Wh, unsupported periods and non-daily tiers fail closed independently', () => {
   const { candidate, study } = fixture()
   const band = candidate.offer.interpretation.imports.bands[3]!
-  const run = () => compareWindows(input, [candidate], [study]).rows[0]!.windows[0]!
+  const run = () => compareWindows(createWindowInput(), [candidate], [study]).rows[0]!.windows[0]!
   study.windowEnd = 'exclusive'
   assert.equal(run().timing!.minutes, 179)
   assert.equal(run().totalWh, null)
@@ -299,12 +304,12 @@ test('no assumed approval or injected permission can lift the conditional status
     capture: { ...candidate.capture, reviewState: 'approved' },
     terms: { permitted: true },
   }
-  const result = compareWindows(input, [approved], [study])
-  assert.deepEqual(result, compareWindows(input, [candidate], [study]))
+  const result = compareWindows(createWindowInput(), [approved], [study])
+  assert.deepEqual(result, compareWindows(createWindowInput(), [candidate], [study]))
   const injected = { ...study, permission: true }
-  assert.throws(() => compareWindows(input, [candidate], [injected]), /permission/)
+  assert.throws(() => compareWindows(createWindowInput(), [candidate], [injected]), /permission/)
   candidate.offer.benefits[0]!.payerType = 'GOVERNMENT'
-  const [buy, sell] = compareWindows(input, [candidate], [study]).rows[0]!.windows
+  const [buy, sell] = compareWindows(createWindowInput(), [candidate], [study]).rows[0]!.windows
   assert.equal(buy!.status, 'conditional')
   assert.equal(sell!.status, 'held')
 })

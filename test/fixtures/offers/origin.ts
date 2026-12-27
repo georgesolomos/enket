@@ -1,6 +1,6 @@
 // Reduced fields and synthetic eligibility wording for the three Adelaide revisions.
-import type { Selection } from '../src/ingest/catalogue.ts'
-import { area, band } from './home-fixture.ts'
+import type { Selection } from '../../../src/ingest/catalogue.ts'
+import { area, band } from '../tariff.ts'
 
 function annual(price: string, ...hours: string[]) {
   return { ...band(price, ...hours), period: 'P1Y' }

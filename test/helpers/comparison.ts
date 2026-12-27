@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict'
+import type { compareHome } from '../../src/engine.ts'
+
+type Comparison = ReturnType<typeof compareHome>
+
+export function onlyVersion(result: Comparison) {
+  const versions = Object.values(result.versions)
+  assert.equal(versions.length, 1, `Expected one version, found ${versions.length}`)
+  return versions[0]!
+}
+
+export function versionFor(result: Comparison, planId: string) {
+  const matches = Object.values(result.versions).filter((row) => row.facts.planId === planId)
+  assert.equal(matches.length, 1, `Expected one version for ${planId}, found ${matches.length}`)
+  return matches[0]!
+}

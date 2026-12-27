@@ -7,12 +7,12 @@ import { compareWindows } from '../src/comparison/windows.ts'
 import { rehearseExports } from '../src/components/exports.ts'
 import { rehearseTimed } from '../src/components/timed.ts'
 import { canonical, hash } from '../src/ingest/store.ts'
-import { solarFixture } from './solarmax-fixture.ts'
-import { input } from './window-fixture.ts'
+import { solarFixture } from './fixtures/solarmax-review.ts'
+import { createWindowInput } from './fixtures/window.ts'
 
 test('overlapping feed-in prices stay visible and unpriced even with a valid import decision', () => {
   const { study, candidate, source, pin } = solarFixture()
-  const windows = compareWindows(input, [candidate], [study]).rows[0]!.windows.filter(
+  const windows = compareWindows(createWindowInput(), [candidate], [study]).rows[0]!.windows.filter(
     (w) => w.kind === 'export',
   )
   assert.deepEqual(

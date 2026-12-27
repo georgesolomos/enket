@@ -4,8 +4,9 @@ import { population } from '../audit/discovery/population.ts'
 import { amberEvidence } from '../audit/sapn/amber.ts'
 import { studyCoverage } from '../audit/sapn/study.ts'
 import { junePair } from '../src/home/midday.ts'
-import { dodo } from './dodo-fixture.ts'
-import { at, input } from './home-fixture.ts'
+import { dodo } from './fixtures/offers/dodo.ts'
+import { at } from './fixtures/home.ts'
+import { input } from './fixtures/catalogue.ts'
 
 // Synthetic standing offer and independent test-only review. No archived bytes.
 function fixture(contract: object = {}, fields: object = {}) {
