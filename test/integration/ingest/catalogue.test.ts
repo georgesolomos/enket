@@ -1,18 +1,96 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { compareHome } from '../../../src/engine.ts'
 import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
 import { observe, resolveCredits } from '../../../src/ingest/credits.ts'
 import { hash } from '../../../src/ingest/store.ts'
 import { catalogue } from '../../../src/home/catalogue.ts'
 import { anytime, createCorrection, pilot, versions } from '../../fixtures/pilot.ts'
 import { area } from '../../fixtures/tariff.ts'
-import { at } from '../../fixtures/home.ts'
+import { at, createRequest } from '../../fixtures/home.ts'
 import { input } from '../../fixtures/catalogue.ts'
+import { radian } from '../../fixtures/offers/radian.ts'
+import { onlyVersion } from '../../helpers/comparison.ts'
 
 const dates = { from: '2023-07-01', through: '2024-06-30' }
 const stale = { basis: 'listed', audPerKWh: '0.01', applies: dates }
 const effective = { basis: 'corrected', audPerKWh: '0.01', applies: 'revision', gst: 'excluded' }
 const government = [{ scheme: 'PREMIUM', audPerKWh: '0.44', applies: dates }]
+
+describe('Listing and detail evidence at private selection', () => {
+  const expiry = '2026-11-30T00:00:00Z'
+  const batteryOnly = { solar: false, battery: true }
+
+  it('a credit correction cannot carry a Free 4 annual estimate past a listing-only expiry', () => {
+    const source = input(versions()[0])
+    const build = () => buildCatalogue(at, [source], [createCorrection()])
+    const original = onlyVersion(compareHome(build(), createRequest({ home: batteryOnly })))
+    assert.equal(original.facts.effectiveTo, null)
+    // 1.10 × (365 days of $1.8823 supply + 183 winter days of 7.307 kWh at $0.381).
+    assert.deepEqual(original.annualAUD, { status: 'indicative', value: '1316.1560071' })
+
+    source.capture.listing['effectiveTo'] = expiry
+    assert.throws(build, /Missing detail effectiveTo/)
+  })
+
+  it('an agreed expiry holds the annual amount before the cutoff and removes the choice at it', () => {
+    const source = input({ ...versions()[0], effectiveTo: expiry })
+    const c = buildCatalogue(at, [source], [createCorrection()])
+    const compare = (when: string) => compareHome(c, createRequest({ home: batteryOnly, at: when }))
+
+    assert.deepEqual(compare('2026-09-30T23:59:59.999Z').versions, {})
+    const first = onlyVersion(compare('2026-10-01T00:00:00Z'))
+    assert.deepEqual(first.facts.retailer, effective)
+    assert.deepEqual(first.annualAUD, { status: 'held', reasons: ['offer-end'] })
+    assert.equal(compare('2026-11-30T10:29:59.999+10:30').free4.period, 'winter')
+    assert.deepEqual(compare(expiry).versions, {})
+    assert.deepEqual(compare(at).free4, { period: 'review', keys: [] })
+  })
+
+  it('rejects conflicting ends even when both would allow a December comparison', () => {
+    const source = input(anytime())
+    source.capture.listing['effectiveTo'] = '2027-07-01T00:00:00Z'
+    assert.throws(() => buildCatalogue(at, [source], []), /Listing mismatch effectiveTo/)
+  })
+
+  it('rejects the whole selection if Radian geography differs even within the same pilot area', () => {
+    const source = input(radian())
+    source.capture.listing['geography'] = {
+      distributors: ['SA Power Networks'],
+      includedPostcodes: ['5000', '5001'],
+    }
+    assert.throws(
+      () => buildCatalogue(at, [input(anytime()), source], []),
+      /Listing mismatch geography/,
+    )
+  })
+
+  for (const field of ['type', 'effectiveFrom', 'geography']) {
+    it('requires ' + field + ' even when both sources omit it', () => {
+      const source = input(versions()[0])
+      const { capture } = source
+      delete capture.listing[field]
+      const response = JSON.parse(capture.raw.toString())
+      delete response.data[field]
+      capture.raw = Buffer.from(JSON.stringify(response))
+      capture.sha256 = hash(capture.raw)
+      assert.throws(
+        () => buildCatalogue(at, [source], []),
+        new RegExp('Missing listing and detail ' + field),
+      )
+    })
+  }
+
+  it('matching malformed end dates cannot become an unbounded estimate', () => {
+    const source = input({ ...versions()[0], effectiveTo: '2026-11-30' })
+    assert.throws(() => buildCatalogue(at, [source], []), /effectiveTo/)
+  })
+
+  it('distinguishes an empty interval from a valid expired revision across offsets', () => {
+    const source = input({ ...versions()[0], effectiveTo: '2026-10-01T09:30:00+09:30' })
+    assert.throws(() => buildCatalogue(at, [source], []), /Invalid effective interval/)
+  })
+})
 
 describe('Retailer credit corrections and catalogue release', () => {
   it('four exact targets change applicability and price as one fact, leaving Future X untouched', () => {
@@ -149,7 +227,11 @@ describe('Retailer credit corrections and catalogue release', () => {
     const d = JSON.parse(capture.raw.toString())
     d.data.geography.excludedPostcodes = ['5000']
     const raw = Buffer.from(JSON.stringify(d))
-    assert.throws(() => observe({ ...capture, raw, sha256: hash(raw) }, area), /geography/)
+    const listing = { ...capture.listing, geography: d.data.geography }
+    assert.throws(
+      () => observe({ ...capture, listing, raw, sha256: hash(raw) }, area),
+      /Outside capture geography/,
+    )
     assert.throws(
       () =>
         buildCatalogue(

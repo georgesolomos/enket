@@ -1,4 +1,3 @@
-import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { dodoRevision, dodoPurchases, type DodoTerms } from '../home/catalogue.ts'
 import { interpret, type Interpretation } from '../interpret/rules.ts'
@@ -89,11 +88,7 @@ export function dodoTerms(
     freeWindow: rates
       ? {
           ...rates.freeWindow,
-          reviewedSolarSharer:
-            reviewedDigest === o.sha256 &&
-            ['type', 'effectiveFrom', 'effectiveTo', 'geography'].every((key) =>
-              isDeepStrictEqual(o.listing[key], d[key]),
-            ),
+          reviewedSolarSharer: reviewedDigest === o.sha256,
         }
       : null,
     government: [],

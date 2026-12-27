@@ -1,4 +1,3 @@
-import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { evMaxFields } from '../home/catalogue.ts'
 import { interpret } from '../interpret/rules.ts'
@@ -14,20 +13,17 @@ const entries = z
   )
   .length(2)
 
-export function evMaxTerms({ detail: d, listing }: Observation) {
+export function evMaxTerms({ detail: d }: Observation) {
   const c = d.electricityContract
   const i = interpret(d)
   if (
-    ['type', 'effectiveFrom', 'effectiveTo', 'geography'].some(
-      (key) => !isDeepStrictEqual(listing[key], d[key]),
-    ) ||
     !z.tuple([z.object({ type: z.literal('EXISTING_SMART_METER') })]).safeParse(c['eligibility'])
       .success ||
     i.vpp.participation !== 'not-indicated' ||
     i.clock !== 'AEST' ||
     c.tariffPeriod.some((p) => p['timeZone'] !== undefined)
   )
-    throw Error('Unreviewed EVMax listing, clock or requirements')
+    throw Error('Unreviewed EVMax clock or requirements')
 
   const bands = entries.parse(c['solarFeedInTariff']).map((e) => ({
     from: e.startDate,

@@ -21,7 +21,6 @@ import { four4freeTerms } from './four4free.ts'
 import { zeroheroTerms } from './zerohero.ts'
 import { canonical, hash } from './store.ts'
 import {
-  availability,
   observe,
   resolveCredits,
   sameScope,
@@ -170,7 +169,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     endpoint,
     planId,
     lastUpdated,
-    ...availability(o),
+    ...o.availability,
     supplyAUD,
   }
   if (family === 'four4free') {

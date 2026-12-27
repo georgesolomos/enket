@@ -1,8 +1,9 @@
 // Private observations. Preserve malformed and incomplete entries before a
 // validator for executable rate blocks could discard their identity.
+import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { hash } from './store.ts'
-import { parseDetail, type Listing } from './source.ts'
+import { parseDetail, type Detail, type Listing } from './source.ts'
 import { instant, price, type Version } from '../home/catalogue.ts'
 
 export type Scope = {
@@ -18,11 +19,35 @@ export type Capture = {
   raw: Buffer
   sha256: string
 }
-const geography = z.object({
-  distributors: z.array(z.string()),
-  includedPostcodes: z.array(z.string()),
-  excludedPostcodes: z.array(z.string()).default([]),
+const availability = z.object({
+  geography: z.object({
+    distributors: z.array(z.string()),
+    includedPostcodes: z.array(z.string()),
+    excludedPostcodes: z.array(z.string()).default([]),
+  }),
+  effectiveFrom: instant,
+  effectiveTo: instant.optional(),
 })
+
+// Compare the complete supplied fields before parsing strips extra geography
+// or defaults exclusions. Only a jointly omitted end means no listed end.
+function reconcile(listing: Listing, detail: Detail) {
+  for (const field of ['type', 'geography', 'effectiveFrom', 'effectiveTo']) {
+    const label = field + ' for ' + listing.planId
+    if (listing[field] === undefined && detail[field] === undefined) {
+      if (field === 'effectiveTo') continue
+      throw Error('Missing listing and detail ' + label)
+    }
+    if (listing[field] === undefined) throw Error('Missing listing ' + label)
+    if (detail[field] === undefined) throw Error('Missing detail ' + label)
+    if (!isDeepStrictEqual(listing[field], detail[field])) throw Error('Listing mismatch ' + label)
+  }
+  const bounds = availability.parse(detail)
+  if (bounds.effectiveTo && Date.parse(bounds.effectiveTo) <= Date.parse(bounds.effectiveFrom))
+    throw Error('Invalid effective interval for ' + listing.planId)
+  return bounds
+}
+
 const entry = z.object({
   payerType: z.string(),
   scheme: z.string(),
@@ -61,7 +86,7 @@ export function observe(capture: Capture, area: Pick<Scope, 'distributor' | 'pos
   const { endpoint, raw, listing, sha256 } = capture
   if (hash(raw) !== sha256) throw Error('Capture digest mismatch')
   const detail = parseDetail(raw, listing)
-  const g = geography.parse(detail['geography'])
+  const { geography: g, effectiveFrom, effectiveTo } = reconcile(listing, detail)
   if (
     !g.distributors.includes(area.distributor) ||
     !g.includedPostcodes.includes(area.postcode) ||
@@ -82,6 +107,7 @@ export function observe(capture: Capture, area: Pick<Scope, 'distributor' | 'pos
     sha256,
     listing,
     detail,
+    availability: { effectiveFrom, effectiveTo: effectiveTo ?? null },
     credits: slots.map(observeSlot),
     malformed: list !== undefined && !Array.isArray(list),
   }
@@ -154,12 +180,4 @@ export function standingCredit(
   )
     return { basis: 'unresolved', reason: 'unsupported-retailer' } as const
   return retailer
-}
-
-export function availability(o: Observation) {
-  const d = o.detail
-  return {
-    effectiveFrom: instant.parse(d['effectiveFrom']),
-    effectiveTo: instant.optional().parse(d['effectiveTo']) ?? null,
-  }
 }

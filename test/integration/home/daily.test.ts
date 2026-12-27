@@ -3,7 +3,7 @@ import { describe, it } from 'node:test'
 import { compareHome } from '../../../src/engine.ts'
 import { createDailyLookup } from '../../../src/home/daily.ts'
 import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
-import { availability, observe } from '../../../src/ingest/credits.ts'
+import { observe } from '../../../src/ingest/credits.ts'
 import { dailyTerms } from '../../../src/ingest/daily.ts'
 import { createCatalogue, input } from '../../fixtures/catalogue.ts'
 import { at, createRequest } from '../../fixtures/home.ts'
@@ -71,7 +71,7 @@ describe('Two daily revisions at one endpoint', () => {
     const observation = observe(capture, area)
     return {
       ...observation.scope,
-      ...availability(observation),
+      ...observation.availability,
       ...dailyTerms(observation, selection.controlledLoad),
     }
   }
@@ -359,7 +359,7 @@ describe('Daily evidence boundaries', () => {
   it('rejects a listing that omits the expiry recorded in the detail', () => {
     const source = input(dailyOffer(dailyFixtures['future-x']))
     delete source.capture.listing['effectiveTo']
-    assert.throws(() => buildCatalogue(at, [source], []), /Daily listing mismatch/)
+    assert.throws(() => buildCatalogue(at, [source], []), /Missing listing effectiveTo/)
   })
 
   it('rejects a different revision, class, eligibility or circuit with the same hours', () => {

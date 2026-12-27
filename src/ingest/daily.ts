@@ -1,4 +1,3 @@
-import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { dailyEndpoint, type DailyVersion } from '../home/catalogue.ts'
 import { zero } from '../interpret/bands.ts'
@@ -23,13 +22,7 @@ const primaryLoad = z.tuple([
 ])
 const smartMeter = z.tuple([z.object({ type: z.literal('EXISTING_SMART_METER') })])
 
-export function dailyTerms({ detail: d, listing }: Observation, controlledLoad: boolean) {
-  if (
-    ['type', 'effectiveFrom', 'effectiveTo', 'geography'].some(
-      (key) => !isDeepStrictEqual(listing[key], d[key]),
-    )
-  )
-    throw Error('Daily listing mismatch')
+export function dailyTerms({ detail: d }: Observation, controlledLoad: boolean) {
   const endpoint = dailyEndpoint.parse(d.brand)
   const c = d.electricityContract
   const i = interpret(d)

@@ -1,16 +1,16 @@
 # Enket implementation checkpoint · 27 December 2026
 
-**P9 is active.** The [Flow access review](audit/p9-classification.md#flow-access-review) is complete. Next check whether a household can still see an annual estimate after a listing expires. [Product decisions and phase order](ROADMAP.md) · [Working practices](AGENTS.md) · [Setup](README.md#setup-and-checks)
+**P9 is active.** [Listing agreement](audit/p9-classification.md#listing-agreement) is complete. Next check whether a changed Lumo incentive can leave a battery refill looking usable. [Product decisions and phase order](ROADMAP.md) · [Working practices](AGENTS.md) · [Setup](README.md#setup-and-checks)
 
 ## Next steps
 
-**Reproduce the [listing-only Free 4 expiry](audit/p9-review.md#where-refresh-can-go-wrong) with portable inputs.** This is a synthetic refresh case under [priority 5](audit/p9-classification.md#review-of-the-19-priorities).
+**Reproduce the [synthetic Lumo wording change](audit/p9-review.md#where-refresh-can-go-wrong) under [priority 6](audit/p9-classification.md#review-of-the-19-priorities).**
 
-1. Start in [catalogue tests](test/integration/ingest/catalogue.test.ts). Change only `input(versions()[0]).capture.listing.effectiveTo` to `2026-11-30T00:00:00Z`. Use the test correction and December fixture instant. Check the battery-only annual outcome before changing code.
-2. Trace [parseDetail](src/ingest/source.ts) → [observe and availability](src/ingest/credits.ts) → [buildCatalogue](src/ingest/catalogue.ts). Compare the [daily](src/ingest/daily.ts), [EVMax](src/ingest/evmax.ts), [Dodo](src/ingest/dodo.ts) and [study](audit/sapn/study.ts) guards. Reconcile class, geography and effective bounds at private selection. Distinguish missing evidence, disagreement and expiry. Preserve scoped corrections and independent historical checks.
-3. Then address changed Lumo incentive wording under priority 6. Keep supported hours and hardware visible when the split is held. Follow the [P9 order](ROADMAP.md#p9-delivery-order) for FREELUNCH conflicts and managed ENGIE subscriptions. No further offers yet. Retailer-specific settlement stays paused.
+1. In [Daily evidence boundaries](test/integration/home/daily.test.ts), append “Battery charging is excluded.” to the first incentive description on `dailyOffer(dailyFixtures.lumo)`. Rebuild with `createCatalogue`. Check the Monday battery-only split before changing code. The earlier review found `firstChargeKWh` still returned 3.9.
+2. Trace [primaryLoad and dailyTerms](src/ingest/daily.ts) through [datedResult](src/home/dated.ts). Bind the split to reviewed incentive evidence for [both Lumo references](audit/sapn/study.md#review-effort-for-daily-additions). A fresh digest alone cannot authorise changed wording. Keep the supported hours, 14.1 kWh household use and 3.9 kWh physical input visible when withholding the split. Preserve separate portable and archive evidence.
+3. Follow the [P9 order](ROADMAP.md#p9-delivery-order) for FREELUNCH conflicts and managed ENGIE subscriptions. No further offers yet. Retailer-specific settlement stays paused.
 
-> Continue Enket P9. Follow AGENTS.md and PROGRESS.md#next-steps. Reproduce the listing-only Free 4 expiry and reconcile listing and detail evidence without adding offers.
+> Continue Enket P9. Follow AGENTS.md and PROGRESS.md#next-steps. Reproduce the Lumo incentive change and protect the conditional refill without adding offers.
 
 ## Completed and checked
 
@@ -22,9 +22,9 @@ The [household pilot](src/home/README.md) supports 19 recurring revisions, 11 da
 | [SA study](audit/sapn/study.md) · frozen | 90 windows among 624 in date out of 681 captures. 17 recurring window examples, ten with both seasonal nets and four with annual estimates. The other 73 include the [nine exact discovery matches](audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study). |
 | [Expanded SA selection](audit/sapn/study.md#additional-dated-coverage) | 28 of those 90 have household examples. Count 17 recurring plus 11 dated (ten charging and one sale), leaving 62 audit-only. No confirmed permissions or priced bills. |
 
-**Flow access** · Reproduced all three omissions before changing code. The [private builder](src/ingest/adjusted.ts) requires a review of the complete eligibility array. The [worker](src/home/access.ts) validates each adjusted revision’s requirements. [Version 14](src/home/README.md#compatibility) carries EV access and the two historical Happy Hour closures without adding first-visit questions. Rebuild both ends together. The [private study](audit/sapn/study.mjs) probes these three outside the selections. Preserve separate synthetic and archive pins. No other wording review is implied.
+**Listing agreement** · Reproduced the [Free 4 annual estimate after a listing-only expiry](audit/p9-classification.md#listing-agreement). [observe](src/ingest/credits.ts) now reconciles type, full geography and effective dates before projection. Missing or conflicting evidence stops the selected build. Agreed dates still use the household decision instant. [Catalogue tests](test/integration/ingest/catalogue.test.ts) cover both paths. Keep Dodo review pins, [Flow restrictions](audit/p9-classification.md#flow-access-review), scoped corrections and independent historical checks. No changes to [version 14](src/home/README.md#compatibility), calculations or selection.
 
-**Verification** · Node 26.15.1 passed `mise exec -- npm run check` (604 tests and Free 4 probe), coverage (98.65% lines, 97.15% branches) and 258 household and catalogue tests in UTC, Australia/Adelaide and America/New_York with seed 47. Node and Chromium matched 119 household comparisons and the other worker checks. Chromium ran outside the command sandbox after SIGTRAP with Chromium sandboxing enabled. The two frozen reports, nine historical matches and expanded dated summary retained their hashes. National counts matched. Across four homes, three strategies and grid charging allowed or declined, the existing 30 rows, quote, assumptions and suggestions matched the pre-change results. Release metadata changed. No UI changes, prototype runs, live collection, current retailer verification, hosted CI or deployment.
+**Verification** · Node 26.15.1 passed `mise exec -- npm run check` (617 tests and Free 4 probe), coverage (98.65% lines, 97.16% branches) and 271 household and catalogue tests in UTC, Australia/Adelaide and America/New_York with seed 47. Node and Chromium matched 119 household comparisons and the other worker checks. Chromium ran outside the command sandbox after SIGTRAP with Chromium sandboxing enabled. The two frozen reports, nine historical matches and expanded dated summary retained their hashes. National counts and the SAPN matrix matched. The complete 30-row catalogues with quote and 72 responses matched `3eab1a8` across four homes, three strategies, three grid charging preferences and both correction states. No UI changes, prototype runs, live collection, current retailer verification, hosted CI or deployment.
 
 **History** · Earlier milestone logs and original estimates remain available with `git show 85852c2:PROGRESS.md` and `git show 85852c2:ROADMAP.md`. Use the linked module examples for current calculations. The [historical classification](audit/p9-classification.md) records the starting population before the [Lumo and GloBird additions](audit/sapn/study.md#review-effort-for-daily-additions).
 
@@ -45,7 +45,7 @@ The [household pilot](src/home/README.md) supports 19 recurring revisions, 11 da
 [Setup and checks](README.md#setup-and-checks) covers Node 26, CI and Chromium. [Testing](TESTING.md) covers independent expectations, seeded tests and coverage. These work without either archive after installation.
 
 ```sh
-mise exec -- node --test test/integration/home/flow.test.ts
+mise exec -- node --test test/integration/ingest/catalogue.test.ts test/integration/home/daily.test.ts
 mise exec -- npm run check
 mise exec -- npm run test:coverage
 mise exec -- npm run test:browser

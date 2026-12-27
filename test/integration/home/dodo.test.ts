@@ -196,25 +196,25 @@ describe('Dodo Solar Sharer', () => {
     }
   })
 
-  it('new bytes, missing or swapped pins and mismatched listings cannot inherit the minimum', () => {
+  for (const [field, value, reason] of [
+    ['type', 'MARKET', /Listing mismatch type/],
+    ['effectiveFrom', at, /Listing mismatch effectiveFrom/],
+    ['effectiveTo', at, /Missing detail effectiveTo/],
+    ['geography', { distributors: ['Ausgrid'] }, /Listing mismatch geography/],
+  ] as const) {
+    it('a reviewed digest cannot override a Dodo listing change to ' + field, () => {
+      for (const controlledLoad of [true, false]) {
+        const source = input(dodo({ controlledLoad }))
+        source.capture.listing[field] = value
+        assert.throws(() => buildCatalogue(at, [source], []), reason)
+      }
+    })
+  }
+
+  it('new bytes and missing or swapped pins cannot inherit the minimum', () => {
     const catalogue = createCatalogue(dodo())
     const standard = createRequest()
-
     for (const controlled of [true, false]) {
-      const source = dodo({ controlledLoad: controlled })
-      const prior = input(source)
-      for (const change of [
-        { type: 'MARKET' },
-        { effectiveFrom: at },
-        { effectiveTo: at },
-        { geography: { distributors: ['Ausgrid'] } },
-      ]) {
-        const capture = { ...prior.capture, listing: { ...prior.capture.listing, ...change } }
-        const c = buildCatalogue(at, [{ capture, selection: prior.selection }], [])
-        const v = c.versions[0]!
-        assert.equal(v.family, 'dodo')
-        assert.equal(v.freeWindow?.reviewedSolarSharer, false)
-      }
       for (const change of ['missing', 'swapped', 'changed']) {
         const next = dodo({ controlledLoad: controlled })
         if (change === 'missing') delete next.selection.solarSharerSha256
