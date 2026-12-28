@@ -1,0 +1,57 @@
+# Enket decisions
+
+The choices below are **accepted**. Some constrain future work. See the [checkpoint](PROGRESS.md) for implementation and the [roadmap](ROADMAP.md) for release criteria. Mark alternatives under consideration **proposed**. When a decision changes, mark the old choice **superseded** and link to the replacement and its rationale.
+
+## Privacy and transparency
+
+**Keep the core comparison open source, static and account-free.** Resolve postcodes and calculate in the browser. Once the app and relevant public catalogue load, households must be able to change assumptions or import readings and recalculate offline. Keep profiles, bills, traces, preferences, results and file exchange on the device.
+
+Collect and publish independently of visits. A retailer outage should leave the last good catalogue usable with its age visible. Explain that the host still sees ordinary requests, including the regional file downloaded. Any proposed service must describe its household benefit, data exposure and running cost, and remain optional.
+
+Publish the collection and calculation code. Make assumptions inspectable through explanations and portable examples. Keep credentials, raw retailer responses, household files and private review history out of Git and public releases.
+
+## First comparison
+
+**Ask only for postcode and whether the home has solar and a battery.** The owner wants a useful shortlist before a household has to find a bill, identify its meter or upload a file. Make sizes editable examples, the current plan optional and historical data a refinement. [First visit](design/README.md#first-visit) and [owner feedback](design/README.md#owner-feedback-and-design-decisions) explain why the earlier dense cards and fixed purchase examples fell short.
+
+Start battery homes on **Balanced**. Let them try **Set and forget** and **Maximise earnings** without re-entry. Explain effort through actual timers, settings and control arrangements. Two identical systems can have different shortlists. Respect hard vetoes and show what changes with winter reserve, surplus income, stability and willingness to automate. Avoid a universal winner, score or annual prediction.
+
+## Uncertain offers and control
+
+**Preserve each useful part of a comparison.** A free refill can matter without a bill. An export schedule can matter with algorithmic purchase prices. Separate imports, exports and rewards. A timed rate alone establishes no premium. Label conditional estimates, state what would change them and hold only amounts that depend on unsupported terms.
+
+Keep advertised terms, eligibility, physical limits, owner willingness, contractual permissions and calculated results distinct. A grid veto may remove the battery refill while retaining the house share. A missing allowance leaves the split unknown. See [FREELUNCH](src/home/README.md#freelunch-hours).
+
+Treat participation as required on VPP-labelled offers unless clearly optional or specifically reviewed. [Standard ZEROHERO](audit/sapn/README.md#zerohero) allows self-scheduling. Check retailer control, reward access and battery export rights separately. A strategy cannot enrol the owner.
+
+## Evidence and corrections
+
+**Resolve discrepancies one fact at a time.** A matching name, standing status or similar hours cannot establish regulatory coverage. Apply verified requirements within their exact scope and effective dates. Preserve independently verified retailer benefits above the minimum. A daily allowance establishes neither an excess price nor battery access. See [Solar Sharer](audit/sapn/study.md#regulated-solar-sharer-evidence) and [Origin’s named rate](audit/sapn/study.md#origin-standing-excess-rate).
+
+**A valid manual catalogue override is authoritative within its scope.** Apply the resolved fact consistently in filters, prices and explanations. A refresh must never silently undo it or extend it to changed evidence. Retain original observations and correction history privately. The [Free 4 experiment](audit/p8b.md#reproduce-the-experiment) shows how correcting applicability can change a household's choice. It grants no live approval.
+
+Prefer deterministic extraction. AI may suggest cited interpretations privately. A [wording review](review/README.md) can cover several IDs and prices, so even human approval of that note grants no pricing or dispatch authority. Keep household rate edits local and separate from catalogue corrections.
+
+## Shared engine and production frontend
+
+**Own calculations in the shared TypeScript engine.** Node can verify the same rules used in the browser. A narrow catalogue projection keeps raw terms private. Independent worker validation currently means rebuilding for changes to reviewed membership. [P11](ROADMAP.md#p11-publish-the-catalogue-and-comparison-api) revisits that cost before nationwide publication.
+
+**Build a separate production frontend.** Promoting the prototype directly would carry its DOM, embedded catalogue, pricing and curation shortcuts into production. Preserve the household decisions and interactions instead. Accept overlapping checks until [each journey has a replacement or a documented change](test/plan-comparison.md#coverage-gaps-and-separate-checks).
+
+## Modelling scope
+
+**Start with editable monthly examples.** Historical NEM12 flows reflect the old controller. They cannot uniquely recover gross demand, solar production and battery behaviour under a different plan. Keep [trace simulation](src/comparison/README.md) optional. Compare ending charge as well as cash flows. In the [winter example](src/dispatch/blocks.md), selling 6 kWh earns 90¢ but saves only about 8¢ on net energy and leaves 3.6 kWh less stored.
+
+The owner paused retailer-specific settlement after the [P7g exercise](review/exports.md). Resume only when a concrete household choice depends on it. Keep [supported recurring discounts](design/README.md#payment-discounts) separate from one-off credits. See [deferred scope](ROADMAP.md#effort-and-open-decisions).
+
+## Regional evidence and rollout
+
+**Use SA Power Networks as the development pilot and launch the beta nationwide.** The owner wants a polished private preview before inviting geographically dispersed groups. One network cannot resolve [shared postcodes or missing regional sources](audit/discovery/national.md).
+
+Keep original study populations fixed. Reclassifying an old sample after each addition would hide regressions and confuse new exact references with new household actions. Measure expanded outcomes beside the frozen results and record review effort separately from engineering.
+
+## Static checks
+
+We chose [Oxlint](.oxlintrc.json) for fast local feedback, built-in TypeScript rules and a small configuration. No ESLint-specific plugins are required. Its current parser and scope checks can miss a discarded refresh promise that strict TypeScript also accepts.
+
+**Proposed.** Trial [type-aware linting](https://oxc.rs/docs/guide/usage/linter/type-aware) with `oxlint-tsgolint` alongside both compiler checks. Start with unhandled promises, missing cases and boolean tests that confuse zero with absent rates. Measure runtime, scope and false positives before changing CI.

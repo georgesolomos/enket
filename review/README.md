@@ -1,6 +1,6 @@
 # Local ingestion and review
 
-Run from the repository root with Node 26+ after `npm ci`. The only runtime dependency is Zod. Set ENKET_HOME to isolate a different archive. The default .enket directory is local and ignored by Git. Nothing runs on a schedule or calls an AI service.
+Run from the repository root after [Node setup and installation](../README.md#setup-and-checks). The only runtime dependency is Zod. Set ENKET_HOME to isolate a different archive. The default .enket directory is local and ignored by Git. Nothing runs on a schedule or calls an AI service.
 
 The [P7c component register](components.md) is separate. Approving an advisory proposal here grants no pricing authority.
 

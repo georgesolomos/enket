@@ -14,7 +14,7 @@ mise exec -- node audit/sapn/study.mjs --json
 mise exec -- node audit/sapn/study.mjs --dated
 ```
 
-The [loader](study.ts) checks the pinned manifest digest and reads only the accepted list pages and their SA Power Networks residential electricity details. It verifies object hashes and reconciles each detail with its listing. Rejected pagination attempts stay outside the sample. The original [private verification and report commands](../../PROGRESS.md#offline-commands) provide an independent check.
+The [loader](study.ts) checks the pinned manifest digest and reads only the accepted list pages and their SA Power Networks residential electricity details. It verifies object hashes and reconciles each detail with its listing. Rejected pagination attempts stay outside the sample. The original [private verification and report commands](../../TESTING.md#private-replays) provide an independent check.
 
 Count once per endpoint and full plan ID. All **681** details included postcode 5000 and SA Power Networks with no postcode exclusion. At the collection start, `2026-12-26T05:17:18.132Z`, **57** had ended, including eight with windows. The [date check](study.ts) includes the start, excludes the end and accepts an absent end. Missing starts, malformed dates and reversed intervals stay outside the in-date count. The JSON accounts for each omitted record.
 
@@ -38,9 +38,11 @@ These are original collection observations. The window count misses Ezi Peak's c
 
 ## Additional dated coverage
 
+**Expanded selection.** The original study resumes at [What could a home compare?](#what-could-a-home-compare). Later household additions are identified separately from the frozen results.
+
 Run `--dated` to measure the [dated and managed selections](../../test/fixtures/archived.ts) separately from the frozen results below. It uses only the pinned SA archive. The [driver](study.mjs) checks that every selected revision is in the 90, outside the recurring set and present in the household result. It compares the dated outcomes, availability, checks, meters, circuits, controlled-load block counts and charging windows with portable fixtures. Capture keys and unrelated prices differ.
 
-**44 of 90** now have an explained household outcome. **42** have a household example. Seventeen are recurring and twenty-five are dated. Twenty-three dated charging examples have an indicative Saturday split, [FREELUNCH](../p9-classification.md#freelunch-hours-review) has physical limits only and one compares sale dates. The two [managed subscriptions](../p9-classification.md#managed-subscription-review) explain why a daily comparison is unsupported. The other 46 have audit evidence only. Seasonal and annual counts, confirmed permissions and priced bills are unchanged.
+See the [checkpoint](../../PROGRESS.md#current-implementation) for current totals. Count recurring and dated results as household examples. [FREELUNCH](../p9-classification.md#freelunch-hours-review) contributes a physical limit only. [Managed subscriptions](../p9-classification.md#managed-subscription-review) count as explained outcomes outside the examples. None of these additions establishes a seasonal or annual amount, a confirmed permission or a priced bill.
 
 Count the [nine exact discovery matches](coverage.md#nine-exact-matches-to-the-26-december-study) once each, then Lumo SR, SRCL and TUCL, FREELUNCH, the general-only GloBird, Alinta and Powershop revisions, the [1st Energy pair](#1st-energy-standing-pair), the [five AGL and OVO revisions](#reviewed-agl-and-ovo-allowances), [Origin Standing](#origin-standing-excess-rate) and [Amber](#amber-fixed-offer-in-the-household-comparison). SR adds an exact reference. SRCL, TUCL and the three general-only additions each give a circuit choice without changing the general-use timer or refill. The [paired tests](../../test/integration/home/daily.test.ts) cover both input orders, swapped circuits and GloBird’s exclusive expiry.
 

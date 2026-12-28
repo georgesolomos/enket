@@ -1,0 +1,77 @@
+# Enket architecture
+
+[Decisions and rationale](DECISIONS.md) · [Current coverage and next task](PROGRESS.md) · [Verification](TESTING.md#running-the-checks)
+
+## What runs today
+
+The Adelaide pilot has two independent ways to explore a household choice. The [one-page prototype](design/README.md) uses its own embedded data, [pricing](design/guide.js) and [curation](design/curation.js). The [shared engine](src/engine.ts) runs locally in Node and in a Chromium test worker. The prototype does **not** call the engine.
+
+```text
+Private Node environment
+  Listing + detail captures ──→ interpretation and private review
+             │
+             └── + explicit selections and scoped decisions
+                            ↓
+                      buildCatalogue
+                            ↓
+                 validated pilot catalogue
+                            ↓
+Shared TypeScript       compareHome ←── local household request
+                            ↓
+                 facts, checks and results
+```
+
+The [parity harness](test/browser.mjs) builds reduced catalogues in Node and sends portable inputs to [the worker](test/worker.mjs). [Bundle checks](test/bundle.ts) inspect the dependency graph before tree shaking. Keep the private adapters, fixtures, archive and prototype out of both browser entry points. Extra research functions exercised by the worker are outside the [supported exports](test/integration/engine/boundary.test.ts).
+
+## From evidence to catalogue
+
+| Boundary | What matters |
+| --- | --- |
+| [Collection](src/ingest/snapshot.ts) and [storage](src/ingest/store.ts) | The local CLI stores response bytes and versioned manifests privately. Refresh, verification and advisory review are separate operations. See [cache and replay](review/README.md#cache-and-replay). |
+| [Interpretation](src/interpret/README.md), [normalisation](src/offer.ts) and [eligibility](audit/eligibility.md) | A private candidate can contain raw terms. Preserve source precision, units and missing fields. Zero, a tiny positive price and an absent price can lead to three different decisions. |
+| [Observation](src/ingest/credits.ts) | Reconcile listing and detail identity, offer class, geography and effective dates before projection. A digest binds bytes. The review must establish which fact those bytes support. |
+| [Private builder](src/ingest/catalogue.ts) | Select exact revisions and project only approved fields. Family adapters interpret the evidence. Review pins come from trusted inputs independently of the newly observed bytes. See [private build](src/home/README.md#private-build). |
+| [Catalogue contract](src/home/catalogue.ts) | Validate at build and comparison time. Invalid or incompatible data fails validation. A valid offer with an unsupported calculation can still be shown. |
+
+**Trust and versioning.** A revision key binds endpoint, plan ID, update, network, postcode and detail digest. A correction can change the catalogue ID while leaving that key intact. The consumer checks the ID format without recomputing the content hash. Supply a trusted application catalogue only. A household file cannot authorise a rate or replace the catalogue.
+
+The [daily lookup](src/home/daily.ts) admits multiple reviewed revisions per endpoint. The earlier singleton could lose a circuit variant. Reviewed facts still ship in worker code. Rebuild the catalogue and worker together when membership changes. See [current compatibility](src/home/README.md#compatibility) and [why moving these checks awaits trusted releases](audit/p9-review.md#daily-revision-migration).
+
+## Household comparison
+
+[compareHome](src/home/compare.ts) takes a catalogue and [local request](src/home/day.ts). The decision instant filters offers using an inclusive start and exclusive end. A postcode outside the pilot returns unsupported coverage. Example dates independently determine which tariffs and allowances apply. Keep fixed AEST, Adelaide civil time and seasonal tariff changes distinct.
+
+Read each version by its result kind before using amounts.
+
+- **Recurring** comparisons use monthly example days. Seasonal means and supported annual examples describe a repeating energy balance. They cannot establish chronological dispatch.
+- **[Dated examples](src/home/dated.ts)** compare charging or surplus sales on specific dates. Never annualise them. In [midday charging](src/home/midday.ts), a narrower battery timer leaves the house's full window share intact.
+- **[Managed subscriptions](src/home/subscription.ts)** explain why a usage calculation is unsupported. They remain inspectable.
+- **[Supplementary quote](src/home/README.md#agl-battery-rewards)** has its own result outside archived revisions. The Free 4 suggestion compares versions within that family. It cannot establish eligibility.
+
+Use the [household guide](src/home/README.md) for worked decisions, held amounts and unresolved terms. [Free 4](src/home/README.md#shared-rules) intentionally differs from the prototype. The isolated correction is test evidence only.
+
+## Regional evidence
+
+Use [portable selections](test/fixtures/archived.ts) and [archive replays](TESTING.md#private-replays) for different questions.
+
+| Population | Boundary to preserve |
+| --- | --- |
+| [Discovery](audit/sapn/coverage.md) | Freeze `datedInputs` for the original Adelaide matches. |
+| [SA study](audit/sapn/study.md#reproduce-the-study) | Freeze the later in-date population and its recurring selection. The [historical join](audit/sapn/historical.ts) depends on absence of a recurring result retaining its original meaning. |
+| [Expanded replay](audit/sapn/study.md#additional-dated-coverage) | Extend `studyDatedInputs` separately. Keep `studySubscriptionInputs` outside example counts. Count an exact match once per population. |
+
+For a new revision, trace the [builder](src/ingest/catalogue.ts), validation, result and [integration expectations](test/integration/home). A successful audit calculation alone does not admit a revision to the household API. Record [review effort separately from engineering](audit/p9-classification.md#measuring-upkeep).
+
+## Trace simulation and private files
+
+[compareScenario](src/comparison/README.md#evidence-and-one-scenario) follows one policy. [compareScenarios](src/comparison/README.md#matched-scenarios) compares matched studies. Keep [decision time, scenario calendar and weather provenance](src/comparison/README.md#three-times) separate. [Opportunity bounds](src/opportunities/README.md) describe potential, [dispatch](src/dispatch/README.md) produces physical flows and [billing](src/billing/README.md) settles the meter trace independently.
+
+[Private v1 profiles and reports](src/report/README.md) have their own versions and [strict file limits](src/report/files.ts). Replay with independently supplied trusted candidates. A saved result cannot approve a tariff. Preserve v1 replay and version incompatible changes explicitly.
+
+Research entry points cover [window bounds](src/comparison/windows.md), [chronological settlement](src/billing/blocks.md) and [block dispatch](src/dispatch/blocks.md). The [flat](review/components.md), [timed](review/timed.md) and [export](review/exports.md) exercises document historical evidence and [component decisions](src/components/decisions.ts). They confer no general pricing authority.
+
+## Planned delivery
+
+[P10–P12](ROADMAP.md#p10-make-private-review-manageable) add managed overrides, scheduled publication and a separate frontend. The public catalogue API will consist of versioned static files. The household comparison API stays a local function. Resolve postcode locally and download the relevant catalogue. Keep the postcode and household inputs out of requests. The host can see which public files were requested.
+
+**Proposed storage and endpoints.** Private object storage could retain the collector's exact bytes and run manifests. A revalidated `/v1/latest.json` could name the snapshot, generation time, coverage and immutable regional files such as `/v1/catalogues/{id}.json`. Measure loading and freshness before settling file sizes or cadence. Keep household state in memory by default, with optional IndexedDB persistence and interval series separate by scenario. Hosting, paths and persistence choices remain open.

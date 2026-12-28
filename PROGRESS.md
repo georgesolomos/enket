@@ -1,72 +1,39 @@
-# Enket implementation checkpoint · 28 December 2026
+# Enket checkpoint · 28 December 2026
 
-**P9 is active.** [Amber’s fixed Solar Sharer](audit/sapn/study.md#amber-fixed-offer-in-the-household-comparison) now has a conditional June comparison with unresolved meter eligibility. Next, check ENGIE’s seasonal standing pair. [Product decisions](ROADMAP.md) · [Working practices](AGENTS.md) · [Setup](README.md#setup-and-checks)
+**P9 is active.** [Step 3 of the delivery order](ROADMAP.md#p9-delivery-order) expands the household comparison by decision. Amber’s fixed Solar Sharer now has a conditional June comparison. The seasonal ENGIE standing pair is still audit-only.
 
 ## Next steps
 
-**Continue [step 3 of the classification sequence](audit/p9-classification.md#recommended-sequence) with ENG1118352SRE2@EME and ENG1118351SRE2@EME.**
+**Would a household get enough extra winter charge to justify changing its Adelaide timer?** Start with ENGIE `ENG1118352SRE2@EME` and `ENG1118351SRE2@EME`.
 
-1. Compare the two ENGIE listings and details in `.enket/p8a3` with the [seasonal audit](audit/sapn/seasonal.ts) and [worked timer decision](audit/sapn/study.md#seasonal-aest-charging). Check standing class, SAPN, dates, meter, eligibility, separate circuit and the two AEST bands. Distinguish the same-name SRE1 pair and home-business versions. Verify the relationship between the listed four-hour benefit and the regulated local window before applying either.
-2. Test whether following the active hours changes the useful refill versus one Adelaide timer. Reuse [middayCharging](src/home/midday.ts). Check April and October clock changes separately from May and October tariff changes, and preserve the overnight gap and overlap holds. Keep the house share independent of the battery timer. Check the grid veto and 10 kW solar case.
-3. Keep the frozen studies and historical join separate from the [expanded replay](audit/sapn/study.mjs). Record review effort and engineering separately. Follow the [P9 order](ROADMAP.md#p9-delivery-order) and keep behaviour-preserving refactors separate. Leave wholesale simulation and retailer-specific settlement paused.
+1. Compare both listings and details in the pinned `.enket/p8a3` archive with the [seasonal evidence](audit/sapn/seasonal.ts) and [worked timer case](audit/sapn/study.md#seasonal-aest-charging). Check standing class, SAPN, dates, meter, eligibility, separate circuit and both AEST bands. Distinguish the same-name SRE1 pair and home-business versions.
+2. Resolve how the listed four-hour benefit relates to the [regulated local window](DECISIONS.md#evidence-and-corrections) before applying either. Verify exact scope against current primary sources. Keep the overnight tariff gap and overlap unpriced pending rollover evidence.
+3. Trace the [catalogue and result path](ARCHITECTURE.md#household-comparison) and preserve the [study populations](ARCHITECTURE.md#regional-evidence). Reuse [middayCharging](src/home/midday.ts). Compare following the active window with one fixed timer. Check April and October clock changes separately from May and October tariff changes. Keep the house share independent of the battery timer. Test the grid veto and 10 kW solar case.
 
-> Continue Enket P9. Follow AGENTS.md and PROGRESS.md#next-steps. Check ENGIE’s seasonal SRE2 standing pair against the AEST timer audit.
+**Without the archive**, inspect the [portable seasonal cases](test/integration/audit/seasonal.test.ts) and [timer tests](src/home/midday.test.ts). They verify the arithmetic and calendar. Exact revision review and [expanded replay](TESTING.md#private-replays) still need the original archive. A refresh cannot reproduce it.
 
-## Completed and checked
+## Current implementation
 
-The [household pilot](src/home/README.md) covers 19 recurring revisions, 25 dated examples, two unsupported subscriptions and a separate AGL Battery Rewards quote. The [prototype](design/README.md#p8a3d-worked-journeys) remains a separate design reference. Two recurring revisions lack a recognised window. Exclude the quote from all archive counts.
+The [portable pilot](test/fixtures/archived.ts) has **19 recurring revisions**, two without recognised windows, plus the dated and unsupported rows below. Exclude the separate AGL Battery Rewards quote from archive counts.
 
-| Measure | What to preserve |
+| Population | Explained outcomes |
 | --- | --- |
-| [Discovery](audit/sapn/coverage.md) · frozen | 13 windows among 71 Adelaide matches. Four recurring and nine dated examples. |
-| [SA study](audit/sapn/study.md) · frozen | 90 windows among 624 in date out of 681 captures. 17 recurring window examples, ten with both seasonal nets and four with annual estimates. The other 73 include the [nine exact discovery matches](audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study). |
-| [Expanded SA selection](audit/sapn/study.md#additional-dated-coverage) | 44 of those 90 have explained outcomes. Count 17 recurring, 25 dated (twenty-three indicative Saturday splits, one physical charging limit only and one sale) and two unsupported subscriptions, leaving 46 audit-only. No confirmed permissions or priced bills. |
+| [Discovery, frozen](audit/sapn/coverage.md) | 13 windows among 71 Adelaide matches. Four recurring and nine dated. |
+| [SA study, frozen](audit/sapn/study.md#what-could-a-home-compare) | 90 windows among 624 in date from 681 captures. 17 recurring window examples, ten with both seasonal nets and four with annual estimates. |
+| [Expanded SA replay](audit/sapn/study.md#additional-dated-coverage) | **44 of 90** explained. 42 examples (17 recurring and 25 dated) plus two unsupported subscriptions. 46 remain audit-only. No confirmed permissions or priced bills. |
 
-**Amber** · Rebuild catalogue and worker together under [version 19](src/home/README.md#compatibility). [AMB1127898SRE1@EME](src/home/README.md#amber-fixed-standing) is the seventh [reviewed daily allowance](src/home/README.md#reviewed-daily-allowances). Separate full-detail reviews for fixed pricing and the allowance. Keep the Type 0 listing, smart-meter question, monthly versus quarterly billing conflict, opt-in and self-scheduling checks. No SmartShift or retailer export credit. Retain the historical brand veto and meter exclusion in the audit. The collector still defers Amber.
+Of the dated examples, 23 have indicative Saturday charging splits, one has physical limits only and one compares sale dates. The [nine exact discovery matches](audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study) are already included.
 
-**Verification** · Node 26.15.1 passed `mise exec -- npm run check` (747 tests and Free 4 probe), coverage (98.75% lines, 97.33% branches) and 401 household and catalogue tests in UTC, Australia/Adelaide and America/New_York with seed 47. Node and Chromium matched 125 comparisons and the other worker checks, including rejection of a remapped meter and a split without verified pricing. Chromium ran outside the command sandbox with browser sandboxing enabled. Across 108 portable comparisons all prior 45 rows and Free 4 suggestions matched `e23d843`. Checked archived Amber start, charging veto, 0, 5 and 10 kW solar and both withdrawals. Frozen study, discovery and historical join retained their hashes. Expanded replay, national counts and SAPN matrix passed. Rechecked [primary sources](audit/sapn/study.md#evidence-for-amb1127898sre1eme) and the current Amber listing and detail without refreshing the archive. No UI changes, prototype runs, full collection, hosted CI or deployment.
+## Open questions
 
-**History** · Earlier milestone logs and original estimates remain available with `git show 85852c2:PROGRESS.md` and `git show 85852c2:ROADMAP.md`. Use the linked module examples for current calculations. The [historical classification](audit/p9-classification.md) records the starting population before the [daily additions](audit/sapn/study.md#review-effort-for-daily-additions).
+[Amber](src/home/README.md#amber-fixed-standing) still needs smart-meter eligibility and billing frequency confirmed. Keep the fixed-price and daily allowance reviews independent. Follow [catalogue compatibility](src/home/README.md#compatibility) when adding revisions. Future X sign-off, SolarMax clock and tier order, OVO fair use and ZEROHERO resets remain open. See [P9 exit criteria](ROADMAP.md#evidence-and-exit-criteria) before declaring the phase complete.
 
-## Code map and invariants
+## Verification
 
-| Task | Start here | Boundary |
-| --- | --- | --- |
-| Household comparison | [Public exports](src/engine.ts), [request and days](src/home/day.ts), [recurring results](src/home/compare.ts), [dated results](src/home/dated.ts) and [unsupported subscriptions](src/home/subscription.ts) | Use trusted catalogues. Keep unknown permissions, held amounts and vetoes distinct. Never annualise a dated example. |
-| Add a reviewed revision | [Private builder](src/ingest/catalogue.ts), [catalogue validation](src/home/catalogue.ts), [selection](test/fixtures/archived.ts), [daily tests](test/integration/home/daily.test.ts) | `datedInputs` freezes discovery. Extend `studyDatedInputs` separately. Keep `studySubscriptionInputs` outside both example counts. Rebuild the worker when its reviewed list changes. [Compatibility](src/home/README.md#compatibility) applies to both ends. |
-| Interpret evidence | [Collector and review](review/README.md), [interpretation](src/interpret/README.md), [normalisation](src/offer.ts), [eligibility](audit/eligibility.md) | Preserve raw precision and provenance privately. Missing, zero and tiny positive rates differ. A digest verifies bytes. Review scope and eligibility still need evidence. |
-| Verify decisions | [Free 4](design/README.md#p8a3a-free-4-worked-case), [ZEROHERO](audit/sapn/README.md#zerohero), [Solar Sharer](audit/sapn/study.md#regulated-solar-sharer-evidence) | All four Free 4 listings show 1¢. The prototype uses it conditionally only for 704475. P9 tests a scoped correction on all four. No live override. Standard ZEROHERO participation is optional. |
-| Compare traces | [Opportunities](src/opportunities/README.md), [dispatch](src/dispatch/README.md), [billing](src/billing/README.md), [matched scenarios](src/comparison/README.md), [v1 files](src/report/README.md) | Keep decision time, trace calendar and weather provenance separate. Recompute private reports with independently supplied candidates. |
-| Check research assumptions | [Window bounds](src/comparison/windows.md), [chronological settlement](src/billing/blocks.md), [block dispatch](src/dispatch/blocks.md), [flat](review/components.md), [timed](review/timed.md) and [export](review/exports.md) reviews | Hardware estimates and historical rehearsals grant no pricing authority. Future X sign-off, SolarMax clock and tier order, OVO fair use and ZEROHERO resets remain open. |
-| Preserve the UI | [Four journeys](test/plan-comparison.md), [design choices](design/README.md), [P12](ROADMAP.md#p12-build-the-website) | Keep prototype code out of the worker and production frontend. |
+At `af5f9e5`, the documentation audit reran [local checks](TESTING.md#running-the-checks) on Node 26.15.1. All 747 tests and the Free 4 probe passed. Coverage was 98.75% lines and 97.33% branches. Node and Chromium matched 125 household comparisons and the other parity checks. Automated desktop and phone journeys and the isolated correction passed. Chromium ran outside the command sandbox with browser sandboxing enabled.
 
-## Offline commands
+Both private archives were available. Discovery, frozen study, historical join and expanded replay passed. The audit did not repeat live verification, multi-zone runs, manual visual review, hosted CI or deployment. See `git show af5f9e5:PROGRESS.md` for the earlier Amber checks.
 
-[Setup and checks](README.md#setup-and-checks) covers Node 26, CI and Chromium. [Testing](TESTING.md) covers independent expectations, seeded tests and coverage. These work without either archive after installation.
+For this documentation change, checked local links and followed the restart instructions in an archive-free copy with the installed dependencies. All 24 seasonal audit and midday tests passed there.
 
-```sh
-mise exec -- node --test test/integration/ingest/catalogue.test.ts test/integration/home/daily.test.ts
-mise exec -- npm run check
-mise exec -- npm run test:coverage
-mise exec -- npm run test:browser
-```
-
-For page changes run `mise exec -- npm run test:plan-comparison` and inspect desktop and phone. Run `mise exec -- npm run test:prototype` separately for the hypothetical correction. See [portable examples](README.md#worked-examples).
-
-**Private replays** · Run from the repository root. Keep detailed JSON local. A fresh checkout lacks both archives. A live refresh cannot recreate them.
-
-```sh
-# audit/raw/discovery/
-mise exec -- node audit/sapn/coverage.mjs --json
-mise exec -- node audit/discovery/national.mjs | diff - audit/discovery/national-counts.md
-mise exec -- node audit/sapn/report.mjs | diff - audit/sapn/matrix.json
-
-# .enket/p8a3/
-mise exec -- node audit/sapn/study.mjs --json
-mise exec -- node audit/sapn/study.mjs --dated
-
-# Both archives
-mise exec -- node audit/sapn/study.mjs --historical
-```
-
-The original local P8a.3 scripts are also private. Before changing the prototype’s structure, run `mise exec -- node .enket/p8a3/collect.mjs --verify`, `mise exec -- node .enket/p8a3/report.mjs | diff - .enket/p8a3/report.json` and `mise exec -- node .enket/p8a3/check-expanded.mjs` where available. The report reads the page and guide directly. [Other historical replays](README.md#catalogue-discovery) have separate inputs.
+> Continue Enket P9. Follow AGENTS.md and check the ENGIE SRE2 standing pair against the seasonal AEST timer audit.

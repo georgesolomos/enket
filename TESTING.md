@@ -85,14 +85,57 @@ Use exact equality wherever the domain permits it. Apply numerical tolerances on
 
 ## Running the checks
 
-Use the [repository setup](README.md#setup-and-checks) with a current Node 26 release. The coverage command needs Node 26.14 or later for `--test-forbid-only`.
+Follow [setup](README.md#setup-and-checks) first. From the root use `mise exec -- npm run <script>`. Combine the relevant rows. The [scripts](package.json) and [CI workflow](.github/workflows/check.yml) define what actually runs.
 
-```sh
-mise exec -- node --test src/rates.test.ts
-mise exec -- npm run check
-mise exec -- npm run test:coverage
-```
+| Change | Verification |
+| --- | --- |
+| Documentation only | Check claims against implementation and available results, resolve local links and anchors, review the diff. |
+| Code | `check` runs formatting, lint, both strict TypeScript projects, portable Node tests and the reduced [Free 4 probe](audit/p8b.md#reproduce-the-experiment). No browser or archive required. |
+| Source or tests | Also run `test:coverage`. Review uncovered behaviour by risk. |
+| Shared engine | Run `test:browser` for [Node and Chromium worker parity](test/browser.mjs), including rejection of invalid inputs. |
+| Time-sensitive rules | Exercise real clock boundaries and [vary host time zones](#time). |
+| Plan comparison page | Run `test:plan-comparison` and inspect the visible journey on desktop and phone. Check [additional private comparisons](#private-replays) for structural changes where available. |
+| Hypothetical credit correction | Run `test:prototype` separately. Expect the solar-only suggestion to change and the battery-only winter reversal to remain. Keep [engine differences](src/home/README.md#shared-rules) explicit. |
+| Research or catalogue coverage | Use portable expectations and the relevant [private replays](#private-replays) when available. Identify skipped checks and missing inputs. |
+
+Run an individual suite with `mise exec -- node --test src/rates.test.ts`. For pilot changes see [household tests](src/home/README.md#compatibility).
+
+### Coverage and CI
 
 - `npm test` and `npm run test:coverage` discover `*.test.ts` recursively under `src/` and `test/`. The full TypeScript project checks both trees. The source project excludes test and spec files.
 - [CI](.github/workflows/check.yml) runs coverage separately. It fails if **either** aggregate metric falls below 90% or a test is marked exclusive. Function coverage is informational. There are no per-file thresholds or requirements to maintain a previous high score.
 - Measure TypeScript under `src/`, including files the tests never load. Exclude `*.test.ts` and `*.spec.ts`. Shared fixtures and helpers live outside `src/`. Keep code coverage separate from the number of electricity plans Enket can compare.
+
+Prettier and Oxlint cover standalone JS and TS, including the two classic scripts loaded by the prototype. The embedded page code is exercised by the browser check. Use `npm run format` to apply formatting. Oxlint fails on warnings. Both strict compiler projects remain authoritative for types.
+
+On GitHub open **Actions → Check Enket → portable** and find the first failed step or npm script. CI uses only portable data. Keep household data and private evidence out of screenshots, traces and reports.
+
+The [Chromium launcher](test/chromium.mjs) disables sandboxing only for offline fixtures on a GitHub-hosted runner with the explicit workflow opt-out. Local and self-hosted runs keep it enabled. Revisit before loading external content or private data in CI.
+
+### How the plan comparison check works
+
+The [playwright-core script](test/plan-comparison.mjs) loads the local page once, aborts HTTP(S) and fails on attempted requests. Search for `Journey ·` or a scenario from the [regression inventory](test/plan-comparison.md). Some checks call page functions directly or inject examples. The Free 4 winter arithmetic uses independent expectations.
+
+The first failure stops the script. Check the logged viewport and preceding setup. Reset leaves the viewport, media settings and catalogue mutations intact. Node assertions on values already read from the page run once.
+
+On failure the script attempts a full-page screenshot in `test-results/plan-comparison.png`. A passing run leaves the last failure untouched. CI retains only that image as **plan-comparison-failure** for seven days.
+
+## Private replays
+
+Run from the repository root. Keep detailed JSON local. A fresh checkout lacks both archives. A live refresh cannot recreate them.
+
+```sh
+# audit/raw/discovery/
+mise exec -- node audit/sapn/coverage.mjs --json
+mise exec -- node audit/discovery/national.mjs | diff - audit/discovery/national-counts.md
+mise exec -- node audit/sapn/report.mjs | diff - audit/sapn/matrix.json
+
+# .enket/p8a3/
+mise exec -- node audit/sapn/study.mjs --json
+mise exec -- node audit/sapn/study.mjs --dated
+
+# Both archives
+mise exec -- node audit/sapn/study.mjs --historical
+```
+
+The original local P8a.3 scripts are also private. Before changing the prototype’s structure, run `mise exec -- node .enket/p8a3/collect.mjs --verify`, `mise exec -- node .enket/p8a3/report.mjs | diff - .enket/p8a3/report.json` and `mise exec -- node .enket/p8a3/check-expanded.mjs` where available. The report reads the page and guide directly. [Other historical replays](README.md#catalogue-discovery) have separate inputs.
