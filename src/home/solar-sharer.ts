@@ -12,9 +12,11 @@ const terms = z.strictObject({
     'Energex',
     'SA Power Networks',
   ]),
-  // Only a separately verified retailer quantity can extend the guarantee.
-  // Null leaves the treatment of consumption above the guarantee open.
+  // Only a separately verified daily quantity can extend the daily guarantee.
   retailerDailyKWh: z.int().positive().nullable(),
+  // Averaging can cover higher-use days. Without the rest of the bill it
+  // supplies neither a larger daily quantity nor a remaining balance.
+  billingPeriodAverageKWhPerDay: z.int().positive().optional(),
 })
 export type SolarSharerTerms = z.infer<typeof terms>
 
@@ -51,6 +53,9 @@ export function solarSharerWindow(reviewed: SolarSharerTerms | null, localDate: 
   return {
     ...reference,
     retailerDailyKWh: offer.retailerDailyKWh,
+    ...(offer.billingPeriodAverageKWhPerDay !== undefined && {
+      billingPeriodAverageKWhPerDay: offer.billingPeriodAverageKWhPerDay,
+    }),
     dailyKWh: Math.max(minimumDailyKWh, offer.retailerDailyKWh ?? minimumDailyKWh),
   }
 }

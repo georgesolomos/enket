@@ -59,4 +59,12 @@ describe('Solar Sharer daily guarantees', () => {
       })
     }
   })
+
+  it('does not turn a billing-period average into a higher daily guarantee', () => {
+    const averaged = { ...sa, retailerDailyKWh: null, billingPeriodAverageKWhPerDay: 30 }
+    const window = solarSharerWindow(averaged, '2027-06-12')
+    assert.equal(window?.dailyKWh, 24)
+    assert.equal(window?.billingPeriodAverageKWhPerDay, 30)
+    assert.equal(solarSharerWindow(averaged, '2027-07-01'), null)
+  })
 })

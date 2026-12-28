@@ -654,10 +654,10 @@ if (process.argv.includes('--dated')) {
   const charging = rows.filter((r) => r.exampleKind === 'charging')
   const indicative = charging.filter((r) => r.datedExamples.saturday.status === 'indicative')
   const held = charging.filter((r) => r.datedExamples.saturday.status === 'held')
-  assert.equal(charging.length, 27)
-  assert.equal(indicative.length, 26)
+  assert.equal(charging.length, 29)
+  assert.equal(indicative.length, 28)
   const pairs = charging.filter((r) => r.consecutiveDays)
-  assert.equal(pairs.length, 11)
+  assert.equal(pairs.length, 13)
   for (const row of pairs) {
     assert.equal(row.consecutiveDays.status, 'indicative')
     assert.equal(row.consecutiveDays.totalDeliveredKWh, '16.9605')
@@ -669,6 +669,12 @@ if (process.argv.includes('--dated')) {
       assert.equal(row.datedExamples.saturday.until, '15:00')
       assert.equal(row.consecutiveDays.solarSharer.dailyKWh, 24)
       assert.equal(row.consecutiveDays.solarSharer.clock, 'LOCAL')
+      const review = solarSharerReviews.find((r) => r.sha256 === audit.sha256)
+      assert.equal(row.consecutiveDays.solarSharer.retailerDailyKWh, review.retailerDailyKWh)
+      assert.equal(
+        row.consecutiveDays.solarSharer.billingPeriodAverageKWhPerDay,
+        review.billingPeriodAverageKWhPerDay,
+      )
       continue
     }
     if (audit.amber) {

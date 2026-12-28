@@ -13,6 +13,24 @@ export type SolarSharerReview = SolarSharerTerms &
 const agl = { endpoint: 'agl', distributor: 'SA Power Networks', retailerDailyKWh: 24 } as const
 export const solarSharerReviews: readonly SolarSharerReview[] = [
   {
+    endpoint: 'energyaustralia',
+    distributor: 'SA Power Networks',
+    retailerDailyKWh: null,
+    billingPeriodAverageKWhPerDay: 24,
+    planId: 'ENE1147744SRE3@EME',
+    lastUpdated: '2026-09-30T14:07:41.315Z',
+    sha256: '8d804a90c555e23f6f27d964bcfedeed0d3d27356240235ee13da297f6f54072',
+  },
+  {
+    endpoint: 'energyaustralia',
+    distributor: 'SA Power Networks',
+    retailerDailyKWh: null,
+    billingPeriodAverageKWhPerDay: 24,
+    planId: 'ENE1147745SRE3@EME',
+    lastUpdated: '2026-09-30T14:07:40.874Z',
+    sha256: '9bef659666b754b79c14881b63b4f00be149720f367e69a5bdc0c11b34612285',
+  },
+  {
     endpoint: 'diamond',
     distributor: 'SA Power Networks',
     retailerDailyKWh: 24,
@@ -97,6 +115,6 @@ export function reviewedSolarSharer(
 ) {
   const review = reviewedRevision(item, 'STANDING', reviews)
   if (!review) return null
-  const { distributor, retailerDailyKWh, excessBand } = review
-  return { terms: { distributor, retailerDailyKWh }, excessBand }
+  const { distributor, retailerDailyKWh, billingPeriodAverageKWhPerDay, excessBand } = review
+  return { terms: { distributor, retailerDailyKWh, billingPeriodAverageKWhPerDay }, excessBand }
 }

@@ -57,6 +57,7 @@ function chargingConditions(facts: ChargingVersion) {
           terms: {
             distributor: 'SA Power Networks',
             retailerDailyKWh: profile.solarSharer.retailerDailyKWh,
+            billingPeriodAverageKWhPerDay: profile.solarSharer.billingPeriodAverageKWhPerDay,
           },
           localClockReview: !!profile.solarSharer.localClockReview,
         }

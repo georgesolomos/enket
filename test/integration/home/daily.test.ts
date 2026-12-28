@@ -267,6 +267,14 @@ for (const { general, controlled, plainId, controlledId, plainUpdate, controlled
     controlledUpdate: '2026-08-07T03:51:07.082Z',
   },
   {
+    general: dailyFixtures.energyAustraliaGeneral,
+    controlled: dailyFixtures.energyAustraliaControlled,
+    plainId: 'ENE1147744SRE3@EME',
+    controlledId: 'ENE1147745SRE3@EME',
+    plainUpdate: '2026-09-30T14:07:41.315Z',
+    controlledUpdate: '2026-09-30T14:07:40.874Z',
+  },
+  {
     general: dailyFixtures.globirdGeneral,
     controlled: dailyFixtures.globird,
     plainId: 'GLO1128316SRE2@EME',
@@ -501,6 +509,79 @@ describe('Diamond standing offers', () => {
   })
 })
 
+describe('EnergyAustralia standing offers', () => {
+  const general = dailyFixtures.energyAustraliaGeneral
+  const controlled = dailyFixtures.energyAustraliaControlled
+
+  it('opens both offers at the October boundary', () => {
+    const catalogue = createCatalogue(dailyOffer(general), dailyOffer(controlled))
+    const before = compareHome(catalogue, createRequest({ at: '2026-09-30T23:59:59.999Z' }))
+    const start = compareHome(catalogue, createRequest({ at: '2026-10-01T00:00:00Z' }))
+    assert.deepEqual(before.versions, {})
+    assert.equal(Object.keys(start.versions).length, 2)
+  })
+
+  it('rejects loss of the smart-meter condition even with the same meter list', () => {
+    const changed = dailyOffer(general)
+    changed.electricityContract.eligibility = undefined
+    assert.throws(() => createCatalogue(changed), /Unreviewed daily requirements/)
+  })
+
+  it('keeps the bill average separate from the daily guarantee without joining a VPP', () => {
+    const catalogue = createCatalogue(dailyOffer(controlled))
+    const request = createRequest({
+      home: batteryOnly,
+      vpp: 'decline',
+      retailerControl: 'decline',
+    })
+    const row = onlyChargingVersion(compareHome(catalogue, request))
+    const { saturday } = row.datedExamples
+    const pair = row.consecutiveDays
+    assert.equal(saturday.status, 'indicative')
+    assert.ok(pair && pair.status === 'indicative')
+    assert.deepEqual(saturday.solarSharer, {
+      basis: 'solar-sharer-2026-27',
+      clock: 'LOCAL',
+      from: '12:00',
+      until: '15:00',
+      minimumDailyKWh: 24,
+      retailerDailyKWh: null,
+      billingPeriodAverageKWhPerDay: 24,
+      dailyKWh: 24,
+    })
+    assert.deepEqual(pair.solarSharer, saturday.solarSharer)
+    assert.equal(pair.first.unusedKWh, '6')
+    assert.equal(pair.second.unusedKWh, '6')
+    assert.equal(pair.totalChargeKWh, '7.8')
+    assert.equal(row.gridPermission, 'unknown')
+    assert.deepEqual(row.exclusions, [])
+  })
+
+  for (const change of ['removed incentive', 'new restriction', 'borrowed review']) {
+    it('withholds the split and averaging benefit after ' + change, () => {
+      const offer = dailyOffer(general)
+      if (change === 'removed incentive') offer.electricityContract.incentives = undefined
+      if (change === 'new restriction')
+        offer.electricityContract.incentives![0]!.description += ' No battery charging.'
+      if (change === 'borrowed review')
+        offer.selection.solarSharerSha256 = controlled.solarSharerSha256
+
+      const row = onlyChargingVersion(
+        compareHome(createCatalogue(offer), createRequest({ home: batteryOnly })),
+      )
+      assert.ok(row.checks.includes('solar-sharer-review'))
+      const { saturday } = row.datedExamples
+      assert.equal(saturday.status, 'held')
+      assert.equal(saturday.reason, 'unverified-allowance')
+      assert.ok('physicalInputKWh' in saturday)
+      assert.equal(saturday.physicalInputKWh, '3.9')
+      assert.ok(!('solarSharer' in saturday))
+      assert.ok(!('firstChargeKWh' in saturday))
+      assert.equal(row.consecutiveDays?.status, 'held')
+    })
+  }
+})
+
 describe('1st Energy standing offers', () => {
   const general = dailyFixtures.firstEnergyGeneral
   const controlled = dailyFixtures.firstEnergyControlled
@@ -572,6 +653,16 @@ describe('Daily access and limits', () => {
     const withFive = [...meters, 'Type 5']
     const diamondMeters = ['Type 4', 'Type 5', 'Type 4a']
     const diamondChecks = ['smart-meter', 'network-tariff', 'offer-end', 'free-window-hours']
+    const energyAustraliaChecks = [
+      'smart-meter',
+      'network-tariff',
+      'billing-period-average',
+      'power-response-events',
+      'greenpower',
+      'feed-in-eligibility',
+      'government-eligibility',
+      'scheme-combination',
+    ]
     const expected = {
       '1ST1123336SRE1@EME': [meters, 0, '0.17875', ['meter']],
       '1ST1166240SRE1@EME': [meters, 1, '0.17875', ['meter', 'controlled-load-dates']],
@@ -601,6 +692,8 @@ describe('Daily access and limits', () => {
       ],
       'DIA1122061SRE2@EME': [diamondMeters, 0, '0.178756', diamondChecks],
       'DIA1122062SRE2@EME': [diamondMeters, 1, '0.178756', diamondChecks],
+      'ENE1147744SRE3@EME': [withFive, 0, '0.178756', energyAustraliaChecks],
+      'ENE1147745SRE3@EME': [withFive, 3, '0.178756', energyAustraliaChecks],
       'FXP1125577SRE1@EME': [meters, 0, '0.17875636', ['meter', 'offer-end']],
       'GLO1128316SRE2@EME': [['Type 4'], 0, '0.178756', ['type-4-meter', 'offer-end']],
       'GLO1128317SRE2@EME': [['Type 4'], 1, '0.178756', ['type-4-meter', 'offer-end']],
@@ -655,7 +748,7 @@ describe('Daily access and limits', () => {
       assert.deepEqual(facts.meterTypes, types)
       assert.equal(facts.controlledLoadBlocks, blocks)
       assert.equal(facts.controlledLoad, blocks > 0)
-      const reviewed = facts.endpoint === 'covau' || facts.endpoint === 'diamond'
+      const reviewed = ['covau', 'diamond', 'energyaustralia'].includes(facts.endpoint)
       assert.deepEqual(row.checks, [
         ...checks,
         'fees',
@@ -691,7 +784,7 @@ describe('Daily access and limits', () => {
     const catalogue = createCatalogue(...Object.values(dailyFixtures).map(dailyOffer))
     const before = compareHome(catalogue, createRequest({ at: '2027-06-29T23:59:59.999Z' }))
     const end = compareHome(catalogue, createRequest({ at: '2027-06-30T00:00:00Z' }))
-    assert.equal(Object.keys(before.versions).length, 17)
+    assert.equal(Object.keys(before.versions).length, 19)
     assert.deepEqual(
       Object.values(end.versions)
         .map((r) => r.facts.planId)
@@ -705,6 +798,8 @@ describe('Daily access and limits', () => {
         'COV1165753SRE1@EME',
         'DIA1122061SRE2@EME',
         'DIA1122062SRE2@EME',
+        'ENE1147744SRE3@EME',
+        'ENE1147745SRE3@EME',
         'LUM1116702SRE3@EME',
         'LUM1116703SRE3@EME',
         'LUM1116704SRE3@EME',
@@ -742,6 +837,7 @@ describe('Daily evidence boundaries', () => {
     [dailyFixtures.alinta, 'singleRate'],
     [dailyFixtures.covauControlled, 'singleRate'],
     [dailyFixtures.diamondControlled, 'timeOfUseRates'],
+    [dailyFixtures.energyAustraliaControlled, 'singleRate'],
     [dailyFixtures.lumoSRCL, 'timeOfUseRates'],
     [dailyFixtures.lumoTUCL, 'singleRate'],
   ] as const) {

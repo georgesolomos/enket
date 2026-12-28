@@ -13,7 +13,12 @@ export type DailyFixture = {
   circuitDates?: { startDate: string; endDate: string }
   calendarYear?: boolean
   existingSmartMeter?: boolean
-  zeroCredit?: { startDate: string; endDate: string }
+  incentive?: string
+  retailerCredit?: {
+    period: 'P1Y' | 'P1D'
+    unitPrice: string
+    dates?: { startDate: string; endDate: string }
+  }
   primaryLoadSha256?: string
   solarSharerSha256?: string
 }
@@ -36,6 +41,15 @@ const diamond = {
   start: '2026-08-07',
   end: '2027-07-01',
   meterTypes: ['Type 4', 'Type 5', 'Type 4a'],
+  tail: '0.178756',
+} as const
+const energyAustralia = {
+  endpoint: 'energyaustralia',
+  start: '2026-10-01',
+  meterTypes: ['Type 4', 'Type 4a', 'Type 5'],
+  existingSmartMeter: true,
+  incentive: 'PowerResponse event participation may qualify for a rebate.',
+  retailerCredit: { period: 'P1Y', unitPrice: '0.03' },
   tail: '0.178756',
 } as const
 const globird = {
@@ -116,7 +130,11 @@ export const dailyFixtures = {
     start: '2026-09-09',
     blocks: 3,
     circuitDates: { startDate: '2026-01-01', endDate: '2026-12-31' },
-    zeroCredit: { startDate: '2026-01-01', endDate: '2030-06-30' },
+    retailerCredit: {
+      period: 'P1D',
+      unitPrice: '0.00',
+      dates: { startDate: '2026-01-01', endDate: '2030-06-30' },
+    },
     solarSharerSha256: '474c778470bcec7c9cb8283e9faaf8bad952083b8ff059b0d87267c7fb7a47b1',
   },
   diamondGeneral: {
@@ -132,6 +150,20 @@ export const dailyFixtures = {
     lastUpdated: '2026-08-07T03:51:07.082Z',
     solarSharerSha256: 'a15f8988b823515a8a7a8f2d5a156b7e0c6536dc92c7a7cc1d5d108ad4ed34f5',
     blocks: 1,
+  },
+  energyAustraliaGeneral: {
+    ...energyAustralia,
+    planId: 'ENE1147744SRE3@EME',
+    lastUpdated: '2026-09-30T14:07:41.315Z',
+    solarSharerSha256: '52340607749e1496c1271e81854d723f139447d3259ac36136811ea71bc42081',
+    blocks: 0,
+  },
+  energyAustraliaControlled: {
+    ...energyAustralia,
+    planId: 'ENE1147745SRE3@EME',
+    lastUpdated: '2026-09-30T14:07:40.874Z',
+    solarSharerSha256: '7e58cb0c481583cadc4eb14b46e45a60661faec58feec1ffa0306bd11cf3c018',
+    blocks: 3,
   },
   firstEnergyGeneral: {
     ...firstEnergy,
@@ -204,6 +236,10 @@ export function dailyOffer(fixture: DailyFixture) {
   const meterTypes = ['Type 4']
   if (endpoint !== 'globird') meterTypes.push('Type 4a')
   if (endpoint === 'alinta' || endpoint === 'powershop') meterTypes.push('Type 5')
+  const incentive =
+    endpoint === 'lumo'
+      ? '24 kWh per day 12pm-3pm on primary load, reasonable use applies.'
+      : fixture.incentive
   const noon = band(tail, '12:00-14:59')
   const first = { unitPrice: '0.00', volume: 24, measureUnit: 'KWH' }
   noon.rates.unshift(first)
@@ -224,18 +260,18 @@ export function dailyOffer(fixture: DailyFixture) {
             rateBlockUType: blocks === 3 ? 'timeOfUseRates' : 'singleRate',
           }))
         : undefined,
-      incentives:
-        endpoint === 'lumo'
-          ? [{ description: '24 kWh per day 12pm-3pm on primary load, reasonable use applies.' }]
-          : undefined,
-      ...(fixture.zeroCredit && {
+      incentives: incentive ? [{ description: incentive }] : undefined,
+      ...(fixture.retailerCredit && {
         solarFeedInTariff: [
           {
-            ...fixture.zeroCredit,
+            ...fixture.retailerCredit.dates,
             payerType: 'RETAILER',
             scheme: 'OTHER',
             tariffUType: 'singleTariff',
-            singleTariff: { period: 'P1D', rates: [{ unitPrice: '0.00', measureUnit: 'KWH' }] },
+            singleTariff: {
+              period: fixture.retailerCredit.period,
+              rates: [{ unitPrice: fixture.retailerCredit.unitPrice, measureUnit: 'KWH' }],
+            },
           },
         ],
       }),

@@ -18,6 +18,7 @@ type DailyRevision = DailyTerms & {
     period: 'P1Y' | 'P1D'
     listedBlockKWh: 24 | null
     retailerDailyKWh: number | null
+    billingPeriodAverageKWhPerDay?: number
     localClockReview?: true
     retainIncompleteTier?: true
     namedExcess?: NonNullable<DailyVersion['freeWindow']['namedExcess']>
@@ -124,6 +125,34 @@ const diamond = {
   },
   // The SA standing rate sheet prints 11–2 despite the local noon listings.
   checks: ['smart-meter', 'network-tariff', 'offer-end', 'free-window-hours'],
+} as const
+const energyAustralia = {
+  offerType: 'STANDING',
+  endpoint: 'energyaustralia',
+  effectiveFrom: '2026-10-01T00:00:00.000Z',
+  effectiveTo: null,
+  meterTypes: [...meters, 'Type 5'],
+  eligibility: 'existing-smart-meter',
+  clock: 'LOCAL',
+  season: july,
+  tail: '0.178756',
+  solarSharer: {
+    period: 'P1D',
+    listedBlockKWh: 24,
+    retailerDailyKWh: null,
+    billingPeriodAverageKWhPerDay: 24,
+    retainIncompleteTier: true,
+  },
+  checks: [
+    'smart-meter',
+    'network-tariff',
+    'billing-period-average',
+    'power-response-events',
+    'greenpower',
+    'feed-in-eligibility',
+    'government-eligibility',
+    'scheme-combination',
+  ],
 } as const
 const globird = {
   offerType: 'STANDING',
@@ -289,6 +318,18 @@ const dailyRevisions: readonly DailyRevision[] = [
     planId: 'DIA1122062SRE2@EME',
     lastUpdated: '2026-08-07T03:51:07.082Z',
     controlledLoadTypes: ['singleRate'],
+  },
+  {
+    ...energyAustralia,
+    planId: 'ENE1147744SRE3@EME',
+    lastUpdated: '2026-09-30T14:07:41.315Z',
+    controlledLoadTypes: [],
+  },
+  {
+    ...energyAustralia,
+    planId: 'ENE1147745SRE3@EME',
+    lastUpdated: '2026-09-30T14:07:40.874Z',
+    controlledLoadTypes: ['timeOfUseRates', 'timeOfUseRates', 'timeOfUseRates'],
   },
   {
     offerType: 'STANDING',
