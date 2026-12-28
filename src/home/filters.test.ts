@@ -35,6 +35,51 @@ function happyHour(key: string, usage: AdjustedVersion['usage'], options: { ev?:
   return { annual: null, winter: null, result: { facts, exclusions: [] } }
 }
 
+describe('Listed free hours', () => {
+  it('distinguishes a listed window from verified absence and missing evidence before grouping', () => {
+    const listed = row(other, null, null)
+    listed.result.facts.fairUseExampleKWh = null
+    const absent = happyHour(current, 'TIME_OF_USE')
+    const uncertain = row(circuit, null, null, true)
+    uncertain.result.facts.purchases = null
+    const rows = [uncertain, absent, listed]
+    const query = request.parse(createRequest({ keptKeys: [circuit], starredKeys: [circuit] }))
+
+    const all = filterOffers(query, rows).filters
+    assert.equal(all.freeHoursOnly, false)
+    assert.deepEqual(all.alternativeKeys, [circuit, current, other])
+    assert.equal(all.groups[0]?.inspectKey, circuit)
+    assert.equal(all.byKey[other]?.freeHours, 'listed')
+    assert.equal(all.byKey[current]?.freeHours, 'absent')
+    assert.equal(all.byKey[circuit]?.freeHours, 'uncertain')
+
+    const filtered = filterOffers({ ...query, freeHoursOnly: true }, rows).filters
+    assert.deepEqual(filtered.alternativeKeys, [other])
+    assert.deepEqual(filtered.byKey[current]?.reasons, ['no-free-hours'])
+    assert.deepEqual(filtered.byKey[circuit]?.reasons, ['uncertain-free-hours'])
+    assert.deepEqual(filtered.groups[0]?.matchingKeys, [other])
+    assert.equal(filtered.groups[0]?.inspectKey, other)
+    assert.equal(filtered.groups[0]?.keptKey, circuit)
+    assert.deepEqual(filtered.retained, [
+      { key: circuit, kept: true, starred: true, status: 'outside-filters' },
+    ])
+  })
+
+  it('keeps adjusted hours with missing caps distinct from an unverified schedule', () => {
+    const flow = happyHour(other, 'TIME_OF_USE')
+    const facts = flow.result.facts
+    facts.family = 'flow-4free'
+    facts.freeWindow = { from: '11:00', until: '15:00', hourlyKWh: null, totalKWh: null }
+    const query = request.parse(createRequest({ freeHoursOnly: true, gridCharging: 'decline' }))
+    assert.deepEqual(filterOffers(query, [flow]).filters.alternativeKeys, [other])
+
+    facts.freeWindow = null
+    const missing = filterOffers(query, [flow]).filters
+    assert.deepEqual(missing.byKey[other]?.reasons, ['uncertain-free-hours'])
+    assert.deepEqual(missing.groups, [])
+  })
+})
+
 describe('Which recurring version to inspect first', () => {
   const query = request.parse(createRequest({ usage: 'any' }))
 
@@ -154,6 +199,7 @@ describe('Free 4 selection within matching imports and circuits', () => {
     assert.deepEqual(r.filters.byKey[quote.key], {
       usage: 'time-of-use',
       controlledLoad: null,
+      freeHours: 'absent',
       reasons: ['usage', 'circuit', 'equipment-excluded'],
     })
     assert.deepEqual(r.filters.alternativeKeys, [])

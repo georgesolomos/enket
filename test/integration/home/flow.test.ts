@@ -197,7 +197,8 @@ describe('Flow Power', () => {
       if (edit === 'gap') b.timeOfUse[0]!.startTime = '11:01'
       if (edit === 'tiny') b.rates[0]!.unitPrice = '0.00000001'
       if (edit === 'basis') c.variation = 'Free electricity capped at 8 kWh/hour.'
-      const r = onlyVersion(compareHome(createCatalogue(v), maximise))
+      const result = compareHome(createCatalogue(v), { ...maximise, freeHoursOnly: true })
+      const r = onlyVersion(result)
       assert.equal(r.facts.family, 'flow-4free')
       assert.equal(r.summer.creditAUD, '3.075')
       assert.equal(r.summer.freeChargeKWh, '0')
@@ -214,6 +215,7 @@ describe('Flow Power', () => {
         onlyVersion(compareHome(catalogue, maximise)).winter.creditAUD,
       )
       if (edit === 'hourly' || edit === 'total') {
+        assert.deepEqual(result.filters.alternativeKeys, [r.facts.key])
         assert.deepEqual(r.facts.freeWindow, {
           from: '11:00',
           until: '15:00',
@@ -224,7 +226,10 @@ describe('Flow Power', () => {
           'adjusted-imports',
           'missing-' + edit + '-limit',
         ])
-      } else assert.equal(r.facts.freeWindow, null)
+      } else {
+        assert.equal(r.facts.freeWindow, null)
+        assert.deepEqual(result.filters.byKey[r.facts.key]?.reasons, ['uncertain-free-hours'])
+      }
     }
   })
 

@@ -64,6 +64,7 @@ describe('General import rates and controlled load', () => {
     assert.deepEqual(first.filters.byKey[flat.facts.key], {
       usage: 'single-rate',
       controlledLoad: false,
+      freeHours: 'absent',
       reasons: ['usage'],
     })
     assert.ok(first.filters.alternativeKeys.includes(tou.facts.key))
@@ -97,6 +98,7 @@ describe('General import rates and controlled load', () => {
       assert.deepEqual(r.filters.byKey[key], {
         usage: 'time-of-use',
         controlledLoad: true,
+        freeHours: r.versions[key]!.facts.family === 'origin' ? 'absent' : 'listed',
         reasons: [],
       })
       assert.equal(r.versions[key]!.annualAUD.status, 'held')
@@ -111,6 +113,7 @@ describe('General import rates and controlled load', () => {
     assert.deepEqual(r.filters.byKey[r.quote!.facts.key], {
       usage: 'time-of-use',
       controlledLoad: null,
+      freeHours: 'absent',
       reasons: ['circuit'],
     })
     const no = compareHome(c, createRequest({ circuit: 'no' }))
@@ -201,9 +204,52 @@ describe('General import rates and controlled load', () => {
     const r = compareHome(c, createRequest())
     for (const row of Object.values(r.versions)) assert.equal(row.facts.purchases, null)
     assert.deepEqual(alternatives(r), [one])
+    const filtered = compareHome(c, createRequest({ freeHoursOnly: true }))
+    assert.deepEqual(filtered.filters.groups, [])
+    assert.deepEqual(filtered.filters.byKey[versionFor(r, one).facts.key]?.reasons, [
+      'uncertain-free-hours',
+    ])
+    assert.deepEqual(
+      filtered.filters.byKey[versionFor(r, 'FXP1125552SRE1@EME').facts.key]?.reasons,
+      ['usage', 'uncertain-free-hours'],
+    )
     assert.deepEqual(alternatives(compareHome(c, createRequest({ usage: 'single-rate' }))), [
       'FXP1125552SRE1@EME',
     ])
     assert.deepEqual(r.free4, { period: 'review', keys: [] })
+  })
+})
+
+describe('Free hours on a shortlist', () => {
+  it('keeps a paid current plan and restores a saved paid refill without changing savings', () => {
+    const quote = aglRewards()
+    const catalogue = buildCatalogue(at, archivedInputs(), [], quote)
+    const first = compareHome(catalogue, createRequest())
+    const current = versionFor(first, 'ORI1214874MRE1@EME').facts.key
+    const solar = versionFor(first, 'COV1117616MRE3@EME').facts.key
+    const saved = createRequest({
+      current,
+      keptKeys: [quote.key],
+      starredKeys: [solar, quote.key],
+      shortlistOnly: true,
+    })
+
+    const filtered = compareHome(catalogue, { ...saved, freeHoursOnly: true })
+    assert.deepEqual(filtered.filters.groupedAlternativeKeys, [solar])
+    assert.deepEqual(filtered.filters.byKey[current]?.reasons, ['not-shortlisted', 'no-free-hours'])
+    assert.deepEqual(filtered.filters.byKey[quote.key]?.reasons, ['no-free-hours'])
+    assert.deepEqual(filtered.filters.retained, [
+      { key: quote.key, kept: true, starred: true, status: 'outside-filters' },
+      { key: solar, kept: false, starred: true, status: 'matching' },
+    ])
+    assert.equal(filtered.reference?.key, current)
+    assert.equal(filtered.reference.status, 'indicative')
+    assert.ok(quote.key in filtered.reference.savingsAUD)
+
+    const restored = compareHome(catalogue, saved)
+    assert.deepEqual(restored.filters.groupedAlternativeKeys, [solar, quote.key])
+    assert.equal(restored.filters.retained[0]?.status, 'matching')
+    assert.deepEqual(restored.reference, filtered.reference)
+    assert.deepEqual(restored.quote, filtered.quote)
   })
 })

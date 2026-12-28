@@ -98,6 +98,7 @@ describe('First-visit plans and versions', () => {
       const { usage, circuit, byKey, alternativeKeys, groups } = result.filters
       assert.equal(usage, 'time-of-use')
       assert.equal(circuit, 'unsure')
+      assert.equal(result.filters.freeHoursOnly, false)
       const rows = new Map(
         [...Object.values(result.versions), result.quote!].map((row) => [row.facts.key, row]),
       )
@@ -129,6 +130,23 @@ describe('First-visit plans and versions', () => {
         byKey[zero.facts.key]?.reasons,
         solar && battery ? [] : ['equipment-excluded'],
       )
+    })
+
+    it(name + ' · listed hours remain searchable with grid charging declined', () => {
+      const result = compareHome(
+        mixedCatalogue(),
+        createRequest({ home: { solar, battery }, freeHoursOnly: true, gridCharging: 'decline' }),
+      )
+      const { freeHoursOnly, groups } = result.filters
+      assert.equal(freeHoursOnly, true)
+      assert.deepEqual(
+        Object.fromEntries(groups.map((g) => [g.plan, g.matchingKeys.length])),
+        solar && battery ? { ...common, zerohero: 2, 'flow-4free': 1 } : common,
+      )
+      const ovo = versionFor(result, 'OVO704473MRE26@EME')
+      assert.equal(ovo.gridPermission, 'unknown')
+      assert.equal(ovo.winter.freeChargeKWh, '0')
+      assert.equal(result.assumptions.conditionalGridCharging, false)
     })
   }
 })

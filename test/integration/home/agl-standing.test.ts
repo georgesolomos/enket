@@ -188,9 +188,11 @@ describe('AGL Standing Offer and Future X', () => {
     const v = aglStanding()
     const tail = '0.381002000000000001'
     v.electricityContract.tariffPeriod[0]!.singleRate.rates[1]!.unitPrice = tail
-    const { agl, future } = flatPlans(compareHome(createCatalogue(v, anytime()), standard))
+    const result = compareHome(createCatalogue(v, anytime()), standard)
+    const { agl, future } = flatPlans(result)
     assert.equal(agl.facts.family, 'agl-standing')
     assert.equal(agl.facts.annualBlocks?.tailAUDPerKWh, tail)
+    assert.equal(result.filters.byKey[agl.facts.key]?.freeHours, 'absent')
     assert.equal(agl.facts.purchases, null)
     assert.deepEqual(agl.winter.netAUD, { status: 'held', reasons: ['import-terms'] })
     assert.equal(agl.winter.supplyAUD, '1.8005108')
@@ -226,10 +228,10 @@ describe('AGL Standing Offer and Future X', () => {
     ]) {
       const v = aglStanding()
       Object.assign(v.electricityContract, edit)
-      assert.equal(
-        flatPlans(compareHome(createCatalogue(v, anytime()), standard)).agl.facts.purchases,
-        null,
-      )
+      const result = compareHome(createCatalogue(v, anytime()), standard)
+      const { agl } = flatPlans(result)
+      assert.equal(agl.facts.purchases, null)
+      assert.equal(result.filters.byKey[agl.facts.key]?.freeHours, 'uncertain')
     }
     const [first, tail] = period.singleRate.rates
     for (const edit of [

@@ -11,7 +11,7 @@ Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [p
 
 ## Compatibility
 
-Use `home-32` with `adelaide-32` rules for result version 32. Version 31 lacks [kept versions and stars](#keeping-a-version-and-shortlisting) and reports the group basis directly. Version 32 places it under `automatic`. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, branch on `exampleKind` before reading `datedExamples`. The `charging` and `surplus` objects retain their named examples. Only `timer` uses an array. [Linked sales](#keeping-or-selling-morning-solar) use `datedExamples.june`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
+Use `home-33` with `adelaide-33` rules for result version 33. Version 32 lacks [free hours filtering](#listed-free-hours) and the per-version evidence status. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, branch on `exampleKind` before reading `datedExamples`. The `charging` and `surplus` objects retain their named examples. Only `timer` uses an array. [Linked sales](#keeping-or-selling-morning-solar) use `datedExamples.june`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
 
 Run the [portable household tests](../../test/integration/home) with `mise exec -- node --test test/integration/ingest/catalogue.test.ts "src/home/*.test.ts" "test/integration/home/*.test.ts"`. To compare the Free 4 example before and after the test correction, run from the repository root.
 
@@ -35,17 +35,29 @@ JS
 
 [Filters](filters.ts) use the [verified general import model](../ingest/catalogue.ts) even when prices are incomplete. Free 4 with one paid rate still has timed free hours. Both Origin circuit variants have timed general imports. With both systems in 5000, **Single rate** returns Future X Anytime, AGL Standing Offer and Happy Hour FP11199047MRE2@EME. The last has timed export credits and unpriced adjusted imports. Select controlled load Yes as well and no recurring option matches. The area still has coverage.
 
-Read `filters.usage` and `filters.circuit` for the active choices. `filters.byKey[key]` reports the actual `usage`, `controlledLoad` and all reasons a recurring version or quote falls outside the selection. An empty `reasons` array means a match. Dated examples and subscriptions stay in `versions` outside this selection.
+Read `filters.usage` and `filters.circuit` for the active choices. `filters.byKey[key]` reports the actual `usage`, `controlledLoad`, `freeHours` and all reasons a recurring version or quote falls outside the selection. An empty `reasons` array means a match. Dated examples and subscriptions stay in `versions` outside this selection.
 
 | Reason | What to explain |
 | --- | --- |
 | `not-shortlisted` | Shortlist is on and this exact key has no star. The current plan stays pinned. |
 | `usage` | The general import type differs. Check `usage` even if the purchase rate is missing. |
 | `circuit` | The circuit differs. Only the AGL quote reports `controlledLoad: null`. It describes general use and matches No or Unsure. Check separate terms for Yes. |
+| `no-free-hours` | The general import schedule has no free window. |
+| `uncertain-free-hours` | Check the hours with the retailer. The evidence cannot establish a free window or rule one out. |
 | `equipment-excluded` | Read the exact row's `exclusions` for missing equipment. |
 | `no-solar-or-battery-action` | As in the [prototype](../../design/README.md#why-these-plans-appear-by-default), omit Origin Battery Earner when the home has neither system. Access remains unconfirmed. |
 
 Use `filters.alternativeKeys` for matching versions in catalogue order, with the quote last when it matches. Keep the [current plan](#exact-current-plan-and-savings) separate even if it falls outside the filters. The savings map still covers every comparable alternative. A filter change alone never reprices a plan. The Free 4 suggestion compares all matching Free 4 versions including current. It can favour staying put. [Worked checks](../../test/integration/home/filters.test.ts) cover search, an empty intersection and restoring a pin through a strategy change.
+
+### Listed free hours
+
+**Which plans offer free hours I can investigate?** Set `freeHoursOnly: true` to match only recurring versions with a listed free import window. The default is `false`. Read `filters.freeHoursOnly` for the selection and `filters.byKey[key].freeHours` for the evidence even when the filter is off.
+
+- `listed` includes Free 4 with a verified 11 am–3 pm zero band, ZEROHERO with its noon window and plans with explicit free hours. Check the clock, allowance, excess rate and charging permission separately. [Flow 4Free](../../test/integration/home/flow.test.ts) still matches if its hourly cap is missing, while the winter refill stays unknown.
+- `absent` includes Happy Hour when the complete import schedule shows positive estimates, even though purchases remain unpriced. [AGL Standing](../../test/integration/home/agl-standing.test.ts) has annual blocks without timed hours. Battery Rewards charges for its midday refill.
+- `uncertain` covers missing or unverified schedules. A gap in Flow's hours or a missing Free 4 schedule leaves the version inspectable outside the filter. A plan name alone cannot establish free hours.
+
+With both systems, [pin Origin Battery Earner and shortlist SolarMax and Battery Rewards](../../test/integration/home/filters.test.ts). Only SolarMax matches the free hours filter. The exact Origin plan still supplies the comparison and the saved quote remains in `filters.retained`. Turn the filter off with the same keys to see both alternatives again.
 
 ### Which version to inspect first
 

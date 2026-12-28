@@ -49,7 +49,9 @@ The [mixed household tests](integration/home/first-visit.test.ts) call [compareH
 
 [Kept choices and stars](../src/home/README.md#keeping-a-version-and-shortlisting) survive the battery-only reversal when supplied on each call. [Filter tests](../src/home/filters.test.ts) cover a conflicting circuit, restoration and an empty shortlist. [Replacement bytes](integration/home/reference.test.ts) do not inherit a star. The prototype still checks the click sequence that decides when starring also keeps a version.
 
-Free hours, evening boost and VPP filters, curation, display sorting, name search, manual rates and chart results remain open. Keep the page checks for entry, pin placement, keyboard, focus, layout and chart interactions.
+[Listed free hours](../src/home/README.md#listed-free-hours) narrow the [four visits](integration/home/first-visit.test.ts) to **6, 4, 4 and 4 plans** (12, 9, 9 and 9 versions) even with grid charging declined. All four homes can inspect Free 4, FOUR4FREE, SolarMax and Dodo. Both systems also match ZEROHERO and Flow 4Free. A [shortlisted quote](integration/home/filters.test.ts) outside the filter keeps its star and savings against the pinned Origin version.
+
+Evening boost and VPP filters, curation, display sorting, name search, manual rates and chart results remain open. Keep the page checks for entry, pin placement, keyboard, focus, layout and chart interactions.
 
 ## Other scenario groups
 

@@ -9,6 +9,8 @@ type Reason =
   | 'not-shortlisted'
   | 'usage'
   | 'circuit'
+  | 'no-free-hours'
+  | 'uncertain-free-hours'
   | 'equipment-excluded'
   | 'no-solar-or-battery-action'
 
@@ -19,21 +21,39 @@ function usageType(offer: Offer): Exclude<Query['usage'], 'any'> {
   return single ? 'single-rate' : 'time-of-use'
 }
 
+// Check the general-use schedule independently of caps, permissions and
+// household flows. Flow can verify hours even with no fixed purchase price.
+function listedHours(offer: Offer): 'listed' | 'absent' | 'uncertain' {
+  if ('freeWindow' in offer) {
+    if (offer.freeWindow === 'none') return 'absent'
+    return offer.freeWindow ? 'listed' : 'uncertain'
+  }
+  if (offer.family === 'zerohero') return offer.noonWindow ? 'listed' : 'uncertain'
+  // Annual blocks have no timed window even if their prices differ.
+  if (offer.family === 'agl-standing') return offer.annualBlocks ? 'absent' : 'uncertain'
+  if (!offer.purchases) return 'uncertain'
+  // The catalogue validates the 11–15 zero band as part of Free 4 purchases.
+  return offer.family === 'free4' ? 'listed' : 'absent'
+}
+
 function screen(request: Query, { facts, exclusions }: Row['result'], stars: Set<string>) {
   const usage = usageType(facts)
   const controlledLoad = 'controlledLoad' in facts ? facts.controlledLoad : null
+  const freeHours = listedHours(facts)
   const reasons: Reason[] = []
   if (request.shortlistOnly && !stars.has(facts.key)) reasons.push('not-shortlisted')
   if (request.usage !== 'any' && usage !== request.usage) reasons.push('usage')
   // The quote covers general use only. No separate terms were supplied.
   if (request.circuit !== 'unsure' && (controlledLoad === true) !== (request.circuit === 'yes'))
     reasons.push('circuit')
+  if (request.freeHoursOnly && freeHours !== 'listed')
+    reasons.push(freeHours === 'absent' ? 'no-free-hours' : 'uncertain-free-hours')
   if (exclusions.length) reasons.push('equipment-excluded')
   // The prototype omits Battery Earner without either system. Its actual
   // access conditions remain unresolved, even when the plan is pinned.
   if (facts.family === 'origin' && !request.home.solar && !request.home.battery)
     reasons.push('no-solar-or-battery-action')
-  return { usage, controlledLoad, reasons }
+  return { usage, controlledLoad, freeHours, reasons }
 }
 
 // The pilot selection declares product membership. Flow also uses the same
@@ -109,7 +129,8 @@ function groupVersions(screened: Screened, kept: Set<string>) {
 /**
  * Choose one version to inspect per matching plan. A kept version takes
  * precedence only while it matches. Stars limit matches only in shortlist
- * mode. Neither changes the exact reference, prices or eligibility.
+ * mode. Free hours require a listed window, even for unpriced plans.
+ * These filters leave the exact reference, prices and eligibility intact.
  *
  * Keep automatic choices separate, including every exact Free 4 cost tie.
  * @throws If more than one active version of the same plan is kept.
@@ -128,11 +149,12 @@ export function filterOffers(request: Query, rows: Row[]) {
   const groupedAlternativeKeys = groups
     .map((group) => group.inspectKey)
     .filter((key) => key !== request.current)
-  const { usage, circuit, shortlistOnly } = request
+  const { usage, circuit, freeHoursOnly, shortlistOnly } = request
   return {
     filters: {
       usage,
       circuit,
+      freeHoursOnly,
       shortlistOnly,
       byKey,
       alternativeKeys,
