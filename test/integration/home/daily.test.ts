@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { compareHome } from '../../../src/engine.ts'
+import { localWindow } from '../../../src/home/calendar.ts'
 import { createDailyLookup } from '../../../src/home/daily.ts'
 import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
 import { observe } from '../../../src/ingest/credits.ts'
@@ -25,7 +26,7 @@ for (const fixture of Object.values(dailyFixtures)) {
         const result = compareHome(catalogue, createRequest({ home: batteryOnly }))
         const row = onlyChargingVersion(result)
         const example = row.datedExamples[day]
-        const aest = endpoint === 'covau'
+        const aest = endpoint === 'covau' || endpoint === 'sumo-power'
 
         assert.equal(example.date, date)
         assert.equal(example.status, 'indicative')
@@ -322,6 +323,14 @@ for (const { general, controlled, plainId, controlledId, plainUpdate, controlled
     plainUpdate: '2026-12-14T14:05:46.874Z',
     controlledUpdate: '2026-12-14T14:05:46.819Z',
   },
+  {
+    general: dailyFixtures.sumoGeneral,
+    controlled: dailyFixtures.sumoControlled,
+    plainId: 'SUM1125533SRE3@EME',
+    controlledId: 'SUM1125536SRE4@EME',
+    plainUpdate: '2026-11-18T06:07:50.206Z',
+    controlledUpdate: '2026-11-18T06:07:50.540Z',
+  },
 ]) {
   describe(plainId + ' and ' + controlledId + ' circuit checks', () => {
     for (const [first, second] of [
@@ -450,6 +459,73 @@ describe('CovaU standing clock', () => {
       assert.equal(row.consecutiveDays?.status, 'held')
     })
   }
+})
+
+describe('Sumo standing clock', () => {
+  const general = dailyFixtures.sumoGeneral
+  const controlled = dailyFixtures.sumoControlled
+
+  it('opens both revisions in November and keeps general use after the separate rates end', () => {
+    const catalogue = createCatalogue(dailyOffer(general), dailyOffer(controlled))
+    const count = (at: string) =>
+      Object.keys(compareHome(catalogue, createRequest({ at })).versions).length
+    assert.equal(count('2026-11-17T23:59:59.999Z'), 0)
+    assert.equal(count('2026-11-18T00:00:00Z'), 2)
+    assert.equal(count('2027-06-12T00:00:00Z'), 2)
+  })
+
+  it('keeps local noon as the listed AEST window moves across the April clock change', () => {
+    const catalogue = createCatalogue(dailyOffer(controlled))
+    const row = onlyChargingVersion(compareHome(catalogue, createRequest({ home: batteryOnly })))
+    const { facts, consecutiveDays: pair } = row
+    assert.equal(facts.family, 'daily-24kWh')
+    assert.equal(facts.freeWindow.listedBlockKWh, 24)
+    assert.ok(pair && pair.status === 'indicative')
+    assert.equal(pair.solarSharer.clock, 'LOCAL')
+    assert.equal(pair.solarSharer.dailyKWh, 24)
+    assert.equal(pair.totalDeliveredKWh, '7.0395')
+    for (const [date, from, until] of [
+      ['2027-04-03', '12:30', '15:30'],
+      ['2027-04-04', '11:30', '14:30'],
+    ] as const) {
+      assert.deepEqual(localWindow(facts, date, facts.freeWindow), { from, until })
+      assert.deepEqual(localWindow(facts, date, pair.solarSharer), {
+        from: '12:00',
+        until: '15:00',
+      })
+    }
+  })
+
+  for (const fixture of [general, controlled]) {
+    it('requires the existing smart meter on ' + fixture.planId, () => {
+      const offer = dailyOffer(fixture)
+      offer.electricityContract.eligibility = undefined
+      assert.throws(() => createCatalogue(offer), /Unreviewed daily requirements/)
+    })
+
+    it('retains only the AEST physical window without the review for ' + fixture.planId, () => {
+      const offer = dailyOffer(fixture)
+      if (fixture === general) delete offer.selection.solarSharerSha256
+      else offer.selection.solarSharerSha256 = general.solarSharerSha256
+      const row = onlyChargingVersion(
+        compareHome(createCatalogue(offer), createRequest({ home: batteryOnly })),
+      )
+      const { saturday } = row.datedExamples
+      assert.equal(saturday.status, 'held')
+      assert.equal(saturday.reason, 'unverified-hours')
+      assert.ok('physicalInputKWh' in saturday)
+      assert.equal(saturday.from, '11:30')
+      assert.equal(saturday.until, '14:30')
+      assert.equal(saturday.assumedDailyKWh, null)
+      assert.ok(!('firstChargeKWh' in saturday))
+      assert.equal(row.consecutiveDays?.status, 'held')
+    })
+  }
+
+  it('rejects replacing the source clock with the protected clock', () => {
+    const offer = dailyOffer({ ...general, clock: 'LOCAL' })
+    assert.throws(() => createCatalogue(offer), /Invalid input/)
+  })
 })
 
 describe('Diamond standing offers', () => {
@@ -769,6 +845,13 @@ describe('Daily access and limits', () => {
       'government-eligibility',
       'scheme-combination',
     ]
+    const sumoChecks = [
+      'smart-meter',
+      'fixed-aest',
+      'meter-clock',
+      'network-tariff',
+      'feed-in-dates',
+    ]
     const redChecks = [
       'smart-meter',
       'meter-clock',
@@ -781,6 +864,8 @@ describe('Daily access and limits', () => {
       'scheme-combination',
     ]
     const expected = {
+      'SUM1125533SRE3@EME': [meters, 0, '0.1787', sumoChecks],
+      'SUM1125536SRE4@EME': [meters, 3, '0.1787', [...sumoChecks, 'controlled-load-dates']],
       'RED1116698SRE3@EME': [meters, 0, '0.17875', redChecks],
       'RED1116701SRE3@EME': [meters, 0, '0.17875', redChecks],
       'RED1116700SRE3@EME': [meters, 1, '0.17875', redChecks],
@@ -869,7 +954,7 @@ describe('Daily access and limits', () => {
       assert.deepEqual(facts.meterTypes, types)
       assert.equal(facts.controlledLoadBlocks, blocks)
       assert.equal(facts.controlledLoad, blocks > 0)
-      const reviewed = ['covau', 'diamond', 'energyaustralia', 'red-energy'].includes(
+      const reviewed = ['covau', 'diamond', 'energyaustralia', 'red-energy', 'sumo-power'].includes(
         facts.endpoint,
       )
       assert.deepEqual(row.checks, [
@@ -907,7 +992,7 @@ describe('Daily access and limits', () => {
     const catalogue = createCatalogue(...Object.values(dailyFixtures).map(dailyOffer))
     const before = compareHome(catalogue, createRequest({ at: '2027-06-29T23:59:59.999Z' }))
     const end = compareHome(catalogue, createRequest({ at: '2027-06-30T00:00:00Z' }))
-    assert.equal(Object.keys(before.versions).length, 23)
+    assert.equal(Object.keys(before.versions).length, 25)
     assert.deepEqual(
       Object.values(end.versions)
         .map((r) => r.facts.planId)
@@ -933,6 +1018,8 @@ describe('Daily access and limits', () => {
         'RED1116699SRE3@EME',
         'RED1116700SRE3@EME',
         'RED1116701SRE3@EME',
+        'SUM1125533SRE3@EME',
+        'SUM1125536SRE4@EME',
       ],
     )
   })
@@ -967,6 +1054,7 @@ describe('Daily evidence boundaries', () => {
     [dailyFixtures.energyAustraliaControlled, 'singleRate'],
     [dailyFixtures.lumoSRCL, 'timeOfUseRates'],
     [dailyFixtures.lumoTUCL, 'singleRate'],
+    [dailyFixtures.sumoControlled, 'singleRate'],
   ] as const) {
     it('rejects ' + fixture.planId + ' with a changed block type at the same count', () => {
       const offer = dailyOffer(fixture)

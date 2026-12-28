@@ -16,16 +16,16 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
     const catalogue = buildCatalogue(studyAt, studyDatedInputs(), [])
     const result = compareHome(catalogue, heating)
     const rows = Object.values(result.versions)
-    assert.equal(rows.length, 36)
+    assert.equal(rows.length, 38)
     const pairs = rows.filter((r) => 'consecutiveDays' in r)
-    assert.equal(pairs.length, 17)
+    assert.equal(pairs.length, 19)
     const redCredit = {
       basis: 'listed',
       audPerKWh: '0.02',
       applies: { from: '2025-07-01', through: '9999-12-31' },
     }
     const ovoDates = { from: '2023-07-01', through: '2024-06-30' }
-    const covauDates = { from: '2026-01-01', through: '2026-12-31' }
+    const circuit2026 = { from: '2026-01-01', through: '2026-12-31' }
     const missing = { basis: 'unresolved', reason: 'missing-retailer' }
     // The dated P1D zero credit is outside the flat P1Y credit model.
     const unsupported = { basis: 'unresolved', reason: 'unsupported-retailer' }
@@ -37,6 +37,8 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
       'ovo-energy': ['Type 5', 'Type 4', 'Type 4a'],
     }
     for (const [id, blocks, endpoint, credit, dates] of [
+      ['SUM1125533SRE3@EME', 0, 'sumo-power', unsupported],
+      ['SUM1125536SRE4@EME', 3, 'sumo-power', unsupported, circuit2026],
       ['RED1116698SRE3@EME', 0, 'red-energy', redCredit],
       ['RED1116701SRE3@EME', 0, 'red-energy', redCredit],
       [
@@ -57,7 +59,7 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
       ['ENE1147745SRE3@EME', 3, 'energyaustralia', listed('0.03')],
       ['DIA1122061SRE2@EME', 0, 'diamond', missing],
       ['DIA1122062SRE2@EME', 1, 'diamond', missing],
-      ['COV1165753SRE1@EME', 3, 'covau', unsupported, covauDates],
+      ['COV1165753SRE1@EME', 3, 'covau', unsupported, circuit2026],
       ['COV1117999SRE1@EME', 0, 'covau', missing],
       ['AMB1127898SRE1@EME', 0, 'amber', listed('0.00')],
       ['AGL1123054SRE3@EME', 0, 'agl', listed('0.00')],
@@ -78,7 +80,9 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
       assert.ok(checks.includes('solar-sharer-opt-in'))
       assert.equal(
         checks.includes('network-tariff'),
-        ['agl', 'amber', 'diamond', 'energyaustralia', 'red-energy'].includes(endpoint),
+        ['agl', 'amber', 'diamond', 'energyaustralia', 'red-energy', 'sumo-power'].includes(
+          endpoint,
+        ),
       )
       assert.equal(
         checks.includes('reasonable-use'),
@@ -87,7 +91,7 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
       assert.equal(checks.includes('controlled-load'), blocks > 0)
       assert.equal(
         checks.includes('controlled-load-dates'),
-        id === 'OVO1110157SRE3@EME' || id === 'COV1165753SRE1@EME',
+        ['OVO1110157SRE3@EME', 'COV1165753SRE1@EME', 'SUM1125536SRE4@EME'].includes(id),
       )
       assert.deepEqual(facts.controlledLoadDates, dates)
       assert.deepEqual(facts.retailer, credit)

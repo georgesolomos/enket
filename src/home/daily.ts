@@ -219,6 +219,25 @@ const redEnergy = {
     'scheme-combination',
   ],
 } as const
+const sumo = {
+  endpoint: 'sumo-power',
+  offerType: 'STANDING',
+  effectiveFrom: '2026-11-18T00:00:00.000Z',
+  effectiveTo: null,
+  meterTypes: meters,
+  eligibility: 'existing-smart-meter',
+  clock: 'AEST',
+  season: january,
+  tail: '0.1787',
+  solarSharer: {
+    period: 'P1D',
+    listedBlockKWh: 24,
+    retailerDailyKWh: 24,
+    localClockReview: true,
+    retainIncompleteTier: true,
+  },
+  checks: ['smart-meter', 'fixed-aest', 'meter-clock', 'network-tariff', 'feed-in-dates'],
+} as const
 const dailyRevisions: readonly DailyRevision[] = [
   {
     offerType: 'STANDING',
@@ -464,6 +483,19 @@ const dailyRevisions: readonly DailyRevision[] = [
     lastUpdated: '2026-12-14T14:05:46.819Z',
     controlledLoadTypes: ['timeOfUseRates', 'timeOfUseRates', 'timeOfUseRates'],
     controlledLoadDates: { from: '2024-07-01', through: '9999-12-31' },
+  },
+  {
+    ...sumo,
+    planId: 'SUM1125533SRE3@EME',
+    lastUpdated: '2026-11-18T06:07:50.206Z',
+    controlledLoadTypes: [],
+  },
+  {
+    ...sumo,
+    planId: 'SUM1125536SRE4@EME',
+    lastUpdated: '2026-11-18T06:07:50.540Z',
+    controlledLoadTypes: ['timeOfUseRates', 'timeOfUseRates', 'timeOfUseRates'],
+    controlledLoadDates: { from: '2026-01-01', through: '2026-12-31' },
   },
 ]
 

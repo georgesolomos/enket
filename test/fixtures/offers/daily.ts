@@ -12,6 +12,7 @@ export type DailyFixture = {
   meterTypes?: readonly string[]
   circuitDates?: { startDate: string; endDate: string }
   calendarYear?: boolean
+  clock?: 'AEST' | 'LOCAL'
   existingSmartMeter?: boolean
   incentive?: string
   retailerCredit?: {
@@ -34,6 +35,7 @@ const covau = {
   calendarYear: true,
   existingSmartMeter: true,
   endpoint: 'covau',
+  clock: 'AEST',
   tail: '0.1787',
 } as const
 const diamond = {
@@ -79,6 +81,19 @@ const redEnergy = {
     period: 'P1Y',
     unitPrice: '0.02',
     dates: { startDate: '2025-07-01', endDate: '9999-12-31' },
+  },
+} as const
+const sumo = {
+  endpoint: 'sumo-power',
+  start: '2026-11-18',
+  clock: 'AEST',
+  calendarYear: true,
+  existingSmartMeter: true,
+  tail: '0.1787',
+  retailerCredit: {
+    period: 'P1D',
+    unitPrice: '0.00',
+    dates: { startDate: '2026-04-01', endDate: '2026-12-31' },
   },
 } as const
 const firstEnergy = {
@@ -263,6 +278,21 @@ export const dailyFixtures = {
     blocks: 3,
     circuitDates: { startDate: '2024-07-01', endDate: '9999-12-31' },
   },
+  sumoGeneral: {
+    ...sumo,
+    planId: 'SUM1125533SRE3@EME',
+    solarSharerSha256: 'ba3af2a34b72a20c5b002b78fe547505a6feba9b0228b5380d23fcdd6d36a3a8',
+    lastUpdated: '2026-11-18T06:07:50.206Z',
+    blocks: 0,
+  },
+  sumoControlled: {
+    ...sumo,
+    planId: 'SUM1125536SRE4@EME',
+    solarSharerSha256: 'c7ddec848a5556e921991975d7add04b3c759638d1af6be05fe350aac10d0284',
+    lastUpdated: '2026-11-18T06:07:50.540Z',
+    blocks: 3,
+    circuitDates: { startDate: '2026-01-01', endDate: '2026-12-31' },
+  },
 } as const satisfies Record<string, DailyFixture>
 
 export function dailyOffer(fixture: DailyFixture) {
@@ -292,7 +322,7 @@ export function dailyOffer(fixture: DailyFixture) {
     effectiveFrom: start + 'T00:00:00.000Z',
     ...(end ? { effectiveTo: end + 'T00:00:00.000Z' } : {}),
     electricityContract: {
-      timeZone: endpoint === 'covau' ? 'AEST' : 'LOCAL',
+      timeZone: fixture.clock ?? 'LOCAL',
       meterTypes: fixture.meterTypes ? [...fixture.meterTypes] : meterTypes,
       eligibility: fixture.existingSmartMeter ? [{ type: 'EXISTING_SMART_METER' }] : undefined,
       pricingModel: blocks ? 'TIME_OF_USE_CONT_LOAD' : 'TIME_OF_USE',

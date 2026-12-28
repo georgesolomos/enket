@@ -71,6 +71,7 @@ export function studyDatedInputs() {
     ...standing('covauControlled', 'diamondGeneral', 'diamondControlled'),
     ...standing('energyAustraliaGeneral', 'energyAustraliaControlled'),
     ...standing('redSR', 'redTU', 'redSRCL', 'redTUCL'),
+    ...standing('sumoGeneral', 'sumoControlled'),
   ]
 }
 

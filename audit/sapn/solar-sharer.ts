@@ -19,6 +19,22 @@ const redEnergy = {
 } as const
 export const solarSharerReviews: readonly SolarSharerReview[] = [
   {
+    endpoint: 'sumo-power',
+    distributor: 'SA Power Networks',
+    retailerDailyKWh: 24,
+    planId: 'SUM1125533SRE3@EME',
+    lastUpdated: '2026-11-18T06:07:50.206Z',
+    sha256: '8bf8ddb9766e86e41a3fe2ec394477668c4bdca91a011b0c9055bab3e3be45d1',
+  },
+  {
+    endpoint: 'sumo-power',
+    distributor: 'SA Power Networks',
+    retailerDailyKWh: 24,
+    planId: 'SUM1125536SRE4@EME',
+    lastUpdated: '2026-11-18T06:07:50.540Z',
+    sha256: '17ea32239117f5c185248f3a9a68abcb2c6fc6ae4d8866b6cdfeba6cf44b906d',
+  },
+  {
     ...redEnergy,
     planId: 'RED1116698SRE3@EME',
     lastUpdated: '2026-12-14T14:05:46.845Z',
