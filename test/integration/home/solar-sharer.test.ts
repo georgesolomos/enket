@@ -16,7 +16,7 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
     const catalogue = buildCatalogue(studyAt, studyDatedInputs(), [])
     const result = compareHome(catalogue, heating)
     const rows = Object.values(result.versions)
-    assert.equal(rows.length, 57)
+    assert.equal(rows.length, 63)
     const pairs = rows.filter((r) => 'consecutiveDays' in r)
     assert.equal(pairs.length, 22)
     const redCredit = {

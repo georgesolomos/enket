@@ -580,10 +580,15 @@ if (process.argv.includes('--dated')) {
         }
     }
     if (selection.family === 'seasonal-timer') {
-      assert.equal(row.seasonal.homeBusinessOnly, false)
       assert.ok(row.seasonal.smartMeter && row.seasonal.termsAEST)
       assert.ok(row.seasonal.bands.every((b) => b.hoursMatch))
       reviewed.conflictingHoursSha256 = {
+        'ENG1118353SRE1@EME': 'e7b315edd7c36ce5d9e6bcbf805ff62617c0cf7271f38a8a0f257ca4a2fb2b46',
+        'ENG1118354SRE1@EME': 'd0c3a036b27ac5d843ba742fd4b603abe9c1c89ebf0f86666176dfb25e96b7b2',
+        'ENG1118355SRE3@EME': 'c4103f5b1b30a5ae722a1f319f975366bbe0be83d80ce2bf25842db750783bb2',
+        'ENG1118356SRE3@EME': '1d39a78ea11c2f7ad79a5681162e09c2b9f6d7a4b6ce9faced5476433b8f3352',
+        'ENG1118357SRE2@EME': 'f42696b3e4893c9d90495c8f1f473e9c6da7e10dc6561092596037b34517078e',
+        'ENG1118358SRE2@EME': 'bbe949a1bb1cc942a3a4e26f01a6a72c8ee83efa462a4baa1cf4327f1db95db9',
         'ENG1118352SRE2@EME': '6923a02752250ce0d6784c9ed976d198e09c2d7041a95dbc693d7fc8ec2cec1a',
         'ENG1118351SRE2@EME': '1f6dfcec73308462c68fa74a39056556d53cfb6a5c3d6f9b2120e453f220de63',
       }[planId]
@@ -652,6 +657,7 @@ if (process.argv.includes('--dated')) {
         controlledLoadBlocks: facts.controlledLoadBlocks,
         controlledLoadDates: facts.controlledLoadDates,
         timedControlledLoadBlocks: facts.timedControlledLoadBlocks,
+        homeBusinessOnly: facts.homeBusinessOnly,
         listedClock: facts.listedClock,
         listedWindows: facts.listedWindows,
         ...((outcome.exampleKind === 'surplus' ||
@@ -669,9 +675,12 @@ if (process.argv.includes('--dated')) {
   const rows = run(sources)
   assert.deepEqual(rows, run(reduced))
   const timers = rows.filter((r) => r.exampleKind === 'timer')
-  assert.equal(timers.length, 2)
+  assert.equal(timers.length, 8)
+  assert.equal(timers.filter((r) => r.homeBusinessOnly).length, 4)
   for (const row of timers) {
     const audit = seasonalRows.find((r) => r.planId === row.planId).seasonal
+    assert.equal(Boolean(row.homeBusinessOnly), audit.homeBusinessOnly)
+    assert.equal(row.checks.includes('home-business-only'), audit.homeBusinessOnly)
     assert.equal(row.controlledLoad, audit.circuit === 'with-controlled-load')
     assert.equal(row.datedExamples.length, audit.samples.length)
     for (const { date, comparison } of audit.samples) {

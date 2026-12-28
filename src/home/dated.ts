@@ -269,6 +269,7 @@ export function datedResult(facts: DatedVersion, settings: Settings) {
         'shared-free-window',
         'grid-charging',
         'overnight-rollover',
+        ...(facts.homeBusinessOnly ? ['home-business-only', 'residential-account'] : []),
         'fees',
         ...(facts.controlledLoad ? ['controlled-load'] : []),
       ],

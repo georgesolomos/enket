@@ -72,3 +72,87 @@ export function seasonalStanding({ controlledLoad = false } = {}) {
     },
   }
 }
+
+export const moreTimers = [
+  [
+    'ENG1118353SRE1@EME',
+    '2026-06-30T14:07:36.481Z',
+    '2026-07-01',
+    false,
+    false,
+    false,
+    'f435a048c63b4f6763f0533789e0bc85a3c360658a85911a7c56807693560ae2',
+  ],
+  [
+    'ENG1118354SRE1@EME',
+    '2026-06-30T14:07:35.487Z',
+    '2026-07-01',
+    true,
+    false,
+    false,
+    '6485d8eac7d370c94e8044ce24201de44b575b3c315ee6603b232888a10a7a71',
+  ],
+  [
+    'ENG1118355SRE3@EME',
+    '2026-09-21T06:29:48.236Z',
+    '2026-09-21',
+    false,
+    true,
+    true,
+    'f02602637ccd11a8b625ddbf2251cf986f7b28ac47198b0dd8a4fec5da3c686e',
+  ],
+  [
+    'ENG1118356SRE3@EME',
+    '2026-09-21T06:29:48.046Z',
+    '2026-09-21',
+    true,
+    true,
+    true,
+    '7fe1d854a1e08fd363240a6218722fb7636130dfd52d239b26a6e2684cee3634',
+  ],
+  [
+    'ENG1118357SRE2@EME',
+    '2026-09-21T06:29:48.338Z',
+    '2026-09-21',
+    false,
+    false,
+    true,
+    '788ee0c579a950cc3ce38c163c0a376dc19a2da2d948486875792acd642dc325',
+  ],
+  [
+    'ENG1118358SRE2@EME',
+    '2026-09-21T06:29:48.340Z',
+    '2026-09-21',
+    true,
+    false,
+    true,
+    '098200701f3e31a6aa70a15e0b029438040395414d5eedfedd2457ae3eb009ed',
+  ],
+] as const
+
+export function timerOffer([
+  planId,
+  lastUpdated,
+  start,
+  controlledLoad,
+  extendedMeters,
+  business,
+  pin,
+]: (typeof moreTimers)[number]) {
+  const offer = seasonalStanding({ controlledLoad })
+  Object.assign(offer.selection.scope, { planId, lastUpdated })
+  offer.effectiveFrom = start + 'T00:00:00.000Z'
+  offer.selection.conflictingHoursSha256 = pin
+  const c = offer.electricityContract
+  if (!extendedMeters) c.meterTypes.splice(2)
+  if (business) {
+    offer.displayName = 'Standing home business'
+    const restriction = {
+      type: 'OTHER',
+      information: 'SOHO',
+      description: 'Only available to home business customers',
+    }
+    c.eligibility.push(restriction)
+  }
+  return offer
+}

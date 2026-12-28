@@ -3,7 +3,7 @@ import { describe, it } from 'node:test'
 import { compareHome } from '../../../src/engine.ts'
 import { createCatalogue, input } from '../../fixtures/catalogue.ts'
 import { createRequest } from '../../fixtures/home.ts'
-import { seasonalStanding } from '../../fixtures/offers/timer.ts'
+import { moreTimers, seasonalStanding, timerOffer } from '../../fixtures/offers/timer.ts'
 import { onlyDatedVersion } from '../../helpers/comparison.ts'
 
 const batteryOnly = createRequest({ home: { solar: false, battery: true } })
@@ -226,3 +226,48 @@ describe('Seasonal evidence boundaries', () => {
 })
 
 type Contract = ReturnType<typeof seasonalStanding>['electricityContract']
+
+describe('ENGIE meter and home business variants', () => {
+  const short = ['Type 4', 'Type 4a']
+  const extended = [...short, 'Type 5', 'Type 6']
+  for (const [id, start, meters, business, blocks] of [
+    ['ENG1118353SRE1@EME', '2026-07-01', short, false, 0],
+    ['ENG1118354SRE1@EME', '2026-07-01', short, false, 3],
+    ['ENG1118355SRE3@EME', '2026-09-21', extended, true, 0],
+    ['ENG1118356SRE3@EME', '2026-09-21', extended, true, 3],
+    ['ENG1118357SRE2@EME', '2026-09-21', short, true, 0],
+    ['ENG1118358SRE2@EME', '2026-09-21', short, true, 3],
+  ] as const) {
+    it(id + ' keeps the listed meters and access conditions with the timer', () => {
+      const catalogue = createCatalogue(...moreTimers.map(timerOffer).reverse())
+      const result = compareHome(catalogue, createRequest())
+      const row = Object.values(result.versions).find((r) => r.facts.planId === id)
+      assert.ok(row && 'datedExamples' in row && row.exampleKind === 'timer')
+      assert.equal(row.facts.effectiveFrom, start + 'T00:00:00.000Z')
+      assert.deepEqual(row.facts.meterTypes, meters)
+      assert.equal(row.facts.timedControlledLoadBlocks, blocks)
+      assert.equal(row.checks.includes('controlled-load'), !!blocks)
+      assert.equal(row.checks.includes('smart-meter'), true)
+      assert.equal(row.checks.includes('home-business-only'), business)
+      assert.equal(row.checks.includes('residential-account'), business)
+      assert.equal(row.eligibility, 'needs-confirmation')
+      assert.equal(row.gridPermission, 'unknown')
+      const may = row.datedExamples.find((d) => d.date === '2027-05-01')!
+      assert.equal(may.reason, 'conflicting-hours')
+      assert.equal(may.following.usefulInputKWh, '3')
+      assert.equal(may.fixed.usefulInputKWh, '0')
+      assert.equal(may.following.conditional, null)
+      assert.equal(may.fixed.conditional, null)
+      assert.deepEqual(result.free4.keys, [])
+    })
+  }
+  it('cannot drop SOHO access or swap the meter list on the same date', () => {
+    const offer = timerOffer(moreTimers[4])
+    const catalogue = createCatalogue(offer)
+    Object.assign(catalogue.versions[0]!, { meterTypes: extended })
+    assert.throws(() => compareHome(catalogue, batteryOnly), { name: 'ZodError' })
+    offer.electricityContract.eligibility.pop()
+    offer.selection.conflictingHoursSha256 = input(offer).capture.sha256
+    assert.throws(() => createCatalogue(offer), { name: 'ZodError' })
+  })
+})

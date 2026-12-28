@@ -3,7 +3,16 @@ import { extract, windows, type Band } from '../interpret/bands.ts'
 import type { Observation } from './credits.ts'
 import { daily, singleRate } from './windows.ts'
 
-const smartMeter = z.tuple([z.object({ type: z.literal('EXISTING_SMART_METER') })])
+const meter = z.object({ type: z.literal('EXISTING_SMART_METER') })
+const smartMeter = z.tuple([meter])
+const businessMeter = z.tuple([
+  meter,
+  z.object({
+    type: z.literal('OTHER'),
+    information: z.literal('SOHO'),
+    description: z.string().regex(/only available to home business customers/i),
+  }),
+])
 const separate = z
   .array(
     z.object({
@@ -71,9 +80,10 @@ export function timerTerms(
   // AEST terms and both descriptions. It grants no free charging.
   if (review !== sha256) throw Error('Unreviewed seasonal hours conflict')
   const c = detail.electricityContract
+  const homeBusinessOnly = businessMeter.safeParse(c['eligibility']).success
   const { bands, issues } = extract(c, 'import')
   if (
-    !smartMeter.safeParse(c['eligibility']).success ||
+    (!homeBusinessOnly && !smartMeter.safeParse(c['eligibility']).success) ||
     c['incentives'] !== undefined ||
     c.tariffPeriod.length !== 2 ||
     issues.length ||
@@ -87,6 +97,7 @@ export function timerTerms(
   )
     throw Error('Unreviewed seasonal requirements or tariff')
   return {
+    ...(homeBusinessOnly && { homeBusinessOnly }),
     offerType: detail['type'],
     listedClock: c['timeZone'],
     meterTypes: c['meterTypes'],

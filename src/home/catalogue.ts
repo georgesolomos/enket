@@ -712,12 +712,18 @@ export const easyEV = identity
   )
 export type SurplusVersion = z.infer<typeof evMax> | z.infer<typeof easyEV>
 
-// Only the two residential listings covered by the conflicting hours review.
-// Keep the listed tiers intact without making either one an allowance.
+// A residential listing can still be restricted to home businesses.
+// The shorter meter lists belong to specific revisions, not a new season.
 const timerRevisions = [
-  { planId: 'ENG1118352SRE2@EME', lastUpdated: '2026-07-01T23:13:19.116Z', blocks: 0 },
-  { planId: 'ENG1118351SRE2@EME', lastUpdated: '2026-07-01T23:13:19.027Z', blocks: 3 },
-]
+  ['ENG1118352SRE2@EME', '2026-07-01T23:13:19.116Z', '2026-07-02', 0, 4, false],
+  ['ENG1118351SRE2@EME', '2026-07-01T23:13:19.027Z', '2026-07-02', 3, 4, false],
+  ['ENG1118353SRE1@EME', '2026-06-30T14:07:36.481Z', '2026-07-01', 0, 2, false],
+  ['ENG1118354SRE1@EME', '2026-06-30T14:07:35.487Z', '2026-07-01', 3, 2, false],
+  ['ENG1118355SRE3@EME', '2026-09-21T06:29:48.236Z', '2026-09-21', 0, 4, true],
+  ['ENG1118356SRE3@EME', '2026-09-21T06:29:48.046Z', '2026-09-21', 3, 4, true],
+  ['ENG1118357SRE2@EME', '2026-09-21T06:29:48.338Z', '2026-09-21', 0, 2, true],
+  ['ENG1118358SRE2@EME', '2026-09-21T06:29:48.340Z', '2026-09-21', 3, 2, true],
+] as const
 const timerBand = z.strictObject({
   period: z.literal('P1D'),
   listedBlockKWh: z.literal(24),
@@ -729,14 +735,17 @@ export const seasonalTimer = dated
     family: z.literal('seasonal-timer'),
     endpoint: z.literal('engie'),
     offerType: z.literal('STANDING'),
-    effectiveFrom: z.literal('2026-07-02T00:00:00.000Z'),
+    homeBusinessOnly: z.literal(true).optional(),
     effectiveTo: z.null(),
     supplyAUD: z.null(),
-    meterTypes: z.tuple([
-      z.literal('Type 4'),
-      z.literal('Type 4a'),
-      z.literal('Type 5'),
-      z.literal('Type 6'),
+    meterTypes: z.union([
+      z.tuple([z.literal('Type 4'), z.literal('Type 4a')]),
+      z.tuple([
+        z.literal('Type 4'),
+        z.literal('Type 4a'),
+        z.literal('Type 5'),
+        z.literal('Type 6'),
+      ]),
     ]),
     timedControlledLoadBlocks: z.union([z.literal(0), z.literal(3)]),
     listedClock: z.literal('AEST'),
@@ -755,11 +764,14 @@ export const seasonalTimer = dated
   })
   .refine((v) =>
     timerRevisions.some(
-      (r) =>
-        r.planId === v.planId &&
-        r.lastUpdated === v.lastUpdated &&
-        r.blocks === v.timedControlledLoadBlocks &&
-        v.controlledLoad === Boolean(r.blocks),
+      ([id, updated, start, blocks, meters, business]) =>
+        id === v.planId &&
+        updated === v.lastUpdated &&
+        v.effectiveFrom === start + 'T00:00:00.000Z' &&
+        v.meterTypes.length === meters &&
+        Boolean(v.homeBusinessOnly) === business &&
+        blocks === v.timedControlledLoadBlocks &&
+        v.controlledLoad === Boolean(blocks),
     ),
   )
 export type TimerVersion = z.infer<typeof seasonalTimer>
@@ -1008,16 +1020,14 @@ const version = z
   .refine(
     (v) => v.family === 'managed-subscription' || !subscriptions.some((r) => r.planId === v.planId),
   )
-  .refine(
-    (v) => v.family === 'seasonal-timer' || !timerRevisions.some((r) => r.planId === v.planId),
-  )
+  .refine((v) => v.family === 'seasonal-timer' || !timerRevisions.some(([id]) => id === v.planId))
   .refine((v) => v.family === 'easyev' || !easyEVRevisions.some((r) => r.planId === v.planId))
   .refine((v) => v.family === 'linked-sale' || !linkedRevisions.some((r) => r.planId === v.planId))
   .refine((v) => v.endpoint !== 'amber' || v.family === 'daily-24kWh')
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
-export const release = { schema: 'home-26', rulesId: 'adelaide-26', version: 26 } as const
+export const release = { schema: 'home-27', rulesId: 'adelaide-27', version: 27 } as const
 export const catalogue = z
   .strictObject({
     schema: z.literal(release.schema),

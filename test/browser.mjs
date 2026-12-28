@@ -338,6 +338,8 @@ const invalidSplit = structuredClone(heldAmber)
 invalidSplit.versions[0].freeWindow.reviewedSolarSharer = true
 const invalidTimer = structuredClone(mixed)
 invalidTimer.versions.find((v) => v.family === 'seasonal-timer').listedWindows[1].until = '15:00'
+const invalidBusiness = structuredClone(mixed)
+delete invalidBusiness.versions.find((v) => v.homeBusinessOnly).homeBusinessOnly
 const invalidGap = structuredClone(mixed)
 invalidGap.versions.find((v) => v.family === 'easyev').retailer.outsideAUDPerKWh = '0.00'
 const invalidLink = structuredClone(mixed)
@@ -350,6 +352,7 @@ const invalidCases = [
   invalidMeter,
   invalidSplit,
   invalidTimer,
+  invalidBusiness,
   invalidGap,
   invalidLink,
   invalidBalance,
