@@ -50,6 +50,13 @@ describe('cappedRefill', () => {
     assert.deepEqual(cappedRefill(hours, 1n, 10000n, 31999n), { hold: 'unknown-excess' })
   })
 
+  it('requires both limits only when the home can use the window', () => {
+    const hour = { house: 0n, room: 1n }
+    assert.deepEqual(cappedRefill([hour], 1n, null, 32000n), { hold: 'missing-hourly-limit' })
+    assert.deepEqual(cappedRefill([hour], 1n, 8000n, null), { hold: 'missing-total-limit' })
+    assert.deepEqual(cappedRefill([hour], 0n, null, null), { freeHouse: 0n, freeCharge: 0n })
+  })
+
   it('treats explicit zero limits as binding', () => {
     const hour = { house: 2000n, room: 7000n }
 

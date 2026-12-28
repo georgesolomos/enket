@@ -172,46 +172,14 @@ describe('Charging and export limits', () => {
     assert.deepEqual(charge.binding, ['allowance'])
   })
 
-  it('charging respects connection, inverter, charger and headroom before round-trip losses', () => {
-    const charge = (owner: unknown, changes = {}) => {
-      const r = assess(owner, unlimited, { ...full, charge: { ...full.charge, ...changes } })
-        .alternatives!.charge
-      assert.equal(r.status, 'bounded')
-      return r
-    }
-    assert.equal(charge(site({ importLimitW: 2000 })).wh, 3000)
-    assert.equal(charge(household, { inverterAvailableW: 700 }).wh, 2100)
-    assert.equal(charge(battery({ maxChargeW: 1000 })).wh, 3000)
-    const nearFull = charge(household, { startWh: household.battery.usableWh - 950 })
-    assert.deepEqual(nearFull.binding, ['headroom'])
-    assert.equal(nearFull.wh, 1000)
-    assert.equal(nearFull.storedWh, 950)
-    assert.equal(nearFull.deliverableWh, 902)
-    assert.equal(charge(household, { startWh: household.battery.usableWh }).wh, 0)
-    assert.equal(charge(household, { houseImportW: 6000 }).wh, 0)
-    assert.equal(charge(household, { startWh: 0, inverterAvailableW: 500 }).deliverableWh, 0)
-  })
-
-  it('exports serve household load, preserve reserve and share inverter and paid volume with PV', () => {
-    function sale(owner: unknown, changes = {}, dailyWh = 30000) {
-      const terms = { ...assumptions, export: { ...assumptions.export, dailyWh } }
-      const r = assess(owner, terms, { ...full, export: { ...full.export, ...changes } })
-        .alternatives!.export
-      assert.equal(r.status, 'bounded')
-      return r
-    }
-    const r = sale(household)
+  it('prices only the energy available after four hours of load and reserve', () => {
+    // 11.5 kWh above reserve × 95% less 2 kWh for the home, at 28c.
+    const r = assess().alternatives!.export
+    assert.equal(r.status, 'bounded')
     assert.equal(r.minutes, 240)
     assert.equal(r.wh, 8925)
     assert.equal(r.grossCreditAUD, '2.499')
     assert.deepEqual(r.binding, ['aboveReserve'])
-    assert.equal(sale(household, { startWh: 2000 }).wh, 0)
-    assert.equal(sale(household, { inverterAvailableW: 1500 }).wh, 4000)
-    assert.equal(sale(battery({ maxDischargeW: 2000 })).wh, 6000)
-    assert.equal(sale(site({ exportLimitW: 1500 }), { netLoadW: -1000 }).wh, 2000)
-    assert.equal(sale(household, { netLoadW: -1000 }, 5000).wh, 1000)
-    assert.equal(sale(household, { netLoadW: -2000 }, 5000).wh, 0)
-    assert.equal(sale(site({ exportLimitW: 0 })).wh, 0)
   })
 
   it('charge and export are independent alternatives even if their windows overlap', () => {

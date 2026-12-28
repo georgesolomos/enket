@@ -13,6 +13,23 @@ Start with the mistake the test would catch and what it would cost a household. 
 - Test a shared rule thoroughly in one place. In retailer integration tests, focus on the distinctive mapping, conditions and consequences for the household. Keep exercise data synthetic or reduced and portable. Never rely on a private archive, live request or real household data.
 - Preserve privacy and browser boundaries, worker parity and the [four household journeys](test/plan-comparison.md). When consolidating tests, identify where each important behaviour is still checked.
 
+## Choosing the test boundary
+
+Review every new module and changed rule. Identify the input that could change the decision and where a failure should point. Choose the smallest public operation of the module that expresses that decision. A unit test can use real value types, arithmetic and clocks. Keep private helpers private.
+
+- **Independent rule** · Add or update a colocated test in the same milestone. Start with a small typed input. Prove a decision with a worked value, then vary the decisive input. At a threshold check equality and the nearest meaningful change on either side. Consider missing, zero, invalid and conflicting evidence separately. Assert which amounts or actions remain available as well as which ones are held.
+- **Offer mapping or workflow** · Trace a reduced source through the actual boundary. Check the exact revision, distinctive terms and household consequence. Include a rejection or withdrawal when changed evidence could confer a benefit. Reuse the shared rule's tests for its remaining permutations.
+- **Composition only** · Keep wiring, shared schemas, archive round trips and worker compatibility at the boundary that can actually fail. When retaining integration-only coverage, name the interaction and the test that protects it. Avoid manufacturing a second implementation of the catalogue, dispatch or settlement to isolate a call.
+
+| Decision | Focused rule | Integration evidence |
+| --- | --- | --- |
+| Will a paid refill beat buying later? | [Loss threshold and energy delivered](src/home/day.test.ts) | [Free 4 winter choice and strategy reversal](test/integration/home/free4.test.ts) |
+| Can the home use the listed tier? | [Hours and volume](src/ingest/windows.test.ts), [revision conflicts](src/home/daily.test.ts) and [house-first allocation](src/home/midday.test.ts) | [Review, withdrawal and circuit mapping](test/integration/home/daily.test.ts) |
+| Which version should I inspect? | [Circuit preference, holds and exact ties](src/home/filters.test.ts) | [Import classification and a retained pin](test/integration/home/filters.test.ts) |
+| Would switching save money? | [Annual support](src/home/season.test.ts) and [signed differences before rounding](src/home/reference.test.ts) | [Exact identity and withdrawal](test/integration/home/reference.test.ts) and [four households](test/integration/home/first-visit.test.ts) |
+
+Before adding another full comparison, identify what it can catch that the focused tests cannot. [Mixed catalogue isolation](test/integration/home/isolation.test.ts) compares each recurring family alone and alongside the others. Keep independent expected prices in the worked examples. Avoid rebuilding every earlier catalogue size in each new retailer suite. Review the balance by failure diagnosis and distinct risks, without targeting a ratio or a test count.
+
 ## Placement and style
 
 Use `node:test` and `node:assert/strict`. Choose the location by the behaviour being protected. For example, the [midday tests](src/home/midday.test.ts) check how much charging remains after heating. The [study tests](test/integration/audit/midday.test.ts) check which captured offers support that calculation.
@@ -98,7 +115,7 @@ Follow [setup](README.md#setup-and-checks) first. From the root use `mise exec -
 | Hypothetical credit correction | Run `test:prototype` separately. Expect the solar-only suggestion to change and the battery-only winter reversal to remain. Keep [engine differences](src/home/README.md#shared-rules) explicit. |
 | Research or catalogue coverage | Use portable expectations and the relevant [private replays](#private-replays) when available. Identify skipped checks and missing inputs. |
 
-Run an individual suite with `mise exec -- node --test src/rates.test.ts`. For pilot changes see [household tests](src/home/README.md#compatibility).
+For a quick diagnosis run the relevant group with `mise exec -- node --test "src/**/*.test.ts"` or `mise exec -- node --test "test/integration/**/*.test.ts"`. The separate helper suite lives under `test/helpers/`. Run an individual suite with `mise exec -- node --test src/rates.test.ts`. For pilot changes see [household tests](src/home/README.md#compatibility).
 
 ### Coverage and CI
 

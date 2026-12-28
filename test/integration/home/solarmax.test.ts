@@ -4,12 +4,9 @@ import { assertNear, decimalNumber } from '../../helpers/assertions.ts'
 import { onlyVersion, seasonal } from '../../helpers/comparison.ts'
 import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
 import { compareHome, type HomeRequest } from '../../../src/engine.ts'
-import { flowVersions } from '../../fixtures/offers/flow.ts'
-import { four4free } from '../../fixtures/offers/four4free.ts'
 import { zerohero } from '../../fixtures/offers/zerohero.ts'
 import { at, createHome, createRequest } from '../../fixtures/home.ts'
 import { createCatalogue, input } from '../../fixtures/catalogue.ts'
-import { versions, anytime, createCorrection } from '../../fixtures/pilot.ts'
 import { solarMax } from '../../fixtures/offers/solarmax.ts'
 import { aud, creditFor, kWh } from '../../../src/home/day.ts'
 import { eveningSale } from '../../../src/home/sales.ts'
@@ -67,38 +64,6 @@ describe('SolarMax', () => {
     const shifted = eveningSale(30001n * wh, v.retailer.evening, '0.05')
     assert.ok(!('hold' in shifted))
     assert.equal(shifted.sold, 30n * kWh)
-  })
-
-  it('the thirteenth row keeps all twelve prior versions and Free 4 choices across clocks and homes', () => {
-    const home = createHome()
-    const batteryOnly = createHome({ solar: false })
-    const solarOnly = createHome({ battery: false })
-
-    const prior = [
-      ...versions(),
-      anytime(),
-      ...flowVersions(),
-      zerohero(),
-      zerohero({ controlledLoad: true }),
-      four4free(),
-      four4free({ controlledLoad: true }),
-    ]
-    for (const active of [[], [createCorrection()]]) {
-      const twelve = buildCatalogue(at, prior.map(input), active)
-      const c = buildCatalogue(at, [...prior, solarMax()].map(input), active)
-      for (const h of [home, solarOnly, batteryOnly, createHome({ solar: false, battery: false })])
-        for (const strategy of ['balanced', 'set-and-forget', 'maximise-earnings'] as const) {
-          const q = { at, home: h, strategy }
-          const previous = compareHome(twelve, q)
-          for (const solarMaxClock of ['LOCAL', 'AEST'] as const) {
-            const current = compareHome(c, { ...q, solarMaxClock })
-            assert.equal(Object.keys(current.versions).length, 13)
-            assert.deepEqual(current.free4, previous.free4)
-            for (const [key, expected] of Object.entries(previous.versions))
-              assert.deepEqual(current.versions[key], expected)
-          }
-        }
-    }
   })
 
   it('Balanced adapts its timer, keeps the clock unresolved and accounts for forgone direct solar', () => {

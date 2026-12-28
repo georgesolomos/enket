@@ -3,10 +3,9 @@ import { describe, it } from 'node:test'
 import { assertNear, decimalNumber } from '../../helpers/assertions.ts'
 import { onlyVersion, seasonal } from '../../helpers/comparison.ts'
 import { compareHome } from '../../../src/engine.ts'
-import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
 import { at, createHome, createRequest } from '../../fixtures/home.ts'
-import { createCatalogue, input } from '../../fixtures/catalogue.ts'
-import { pilot, createCorrection, versions, anytime } from '../../fixtures/pilot.ts'
+import { createCatalogue } from '../../fixtures/catalogue.ts'
+import { anytime } from '../../fixtures/pilot.ts'
 import { fourFree, flowVersions, flowEV } from '../../fixtures/offers/flow.ts'
 
 describe('Flow Power', () => {
@@ -140,18 +139,12 @@ describe('Flow Power', () => {
     }
   })
 
-  it('mixed catalogue preserves all five earlier rows and compares both Happy Hour tariffs', () => {
+  it('keeps both Happy Hour import types separate from 4Free and omits private evidence', () => {
     const maximise = createRequest({ strategy: 'maximise-earnings' })
-
-    const c = buildCatalogue(at, [...versions(), anytime(), ...flowVersions()].map(input), [
-      createCorrection(),
-    ])
-    const baseline = compareHome(pilot([createCorrection()]), maximise)
+    const c = createCatalogue(...flowVersions())
     const r = compareHome(c, maximise)
-    assert.equal(Object.keys(r.versions).length, 8)
-    assert.deepEqual(r.free4, baseline.free4)
-    for (const [k, v] of Object.entries(baseline.versions)) assert.deepEqual(r.versions[k], v)
-    for (const [index, v] of c.versions.slice(5).entries()) {
+    assert.equal(Object.keys(r.versions).length, 3)
+    for (const [index, v] of c.versions.entries()) {
       assert.ok('importBasis' in v)
       const plan = seasonal(r.versions[v.key]!)
       assert.equal(v.usage, index === 2 ? 'SINGLE_RATE' : 'TIME_OF_USE')
@@ -183,7 +176,7 @@ describe('Flow Power', () => {
     assert.equal(r.assumptions.storedSales, 'ask')
     assert.doesNotMatch(
       JSON.stringify(c),
-      /35581818|monthly PEA|variation|electricityContract|timeVariations|exercise-only/,
+      /35581818|monthly PEA|variation|electricityContract|timeVariations/,
     )
     assert.throws(() => compareHome(Object.assign({}, c, { schema: 'home-1' }), maximise))
     assert.throws(() =>

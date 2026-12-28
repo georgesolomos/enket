@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { surplusKWh } from './surplus.ts'
+import { createRequest } from '../../test/fixtures/home.ts'
+import { example, request } from './day.ts'
+import { storedSaleHold, surplusKWh } from './surplus.ts'
 
 describe('Selling a spare solar kWh', () => {
   const two = { sampleAUDPerKWh: '0.02' }
@@ -42,5 +44,31 @@ describe('Selling a spare solar kWh', () => {
     assert.throws(() => surplusKWh('0', { ...terms, remainingWh: 0.5 }))
     assert.throws(() => surplusKWh('0', { sampleAUDPerKWh: '-0.1' }))
     assert.throws(() => surplusKWh('', two))
+  })
+})
+
+describe('Storing one spare solar kWh for later export', () => {
+  for (const [usableKWh, hold] of [
+    [2.94, 'reserve'],
+    [2.95, null],
+  ] as const) {
+    it(`needs 950 Wh above reserve with a ${usableKWh} kWh battery`, () => {
+      const q = request.parse(
+        createRequest({ home: { solarKW: 10, usableKWh }, storedSales: 'allow' }),
+      )
+      assert.equal(storedSaleHold(example(q)), hold)
+    })
+  }
+
+  it('keeps an explicit veto ahead of strategy and physical constraints', () => {
+    const q = request.parse(
+      createRequest({
+        home: { solarKW: 10, usableKWh: 2 },
+        strategy: 'set-and-forget',
+        storedSales: 'decline',
+      }),
+    )
+    assert.equal(storedSaleHold(example(q)), 'declined')
+    assert.equal(storedSaleHold(example({ ...q, storedSales: 'allow' })), 'set-and-forget')
   })
 })

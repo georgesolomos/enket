@@ -108,6 +108,17 @@ describe('Geography and availability', () => {
       assert.throws(() => assessEligibility(normalise(d), input, at))
   })
 
+  it('keeps malformed conditions unresolved even with a matching meter and postcode', () => {
+    const d = example()
+    d.electricityContract['eligibility'] = [null]
+    const { plan } = assess(d)
+    assert.equal(plan.status, 'needs-confirmation')
+    assert.deepEqual(
+      plan.reasons.filter((r) => r.status !== 'eligible').map((r) => [r.code, r.path]),
+      [['retailer-condition', '/electricityContract/eligibility']],
+    )
+  })
+
   it('incomplete source data cannot silently pass or exclude a home', () => {
     for (const value of [
       null,

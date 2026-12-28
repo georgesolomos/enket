@@ -6,10 +6,9 @@ import { aud, kWh } from '../../../src/home/day.ts'
 import { eveningSale } from '../../../src/home/sales.ts'
 import { compareHome, type HomeRequest } from '../../../src/engine.ts'
 import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
-import { flowVersions } from '../../fixtures/offers/flow.ts'
 import { at, createHome, createRequest } from '../../fixtures/home.ts'
 import { createCatalogue, input } from '../../fixtures/catalogue.ts'
-import { versions, anytime, createCorrection } from '../../fixtures/pilot.ts'
+import { versions, createCorrection } from '../../fixtures/pilot.ts'
 import { zerohero } from '../../fixtures/offers/zerohero.ts'
 import { four4free } from '../../fixtures/offers/four4free.ts'
 
@@ -44,44 +43,22 @@ describe('FOUR4FREE', () => {
     }
   })
 
-  it('all four homes keep the earlier ten rows and Free 4 suggestions across strategies and payment edits', () => {
-    const ten = [
-      ...versions(),
-      anytime(),
-      ...flowVersions(),
-      zerohero(),
-      zerohero({ controlledLoad: true }),
-    ]
-    const before = buildCatalogue(at, ten.map(input), [createCorrection()])
-    const c = buildCatalogue(
-      at,
-      [...ten, four4free(), four4free({ controlledLoad: true })].map(input),
-      [createCorrection()],
-    )
-    for (const solar of [false, true])
-      for (const battery of [false, true])
-        for (const strategy of ['set-and-forget', 'balanced', 'maximise-earnings'] as const) {
-          const q = { at, home: createHome({ solar, battery }), strategy }
-          const original = compareHome(before, q)
-          const r = compareHome(c, { ...q, payment: { payOnTime: false } })
-          assert.equal(Object.keys(r.versions).length, 12)
-          assert.deepEqual(r.free4, original.free4)
-          for (const [key, prior] of Object.entries(original.versions))
-            assert.deepEqual(r.versions[key], prior)
-          for (const v of c.versions.slice(10)) {
-            const item = seasonal(r.versions[v.key]!)
-            assert.equal(item.eligibility, 'needs-confirmation')
-            assert.equal(item.discountEligibility, 'unknown')
-            assert.equal(item.gridPermission, 'unknown')
-            assert.equal(item.storedExportPermission, 'unknown')
-            assert.equal(item.paymentDiscountPercent, 0)
-            assert.equal(item.winter.paymentDiscountAUD, '0')
-            assert.equal(item.winter.netAUD.status, 'indicative')
-            if (v.controlledLoad)
-              assert.deepEqual(item.annualAUD, { status: 'held', reasons: ['controlled-load'] })
-            else assert.equal(item.annualAUD.status, 'indicative')
-          }
-        }
+  it('removes discounts on both circuits without pay-on-time and retains access checks', () => {
+    const c = createCatalogue(four4free(), four4free({ controlledLoad: true }))
+    const r = compareHome(c, createRequest({ payment: { payOnTime: false } }))
+    for (const v of c.versions) {
+      const item = seasonal(r.versions[v.key]!)
+      assert.equal(item.eligibility, 'needs-confirmation')
+      assert.equal(item.discountEligibility, 'unknown')
+      assert.equal(item.gridPermission, 'unknown')
+      assert.equal(item.storedExportPermission, 'unknown')
+      assert.equal(item.paymentDiscountPercent, 0)
+      assert.equal(item.winter.paymentDiscountAUD, '0')
+      assert.equal(item.winter.netAUD.status, 'indicative')
+      if (v.controlledLoad)
+        assert.deepEqual(item.annualAUD, { status: 'held', reasons: ['controlled-load'] })
+      else assert.equal(item.annualAUD.status, 'indicative')
+    }
   })
 
   it('both circuits discount the same gross charges before their different summer credits', () => {

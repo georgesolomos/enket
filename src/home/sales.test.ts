@@ -31,3 +31,40 @@ describe('eveningSale', () => {
     })
   }
 })
+
+describe('Stored sale after forgoing a direct export', () => {
+  const tiers = {
+    firstKWh: 15,
+    firstAUDPerKWh: '0.40',
+    tailAUDPerKWh: '0.10',
+    dailyOrder: 'volume-first',
+  } as const
+
+  for (const [outside, sold] of [
+    ['0.360999999999999999', kWh],
+    ['0.361', 0n],
+    ['0.361000000000000001', 0n],
+  ] as const) {
+    it(`compares 40c after losses with $${outside} for a direct kWh`, () => {
+      const sale = eveningSale(kWh, tiers, outside)
+      assert.ok('sold' in sale)
+      assert.equal(sale.sold, sold)
+    })
+  }
+
+  it('requires an order and a first price before committing energy', () => {
+    assert.deepEqual(eveningSale(kWh, { ...tiers, dailyOrder: null }), { hold: 'evening-tiers' })
+    assert.deepEqual(eveningSale(kWh, { ...tiers, firstAUDPerKWh: null }), { hold: 'first-price' })
+    assert.deepEqual(eveningSale(kWh, { ...tiers, firstAUDPerKWh: '0' }), { sold: 0n, credit: 0n })
+  })
+
+  it('needs a tail price only above the block and stops at the block for an explicit zero', () => {
+    const missing = { ...tiers, tailAUDPerKWh: null }
+    const full = eveningSale(15n * kWh, missing)
+    assert.ok('sold' in full)
+    assert.equal(full.sold, 15n * kWh)
+    assert.equal(aud(full.credit), '6')
+    assert.deepEqual(eveningSale(16n * kWh, missing), { hold: 'tail-price' })
+    assert.deepEqual(eveningSale(16n * kWh, { ...tiers, tailAUDPerKWh: '0' }), full)
+  })
+})

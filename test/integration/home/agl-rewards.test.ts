@@ -11,7 +11,6 @@ import { solarMax } from '../../fixtures/offers/solarmax.ts'
 import { zerohero } from '../../fixtures/offers/zerohero.ts'
 import { at, createHome, createRequest } from '../../fixtures/home.ts'
 import { input } from '../../fixtures/catalogue.ts'
-import { createCorrection } from '../../fixtures/pilot.ts'
 import { aglRewards } from '../../fixtures/offers/agl-rewards.ts'
 
 function quoteCatalogue(quote: ReturnType<typeof aglRewards>) {
@@ -351,32 +350,21 @@ describe('AGL Battery Rewards quote', () => {
     }
   })
 
-  it('adding and withdrawing the quote preserves all nineteen archived rows and Free 4 suggestions', () => {
+  it('adding and withdrawing the quote changes the catalogue ID independently of archived facts', () => {
     const archived = archivedInputs()
-    for (const active of [[], [createCorrection()]]) {
-      const old = buildCatalogue(at, archived, active)
-      const current = buildCatalogue(at, archived, active, aglRewards())
-      assert.notEqual(current.catalogueId, old.catalogueId)
-      assert.deepEqual(current.versions, old.versions)
-      assert.deepEqual(buildCatalogue(at, archived, active, null), old)
-      for (const solar of [true, false])
-        for (const battery of [true, false])
-          for (const strategy of ['set-and-forget', 'balanced', 'maximise-earnings'] as const)
-            for (const solarMaxClock of ['AEST', 'LOCAL'] as const) {
-              const q = { at, home: createHome({ solar, battery }), strategy, solarMaxClock }
-              const before = compareHome(old, q),
-                after = compareHome(current, q)
-              assert.equal(before.quote, null)
-              assert.equal(after.quote?.facts.key, 'agl-battery-rewards-5000')
-              assert.equal(Object.keys(after.versions).length, 19)
-              assert.equal(
-                Object.values(after.versions).filter((r) => r.facts.endpoint === 'agl').length,
-                1,
-              )
-              assert.deepEqual(after.versions, before.versions)
-              assert.deepEqual(after.assumptions, before.assumptions)
-              assert.deepEqual(after.free4, before.free4)
-            }
-    }
+    const old = buildCatalogue(at, archived, [])
+    const current = buildCatalogue(at, archived, [], aglRewards())
+    assert.notEqual(current.catalogueId, old.catalogueId)
+    assert.deepEqual(current.versions, old.versions)
+    assert.deepEqual(buildCatalogue(at, archived, [], null), old)
+    const q = createRequest()
+    const before = compareHome(old, q)
+    const after = compareHome(current, q)
+    assert.equal(before.quote, null)
+    assert.equal(after.quote?.facts.key, 'agl-battery-rewards-5000')
+    assert.equal(Object.values(after.versions).filter((r) => r.facts.endpoint === 'agl').length, 1)
+    assert.deepEqual(after.assumptions, before.assumptions)
+    assert.deepEqual(after.versions, before.versions)
+    assert.deepEqual(after.free4, before.free4)
   })
 })

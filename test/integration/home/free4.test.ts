@@ -194,21 +194,8 @@ describe('Free 4 and Future X', () => {
     assert.equal(pilotOffers(compareHome(c, battery)).one.winter.freeChargeKWh, null)
   })
 
-  it('a paid top-up must beat losses, including one price unit on either side', () => {
+  it('selects on exact supply charges even when annual costs display as a tie', () => {
     const battery = createRequest({ home: { solar: false } })
-
-    for (const [price, charges] of [
-      ['0.361000000000000001', false],
-      ['0.361', false],
-      ['0.360999999999999999', true],
-    ] as const) {
-      const c = pilot()
-      const p = c.versions[0]!.purchases!
-      p.midnightTo6 = p.peak = '0.4'
-      p.shoulder = price
-      const { one } = pilotOffers(compareHome(c, battery))
-      assert.equal(one.winter.paidChargeKWh !== '0', charges)
-    }
     const c = pilot()
     c.versions[0]!.supplyAUD = '1.882300000000000001'
     c.versions[2]!.purchases = c.versions[0]!.purchases

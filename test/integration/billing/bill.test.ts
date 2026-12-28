@@ -69,6 +69,18 @@ describe('Energy charges', () => {
     assert.deepEqual(JSON.parse(JSON.stringify(result)), result)
   })
 
+  it('cannot authorise an absent export scheme with a previously valid path', () => {
+    const missing = offer({ solarFeedInTariff: [] })
+    const schedule = compileSchedule(missing, day, terms)
+    const result = bill(schedule, trace)
+    assert.equal(result.importAUD, '0.8030864')
+    assert.equal(result.exportCreditAUD, null)
+    assert.equal(result.totalAUD, null)
+    assert.ok(
+      result.blockers.some((b) => b.affects === 'exports' && b.reason.includes('confirmed scheme')),
+    )
+  })
+
   it('a missing unit or unknown entitlement blocks only dependent charges and the total', () => {
     const missing = { ...period, singleRate: { rates: [{ unitPrice: '0.32123456' }] } }
     const a = bill(compileSchedule(offer({ tariffPeriod: [missing] }), day, terms), trace)

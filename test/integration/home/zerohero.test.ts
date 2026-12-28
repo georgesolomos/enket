@@ -3,11 +3,8 @@ import { describe, it } from 'node:test'
 import { assertNear, decimalNumber } from '../../helpers/assertions.ts'
 import { onlyVersion, seasonal } from '../../helpers/comparison.ts'
 import { compareHome } from '../../../src/engine.ts'
-import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
 import { at, createHome, createRequest } from '../../fixtures/home.ts'
-import { anytime, createCorrection, versions } from '../../fixtures/pilot.ts'
-import { createCatalogue, input } from '../../fixtures/catalogue.ts'
-import { flowVersions } from '../../fixtures/offers/flow.ts'
+import { createCatalogue } from '../../fixtures/catalogue.ts'
 import { zerohero } from '../../fixtures/offers/zerohero.ts'
 
 describe('ZEROHERO', () => {
@@ -74,25 +71,14 @@ describe('ZEROHERO', () => {
     }
   })
 
-  it('adding both circuits preserves the eight earlier rows, including the original Free 4 suggestion', () => {
-    const home = createHome()
-    const independent = createRequest({ vpp: 'decline', retailerControl: 'decline' })
-
-    const eight = [...versions(), anytime(), ...flowVersions()]
-    const old = buildCatalogue(at, eight.map(input), [createCorrection()])
-    const c = buildCatalogue(
-      at,
-      [...eight, zerohero(), zerohero({ controlledLoad: true })].map(input),
-      [createCorrection()],
-    )
+  it('keeps the same general-use days but holds the controlled-load year across strategies', () => {
+    const c = createCatalogue(zerohero(), zerohero({ controlledLoad: true }))
     for (const strategy of ['set-and-forget', 'balanced', 'maximise-earnings'] as const) {
-      const before = compareHome(old, { at, home, strategy })
-      const result = compareHome(c, { ...independent, strategy })
-      assert.equal(Object.keys(result.versions).length, 10)
-      assert.deepEqual(result.free4, before.free4)
-      for (const [key, value] of Object.entries(before.versions))
-        assert.deepEqual(result.versions[key], value)
-      const [general, controlled] = c.versions.slice(8).map((v) => result.versions[v.key]!)
+      const result = compareHome(
+        c,
+        createRequest({ strategy, vpp: 'decline', retailerControl: 'decline' }),
+      )
+      const [general, controlled] = c.versions.map((v) => result.versions[v.key]!)
       assert.equal(general!.facts.planId, 'GLO1127666MRE2@EME')
       assert.equal(controlled!.facts.planId, 'GLO1127667MRE2@EME')
       assert.deepEqual(general!.summer, controlled!.summer)

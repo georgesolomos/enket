@@ -18,7 +18,7 @@ export function decisionDate(at: number) {
 // Dated actions need a whole contract day within the revision. Resolve
 // its real instants before locating the timer on the household clock.
 export function localWindow(
-  v: DatedVersion,
+  v: Pick<DatedVersion, 'effectiveFrom' | 'effectiveTo'>,
   date: string,
   w: { clock: 'LOCAL' | 'AEST'; from: string; until: string },
 ) {

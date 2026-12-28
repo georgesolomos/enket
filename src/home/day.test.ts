@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { aud, kWh, lowImportReward, sharedWindow } from './day.ts'
+import { createRequest } from '../../test/fixtures/home.ts'
+import { freeWindow } from '../../test/fixtures/recurring.ts'
+import { aud, kWh, lowImportReward, sharedWindow, day, example, household, request } from './day.ts'
 
 describe('sharedWindow', () => {
   const Wh = kWh / 1000n
@@ -42,4 +44,97 @@ describe('lowImportReward', () => {
       assert.equal(aud(reward!), expected)
     })
   }
+})
+
+describe('Household requests', () => {
+  for (const [label, change] of [
+    ['unknown import type', { usage: 'fixed' }],
+    ['unknown circuit', { circuit: 'any' }],
+    ['local time without offset', { at: '2027-01-01T12:00:00' }],
+    ['unsupported consent', { gridCharging: true }],
+    ['negative reward', { zerohero: { rewardPercent: -1 } }],
+    ['fractional reward', { zerohero: { rewardPercent: 99.5 } }],
+    ['excess reward', { zerohero: { rewardPercent: 101 } }],
+  ] as const) {
+    it('rejects ' + label, () => {
+      assert.throws(() => request.parse({ ...createRequest(), ...change }), { name: 'ZodError' })
+    })
+  }
+
+  for (const [field, value] of [
+    ['usableKWh', 0],
+    ['inverterKW', 100.01],
+    ['solarKW', 1.001],
+    ['solarKW', NaN],
+  ] as const) {
+    it('rejects ' + field + ' = ' + value, () => {
+      assert.throws(() => request.parse(createRequest({ home: { [field]: value } })), {
+        name: 'ZodError',
+      })
+    })
+  }
+
+  it('ignores retained sizes and strategy when both systems are removed', () => {
+    const q = request.parse(
+      createRequest({
+        home: { solar: false, battery: false, solarKW: 10, usableKWh: 32 },
+        strategy: 'maximise-earnings',
+      }),
+    )
+    const settings = example(q)
+    assert.equal(settings.solarKW, 0)
+    assert.equal(settings.usableKWh, 0)
+    assert.equal(settings.strategy, null)
+  })
+})
+
+describe('Refill after serving the home', () => {
+  // With 4.7 kW heating the 6 kW connection has 5.2 kWh left over four hours.
+  // 5.2 × 0.9025 supplies 4.693 kWh. The other 7.307 kWh can be bought directly
+  // at 40c or replaced with stored energy only below 36.1c per input kWh.
+  for (const [shoulder, deliveredWh] of [
+    ['0.361000000000000001', 4693n],
+    ['0.361', 4693n],
+    ['0.360999999999999999', 12000n],
+  ] as const) {
+    it(`delivers ${deliveredWh} Wh at $${shoulder} per shoulder kWh`, () => {
+      const q = request.parse(
+        createRequest({ home: { solar: false, usableKWh: 32 }, strategy: 'balanced' }),
+      )
+      const sample = household(example(q), 5)
+      const terms = freeWindow()
+      const result = day(
+        { ...terms, purchases: { ...terms.purchases!, shoulder } },
+        sample,
+        true,
+        '2027-06-12',
+      )
+
+      assert.ok(!result.hold)
+      assert.equal(result.freeCharge, 5200n * (kWh / 1000n))
+      assert.equal(result.delivered, deliveredWh * (kWh / 1000n))
+      if (deliveredWh === 4693n) assert.equal(result.paidCharge, 0n)
+    })
+  }
+
+  it('keeps solar for home use when grid charging and stored sales are declined', () => {
+    const q = request.parse(
+      createRequest({
+        home: { solarKW: 10, usableKWh: 32 },
+        strategy: 'maximise-earnings',
+        gridCharging: 'decline',
+        storedSales: 'decline',
+      }),
+    )
+    const settings = example(q)
+    // June: 19.5 kWh generated. Two 1.95 kWh shoulder hours can be stored.
+    const winter = household(settings, 5)
+    assert.equal(winter.midday, 3200n * (kWh / 1000n))
+    assert.equal(winter.solarCharge, 3900n * (kWh / 1000n))
+    assert.equal(winter.needed, 0n)
+    const summer = household(settings, 0)
+    assert.ok(summer.available > 0n)
+    assert.equal(summer.offered, 0n)
+    assert.ok(summer.direct > 0n)
+  })
 })

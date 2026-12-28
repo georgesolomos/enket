@@ -68,6 +68,11 @@ describe('Published evidence and screening', () => {
         solarFeedInTariff: [
           {
             ...example.electricityContract.solarFeedInTariff[0],
+            timeVaryingTariffs:
+              example.electricityContract.solarFeedInTariff[0]!.timeVaryingTariffs.map((band) => ({
+                ...band,
+                period: 'PRIVATE reset wording',
+              })),
             description: 'PRIVATE',
             scheme: 'PRIVATE',
           },
@@ -94,6 +99,7 @@ describe('Published evidence and screening', () => {
     assert.equal(pending.screen.benefits[1]!.status, 'needs-confirmation')
     assert.equal(pending.evidence.unverifiedTerms[0]!.kind, 'inclusive-export')
     assert.equal(pending.evidence.freeImport.length, 1)
+    assert.equal(pending.evidence.exports.bands[0]?.period, 'unrecognised')
     assert.ok(pending.screen.effort.some((f) => f.kind === 'events'))
     const declined = comparison.rows[1]!
     assert.equal(declined.screen.plan.status, 'eligible')

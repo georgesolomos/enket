@@ -4,36 +4,8 @@ import { datedResult } from './dated.ts'
 import { evaluate } from './recurring.ts'
 import { filterOffers } from './filters.ts'
 import { catalogue, release, type Catalogue } from './catalogue.ts'
-import { aud, days, example, household, request, storedSaleVeto, type HomeRequest } from './day.ts'
-
-type AnnualRow = {
-  annual: bigint | null
-  result: { facts: { key: string }; annualAUD: ReturnType<typeof evaluate>['result']['annualAUD'] }
-}
-
-// Keep the pin independent of search, eligibility and automatic suggestions.
-// An expired or replaced revision cannot fall through to a namesake.
-function reference(q: HomeRequest, c: Catalogue, rows: AnnualRow[]) {
-  const key = q.current
-  if (!key) return null
-  const held = (...reasons: string[]) => ({ key, status: 'held' as const, reasons })
-  if (q.home.postcode !== c.postcode) return held('unsupported-postcode')
-  const pinned = rows.find((row) => row.result.facts.key === key)
-  if (!pinned)
-    return held(
-      c.versions.some((v) => v.key === key) ? 'outside-effective-dates' : 'missing-revision',
-    )
-  const { annualAUD } = pinned.result
-  if (annualAUD.status === 'held') return held(...annualAUD.reasons)
-  if (q.circuit === 'yes') return held('controlled-load')
-
-  const savingsAUD: Record<string, string> = {}
-  for (const row of rows) {
-    if (row === pinned || row.annual === null) continue
-    savingsAUD[row.result.facts.key] = aud(pinned.annual! - row.annual)
-  }
-  return { key, status: 'indicative' as const, annualAUD: annualAUD.value, savingsAUD }
-}
+import { reference } from './reference.ts'
+import { days, example, household, request, storedSaleVeto, type HomeRequest } from './day.ts'
 
 export function compareHome(source: Catalogue, input: HomeRequest) {
   const c = catalogue.parse(source)

@@ -147,12 +147,4 @@ describe('General import rates and controlled load', () => {
     ])
     assert.deepEqual(r.free4, { period: 'review', keys: [] })
   })
-
-  it('rejects unfamiliar filter choices instead of broadening the search', () => {
-    const c = pilot()
-    for (const change of [{ usage: 'fixed' }, { circuit: 'any' }])
-      assert.throws(() => compareHome(c, Object.assign(createRequest(), change)), {
-        name: 'ZodError',
-      })
-  })
 })

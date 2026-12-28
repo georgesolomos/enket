@@ -1,10 +1,10 @@
 import { fixedSingleRate, type Offer } from './catalogue.ts'
 import type { request } from './day.ts'
-import type { evaluate } from './recurring.ts'
 
 type Query = ReturnType<typeof request.parse>
-type Row = ReturnType<typeof evaluate>
-type Candidate = Pick<Row, 'annual' | 'winter'> & { key: string; controlledLoad: boolean }
+type Costs = { annual: bigint | null; winter: bigint | null }
+type Row = Costs & { result: { facts: Offer; exclusions: string[] } }
+type Candidate = Costs & { key: string; controlledLoad: boolean }
 type Reason = 'usage' | 'circuit' | 'equipment-excluded' | 'no-solar-or-battery-action'
 
 // Use the verified general import model. Neither a timed export credit nor

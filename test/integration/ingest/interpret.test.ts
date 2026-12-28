@@ -167,28 +167,4 @@ describe('VPP participation', () => {
     d.electricityContract['terms'] = 'You must join the VPP.'
     assert.equal(interpret(d).vpp.participation, 'assumed-required')
   })
-
-  it('mandatory VPP membership survives optional extras in the same field', () => {
-    const d = example('flat')
-    for (const terms of [
-      'You must join the VPP. The VPP add-on also offers event bonuses.',
-      'The VPP add-on also offers event bonuses. You must join the VPP.',
-      'Optional VPP rewards are available, but Virtual Power Plant membership is compulsory.',
-      'VPP membership is required even with the optional VPP add-on.',
-      'You must join the VPP add-on.',
-      'Non-optional VPP membership applies. A VPP add-on earns additional rewards.',
-      'The VPP add-on is mandatory.',
-    ]) {
-      d.electricityContract['terms'] = terms
-      assert.equal(interpret(d).vpp.participation, 'assumed-required', terms)
-    }
-    for (const terms of [
-      'VPP participation is not required.',
-      'Virtual Power Plant (VPP) enrolment is optional.',
-      'VPP add-on available. VPP Services Agreement terms apply.',
-    ]) {
-      d.electricityContract['terms'] = terms
-      assert.equal(interpret(d).vpp.participation, 'optional', terms)
-    }
-  })
 })

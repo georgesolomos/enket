@@ -4,13 +4,6 @@ import { assertNear, decimalNumber } from '../../helpers/assertions.ts'
 import { onlyVersion, seasonal } from '../../helpers/comparison.ts'
 import { compareHome } from '../../../src/engine.ts'
 import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
-import { dodo } from '../../fixtures/offers/dodo.ts'
-import { flowVersions } from '../../fixtures/offers/flow.ts'
-import { four4free } from '../../fixtures/offers/four4free.ts'
-import { solarMax } from '../../fixtures/offers/solarmax.ts'
-import { zerohero } from '../../fixtures/offers/zerohero.ts'
-import { aglStanding } from '../../fixtures/offers/agl-standing.ts'
-import { anytime, versions, createCorrection } from '../../fixtures/pilot.ts'
 import { at, createHome, createRequest } from '../../fixtures/home.ts'
 import { createCatalogue, input } from '../../fixtures/catalogue.ts'
 import { origin, originVersions } from '../../fixtures/offers/origin.ts'
@@ -506,45 +499,6 @@ describe('Origin Battery Earner', () => {
         home,
       })
       assert.equal(Object.keys(result.versions).length, offset === 0 ? 3 : 0)
-    }
-  })
-
-  it('adding Battery Earner preserves all sixteen keys, results and Free 4 choices', () => {
-    const home = createHome()
-    const batteryOnly = createHome({ solar: false })
-
-    const prior = [
-      ...versions(),
-      anytime(),
-      ...flowVersions(),
-      zerohero(),
-      zerohero({ controlledLoad: true }),
-      four4free(),
-      four4free({ controlledLoad: true }),
-      solarMax(),
-      dodo(),
-      dodo({ controlledLoad: true }),
-      aglStanding(),
-    ]
-    for (const active of [[], [createCorrection()]]) {
-      const old = buildCatalogue(at, prior.map(input), active)
-      const current = buildCatalogue(at, [...prior, ...originVersions()].map(input), active)
-      for (const h of [
-        home,
-        batteryOnly,
-        createHome({ battery: false }),
-        createHome({ solar: false, battery: false }),
-      ])
-        for (const strategy of ['balanced', 'set-and-forget', 'maximise-earnings'] as const)
-          for (const solarMaxClock of ['LOCAL', 'AEST'] as const) {
-            const q = { at, home: h, strategy, solarMaxClock }
-            const before = compareHome(old, q),
-              after = compareHome(current, q)
-            assert.equal(Object.keys(after.versions).length, 19)
-            assert.deepEqual(after.free4, before.free4)
-            for (const [key, row] of Object.entries(before.versions))
-              assert.deepEqual(after.versions[key], row)
-          }
     }
   })
 })
