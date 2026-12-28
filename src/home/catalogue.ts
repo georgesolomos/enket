@@ -535,7 +535,15 @@ const radian = dated
   )
 export type RadianVersion = z.infer<typeof radian>
 
-export const dailyEndpoint = z.enum(['alinta', 'covau', 'future-x', 'globird', 'lumo', 'powershop'])
+export const dailyEndpoint = z.enum([
+  '1st-energy',
+  'alinta',
+  'covau',
+  'future-x',
+  'globird',
+  'lumo',
+  'powershop',
+])
 const allWeek = z.tuple([
   z.literal('MON'),
   z.literal('TUE'),

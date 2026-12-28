@@ -235,6 +235,14 @@ describe('Lumo primary-load reviews', () => {
 
 for (const { general, controlled, plainId, controlledId, plainUpdate, controlledUpdate } of [
   {
+    general: dailyFixtures.firstEnergyGeneral,
+    controlled: dailyFixtures.firstEnergyControlled,
+    plainId: '1ST1123336SRE1@EME',
+    controlledId: '1ST1166240SRE1@EME',
+    plainUpdate: '2026-06-30T14:06:55.093Z',
+    controlledUpdate: '2026-09-08T05:03:22.533Z',
+  },
+  {
     general: dailyFixtures.alintaGeneral,
     controlled: dailyFixtures.alinta,
     plainId: 'ALI1138360SRE2@EME',
@@ -304,6 +312,70 @@ for (const { general, controlled, plainId, controlledId, plainUpdate, controlled
   })
 }
 
+describe('1st Energy standing offers', () => {
+  const general = dailyFixtures.firstEnergyGeneral
+  const controlled = dailyFixtures.firstEnergyControlled
+
+  it('adds the separate circuit in September and keeps its 2026 dates off general use', () => {
+    const offer = dailyOffer(controlled)
+    Object.assign(offer.electricityContract.controlledLoad![0]!, {
+      startDate: '2026-01-01',
+      endDate: '2026-12-31',
+    })
+    const catalogue = createCatalogue(offer, dailyOffer(general))
+    const idsAt = (at: string) =>
+      Object.values(compareHome(catalogue, createRequest({ at })).versions)
+        .map((row) => row.facts.planId)
+        .sort()
+
+    assert.deepEqual(idsAt('2026-06-30T23:59:59.999Z'), [])
+    assert.deepEqual(idsAt('2026-07-01T00:00:00Z'), ['1ST1123336SRE1@EME'])
+    assert.deepEqual(idsAt('2026-09-07T23:59:59.999Z'), ['1ST1123336SRE1@EME'])
+    const both = ['1ST1123336SRE1@EME', '1ST1166240SRE1@EME']
+    assert.deepEqual(idsAt('2026-09-08T00:00:00Z'), both)
+    assert.deepEqual(idsAt('2027-06-12T00:00:00Z'), both)
+  })
+
+  it('rejects a new eligibility condition even with a matching meter list', () => {
+    const offer = dailyOffer(general)
+    offer.electricityContract.eligibility = [{ type: 'EXISTING_SMART_METER' }]
+    assert.throws(() => createCatalogue(offer), /Unreviewed daily requirements/)
+  })
+
+  it('keeps the refill when two feed-in entries cannot establish a flat credit', () => {
+    const offer = dailyOffer(general)
+    const credit = (volume: number, unitPrice: string) => ({
+      payerType: 'RETAILER',
+      scheme: 'OTHER',
+      tariffUType: 'singleTariff',
+      singleTariff: { period: 'P1Y', rates: [{ measureUnit: 'KWH', volume, unitPrice }] },
+    })
+    Object.assign(offer.electricityContract, {
+      solarFeedInTariff: [credit(5, '0.01'), credit(0, '0.001')],
+    })
+    const result = compareHome(createCatalogue(offer), createRequest())
+    const row = onlyChargingVersion(result)
+
+    assert.deepEqual(row.facts.retailer, { basis: 'unresolved', reason: 'ambiguous-retailer' })
+    const { monday } = row.datedExamples
+    assert.equal(monday.status, 'indicative')
+    assert.equal(monday.firstChargeKWh, '9.396398891967')
+  })
+
+  it('retains the physical limit but holds sharing if an incentive appears', () => {
+    const offer = dailyOffer(controlled)
+    offer.electricityContract.incentives = [{ description: 'Appliances only' }]
+    const result = compareHome(createCatalogue(offer), createRequest({ home: batteryOnly }))
+    const { saturday } = onlyChargingVersion(result).datedExamples
+
+    assert.equal(saturday.status, 'held')
+    assert.equal(saturday.reason, 'shared-daily-tier')
+    assert.ok('physicalInputKWh' in saturday)
+    assert.equal(saturday.physicalInputKWh, '3.9')
+    assert.ok(!('firstChargeKWh' in saturday))
+  })
+})
+
 describe('Daily access and limits', () => {
   it('keeps meter lists, separate circuits, prices and conditions with their revisions', () => {
     const catalogue = createCatalogue(...Object.values(dailyFixtures).map(dailyOffer))
@@ -314,6 +386,8 @@ describe('Daily access and limits', () => {
     const meters = ['Type 4', 'Type 4a']
     const withFive = [...meters, 'Type 5']
     const expected = {
+      '1ST1123336SRE1@EME': [meters, 0, '0.17875', ['meter']],
+      '1ST1166240SRE1@EME': [meters, 1, '0.17875', ['meter', 'controlled-load-dates']],
       'ALI1138360SRE2@EME': [
         withFive,
         0,
@@ -367,7 +441,7 @@ describe('Daily access and limits', () => {
         ['smart-meter', 'network-tariff', 'qualifications'],
       ],
     } as const
-    assert.equal(Object.keys(result.versions).length, 12)
+    assert.equal(Object.keys(result.versions).length, 14)
     assert.deepEqual(result.free4, { period: 'review', keys: [] })
     for (const [planId, [types, blocks, tail, checks]] of Object.entries(expected)) {
       const version = catalogue.versions.find((v) => v.planId === planId)
@@ -414,12 +488,14 @@ describe('Daily access and limits', () => {
     const catalogue = createCatalogue(...Object.values(dailyFixtures).map(dailyOffer))
     const before = compareHome(catalogue, createRequest({ at: '2027-06-29T23:59:59.999Z' }))
     const end = compareHome(catalogue, createRequest({ at: '2027-06-30T00:00:00Z' }))
-    assert.equal(Object.keys(before.versions).length, 12)
+    assert.equal(Object.keys(before.versions).length, 14)
     assert.deepEqual(
       Object.values(end.versions)
         .map((r) => r.facts.planId)
         .sort(),
       [
+        '1ST1123336SRE1@EME',
+        '1ST1166240SRE1@EME',
         'ALI1138360SRE2@EME',
         'ALI1138361SRE2@EME',
         'COV1117999SRE1@EME',
@@ -456,6 +532,7 @@ describe('Daily access and limits', () => {
 
 describe('Daily evidence boundaries', () => {
   for (const [fixture, wrongType] of [
+    [dailyFixtures.firstEnergyControlled, 'timeOfUseRates'],
     [dailyFixtures.alinta, 'singleRate'],
     [dailyFixtures.lumoSRCL, 'timeOfUseRates'],
     [dailyFixtures.lumoTUCL, 'singleRate'],

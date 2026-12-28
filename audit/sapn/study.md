@@ -40,9 +40,9 @@ These are original collection observations. The window count misses Ezi Peak's c
 
 Run `--dated` to measure the [dated and managed selections](../../test/fixtures/archived.ts) separately from the frozen results below. It uses only the pinned SA archive. The [driver](study.mjs) checks that every selected revision is in the 90, outside the recurring set and present in the household result. It compares the dated outcomes, availability, checks, meters, circuits, controlled-load block counts and charging windows with portable fixtures. Capture keys and unrelated prices differ.
 
-**35 of 90** now have an explained household outcome. **33** have a household example. Seventeen are recurring and sixteen are dated. Fourteen dated charging examples have an indicative Saturday split, [FREELUNCH](../p9-classification.md#freelunch-hours-review) has physical limits only and one compares sale dates. The two [managed subscriptions](../p9-classification.md#managed-subscription-review) explain why a daily comparison is unsupported. The other 55 have audit evidence only. Seasonal and annual counts, confirmed permissions and priced bills are unchanged.
+**37 of 90** now have an explained household outcome. **35** have a household example. Seventeen are recurring and eighteen are dated. Sixteen dated charging examples have an indicative Saturday split, [FREELUNCH](../p9-classification.md#freelunch-hours-review) has physical limits only and one compares sale dates. The two [managed subscriptions](../p9-classification.md#managed-subscription-review) explain why a daily comparison is unsupported. The other 53 have audit evidence only. Seasonal and annual counts, confirmed permissions and priced bills are unchanged.
 
-Count the [nine exact discovery matches](coverage.md#nine-exact-matches-to-the-26-december-study) once each, then Lumo SR, SRCL and TUCL, FREELUNCH and the general-only GloBird, Alinta and Powershop revisions. SR adds an exact reference. SRCL, TUCL and the three general-only additions each give a circuit choice without changing the general-use timer or refill. The [paired tests](../../test/integration/home/daily.test.ts) cover both input orders, swapped circuits and GloBird’s exclusive expiry.
+Count the [nine exact discovery matches](coverage.md#nine-exact-matches-to-the-26-december-study) once each, then Lumo SR, SRCL and TUCL, FREELUNCH, the general-only GloBird, Alinta and Powershop revisions and the [1st Energy pair](#1st-energy-standing-pair). SR adds an exact reference. SRCL, TUCL and the three general-only additions each give a circuit choice without changing the general-use timer or refill. The [paired tests](../../test/integration/home/daily.test.ts) cover both input orders, swapped circuits and GloBird’s exclusive expiry.
 
 ### Review effort for daily additions
 
@@ -81,6 +81,25 @@ All three separate blocks list `2024-07-01` and `9999-12-31` as their date bound
 **Engineering** · At `7c904d2`, [dailyTerms](../../src/ingest/daily.ts) expected `singleRate` on all three blocks even with the correct incentive review. The separate refactor in `40c4295` took about two minutes through verification. It checks each block’s declared type against the [exact revision](../../src/home/daily.ts). The worker independently checks circuit presence and count. Private inspection of an unselected shape grants no catalogue admission. The previous 36-version portable catalogue and 108 comparisons matched exactly.
 
 Adding TUCL then took about 35 seconds through the expanded replay and about 15 seconds more through the remaining checks. One revision, one fixture, one selection, independent [incentive reviews](../p9-classification.md#lumo-incentive-review) and ten [portable cases](../../test/integration/home/daily.test.ts). The schedule above is an archive observation. Recheck it on refresh. The projection checks block types and count only for this separate usage. No controlled-load pricing, change to the general-use calculation or new response fields.
+
+### 1st Energy standing pair
+
+**Which reference covers a separate hot water circuit?** Only 1ST1166240SRE1@EME. Its single-rate block lists $0.20227/kWh for 1 January through 31 December 2026. Confirm the dates and price before counting on it next winter. It supplies no extra free energy. The June 2027 [heating example](../../src/home/README.md#daily-24-kwh-windows) assumes that circuit draws nothing during the window. Both references leave 3.9 kWh for charging, or zero with a grid veto. The 10 kW solar and 32 kWh battery example needs about 9.3964 kWh of grid input on either.
+
+**Evidence review** · On 28 December 2026, about 13 seconds from inspecting both pinned records through the initial rejection and review of the daily assumptions. Every listing field matched its hashed detail for residential standing electricity on SA Power Networks at 5000. Both list Type 4 and 4a meters. Neither supplies an eligibility array, incentive, extra qualification or offer end. Access and charging rights need confirmation.
+
+| Exact reference | Updated UTC | Effective from UTC | Separate circuit |
+| --- | --- | --- | --- |
+| 1ST1123336SRE1@EME | 2026-06-30 14:06:55.093 | 2026-07-01 00:00 | None listed |
+| 1ST1166240SRE1@EME | 2026-09-08 05:03:22.533 | 2026-09-08 00:00 | One single-rate block |
+
+The contracts differ only in pricing model and the separate block. The January–December bands cover every day in local time. The first 24 kWh from noon to 3 pm is zero, then $0.17875/kWh. The P1D field supports a daily example. No additional wording confirms a shared reset or house-first allocation. Keep both conditional and infer no regulated minimum. The archived rates for general use are $0.17875/kWh at 10 am–noon and 3–4 pm, $0.31973/kWh at midnight–6 am and $0.53492/kWh at 6–10 am and 4 pm–midnight. Supply lists $1.6368/day.
+
+Check connection, disconnection, dishonour, paper bill and possible additional fees. Two retailer feed-in entries describe daily tiers around 5 kWh but both use P1Y and the second lists zero volume. [Credit resolution](../../src/ingest/credits.ts) returns `ambiguous-retailer`. Neither a flat credit nor a bill follows. Recheck all terms on refresh.
+
+**Engineering** · About 45 seconds from the decision through the first expanded replay and another minute through portable and archive verification, excluding handover and commit. At `4bf35c6` both records reached [dailyTerms](../../src/ingest/daily.ts) and failed the [endpoint list](../../src/home/catalogue.ts). Adding `1st-energy` alone let both project privately. Both still failed catalogue validation until the [two exact entries](../../src/home/daily.ts) were added. The controlled entry carries a `controlled-load-dates` reminder. It records the review finding for this revision. The projection checks block type and count only. Keep its dates separate from offer availability.
+
+Two [fixtures](../../test/fixtures/offers/daily.ts), two [study selections](../../test/fixtures/archived.ts) and 13 [portable cases](../../test/integration/home/daily.test.ts) exercise the pair. A January tariff previously implied an existing smart meter condition in the fixture. The two facts now vary independently. A new eligibility condition stops projection and a new incentive holds the split. No new retailer branch, calculation or response field was needed. Rebuild the worker and catalogue together. This result covers a familiar schedule without additional access or incentive terms.
 
 ## What could a home compare?
 

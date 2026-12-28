@@ -52,6 +52,8 @@ export function studyDatedInputs() {
     input(dailyOffer(dailyFixtures.powershopGeneral)),
     input(dailyOffer(dailyFixtures.lumoSRCL)),
     input(dailyOffer(dailyFixtures.lumoTUCL)),
+    input(dailyOffer(dailyFixtures.firstEnergyGeneral)),
+    input(dailyOffer(dailyFixtures.firstEnergyControlled)),
   ]
 }
 

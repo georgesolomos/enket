@@ -9,6 +9,8 @@ export type DailyFixture = {
   end?: string
   tail: string
   blocks: number
+  calendarYear?: boolean
+  existingSmartMeter?: boolean
   primaryLoadSha256?: string
 }
 
@@ -16,6 +18,8 @@ export type DailyFixture = {
 // positive rates elsewhere. Each separate circuit stays outside general use.
 export const discoveryDailyFixtures = {
   alinta: {
+    calendarYear: true,
+    existingSmartMeter: true,
     endpoint: 'alinta',
     planId: 'ALI1138361SRE2@EME',
     lastUpdated: '2026-07-09T05:07:16.178Z',
@@ -24,6 +28,8 @@ export const discoveryDailyFixtures = {
     blocks: 3,
   },
   covau: {
+    calendarYear: true,
+    existingSmartMeter: true,
     endpoint: 'covau',
     planId: 'COV1117999SRE1@EME',
     lastUpdated: '2026-06-30T14:06:51.067Z',
@@ -59,6 +65,7 @@ export const discoveryDailyFixtures = {
     blocks: 0,
   },
   powershop: {
+    existingSmartMeter: true,
     endpoint: 'powershop',
     planId: 'PSH1221650SRE1@EME',
     lastUpdated: '2026-12-09T14:05:25.109Z',
@@ -70,7 +77,27 @@ export const discoveryDailyFixtures = {
 
 export const dailyFixtures = {
   ...discoveryDailyFixtures,
+  firstEnergyGeneral: {
+    endpoint: '1st-energy',
+    planId: '1ST1123336SRE1@EME',
+    lastUpdated: '2026-06-30T14:06:55.093Z',
+    start: '2026-07-01',
+    calendarYear: true,
+    tail: '0.17875',
+    blocks: 0,
+  },
+  firstEnergyControlled: {
+    endpoint: '1st-energy',
+    planId: '1ST1166240SRE1@EME',
+    lastUpdated: '2026-09-08T05:03:22.533Z',
+    start: '2026-09-08',
+    calendarYear: true,
+    tail: '0.17875',
+    blocks: 1,
+  },
   alintaGeneral: {
+    calendarYear: true,
+    existingSmartMeter: true,
     endpoint: 'alinta',
     planId: 'ALI1138360SRE2@EME',
     lastUpdated: '2026-07-09T05:07:16.348Z',
@@ -115,6 +142,7 @@ export const dailyFixtures = {
     blocks: 3,
   },
   powershopGeneral: {
+    existingSmartMeter: true,
     endpoint: 'powershop',
     planId: 'PSH1221614SRE1@EME',
     lastUpdated: '2026-12-09T14:05:24.322Z',
@@ -133,7 +161,6 @@ export function dailyOffer(fixture: DailyFixture) {
     controlledLoad: blocks > 0,
     fairUseExampleKWh: null,
   }
-  const january = endpoint === 'alinta' || endpoint === 'covau'
   const meterTypes = ['Type 4']
   if (endpoint !== 'globird') meterTypes.push('Type 4a')
   if (endpoint === 'alinta' || endpoint === 'powershop') meterTypes.push('Type 5')
@@ -149,8 +176,7 @@ export function dailyOffer(fixture: DailyFixture) {
     electricityContract: {
       timeZone: endpoint === 'covau' ? 'AEST' : 'LOCAL',
       meterTypes,
-      eligibility:
-        january || endpoint === 'powershop' ? [{ type: 'EXISTING_SMART_METER' }] : undefined,
+      eligibility: fixture.existingSmartMeter ? [{ type: 'EXISTING_SMART_METER' }] : undefined,
       pricingModel: blocks ? 'TIME_OF_USE_CONT_LOAD' : 'TIME_OF_USE',
       controlledLoad: blocks
         ? Array.from({ length: blocks }, () => ({
@@ -163,8 +189,8 @@ export function dailyOffer(fixture: DailyFixture) {
           : undefined,
       tariffPeriod: [
         {
-          startDate: january ? '01-01' : '07-01',
-          endDate: january ? '12-31' : '06-30',
+          startDate: fixture.calendarYear ? '01-01' : '07-01',
+          endDate: fixture.calendarYear ? '12-31' : '06-30',
           rateBlockUType: 'timeOfUseRates',
           timeOfUseRates: [
             noon,

@@ -133,7 +133,7 @@ describe('Dated weekend comparisons', () => {
     assert.equal(after.version, 16)
     assert.throws(() => compareHome(Object.assign({}, mixed, { schema: 'home-15' }), q))
     assert.throws(() => compareHome(Object.assign({}, mixed, { rulesId: 'adelaide-15' }), q))
-    assert.equal(Object.keys(after.versions).length, 35)
+    assert.equal(Object.keys(after.versions).length, 37)
     for (const [key, prior] of Object.entries(before.versions))
       assert.deepEqual(after.versions[key], prior)
     assert.deepEqual(after.quote, before.quote)
