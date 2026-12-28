@@ -205,9 +205,13 @@ const juneWindow = z.strictObject({
 })
 
 export function juneDiversion(input: HomeRequest, hours: z.infer<typeof juneWindow>) {
+  return diversion(example(request.parse(input)), hours)
+}
+
+export function diversion(settings: Settings, hours: z.infer<typeof juneWindow>) {
   const { assumedDailyKWh, ...local } = juneWindow.parse(hours)
-  const day = opportunity(example(request.parse(input)), local, 6, winterMiddayKW)
-  const { settings, f, timedRoom, house } = day
+  const day = opportunity(settings, local, 6, winterMiddayKW)
+  const { f, timedRoom, house } = day
   const facts = {
     ...local,
     assumedDailyKWh,

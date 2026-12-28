@@ -340,9 +340,20 @@ const invalidTimer = structuredClone(mixed)
 invalidTimer.versions.find((v) => v.family === 'seasonal-timer').listedWindows[1].until = '15:00'
 const invalidGap = structuredClone(mixed)
 invalidGap.versions.find((v) => v.family === 'easyev').retailer.outsideAUDPerKWh = '0.00'
-const invalidCases = [invalidCatalogue, invalidMeter, invalidSplit, invalidTimer, invalidGap].map(
-  (catalogue) => [catalogue, both],
-)
+const invalidLink = structuredClone(mixed)
+invalidLink.versions.find((v) => v.planId === 'AGL1175228MRE2@EME').freeWindow.hoursHold = null
+const invalidBalance = structuredClone(mixed)
+invalidBalance.versions.find((v) => v.planId === 'ORI1202136MRE1@EME').retailer.outsideAUDPerKWh =
+  '0.02'
+const invalidCases = [
+  invalidCatalogue,
+  invalidMeter,
+  invalidSplit,
+  invalidTimer,
+  invalidGap,
+  invalidLink,
+  invalidBalance,
+].map((catalogue) => [catalogue, both])
 for (const args of invalidCases) assert.throws(() => compareHome(...args), { name: 'ZodError' })
 const missingTail = dailyOffer(dailyFixtures.covau)
 missingTail.electricityContract.tariffPeriod[0].timeOfUseRates[0].rates.pop()

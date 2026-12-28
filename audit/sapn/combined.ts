@@ -12,7 +12,7 @@ const date = '2027-06-12'
 export type CombinedReview = Revision & {
   product: 'three-for-free' | 'battery-charge' | '4free' | '4free-ev'
 }
-const reviews: readonly CombinedReview[] = [
+export const combinedReviews: readonly CombinedReview[] = [
   ...batteryChargeReviews,
   {
     product: 'three-for-free',
@@ -110,7 +110,7 @@ export function combinedEvidence(
     resets: ReturnType<typeof resetEvidence>
     volume: ReturnType<typeof volumeEvidence>
   },
-  register: readonly CombinedReview[] = reviews,
+  register: readonly CombinedReview[] = combinedReviews,
 ) {
   const p = item.offer.interpretation
   if (!p.freeImport.length || !p.timedExport.length) return null

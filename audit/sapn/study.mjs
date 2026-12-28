@@ -13,6 +13,7 @@ import { hasWindow, population } from '../discovery/population.ts'
 import { amberReviews } from './amber.ts'
 import { lumoPrimaryLoad } from './regional.ts'
 import { solarSharerReviews } from './solar-sharer.ts'
+import { combinedReviews } from './combined.ts'
 import { exportReviews } from './surplus.ts'
 import { subscriptionReviews } from './volume.ts'
 import { loadStudy, studyCoverage } from './study.ts'
@@ -588,11 +589,13 @@ if (process.argv.includes('--dated')) {
       }[planId]
     }
     if (endpoint === 'lumo') reviewed.primaryLoadSha256 = lumoPrimaryLoad[planId]
-    if (selection.family === 'easyev') {
-      assert.equal(row.surplus.product, 'easyev')
-      const pin = exportReviews.find(
+    if (selection.family === 'easyev' || selection.family === 'linked-sale') {
+      const linked = selection.family === 'linked-sale'
+      const product = linked ? row.combined.product : row.surplus.product
+      assert.ok(product)
+      const pin = (linked ? combinedReviews : exportReviews).find(
         (r) =>
-          r.product === 'easyev' &&
+          r.product === product &&
           r.endpoint === endpoint &&
           r.planId === planId &&
           r.lastUpdated === lastUpdated &&
@@ -795,6 +798,36 @@ if (process.argv.includes('--dated')) {
       }
     }
   }
+  const linked = rows.filter((r) => r.exampleKind === 'linked-sale')
+  assert.equal(linked.length, 5)
+  for (const row of linked) {
+    const audit = featured.find((r) => r.planId === row.planId).combined
+    assert.equal(row.gridPermission, 'unknown')
+    assert.equal(row.datedExamples.june.retailerBatteryCharging, 'product-guidance')
+    const { charging, spareSale, alternatives, balance } = row.datedExamples.june
+    assert.equal(balance, audit.exportOnly.balance)
+    assert.equal(spareSale.status, 'indicative')
+    assert.equal(spareSale.cases.length, audit.exportOnly.cases.length)
+    for (const [index, expected] of audit.exportOnly.cases.entries()) {
+      const actual = spareSale.cases[index]
+      assert.equal(actual.directAUDPerKWh, expected.directAUDPerKWh)
+      assert.equal(actual.remainingWh, expected.remainingWh)
+      for (const field of ['directCreditAUD', 'storedCreditAUD', 'shiftGainAUD'])
+        assert.equal(actual[field], expected.comparison[field])
+    }
+    if (audit.reason) {
+      assert.equal(charging.reason, 'conflicting-hours')
+      assert.equal(charging.conditional, null)
+      assert.equal(alternatives.reason, audit.reason)
+      assert.deepEqual(alternatives.cases, [])
+    } else {
+      const { status, cases, ...flows } = alternatives
+      assert.equal(status, 'indicative')
+      assert.deepEqual(flows, audit.samples.solar10)
+      assert.deepEqual(cases, spareSale.cases)
+      assert.equal(charging.conditional.firstChargeKWh, flows.keep.gridForHomeKWh)
+    }
+  }
   const unsupported = rows.filter((r) => r.status === 'unsupported')
   assert.deepEqual(
     unsupported.map((r) => [r.planId, r.timedControlledLoadBlocks]),
@@ -812,7 +845,9 @@ if (process.argv.includes('--dated')) {
   console.log({
     windows: featured.length,
     recurring,
-    dated: charging.length + sales.length + timers.length,
+    dated: charging.length + sales.length + timers.length + linked.length,
+    linked: linked.length,
+    linkedWithRefill: linked.filter((r) => r.datedExamples.june.alternatives.evening).length,
     heldTimers: timers.length,
     unsupported: unsupported.length,
     charging: charging.length,

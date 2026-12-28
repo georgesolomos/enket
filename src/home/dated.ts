@@ -3,8 +3,9 @@ import { localWindow } from './calendar.ts'
 import { inSeason } from '../rates.ts'
 import type { DatedVersion, ChargingVersion, SurplusVersion, TimerVersion } from './catalogue.ts'
 import { dailyRevision } from './daily.ts'
-import { storedSaleVeto, type Settings } from './day.ts'
-import { surplusKWh } from './surplus.ts'
+import type { Settings } from './day.ts'
+import { linkedChecks, linkedExample } from './linked.ts'
+import { storedSaleHold, surplusKWh } from './surplus.ts'
 import { chargingDay, chargingPair } from './midday.ts'
 import { solarSharerReference, solarSharerWindow, type SolarSharerTerms } from './solar-sharer.ts'
 
@@ -155,14 +156,6 @@ function consecutiveDays(
     : { dates, ...facts, status: 'held' as const, reason: splitHold(v) }
 }
 
-function storedSaleHold(settings: Settings) {
-  if (!settings.usableKWh) return 'no-battery'
-  const veto = storedSaleVeto(settings)
-  if (veto) return veto
-  if (settings.usableKWh < settings.reserveKWh + settings.efficiencyEachWay) return 'reserve'
-  return null
-}
-
 // A half hour of spare AC solar after home use, independent of monthly
 // production and dispatch. Storing 1 kWh needs 0.95 kWh above reserve.
 function saleExample(v: SurplusVersion, settings: Settings, date: string) {
@@ -252,6 +245,15 @@ export function datedResult(facts: DatedVersion, settings: Settings) {
     winter: { netAUD: held() },
     annualAUD: held(),
   }
+  if (facts.family === 'linked-sale')
+    return {
+      ...common,
+      facts,
+      exampleKind: 'linked-sale' as const,
+      checks: linkedChecks(facts, settings),
+      directExportPermission: 'unknown',
+      datedExamples: { june: linkedExample(facts, settings, saturday) },
+    }
   if (facts.family === 'seasonal-timer')
     return {
       ...common,

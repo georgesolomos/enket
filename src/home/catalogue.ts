@@ -763,7 +763,141 @@ export const seasonalTimer = dated
     ),
   )
 export type TimerVersion = z.infer<typeof seasonalTimer>
-export type DatedVersion = ChargingVersion | SurplusVersion | TimerVersion
+// A dated market offer can answer both questions independently. Only one
+// reference has an exact hours hold, even though the listings share a title.
+const linkedRevisions = [
+  {
+    endpoint: 'agl',
+    planId: 'AGL1175228MRE2@EME',
+    lastUpdated: '2026-12-09T04:45:24.881Z',
+    start: '2026-12-09',
+    blocks: 0,
+    conflict: true,
+  },
+  {
+    endpoint: 'agl',
+    planId: 'AGL1175233MRE2@EME',
+    lastUpdated: '2026-12-09T04:45:16.513Z',
+    start: '2026-12-09',
+    blocks: 3,
+    conflict: false,
+  },
+  {
+    endpoint: 'agl',
+    planId: 'AGL1175234MRE3@EME',
+    lastUpdated: '2026-12-09T04:45:16.263Z',
+    start: '2026-12-09',
+    blocks: 1,
+    conflict: false,
+  },
+  {
+    endpoint: 'origin',
+    planId: 'ORI1202136MRE1@EME',
+    lastUpdated: '2026-10-02T05:24:00.017Z',
+    start: '2026-10-02',
+    blocks: 0,
+    conflict: false,
+  },
+  {
+    endpoint: 'origin',
+    planId: 'ORI1202137MRE2@EME',
+    lastUpdated: '2026-10-27T02:10:50.030Z',
+    start: '2026-10-27',
+    blocks: 1,
+    conflict: false,
+  },
+]
+const linked = identity.extend({
+  family: z.literal('linked-sale'),
+  offerType: z.literal('MARKET'),
+  effectiveTo: z.null(),
+  controlledLoad: z.boolean(),
+  controlledLoadBlocks: z.union([z.literal(0), z.literal(1), z.literal(3)]),
+  meterTypes: z.tuple([z.literal('Type 4'), z.literal('Type 4a')]),
+  purchases: z.null(),
+  fairUseExampleKWh: z.null(),
+  government: z.tuple([]),
+})
+const linkedWindow = z.strictObject({
+  clock: z.literal('LOCAL'),
+  days: allWeek,
+  until: z.literal('15:00'),
+  firstAUDPerKWh: z.literal('0.00'),
+})
+const linkedFeed = z.strictObject({
+  basis: z.literal('timed'),
+  clock: z.literal('LOCAL'),
+  days: allWeek,
+  until: z.literal('21:00'),
+  period: z.literal('P1Y'),
+})
+export const linkedSale = z
+  .discriminatedUnion('endpoint', [
+    linked.extend({
+      endpoint: z.literal('agl'),
+      inverterOrExportLimitKVAPerPhase: z.literal(10),
+      freeWindow: linkedWindow.extend({
+        from: z.literal('12:00'),
+        period: z.literal('P1D'),
+        listedBlockKWh: z.literal(24),
+        excessAUDPerKWh: z.literal('0.1787'),
+        hoursHold: z
+          .strictObject({
+            reason: z.literal('conflicting-hours'),
+            productFrom: z.literal('11:00'),
+            productUntil: z.literal('14:00'),
+          })
+          .nullable(),
+      }),
+      retailer: linkedFeed.extend({
+        from: z.literal('17:00'),
+        applies: z.strictObject({
+          from: z.literal('2026-10-01'),
+          through: z.literal('9999-12-31'),
+        }),
+        audPerKWh: z.literal('0.15').nullable(),
+        outsideAUDPerKWh: z.literal('0.00').nullable(),
+      }),
+    }),
+    linked.extend({
+      endpoint: z.literal('origin'),
+      freeWindow: linkedWindow.extend({
+        from: z.literal('11:00'),
+        period: z.literal('P1Y'),
+        listedBlockKWh: z.null(),
+        reviewedDailyKWh: z.literal(28),
+        namedExcess: z.strictObject({
+          band: z.literal('Overnight'),
+          audPerKWh: z.literal('0.4627273'),
+        }),
+        hoursHold: z.null(),
+      }),
+      retailer: linkedFeed.extend({
+        from: z.literal('18:00'),
+        applies: z.literal('revision'),
+        audPerKWh: z.literal('0.11').nullable(),
+        listedOutsideAUDPerKWh: z.literal('0.02'),
+        describedOutsideAndExcessAUDPerKWh: z.literal('0.03'),
+        outsideAUDPerKWh: z.null(),
+        billingPeriodAverageKWhPerDay: z.literal(10),
+      }),
+    }),
+  ])
+  .refine((v) =>
+    linkedRevisions.some(
+      (r) =>
+        v.endpoint === r.endpoint &&
+        v.planId === r.planId &&
+        v.lastUpdated === r.lastUpdated &&
+        v.effectiveFrom === r.start + 'T00:00:00.000Z' &&
+        v.controlledLoadBlocks === r.blocks &&
+        v.controlledLoad === Boolean(r.blocks) &&
+        Boolean(v.freeWindow.hoursHold) === r.conflict,
+    ),
+  )
+export type LinkedVersion = z.infer<typeof linkedSale>
+
+export type DatedVersion = LinkedVersion | ChargingVersion | SurplusVersion | TimerVersion
 
 // These general-use bands describe a subscription. Never let a selected
 // revision enter the independent charging or recurring purchase models.
@@ -867,6 +1001,7 @@ const version = z
     daily,
     evMax,
     easyEV,
+    linkedSale,
     seasonalTimer,
     subscription,
   ])
@@ -877,11 +1012,12 @@ const version = z
     (v) => v.family === 'seasonal-timer' || !timerRevisions.some((r) => r.planId === v.planId),
   )
   .refine((v) => v.family === 'easyev' || !easyEVRevisions.some((r) => r.planId === v.planId))
+  .refine((v) => v.family === 'linked-sale' || !linkedRevisions.some((r) => r.planId === v.planId))
   .refine((v) => v.endpoint !== 'amber' || v.family === 'daily-24kWh')
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
-export const release = { schema: 'home-25', rulesId: 'adelaide-25', version: 25 } as const
+export const release = { schema: 'home-26', rulesId: 'adelaide-26', version: 26 } as const
 export const catalogue = z
   .strictObject({
     schema: z.literal(release.schema),

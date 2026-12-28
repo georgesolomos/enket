@@ -2,7 +2,24 @@
 // other uses. Neither route assumes access to the plan or a right to sell.
 import { z } from 'zod'
 import { price } from './catalogue.ts'
-import { aud, creditFor, kWh, min, outputFor, quantity } from './day.ts'
+import {
+  aud,
+  creditFor,
+  kWh,
+  min,
+  outputFor,
+  quantity,
+  storedSaleVeto,
+  type Settings,
+} from './day.ts'
+
+export function storedSaleHold(settings: Settings) {
+  if (!settings.usableKWh) return 'no-battery'
+  const veto = storedSaleVeto(settings)
+  if (veto) return veto
+  if (settings.usableKWh < settings.reserveKWh + settings.efficiencyEachWay) return 'reserve'
+  return null
+}
 
 // A single quoted rate is an assumption for this one sale only. For
 // successive tiers the caller must explicitly supply the remaining balance.

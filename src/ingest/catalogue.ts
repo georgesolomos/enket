@@ -4,6 +4,7 @@ import {
   subscription,
   seasonalTimer,
   easyEV,
+  linkedSale,
   release,
   flatPurchases,
   price,
@@ -12,6 +13,7 @@ import {
   type Four4freeTerms,
 } from '../home/catalogue.ts'
 import { aglStandingTerms } from './agl-standing.ts'
+import { linkedTerms } from './linked.ts'
 import { easyEVTerms } from './easyev.ts'
 import { evMaxTerms } from './evmax.ts'
 import { subscriptionTerms } from './subscription.ts'
@@ -146,6 +148,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
   const c = d.electricityContract
   const { family, controlledLoad, fairUseExampleKWh } = s
   const daily = family === 'daily-24kWh'
+  const linked = family === 'linked-sale'
   const timer = family === 'seasonal-timer'
   const marketDaily = daily && dailyProfile(scope)?.offerType === 'MARKET'
   const adjusted = family === 'flow-4free' || family === 'happy-hour'
@@ -156,8 +159,8 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     (!daily && (d.brand === 'amber' || s.fixedPriceSha256 !== undefined)) ||
     (scope.endpoint === 'radian') !== (family === 'radian') ||
     d.brand !== (family === 'radian' ? 'io-energy' : scope.endpoint) ||
-    (!daily && (d.brand === 'origin') !== (family === 'origin')) ||
-    (!daily && (d.brand === 'agl') !== (family === 'agl-standing')) ||
+    (!daily && !linked && (d.brand === 'origin') !== (family === 'origin')) ||
+    (!daily && !linked && (d.brand === 'agl') !== (family === 'agl-standing')) ||
     (d.brand === 'dodo') !== (family === 'dodo') ||
     (!daily && (d.brand === 'covau') !== (family === 'solarmax' || family === 'evmax')) ||
     d.customerType !== 'RESIDENTIAL' ||
@@ -177,7 +180,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
   if (!daily && s.excessBand !== undefined) throw Error('Unexpected excess band review')
   if (s.primaryLoadSha256 !== undefined && !(daily && scope.endpoint === 'lumo'))
     throw Error('Unexpected primary load review')
-  if (!marketDaily && family !== 'easyev' && s.marketTermsSha256 !== undefined)
+  if (!marketDaily && !linked && family !== 'easyev' && s.marketTermsSha256 !== undefined)
     throw Error('Unexpected market review')
   if (s.conflictingHoursSha256 !== undefined && !marketDaily && !timer)
     throw Error('Unexpected hours review')
@@ -222,7 +225,14 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
       ...resolveCredits(o, active),
     })
   }
-  if (family === 'radian' || daily || timer || family === 'evmax' || family === 'easyev') {
+  if (
+    family === 'radian' ||
+    daily ||
+    timer ||
+    linked ||
+    family === 'evmax' ||
+    family === 'easyev'
+  ) {
     if (
       fairUseExampleKWh !== null ||
       s.eveningOrder !== undefined ||
@@ -238,6 +248,16 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
         controlledLoad,
         fairUseExampleKWh,
         purchases: null,
+      })
+    if (linked)
+      return linkedSale.parse({
+        ...identity,
+        ...linkedTerms(o, s.marketTermsSha256),
+        family,
+        controlledLoad,
+        fairUseExampleKWh,
+        purchases: null,
+        government: [],
       })
     if (family === 'easyev')
       return easyEV.parse({
