@@ -306,6 +306,22 @@ for (const { general, controlled, plainId, controlledId, plainUpdate, controlled
     plainUpdate: '2026-12-09T14:05:24.322Z',
     controlledUpdate: '2026-12-09T14:05:25.109Z',
   },
+  {
+    general: dailyFixtures.redSR,
+    controlled: dailyFixtures.redSRCL,
+    plainId: 'RED1116698SRE3@EME',
+    controlledId: 'RED1116700SRE3@EME',
+    plainUpdate: '2026-12-14T14:05:46.845Z',
+    controlledUpdate: '2026-12-14T14:05:46.864Z',
+  },
+  {
+    general: dailyFixtures.redTU,
+    controlled: dailyFixtures.redTUCL,
+    plainId: 'RED1116701SRE3@EME',
+    controlledId: 'RED1116699SRE3@EME',
+    plainUpdate: '2026-12-14T14:05:46.874Z',
+    controlledUpdate: '2026-12-14T14:05:46.819Z',
+  },
 ]) {
   describe(plainId + ' and ' + controlledId + ' circuit checks', () => {
     for (const [first, second] of [
@@ -582,6 +598,96 @@ describe('EnergyAustralia standing offers', () => {
   }
 })
 
+describe('Red Energy primary load', () => {
+  const { redSR, redTU, redSRCL, redTUCL } = dailyFixtures
+
+  it('keeps both general references from 15 December even though the timer is identical', () => {
+    const catalogue = createCatalogue(dailyOffer(redSR), dailyOffer(redTU))
+    const before = compareHome(catalogue, createRequest({ at: '2026-12-14T23:59:59.999Z' }))
+    const start = compareHome(catalogue, createRequest({ at: '2026-12-15T00:00:00Z' }))
+    assert.deepEqual(before.versions, {})
+    const rows = Object.values(start.versions)
+    assert.deepEqual(rows.map((r) => r.facts.planId).sort(), [
+      'RED1116698SRE3@EME',
+      'RED1116701SRE3@EME',
+    ])
+    for (const row of rows) {
+      assert.ok('datedExamples' in row && row.exampleKind === 'charging')
+      const { saturday } = row.datedExamples
+      assert.equal(saturday.status, 'indicative')
+      assert.equal(saturday.solarSharer?.retailerBatteryCharging, 'included-in-primary-load')
+      assert.equal(saturday.firstChargeKWh, '9.396398891967')
+      assert.equal(saturday.permission, 'unknown')
+    }
+  })
+
+  it('keeps the retailer benefit visible when the owner declines charging', () => {
+    const catalogue = createCatalogue(dailyOffer(redTUCL))
+    const request = createRequest({ home: batteryOnly, gridCharging: 'decline' })
+    const row = onlyChargingVersion(compareHome(catalogue, request))
+    const pair = row.consecutiveDays
+    assert.ok(pair && pair.status === 'indicative')
+    assert.equal(pair.solarSharer.retailerBatteryCharging, 'included-in-primary-load')
+    assert.equal(pair.totalChargeKWh, '0')
+    assert.equal(pair.second.firstHouseKWh, '14.1')
+    assert.equal(pair.second.unusedKWh, '9.9')
+    assert.equal(row.gridPermission, 'unknown')
+    assert.equal(row.storedExportPermission, 'unknown')
+  })
+
+  for (const change of ['crossed reviews', 'changed incentive', 'missing review']) {
+    it('holds the split and battery statement after ' + change, () => {
+      const offer = dailyOffer(redSRCL)
+      if (change === 'crossed reviews') offer.selection.solarSharerSha256 = redSR.solarSharerSha256
+      if (change === 'changed incentive')
+        offer.electricityContract.incentives![0]!.description += ' Batteries excluded.'
+      if (change === 'missing review') delete offer.selection.solarSharerSha256
+      const row = onlyChargingVersion(
+        compareHome(
+          createCatalogue(offer),
+          createRequest({ home: batteryOnly, gridCharging: 'allow' }),
+        ),
+      )
+      const { monday } = row.datedExamples
+      assert.equal(monday.status, 'held')
+      assert.equal(monday.reason, 'unverified-allowance')
+      assert.ok('physicalInputKWh' in monday)
+      assert.equal(monday.physicalInputKWh, '3.9')
+      assert.ok(!('firstChargeKWh' in monday))
+      assert.ok(!('solarSharer' in monday))
+      assert.equal(row.consecutiveDays?.status, 'held')
+    })
+  }
+
+  it('cannot substitute the Lumo primary-load review', () => {
+    const offer = dailyOffer(redSR)
+    offer.selection.primaryLoadSha256 = dailyFixtures.lumoSR.primaryLoadSha256
+    assert.throws(() => createCatalogue(offer), /Unexpected primary load review/)
+  })
+
+  it('rejects the TU update on SR even with identical general-use terms', () => {
+    const crossed = dailyOffer({ ...redSR, lastUpdated: redTU.lastUpdated })
+    assert.throws(() => createCatalogue(crossed), /Unexpected Solar Sharer review/)
+  })
+
+  it('rejects an injected battery benefit on the otherwise similar Lumo schedule', () => {
+    const catalogue = createCatalogue(dailyOffer(dailyFixtures.lumoSR))
+    const row = catalogue.versions[0]!
+    assert.equal(row.family, 'daily-24kWh')
+    Object.assign(row.freeWindow, { retailerBatteryCharging: 'included-in-primary-load' })
+    assert.throws(
+      () => compareHome(catalogue, createRequest()),
+      /Unrecognized key.*retailerBatteryCharging/,
+    )
+  })
+
+  it('rejects one timed block carrying the single-rate start date', () => {
+    const offer = dailyOffer(redTUCL)
+    offer.electricityContract.controlledLoad![1]!.startDate = '2024-10-31'
+    assert.throws(() => createCatalogue(offer), /Invalid input/)
+  })
+})
+
 describe('1st Energy standing offers', () => {
   const general = dailyFixtures.firstEnergyGeneral
   const controlled = dailyFixtures.firstEnergyControlled
@@ -663,7 +769,22 @@ describe('Daily access and limits', () => {
       'government-eligibility',
       'scheme-combination',
     ]
+    const redChecks = [
+      'smart-meter',
+      'meter-clock',
+      'network-tariff',
+      'primary-load',
+      'reasonable-use',
+      'market-benefits',
+      'feed-in-eligibility',
+      'government-eligibility',
+      'scheme-combination',
+    ]
     const expected = {
+      'RED1116698SRE3@EME': [meters, 0, '0.17875', redChecks],
+      'RED1116701SRE3@EME': [meters, 0, '0.17875', redChecks],
+      'RED1116700SRE3@EME': [meters, 1, '0.17875', redChecks],
+      'RED1116699SRE3@EME': [meters, 3, '0.17875', redChecks],
       '1ST1123336SRE1@EME': [meters, 0, '0.17875', ['meter']],
       '1ST1166240SRE1@EME': [meters, 1, '0.17875', ['meter', 'controlled-load-dates']],
       'ALI1138360SRE2@EME': [
@@ -748,7 +869,9 @@ describe('Daily access and limits', () => {
       assert.deepEqual(facts.meterTypes, types)
       assert.equal(facts.controlledLoadBlocks, blocks)
       assert.equal(facts.controlledLoad, blocks > 0)
-      const reviewed = ['covau', 'diamond', 'energyaustralia'].includes(facts.endpoint)
+      const reviewed = ['covau', 'diamond', 'energyaustralia', 'red-energy'].includes(
+        facts.endpoint,
+      )
       assert.deepEqual(row.checks, [
         ...checks,
         'fees',
@@ -784,7 +907,7 @@ describe('Daily access and limits', () => {
     const catalogue = createCatalogue(...Object.values(dailyFixtures).map(dailyOffer))
     const before = compareHome(catalogue, createRequest({ at: '2027-06-29T23:59:59.999Z' }))
     const end = compareHome(catalogue, createRequest({ at: '2027-06-30T00:00:00Z' }))
-    assert.equal(Object.keys(before.versions).length, 19)
+    assert.equal(Object.keys(before.versions).length, 23)
     assert.deepEqual(
       Object.values(end.versions)
         .map((r) => r.facts.planId)
@@ -806,6 +929,10 @@ describe('Daily access and limits', () => {
         'LUM1116705SRE3@EME',
         'PSH1221614SRE1@EME',
         'PSH1221650SRE1@EME',
+        'RED1116698SRE3@EME',
+        'RED1116699SRE3@EME',
+        'RED1116700SRE3@EME',
+        'RED1116701SRE3@EME',
       ],
     )
   })

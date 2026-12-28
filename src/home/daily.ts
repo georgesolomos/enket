@@ -19,6 +19,7 @@ type DailyRevision = DailyTerms & {
     listedBlockKWh: 24 | null
     retailerDailyKWh: number | null
     billingPeriodAverageKWhPerDay?: number
+    retailerBatteryCharging?: 'included-in-primary-load'
     localClockReview?: true
     retainIncompleteTier?: true
     namedExcess?: NonNullable<DailyVersion['freeWindow']['namedExcess']>
@@ -188,6 +189,35 @@ const powershop = {
   tail: '0.178756',
   eligibility: 'existing-smart-meter',
   checks: ['smart-meter', 'network-tariff', 'qualifications'],
+} as const
+const redEnergy = {
+  offerType: 'STANDING',
+  endpoint: 'red-energy',
+  effectiveFrom: '2026-12-15T00:00:00.000Z',
+  effectiveTo: null,
+  meterTypes: meters,
+  clock: 'LOCAL',
+  season: july,
+  tail: '0.17875',
+  // The review covers the whole detail, including the primary-load incentive.
+  solarSharer: {
+    period: 'P1D',
+    listedBlockKWh: 24,
+    retailerDailyKWh: 24,
+    retailerBatteryCharging: 'included-in-primary-load',
+    retainIncompleteTier: true,
+  },
+  checks: [
+    'smart-meter',
+    'meter-clock',
+    'network-tariff',
+    'primary-load',
+    'reasonable-use',
+    'market-benefits',
+    'feed-in-eligibility',
+    'government-eligibility',
+    'scheme-combination',
+  ],
 } as const
 const dailyRevisions: readonly DailyRevision[] = [
   {
@@ -408,6 +438,32 @@ const dailyRevisions: readonly DailyRevision[] = [
     planId: 'PSH1221650SRE1@EME',
     lastUpdated: '2026-12-09T14:05:25.109Z',
     controlledLoadTypes: ['singleRate'],
+  },
+  {
+    ...redEnergy,
+    planId: 'RED1116698SRE3@EME',
+    lastUpdated: '2026-12-14T14:05:46.845Z',
+    controlledLoadTypes: [],
+  },
+  {
+    ...redEnergy,
+    planId: 'RED1116701SRE3@EME',
+    lastUpdated: '2026-12-14T14:05:46.874Z',
+    controlledLoadTypes: [],
+  },
+  {
+    ...redEnergy,
+    planId: 'RED1116700SRE3@EME',
+    lastUpdated: '2026-12-14T14:05:46.864Z',
+    controlledLoadTypes: ['singleRate'],
+    controlledLoadDates: { from: '2024-10-31', through: '9999-12-31' },
+  },
+  {
+    ...redEnergy,
+    planId: 'RED1116699SRE3@EME',
+    lastUpdated: '2026-12-14T14:05:46.819Z',
+    controlledLoadTypes: ['timeOfUseRates', 'timeOfUseRates', 'timeOfUseRates'],
+    controlledLoadDates: { from: '2024-07-01', through: '9999-12-31' },
   },
 ]
 

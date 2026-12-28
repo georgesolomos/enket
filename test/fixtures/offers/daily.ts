@@ -69,6 +69,18 @@ const powershop = {
   start: '2026-12-10',
   tail: '0.178756',
 } as const
+const redEnergy = {
+  endpoint: 'red-energy',
+  start: '2026-12-15',
+  tail: '0.17875',
+  incentive:
+    'Primary load only, noon to 3 pm daily. Reasonable use 24 kWh. Controlled load charged separately.',
+  retailerCredit: {
+    period: 'P1Y',
+    unitPrice: '0.02',
+    dates: { startDate: '2025-07-01', endDate: '9999-12-31' },
+  },
+} as const
 const firstEnergy = {
   endpoint: '1st-energy',
   calendarYear: true,
@@ -220,6 +232,36 @@ export const dailyFixtures = {
     planId: 'PSH1221614SRE1@EME',
     lastUpdated: '2026-12-09T14:05:24.322Z',
     blocks: 0,
+  },
+  redSR: {
+    ...redEnergy,
+    planId: 'RED1116698SRE3@EME',
+    solarSharerSha256: '99384a24627a71986b8beabdd9d51b6d03ddf585d46241aa89810de7a015941c',
+    lastUpdated: '2026-12-14T14:05:46.845Z',
+    blocks: 0,
+  },
+  redTU: {
+    ...redEnergy,
+    planId: 'RED1116701SRE3@EME',
+    solarSharerSha256: '839c2bde8752ea53308eaa09e4910c5d084bbda0f926ee2be0e32c687dbce4ee',
+    lastUpdated: '2026-12-14T14:05:46.874Z',
+    blocks: 0,
+  },
+  redSRCL: {
+    ...redEnergy,
+    planId: 'RED1116700SRE3@EME',
+    solarSharerSha256: '537a708a1951c4923cb7402f088a2cd36812fb51fd2000a3a7f6d83919a41f88',
+    lastUpdated: '2026-12-14T14:05:46.864Z',
+    blocks: 1,
+    circuitDates: { startDate: '2024-10-31', endDate: '9999-12-31' },
+  },
+  redTUCL: {
+    ...redEnergy,
+    planId: 'RED1116699SRE3@EME',
+    solarSharerSha256: '276cb3e05684cc1cffb8dee354b0a264049eb3a3b6fc7dcefb730e9ca411d890',
+    lastUpdated: '2026-12-14T14:05:46.819Z',
+    blocks: 3,
+    circuitDates: { startDate: '2024-07-01', endDate: '9999-12-31' },
   },
 } as const satisfies Record<string, DailyFixture>
 

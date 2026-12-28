@@ -17,6 +17,9 @@ const terms = z.strictObject({
   // Averaging can cover higher-use days. Without the rest of the bill it
   // supplies neither a larger daily quantity nor a remaining balance.
   billingPeriodAverageKWhPerDay: z.int().positive().optional(),
+  // Explicit retailer guidance about the shared tier. The household's
+  // connection, eligibility and willingness to charge remain separate.
+  retailerBatteryCharging: z.literal('included-in-primary-load').optional(),
 })
 export type SolarSharerTerms = z.infer<typeof terms>
 
@@ -55,6 +58,9 @@ export function solarSharerWindow(reviewed: SolarSharerTerms | null, localDate: 
     retailerDailyKWh: offer.retailerDailyKWh,
     ...(offer.billingPeriodAverageKWhPerDay !== undefined && {
       billingPeriodAverageKWhPerDay: offer.billingPeriodAverageKWhPerDay,
+    }),
+    ...(offer.retailerBatteryCharging && {
+      retailerBatteryCharging: offer.retailerBatteryCharging,
     }),
     dailyKWh: Math.max(minimumDailyKWh, offer.retailerDailyKWh ?? minimumDailyKWh),
   }

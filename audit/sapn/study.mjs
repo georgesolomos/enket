@@ -654,10 +654,15 @@ if (process.argv.includes('--dated')) {
   const charging = rows.filter((r) => r.exampleKind === 'charging')
   const indicative = charging.filter((r) => r.datedExamples.saturday.status === 'indicative')
   const held = charging.filter((r) => r.datedExamples.saturday.status === 'held')
-  assert.equal(charging.length, 29)
-  assert.equal(indicative.length, 28)
+  assert.equal(charging.length, 33)
+  assert.equal(indicative.length, 32)
   const pairs = charging.filter((r) => r.consecutiveDays)
-  assert.equal(pairs.length, 13)
+  assert.equal(pairs.length, 17)
+  const batteryIncluded = pairs.filter(
+    (r) => r.consecutiveDays.solarSharer?.retailerBatteryCharging === 'included-in-primary-load',
+  )
+  assert.equal(batteryIncluded.length, 4)
+  assert.ok(batteryIncluded.every((r) => r.gridPermission === 'unknown'))
   for (const row of pairs) {
     assert.equal(row.consecutiveDays.status, 'indicative')
     assert.equal(row.consecutiveDays.totalDeliveredKWh, '16.9605')
@@ -671,6 +676,10 @@ if (process.argv.includes('--dated')) {
       assert.equal(row.consecutiveDays.solarSharer.clock, 'LOCAL')
       const review = solarSharerReviews.find((r) => r.sha256 === audit.sha256)
       assert.equal(row.consecutiveDays.solarSharer.retailerDailyKWh, review.retailerDailyKWh)
+      assert.equal(
+        row.consecutiveDays.solarSharer.retailerBatteryCharging,
+        review.retailerBatteryCharging,
+      )
       assert.equal(
         row.consecutiveDays.solarSharer.billingPeriodAverageKWhPerDay,
         review.billingPeriodAverageKWhPerDay,
@@ -747,6 +756,7 @@ if (process.argv.includes('--dated')) {
     indicativeCharging: indicative.length,
     heldCharging: held.length,
     reviewedPairs: pairs.length,
+    retailerIncludesBattery: batteryIncluded.length,
     sales: sales.length,
     remaining: featured.length - recurring - rows.length,
   })

@@ -11,7 +11,37 @@ export type SolarSharerReview = SolarSharerTerms &
   }
 
 const agl = { endpoint: 'agl', distributor: 'SA Power Networks', retailerDailyKWh: 24 } as const
+const redEnergy = {
+  endpoint: 'red-energy',
+  distributor: 'SA Power Networks',
+  retailerDailyKWh: 24,
+  retailerBatteryCharging: 'included-in-primary-load',
+} as const
 export const solarSharerReviews: readonly SolarSharerReview[] = [
+  {
+    ...redEnergy,
+    planId: 'RED1116698SRE3@EME',
+    lastUpdated: '2026-12-14T14:05:46.845Z',
+    sha256: 'ee0ea0555da75103efc4f6e82a42332d24b4494fa6eecba89942878f90090ac7',
+  },
+  {
+    ...redEnergy,
+    planId: 'RED1116701SRE3@EME',
+    lastUpdated: '2026-12-14T14:05:46.874Z',
+    sha256: 'b5921d2753ec57ae176ef88ddec8204b8f29c9c42344b8a8c71bf6d85be305bb',
+  },
+  {
+    ...redEnergy,
+    planId: 'RED1116700SRE3@EME',
+    lastUpdated: '2026-12-14T14:05:46.864Z',
+    sha256: '9b5304540e92fbb3179dd5ae401703d4d094ef0de3c27107af1611ffc89f7b9d',
+  },
+  {
+    ...redEnergy,
+    planId: 'RED1116699SRE3@EME',
+    lastUpdated: '2026-12-14T14:05:46.819Z',
+    sha256: '4e907f02c41841c13848c0b41fdab7ff3a554b450429b0282ca96379b5cf4697',
+  },
   {
     endpoint: 'energyaustralia',
     distributor: 'SA Power Networks',
@@ -115,6 +145,20 @@ export function reviewedSolarSharer(
 ) {
   const review = reviewedRevision(item, 'STANDING', reviews)
   if (!review) return null
-  const { distributor, retailerDailyKWh, billingPeriodAverageKWhPerDay, excessBand } = review
-  return { terms: { distributor, retailerDailyKWh, billingPeriodAverageKWhPerDay }, excessBand }
+  const {
+    distributor,
+    retailerDailyKWh,
+    billingPeriodAverageKWhPerDay,
+    retailerBatteryCharging,
+    excessBand,
+  } = review
+  return {
+    terms: {
+      distributor,
+      retailerDailyKWh,
+      billingPeriodAverageKWhPerDay,
+      retailerBatteryCharging,
+    },
+    excessBand,
+  }
 }

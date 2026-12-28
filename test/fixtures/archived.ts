@@ -70,6 +70,7 @@ export function studyDatedInputs() {
     input(seasonalStanding({ controlledLoad: true })),
     ...standing('covauControlled', 'diamondGeneral', 'diamondControlled'),
     ...standing('energyAustraliaGeneral', 'energyAustraliaControlled'),
+    ...standing('redSR', 'redTU', 'redSRCL', 'redTUCL'),
   ]
 }
 

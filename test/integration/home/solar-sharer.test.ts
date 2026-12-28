@@ -16,9 +16,14 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
     const catalogue = buildCatalogue(studyAt, studyDatedInputs(), [])
     const result = compareHome(catalogue, heating)
     const rows = Object.values(result.versions)
-    assert.equal(rows.length, 32)
+    assert.equal(rows.length, 36)
     const pairs = rows.filter((r) => 'consecutiveDays' in r)
-    assert.equal(pairs.length, 13)
+    assert.equal(pairs.length, 17)
+    const redCredit = {
+      basis: 'listed',
+      audPerKWh: '0.02',
+      applies: { from: '2025-07-01', through: '9999-12-31' },
+    }
     const ovoDates = { from: '2023-07-01', through: '2024-06-30' }
     const covauDates = { from: '2026-01-01', through: '2026-12-31' }
     const missing = { basis: 'unresolved', reason: 'missing-retailer' }
@@ -32,6 +37,22 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
       'ovo-energy': ['Type 5', 'Type 4', 'Type 4a'],
     }
     for (const [id, blocks, endpoint, credit, dates] of [
+      ['RED1116698SRE3@EME', 0, 'red-energy', redCredit],
+      ['RED1116701SRE3@EME', 0, 'red-energy', redCredit],
+      [
+        'RED1116700SRE3@EME',
+        1,
+        'red-energy',
+        redCredit,
+        { from: '2024-10-31', through: '9999-12-31' },
+      ],
+      [
+        'RED1116699SRE3@EME',
+        3,
+        'red-energy',
+        redCredit,
+        { from: '2024-07-01', through: '9999-12-31' },
+      ],
       ['ENE1147744SRE3@EME', 0, 'energyaustralia', listed('0.03')],
       ['ENE1147745SRE3@EME', 3, 'energyaustralia', listed('0.03')],
       ['DIA1122061SRE2@EME', 0, 'diamond', missing],
@@ -57,14 +78,24 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
       assert.ok(checks.includes('solar-sharer-opt-in'))
       assert.equal(
         checks.includes('network-tariff'),
-        ['agl', 'amber', 'diamond', 'energyaustralia'].includes(endpoint),
+        ['agl', 'amber', 'diamond', 'energyaustralia', 'red-energy'].includes(endpoint),
       )
-      assert.equal(checks.includes('reasonable-use'), endpoint === 'agl')
+      assert.equal(
+        checks.includes('reasonable-use'),
+        endpoint === 'agl' || endpoint === 'red-energy',
+      )
       assert.equal(checks.includes('controlled-load'), blocks > 0)
-      assert.equal(checks.includes('controlled-load-dates'), !!dates)
+      assert.equal(
+        checks.includes('controlled-load-dates'),
+        id === 'OVO1110157SRE3@EME' || id === 'COV1165753SRE1@EME',
+      )
       assert.deepEqual(facts.controlledLoadDates, dates)
       assert.deepEqual(facts.retailer, credit)
       assert.equal(row.consecutiveDays?.status, 'indicative')
+      assert.equal(
+        row.consecutiveDays.solarSharer.retailerBatteryCharging,
+        endpoint === 'red-energy' ? 'included-in-primary-load' : undefined,
+      )
       assert.equal(row.eligibility, 'needs-confirmation')
       assert.equal(row.gridPermission, 'unknown')
       assert.equal(row.storedExportPermission, 'unknown')
