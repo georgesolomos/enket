@@ -25,6 +25,13 @@ function localWindow(v: DatedVersion, date: string) {
   return { from: timing.localStart.slice(11), until: timing.localEnd.slice(11) }
 }
 
+function splitHold(v: ChargingVersion) {
+  if (v.family === 'daily-24kWh' && v.freeWindow.hoursHold) return v.freeWindow.hoursHold.reason
+  if (v.freeWindow.listedDailyKWh === null) return 'missing-volume'
+  if (v.freeWindow.excessAUDPerKWh === null) return 'missing-excess-price'
+  return 'shared-daily-tier'
+}
+
 function juneExample(v: ChargingVersion, input: HomeRequest, date: string, middayKW?: number) {
   const w = v.freeWindow
   const { monthDay, day } = civilDay(date)
@@ -41,7 +48,14 @@ function juneExample(v: ChargingVersion, input: HomeRequest, date: string, midda
     },
     middayKW,
   )
-  if (!conditional) return { date, ...limits, status: 'held' as const, reason: 'shared-daily-tier' }
+  if (!conditional)
+    return {
+      date,
+      ...limits,
+      status: 'held' as const,
+      reason: splitHold(v),
+      hoursBasis: 'listed-only' as const,
+    }
   return {
     date,
     ...limits,
@@ -138,6 +152,8 @@ export function datedResult(facts: DatedVersion, input: HomeRequest, settings: S
     facts.family === 'radian' ? ['type-4-meter', 'network-tariff'] : dailyRevision(facts)!.checks
   const checks = [...requirements, 'fees', 'shared-free-window', 'grid-charging']
   if (facts.controlledLoad) checks.push('controlled-load')
+  if (facts.freeWindow.listedDailyKWh === null) checks.push('missing-volume')
+  if (facts.freeWindow.excessAUDPerKWh === null) checks.push('missing-excess-price')
   return {
     ...common,
     facts,

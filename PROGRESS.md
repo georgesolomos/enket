@@ -1,30 +1,30 @@
-# Enket implementation checkpoint · 27 December 2026
+# Enket implementation checkpoint · 28 December 2026
 
-**P9 is active.** [Lumo incentive review](audit/p9-classification.md#lumo-incentive-review) is complete. Next explain a FREELUNCH hours conflict to a household. [Product decisions and phase order](ROADMAP.md) · [Working practices](AGENTS.md) · [Setup](README.md#setup-and-checks)
+**P9 is active.** The first [FREELUNCH hours conflict](audit/p9-classification.md#freelunch-hours-review) now reaches the household comparison. Next explain managed ENGIE subscriptions. [Product decisions and phase order](ROADMAP.md) · [Working practices](AGENTS.md) · [Setup](README.md#setup-and-checks)
 
 ## Next steps
 
-**Start [priority 7](audit/p9-classification.md#review-of-the-19-priorities) with one FREELUNCH revision.**
+**Start [priority 14](audit/p9-classification.md#review-of-the-19-priorities) with ENGIE Battery Set & Forget Extra.**
 
-1. Trace `conflicting-hours` from [middayEvidence](audit/sapn/midday.ts) and the [portable audit cases](test/integration/audit/midday.test.ts). Recheck GLO1176090MRE3@EME against the pinned SA study in `.enket/p8a3`. Its incentive starts at 11 am against structured noon. Keep MRE2's 11 pm separate.
-2. Use a reduced case to show why the household can inspect a physical bound under the listed hours but cannot rely on a timer or a free split. Trace [project](src/ingest/catalogue.ts), [dailyTerms](src/ingest/daily.ts) and [datedResult](src/home/dated.ts). Preserve the distinction between market and standing offers and between conflicting hours, missing evidence and zero. Keep strict validation and the independent audit checks.
-3. Follow the [P9 order](ROADMAP.md#p9-delivery-order) for managed ENGIE subscriptions before widening coverage. Retailer-specific settlement stays paused.
+1. Trace `monthly-allowance-and-retailer-control` through [volumeEvidence](audit/sapn/volume.ts) and the [portable cases](test/integration/audit/volume.test.ts). Recheck ENG1230062MRE1@EME and ENG1230061MRE1@EME against the [SA study](audit/sapn/study.md#which-revisions-are-regulated) in `.enket/p8a3`. Only the latter has a separate timed circuit.
+2. Show why a valid subscription is outside the independent daily charging comparison. Preserve the monthly allowance and carry questions, required VPP and retailer control, equipment uncertainty, reserve and owner vetoes. Three zero bands give no owner timer. Keep unsupported outcomes distinct from invalid catalogue data and preserve strict worker validation.
+3. Follow the [P9 order](ROADMAP.md#p9-delivery-order) before widening coverage. Leave subscription arithmetic and retailer-specific settlement paused.
 
-> Continue Enket P9. Follow AGENTS.md and PROGRESS.md#next-steps. Trace one FREELUNCH hours conflict and show the household why the refill is held.
+> Continue Enket P9. Follow AGENTS.md and PROGRESS.md#next-steps. Trace the managed ENGIE subscriptions and distinguish a valid unsupported offer from an invalid catalogue.
 
 ## Completed and checked
 
-The [household pilot](src/home/README.md) supports 19 recurring revisions, 11 dated examples and a separate AGL Battery Rewards quote. The [prototype](design/README.md#p8a3d-worked-journeys) remains a separate design reference. Two recurring revisions lack a recognised window. Exclude the quote from all archive counts.
+The [household pilot](src/home/README.md) supports 19 recurring revisions, 12 dated examples and a separate AGL Battery Rewards quote. The [prototype](design/README.md#p8a3d-worked-journeys) remains a separate design reference. Two recurring revisions lack a recognised window. Exclude the quote from all archive counts.
 
 | Measure | What to preserve |
 | --- | --- |
 | [Discovery](audit/sapn/coverage.md) · frozen | 13 windows among 71 Adelaide matches. Four recurring and nine dated examples. |
 | [SA study](audit/sapn/study.md) · frozen | 90 windows among 624 in date out of 681 captures. 17 recurring window examples, ten with both seasonal nets and four with annual estimates. The other 73 include the [nine exact discovery matches](audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study). |
-| [Expanded SA selection](audit/sapn/study.md#additional-dated-coverage) | 28 of those 90 have household examples. Count 17 recurring plus 11 dated (ten charging and one sale), leaving 62 audit-only. No confirmed permissions or priced bills. |
+| [Expanded SA selection](audit/sapn/study.md#additional-dated-coverage) | 29 of those 90 have household examples. Count 17 recurring plus 12 dated (ten indicative Saturday splits, one physical charging limit only and one sale), leaving 61 audit-only. No confirmed permissions or priced bills. |
 
-**Lumo incentive review** · Reproduced the synthetic exclusion on both references. [Daily projection](src/ingest/daily.ts) now checks a fixed review of the complete incentive array and scope. [Portable](test/fixtures/offers/daily.ts) and [archive](audit/sapn/regional.ts) pins remain separate. A missing or changed review holds the shared split and preserves [hours and hardware](src/home/README.md#daily-24-kwh-windows). Keep [listing agreement](audit/p9-classification.md#listing-agreement), [Flow access](audit/p9-classification.md#flow-access-review), Dodo pins and scoped corrections. No changes to [version 14](src/home/README.md#compatibility), calculations or selection.
+**FREELUNCH** · [Version 15](src/home/README.md#compatibility) adds the daily offer class and a bounded hours hold. Rebuild the catalogue and worker together. [GLO1176090MRE3@EME](src/home/README.md#freelunch-hours) is a market revision. Its incentive says 11 am–2 pm against structured noon–3 pm. Keep MRE2's 11 pm separate. The [portable](test/integration/home/freelunch.test.ts) and [archive](audit/sapn/study.mjs) reviews preserve a listed-hours limit but authorise no timer or free split. The other three daily conflicts remain audit-only. Keep the [Lumo incentive](audit/p9-classification.md#lumo-incentive-review), listing, Flow, Dodo and correction safeguards.
 
-**Verification** · Node 26.15.1 passed `mise exec -- npm run check` (624 tests and Free 4 probe), coverage (98.65% lines, 97.16% branches) and 278 household and catalogue tests in UTC, Australia/Adelaide and America/New_York with seed 47. Node and Chromium matched 120 household comparisons and the other worker checks. Chromium ran outside the command sandbox after SIGTRAP with Chromium sandboxing enabled. The two frozen reports, nine historical matches and expanded dated summary retained their hashes. National counts and the SAPN matrix matched. Both archive copies held the split after an in-memory exclusion or a swap with portable pins. The 30-row catalogues with quote and 72 responses matched `d1c0309` across four homes, three strategies, three grid charging preferences and both correction states. No UI changes, prototype runs, live collection, current retailer verification, hosted CI or deployment.
+**Verification** · Node 26.15.1 passed `mise exec -- npm run check` (634 tests and Free 4 probe), coverage (98.66% lines, 97.18% branches) and 288 household and catalogue tests in UTC, Australia/Adelaide and America/New_York with seed 47. Node and Chromium matched 120 household comparisons and the other worker checks. Chromium ran outside the command sandbox after SIGTRAP with Chromium sandboxing enabled. Against `05bcb71`, 72 scenarios preserved all 30 previous rows, quote and suggestions apart from release metadata and the two new daily fields. FREELUNCH held in all 72. The frozen study and historical join kept their hashes. Discovery matched after removing only the new standing class and null hours hold. The expanded replay, national counts and SAPN matrix passed. Public sources did not resolve MRE3. No UI changes, prototype runs, live collection, hosted CI or deployment.
 
 **History** · Earlier milestone logs and original estimates remain available with `git show 85852c2:PROGRESS.md` and `git show 85852c2:ROADMAP.md`. Use the linked module examples for current calculations. The [historical classification](audit/p9-classification.md) records the starting population before the [Lumo and GloBird additions](audit/sapn/study.md#review-effort-for-daily-additions).
 

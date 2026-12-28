@@ -143,3 +143,25 @@ export function dailyOffer(fixture: DailyFixture) {
     },
   }
 }
+
+// Market revision with a separate circuit. The incentive disputes both
+// endpoints of the general-use tier. This pin covers the reduced text only.
+export function freeLunch() {
+  const offer = dailyOffer({
+    endpoint: 'globird',
+    planId: 'GLO1176090MRE3@EME',
+    lastUpdated: '2026-12-14T23:32:48.584Z',
+    start: '2026-12-15',
+    end: '2027-06-30',
+    tail: '0.178756',
+    blocks: 1,
+  })
+  offer.type = 'MARKET'
+  offer.displayName = 'FREELUNCH example'
+  offer.electricityContract.incentives = [
+    { description: 'General use 11am-2pm, first 24 kWh per day.' },
+  ]
+  offer.selection.conflictingHoursSha256 =
+    '56f4b4394587a7fb297bdd307df6f214d5f150c5f6b34822d8b273f21cda91c2'
+  return offer
+}

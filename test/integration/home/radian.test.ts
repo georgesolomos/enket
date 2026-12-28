@@ -128,12 +128,12 @@ describe('Dated weekend comparisons', () => {
     const before = compareHome(build(archived), q)
     const mixed = build([...archived, ...studyDatedInputs()])
     const after = compareHome(mixed, q)
-    assert.equal(mixed.schema, 'home-14')
-    assert.equal(mixed.rulesId, 'adelaide-14')
-    assert.equal(after.version, 14)
-    assert.throws(() => compareHome(Object.assign({}, mixed, { schema: 'home-13' }), q))
-    assert.throws(() => compareHome(Object.assign({}, mixed, { rulesId: 'adelaide-13' }), q))
-    assert.equal(Object.keys(after.versions).length, 30)
+    assert.equal(mixed.schema, 'home-15')
+    assert.equal(mixed.rulesId, 'adelaide-15')
+    assert.equal(after.version, 15)
+    assert.throws(() => compareHome(Object.assign({}, mixed, { schema: 'home-14' }), q))
+    assert.throws(() => compareHome(Object.assign({}, mixed, { rulesId: 'adelaide-14' }), q))
+    assert.equal(Object.keys(after.versions).length, 31)
     for (const [key, prior] of Object.entries(before.versions))
       assert.deepEqual(after.versions[key], prior)
     assert.deepEqual(after.quote, before.quote)
@@ -143,7 +143,12 @@ describe('Dated weekend comparisons', () => {
 })
 
 describe('Weekend evidence boundaries', () => {
-  for (const missing of ['volume', 'tail', 'shared usage', 'undated benefit']) {
+  for (const [missing, expected] of [
+    ['volume', 'missing-volume'],
+    ['tail', 'missing-excess-price'],
+    ['shared usage', 'shared-daily-tier'],
+    ['undated benefit', 'shared-daily-tier'],
+  ] as const) {
     it('preserves hardware and holds the split without ' + missing, () => {
       const offer = radian()
       const contract = offer.electricityContract
@@ -157,7 +162,7 @@ describe('Weekend evidence boundaries', () => {
       const result = compareHome(createCatalogue(offer), createRequest({ home: batteryOnly }))
       const { saturday } = onlyChargingVersion(result).datedExamples
       assert.equal(saturday.status, 'held')
-      assert.equal(saturday.reason, 'shared-daily-tier')
+      assert.equal(saturday.reason, expected)
       assert.ok('physicalInputKWh' in saturday)
       assert.equal(saturday.physicalInputKWh, '17.2')
       assert.equal(saturday.houseKWh, '18.8')

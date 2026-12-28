@@ -6,7 +6,7 @@ import type { Observation } from './credits.ts'
 import { canonical, hash } from './store.ts'
 import { daily, singleRate } from './windows.ts'
 
-// Only Lumo has a separate incentive in the reviewed daily captures. Do not
+// Only Lumo has a separate incentive among the standing examples. Do not
 // extrapolate dated wording or a changed load restriction to both days.
 const primaryLoad = z.tuple([
   z.object({
@@ -21,14 +21,25 @@ const primaryLoad = z.tuple([
     endDate: z.never().optional(),
   }),
 ])
+const disputedHours = z.tuple([
+  z.object({
+    description: z
+      .string()
+      .regex(/\b24\s*kwh\b/i)
+      .regex(/\b11am-2pm\b/i),
+    startDate: z.never().optional(),
+    endDate: z.never().optional(),
+  }),
+])
 const smartMeter = z.tuple([z.object({ type: z.literal('EXISTING_SMART_METER') })])
 
 export function dailyTerms(
   { detail: d, scope }: Observation,
   controlledLoad: boolean,
-  primaryLoadSha256?: string,
+  incentiveSha256?: string,
 ) {
   const endpoint = dailyEndpoint.parse(d.brand)
+  const offerType = z.enum(['STANDING', 'MARKET']).parse(d['type'])
   const c = d.electricityContract
   const i = interpret(d)
   const { bands, basis, issues } = i.imports
@@ -62,13 +73,20 @@ export function dailyTerms(
   )
     throw Error('Unreviewed daily requirements or schedule')
 
-  // Both references share wording. Bind the complete array (including fields
-  // outside the wording check) to the reviewed revision and area.
+  // Bind the complete array to the reviewed revision and area. A market
+  // review identifies a contradiction only. Neither set of hours wins.
   const incentives = c['incentives']
+  const reviewed =
+    incentives !== undefined && hash(canonical([scope, incentives])) === incentiveSha256
+  const hoursHold: DailyVersion['freeWindow']['hoursHold'] =
+    offerType === 'STANDING'
+      ? null
+      : reviewed && disputedHours.safeParse(incentives).success
+        ? { reason: 'conflicting-hours', incentiveFrom: '11:00', incentiveUntil: '14:00' }
+        : { reason: 'unverified-hours' }
   const supported =
     endpoint === 'lumo'
-      ? primaryLoad.safeParse(incentives).success &&
-        hash(canonical([scope, incentives])) === primaryLoadSha256
+      ? primaryLoad.safeParse(incentives).success && reviewed
       : incentives === undefined
   const listedDailyKWh = first.volume === 24 ? 24 : null
   const freeWindow: DailyVersion['freeWindow'] = {
@@ -79,6 +97,7 @@ export function dailyTerms(
       through: z.string().parse(period['endDate']),
     },
     days: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'],
+    hoursHold,
     from: '12:00',
     until: '15:00',
     period: 'P1D',
@@ -86,7 +105,7 @@ export function dailyTerms(
     listedDailyKWh,
     excessAUDPerKWh: tail?.unitPrice ?? null,
     assumption:
-      listedDailyKWh && tail && i.freeImport[0]?.status === 'listed' && supported
+      listedDailyKWh && tail && i.freeImport[0]?.status === 'listed' && supported && !hoursHold
         ? 'shared-daily-house-first'
         : null,
   }
@@ -101,6 +120,7 @@ export function dailyTerms(
   return {
     family: 'daily-24kWh' as const,
     endpoint,
+    offerType,
     controlledLoad,
     controlledLoadBlocks: circuits?.length ?? 0,
     meterTypes: z.array(z.string()).parse(c['meterTypes']),

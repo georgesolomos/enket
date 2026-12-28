@@ -529,13 +529,15 @@ if (process.argv.includes('--dated')) {
         capture.sha256 === row.sha256,
     )
     assert.ok(source, planId)
-    return {
-      capture: source.capture,
-      selection:
-        endpoint === 'lumo'
-          ? { ...selection, primaryLoadSha256: lumoPrimaryLoad[planId] }
-          : selection,
+    const reviewed = { ...selection }
+    if (endpoint === 'lumo') reviewed.primaryLoadSha256 = lumoPrimaryLoad[planId]
+    if (planId === 'GLO1176090MRE3@EME') {
+      assert.equal(row.midday.reason, 'conflicting-hours')
+      // Reviewed archive incentive and scope, independent of the reduced text.
+      reviewed.conflictingHoursSha256 =
+        'e23aa742103a793f6239f649132dc35c155ad4e9072cf49a52900807a55026ab'
     }
+    return { capture: source.capture, selection: reviewed }
   })
   const run = (entries) => {
     const catalogue = buildCatalogue(at, entries, [])
@@ -548,15 +550,34 @@ if (process.argv.includes('--dated')) {
       // Reduced inputs omit unrelated prices and have different capture keys.
       const { facts, ...outcome } = versions[key]
       assert.ok(outcome.datedExamples, facts.planId)
-      const { planId, lastUpdated, controlledLoad, meterTypes, freeWindow } = facts
-      return { planId, lastUpdated, controlledLoad, meterTypes, freeWindow, ...outcome }
+      const { planId, lastUpdated, offerType, controlledLoad, meterTypes, freeWindow } = facts
+      return { planId, lastUpdated, offerType, controlledLoad, meterTypes, freeWindow, ...outcome }
     })
   }
   const rows = run(sources)
   assert.deepEqual(rows, run(reduced))
   const charging = rows.filter((r) => r.exampleKind === 'charging')
-  assert.equal(charging.length, 10)
-  assert.ok(charging.every((r) => r.datedExamples.saturday.status === 'indicative'))
+  const indicative = charging.filter((r) => r.datedExamples.saturday.status === 'indicative')
+  const held = charging.filter((r) => r.datedExamples.saturday.status === 'held')
+  assert.equal(charging.length, 11)
+  assert.equal(indicative.length, 10)
+  assert.deepEqual(
+    held.map((r) => r.planId),
+    ['GLO1176090MRE3@EME'],
+  )
+  const conflict = held[0]
+  assert.equal(conflict.offerType, 'MARKET')
+  assert.deepEqual(conflict.freeWindow.hoursHold, {
+    reason: 'conflicting-hours',
+    incentiveFrom: '11:00',
+    incentiveUntil: '14:00',
+  })
+  assert.equal(conflict.datedExamples.saturday.physicalInputKWh, '15.6')
+  for (const sample of Object.values(conflict.datedExamples)) {
+    assert.equal(sample.reason, 'conflicting-hours')
+    assert.equal(sample.assumedDailyKWh, null)
+    assert.ok(!('firstChargeKWh' in sample))
+  }
   const sales = rows.filter((r) => r.exampleKind === 'surplus')
   assert.equal(sales.length, 1)
   assert.equal(sales[0].datedExamples.january.status, 'indicative')
@@ -567,6 +588,8 @@ if (process.argv.includes('--dated')) {
     recurring,
     dated: rows.length,
     charging: charging.length,
+    indicativeCharging: indicative.length,
+    heldCharging: held.length,
     sales: sales.length,
     remaining: featured.length - recurring - rows.length,
   })

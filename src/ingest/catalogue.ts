@@ -37,6 +37,7 @@ export type Selection = {
   // Trusted private review pins, independent of a newly observed digest.
   solarSharerSha256?: string
   primaryLoadSha256?: string
+  conflictingHoursSha256?: string
   accessReview?: AccessReview
   family: Version['family']
   eveningOrder?: EveningOrder
@@ -134,6 +135,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
   const c = d.electricityContract
   const { family, controlledLoad, fairUseExampleKWh } = s
   const daily = family === 'daily-24kWh'
+  const marketDaily = daily && scope.endpoint === 'globird' && d['type'] === 'MARKET'
   const adjusted = family === 'flow-4free' || family === 'happy-hour'
   const flat = family === 'anytime' || family === 'agl-standing'
   const model = flat ? 'SINGLE_RATE' : controlledLoad ? 'TIME_OF_USE_CONT_LOAD' : 'TIME_OF_USE'
@@ -147,7 +149,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     (!daily && (d.brand === 'covau') !== (family === 'solarmax' || family === 'evmax')) ||
     d.customerType !== 'RESIDENTIAL' ||
     d.fuelType !== 'ELECTRICITY' ||
-    d['type'] !== (flat || family === 'dodo' || daily ? 'STANDING' : 'MARKET') ||
+    d['type'] !== (flat || family === 'dodo' || (daily && !marketDaily) ? 'STANDING' : 'MARKET') ||
     (adjusted
       ? controlledLoad || fairUseExampleKWh !== null
       : d.brand === 'flow-power' ||
@@ -158,6 +160,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
   if (!adjusted && s.accessReview) throw Error('Unexpected access review')
   if (s.primaryLoadSha256 !== undefined && !(daily && scope.endpoint === 'lumo'))
     throw Error('Unexpected primary load review')
+  if (s.conflictingHoursSha256 !== undefined && !marketDaily) throw Error('Unexpected hours review')
   const circuit = c['controlledLoad']
   if (controlledLoad ? !Array.isArray(circuit) || !circuit.length : circuit !== undefined)
     throw Error('Check circuit scope')
@@ -197,7 +200,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     return {
       ...identity,
       ...(daily
-        ? dailyTerms(o, controlledLoad, s.primaryLoadSha256)
+        ? dailyTerms(o, controlledLoad, s.primaryLoadSha256 ?? s.conflictingHoursSha256)
         : radianTerms(d, controlledLoad)),
       purchases: null,
       fairUseExampleKWh,

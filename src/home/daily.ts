@@ -2,7 +2,13 @@ import type { DailyVersion } from './catalogue.ts'
 
 type DailyTerms = Pick<
   DailyVersion,
-  'endpoint' | 'planId' | 'lastUpdated' | 'effectiveFrom' | 'effectiveTo' | 'controlledLoadBlocks'
+  | 'endpoint'
+  | 'offerType'
+  | 'planId'
+  | 'lastUpdated'
+  | 'effectiveFrom'
+  | 'effectiveTo'
+  | 'controlledLoadBlocks'
 >
 type DailyRevision = DailyTerms & {
   meterTypes: readonly string[]
@@ -13,7 +19,7 @@ type DailyRevision = DailyTerms & {
 }
 type DailyFacts = DailyTerms & Pick<DailyVersion, 'controlledLoad' | 'meterTypes' | 'freeWindow'>
 
-// Exact historical standing offers. Matching hours do not establish a
+// Exact historical offers. Matching hours do not establish a
 // regulated entitlement, a shared allowance or a right to charge.
 const january = { from: '01-01', through: '12-31' }
 const july = { from: '07-01', through: '06-30' }
@@ -21,6 +27,7 @@ const juneEnd = '2027-06-30T00:00:00.000Z'
 const meters = ['Type 4', 'Type 4a']
 const dailyRevisions: readonly DailyRevision[] = [
   {
+    offerType: 'STANDING',
     endpoint: 'alinta',
     planId: 'ALI1138361SRE2@EME',
     lastUpdated: '2026-07-09T05:07:16.178Z',
@@ -34,6 +41,7 @@ const dailyRevisions: readonly DailyRevision[] = [
     checks: ['smart-meter', 'network-tariff', 'contract', 'qualifications'],
   },
   {
+    offerType: 'STANDING',
     endpoint: 'covau',
     planId: 'COV1117999SRE1@EME',
     lastUpdated: '2026-06-30T14:06:51.067Z',
@@ -47,6 +55,7 @@ const dailyRevisions: readonly DailyRevision[] = [
     checks: ['smart-meter', 'fixed-aest', 'qualifications'],
   },
   {
+    offerType: 'STANDING',
     endpoint: 'future-x',
     planId: 'FXP1125577SRE1@EME',
     lastUpdated: '2026-07-01T00:32:10.606Z',
@@ -60,6 +69,7 @@ const dailyRevisions: readonly DailyRevision[] = [
     checks: ['meter', 'offer-end'],
   },
   {
+    offerType: 'STANDING',
     endpoint: 'globird',
     planId: 'GLO1128316SRE2@EME',
     lastUpdated: '2026-07-03T07:56:30.474Z',
@@ -73,6 +83,7 @@ const dailyRevisions: readonly DailyRevision[] = [
     checks: ['type-4-meter', 'offer-end'],
   },
   {
+    offerType: 'STANDING',
     endpoint: 'globird',
     planId: 'GLO1128317SRE2@EME',
     lastUpdated: '2026-07-03T07:56:30.462Z',
@@ -86,6 +97,21 @@ const dailyRevisions: readonly DailyRevision[] = [
     checks: ['type-4-meter', 'offer-end'],
   },
   {
+    offerType: 'MARKET',
+    endpoint: 'globird',
+    planId: 'GLO1176090MRE3@EME',
+    lastUpdated: '2026-12-14T23:32:48.584Z',
+    effectiveFrom: '2026-12-15T00:00:00.000Z',
+    effectiveTo: juneEnd,
+    controlledLoadBlocks: 1,
+    meterTypes: ['Type 4'],
+    clock: 'LOCAL',
+    season: july,
+    tail: '0.178756',
+    checks: ['type-4-meter', 'offer-end', 'free-window-hours', 'daily-reset', 'general-use'],
+  },
+  {
+    offerType: 'STANDING',
     endpoint: 'lumo',
     planId: 'LUM1116702SRE3@EME',
     lastUpdated: '2026-12-14T14:05:26.023Z',
@@ -99,6 +125,7 @@ const dailyRevisions: readonly DailyRevision[] = [
     checks: ['meter', 'meter-clock', 'network-tariff', 'primary-load', 'reasonable-use'],
   },
   {
+    offerType: 'STANDING',
     endpoint: 'lumo',
     planId: 'LUM1116704SRE3@EME',
     lastUpdated: '2026-12-14T14:05:26.573Z',
@@ -112,6 +139,7 @@ const dailyRevisions: readonly DailyRevision[] = [
     checks: ['meter', 'meter-clock', 'network-tariff', 'primary-load', 'reasonable-use'],
   },
   {
+    offerType: 'STANDING',
     endpoint: 'powershop',
     planId: 'PSH1221650SRE1@EME',
     lastUpdated: '2026-12-09T14:05:25.109Z',
@@ -136,7 +164,13 @@ export function createDailyLookup(revisions: readonly DailyRevision[]) {
     if (!r || duplicate) return undefined
     const controlled = r.controlledLoadBlocks > 0
     const w = v.freeWindow
+    // The only reviewed market revision has disputed hours. Losing the
+    // incentive on refresh cannot release a split under the tariff alone.
     const matches =
+      v.offerType === r.offerType &&
+      (r.offerType === 'MARKET'
+        ? w.hoursHold !== null && w.assumption === null
+        : w.hoursHold === null) &&
       v.effectiveFrom === r.effectiveFrom &&
       v.effectiveTo === r.effectiveTo &&
       v.controlledLoadBlocks === r.controlledLoadBlocks &&

@@ -548,6 +548,7 @@ const allWeek = z.tuple([
 const dailyFacts = dated.extend({
   family: z.literal('daily-24kWh'),
   endpoint: dailyEndpoint,
+  offerType: z.enum(['STANDING', 'MARKET']),
   meterTypes: z.array(z.string()),
   controlledLoadBlocks: z.int().nonnegative(),
   freeWindow: chargingTier
@@ -555,6 +556,16 @@ const dailyFacts = dated.extend({
       clock: z.enum(['LOCAL', 'AEST']),
       season: z.strictObject({ from: z.string(), through: z.string() }),
       days: allWeek,
+      hoursHold: z
+        .discriminatedUnion('reason', [
+          z.strictObject({
+            reason: z.literal('conflicting-hours'),
+            incentiveFrom: z.literal('11:00'),
+            incentiveUntil: z.literal('14:00'),
+          }),
+          z.strictObject({ reason: z.literal('unverified-hours') }),
+        ])
+        .nullable(),
       from: z.literal('12:00'),
       until: z.literal('15:00'),
       listedDailyKWh: z.literal(24).nullable(),
@@ -649,7 +660,7 @@ const version = z
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
-export const release = { schema: 'home-14', rulesId: 'adelaide-14', version: 14 } as const
+export const release = { schema: 'home-15', rulesId: 'adelaide-15', version: 15 } as const
 export const catalogue = z
   .strictObject({
     schema: z.literal(release.schema),

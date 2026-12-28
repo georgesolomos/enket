@@ -76,6 +76,7 @@ describe('Two daily revisions at one endpoint', () => {
     }
   }
   const first = {
+    offerType: 'STANDING',
     endpoint: 'globird',
     planId: 'TEST1@EME',
     lastUpdated: '2026-07-01T01:00:00Z',
@@ -407,7 +408,11 @@ describe('Daily evidence boundaries', () => {
       const result = compareHome(createCatalogue(offer), createRequest({ home: batteryOnly }))
       const { monday } = onlyChargingVersion(result).datedExamples
       assert.equal(monday.status, 'held')
-      assert.equal(monday.reason, 'shared-daily-tier')
+      const missing: Record<string, string> = {
+        'missing volume': 'missing-volume',
+        'missing tail': 'missing-excess-price',
+      }
+      assert.equal(monday.reason, missing[reason] ?? 'shared-daily-tier')
       assert.ok('physicalInputKWh' in monday)
       assert.equal(monday.physicalInputKWh, '3.9')
       assert.equal(monday.houseKWh, '14.1')

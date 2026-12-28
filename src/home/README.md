@@ -1,16 +1,16 @@
 # P9 household comparison pilot
 
-Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [portable selection](../../test/fixtures/archived.ts) has 19 recurring revisions and 11 dated examples. The [AGL Battery Rewards quote](#agl-battery-rewards) is separate. See [regional coverage](../../PROGRESS.md#completed-and-checked) for the archive populations.
+Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [portable selection](../../test/fixtures/archived.ts) has 19 recurring revisions and 12 dated examples. The [AGL Battery Rewards quote](#agl-battery-rewards) is separate. See [regional coverage](../../PROGRESS.md#completed-and-checked) for the archive populations.
 
 | Household decision | Worked cases |
 | --- | --- |
 | Compare usage rates and paid refills | [Free 4 and Future X](#shared-rules), [AGL Standing Offer](#agl-standing-offer), [Dodo Solar Sharer](#dodo-solar-sharer) |
 | Weigh control, discounts and evening sales | [Flow Power](#flow-power), [ZEROHERO](#standard-zerohero), [FOUR4FREE](#four4free), [SolarMax](#solarmax), [Origin Battery Earner](#origin-battery-earner) |
-| Choose a timer or compare two sale dates | [Radian weekends](#radian-weekends), [daily windows](#daily-24-kwh-windows), [CovaU EVMax](#covau-evmax) |
+| Choose a timer or compare two sale dates | [Radian weekends](#radian-weekends), [daily windows](#daily-24-kwh-windows), [FREELUNCH hours](#freelunch-hours), [CovaU EVMax](#covau-evmax) |
 
 ## Compatibility
 
-Use `home-14` with `adelaide-14` rules for result version 14. Rebuild the catalogue and worker together. Version 13 fixed adjusted offers at three equipment requirements and could lose an EV restriction. Version 14 validates the full list against the [reviewed revision](access.ts). In `versions[key]`, check for `datedExamples` before reading recurring flows. On dated rows, `exampleKind` distinguishes `charging` from `surplus`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
+Use `home-15` with `adelaide-15` rules for result version 15. Rebuild the catalogue and worker together. Version 15 requires `offerType` and `freeWindow.hoursHold` on daily revisions. It preserves the [version 14 access checks](access.ts). In `versions[key]`, check for `datedExamples` before reading recurring flows. On dated rows, `exampleKind` distinguishes `charging` from `surplus`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
 
 Run the [portable household tests](../../test/integration/home) with `mise exec -- node --test test/integration/ingest/catalogue.test.ts "src/home/*.test.ts" "test/integration/home/*.test.ts"`. To compare the Free 4 example before and after the test correction, run from the repository root.
 
@@ -237,7 +237,7 @@ Read `versions[key].datedExamples` for [these results](dated.ts). Each example n
 
 **How much of the free window can I use while heating?** On both Monday 14 June and Saturday 12 June 2027, a battery-only home drawing 4.7 kW has 1.3 kW left on a 6 kW connection. Over three hours the house imports 14.1 kWh and the battery can take 3.9 kWh, delivering 3.51975 kWh after losses. That leaves 6 kWh of the assumed shared tier unused. Another 4.7 kWh of heating falls outside the window. With 10 kW solar and 32 kWh usable, the June example needs 9.3964 kWh from the grid for later demand.
 
-Use the local timer in each [dated example](dated.ts). The [six discovery revisions](../../audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study), the second Lumo reference and general-only GloBird all list noon through 14:59 on the contract clock. In June that means noon–3 pm in Adelaide except for CovaU, where fixed AEST means **11:30 am–2:30 pm**. This clock stays independent of the SolarMax setting. `assumptions.localHours` is false when any included version uses AEST. Separate controlled loads never enter the split.
+For these eight standing offers, use the local hours in each [indicative example](dated.ts). The [six discovery revisions](../../audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study), the second Lumo reference and general-only GloBird all list noon through 14:59 on the contract clock. In June that means noon–3 pm in Adelaide except for CovaU, where fixed AEST means **11:30 am–2:30 pm**. This clock stays independent of the SolarMax setting. `assumptions.localHours` is false when any included version uses AEST. Separate controlled loads never enter the split.
 
 **Do I need a controlled-load check for GloBird?** GLO1128316SRE2@EME lists general use only. GLO1128317SRE2@EME also lists a separate single-rate circuit. Only that version carries `controlled-load`. Both need a Type 4 meter check and both leave the comparison at 00:00 UTC on 30 June 2027. The same local noon timer and conditional 3.9 kWh refill apply to general use on either version. The separate circuit contributes no charging allowance and its usage stays unpriced.
 
@@ -246,6 +246,22 @@ Use the local timer in each [dated example](dated.ts). The [six discovery revisi
 **What if Lumo changes the incentive?** Each reference needs a [private review of the full incentive](../../audit/p9-classification.md#lumo-incentive-review). If it changes, the battery-only Monday still shows noon–3 pm, 14.1 kWh of house use and 3.9 kWh of physical charging room. The listed 24 kWh remains visible. The split stays held pending review, so the example omits `firstChargeKWh`. A charging veto on a reviewed example instead gives zero and keeps the house share.
 
 After [listing agreement](#private-build), the [daily adapter](../ingest/daily.ts) checks the circuit, eligibility fields and full weekly schedule. The [catalogue](catalogue.ts) binds the meter list, clock, season, dates, circuit count and excess price to [each revision](daily.ts). A missing volume, missing tail or unsupported incentive holds the split while preserving the physical example. The shared daily reset and house-first allocation are hypotheses. No regulated benefit, eligibility, charging permission or net price follows. The [portable tests](../../test/integration/home/daily.test.ts) also cover the exclusive end of the Future X and GloBird offers. Keep their results separate from Future X Anytime and ZEROHERO.
+
+### FREELUNCH hours
+
+**Can I set my battery timer for 11 am?** Wait for GloBird to confirm the hours for GLO1176090MRE3@EME. The SA tariff lists **noon–3 pm**. The incentive says **11 am–2 pm**. Starting at 11 am could mean paying for the first hour. Waiting until noon could leave the last hour outside the incentive. Ask when the 24 kWh resets, which circuits count and whether charging your battery from the grid qualifies.
+
+**How much charging room would I have?** Using only the listed hours on Monday 14 June 2027, a battery-only home running 4.7 kW of heating on a 6 kW connection has 1.3 kW left. Over three hours that gives **up to 3.9 kWh of battery input**. With just 1 kW running on Saturday the limit rises to 15 kWh. Neither figure tells you how much will be free. The separate controlled load stays outside both examples.
+
+[Run the portable case](../../test/integration/home/freelunch.test.ts) with `mise exec -- node --test test/integration/home/freelunch.test.ts`. Read `facts.freeWindow.from` and `until` as the listed band, and `hoursHold` for the [competing claim](../../audit/p9-classification.md#freelunch-hours-review). A held example with `hoursBasis: 'listed-only'` has no timer recommendation or free split. Show the physical limit beside the reason.
+
+| Dated charging result | What the household can conclude |
+| --- | --- |
+| `held / conflicting-hours` | The two sources disagree. Confirm both ends of the window before setting a timer. |
+| `held / unverified-hours` | A changed or missing incentive or review leaves the hours unresolved. The previous claim drops out. |
+| `held / missing-volume` or `missing-excess-price` | Check the allowance or the price above it. Both questions can also appear in `checks` during an hours dispute. |
+| `held / shared-daily-tier` | Check whether the house and battery can share the tier under the remaining terms. |
+| `indicative` with `firstChargeKWh: "0"` | The example allocates zero to charging, for instance after a veto or when the house uses up the allowance. |
 
 ### CovaU EVMax
 
