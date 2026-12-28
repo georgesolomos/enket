@@ -27,12 +27,13 @@ export const capture = z.object({
   reviewExpiresAt: z.iso.datetime().nullable(),
 })
 
-// A captured offer can only supply evidence. Terms are for trusted scenario code.
+/** Captures provide evidence only. Trusted scenario code can supply operating terms. */
 export type Candidate = { offer: NormalisedOffer } & (
   | { capture: z.infer<typeof capture>; terms?: never }
   | { terms?: OpportunityTerms; capture?: never }
 )
 
+/** One decision instant, profile, trace and policy. The optional day is a separate estimate. */
 export type ComparisonInput = {
   at: string
   profile: unknown
@@ -74,11 +75,8 @@ function evening(
     if (minute < span.startMinute || minute >= span.endMinute) continue
     const at = span.midnight + minute
     const i = (at - start) / trace.intervalMinutes
-    const stored = !Number.isInteger(i)
-      ? null
-      : i === 0
-        ? trace.initialBatteryWh
-        : intervals[i - 1]!.batteryWh
+    let stored = null
+    if (Number.isInteger(i)) stored = i === 0 ? trace.initialBatteryWh : intervals[i - 1]!.batteryWh
     samples.push({
       date: span.date,
       at: iso(at),
@@ -137,7 +135,11 @@ function outcome(
   }
 }
 
-// Preserve caller order and every outcome. No rankings or implicit retiming.
+/**
+ * Apply the same trace and policy to each candidate in caller order.
+ * Captured facts without trusted operating assumptions stay inspectable.
+ * Retain unpriced and excluded results alongside comparable bills.
+ */
 export function compareScenario(input: ComparisonInput, candidates: readonly Candidate[]) {
   const at = z.iso.datetime({ offset: true }).parse(input.at)
   const home = profile.parse(input.profile)

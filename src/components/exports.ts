@@ -164,6 +164,36 @@ function supported(offer: NormalisedOffer) {
   }
 }
 
+function exportRange(offer: NormalisedOffer, input: z.input<typeof billingRange>) {
+  const { start, end } = input
+  const range = billingRange.safeParse(input)
+  const { effectiveFrom, effectiveTo } = offer.constraints
+  if (
+    !range.success ||
+    !effectiveFrom ||
+    Date.parse(start) < Date.parse(effectiveFrom) ||
+    effectiveTo === 'invalid' ||
+    (effectiveTo && Date.parse(end) > Date.parse(effectiveTo))
+  )
+    return null
+
+  return range.data
+}
+
+function checkOrigin(trace: z.infer<typeof request>['trace']) {
+  // Never discard an unqualified Wh and reassign the allowance to later PV.
+  for (const r of trace.readings) {
+    if (r.solarToGrid + r.batteryToGrid + r.unknownWh !== r.exportWh) return 'origin-mismatch'
+    if (r.unknownWh) return 'unknown-origin'
+    if (r.batteryToGrid) return 'unconfirmed-battery-rights'
+  }
+  return null
+}
+
+/**
+ * Rehearse a reviewed direct-solar export credit. Stop on any unknown
+ * energy origin and keep the rest of the bill unpriced.
+ */
 export function rehearseExports(
   archive: Archive,
   at: string,
@@ -228,24 +258,11 @@ export function rehearseExports(
     benefits.some((b, i) => b.path !== root + '/' + i || b.status !== 'needs-confirmation')
   )
     return stop('benefit-eligibility')
-  const range = billingRange.safeParse({ start, end, timeZone: home.site.timeZone })
-  const { effectiveFrom, effectiveTo } = offer.constraints
-  if (
-    !range.success ||
-    !effectiveFrom ||
-    Date.parse(start) < Date.parse(effectiveFrom) ||
-    effectiveTo === 'invalid' ||
-    (effectiveTo && Date.parse(end) > Date.parse(effectiveTo))
-  )
-    return stop('outside-revision')
-
-  // Never discard an unqualified Wh and reassign the allowance to later PV.
-  for (const r of trace.readings) {
-    if (r.solarToGrid + r.batteryToGrid + r.unknownWh !== r.exportWh) return stop('origin-mismatch')
-    if (r.unknownWh) return stop('unknown-origin')
-    if (r.batteryToGrid) return stop('unconfirmed-battery-rights')
-  }
-  const result = settleExportBlock(range.data, d.clock, terms.block, {
+  const range = exportRange(offer, { start, end, timeZone: home.site.timeZone })
+  if (!range) return stop('outside-revision')
+  const originHold = checkOrigin(trace)
+  if (originHold) return stop(originHold)
+  const result = settleExportBlock(range, d.clock, terms.block, {
     intervalMinutes: trace.intervalMinutes,
     readings: trace.readings.map(({ start, solarToGrid, batteryToGrid }) => ({
       start,

@@ -174,7 +174,8 @@ export function simulate(
     if (mode.selected && !selectedExport)
       selectedExport = { ...segment.exports!, solarWh: 0, batteryWh: 0 }
     for (let i = first; i < end; i++) {
-      const sellWh = mode.sellSolar ? (mode.selected ? premiumLeft : Infinity) : 0
+      const saleLimit = mode.selected ? premiumLeft : Infinity
+      const sellWh = mode.sellSolar ? saleLimit : 0
       const result = plant.step(loadWh[i]!, solarWh[i]!, {
         keep: mode.keep,
         target: mode.target,

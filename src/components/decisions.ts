@@ -112,8 +112,39 @@ export function archiveContext(archive: Archive, at: string) {
   }
 }
 
-// Callers parse their own strict component schema before sharing these
-// checks. A new rehearsal cannot expand the accepted live decision types.
+function scopeMismatch(decision: z.infer<typeof common>, context: Context, now: number) {
+  const { source, site } = context
+  if (
+    decision.endpoint !== source.endpoint ||
+    decision.planId !== source.planId ||
+    decision.lastUpdated !== source.lastUpdated ||
+    decision.sha256 !== source.sha256
+  )
+    return 'source-mismatch'
+  if (
+    decision.scope.distributor !== site.distributor ||
+    decision.scope.postcode !== site.postcode ||
+    decision.scope.timeZone !== site.timeZone ||
+    decision.scope.networkTariff !== site.networkTariff ||
+    decision.scope.meterType !== site.meterType ||
+    decision.scope.smartMeter !== site.smartMeter
+  )
+    return 'site-mismatch'
+  if (
+    now < Date.parse(decision.signupFrom) ||
+    now >= Date.parse(decision.signupTo) ||
+    Date.parse(context.start) < Date.parse(decision.effectiveFrom) ||
+    Date.parse(context.end) > Date.parse(decision.effectiveTo)
+  )
+    return 'outside-validity'
+  return null
+}
+
+/**
+ * Require exactly one current approval for this purpose, component, source,
+ * site and time range. Check every evidence document before using the terms.
+ * Callers first validate their own component schemas.
+ */
 export function verifyRecords<
   D extends z.infer<typeof common> & { component: Component | 'exports' },
 >(
@@ -121,7 +152,7 @@ export function verifyRecords<
   records: { decision: D; approval: z.infer<typeof approval> }[],
   context: Context,
 ) {
-  const { mode, source, site, read } = context
+  const { mode, read } = context
   const now = Date.parse(context.at)
   const ids = records.map((r) => r.decision.id)
   if (new Set(ids).size !== ids.length) return 'conflict'
@@ -137,29 +168,8 @@ export function verifyRecords<
   const { decision: d, approval: a } = current[0]!
   if (d.purpose !== mode || d.component !== component || hash(canonical(d)) !== a.decisionSha256)
     return 'decision-mismatch'
-  if (
-    d.endpoint !== source.endpoint ||
-    d.planId !== source.planId ||
-    d.lastUpdated !== source.lastUpdated ||
-    d.sha256 !== source.sha256
-  )
-    return 'source-mismatch'
-  if (
-    d.scope.distributor !== site.distributor ||
-    d.scope.postcode !== site.postcode ||
-    d.scope.timeZone !== site.timeZone ||
-    d.scope.networkTariff !== site.networkTariff ||
-    d.scope.meterType !== site.meterType ||
-    d.scope.smartMeter !== site.smartMeter
-  )
-    return 'site-mismatch'
-  if (
-    now < Date.parse(d.signupFrom) ||
-    now >= Date.parse(d.signupTo) ||
-    Date.parse(context.start) < Date.parse(d.effectiveFrom) ||
-    Date.parse(context.end) > Date.parse(d.effectiveTo)
-  )
-    return 'outside-validity'
+  const mismatch = scopeMismatch(d, context, now)
+  if (mismatch) return mismatch
   for (const doc of d.evidence) {
     if (Date.parse(doc.retrievedAt) > Date.parse(a.approvedAt)) return 'evidence-after-approval'
     try {

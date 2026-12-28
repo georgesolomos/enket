@@ -18,12 +18,11 @@ function season(
   b: { startDate?: string | null | undefined; endDate?: string | null | undefined },
   feedIn = false,
 ) {
-  const boundary = (s: string | null | undefined) =>
-    s == null
-      ? null
-      : /^\d\d-\d\d$/.test(s) || (feedIn && absoluteDate.safeParse(s).success)
-        ? s
-        : 'invalid'
+  function boundary(value: string | null | undefined) {
+    if (value == null) return null
+    if (/^\d\d-\d\d$/.test(value) || (feedIn && absoluteDate.safeParse(value).success)) return value
+    return 'invalid'
+  }
   return { startDate: boundary(b.startDate), endDate: boundary(b.endDate) }
 }
 

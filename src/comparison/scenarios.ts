@@ -13,6 +13,10 @@ type Comparison = ReturnType<typeof compareScenario>
 type Row = Comparison['rows'][number]
 type Result = Row['result']
 
+/**
+ * Apply every policy to every scenario for one household. Reference indices
+ * are zero-based. Positive differences mean higher costs than the reference.
+ */
 export type ScenarioSet = {
   at: string
   profile: unknown
@@ -138,8 +142,11 @@ export function focus(
   })
 }
 
-// Construct matched comparisons from inputs, never by joining previously
-// calculated outputs on a scenario label. Each policy spans every case.
+/**
+ * Run each policy across every case. Compare only matched outcomes against
+ * the explicit reference. Check coverage before interpreting a cost range.
+ * @throws For empty inputs, duplicate scenario IDs or an unknown reference.
+ */
 export function compareScenarios(input: ScenarioSet, candidates: readonly Candidate[]) {
   const { cases, policies, reference } = input
   if (!cases.length || !policies.length || !candidates.length)

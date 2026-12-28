@@ -118,21 +118,14 @@ function rates(
   return result
 }
 
-export function compileSchedule(offer: NormalisedOffer, range: BillingRange, input: BillingTerms) {
-  const { start, end, timeZone } = billingRange.parse(range)
-  const terms = billingTerms.parse(input)
-  const { exportOption } = terms
-  const { interpretation: plan, constraints } = offer
-  const days: SupplyDay[] = []
-  const segments: Segment[] = []
-  const blockers: Blocker[] = []
-  const block: Block = (affects, path, reason, code) => {
-    if (!blockers.some((b) => b.affects === affects && b.path === path && b.reason === reason))
-      blockers.push({ affects, path, reason, ...(code ? { code } : {}) })
-  }
-  const result = { start, end, timeZone, clock: plan.clock, terms, days, segments, blockers }
-  const first = Date.parse(start)
-  const last = Date.parse(end)
+function checkRange(
+  offer: NormalisedOffer,
+  terms: BillingTerms,
+  first: number,
+  last: number,
+  block: Block,
+) {
+  const { constraints } = offer
   if (!matchesRevision(offer, terms))
     block(
       'total',
@@ -157,13 +150,15 @@ export function compileSchedule(offer: NormalisedOffer, range: BillingRange, inp
       'Invalid end or range extends beyond this revision',
       'revision-end',
     )
-  const clock = plan.clock
-  if (clock !== 'AEST' && clock !== 'LOCAL') {
-    block('total', '/electricityContract/timeZone', 'Confirm the contract clock', 'unknown-clock')
-    return result
-  }
-  if (blockers.length) return result
+}
 
+/** An authorised path clears only the entitlement hold on a single scheme. */
+function checkExportOption(
+  offer: NormalisedOffer,
+  exportOption: BillingTerms['exportOption'],
+  blockers: Blocker[],
+  block: Block,
+) {
   const schemes = offer.benefits.filter((b) => b.kind === 'solarFeedInTariff')
   const disabled = exportOption === 'disabled'
   const authorised =
@@ -183,14 +178,11 @@ export function compileSchedule(offer: NormalisedOffer, range: BillingRange, inp
       'Require one confirmed scheme and permitted energy origin',
     )
 
-  const blocked = (side: Blocker['affects']) => blockers.some((b) => b.affects === side)
-  function compile(side: Direction) {
-    if (blocked(side)) return []
-    return rates(plan[side].bands, side, terms.windowEnd, block)
-  }
-  const imports = compile('imports')
-  const exports = disabled ? [] : compile('exports')
-  const supply = offer.supply.flatMap((s) => {
+  return disabled
+}
+
+function supplyRates(offer: NormalisedOffer, block: Block) {
+  return offer.supply.flatMap((s) => {
     const dates = season(s.startDate, s.endDate)
     if (!dates || s.dailyAUD === null || priceUnits(s.dailyAUD) === null) {
       block('supply', s.path, 'Confirm supply season and daily amount to 18 decimal places')
@@ -198,7 +190,76 @@ export function compileSchedule(offer: NormalisedOffer, range: BillingRange, inp
     }
     return [{ ...dates, path: s.path + '/dailySupplyCharge', unitPrice: s.dailyAUD }]
   })
+}
 
+function supplyDay(
+  date: string,
+  monthDay: string,
+  supply: ReturnType<typeof supplyRates>,
+  { enabled, alreadyBlocked }: { enabled: boolean; alreadyBlocked: boolean },
+  block: Block,
+): SupplyDay {
+  const matches = supply.filter((s) => inSeason(s, monthDay))
+  const item = enabled && matches.length === 1 ? matches[0] : undefined
+  if (enabled && !item && !alreadyBlocked)
+    block(
+      'supply',
+      '/electricityContract/tariffPeriod',
+      (matches.length ? 'Overlapping' : 'Missing') + ' supply on ' + date,
+    )
+  return { date, supply: item ? { path: item.path, unitPrice: item.unitPrice } : null }
+}
+
+function rateBoundaries(
+  startMinute: number,
+  endMinute: number,
+  daily: Record<Direction, ScheduledRate[]>,
+) {
+  const cuts = new Set([startMinute, endMinute])
+  for (const { window } of [...daily.imports, ...daily.exports]) {
+    for (const t of [window.startMinute, window.endMinute])
+      if (t > startMinute && t < endMinute) cuts.add(t)
+  }
+  return [...cuts].sort((a, b) => a - b)
+}
+
+/**
+ * Compile a half-open UTC range on the contract clock. Retain valid segments
+ * on either side when the other cannot be priced. Count supply once per
+ * complete contract day, including across daylight saving transitions.
+ */
+export function compileSchedule(offer: NormalisedOffer, range: BillingRange, input: BillingTerms) {
+  const { start, end, timeZone } = billingRange.parse(range)
+  const terms = billingTerms.parse(input)
+  const { exportOption } = terms
+  const { interpretation: plan } = offer
+  const days: SupplyDay[] = []
+  const segments: Segment[] = []
+  const blockers: Blocker[] = []
+  const block: Block = (affects, path, reason, code) => {
+    if (!blockers.some((b) => b.affects === affects && b.path === path && b.reason === reason))
+      blockers.push({ affects, path, reason, ...(code ? { code } : {}) })
+  }
+  const result = { start, end, timeZone, clock: plan.clock, terms, days, segments, blockers }
+  const first = Date.parse(start)
+  const last = Date.parse(end)
+  checkRange(offer, terms, first, last, block)
+  const clock = plan.clock
+  if (clock !== 'AEST' && clock !== 'LOCAL') {
+    block('total', '/electricityContract/timeZone', 'Confirm the contract clock', 'unknown-clock')
+    return result
+  }
+  if (blockers.length) return result
+
+  const disabled = checkExportOption(offer, exportOption, blockers, block)
+  const blocked = (side: Blocker['affects']) => blockers.some((b) => b.affects === side)
+  function compile(side: Direction) {
+    if (blocked(side)) return []
+    return rates(plan[side].bands, side, terms.windowEnd, block)
+  }
+  const imports = compile('imports')
+  const exports = disabled ? [] : compile('exports')
+  const supply = supplyRates(offer, block)
   // Keep inspecting supported directions even if a different component is held.
   const canPrice = {
     imports: !blocked('imports'),
@@ -208,27 +269,21 @@ export function compileSchedule(offer: NormalisedOffer, range: BillingRange, inp
   for (const span of clockSpans(first / minuteMs, last / minuteMs, clock, timeZone)) {
     const { date, previousDate, startMinute, endMinute, midnight, offset } = span
     const today = civilDay(date)
-    if (days.at(-1)?.date !== date) {
-      const matches = supply.filter((s) => inSeason(s, today.monthDay))
-      const item = canPrice.supply && matches.length === 1 ? matches[0] : undefined
-      if (canPrice.supply && !item && !blocked('supply'))
-        block(
-          'supply',
-          '/electricityContract/tariffPeriod',
-          (matches.length ? 'Overlapping' : 'Missing') + ' supply on ' + date,
-        )
-      days.push({ date, supply: item ? { path: item.path, unitPrice: item.unitPrice } : null })
-    }
+    if (days.at(-1)?.date !== date)
+      days.push(
+        supplyDay(
+          date,
+          today.monthDay,
+          supply,
+          { enabled: canPrice.supply, alreadyBlocked: blocked('supply') },
+          block,
+        ),
+      )
     // A window crossing midnight retains its starting weekday and season.
     const yesterday = civilDay(previousDate)
     const active = (r: ScheduledRate) => appliesOn(r.window, r.carry ? yesterday : today)
     const daily = { imports: imports.filter(active), exports: exports.filter(active) }
-    const cuts = new Set([startMinute, endMinute])
-    for (const { window } of [...daily.imports, ...daily.exports]) {
-      for (const t of [window.startMinute, window.endMinute])
-        if (t > startMinute && t < endMinute) cuts.add(t)
-    }
-    const boundaries = [...cuts].sort((a, b) => a - b)
+    const boundaries = rateBoundaries(startMinute, endMinute, daily)
     function lookup(side: Direction, minute: number): Price | null {
       if (!canPrice[side]) return null
       const match = rateAtMinute(daily[side], minute)

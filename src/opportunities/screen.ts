@@ -42,12 +42,10 @@ export function screenOffer(
     else if (!prefs.willingness.includes(mode)) vetoes.push('Owner excludes ' + mode)
   }
 
-  const status =
-    eligibility.plan.status === 'ineligible' || vetoes.length
-      ? ('excluded' as const)
-      : eligibility.plan.status === 'needs-confirmation' || questions.length
-        ? ('needs-confirmation' as const)
-        : ('shortlisted' as const)
+  let status: 'shortlisted' | 'excluded' | 'needs-confirmation' = 'shortlisted'
+  if (eligibility.plan.status === 'ineligible' || vetoes.length) status = 'excluded'
+  else if (eligibility.plan.status === 'needs-confirmation' || questions.length)
+    status = 'needs-confirmation'
   // A willing owner can shortlist the plan without being free to dispatch.
   const dispatchHold =
     terms.retailerControl === 'required'

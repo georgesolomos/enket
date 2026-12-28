@@ -73,8 +73,46 @@ function sum(values: number[]) {
   return total
 }
 
-// Each call derives its own meter flows. Policies see only the current
-// interval, the current tariff and the state carried from preceding intervals.
+function dispatchIssues(
+  schedule: Schedule,
+  trace: Scenario,
+  home: Profile,
+  screen: ReturnType<typeof screenOffer>,
+  terms: OpportunityTerms,
+) {
+  const option = terms.billing.exportOption
+  const issues = schedule.blockers.map((b) => b.reason)
+  const solarHold = solarIssue(trace, home.site.solarPeakW)
+  if (solarHold) issues.push(solarHold)
+  if (screen.dispatchHold) issues.push(screen.dispatchHold)
+  if (
+    option &&
+    option !== 'disabled' &&
+    screen.eligibility.benefits.some((b) => b.path === option.path && b.status === 'ineligible')
+  )
+    issues.push('Household excluded from selected feed-in scheme')
+  return issues
+}
+
+function checkAllowances(schedule: Schedule, terms: OpportunityTerms, issues: string[]) {
+  const free = schedule.segments.some((s) => s.imports && zero(s.imports.unitPrice))
+  const paid = schedule.segments.some((s) => s.exports && priceUnits(s.exports.unitPrice)! > 0n)
+  if (free && terms.charge.dailyWh === null) issues.push('Confirm the shared free allowance')
+  if (paid && terms.export.dailyWh === null) issues.push('Confirm the shared paid export allowance')
+  if (
+    paid &&
+    typeof terms.export.dailyWh === 'number' &&
+    !schedule.segments.some((s) => s.exports?.path === terms.export.ratePath)
+  )
+    issues.push('Identify the export window sharing the daily volume')
+  return { free, paid }
+}
+
+/**
+ * Derive meter flows for one policy using only the current interval and
+ * carried state. An unresolved daily cap can support a physical trace
+ * while withholding a bill. A different final charge needs a terminal value.
+ */
 export function dispatch(
   offer: NormalisedOffer,
   input: unknown,
@@ -99,27 +137,8 @@ export function dispatch(
   }
   if (screen.status !== 'shortlisted') return { ...context, status: screen.status }
   const schedule = compileSchedule(offer, scenarioRange(trace, home.site.timeZone), terms.billing)
-  const option = terms.billing.exportOption
-  const issues = schedule.blockers.map((b) => b.reason)
-  const solarHold = solarIssue(trace, home.site.solarPeakW)
-  if (solarHold) issues.push(solarHold)
-  if (screen.dispatchHold) issues.push(screen.dispatchHold)
-  if (
-    option &&
-    option !== 'disabled' &&
-    screen.eligibility.benefits.some((b) => b.path === option.path && b.status === 'ineligible')
-  )
-    issues.push('Household excluded from selected feed-in scheme')
-  const free = schedule.segments.some((s) => s.imports && zero(s.imports.unitPrice))
-  const paid = schedule.segments.some((s) => s.exports && priceUnits(s.exports.unitPrice)! > 0n)
-  if (free && terms.charge.dailyWh === null) issues.push('Confirm the shared free allowance')
-  if (paid && terms.export.dailyWh === null) issues.push('Confirm the shared paid export allowance')
-  if (
-    paid &&
-    typeof terms.export.dailyWh === 'number' &&
-    !schedule.segments.some((s) => s.exports?.path === terms.export.ratePath)
-  )
-    issues.push('Identify the export window sharing the daily volume')
+  const issues = dispatchIssues(schedule, trace, home, screen, terms)
+  const { free, paid } = checkAllowances(schedule, terms, issues)
   issues.push(...operatingIssues(home, schedule, terms, strategy))
   if (issues.length)
     return { ...context, status: 'unresolved' as const, issues, blockers: schedule.blockers }

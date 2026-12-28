@@ -17,6 +17,7 @@ import { profile } from '../profile.ts'
 import { amount, evidence, instant, label, revision, screen } from './evidence.ts'
 import { count, day, focus as focusField, range, run, summary } from './results.ts'
 
+/** Byte and work limits for private files, including every offer, policy and case. */
 export const limits = {
   profileBytes: 64 * 1024,
   reportBytes: 8 * 1024 * 1024,
@@ -97,6 +98,7 @@ const report = z.strictObject({
     offers: z.array(row).max(limits.offers),
   }),
 })
+/** Private v1 inputs and calculated results. A snapshot cannot grant operating permission. */
 export type Report = z.infer<typeof report>
 type Study = Report['input']
 type Selection = Report['selection']
@@ -136,9 +138,15 @@ function checkProfile(home: Study['profile']) {
   unique(home.operatingPreferences?.willingness ?? [], 'operation')
   return home
 }
+/**
+ * Validate a private profile within the file size and collection limits.
+ */
 export function importProfile(json: string) {
   return checkProfile(household.parse(read(json, limits.profileBytes)))
 }
+/**
+ * Serialise a validated household profile for private local use.
+ */
 export function exportProfile(value: unknown) {
   return JSON.stringify(checkProfile(household.parse(value)))
 }
@@ -218,9 +226,13 @@ function rateIndex(pricing: Report['comparison']['offers'][number]['evidence']['
   }
   return rates
 }
-function checkLinks(file: Report) {
+type ReportOffer = Report['comparison']['offers'][number]
+type SavedRun = ReportOffer['policies'][number]['runs'][number]
+type RateIndex = ReturnType<typeof rateIndex>
+
+function checkContext(file: Report) {
   const { input, selection, comparison } = file
-  const { cases, policies, reference, profile } = input
+  const { cases, reference, profile } = input
   const { offers } = comparison
   same(comparison.at, input.at, 'decision instant')
   same(comparison.reference, reference ?? null, 'reference')
@@ -241,103 +253,151 @@ function checkLinks(file: Report) {
     'scenario context',
   )
   if (offers.length !== selection.length) throw Error('Invalid offer count')
-  const incompatible = incompatibleInputs(comparison.cases)
-  for (const [i, offer] of offers.entries()) {
-    const { evidence, source, assumptions, screen } = offer
-    const imports = rateIndex(evidence.imports)
-    const exports = rateIndex(evidence.exports)
-    same(
-      evidence.timedExport,
-      evidence.exports.bands.filter((b) => b.windows).map((b) => b.path),
-      'timed exports',
-    )
+}
+
+function checkOffer(offer: ReportOffer, selected: Selection[number]) {
+  const { evidence, source, assumptions, screen } = offer
+  const imports = rateIndex(evidence.imports)
+  const exports = rateIndex(evidence.exports)
+  same(
+    evidence.timedExport,
+    evidence.exports.bands.filter((b) => b.windows).map((b) => b.path),
+    'timed exports',
+  )
+  if (
+    evidence.imports.basis === 'published' &&
+    evidence.freeImport.some((b) => imports.get(b.path) !== b.unitPrice)
+  )
+    throw Error('Invalid free import reference')
+  const key = revision.strip().parse(evidence)
+  same(
+    selected,
+    { ...key, endpoint: source?.endpoint ?? null, sha256: source?.sha256 ?? null },
+    'offer identity',
+  )
+  if (source && (source.reviewState === 'approved') !== (source.reviewExpiresAt !== null))
+    throw Error('Inconsistent review expiry')
+  if (source && assumptions) throw Error('Captured evidence cannot carry permissions')
+  if (assumptions) same(revision.strip().parse(assumptions.billing), key, 'assumption revision')
+  if (!assumptions && screen.status === 'shortlisted') throw Error('Missing assumptions')
+  return { imports, exports }
+}
+
+function checkDays(file: Report, offer: ReportOffer, imports: RateIndex, exports: RateIndex) {
+  const { cases, profile } = file.input
+  const { comparison } = file
+  const { screen, assumptions } = offer
+  same(
+    offer.days.map((d) => d.scenarioId),
+    cases.map((c) => c.scenario.id),
+    'day order',
+  )
+  for (const [caseIndex, { day }] of offer.days.entries()) {
+    if (!day) continue
     if (
-      evidence.imports.basis === 'published' &&
-      evidence.freeImport.some((b) => imports.get(b.path) !== b.unitPrice)
-    )
-      throw Error('Invalid free import reference')
-    const key = revision.strip().parse(evidence)
-    same(
-      selection[i],
-      { ...key, endpoint: source?.endpoint ?? null, sha256: source?.sha256 ?? null },
-      'offer identity',
-    )
-    if (source && (source.reviewState === 'approved') !== (source.reviewExpiresAt !== null))
-      throw Error('Inconsistent review expiry')
-    if (source && assumptions) throw Error('Captured evidence cannot carry permissions')
-    if (assumptions) same(revision.strip().parse(assumptions.billing), key, 'assumption revision')
-    if (!assumptions && screen.status === 'shortlisted') throw Error('Missing assumptions')
-    same(
-      offer.days.map((d) => d.scenarioId),
-      cases.map((c) => c.scenario.id),
-      'day order',
-    )
-    for (const [k, { day }] of offer.days.entries()) {
-      if (!day) continue
-      if (
-        !cases[k]!.day ||
-        screen.status !== 'shortlisted' ||
-        day.range.start !== cases[k]!.scenario.start ||
-        day.range.timeZone !== profile.site.timeZone ||
-        Date.parse(day.range.end) <= Date.parse(day.range.start) ||
-        Date.parse(day.range.end) > Date.parse(comparison.cases[k]!.range.end) ||
-        day.charge.windows.some((w) => imports.get(w.path) !== w.unitPrice) ||
-        day.export.windows.some(
-          (w) => exports.get(w.path) !== w.unitPrice || w.path !== assumptions?.export.ratePath,
-        )
+      !cases[caseIndex]!.day ||
+      screen.status !== 'shortlisted' ||
+      day.range.start !== cases[caseIndex]!.scenario.start ||
+      day.range.timeZone !== profile.site.timeZone ||
+      Date.parse(day.range.end) <= Date.parse(day.range.start) ||
+      Date.parse(day.range.end) > Date.parse(comparison.cases[caseIndex]!.range.end) ||
+      day.charge.windows.some((w) => imports.get(w.path) !== w.unitPrice) ||
+      day.export.windows.some(
+        (w) => exports.get(w.path) !== w.unitPrice || w.path !== assumptions?.export.ratePath,
       )
-        throw Error('Invalid day reference')
-    }
-    same(
-      offer.policies.map((p) => p.policy),
-      policies,
-      'policy order',
     )
-    for (const group of offer.policies) {
-      same(
-        group.runs.map((r) => r.scenarioId),
-        cases.map((c) => c.scenario.id),
-        'run order',
-      )
-      for (const [k, { result, differenceAUD }] of group.runs.entries()) {
-        const stopped = result.status === 'excluded' || result.status === 'needs-confirmation'
-        if (screen.status !== (stopped ? result.status : 'shortlisted'))
-          throw Error('Inconsistent screen')
-        if ('interval' in result && result.interval >= cases[k]!.scenario.loadWh.length)
-          throw Error('Invalid interval')
-        if ('selectedExport' in result && result.selectedExport) {
-          const band = result.selectedExport
-          if (
-            band.path !== assumptions?.export.ratePath ||
-            exports.get(band.path) !== band.unitPrice ||
-            band.wh !== band.solarWh + band.batteryWh ||
-            band.wh > result.exportedWh
-          )
-            throw Error('Invalid selected export')
-        }
-        const baseline =
-          reference &&
-          offers[reference.offerIndex]?.policies[reference.policyIndex]?.runs[k]?.result
-        same(differenceAUD, difference(result, baseline), 'reference difference')
-      }
-      const expected = summarise(group.runs, incompatible)
-      same(group.summary, summary.parse(expected), 'coverage or range')
-      same(
-        group.focus,
-        z.array(focusField).parse(focus(profile.priorities, offer, group.policy, expected)),
-        'priorities',
-      )
-    }
+      throw Error('Invalid day reference')
   }
 }
 
-// Snapshot validation says nothing about authenticity. No tariff is compiled here.
+function checkRun(
+  file: Report,
+  offer: ReportOffer,
+  exports: RateIndex,
+  caseIndex: number,
+  { result, differenceAUD }: SavedRun,
+) {
+  const { assumptions, screen } = offer
+  const { cases, reference } = file.input
+  const { offers } = file.comparison
+  const stopped = result.status === 'excluded' || result.status === 'needs-confirmation'
+  if (screen.status !== (stopped ? result.status : 'shortlisted'))
+    throw Error('Inconsistent screen')
+  if ('interval' in result && result.interval >= cases[caseIndex]!.scenario.loadWh.length)
+    throw Error('Invalid interval')
+  if ('selectedExport' in result && result.selectedExport) {
+    const band = result.selectedExport
+    if (
+      band.path !== assumptions?.export.ratePath ||
+      exports.get(band.path) !== band.unitPrice ||
+      band.wh !== band.solarWh + band.batteryWh ||
+      band.wh > result.exportedWh
+    )
+      throw Error('Invalid selected export')
+  }
+  const baseline =
+    reference &&
+    offers[reference.offerIndex]?.policies[reference.policyIndex]?.runs[caseIndex]?.result
+  same(differenceAUD, difference(result, baseline), 'reference difference')
+}
+
+function checkPolicies(
+  file: Report,
+  offer: ReportOffer,
+  exports: RateIndex,
+  incompatible: string[],
+) {
+  const { cases, policies, profile } = file.input
+  same(
+    offer.policies.map((p) => p.policy),
+    policies,
+    'policy order',
+  )
+  for (const group of offer.policies) {
+    same(
+      group.runs.map((r) => r.scenarioId),
+      cases.map((c) => c.scenario.id),
+      'run order',
+    )
+    for (const [caseIndex, run] of group.runs.entries()) {
+      checkRun(file, offer, exports, caseIndex, run)
+    }
+    const expected = summarise(group.runs, incompatible)
+    same(group.summary, summary.parse(expected), 'coverage or range')
+    same(
+      group.focus,
+      z.array(focusField).parse(focus(profile.priorities, offer, group.policy, expected)),
+      'priorities',
+    )
+  }
+}
+
+/** Validate references in dependency order before trusting any saved difference. */
+function checkLinks(file: Report) {
+  checkContext(file)
+  const incompatible = incompatibleInputs(file.comparison.cases)
+  for (const [index, offer] of file.comparison.offers.entries()) {
+    const { imports, exports } = checkOffer(offer, file.selection[index]!)
+    checkDays(file, offer, imports, exports)
+    checkPolicies(file, offer, exports, incompatible)
+  }
+}
+
+/**
+ * Validate the saved snapshot and its internal references without pricing it.
+ * A consistent report cannot establish authenticity or current eligibility.
+ * @throws For invalid, oversized or inconsistent reports.
+ */
 export function importReport(json: string): Report {
   const file = report.parse(read(json, limits.reportBytes))
   checkWork(file.input, file.selection)
   checkLinks(file)
   return file
 }
+/**
+ * Run a matched comparison and serialise the private v1 report.
+ * The caller supplies the generation time independently of the decision time.
+ */
 export function exportReport(
   value: ScenarioSet,
   candidates: readonly Candidate[],
@@ -365,8 +425,11 @@ export function exportReport(
   return json
 }
 
-// Only independently supplied candidates can provide terms or review state.
-// The saved selection constrains identity and order, never grants authority.
+/**
+ * Recalculate from the saved inputs and independently supplied candidates.
+ * The saved selection constrains identity and order and grants no authority.
+ * @throws If the report is invalid or the candidate revisions differ.
+ */
 export function replayReport(json: string, candidates: readonly Candidate[]) {
   const file = importReport(json)
   same(selection(candidates), file.selection, 'replay candidates')

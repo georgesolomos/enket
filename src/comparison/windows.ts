@@ -38,6 +38,34 @@ function hardware(home: Profile, day: ScenarioDay, selling: boolean, minutes: nu
   return exportBound(site, battery, day.export, 'uncapped', minutes)
 }
 
+function scheduledAction(home: Profile, selling: boolean) {
+  const prefs = home.operatingPreferences
+  return {
+    enabled: (selling ? home.battery?.exportEnabled : home.battery?.gridChargingEnabled) ?? false,
+    consent: prefs?.[selling ? 'batteryExport' : 'gridCharging'] ?? 'ask',
+    scheduled: prefs?.willingness.includes('scheduled') ?? null,
+    permission: null,
+  }
+}
+
+function windowEnergy(day: ScenarioDay, selling: boolean, minutes: number, batteryWh: number) {
+  const baseW = selling ? Math.max(0, -day.export.netLoadW!) : day.charge.houseImportW!
+  const wattMinutes = BigInt(baseW) * BigInt(minutes)
+  const existingWh = Number(wattMinutes / 60n)
+  const totalWh =
+    wattMinutes % 60n === 0n && Number.isSafeInteger(existingWh + batteryWh)
+      ? existingWh + batteryWh
+      : null
+  return { existingWh, totalWh }
+}
+
+function compareFairUse(question: Question, totalWh: number | null) {
+  if (question.kind === 'inclusive-export' || question.fairUseWh === undefined || totalWh === null)
+    return null
+  if (totalWh > question.fairUseWh) return 'above' as const
+  return totalWh === question.fairUseWh ? ('at' as const) : ('below' as const)
+}
+
 // Keep the physical experiment independent of enrolment and willingness.
 // No result from this module can be used as a dispatch permission.
 function assess(
@@ -46,21 +74,15 @@ function assess(
   day: ScenarioDay,
   date: string,
   screen: ReturnType<typeof screening>,
-  q: Question,
+  question: Question,
   clock: WindowStudy['clocks'][number],
   end: WindowStudy['windowEnd'],
 ) {
-  const selling = q.kind !== 'charge'
-  const prefs = home.operatingPreferences
-  const action = {
-    enabled: (selling ? home.battery?.exportEnabled : home.battery?.gridChargingEnabled) ?? false,
-    consent: prefs?.[selling ? 'batteryExport' : 'gridCharging'] ?? 'ask',
-    scheduled: prefs?.willingness.includes('scheduled') ?? null,
-    permission: null,
-  }
-  const source = resolveWindow(offer.interpretation, q, date, clock, end)
+  const selling = question.kind !== 'charge'
+  const action = scheduledAction(home, selling)
+  const source = resolveWindow(offer.interpretation, question, date, clock, end)
   const timing = source && timingFor(date, clock, home.site.timeZone, source)
-  const context = { ...q, clock, action, source, timing }
+  const context = { ...question, clock, action, source, timing }
   const held = (reason: string) => ({
     ...context,
     status: 'held' as const,
@@ -84,28 +106,14 @@ function assess(
     screen.benefits.some(
       (b) =>
         b.status === 'ineligible' &&
-        [q.path, source.tail?.path].some((p) => p?.startsWith(b.path + '/')),
+        [question.path, source.tail?.path].some((p) => p?.startsWith(b.path + '/')),
     )
   )
     return held('Benefit excluded')
   const bound = hardware(home, day, selling, timing.minutes)
   if (bound.status !== 'bounded') return held(bound.reasons.join('. '))
-  const baseW = selling ? Math.max(0, -day.export.netLoadW!) : day.charge.houseImportW!
-  const wattMinutes = BigInt(baseW) * BigInt(timing.minutes)
-  const existingWh = Number(wattMinutes / 60n)
-  const totalWh =
-    wattMinutes % 60n === 0n && Number.isSafeInteger(existingWh + bound.wh)
-      ? existingWh + bound.wh
-      : null
-  const threshold = q.kind === 'inclusive-export' ? undefined : q.fairUseWh
-  const fairUse =
-    threshold === undefined || totalWh === null
-      ? null
-      : totalWh > threshold
-        ? ('above' as const)
-        : totalWh === threshold
-          ? ('at' as const)
-          : ('below' as const)
+  const { existingWh, totalWh } = windowEnergy(day, selling, timing.minutes, bound.wh)
+  const fairUse = compareFairUse(question, totalWh)
   const result = { ...context, hardware: bound, totalWh, fairUse }
   const physical = (reason: string) => ({
     ...result,

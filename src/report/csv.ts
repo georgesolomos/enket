@@ -1,4 +1,4 @@
-import { importReport, limits } from './files.ts'
+import { importReport, limits, type Report } from './files.ts'
 
 // Keep one physical line per run. Quoting alone does not prevent a spreadsheet
 // from interpreting a text cell as a formula. Only schema-checked numbers and
@@ -9,6 +9,46 @@ function text(value: string) {
   return '"' + prefix + cleaned.replaceAll('"', '""') + '"'
 }
 
+type Offer = Report['comparison']['offers'][number]
+type Result = Offer['policies'][number]['runs'][number]['result']
+
+function runReasons(result: Result, screen: Offer['screen']) {
+  if ('issues' in result) return result.issues
+  if ('reason' in result) return [result.reason]
+  if (result.status === 'modelled') return []
+  return [
+    ...('code' in result && result.code ? [result.code] : []),
+    ...screen.vetoes,
+    ...screen.questions,
+    ...screen.plan.reasons
+      .filter((reason) => reason.status !== 'eligible')
+      .map((reason) => reason.code),
+  ]
+}
+
+function runAmounts(result: Result) {
+  const bill = 'bill' in result ? result.bill : null
+  const flows = 'importedWh' in result ? result : null
+  return {
+    importedWh: flows?.importedWh,
+    exportedWh: flows?.exportedWh,
+    freeHouseholdWh: flows?.freeHouseholdWh,
+    freeGridChargeWh: flows?.freeGridChargeWh,
+    selectedSolarWh: flows?.selectedExport?.solarWh,
+    selectedBatteryWh: flows?.selectedExport?.batteryWh,
+    selectedCreditAUD: flows?.selectedExport?.creditAUD,
+    finalBatteryWh: flows?.finalBatteryWh,
+    billAUD: bill?.totalAUD,
+    terminalAdjustmentAUD: result.status === 'modelled' ? result.terminalAdjustmentAUD : null,
+    comparisonAUD: result.status === 'modelled' ? result.comparisonAUD : null,
+  }
+}
+
+/**
+ * Produce one spreadsheet-safe line per run in a validated private report.
+ * Missing amounts remain blank. Wh and decimal AUD stay numeric including
+ * negative costs. Reject output exceeding the encoded byte limit.
+ */
 export function summaryCSV(json: string) {
   const { input, comparison } = importReport(json)
   const encoder = new TextEncoder()
@@ -25,23 +65,7 @@ export function summaryCSV(json: string) {
       const charge = policy.kind === 'self-consumption' ? null : policy.charge
       for (const [i, { scenarioId, result, differenceAUD }] of group.runs.entries()) {
         const { scenario } = input.cases[i]!
-        const bill = 'bill' in result ? result.bill : null
-        const flows = 'importedWh' in result ? result : null
-        const reasons =
-          'issues' in result
-            ? result.issues
-            : 'reason' in result
-              ? [result.reason]
-              : result.status === 'modelled'
-                ? []
-                : [
-                    ...('code' in result && result.code ? [result.code] : []),
-                    ...offer.screen.vetoes,
-                    ...offer.screen.questions,
-                    ...offer.screen.plan.reasons
-                      .filter((r) => r.status !== 'eligible')
-                      .map((r) => r.code),
-                  ]
+        const reasons = runReasons(result, offer.screen)
         const ref = input.reference
         const row = {
           offerIndex,
@@ -60,17 +84,7 @@ export function summaryCSV(json: string) {
           terminalValueAUDPerKWh: scenario.terminalValueAUDPerKWh,
           status: text(result.status),
           reasons: text(reasons.join(' | ')),
-          importedWh: flows?.importedWh,
-          exportedWh: flows?.exportedWh,
-          freeHouseholdWh: flows?.freeHouseholdWh,
-          freeGridChargeWh: flows?.freeGridChargeWh,
-          selectedSolarWh: flows?.selectedExport?.solarWh,
-          selectedBatteryWh: flows?.selectedExport?.batteryWh,
-          selectedCreditAUD: flows?.selectedExport?.creditAUD,
-          finalBatteryWh: flows?.finalBatteryWh,
-          billAUD: bill?.totalAUD,
-          terminalAdjustmentAUD: result.status === 'modelled' ? result.terminalAdjustmentAUD : null,
-          comparisonAUD: result.status === 'modelled' ? result.comparisonAUD : null,
+          ...runAmounts(result),
           referenceOfferIndex: ref?.offerIndex,
           referencePolicyIndex: ref?.policyIndex,
           differenceAUD,

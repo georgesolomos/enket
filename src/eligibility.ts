@@ -35,12 +35,14 @@ const meterInstallation = /install.{0,25}smart meter|smart meter.{0,25}install/i
 const instant = z.iso.datetime({ offset: true })
 
 function decision(reasons: Reason[]) {
-  const status: Status = reasons.some((r) => r.status === 'ineligible')
-    ? 'ineligible'
-    : reasons.some((r) => r.status === check)
-      ? check
-      : 'eligible'
+  let status: Status = 'eligible'
+  if (reasons.some((reason) => reason.status === 'ineligible')) status = 'ineligible'
+  else if (reasons.some((reason) => reason.status === check)) status = check
   return { status, reasons }
+}
+
+function eligibilityStatus(pass: boolean) {
+  return pass ? 'eligible' : 'ineligible'
 }
 
 function availability(c: NormalisedOffer['constraints'], now: number): Reason[] {
@@ -56,7 +58,7 @@ function availability(c: NormalisedOffer['constraints'], now: number): Reason[] 
     ]
   const reasons: Reason[] = [
     {
-      status: !start ? check : now >= Date.parse(start) ? 'eligible' : 'ineligible',
+      status: !start ? check : eligibilityStatus(now >= Date.parse(start)),
       code: 'availability',
       path: '/effectiveFrom',
       reason: start ? 'Available from ' + start : 'Confirm missing or invalid start instant',
@@ -64,7 +66,7 @@ function availability(c: NormalisedOffer['constraints'], now: number): Reason[] 
   ]
   if (end)
     reasons.push({
-      status: end === 'invalid' ? check : now < Date.parse(end) ? 'eligible' : 'ineligible',
+      status: end === 'invalid' ? check : eligibilityStatus(now < Date.parse(end)),
       code: 'availability',
       path: '/effectiveTo',
       reason: end === 'invalid' ? 'Confirm invalid end instant' : 'Available until ' + end,
@@ -72,24 +74,12 @@ function availability(c: NormalisedOffer['constraints'], now: number): Reason[] 
   return reasons
 }
 
-function planChecks(offer: NormalisedOffer, home: Profile, now: number) {
-  const { constraints: c, detail: d, interpretation } = offer
-  const { site } = home
+function planReasons() {
   const reasons: Reason[] = []
   const add = (status: Status, path: string, code: Check, reason: string, statement?: string) =>
     reasons.push({ status, path, code, reason, ...(statement ? { statement } : {}) })
   const test = (pass: boolean, path: string, code: Check, reason: string) =>
-    add(pass ? 'eligible' : 'ineligible', path, code, reason)
-  test(
-    d.customerType === 'RESIDENTIAL',
-    '/customerType',
-    'customer-type',
-    'Residential customers only',
-  )
-  test(d.fuelType === 'ELECTRICITY', '/fuelType', 'fuel', 'Electricity offers only')
-
-  reasons.push(...availability(c, now))
-
+    add(eligibilityStatus(pass), path, code, reason)
   const match = (
     path: string,
     label: 'postcode' | 'distributor' | 'meter type',
@@ -104,23 +94,18 @@ function planChecks(offer: NormalisedOffer, home: Profile, now: number) {
       test(found, path, code, label + ' ' + value + (found ? ' is listed' : ' is not listed'))
     }
   }
-  match('/geography/includedPostcodes', 'postcode', c.includedPostcodes, site.postcode)
-  if (!c.excludedPostcodes)
-    add(check, '/geography/excludedPostcodes', 'postcode', 'Confirm malformed postcode exclusions')
-  else if (c.excludedPostcodes.includes(site.postcode))
-    add(
-      'ineligible',
-      '/geography/excludedPostcodes',
-      'postcode',
-      'Postcode ' + site.postcode + ' is explicitly excluded',
-    )
-  match('/geography/distributors', 'distributor', c.distributors, site.distributor)
+  return { reasons, add, test, match }
+}
 
-  const terms = c.terms ?? ''
+type Checks = ReturnType<typeof planReasons>
+
+function contractChecks(offer: NormalisedOffer, site: Profile['site'], { add }: Checks) {
+  const { constraints, detail, interpretation } = offer
+  const terms = constraints.terms ?? ''
   const termsPath = root + '/terms'
-  if (d.electricityContract['terms'] !== undefined && !c.terms)
+  if (detail.electricityContract['terms'] !== undefined && !constraints.terms)
     add(check, termsPath, 'contract', 'Confirm unreadable contract terms')
-  const conditions = (c.eligibility ?? []).map((item, i) => ({
+  const conditions = (constraints.eligibility ?? []).map((item, i) => ({
     path: root + '/eligibility/' + i,
     item,
     description: typeof item['description'] === 'string' ? item['description'] : '',
@@ -152,96 +137,148 @@ function planChecks(offer: NormalisedOffer, home: Profile, now: number) {
       'Assume VPP participation and check equipment compatibility and dispatch terms',
     )
 
-  if (!c.eligibility)
+  if (!constraints.eligibility)
     add(
       check,
       root + '/eligibility',
       'retailer-condition',
       'Confirm malformed eligibility conditions',
     )
-  const installation = clauses.find((x) => meterInstallation.test(x.description))
-  for (const { item, path, description } of conditions) {
-    if (/estimate based on/i.test(description)) {
-      add(
-        check,
-        path,
-        'equipment',
-        'Check actual equipment requirements separately from estimate assumptions',
+  return { conditions, clauses }
+}
+
+type Condition = ReturnType<typeof contractChecks>['conditions'][number]
+
+function solarSaversChecks(
+  detail: NormalisedOffer['detail'],
+  site: Profile['site'],
+  { description, path }: Condition,
+  { add, test }: Checks,
+) {
+  // P0 Solar Savers restricts inverter capacity, which is independent of PV peak output.
+  if (
+    detail.brand === 'agl' &&
+    detail.planId === 'AGL1067273MRE3@EME' &&
+    detail.lastUpdated === '2026-12-09T04:45:50.864Z' &&
+    description.includes('total inverter capacity of no greater than 10kW') &&
+    description.includes('not receiving a FiT from a government scheme')
+  ) {
+    const pointer = path + '/description'
+    if (site.totalInverterW == null)
+      add(check, pointer, 'inverter', 'Confirm total inverter capacity')
+    else
+      test(
+        site.totalInverterW <= 10000,
+        pointer,
+        'inverter',
+        'Total inverter capacity must not exceed 10 kW',
       )
-      continue
-    }
-    const type = item['type']
+    if (site.governmentFit == null)
+      add(check, pointer, 'government-fit', 'Confirm government FiT status')
+    else
+      test(
+        !site.governmentFit,
+        pointer,
+        'government-fit',
+        'Existing government FiT recipients are excluded',
+      )
+  }
+}
+
+function checkCondition(
+  condition: Condition,
+  home: Profile,
+  installation: boolean,
+  detail: NormalisedOffer['detail'],
+  checks: Checks,
+) {
+  const { item, path, description } = condition
+  const { site } = home
+  const { add, test } = checks
+
+  if (/estimate based on/i.test(description)) {
+    add(
+      check,
+      path,
+      'equipment',
+      'Check actual equipment requirements separately from estimate assumptions',
+    )
+    return
+  }
+  const type = item['type']
+  const equipment = {
+    EXISTING_SOLAR: ['solar', site.solarPeakW > 0, 'solar'],
+    EXISTING_BATTERY: ['battery', home.battery !== null, 'battery'],
+    EXISTING_SMART_METER: ['smart meter', site.smartMeter, 'smart-meter'],
+  } as const
+  if (type === 'EXISTING_SOLAR' || type === 'EXISTING_BATTERY' || type === 'EXISTING_SMART_METER') {
+    const [label, present, code] = equipment[type]
     if (
-      type === 'EXISTING_SOLAR' ||
-      type === 'EXISTING_BATTERY' ||
-      type === 'EXISTING_SMART_METER'
-    ) {
-      const [label, present, code] =
-        type === 'EXISTING_SOLAR'
-          ? (['solar', site.solarPeakW > 0, 'solar'] as const)
-          : type === 'EXISTING_BATTERY'
-            ? (['battery', home.battery !== null, 'battery'] as const)
-            : (['smart meter', site.smartMeter, 'smart-meter'] as const)
-      if (
-        (!present && /in the process of|or installing/i.test(description)) ||
-        (type === 'EXISTING_SMART_METER' && installation && !present)
-      )
-        add(
-          check,
-          path,
-          code,
-          'Check whether a pending installation meets the ' + label + ' condition',
-        )
-      else if (present == null) add(check, path, code, 'Confirm existing ' + label)
-      else test(present, path, code, 'Requires existing ' + label)
-      if (item['description'] !== undefined || item['information'] !== undefined)
-        add(
-          check,
-          path,
-          'qualifications',
-          'Check additional ' + label + ' qualifications with the retailer',
-          description,
-        )
-    } else
+      (!present && /in the process of|or installing/i.test(description)) ||
+      (type === 'EXISTING_SMART_METER' && installation && !present)
+    )
       add(
         check,
         path,
-        'retailer-condition',
-        typeof item['information'] === 'string'
-          ? 'Confirm ' + item['information']
-          : 'Confirm retailer condition ' + (typeof type === 'string' ? type : 'of unknown type'),
+        code,
+        'Check whether a pending installation meets the ' + label + ' condition',
+      )
+    else if (present == null) add(check, path, code, 'Confirm existing ' + label)
+    else test(present, path, code, 'Requires existing ' + label)
+    if (item['description'] !== undefined || item['information'] !== undefined)
+      add(
+        check,
+        path,
+        'qualifications',
+        'Check additional ' + label + ' qualifications with the retailer',
         description,
       )
-
-    // P0 Solar Savers restricts inverter capacity, which is independent of PV peak output.
-    if (
-      d.brand === 'agl' &&
-      d.planId === 'AGL1067273MRE3@EME' &&
-      d.lastUpdated === '2026-12-09T04:45:50.864Z' &&
-      description.includes('total inverter capacity of no greater than 10kW') &&
-      description.includes('not receiving a FiT from a government scheme')
-    ) {
-      const pointer = path + '/description'
-      if (site.totalInverterW == null)
-        add(check, pointer, 'inverter', 'Confirm total inverter capacity')
-      else
-        test(
-          site.totalInverterW <= 10000,
-          pointer,
-          'inverter',
-          'Total inverter capacity must not exceed 10 kW',
-        )
-      if (site.governmentFit == null)
-        add(check, pointer, 'government-fit', 'Confirm government FiT status')
-      else
-        test(
-          !site.governmentFit,
-          pointer,
-          'government-fit',
-          'Existing government FiT recipients are excluded',
-        )
-    }
+  } else {
+    const conditionType = typeof type === 'string' ? type : 'of unknown type'
+    add(
+      check,
+      path,
+      'retailer-condition',
+      typeof item['information'] === 'string'
+        ? 'Confirm ' + item['information']
+        : 'Confirm retailer condition ' + conditionType,
+      description,
+    )
   }
+  solarSaversChecks(detail, site, condition, checks)
+}
+
+function planChecks(offer: NormalisedOffer, home: Profile, now: number) {
+  const { constraints, detail } = offer
+  const { site } = home
+  const checks = planReasons()
+  const { reasons, add, test, match } = checks
+  test(
+    detail.customerType === 'RESIDENTIAL',
+    '/customerType',
+    'customer-type',
+    'Residential customers only',
+  )
+  test(detail.fuelType === 'ELECTRICITY', '/fuelType', 'fuel', 'Electricity offers only')
+
+  reasons.push(...availability(constraints, now))
+
+  match('/geography/includedPostcodes', 'postcode', constraints.includedPostcodes, site.postcode)
+  if (!constraints.excludedPostcodes)
+    add(check, '/geography/excludedPostcodes', 'postcode', 'Confirm malformed postcode exclusions')
+  else if (constraints.excludedPostcodes.includes(site.postcode))
+    add(
+      'ineligible',
+      '/geography/excludedPostcodes',
+      'postcode',
+      'Postcode ' + site.postcode + ' is explicitly excluded',
+    )
+  match('/geography/distributors', 'distributor', constraints.distributors, site.distributor)
+
+  const { clauses, conditions } = contractChecks(offer, site, checks)
+  const installation = clauses.find((x) => meterInstallation.test(x.description))
+  for (const condition of conditions)
+    checkCondition(condition, home, !!installation, detail, checks)
   if (installation)
     add(
       check,
@@ -249,11 +286,20 @@ function planChecks(offer: NormalisedOffer, home: Profile, now: number) {
       'installation',
       'Check eligibility for the offered meter installation',
     )
-  else match(root + '/meterTypes', 'meter type', c.meterTypes, site.meterType)
+  else match(root + '/meterTypes', 'meter type', constraints.meterTypes, site.meterType)
   return decision(reasons)
 }
 
-// Only the plan checks determine eligibility. No combination of benefits is authorised here.
+function benefitReason(excluded: boolean, kind: string) {
+  if (excluded) return 'Household does not receive a government FiT'
+  if (kind === 'solarFeedInTariff')
+    return 'Verify scheme entitlement, energy origin and combination rules'
+  return 'Verify benefit conditions, enrolment and interaction with other credits'
+}
+
+/** Check the plan separately from optional benefits. Unknown conditions
+ * require confirmation even when the equipment appears to match.
+ */
 export function assessEligibility(offer: NormalisedOffer, input: unknown, at: string) {
   const home = profile.parse(input)
   const now = Date.parse(instant.parse(at))
@@ -267,11 +313,7 @@ export function assessEligibility(offer: NormalisedOffer, input: unknown, at: st
       path: item.path,
       code: excluded ? 'government-fit' : 'benefit',
       status: excluded ? 'ineligible' : check,
-      reason: excluded
-        ? 'Household does not receive a government FiT'
-        : item.kind === 'solarFeedInTariff'
-          ? 'Verify scheme entitlement, energy origin and combination rules'
-          : 'Verify benefit conditions, enrolment and interaction with other credits',
+      reason: benefitReason(excluded, item.kind),
     }
     return { ...item, ...decision([reason]) }
   })

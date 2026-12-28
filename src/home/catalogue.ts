@@ -1152,6 +1152,7 @@ export const catalogue = z
         versions.length,
     'Duplicate catalogue revision',
   )
+/** Trusted pilot release. In-date versions and the separate quote have independent keys. */
 export type Catalogue = z.infer<typeof catalogue>
 export type Version = z.infer<typeof version>
 export type SeasonalVersion = Exclude<Version, DatedVersion | SubscriptionVersion>

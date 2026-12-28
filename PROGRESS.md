@@ -1,10 +1,10 @@
 # Enket checkpoint · 28 December 2026
 
-**P9 engineering quality stage 4 is complete.** A [daily offer](src/ingest/daily.ts) can retain its timer when the evidence for a free allowance goes stale. A [catalogue build](src/ingest/catalogue.ts) still rejects incompatible products and revisions.
+**P9 engineering quality stage 5 is complete.** Schedule checks, eligibility, physical dispatch, independent settlement and [private report validation](src/report/files.ts) now have separate steps. A household can still inspect energy flows when a daily cap prevents bill settlement.
 
 ## Next steps
 
-**Continue [quality stage 5](ROADMAP.md#p9-engineering-quality)** with [schedule compilation](src/billing/schedule.ts), physical dispatch, eligibility, comparisons and private report replay. Preserve independent settlement and validation. Finish the documentation review and rerun the portable baseline.
+**Finish [quality stage 6](ROADMAP.md#p9-engineering-quality)** by reviewing the public contracts in [engine.ts](src/engine.ts), explaining remaining complexity and checking the final comparison baseline. Resume P9 step 6 once verified.
 
 **After the quality milestone, resume P9 step 6.** Which version of each plan should I inspect first? Start with [per-version matches](src/home/filters.ts) and a colocated case for grouping matching recurring versions by reviewed membership. Check the result through the [four first visits](test/integration/home/first-visit.test.ts). Prefer general supply on Unsure, preserve the Free 4 strategy reversal and keep the exact reference separate. Only Free 4 has automatic suggestions today. Compare with the [prototype selection](design/README.md#why-these-plans-appear-by-default) before adding kept versions, stars, other filters and action-based suggestions. See the [remaining gaps](test/plan-comparison.md#p9-household-api-mapping).
 
@@ -40,8 +40,8 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Engineering quality verification
 
-After `f8424ad`, the catalogue pass separated product checks, review applicability and routing. Complexity dropped from 115 to 18 for `project` and 76 to 10 for `dailyTerms`. Admission remains protected by the integration suites that join the capture, selection and review. No rule changes. The CLI refresh was reorganised but no live requests were made.
+After `2f5cc46`, the advisory report shows no production functions above 20 or nested ternary findings. No pricing or access rule changed. Keep settlement and replay independent. The eight worked examples and CSV matched `f48ef38` byte for byte.
 
-Node 26.15.1 passed `check`, coverage and all 1,068 tests in Adelaide, New York and UTC with seed 47. The sandboxed Chromium worker matched Node including 140 household comparisons. Two catalogues and all [240 comparisons](audit/p9-readability.md#comparison-baseline) matched `f48ef38` byte for byte. Discovery, national counts, matrix, frozen study, historical join and expanded SA replay passed. Coverage reached 99.18% lines and 97.27% branches. Offline snapshot verification passed.
+Node 26.15.1 passed `check`, coverage and all 1,068 tests in Adelaide, New York and UTC with seed 47. The sandboxed Chromium worker matched Node including 140 household comparisons. Two catalogues and all [240 comparisons](audit/p9-readability.md#comparison-baseline) matched `f48ef38` byte for byte. Discovery, national counts, matrix, frozen study, historical join and expanded SA replay passed. Coverage reached 99.20% lines and 97.27% branches. The seven-offer projection, discovery summary, retailer register, components, timed and export rehearsals, windows, eligibility, interpretation and readiness also passed.
 
-> Continue Enket P9 engineering quality stage 5. Start with schedule compilation in src/billing/schedule.ts.
+> Continue Enket P9 engineering quality stage 6. Verify the public contracts in src/engine.ts and close the quality milestone.

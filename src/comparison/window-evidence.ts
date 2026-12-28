@@ -68,6 +68,38 @@ function incentive(plan: Interpretation, path: string, clock: 'LOCAL' | 'AEST') 
   }
 }
 
+type Band = Interpretation['imports']['bands'][number]
+
+/**
+ * Only an explicit, matching export entry may supply a separate tail.
+ * Coincident hours alone cannot establish tier order.
+ */
+function dailyTail(bands: Band[], band: Band, tailPath: string | undefined, selling: boolean) {
+  const tailBand = tailPath ? bands.find((b) => b.path === tailPath) : band
+  const index = tailPath ? 0 : 1
+  if (
+    !tailBand ||
+    (tailPath &&
+      (!selling ||
+        band === tailBand ||
+        band.rates.length !== 1 ||
+        band.startDate !== tailBand.startDate ||
+        band.endDate !== tailBand.endDate ||
+        JSON.stringify(band.windows) !== JSON.stringify(tailBand.windows)))
+  )
+    return null
+  const tail = tailBand.rates[index]
+  if (
+    tailBand.period !== 'P1D' ||
+    tailBand.rates.length !== index + 1 ||
+    tail?.measureUnit !== 'KWH' ||
+    tail.volume !== undefined
+  )
+    return null
+  return { path: tailBand.path + '/rates/' + index, unitPrice: tail.unitPrice }
+}
+
+/** Keep a timed hardware example when the daily tier cannot be established. */
 export function resolveWindow(
   plan: Interpretation,
   q: Question,
@@ -103,34 +135,7 @@ export function resolveWindow(
   const dailyWh = toWholeWh(String(rate.volume))
   if (!dailyWh) return hardwareOnly
 
-  // A second export entry is a tail only under an explicit, scoped
-  // hypothesis. Do not guess from price order or coincident hours.
-  const tailBand = q.tailPath ? prices.bands.find((b) => b.path === q.tailPath) : band
-  const index = q.tailPath ? 0 : 1
-  if (
-    !tailBand ||
-    (q.tailPath &&
-      (!selling ||
-        band === tailBand ||
-        band.rates.length !== 1 ||
-        band.startDate !== tailBand.startDate ||
-        band.endDate !== tailBand.endDate ||
-        JSON.stringify(band.windows) !== JSON.stringify(tailBand.windows)))
-  )
-    return hardwareOnly
-  const tail = tailBand.rates[index]
-  if (
-    tailBand.period !== 'P1D' ||
-    tailBand.rates.length !== index + 1 ||
-    tail?.measureUnit !== 'KWH' ||
-    tail.volume !== undefined
-  )
-    return hardwareOnly
-  return {
-    ...window,
-    dailyWh,
-    first,
-    tail: { path: tailBand.path + '/rates/' + index, unitPrice: tail.unitPrice },
-    basis: 'daily-block' as const,
-  }
+  const tail = dailyTail(prices.bands, band, q.tailPath, selling)
+  if (!tail) return hardwareOnly
+  return { ...window, dailyWh, first, tail, basis: 'daily-block' as const }
 }

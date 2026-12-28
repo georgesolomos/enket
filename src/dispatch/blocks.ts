@@ -48,16 +48,26 @@ type Context = {
   issues: string[]
 }
 
-function run(context: Context, strategy: BlockPolicy) {
-  const { home, terms, trace, range, calendar } = context
-  const { imports, exports } = terms.pricing
+function policyAccess(context: Context, strategy: BlockPolicy) {
+  const { home, terms } = context
   const charge = strategy.kind === 'self-consumption' ? null : strategy.charge
   const sale = strategy.kind === 'selective-export' ? strategy : null
   const issues = [...context.issues]
   if (charge) issues.push(...(permission(home, 'gridCharging', terms.gridCharging)?.reasons ?? []))
   if (sale) issues.push(...(permission(home, 'batteryExport', terms.batteryExport)?.reasons ?? []))
-  if (issues.length) return { status: 'unresolved' as const, issues }
+  return { charge, sale, issues }
+}
 
+/** Track physical Wh against both daily limits. The household and battery
+ * draw on the same balances until the next contract day.
+ */
+function simulateBlocks(
+  context: Context,
+  charge: ReturnType<typeof policyAccess>['charge'],
+  sale: ReturnType<typeof policyAccess>['sale'],
+) {
+  const { home, terms, trace, calendar } = context
+  const { imports, exports } = terms.pricing
   const max = charge && priceUnits(charge.maxAUDPerKWh)
   const min = sale && priceUnits(sale.minAUDPerKWh)
   const buy = allowance(imports, (p) => max !== null && p <= max)
@@ -110,9 +120,20 @@ function run(context: Context, strategy: BlockPolicy) {
   if (!finish.meetsMinimum)
     return { ...physical, status: 'infeasible' as const, reason: 'Terminal minimum not met' }
 
+  return { status: 'simulated' as const, physical, readings, balances, finish }
+}
+
+function run(context: Context, strategy: BlockPolicy) {
+  const { trace, range, terms } = context
+  const { charge, sale, issues } = policyAccess(context, strategy)
+  if (issues.length) return { status: 'unresolved' as const, issues }
+  const simulation = simulateBlocks(context, charge, sale)
+  if (simulation.status !== 'simulated') return simulation
+  const { physical, readings, balances, finish } = simulation
+
   // Replay the actual flows from scratch, with no controller allocation hints.
   const { settlement, net, denominator } = settleBlocksExact(range, terms.pricing, {
-    intervalMinutes: step,
+    intervalMinutes: trace.intervalMinutes,
     readings,
   })
   if (

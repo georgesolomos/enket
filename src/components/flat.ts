@@ -81,6 +81,88 @@ function withImportUnit(offer: NormalisedOffer) {
   return { adjusted, hold }
 }
 
+function traceHold(
+  data: NormalisedOffer['detail'],
+  trace: z.infer<typeof request>['trace'],
+  start: string,
+  end: string,
+) {
+  const c = data.electricityContract
+  const period = c.tariffPeriod[0]!
+  if (
+    c['timeZone'] !== 'LOCAL' ||
+    c['pricingModel'] !== 'SINGLE_RATE' ||
+    c.tariffPeriod.length !== 1 ||
+    period.rateBlockUType !== 'singleRate' ||
+    period['timeZone'] !== undefined ||
+    !Array.isArray(c['paymentOption']) ||
+    !c['paymentOption'].includes('DIRECT_DEBIT')
+  )
+    return 'unsupported-contract'
+  if (trace.exportWh.some((wh) => wh !== 0)) return 'exports'
+  const duration = (Date.parse(end) - Date.parse(start)) / minuteMs
+  if (
+    duration <= 0 ||
+    duration > 367 * 1440 ||
+    trace.importWh.length !== trace.exportWh.length ||
+    trace.importWh.length * trace.intervalMinutes !== duration
+  )
+    return 'incomplete-trace'
+
+  return null
+}
+
+function reviewedAmount(
+  decision: ResultDecision | string,
+  amountAUD: string | null,
+  reason: string,
+  resolved: Blocker[] = [],
+) {
+  if (typeof decision === 'string') return held(decision)
+  if (amountAUD === null) return held(reason)
+  return checked(decision, amountAUD, resolved)
+}
+
+function settleReviewed(
+  schedule: ReturnType<typeof compileSchedule>,
+  trace: z.infer<typeof request>['trace'],
+  {
+    daily,
+    usage,
+    change,
+    originalHolds,
+  }: {
+    daily: ReturnType<typeof review>
+    usage: ReturnType<typeof review>
+    change: ReturnType<typeof withImportUnit>
+    originalHolds: Blocker[]
+  },
+) {
+  let importHold = change ? null : 'unsupported-unit-default'
+  if (typeof usage === 'string') importHold = usage
+  // Require independent approval even if the unrestricted synthetic
+  // compiler would already be able to compute a component.
+  if (typeof daily === 'string')
+    schedule.blockers.push({ affects: 'supply', path: '/review', reason: daily })
+  if (importHold)
+    schedule.blockers.push({ affects: 'imports', path: '/review', reason: importHold })
+  const result = settle(schedule, trace)
+  const supply = reviewedAmount(daily, result.bill.supplyAUD, 'supply-blocked')
+  const imports = reviewedAmount(
+    usage,
+    result.bill.importAUD,
+    importHold ?? 'imports-blocked',
+    change ? [change.hold] : [],
+  )
+  const remainingHolds = originalHolds.filter((b) => !imports.resolved.includes(b))
+  for (const b of result.bill.blockers)
+    if (b.path !== '/review' && !remainingHolds.some((h) => sameHold(b, h))) remainingHolds.push(b)
+  return { result, supply, imports, remainingHolds }
+}
+
+/** Require independent approval of each flat component. Keep the full
+ * bill held even when both components support an indicative subtotal.
+ */
 function evaluate(
   mode: Mode,
   source: SourceKey,
@@ -114,27 +196,8 @@ function evaluate(
   if (!registered.success) return stop('missing-or-invalid-register')
   if (!answers.success) return stop('unconfirmed-services')
   if (assessEligibility(offer, home, at).plan.status !== 'eligible') return stop('eligibility')
-  const c = data.electricityContract
-  const period = c.tariffPeriod[0]!
-  if (
-    c['timeZone'] !== 'LOCAL' ||
-    c['pricingModel'] !== 'SINGLE_RATE' ||
-    c.tariffPeriod.length !== 1 ||
-    period.rateBlockUType !== 'singleRate' ||
-    period['timeZone'] !== undefined ||
-    !Array.isArray(c['paymentOption']) ||
-    !c['paymentOption'].includes('DIRECT_DEBIT')
-  )
-    return stop('unsupported-contract')
-  if (trace.exportWh.some((wh) => wh !== 0)) return stop('exports')
-  const duration = (Date.parse(end) - Date.parse(start)) / minuteMs
-  if (
-    duration <= 0 ||
-    duration > 367 * 1440 ||
-    trace.importWh.length !== trace.exportWh.length ||
-    trace.importWh.length * trace.intervalMinutes !== duration
-  )
-    return stop('incomplete-trace')
+  const hold = traceHold(data, trace, start, end)
+  if (hold) return stop(hold)
 
   const reviewContext = { ...context, site: home.site, read: readEvidence }
   const daily = review('supply', registered.data.supply, reviewContext)
@@ -153,29 +216,12 @@ function evaluate(
   )
   if (!schedule.segments.length || schedule.blockers.some((b) => b.code === 'partial-contract-day'))
     return stop('incomplete-revision-day')
-  const importHold = typeof usage === 'string' ? usage : !change ? 'unsupported-unit-default' : null
-  // Require independent approval even if the unrestricted synthetic
-  // compiler would already be able to compute a component.
-  if (typeof daily === 'string')
-    schedule.blockers.push({ affects: 'supply', path: '/review', reason: daily })
-  if (importHold)
-    schedule.blockers.push({ affects: 'imports', path: '/review', reason: importHold })
-  const result = settle(schedule, trace)
-  const supply =
-    typeof daily === 'string'
-      ? held(daily)
-      : result.bill.supplyAUD === null
-        ? held('supply-blocked')
-        : checked(daily, result.bill.supplyAUD)
-  const imports =
-    typeof usage === 'string'
-      ? held(usage)
-      : result.bill.importAUD === null
-        ? held(importHold ?? 'imports-blocked')
-        : checked(usage, result.bill.importAUD, [change!.hold])
-  const remainingHolds = originalHolds.filter((b) => !imports.resolved.includes(b))
-  for (const b of result.bill.blockers)
-    if (b.path !== '/review' && !remainingHolds.some((h) => sameHold(b, h))) remainingHolds.push(b)
+  const { result, supply, imports, remainingHolds } = settleReviewed(schedule, trace, {
+    daily,
+    usage,
+    change,
+    originalHolds,
+  })
   const output = { ...context, supply, imports, remainingHolds, ...none }
   if (result.supply === null || result.imports === null) return output
   const subtotal = result.supply + result.imports
