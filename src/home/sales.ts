@@ -64,19 +64,26 @@ function singleSale(offered: bigint, r: SingleWindow, displaced: string) {
   return { sold, credit: creditFor(sold, rate) }
 }
 
+function priceStoredSale(
+  retailer: Tiered | SingleWindow | ZeroheroVersion['retailer'],
+  offered: bigint,
+  incentive: boolean,
+) {
+  const displaced = retailer.outsideAUDPerKWh
+  if (displaced === null) return { hold: 'daytime-price' } as const
+  if ('base' in retailer) return inclusiveSale(offered, retailer, incentive)
+  if ('pricing' in retailer) return singleSale(offered, retailer, displaced)
+  return eveningSale(offered, retailer.evening, displaced)
+}
+
+/** Deduct the full input needed for a stored sale from direct solar exports. */
 export function solarSale(
   r: Tiered | SingleWindow | ZeroheroVersion['retailer'],
   f: Sample,
   incentive: boolean,
 ) {
   if (f.offered === 0n) return { sold: 0n, credit: 0n, direct: f.direct }
-  if (r.outsideAUDPerKWh === null) return { hold: 'daytime-price' } as const
-  const sale =
-    'base' in r
-      ? inclusiveSale(f.offered, r, incentive)
-      : 'pricing' in r
-        ? singleSale(f.offered, r, r.outsideAUDPerKWh)
-        : eveningSale(f.offered, r.evening, r.outsideAUDPerKWh)
+  const sale = priceStoredSale(r, f.offered, incentive)
   if ('hold' in sale) return sale
   return { ...sale, direct: f.direct - inputFor(sale.sold) }
 }

@@ -52,6 +52,10 @@ export function importsFor(v: SolarMaxVersion, g: Groups) {
   )
 }
 
+/**
+ * Allocate local half-hours to contract bands. Only the part of the refill
+ * that beats a later home purchase after losses is worth buying.
+ */
 export function solarMaxDay(
   v: SolarMaxVersion,
   f: ReturnType<typeof household>,
@@ -92,12 +96,9 @@ export function solarMaxDay(
   const peak = f.peakTarget
   const shoulderTarget = (shoulderLoad * f.nightTarget) / (4n * kWh)
   const refill = priceUnits(p.midnightTo6)! * 400n
-  const target =
-    refill < priceUnits(p.shoulder)! * 361n
-      ? peak + shoulderTarget
-      : refill < priceUnits(p.peak)! * 361n
-        ? peak
-        : 0n
+  let target = 0n
+  if (refill < priceUnits(p.shoulder)! * 361n) target = peak + shoulderTarget
+  else if (refill < priceUnits(p.peak)! * 361n) target = peak
   const paidCharge =
     f.paid && inputFor(target) > stored
       ? min(nightRoom, min(f.needed - freeCharge, inputFor(target) - stored))

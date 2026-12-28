@@ -43,6 +43,23 @@ function chargingWindow(v: ChargingVersion, date: string, rule: ChargingRule | n
 
 type ChargingWindow = ReturnType<typeof chargingWindow>
 
+function allowanceChecks(facts: ChargingVersion) {
+  const daily = facts.family === 'daily-24kWh' ? facts : null
+  const reviewed = daily?.freeWindow.reviewedSolarSharer
+  const checks: string[] = []
+  if (reviewed !== undefined) checks.push('solar-sharer-opt-in')
+  if (daily?.fixedOffer === null) checks.push('fixed-price-review')
+  if (daily?.freeWindow.reviewedMarketTerms === false) checks.push('market-terms-review')
+  if (reviewed === false) checks.push('solar-sharer-review')
+  if (!reviewed && facts.freeWindow.listedDailyKWh === null) {
+    if (facts.freeWindow.period === 'P1Y') checks.push('unverified-reset')
+    if (daily?.freeWindow.listedBlockKWh === undefined) checks.push('missing-volume')
+  }
+  if (facts.freeWindow.excessAUDPerKWh === null && !daily?.freeWindow.namedExcess)
+    checks.push('missing-excess-price')
+  return checks
+}
+
 // Report missing terms independently of the reason a split is held.
 // A reviewed allowance can still lack an excess price.
 function chargingConditions(facts: ChargingVersion) {
@@ -67,16 +84,7 @@ function chargingConditions(facts: ChargingVersion) {
       : null
   checks.push('fees', 'shared-free-window', 'grid-charging')
   if (facts.controlledLoad) checks.push('controlled-load')
-  if (reviewed !== undefined) checks.push('solar-sharer-opt-in')
-  if (daily?.fixedOffer === null) checks.push('fixed-price-review')
-  if (daily?.freeWindow.reviewedMarketTerms === false) checks.push('market-terms-review')
-  if (reviewed === false) checks.push('solar-sharer-review')
-  if (!reviewed && facts.freeWindow.listedDailyKWh === null) {
-    if (facts.freeWindow.period === 'P1Y') checks.push('unverified-reset')
-    if (daily?.freeWindow.listedBlockKWh === undefined) checks.push('missing-volume')
-  }
-  if (facts.freeWindow.excessAUDPerKWh === null && !daily?.freeWindow.namedExcess)
-    checks.push('missing-excess-price')
+  checks.push(...allowanceChecks(facts))
   return { checks, rule, compareDays: reviewed !== undefined }
 }
 
@@ -235,6 +243,10 @@ function timerExample(v: TimerVersion, settings: Settings, date: string) {
   }
 }
 
+/**
+ * Compare actions only on the named example dates. A physical limit can
+ * remain useful even when the price, allowance or permission is unresolved.
+ */
 export function datedResult(facts: DatedVersion, settings: Settings) {
   const held = () => ({ status: 'held' as const, reasons: ['dated-window-only'] })
   const common = {

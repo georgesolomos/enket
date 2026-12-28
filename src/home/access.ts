@@ -102,32 +102,42 @@ const productChecks: Record<Offer['family'], readonly string[]> = {
   ],
 }
 
-// Equipment can exclude a home. Unconfirmed tariff and enrolment terms
-// stay visible even for an excluded version.
-export function recurringAccess(v: Offer, home: HomeRequest['home']) {
+function equipmentChecks(offer: Offer, home: HomeRequest['home']) {
   const checks = ['meter', 'network-tariff', 'fees', 'export-origin', 'retailer-entitlement']
   const exclusions: string[] = []
-  if ('requires' in v) {
-    for (const item of v.requires) {
+  if ('requires' in offer) {
+    for (const item of offer.requires) {
       if (item === 'solar' && !home.solar) exclusions.push('requires-solar')
       if (item === 'battery' && !home.battery) exclusions.push('requires-battery')
       if (item === 'ev') checks.push('requires-ev')
       if (item === 'existing-customer') checks.push('closed-to-new-customers')
     }
   }
-  const checkAccess = (v.family === 'origin' || v.family === 'agl-rewards') && !home.solar
-  checks.push(...productChecks[v.family])
-  if (checkAccess) checks.push('access-without-solar')
-  if (v.family === 'origin' && v.controlledLoad && !v.circuit) checks.push('circuit-terms')
-  if ('government' in v && v.government.length)
+  return { checks, exclusions }
+}
+
+/**
+ * Equipment can exclude a home. Unconfirmed tariff and enrolment terms
+ * stay visible even for an excluded version. Annual holds leave seasonal
+ * comparisons available for the general circuit.
+ */
+export function recurringAccess(offer: Offer, home: HomeRequest['home']) {
+  const { checks, exclusions } = equipmentChecks(offer, home)
+  const confirmWithoutSolar =
+    (offer.family === 'origin' || offer.family === 'agl-rewards') && !home.solar
+  checks.push(...productChecks[offer.family])
+  if (confirmWithoutSolar) checks.push('access-without-solar')
+  if (offer.family === 'origin' && offer.controlledLoad && !offer.circuit)
+    checks.push('circuit-terms')
+  if ('government' in offer && offer.government.length)
     checks.push('government-eligibility', 'scheme-combination')
   const annualHolds: string[] = []
-  if ('controlledLoad' in v && v.controlledLoad) {
+  if ('controlledLoad' in offer && offer.controlledLoad) {
     checks.push('controlled-load')
     annualHolds.push('controlled-load')
   }
-  if (v.family === 'free4') checks.push('fair-use')
-  if (checkAccess) annualHolds.push('access-without-solar')
+  if (offer.family === 'free4') checks.push('fair-use')
+  if (confirmWithoutSolar) annualHolds.push('access-without-solar')
   return { checks, exclusions, annualHolds }
 }
 
@@ -148,6 +158,13 @@ export function isFlowSaleId(planId: string) {
   return saleReviews.some(([id]) => planId === id)
 }
 
+function salePrices(four: boolean, plus: boolean) {
+  if (four) return { start: '2026-10-01', first: '0.20', tail: '0.05' }
+  if (plus) return { start: '2026-11-04', first: '0.40', tail: '0.10' }
+  return { start: '2026-11-25', first: '0.35', tail: '0.10' }
+}
+
+/** Resolve the captured revision before using its access conditions or sale tiers. */
 export function flowSaleReview(v: { planId: string; lastUpdated: string }) {
   const match = saleReviews.find(([id, update]) => id === v.planId && update === v.lastUpdated)
   if (!match) return null
@@ -163,9 +180,7 @@ export function flowSaleReview(v: { planId: string; lastUpdated: string }) {
     plus,
     vehicle,
     closed,
-    start: four ? '2026-10-01' : plus ? '2026-11-04' : '2026-11-25',
+    ...salePrices(four, plus),
     period: four || vehicle ? 'P1D' : 'P1Y',
-    first: four ? '0.20' : plus ? '0.40' : '0.35',
-    tail: four ? '0.05' : '0.10',
   }
 }

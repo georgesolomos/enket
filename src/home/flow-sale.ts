@@ -50,11 +50,12 @@ export function flowSaleExample(
   const timing = localWindow(v, date, v.retailer)
   if (!timing) return { date, status: 'held' as const, reason: 'revision' }
   const window = { date, ...timing, directAt: '16:00', storedAt: '20:30' }
-  if (excluded || settings.solarKW < 2 || settings.inverterOperatingKW < 2)
+  if (excluded) return { ...window, status: 'inapplicable' as const, reason: 'equipment' }
+  if (settings.solarKW < 2 || settings.inverterOperatingKW < 2)
     return {
       ...window,
       status: 'inapplicable' as const,
-      reason: excluded ? 'equipment' : settings.solarKW ? 'power-limit' : 'no-solar',
+      reason: settings.solarKW ? 'power-limit' : 'no-solar',
     }
   const { outsideAUDPerKWh, firstAUDPerKWh, tailAUDPerKWh } = v.retailer
   const storedHold = storedSaleHold(settings)

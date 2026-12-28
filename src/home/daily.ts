@@ -698,81 +698,95 @@ export function dailyProfile(identity: Identity) {
   return findRevision(dailyRevisions, identity)
 }
 
-function matchesAllowance(r: DailyRevision, w: DailyFacts['freeWindow']) {
-  const rule = r.solarSharer
-  const named = w.namedExcess
+function matchesNamedExcess(rule: DailyRevision['solarSharer'], window: DailyFacts['freeWindow']) {
+  const named = window.namedExcess
   const expected = rule?.namedExcess
-  if (expected) {
-    if (named === undefined) return false
-    if (
-      named &&
-      (!w.reviewedSolarSharer ||
-        named.band !== expected.band ||
-        named.audPerKWh !== expected.audPerKWh)
-    )
-      return false
-  } else if (named !== undefined) return false
+  if (!expected) return named === undefined
+  if (named === undefined) return false
+  if (named === null) return true // The band was checked but could not be priced.
+  return (
+    !!window.reviewedSolarSharer &&
+    named.band === expected.band &&
+    named.audPerKWh === expected.audPerKWh
+  )
+}
+
+function matchesAllowance(review: DailyRevision, window: DailyFacts['freeWindow']) {
+  const rule = review.solarSharer
+  if (!matchesNamedExcess(rule, window)) return false
   if (!rule)
     return (
-      w.period === 'P1D' &&
-      w.reviewedSolarSharer === undefined &&
-      w.listedBlockKWh === undefined &&
-      (w.excessAUDPerKWh === null || w.excessAUDPerKWh === r.tail)
+      window.period === 'P1D' &&
+      window.reviewedSolarSharer === undefined &&
+      window.listedBlockKWh === undefined &&
+      (window.excessAUDPerKWh === null || window.excessAUDPerKWh === review.tail)
     )
 
   // An incomplete listing can retain its physical window only on a hold.
-  const incomplete = rule.retainIncompleteTier === true && !w.reviewedSolarSharer
+  const incomplete = rule.retainIncompleteTier === true && !window.reviewedSolarSharer
   return (
-    r.offerType === 'STANDING' &&
-    w.reviewedSolarSharer !== undefined &&
-    w.period === rule.period &&
-    w.assumption === null &&
-    w.listedDailyKWh === null &&
-    ((w.listedBlockKWh ?? null) === rule.listedBlockKWh ||
-      (incomplete && w.listedBlockKWh === undefined)) &&
-    (w.excessAUDPerKWh === r.tail || (incomplete && w.excessAUDPerKWh === null))
+    review.offerType === 'STANDING' &&
+    window.reviewedSolarSharer !== undefined &&
+    window.period === rule.period &&
+    window.assumption === null &&
+    window.listedDailyKWh === null &&
+    ((window.listedBlockKWh ?? null) === rule.listedBlockKWh ||
+      (incomplete && window.listedBlockKWh === undefined)) &&
+    (window.excessAUDPerKWh === review.tail || (incomplete && window.excessAUDPerKWh === null))
   )
 }
 
-function matchesHours(r: DailyRevision, w: DailyFacts['freeWindow']) {
+function matchesHours(review: DailyRevision, window: DailyFacts['freeWindow']) {
   // A reviewed market tier can only support the single-day hypothesis.
-  if (r.marketHours === 'listed')
-    return w.hoursHold === null && w.reviewedMarketTerms === (w.assumption !== null)
-  if (w.reviewedMarketTerms !== undefined) return false
-  if (r.offerType === 'STANDING') return w.hoursHold === null
+  if (review.marketHours === 'listed')
+    return window.hoursHold === null && window.reviewedMarketTerms === (window.assumption !== null)
+  if (window.reviewedMarketTerms !== undefined) return false
+  if (review.offerType === 'STANDING') return window.hoursHold === null
   // Losing a disputed incentive must never unlock the structured hours.
   return (
-    w.assumption === null &&
-    w.hoursHold !== null &&
-    (w.hoursHold.reason === 'unverified-hours' || w.hoursHold.incentiveFrom === r.marketHours)
+    window.assumption === null &&
+    window.hoursHold !== null &&
+    (window.hoursHold.reason === 'unverified-hours' ||
+      window.hoursHold.incentiveFrom === review.marketHours)
   )
 }
 
+function matchesCircuit(review: DailyRevision, facts: DailyFacts) {
+  const controlled = review.controlledLoadTypes.length > 0
+  return (
+    facts.controlledLoadBlocks === review.controlledLoadTypes.length &&
+    facts.controlledLoad === controlled &&
+    facts.controlledLoadDates?.from === review.controlledLoadDates?.from &&
+    facts.controlledLoadDates?.through === review.controlledLoadDates?.through &&
+    facts.meterTypes.length === review.meterTypes.length &&
+    facts.meterTypes.every((m, i) => m === review.meterTypes[i])
+  )
+}
+
+/**
+ * Admit only a unique exact revision whose timing, tier and circuit match.
+ * A failed match cannot supply a free allowance or resolve disputed hours.
+ */
 export function createDailyLookup(revisions: readonly DailyRevision[]) {
-  return (v: DailyFacts) => {
-    const r = findRevision(revisions, v)
-    if (!r) return undefined
-    const controlled = r.controlledLoadTypes.length > 0
-    const w = v.freeWindow
+  return (facts: DailyFacts) => {
+    const review = findRevision(revisions, facts)
+    if (!review) return undefined
+    const window = facts.freeWindow
     const matches =
-      v.offerType === r.offerType &&
-      (r.fixedPriceReview
-        ? v.fixedOffer !== undefined && (v.fixedOffer !== null || !w.reviewedSolarSharer)
-        : v.fixedOffer === undefined) &&
-      matchesHours(r, w) &&
-      v.effectiveFrom === r.effectiveFrom &&
-      v.effectiveTo === r.effectiveTo &&
-      v.controlledLoadBlocks === r.controlledLoadTypes.length &&
-      v.controlledLoad === controlled &&
-      v.controlledLoadDates?.from === r.controlledLoadDates?.from &&
-      v.controlledLoadDates?.through === r.controlledLoadDates?.through &&
-      v.meterTypes.length === r.meterTypes.length &&
-      v.meterTypes.every((m, i) => m === r.meterTypes[i]) &&
-      w.clock === r.clock &&
-      w.season.from === r.season.from &&
-      w.season.through === r.season.through &&
-      matchesAllowance(r, w)
-    return matches ? r : undefined
+      facts.offerType === review.offerType &&
+      (review.fixedPriceReview
+        ? facts.fixedOffer !== undefined &&
+          (facts.fixedOffer !== null || !window.reviewedSolarSharer)
+        : facts.fixedOffer === undefined) &&
+      matchesHours(review, window) &&
+      facts.effectiveFrom === review.effectiveFrom &&
+      facts.effectiveTo === review.effectiveTo &&
+      matchesCircuit(review, facts) &&
+      window.clock === review.clock &&
+      window.season.from === review.season.from &&
+      window.season.through === review.season.through &&
+      matchesAllowance(review, window)
+    return matches ? review : undefined
   }
 }
 

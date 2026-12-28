@@ -30,6 +30,10 @@ function screen(q: Query, { facts, exclusions }: Row['result']) {
   return { usage, controlledLoad, reasons }
 }
 
+/**
+ * Screen recurring versions by general import type, circuit and equipment.
+ * Keep a reason for each omission. Matching does not establish eligibility.
+ */
 export function filterOffers(q: Query, rows: Row[]) {
   const byKey: Record<string, ReturnType<typeof screen>> = {}
   const alternativeKeys: string[] = []

@@ -916,74 +916,88 @@ export type LinkedVersion = z.infer<typeof linkedSale>
 
 // These references support one sale sensitivity, including historical
 // exclusions. Neither the free tier nor adjusted purchases are executable.
-export const flowSale = identity
-  .extend({
-    family: z.literal('flow-sale'),
-    endpoint: z.literal('flow-power'),
-    offerType: z.literal('MARKET'),
-    product: z.enum(['happy-hour', 'happy-hour-ev', 'happy-hour-plus', '4free', '4free-ev']),
-    effectiveTo: z.literal('2027-07-31T00:00:00.000Z'),
-    usage: z.enum(['TIME_OF_USE', 'SINGLE_RATE']),
-    meterTypes: z.tuple([z.enum(['Type 0', 'Type 4'])]),
-    requires: z.array(z.enum(['solar', 'battery', 'smart-meter', 'ev', 'existing-customer'])),
-    joinBy: z.literal('2026-12-31').nullable(),
-    controlledLoad: z.literal(false),
-    fairUseExampleKWh: z.null(),
-    purchases: z.null(),
-    government: z.tuple([]),
-    importBasis: z.enum(['adjusted', 'unresolved']),
-    freeWindow: z
-      .strictObject({
-        from: z.literal('11:00'),
-        until: z.literal('15:00'),
-        hourlyKWh: z.literal(8),
-        totalKWh: z.literal(32),
-        hourlyCarry: z.literal(false),
-        status: z.literal('unverified'),
-      })
-      .nullable(),
-    retailer: z.strictObject({
-      basis: z.literal('timed'),
-      clock: z.literal('LOCAL'),
-      days: allWeek,
-      from: z.literal('17:30'),
-      until: z.literal('21:30'),
-      firstPeriod: z.literal('P1D'),
-      tailPeriod: z.enum(['P1D', 'P1Y']),
-      outsidePeriod: z.enum(['P1D', 'P1Y']),
-      firstKWh: z.literal(15),
-      firstAUDPerKWh: price.nullable(),
-      tailAUDPerKWh: price.nullable(),
-      outsideAUDPerKWh: z.literal('0.00').nullable(),
-      dailyOrder: z.literal('volume-first'),
-    }),
-  })
-  .refine((v) => {
-    const rule = flowSaleReview(v)
-    if (!rule) return false
-    const r = v.retailer
-    const access = rule.vehicle
-      ? adjustedAccess({ ...v, family: rule.four ? 'flow-4free' : 'happy-hour' })
-      : rule.closed
-        ? ['existing-customer']
-        : []
-    return (
-      rule.usage === v.usage &&
-      rule.product === v.product &&
-      v.effectiveFrom === rule.start + 'T00:00:00.000Z' &&
-      v.joinBy === (rule.plus ? '2026-12-31' : null) &&
-      v.meterTypes[0] === (rule.vehicle ? 'Type 4' : 'Type 0') &&
-      v.importBasis === (rule.vehicle ? 'adjusted' : 'unresolved') &&
-      Boolean(v.freeWindow) === rule.four &&
-      access !== undefined &&
-      access.length === v.requires.length &&
-      access.every((item, i) => v.requires[i] === item) &&
-      r.tailPeriod === rule.period &&
-      r.outsidePeriod === rule.period &&
-      (r.firstAUDPerKWh === null || r.firstAUDPerKWh === rule.first) &&
-      (r.tailAUDPerKWh === null || r.tailAUDPerKWh === rule.tail)
-    )
-  })
+const flowSaleFacts = identity.extend({
+  family: z.literal('flow-sale'),
+  endpoint: z.literal('flow-power'),
+  offerType: z.literal('MARKET'),
+  product: z.enum(['happy-hour', 'happy-hour-ev', 'happy-hour-plus', '4free', '4free-ev']),
+  effectiveTo: z.literal('2027-07-31T00:00:00.000Z'),
+  usage: z.enum(['TIME_OF_USE', 'SINGLE_RATE']),
+  meterTypes: z.tuple([z.enum(['Type 0', 'Type 4'])]),
+  requires: z.array(z.enum(['solar', 'battery', 'smart-meter', 'ev', 'existing-customer'])),
+  joinBy: z.literal('2026-12-31').nullable(),
+  controlledLoad: z.literal(false),
+  fairUseExampleKWh: z.null(),
+  purchases: z.null(),
+  government: z.tuple([]),
+  importBasis: z.enum(['adjusted', 'unresolved']),
+  freeWindow: z
+    .strictObject({
+      from: z.literal('11:00'),
+      until: z.literal('15:00'),
+      hourlyKWh: z.literal(8),
+      totalKWh: z.literal(32),
+      hourlyCarry: z.literal(false),
+      status: z.literal('unverified'),
+    })
+    .nullable(),
+  retailer: z.strictObject({
+    basis: z.literal('timed'),
+    clock: z.literal('LOCAL'),
+    days: allWeek,
+    from: z.literal('17:30'),
+    until: z.literal('21:30'),
+    firstPeriod: z.literal('P1D'),
+    tailPeriod: z.enum(['P1D', 'P1Y']),
+    outsidePeriod: z.enum(['P1D', 'P1Y']),
+    firstKWh: z.literal(15),
+    firstAUDPerKWh: price.nullable(),
+    tailAUDPerKWh: price.nullable(),
+    outsideAUDPerKWh: z.literal('0.00').nullable(),
+    dailyOrder: z.literal('volume-first'),
+  }),
+})
+
+type FlowSaleFacts = z.infer<typeof flowSaleFacts>
+type FlowReview = NonNullable<ReturnType<typeof flowSaleReview>>
+
+function matchesSaleAccess(offer: FlowSaleFacts, review: FlowReview) {
+  let access: readonly string[] | undefined = review.closed ? ['existing-customer'] : []
+  if (review.vehicle) {
+    const family = review.four ? 'flow-4free' : 'happy-hour'
+    access = adjustedAccess({ ...offer, family })
+  }
+  return (
+    access !== undefined &&
+    access.length === offer.requires.length &&
+    access.every((item, index) => offer.requires[index] === item)
+  )
+}
+
+function matchesSalePrices(retailer: FlowSaleFacts['retailer'], review: FlowReview) {
+  return (
+    retailer.tailPeriod === review.period &&
+    retailer.outsidePeriod === review.period &&
+    (retailer.firstAUDPerKWh === null || retailer.firstAUDPerKWh === review.first) &&
+    (retailer.tailAUDPerKWh === null || retailer.tailAUDPerKWh === review.tail)
+  )
+}
+
+export const flowSale = flowSaleFacts.refine((offer) => {
+  const rule = flowSaleReview(offer)
+  if (!rule) return false
+  return (
+    rule.usage === offer.usage &&
+    rule.product === offer.product &&
+    offer.effectiveFrom === rule.start + 'T00:00:00.000Z' &&
+    offer.joinBy === (rule.plus ? '2026-12-31' : null) &&
+    offer.meterTypes[0] === (rule.vehicle ? 'Type 4' : 'Type 0') &&
+    offer.importBasis === (rule.vehicle ? 'adjusted' : 'unresolved') &&
+    Boolean(offer.freeWindow) === rule.four &&
+    matchesSaleAccess(offer, rule) &&
+    matchesSalePrices(offer.retailer, rule)
+  )
+})
 export type FlowSaleVersion = z.infer<typeof flowSale>
 
 export type DatedVersion =

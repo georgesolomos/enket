@@ -6,8 +6,11 @@ type AnnualRow = {
   result: { facts: { key: string }; annualAUD: ReturnType<typeof evaluate>['result']['annualAUD'] }
 }
 
-// Keep the pin independent of search, eligibility and automatic suggestions.
-// An expired or replaced revision cannot fall through to a namesake.
+/**
+ * Preserve the exact current revision even when filters hide its alternatives.
+ * Positive savings mean switching costs less. Subtract before rounding and
+ * withhold a comparison when either annual cost is unavailable.
+ */
 export function reference(
   q: Pick<HomeRequest, 'current' | 'home' | 'circuit'>,
   c: { postcode: string; versions: { key: string }[] },

@@ -40,6 +40,7 @@ export const request = z.strictObject({
   usage: z.enum(['time-of-use', 'single-rate', 'any']).default('time-of-use'),
   circuit: z.enum(['unsure', 'yes', 'no']).default('unsure'),
 })
+/** Decision instant and household inputs. Ownership enables conditional examples only. */
 export type HomeRequest = z.input<typeof request>
 type Input = z.output<typeof request>
 
@@ -57,16 +58,18 @@ export const laterDemand = eveningDemand + overnightDemand
 const energy = (n: number) => (BigInt(Math.round(n * 100)) * kWh) / 100n
 export const min = (a: bigint, b: bigint) => (a < b ? a : b)
 const positive = (a: bigint) => (a > 0n ? a : 0n)
+/** AC input needed for a given AC output at 95% efficiency each way, in scaled kWh. */
 export const inputFor = (delivered: bigint) => (delivered * 400n) / 361n
 export const outputFor = (input: bigint) => (input * 361n) / 400n
 export const quantity = (value: bigint, count: number) => displayAUD(value, kWh * BigInt(count), 12)
+/** Format an exact cost as decimal AUD, optionally averaged over a positive day count. */
 export const aud = (value: bigint, count = 1) =>
   displayAUD(value, kWh * scale * 10n * BigInt(count), 12)
 
-export function example(q: Input) {
-  const solarKW = q.home.solar ? (q.home.solarKW ?? 10) : 0
-  const usableKWh = q.home.battery ? (q.home.usableKWh ?? 32) : 0
-  const inverterKW = q.home.inverterKW ?? 10
+export function example(input: Input) {
+  const solarKW = input.home.solar ? (input.home.solarKW ?? 10) : 0
+  const usableKWh = input.home.battery ? (input.home.usableKWh ?? 32) : 0
+  const inverterKW = input.home.inverterKW ?? 10
   return {
     solarKW,
     usableKWh,
@@ -78,11 +81,11 @@ export function example(q: Input) {
     exportLimitKW: 10,
     importLimitKW: 6,
     efficiencyEachWay: 0.95,
-    strategy: q.home.battery ? q.strategy : null,
-    gridCharging: q.gridCharging,
-    storedSales: q.storedSales,
-    vpp: q.vpp,
-    retailerControl: q.retailerControl,
+    strategy: input.home.battery ? input.strategy : null,
+    gridCharging: input.gridCharging,
+    storedSales: input.storedSales,
+    vpp: input.vpp,
+    retailerControl: input.retailerControl,
   }
 }
 
@@ -94,44 +97,51 @@ export function storedSaleVeto(settings: Settings) {
   return null
 }
 
-// Repeating monthly day. Store only for the evening and following night.
-// Keep spare solar separate from all grid charging.
+function offeredForSale(settings: Settings, available: bigint) {
+  if (storedSaleVeto(settings)) return 0n
+  return settings.strategy === 'maximise-earnings' ? available : available / 2n
+}
+
+/**
+ * Model one repeating day in the zero-based month. Reserve solar for evening
+ * and overnight demand before offering surplus. Only stored solar can be sold.
+ * All energy quantities use the integer kWh scale. Power inputs are in kW.
+ */
 export function household(
-  e: ReturnType<typeof example>,
+  settings: ReturnType<typeof example>,
   month: number,
   sharedSaleSlots = 4,
   middayKW?: number,
 ) {
   const winter = month >= 3 && month <= 8
-  const production = (energy(e.solarKW) * BigInt(sun[month]!)) / 100n
+  const production = (energy(settings.solarKW) * BigInt(sun[month]!)) / 100n
   const load = energy(middayKW ?? (winter ? winterMiddayKW : 1))
-  const inverter = energy(e.inverterOperatingKW),
-    connection = energy(e.importLimitKW)
+  const inverter = energy(settings.inverterOperatingKW),
+    connection = energy(settings.importLimitKW)
   const pv = min(inverter, (production * (winter ? 20n : 15n)) / 100n)
   const side = min(inverter, production / 10n)
   const imports = positive(load - pv)
   const surplus = positive(pv - load) * 4n + side * (winter ? 2n : 4n)
-  const capacity = energy(e.usableKWh) - energy(e.reserveKWh)
+  const capacity = energy(settings.usableKWh) - energy(settings.reserveKWh)
   const inputRoom = (capacity * 20n) / 19n
   const gridRoom = min(inverter, connection)
   const peakTarget = min(eveningDemand, 4n * inverter)
   const nightTarget = min(overnightDemand, 4n * inverter)
   const target = min(inputRoom, inputFor(peakTarget + nightTarget))
   const solarCharge = min(surplus, target)
-  const canCharge = e.gridCharging !== 'decline' && target > solarCharge
+  const canCharge = settings.gridCharging !== 'decline' && target > solarCharge
   // The three-hour sale shares the inverter with 2 kW of demand until
   // 20:00. SolarMax may move the timer by half an hour.
-  const limit = energy(e.exportLimitKW)
+  const limit = energy(settings.exportLimitKW)
   const saleRoom =
     (BigInt(sharedSaleSlots) * min(limit, positive(inverter - 2n * kWh)) +
       BigInt(6 - sharedSaleSlots) * min(limit, inverter)) /
     2n
   const available = min(saleRoom, outputFor(min(surplus - solarCharge, inputRoom - solarCharge)))
-  const offered = storedSaleVeto(e)
-    ? 0n
-    : e.strategy === 'maximise-earnings'
-      ? available
-      : available / 2n
+  const offered = offeredForSale(settings, available)
+  // Without shoulder generation both hours are clear. Winter PV ends at 15:00.
+  let unusedShoulderHours = winter ? 1n : 0n
+  if (side === 0n) unusedShoulderHours = 2n
   return {
     available,
     offered,
@@ -146,9 +156,9 @@ export function household(
     // No simultaneous surplus export and grid refill. In winter only
     // 10–11 receives PV, in summer both shoulder hours do.
     tenTo11Room: side === 0n ? gridRoom : 0n,
-    shoulderRoom: gridRoom * (side === 0n ? 2n : winter ? 1n : 0n),
+    shoulderRoom: gridRoom * unusedShoulderHours,
     nightRoom: gridRoom * 2n,
-    paid: e.strategy !== 'set-and-forget',
+    paid: settings.strategy !== 'set-and-forget',
   }
 }
 type Day = ReturnType<typeof household>
@@ -226,62 +236,79 @@ export function dodoAllowance(v: Extract<Offer, { family: 'dodo' }>, localDate: 
   )
 }
 
-export function day(
-  v: Exclude<Offer, { family: 'solarmax' }>,
-  f: Day,
+type DailyOffer = Exclude<Offer, { family: 'solarmax' }>
+type PurchaseRates = NonNullable<DailyOffer['purchases']>
+
+// A fully solar-supplied day needs no purchase price. The standing offer
+// still needs reviewed annual blocks and the GreenPower option.
+function canPriceWithoutImports(offer: DailyOffer, sample: Day, delivered: bigint) {
+  if (sample.midday !== 0n || delivered !== laterDemand) return false
+  if (offer.family === 'agl-rewards') return true
+  return offer.family === 'agl-standing' && offer.annualBlocks && offer.greenPower
+}
+
+function dailyLimit(offer: DailyOffer, assumeDailyTier: boolean, localDate: string) {
+  // Validated purchase rates require the corresponding tariff window.
+  switch (offer.family) {
+    case 'free4':
+      return offer.fairUseExampleKWh
+    case 'zerohero':
+      return assumeDailyTier ? offer.noonWindow!.listedDailyKWh : null
+    case 'four4free':
+      return offer.freeWindow!.listedDailyKWh
+    case 'dodo':
+      // Outside the determination only an independently listed tier can apply.
+      return dodoAllowance(offer, localDate)?.dailyKWh ?? offer.freeWindow!.listedDailyKWh
+    default:
+      return null
+  }
+}
+
+function middayAllocation(
+  offer: DailyOffer,
+  sample: Day,
   assumeDailyTier: boolean,
   localDate: string,
 ) {
-  const p = v.purchases
-  if (!p) {
-    // A fully solar-supplied day needs no purchase price. Standing Offer
-    // still needs reviewed annual blocks and the GreenPower option.
-    const delivered = outputFor(f.solarCharge)
-    if (
-      (v.family === 'agl-rewards' ||
-        (v.family === 'agl-standing' && v.annualBlocks && v.greenPower)) &&
-      f.midday === 0n &&
-      delivered === eveningDemand + overnightDemand
-    )
-      return { freeHouse: 0n, freeCharge: 0n, paidCharge: 0n, delivered, purchases: 0n }
-    return { hold: 'import-terms' } as const
-  }
   // The four identical midday hours begin at 11. Noon plans buy the
   // first hour at shoulder price and share only the last three.
-  const dodo = v.family === 'dodo'
-  const noon = v.family === 'zerohero' || dodo
-  const before = noon ? hourlyHouse(f) : 0n
-  const room = noon ? (f.room * 3n) / 4n : f.room
-  const listedTier = noon || v.family === 'four4free'
-  let limit: number | null = v.family === 'free4' ? v.fairUseExampleKWh : null
-  if (v.family === 'zerohero') limit = assumeDailyTier ? v.noonWindow!.listedDailyKWh : null
-  if (v.family === 'four4free') limit = v.freeWindow!.listedDailyKWh
-  // Outside the determination only an independently listed tier can apply.
-  if (dodo) limit = dodoAllowance(v, localDate)?.dailyKWh ?? v.freeWindow!.listedDailyKWh
-  const house = f.midday - before
+  const dodo = offer.family === 'dodo'
+  const noon = offer.family === 'zerohero' || dodo
+  const before = noon ? hourlyHouse(sample) : 0n
+  const room = noon ? (sample.room * 3n) / 4n : sample.room
+  const listedTier = noon || offer.family === 'four4free'
+  const limit = dailyLimit(offer, assumeDailyTier, localDate)
+  const house = sample.midday - before
   const excess = dodo && limit !== null ? positive(house - energy(limit)) : 0n
-  if (dodo && excess > 0n && v.freeWindow!.excessAUDPerKWh === null)
+  if (dodo && excess > 0n && offer.freeWindow!.excessAUDPerKWh === null)
     return { hold: 'unknown-excess' } as const
   const window = sharedWindow(
-    listedTier || v.family === 'free4',
+    listedTier || offer.family === 'free4',
     limit === null ? null : energy(limit),
     house - excess,
-    min(f.needed, room),
+    min(sample.needed, room),
   )
   if (window.hold) return listedTier ? ({ hold: 'daily-tier-unconfirmed' } as const) : window
-  const { freeHouse, freeCharge } = window
-  const quoted = 'oneTo6' in p
-  const peak = priceUnits(p.peak)!,
-    night = priceUnits(quoted ? p.oneTo6 : p.midnightTo6)!,
-    midday = priceUnits(p.midday)!,
-    shoulder = quoted ? midday : priceUnits(p.shoulder)!
+  return { ...window, before, excess, house }
+}
+
+function purchaseRates(prices: PurchaseRates) {
+  const quoted = 'oneTo6' in prices
+  const peak = priceUnits(prices.peak)!,
+    night = priceUnits(quoted ? prices.oneTo6 : prices.midnightTo6)!,
+    midday = priceUnits(prices.midday)!,
+    shoulder = quoted ? midday : priceUnits(prices.shoulder)!
+  return { quoted, peak, night, midday, shoulder }
+}
+
+function peakOverlap(prices: PurchaseRates, sample: Day) {
   // Split both uniform four-hour loads and their inverter-limited targets.
   // Origin starts at 17, AGL continues until 01 the following morning.
   let eveningHours = 4n,
     overnightHours = 0n
-  if ('peakWindow' in p) {
-    const from = Number(p.peakWindow.from.slice(0, 2))
-    const end = Number(p.peakWindow.until.slice(0, 2))
+  if ('peakWindow' in prices) {
+    const from = Number(prices.peakWindow.from.slice(0, 2))
+    const end = Number(prices.peakWindow.until.slice(0, 2))
     const until = end < from ? end + 24 : end
     const overlap = (start: number) =>
       BigInt(Math.max(0, Math.min(start + 4, until) - Math.max(start, from)))
@@ -289,16 +316,30 @@ export function day(
     overnightHours = overlap(24)
   }
   const peakDemand = (eveningDemand * eveningHours + overnightDemand * overnightHours) / 4n
-  const peakTarget = (f.peakTarget * eveningHours + f.nightTarget * overnightHours) / 4n
+  const peakTarget = (sample.peakTarget * eveningHours + sample.nightTarget * overnightHours) / 4n
   const otherDemand = overnightDemand + eveningDemand - peakDemand
-  let remaining = f.needed - freeCharge
-  let storedInput = f.solarCharge + freeCharge
+  return { peakDemand, peakTarget, otherDemand }
+}
+
+/**
+ * Refill only when buying now beats the avoided purchase after both losses.
+ * At equality, buy later. Cheaper energy can cover overnight use as well.
+ */
+function paidRefills(
+  offer: DailyOffer,
+  sample: Day,
+  rates: ReturnType<typeof purchaseRates>,
+  freeCharge: bigint,
+  peakTarget: bigint,
+) {
+  const { quoted, peak, night, shoulder, midday } = rates
+  let remaining = sample.needed - freeCharge
+  let storedInput = sample.solarCharge + freeCharge
   let paidCharge = 0n,
     paidCost = 0n
-  // Prefer the cheaper refill. At equality avoid charging and losses.
   const topUp = (rate: bigint, room: bigint) => {
-    if (!f.paid || rate * 400n >= peak * 361n) return
-    const load = rate * 400n < night * 361n ? f.peakTarget + f.nightTarget : peakTarget
+    if (!sample.paid || rate * 400n >= peak * 361n) return
+    const load = rate * 400n < night * 361n ? sample.peakTarget + sample.nightTarget : peakTarget
     const add = min(room, min(remaining, positive(inputFor(load) - storedInput)))
     paidCharge += add
     paidCost += add * rate
@@ -306,13 +347,41 @@ export function day(
     remaining -= add
   }
   // The quote buys 10–15 after solar and the home. The 15–16 hour is peak.
-  if (quoted) topUp(midday, f.tenTo11Room + f.room)
+  if (quoted) topUp(midday, sample.tenTo11Room + sample.room)
   const middayCharge = paidCharge
   // Dodo can also use 11–12 after household imports and PV.
-  if (dodo) topUp(shoulder, f.shoulderRoom + f.room / 4n)
-  if (v.family === 'free4' && shoulder < night) topUp(shoulder, f.shoulderRoom)
-  topUp(night, f.nightRoom)
-  if (v.family === 'free4' && shoulder >= night) topUp(shoulder, f.shoulderRoom)
+  if (offer.family === 'dodo') topUp(shoulder, sample.shoulderRoom + sample.room / 4n)
+  if (offer.family === 'free4' && shoulder < night) topUp(shoulder, sample.shoulderRoom)
+  topUp(night, sample.nightRoom)
+  if (offer.family === 'free4' && shoulder >= night) topUp(shoulder, sample.shoulderRoom)
+  return { storedInput, paidCharge, paidCost, middayCharge }
+}
+
+/**
+ * Price general use on one representative day at the local decision date.
+ * A hold leaves purchases unknown. Preserve exact energy and price units
+ * until seasonal aggregation so that a marginal refill can change the pick.
+ */
+export function day(offer: DailyOffer, sample: Day, assumeDailyTier: boolean, localDate: string) {
+  if (!offer.purchases) {
+    const delivered = outputFor(sample.solarCharge)
+    if (canPriceWithoutImports(offer, sample, delivered))
+      return { freeHouse: 0n, freeCharge: 0n, paidCharge: 0n, delivered, purchases: 0n }
+    return { hold: 'import-terms' } as const
+  }
+  const allocation = middayAllocation(offer, sample, assumeDailyTier, localDate)
+  if (allocation.hold) return { hold: allocation.hold } as const
+  const { freeHouse, freeCharge, before, house, excess } = allocation
+  const { peakDemand, peakTarget, otherDemand } = peakOverlap(offer.purchases, sample)
+  const rates = purchaseRates(offer.purchases)
+  const { storedInput, paidCharge, paidCost, middayCharge } = paidRefills(
+    offer,
+    sample,
+    rates,
+    freeCharge,
+    peakTarget,
+  )
+  const { peak, night, shoulder, midday } = rates
   const delivered = outputFor(storedInput)
   const peakGrid = peakDemand - min(delivered, peakTarget)
   const otherGrid = otherDemand - positive(delivered - peakTarget)
@@ -322,7 +391,7 @@ export function day(
       paidCost +
       (before + excess) * shoulder +
       (house - excess) * midday) *
-    purchaseFactor(v)
+    purchaseFactor(offer)
   return {
     freeHouse,
     freeCharge,

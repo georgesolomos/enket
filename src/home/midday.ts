@@ -67,6 +67,10 @@ export function middayCharging(
   return chargingDay(example(request.parse(input)), hours, month, middayKW)
 }
 
+/**
+ * Give the house first use of the whole tariff window. A shorter timer
+ * restricts only the battery. A null allowance leaves physical limits visible.
+ */
 export function chargingDay(
   settings: Settings,
   hours: z.infer<typeof window>,
@@ -162,6 +166,10 @@ export function junePair(
   return chargingPair(example(request.parse(input)), hours, inputAllowance, middayKW)
 }
 
+/**
+ * Compare two June days with identical demand. Only a shared tier carries
+ * its remaining balance to day two. Report AC input and delivered kWh separately.
+ */
 export function chargingPair(
   settings: Settings,
   hours: z.infer<typeof hoursSchema>,
@@ -254,11 +262,9 @@ export function diversion(settings: Settings, hours: z.infer<typeof juneWindow>)
     deliveredToHomeKWh: show(outputFor(target)),
   }
   const direct = { ...home, directSolarKWh: '1' }
-  const reason = storedSaleVeto(settings)
-    ? 'stored-sale-off'
-    : f.inputRoomAfterSolar < refill + kWh
-      ? 'storage-room'
-      : null
+  let reason = null
+  if (storedSaleVeto(settings)) reason = 'stored-sale-off'
+  else if (f.inputRoomAfterSolar < refill + kWh) reason = 'storage-room'
   const evening = reason
     ? null
     : {
