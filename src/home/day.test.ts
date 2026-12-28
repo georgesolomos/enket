@@ -144,3 +144,9 @@ describe('Refill after serving the home', () => {
     assert.ok(summer.direct > 0n)
   })
 })
+
+it('keeps the city yield separate from the same June load', () => {
+  const home = example(request.parse(createRequest()))
+  assert.equal(household(home, 5).solarCharge, (39n * kWh) / 10n)
+  assert.equal(household({ ...home, solarCity: 'Sydney' }, 5).solarCharge, (416n * kWh) / 100n)
+})

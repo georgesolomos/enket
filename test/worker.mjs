@@ -1,3 +1,4 @@
+import { regionalDay } from '../src/home/regional-day.ts'
 // Parity harness only. Portable inputs arrive by message from the Node test.
 import { compareHome, exportReport, importReport, replayReport, summaryCSV } from '../src/engine.ts'
 import { surplusKWh } from '../src/home/surplus.ts'
@@ -19,6 +20,7 @@ function validationError(args) {
 self.onmessage = ({
   data: {
     fixtures,
+    regionalDays,
     generatedAt,
     windowCases,
     blockCases,
@@ -33,6 +35,7 @@ self.onmessage = ({
   },
 }) =>
   self.postMessage({
+    timers: regionalDays.map((args) => regionalDay(...args)),
     diversions: diversionCases.map((args) => juneDiversion(...args)),
     surplus: surplusCases.map((args) => surplusKWh(...args)),
     solarSharer: solarSharerCases.map((args) => solarSharerWindow(...args)),

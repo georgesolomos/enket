@@ -38,3 +38,16 @@ describe('Adelaide credit dates and complete contract days', () => {
     assert.equal(localWindow(revision, '2027-04-04', timer), null)
   })
 })
+
+it('converts a fixed summer timer at the premises independently of the host', () => {
+  const revision = { effectiveFrom: '2026-12-31T14:00:00Z', effectiveTo: null }
+  const window = { clock: 'AEST', from: '11:00', until: '14:00' } as const
+  assert.deepEqual(localWindow(revision, '2027-01-01', window, 'Australia/Sydney'), {
+    from: '12:00',
+    until: '15:00',
+  })
+  assert.equal(
+    localWindow(revision, '2027-01-01', { ...window, clock: 'LOCAL' }, 'Australia/Sydney'),
+    null,
+  )
+})

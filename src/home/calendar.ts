@@ -16,15 +16,16 @@ export function decisionDate(at: number) {
 }
 
 /**
- * Convert the contract timer to Adelaide time. Return null unless the full
+ * Convert the contract timer to site time (Adelaide by default). Return null unless the full
  * contract day lies within this revision, including on daylight saving dates.
  */
 export function localWindow(
   revision: Pick<DatedVersion, 'effectiveFrom' | 'effectiveTo'>,
   date: string,
   window: { clock: 'LOCAL' | 'AEST'; from: string; until: string },
+  siteZone: string = zone,
 ) {
-  const timing = timingFor(date, window.clock, zone, {
+  const timing = timingFor(date, window.clock, siteZone, {
     startMinute: minuteOfDay(window.from),
     endMinute: minuteOfDay(window.until),
   })

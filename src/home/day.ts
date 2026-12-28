@@ -56,8 +56,11 @@ export const request = z.strictObject({
 export type HomeRequest = z.input<typeof request>
 type Input = z.output<typeof request>
 
-// Hundredths of kWh/kW/day. Same public Adelaide series as the city CSV.
-const sun = [631, 580, 466, 337, 240, 195, 215, 285, 393, 495, 569, 641]
+// Hundredths of kWh/kW/day. Illustrative city means, defaulting to Adelaide.
+const sun = {
+  Sydney: [536, 504, 392, 335, 254, 208, 241, 309, 416, 481, 553, 577],
+  Adelaide: [631, 580, 466, 337, 240, 195, 215, 285, 393, 495, 569, 641],
+}
 export const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 /**
  * Integer units per AC kWh. Preserve hundredths in sizes, generation and
@@ -111,7 +114,7 @@ export function example(input: Input) {
   }
 }
 
-export type Settings = ReturnType<typeof example>
+export type Settings = ReturnType<typeof example> & { solarCity?: keyof typeof sun }
 
 /**
  * Explain why the owner or strategy rules out selling stored solar. A null result leaves
@@ -135,13 +138,14 @@ function offeredForSale(settings: Settings, available: bigint) {
  * sharedSaleSlots counts half-hours sharing the inverter with evening load.
  */
 export function household(
-  settings: ReturnType<typeof example>,
+  settings: Settings,
   month: number,
   sharedSaleSlots = 4,
   middayKW?: number,
 ) {
   const winter = month >= 3 && month <= 8
-  const production = (energy(settings.solarKW) * BigInt(sun[month]!)) / 100n
+  const production =
+    (energy(settings.solarKW) * BigInt(sun[settings.solarCity ?? 'Adelaide'][month]!)) / 100n
   const load = energy(middayKW ?? (winter ? winterMiddayKW : 1))
   const inverter = energy(settings.inverterOperatingKW),
     connection = energy(settings.importLimitKW)

@@ -4,7 +4,9 @@
 
 ## Next steps
 
-**P9 step 6** · [Try a second network](audit/p9-classification.md#what-carries-nationwide) before settling the regional format. Start with an Ausgrid record with repeated seasonal hours from the private discovery archive. Verify the network, revision, offer class, dates, local clock, end-minute convention and units. Identify which household decision changes. Keep the separate [P9 exit criteria](ROADMAP.md#evidence-and-exit-criteria) open. No regional format decision yet.
+**P9 step 6** · [Two Ausgrid standing revisions](audit/discovery/regional.md) now have tested local timers and Sydney yield in an internal dated comparison. The public pilot still accepts only 5000. Next check ENG799830SR@VEC, GLO803630MR@VEC and Energex in discovery before deciding the regional contract. Then check network selection, household parity, performance and all [exit criteria](ROADMAP.md#evidence-and-exit-criteria).
+
+On the changes from `80e4866`, Node 26 passed check, coverage (1,161 tests, 99.27% lines and 97.45% branches), readability, the six private replays and the new regional replay. The 733 selected home cases passed under UTC, Adelaide and Sydney with seed 47. Chromium matched 169 household comparisons and six new dated timers. No publication.
 
 Run [checks and replays](TESTING.md#running-the-checks). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both.
 
