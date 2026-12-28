@@ -38,6 +38,7 @@ export type Selection = {
   scope: Scope
   // Trusted private review pins, independent of a newly observed digest.
   solarSharerSha256?: string
+  excessBand?: 'Solar Soak'
   primaryLoadSha256?: string
   conflictingHoursSha256?: string
   subscriptionSha256?: string
@@ -146,7 +147,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     !sameScope(scope, s.scope) ||
     (scope.endpoint === 'radian') !== (family === 'radian') ||
     d.brand !== (family === 'radian' ? 'io-energy' : scope.endpoint) ||
-    (d.brand === 'origin') !== (family === 'origin') ||
+    (!daily && (d.brand === 'origin') !== (family === 'origin')) ||
     (!daily && (d.brand === 'agl') !== (family === 'agl-standing')) ||
     (d.brand === 'dodo') !== (family === 'dodo') ||
     (!daily && (d.brand === 'covau') !== (family === 'solarmax' || family === 'evmax')) ||
@@ -160,7 +161,8 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
         c['pricingModel'] !== model)
   )
     throw Error('Unreviewed product or revision')
-  if (!adjusted && s.accessReview) throw Error('Unexpected access review')
+  if (!adjusted && !daily && s.accessReview) throw Error('Unexpected access review')
+  if (!daily && s.excessBand !== undefined) throw Error('Unexpected excess band review')
   if (s.primaryLoadSha256 !== undefined && !(daily && scope.endpoint === 'lumo'))
     throw Error('Unexpected primary load review')
   if (s.conflictingHoursSha256 !== undefined && !marketDaily) throw Error('Unexpected hours review')
@@ -218,14 +220,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     }
     return {
       ...identity,
-      ...(daily
-        ? dailyTerms(
-            o,
-            controlledLoad,
-            s.primaryLoadSha256 ?? s.conflictingHoursSha256,
-            s.solarSharerSha256,
-          )
-        : radianTerms(d, controlledLoad)),
+      ...(daily ? dailyTerms(o, controlledLoad, s) : radianTerms(d, controlledLoad)),
       purchases: null,
       fairUseExampleKWh,
       ...resolveCredits(o, active),

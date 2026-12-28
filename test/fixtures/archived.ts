@@ -9,7 +9,7 @@ import { dodo } from './offers/dodo.ts'
 import { flowVersions } from './offers/flow.ts'
 import { four4free } from './offers/four4free.ts'
 import { originVersions } from './offers/origin.ts'
-import { solarSharer } from './offers/solar-sharer.ts'
+import { originStanding, solarSharer } from './offers/solar-sharer.ts'
 import { solarMax } from './offers/solarmax.ts'
 import { subscriptionOffer } from './offers/subscription.ts'
 import { zerohero } from './offers/zerohero.ts'
@@ -60,6 +60,7 @@ export function studyDatedInputs() {
     input(solarSharer('aglTimed')),
     input(solarSharer('ovo')),
     input(solarSharer('ovoSingle')),
+    input(originStanding()),
   ]
 }
 

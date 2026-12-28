@@ -72,3 +72,41 @@ export function solarSharer(name: keyof typeof revisions) {
   offer.selection.solarSharerSha256 = review
   return offer
 }
+
+// Reduced standing terms. Keep the named shoulder away from the first array
+// position and the inline zero tier free of any inferred quantity or price.
+export function originStanding() {
+  const offer = dailyOffer({
+    endpoint: 'origin',
+    planId: 'ORI1139976SRE4@EME',
+    lastUpdated: '2026-09-30T14:06:48.574Z',
+    start: '2026-10-01',
+    blocks: 0,
+    tail: '0.17875',
+  })
+  const c = offer.electricityContract
+  const bands = c.tariffPeriod[0]!.timeOfUseRates
+  for (const band of bands) band.period = 'P1Y'
+  bands[0]!.rates = [{ unitPrice: '0.00', measureUnit: 'KWH' }]
+  Object.assign(bands[3]!, { displayName: 'Solar Soak' })
+  Object.assign(c, {
+    terms: 'Noon to 3 pm, 24 kWh per day. Excess at Solar Soak rates. Check local availability.',
+    eligibility: [{ type: 'OTHER', description: 'Smart or digital meter required.' }],
+    solarFeedInTariff: [
+      {
+        payerType: 'RETAILER',
+        scheme: 'OTHER',
+        tariffUType: 'singleTariff',
+        singleTariff: { period: 'P1Y', rates: [{ unitPrice: '0.02', measureUnit: 'KWH' }] },
+      },
+    ],
+  })
+  offer.selection.accessReview = {
+    eligibilitySha256: '2cab99606aa4498a871ad65e0be2dc48c42b52c72714815428a523ec6de95687',
+    additionalRequirements: [],
+  }
+  offer.selection.solarSharerSha256 =
+    '6da0892c9367cdd561593f01af423c2df961aa096f2c08c7d20a6d662b539f82'
+  offer.selection.excessBand = 'Solar Soak'
+  return offer
+}

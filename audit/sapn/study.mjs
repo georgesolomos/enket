@@ -559,6 +559,12 @@ if (process.argv.includes('--dated')) {
       )
       assert.ok(pin, planId)
       reviewed.solarSharerSha256 = pin.sha256
+      reviewed.excessBand = pin.excessBand
+      if (pin.eligibilitySha256)
+        reviewed.accessReview = {
+          eligibilitySha256: pin.eligibilitySha256,
+          additionalRequirements: [],
+        }
     }
     if (endpoint === 'lumo') reviewed.primaryLoadSha256 = lumoPrimaryLoad[planId]
     if (planId === 'GLO1176090MRE3@EME') {
@@ -605,15 +611,20 @@ if (process.argv.includes('--dated')) {
   const charging = rows.filter((r) => r.exampleKind === 'charging')
   const indicative = charging.filter((r) => r.datedExamples.saturday.status === 'indicative')
   const held = charging.filter((r) => r.datedExamples.saturday.status === 'held')
-  assert.equal(charging.length, 22)
-  assert.equal(indicative.length, 21)
+  assert.equal(charging.length, 23)
+  assert.equal(indicative.length, 22)
   const pairs = charging.filter((r) => r.consecutiveDays)
-  assert.equal(pairs.length, 5)
+  assert.equal(pairs.length, 6)
   for (const row of pairs) {
     assert.equal(row.consecutiveDays.status, 'indicative')
     assert.equal(row.consecutiveDays.totalDeliveredKWh, '16.9605')
     const audit = featured.find((r) => r.planId === row.planId)
     assert.deepEqual(row.consecutiveDays.solarSharer, audit.resets?.regulated ?? audit.volume.daily)
+    const excess = audit.volume?.excess
+    assert.deepEqual(
+      row.freeWindow.namedExcess,
+      excess ? { band: excess.band, audPerKWh: excess.audPerKWh } : undefined,
+    )
     assert.equal(
       row.datedExamples.saturday.firstChargeKWh,
       audit.resets

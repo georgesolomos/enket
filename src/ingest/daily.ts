@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import { dailyEndpoint, type DailyVersion } from '../home/catalogue.ts'
 import { dailyProfile } from '../home/daily.ts'
-import { zero } from '../interpret/bands.ts'
+import { missingUnit, zero, type Band } from '../interpret/bands.ts'
 import { interpret } from '../interpret/rules.ts'
+import type { Selection } from './catalogue.ts'
 import type { Observation } from './credits.ts'
 import { canonical, hash } from './store.ts'
 import { daily, singleRate } from './windows.ts'
@@ -34,28 +35,81 @@ const disputedHours = z.tuple([
 ])
 const smartMeter = z.tuple([z.object({ type: z.literal('EXISTING_SMART_METER') })])
 
+const other = z.tuple([z.object({ type: z.literal('OTHER') })])
+type Reviews = Pick<
+  Selection,
+  | 'accessReview'
+  | 'primaryLoadSha256'
+  | 'conflictingHoursSha256'
+  | 'solarSharerSha256'
+  | 'excessBand'
+>
+
+// A reviewed name must uniquely identify the checked shoulder band. Neither
+// proximity nor equal prices can establish the link from the free period.
+function namedExcess(
+  source: unknown,
+  shoulder: Band,
+  expected: NonNullable<DailyVersion['freeWindow']['namedExcess']>,
+) {
+  const labels = z.array(z.object({ displayName: z.string().optional() })).safeParse(source).data
+  const matching = labels?.flatMap((label, index) =>
+    label.displayName === expected.band ? [index] : [],
+  )
+  const [rate] = shoulder.rates
+  if (
+    matching?.length !== 1 ||
+    String(matching[0]) !== shoulder.path.split('/').at(-1) ||
+    shoulder.rates.length !== 1 ||
+    !rate ||
+    rate.measureUnit !== 'KWH' ||
+    rate.volume !== undefined ||
+    rate.unitPrice !== expected.audPerKWh
+  )
+    return null
+  return { band: expected.band, audPerKWh: rate.unitPrice }
+}
+
 export function dailyTerms(
   { detail: d, scope, sha256 }: Observation,
   controlledLoad: boolean,
-  incentiveSha256?: string,
-  solarSharerSha256?: string,
+  reviews: Reviews = {},
 ) {
   const endpoint = dailyEndpoint.parse(d.brand)
   const offerType = z.enum(['STANDING', 'MARKET']).parse(d['type'])
   const profile = dailyProfile(scope)
   const rule = profile?.solarSharer
+  const { accessReview, solarSharerSha256, excessBand } = reviews
+  const incentiveSha256 = reviews.primaryLoadSha256 ?? reviews.conflictingHoursSha256
+  if (excessBand !== undefined && rule?.namedExcess?.band !== excessBand)
+    throw Error('Unexpected excess band review')
   if (!rule && solarSharerSha256 !== undefined) throw Error('Unexpected Solar Sharer review')
   const c = d.electricityContract
   const i = interpret(d)
   const { bands, basis, issues } = i.imports
   const period = c.tariffPeriod[0]!
-  const requiresMeter = endpoint === 'alinta' || endpoint === 'covau' || endpoint === 'powershop'
+  const eligibility = c['eligibility']
+  if (profile?.eligibility === 'reviewed-other') {
+    // The revision supplies the check to display. A changed OTHER condition
+    // cannot borrow that interpretation or lose an additional requirement.
+    if (
+      !other.safeParse(eligibility).success ||
+      !accessReview ||
+      accessReview.additionalRequirements.length !== 0 ||
+      hash(canonical(eligibility)) !== accessReview.eligibilitySha256
+    )
+      throw Error('Unreviewed access conditions')
+  } else {
+    if (accessReview) throw Error('Unexpected access review')
+    const requiresMeter = endpoint === 'alinta' || endpoint === 'covau' || endpoint === 'powershop'
+    if (requiresMeter ? !smartMeter.safeParse(eligibility).success : eligibility !== undefined)
+      throw Error('Unreviewed daily requirements or schedule')
+  }
   const [first, tail, extra] = bands.find((b) => daily(b.windows, '12:00-14:59'))?.rates ?? []
-  const shoulder = singleRate(bands, '10:00-11:59', '15:00-15:59')
+  const shoulder = bands.find((b) => daily(b.windows, '10:00-11:59', '15:00-15:59'))
+  const named = rule?.namedExcess
   if (
-    (requiresMeter
-      ? !smartMeter.safeParse(c['eligibility']).success
-      : c['eligibility'] !== undefined) ||
+    !shoulder ||
     i.vpp.participation !== 'not-indicated' ||
     (i.clock !== 'LOCAL' && i.clock !== 'AEST') ||
     c.tariffPeriod.length !== 1 ||
@@ -63,19 +117,23 @@ export function dailyTerms(
     period['singleRate'] !== undefined ||
     period['demandCharges'] !== undefined ||
     basis !== 'published' ||
-    issues.length ||
+    // An incomplete named excess rate cannot invalidate a separately
+    // supported quantity. Keep the full schedule and all other units strict.
+    issues.some(
+      (issue) => !named || issue.path !== shoulder.path || issue.reason !== missingUnit,
+    ) ||
     bands.length !== 4 ||
     bands.some((b) => b.period !== (rule?.period ?? 'P1D')) ||
-    ![
-      shoulder,
-      singleRate(bands, '00:00-05:59'),
-      singleRate(bands, '06:00-09:59', '16:00-23:59'),
-    ].every((p) => Number(p) > 0) ||
+    shoulder.rates.some((r) => Number(r.unitPrice) <= 0) ||
+    (!named && (shoulder.rates.length !== 1 || shoulder.rates[0]!.volume !== undefined)) ||
+    ![singleRate(bands, '00:00-05:59'), singleRate(bands, '06:00-09:59', '16:00-23:59')].every(
+      (p) => Number(p) > 0,
+    ) ||
     !first ||
     !zero(first.unitPrice) ||
     extra ||
     (rule && (first.volume ?? null) !== rule.listedBlockKWh) ||
-    (tail && (tail.volume !== undefined || tail.unitPrice !== shoulder))
+    (tail && (tail.volume !== undefined || tail.unitPrice !== shoulder.rates[0]!.unitPrice))
   )
     throw Error('Unreviewed daily requirements or schedule')
 
@@ -98,6 +156,7 @@ export function dailyTerms(
   // The review covers the complete capture, including restrictions and
   // incentive wording. A stale review can never fall back to a listed split.
   const listed = i.freeImport[0]?.status === 'listed'
+  const reviewedSolarSharer = solarSharerSha256 === sha256 && listed
   const freeWindow: DailyVersion['freeWindow'] = {
     circuit: 'general',
     clock: i.clock,
@@ -111,7 +170,13 @@ export function dailyTerms(
     until: '15:00',
     period: rule?.period ?? 'P1D',
     ...(rule && {
-      reviewedSolarSharer: solarSharerSha256 === sha256 && listed,
+      reviewedSolarSharer,
+      ...(named && {
+        namedExcess:
+          reviewedSolarSharer && excessBand === named.band
+            ? namedExcess(period['timeOfUseRates'], shoulder, named)
+            : null,
+      }),
       ...(first.volume === 24 && { listedBlockKWh: 24 as const }),
     }),
     firstAUDPerKWh: first.unitPrice,

@@ -11,10 +11,12 @@ type DailyRevision = DailyTerms & {
   season: DailyVersion['freeWindow']['season']
   tail: string | null
   controlledLoadDates?: { from: string; through: string }
+  eligibility?: 'reviewed-other'
   solarSharer?: {
     period: 'P1Y' | 'P1D'
     listedBlockKWh: 24 | null
     retailerDailyKWh: number | null
+    namedExcess?: NonNullable<DailyVersion['freeWindow']['namedExcess']>
   }
   checks: readonly string[]
 }
@@ -74,6 +76,27 @@ const dailyRevisions: readonly DailyRevision[] = [
     planId: 'AGL1175153SRE3@EME',
     lastUpdated: '2026-12-09T04:45:16.492Z',
     controlledLoadTypes: ['timeOfUseRates', 'timeOfUseRates', 'timeOfUseRates'],
+  },
+  {
+    offerType: 'STANDING',
+    endpoint: 'origin',
+    planId: 'ORI1139976SRE4@EME',
+    lastUpdated: '2026-09-30T14:06:48.574Z',
+    effectiveFrom: '2026-10-01T00:00:00.000Z',
+    effectiveTo: null,
+    controlledLoadTypes: [],
+    meterTypes: meters,
+    clock: 'LOCAL',
+    season: july,
+    tail: null,
+    eligibility: 'reviewed-other',
+    solarSharer: {
+      period: 'P1Y',
+      listedBlockKWh: null,
+      retailerDailyKWh: 24,
+      namedExcess: { band: 'Solar Soak', audPerKWh: '0.17875' },
+    },
+    checks: ['smart-meter', 'area-availability', 'feed-in-eligibility'],
   },
   {
     ...ovoSharer,
@@ -319,6 +342,18 @@ export function dailyProfile(identity: Identity) {
 
 function matchesAllowance(r: DailyRevision, w: DailyFacts['freeWindow']) {
   const rule = r.solarSharer
+  const named = w.namedExcess
+  const expected = rule?.namedExcess
+  if (expected) {
+    if (named === undefined) return false
+    if (
+      named &&
+      (!w.reviewedSolarSharer ||
+        named.band !== expected.band ||
+        named.audPerKWh !== expected.audPerKWh)
+    )
+      return false
+  } else if (named !== undefined) return false
   if (!rule)
     return (
       w.period === 'P1D' &&

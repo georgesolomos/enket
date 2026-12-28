@@ -7,6 +7,7 @@ import { reviewedRevision, type Revision } from './revision.ts'
 export type SolarSharerReview = SolarSharerTerms &
   Revision & {
     excessBand?: 'Solar Soak'
+    eligibilitySha256?: string
   }
 
 const agl = { endpoint: 'agl', distributor: 'SA Power Networks', retailerDailyKWh: 24 } as const
@@ -50,6 +51,8 @@ export const solarSharerReviews: readonly SolarSharerReview[] = [
     distributor: 'SA Power Networks',
     retailerDailyKWh: 24,
     excessBand: 'Solar Soak',
+    // Separate access review of the complete OTHER array, as for Flow.
+    eligibilitySha256: '8ee68c71facabf4bfaca0bf778d8fad27c2e3f2cf4d3709f6142c60dff45765c',
     planId: 'ORI1139976SRE4@EME',
     lastUpdated: '2026-09-30T14:06:48.574Z',
     sha256: '2bc17a64c91181e7da03754a17095d36aa831839119aa27dc20357bd19e5cd5b',

@@ -547,6 +547,7 @@ export const dailyEndpoint = z.enum([
   'future-x',
   'globird',
   'lumo',
+  'origin',
   'ovo-energy',
   'powershop',
 ])
@@ -572,6 +573,14 @@ const dailyFacts = dated.extend({
       // An annual block is never a published daily allowance.
       listedBlockKWh: z.literal(24).optional(),
       reviewedSolarSharer: z.boolean().optional(),
+      // A reviewed reference to another band is separate from an inline tier.
+      namedExcess: z
+        .strictObject({
+          band: z.literal('Solar Soak'),
+          audPerKWh: price,
+        })
+        .nullable()
+        .optional(),
       clock: z.enum(['LOCAL', 'AEST']),
       season: z.strictObject({ from: z.string(), through: z.string() }),
       days: allWeek,
@@ -737,7 +746,7 @@ const version = z
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
-export const release = { schema: 'home-17', rulesId: 'adelaide-17', version: 17 } as const
+export const release = { schema: 'home-18', rulesId: 'adelaide-18', version: 18 } as const
 export const catalogue = z
   .strictObject({
     schema: z.literal(release.schema),

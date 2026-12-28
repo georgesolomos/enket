@@ -14,7 +14,7 @@ import {
   studySubscriptionInputs,
 } from './fixtures/archived.ts'
 import { dailyFixtures, dailyOffer } from './fixtures/offers/daily.ts'
-import { solarSharer } from './fixtures/offers/solar-sharer.ts'
+import { originStanding, solarSharer } from './fixtures/offers/solar-sharer.ts'
 import { radian } from './fixtures/offers/radian.ts'
 import { origin } from './fixtures/offers/origin.ts'
 import { aglRewards } from './fixtures/offers/agl-rewards.ts'
@@ -331,6 +331,9 @@ assert.throws(() => compareHome(invalidCatalogue, both), { name: 'ZodError' })
 const missingTail = dailyOffer(dailyFixtures.covau)
 missingTail.electricityContract.tariffPeriod[0].timeOfUseRates[0].rates.pop()
 homeCases.push([createCatalogue(missingTail), batteryOnly])
+const withoutExcess = originStanding()
+delete withoutExcess.selection.excessBand
+homeCases.push([createCatalogue(withoutExcess, solarSharer('ovo')), batteryOnly])
 const changedReset = solarSharer('agl')
 changedReset.electricityContract.incentives[0].description = 'Changed reset'
 const missingReview = solarSharer('ovoSingle')

@@ -16,29 +16,31 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
     const catalogue = buildCatalogue(studyAt, studyDatedInputs(), [])
     const result = compareHome(catalogue, heating)
     const rows = Object.values(result.versions)
-    assert.equal(rows.length, 23)
+    assert.equal(rows.length, 24)
     const pairs = rows.filter((r) => 'consecutiveDays' in r)
-    assert.equal(pairs.length, 5)
-    for (const [id, blocks, annual, zeroCredit, expired] of [
-      ['AGL1123054SRE3@EME', 0, true, true, false],
-      ['AGL1175154SRE3@EME', 1, true, false, false],
-      ['AGL1175153SRE3@EME', 3, true, false, false],
-      ['OVO1110158SRE3@EME', 0, false, false, false],
-      ['OVO1110157SRE3@EME', 1, false, false, true],
+    assert.equal(pairs.length, 6)
+    for (const [id, blocks, endpoint, credit, expired] of [
+      ['AGL1123054SRE3@EME', 0, 'agl', '0.00', false],
+      ['AGL1175154SRE3@EME', 1, 'agl', null, false],
+      ['AGL1175153SRE3@EME', 3, 'agl', null, false],
+      ['OVO1110158SRE3@EME', 0, 'ovo-energy', null, false],
+      ['OVO1110157SRE3@EME', 1, 'ovo-energy', null, true],
+      ['ORI1139976SRE4@EME', 0, 'origin', '0.02', false],
     ] as const) {
       const row = pairs.find((r) => r.facts.planId === id)
       assert.ok(row && 'consecutiveDays' in row, id)
       const { facts, checks } = row
       assert.equal(facts.family, 'daily-24kWh')
+      assert.equal(facts.endpoint, endpoint)
       assert.equal(facts.controlledLoadBlocks, blocks)
       assert.deepEqual(
         facts.meterTypes,
-        annual ? ['Type 4', 'Type 4a'] : ['Type 5', 'Type 4', 'Type 4a'],
+        endpoint === 'ovo-energy' ? ['Type 5', 'Type 4', 'Type 4a'] : ['Type 4', 'Type 4a'],
       )
       assert.ok(checks.includes('smart-meter'))
       assert.ok(checks.includes('solar-sharer-opt-in'))
-      assert.equal(checks.includes('network-tariff'), annual)
-      assert.equal(checks.includes('reasonable-use'), annual)
+      assert.equal(checks.includes('network-tariff'), endpoint === 'agl')
+      assert.equal(checks.includes('reasonable-use'), endpoint === 'agl')
       assert.equal(checks.includes('controlled-load'), blocks > 0)
       assert.equal(checks.includes('controlled-load-dates'), expired)
       assert.deepEqual(
@@ -47,8 +49,8 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
       )
       assert.deepEqual(
         facts.retailer,
-        zeroCredit
-          ? { basis: 'listed', audPerKWh: '0.00', applies: null }
+        credit !== null
+          ? { basis: 'listed', audPerKWh: credit, applies: null }
           : { basis: 'unresolved', reason: 'missing-retailer' },
       )
       assert.equal(row.consecutiveDays?.status, 'indicative')

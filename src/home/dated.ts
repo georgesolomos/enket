@@ -220,9 +220,12 @@ export function datedResult(facts: DatedVersion, input: HomeRequest, settings: S
   if (facts.controlledLoad) checks.push('controlled-load')
   if (reviewed !== undefined) checks.push('solar-sharer-opt-in')
   if (reviewed === false) checks.push('solar-sharer-review')
-  if (!reviewed && facts.freeWindow.listedDailyKWh === null)
-    checks.push(facts.freeWindow.period === 'P1Y' ? 'unverified-reset' : 'missing-volume')
-  if (facts.freeWindow.excessAUDPerKWh === null) checks.push('missing-excess-price')
+  if (!reviewed && facts.freeWindow.listedDailyKWh === null) {
+    if (facts.freeWindow.period === 'P1Y') checks.push('unverified-reset')
+    if (daily?.freeWindow.listedBlockKWh === undefined) checks.push('missing-volume')
+  }
+  if (facts.freeWindow.excessAUDPerKWh === null && !daily?.freeWindow.namedExcess)
+    checks.push('missing-excess-price')
   return {
     ...common,
     facts,
