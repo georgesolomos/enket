@@ -51,7 +51,9 @@ The [mixed household tests](integration/home/first-visit.test.ts) call [compareH
 
 [Listed free hours](../src/home/README.md#listed-free-hours) narrow the [four visits](integration/home/first-visit.test.ts) to **6, 4, 4 and 4 plans** (12, 9, 9 and 9 versions) even with grid charging declined. All four homes can inspect Free 4, FOUR4FREE, SolarMax and Dodo. Both systems also match ZEROHERO and Flow 4Free. A [shortlisted quote](integration/home/filters.test.ts) outside the filter keeps its star and savings against the pinned Origin version.
 
-Evening boost and VPP filters, curation, display sorting, name search, manual rates and chart results remain open. Keep the page checks for entry, pin placement, keyboard, focus, layout and chart interactions.
+[Evening boost](../src/home/README.md#evening-boost) leaves **7 plans across 11 versions** with both systems, even with stored sales declined. [Single rate](integration/home/filters.test.ts) narrows that to one Happy Hour version. The [other three homes](integration/home/first-visit.test.ts) clear the hidden filter and retain **6, 5 and 4 plans**. The same tests combine free hours, evening boost and the shortlist without losing the Free 4 pin or kept sibling.
+
+The VPP filter, curation, display sorting, name search, manual rates and chart results remain open. Keep the page checks for entry, pin placement, keyboard, focus, layout and chart interactions.
 
 ## Other scenario groups
 

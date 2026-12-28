@@ -99,6 +99,7 @@ describe('First-visit plans and versions', () => {
       assert.equal(usage, 'time-of-use')
       assert.equal(circuit, 'unsure')
       assert.equal(result.filters.freeHoursOnly, false)
+      assert.equal(result.filters.eveningBoostOnly, false)
       const rows = new Map(
         [...Object.values(result.versions), result.quote!].map((row) => [row.facts.key, row]),
       )
@@ -148,6 +149,40 @@ describe('First-visit plans and versions', () => {
       assert.equal(ovo.winter.freeChargeKWh, '0')
       assert.equal(result.assumptions.conditionalGridCharging, false)
     })
+
+    it(
+      name + ' · evening boost is active only with both systems, even when sales are declined',
+      () => {
+        const result = compareHome(
+          mixedCatalogue(),
+          createRequest({
+            home: { solar, battery },
+            eveningBoostOnly: true,
+            storedSales: 'decline',
+          }),
+        )
+        const { eveningBoostOnly, groups } = result.filters
+        assert.equal(eveningBoostOnly, solar && battery)
+        const boosted = {
+          four4free: 2,
+          solarmax: 1,
+          origin: 3,
+          'agl-rewards': 1,
+          zerohero: 2,
+          'flow-4free': 1,
+          'happy-hour': 1,
+        }
+        assert.deepEqual(
+          Object.fromEntries(groups.map((g) => [g.plan, g.matchingKeys.length])),
+          solar && battery ? boosted : expected,
+        )
+        assert.equal(result.assumptions.conditionalStoredSales, false)
+        const covau = versionFor(result, 'COV1117616MRE3@EME')
+        assert.equal(result.filters.byKey[covau.facts.key]?.eveningBoost, 'higher')
+        assert.equal(covau.storedExportPermission, 'unknown')
+        assert.equal(covau.summer.storedSolarKWh, '0')
+      },
+    )
   }
 })
 
@@ -157,6 +192,41 @@ const one = 'OVO704473MRE26@EME'
 const timed = 'OVO704475MRE26@EME'
 
 describe('Annual savings after choosing an exact current plan', () => {
+  it('keeps a flat-credit pin and restores a saved sibling after filtering for evening boosts', () => {
+    const catalogue = mixedCatalogue()
+    const first = compareHome(catalogue, createRequest())
+    const current = versionFor(first, one).facts.key
+    const kept = versionFor(first, timed).facts.key
+    const solar = versionFor(first, solarMax).facts.key
+    const saved = createRequest({
+      current,
+      keptKeys: [kept],
+      starredKeys: [kept, solar],
+      shortlistOnly: true,
+      freeHoursOnly: true,
+    })
+    const filtered = compareHome(catalogue, { ...saved, eveningBoostOnly: true })
+    assert.deepEqual(filtered.filters.groupedAlternativeKeys, [solar])
+    assert.deepEqual(filtered.filters.byKey[current]?.reasons, [
+      'not-shortlisted',
+      'no-evening-boost',
+    ])
+    assert.deepEqual(filtered.filters.byKey[kept]?.reasons, ['no-evening-boost'])
+    assert.deepEqual(filtered.filters.retained, [
+      { key: kept, kept: true, starred: true, status: 'outside-filters' },
+      { key: solar, kept: false, starred: true, status: 'matching' },
+    ])
+    assert.deepEqual(filtered.free4.keys, [])
+    assert.equal(filtered.reference?.key, current)
+    assert.equal(filtered.reference.status, 'indicative')
+    assert.ok(kept in filtered.reference.savingsAUD)
+
+    const restored = compareHome(catalogue, saved)
+    assert.deepEqual(restored.filters.groupedAlternativeKeys, [kept, solar])
+    assert.equal(restored.filters.retained[0]?.status, 'matching')
+    assert.deepEqual(restored.reference, filtered.reference)
+  })
+
   it('both systems switch the lead from SolarMax to the separate quote against the same ZEROHERO', () => {
     const catalogue = mixedCatalogue()
     const found = compareHome(

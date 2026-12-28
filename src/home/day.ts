@@ -20,6 +20,7 @@ export const request = z.strictObject({
   starredKeys: z.array(referenceKey).default([]),
   shortlistOnly: z.boolean().default(false),
   freeHoursOnly: z.boolean().default(false),
+  eveningBoostOnly: z.boolean().default(false),
   home: z.strictObject({
     postcode: z.string().regex(/^\d{4}$/),
     solar: z.boolean(),

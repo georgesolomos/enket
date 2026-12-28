@@ -49,6 +49,8 @@ The [daily lookup](src/home/daily.ts) admits multiple reviewed revisions per end
 
 [Free hours](src/home/README.md#listed-free-hours) use each recurring version’s general import schedule before grouping. Distinguish a listed window, verified absence and uncertain evidence. Only a listed window passes the optional filter. Keep allowances, access, charging preferences and simulated use independent of that classification.
 
+[Evening boost](src/home/README.md#evening-boost) compares the listed 7 pm credit with the [decision-date daytime rate](src/home/season.ts) at full precision. Every timed pilot schedule puts 1 pm outside the evening band. Recheck both hours when admitting new schedules. Apply the filter only with both systems. Keep the rate comparison independent of [stored sale decisions](src/home/sales.ts), permission and tier reset assumptions.
+
 [Plan groups](src/home/README.md#which-version-to-inspect-first) use reviewed recurring membership, including the separate Flow EV access reviews. Only matches can lead a group. Automatic inspection favours general supply on Unsure, then uses catalogue order except for the Free 4 cost comparison. The inspection key can coincide with the exact reference and never replaces it. Grouping transfers no price, permission or eligibility.
 
 [Kept versions and stars](src/home/README.md#keeping-a-version-and-shortlisting) are caller-owned lists of exact keys. Apply the optional shortlist filter before grouping, then prefer a matching kept choice over automatic inspection. Keep conflicts and unavailable keys visible. Neither the flat nor grouped alternatives include the pin. The reference and its full savings map are independent of both lists.

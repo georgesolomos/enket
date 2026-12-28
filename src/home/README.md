@@ -11,7 +11,7 @@ Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [p
 
 ## Compatibility
 
-Use `home-33` with `adelaide-33` rules for result version 33. Version 32 lacks [free hours filtering](#listed-free-hours) and the per-version evidence status. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, branch on `exampleKind` before reading `datedExamples`. The `charging` and `surplus` objects retain their named examples. Only `timer` uses an array. [Linked sales](#keeping-or-selling-morning-solar) use `datedExamples.june`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
+Use `home-34` with `adelaide-34` rules for result version 34. Version 33 lacks the [evening boost filter](#evening-boost) and its per-version comparison. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, branch on `exampleKind` before reading `datedExamples`. The `charging` and `surplus` objects retain their named examples. Only `timer` uses an array. [Linked sales](#keeping-or-selling-morning-solar) use `datedExamples.june`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
 
 Run the [portable household tests](../../test/integration/home) with `mise exec -- node --test test/integration/ingest/catalogue.test.ts "src/home/*.test.ts" "test/integration/home/*.test.ts"`. To compare the Free 4 example before and after the test correction, run from the repository root.
 
@@ -35,7 +35,7 @@ JS
 
 [Filters](filters.ts) use the [verified general import model](../ingest/catalogue.ts) even when prices are incomplete. Free 4 with one paid rate still has timed free hours. Both Origin circuit variants have timed general imports. With both systems in 5000, **Single rate** returns Future X Anytime, AGL Standing Offer and Happy Hour FP11199047MRE2@EME. The last has timed export credits and unpriced adjusted imports. Select controlled load Yes as well and no recurring option matches. The area still has coverage.
 
-Read `filters.usage` and `filters.circuit` for the active choices. `filters.byKey[key]` reports the actual `usage`, `controlledLoad`, `freeHours` and all reasons a recurring version or quote falls outside the selection. An empty `reasons` array means a match. Dated examples and subscriptions stay in `versions` outside this selection.
+Read `filters.usage` and `filters.circuit` for the active choices. `filters.byKey[key]` reports the actual `usage`, `controlledLoad`, `freeHours`, `eveningBoost` and all reasons a recurring version or quote falls outside the selection. An empty `reasons` array means a match. Dated examples and subscriptions stay in `versions` outside this selection.
 
 | Reason | What to explain |
 | --- | --- |
@@ -44,6 +44,8 @@ Read `filters.usage` and `filters.circuit` for the active choices. `filters.byKe
 | `circuit` | The circuit differs. Only the AGL quote reports `controlledLoad: null`. It describes general use and matches No or Unsure. Check separate terms for Yes. |
 | `no-free-hours` | The general import schedule has no free window. |
 | `uncertain-free-hours` | Check the hours with the retailer. The evidence cannot establish a free window or rule one out. |
+| `no-evening-boost` | The evening credit is equal to or below the daytime credit. |
+| `uncertain-evening-boost` | Check the prices, credit dates and selected incentive. At least one rate is unresolved. |
 | `equipment-excluded` | Read the exact row's `exclusions` for missing equipment. |
 | `no-solar-or-battery-action` | As in the [prototype](../../design/README.md#why-these-plans-appear-by-default), omit Origin Battery Earner when the home has neither system. Access remains unconfirmed. |
 
@@ -58,6 +60,18 @@ Use `filters.alternativeKeys` for matching versions in catalogue order, with the
 - `uncertain` covers missing or unverified schedules. A gap in Flow's hours or a missing Free 4 schedule leaves the version inspectable outside the filter. A plan name alone cannot establish free hours.
 
 With both systems, [pin Origin Battery Earner and shortlist SolarMax and Battery Rewards](../../test/integration/home/filters.test.ts). Only SolarMax matches the free hours filter. The exact Origin plan still supplies the comparison and the saved quote remains in `filters.retained`. Turn the filter off with the same keys to see both alternatives again.
+
+### Evening boost
+
+**Which plans pay more per kWh at 7 pm than at 1 pm?** With solar and a battery, pass `eveningBoostOnly: true` to match only a strictly higher credit. The default is off. As in the [prototype](../../design/household.html), removing either system clears the filter. Read `filters.eveningBoostOnly` for the active setting and `filters.byKey[key].eveningBoost` for each comparison even when the control is hidden.
+
+- `higher` compares the evening rate with `directSolarRate.price` on the Adelaide decision date. All timed pilot windows cover 7 pm and exclude 1 pm. For tiers, compare the listed price for the first block. [SolarMax](../../test/integration/home/solarmax.test.ts) can match at 15¢ versus 5¢ while uncertain tier order still holds the sale amount.
+- `not-higher` covers flat, equal and lower rates, including zero against zero. [ZEROHERO](../../test/integration/home/zerohero.test.ts) uses the selected 10¢ inclusive incentive or the 2¢ base alone. Its separate reward for avoiding imports has no effect here.
+- `uncertain` means a comparison price is missing or inapplicable. An expired credit cannot qualify. A missing first price cannot borrow a later tier. Check [the exact version](filters.test.ts) even when a sibling matches.
+
+A small increase may fail to cover [storage losses](sales.ts). Declining stored sales leaves these comparisons available. Check eligibility, export permission, reset rules and remaining volume before scheduling a sale.
+
+With the test credit correction, [pin Free 4 704473, keep and star 704475 and star SolarMax](../../test/integration/home/first-visit.test.ts). On the shortlist, free hours and evening boost together leave SolarMax. Switching off evening boost restores 704475. Both calls compare against the same 704473 and preserve the full savings map.
 
 ### Which version to inspect first
 

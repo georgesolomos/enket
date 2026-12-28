@@ -217,7 +217,9 @@ describe('SolarMax', () => {
     rates[2]!.unitPrice = '0.09025'
     for (const price of ['0.099999999999999999', '0.10', '0.100000000000000001']) {
       rates[0]!.unitPrice = price
-      const d = onlyVersion(compareHome(createCatalogue(source), createRequest())).summer
+      const result = compareHome(createCatalogue(source), createRequest({ eveningBoostOnly: true }))
+      const { facts, summer: d } = onlyVersion(result)
+      assert.deepEqual(result.filters.alternativeKeys, [facts.key])
       assert.equal(d.storedSolarKWh, price.endsWith('1') ? '8.25' : '0')
     }
   })
@@ -231,7 +233,9 @@ describe('SolarMax', () => {
     const feed = v.electricityContract.solarFeedInTariff
     const rate = (index: number) => feed[index]!.timeVaryingTariffs[0]!.rates[0]!
     v.selection.eveningOrder = null
-    assert.deepEqual(onlyVersion(compareHome(createCatalogue(v), standard)).summer.netAUD, {
+    const unordered = compareHome(createCatalogue(v), { ...standard, eveningBoostOnly: true })
+    assert.deepEqual(unordered.filters.alternativeKeys, [onlyVersion(unordered).facts.key])
+    assert.deepEqual(onlyVersion(unordered).summer.netAUD, {
       status: 'held',
       reasons: ['evening-tiers'],
     })
@@ -303,15 +307,23 @@ describe('SolarMax', () => {
       'indicative',
     )
     for (const e of feed) e.endDate = '2026-12-26'
-    assert.deepEqual(onlyVersion(compareHome(createCatalogue(v), standard)).annualAUD, {
+    const last = compareHome(createCatalogue(v), {
+      ...standard,
+      at: '2026-12-26T13:29:59.999Z',
+      eveningBoostOnly: true,
+    })
+    assert.deepEqual(last.filters.alternativeKeys, [onlyVersion(last).facts.key])
+    assert.deepEqual(onlyVersion(last).annualAUD, {
       status: 'held',
       reasons: ['retailer-end'],
     })
-    const next = { at: '2026-12-26T13:30:00Z' }
+    const next = { at: '2026-12-26T13:30:00Z', eveningBoostOnly: true }
     for (const h of [home, solarOnly]) {
-      const expired = onlyVersion(
-        compareHome(createCatalogue(v), createRequest({ ...next, home: h })),
-      )
+      const result = compareHome(createCatalogue(v), createRequest({ ...next, home: h }))
+      const expired = onlyVersion(result)
+      const match = result.filters.byKey[expired.facts.key]
+      assert.equal(match?.eveningBoost, 'uncertain')
+      assert.deepEqual(match.reasons, h.battery ? ['uncertain-evening-boost'] : [])
       assert.deepEqual(expired.summer.netAUD, {
         status: 'held',
         reasons: ['retailer-applicability'],

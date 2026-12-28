@@ -1,9 +1,12 @@
+import { priceUnits } from '../billing/money.ts'
 import { fixedSingleRate, type Offer } from './catalogue.ts'
 import type { request } from './day.ts'
 
 type Query = ReturnType<typeof request.parse>
 type Costs = { annual: bigint | null; winter: bigint | null }
-type Row = Costs & { result: { facts: Offer; exclusions: string[] } }
+type Row = Costs & {
+  result: { facts: Offer; exclusions: string[]; directSolarRate: { price: string | null } }
+}
 type Candidate = Costs & { key: string }
 type Reason =
   | 'not-shortlisted'
@@ -11,6 +14,8 @@ type Reason =
   | 'circuit'
   | 'no-free-hours'
   | 'uncertain-free-hours'
+  | 'no-evening-boost'
+  | 'uncertain-evening-boost'
   | 'equipment-excluded'
   | 'no-solar-or-battery-action'
 
@@ -36,24 +41,61 @@ function listedHours(offer: Offer): 'listed' | 'absent' | 'uncertain' {
   return offer.family === 'free4' ? 'listed' : 'absent'
 }
 
-function screen(request: Query, { facts, exclusions }: Row['result'], stars: Set<string>) {
+// Every recurring timed credit in the pilot covers 7 pm and leaves 1 pm
+// outside. Compare the listed volume tier even when its reset is unresolved.
+function eveningPrice(retailer: Extract<Offer['retailer'], { basis: 'timed' }>, request: Query) {
+  if ('base' in retailer) {
+    // The inclusive incentive replaces the base for the first 15 kWh.
+    if (request.zerohero.eveningIncentive) return retailer.inclusive?.audPerKWh
+    return retailer.base.audPerKWh
+  }
+  if ('pricing' in retailer) return retailer.evening?.audPerKWh
+  return retailer.evening?.firstAUDPerKWh
+}
+
+function eveningBoost(
+  request: Query,
+  { facts, directSolarRate }: Row['result'],
+): 'higher' | 'not-higher' | 'uncertain' {
+  // Reuse the decision-date credit so expired rates cannot qualify.
+  const daytime = directSolarRate.price
+  if (daytime === null) return 'uncertain'
+  if (facts.retailer.basis !== 'timed') return 'not-higher'
+  const evening = eveningPrice(facts.retailer, request)
+  if (evening == null) return 'uncertain'
+  // Catalogue prices are validated to 18 decimal places. Storage losses
+  // affect the sale decision separately from this rate comparison.
+  return priceUnits(evening)! > priceUnits(daytime)! ? 'higher' : 'not-higher'
+}
+
+function importFilters(request: Query, facts: Offer) {
   const usage = usageType(facts)
   const controlledLoad = 'controlledLoad' in facts ? facts.controlledLoad : null
   const freeHours = listedHours(facts)
   const reasons: Reason[] = []
-  if (request.shortlistOnly && !stars.has(facts.key)) reasons.push('not-shortlisted')
   if (request.usage !== 'any' && usage !== request.usage) reasons.push('usage')
   // The quote covers general use only. No separate terms were supplied.
   if (request.circuit !== 'unsure' && (controlledLoad === true) !== (request.circuit === 'yes'))
     reasons.push('circuit')
   if (request.freeHoursOnly && freeHours !== 'listed')
     reasons.push(freeHours === 'absent' ? 'no-free-hours' : 'uncertain-free-hours')
+  return { usage, controlledLoad, freeHours, reasons }
+}
+
+function screen(request: Query, result: Row['result'], stars: Set<string>) {
+  const { facts, exclusions } = result
+  const imports = importFilters(request, facts)
+  const { reasons } = imports
+  if (request.shortlistOnly && !stars.has(facts.key)) reasons.unshift('not-shortlisted')
+  const boost = eveningBoost(request, result)
+  if (request.eveningBoostOnly && boost !== 'higher')
+    reasons.push(boost === 'uncertain' ? 'uncertain-evening-boost' : 'no-evening-boost')
   if (exclusions.length) reasons.push('equipment-excluded')
   // The prototype omits Battery Earner without either system. Its actual
   // access conditions remain unresolved, even when the plan is pinned.
   if (facts.family === 'origin' && !request.home.solar && !request.home.battery)
     reasons.push('no-solar-or-battery-action')
-  return { usage, controlledLoad, freeHours, reasons }
+  return { ...imports, eveningBoost: boost }
 }
 
 // The pilot selection declares product membership. Flow also uses the same
@@ -130,7 +172,9 @@ function groupVersions(screened: Screened, kept: Set<string>) {
  * Choose one version to inspect per matching plan. A kept version takes
  * precedence only while it matches. Stars limit matches only in shortlist
  * mode. Free hours require a listed window, even for unpriced plans.
- * These filters leave the exact reference, prices and eligibility intact.
+ * Evening boost compares the first listed evening credit with daytime
+ * before storage losses. Only homes with both systems can apply that
+ * filter. Filters leave the exact reference, prices and eligibility intact.
  *
  * Keep automatic choices separate, including every exact Free 4 cost tie.
  * @throws If more than one active version of the same plan is kept.
@@ -138,7 +182,14 @@ function groupVersions(screened: Screened, kept: Set<string>) {
 export function filterOffers(request: Query, rows: Row[]) {
   const kept = new Set(request.keptKeys)
   const stars = new Set(request.starredKeys)
-  const { byKey, alternativeKeys, screened } = screenVersions(request, rows, stars)
+  // The prototype clears this control when either system is removed.
+  // A hidden filter must not narrow the household's alternatives.
+  const eveningBoostOnly = request.eveningBoostOnly && request.home.solar && request.home.battery
+  const { byKey, alternativeKeys, screened } = screenVersions(
+    { ...request, eveningBoostOnly },
+    rows,
+    stars,
+  )
   const retained = [...kept.union(stars)].map((key) => ({
     key,
     kept: kept.has(key),
@@ -155,6 +206,7 @@ export function filterOffers(request: Query, rows: Row[]) {
       usage,
       circuit,
       freeHoursOnly,
+      eveningBoostOnly,
       shortlistOnly,
       byKey,
       alternativeKeys,

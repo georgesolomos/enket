@@ -54,6 +54,7 @@ describe('Household requests', () => {
     ['a star on a family name', { starredKeys: ['free4'] }],
     ['a non-boolean shortlist filter', { shortlistOnly: 'no' }],
     ['a non-boolean free hours filter', { freeHoursOnly: 'false' }],
+    ['a non-boolean evening boost filter', { eveningBoostOnly: 'false' }],
     ['local time without offset', { at: '2027-01-01T12:00:00' }],
     ['unsupported consent', { gridCharging: true }],
     ['negative reward', { zerohero: { rewardPercent: -1 } }],

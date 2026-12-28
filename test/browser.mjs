@@ -345,6 +345,21 @@ for (const request of [
   { ...both, usage: 'any', circuit: 'no', current: pin('FP11199047MRE2@EME') },
   {
     ...both,
+    current: oneRate,
+    keptKeys: [topUps],
+    starredKeys: [topUps, pin('COV1117616MRE3@EME')],
+    shortlistOnly: true,
+    freeHoursOnly: true,
+    eveningBoostOnly: true,
+  },
+  {
+    ...both,
+    eveningBoostOnly: true,
+    storedSales: 'decline',
+    zerohero: { eveningIncentive: false },
+  },
+  {
+    ...both,
     current: pin('ORI1214874MRE1@EME'),
     freeHoursOnly: true,
     keptKeys: [mixed.quote.key],
@@ -352,6 +367,7 @@ for (const request of [
     shortlistOnly: true,
   },
   { ...batteryOnly, usage: 'single-rate', current: oneRate },
+  { ...batteryOnly, eveningBoostOnly: true, current: oneRate, keptKeys: [topUps] },
   { ...batteryOnly, circuit: 'yes', current: oneRate },
   { ...batteryOnly, current: oneRate },
   { ...batteryOnly, current: oneRate, strategy: 'set-and-forget' },
@@ -415,6 +431,7 @@ const invalidCases = [
 ].map((catalogue) => [catalogue, both])
 invalidCases.push([mixed, { ...both, keptKeys: ['OVO704475MRE26@EME'] }])
 invalidCases.push([mixed, { ...both, freeHoursOnly: 'false' }])
+invalidCases.push([mixed, { ...both, eveningBoostOnly: 'false' }])
 for (const args of invalidCases) assert.throws(() => compareHome(...args), { name: 'ZodError' })
 const missingTail = dailyOffer(dailyFixtures.covau)
 missingTail.electricityContract.tariffPeriod[0].timeOfUseRates[0].rates.pop()

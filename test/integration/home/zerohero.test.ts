@@ -394,11 +394,14 @@ describe('ZEROHERO', () => {
         .storedSolarKWh,
       '15',
     )
-    assert.equal(
-      onlyVersion(compareHome(createCatalogue(v), { ...independent, ...base })).summer
-        .storedSolarKWh,
-      '0',
-    )
+    const catalogue = createCatalogue(v)
+    const query = { ...independent, eveningBoostOnly: true }
+    const incentive = compareHome(catalogue, query)
+    const key = onlyVersion(incentive).facts.key
+    assert.deepEqual(incentive.filters.alternativeKeys, [key])
+    const baseOnly = compareHome(catalogue, { ...query, ...base })
+    assert.deepEqual(baseOnly.filters.byKey[key]?.reasons, ['no-evening-boost'])
+    assert.equal(onlyVersion(baseOnly).summer.storedSolarKWh, '0')
   })
 
   it('unrecognised, duplicate or changed benefit clauses cannot create a credit', () => {
@@ -415,8 +418,10 @@ describe('ZEROHERO', () => {
           c.incentives.splice(index, 1)
           if (edit === 'discount') c.discounts[0]!.description = term.description
         }
-        const r = onlyVersion(compareHome(createCatalogue(v), independent))
+        const result = compareHome(createCatalogue(v), { ...independent, eveningBoostOnly: true })
+        const r = onlyVersion(result)
         if (index === 1) {
+          assert.deepEqual(result.filters.alternativeKeys, [r.facts.key])
           assert.equal(r.summer.lowImportRewardAUD, null)
           assert.equal(r.summer.creditAUD, '0.825')
           assert.deepEqual(r.summer.netAUD, { status: 'held', reasons: ['low-import-reward'] })
@@ -436,6 +441,7 @@ describe('ZEROHERO', () => {
             '0',
           )
         } else {
+          assert.deepEqual(result.filters.byKey[r.facts.key]?.reasons, ['uncertain-evening-boost'])
           assert.equal(r.summer.lowImportRewardAUD, '0.85')
           assert.deepEqual(r.summer.netAUD, { status: 'held', reasons: ['evening-incentive'] })
           assert.equal(

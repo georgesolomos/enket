@@ -3,7 +3,7 @@ import { describe, it } from 'node:test'
 import { createRequest } from '../../test/fixtures/home.ts'
 import { aglRewards } from '../../test/fixtures/offers/agl-rewards.ts'
 import { freeWindow } from '../../test/fixtures/recurring.ts'
-import type { AdjustedVersion } from './catalogue.ts'
+import type { AdjustedVersion, OriginVersion } from './catalogue.ts'
 import { request } from './day.ts'
 import { filterOffers } from './filters.ts'
 
@@ -13,7 +13,7 @@ const circuit = 'c'.repeat(64)
 
 function row(key: string, annual: bigint | null, winter: bigint | null, controlledLoad = false) {
   const facts = freeWindow({ key, controlledLoad })
-  return { annual, winter, result: { facts, exclusions: [] } }
+  return { annual, winter, result: { facts, exclusions: [], directSolarRate: { price: null } } }
 }
 
 function happyHour(key: string, usage: AdjustedVersion['usage'], options: { ev?: boolean } = {}) {
@@ -32,8 +32,92 @@ function happyHour(key: string, usage: AdjustedVersion['usage'], options: { ev?:
     retailer: { basis: 'timed', outsideAUDPerKWh: '0', evening: null },
   }
   if (options.ev) facts.requires.push('ev', 'existing-customer')
-  return { annual: null, winter: null, result: { facts, exclusions: [] } }
+  const directSolarRate = { price: facts.retailer.outsideAUDPerKWh }
+  return { annual: null, winter: null, result: { facts, exclusions: [], directSolarRate } }
 }
+
+describe('Evening export boost', () => {
+  for (const [label, daytime, evening, status, reasons] of [
+    ['higher by one price unit', '0.10', '0.100000000000000001', 'higher', []],
+    ['equal at different precisions', '0.10', '0.1', 'not-higher', ['no-evening-boost']],
+    ['lower by one price unit', '0.10', '0.099999999999999999', 'not-higher', ['no-evening-boost']],
+    ['unknown evening credit', '0.00', null, 'uncertain', ['uncertain-evening-boost']],
+    ['unknown daytime credit', null, '0.27', 'uncertain', ['uncertain-evening-boost']],
+  ] as const) {
+    it(label + ' · compares listed prices before storage losses or rounding', () => {
+      const facts: OriginVersion = {
+        ...freeWindow({ key: other }),
+        family: 'origin',
+        endpoint: 'origin',
+        circuit: null,
+        meterTypes: ['Type 4', 'Type 4a'],
+        inverterOrExportLimitKW: 50,
+        government: [],
+        fairUseExampleKWh: null,
+        purchases: null,
+        retailer: {
+          basis: 'timed',
+          pricing: 'single-per-window',
+          outsideAUDPerKWh: daytime,
+          evening: { from: '17:00', until: '21:00', audPerKWh: evening },
+        },
+      }
+      const result = { facts, exclusions: [], directSolarRate: { price: daytime } }
+      const rows = [{ annual: null, winter: null, result }]
+      const query = request.parse(createRequest({ storedSales: 'decline' }))
+      const all = filterOffers(query, rows).filters
+      assert.equal(all.eveningBoostOnly, false)
+      assert.equal(all.byKey[other]?.eveningBoost, status)
+      assert.deepEqual(all.alternativeKeys, [other])
+
+      const filtered = filterOffers({ ...query, eveningBoostOnly: true }, rows).filters
+      assert.deepEqual(filtered.byKey[other]?.reasons, reasons)
+      assert.deepEqual(filtered.alternativeKeys, status === 'higher' ? [other] : [])
+    })
+  }
+
+  it('compares the listed volume tier with zero and never borrows the tail price', () => {
+    const flow = happyHour(other, 'TIME_OF_USE')
+    const tier = flow.result.facts.retailer
+    tier.evening = {
+      from: '17:30',
+      until: '21:30',
+      firstKWh: 15,
+      firstAUDPerKWh: '0.35',
+      tailAUDPerKWh: null,
+      dailyOrder: null,
+    }
+    const query = request.parse(createRequest({ eveningBoostOnly: true, starredKeys: [other] }))
+    assert.deepEqual(filterOffers(query, [flow]).filters.alternativeKeys, [other])
+
+    tier.evening.tailAUDPerKWh = '0.10'
+    tier.evening.firstAUDPerKWh = null
+    const missing = filterOffers(query, [flow]).filters
+    assert.deepEqual(missing.byKey[other]?.reasons, ['uncertain-evening-boost'])
+    assert.deepEqual(missing.retained, [
+      { key: other, kept: false, starred: true, status: 'outside-filters' },
+    ])
+
+    tier.evening.firstAUDPerKWh = '0.00'
+    assert.deepEqual(filterOffers(query, [flow]).filters.byKey[other]?.reasons, [
+      'no-evening-boost',
+    ])
+  })
+
+  it('clears a hidden boost filter when either system is removed, retaining the exact choice', () => {
+    const query = request.parse(createRequest({ eveningBoostOnly: true, keptKeys: [other] }))
+    const rows = [row(other, null, null)]
+    assert.deepEqual(filterOffers(query, rows).filters.groups, [])
+    for (const home of [{ solar: false }, { battery: false }]) {
+      const changed = filterOffers({ ...query, home: { ...query.home, ...home } }, rows).filters
+      assert.equal(changed.eveningBoostOnly, false)
+      assert.equal(changed.byKey[other]?.eveningBoost, 'uncertain')
+      assert.deepEqual(changed.byKey[other]?.reasons, [])
+      assert.equal(changed.groups[0]?.keptKey, other)
+      assert.equal(changed.retained[0]?.status, 'matching')
+    }
+  })
+})
 
 describe('Listed free hours', () => {
   it('distinguishes a listed window from verified absence and missing evidence before grouping', () => {
@@ -190,7 +274,11 @@ describe('Free 4 selection within matching imports and circuits', () => {
       { ...query, home: { ...query.home, battery: false }, usage: 'single-rate', circuit: 'yes' },
       [
         {
-          result: { facts: quote, exclusions: ['requires-battery'] },
+          result: {
+            facts: quote,
+            exclusions: ['requires-battery'],
+            directSolarRate: { price: '0.01' },
+          },
           annual: null,
           winter: null,
         },
@@ -200,6 +288,7 @@ describe('Free 4 selection within matching imports and circuits', () => {
       usage: 'time-of-use',
       controlledLoad: null,
       freeHours: 'absent',
+      eveningBoost: 'higher',
       reasons: ['usage', 'circuit', 'equipment-excluded'],
     })
     assert.deepEqual(r.filters.alternativeKeys, [])

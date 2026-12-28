@@ -65,6 +65,7 @@ describe('General import rates and controlled load', () => {
       usage: 'single-rate',
       controlledLoad: false,
       freeHours: 'absent',
+      eveningBoost: 'higher',
       reasons: ['usage'],
     })
     assert.ok(first.filters.alternativeKeys.includes(tou.facts.key))
@@ -75,6 +76,9 @@ describe('General import rates and controlled load', () => {
     assert.deepEqual(changed.free4, { period: 'review', keys: [] })
     assert.deepEqual(changed.versions, first.versions)
     assert.deepEqual(changed.quote, first.quote)
+
+    const boosted = compareHome(c, createRequest({ usage: 'single-rate', eveningBoostOnly: true }))
+    assert.deepEqual(alternatives(boosted), [single])
 
     const any = compareHome(c, createRequest({ usage: 'any' }))
     assert.equal(any.filters.alternativeKeys.length, 20)
@@ -95,14 +99,17 @@ describe('General import rates and controlled load', () => {
       'OVO704476MRE26@EME',
     ])
     for (const key of r.filters.alternativeKeys) {
-      assert.deepEqual(r.filters.byKey[key], {
-        usage: 'time-of-use',
-        controlledLoad: true,
-        freeHours: r.versions[key]!.facts.family === 'origin' ? 'absent' : 'listed',
-        reasons: [],
-      })
+      const match = r.filters.byKey[key]
+      assert.equal(match?.usage, 'time-of-use')
+      assert.equal(match.controlledLoad, true)
+      assert.deepEqual(match.reasons, [])
       assert.equal(r.versions[key]!.annualAUD.status, 'held')
     }
+    const dodo = versionFor(r, 'DOD1212809SRE1@EME').facts.key
+    assert.equal(r.filters.byKey[dodo]?.freeHours, 'listed')
+    assert.equal(r.filters.byKey[dodo]?.eveningBoost, 'not-higher')
+    const ovo = versionFor(r, 'OVO704474MRE26@EME').facts.key
+    assert.equal(r.filters.byKey[ovo]?.eveningBoost, 'uncertain')
     // The uncorrected exports also hold the winter day at 10 kW.
     assert.deepEqual(r.free4, { period: 'review', keys: [] })
     const battery = compareHome(c, createRequest({ home: { solar: false }, circuit: 'yes' }))
@@ -114,6 +121,7 @@ describe('General import rates and controlled load', () => {
       usage: 'time-of-use',
       controlledLoad: null,
       freeHours: 'absent',
+      eveningBoost: 'higher',
       reasons: ['circuit'],
     })
     const no = compareHome(c, createRequest({ circuit: 'no' }))
