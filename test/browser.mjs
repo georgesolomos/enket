@@ -340,6 +340,11 @@ for (const request of [
   { ...both, current: mixed.quote.key, strategy: 'maximise-earnings' },
   { ...both, current: pin('FP11199048MRE2@EME') },
   { ...both, current: heroPin, circuit: 'yes' },
+  { ...both, usage: 'single-rate', current: heroPin, lookup: { planId: 'FP11199048MRE2@EME' } },
+  { ...both, usage: 'single-rate', circuit: 'yes', current: mixed.quote.key },
+  { ...both, usage: 'any', circuit: 'no', current: pin('FP11199047MRE2@EME') },
+  { ...batteryOnly, usage: 'single-rate', current: oneRate },
+  { ...batteryOnly, circuit: 'yes', current: oneRate },
   { ...batteryOnly, current: oneRate },
   { ...batteryOnly, current: oneRate, strategy: 'set-and-forget' },
   { ...both, home: { ...both.home, battery: false }, current: topUps },
@@ -371,7 +376,10 @@ const invalidTrial = structuredClone(mixed)
 invalidTrial.versions.find((v) => v.product === 'happy-hour-plus').joinBy = null
 const invalidTiers = structuredClone(mixed)
 invalidTiers.versions.find((v) => v.product === 'happy-hour').retailer.tailPeriod = 'P1D'
+const invalidUsage = structuredClone(mixed)
+invalidUsage.versions.find((v) => v.planId === 'FP11199047MRE2@EME').usage = 'TIME_OF_USE'
 const invalidCases = [
+  invalidUsage,
   invalidTrial,
   invalidTiers,
   invalidCatalogue,

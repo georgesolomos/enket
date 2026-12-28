@@ -2,36 +2,9 @@ import { decisionDate } from './calendar.ts'
 import { subscriptionResult } from './subscription.ts'
 import { datedResult } from './dated.ts'
 import { evaluate } from './recurring.ts'
-import { catalogue, release, type Catalogue, type SeasonalVersion } from './catalogue.ts'
+import { filterOffers } from './filters.ts'
+import { catalogue, release, type Catalogue } from './catalogue.ts'
 import { aud, days, example, household, request, storedSaleVeto, type HomeRequest } from './day.ts'
-
-// Compare like circuits only. A general-use winter example can help inspect
-// a controlled-load version without ever providing a whole-home annual pick.
-function suggest(
-  rows: ReturnType<typeof evaluate<SeasonalVersion>>[],
-  circuit: 'yes' | 'no' | 'unsure',
-) {
-  const matches = rows.filter(
-    (r) =>
-      r.result.facts.family === 'free4' &&
-      (circuit === 'unsure' || r.result.facts.controlledLoad === (circuit === 'yes')),
-  )
-  const general = matches.filter((r) => !r.result.facts.controlledLoad)
-  const pool = general.length ? general : matches
-  for (const period of ['annual', 'winter'] as const) {
-    let best: bigint | null = null
-    const keys: string[] = []
-    for (const row of pool) {
-      const cost = row[period]
-      if (cost === null || (best !== null && cost > best)) continue
-      if (best === null || cost < best) keys.length = 0
-      keys.push(row.result.facts.key)
-      best = cost
-    }
-    if (keys.length) return { period, keys }
-  }
-  return { period: 'review' as const, keys: [] }
-}
 
 type AnnualRow = {
   annual: bigint | null
@@ -77,7 +50,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
       Date.parse(v.effectiveFrom) <= at &&
       (!v.effectiveTo || at < Date.parse(v.effectiveTo)),
   )
-  const rows: ReturnType<typeof evaluate<SeasonalVersion>>[] = []
+  const recurring: ReturnType<typeof evaluate>[] = []
   const results = active.map((v) => {
     if (v.family === 'managed-subscription')
       return { annual: null, result: subscriptionResult(v, q) }
@@ -92,10 +65,11 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
     )
       return { annual: null, result: datedResult(v, settings) }
     const row = evaluate(v, context)
-    rows.push(row)
+    recurring.push(row)
     return row
   })
   const quote = supported && c.quote ? evaluate(c.quote, context) : null
+  if (quote) recurring.push(quote)
   const { lookup } = q
   return {
     version: release.version,
@@ -134,6 +108,6 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
           .map((v) => v.key)
       : null,
     reference: reference(q, c, quote ? [...results, quote] : results),
-    free4: suggest(rows, q.circuit),
+    ...filterOffers(q, recurring),
   }
 }

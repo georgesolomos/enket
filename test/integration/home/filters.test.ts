@@ -1,0 +1,158 @@
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { compareHome } from '../../../src/engine.ts'
+import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
+import { archivedInputs } from '../../fixtures/archived.ts'
+import { at, createRequest } from '../../fixtures/home.ts'
+import { aglRewards } from '../../fixtures/offers/agl-rewards.ts'
+import { createCatalogue } from '../../fixtures/catalogue.ts'
+import { anytime, pilot, versions } from '../../fixtures/pilot.ts'
+import { versionFor } from '../../helpers/comparison.ts'
+
+const one = 'OVO704473MRE26@EME'
+const topUp = 'OVO704475MRE26@EME'
+const single = 'FP11199047MRE2@EME'
+const timed = 'FP11199048MRE2@EME'
+
+function alternatives(r: ReturnType<typeof compareHome>) {
+  return r.filters.alternativeKeys
+    .map((key) => (key === r.quote?.facts.key ? key : r.versions[key]!.facts.planId))
+    .sort()
+}
+
+describe('General import rates and controlled load', () => {
+  it('separates Happy Hour imports despite the same timed export and unpriced purchases', () => {
+    const c = buildCatalogue(at, archivedInputs(), [], aglRewards())
+    const first = compareHome(c, createRequest())
+    const flat = versionFor(first, single)
+    const tou = versionFor(first, timed)
+    assert.equal(flat.exportOrigin, 'stored-solar-and-direct')
+    assert.equal(flat.summer.purchasesAUD, null)
+    assert.deepEqual(first.filters.byKey[flat.facts.key], {
+      usage: 'single-rate',
+      controlledLoad: false,
+      reasons: ['usage'],
+    })
+    assert.ok(first.filters.alternativeKeys.includes(tou.facts.key))
+
+    const changed = compareHome(c, createRequest({ usage: 'single-rate' }))
+    assert.deepEqual(alternatives(changed), ['AGL15385SRE34@EME', single, 'FXP1125552SRE1@EME'])
+    assert.deepEqual(changed.filters.byKey[tou.facts.key]?.reasons, ['usage'])
+    assert.deepEqual(changed.free4, { period: 'review', keys: [] })
+    assert.deepEqual(changed.versions, first.versions)
+    assert.deepEqual(changed.quote, first.quote)
+
+    const any = compareHome(c, createRequest({ usage: 'any' }))
+    assert.equal(any.filters.alternativeKeys.length, 20)
+    assert.ok(any.filters.alternativeKeys.includes(flat.facts.key))
+    assert.ok(any.filters.alternativeKeys.includes(tou.facts.key))
+  })
+
+  it('keeps both Origin circuits under timed imports and only compares winter general use on Free 4', () => {
+    const c = buildCatalogue(at, archivedInputs(), [], aglRewards())
+    const r = compareHome(c, createRequest({ circuit: 'yes' }))
+    assert.deepEqual(alternatives(r), [
+      'DOD1212809SRE1@EME',
+      'GLO1127667MRE2@EME',
+      'GLO1221671MRE1@EME',
+      'ORI1206310MRE1@EME',
+      'ORI1214875MRE1@EME',
+      'OVO704474MRE26@EME',
+      'OVO704476MRE26@EME',
+    ])
+    for (const key of r.filters.alternativeKeys) {
+      assert.deepEqual(r.filters.byKey[key], {
+        usage: 'time-of-use',
+        controlledLoad: true,
+        reasons: [],
+      })
+      assert.equal(r.versions[key]!.annualAUD.status, 'held')
+    }
+    // The uncorrected exports also hold the winter day at 10 kW.
+    assert.deepEqual(r.free4, { period: 'review', keys: [] })
+    const battery = compareHome(c, createRequest({ home: { solar: false }, circuit: 'yes' }))
+    assert.deepEqual(battery.free4, {
+      period: 'winter',
+      keys: [versionFor(battery, 'OVO704476MRE26@EME').facts.key],
+    })
+    assert.deepEqual(r.filters.byKey[r.quote!.facts.key], {
+      usage: 'time-of-use',
+      controlledLoad: null,
+      reasons: ['circuit'],
+    })
+    const no = compareHome(c, createRequest({ circuit: 'no' }))
+    assert.ok(no.filters.alternativeKeys.includes(no.quote!.facts.key))
+    assert.deepEqual(no.filters.byKey[versionFor(r, 'ORI1206310MRE1@EME').facts.key]?.reasons, [
+      'circuit',
+    ])
+  })
+
+  it('explains an empty intersection while keeping lookup and a held current quote', () => {
+    const quote = aglRewards()
+    const c = buildCatalogue(at, archivedInputs(), [], quote)
+    const r = compareHome(
+      c,
+      createRequest({
+        usage: 'single-rate',
+        circuit: 'yes',
+        current: quote.key,
+        lookup: { planId: one },
+      }),
+    )
+    const key = versionFor(r, one).facts.key
+    assert.equal(r.coverage, 'pilot')
+    assert.deepEqual(r.filters.alternativeKeys, [])
+    assert.deepEqual(r.lookup, [key])
+    assert.deepEqual(r.filters.byKey[key]?.reasons, ['usage', 'circuit'])
+    assert.deepEqual(r.reference, { key: quote.key, status: 'held', reasons: ['controlled-load'] })
+    assert.equal(r.quote?.annualAUD.status, 'indicative')
+  })
+
+  it('retains the exact Free 4 reference and savings through an import mismatch and a strategy reversal', () => {
+    const c = pilot()
+    const home = { solar: false }
+    const original = compareHome(c, createRequest({ home }))
+    const current = versionFor(original, one).facts.key
+    const other = versionFor(original, topUp).facts.key
+    const q = createRequest({ home, current, circuit: 'no', strategy: 'balanced' })
+    const general = compareHome(c, q)
+    assert.deepEqual(alternatives(general), [topUp])
+    assert.deepEqual(general.free4.keys, [other])
+    assert.equal(general.reference?.status, 'indicative')
+
+    const flat = compareHome(c, { ...q, usage: 'single-rate' })
+    assert.deepEqual(alternatives(flat), ['FXP1125552SRE1@EME'])
+    assert.deepEqual(flat.filters.byKey[current]?.reasons, ['usage'])
+    assert.deepEqual(flat.reference, general.reference)
+    assert.deepEqual(flat.free4.keys, [])
+
+    const restored = compareHome(c, { ...q, usage: 'any', strategy: 'set-and-forget' })
+    assert.deepEqual(restored.filters.byKey[current]?.reasons, [])
+    assert.deepEqual(restored.free4.keys, [current])
+    assert.deepEqual(alternatives(restored), ['FXP1125552SRE1@EME', topUp])
+    assert.equal(restored.reference?.key, current)
+  })
+
+  it('keeps verified import types when both purchase schedules are missing', () => {
+    const ovo = versions()[0]
+    const future = anytime()
+    ovo.electricityContract.tariffPeriod[0]!.timeOfUseRates.pop()
+    future.electricityContract.tariffPeriod[0]!.singleRate.rates.pop()
+    const c = createCatalogue(ovo, future)
+    const r = compareHome(c, createRequest())
+    for (const row of Object.values(r.versions)) assert.equal(row.facts.purchases, null)
+    assert.deepEqual(alternatives(r), [one])
+    assert.deepEqual(alternatives(compareHome(c, createRequest({ usage: 'single-rate' }))), [
+      'FXP1125552SRE1@EME',
+    ])
+    assert.deepEqual(r.free4, { period: 'review', keys: [] })
+  })
+
+  it('rejects unfamiliar filter choices instead of broadening the search', () => {
+    const c = pilot()
+    for (const change of [{ usage: 'fixed' }, { circuit: 'any' }])
+      assert.throws(() => compareHome(c, Object.assign(createRequest(), change)), {
+        name: 'ZodError',
+      })
+  })
+})

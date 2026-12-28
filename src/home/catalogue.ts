@@ -24,6 +24,11 @@ const purchases = z.strictObject({
 export function flatPurchases(rate: string, unit: z.infer<typeof purchases>['unit']) {
   return { peak: rate, midday: rate, shoulder: rate, midnightTo6: rate, unit }
 }
+// The builder checks these families against SINGLE_RATE even when the
+// purchase terms are incomplete. Adjusted imports carry their own usage type.
+export function fixedSingleRate(family: Version['family']) {
+  return family === 'anytime' || family === 'agl-standing'
+}
 function flat(p: z.infer<typeof purchases>) {
   return p.peak === p.midday && p.midday === p.shoulder && p.shoulder === p.midnightTo6
 }
@@ -1113,7 +1118,7 @@ const version = z
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
-export const release = { schema: 'home-29', rulesId: 'adelaide-29', version: 29 } as const
+export const release = { schema: 'home-30', rulesId: 'adelaide-30', version: 30 } as const
 export const catalogue = z
   .strictObject({
     schema: z.literal(release.schema),

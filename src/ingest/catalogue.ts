@@ -7,6 +7,7 @@ import {
   linkedSale,
   flowSale,
   release,
+  fixedSingleRate,
   flatPurchases,
   price,
   type Version,
@@ -155,7 +156,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
   const timer = family === 'seasonal-timer'
   const marketDaily = daily && dailyProfile(scope)?.offerType === 'MARKET'
   const adjusted = family === 'flow-4free' || family === 'happy-hour'
-  const flat = family === 'anytime' || family === 'agl-standing'
+  const flat = fixedSingleRate(family)
   const model = flat ? 'SINGLE_RATE' : controlledLoad ? 'TIME_OF_USE_CONT_LOAD' : 'TIME_OF_USE'
   if (
     !sameScope(scope, s.scope) ||

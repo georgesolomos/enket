@@ -11,7 +11,7 @@ Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [p
 
 ## Compatibility
 
-Use `home-29` with `adelaide-29` rules for result version 29. Version 28 lacks [exact lookup and annual savings](#exact-current-plan-and-savings). Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, branch on `exampleKind` before reading `datedExamples`. The `charging` and `surplus` objects retain their named examples. Only `timer` uses an array. [Linked sales](#keeping-or-selling-morning-solar) use `datedExamples.june`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
+Use `home-30` with `adelaide-30` rules for result version 30. Version 29 lacks [import and circuit filters](#import-and-circuit-filters). Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, branch on `exampleKind` before reading `datedExamples`. The `charging` and `surplus` objects retain their named examples. Only `timer` uses an array. [Linked sales](#keeping-or-selling-morning-solar) use `datedExamples.june`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
 
 Run the [portable household tests](../../test/integration/home) with `mise exec -- node --test test/integration/ingest/catalogue.test.ts "src/home/*.test.ts" "test/integration/home/*.test.ts"`. To compare the Free 4 example before and after the test correction, run from the repository root.
 
@@ -28,6 +28,23 @@ for (const source of [pilot(), pilot([createCorrection()])]) {
 }
 JS
 ```
+
+## Import and circuit filters
+
+**Which plans have the usage rates and circuits I want?** [Compare](compare.ts) with `usage` set to `time-of-use` (default), `single-rate` or `any`. Set `circuit` to `unsure` (default), `yes` for a separate controlled load or `no` for general use alone. Check the bill for separately charged hot water. Neither answer grants the battery access to that circuit. Confirm the actual tariff and meter with the retailer.
+
+[Filters](filters.ts) use the [verified general import model](../ingest/catalogue.ts) even when prices are incomplete. Free 4 with one paid rate still has timed free hours. Both Origin circuit variants have timed general imports. With both systems in 5000, **Single rate** returns Future X Anytime, AGL Standing Offer and Happy Hour FP11199047MRE2@EME. The last has timed export credits and unpriced adjusted imports. Select controlled load Yes as well and no recurring option matches. The area still has coverage.
+
+Read `filters.usage` and `filters.circuit` for the active choices. `filters.byKey[key]` reports the actual `usage`, `controlledLoad` and all reasons a recurring version or quote falls outside the selection. An empty `reasons` array means a match. Dated examples and subscriptions stay in `versions` outside this selection.
+
+| Reason | What to explain |
+| --- | --- |
+| `usage` | The general import type differs. Check `usage` even if the purchase rate is missing. |
+| `circuit` | The circuit differs. Only the AGL quote reports `controlledLoad: null`. It describes general use and matches No or Unsure. Check separate terms for Yes. |
+| `equipment-excluded` | Read the exact row's `exclusions` for missing equipment. |
+| `no-solar-or-battery-action` | As in the [prototype](../../design/README.md#why-these-plans-appear-by-default), omit Origin Battery Earner when the home has neither system. Access remains unconfirmed. |
+
+Use `filters.alternativeKeys` for matching versions in catalogue order, with the quote last when it matches. Keep the [current plan](#exact-current-plan-and-savings) separate even if it falls outside the filters. The savings map still covers every comparable alternative. A filter change alone never reprices a plan. The Free 4 suggestion compares all matching Free 4 versions including current. It can favour staying put. [Worked checks](../../test/integration/home/filters.test.ts) cover search, an empty intersection and restoring a pin through a strategy change.
 
 ## Exact current plan and savings
 
@@ -66,7 +83,7 @@ Retain each credit slot and path even when a price is missing. Resolve one uniqu
 
 ## Shared rules
 
-[compareHome](compare.ts) checks the decision instant, postcode, two ownership answers and optional example settings. Positive sizes up to 100 in steps of 0.01 kW or kWh are supported here. Grid charging defaults to a conditional example. A veto stops free and paid refills. Unknown permissions, retailer access, fees and meter checks remain explicit. The circuit choice narrows Free 4 suggestions while keeping every in-date version inspectable. Compare annual amounts first and fall back to winter general use within the same circuit type. Return all exact ties. Review means no supported choice.
+[compareHome](compare.ts) checks the decision instant, postcode, two ownership answers and optional example settings. Positive sizes up to 100 in steps of 0.01 kW or kWh are supported here. Grid charging defaults to a conditional example. A veto stops free and paid refills. Unknown permissions, retailer access, fees and meter checks remain explicit. [Import and circuit filters](#import-and-circuit-filters) narrow Free 4 suggestions while keeping every in-date version inspectable. Compare annual amounts first and fall back to winter general use within the same circuit type. Return all exact ties. Review means no supported choice.
 
 [Monthly days](day.ts) use the [Adelaide assumptions](../../design/README.md#suggested-days), local all-week hours, 6 kW import limit, 10 kW inverter and export limit, and a protected 2 kWh up to capacity. The optional `home.inverterKW` is the nameplate rating, defaulting to 10. The pilot operates at up to 10 kW even with a larger unit. The response reports this separately as `inverterOperatingKW`. A smaller inverter limits generation, grid charging, evening and overnight discharge and simultaneous sales on every plan.
 

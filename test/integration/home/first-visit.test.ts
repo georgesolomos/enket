@@ -77,6 +77,61 @@ describe('First visit with the test credit correction and supplementary quote', 
   }
 })
 
+describe('First-visit alternatives before grouping versions', () => {
+  // Keep each circuit in the expected population, even with no annual amount.
+  const common = [
+    'free4',
+    'free4',
+    'free4',
+    'free4',
+    'four4free',
+    'four4free',
+    'dodo',
+    'dodo',
+    'solarmax',
+  ]
+  const earner = ['origin', 'origin', 'origin']
+  for (const [name, solar, battery, expected] of [
+    [
+      'both systems',
+      true,
+      true,
+      [...common, ...earner, 'agl-rewards', 'zerohero', 'zerohero', 'flow-4free', 'happy-hour'],
+    ],
+    ['battery only', false, true, [...common, ...earner, 'agl-rewards']],
+    ['solar only', true, false, [...common, ...earner]],
+    ['neither system', false, false, common],
+  ] as const) {
+    it(name + ' · time of use and unsure keep every matching circuit inspectable', () => {
+      const result = compareHome(mixedCatalogue(), createRequest({ home: { solar, battery } }))
+      const { usage, circuit, byKey, alternativeKeys } = result.filters
+      assert.equal(usage, 'time-of-use')
+      assert.equal(circuit, 'unsure')
+      const rows = new Map(
+        [...Object.values(result.versions), result.quote!].map((row) => [row.facts.key, row]),
+      )
+      assert.deepEqual(
+        alternativeKeys.map((key) => rows.get(key)!.facts.family).sort(),
+        [...expected].sort(),
+      )
+      assert.equal(Object.keys(byKey).length, 20)
+      for (const [key, row] of rows)
+        assert.equal(key in byKey, !('datedExamples' in row || 'status' in row))
+      const origin = versionFor(result, 'ORI1214874MRE1@EME')
+      assert.deepEqual(origin.exclusions, [])
+      assert.deepEqual(
+        byKey[origin.facts.key]?.reasons,
+        solar || battery ? [] : ['no-solar-or-battery-action'],
+      )
+      const zero = versionFor(result, 'GLO1127666MRE2@EME')
+      assert.deepEqual(
+        byKey[zero.facts.key]?.reasons,
+        solar && battery ? [] : ['equipment-excluded'],
+      )
+    })
+  }
+})
+
 const hero = 'GLO1127666MRE2@EME'
 const solarMax = 'COV1117616MRE3@EME'
 const one = 'OVO704473MRE26@EME'

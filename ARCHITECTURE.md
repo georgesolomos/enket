@@ -45,6 +45,8 @@ The [daily lookup](src/home/daily.ts) admits multiple reviewed revisions per end
 
 [Exact lookup and savings](src/home/README.md#exact-current-plan-and-savings) stay local. Search active archive IDs independently of filters. Only a caller-selected revision key or the separate quote key can establish a reference. Preserve a missing or incompatible key with its reason. Reprice both sides on each call. Subtract comparable annual totals before rounding, excluding the reference itself. Neither a priced general-use day nor a sale credit can fill a missing annual amount.
 
+[Import and circuit filters](src/home/README.md#import-and-circuit-filters) screen individual recurring versions and the supplementary quote. The [builder](src/ingest/catalogue.ts) and [engine](src/home/filters.ts) share the single-rate classification for fixed tariffs. Flow and the quote carry explicit import types. Keep export timing and separate-circuit schedules independent. Distinguish filter mismatches, equipment exclusions and editorial omissions from missing prices. The alternative list excludes the pin. All active rows remain inspectable.
+
 Read each version by its result kind before using amounts.
 
 - **Recurring** comparisons separate [access checks and exclusions](src/home/access.ts), [exact seasonal and annual costs](src/home/season.ts) and [result construction](src/home/recurring.ts). Free 4 picks use unrounded totals. Seasonal means and supported annual examples describe a repeating energy balance. They cannot establish chronological dispatch.

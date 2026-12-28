@@ -41,7 +41,11 @@ The [mixed household tests](integration/home/first-visit.test.ts) call [compareH
 | Solar only | No battery strategy. SolarMax exports 52.34 and 9.70 kWh directly. Against 704475, 704473 saves $281.2106/year with the test correction. [Withdrawing it](integration/home/reference.test.ts) holds the reference. | Preserve the deliberate [credit difference](../src/home/README.md#shared-rules) when grouping versions. Show buy and sell tracks only. |
 | Neither | No strategy or solar sales. Free 4 covers 4 and 18.8 kWh of house use. The same 12 kWh outside free hours favours 704473 by $281.2106/year without needing a credit. | Show buy tracks only and omit the crossover. |
 
-[Identity tests](integration/home/reference.test.ts) protect exact suffixes, retailer mismatches, replacement bytes, expiry, unsupported postcodes, ties and pre-rounding subtraction. Controlled load Yes withholds savings even when the general-use pin has an annual estimate. Dated examples, managed subscriptions, circuit holds and excluded versions stay inspectable. Usage and other filters, family suggestions beyond Free 4, curation, kept versions, shortlist ordering, name search, manual rates and chart results remain open. Keep the page checks for entry, pin placement, keyboard, focus, layout and chart interactions.
+[Identity tests](integration/home/reference.test.ts) protect exact suffixes, retailer mismatches, replacement bytes, expiry, unsupported postcodes, ties and pre-rounding subtraction. Controlled load Yes withholds savings even when the general-use pin has an annual estimate. Dated examples, managed subscriptions, circuit holds and excluded versions stay inspectable.
+
+[Import and circuit tests](integration/home/filters.test.ts) exercise [per-version matches](../src/home/README.md#import-and-circuit-filters), reasons for omissions, both Happy Hour import types, the unquoted AGL circuit, independent pins and empty results. With Time of use and Unsure, the four homes above start with **17, 13, 12 and 9 matching versions** respectively, including the quote where relevant. These counts precede grouping. The [first-visit tests](integration/home/first-visit.test.ts) keep all 71 dated examples and both unsupported subscriptions outside that pool.
+
+Free hours, evening boost and VPP filters, family suggestions beyond Free 4, curation, kept versions, shortlist ordering, name search, manual rates and chart results remain open. Keep the page checks for entry, pin placement, keyboard, focus, layout and chart interactions.
 
 ## Other scenario groups
 

@@ -1,10 +1,10 @@
 # Enket checkpoint · 28 December 2026
 
-**P9 step 6 is underway.** All [four household cases](test/plan-comparison.md#p9-household-api-mapping) now exercise [exact current plans and annual savings](src/home/README.md#exact-current-plan-and-savings) through `compareHome`. A battery-only home on Free 4 revision 704473 could save about $308/year on 704475 with paid refills. On Set and forget the switch costs about $18 more. Confirm charging access and the assumed shared limit. A separate circuit, missing price or incompatible pin can rule out a comparison.
+**P9 step 6 is underway.** [Import and circuit filters](src/home/README.md#import-and-circuit-filters) now explain which exact versions match each of the [four household cases](test/plan-comparison.md#p9-household-api-mapping). With both systems, Single rate includes Happy Hour even with its timed export credit. Its imports still prevent an annual estimate. Adding a separate controlled load leaves no matching recurring alternatives in this pilot. The current plan stays pinned and searchable.
 
 ## Next steps
 
-**P9 step 6** · Which versions match my filters and why? Start with [first-visit tests](test/integration/home/first-visit.test.ts) and [compareHome](src/home/compare.ts). Check general import type and circuit before grouping recurring versions. Keep single-rate Happy Hour distinct from timed imports. Preserve the independent current key through filter changes. Only Free 4 has automatic suggestions today. Use the [prototype inventory](test/plan-comparison.md#p9-household-api-mapping) for kept versions, stars, shortlist counts and remaining differences. Keep dated and unsupported rows inspectable.
+**P9 step 6** · Which version of each plan should I inspect first? Start with [per-version matches](src/home/filters.ts) and [first-visit tests](test/integration/home/first-visit.test.ts). Group matching recurring versions using reviewed membership. Prefer general supply on Unsure, preserve the Free 4 strategy reversal and keep the exact reference separate. Only Free 4 has automatic suggestions today. Compare with the [prototype selection](design/README.md#why-these-plans-appear-by-default) before adding kept versions, stars, other filters and action-based suggestions. See the [remaining gaps](test/plan-comparison.md#p9-household-api-mapping).
 
 Then check comparable picks and reachable export crossovers, including the 10.29 kWh summer switch between SolarMax and Battery Rewards. [Try another network](audit/p9-classification.md#what-carries-nationwide) with different clock or boundary conventions before fixing the regional format. See [delivery order and exit criteria](ROADMAP.md#p9-delivery-order). P9 remains open.
 
@@ -12,7 +12,7 @@ Run [checks and replays](TESTING.md#running-the-checks). Discovery needs `audit/
 
 ## Current implementation
 
-[Result version 29](src/home/README.md#compatibility) uses `home-29` and `adelaide-29`. The [portable pilot](test/fixtures/archived.ts) has **19 recurring revisions**, two without recognised windows, plus the dated and unsupported rows below. Exclude the separate AGL Battery Rewards quote from archive counts.
+[Result version 30](src/home/README.md#compatibility) uses `home-30` and `adelaide-30`. The [portable pilot](test/fixtures/archived.ts) has **19 recurring revisions**, two without recognised windows, plus the dated and unsupported rows below. Exclude the separate AGL Battery Rewards quote from archive counts.
 
 | Population | Explained outcomes |
 | --- | --- |
@@ -38,8 +38,8 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Step 6 verification so far
 
-Compared with `a24f51a`, all four blank-size first visits preserved assumptions, 92 archived results, quote and Free 4 picks. Only the release identifiers and new null `lookup` and `reference` fields differed. [Identity tests](test/integration/home/reference.test.ts) cover changed bytes, withdrawn test correction, dates, postcode, ties and subtraction before rounding. No offer or tariff changes.
+Compared with `9572b90`, all 92 projected revisions and the separate quote were unchanged. Four first visits and 24 comparisons with 704473 pinned across circuit and strategy settings matched after excluding only the release identifiers and new `filters` field. [Filter checks](test/integration/home/filters.test.ts) cover missing prices, held savings, empty intersections, circuit variants and import mismatches. No offer or tariff changes.
 
-Node 26.15.1 passed `check` with 961 tests and the Free 4 probe. Coverage passed at 98.91% lines and 96.99% branches. All 545 household integration tests passed with seed 47 in Adelaide, New York and UTC. Node and Chromium matched 135 household comparisons, rejected ten invalid catalogues and passed the remaining worker checks. Chromium ran outside the command sandbox with browser sandboxing enabled. Both archives were available. Discovery, national counts, matrix, frozen study, historical join and expanded replay passed. No prototype changes, page or separate prototype correction rerun, visual review, hosted CI or deployment.
+Node 26.15.1 passed `check` with 971 tests and the Free 4 probe. Coverage passed at 98.92% lines and 97.01% branches. All 555 household integration tests passed with seed 47 in Adelaide, New York and UTC. Node and Chromium matched 140 household comparisons, rejected eleven invalid catalogues including a changed Happy Hour import type and passed the remaining worker checks. Chromium ran outside the command sandbox with browser sandboxing enabled. Both archives were available. Discovery, national counts, matrix, frozen study, historical join and expanded replay passed. No prototype changes, page or separate prototype correction rerun, visual review, hosted CI or deployment.
 
-> Continue Enket P9 step 6. Add import and circuit filters to compareHome, keeping the current revision pinned.
+> Continue Enket P9 step 6. Group matching versions by plan in compareHome, keeping the exact current plan separate.

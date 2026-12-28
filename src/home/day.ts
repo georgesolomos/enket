@@ -37,6 +37,7 @@ export const request = z.strictObject({
       directDebit: z.boolean().default(true),
     })
     .prefault({}),
+  usage: z.enum(['time-of-use', 'single-rate', 'any']).default('time-of-use'),
   circuit: z.enum(['unsure', 'yes', 'no']).default('unsure'),
 })
 export type HomeRequest = z.input<typeof request>
