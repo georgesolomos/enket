@@ -1,18 +1,16 @@
 # Enket checkpoint · 28 December 2026
 
-**P9 step 6 is active.** A home with both systems can now [compare plans without joining a VPP](src/home/README.md#no-vpp). Both standard ZEROHERO versions allow self-scheduling despite the sign-up checkbox. VPP enrolment is separate on the Battery Rewards quote. Plans with no mention of a VPP stay visible for confirmation. The filter leaves the owner's participation and control choices unchanged.
+**P9 step 6 is active.** With a battery alone, Set and forget keeps six matching plans but suggests four. [Recommendations](src/home/README.md#suggested-actions) explain the lost AGL and Origin paid refills. Access without solar still needs confirmation.
 
 ## Next steps
 
-**P9 step 6** · Which plans are worth inspecting if I stop paid charging? Start with a focused test beside [filters.ts](src/home/filters.ts) for [action-based curation](design/README.md#why-these-plans-appear-by-default). A battery-only home has six matching plans. On Set and forget the prototype suggests four because the AGL and Origin paid refills drop out. Check [the prototype rules](design/curation.js) against [recurring flows](src/home/recurring.ts). Keep matching plans, explicit choices, stars and the exact pin distinct from automatic suggestions. Verify the four visits and worker parity.
-
-Then check comparable picks and reachable export crossovers, including the 10.29 kWh summer switch between SolarMax and Battery Rewards. See the [remaining gaps](test/plan-comparison.md#p9-household-api-mapping). [Try another network](audit/p9-classification.md#what-carries-nationwide) with different clock or boundary conventions before fixing the regional format. See [delivery order and exit criteria](ROADMAP.md#p9-delivery-order). P9 remains open.
+Start with exact ties and incomplete seasonal examples in `src/home/ordering.test.ts`. Keep the exact pin and compare only visible whole-home annual estimates before sorting. Then verify reachable crossovers and [all four visits](test/plan-comparison.md#p9-household-api-mapping). Leave the second network and regional format for later.
 
 Run [checks and replays](TESTING.md#running-the-checks). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both.
 
 ## Current implementation
 
-[Result version 35](src/home/README.md#compatibility) uses `home-35` and `adelaide-35`. The [portable pilot](test/fixtures/archived.ts) has **19 recurring revisions**, two without recognised windows, plus the dated and unsupported rows below. Exclude the separate AGL Battery Rewards quote from archive counts.
+[Result version 36](src/home/README.md#compatibility) uses `home-36` and `adelaide-36`. The [portable pilot](test/fixtures/archived.ts) has **19 recurring revisions**, two without recognised windows, plus the dated and unsupported rows below. Exclude the separate AGL Battery Rewards quote from archive counts.
 
 | Population | Explained outcomes |
 | --- | --- |
@@ -38,10 +36,8 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Selection and verification
 
-The [four first visits](test/integration/home/first-visit.test.ts) now group 17, 13, 12 and 9 matching versions into **9, 6, 5 and 4 plans**. These are matches before curation. With the test credit correction, the initial versions support **6, 4, 4 and 4 annual estimates**. [Dodo's credit end](src/home/README.md#dodo-solar-sharer) holds one annual amount for each solar home compared with the prototype. The [Flow checks](test/integration/home/filters.test.ts) keep EV products distinct despite identical titles. The separate access probes do not expand the pilot.
+The three filter commits through `c0b6c72` already cover free hours, evening boost and No VPP. Rechecked them with Node 26, coverage, worker parity and six private replays. [All 16 combinations](test/integration/home/recommendations.test.ts) reproduce the prototype action counts. [Focused rules](src/home/actions.test.ts) cover omissions, retention and limits. Stars and choices still need both lists on each call.
 
-The [selection tests](src/home/filters.test.ts) distinguish optional membership, separate enrolment, silence and assumed requirements. [No VPP](test/plan-comparison.md#p9-household-api-mapping) keeps all nine plans with both systems. The other homes clear the hidden control. [Synthetic listing changes](test/integration/home/filters.test.ts) screen out VPP-labelled versions before grouping while retaining the exact pin and savings. [Saved choices](src/home/README.md#keeping-a-version-and-shortlisting) still need both lists on each call. The prototype owns click behaviour and action-based curation.
+On the recommendations since `c0b6c72`, Node 26.15.1 passed `check`, coverage (1,134 tests, 99.24% lines and 97.39% branches), readability and all six private replays. Chromium matched 152 household comparisons with browser sandboxing enabled outside the command sandbox. No page changes, live refresh or deployment.
 
-On the No VPP changes since `25773be`, Node 26.15.1 passed `check`, coverage (1,110 tests, 99.23% lines and 97.37% branches) and the advisory readability review. All 699 [household and catalogue tests](src/home/README.md#compatibility) passed under UTC and Australia/Adelaide with seed 47. Node and Chromium workers matched, including 151 household comparisons. The unchanged prototype passed `test:plan-comparison` on phone and desktop. Chromium ran outside the command sandbox with browser sandboxing enabled. All six [private replays](TESTING.md#private-replays) passed. A separate local check matched all 19 portable recurring classifications against [the frozen SA study](audit/sapn/study.mjs), two optional and 17 without an indication. No live refresh, prototype correction experiment or deployment.
-
-> Continue Enket P9 step 6. Start with a battery-only curation test beside src/home/filters.ts for the switch to Set and forget.
+> Continue Enket P9 step 6. Start with exact ties in src/home/ordering.test.ts.

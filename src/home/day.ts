@@ -18,6 +18,7 @@ export const request = z.strictObject({
   current: referenceKey.optional(),
   keptKeys: z.array(referenceKey).default([]),
   starredKeys: z.array(referenceKey).default([]),
+  allMatches: z.boolean().default(false),
   shortlistOnly: z.boolean().default(false),
   noVppOnly: z.boolean().default(false),
   freeHoursOnly: z.boolean().default(false),

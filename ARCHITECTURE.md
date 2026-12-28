@@ -57,6 +57,8 @@ The [daily lookup](src/home/daily.ts) admits multiple reviewed revisions per end
 
 [Kept versions and stars](src/home/README.md#keeping-a-version-and-shortlisting) are caller-owned lists of exact keys. Apply the optional shortlist filter before grouping, then prefer a matching kept choice over automatic inspection. Keep conflicts and unavailable keys visible. Neither the flat nor grouped alternatives include the pin. The reference and its full savings map are independent of both lists.
 
+[Recommendations](src/home/README.md#suggested-actions) use seasonal results on inspected alternatives. Apply diversity limits before display ordering. Keep actions independent of annual comparability and separate automatic suggestions from the owner's visible choices.
+
 Read each version by its result kind before using amounts.
 
 - **Recurring** comparisons separate [access checks and exclusions](src/home/access.ts), [exact seasonal and annual costs](src/home/season.ts) and [result construction](src/home/recurring.ts). Free 4 picks use unrounded totals. Seasonal means and supported annual examples describe a repeating energy balance. They cannot establish chronological dispatch.

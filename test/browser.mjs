@@ -358,6 +358,7 @@ for (const request of [
     eveningBoostOnly: true,
   },
   { ...batteryOnly, noVppOnly: true },
+  { ...batteryOnly, allMatches: true, usage: 'any', strategy: 'set-and-forget' },
   { ...both, home: { ...both.home, battery: false }, noVppOnly: true },
   { ...batteryOnly, home: { ...batteryOnly.home, battery: false }, noVppOnly: true },
   { ...both, lookup: { endpoint: 'globird', planId: 'GLO1127666MRE2@EME' } },

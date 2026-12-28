@@ -11,7 +11,7 @@ Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [p
 
 ## Compatibility
 
-Use `home-35` with `adelaide-35` rules for result version 35. Version 34 lacks [No VPP](#no-vpp) and the membership classification on Free 4, Future X and recurring Flow versions. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, branch on `exampleKind` before reading `datedExamples`. The `charging` and `surplus` objects retain their named examples. Only `timer` uses an array. [Linked sales](#keeping-or-selling-morning-solar) use `datedExamples.june`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
+Use `home-36` with `adelaide-36` rules for result version 36. Version 35 lacks action-based recommendations. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, branch on `exampleKind` before reading `datedExamples`. The `charging` and `surplus` objects retain their named examples. Only `timer` uses an array. [Linked sales](#keeping-or-selling-morning-solar) use `datedExamples.june`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
 
 Run the [portable household tests](../../test/integration/home) with `mise exec -- node --test test/integration/ingest/catalogue.test.ts "src/home/*.test.ts" "test/integration/home/*.test.ts"`. To compare the Free 4 example before and after the test correction, run from the repository root.
 
@@ -105,6 +105,16 @@ In the [four first visits](../../test/plan-comparison.md#p9-household-api-mappin
 - `filters.retained` lists each kept or starred key once, including choices without a matching group. Check `matching`, `outside-filters` with reasons in `byKey`, or `unavailable` when the key is absent from active recurring results. A [changed capture](../../test/integration/home/reference.test.ts) needs a new choice.
 
 The caller holds both lists locally and sends their current state on each comparison. In the [prototype](../../design/household.html), starring a non-current variant also keeps it. To reproduce that click, include the key in both lists. When removing a star, release only a choice made by that star. Choosing automatic can leave a star in place. The engine receives no click history.
+
+## Suggested actions
+
+**Should I still look at Battery Rewards if I stop paid charging?** With a battery alone, Balanced uses 11.2 kWh of paid daytime charging on the winter example. Origin buys about 6.65 kWh overnight. Both need an access check. Set and forget uses neither refill. Six time-of-use matches remain, with four automatic suggestions. With solar too, the peak periods still offer different ways to time demand. [All 16 combinations](../../test/integration/home/recommendations.test.ts) reproduce the [action review](../../design/README.md#p8a3c-household-action-review).
+
+Read `recommendations.candidates` for each inspected alternative in catalogue order. Each has a reviewed retailer and name, an exact key, a conditional action or an omission, and whether that key was kept or starred. Pair the [action](actions.ts) with the version’s seasonal quantities, checks and holds.
+
+- A sale needs positive stored exports in at least one season. A ZEROHERO reward takes precedence only when the example earns one. A free window can help the house without charging the battery. Unknown flows have separate reasons. Suggestions to check terms or consider shifting demand promise no measured benefit.
+- Happy Hour needs a sale. Flow 4Free needs a free import or sale. Without direct exports, Future X illustrates anytime use when both flat alternatives match. Annual holds alone never remove a useful action.
+- `suggestedKeys` includes up to two useful actions per retailer and twelve overall. A capped plan retains its action and gets a limit reason. `visibleKeys` in the default suggested view also includes matching inspected choices and stars beyond these limits. Set `allMatches: true` to restore every candidate. Shortlist takes precedence and shows all matching starred groups. The exact pin stays separate.
 
 ## Exact current plan and savings
 

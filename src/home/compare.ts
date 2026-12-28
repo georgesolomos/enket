@@ -1,3 +1,4 @@
+import { recommend } from './actions.ts'
 import { decisionDate } from './calendar.ts'
 import { subscriptionResult } from './subscription.ts'
 import { datedResult } from './dated.ts'
@@ -71,6 +72,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
   const quote = supported && catalogue.quote ? evaluate(catalogue.quote, context) : null
   if (quote) recurring.push(quote)
   const { lookup } = request
+  const selection = filterOffers(request, recurring)
   return {
     version: release.version,
     catalogueId: catalogue.catalogueId,
@@ -109,6 +111,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
           .map((version) => version.key)
       : null,
     reference: reference(request, catalogue, quote ? [...results, quote] : results),
-    ...filterOffers(request, recurring),
+    ...selection,
+    recommendations: recommend(request, selection.filters, recurring),
   }
 }
