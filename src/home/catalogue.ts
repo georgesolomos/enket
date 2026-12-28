@@ -545,6 +545,7 @@ export const dailyEndpoint = z.enum([
   'alinta',
   'amber',
   'covau',
+  'diamond',
   'future-x',
   'globird',
   'lumo',

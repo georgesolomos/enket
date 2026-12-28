@@ -9,6 +9,7 @@ export type DailyFixture = {
   end?: string
   tail: string
   blocks: number
+  meterTypes?: readonly string[]
   circuitDates?: { startDate: string; endDate: string }
   calendarYear?: boolean
   existingSmartMeter?: boolean
@@ -29,6 +30,13 @@ const covau = {
   existingSmartMeter: true,
   endpoint: 'covau',
   tail: '0.1787',
+} as const
+const diamond = {
+  endpoint: 'diamond',
+  start: '2026-08-07',
+  end: '2027-07-01',
+  meterTypes: ['Type 4', 'Type 5', 'Type 4a'],
+  tail: '0.178756',
 } as const
 const globird = {
   endpoint: 'globird',
@@ -110,6 +118,20 @@ export const dailyFixtures = {
     circuitDates: { startDate: '2026-01-01', endDate: '2026-12-31' },
     zeroCredit: { startDate: '2026-01-01', endDate: '2030-06-30' },
     solarSharerSha256: '474c778470bcec7c9cb8283e9faaf8bad952083b8ff059b0d87267c7fb7a47b1',
+  },
+  diamondGeneral: {
+    ...diamond,
+    planId: 'DIA1122061SRE2@EME',
+    lastUpdated: '2026-08-07T03:51:07.057Z',
+    solarSharerSha256: '6f78b9d6b18804b4ed2df62dfe53c15c8b4a23d4193eb296e3425f3c2c0f6cd7',
+    blocks: 0,
+  },
+  diamondControlled: {
+    ...diamond,
+    planId: 'DIA1122062SRE2@EME',
+    lastUpdated: '2026-08-07T03:51:07.082Z',
+    solarSharerSha256: 'a15f8988b823515a8a7a8f2d5a156b7e0c6536dc92c7a7cc1d5d108ad4ed34f5',
+    blocks: 1,
   },
   firstEnergyGeneral: {
     ...firstEnergy,
@@ -193,7 +215,7 @@ export function dailyOffer(fixture: DailyFixture) {
     ...(end ? { effectiveTo: end + 'T00:00:00.000Z' } : {}),
     electricityContract: {
       timeZone: endpoint === 'covau' ? 'AEST' : 'LOCAL',
-      meterTypes,
+      meterTypes: fixture.meterTypes ? [...fixture.meterTypes] : meterTypes,
       eligibility: fixture.existingSmartMeter ? [{ type: 'EXISTING_SMART_METER' }] : undefined,
       pricingModel: blocks ? 'TIME_OF_USE_CONT_LOAD' : 'TIME_OF_USE',
       controlledLoad: blocks

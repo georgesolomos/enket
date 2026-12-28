@@ -80,8 +80,8 @@ function splitHold(v: ChargingVersion) {
     if (v.fixedOffer === null) return 'unverified-pricing'
     if (v.freeWindow.reviewedSolarSharer) return 'regulatory-scope'
     if (v.freeWindow.clock === 'AEST') return 'unverified-hours'
-    if (v.fixedOffer) return 'unverified-allowance'
-    return v.freeWindow.period === 'P1Y' ? 'unverified-reset' : 'missing-volume'
+    if (v.freeWindow.period === 'P1Y') return 'unverified-reset'
+    return v.freeWindow.listedBlockKWh === undefined ? 'missing-volume' : 'unverified-allowance'
   }
   if (v.family === 'daily-24kWh' && v.freeWindow.hoursHold) return v.freeWindow.hoursHold.reason
   if (v.freeWindow.listedDailyKWh === null) return 'missing-volume'

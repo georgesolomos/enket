@@ -551,9 +551,10 @@ if (process.argv.includes('--dated')) {
     if (selection.solarSharerSha256 !== undefined) {
       const rule = row.resets?.regulated ?? row.volume?.daily ?? row.amber?.fixed?.regulated
       if (row.midday) {
-        assert.equal(row.midday.clock, 'AEST')
-        assert.equal(row.midday.samples.heating.from, '11:30')
-        assert.equal(row.midday.samples.heating.until, '14:30')
+        const fixed = endpoint === 'covau'
+        assert.equal(row.midday.clock, fixed ? 'AEST' : 'LOCAL')
+        assert.equal(row.midday.samples.heating.from, fixed ? '11:30' : '12:00')
+        assert.equal(row.midday.samples.heating.until, fixed ? '14:30' : '15:00')
       } else assert.equal(rule?.basis, 'solar-sharer-2026-27', planId)
       const pin = [...solarSharerReviews, ...amberReviews].find(
         (r) =>
@@ -653,18 +654,17 @@ if (process.argv.includes('--dated')) {
   const charging = rows.filter((r) => r.exampleKind === 'charging')
   const indicative = charging.filter((r) => r.datedExamples.saturday.status === 'indicative')
   const held = charging.filter((r) => r.datedExamples.saturday.status === 'held')
-  assert.equal(charging.length, 25)
-  assert.equal(indicative.length, 24)
+  assert.equal(charging.length, 27)
+  assert.equal(indicative.length, 26)
   const pairs = charging.filter((r) => r.consecutiveDays)
-  assert.equal(pairs.length, 9)
+  assert.equal(pairs.length, 11)
   for (const row of pairs) {
     assert.equal(row.consecutiveDays.status, 'indicative')
     assert.equal(row.consecutiveDays.totalDeliveredKWh, '16.9605')
     const audit = featured.find((r) => r.planId === row.planId)
     if (audit.midday) {
-      // The frozen study converts the literal AEST schedule. This review
-      // resolves only the regulated general-use window in the household API.
-      assert.equal(row.freeWindow.clock, 'AEST')
+      // Preserve each listed clock. Only CovaU needs a different effective clock.
+      assert.equal(row.freeWindow.clock, audit.midday.clock)
       assert.equal(row.datedExamples.saturday.from, '12:00')
       assert.equal(row.datedExamples.saturday.until, '15:00')
       assert.equal(row.consecutiveDays.solarSharer.dailyKWh, 24)

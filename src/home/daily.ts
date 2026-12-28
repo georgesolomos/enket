@@ -107,6 +107,24 @@ const covau = {
   },
   checks: ['smart-meter', 'fixed-aest', 'meter-clock', 'qualifications'],
 } as const
+const diamond = {
+  offerType: 'STANDING',
+  endpoint: 'diamond',
+  effectiveFrom: '2026-08-07T00:00:00.000Z',
+  effectiveTo: '2027-07-01T00:00:00.000Z',
+  meterTypes: ['Type 4', 'Type 5', 'Type 4a'],
+  clock: 'LOCAL',
+  season: july,
+  tail: '0.178756',
+  solarSharer: {
+    period: 'P1D',
+    listedBlockKWh: 24,
+    retailerDailyKWh: 24,
+    retainIncompleteTier: true,
+  },
+  // The SA standing rate sheet prints 11–2 despite the local noon listings.
+  checks: ['smart-meter', 'network-tariff', 'offer-end', 'free-window-hours'],
+} as const
 const globird = {
   offerType: 'STANDING',
   endpoint: 'globird',
@@ -259,6 +277,18 @@ const dailyRevisions: readonly DailyRevision[] = [
     effectiveFrom: '2026-09-09T00:00:00.000Z',
     controlledLoadTypes: ['timeOfUseRates', 'timeOfUseRates', 'timeOfUseRates'],
     controlledLoadDates: { from: '2026-01-01', through: '2026-12-31' },
+  },
+  {
+    ...diamond,
+    planId: 'DIA1122061SRE2@EME',
+    lastUpdated: '2026-08-07T03:51:07.057Z',
+    controlledLoadTypes: [],
+  },
+  {
+    ...diamond,
+    planId: 'DIA1122062SRE2@EME',
+    lastUpdated: '2026-08-07T03:51:07.082Z',
+    controlledLoadTypes: ['singleRate'],
   },
   {
     offerType: 'STANDING',

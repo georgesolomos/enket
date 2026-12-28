@@ -1,13 +1,13 @@
 # Enket checkpoint · 28 December 2026
 
-**P9 step 5 is active.** The [CovaU standing pair](audit/sapn/study.md#covau-standing-clock) now shares a noon–3 pm Adelaide timer in June 2027. Only COV1165753SRE1@EME flags three separate timed blocks ending in 2026. Confirm the replacement rates, meter clock, opt-in, simultaneous load and charging rights. A missing review holds the split.
+**P9 step 5 is active.** The [Diamond standing pair](audit/sapn/study.md#diamond-standing-pair) shares a noon–3 pm Adelaide timer for June 2027. Confirm the conflicting 11 am rate sheet, interval meter, network tariff, opt-in and charging rights. Only DIA1122062SRE2@EME adds a separate controlled load. Its price and simultaneous use need checking. Both Daylight market offers remain audit-only.
 
 ## Next steps
 
-**Can a Diamond household put its battery on the same timer with and without controlled load?** Continue [step 5](ROADMAP.md#p9-delivery-order) with the [Diamond standing pair](audit/p9-classification.md#same-noon-calculation--32-remaining-of-38), DIA1122061SRE2 and DIA1122062SRE2. Both remain audit-only.
+**Does EnergyAustralia’s incentive change which household loads qualify at noon?** Continue [step 5](ROADMAP.md#p9-delivery-order) with [ENE1147744SRE3 and ENE1147745SRE3](audit/p9-classification.md#same-noon-calculation--32-remaining-of-38).
 
-1. Check the exact SAPN listings and details in `.enket/p8a3/` for class, revision, dates including July expiry, ordered meter list, access, clock, daily wording and separate circuit. Reconcile discrepancies against current primary sources. Keep Diamond market offers separate.
-2. If supported, check the [endpoint gate](src/home/catalogue.ts), add [reviewed daily profiles](src/home/daily.ts), [reduced fixtures](test/fixtures/offers/daily.ts), [independent expectations](test/integration/home/daily.test.ts) and [expanded selection](test/fixtures/archived.ts). Measure [upkeep](audit/p9-classification.md#measuring-upkeep) separately from review.
+1. Check the exact SAPN listings and details in `.enket/p8a3/` for class, revision, dates, access, clock, incentive wording and zero or three timed circuit blocks. Reconcile discrepancies against current primary sources.
+2. Keep the incentive intact. Check [private admission](src/ingest/daily.ts) and [exact profiles](src/home/daily.ts) before selecting either offer. Use [reduced inputs](test/fixtures/offers/daily.ts), [independent expectations](test/integration/home/daily.test.ts) and the [expanded selection](test/fixtures/archived.ts). Measure [upkeep](audit/p9-classification.md#measuring-upkeep) separately from review.
 3. Run [checks and replays](TESTING.md#running-the-checks). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both.
 
 ## Current implementation
@@ -18,9 +18,9 @@
 | --- | --- |
 | [Discovery, frozen](audit/sapn/coverage.md) | 13 windows among 71 Adelaide matches. Four recurring and nine dated. |
 | [SA study, frozen](audit/sapn/study.md#what-could-a-home-compare) | 90 windows among 624 in date from 681 captures. 17 recurring window examples, ten with both seasonal nets and four with annual estimates. |
-| [Expanded SA replay](audit/sapn/study.md#additional-dated-coverage) | **47 of 90** explained. 45 examples (17 recurring and 28 dated) plus two unsupported subscriptions. 43 remain audit-only. No confirmed permissions or priced bills. |
+| [Expanded SA replay](audit/sapn/study.md#additional-dated-coverage) | **49 of 90** explained. 47 examples (17 recurring and 30 dated) plus two unsupported subscriptions. 41 remain audit-only. No confirmed permissions or priced bills. |
 
-Of the dated examples, 24 have indicative Saturday charging splits including nine reviewed two-day examples, one has a held daily split, two have physical timer comparisons only and one compares sale dates. The [nine exact discovery matches](audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study) are already included.
+Of the dated examples, 26 have indicative Saturday charging splits including 11 reviewed two-day examples, one has a held daily split, two have physical timer comparisons only and one compares sale dates. The [nine exact discovery matches](audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study) are already included.
 
 ## Open questions
 
@@ -30,8 +30,8 @@ The [ENGIE review](audit/sapn/study.md#engie-sre2-hours-review) found no reconci
 
 ## Step 5 verification
 
-The [clock correction](audit/sapn/study.md#covau-standing-clock) in `140fa8c` supersedes the earlier AEST split. The frozen study still measures the listed hours. Adding the controlled revision preserved all 48 prior portable inputs and all four complete first visits apart from the added row and catalogue ID. The new row gives 9.3964 kWh with both systems, 3.9 kWh with a battery alone and zero with no battery. Its P1D feed-in entry is unsupported. The general offer has no listed credit.
+On the Diamond addition after `efb449c`, the live Diamond product list and two details matched the private capture byte for byte. The [review](audit/sapn/study.md#diamond-standing-pair) explains the timer decision and separate circuit. A stale review holds charging even with the listed 24 kWh. Both new rows give conditional Saturday grid inputs of 9.3964 kWh with both systems, 3.9 kWh with a battery alone and zero without a battery. All 49 prior portable inputs and all four complete first visits matched the baseline apart from the two additions and catalogue ID.
 
-On the controlled-load addition after `140fa8c`, Node 26.15.1 passed `check` with 786 tests and the Free 4 probe. Coverage passed at 98.79% lines and 97.31% branches. All 445 household, regional and comparison window tests passed with seed 47 in Adelaide, New York and UTC. Node and Chromium matched 126 household comparisons, rejected four invalid catalogues and passed the remaining worker checks. Chromium ran outside the command sandbox with browser sandboxing enabled. Both archives were available. Discovery, national counts, matrix, frozen study, historical join and expanded replay passed. Discovery, study and historical JSON matched `140fa8c` byte for byte. No prototype changes, page or separate prototype correction rerun, manual visual review, hosted CI or deployment.
+Node 26.15.1 passed `check` with 802 tests and the Free 4 probe. Coverage passed at 98.79% lines and 97.31% branches. All 802 tests passed with seed 47 in Adelaide, New York and UTC. Node and Chromium matched 126 household comparisons, rejected four invalid catalogues and passed the remaining worker checks. Chromium ran outside the command sandbox with browser sandboxing enabled. Both archives were available. Discovery, national counts, matrix, frozen study, historical join and expanded replay passed. Discovery, study and historical JSON matched `efb449c` byte for byte. No prototype changes, page or separate prototype correction rerun, manual visual review, hosted CI or deployment.
 
-> Continue Enket P9 step 5. Follow AGENTS.md and check Diamond standing offers DIA1122061SRE2 and DIA1122062SRE2 before adding them.
+> Continue Enket P9 step 5. Follow AGENTS.md and check EnergyAustralia standing offers ENE1147744SRE3 and ENE1147745SRE3, including their incentives, before adding them.

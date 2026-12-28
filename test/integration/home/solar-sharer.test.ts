@@ -16,16 +16,23 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
     const catalogue = buildCatalogue(studyAt, studyDatedInputs(), [])
     const result = compareHome(catalogue, heating)
     const rows = Object.values(result.versions)
-    assert.equal(rows.length, 28)
+    assert.equal(rows.length, 30)
     const pairs = rows.filter((r) => 'consecutiveDays' in r)
-    assert.equal(pairs.length, 9)
+    assert.equal(pairs.length, 11)
     const ovoDates = { from: '2023-07-01', through: '2024-06-30' }
     const covauDates = { from: '2026-01-01', through: '2026-12-31' }
     const missing = { basis: 'unresolved', reason: 'missing-retailer' }
     // The dated P1D zero credit is outside the flat P1Y credit model.
     const unsupported = { basis: 'unresolved', reason: 'unsupported-retailer' }
     const listed = (audPerKWh: string) => ({ basis: 'listed', audPerKWh, applies: null })
+    const meters: Record<string, string[]> = {
+      amber: ['Type 0'],
+      diamond: ['Type 4', 'Type 5', 'Type 4a'],
+      'ovo-energy': ['Type 5', 'Type 4', 'Type 4a'],
+    }
     for (const [id, blocks, endpoint, credit, dates] of [
+      ['DIA1122061SRE2@EME', 0, 'diamond', missing],
+      ['DIA1122062SRE2@EME', 1, 'diamond', missing],
       ['COV1165753SRE1@EME', 3, 'covau', unsupported, covauDates],
       ['COV1117999SRE1@EME', 0, 'covau', missing],
       ['AMB1127898SRE1@EME', 0, 'amber', listed('0.00')],
@@ -42,17 +49,13 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
       assert.equal(facts.family, 'daily-24kWh')
       assert.equal(facts.endpoint, endpoint)
       assert.equal(facts.controlledLoadBlocks, blocks)
-      assert.deepEqual(
-        facts.meterTypes,
-        endpoint === 'amber'
-          ? ['Type 0']
-          : endpoint === 'ovo-energy'
-            ? ['Type 5', 'Type 4', 'Type 4a']
-            : ['Type 4', 'Type 4a'],
-      )
+      assert.deepEqual(facts.meterTypes, meters[endpoint] ?? ['Type 4', 'Type 4a'])
       assert.ok(checks.includes('smart-meter'))
       assert.ok(checks.includes('solar-sharer-opt-in'))
-      assert.equal(checks.includes('network-tariff'), endpoint === 'agl' || endpoint === 'amber')
+      assert.equal(
+        checks.includes('network-tariff'),
+        ['agl', 'amber', 'diamond'].includes(endpoint),
+      )
       assert.equal(checks.includes('reasonable-use'), endpoint === 'agl')
       assert.equal(checks.includes('controlled-load'), blocks > 0)
       assert.equal(checks.includes('controlled-load-dates'), !!dates)
