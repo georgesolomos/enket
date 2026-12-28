@@ -313,7 +313,12 @@ describe('AGL Standing Offer and Future X', () => {
     const c = buildCatalogue(
       at,
       [input(source)],
-      [{ ...createCorrection(), targets: [source.selection.scope] }],
+      [
+        {
+          ...createCorrection(),
+          targets: [{ ...createCorrection().targets[0]!, ...source.selection.scope }],
+        },
+      ],
     )
     assert.deepEqual(c.versions[0]!.retailer, {
       basis: 'unresolved',

@@ -1,12 +1,10 @@
 # Enket checkpoint · 29 December 2026
 
-**P9 complete. P10 has not started.** See the [five acceptance findings](audit/p9-acceptance.md). The owner prioritised [visual plan understanding](DECISIONS.md#first-comparison) before approximate costs. In the [Adelaide example](test/plan-comparison.md#p9-household-api-mapping) the $1.89 yearly gap between Battery Rewards and SolarMax will count as close. The 10.29 kWh summer crossover still helps explain how the choice changes. The [two $50 rules](DECISIONS.md#approximate-yearly-costs) are planned for P12a. P9 calculations and the prototype are unchanged.
+**P10 in progress. Exact Free 4 authority tested.** See the [five acceptance findings](audit/p9-acceptance.md). The owner prioritised [visual plan understanding](DECISIONS.md#first-comparison) before approximate costs. In the [Adelaide example](test/plan-comparison.md#p9-household-api-mapping) the $1.89 yearly gap between Battery Rewards and SolarMax will count as close. The 10.29 kWh summer crossover still helps explain how the choice changes. The [two $50 rules](DECISIONS.md#approximate-yearly-costs) are planned for P12a. P9 calculations and the prototype are unchanged.
 
 ## Next steps
 
-**P10 · Make private review manageable.** Start the [implementation sequence](ROADMAP.md#p10-implementation-sequence) with the [Free 4 refresh tests](test/integration/ingest/catalogue.test.ts). Trace [resolveCredits](src/ingest/credits.ts) and [buildCatalogue](src/ingest/catalogue.ts). The existing test retains a correction through reordered entries and a conflicting price. First add focused tests for the [review outcome](DECISIONS.md#evidence-and-corrections) before implementing private history. Harmless changes retain the correction, an in-scope contradiction also raises an alert, and a material eligibility change holds the affected calculation. A new revision requires fresh approval. Reuse [wording research](review/README.md#what-survives-a-rate-change) for triage only.
-
-Next prove the workflow on clock, allowance and unresolved price evidence. Measure the human work on a real batch before deciding what to schedule. [P11a–e](ROADMAP.md#p11-publish-the-catalogue-and-comparison-api) retain monthly manual updates as a fallback. [P12a–c](ROADMAP.md#p12-build-the-website) cover visual comparison, production UI and private usability checks.
+**P10 · Make private review manageable.** Continue [step 2](ROADMAP.md#p10-implementation-sequence) with validated persistence around [activeAt](src/ingest/authority.ts). The [credit review](src/ingest/credits.ts) retains harmless refreshes, flags new contradictions and holds a changed meter or ambiguous slot. A held export still allows battery-only purchase comparisons. No live approval. The filter and expiry fixtures bind their own modified evidence. Next integrate snapshots, exercise the three other evidence cases and measure review effort separately from engineering.
 
 Run [checks and replays](TESTING.md#running-the-checks). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both.
 
@@ -42,8 +40,6 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Verification
 
-The roadmap update after `1bce650` changes documentation only. Checked the approved decisions against the existing Free 4 refresh and withdrawal tests, regional loader and dated examples, and verified local links and anchors. No code or workflow changes. The results below are from P9.
+P10 step 1 on `77084ea` passed Node 26 check, coverage, readability review, seeded ingestion tests (UTC, Adelaide, Sydney), worker parity and the separate prototype experiment. Solar only changes from 704475 to 704473. The battery-only reversal remains. Private archive replays follow integration.
 
-At `84b563a`, Node 26.15.1 passed `check`, coverage (1,211 tests, 99.29% lines and 97.43% branches), readability and [all archive checks](audit/p9-acceptance.md#verification). The 800 home and catalogue tests passed in UTC, Adelaide, Brisbane, Melbourne and Sydney with seed 47. Offline Chromium matched 169 household results, 24 regional visits and 15 regional days. Phone and desktop prototype journeys and the separate credit experiment passed. Browser sandboxing remained enabled. Exact source, eligibility and export fields have mapping checks at the private replay and [regional workflow](test/integration/home/regions.test.ts) boundaries. No unresolved P9 blocker.
-
-> Continue Enket P10. Read AGENTS.md and PROGRESS.md, then extend the Free 4 refresh tests to distinguish harmless changes, a retained correction with a conflict alert and a hold for material eligibility changes.
+> Continue Enket P10 step 2. Read AGENTS.md and PROGRESS.md, then persist validated decisions for activeAt.

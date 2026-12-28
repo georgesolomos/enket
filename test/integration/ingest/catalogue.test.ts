@@ -2,7 +2,12 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { compareHome } from '../../../src/engine.ts'
 import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
-import { observe, resolveCredits } from '../../../src/ingest/credits.ts'
+import {
+  observe,
+  resolveCredits,
+  inspectCredit,
+  creditTarget,
+} from '../../../src/ingest/credits.ts'
 import { hash } from '../../../src/ingest/store.ts'
 import { catalogue } from '../../../src/home/catalogue.ts'
 import { anytime, createCorrection, pilot, versions } from '../../fixtures/pilot.ts'
@@ -35,7 +40,11 @@ describe('Listing and detail evidence at private selection', () => {
 
   it('an agreed expiry holds the annual amount before the cutoff and removes the choice at it', () => {
     const source = input({ ...versions()[0], effectiveTo: expiry })
-    const c = buildCatalogue(at, [source], [createCorrection()])
+    const c = buildCatalogue(
+      at,
+      [source],
+      [{ ...createCorrection(), targets: [creditTarget(observe(source.capture, area))] }],
+    )
     const compare = (when: string) => compareHome(c, createRequest({ home: batteryOnly, at: when }))
 
     assert.deepEqual(compare('2026-09-30T23:59:59.999Z').versions, {})
@@ -118,6 +127,44 @@ describe('Retailer credit corrections and catalogue release', () => {
     assert.deepEqual(pilot(), original)
   })
 
+  it('keeps the correction after reordering, decimal formatting and a new supply price', () => {
+    const v = versions()[0]
+    v.electricityContract.tariffPeriod[0]!.dailySupplyCharge = '2'
+    v.electricityContract.solarFeedInTariff.reverse()[1]!.singleTariff.rates[0]!.unitPrice =
+      '0.0100'
+    const source = input(v)
+    const active = [createCorrection()]
+    const review = inspectCredit(observe(source.capture, area), active)
+    assert.equal(review.status, 'retained')
+    assert.equal(review.sha256, source.capture.sha256)
+    assert.deepEqual(buildCatalogue(at, [source], active).versions[0]?.retailer, effective)
+  })
+
+  it('holds exporting days after a meter change but preserves battery-only purchases', () => {
+    const v = versions()[0]
+    v.electricityContract.meterTypes = ['Type 5']
+    const source = input(v)
+    const active = [createCorrection()]
+    assert.equal(inspectCredit(observe(source.capture, area), active).status, 'held')
+    const c = buildCatalogue(at, [source], active)
+    const solar = onlyVersion(compareHome(c, createRequest({ home: { battery: false } })))
+    assert.deepEqual(solar.annualAUD, { status: 'held', reasons: ['unsupported-retailer'] })
+    assert.deepEqual(solar.facts.government, government)
+    const battery = onlyVersion(compareHome(c, createRequest({ home: { solar: false } })))
+    assert.equal(battery.annualAUD.status, 'indicative')
+  })
+
+  it('cannot apply a retailer correction to a government slot', () => {
+    const v = versions()[0]
+    v.electricityContract.solarFeedInTariff[0]!.payerType = 'GOVERNMENT'
+    const o = observe(input(v).capture, area)
+    assert.equal(inspectCredit(o, [createCorrection()]).status, 'held')
+    assert.deepEqual(resolveCredits(o, [createCorrection()]).retailer, {
+      basis: 'unresolved',
+      reason: 'missing-retailer',
+    })
+  })
+
   it('refresh rebinds by payer and scheme, withdrawal replays current evidence', () => {
     const v = versions()[0]
     const slots = v.electricityContract.solarFeedInTariff
@@ -131,6 +178,7 @@ describe('Retailer credit corrections and catalogue release', () => {
     assert.equal(o.credits[1]?.path, '/electricityContract/solarFeedInTariff/1')
     assert.equal(o.credits[1]?.unitPrice, '0.09000001')
     const before = structuredClone(o)
+    assert.equal(inspectCredit(o, [createCorrection()]).status, 'conflict')
     assert.deepEqual(resolveCredits(o, [createCorrection()]), { retailer: effective, government })
     assert.deepEqual(o, before)
     const refreshed = buildCatalogue(at, [source], [createCorrection()])
@@ -195,10 +243,17 @@ describe('Retailer credit corrections and catalogue release', () => {
       { planId: 'OVO704473MRE26@VEC' },
       { lastUpdated: '2026-09-30T14:07:51.066Z' },
     ]) {
-      const d = { ...createCorrection(), targets: [{ ...o.scope, ...drift }] }
+      const d = {
+        ...createCorrection(),
+        targets: [{ ...createCorrection().targets[0]!, ...drift }],
+      }
       assert.deepEqual(resolveCredits(o, [d]).retailer, stale)
     }
-    const duplicate = { ...createCorrection(), id: 'other', targets: [o.scope] }
+    const duplicate = {
+      ...createCorrection(),
+      id: 'other',
+      targets: [createCorrection().targets[0]!],
+    }
     for (const decisions of [
       [createCorrection(), duplicate],
       [duplicate, createCorrection()],

@@ -1,5 +1,5 @@
 // Original five reduced offers. The correction is a separate test input.
-import type { CreditCorrection } from '../../src/ingest/credits.ts'
+import { observe, creditTarget, type CreditCorrection } from '../../src/ingest/credits.ts'
 import { buildCatalogue, type Selection } from '../../src/ingest/catalogue.ts'
 import { at } from './home.ts'
 import { area, band } from './tariff.ts'
@@ -131,10 +131,12 @@ export function anytime() {
     },
   }
 }
-export function createCorrection(): CreditCorrection {
+export function createCorrection(
+  reviewed: readonly ReturnType<typeof free4>[] = versions(),
+): CreditCorrection {
   return {
     id: 'exercise-only',
-    targets: versions().map((v) => v.selection.scope),
+    targets: reviewed.map((v) => creditTarget(observe(input(v).capture, area))),
     value: { basis: 'corrected', audPerKWh: '0.01', gst: 'excluded', applies: 'revision' },
   }
 }

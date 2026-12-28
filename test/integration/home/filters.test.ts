@@ -33,7 +33,7 @@ describe('No VPP with synthetic listing changes', () => {
     const catalogue = buildCatalogue(
       at,
       [flat, timedRate, flow].map(input),
-      [createCorrection()],
+      [createCorrection([flat, timedRate])],
       quote,
     )
     const first = compareHome(catalogue, createRequest())

@@ -108,7 +108,7 @@ Research entry points cover [window bounds](src/comparison/windows.md), [chronol
 
 ### Private review and refresh
 
-[P10](ROADMAP.md#p10-implementation-sequence) will resolve typed decisions against observations before projection. Preserve each source digest for replay. A byte change produces a new capture identity. Separately check the [override scope and dependencies](DECISIONS.md#evidence-and-corrections) to decide whether the correction still applies. Recheck the full target, offer class, field identity, units and relevant eligibility. Record contradictions privately. Reusing a finding cannot migrate a household's exact pin or stars to a different key. Existing digest-bound component approvals keep their own checks.
+[P10](ROADMAP.md#p10-implementation-sequence) resolves the [flat retailer credit](src/ingest/credits.ts) before projection. Its fingerprint covers product and contract conditions and the semantic slot except its owned price and dates. Import periods, the import clock and other payers remain independent. [Authority](src/ingest/authority.ts) is exclusive per exact scope and field, with half-open validity and permanent supersession. Preserve each source digest for replay. A byte change produces a new capture identity. Separately check the [override scope and dependencies](DECISIONS.md#evidence-and-corrections) to decide whether the correction still applies. Recheck the full target, offer class, field identity, units and relevant eligibility. Record contradictions privately. Reusing a finding cannot migrate a household's exact pin or stars to a different key. Existing digest-bound component approvals keep their own checks.
 
 ### Static releases
 

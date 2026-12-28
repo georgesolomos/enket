@@ -2,7 +2,7 @@
 // validator for executable rate blocks could discard their identity.
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
-import { hash } from './store.ts'
+import { canonical, hash } from './store.ts'
 import { parseDetail, type Detail, type Listing } from './source.ts'
 import { instant, price, type Version } from '../home/catalogue.ts'
 
@@ -131,7 +131,7 @@ export const sameScope = (a: Scope, b: Scope) =>
 // The caller supplies one active set. No persistence or live register here.
 export type CreditCorrection = {
   id: string
-  targets: readonly Scope[]
+  targets: readonly ReturnType<typeof creditTarget>[]
   value: Extract<Version['retailer'], { basis: 'corrected' }>
 }
 
@@ -145,39 +145,112 @@ function listed(s: Slot) {
   }
 }
 
-/**
- * Apply at most one scoped correction to an identifiable flat market credit. Keep
- * government benefits separate and withhold an ambiguous retailer price. Overlapping
- * corrections are an error even if their prices agree.
- */
-export function resolveCredits(o: Observation, active: readonly CreditCorrection[]) {
+function retailerSlot(o: Observation) {
+  const slots = o.credits.filter((s) => s.payer === 'RETAILER' && s.scheme === 'OTHER')
+  if (o.malformed || o.credits.some((s) => !s.payer || !s.scheme) || slots.length > 1)
+    return 'ambiguous-retailer'
+  const [slot] = slots
+  if (!slot) return 'missing-retailer'
+  return slot.flatKWh ? slot : 'unsupported-retailer'
+}
+
+function market(o: Observation) {
+  const d = o.detail
+  return (
+    d.customerType === 'RESIDENTIAL' &&
+    d.fuelType === 'ELECTRICITY' &&
+    d.brand === o.scope.endpoint &&
+    d['type'] === 'MARKET'
+  )
+}
+
+// Import bands and other payers have independent calculations. Keep the rest of
+// the contract (including eligibility prose) and all non-owned slot conditions.
+function dependencies(o: Observation, slot: Slot) {
+  const { electricityContract, ...product } = o.detail
+  const { tariffPeriod, solarFeedInTariff, timeZone, ...conditions } = electricityContract
+  const terms = structuredClone(slot.raw) as Record<string, unknown>
+  delete terms['startDate']
+  delete terms['endDate']
+  const single = terms['singleTariff'] as { rates: Record<string, unknown>[] }
+  delete single.rates[0]!['unitPrice']
+  return hash(canonical({ product, conditions, terms }))
+}
+
+/** Bind an exact residential market target to its reviewed conditions and observed fields. */
+export function creditTarget(o: Observation) {
+  const slot = retailerSlot(o)
+  if (typeof slot === 'string' || !market(o))
+    throw Error('Expected unique flat market retailer credit')
+  return {
+    ...o.scope,
+    sha256: o.sha256,
+    conditions: dependencies(o, slot),
+    original: { unitPrice: slot.unitPrice, from: slot.from, through: slot.through },
+  }
+}
+
+function normalPrice(value: unknown) {
+  const amount = price.safeParse(value).data
+  if (!amount) return value
+  const [whole, fraction = ''] = amount.split('.')
+  return whole!.replace(/^0+(?=\d)/, '') + '.' + fraction.replace(/0+$/, '')
+}
+
+function contradiction(
+  slot: Slot,
+  target: ReturnType<typeof creditTarget>,
+  value: CreditCorrection['value'],
+) {
+  const prior = target.original
+  const amount = normalPrice(slot.unitPrice)
+  if (
+    slot.unitPrice !== undefined &&
+    amount !== normalPrice(prior.unitPrice) &&
+    amount !== normalPrice(value.audPerKWh)
+  )
+    return true
+  return (
+    (slot.from !== undefined && slot.from !== prior.from) ||
+    (slot.through !== undefined && slot.through !== prior.through)
+  )
+}
+
+type Retailer = Exclude<Version['retailer'], { basis: 'timed' }>
+type Outcome = { status: 'source' | 'held' | 'conflict' | 'retained'; retailer: Retailer }
+
+function resolveRetailer(o: Observation, decision?: CreditCorrection): Outcome {
+  const slot = retailerSlot(o)
+  if (typeof slot === 'string')
+    return { status: decision ? 'held' : 'source', retailer: { basis: 'unresolved', reason: slot } }
+  const unsupported = { basis: 'unresolved', reason: 'unsupported-retailer' } as const
+  if (!decision) {
+    const original = listed(slot)
+    const invalid = (slot.from !== undefined || slot.through !== undefined) && !original.applies
+    return { status: 'source', retailer: invalid ? unsupported : { basis: 'listed', ...original } }
+  }
+  const target = decision.targets.find((t) => sameScope(t, o.scope))!
+  if (!market(o) || target.conditions !== dependencies(o, slot))
+    return { status: 'held', retailer: unsupported }
+  return {
+    status: contradiction(slot, target, decision.value) ? 'conflict' : 'retained',
+    retailer: decision.value,
+  }
+}
+
+/** Report private refresh drift separately from the effective catalogue credit. */
+export function inspectCredit(o: Observation, active: readonly CreditCorrection[]) {
   const matches = active.filter((d) => d.targets.some((t) => sameScope(o.scope, t)))
   if (matches.length > 1) throw Error('Overlapping retailer credit decisions')
-  const [decision] = matches
-  const slots = o.credits.filter((s) => s.payer === 'RETAILER' && s.scheme === 'OTHER')
+  return { sha256: o.sha256, ...resolveRetailer(o, matches[0]) }
+}
+
+/** Resolve one market credit without transferring authority to government benefits. */
+export function resolveCredits(o: Observation, active: readonly CreditCorrection[]) {
   const government = o.credits
     .filter((s) => s.payer === 'GOVERNMENT' && s.scheme === 'PREMIUM' && s.flatKWh)
     .map((s) => ({ scheme: 'PREMIUM' as const, ...listed(s) }))
-  const [slot] = slots
-  const d = o.detail
-  let retailer: Exclude<Version['retailer'], { basis: 'timed' }>
-  if (o.malformed || o.credits.some((s) => !s.payer || !s.scheme) || slots.length > 1)
-    retailer = { basis: 'unresolved', reason: 'ambiguous-retailer' }
-  else if (!slot) retailer = { basis: 'unresolved', reason: 'missing-retailer' }
-  else if (
-    !slot.flatKWh ||
-    (decision &&
-      (d.customerType !== 'RESIDENTIAL' ||
-        d.fuelType !== 'ELECTRICITY' ||
-        d.brand !== o.scope.endpoint ||
-        d['type'] !== 'MARKET'))
-  )
-    retailer = { basis: 'unresolved', reason: 'unsupported-retailer' }
-  else if (decision) retailer = decision.value
-  else if ((slot.from !== undefined || slot.through !== undefined) && !listed(slot).applies)
-    retailer = { basis: 'unresolved', reason: 'unsupported-retailer' }
-  else retailer = { basis: 'listed', ...listed(slot) }
-  return { retailer, government }
+  return { retailer: inspectCredit(o, active).retailer, government }
 }
 
 /**
