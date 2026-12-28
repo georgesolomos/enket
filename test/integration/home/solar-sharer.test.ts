@@ -16,10 +16,11 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
     const catalogue = buildCatalogue(studyAt, studyDatedInputs(), [])
     const result = compareHome(catalogue, heating)
     const rows = Object.values(result.versions)
-    assert.equal(rows.length, 24)
+    assert.equal(rows.length, 25)
     const pairs = rows.filter((r) => 'consecutiveDays' in r)
-    assert.equal(pairs.length, 6)
+    assert.equal(pairs.length, 7)
     for (const [id, blocks, endpoint, credit, expired] of [
+      ['AMB1127898SRE1@EME', 0, 'amber', '0.00', false],
       ['AGL1123054SRE3@EME', 0, 'agl', '0.00', false],
       ['AGL1175154SRE3@EME', 1, 'agl', null, false],
       ['AGL1175153SRE3@EME', 3, 'agl', null, false],
@@ -35,11 +36,15 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
       assert.equal(facts.controlledLoadBlocks, blocks)
       assert.deepEqual(
         facts.meterTypes,
-        endpoint === 'ovo-energy' ? ['Type 5', 'Type 4', 'Type 4a'] : ['Type 4', 'Type 4a'],
+        endpoint === 'amber'
+          ? ['Type 0']
+          : endpoint === 'ovo-energy'
+            ? ['Type 5', 'Type 4', 'Type 4a']
+            : ['Type 4', 'Type 4a'],
       )
       assert.ok(checks.includes('smart-meter'))
       assert.ok(checks.includes('solar-sharer-opt-in'))
-      assert.equal(checks.includes('network-tariff'), endpoint === 'agl')
+      assert.equal(checks.includes('network-tariff'), endpoint === 'agl' || endpoint === 'amber')
       assert.equal(checks.includes('reasonable-use'), endpoint === 'agl')
       assert.equal(checks.includes('controlled-load'), blocks > 0)
       assert.equal(checks.includes('controlled-load-dates'), expired)

@@ -12,6 +12,7 @@ type DailyRevision = DailyTerms & {
   tail: string | null
   controlledLoadDates?: { from: string; through: string }
   eligibility?: 'reviewed-other'
+  fixedPriceReview?: true
   solarSharer?: {
     period: 'P1Y' | 'P1D'
     listedBlockKWh: 24 | null
@@ -23,7 +24,12 @@ type DailyRevision = DailyTerms & {
 type DailyFacts = DailyTerms &
   Pick<
     DailyVersion,
-    'controlledLoadBlocks' | 'controlledLoad' | 'controlledLoadDates' | 'meterTypes' | 'freeWindow'
+    | 'fixedOffer'
+    | 'controlledLoadBlocks'
+    | 'controlledLoad'
+    | 'controlledLoadDates'
+    | 'meterTypes'
+    | 'freeWindow'
   >
 
 // Exact historical offers. Matching hours do not establish a
@@ -59,6 +65,29 @@ const ovoSharer = {
   checks: ['smart-meter'],
 } as const
 const dailyRevisions: readonly DailyRevision[] = [
+  {
+    offerType: 'STANDING',
+    endpoint: 'amber',
+    planId: 'AMB1127898SRE1@EME',
+    lastUpdated: '2026-07-01T23:27:23.537Z',
+    effectiveFrom: '2026-07-02T00:00:00.000Z',
+    effectiveTo: null,
+    controlledLoadTypes: [],
+    meterTypes: ['Type 0'],
+    clock: 'LOCAL',
+    season: july,
+    tail: '0.178756',
+    fixedPriceReview: true,
+    solarSharer: { period: 'P1D', listedBlockKWh: 24, retailerDailyKWh: 24 },
+    checks: [
+      'smart-meter',
+      'meter-conflict',
+      'network-tariff',
+      'billing-frequency',
+      'direct-debit',
+      'self-scheduling',
+    ],
+  },
   {
     ...aglSharer,
     planId: 'AGL1123054SRE3@EME',
@@ -383,6 +412,9 @@ export function createDailyLookup(revisions: readonly DailyRevision[]) {
     // incentive on refresh cannot release a split under the tariff alone.
     const matches =
       v.offerType === r.offerType &&
+      (r.fixedPriceReview
+        ? v.fixedOffer !== undefined && (v.fixedOffer !== null || !w.reviewedSolarSharer)
+        : v.fixedOffer === undefined) &&
       (r.offerType === 'MARKET'
         ? w.hoursHold !== null && w.assumption === null
         : w.hoursHold === null) &&

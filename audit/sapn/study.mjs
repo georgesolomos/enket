@@ -10,6 +10,7 @@ import {
   studySubscriptionInputs,
 } from '../../test/fixtures/archived.ts'
 import { hasWindow, population } from '../discovery/population.ts'
+import { amberReviews } from './amber.ts'
 import { lumoPrimaryLoad } from './regional.ts'
 import { solarSharerReviews } from './solar-sharer.ts'
 import { subscriptionReviews } from './volume.ts'
@@ -548,9 +549,9 @@ if (process.argv.includes('--dated')) {
       reviewed.subscriptionSha256 = pin.sha256
     }
     if (selection.solarSharerSha256 !== undefined) {
-      const rule = row.resets?.regulated ?? row.volume?.daily
+      const rule = row.resets?.regulated ?? row.volume?.daily ?? row.amber?.fixed?.regulated
       assert.equal(rule?.basis, 'solar-sharer-2026-27', planId)
-      const pin = solarSharerReviews.find(
+      const pin = [...solarSharerReviews, ...amberReviews].find(
         (r) =>
           r.endpoint === endpoint &&
           r.planId === planId &&
@@ -559,6 +560,10 @@ if (process.argv.includes('--dated')) {
       )
       assert.ok(pin, planId)
       reviewed.solarSharerSha256 = pin.sha256
+      if (row.amber) {
+        assert.equal(row.amber.fixed.marketExposure, false)
+        reviewed.fixedPriceSha256 = pin.sha256
+      }
       reviewed.excessBand = pin.excessBand
       if (pin.eligibilitySha256)
         reviewed.accessReview = {
@@ -600,6 +605,7 @@ if (process.argv.includes('--dated')) {
         controlledLoadBlocks: facts.controlledLoadBlocks,
         controlledLoadDates: facts.controlledLoadDates,
         ...(outcome.consecutiveDays && { retailer: facts.retailer }),
+        fixedOffer: facts.fixedOffer,
         meterTypes: facts.meterTypes,
         freeWindow: facts.freeWindow,
         ...outcome,
@@ -611,14 +617,26 @@ if (process.argv.includes('--dated')) {
   const charging = rows.filter((r) => r.exampleKind === 'charging')
   const indicative = charging.filter((r) => r.datedExamples.saturday.status === 'indicative')
   const held = charging.filter((r) => r.datedExamples.saturday.status === 'held')
-  assert.equal(charging.length, 23)
-  assert.equal(indicative.length, 22)
+  assert.equal(charging.length, 24)
+  assert.equal(indicative.length, 23)
   const pairs = charging.filter((r) => r.consecutiveDays)
-  assert.equal(pairs.length, 6)
+  assert.equal(pairs.length, 7)
   for (const row of pairs) {
     assert.equal(row.consecutiveDays.status, 'indicative')
     assert.equal(row.consecutiveDays.totalDeliveredKWh, '16.9605')
     const audit = featured.find((r) => r.planId === row.planId)
+    if (audit.amber) {
+      assert.equal(row.fixedOffer.marketExposure, fixed.marketExposure)
+      assert.equal(row.fixedOffer.smartShift, fixed.smartShift)
+      assert.equal(row.retailer.audPerKWh, fixed.retailerCreditAUDPerKWh)
+      assert.equal(row.freeWindow.excessAUDPerKWh, fixed.excessAUDPerKWh)
+      assert.deepEqual(row.consecutiveDays.solarSharer, fixed.regulated)
+      assert.deepEqual(row.consecutiveDays.first, samples.solar10.conditional.first)
+      assert.deepEqual(row.consecutiveDays.second, samples.solar10.conditional.second)
+      assert.equal(row.eligibility, 'needs-confirmation')
+      assert.ok(row.checks.includes('meter-conflict'))
+      continue
+    }
     assert.deepEqual(row.consecutiveDays.solarSharer, audit.resets?.regulated ?? audit.volume.daily)
     const excess = audit.volume?.excess
     assert.deepEqual(

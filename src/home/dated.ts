@@ -52,7 +52,9 @@ type ChargingWindow = ReturnType<typeof chargingWindow>
 
 function splitHold(v: ChargingVersion) {
   if (v.family === 'daily-24kWh' && v.freeWindow.reviewedSolarSharer !== undefined) {
+    if (v.fixedOffer === null) return 'unverified-pricing'
     if (v.freeWindow.reviewedSolarSharer) return 'regulatory-scope'
+    if (v.fixedOffer) return 'unverified-allowance'
     return v.freeWindow.period === 'P1Y' ? 'unverified-reset' : 'missing-volume'
   }
   if (v.family === 'daily-24kWh' && v.freeWindow.hoursHold) return v.freeWindow.hoursHold.reason
@@ -219,6 +221,7 @@ export function datedResult(facts: DatedVersion, input: HomeRequest, settings: S
   checks.push('fees', 'shared-free-window', 'grid-charging')
   if (facts.controlledLoad) checks.push('controlled-load')
   if (reviewed !== undefined) checks.push('solar-sharer-opt-in')
+  if (daily?.fixedOffer === null) checks.push('fixed-price-review')
   if (reviewed === false) checks.push('solar-sharer-review')
   if (!reviewed && facts.freeWindow.listedDailyKWh === null) {
     if (facts.freeWindow.period === 'P1Y') checks.push('unverified-reset')

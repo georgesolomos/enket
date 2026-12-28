@@ -14,7 +14,7 @@ import {
   studySubscriptionInputs,
 } from './fixtures/archived.ts'
 import { dailyFixtures, dailyOffer } from './fixtures/offers/daily.ts'
-import { originStanding, solarSharer } from './fixtures/offers/solar-sharer.ts'
+import { amberStanding, originStanding, solarSharer } from './fixtures/offers/solar-sharer.ts'
 import { radian } from './fixtures/offers/radian.ts'
 import { origin } from './fixtures/offers/origin.ts'
 import { aglRewards } from './fixtures/offers/agl-rewards.ts'
@@ -327,7 +327,19 @@ for (const request of [
 homeCases.push([mixed, independent], [mixed, { ...both, vpp: 'allow', retailerControl: 'allow' }])
 const invalidCatalogue = structuredClone(mixed)
 invalidCatalogue.versions.find((v) => v.family === 'managed-subscription').vpp.selfScheduling = true
-assert.throws(() => compareHome(invalidCatalogue, both), { name: 'ZodError' })
+const invalidMeter = createCatalogue(amberStanding())
+invalidMeter.versions[0].meterTypes = ['Type 4']
+const unverified = amberStanding()
+delete unverified.selection.fixedPriceSha256
+const heldAmber = createCatalogue(unverified)
+homeCases.push([heldAmber, batteryOnly])
+const invalidSplit = structuredClone(heldAmber)
+invalidSplit.versions[0].freeWindow.reviewedSolarSharer = true
+const invalidCases = [invalidCatalogue, invalidMeter, invalidSplit].map((catalogue) => [
+  catalogue,
+  both,
+])
+for (const args of invalidCases) assert.throws(() => compareHome(...args), { name: 'ZodError' })
 const missingTail = dailyOffer(dailyFixtures.covau)
 missingTail.electricityContract.tariffPeriod[0].timeOfUseRates[0].rates.pop()
 homeCases.push([createCatalogue(missingTail), batteryOnly])
@@ -462,7 +474,7 @@ try {
     blocks,
     dispatch,
     homes,
-    invalidReleaseError,
+    invalidReleaseErrors,
     midday,
     pairs,
     solarSharer,
@@ -486,7 +498,7 @@ try {
       blockCases,
       dispatchCases,
       homeCases,
-      invalidCase: [invalidCatalogue, both],
+      invalidCases,
       middayCases,
       pairCases,
       solarSharerCases,
@@ -514,7 +526,10 @@ try {
     midday,
     middayCases.map((args) => JSON.stringify(middayCharging(...args))),
   )
-  assert.equal(invalidReleaseError, 'ZodError')
+  assert.deepEqual(
+    invalidReleaseErrors,
+    invalidCases.map(() => 'ZodError'),
+  )
   assert.deepEqual(
     homes,
     homeCases.map((args) => JSON.stringify(compareHome(...args))),

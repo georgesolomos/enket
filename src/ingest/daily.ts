@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { dailyEndpoint, type DailyVersion } from '../home/catalogue.ts'
 import { dailyProfile } from '../home/daily.ts'
-import { missingUnit, zero, type Band } from '../interpret/bands.ts'
+import { extract, missingUnit, zero, type Band } from '../interpret/bands.ts'
 import { interpret } from '../interpret/rules.ts'
 import type { Selection } from './catalogue.ts'
 import type { Observation } from './credits.ts'
@@ -42,6 +42,7 @@ type Reviews = Pick<
   | 'primaryLoadSha256'
   | 'conflictingHoursSha256'
   | 'solarSharerSha256'
+  | 'fixedPriceSha256'
   | 'excessBand'
 >
 
@@ -70,11 +71,49 @@ function namedExcess(
   return { band: expected.band, audPerKWh: rate.unitPrice }
 }
 
+// This evidence can displace only the historical /brand screen. The digest
+// covers the full response including terms, fees and export wording. A
+// positive fixed flag or an allowance review alone cannot lift that screen.
+function fixedOffer(o: Observation, pin: string | undefined): DailyVersion['fixedOffer'] {
+  const c = o.detail.electricityContract
+  const [credit] = o.credits
+  if (
+    !z.tuple([z.literal('P1M')]).safeParse(c['billFrequency']).success ||
+    !z.tuple([z.literal('DIRECT_DEBIT')]).safeParse(c['paymentOption']).success
+  )
+    throw Error('Unreviewed billing conditions')
+  if (
+    pin !== o.sha256 ||
+    c['isFixed'] !== true ||
+    c['variation'] !== 'This is a fixed tariff. You will not get access to the wholesale rate.' ||
+    c['incentives'] !== undefined ||
+    o.malformed ||
+    o.credits.length !== 1 ||
+    !credit?.flatKWh ||
+    credit.payer !== 'RETAILER' ||
+    credit.scheme !== 'OTHER' ||
+    credit.unitPrice !== '0.00' ||
+    credit.from !== undefined ||
+    credit.through !== undefined
+  )
+    return null
+  return {
+    marketExposure: false,
+    smartShift: false,
+    retailerApp: false,
+    subscription: false,
+    optIn: 'required',
+    listedBilling: 'P1M',
+    retailerBilling: 'quarterly',
+  }
+}
+
 export function dailyTerms(
-  { detail: d, scope, sha256 }: Observation,
+  observation: Observation,
   controlledLoad: boolean,
   reviews: Reviews = {},
 ) {
+  const { detail: d, scope, sha256 } = observation
   const endpoint = dailyEndpoint.parse(d.brand)
   const offerType = z.enum(['STANDING', 'MARKET']).parse(d['type'])
   const profile = dailyProfile(scope)
@@ -86,7 +125,18 @@ export function dailyTerms(
   if (!rule && solarSharerSha256 !== undefined) throw Error('Unexpected Solar Sharer review')
   const c = d.electricityContract
   const i = interpret(d)
-  const { bands, basis, issues } = i.imports
+  const screened = profile?.fixedPriceReview
+  if (!screened && reviews.fixedPriceSha256 !== undefined)
+    throw Error('Unexpected fixed price review')
+  if (
+    screened
+      ? [i.imports, i.exports].some((p) => p.basis !== 'wholesale' || p.source !== '/brand')
+      : i.imports.basis !== 'published'
+  )
+    throw Error('Unreviewed daily pricing')
+  const fixed = screened ? fixedOffer(observation, reviews.fixedPriceSha256) : undefined
+  // Recover the listed schedule even on a hold, without publishing a split.
+  const { bands, issues } = screened ? extract(c, 'import') : i.imports
   const period = c.tariffPeriod[0]!
   const eligibility = c['eligibility']
   if (profile?.eligibility === 'reviewed-other') {
@@ -116,7 +166,6 @@ export function dailyTerms(
     period['timeZone'] !== undefined ||
     period['singleRate'] !== undefined ||
     period['demandCharges'] !== undefined ||
-    basis !== 'published' ||
     // An incomplete named excess rate cannot invalidate a separately
     // supported quantity. Keep the full schedule and all other units strict.
     issues.some(
@@ -156,7 +205,7 @@ export function dailyTerms(
   // The review covers the complete capture, including restrictions and
   // incentive wording. A stale review can never fall back to a listed split.
   const listed = i.freeImport[0]?.status === 'listed'
-  const reviewedSolarSharer = solarSharerSha256 === sha256 && listed
+  const reviewedSolarSharer = solarSharerSha256 === sha256 && (screened ? !!fixed : listed)
   const freeWindow: DailyVersion['freeWindow'] = {
     circuit: 'general',
     clock: i.clock,
@@ -214,6 +263,7 @@ export function dailyTerms(
     .parse(c['controlledLoad'])
   return {
     family: 'daily-24kWh' as const,
+    ...(fixed !== undefined && { fixedOffer: fixed }),
     endpoint,
     offerType,
     controlledLoad,

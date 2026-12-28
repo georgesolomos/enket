@@ -38,6 +38,7 @@ export type Selection = {
   scope: Scope
   // Trusted private review pins, independent of a newly observed digest.
   solarSharerSha256?: string
+  fixedPriceSha256?: string
   excessBand?: 'Solar Soak'
   primaryLoadSha256?: string
   conflictingHoursSha256?: string
@@ -145,6 +146,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
   const model = flat ? 'SINGLE_RATE' : controlledLoad ? 'TIME_OF_USE_CONT_LOAD' : 'TIME_OF_USE'
   if (
     !sameScope(scope, s.scope) ||
+    (!daily && (d.brand === 'amber' || s.fixedPriceSha256 !== undefined)) ||
     (scope.endpoint === 'radian') !== (family === 'radian') ||
     d.brand !== (family === 'radian' ? 'io-energy' : scope.endpoint) ||
     (!daily && (d.brand === 'origin') !== (family === 'origin')) ||
@@ -218,12 +220,16 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
       if (controlledLoad) throw Error('Unexpected EVMax circuit')
       return { ...identity, ...evMaxTerms(o) }
     }
+    const terms = daily ? dailyTerms(o, controlledLoad, s) : radianTerms(d, controlledLoad)
+    const credits = resolveCredits(o, active)
+    if ('fixedOffer' in terms && terms.fixedOffer === null)
+      credits.retailer = { basis: 'unresolved', reason: 'unsupported-retailer' }
     return {
       ...identity,
-      ...(daily ? dailyTerms(o, controlledLoad, s) : radianTerms(d, controlledLoad)),
+      ...terms,
       purchases: null,
       fairUseExampleKWh,
-      ...resolveCredits(o, active),
+      ...credits,
     }
   }
   if (family === 'origin') {

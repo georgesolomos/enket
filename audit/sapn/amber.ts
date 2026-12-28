@@ -10,7 +10,7 @@ import type { DiscoveryCapture } from '../discovery/population.ts'
 import { excessPrice, generalCircuit, inclusiveSchedule } from './midday.ts'
 import { reviewedSolarSharer, type SolarSharerReview } from './solar-sharer.ts'
 
-const reviews: readonly SolarSharerReview[] = [
+export const amberReviews: readonly SolarSharerReview[] = [
   {
     endpoint: 'amber',
     planId: 'AMB1127898SRE1@EME',
@@ -25,7 +25,7 @@ const dates = ['2027-06-12', '2027-06-13'] as const
 export function amberEvidence(
   item: DiscoveryCapture,
   at: string,
-  register: readonly SolarSharerReview[] = reviews,
+  register: readonly SolarSharerReview[] = amberReviews,
 ) {
   const { offer } = item
   const p = offer.interpretation

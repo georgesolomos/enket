@@ -543,6 +543,7 @@ export const dailyEndpoint = z.enum([
   '1st-energy',
   'agl',
   'alinta',
+  'amber',
   'covau',
   'future-x',
   'globird',
@@ -565,6 +566,20 @@ const dailyFacts = dated.extend({
   endpoint: dailyEndpoint,
   offerType: z.enum(['STANDING', 'MARKET']),
   meterTypes: z.array(z.string()),
+  // Only the independently reviewed exception can replace the brand screen.
+  // Null keeps the published window for a physical example pending review.
+  fixedOffer: z
+    .strictObject({
+      marketExposure: z.literal(false),
+      smartShift: z.literal(false),
+      retailerApp: z.literal(false),
+      subscription: z.literal(false),
+      optIn: z.literal('required'),
+      listedBilling: z.literal('P1M'),
+      retailerBilling: z.literal('quarterly'),
+    })
+    .nullable()
+    .optional(),
   controlledLoadBlocks: z.int().nonnegative(),
   controlledLoadDates: dates.optional(),
   freeWindow: chargingTier
@@ -601,7 +616,15 @@ const dailyFacts = dated.extend({
     .refine(supportedTier),
 })
 export type DailyVersion = z.infer<typeof dailyFacts>
-const daily = dailyFacts.refine((v) => dailyRevision(v) !== undefined)
+const daily = dailyFacts.refine((v) => {
+  if (!dailyRevision(v)) return false
+  if (v.fixedOffer === undefined) return true
+  const r = v.retailer
+  if (v.government.length) return false
+  return v.fixedOffer
+    ? r.basis === 'listed' && r.audPerKWh === '0.00' && r.applies === null
+    : r.basis === 'unresolved' && r.reason === 'unsupported-retailer'
+})
 export type ChargingVersion = RadianVersion | DailyVersion
 
 // Two complementary daily rates for one export sensitivity. The EV import
@@ -743,10 +766,11 @@ const version = z
   .refine(
     (v) => v.family === 'managed-subscription' || !subscriptions.some((r) => r.planId === v.planId),
   )
+  .refine((v) => v.endpoint !== 'amber' || v.family === 'daily-24kWh')
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
-export const release = { schema: 'home-18', rulesId: 'adelaide-18', version: 18 } as const
+export const release = { schema: 'home-19', rulesId: 'adelaide-19', version: 19 } as const
 export const catalogue = z
   .strictObject({
     schema: z.literal(release.schema),

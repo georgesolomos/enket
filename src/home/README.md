@@ -1,17 +1,17 @@
 # P9 household comparison pilot
 
-Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [portable selection](../../test/fixtures/archived.ts) has 19 recurring revisions, 24 dated examples and two managed subscriptions. The [AGL Battery Rewards quote](#agl-battery-rewards) is separate. See [regional coverage](../../PROGRESS.md#completed-and-checked) for the archive populations.
+Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [portable selection](../../test/fixtures/archived.ts) has 19 recurring revisions, 25 dated examples and two managed subscriptions. The [AGL Battery Rewards quote](#agl-battery-rewards) is separate. See [regional coverage](../../PROGRESS.md#completed-and-checked) for the archive populations.
 
 | Household decision | Worked cases |
 | --- | --- |
 | Compare usage rates and paid refills | [Free 4 and Future X](#shared-rules), [AGL Standing Offer](#agl-standing-offer), [Dodo Solar Sharer](#dodo-solar-sharer) |
 | Weigh control, discounts and evening sales | [Flow Power](#flow-power), [ZEROHERO](#standard-zerohero), [FOUR4FREE](#four4free), [SolarMax](#solarmax), [Origin Battery Earner](#origin-battery-earner) |
-| Choose a timer or compare two sale dates | [Radian weekends](#radian-weekends), [daily windows](#daily-24-kwh-windows), [two-day allowances](#reviewed-daily-allowances), [Origin Standing](#origin-standing-solar-sharer), [FREELUNCH hours](#freelunch-hours), [CovaU EVMax](#covau-evmax) |
+| Choose a timer or compare two sale dates | [Radian weekends](#radian-weekends), [daily windows](#daily-24-kwh-windows), [two-day allowances](#reviewed-daily-allowances), [Origin Standing](#origin-standing-solar-sharer), [Amber fixed standing](#amber-fixed-standing), [FREELUNCH hours](#freelunch-hours), [CovaU EVMax](#covau-evmax) |
 | Check who controls the battery | [ENGIE Battery Set & Forget Extra](#engie-battery-set--forget-extra) |
 
 ## Compatibility
 
-Use `home-18` with `adelaide-18` rules for result version 18. Daily facts can now carry a reviewed [named excess rate](#origin-standing-solar-sharer) separately from the listed tier. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, `exampleKind` distinguishes `charging` from `surplus`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
+Use `home-19` with `adelaide-19` rules for result version 19. Daily facts can now carry the [Amber fixed offer review](#amber-fixed-standing) separately from the allowance. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, `exampleKind` distinguishes `charging` from `surplus`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
 
 Run the [portable household tests](../../test/integration/home) with `mise exec -- node --test test/integration/ingest/catalogue.test.ts "src/home/*.test.ts" "test/integration/home/*.test.ts"`. To compare the Free 4 example before and after the test correction, run from the repository root.
 
@@ -252,7 +252,7 @@ Read `versions[key].datedExamples` for [these results](dated.ts). Each example n
 
 **How much of the free window can I use while heating?** On both Monday 14 June and Saturday 12 June 2027, a battery-only home drawing 4.7 kW has 1.3 kW left on a 6 kW connection. Over three hours the house imports 14.1 kWh and the battery can take 3.9 kWh, delivering 3.51975 kWh after losses. That leaves 6 kWh of the assumed shared tier unused. Another 4.7 kWh of heating falls outside the window. With 10 kW solar and 32 kWh usable, the June example needs 9.3964 kWh from the grid for later demand.
 
-Use the local hours in each [indicative example](dated.ts). All twenty standing offers in this group list noon through 14:59 on the contract clock, including the [six discovery revisions](../../audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study). In June that means noon–3 pm in Adelaide except for CovaU, where fixed AEST means **11:30 am–2:30 pm**. This clock stays independent of the SolarMax setting. `assumptions.localHours` is false when any included version uses AEST. Separate controlled loads never enter the split.
+Use the local hours in each [indicative example](dated.ts). All twenty-one standing offers in this group list noon through 14:59 on the contract clock, including the [six discovery revisions](../../audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study). In June that means noon–3 pm in Adelaide except for CovaU, where fixed AEST means **11:30 am–2:30 pm**. This clock stays independent of the SolarMax setting. `assumptions.localHours` is false when any included version uses AEST. Separate controlled loads never enter the split.
 
 **Does my 1st Energy hot water rate apply next winter?** The [standing pair](../../audit/sapn/study.md#1st-energy-standing-pair) lists Type 4 or 4a meters. 1ST1123336SRE1@EME covers general use. Only 1ST1166240SRE1@EME adds a separately metered rate of $0.20227/kWh, with dates ending on 31 December 2026. Its `controlled-load-dates` check asks you to confirm the rate for June 2027. Neither offer lists an end for general use. Both give the same conditional 3.9 kWh refill from noon to 3 pm if the first 24 kWh resets daily, the house takes its share first and the separate circuit draws no power then. Check grid charging rights and any simultaneous hot water demand.
 
@@ -279,7 +279,7 @@ After [listing agreement](#private-build), the [daily adapter](../ingest/daily.t
 
 ### Reviewed daily allowances
 
-**If I use 18 kWh on Saturday, will I have enough left to refill on Sunday?** For the [five AGL and OVO standing offers](../../audit/sapn/study.md#reviewed-agl-and-ovo-allowances) and [Origin Standing](#origin-standing-solar-sharer), Sunday starts with another 24 kWh. On 12 and 13 June 2027 a battery-only home can use 14.1 kWh for heating and draw 3.9 kWh for charging each day. That delivers **7.0395 kWh** over two evenings after losses. With 10 kW solar and 32 kWh usable storage the two grid refills deliver **16.9605 kWh**. A grid veto keeps the house share and removes both refills.
+**If I use 18 kWh on Saturday, will I have enough left to refill on Sunday?** For the [five AGL and OVO standing offers](../../audit/sapn/study.md#reviewed-agl-and-ovo-allowances), [Origin Standing](#origin-standing-solar-sharer) and [Amber](#amber-fixed-standing), Sunday starts with another 24 kWh. On 12 and 13 June 2027 a battery-only home can use 14.1 kWh for heating and draw 3.9 kWh for charging each day. That delivers **7.0395 kWh** over two evenings after losses. With 10 kW solar and 32 kWh usable storage the two grid refills deliver **16.9605 kWh**. A grid veto keeps the house share and removes both refills.
 
 | General-use evidence | AGL Solar Sharer | OVO Basic Standing Solar Sharer |
 | --- | --- | --- |
@@ -288,11 +288,23 @@ After [listing agreement](#private-build), the [daily adapter](../ingest/daily.t
 | Excess rate | $0.178756/kWh | Unknown. The nearby Solar Sponge rate cannot fill the gap. |
 | What to check | Smart meter, network tariff, reasonable use and any separate circuit | Smart meter even if Type 5 is listed. The separate CL1 dates ended in June 2024. |
 
-The example connection can draw at most 18 kWh in three hours. The missing OVO excess price stays visible without blocking this example. Check opt-in, fees, simultaneous loads and grid charging rights. The calculation reserves general-use house imports first and assumes no separate circuit uses connection capacity during the window. These six offers remain outside annual estimates and picks.
+The example connection can draw at most 18 kWh in three hours. The missing OVO excess price stays visible without blocking this example. Check opt-in, fees, simultaneous loads and grid charging rights. The calculation reserves general-use house imports first and assumes no separate circuit uses connection capacity during the window. These seven offers remain outside annual estimates and picks.
 
-**Reading the result** · `facts.freeWindow` preserves `period`, the AGL `listedBlockKWh` and the actual `excessAUDPerKWh`. All six have `listedDailyKWh: null`. The [private selection](../ingest/catalogue.ts) binds `solarSharerSha256` to a complete reviewed detail. Only `reviewedSolarSharer` crosses the boundary as evidence of that match. [Each example](dated.ts) resolves `solarSharer` for its local date, independently of the decision instant. `consecutiveDays` repeats the heating profile on Saturday and Sunday. Its totals already include Saturday. Never add them to the separate Saturday example.
+**Reading the result** · `facts.freeWindow` preserves `period`, the AGL and Amber `listedBlockKWh` and the actual `excessAUDPerKWh`. All seven have `listedDailyKWh: null`. The [private selection](../ingest/catalogue.ts) binds `solarSharerSha256` to a complete reviewed detail. Only `reviewedSolarSharer` crosses the boundary as evidence of that match. [Each example](dated.ts) resolves `solarSharer` for its local date, independently of the decision instant. `consecutiveDays` repeats the heating profile on Saturday and Sunday. Its totals already include Saturday. Never add them to the separate Saturday example.
 
 Missing, borrowed or stale reviews leave the physical bounds. Check `solar-sharer-review` and the held reason, `unverified-reset` on AGL or `missing-volume` on OVO. A date or clock outside the reviewed rule cannot establish the allowance. Run `mise exec -- node --test test/integration/home/solar-sharer.test.ts` for the [portable cases](../../test/integration/home/solar-sharer.test.ts).
+
+### Amber fixed standing
+
+**Can I use Amber’s free hours if I want to avoid wholesale prices?** [AMB1127898SRE1@EME](../../audit/sapn/study.md#amber-solar-sharer-and-winter-charging) offers fixed rates and zero retailer credit for exports. Switching means giving up the Amber app and SmartShift. There is no subscription. Check that you can set your own noon–3 pm Adelaide timer and charge from the grid. The feed lists Type 0 only. Confirm smart-meter and tariff eligibility with Amber before opting in. Also check direct debit, fees and whether billing is monthly as listed or quarterly as Amber describes.
+
+**Will that cover the evening?** With 4.7 kW heating and a 6 kW connection, the battery can draw 3.9 kWh in three hours. After losses that leaves **8.48025 kWh** of the 12 kWh evening and overnight demand to cover each day. With a 32 kWh battery and 5 kW solar the June example leaves **1.44075 kWh**. With 10 kW solar it covers the full demand. Check `consecutiveDays.firstShortfallKWh` and `secondShortfallKWh`. Those gaps account for stored solar as well as the grid refill.
+
+**Reading the result** · The [private builder](../ingest/daily.ts) checks `fixedPriceSha256` independently of `solarSharerSha256`. Only this exact revision can have `facts.fixedOffer`. Its reviewed terms resolve market exposure while `meter-conflict` and `billing-frequency` remain open. The source lists a 24 kWh P1D block at zero then $0.178756/kWh. Read the effective allowance from each dated example. The listed block alone cannot activate the split.
+
+- A null `fixedOffer` holds the split as `unverified-pricing` and the retailer credit as unresolved. Retain the physical limit and check the pricing review.
+- Withdrawing only the allowance review keeps the fixed terms and zero credit. The split is held as `unverified-allowance`. Neither hold means the volume is missing.
+- [Portable tests](../../test/integration/home/amber.test.ts) cover both withdrawals and the historical brand screen. Neither the exception nor a preset establishes eligibility, a working timer or permission.
 
 ### Origin Standing Solar Sharer
 

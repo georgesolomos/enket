@@ -110,3 +110,37 @@ export function originStanding() {
   offer.selection.excessBand = 'Solar Soak'
   return offer
 }
+
+export function amberStanding() {
+  const offer = dailyOffer({
+    endpoint: 'amber',
+    planId: 'AMB1127898SRE1@EME',
+    lastUpdated: '2026-07-01T23:27:23.537Z',
+    start: '2026-07-02',
+    blocks: 0,
+    tail: '0.178756',
+  })
+  const c = offer.electricityContract
+  c.meterTypes = ['Type 0']
+  const review = '567408be39862917457d57b0d820351e69c8cc8a753ef8b70c6ee87ce3176683'
+  offer.selection.solarSharerSha256 = review
+  offer.selection.fixedPriceSha256 = review
+  return {
+    ...offer,
+    electricityContract: {
+      ...c,
+      isFixed: true,
+      variation: 'This is a fixed tariff. You will not get access to the wholesale rate.',
+      billFrequency: ['P1M'],
+      paymentOption: ['DIRECT_DEBIT'],
+      solarFeedInTariff: [
+        {
+          payerType: 'RETAILER',
+          scheme: 'OTHER',
+          tariffUType: 'singleTariff',
+          singleTariff: { period: 'P1Y', rates: [{ unitPrice: '0.00', measureUnit: 'KWH' }] },
+        },
+      ],
+    },
+  }
+}
