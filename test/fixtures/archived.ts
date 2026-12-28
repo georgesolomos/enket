@@ -73,6 +73,7 @@ export function studyDatedInputs() {
     ...standing('redSR', 'redTU', 'redSRCL', 'redTUCL'),
     ...standing('sumoGeneral', 'sumoControlled'),
     ...standing('tangoGeneral', 'tangoControlled'),
+    ...standing('flowStanding'),
   ]
 }
 

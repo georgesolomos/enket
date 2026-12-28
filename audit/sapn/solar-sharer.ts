@@ -26,6 +26,15 @@ const tango = {
 } as const
 export const solarSharerReviews: readonly SolarSharerReview[] = [
   {
+    endpoint: 'flow-power',
+    distributor: 'SA Power Networks',
+    retailerDailyKWh: 24,
+    retailerBatteryCharging: 'included-in-primary-load',
+    planId: 'FP11199353SRE1@EME',
+    lastUpdated: '2026-09-30T14:05:36.076Z',
+    sha256: '9aca4b7081b0d1daab028a22bba8e2815474742099b469fe4c859c60c90c9e7c',
+  },
+  {
     ...tango,
     planId: 'TAN1128312SRE2@EME',
     lastUpdated: '2026-09-30T14:06:49.659Z',

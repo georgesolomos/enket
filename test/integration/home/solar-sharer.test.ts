@@ -16,9 +16,9 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
     const catalogue = buildCatalogue(studyAt, studyDatedInputs(), [])
     const result = compareHome(catalogue, heating)
     const rows = Object.values(result.versions)
-    assert.equal(rows.length, 40)
+    assert.equal(rows.length, 41)
     const pairs = rows.filter((r) => 'consecutiveDays' in r)
-    assert.equal(pairs.length, 21)
+    assert.equal(pairs.length, 22)
     const redCredit = {
       basis: 'listed',
       audPerKWh: '0.02',
@@ -32,11 +32,13 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
     const listed = (audPerKWh: string) => ({ basis: 'listed', audPerKWh, applies: null })
     const meters: Record<string, string[]> = {
       amber: ['Type 0'],
+      'flow-power': ['Type 4'],
       diamond: ['Type 4', 'Type 5', 'Type 4a'],
       energyaustralia: ['Type 4', 'Type 4a', 'Type 5'],
       'ovo-energy': ['Type 5', 'Type 4', 'Type 4a'],
     }
     for (const [id, blocks, endpoint, credit, dates] of [
+      ['FP11199353SRE1@EME', 0, 'flow-power', missing],
       ['TAN1128312SRE2@EME', 0, 'tango', unsupported],
       ['TAN1128313SRE2@EME', 1, 'tango', unsupported, circuit2026],
       ['SUM1125533SRE3@EME', 0, 'sumo-power', unsupported],
@@ -87,6 +89,7 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
           'amber',
           'diamond',
           'energyaustralia',
+          'flow-power',
           'red-energy',
           'sumo-power',
           'tango',
@@ -111,7 +114,9 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
       assert.equal(row.consecutiveDays?.status, 'indicative')
       assert.equal(
         row.consecutiveDays.solarSharer.retailerBatteryCharging,
-        endpoint === 'red-energy' ? 'included-in-primary-load' : undefined,
+        endpoint === 'red-energy' || endpoint === 'flow-power'
+          ? 'included-in-primary-load'
+          : undefined,
       )
       assert.equal(row.eligibility, 'needs-confirmation')
       assert.equal(row.gridPermission, 'unknown')

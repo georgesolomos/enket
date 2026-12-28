@@ -9,6 +9,7 @@ import { dailyTerms } from '../../../src/ingest/daily.ts'
 import { createCatalogue, input } from '../../fixtures/catalogue.ts'
 import { at, createRequest } from '../../fixtures/home.ts'
 import { type DailyFixture, dailyFixtures, dailyOffer } from '../../fixtures/offers/daily.ts'
+import { fourFree } from '../../fixtures/offers/flow.ts'
 import { area } from '../../fixtures/tariff.ts'
 import { onlyChargingVersion } from '../../helpers/comparison.ts'
 
@@ -608,6 +609,47 @@ describe('Tango standing access and local adjustment', () => {
   }
 })
 
+describe('Flow Power standing offer', () => {
+  const standing = dailyFixtures.flowStanding
+
+  it('opens the published timer in October alongside adjusted 4Free purchases', () => {
+    const catalogue = createCatalogue(dailyOffer(standing), fourFree())
+    const before = compareHome(catalogue, createRequest({ at: '2026-09-30T23:59:59.999Z' }))
+    assert.deepEqual(before.versions, {})
+    const result = compareHome(catalogue, createRequest({ at: '2026-10-01T00:00:00Z' }))
+    const rows = Object.values(result.versions)
+    const daily = rows.find((r) => r.facts.planId === 'FP11199353SRE1@EME')
+    const market = rows.find((r) => r.facts.planId === 'FP11199378MRE1@EME')
+    assert.ok(daily && 'consecutiveDays' in daily)
+    assert.equal(daily.consecutiveDays?.status, 'indicative')
+    assert.equal(
+      daily.consecutiveDays.solarSharer.retailerBatteryCharging,
+      'included-in-primary-load',
+    )
+    assert.equal(daily.gridPermission, 'unknown')
+    assert.ok(market && !('datedExamples' in market) && !('status' in market))
+    assert.deepEqual(market.summer.netAUD, { status: 'held', reasons: ['adjusted-imports'] })
+  })
+
+  it('holds the split and battery statement if the fixed terms change', () => {
+    const offer = dailyOffer(standing)
+    offer.electricityContract.isFixed = false
+    const row = onlyChargingVersion(compareHome(createCatalogue(offer), createRequest()))
+    assert.equal(row.datedExamples.saturday.status, 'held')
+    assert.equal(row.consecutiveDays?.status, 'held')
+    assert.ok(!('solarSharer' in row.consecutiveDays))
+  })
+
+  it('rejects moving either Flow class into the other pricing model', () => {
+    const adjusted = fourFree()
+    adjusted.selection.family = 'daily-24kWh'
+    assert.throws(() => createCatalogue(adjusted), /Unreviewed product/)
+    const offer = dailyOffer(standing)
+    offer.selection.family = 'happy-hour'
+    assert.throws(() => createCatalogue(offer), /Unreviewed product/)
+  })
+})
+
 describe('Diamond standing offers', () => {
   const general = dailyFixtures.diamondGeneral
   const controlled = dailyFixtures.diamondControlled
@@ -956,6 +998,12 @@ describe('Daily access and limits', () => {
       'scheme-combination',
     ]
     const expected = {
+      'FP11199353SRE1@EME': [
+        ['Type 4'],
+        0,
+        '0.17875636',
+        ['type-4-meter', 'smart-meter', 'network-tariff', 'direct-debit', 'offer-end'],
+      ],
       'TAN1128312SRE2@EME': [meters, 0, '0.178756', tangoChecks],
       'TAN1128313SRE2@EME': [meters, 1, '0.178756', [...tangoChecks, 'controlled-load-dates']],
       'SUM1125533SRE3@EME': [meters, 0, '0.1787', sumoChecks],
@@ -1052,6 +1100,7 @@ describe('Daily access and limits', () => {
         'covau',
         'diamond',
         'energyaustralia',
+        'flow-power',
         'red-energy',
         'sumo-power',
         'tango',
@@ -1087,11 +1136,11 @@ describe('Daily access and limits', () => {
     )
   })
 
-  it('drops only Future X and both GloBird versions at their exclusive end', () => {
+  it('drops Flow Standing, Future X and both GloBird versions at their exclusive end', () => {
     const catalogue = createCatalogue(...Object.values(dailyFixtures).map(dailyOffer))
     const before = compareHome(catalogue, createRequest({ at: '2027-06-29T23:59:59.999Z' }))
     const end = compareHome(catalogue, createRequest({ at: '2027-06-30T00:00:00Z' }))
-    assert.equal(Object.keys(before.versions).length, 27)
+    assert.equal(Object.keys(before.versions).length, 28)
     assert.deepEqual(
       Object.values(end.versions)
         .map((r) => r.facts.planId)

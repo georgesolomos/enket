@@ -162,7 +162,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
       (flat || timer || family === 'dodo' || (daily && !marketDaily) ? 'STANDING' : 'MARKET') ||
     (adjusted
       ? controlledLoad || fairUseExampleKWh !== null
-      : d.brand === 'flow-power' ||
+      : (!daily && d.brand === 'flow-power') ||
         (!daily && (d.brand === 'globird') !== (family === 'zerohero' || family === 'four4free')) ||
         c['pricingModel'] !== model)
   )

@@ -547,6 +547,7 @@ export const dailyEndpoint = z.enum([
   'covau',
   'diamond',
   'energyaustralia',
+  'flow-power',
   'future-x',
   'globird',
   'lumo',

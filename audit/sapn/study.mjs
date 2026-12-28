@@ -654,14 +654,14 @@ if (process.argv.includes('--dated')) {
   const charging = rows.filter((r) => r.exampleKind === 'charging')
   const indicative = charging.filter((r) => r.datedExamples.saturday.status === 'indicative')
   const held = charging.filter((r) => r.datedExamples.saturday.status === 'held')
-  assert.equal(charging.length, 37)
-  assert.equal(indicative.length, 36)
+  assert.equal(charging.length, 38)
+  assert.equal(indicative.length, 37)
   const pairs = charging.filter((r) => r.consecutiveDays)
-  assert.equal(pairs.length, 21)
+  assert.equal(pairs.length, 22)
   const batteryIncluded = pairs.filter(
     (r) => r.consecutiveDays.solarSharer?.retailerBatteryCharging === 'included-in-primary-load',
   )
-  assert.equal(batteryIncluded.length, 4)
+  assert.equal(batteryIncluded.length, 5)
   assert.ok(batteryIncluded.every((r) => r.gridPermission === 'unknown'))
   for (const row of pairs) {
     assert.equal(row.consecutiveDays.status, 'indicative')

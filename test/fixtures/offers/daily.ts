@@ -13,6 +13,7 @@ export type DailyFixture = {
   circuitDates?: { startDate: string; endDate: string }
   calendarYear?: boolean
   clock?: 'AEST' | 'LOCAL'
+  isFixed?: boolean
   existingSmartMeter?: boolean
   otherEligibility?: string
   eligibilitySha256?: string
@@ -168,6 +169,18 @@ export const discoveryDailyFixtures = {
 
 export const dailyFixtures = {
   ...discoveryDailyFixtures,
+  flowStanding: {
+    endpoint: 'flow-power',
+    planId: 'FP11199353SRE1@EME',
+    solarSharerSha256: '1fa355a9adbf7a816f2586ec7c72494c34b311aee70c7355487dc5d766d66d2e',
+    lastUpdated: '2026-09-30T14:05:36.076Z',
+    start: '2026-10-01',
+    end: '2027-06-30',
+    blocks: 0,
+    meterTypes: ['Type 4'],
+    isFixed: true,
+    tail: '0.17875636',
+  },
   covauControlled: {
     ...covau,
     planId: 'COV1165753SRE1@EME',
@@ -365,6 +378,7 @@ export function dailyOffer(fixture: DailyFixture) {
     effectiveFrom: start + 'T00:00:00.000Z',
     ...(end ? { effectiveTo: end + 'T00:00:00.000Z' } : {}),
     electricityContract: {
+      ...(fixture.isFixed !== undefined && { isFixed: fixture.isFixed }),
       timeZone: fixture.clock ?? 'LOCAL',
       meterTypes: fixture.meterTypes ? [...fixture.meterTypes] : meterTypes,
       eligibility: eligibility.length ? eligibility : undefined,

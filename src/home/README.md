@@ -80,6 +80,8 @@ The three verified AGL standing revisions each provide 24 kWh per day for genera
 
 ## Flow Power
 
+**Can I use a fixed-price noon timer?** [Solar Sharer Offer FY27](../../audit/sapn/study.md#flow-power-standing-offer) lists published prices. FP11199353SRE1@EME gives a conditional 3.9 kWh refill after heating from noon to 3 pm Adelaide time. Flow explicitly includes battery charging in the daily 24 kWh. Confirm Type 4 smart metering, network tariff, opt-in, direct debit and site permission. No export credit is listed. Check the 30 June 2027 expiry. A changed review holds both the split and the retailer statement. The following market comparisons keep their adjusted import holds.
+
 The [portable fixtures](../../test/fixtures/offers/flow.ts) pair 4Free with both Happy Hour versions. A household with solar and a battery can compare a capped refill with a higher evening credit. Neither the headline import estimate nor the export credit establishes which plan has the lower bill.
 
 | Daily example at 10 kW solar, 32 kWh usable | 4Free | Happy Hour, time of use or single rate |
@@ -319,7 +321,7 @@ After [listing agreement](#private-build), the [daily adapter](../ingest/daily.t
 
 ### Reviewed daily allowances
 
-**If I use 18 kWh on Saturday, will I have enough left to refill on Sunday?** For the [five AGL and OVO standing offers](../../audit/sapn/study.md#reviewed-agl-and-ovo-allowances), [Origin Standing](#origin-standing-solar-sharer), [Amber](#amber-fixed-standing), [CovaU](../../audit/sapn/study.md#covau-standing-clock), [Diamond](../../audit/sapn/study.md#diamond-standing-pair), [Red Energy](#red-energy-standing-solar-sharer), [Sumo](../../audit/sapn/study.md#sumo-standing-clock) and [Tango](../../audit/sapn/study.md#tango-standing-access-and-clock), Sunday starts with another 24 kWh. On 12 and 13 June 2027 a battery-only home can use 14.1 kWh for heating and draw 3.9 kWh for charging each day. That delivers **7.0395 kWh** over two evenings after losses. With 10 kW solar and 32 kWh usable storage the two grid refills deliver **16.9605 kWh**. A grid veto keeps the house share and removes both refills.
+**If I use 18 kWh on Saturday, will I have enough left to refill on Sunday?** For [Flow Standing](#flow-power), the [five AGL and OVO standing offers](../../audit/sapn/study.md#reviewed-agl-and-ovo-allowances), [Origin Standing](#origin-standing-solar-sharer), [Amber](#amber-fixed-standing), [CovaU](../../audit/sapn/study.md#covau-standing-clock), [Diamond](../../audit/sapn/study.md#diamond-standing-pair), [Red Energy](#red-energy-standing-solar-sharer), [Sumo](../../audit/sapn/study.md#sumo-standing-clock) and [Tango](../../audit/sapn/study.md#tango-standing-access-and-clock), Sunday starts with another 24 kWh. On 12 and 13 June 2027 a battery-only home can use 14.1 kWh for heating and draw 3.9 kWh for charging each day. That delivers **7.0395 kWh** over two evenings after losses. With 10 kW solar and 32 kWh usable storage the two grid refills deliver **16.9605 kWh**. A grid veto keeps the house share and removes both refills.
 
 | General-use evidence | AGL Solar Sharer | OVO Basic Standing Solar Sharer |
 | --- | --- | --- |
