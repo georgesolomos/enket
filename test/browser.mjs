@@ -357,6 +357,12 @@ for (const request of [
     shortlistOnly: true,
     eveningBoostOnly: true,
   },
+  ...['annual', 'summer', 'winter', 'name'].map((sort) => ({
+    ...both,
+    sort,
+    current: heroPin,
+    usage: 'any',
+  })),
   { ...batteryOnly, noVppOnly: true },
   { ...batteryOnly, allMatches: true, usage: 'any', strategy: 'set-and-forget' },
   { ...both, home: { ...both.home, battery: false }, noVppOnly: true },

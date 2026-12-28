@@ -11,7 +11,7 @@ Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [p
 
 ## Compatibility
 
-Use `home-36` with `adelaide-36` rules for result version 36. Version 35 lacks action-based recommendations. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, branch on `exampleKind` before reading `datedExamples`. The `charging` and `surplus` objects retain their named examples. Only `timer` uses an array. [Linked sales](#keeping-or-selling-morning-solar) use `datedExamples.june`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
+Use `home-37` with `adelaide-37` rules for result version 37. Version 36 lacks whole-home picks and independent display sorting. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, branch on `exampleKind` before reading `datedExamples`. The `charging` and `surplus` objects retain their named examples. Only `timer` uses an array. [Linked sales](#keeping-or-selling-morning-solar) use `datedExamples.june`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
 
 Run the [portable household tests](../../test/integration/home) with `mise exec -- node --test test/integration/ingest/catalogue.test.ts "src/home/*.test.ts" "test/integration/home/*.test.ts"`. To compare the Free 4 example before and after the test correction, run from the repository root.
 
@@ -115,6 +115,14 @@ Read `recommendations.candidates` for each inspected alternative in catalogue or
 - A sale needs positive stored exports in at least one season. A ZEROHERO reward takes precedence only when the example earns one. A free window can help the house without charging the battery. Unknown flows have separate reasons. Suggestions to check terms or consider shifting demand promise no measured benefit.
 - Happy Hour needs a sale. Flow 4Free needs a free import or sale. Without direct exports, Future X illustrates anytime use when both flat alternatives match. Annual holds alone never remove a useful action.
 - `suggestedKeys` includes up to two useful actions per retailer and twelve overall. A capped plan retains its action and gets a limit reason. `visibleKeys` in the default suggested view also includes matching inspected choices and stars beyond these limits. Set `allMatches: true` to restore every candidate. Shortlist takes precedence and shows all matching starred groups. The exact pin stays separate.
+
+## Picks and display order
+
+**Is the lowest winter day also the lowest year?** With both systems, pin ZEROHERO, shortlist SolarMax and Battery Rewards and choose Maximise earnings. Battery Rewards leads in summer and by $1.89 over the year. SolarMax leads in winter and becomes the annual pick on Balanced. Check the quote and sale rights before relying on that narrow margin.
+
+- `comparison.comparableKeys` follows selection order, with an indicative reference first. Only visible alternatives with whole-home annual estimates join it. A winter-only result can guide version inspection but cannot win a seasonal comparison. With controlled load Yes the pilot has no whole-home picks.
+- `picks` is null below two comparable rows. Otherwise read `annual`, `summer` and `winter` for all tied keys in selection order. `annualGapAUD` gives the margin over second place, zero on an exact tie. `seasonalAdvantageAUD` compares the best year with using the two seasonal lows, before switching costs or access checks. Both use unrounded totals.
+- `sort` defaults to `retailer`. Choose `name`, `annual`, `summer` or `winter` to change only display order. [Ordering](ordering.ts) uses the requested period even on partial rows, missing amounts last and retailer then name for ties. `displayKeys` starts with the exact reference, including a held or unavailable pin. Unmatched kept plans in `outsideKeys` come last for inspection. `barKeys` follows display order for comparable rows only.
 
 ## Exact current plan and savings
 

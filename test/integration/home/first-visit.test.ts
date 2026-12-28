@@ -246,6 +246,8 @@ describe('Annual savings after choosing an exact current plan', () => {
       { key: solar, kept: false, starred: true, status: 'matching' },
     ])
     assert.deepEqual(filtered.free4.keys, [])
+    assert.deepEqual(filtered.comparison.displayKeys, [current, solar, kept])
+    assert.deepEqual(filtered.comparison.comparableKeys, [current, solar])
     assert.equal(filtered.reference?.key, current)
     assert.equal(filtered.reference.status, 'indicative')
     assert.ok(kept in filtered.reference.savingsAUD)
@@ -291,6 +293,16 @@ describe('Annual savings after choosing an exact current plan', () => {
         }),
       )
       assert.deepEqual(result.lookup, [solar])
+      assert.deepEqual(result.comparison.displayKeys, [current, quote, solar])
+      assert.deepEqual(result.comparison.comparableKeys, [current, solar, quote])
+      const { picks } = result.comparison
+      assert.ok(picks)
+      assert.deepEqual(picks.annual, [strategy === 'balanced' ? solar : quote])
+      if (strategy === 'maximise-earnings') {
+        assert.deepEqual(picks.summer, [quote])
+        assert.deepEqual(picks.winter, [solar])
+        assert.equal(decimalNumber(picks.annualGapAUD).toFixed(2), '1.89')
+      }
       assert.deepEqual(result.filters.groupedAlternativeKeys, [solar, quote])
       assert.deepEqual(result.filters.byKey[current]?.reasons, ['not-shortlisted'])
       const { reference } = result
@@ -389,6 +401,8 @@ describe('Pins without a comparable annual cost', () => {
       assert.equal(found.versions[key]!.facts.planId, planId)
       const r = compareHome(catalogue, { ...q, current: key })
       assert.deepEqual(r.reference, { key, status: 'held', reasons })
+      assert.equal(r.comparison.displayKeys[0], key)
+      assert.ok(!r.comparison.comparableKeys.includes(key))
       assert.equal(r.quote?.annualAUD.status, 'indicative')
       if (planId === 'FP11199048MRE2@EME')
         assert.equal(versionFor(r, planId).summer.creditAUD, '5.4')
@@ -400,6 +414,8 @@ describe('Pins without a comparable annual cost', () => {
     const current = versionFor(compareHome(catalogue, createRequest()), hero).facts.key
     const circuit = compareHome(catalogue, createRequest({ current, circuit: 'yes' }))
     assert.equal(circuit.free4.period, 'winter')
+    assert.deepEqual(circuit.comparison.comparableKeys, [])
+    assert.equal(circuit.comparison.picks, null)
     assert.deepEqual(circuit.reference, {
       key: current,
       status: 'held',

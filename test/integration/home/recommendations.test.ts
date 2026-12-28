@@ -76,3 +76,37 @@ describe('Adelaide action review with blank sizes', () => {
     }
   })
 })
+
+describe('Table order', () => {
+  it('sorts on the selected period without recosting or reselecting', () => {
+    const request = createRequest({ strategy: 'maximise-earnings' })
+    const initial = compareHome(source, request)
+    assert.deepEqual(
+      initial.comparison.displayKeys.map(
+        (key) => initial.recommendations.candidates.find((row) => row.key === key)?.name,
+      ),
+      [
+        'Battery Rewards',
+        'SolarMax',
+        'Solar Sharer',
+        '4Free',
+        'Happy Hour',
+        'FOUR4FREE',
+        'ZEROHERO',
+        'Battery Earner',
+        'Free 4',
+      ],
+    )
+    for (const sort of ['name', 'annual', 'summer', 'winter'] as const) {
+      const result = compareHome(source, { ...request, sort })
+      assert.deepEqual(result.recommendations, initial.recommendations)
+      assert.deepEqual(result.comparison.picks, initial.comparison.picks)
+      assert.deepEqual(result.comparison.comparableKeys, initial.comparison.comparableKeys)
+      assert.equal(result.comparison.sort, sort)
+      assert.deepEqual(
+        result.comparison.displayKeys.toSorted(),
+        initial.comparison.displayKeys.toSorted(),
+      )
+    }
+  })
+})

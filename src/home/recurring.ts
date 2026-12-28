@@ -86,7 +86,7 @@ function summary(offer: Offer, values: Season, eveningIncentive: boolean) {
 }
 
 /**
- * Compare one recurring offer or quote. Keep exact annual and winter totals
+ * Compare one recurring offer or quote. Keep exact annual and seasonal totals
  * for ranking before formatting the household result. An indicative amount
  * still requires confirmation of eligibility and site permissions.
  */
@@ -101,6 +101,7 @@ export function evaluate<T extends Offer>(offer: T, context: RecurringContext) {
   )
   return {
     annual,
+    summer: summer.total,
     winter: winter.total,
     result: {
       facts: offer,

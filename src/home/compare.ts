@@ -1,3 +1,4 @@
+import { compareSelection } from './ordering.ts'
 import { recommend } from './actions.ts'
 import { decisionDate } from './calendar.ts'
 import { subscriptionResult } from './subscription.ts'
@@ -73,6 +74,8 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
   if (quote) recurring.push(quote)
   const { lookup } = request
   const selection = filterOffers(request, recurring)
+  const recommendations = recommend(request, selection.filters, recurring)
+  const baseline = reference(request, catalogue, quote ? [...results, quote] : results)
   return {
     version: release.version,
     catalogueId: catalogue.catalogueId,
@@ -110,8 +113,15 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
           )
           .map((version) => version.key)
       : null,
-    reference: reference(request, catalogue, quote ? [...results, quote] : results),
+    reference: baseline,
     ...selection,
-    recommendations: recommend(request, selection.filters, recurring),
+    recommendations,
+    comparison: compareSelection(
+      request.sort,
+      recurring,
+      baseline,
+      selection.filters,
+      recommendations,
+    ),
   }
 }
