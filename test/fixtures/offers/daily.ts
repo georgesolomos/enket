@@ -96,6 +96,14 @@ export const dailyFixtures = {
     tail: '0.17875',
     blocks: 0,
   },
+  powershopGeneral: {
+    endpoint: 'powershop',
+    planId: 'PSH1221614SRE1@EME',
+    lastUpdated: '2026-12-09T14:05:24.322Z',
+    start: '2026-12-10',
+    tail: '0.178756',
+    blocks: 0,
+  },
 } as const satisfies Record<string, DailyFixture>
 
 export function dailyOffer(fixture: DailyFixture) {

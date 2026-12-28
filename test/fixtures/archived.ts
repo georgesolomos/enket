@@ -49,6 +49,7 @@ export function studyDatedInputs() {
     input(dailyOffer(dailyFixtures.globirdGeneral)),
     input(freeLunch()),
     input(dailyOffer(dailyFixtures.alintaGeneral)),
+    input(dailyOffer(dailyFixtures.powershopGeneral)),
   ]
 }
 

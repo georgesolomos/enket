@@ -214,6 +214,14 @@ for (const { general, controlled, plainId, controlledId, plainUpdate, controlled
     plainUpdate: '2026-07-03T07:56:30.474Z',
     controlledUpdate: '2026-07-03T07:56:30.462Z',
   },
+  {
+    general: dailyFixtures.powershopGeneral,
+    controlled: dailyFixtures.powershop,
+    plainId: 'PSH1221614SRE1@EME',
+    controlledId: 'PSH1221650SRE1@EME',
+    plainUpdate: '2026-12-09T14:05:24.322Z',
+    controlledUpdate: '2026-12-09T14:05:25.109Z',
+  },
 ]) {
   describe(general.endpoint + ' general and controlled versions', () => {
     for (const [first, second] of [
@@ -282,6 +290,12 @@ describe('Daily access and limits', () => {
         '0.17875',
         ['meter', 'meter-clock', 'network-tariff', 'primary-load', 'reasonable-use'],
       ],
+      'PSH1221614SRE1@EME': [
+        withFive,
+        0,
+        '0.178756',
+        ['smart-meter', 'network-tariff', 'qualifications'],
+      ],
       'PSH1221650SRE1@EME': [
         withFive,
         1,
@@ -289,7 +303,7 @@ describe('Daily access and limits', () => {
         ['smart-meter', 'network-tariff', 'qualifications'],
       ],
     } as const
-    assert.equal(Object.keys(result.versions).length, 9)
+    assert.equal(Object.keys(result.versions).length, 10)
     assert.deepEqual(result.free4, { period: 'review', keys: [] })
     for (const [planId, [types, blocks, tail, checks]] of Object.entries(expected)) {
       const version = catalogue.versions.find((v) => v.planId === planId)
@@ -336,7 +350,7 @@ describe('Daily access and limits', () => {
     const catalogue = createCatalogue(...Object.values(dailyFixtures).map(dailyOffer))
     const before = compareHome(catalogue, createRequest({ at: '2027-06-29T23:59:59.999Z' }))
     const end = compareHome(catalogue, createRequest({ at: '2027-06-30T00:00:00Z' }))
-    assert.equal(Object.keys(before.versions).length, 9)
+    assert.equal(Object.keys(before.versions).length, 10)
     assert.deepEqual(
       Object.values(end.versions)
         .map((r) => r.facts.planId)
@@ -347,6 +361,7 @@ describe('Daily access and limits', () => {
         'COV1117999SRE1@EME',
         'LUM1116702SRE3@EME',
         'LUM1116704SRE3@EME',
+        'PSH1221614SRE1@EME',
         'PSH1221650SRE1@EME',
       ],
     )

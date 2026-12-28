@@ -589,8 +589,8 @@ if (process.argv.includes('--dated')) {
   const charging = rows.filter((r) => r.exampleKind === 'charging')
   const indicative = charging.filter((r) => r.datedExamples.saturday.status === 'indicative')
   const held = charging.filter((r) => r.datedExamples.saturday.status === 'held')
-  assert.equal(charging.length, 12)
-  assert.equal(indicative.length, 11)
+  assert.equal(charging.length, 13)
+  assert.equal(indicative.length, 12)
   assert.deepEqual(
     held.map((r) => r.planId),
     ['GLO1176090MRE3@EME'],
