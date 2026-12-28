@@ -1,10 +1,12 @@
 # Enket checkpoint · 28 December 2026
 
-**P9 step 6 remains open. The testing review is complete.** [Import and circuit filters](src/home/README.md#import-and-circuit-filters) now explain which exact versions match each of the [four household cases](test/plan-comparison.md#p9-household-api-mapping). With both systems, Single rate includes Happy Hour even with its timed export credit. Its imports still prevent an annual estimate. Adding a separate controlled load leaves no matching recurring alternatives in this pilot. The current plan stays pinned and searchable.
+**P9 step 6 is paused for [engineering quality](ROADMAP.md#p9-engineering-quality).** The [production survey](audit/p9-readability.md) and [review guidance](AGENTS.md#readability) are complete. The comparison engine still returns version 30. An unknown export price can prevent an annual estimate for a solar owner while the same plan remains comparable without exports.
 
 ## Next steps
 
-**P9 step 6** · Which version of each plan should I inspect first? Start with [per-version matches](src/home/filters.ts) and a colocated case for grouping matching recurring versions by reviewed membership. Check the result through the [four first visits](test/integration/home/first-visit.test.ts). Prefer general supply on Unsure, preserve the Free 4 strategy reversal and keep the exact reference separate. Only Free 4 has automatic suggestions today. Compare with the [prototype selection](design/README.md#why-these-plans-appear-by-default) before adding kept versions, stars, other filters and action-based suggestions. See the [remaining gaps](test/plan-comparison.md#p9-household-api-mapping).
+**Quality stage 3** · Start in [seasonal costs](src/home/season.ts) and [recurring summaries](src/home/recurring.ts). Separate purchases, sales, holds and display. Preserve the order of reasons and exact comparisons. Check the [portable baseline](audit/p9-readability.md#comparison-baseline) at `f48ef38` before moving to daily refills, access and dated holds.
+
+**After the quality milestone, resume P9 step 6.** Which version of each plan should I inspect first? Start with [per-version matches](src/home/filters.ts) and a colocated case for grouping matching recurring versions by reviewed membership. Check the result through the [four first visits](test/integration/home/first-visit.test.ts). Prefer general supply on Unsure, preserve the Free 4 strategy reversal and keep the exact reference separate. Only Free 4 has automatic suggestions today. Compare with the [prototype selection](design/README.md#why-these-plans-appear-by-default) before adding kept versions, stars, other filters and action-based suggestions. See the [remaining gaps](test/plan-comparison.md#p9-household-api-mapping).
 
 Then check comparable picks and reachable export crossovers, including the 10.29 kWh summer switch between SolarMax and Battery Rewards. [Try another network](audit/p9-classification.md#what-carries-nationwide) with different clock or boundary conventions before fixing the regional format. See [delivery order and exit criteria](ROADMAP.md#p9-delivery-order). P9 remains open.
 
@@ -36,25 +38,8 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 [Amber](src/home/README.md#amber-fixed-standing) still needs smart-meter eligibility and billing frequency confirmed. Future X sign-off, SolarMax clock and tier order, OVO fair use and ZEROHERO resets remain open. See [P9 exit criteria](ROADMAP.md#evidence-and-exit-criteria) before declaring the phase complete.
 
-## Testing review during step 6
+## Engineering quality verification
 
-The earlier standards, portable fixtures, deterministic time and worker boundary still fit. The gap was diagnosis. Small changes to prices, permission or circuit selection could fail first in a retailer comparison. [Focused tests](TESTING.md#choosing-the-test-boundary) now cover those decisions, including the loss threshold, full contract days, unpriced tiers, eligibility checks and signed savings. [Current-plan resolution](src/home/reference.ts) moved out of comparison orchestration. Calendar and filter inputs were narrowed. The engine API, tariffs, selections and version 30 results are unchanged.
+The advisory command reproduced 35 functions above 20 and 42 nested ternary findings on the unchanged production source at `f48ef38`. The report is separate from CI. Node 26.15.1 passed `check` with 1,067 tests and the Free 4 probe. Captured two portable catalogues and 240 comparisons locally for the first refactor. No tariff or selection changes.
 
-[One composition suite](test/integration/home/isolation.test.ts) replaces successive historical catalogue sizes. It compares each recurring family and the quote in isolation and together across the four homes, three strategies and both credit states. [Daily mappings](test/integration/home/daily.test.ts) check both dates together on each revision. Keep capture-to-offer agreement, actual access conditions, independent worked bills, dispatch and settlement, archive and report replay, household journeys and worker parity at their integration boundaries.
-
-| Portable Node suites | `6c98831` tests / files | This milestone tests / files |
-| --- | ---: | ---: |
-| Colocated | 76 / 10 | 199 / 24 |
-| Integration | 887 / 58 | 860 / 59 |
-| Helpers | 8 / 1 | 8 / 1 |
-| Total | 971 / 69 | 1,067 / 84 |
-
-Node 26.15.1 passed `check` and coverage. Lines went from 98.92% to 99.19% and branches from 97.01% to 97.36%. All 1,067 passed in Adelaide, New York and UTC with seed 47. Focused suites detected eight deliberate faults in a temporary copy. The portable suite still leaves CLI orchestration and some defensive trace and cache paths uncovered.
-
-Against `6c98831`, both complete portable catalogues and **232 complete comparisons** matched byte for byte. Each credit state covered 92 revisions plus the separate quote, four first visits, all strategy, circuit and import combinations with 704473 pinned, and the quote pinned with fixed AEST and both action vetoes.
-
-Chromium ran outside the command sandbox with browser sandboxing enabled. Worker parity passed 140 household comparisons, eleven invalid catalogue rejections and the remaining worker checks. Desktop and phone journeys and the separate prototype correction passed. The solar-only pick changed from 704475 to 704473 in that experiment and the battery-only reversal remained.
-
-[Private replays](TESTING.md#private-replays) passed, including discovery, national counts, matrix, frozen study, nine historical matches, all 90 expanded outcomes and the original P8a.3 checks. The seven-offer projection, discovery summary, retailer register, interpretation, eligibility, readiness, regional component and window replays and offline snapshot verification also passed. No live refresh, manual visual review, hosted CI or deployment.
-
-> Continue Enket P9 step 6. Start with a grouping case beside src/home/filters.ts. Group matching versions by reviewed plan membership and keep the exact current plan separate.
+> Continue Enket P9 engineering quality stage 3. Separate seasonal costs and result summaries while preserving the four household decisions.

@@ -14,6 +14,7 @@
     "format": "prettier --write \"{src,test,examples,audit,design}/**/*.{ts,mjs,js}\"",
     "format:check": "prettier --check \"{src,test,examples,audit,design}/**/*.{ts,mjs,js}\"",
     "lint": "oxlint --deny-warnings src test examples audit design",
+    "review:readability": "oxlint -W eslint/complexity -W eslint/no-nested-ternary --ignore-pattern '**/*.test.ts' --ignore-pattern '**/*.spec.ts' -f unix src",
     "test:probe": "node audit/p8b.mjs",
     "test:plan-comparison": "node test/plan-comparison.mjs",
     "test:prototype": "node audit/p8b.mjs --prototype",

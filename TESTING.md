@@ -117,6 +117,12 @@ Follow [setup](README.md#setup-and-checks) first. From the root use `mise exec -
 
 For a quick diagnosis run the relevant group with `mise exec -- node --test "src/**/*.test.ts"` or `mise exec -- node --test "test/integration/**/*.test.ts"`. The separate helper suite lives under `test/helpers/`. Run an individual suite with `mise exec -- node --test src/rates.test.ts`. For pilot changes see [household tests](src/home/README.md#compatibility).
 
+### Readability review
+
+Run `mise exec -- npm run review:readability` for a list of production locations to inspect. It uses the locked Oxlint version with two extra warnings for nested ternaries and cyclomatic complexity above its default of 20. Warnings here are advisory. This separate command leaves `check` and CI unchanged. Use the [review guidance](AGENTS.md#readability) even for functions below that threshold.
+
+For a refactor, compare the same inputs on both revisions. Check whole outputs, including reasons for withheld amounts, as well as the independent worked expectations. See the [P9 baseline](audit/p9-readability.md#comparison-baseline).
+
 ### Coverage and CI
 
 - `npm test` and `npm run test:coverage` discover `*.test.ts` recursively under `src/` and `test/`. The full TypeScript project checks both trees. The source project excludes test and spec files.

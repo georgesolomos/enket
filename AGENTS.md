@@ -36,6 +36,14 @@ Update only affected documents. Link to the authority for each fact. Keep histor
 - For each new module or changed rule, identify the household decision and the smallest observable boundary that can protect it. Add or update colocated tests for independent rules. Reserve integration cases for mappings and interactions. If a rule stays integration-only, explain why in the handover. See [choosing the test boundary](TESTING.md#choosing-the-test-boundary).
 - Use Node 26 via `mise exec --`, native ESM TypeScript and locked dependencies. Follow [TESTING.md](TESTING.md) when writing or reviewing tests. Run the [required checks](TESTING.md#running-the-checks) for each affected area. A fresh checkout lacks private archives.
 
+## Readability
+
+Make the household decision easy to trace from evidence to result. Use the [readability report](TESTING.md#readability-review) to guide review. Treat these as prompts for judgment.
+
+- Prefer descriptive domain names, early returns and named decisions over nested ternaries. Keep straightforward conditions together. Consider named options when a boolean argument hides the choice. Check the invariant behind each non-null assertion.
+- Aim for complexity around 10 or less. Look again above 15, beyond three levels of nesting or around 50 lines. Keep a coherent calculation intact when splitting it would obscure the reasoning. Avoid helpers that only move branches elsewhere.
+- Write JSDoc for public entry points and non-obvious domain rules as you work on them. Describe relevant units, dates, preconditions, assumptions and what zero, missing or held values mean. Explain why an exception exists. Let TypeScript describe the types. Link longer worked examples to the module guide.
+
 ## Committing completed work
 
 At each completed phase or self-contained milestone, run relevant checks, review the diff and commit locally without waiting for a separate request. Include handover updates in the same commit. Exclude unrelated changes and private files. Push only when asked.
