@@ -1,12 +1,10 @@
 import { z } from 'zod'
-import { civilDay, clockSpans, iso, minuteMs } from '../billing/clock.ts'
+import { civilDay, clockSpans, iso, minuteMs, minuteOfDay, weekdays } from '../billing/clock.ts'
 import { inSeason } from '../rates.ts'
 import type { Band } from '../interpret/bands.ts'
 
 type Clock = 'AEST' | 'LOCAL'
-const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const
 const valid = z.iso.date()
-const minute = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3))
 
 // A single contiguous opportunity on one contract date. No expansion of
 // expired absolute dates into annual seasons or joining disjoint windows.
@@ -33,8 +31,8 @@ export function onDate(
   if (windows?.length !== 1) return null
   const w = windows[0]!
   if (!w.days.includes(weekdays[day - 1]!)) return null
-  const startMinute = minute(w.startTime)
-  const endMinute = minute(w.endTime) + (end === 'inclusive' ? 1 : 0)
+  const startMinute = minuteOfDay(w.startTime)
+  const endMinute = minuteOfDay(w.endTime) + (end === 'inclusive' ? 1 : 0)
   return startMinute < endMinute && endMinute <= 1440 ? { startMinute, endMinute } : null
 }
 

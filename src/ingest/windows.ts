@@ -31,9 +31,47 @@ export function daily(spans: Band['windows'], ...expected: string[]) {
 }
 
 export function singleRate(bands: readonly Band[], ...hours: string[]) {
-  const rates = bands.find((b) => daily(b.windows, ...hours))?.rates
+  return singlePrice(bands.find((b) => daily(b.windows, ...hours)))
+}
+
+function singlePrice(band: Band | undefined) {
+  const rates = band?.rates
   if (rates?.length !== 1 || rates[0]!.volume !== undefined) return null
   return rates[0]!.unitPrice
+}
+
+// The dated noon offers and Dodo share this EME schedule. A match
+// establishes neither the reset period nor entitlement to an allowance.
+// Keep the shoulder band intact for a separately named excess price.
+export function noonSchedule(c: Detail['electricityContract'], bands: readonly Band[]) {
+  const [period] = c.tariffPeriod
+  if (
+    !period ||
+    c.tariffPeriod.length !== 1 ||
+    period['timeZone'] !== undefined ||
+    period['singleRate'] !== undefined ||
+    period['demandCharges'] !== undefined ||
+    bands.length !== 4
+  )
+    return null
+  const midnightTo6 = singleRate(bands, '00:00-05:59')
+  const peak = singleRate(bands, '06:00-09:59', '16:00-23:59')
+  const shoulder = bands.find((b) => daily(b.windows, '10:00-11:59', '15:00-15:59'))
+  const [first, tail, extra] = bands.find((b) => daily(b.windows, '12:00-14:59'))?.rates ?? []
+  if (
+    !midnightTo6 ||
+    !peak ||
+    !shoulder ||
+    !first ||
+    !zero(first.unitPrice) ||
+    extra ||
+    Number(midnightTo6) <= 0 ||
+    Number(peak) <= 0 ||
+    shoulder.rates.some((r) => Number(r.unitPrice) <= 0) ||
+    (tail && (tail.volume !== undefined || tail.unitPrice !== shoulder.rates[0]!.unitPrice))
+  )
+    return null
+  return { period, midnightTo6, peak, shoulder, shoulderPrice: singlePrice(shoulder), first, tail }
 }
 
 export const timed = (period: 'P1D' | 'P1Y', volume: 15 | 30 | 'any' = 15) =>

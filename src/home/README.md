@@ -29,6 +29,21 @@ for (const source of [pilot(), pilot([createCorrection()])]) {
 JS
 ```
 
+### Four first visits at 883fd6d
+
+**Which Free 4 version should I inspect first?** The [mixed catalogue](../../test/integration/home/first-visit.test.ts) uses the test-only credit correction. The annual pick compares general-use Free 4 versions only. The examples assume 10 kW of solar and 32 kWh of usable battery capacity where owned. Both battery homes start on Balanced. [Changing strategy](../../test/plan-comparison.md#why-the-winter-choice-changes) can reverse the winter choice. The [quote](#agl-battery-rewards) has separate equipment and access checks.
+
+| Postcode 5000 | Free 4 pick | Free 4 annual estimate | AGL quote annual result | OVO standing Saturday refill |
+| --- | --- | ---: | --- | ---: |
+| Both systems | 704475 | $751.83 | $422.81 indicative | 9.3964 kWh |
+| Battery only | 704475 | $1,008.20 | Check access without solar | 3.9 kWh |
+| Solar only | 704473 | $2,478.41 | Requires a battery | 0 kWh |
+| Neither | 704473 | $2,591.40 | Both holds | 0 kWh |
+
+The [standing offer](#reviewed-daily-allowances) OVO1110158SRE3@EME supports a conditional split on 12 June 2027 even with the excess price missing. A zero refill can mean no battery or a grid veto. [FREELUNCH](#freelunch-hours) withholds the split for all four homes because its hours conflict. [Radian](#radian-weekends) has no Monday window. No result establishes permission or a bill.
+
+For the [step 4 comparison](../../ROADMAP.md#p9-household-engine-refactor), use the [portable selections](../../test/fixtures/archived.ts) at `883fd6d` in recurring, dated and subscription order. Build with `[createCorrection()]`, the separate `aglRewards()` quote and the [fixed instant](../../test/fixtures/home.ts) `2026-12-26T05:17:00Z`. Pass only that instant, postcode and ownership answers. The four complete `compareHome` results in table order, including all 48 keys per visit, had SHA-256 `5f60436be956a7af2590832b12a9ec39a42d0d9a2b94692809b6beedddf78eec` over UTF-8 `JSON.stringify(results)` before and after. This records equality for that selection. Use the independent household tests for correctness.
+
 ## Private build
 
 [observe](../ingest/credits.ts) verifies the detail digest and [six listing identity fields](../ingest/source.ts). For every selected revision, `reconcile` requires the same offer type, complete geography and effective instants in both sources. Compare the supplied fields exactly before applying defaults or testing distributor and postcode coverage. Missing required evidence, a one-sided end, disagreement or an invalid interval stops the build. When both omit the end, `effectiveTo: null` means no listed end. A valid interval stays available for replay. [compareHome](compare.ts) includes the start and excludes the end at the household decision instant. See the [Free 4 expiry case](../../audit/p9-classification.md#listing-agreement).

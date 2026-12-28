@@ -1,12 +1,13 @@
+import { zone } from './calendar.ts'
 import { clockSpans, minuteMs } from '../billing/clock.ts'
 import { priceUnits } from '../billing/money.ts'
 import type { SolarMaxVersion } from './catalogue.ts'
-import { inputFor, kWh, min, outputFor, sharedWindow, type household } from './day.ts'
+import { inputFor, kWh, min, middaySlot, outputFor, sharedWindow, type household } from './day.ts'
 
 // Half-hour slots on a repeated Adelaide day. Use the offset at midday
 // for timers after the DST change and at midnight for the preceding night.
 function shiftAt(utcMinute: number) {
-  const [span] = clockSpans(utcMinute, utcMinute + 1, 'LOCAL', 'Australia/Adelaide')
+  const [span] = clockSpans(utcMinute, utcMinute + 1, 'LOCAL', zone)
   return (span!.offset - 600) / 30
 }
 const time = (slot: number) =>
@@ -69,11 +70,11 @@ export function solarMaxDay(
   const shoulderLoad = g.shoulder
   // The winter timer can begin at 10:30. Keep the PV-only half hour
   // clear if it already has a surplus. Heating runs 11–15 regardless.
-  if (s.buy(21) === 'midday') room += f.tenTo11Room / 2n
-  for (let slot = 22; slot < 30; slot++) {
+  for (let slot = 21; slot < 30; slot++) {
     const band = s.buy(slot)
-    g[band] += f.midday / 8n
-    if (band === 'midday') room += f.room / 8n
+    const halfHour = middaySlot(f, slot)
+    g[band] += halfHour.house
+    if (band === 'midday') room += halfHour.room
   }
   const limit = v.freeWindow!.listedDailyKWh
   const window = sharedWindow(

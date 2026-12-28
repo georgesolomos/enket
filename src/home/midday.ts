@@ -1,6 +1,7 @@
 // Independent monthly day, general use only. The private replay checks the
 // revision, days and clock before passing local half-open hours to this rule.
 import { z } from 'zod'
+import { minuteOfDay } from '../billing/clock.ts'
 import {
   example,
   household,
@@ -14,6 +15,9 @@ import {
   firstTier,
   winterMiddayKW,
   type HomeRequest,
+  type Settings,
+  middaySlot,
+  storedSaleVeto,
 } from './day.ts'
 
 const time = z.string().regex(/^1[0-5]:(00|30)$|^16:00$/)
@@ -41,7 +45,7 @@ const pairAllowance = z
   ])
   .nullable()
 const load = z.number().nonnegative().max(6).multipleOf(0.01)
-const slot = (t: string) => Number(t.slice(0, 2)) * 2 + Number(t.slice(3)) / 30
+const slot = (t: string) => minuteOfDay(t) / 30
 const show = (value: bigint) => quantity(value, 1)
 
 export function juneCharging(
@@ -60,8 +64,17 @@ export function middayCharging(
   month: number,
   middayKW = winterMiddayKW,
 ) {
+  return chargingDay(example(request.parse(input)), hours, month, middayKW)
+}
+
+export function chargingDay(
+  settings: Settings,
+  hours: z.infer<typeof window>,
+  month: number,
+  middayKW = winterMiddayKW,
+) {
   const { assumedDailyKWh, ...local } = window.parse(hours)
-  const day = opportunity(input, local, month, middayKW)
+  const day = opportunity(settings, local, month, middayKW)
   return {
     ...day.facts,
     assumedDailyKWh,
@@ -71,12 +84,11 @@ export function middayCharging(
 }
 
 function opportunity(
-  input: HomeRequest,
+  settings: Settings,
   { from, until, timer }: z.infer<typeof hoursSchema>,
   month: number,
   middayKW: number,
 ) {
-  const settings = example(request.parse(input))
   const start = slot(timer?.from ?? from)
   const end = slot(timer?.until ?? until)
   const f = household(
@@ -89,15 +101,12 @@ function opportunity(
     room = 0n,
     timedRoom = 0n
   for (let i = slot(from); i < slot(until); i++) {
-    const heating = i >= 22 && i < 30
-    if (heating) house += f.midday / 8n
-    const available = heating
-      ? f.room / 8n
-      : (i < 22 ? f.tenTo11Room : f.shoulderRoom - f.tenTo11Room) / 2n
-    room += available
+    const halfHour = middaySlot(f, i)
+    house += halfHour.house
+    room += halfHour.room
     // A narrower timer limits only the refill. The house still draws
     // from the same tier throughout the whole tariff window.
-    if (i >= start && i < end) timedRoom += available
+    if (i >= start && i < end) timedRoom += halfHour.room
   }
   // House first over the entire window, even when an early charge could
   // take the first tier and leave later heating at the excess price.
@@ -150,7 +159,16 @@ export function junePair(
   inputAllowance: z.infer<typeof pairAllowance>,
   middayKW = winterMiddayKW,
 ) {
-  const day = opportunity(input, hoursSchema.parse(hours), 6, middayKW)
+  return chargingPair(example(request.parse(input)), hours, inputAllowance, middayKW)
+}
+
+export function chargingPair(
+  settings: Settings,
+  hours: z.infer<typeof hoursSchema>,
+  inputAllowance: z.infer<typeof pairAllowance>,
+  middayKW = winterMiddayKW,
+) {
+  const day = opportunity(settings, hoursSchema.parse(hours), 6, middayKW)
   const allowance = pairAllowance.parse(inputAllowance)
   if (!allowance) return { ...day.facts, allowance, conditional: null }
   const daily = 'dailyKWh' in allowance
@@ -188,7 +206,7 @@ const juneWindow = z.strictObject({
 
 export function juneDiversion(input: HomeRequest, hours: z.infer<typeof juneWindow>) {
   const { assumedDailyKWh, ...local } = juneWindow.parse(hours)
-  const day = opportunity(input, local, 6, winterMiddayKW)
+  const day = opportunity(example(request.parse(input)), local, 6, winterMiddayKW)
   const { settings, f, timedRoom, house } = day
   const facts = {
     ...local,
@@ -232,12 +250,11 @@ export function juneDiversion(input: HomeRequest, hours: z.infer<typeof juneWind
     deliveredToHomeKWh: show(outputFor(target)),
   }
   const direct = { ...home, directSolarKWh: '1' }
-  const reason =
-    settings.storedSales === 'decline' || settings.strategy === 'set-and-forget'
-      ? 'stored-sale-off'
-      : f.inputRoomAfterSolar < refill + kWh
-        ? 'storage-room'
-        : null
+  const reason = storedSaleVeto(settings)
+    ? 'stored-sale-off'
+    : f.inputRoomAfterSolar < refill + kWh
+      ? 'storage-room'
+      : null
   const evening = reason
     ? null
     : {

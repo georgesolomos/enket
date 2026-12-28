@@ -9,7 +9,7 @@ import { dodo } from './offers/dodo.ts'
 import { flowVersions } from './offers/flow.ts'
 import { four4free } from './offers/four4free.ts'
 import { originVersions } from './offers/origin.ts'
-import { amberStanding, originStanding, solarSharer } from './offers/solar-sharer.ts'
+import { amberStanding, originStanding, solarSharerOffers } from './offers/solar-sharer.ts'
 import { solarMax } from './offers/solarmax.ts'
 import { subscriptionOffer } from './offers/subscription.ts'
 import { seasonalStanding } from './offers/timer.ts'
@@ -44,23 +44,26 @@ export function datedInputs() {
   ].map(input)
 }
 
+// Keep the expanded replay order explicit. The ordered projection
+// contributes to the catalogue ID.
+function standing(...keys: (keyof typeof dailyFixtures)[]) {
+  return keys.map((key) => input(dailyOffer(dailyFixtures[key])))
+}
+
 export function studyDatedInputs() {
   return [
     ...datedInputs(),
-    input(dailyOffer(dailyFixtures.lumoSR)),
-    input(dailyOffer(dailyFixtures.globirdGeneral)),
+    ...standing('lumoSR', 'globirdGeneral'),
     input(freeLunch()),
-    input(dailyOffer(dailyFixtures.alintaGeneral)),
-    input(dailyOffer(dailyFixtures.powershopGeneral)),
-    input(dailyOffer(dailyFixtures.lumoSRCL)),
-    input(dailyOffer(dailyFixtures.lumoTUCL)),
-    input(dailyOffer(dailyFixtures.firstEnergyGeneral)),
-    input(dailyOffer(dailyFixtures.firstEnergyControlled)),
-    input(solarSharer('agl')),
-    input(solarSharer('aglSingle')),
-    input(solarSharer('aglTimed')),
-    input(solarSharer('ovo')),
-    input(solarSharer('ovoSingle')),
+    ...standing(
+      'alintaGeneral',
+      'powershopGeneral',
+      'lumoSRCL',
+      'lumoTUCL',
+      'firstEnergyGeneral',
+      'firstEnergyControlled',
+    ),
+    ...solarSharerOffers().map(input),
     input(originStanding()),
     input(amberStanding()),
     input(seasonalStanding()),

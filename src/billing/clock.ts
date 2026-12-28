@@ -3,6 +3,9 @@ import type { Window } from '../model.ts'
 export const minuteMs = 60_000
 export const iso = (minute: number) => new Date(minute * minuteMs).toISOString()
 
+export const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const
+export const minuteOfDay = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3))
+
 export function civilDay(date: string) {
   const weekday = new Date(date + 'T00:00:00Z').getUTCDay() || 7
   return { monthDay: date.slice(5), day: weekday as Window['days'][number] }

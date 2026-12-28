@@ -1,5 +1,5 @@
 import type { AdjustedVersion } from './catalogue.ts'
-import { kWh, min, outputFor, type household } from './day.ts'
+import { hourlyHouse, kWh, min, outputFor, type household } from './day.ts'
 
 type Sample = ReturnType<typeof household>
 
@@ -28,7 +28,7 @@ export function refill(v: AdjustedVersion, f: Sample) {
   if (!w && (f.midday > 0n || (f.needed > 0n && f.room > 0n)))
     return { hold: 'free-window' } as const
   // The current example has four identical hours of demand and generation.
-  const hours = Array.from({ length: 4 }, () => ({ house: f.midday / 4n, room: f.room / 4n }))
+  const hours = Array.from({ length: 4 }, () => ({ house: hourlyHouse(f), room: f.room / 4n }))
   const result = cappedRefill(
     hours,
     f.needed,

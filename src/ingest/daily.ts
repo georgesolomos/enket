@@ -1,12 +1,12 @@
 import { z } from 'zod'
 import { dailyEndpoint, type DailyVersion } from '../home/catalogue.ts'
 import { dailyProfile } from '../home/daily.ts'
-import { extract, missingUnit, zero, type Band } from '../interpret/bands.ts'
+import { extract, missingUnit, type Band } from '../interpret/bands.ts'
 import { interpret } from '../interpret/rules.ts'
 import type { Selection } from './catalogue.ts'
 import type { Observation } from './credits.ts'
 import { canonical, hash } from './store.ts'
-import { daily, singleRate } from './windows.ts'
+import { noonSchedule } from './windows.ts'
 
 // Lumo requires a separate primary-load review. Do not extrapolate dated
 // wording or a changed load restriction to both days.
@@ -108,6 +108,60 @@ function fixedOffer(o: Observation, pin: string | undefined): DailyVersion['fixe
   }
 }
 
+type Profile = ReturnType<typeof dailyProfile>
+
+function checkEligibility(
+  eligibility: unknown,
+  profile: Profile,
+  accessReview: Reviews['accessReview'],
+) {
+  if (profile?.eligibility === 'reviewed-other') {
+    // The revision supplies the check to display. A changed OTHER condition
+    // cannot borrow that interpretation or lose an additional requirement.
+    if (
+      !other.safeParse(eligibility).success ||
+      !accessReview ||
+      accessReview.additionalRequirements.length !== 0 ||
+      hash(canonical(eligibility)) !== accessReview.eligibilitySha256
+    )
+      throw Error('Unreviewed access conditions')
+  } else {
+    if (accessReview) throw Error('Unexpected access review')
+    const requiresMeter = profile?.eligibility === 'existing-smart-meter'
+    if (requiresMeter ? !smartMeter.safeParse(eligibility).success : eligibility !== undefined)
+      throw Error('Unreviewed daily requirements or schedule')
+  }
+}
+
+function separateCircuits(source: unknown, profile: Profile) {
+  // Publish common dates only when every separate block agrees with the
+  // reviewed bounds. Never use those dates as the general offer interval.
+  const expected = profile?.controlledLoadTypes
+  const dates = profile?.controlledLoadDates
+  const circuits = z
+    .array(
+      z.object({
+        rateBlockUType: z.enum(['singleRate', 'timeOfUseRates']),
+        startDate: z.string().optional(),
+        endDate: z.string().optional(),
+      }),
+    )
+    .default([])
+    .refine(
+      (blocks) =>
+        !expected ||
+        (blocks.length === expected.length &&
+          blocks.every(
+            (b, i) =>
+              b.rateBlockUType === expected[i] &&
+              b.startDate === dates?.from &&
+              b.endDate === dates?.through,
+          )),
+    )
+    .parse(source)
+  return { controlledLoadBlocks: circuits.length, ...(dates && { controlledLoadDates: dates }) }
+}
+
 export function dailyTerms(
   observation: Observation,
   controlledLoad: boolean,
@@ -137,54 +191,23 @@ export function dailyTerms(
   const fixed = screened ? fixedOffer(observation, reviews.fixedPriceSha256) : undefined
   // Recover the listed schedule even on a hold, without publishing a split.
   const { bands, issues } = screened ? extract(c, 'import') : i.imports
-  const period = c.tariffPeriod[0]!
-  const eligibility = c['eligibility']
-  if (profile?.eligibility === 'reviewed-other') {
-    // The revision supplies the check to display. A changed OTHER condition
-    // cannot borrow that interpretation or lose an additional requirement.
-    if (
-      !other.safeParse(eligibility).success ||
-      !accessReview ||
-      accessReview.additionalRequirements.length !== 0 ||
-      hash(canonical(eligibility)) !== accessReview.eligibilitySha256
-    )
-      throw Error('Unreviewed access conditions')
-  } else {
-    if (accessReview) throw Error('Unexpected access review')
-    const requiresMeter = endpoint === 'alinta' || endpoint === 'covau' || endpoint === 'powershop'
-    if (requiresMeter ? !smartMeter.safeParse(eligibility).success : eligibility !== undefined)
-      throw Error('Unreviewed daily requirements or schedule')
-  }
-  const [first, tail, extra] = bands.find((b) => daily(b.windows, '12:00-14:59'))?.rates ?? []
-  const shoulder = bands.find((b) => daily(b.windows, '10:00-11:59', '15:00-15:59'))
+  checkEligibility(c['eligibility'], profile, accessReview)
+  const schedule = noonSchedule(c, bands)
   const named = rule?.namedExcess
   if (
-    !shoulder ||
+    !schedule ||
     i.vpp.participation !== 'not-indicated' ||
     (i.clock !== 'LOCAL' && i.clock !== 'AEST') ||
-    c.tariffPeriod.length !== 1 ||
-    period['timeZone'] !== undefined ||
-    period['singleRate'] !== undefined ||
-    period['demandCharges'] !== undefined ||
-    // An incomplete named excess rate cannot invalidate a separately
-    // supported quantity. Keep the full schedule and all other units strict.
+    // An incomplete named excess price need not hold the quantity.
     issues.some(
-      (issue) => !named || issue.path !== shoulder.path || issue.reason !== missingUnit,
+      (issue) => !named || issue.path !== schedule.shoulder.path || issue.reason !== missingUnit,
     ) ||
-    bands.length !== 4 ||
+    (!named && !schedule.shoulderPrice) ||
     bands.some((b) => b.period !== (rule?.period ?? 'P1D')) ||
-    shoulder.rates.some((r) => Number(r.unitPrice) <= 0) ||
-    (!named && (shoulder.rates.length !== 1 || shoulder.rates[0]!.volume !== undefined)) ||
-    ![singleRate(bands, '00:00-05:59'), singleRate(bands, '06:00-09:59', '16:00-23:59')].every(
-      (p) => Number(p) > 0,
-    ) ||
-    !first ||
-    !zero(first.unitPrice) ||
-    extra ||
-    (rule && (first.volume ?? null) !== rule.listedBlockKWh) ||
-    (tail && (tail.volume !== undefined || tail.unitPrice !== shoulder.rates[0]!.unitPrice))
+    (rule && (schedule.first.volume ?? null) !== rule.listedBlockKWh)
   )
     throw Error('Unreviewed daily requirements or schedule')
+  const { period, first, tail, shoulder } = schedule
 
   // Bind the complete array to the reviewed revision and area. A market
   // review identifies a contradiction only. Neither set of hours wins.
@@ -197,10 +220,9 @@ export function dailyTerms(
       : reviewed && disputedHours.safeParse(incentives).success
         ? { reason: 'conflicting-hours', incentiveFrom: '11:00', incentiveUntil: '14:00' }
         : { reason: 'unverified-hours' }
-  const supported =
-    endpoint === 'lumo'
-      ? primaryLoad.safeParse(incentives).success && reviewed
-      : incentives === undefined
+  const supported = profile?.primaryLoadReview
+    ? primaryLoad.safeParse(incentives).success && reviewed
+    : incentives === undefined
   const listedDailyKWh = !rule && first.volume === 24 ? 24 : null
   // The review covers the complete capture, including restrictions and
   // incentive wording. A stale review can never fall back to a listed split.
@@ -236,39 +258,13 @@ export function dailyTerms(
         ? 'shared-daily-house-first'
         : null,
   }
-  // Publish common dates only when every separate block agrees with the
-  // reviewed bounds. Never use those dates as the general offer interval.
-  const expected = profile?.controlledLoadTypes
-  const dates = profile?.controlledLoadDates
-  const circuits = z
-    .array(
-      z.object({
-        rateBlockUType: z.enum(['singleRate', 'timeOfUseRates']),
-        startDate: z.string().optional(),
-        endDate: z.string().optional(),
-      }),
-    )
-    .default([])
-    .refine(
-      (blocks) =>
-        !expected ||
-        (blocks.length === expected.length &&
-          blocks.every(
-            (b, i) =>
-              b.rateBlockUType === expected[i] &&
-              b.startDate === dates?.from &&
-              b.endDate === dates?.through,
-          )),
-    )
-    .parse(c['controlledLoad'])
   return {
     family: 'daily-24kWh' as const,
     ...(fixed !== undefined && { fixedOffer: fixed }),
     endpoint,
     offerType,
     controlledLoad,
-    controlledLoadBlocks: circuits.length,
-    ...(dates && { controlledLoadDates: dates }),
+    ...separateCircuits(c['controlledLoad'], profile),
     meterTypes: z.array(z.string()).parse(c['meterTypes']),
     freeWindow,
   }

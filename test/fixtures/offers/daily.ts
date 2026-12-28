@@ -15,17 +15,42 @@ export type DailyFixture = {
   primaryLoadSha256?: string
 }
 
+const alinta = {
+  calendarYear: true,
+  existingSmartMeter: true,
+  endpoint: 'alinta',
+  start: '2026-07-09',
+  tail: '0.17876',
+} as const
+const globird = {
+  endpoint: 'globird',
+  start: '2026-07-03',
+  end: '2027-06-30',
+  tail: '0.178756',
+} as const
+const lumo = {
+  endpoint: 'lumo',
+  start: '2026-12-15',
+  tail: '0.17875',
+} as const
+const powershop = {
+  existingSmartMeter: true,
+  endpoint: 'powershop',
+  start: '2026-12-10',
+  tail: '0.178756',
+} as const
+const firstEnergy = {
+  endpoint: '1st-energy',
+  calendarYear: true,
+  tail: '0.17875',
+} as const
 // Reduced standing offers. Keep the exact noon tail and use illustrative
 // positive rates elsewhere. Each separate circuit stays outside general use.
 export const discoveryDailyFixtures = {
   alinta: {
-    calendarYear: true,
-    existingSmartMeter: true,
-    endpoint: 'alinta',
+    ...alinta,
     planId: 'ALI1138361SRE2@EME',
     lastUpdated: '2026-07-09T05:07:16.178Z',
-    start: '2026-07-09',
-    tail: '0.17876',
     blocks: 3,
   },
   covau: {
@@ -48,30 +73,22 @@ export const discoveryDailyFixtures = {
     blocks: 0,
   },
   globird: {
-    endpoint: 'globird',
+    ...globird,
     planId: 'GLO1128317SRE2@EME',
     lastUpdated: '2026-07-03T07:56:30.462Z',
-    start: '2026-07-03',
-    end: '2027-06-30',
-    tail: '0.178756',
     blocks: 1,
   },
   lumo: {
-    endpoint: 'lumo',
+    ...lumo,
     planId: 'LUM1116702SRE3@EME',
     lastUpdated: '2026-12-14T14:05:26.023Z',
     primaryLoadSha256: 'c982deef26b32449a2d70ed034c9de16e50447bc802b873717e5cf3aebe4a6f7',
-    start: '2026-12-15',
-    tail: '0.17875',
     blocks: 0,
   },
   powershop: {
-    existingSmartMeter: true,
-    endpoint: 'powershop',
+    ...powershop,
     planId: 'PSH1221650SRE1@EME',
     lastUpdated: '2026-12-09T14:05:25.109Z',
-    start: '2026-12-10',
-    tail: '0.178756',
     blocks: 1,
   },
 } as const satisfies Record<string, DailyFixture>
@@ -79,79 +96,59 @@ export const discoveryDailyFixtures = {
 export const dailyFixtures = {
   ...discoveryDailyFixtures,
   firstEnergyGeneral: {
-    endpoint: '1st-energy',
+    ...firstEnergy,
     planId: '1ST1123336SRE1@EME',
     lastUpdated: '2026-06-30T14:06:55.093Z',
     start: '2026-07-01',
-    calendarYear: true,
-    tail: '0.17875',
     blocks: 0,
   },
   firstEnergyControlled: {
-    endpoint: '1st-energy',
+    ...firstEnergy,
     planId: '1ST1166240SRE1@EME',
     circuitDates: { startDate: '2026-01-01', endDate: '2026-12-31' },
     lastUpdated: '2026-09-08T05:03:22.533Z',
     start: '2026-09-08',
-    calendarYear: true,
-    tail: '0.17875',
     blocks: 1,
   },
   alintaGeneral: {
-    calendarYear: true,
-    existingSmartMeter: true,
-    endpoint: 'alinta',
+    ...alinta,
     planId: 'ALI1138360SRE2@EME',
     lastUpdated: '2026-07-09T05:07:16.348Z',
-    start: '2026-07-09',
-    tail: '0.17876',
     blocks: 0,
   },
   globirdGeneral: {
-    endpoint: 'globird',
+    ...globird,
     planId: 'GLO1128316SRE2@EME',
     lastUpdated: '2026-07-03T07:56:30.474Z',
-    start: '2026-07-03',
-    end: '2027-06-30',
-    tail: '0.178756',
     blocks: 0,
   },
   lumoSR: {
-    endpoint: 'lumo',
+    ...lumo,
     planId: 'LUM1116704SRE3@EME',
     lastUpdated: '2026-12-14T14:05:26.573Z',
     primaryLoadSha256: '171a63e8590c72513f0ba9851db4ab2b7ea0f817b920141e365057f5e20c3b82',
-    start: '2026-12-15',
-    tail: '0.17875',
     blocks: 0,
   },
   lumoSRCL: {
-    endpoint: 'lumo',
+    ...lumo,
     planId: 'LUM1116703SRE3@EME',
     circuitDates: { startDate: '2024-10-31', endDate: '9999-12-31' },
     lastUpdated: '2026-12-14T14:05:25.554Z',
     primaryLoadSha256: '1c092f8d82ff3d61b00fdb2f0f98ef1262b15e9f806fd9b0923c80782b0a7934',
-    start: '2026-12-15',
-    tail: '0.17875',
     blocks: 1,
   },
   lumoTUCL: {
-    endpoint: 'lumo',
+    ...lumo,
     planId: 'LUM1116705SRE3@EME',
     circuitDates: { startDate: '2024-07-01', endDate: '9999-12-31' },
     lastUpdated: '2026-12-14T14:05:25.806Z',
     primaryLoadSha256: 'f5afd59b80aeece5f53930ab8d756767b930db23061654d3ffdb035fc9a44eb0',
-    start: '2026-12-15',
-    tail: '0.17875',
     blocks: 3,
   },
   powershopGeneral: {
-    existingSmartMeter: true,
-    endpoint: 'powershop',
+    ...powershop,
     planId: 'PSH1221614SRE1@EME',
     lastUpdated: '2026-12-09T14:05:24.322Z',
-    start: '2026-12-10',
-    tail: '0.178756',
     blocks: 0,
   },
 } as const satisfies Record<string, DailyFixture>

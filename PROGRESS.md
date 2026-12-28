@@ -1,18 +1,18 @@
 # Enket checkpoint · 28 December 2026
 
-**P9 is active.** [Step 3](ROADMAP.md#p9-delivery-order) is complete. The [ENGIE SRE2 pair](src/home/README.md#engie-seasonal-timers) now compares two timers with the free split held. Pause offer additions for the [step 4 household engine refactor](ROADMAP.md#p9-household-engine-refactor).
+**P9 is active.** [Step 4](ROADMAP.md#p9-household-engine-refactor) is complete. The [four first visits](src/home/README.md#four-first-visits-at-883fd6d) retain the same choices, conditions, holds and amounts as `883fd6d`. No offer, price, permission or release change.
 
 ## Next steps
 
-**Can all four homes still make the same choices after the refactor?** Use the commit containing this checkpoint, `Compare ENGIE standing timers and hold disputed free hours`, as the baseline. Record its hash before editing.
+**Can a CovaU household with controlled load use the same June battery timer as a general-use home?** Start [step 5](ROADMAP.md#p9-delivery-order) with the [standing variation COV1165753SRE1](audit/p9-classification.md#same-noon-calculation--32-remaining-of-38). It remains audit-only.
 
-1. Capture complete results for all four first visits on identical portable inputs. Start from the mixed catalogue in [test/browser.mjs](test/browser.mjs) and the [four journeys](test/plan-comparison.md#four-household-acceptance-cases). Include the quote, Free 4 picks, conditions, vetoes, amounts and holds by revision. Preserve invalid catalogue cases separately.
-2. Follow the [refactor block](ROADMAP.md#p9-household-engine-refactor) in one behaviour-preserving milestone. Trace [daily projection](src/ingest/daily.ts), [reviewed facts](src/home/daily.ts), [dated actions](src/home/dated.ts) and [recurring results](src/home/compare.ts). Separate common checks from product restrictions. Keep independent expectations, clock checks and distinct energy allocations.
-3. Compare complete before and after results. Run [required checks](TESTING.md#running-the-checks) and [private replays](TESTING.md#private-replays). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both. A refresh cannot reproduce either archive. Record retained duplication and any verification gaps before step 5.
+1. Check the exact SA Power Networks listing and detail in `.enket/p8a3/` against COV1117999SRE1. Verify revision, dates, meter and access terms, fixed AEST, three timed circuit blocks and the allowance before reusing the [daily profile](src/home/daily.ts). Keep circuit demand out of general use. Reconcile decision-changing discrepancies against current primary sources.
+2. If supported, add the exact reference, [reduced fixture](test/fixtures/offers/daily.ts), [independent expectations](test/integration/home/daily.test.ts) and [expanded selection](test/fixtures/archived.ts). Measure [upkeep](audit/p9-classification.md#measuring-upkeep) separately from review. Preserve the frozen discovery and SA study populations.
+3. Run [checks and replays](TESTING.md#running-the-checks). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both. A live refresh cannot recreate either archive.
 
 ## Current implementation
 
-[Result version 20](src/home/README.md#compatibility) adds `exampleKind: 'timer'`. The [portable pilot](test/fixtures/archived.ts) has **19 recurring revisions**, two without recognised windows, plus the dated and unsupported rows below. Exclude the separate AGL Battery Rewards quote from archive counts.
+[Result version 20](src/home/README.md#compatibility) still uses `home-20` and `adelaide-20`. The [portable pilot](test/fixtures/archived.ts) has **19 recurring revisions**, two without recognised windows, plus the dated and unsupported rows below. Exclude the separate AGL Battery Rewards quote from archive counts.
 
 | Population | Explained outcomes |
 | --- | --- |
@@ -28,10 +28,14 @@ The [ENGIE review](audit/sapn/study.md#engie-sre2-hours-review) found no reconci
 
 [Amber](src/home/README.md#amber-fixed-standing) still needs smart-meter eligibility and billing frequency confirmed. Future X sign-off, SolarMax clock and tier order, OVO fair use and ZEROHERO resets remain open. See [P9 exit criteria](ROADMAP.md#evidence-and-exit-criteria) before declaring the phase complete.
 
-## Verification
+## Step 4 engineering and verification
 
-For the step 3 change on `11a24fa`, Node 26.15.1 passed `check` including all 766 tests and the Free 4 probe. Coverage passed at 98.77% lines and 97.34% branches. The 46 seasonal, midday, timer and Solar Sharer tests passed with seed 47 in Adelaide, New York and UTC. Node and Chromium matched 125 household comparisons and the other worker checks, including rejection of a changed timer. Chromium ran outside the command sandbox with browser sandboxing enabled.
+The [engine](ARCHITECTURE.md#household-comparison) now separates access, arithmetic and results. One shared noon schedule check serves Dodo and the dated offers. Five more groups share reviewed conditions across 12 of the 22 daily revisions. Each retains its own identity and circuit facts. The [reduced fixtures](test/fixtures/offers/daily.ts) share setup independently. Four new first-visit tests and one extra worker case cover the mixed selection. Zero new revisions, review pins or changes to independent worked amounts. No live offer review.
 
-Both private archives were available. Discovery, national counts, matrix, frozen study, historical join and expanded replay passed. Live checks covered the SRE2 listings, details and linked primary sources only. No prototype changes, page or isolated correction rerun, manual visual review, hosted CI or deployment.
+Keep separate allocation rules for uniform monthly hours, shifted SolarMax bands and narrower dated timers. They share slot quantities where equivalent. The private minute joins, local clock expectations, worker validation and literal test expectations remain independent. Reviewed facts still require a rebuild. The [consumer API and second network](ROADMAP.md#p9-delivery-order) remain ahead.
 
-> Continue Enket P9 step 4. Follow AGENTS.md and capture the four household baselines at the ENGIE commit before refactoring the engine.
+On Node 26.15.1 the step 4 tree matched the clean `883fd6d` portable inputs, projection, all four complete results and all 125 original worker-suite household outputs byte for byte. Four invalid inputs and their validation issues matched separately. Local captures are under `.enket/p9-step4/883fd6d/` and `.enket/p9-step4/after/`. Two Dodo boundary tests caught stale derived demand during refactoring. The first hour now follows the supplied load and both tests pass unchanged.
+
+`check` passed 770 tests and the Free 4 probe. Coverage passed at 98.78% lines and 97.30% branches. All 427 household, seasonal audit and comparison window tests passed with seed 47 in Adelaide, New York and UTC. Node and Chromium matched 126 household comparisons, rejected all four invalid catalogues and passed the other worker checks. Chromium ran outside the command sandbox with browser sandboxing enabled. Both archives were available. Discovery, national counts, matrix, frozen study, historical join and expanded replay passed. No prototype changes, page or separate prototype correction rerun, manual visual review, hosted CI or deployment.
+
+> Continue Enket P9 step 5. Follow AGENTS.md and check CovaU COV1165753SRE1 against the general-use standing offer before adding it.

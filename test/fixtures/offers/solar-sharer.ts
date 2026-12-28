@@ -35,6 +35,10 @@ const revisions = {
   ],
 } as const
 
+export function solarSharerOffers() {
+  return (Object.keys(revisions) as (keyof typeof revisions)[]).map(solarSharer)
+}
+
 export function solarSharer(name: keyof typeof revisions) {
   const [planId, lastUpdated, blocks, review] = revisions[name]
   const agl = name === 'agl' || name === 'aglSingle' || name === 'aglTimed'

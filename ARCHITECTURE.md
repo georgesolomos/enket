@@ -35,16 +35,18 @@ The [parity harness](test/browser.mjs) builds reduced catalogues in Node and sen
 
 **Trust and versioning.** A revision key binds endpoint, plan ID, update, network, postcode and detail digest. A correction can change the catalogue ID while leaving that key intact. The consumer checks the ID format without recomputing the content hash. Supply a trusted application catalogue only. A household file cannot authorise a rate or replace the catalogue.
 
+Dodo and the dated noon offers share [four-band schedule validation](src/ingest/windows.ts). [Recurring Dodo](src/ingest/dodo.ts) needs ordered purchase prices. The [dated projection](src/ingest/daily.ts) checks the reviewed period, eligibility, incentives and separate circuits. A missing named excess price can leave a reviewed quantity intact.
+
 The [daily lookup](src/home/daily.ts) admits multiple reviewed revisions per endpoint. The earlier singleton could lose a circuit variant. Reviewed facts still ship in worker code. Rebuild the catalogue and worker together when membership changes. See [current compatibility](src/home/README.md#compatibility) and [why moving these checks awaits trusted releases](audit/p9-review.md#daily-revision-migration).
 
 ## Household comparison
 
-[compareHome](src/home/compare.ts) takes a catalogue and [local request](src/home/day.ts). The decision instant filters offers using an inclusive start and exclusive end. A postcode outside the pilot returns unsupported coverage. Example dates independently determine which tariffs and allowances apply. Keep fixed AEST, Adelaide civil time and seasonal tariff changes distinct.
+[compareHome](src/home/compare.ts) takes a catalogue and [local request](src/home/day.ts). The decision instant filters offers using an inclusive start and exclusive end. A postcode outside the pilot returns unsupported coverage. The [pilot calendar](src/home/calendar.ts) uses the local decision date for recurring credits. A dated action needs a complete contract day inside the revision before its hours are converted to a household timer. Keep fixed AEST, Adelaide civil time and seasonal tariff changes distinct.
 
 Read each version by its result kind before using amounts.
 
-- **Recurring** comparisons use monthly example days. Seasonal means and supported annual examples describe a repeating energy balance. They cannot establish chronological dispatch.
-- **[Dated examples](src/home/dated.ts)** compare charging or surplus sales on specific dates. Never annualise them. In [midday charging](src/home/midday.ts), a narrower battery timer leaves the house's full window share intact. The [seasonal timer comparison](src/home/README.md#engie-seasonal-timers) keeps the regional reference separate from any reviewed entitlement. Conflicting hours can support a hardware comparison while the free split stays held.
+- **Recurring** comparisons separate [access checks and exclusions](src/home/access.ts), [exact seasonal and annual costs](src/home/season.ts) and [result construction](src/home/recurring.ts). Free 4 picks use unrounded totals. Seasonal means and supported annual examples describe a repeating energy balance. They cannot establish chronological dispatch.
+- **[Dated examples](src/home/dated.ts)** compare charging or surplus sales on specific dates. Never annualise them. The [monthly day](src/home/day.ts) supplies half-hour demand and charging room to both [SolarMax](src/home/solarmax.ts) and dated timers. In [midday charging](src/home/midday.ts), a narrower battery timer leaves the house's full window share intact. The [seasonal timer comparison](src/home/README.md#engie-seasonal-timers) keeps the regional reference separate from any reviewed entitlement. Conflicting hours can support a hardware comparison while the free split stays held.
 - **[Managed subscriptions](src/home/subscription.ts)** explain why a usage calculation is unsupported. They remain inspectable.
 - **[Supplementary quote](src/home/README.md#agl-battery-rewards)** has its own result outside archived revisions. The Free 4 suggestion compares versions within that family. It cannot establish eligibility.
 

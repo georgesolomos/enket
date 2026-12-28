@@ -83,6 +83,14 @@ export function example(q: Input) {
   }
 }
 
+export type Settings = ReturnType<typeof example>
+
+export function storedSaleVeto(settings: Settings) {
+  if (settings.storedSales === 'decline') return 'declined'
+  if (settings.strategy === 'set-and-forget') return 'set-and-forget'
+  return null
+}
+
 // Repeating monthly day. Store only for the evening and following night.
 // Keep spare solar separate from all grid charging.
 export function household(
@@ -116,12 +124,11 @@ export function household(
       BigInt(6 - sharedSaleSlots) * min(limit, inverter)) /
     2n
   const available = min(saleRoom, outputFor(min(surplus - solarCharge, inputRoom - solarCharge)))
-  const offered =
-    e.storedSales === 'decline' || e.strategy === 'set-and-forget'
-      ? 0n
-      : e.strategy === 'maximise-earnings'
-        ? available
-        : available / 2n
+  const offered = storedSaleVeto(e)
+    ? 0n
+    : e.strategy === 'maximise-earnings'
+      ? available
+      : available / 2n
   return {
     available,
     offered,
@@ -142,6 +149,17 @@ export function household(
   }
 }
 type Day = ReturnType<typeof household>
+
+// One hour of household imports in the uniform 11:00–15:00 block.
+export const hourlyHouse = (f: Day) => f.midday / 4n
+
+// Local half hours from 10:00 to 16:00. The tariff determines which
+// slots share an allowance and which still incur a purchase.
+export function middaySlot(f: Day, slot: number) {
+  if (slot >= 22 && slot < 30) return { house: f.midday / 8n, room: f.room / 8n }
+  const room = slot < 22 ? f.tenTo11Room : f.shoulderRoom - f.tenTo11Room
+  return { house: 0n, room: room / 2n }
+}
 
 export function creditFor(direct: bigint, price: string) {
   return direct * priceUnits(price)! * 10n
@@ -229,7 +247,7 @@ export function day(
   // first hour at shoulder price and share only the last three.
   const dodo = v.family === 'dodo'
   const noon = v.family === 'zerohero' || dodo
-  const before = noon ? f.midday / 4n : 0n
+  const before = noon ? hourlyHouse(f) : 0n
   const room = noon ? (f.room * 3n) / 4n : f.room
   const listedTier = noon || v.family === 'four4free'
   let limit: number | null = v.family === 'free4' ? v.fairUseExampleKWh : null

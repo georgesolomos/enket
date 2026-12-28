@@ -315,6 +315,7 @@ const mixed = buildCatalogue(
 )
 for (const request of [
   batteryOnly,
+  { ...batteryOnly, home: { ...batteryOnly.home, battery: false } },
   both,
   { ...both, home: { ...both.home, battery: false } },
   { ...both, storedSales: 'decline' },
