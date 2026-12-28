@@ -197,36 +197,52 @@ describe('Lumo general-use references', () => {
   }
 })
 
-describe('GloBird general and controlled versions', () => {
-  const general = dailyFixtures.globirdGeneral
-  const controlled = dailyFixtures.globird
+for (const { general, controlled, plainId, controlledId, plainUpdate, controlledUpdate } of [
+  {
+    general: dailyFixtures.alintaGeneral,
+    controlled: dailyFixtures.alinta,
+    plainId: 'ALI1138360SRE2@EME',
+    controlledId: 'ALI1138361SRE2@EME',
+    plainUpdate: '2026-07-09T05:07:16.348Z',
+    controlledUpdate: '2026-07-09T05:07:16.178Z',
+  },
+  {
+    general: dailyFixtures.globirdGeneral,
+    controlled: dailyFixtures.globird,
+    plainId: 'GLO1128316SRE2@EME',
+    controlledId: 'GLO1128317SRE2@EME',
+    plainUpdate: '2026-07-03T07:56:30.474Z',
+    controlledUpdate: '2026-07-03T07:56:30.462Z',
+  },
+]) {
+  describe(general.endpoint + ' general and controlled versions', () => {
+    for (const [first, second] of [
+      [general, controlled],
+      [controlled, general],
+    ] as const) {
+      it('shares the refill but isolates the circuit check with ' + first.planId + ' first', () => {
+        const catalogue = createCatalogue(dailyOffer(first), dailyOffer(second))
+        const result = compareHome(catalogue, createRequest({ home: batteryOnly }))
+        const rows = Object.values(result.versions)
+        const plain = rows.find((r) => r.facts.planId === plainId)
+        const ctl = rows.find((r) => r.facts.planId === controlledId)
 
-  for (const [first, second] of [
-    [general, controlled],
-    [controlled, general],
-  ] as const) {
-    it('shares the refill but isolates the circuit check with ' + first.planId + ' first', () => {
-      const catalogue = createCatalogue(dailyOffer(first), dailyOffer(second))
-      const result = compareHome(catalogue, createRequest({ home: batteryOnly }))
-      const rows = Object.values(result.versions)
-      const plain = rows.find((r) => r.facts.planId === 'GLO1128316SRE2@EME')
-      const ctl = rows.find((r) => r.facts.planId === 'GLO1128317SRE2@EME')
+        assert.ok(plain && 'datedExamples' in plain && plain.exampleKind === 'charging')
+        assert.ok(ctl && 'datedExamples' in ctl && ctl.exampleKind === 'charging')
+        assert.equal(plain.facts.lastUpdated, plainUpdate)
+        assert.equal(ctl.facts.lastUpdated, controlledUpdate)
+        assert.equal(plain.checks.includes('controlled-load'), false)
+        assert.equal(ctl.checks.includes('controlled-load'), true)
+        assert.deepEqual(plain.datedExamples, ctl.datedExamples)
+      })
 
-      assert.ok(plain && 'datedExamples' in plain && plain.exampleKind === 'charging')
-      assert.ok(ctl && 'datedExamples' in ctl && ctl.exampleKind === 'charging')
-      assert.equal(plain.facts.lastUpdated, '2026-07-03T07:56:30.474Z')
-      assert.equal(ctl.facts.lastUpdated, '2026-07-03T07:56:30.462Z')
-      assert.equal(plain.checks.includes('controlled-load'), false)
-      assert.equal(ctl.checks.includes('controlled-load'), true)
-      assert.deepEqual(plain.datedExamples, ctl.datedExamples)
-    })
-
-    it('rejects ' + first.planId + ' with the other version’s circuit', () => {
-      const crossed = dailyOffer({ ...first, blocks: second.blocks })
-      assert.throws(() => createCatalogue(crossed), /Invalid input/)
-    })
-  }
-})
+      it('rejects ' + first.planId + ' with the other version’s circuit', () => {
+        const crossed = dailyOffer({ ...first, blocks: second.blocks })
+        assert.throws(() => createCatalogue(crossed), /Invalid input/)
+      })
+    }
+  })
+}
 
 describe('Daily access and limits', () => {
   it('keeps meter lists, separate circuits, prices and conditions with their revisions', () => {
@@ -238,6 +254,12 @@ describe('Daily access and limits', () => {
     const meters = ['Type 4', 'Type 4a']
     const withFive = [...meters, 'Type 5']
     const expected = {
+      'ALI1138360SRE2@EME': [
+        withFive,
+        0,
+        '0.17876',
+        ['smart-meter', 'network-tariff', 'contract', 'qualifications'],
+      ],
       'ALI1138361SRE2@EME': [
         withFive,
         3,
@@ -267,7 +289,7 @@ describe('Daily access and limits', () => {
         ['smart-meter', 'network-tariff', 'qualifications'],
       ],
     } as const
-    assert.equal(Object.keys(result.versions).length, 8)
+    assert.equal(Object.keys(result.versions).length, 9)
     assert.deepEqual(result.free4, { period: 'review', keys: [] })
     for (const [planId, [types, blocks, tail, checks]] of Object.entries(expected)) {
       const version = catalogue.versions.find((v) => v.planId === planId)
@@ -314,12 +336,13 @@ describe('Daily access and limits', () => {
     const catalogue = createCatalogue(...Object.values(dailyFixtures).map(dailyOffer))
     const before = compareHome(catalogue, createRequest({ at: '2027-06-29T23:59:59.999Z' }))
     const end = compareHome(catalogue, createRequest({ at: '2027-06-30T00:00:00Z' }))
-    assert.equal(Object.keys(before.versions).length, 8)
+    assert.equal(Object.keys(before.versions).length, 9)
     assert.deepEqual(
       Object.values(end.versions)
         .map((r) => r.facts.planId)
         .sort(),
       [
+        'ALI1138360SRE2@EME',
         'ALI1138361SRE2@EME',
         'COV1117999SRE1@EME',
         'LUM1116702SRE3@EME',

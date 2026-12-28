@@ -61,7 +61,7 @@ The catalogue API consists of static public files. The household comparison API 
 
 #### P9 delivery order
 
-The [architecture assessment](audit/p9-review.md) led to [19 priorities](audit/p9-classification.md#review-of-the-19-priorities). Classification, the daily lookup refactor and the two individual additions are complete. The [measured results](audit/sapn/study.md#review-effort-for-daily-additions) support reusing the engine. Use the following order for the remaining work.
+The [architecture assessment](audit/p9-review.md) led to [19 priorities](audit/p9-classification.md#review-of-the-19-priorities). Classification and the daily lookup refactor are complete. The [three measured additions](audit/sapn/study.md#review-effort-for-daily-additions) reused the existing calculation. Use the following order for the remaining work.
 
 1. **Preserve access conditions before admitting more revisions.** The [Flow EV checks](audit/p9-classification.md#flow-access-review), [listing agreement checks](audit/p9-classification.md#listing-agreement) and [Lumo incentive review](audit/p9-classification.md#lumo-incentive-review) are in place. Bind decisions to reviewed evidence and recheck changed restrictions. Keep these fixes separate from adding offers.
 2. **Explain partial outcomes.** The [FREELUNCH example](src/home/README.md#freelunch-hours) shows a physical limit and explains why the split is held. The [managed ENGIE subscriptions](audit/p9-classification.md#managed-subscription-review) remain visible with an unsupported calculation. Invalid catalogues still fail validation. Keep missing prices, absent allowances, unknown access, exclusions and genuine zeroes distinct. Allow several independent questions per revision.
@@ -115,6 +115,6 @@ Set measurable budgets for catalogue size, time to first comparison, worker memo
 
 ## Effort and open decisions
 
-No launch date is set. The pre-P8 estimate predates the nationwide scope and expanded household journeys. Use the [measured additions](audit/sapn/study.md#review-effort-for-daily-additions) to separate reusable engineering, per-revision work and evidence review. Two familiar revisions cannot predict national review throughput. Re-estimate after representative networks, coverage targets and publishing costs are known.
+No launch date is set. The pre-P8 estimate predates the nationwide scope and expanded household journeys. Use the [measured additions](audit/sapn/study.md#review-effort-for-daily-additions) to separate reusable engineering, per-revision work and evidence review. These familiar revisions cannot predict national review throughput. Re-estimate after representative networks, coverage targets and publishing costs are known.
 
 Choose the hosting provider, release format and performance budgets before launch. Keep AGL Battery Rewards a [partial lead](audit/coverage/README.md#first-supplementary-lead). Accounts, Home Assistant integration, automated battery control, personalised AI advice and exact bill reconciliation are outside the first release.

@@ -570,8 +570,18 @@ if (process.argv.includes('--dated')) {
         return { ...terms, ...outcome }
       }
       assert.ok(outcome.datedExamples, facts.planId)
-      const { planId, lastUpdated, offerType, controlledLoad, meterTypes, freeWindow } = facts
-      return { planId, lastUpdated, offerType, controlledLoad, meterTypes, freeWindow, ...outcome }
+      return {
+        planId: facts.planId,
+        lastUpdated: facts.lastUpdated,
+        effectiveFrom: facts.effectiveFrom,
+        effectiveTo: facts.effectiveTo,
+        offerType: facts.offerType,
+        controlledLoad: facts.controlledLoad,
+        controlledLoadBlocks: facts.controlledLoadBlocks,
+        meterTypes: facts.meterTypes,
+        freeWindow: facts.freeWindow,
+        ...outcome,
+      }
     })
   }
   const rows = run(sources)
@@ -579,8 +589,8 @@ if (process.argv.includes('--dated')) {
   const charging = rows.filter((r) => r.exampleKind === 'charging')
   const indicative = charging.filter((r) => r.datedExamples.saturday.status === 'indicative')
   const held = charging.filter((r) => r.datedExamples.saturday.status === 'held')
-  assert.equal(charging.length, 11)
-  assert.equal(indicative.length, 10)
+  assert.equal(charging.length, 12)
+  assert.equal(indicative.length, 11)
   assert.deepEqual(
     held.map((r) => r.planId),
     ['GLO1176090MRE3@EME'],

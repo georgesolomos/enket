@@ -48,6 +48,7 @@ export function studyDatedInputs() {
     input(dailyOffer(dailyFixtures.lumoSR)),
     input(dailyOffer(dailyFixtures.globirdGeneral)),
     input(freeLunch()),
+    input(dailyOffer(dailyFixtures.alintaGeneral)),
   ]
 }
 

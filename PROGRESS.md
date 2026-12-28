@@ -1,32 +1,32 @@
 # Enket implementation checkpoint · 28 December 2026
 
-**P9 is active.** Both [managed ENGIE subscriptions](audit/p9-classification.md#managed-subscription-review) now explain why the owner cannot schedule an independent refill. Next review the remaining familiar circuit variants. [Product decisions and phase order](ROADMAP.md) · [Working practices](AGENTS.md) · [Setup](README.md#setup-and-checks)
+**P9 is active.** The [Alinta pair](audit/sapn/study.md#review-effort-for-daily-additions) now shows the same conditional refill with a controlled-load check on the three-block version alone. Continue the familiar circuit reviews. [Product decisions and phase order](ROADMAP.md) · [Working practices](AGENTS.md) · [Setup](README.md#setup-and-checks)
 
 ## Next steps
 
-**Start [step 2 of the classification sequence](audit/p9-classification.md#recommended-sequence) with general-only Alinta ALI1138360SRE2@EME.**
+**Continue [step 2 of the classification sequence](audit/p9-classification.md#recommended-sequence) with general-only Powershop PSH1221614SRE1@EME.**
 
-1. Compare the listing and detail in `.enket/p8a3` with ALI1138361SRE2@EME. Verify dates, access, smart meter, tariff, contract, qualifications and general-use bands. Only the existing version lists three separate controlled-load blocks. Keep the [discovery selection](test/fixtures/archived.ts) frozen.
-2. Use the [daily lookup](src/home/daily.ts), [private projection](src/ingest/daily.ts) and [portable cases](test/integration/home/daily.test.ts). Check the household decision and independent quantities, then review general-only Powershop PSH1221614SRE1@EME and single-block Lumo LUM1116703SRE3@EME separately. Preserve the full Lumo incentive review. Record review effort separately from engineering. Investigate any change to routing, calculation or response before a batch.
+1. Compare the listing and detail in `.enket/p8a3` with PSH1221650SRE1@EME. Verify dates, access, smart meter, network tariff, qualifications and general-use bands. Check the separate single-rate block on the existing version. Keep the [discovery selection](test/fixtures/archived.ts) frozen.
+2. Use the [daily lookup](src/home/daily.ts), [private projection](src/ingest/daily.ts) and [paired cases](test/integration/home/daily.test.ts). Check the household decision and independent quantities, then review single-block Lumo LUM1116703SRE3@EME separately. Preserve the full [Lumo incentive review](audit/p9-classification.md#lumo-incentive-review). Record review effort separately from engineering. Investigate any change to routing, calculation or response before a batch.
 3. Follow the [P9 order](ROADMAP.md#p9-delivery-order). Leave subscription arithmetic and retailer-specific settlement paused.
 
-> Continue Enket P9. Follow AGENTS.md and PROGRESS.md#next-steps. Compare the general-only Alinta revision with its controlled-load neighbour.
+> Continue Enket P9. Follow AGENTS.md and PROGRESS.md#next-steps. Compare the general-only Powershop revision with its controlled-load neighbour.
 
 ## Completed and checked
 
-The [household pilot](src/home/README.md) covers 19 recurring revisions, 12 dated examples, two unsupported subscriptions and a separate AGL Battery Rewards quote. The [prototype](design/README.md#p8a3d-worked-journeys) remains a separate design reference. Two recurring revisions lack a recognised window. Exclude the quote from all archive counts.
+The [household pilot](src/home/README.md) covers 19 recurring revisions, 13 dated examples, two unsupported subscriptions and a separate AGL Battery Rewards quote. The [prototype](design/README.md#p8a3d-worked-journeys) remains a separate design reference. Two recurring revisions lack a recognised window. Exclude the quote from all archive counts.
 
 | Measure | What to preserve |
 | --- | --- |
 | [Discovery](audit/sapn/coverage.md) · frozen | 13 windows among 71 Adelaide matches. Four recurring and nine dated examples. |
 | [SA study](audit/sapn/study.md) · frozen | 90 windows among 624 in date out of 681 captures. 17 recurring window examples, ten with both seasonal nets and four with annual estimates. The other 73 include the [nine exact discovery matches](audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study). |
-| [Expanded SA selection](audit/sapn/study.md#additional-dated-coverage) | 31 of those 90 have explained outcomes. Count 17 recurring, 12 dated (ten indicative Saturday splits, one physical charging limit only and one sale) and two unsupported subscriptions, leaving 59 audit-only. No confirmed permissions or priced bills. |
+| [Expanded SA selection](audit/sapn/study.md#additional-dated-coverage) | 32 of those 90 have explained outcomes. Count 17 recurring, 13 dated (eleven indicative Saturday splits, one physical charging limit only and one sale) and two unsupported subscriptions, leaving 58 audit-only. No confirmed permissions or priced bills. |
 
-**ENGIE** · [Version 16](src/home/README.md#compatibility) adds a strict managed subscription family. Rebuild the catalogue and worker together. The [private builder](src/ingest/subscription.ts) requires a reviewed detail digest. The [result](src/home/subscription.ts) retains owner conflicts, equipment and monthly balance checks and holds costs. No self-directed timer, daily split or estimate. Keep [FREELUNCH](src/home/README.md#freelunch-hours), [Lumo](audit/p9-classification.md#lumo-incentive-review), listing, Flow, Dodo and correction safeguards. The other three daily conflicts remain audit-only.
+**Alinta** · [ALI1138360SRE2@EME](src/home/README.md#daily-24-kwh-windows) adds a general-only reference. Both versions retain the smart-meter, network tariff, contract and qualification checks. Only ALI1138361SRE2@EME lists three separately priced controlled-load blocks. Grid charging permission remains unknown on both. The [expanded replay](audit/sapn/study.mjs) now also compares availability and controlled-load block counts. No calculation, routing or response changes. Rebuild the catalogue and worker together under [version 16](src/home/README.md#compatibility).
 
-**Verification** · Node 26.15.1 passed `mise exec -- npm run check` (650 tests and Free 4 probe), coverage (98.68% lines, 97.22% branches) and 304 household and catalogue tests in UTC, Australia/Adelaide and America/New_York with seed 47. Node and Chromium matched 122 household comparisons and the other worker checks. Both rejected injected self-scheduling. Chromium ran outside the command sandbox after SIGTRAP with Chromium sandboxing enabled. Against `59c838c`, 72 scenarios preserved all 31 previous rows, quote, suggestions and assumptions apart from release metadata. The frozen study, discovery and historical join kept their hashes. The expanded replay, national counts and SAPN matrix passed. Rechecked ENGIE’s public pages. No UI changes, prototype runs, live collection, hosted CI or deployment.
+**Verification** · Node 26.15.1 passed `mise exec -- npm run check` (656 tests and Free 4 probe), coverage (98.69% lines, 97.22% branches) and 310 household and catalogue tests in UTC, Australia/Adelaide and America/New_York with seed 47. Node and Chromium matched 122 household comparisons and the other worker checks. Chromium ran outside the command sandbox after SIGTRAP with browser sandboxing enabled. With and without the new selection, 72 portable scenarios preserved the other 33 rows, quote, suggestions and assumptions. The frozen study, discovery and historical join kept their hashes. The expanded replay, national counts and SAPN matrix passed. No UI changes, prototype runs, live collection, hosted CI or deployment.
 
-**History** · Earlier milestone logs and original estimates remain available with `git show 85852c2:PROGRESS.md` and `git show 85852c2:ROADMAP.md`. Use the linked module examples for current calculations. The [historical classification](audit/p9-classification.md) records the starting population before the [Lumo and GloBird additions](audit/sapn/study.md#review-effort-for-daily-additions).
+**History** · Earlier milestone logs and original estimates remain available with `git show 85852c2:PROGRESS.md` and `git show 85852c2:ROADMAP.md`. Use the linked module examples for current calculations. The [historical classification](audit/p9-classification.md) records the starting population before the [daily additions](audit/sapn/study.md#review-effort-for-daily-additions).
 
 ## Code map and invariants
 

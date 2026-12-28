@@ -70,6 +70,14 @@ export const discoveryDailyFixtures = {
 
 export const dailyFixtures = {
   ...discoveryDailyFixtures,
+  alintaGeneral: {
+    endpoint: 'alinta',
+    planId: 'ALI1138360SRE2@EME',
+    lastUpdated: '2026-07-09T05:07:16.348Z',
+    start: '2026-07-09',
+    tail: '0.17876',
+    blocks: 0,
+  },
   globirdGeneral: {
     endpoint: 'globird',
     planId: 'GLO1128316SRE2@EME',
