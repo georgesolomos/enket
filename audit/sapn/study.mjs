@@ -462,7 +462,7 @@ assert.ok(
   singles.every((r) => r.endpoint === 'flow-power' && !r.freeImport.length && r.timedExport.length),
 )
 
-// Probe access only, outside the frozen and expanded household selections.
+// Probe the recurring access gate separately from the expanded sale-only route.
 const evRows = featured.filter(
   (r) => r.surplus?.product === 'happy-hour-ev' || r.combined?.product === '4free-ev',
 )
@@ -594,11 +594,19 @@ if (process.argv.includes('--dated')) {
       }[planId]
     }
     if (endpoint === 'lumo') reviewed.primaryLoadSha256 = lumoPrimaryLoad[planId]
-    if (selection.family === 'easyev' || selection.family === 'linked-sale') {
-      const linked = selection.family === 'linked-sale'
-      const product = linked ? row.combined.product : row.surplus.product
+    if (
+      selection.family === 'easyev' ||
+      selection.family === 'linked-sale' ||
+      selection.family === 'flow-sale'
+    ) {
+      const product = row.combined?.product ?? row.surplus?.product
+      if (selection.family === 'flow-sale' && selection.accessReview)
+        reviewed.accessReview = {
+          ...selection.accessReview,
+          eligibilitySha256: 'f41bfeaded07eeb5ba7a7b87b069411b833d9168e1910c92ece912f9d6793deb',
+        }
       assert.ok(product)
-      const pin = (linked ? combinedReviews : exportReviews).find(
+      const pin = (row.combined ? combinedReviews : exportReviews).find(
         (r) =>
           r.product === product &&
           r.endpoint === endpoint &&
@@ -632,17 +640,17 @@ if (process.argv.includes('--dated')) {
     }
     return { capture: source.capture, selection: reviewed }
   })
-  const run = (entries) => {
+  const run = (entries, solar = true, battery = true) => {
     const catalogue = buildCatalogue(at, entries, [])
     const { versions } = compareHome(catalogue, {
       at,
-      home: { postcode: '5000', solar: true, battery: true },
+      home: { postcode: '5000', solar, battery },
     })
     assert.equal(Object.keys(versions).length, entries.length)
     return catalogue.versions.map(({ key }) => {
       // Reduced inputs omit unrelated prices and have different capture keys.
       const { facts, ...outcome } = versions[key]
-      if (outcome.status === 'unsupported') {
+      if (outcome.status === 'unsupported' || facts.family === 'flow-sale') {
         const { key: _key, ...terms } = facts
         return { ...terms, ...outcome }
       }
@@ -674,6 +682,28 @@ if (process.argv.includes('--dated')) {
   }
   const rows = run(sources)
   assert.deepEqual(rows, run(reduced))
+  for (const [solar, battery] of [
+    [true, false],
+    [false, true],
+    [false, false],
+  ]) {
+    const visit = run(sources, solar, battery)
+    assert.deepEqual(visit, run(reduced, solar, battery))
+    assert.deepEqual(
+      visit.map((r) => r.planId),
+      rows.map((r) => r.planId),
+    )
+    for (const row of visit.filter((r) => r.exampleKind === 'tiered-sale')) {
+      assert.equal(row.comparisonOnly, true)
+      const day = row.datedExamples.june
+      if (!solar || row.requires.includes('ev')) assert.equal(day.status, 'inapplicable')
+      else {
+        assert.equal(day.status, 'indicative')
+        assert.equal(day.cases.length, 1)
+        assert.equal(day.cases[0].storedHold, 'no-battery')
+      }
+    }
+  }
   const timers = rows.filter((r) => r.exampleKind === 'timer')
   assert.equal(timers.length, 8)
   assert.equal(timers.filter((r) => r.homeBusinessOnly).length, 4)
@@ -837,6 +867,36 @@ if (process.argv.includes('--dated')) {
       assert.equal(charging.conditional.firstChargeKWh, flows.keep.gridForHomeKWh)
     }
   }
+  const tiered = rows.filter((r) => r.exampleKind === 'tiered-sale')
+  assert.equal(tiered.length, 8)
+  for (const row of tiered) {
+    const source = featured.find((r) => r.planId === row.planId)
+    assert.equal(row.product, source.surplus?.product ?? source.combined.product)
+    assert.equal(row.pilotScreen.status, source.screen)
+    assert.equal(
+      row.pilotScreen.reason,
+      source.pilotVetoes.length ? 'market-exposure-veto' : source.pilotExclusions[0].code,
+    )
+    assert.equal(row.purchases, null)
+    assert.equal(row.comparisonOnly, true)
+    assert.equal(row.checks.includes('requires-ev'), row.product.endsWith('-ev'))
+    for (const month of ['january', 'june']) {
+      const day = row.datedExamples[month]
+      const audit = source.surplus?.[month]
+      const expected = audit
+        ? [audit.at16, audit.after14500Wh, audit.after15000Wh]
+        : source.combined.exportOnly.cases.map((c) => c.comparison)
+      assert.equal(day.status, 'indicative')
+      assert.deepEqual(
+        day.cases.map((c) => c.remainingWh),
+        [15000, 500, 0],
+      )
+      assert.deepEqual(
+        day.cases.map((c) => c.shiftGainAUD),
+        expected.map((c) => c.shiftGainAUD),
+      )
+    }
+  }
   const unsupported = rows.filter((r) => r.status === 'unsupported')
   assert.deepEqual(
     unsupported.map((r) => [r.planId, r.timedControlledLoadBlocks]),
@@ -851,10 +911,17 @@ if (process.argv.includes('--dated')) {
     assert.ok(!('datedExamples' in row))
   }
   const recurring = summary.withWindows.householdExamples
+  // Exactly one outcome per window, including unsupported and historical rows.
+  const ids = featured
+    .filter((r) => r.household)
+    .concat(rows)
+    .map((r) => r.planId)
+  assert.deepEqual(ids.sort(), featured.map((r) => r.planId).sort())
   console.log({
     windows: featured.length,
     recurring,
-    dated: charging.length + sales.length + timers.length + linked.length,
+    dated: charging.length + sales.length + timers.length + linked.length + tiered.length,
+    comparisonOnly: tiered.length,
     linked: linked.length,
     linkedWithRefill: linked.filter((r) => r.datedExamples.june.alternatives.evening).length,
     heldTimers: timers.length,

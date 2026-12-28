@@ -4,6 +4,7 @@ import { inSeason } from '../rates.ts'
 import type { DatedVersion, ChargingVersion, SurplusVersion, TimerVersion } from './catalogue.ts'
 import { dailyRevision } from './daily.ts'
 import type { Settings } from './day.ts'
+import { flowSaleAccess, flowSaleExample } from './flow-sale.ts'
 import { linkedChecks, linkedExample } from './linked.ts'
 import { storedSaleHold, surplusKWh } from './surplus.ts'
 import { chargingDay, chargingPair } from './midday.ts'
@@ -244,6 +245,19 @@ export function datedResult(facts: DatedVersion, settings: Settings) {
     summer: { netAUD: held() },
     winter: { netAUD: held() },
     annualAUD: held(),
+  }
+  if (facts.family === 'flow-sale') {
+    const access = flowSaleAccess(facts, settings)
+    const sample = (date: string) =>
+      flowSaleExample(facts, settings, date, access.exclusions.length > 0)
+    return {
+      ...common,
+      ...access,
+      facts,
+      exampleKind: 'tiered-sale' as const,
+      directExportPermission: 'unknown',
+      datedExamples: { january: sample('2027-01-12'), june: sample(saturday) },
+    }
   }
   if (facts.family === 'linked-sale')
     return {

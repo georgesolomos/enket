@@ -130,3 +130,42 @@ export function recurringAccess(v: Offer, home: HomeRequest['home']) {
   if (checkAccess) annualHolds.push('access-without-solar')
   return { checks, exclusions, annualHolds }
 }
+
+// Sale-only reviews. The three EV references must also match the independent
+// equipment review above, including existing-customer access for Happy Hour.
+const saleReviews = [
+  ['FP11199031MRE2@EME', '2026-11-25T01:00:32.837Z', 'SINGLE_RATE', 'happy-hour'],
+  ['FP11199034MRE2@EME', '2026-11-25T01:00:32.919Z', 'TIME_OF_USE', 'happy-hour'],
+  ['FP11199061MRE2@EME', '2026-11-25T01:00:32.214Z', 'SINGLE_RATE', 'happy-hour-ev'],
+  ['FP11199062MRE2@EME', '2026-11-25T01:00:32.476Z', 'TIME_OF_USE', 'happy-hour-ev'],
+  ['FP11215332MRE1@EME', '2026-11-03T14:05:18.953Z', 'SINGLE_RATE', 'happy-hour-plus'],
+  ['FP11215331MRE1@EME', '2026-11-03T14:05:18.902Z', 'TIME_OF_USE', 'happy-hour-plus'],
+  ['FP11199364MRE1@EME', '2026-09-30T14:05:55.819Z', 'TIME_OF_USE', '4free'],
+  ['FP11199377MRE1@EME', '2026-09-30T14:05:49.555Z', 'TIME_OF_USE', '4free-ev'],
+] as const
+
+export function isFlowSaleId(planId: string) {
+  return saleReviews.some(([id]) => planId === id)
+}
+
+export function flowSaleReview(v: { planId: string; lastUpdated: string }) {
+  const match = saleReviews.find(([id, update]) => id === v.planId && update === v.lastUpdated)
+  if (!match) return null
+  const [, , usage, product] = match
+  const four = product === '4free' || product === '4free-ev'
+  const plus = product === 'happy-hour-plus'
+  const vehicle = product === 'happy-hour-ev' || product === '4free-ev'
+  const closed = !four && !plus
+  return {
+    product,
+    usage,
+    four,
+    plus,
+    vehicle,
+    closed,
+    start: four ? '2026-10-01' : plus ? '2026-11-04' : '2026-11-25',
+    period: four || vehicle ? 'P1D' : 'P1Y',
+    first: four ? '0.20' : plus ? '0.40' : '0.35',
+    tail: four ? '0.05' : '0.10',
+  }
+}

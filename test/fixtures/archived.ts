@@ -16,7 +16,7 @@ import { easyEV } from './offers/easyev.ts'
 import { evMax } from './offers/evmax.ts'
 import { radian } from './offers/radian.ts'
 import { dodo } from './offers/dodo.ts'
-import { flowVersions } from './offers/flow.ts'
+import { flowVersions, flowSaleOffer, saleFixtures } from './offers/flow.ts'
 import { four4free } from './offers/four4free.ts'
 import { originVersions } from './offers/origin.ts'
 import { amberStanding, originStanding, solarSharerOffers } from './offers/solar-sharer.ts'
@@ -90,6 +90,7 @@ export function studyDatedInputs() {
     input(easyEV({ controlledLoad: true })),
     ...linkedFixtures.map(linkedOffer).map(input),
     ...moreTimers.map(timerOffer).map(input),
+    ...saleFixtures.map(flowSaleOffer).map(input),
   ]
 }
 

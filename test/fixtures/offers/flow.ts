@@ -148,3 +148,96 @@ export function flowEV(kind: 'single' | 'tou' | '4free') {
   })
   return v
 }
+
+// Include the earlier EV access probes under a separate, explicit sale
+// review. The five Type 0 records have no eligibility array in the feed.
+export const saleFixtures = [
+  [
+    'FP11199031MRE2@EME',
+    '2026-11-25T01:00:32.837Z',
+    'single',
+    'happy',
+    '453f479562649757901ac958d773050fcca89a4399bffc254f9693343bb1183f',
+  ],
+  [
+    'FP11199034MRE2@EME',
+    '2026-11-25T01:00:32.919Z',
+    'tou',
+    'happy',
+    '11d9b7d6230bfeb55f95fc31ce03ad8d505edc6aab7341878c855c0403a7ae22',
+  ],
+  [
+    'FP11199061MRE2@EME',
+    '2026-11-25T01:00:32.214Z',
+    'single',
+    'ev',
+    'ba4cb75a86d671eedbf78c962335c94fcb26ee54420386f1d72fd0195b837ecf',
+  ],
+  [
+    'FP11199062MRE2@EME',
+    '2026-11-25T01:00:32.476Z',
+    'tou',
+    'ev',
+    '48f4998db01b9fb767cccfe36451cf61532845de13edc5d5a7812fe31829dce4',
+  ],
+  [
+    'FP11215332MRE1@EME',
+    '2026-11-03T14:05:18.953Z',
+    'single',
+    'plus',
+    'a1d2f4c0b64f0fab6689a995b7b3fcca6d7f5f96db43894b9c488cdded7e1aaa',
+  ],
+  [
+    'FP11215331MRE1@EME',
+    '2026-11-03T14:05:18.902Z',
+    'tou',
+    'plus',
+    '093f699a76accfe6f43e8ff33a5f9d7c96d01358b44ba6f6a8765437822c10ad',
+  ],
+  [
+    'FP11199364MRE1@EME',
+    '2026-09-30T14:05:55.819Z',
+    '4free',
+    'four',
+    'f7fab441db227125cc876dea2a819e791bbaedd7b60be952718bd881f9b19efd',
+  ],
+  [
+    'FP11199377MRE1@EME',
+    '2026-09-30T14:05:49.555Z',
+    '4free',
+    'ev',
+    'add3637b20ffe1076626ec569047666976ddce7e04a0c8c9b75b2ae3ac242cfb',
+  ],
+] as const
+export function flowSaleOffer([
+  planId,
+  lastUpdated,
+  kind,
+  product,
+  pin,
+]: (typeof saleFixtures)[number]) {
+  const offer =
+    product === 'ev'
+      ? flowEV(kind)
+      : kind === '4free'
+        ? fourFree()
+        : happyHour({ singleRate: kind === 'single' })
+  const { selection, electricityContract: c } = offer
+  Object.assign(selection.scope, { planId, lastUpdated })
+  selection.family = 'flow-sale'
+  selection.marketTermsSha256 = pin
+  selection.eveningOrder = 'volume-first'
+  if (product !== 'ev') {
+    delete selection.accessReview
+    Reflect.deleteProperty(c, 'eligibility')
+    c.meterTypes = ['Type 0']
+    c.variation = kind === '4free' ? 'Free electricity capped at 8 kWh/hour.' : 'Variable usage.'
+    if (kind !== '4free')
+      for (const e of c.solarFeedInTariff.slice(1)) e.timeVaryingTariffs[0]!.period = 'P1Y'
+  }
+  if (product === 'plus') {
+    offer.effectiveFrom = '2026-11-04T00:00:00.000Z'
+    c.solarFeedInTariff[0]!.timeVaryingTariffs[0]!.rates[0]!.unitPrice = '0.40'
+  }
+  return offer
+}

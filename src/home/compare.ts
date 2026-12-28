@@ -57,6 +57,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
       v.family === 'evmax' ||
       v.family === 'easyev' ||
       v.family === 'linked-sale' ||
+      v.family === 'flow-sale' ||
       v.family === 'seasonal-timer'
     )
       return datedResult(v, settings)

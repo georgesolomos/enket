@@ -5,6 +5,7 @@ import {
   seasonalTimer,
   easyEV,
   linkedSale,
+  flowSale,
   release,
   flatPurchases,
   price,
@@ -13,6 +14,7 @@ import {
   type Four4freeTerms,
 } from '../home/catalogue.ts'
 import { aglStandingTerms } from './agl-standing.ts'
+import { flowSaleTerms } from './flow-sale.ts'
 import { linkedTerms } from './linked.ts'
 import { easyEVTerms } from './easyev.ts'
 import { evMaxTerms } from './evmax.ts'
@@ -148,6 +150,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
   const c = d.electricityContract
   const { family, controlledLoad, fairUseExampleKWh } = s
   const daily = family === 'daily-24kWh'
+  const sale = family === 'flow-sale'
   const linked = family === 'linked-sale'
   const timer = family === 'seasonal-timer'
   const marketDaily = daily && dailyProfile(scope)?.offerType === 'MARKET'
@@ -167,7 +170,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     d.fuelType !== 'ELECTRICITY' ||
     d['type'] !==
       (flat || timer || family === 'dodo' || (daily && !marketDaily) ? 'STANDING' : 'MARKET') ||
-    (adjusted
+    (adjusted || sale
       ? controlledLoad || fairUseExampleKWh !== null
       : (!daily && d.brand === 'flow-power') ||
         (!daily &&
@@ -176,11 +179,11 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
         c['pricingModel'] !== model)
   )
     throw Error('Unreviewed product or revision')
-  if (!adjusted && !daily && s.accessReview) throw Error('Unexpected access review')
+  if (!adjusted && !sale && !daily && s.accessReview) throw Error('Unexpected access review')
   if (!daily && s.excessBand !== undefined) throw Error('Unexpected excess band review')
   if (s.primaryLoadSha256 !== undefined && !(daily && scope.endpoint === 'lumo'))
     throw Error('Unexpected primary load review')
-  if (!marketDaily && !linked && family !== 'easyev' && s.marketTermsSha256 !== undefined)
+  if (!marketDaily && !linked && !sale && family !== 'easyev' && s.marketTermsSha256 !== undefined)
     throw Error('Unexpected market review')
   if (s.conflictingHoursSha256 !== undefined && !marketDaily && !timer)
     throw Error('Unexpected hours review')
@@ -211,6 +214,18 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     }
   }
   if (s.signupNote !== undefined) throw Error('Unexpected sign-up note')
+  if (sale) {
+    if (s.solarSharerSha256 !== undefined) throw Error('Unexpected standing review')
+    return flowSale.parse({
+      ...identity,
+      ...flowSaleTerms(o, s),
+      family,
+      controlledLoad,
+      fairUseExampleKWh,
+      purchases: null,
+      government: [],
+    })
+  }
   if (family === 'managed-subscription') {
     if (
       fairUseExampleKWh !== null ||

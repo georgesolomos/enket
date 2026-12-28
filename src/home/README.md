@@ -5,13 +5,13 @@ Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [p
 | Household decision | Worked cases |
 | --- | --- |
 | Compare usage rates and paid refills | [Free 4 and Future X](#shared-rules), [AGL Standing Offer](#agl-standing-offer), [Dodo Solar Sharer](#dodo-solar-sharer) |
-| Weigh control, discounts and evening sales | [Flow Power](#flow-power), [ZEROHERO](#standard-zerohero), [FOUR4FREE](#four4free), [SolarMax](#solarmax), [Origin Battery Earner](#origin-battery-earner) |
+| Weigh control, discounts and evening sales | [Flow Power](#flow-power), [Flow sale comparisons](#flow-sale-comparisons), [ZEROHERO](#standard-zerohero), [FOUR4FREE](#four4free), [SolarMax](#solarmax), [Origin Battery Earner](#origin-battery-earner) |
 | Choose a timer or compare two sale dates | [Radian weekends](#radian-weekends), [daily windows](#daily-24-kwh-windows), [two-day allowances](#reviewed-daily-allowances), [Origin Standing](#origin-standing-solar-sharer), [Amber fixed standing](#amber-fixed-standing), [FREELUNCH hours](#freelunch-hours), [ENGIE seasonal timers](#engie-seasonal-timers), [CovaU EVMax](#covau-evmax), [GloBird EASYEV](#globird-easyev), [AGL and Origin](#keeping-or-selling-morning-solar) |
 | Check who controls the battery | [ENGIE Battery Set & Forget Extra](#engie-battery-set--forget-extra) |
 
 ## Compatibility
 
-Use `home-27` with `adelaide-27` rules for result version 27. [ENGIE](#engie-seasonal-timers) adds the SOHO restriction and two shorter meter lists. Version 26 cannot represent these cases. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, branch on `exampleKind` before reading `datedExamples`. The `charging` and `surplus` objects retain their named examples. Only `timer` uses an array. [Linked sales](#keeping-or-selling-morning-solar) use `datedExamples.june`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
+Use `home-28` with `adelaide-28` rules for result version 28. [Flow sale comparisons](#flow-sale-comparisons) add `exampleKind: 'tiered-sale'`, `comparisonOnly` and a separate historical pilot screen. Version 27 cannot represent these cases. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, branch on `exampleKind` before reading `datedExamples`. The `charging` and `surplus` objects retain their named examples. Only `timer` uses an array. [Linked sales](#keeping-or-selling-morning-solar) use `datedExamples.june`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
 
 Run the [portable household tests](../../test/integration/home) with `mise exec -- node --test test/integration/ingest/catalogue.test.ts "src/home/*.test.ts" "test/integration/home/*.test.ts"`. To compare the Free 4 example before and after the test correction, run from the repository root.
 
@@ -92,13 +92,31 @@ The [portable fixtures](../../test/fixtures/offers/flow.ts) pair 4Free with both
 | Winter, free house use and battery input | 0.80 and 3.06 kWh | Neither |
 | Seasonal net and annual cost | Held | Held |
 
-**Do I need an EV?** The three worked versions have no reviewed EV requirement. In the [separate access probes](../../audit/p9-classification.md#flow-access-review), `facts.requires` includes `ev` and `checks` includes `requires-ev`. Both Happy Hour EV revisions also require an `existing-customer` and show `closed-to-new-customers`. The first visit asks neither question. The household can see those conditions even when missing solar or a battery already excludes the offer. Otherwise access still needs confirmation.
+**Do I need an EV?** The three recurring examples have no reviewed EV requirement. In the [separate access probes](../../audit/p9-classification.md#flow-access-review), `facts.requires` includes `ev` and `checks` includes `requires-ev`. Both Happy Hour EV revisions also require an `existing-customer` and show `closed-to-new-customers`. The first visit asks neither question. The household can see those conditions even when missing solar or a battery already excludes the offer. Otherwise access still needs confirmation.
 
 **Possible credits only.** The [private projection](../ingest/adjusted.ts) checks daily Adelaide intervals, including the overnight 0¢ band. The listed 5:30–9:30 pm bands overlap. The exact selection supplies a conditional volume-first interpretation. Each example day uses 20¢ then 5¢ on 4Free or 35¢ then 10¢ on Happy Hour, changing after 15 kWh. Without that interpretation, retain the bands and hold the dependent sale. A missing second price affects only days that reach it. Adjusted imports never enter fixed purchases, paid refill decisions or a net amount. The supply example remains available.
 
 **What the battery could do.** The [shared rules](adjusted.ts) use only surplus solar after the home's 12 kWh evening and overnight needs, the 2 kWh reserve and 95% efficiency each way. A full battery can deliver (32 − 2) × 0.95 − 12 = 16.5 kWh extra. The 6–9 pm sale shares the inverter with two hours of home use. Subtract the charging input from direct exports. Never sell a grid refill. Balanced offers half the available energy. Set and forget or an independent `storedSales: 'decline'` offers none. Physical availability stays visible. Eligibility, the smart meter, fees, daily tier order and stored-solar rights still need checking. A home missing either system keeps the listing and exclusion reasons with no proposed flows.
 
 **What can recharge for free.** At 11 am–3 pm, house imports count against both 4Free limits. Apply the 8 kWh/hour wording assumption in each hour, then the 32 kWh structured daily tier across all four. No carry between hours. The example connection allows only 6 kW. [Charging tests](adjusted.test.ts) concentrate demand in one hour and relax the hourly limit in a separate synthetic case so each cap can fail independently. Missing evidence holds a used window. `none` means a checked schedule without free hours. A charging veto still allows free house use.
+
+### Flow sale comparisons
+
+**Do earlier exports change the value of keeping another kWh?** Yes. With 14.5 kWh already exported in the 5:30–9:30 pm window, only the next 0.5 kWh earns the premium. Compare selling one spare solar kWh for zero at 4 pm with exporting 0.9025 kWh after storage at 8:30 pm. Assume eligibility and room above reserve for this example only.
+
+| Earlier qualifying exports | Happy Hour including EV | Happy Hour Plus | 4Free including EV |
+| --- | ---: | ---: | ---: |
+| None | 31.5875¢ | 36.1¢ | 18.05¢ |
+| 14.5 kWh | 21.525¢ | 24.025¢ | 12.0125¢ |
+| 15 kWh or more | 9.025¢ | 9.025¢ | 4.5125¢ |
+
+Read `datedExamples.january.cases` and `.june.cases` for the [eight exact references](../../audit/sapn/study.md#flow-sale-reviews). Each `remainingWh` describes one possible daily balance across all qualifying exports. Never add the cases. A storage veto preserves only the independent direct sale. A missing second price holds a sale crossing the tier. Neither free charging nor a bill follows.
+
+**Can I join?** All eight have `comparisonOnly: true`. Check the applicable meter, current terms, direct debit, network tariff and export rights. The [P7 screen](flow-sale.ts) records a meter exclusion on five Type 0 listings and a market exposure veto on three adjusted EV versions. Keep `pilotScreen` separate from the household’s `eligibility` and `exclusions`. Missing solar or a battery excludes a home from the EV variants. An unanswered EV condition stays visible.
+
+- Happy Hour and its EV variant are closed to new customers. Both Plus examples assume prior enrolment by 31 December 2026. Confirm the two-way tariff, possible network charges and your battery schedule.
+- The two 4Free listings retain separate 8 kWh hourly and 32 kWh total limits. Nothing carries between hours. Verify the credit and enrolment. Neither limit funds a sale here.
+- The [private review](../ingest/flow-sale.ts) requires an explicit tier order, full detail match and separate EV access review where applicable. The [tests](../../test/integration/home/flow-sale.test.ts) keep adjusted or unresolved imports out of the result and protect the listed periods, sale veto and expiry.
 
 ## Standard ZEROHERO
 

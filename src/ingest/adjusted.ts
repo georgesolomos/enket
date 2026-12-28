@@ -36,10 +36,10 @@ function noFreeWindow(c: Contract) {
   return complete ? 'none' : null
 }
 
-function freeWindow(
+export function freeWindow(
   c: Contract,
   terms: Interpretation['unverifiedTerms'],
-): AdjustedVersion['freeWindow'] {
+): Exclude<AdjustedVersion['freeWindow'], 'none'> {
   const period = c.tariffPeriod[0]!
   const { bands, issues } = extract(c, 'import')
   const midday = bands.find((b) => daily(b.windows, '11:00-14:59'))
@@ -107,12 +107,11 @@ export type AccessReview = {
   additionalRequirements: ('ev' | 'existing-customer')[]
 }
 
-export function adjustedTerms(
+export function adjustedRequirements(
   d: Detail,
   family: AdjustedVersion['family'],
-  order: EveningOrder,
   review: AccessReview | undefined,
-): AdjustedTerms {
+): Pick<AdjustedTerms, 'requires' | 'usage'> {
   const c = d.electricityContract
   const usage = c['pricingModel']
   if (
@@ -125,6 +124,17 @@ export function adjustedTerms(
   // the whole array, including fields outside the equipment check.
   if (!review || hash(canonical(c['eligibility'])) !== review.eligibilitySha256)
     throw Error('Unreviewed access conditions')
+  return { usage, requires: ['solar', 'battery', 'smart-meter', ...review.additionalRequirements] }
+}
+
+export function adjustedTerms(
+  d: Detail,
+  family: AdjustedVersion['family'],
+  order: EveningOrder,
+  review: AccessReview | undefined,
+): AdjustedTerms {
+  const { requires, usage } = adjustedRequirements(d, family, review)
+  const c = d.electricityContract
   const i = interpret(d)
   return {
     family,
@@ -133,7 +143,7 @@ export function adjustedTerms(
     fairUseExampleKWh: null,
     purchases: null,
     government: [],
-    requires: ['solar', 'battery', 'smart-meter', ...review.additionalRequirements],
+    requires,
     importBasis: i.imports.basis === 'adjusted' ? 'adjusted' : 'unresolved',
     freeWindow: family === 'flow-4free' ? freeWindow(c, i.unverifiedTerms) : noFreeWindow(c),
     retailer: timedRetailer(c, i.exports.basis === 'published', order),

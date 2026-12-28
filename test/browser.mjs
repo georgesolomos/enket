@@ -347,7 +347,13 @@ invalidLink.versions.find((v) => v.planId === 'AGL1175228MRE2@EME').freeWindow.h
 const invalidBalance = structuredClone(mixed)
 invalidBalance.versions.find((v) => v.planId === 'ORI1202136MRE1@EME').retailer.outsideAUDPerKWh =
   '0.02'
+const invalidTrial = structuredClone(mixed)
+invalidTrial.versions.find((v) => v.product === 'happy-hour-plus').joinBy = null
+const invalidTiers = structuredClone(mixed)
+invalidTiers.versions.find((v) => v.product === 'happy-hour').retailer.tailPeriod = 'P1D'
 const invalidCases = [
+  invalidTrial,
+  invalidTiers,
   invalidCatalogue,
   invalidMeter,
   invalidSplit,

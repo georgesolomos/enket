@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { adjustedAccess } from './access.ts'
+import { adjustedAccess, flowSaleReview, isFlowSaleId } from './access.ts'
 import { dailyRevision } from './daily.ts'
 import { priceUnits } from '../billing/money.ts'
 
@@ -909,7 +909,84 @@ export const linkedSale = z
   )
 export type LinkedVersion = z.infer<typeof linkedSale>
 
-export type DatedVersion = LinkedVersion | ChargingVersion | SurplusVersion | TimerVersion
+// These references support one sale sensitivity, including historical
+// exclusions. Neither the free tier nor adjusted purchases are executable.
+export const flowSale = identity
+  .extend({
+    family: z.literal('flow-sale'),
+    endpoint: z.literal('flow-power'),
+    offerType: z.literal('MARKET'),
+    product: z.enum(['happy-hour', 'happy-hour-ev', 'happy-hour-plus', '4free', '4free-ev']),
+    effectiveTo: z.literal('2027-07-31T00:00:00.000Z'),
+    usage: z.enum(['TIME_OF_USE', 'SINGLE_RATE']),
+    meterTypes: z.tuple([z.enum(['Type 0', 'Type 4'])]),
+    requires: z.array(z.enum(['solar', 'battery', 'smart-meter', 'ev', 'existing-customer'])),
+    joinBy: z.literal('2026-12-31').nullable(),
+    controlledLoad: z.literal(false),
+    fairUseExampleKWh: z.null(),
+    purchases: z.null(),
+    government: z.tuple([]),
+    importBasis: z.enum(['adjusted', 'unresolved']),
+    freeWindow: z
+      .strictObject({
+        from: z.literal('11:00'),
+        until: z.literal('15:00'),
+        hourlyKWh: z.literal(8),
+        totalKWh: z.literal(32),
+        hourlyCarry: z.literal(false),
+        status: z.literal('unverified'),
+      })
+      .nullable(),
+    retailer: z.strictObject({
+      basis: z.literal('timed'),
+      clock: z.literal('LOCAL'),
+      days: allWeek,
+      from: z.literal('17:30'),
+      until: z.literal('21:30'),
+      firstPeriod: z.literal('P1D'),
+      tailPeriod: z.enum(['P1D', 'P1Y']),
+      outsidePeriod: z.enum(['P1D', 'P1Y']),
+      firstKWh: z.literal(15),
+      firstAUDPerKWh: price.nullable(),
+      tailAUDPerKWh: price.nullable(),
+      outsideAUDPerKWh: z.literal('0.00').nullable(),
+      dailyOrder: z.literal('volume-first'),
+    }),
+  })
+  .refine((v) => {
+    const rule = flowSaleReview(v)
+    if (!rule) return false
+    const r = v.retailer
+    const access = rule.vehicle
+      ? adjustedAccess({ ...v, family: rule.four ? 'flow-4free' : 'happy-hour' })
+      : rule.closed
+        ? ['existing-customer']
+        : []
+    return (
+      rule.usage === v.usage &&
+      rule.product === v.product &&
+      v.effectiveFrom === rule.start + 'T00:00:00.000Z' &&
+      v.joinBy === (rule.plus ? '2026-12-31' : null) &&
+      v.meterTypes[0] === (rule.vehicle ? 'Type 4' : 'Type 0') &&
+      v.importBasis === (rule.vehicle ? 'adjusted' : 'unresolved') &&
+      Boolean(v.freeWindow) === rule.four &&
+      access !== undefined &&
+      access.length === v.requires.length &&
+      access.every((item, i) => v.requires[i] === item) &&
+      r.tailPeriod === rule.period &&
+      r.outsidePeriod === rule.period &&
+      (r.firstAUDPerKWh === null || r.firstAUDPerKWh === rule.first) &&
+      (r.tailAUDPerKWh === null || r.tailAUDPerKWh === rule.tail)
+    )
+  })
+export type FlowSaleVersion = z.infer<typeof flowSale>
+
+export type DatedVersion =
+  | FlowSaleVersion
+  | LinkedVersion
+  | ChargingVersion
+  | SurplusVersion
+  | TimerVersion
 
 // These general-use bands describe a subscription. Never let a selected
 // revision enter the independent charging or recurring purchase models.
@@ -1014,6 +1091,7 @@ const version = z
     evMax,
     easyEV,
     linkedSale,
+    flowSale,
     seasonalTimer,
     subscription,
   ])
@@ -1023,11 +1101,18 @@ const version = z
   .refine((v) => v.family === 'seasonal-timer' || !timerRevisions.some(([id]) => id === v.planId))
   .refine((v) => v.family === 'easyev' || !easyEVRevisions.some((r) => r.planId === v.planId))
   .refine((v) => v.family === 'linked-sale' || !linkedRevisions.some((r) => r.planId === v.planId))
+  .refine(
+    (v) =>
+      v.family === 'flow-sale' ||
+      v.family === 'flow-4free' ||
+      v.family === 'happy-hour' ||
+      !isFlowSaleId(v.planId),
+  )
   .refine((v) => v.endpoint !== 'amber' || v.family === 'daily-24kWh')
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
-export const release = { schema: 'home-27', rulesId: 'adelaide-27', version: 27 } as const
+export const release = { schema: 'home-28', rulesId: 'adelaide-28', version: 28 } as const
 export const catalogue = z
   .strictObject({
     schema: z.literal(release.schema),
