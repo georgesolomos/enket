@@ -30,8 +30,7 @@ export const batteryChargeReviews = [
     sha256: '76686f6b39a6e3713495739256e4ecfcf8310702252c7f6dde4ee868037b0d38',
   },
 ] as const satisfies readonly MarketReview[]
-const market: readonly MarketReview[] = [
-  ...batteryChargeReviews,
+export const subscriptionReviews = [
   {
     product: 'set-and-forget',
     distributor: 'SA Power Networks',
@@ -48,7 +47,8 @@ const market: readonly MarketReview[] = [
     lastUpdated: '2026-12-16T00:54:55.424Z',
     sha256: 'b096676784da30a72407bb73744cc2ae2ec15723850efa7d032d33908ec832cf',
   },
-]
+] as const satisfies readonly MarketReview[]
+const market = [...batteryChargeReviews, ...subscriptionReviews]
 
 // Only use the band explicitly identified by the reviewed terms. An
 // adjacent or similarly priced band supplies no evidence of an excess rate.

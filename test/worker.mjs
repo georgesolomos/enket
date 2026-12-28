@@ -7,6 +7,15 @@ import { compareWindows } from '../src/comparison/windows.ts'
 import { settleDailyBlocks } from '../src/billing/blocks.ts'
 import { compareBlockPolicies } from '../src/dispatch/blocks.ts'
 
+function validationError(args) {
+  try {
+    compareHome(...args)
+    return null
+  } catch (error) {
+    return error.name
+  }
+}
+
 self.onmessage = ({
   data: {
     fixtures,
@@ -15,6 +24,7 @@ self.onmessage = ({
     blockCases,
     dispatchCases,
     homeCases,
+    invalidCase,
     middayCases,
     pairCases,
     solarSharerCases,
@@ -28,6 +38,7 @@ self.onmessage = ({
     solarSharer: solarSharerCases.map((args) => solarSharerWindow(...args)),
     pairs: pairCases.map((args) => JSON.stringify(junePair(...args))),
     midday: middayCases.map((args) => JSON.stringify(middayCharging(...args))),
+    invalidReleaseError: validationError(invalidCase),
     homes: homeCases.map((args) => JSON.stringify(compareHome(...args))),
     dispatch: dispatchCases.map((input) => JSON.stringify(compareBlockPolicies(input))),
     blocks: blockCases.map((args) => JSON.stringify(settleDailyBlocks(...args))),

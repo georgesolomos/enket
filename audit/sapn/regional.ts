@@ -219,8 +219,9 @@ export function replay(
       windows,
       unstudied: study ? null : windowShape(region[i]!.offer.interpretation),
       ...(example && 'datedExamples' in example ? { dated: example } : {}),
+      ...(example && 'status' in example ? { unsupported: example } : {}),
       household:
-        example && !('datedExamples' in example)
+        example && !('datedExamples' in example) && !('status' in example)
           ? {
               family: example.facts.family,
               ...(example.solarSharer ? { solarSharer: example.solarSharer } : {}),

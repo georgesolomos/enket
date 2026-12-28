@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { assertNear, decimalNumber } from '../../helpers/assertions.ts'
-import { onlyVersion } from '../../helpers/comparison.ts'
+import { onlyVersion, seasonal } from '../../helpers/comparison.ts'
 import { compareHome } from '../../../src/engine.ts'
 import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
 import { dodo } from '../../fixtures/offers/dodo.ts'
@@ -27,8 +27,7 @@ describe('Origin Battery Earner', () => {
       rows.map((r) => r.facts.planId),
       ['ORI1214874MRE1@EME', 'ORI1206310MRE1@EME', 'ORI1214875MRE1@EME'],
     )
-    for (const row of rows) {
-      assert.ok(!('datedExamples' in row))
+    for (const row of rows.map(seasonal)) {
       assert.equal(row.facts.family, 'origin')
       assert.deepEqual(row.facts.purchases?.peakWindow, { from: '17:00', until: '21:00' })
       for (const [day, heat] of [

@@ -10,6 +10,7 @@ import { flowVersions } from './offers/flow.ts'
 import { four4free } from './offers/four4free.ts'
 import { originVersions } from './offers/origin.ts'
 import { solarMax } from './offers/solarmax.ts'
+import { subscriptionOffer } from './offers/subscription.ts'
 import { zerohero } from './offers/zerohero.ts'
 
 export const studyAt = '2026-12-26T05:17:18.132Z'
@@ -48,4 +49,8 @@ export function studyDatedInputs() {
     input(dailyOffer(dailyFixtures.globirdGeneral)),
     input(freeLunch()),
   ]
+}
+
+export function studySubscriptionInputs() {
+  return [subscriptionOffer(), subscriptionOffer({ controlledLoad: true })].map(input)
 }

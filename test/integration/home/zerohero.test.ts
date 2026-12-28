@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { assertNear, decimalNumber } from '../../helpers/assertions.ts'
-import { onlyVersion } from '../../helpers/comparison.ts'
+import { onlyVersion, seasonal } from '../../helpers/comparison.ts'
 import { compareHome } from '../../../src/engine.ts'
 import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
 import { at, createHome, createRequest } from '../../fixtures/home.ts'
@@ -27,8 +27,7 @@ describe('ZEROHERO', () => {
           }).versions,
         )
         assert.equal(rows.length, 2)
-        for (const r of rows) {
-          assert.ok(!('datedExamples' in r))
+        for (const r of rows.map(seasonal)) {
           assert.equal(r.eligibility, 'excluded')
           assert.deepEqual(r.exclusions, reasons)
           assert.equal(r.facts.family, 'zerohero')
@@ -55,8 +54,7 @@ describe('ZEROHERO', () => {
     const result = compareHome(c, independent)
     assert.equal(Object.keys(result.versions).length, 2)
     assert.deepEqual(result.versions, compareHome(c, { at, home }).versions)
-    for (const r of Object.values(result.versions)) {
-      assert.ok(!('datedExamples' in r))
+    for (const r of Object.values(result.versions).map(seasonal)) {
       assert.equal(r.eligibility, 'needs-confirmation')
       assert.deepEqual(r.exclusions, [])
       assert.equal(r.facts.family, 'zerohero')

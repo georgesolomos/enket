@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { assertNear, decimalNumber } from '../../helpers/assertions.ts'
+import { seasonal } from '../../helpers/comparison.ts'
 import { compareHome } from '../../../src/engine.ts'
 import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
 import { aglStanding } from '../../fixtures/offers/agl-standing.ts'
@@ -141,8 +142,7 @@ describe('AGL Battery Rewards quote', () => {
       ])
       assert.equal(s.netAUD.status, 'indicative')
       assertNear(s.netAUD.value, 1.74603 - direct * 0.01 - sold * 0.26)
-      for (const origin of Object.values(r.versions)) {
-        assert.ok(!('datedExamples' in origin))
+      for (const origin of Object.values(r.versions).map(seasonal)) {
         assert.equal(origin.summer.peakDemandKWh, '6')
         const credit = origin.summer.eveningCreditAUD
         assert.equal(credit?.status, 'indicative')

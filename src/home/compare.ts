@@ -1,3 +1,4 @@
+import { subscriptionResult } from './subscription.ts'
 import { datedResult } from './dated.ts'
 import { schedule, solarMaxDay } from './solarmax.ts'
 import { refill } from './adjusted.ts'
@@ -462,6 +463,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
   )
   const rows: ReturnType<typeof evaluate<SeasonalVersion>>[] = []
   const results = current.map((v) => {
+    if (v.family === 'managed-subscription') return subscriptionResult(v, q)
     if (v.family === 'radian' || v.family === 'daily-24kWh' || v.family === 'evmax')
       return datedResult(v, q, settings)
     const row = evaluate(v, samples, at, date, q, settings)
@@ -481,6 +483,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
       localHours: !current.some(
         (v) =>
           v.family === 'evmax' ||
+          v.family === 'managed-subscription' ||
           (v.family === 'solarmax' && q.solarMaxClock === 'AEST') ||
           (v.family === 'daily-24kWh' && v.freeWindow.clock === 'AEST'),
       ),

@@ -173,11 +173,30 @@ With missing, changed or crossed evidence, [dailyTerms](../src/ingest/daily.ts) 
 
 [datedResult](../src/home/dated.ts) uses the existing clock and charging arithmetic. The [tests](../test/integration/home/freelunch.test.ts) distinguish the held quantity from a vetoed zero on the standing offer and reject crossed classes or an injected split. The [expanded replay](sapn/study.mjs) adds one exact reference and no timer, permission or bill. Keep the [independent audit tests](../test/integration/audit/midday.test.ts) and frozen selections separate.
 
+## Managed subscription review
+
+**Can I keep control and count on a refill every day?** Neither Battery Set & Forget Extra version supports that comparison. The [household result](../src/home/README.md#engie-battery-set--forget-extra) explains the trade-off even when the owner declines control. Enket cannot know the monthly balance, retailer dispatch or available backup from the three zero rates.
+
+**Evidence review on 28 December 2026** · Two private listing and detail pairs in the pinned [SA study](sapn/study.md#which-revisions-are-regulated), one shared product review and two public pages. No separate review duration recorded. Both are residential market offers for SAPN 5000, effective 16 December 2026 at 00:00 UTC with no listed end. Both list Type 4 and 4a meters. The three general-use bands cover 01–06, 06–10 plus 15–01, and 10–15 AEST every day. Each lists $0.00/kWh with no volume. The P1D field supplies no daily allowance.
+
+| Exact revision | Update on 16 December UTC | Separate controlled load |
+| --- | --- | --- |
+| ENG1230062MRE1@EME | 00:54:55.424 | None |
+| ENG1230061MRE1@EME | 00:54:55.538 | Three timed blocks, outside the general-use comparison |
+
+[ENGIE’s product page](https://engie.com.au/residential/energy-efficiency/set-and-forget) describes a weekly subscription and carry-forward. [Special conditions 2, 4 and 6](https://engie.com.au/set-and-forget-special-conditions) require VPP registration and control. ENGIE may charge, pause and export. Its grid charging counts against monthly usage. Unused allowance carries until the anniversary. The 20% buffer concerns breaches. Confirm the applicable level, monthly allowance, opening balance, connectivity and site export limit. No arithmetic or permission follows.
+
+**Equipment remains unresolved.** The listing gives 5–10 kW for the solar inverter, the product page gives 6–10 kW and the special conditions give 5–15 kW. The battery listing uses a power unit for capacity. Confirm the model and capacity separately. The page advertises 24% reserve, while clause 6 distinguishes a 20% Tesla Powerwall floor from a system-specific reserve for other batteries. Confirm the household’s terms before using a number. These pages support the management model but cannot verify individual access, availability or a revision-specific price.
+
+**Engineering** · At `59c838c`, [volumeEvidence](sapn/volume.ts) and its [portable test](../test/integration/audit/volume.test.ts) already held the split. The household API had no such outcome. The [expanded replay](sapn/study.mjs) checks that classification before strict selection. Each independent archive pin covers the entire detail. The [reduced fixtures](../test/fixtures/offers/subscription.ts) have separate pins. A changed response needs fresh review even if the three zero bands still match. Recheck the public conditions independently on refresh.
+
+One [private projection](../src/ingest/subscription.ts), [version 16 schema](../src/home/catalogue.ts) and [result path](../src/home/subscription.ts) cover both references. The worker validates exact class, revision, dates, clock, circuit, rates and management terms. The [tests](../test/integration/home/subscription.test.ts) distinguish owner conflicts from equipment exclusions and keep unsupported calculations out of picks. The [worker check](../test/browser.mjs) rejects a release claiming self-scheduling. Preserve whole-release failure for invalid data. Last-good publication and rollback remain P11 work.
+
 ## Recommended sequence
 
 Completed the [daily migration](p9-review.md#daily-revision-migration) and tested the second Lumo reference and general-only GloBird separately. The remaining work follows the [roadmap](../ROADMAP.md#p9-delivery-order).
 
-1. **Make evidence failures visible before widening admission.** Keep the [Flow access checks](#flow-access-review), [listing agreement](#listing-agreement) and [Lumo incentive review](#lumo-incentive-review). Preserve the [FREELUNCH physical limit and hours hold](#freelunch-hours-review). Establish an outcome for a valid but unsupported version using the subscriptions. Finish the remaining hours conflicts as their questions migrate.
+1. **Make evidence failures visible before widening admission.** Keep the [Flow access checks](#flow-access-review), [listing agreement](#listing-agreement) and [Lumo incentive review](#lumo-incentive-review). Preserve the [FREELUNCH physical limit and hours hold](#freelunch-hours-review). Keep the [unsupported subscription result](#managed-subscription-review) separate from catalogue errors. Finish the remaining hours conflicts as their questions migrate.
 2. **Review the remaining familiar circuits.** Check Alinta, Powershop and the single-block Lumo candidate. Confirm only the right versions show a controlled-load check. If familiar facts require dispatch, result type or routing changes, investigate before a batch.
 3. **Separate listed allowances from verified minimums.** First exercise the three-block Lumo and a new endpoint such as 1st Energy. Then bring the reviewed AGL standing examples and OVO missing volumes through one effective allowance path, followed by Origin and the scoped Amber exception. Use these tests to guide the remaining standing variants and separately reviewed market terms. Avoid another endpoint switch for each of the 23. Include a seasonal ENGIE pair early enough to check calendar design before generalising noon across regions.
 4. **Test decisions that change the shortlist.** Start with EASYEV's covered slots. Add the AGL linked choice with one conflict and one usable conditional refill, then Origin's longer refill and disputed export scenarios. Complete the seasonal and home-business variants. Use the eight Flow sensitivities for existing-plan and access explanations, with closures, vetoes and missing terms intact. Leave subscription arithmetic and wholesale pricing deferred.
@@ -189,7 +208,7 @@ Track exact references, distinct actions, conditions visible, hardware limits, c
 
 ## Review of the 19 priorities
 
-The [previous proposal](p9-review.md) correctly separated household comparison from chronological dispatch and billing. Two assumptions deserve changing. A retailer endpoint cannot decide which contract checks apply, and successful parsing cannot establish that the household has been told the relevant conditions. The 38 matching schedules and three accepted EV inputs exposed both problems. Priorities 1–4 below describe the [completed migration](p9-review.md#daily-revision-migration). After the first hours conflict in 7, take the managed subscriptions in 14.
+The [previous proposal](p9-review.md) correctly separated household comparison from chronological dispatch and billing. Two assumptions deserve changing. A retailer endpoint cannot decide which contract checks apply, and successful parsing cannot establish that the household has been told the relevant conditions. The 38 matching schedules and three accepted EV inputs exposed both problems. Priorities 1–4 below describe the [completed migration](p9-review.md#daily-revision-migration). The first hours conflict in 7 and the managed subscriptions in 14 now reach the household API.
 
 | # | Decision and timing | Evidence and check for success |
 | ---: | --- | --- |

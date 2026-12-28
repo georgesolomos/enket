@@ -22,7 +22,7 @@ export function onlyChargingVersion(result: Comparison) {
 }
 
 export function seasonal(row: Comparison['versions'][string]) {
-  assert.ok(!('datedExamples' in row), 'Expected a seasonal comparison')
+  assert.ok(!('datedExamples' in row) && !('status' in row), 'Expected a seasonal comparison')
   return row
 }
 

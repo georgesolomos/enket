@@ -3,9 +3,15 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { compareHome } from '../../src/engine.ts'
 import { buildCatalogue } from '../../src/ingest/catalogue.ts'
-import { archivedInputs, studyAt, studyDatedInputs } from '../../test/fixtures/archived.ts'
+import {
+  archivedInputs,
+  studyAt,
+  studyDatedInputs,
+  studySubscriptionInputs,
+} from '../../test/fixtures/archived.ts'
 import { hasWindow, population } from '../discovery/population.ts'
 import { lumoPrimaryLoad } from './regional.ts'
+import { subscriptionReviews } from './volume.ts'
 import { loadStudy, studyCoverage } from './study.ts'
 
 const root = '.enket/p8a3'
@@ -517,7 +523,7 @@ function amount(a) {
 
 if (process.argv.includes('--dated')) {
   // Measure additions against the pinned study without changing either frozen selection.
-  const reduced = studyDatedInputs()
+  const reduced = [...studyDatedInputs(), ...studySubscriptionInputs()]
   const sources = reduced.map(({ selection }) => {
     const { endpoint, planId, lastUpdated } = selection.scope
     const row = featured.find((r) => r.endpoint === endpoint && r.planId === planId)
@@ -530,6 +536,16 @@ if (process.argv.includes('--dated')) {
     )
     assert.ok(source, planId)
     const reviewed = { ...selection }
+    if (selection.family === 'managed-subscription') {
+      // Classify before selection. The review pin comes from the independent
+      // volume study, never from the capture being projected.
+      assert.equal(row.volume.reason, 'monthly-allowance-and-retailer-control')
+      const pin = subscriptionReviews.find(
+        (r) => r.planId === planId && r.lastUpdated === lastUpdated,
+      )
+      assert.ok(pin)
+      reviewed.subscriptionSha256 = pin.sha256
+    }
     if (endpoint === 'lumo') reviewed.primaryLoadSha256 = lumoPrimaryLoad[planId]
     if (planId === 'GLO1176090MRE3@EME') {
       assert.equal(row.midday.reason, 'conflicting-hours')
@@ -549,6 +565,10 @@ if (process.argv.includes('--dated')) {
     return catalogue.versions.map(({ key }) => {
       // Reduced inputs omit unrelated prices and have different capture keys.
       const { facts, ...outcome } = versions[key]
+      if (outcome.status === 'unsupported') {
+        const { key: _key, ...terms } = facts
+        return { ...terms, ...outcome }
+      }
       assert.ok(outcome.datedExamples, facts.planId)
       const { planId, lastUpdated, offerType, controlledLoad, meterTypes, freeWindow } = facts
       return { planId, lastUpdated, offerType, controlledLoad, meterTypes, freeWindow, ...outcome }
@@ -582,11 +602,25 @@ if (process.argv.includes('--dated')) {
   assert.equal(sales.length, 1)
   assert.equal(sales[0].datedExamples.january.status, 'indicative')
   assert.equal(sales[0].datedExamples.june.status, 'indicative')
+  const unsupported = rows.filter((r) => r.status === 'unsupported')
+  assert.deepEqual(
+    unsupported.map((r) => [r.planId, r.timedControlledLoadBlocks]),
+    [
+      ['ENG1230062MRE1@EME', 0],
+      ['ENG1230061MRE1@EME', 3],
+    ],
+  )
+  for (const row of unsupported) {
+    assert.equal(row.reason, 'monthly-allowance-and-retailer-control')
+    assert.equal(row.annualAUD.status, 'held')
+    assert.ok(!('datedExamples' in row))
+  }
   const recurring = summary.withWindows.householdExamples
   console.log({
     windows: featured.length,
     recurring,
-    dated: rows.length,
+    dated: charging.length + sales.length,
+    unsupported: unsupported.length,
     charging: charging.length,
     indicativeCharging: indicative.length,
     heldCharging: held.length,

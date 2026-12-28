@@ -1,16 +1,17 @@
 # P9 household comparison pilot
 
-Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [portable selection](../../test/fixtures/archived.ts) has 19 recurring revisions and 12 dated examples. The [AGL Battery Rewards quote](#agl-battery-rewards) is separate. See [regional coverage](../../PROGRESS.md#completed-and-checked) for the archive populations.
+Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [portable selection](../../test/fixtures/archived.ts) has 19 recurring revisions, 12 dated examples and two managed subscriptions. The [AGL Battery Rewards quote](#agl-battery-rewards) is separate. See [regional coverage](../../PROGRESS.md#completed-and-checked) for the archive populations.
 
 | Household decision | Worked cases |
 | --- | --- |
 | Compare usage rates and paid refills | [Free 4 and Future X](#shared-rules), [AGL Standing Offer](#agl-standing-offer), [Dodo Solar Sharer](#dodo-solar-sharer) |
 | Weigh control, discounts and evening sales | [Flow Power](#flow-power), [ZEROHERO](#standard-zerohero), [FOUR4FREE](#four4free), [SolarMax](#solarmax), [Origin Battery Earner](#origin-battery-earner) |
 | Choose a timer or compare two sale dates | [Radian weekends](#radian-weekends), [daily windows](#daily-24-kwh-windows), [FREELUNCH hours](#freelunch-hours), [CovaU EVMax](#covau-evmax) |
+| Check who controls the battery | [ENGIE Battery Set & Forget Extra](#engie-battery-set--forget-extra) |
 
 ## Compatibility
 
-Use `home-15` with `adelaide-15` rules for result version 15. Rebuild the catalogue and worker together. Version 15 requires `offerType` and `freeWindow.hoursHold` on daily revisions. It preserves the [version 14 access checks](access.ts). In `versions[key]`, check for `datedExamples` before reading recurring flows. On dated rows, `exampleKind` distinguishes `charging` from `surplus`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
+Use `home-16` with `adelaide-16` rules for result version 16. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, `exampleKind` distinguishes `charging` from `surplus`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
 
 Run the [portable household tests](../../test/integration/home) with `mise exec -- node --test test/integration/ingest/catalogue.test.ts "src/home/*.test.ts" "test/integration/home/*.test.ts"`. To compare the Free 4 example before and after the test correction, run from the repository root.
 
@@ -224,6 +225,20 @@ for (const solar of [false, true]) {
 }
 JS
 ```
+
+## ENGIE Battery Set & Forget Extra
+
+**Can I keep my battery on my own timer?** These two [SA market revisions](../../audit/p9-classification.md#managed-subscription-review) require virtual power plant (VPP) registration and retailer control. ENGIE can charge the battery from the grid, pause it or export stored energy. If you want to keep control, both versions conflict with that choice. The [standard ZEROHERO versions](#standard-zerohero) still allow independent scheduling. Choosing Enket’s **Set and forget** preset leaves your VPP and control answers unchanged.
+
+**What do the three zero rates buy me?** They cover every hour of the general-use AEST day. The plan charges a weekly subscription. Grid charging by the VPP counts towards your monthly allowance. Ask which subscription applies, how much you have already used and what carried forward. Unused allowance expires at the anniversary. The 20% fair-use buffer affects breach checks. Enket supplies no daily allowance, timer, refill estimate or cost from those rates.
+
+**What would I have left for backup?** Confirm the reserve for your battery before relying on it through a winter evening. The pilot’s 2 kWh reserve and the product page’s percentage cannot settle that question. Confirm the inverter range, battery compatibility, smart meter, internet and export capability too. Only ENG1230061MRE1@EME lists a separate timed controlled load. ENG1230062MRE1@EME has general use only.
+
+The [result](subscription.ts) has `status: 'unsupported'` and reason `monthly-allowance-and-retailer-control` within `coverage: 'pilot'`. It holds both seasonal nets and the annual amount. The supply and retailer rates in `facts` are listing evidence only. Keep these rows outside independent charging and sales examples, including the global strategy assumptions and suggestions. An invalid catalogue instead fails validation before comparison, even for a different household postcode.
+
+- Missing solar or a battery gives `eligibility: 'excluded'`. Otherwise access needs confirmation.
+- `ownerQuestions` lists unanswered choices. `ownerConflicts` flags declined VPP participation or control. It also flags declined grid charging or stored sales because the retailer can charge and export. This treats a stored sales veto conservatively as an objection to retailer exports. It implies no sale or reward.
+- Even allowing all four leaves registration, permissions and retailer dispatch unknown. Run `mise exec -- node --test test/integration/home/subscription.test.ts` for the [portable cases](../../test/integration/home/subscription.test.ts).
 
 ## Radian weekends
 

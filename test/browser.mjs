@@ -7,7 +7,12 @@ import { study } from '../examples/scenarios.ts'
 import { example, period } from '../examples/opportunities.ts'
 import { normalise } from '../src/offer.ts'
 import { flowVersions, fourFree, flowEV } from './fixtures/offers/flow.ts'
-import { archivedInputs, studyAt, studyDatedInputs } from './fixtures/archived.ts'
+import {
+  archivedInputs,
+  studyAt,
+  studyDatedInputs,
+  studySubscriptionInputs,
+} from './fixtures/archived.ts'
 import { dailyFixtures, dailyOffer } from './fixtures/offers/daily.ts'
 import { radian } from './fixtures/offers/radian.ts'
 import { origin } from './fixtures/offers/origin.ts'
@@ -303,7 +308,7 @@ for (const change of [
 
 const mixed = buildCatalogue(
   at,
-  [...archived, ...studyDatedInputs()],
+  [...archived, ...studyDatedInputs(), ...studySubscriptionInputs()],
   [createCorrection()],
   aglRewards(),
 )
@@ -318,6 +323,10 @@ for (const request of [
   { ...batteryOnly, at: '2027-06-30T00:00:00Z' },
 ])
   homeCases.push([mixed, request])
+homeCases.push([mixed, independent], [mixed, { ...both, vpp: 'allow', retailerControl: 'allow' }])
+const invalidCatalogue = structuredClone(mixed)
+invalidCatalogue.versions.find((v) => v.family === 'managed-subscription').vpp.selfScheduling = true
+assert.throws(() => compareHome(invalidCatalogue, both), { name: 'ZodError' })
 const missingTail = dailyOffer(dailyFixtures.covau)
 missingTail.electricityContract.tariffPeriod[0].timeOfUseRates[0].rates.pop()
 homeCases.push([createCatalogue(missingTail), batteryOnly])
@@ -444,6 +453,7 @@ try {
     blocks,
     dispatch,
     homes,
+    invalidReleaseError,
     midday,
     pairs,
     solarSharer,
@@ -467,6 +477,7 @@ try {
       blockCases,
       dispatchCases,
       homeCases,
+      invalidCase: [invalidCatalogue, both],
       middayCases,
       pairCases,
       solarSharerCases,
@@ -494,6 +505,7 @@ try {
     midday,
     middayCases.map((args) => JSON.stringify(middayCharging(...args))),
   )
+  assert.equal(invalidReleaseError, 'ZodError')
   assert.deepEqual(
     homes,
     homeCases.map((args) => JSON.stringify(compareHome(...args))),

@@ -1,6 +1,7 @@
 import { extract, zero } from '../interpret/bands.ts'
 import {
   catalogue,
+  subscription,
   release,
   flatPurchases,
   price,
@@ -10,6 +11,7 @@ import {
 } from '../home/catalogue.ts'
 import { aglStandingTerms } from './agl-standing.ts'
 import { evMaxTerms } from './evmax.ts'
+import { subscriptionTerms } from './subscription.ts'
 import { dailyTerms } from './daily.ts'
 import { radianTerms } from './radian.ts'
 import { originTerms } from './origin.ts'
@@ -38,6 +40,7 @@ export type Selection = {
   solarSharerSha256?: string
   primaryLoadSha256?: string
   conflictingHoursSha256?: string
+  subscriptionSha256?: string
   accessReview?: AccessReview
   family: Version['family']
   eveningOrder?: EveningOrder
@@ -161,6 +164,8 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
   if (s.primaryLoadSha256 !== undefined && !(daily && scope.endpoint === 'lumo'))
     throw Error('Unexpected primary load review')
   if (s.conflictingHoursSha256 !== undefined && !marketDaily) throw Error('Unexpected hours review')
+  if (s.subscriptionSha256 !== undefined && family !== 'managed-subscription')
+    throw Error('Unexpected subscription review')
   const circuit = c['controlledLoad']
   if (controlledLoad ? !Array.isArray(circuit) || !circuit.length : circuit !== undefined)
     throw Error('Check circuit scope')
@@ -186,6 +191,20 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     }
   }
   if (s.signupNote !== undefined) throw Error('Unexpected sign-up note')
+  if (family === 'managed-subscription') {
+    if (
+      fairUseExampleKWh !== null ||
+      s.eveningOrder !== undefined ||
+      s.solarSharerSha256 !== undefined
+    )
+      throw Error('Unexpected subscription assumptions')
+    return subscription.parse({
+      ...identity,
+      ...subscriptionTerms(o, controlledLoad, s.subscriptionSha256),
+      fairUseExampleKWh,
+      ...resolveCredits(o, active),
+    })
+  }
   if (family === 'radian' || daily || family === 'evmax') {
     if (
       fairUseExampleKWh !== null ||

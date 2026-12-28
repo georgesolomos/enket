@@ -609,6 +609,60 @@ const evMax = identity
 export type EvMaxVersion = z.infer<typeof evMax>
 export type DatedVersion = ChargingVersion | EvMaxVersion
 
+// These general-use bands describe a subscription. Never let a selected
+// revision enter the independent charging or recurring purchase models.
+const subscriptions = [
+  { planId: 'ENG1230062MRE1@EME', lastUpdated: '2026-12-16T00:54:55.424Z', controlledLoad: false },
+  { planId: 'ENG1230061MRE1@EME', lastUpdated: '2026-12-16T00:54:55.538Z', controlledLoad: true },
+] as const
+export const subscription = identity
+  .extend({
+    family: z.literal('managed-subscription'),
+    endpoint: z.literal('engie'),
+    offerType: z.literal('MARKET'),
+    effectiveFrom: z.literal('2026-12-16T00:00:00.000Z'),
+    effectiveTo: z.null(),
+    controlledLoad: z.boolean(),
+    timedControlledLoadBlocks: z.union([z.literal(0), z.literal(3)]),
+    meterTypes: z.tuple([z.literal('Type 4'), z.literal('Type 4a')]),
+    requires,
+    listedClock: z.literal('AEST'),
+    listedZeroBands: z.literal(3),
+    government: z.tuple([]),
+    fairUseExampleKWh: z.null(),
+    purchases: z.null(),
+    supplyAUD: z.literal('3.8961'),
+    retailer: z.strictObject({
+      basis: z.literal('listed'),
+      audPerKWh: z.literal('0.00'),
+      applies: z.null(),
+    }),
+    subscription: z.strictObject({
+      feePeriod: z.literal('weekly'),
+      gridAllowance: z.literal('monthly'),
+      includesVppCharging: z.literal(true),
+      carryForward: z.literal('until-anniversary'),
+      fairUseBufferPercent: z.literal(20),
+    }),
+    vpp: z.strictObject({
+      participation: z.literal('required'),
+      retailerControl: z.literal('required'),
+      retailerActions: z.tuple([z.literal('grid-charge'), z.literal('pause'), z.literal('export')]),
+      backupReserve: z.literal('confirm-for-system'),
+      selfScheduling: z.literal(false),
+    }),
+  })
+  .refine((v) =>
+    subscriptions.some(
+      (r) =>
+        r.planId === v.planId &&
+        r.lastUpdated === v.lastUpdated &&
+        r.controlledLoad === v.controlledLoad &&
+        v.timedControlledLoadBlocks === (r.controlledLoad ? 3 : 0),
+    ),
+  )
+export type SubscriptionVersion = z.infer<typeof subscription>
+
 // One supplementary quote, with no archive identity, availability dates or
 // circuit evidence. Only the supplied hours and prices belong to this key.
 const quote = z.strictObject({
@@ -656,11 +710,15 @@ const version = z
     radian,
     daily,
     evMax,
+    subscription,
   ])
+  .refine(
+    (v) => v.family === 'managed-subscription' || !subscriptions.some((r) => r.planId === v.planId),
+  )
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
-export const release = { schema: 'home-15', rulesId: 'adelaide-15', version: 15 } as const
+export const release = { schema: 'home-16', rulesId: 'adelaide-16', version: 16 } as const
 export const catalogue = z
   .strictObject({
     schema: z.literal(release.schema),
@@ -682,5 +740,5 @@ export const catalogue = z
   )
 export type Catalogue = z.infer<typeof catalogue>
 export type Version = z.infer<typeof version>
-export type SeasonalVersion = Exclude<Version, DatedVersion>
+export type SeasonalVersion = Exclude<Version, DatedVersion | SubscriptionVersion>
 export type Offer = SeasonalVersion | Quote
