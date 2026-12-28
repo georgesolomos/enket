@@ -338,7 +338,9 @@ const invalidSplit = structuredClone(heldAmber)
 invalidSplit.versions[0].freeWindow.reviewedSolarSharer = true
 const invalidTimer = structuredClone(mixed)
 invalidTimer.versions.find((v) => v.family === 'seasonal-timer').listedWindows[1].until = '15:00'
-const invalidCases = [invalidCatalogue, invalidMeter, invalidSplit, invalidTimer].map(
+const invalidGap = structuredClone(mixed)
+invalidGap.versions.find((v) => v.family === 'easyev').retailer.outsideAUDPerKWh = '0.00'
+const invalidCases = [invalidCatalogue, invalidMeter, invalidSplit, invalidTimer, invalidGap].map(
   (catalogue) => [catalogue, both],
 )
 for (const args of invalidCases) assert.throws(() => compareHome(...args), { name: 'ZodError' })

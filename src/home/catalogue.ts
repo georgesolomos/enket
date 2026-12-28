@@ -665,7 +665,52 @@ const evMax = identity
       v.lastUpdated === '2026-09-30T14:08:00.190Z' &&
       v.effectiveFrom === '2026-10-01T00:00:00.000Z',
   )
-export type EvMaxVersion = z.infer<typeof evMax>
+// The late zero is a single listed hour. It cannot supply the missing
+// midnight to 16:00 rate or establish a daily export allowance.
+const easyEVRevisions = [
+  { planId: 'GLO1221660MRE1@EME', lastUpdated: '2026-11-29T14:05:28.705Z', controlledLoad: false },
+  { planId: 'GLO1221661MRE1@EME', lastUpdated: '2026-11-29T14:05:28.708Z', controlledLoad: true },
+]
+export const easyEV = identity
+  .extend({
+    family: z.literal('easyev'),
+    endpoint: z.literal('globird'),
+    offerType: z.literal('MARKET'),
+    effectiveFrom: z.literal('2026-11-30T00:00:00.000Z'),
+    effectiveTo: z.null(),
+    controlledLoad: z.boolean(),
+    meterTypes: z.tuple([z.literal('Type 4')]),
+    requires: z.tuple([z.literal('smart-meter'), z.literal('ev-at-home')]),
+    purchases: z.null(),
+    fairUseExampleKWh: z.null(),
+    government: z.tuple([]),
+    retailer: z.strictObject({
+      basis: z.literal('timed'),
+      clock: z.literal('LOCAL'),
+      period: z.literal('P1Y'),
+      days: allWeek,
+      applies: z.literal('revision'),
+      from: z.literal('16:00'),
+      until: z.literal('23:00'),
+      audPerKWh: z.literal('0.02').nullable(),
+      listedOutside: z.strictObject({
+        from: z.literal('23:00'),
+        until: z.literal('24:00'),
+        audPerKWh: z.literal('0.00').nullable(),
+      }),
+      gapMinutes: z.literal(960),
+      outsideAUDPerKWh: z.null(),
+    }),
+  })
+  .refine((v) =>
+    easyEVRevisions.some(
+      (r) =>
+        r.planId === v.planId &&
+        r.lastUpdated === v.lastUpdated &&
+        r.controlledLoad === v.controlledLoad,
+    ),
+  )
+export type SurplusVersion = z.infer<typeof evMax> | z.infer<typeof easyEV>
 
 // Only the two residential listings covered by the conflicting hours review.
 // Keep the listed tiers intact without making either one an allowance.
@@ -718,7 +763,7 @@ export const seasonalTimer = dated
     ),
   )
 export type TimerVersion = z.infer<typeof seasonalTimer>
-export type DatedVersion = ChargingVersion | EvMaxVersion | TimerVersion
+export type DatedVersion = ChargingVersion | SurplusVersion | TimerVersion
 
 // These general-use bands describe a subscription. Never let a selected
 // revision enter the independent charging or recurring purchase models.
@@ -821,6 +866,7 @@ const version = z
     radian,
     daily,
     evMax,
+    easyEV,
     seasonalTimer,
     subscription,
   ])
@@ -830,11 +876,12 @@ const version = z
   .refine(
     (v) => v.family === 'seasonal-timer' || !timerRevisions.some((r) => r.planId === v.planId),
   )
+  .refine((v) => v.family === 'easyev' || !easyEVRevisions.some((r) => r.planId === v.planId))
   .refine((v) => v.endpoint !== 'amber' || v.family === 'daily-24kWh')
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
-export const release = { schema: 'home-24', rulesId: 'adelaide-24', version: 24 } as const
+export const release = { schema: 'home-25', rulesId: 'adelaide-25', version: 25 } as const
 export const catalogue = z
   .strictObject({
     schema: z.literal(release.schema),

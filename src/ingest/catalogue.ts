@@ -3,6 +3,7 @@ import {
   catalogue,
   subscription,
   seasonalTimer,
+  easyEV,
   release,
   flatPurchases,
   price,
@@ -11,6 +12,7 @@ import {
   type Four4freeTerms,
 } from '../home/catalogue.ts'
 import { aglStandingTerms } from './agl-standing.ts'
+import { easyEVTerms } from './easyev.ts'
 import { evMaxTerms } from './evmax.ts'
 import { subscriptionTerms } from './subscription.ts'
 import { timerTerms } from './timer.ts'
@@ -165,7 +167,9 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     (adjusted
       ? controlledLoad || fairUseExampleKWh !== null
       : (!daily && d.brand === 'flow-power') ||
-        (!daily && (d.brand === 'globird') !== (family === 'zerohero' || family === 'four4free')) ||
+        (!daily &&
+          (d.brand === 'globird') !==
+            (family === 'zerohero' || family === 'four4free' || family === 'easyev')) ||
         c['pricingModel'] !== model)
   )
     throw Error('Unreviewed product or revision')
@@ -173,7 +177,8 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
   if (!daily && s.excessBand !== undefined) throw Error('Unexpected excess band review')
   if (s.primaryLoadSha256 !== undefined && !(daily && scope.endpoint === 'lumo'))
     throw Error('Unexpected primary load review')
-  if (!marketDaily && s.marketTermsSha256 !== undefined) throw Error('Unexpected market review')
+  if (!marketDaily && family !== 'easyev' && s.marketTermsSha256 !== undefined)
+    throw Error('Unexpected market review')
   if (s.conflictingHoursSha256 !== undefined && !marketDaily && !timer)
     throw Error('Unexpected hours review')
   if (s.subscriptionSha256 !== undefined && family !== 'managed-subscription')
@@ -217,7 +222,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
       ...resolveCredits(o, active),
     })
   }
-  if (family === 'radian' || daily || timer || family === 'evmax') {
+  if (family === 'radian' || daily || timer || family === 'evmax' || family === 'easyev') {
     if (
       fairUseExampleKWh !== null ||
       s.eveningOrder !== undefined ||
@@ -233,6 +238,16 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
         controlledLoad,
         fairUseExampleKWh,
         purchases: null,
+      })
+    if (family === 'easyev')
+      return easyEV.parse({
+        ...identity,
+        ...easyEVTerms(o, controlledLoad, s.marketTermsSha256),
+        family,
+        controlledLoad,
+        fairUseExampleKWh,
+        purchases: null,
+        government: [],
       })
     if (family === 'evmax') {
       if (controlledLoad) throw Error('Unexpected EVMax circuit')

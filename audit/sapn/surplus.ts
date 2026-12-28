@@ -13,7 +13,7 @@ export type ExportReview = Revision & {
   product: 'evmax' | 'easyev' | 'happy-hour' | 'happy-hour-ev' | 'happy-hour-plus'
 }
 
-const reviews: readonly ExportReview[] = [
+export const exportReviews: readonly ExportReview[] = [
   {
     product: 'evmax',
     distributor: 'SA Power Networks',
@@ -219,7 +219,7 @@ function sample(item: DiscoveryCapture, product: ExportReview['product'], date: 
 
 export function surplusEvidence(
   item: DiscoveryCapture,
-  register: readonly ExportReview[] = reviews,
+  register: readonly ExportReview[] = exportReviews,
 ) {
   const { interpretation, constraints } = item.offer
   if (windowShape(interpretation) !== 'timed-export-only') return null

@@ -13,6 +13,7 @@ import { hasWindow, population } from '../discovery/population.ts'
 import { amberReviews } from './amber.ts'
 import { lumoPrimaryLoad } from './regional.ts'
 import { solarSharerReviews } from './solar-sharer.ts'
+import { exportReviews } from './surplus.ts'
 import { subscriptionReviews } from './volume.ts'
 import { loadStudy, studyCoverage } from './study.ts'
 
@@ -587,7 +588,19 @@ if (process.argv.includes('--dated')) {
       }[planId]
     }
     if (endpoint === 'lumo') reviewed.primaryLoadSha256 = lumoPrimaryLoad[planId]
-    if (selection.marketTermsSha256 !== undefined) {
+    if (selection.family === 'easyev') {
+      assert.equal(row.surplus.product, 'easyev')
+      const pin = exportReviews.find(
+        (r) =>
+          r.product === 'easyev' &&
+          r.endpoint === endpoint &&
+          r.planId === planId &&
+          r.lastUpdated === lastUpdated &&
+          r.distributor === selection.scope.distributor,
+      )
+      assert.equal(pin?.sha256, row.sha256, planId)
+      reviewed.marketTermsSha256 = pin.sha256
+    } else if (selection.marketTermsSha256 !== undefined) {
       // Reviewed full market responses, separate from standing reviews.
       reviewed.marketTermsSha256 = {
         'DIA1122059MRE2@EME': 'f11d7296260586bac3c554305c3c9e491dab01dcbd8a58226b23937e02413d6a',
@@ -638,7 +651,8 @@ if (process.argv.includes('--dated')) {
         timedControlledLoadBlocks: facts.timedControlledLoadBlocks,
         listedClock: facts.listedClock,
         listedWindows: facts.listedWindows,
-        ...((outcome.consecutiveDays ||
+        ...((outcome.exampleKind === 'surplus' ||
+          outcome.consecutiveDays ||
           (facts.offerType === 'MARKET' && !facts.freeWindow?.hoursHold)) && {
           retailer: facts.retailer,
         }),
@@ -760,9 +774,27 @@ if (process.argv.includes('--dated')) {
     }
   }
   const sales = rows.filter((r) => r.exampleKind === 'surplus')
-  assert.equal(sales.length, 1)
-  assert.equal(sales[0].datedExamples.january.status, 'indicative')
-  assert.equal(sales[0].datedExamples.june.status, 'indicative')
+  assert.equal(sales.length, 3)
+  for (const row of sales) {
+    const audit = featured.find((r) => r.planId === row.planId).surplus
+    for (const month of ['january', 'june']) {
+      const sample = row.datedExamples[month]
+      const expected = audit[month]
+      assert.equal(sample.status, 'indicative')
+      assert.deepEqual(
+        [sample.date, sample.from, sample.until],
+        [expected.date, expected.from, expected.until],
+      )
+      for (const field of ['directCreditAUD', 'storedCreditAUD', 'shiftGainAUD'])
+        assert.equal(sample[field], expected.at16[field])
+      if (audit.product === 'easyev') {
+        assert.equal(row.retailer.gapMinutes, expected.gapMinutes)
+        assert.equal(row.retailer.listedOutside.audPerKWh, expected.outsideAUDPerKWh)
+        assert.equal(row.retailer.outsideAUDPerKWh, null)
+        for (const check of audit.review.checks) assert.ok(row.checks.includes(check))
+      }
+    }
+  }
   const unsupported = rows.filter((r) => r.status === 'unsupported')
   assert.deepEqual(
     unsupported.map((r) => [r.planId, r.timedControlledLoadBlocks]),

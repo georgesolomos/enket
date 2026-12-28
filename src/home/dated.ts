@@ -1,7 +1,7 @@
 import { civilDay, weekdays } from '../billing/clock.ts'
 import { localWindow } from './calendar.ts'
 import { inSeason } from '../rates.ts'
-import type { DatedVersion, ChargingVersion, EvMaxVersion, TimerVersion } from './catalogue.ts'
+import type { DatedVersion, ChargingVersion, SurplusVersion, TimerVersion } from './catalogue.ts'
 import { dailyRevision } from './daily.ts'
 import { storedSaleVeto, type Settings } from './day.ts'
 import { surplusKWh } from './surplus.ts'
@@ -165,13 +165,13 @@ function storedSaleHold(settings: Settings) {
 
 // A half hour of spare AC solar after home use, independent of monthly
 // production and dispatch. Storing 1 kWh needs 0.95 kWh above reserve.
-function saleExample(v: EvMaxVersion, settings: Settings, date: string) {
+function saleExample(v: SurplusVersion, settings: Settings, date: string) {
   const timing = localWindow(v, date, v.retailer)
   if (!timing) return { date, ...revisionHold }
   const window = { date, ...timing, directAt: '16:00', storedAt: '20:30' }
   const { applies, audPerKWh, outsideAUDPerKWh } = v.retailer
   // The early hours of this AEST day depend on the previous overnight band.
-  if (!applies || date <= applies.from || date > applies.through)
+  if (applies !== 'revision' && (!applies || date <= applies.from || date > applies.through))
     return { ...window, status: 'held' as const, reason: 'retailer-applicability' as const }
   if (settings.solarKW < 2 || settings.inverterOperatingKW < 2)
     return {
@@ -272,14 +272,19 @@ export function datedResult(facts: DatedVersion, settings: Settings) {
       ],
       datedExamples: timerDates.map((date) => timerExample(facts, settings, date)),
     }
-  if (facts.family === 'evmax')
+  if (facts.family === 'evmax' || facts.family === 'easyev')
     return {
       ...common,
       facts,
       exampleKind: 'surplus' as const,
       checks: [
-        'smart-meter',
-        'fixed-aest',
+        ...(facts.family === 'easyev'
+          ? [
+              ...facts.requires,
+              'outside-hours-gap',
+              ...(facts.controlledLoad ? ['controlled-load'] : []),
+            ]
+          : ['smart-meter', 'fixed-aest']),
         'fees',
         'export-origin',
         'direct-solar-rights',

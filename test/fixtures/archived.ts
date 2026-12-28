@@ -11,6 +11,7 @@ import {
   marketFixtures,
   marketOffer,
 } from './offers/daily.ts'
+import { easyEV } from './offers/easyev.ts'
 import { evMax } from './offers/evmax.ts'
 import { radian } from './offers/radian.ts'
 import { dodo } from './offers/dodo.ts'
@@ -84,6 +85,8 @@ export function studyDatedInputs() {
     ...standing('flowStanding'),
     ...marketFixtures.map(marketOffer).map(input),
     ...lunchFixtures.slice(1).map(freeLunch).map(input),
+    input(easyEV()),
+    input(easyEV({ controlledLoad: true })),
   ]
 }
 
