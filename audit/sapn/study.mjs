@@ -587,11 +587,27 @@ if (process.argv.includes('--dated')) {
       }[planId]
     }
     if (endpoint === 'lumo') reviewed.primaryLoadSha256 = lumoPrimaryLoad[planId]
-    if (planId === 'GLO1176090MRE3@EME') {
+    if (selection.marketTermsSha256 !== undefined) {
+      // Reviewed full market responses, separate from standing reviews.
+      reviewed.marketTermsSha256 = {
+        'DIA1122059MRE2@EME': 'f11d7296260586bac3c554305c3c9e491dab01dcbd8a58226b23937e02413d6a',
+        'DIA1122060MRE2@EME': 'aadf3a750ce23eed5cf191723819068cb63a83e3e1f7ebc203b90a3b97b86c71',
+        'KOG1221648MRE1@EME': '377531521e919bbb1d1f98952394be2c12908d6ab5a1fab4f593b150faefb72e',
+        'KOG1221651MRE1@EME': 'db1aec0eac14b9dab87babad0e9f1bf8d2d78af75c626a23c1fa40422a7797e8',
+        'PSH1221610MRE1@EME': 'fc9764ee854dc122a2e9ec3edf5949107788e260daedf7b7e394a9ca27d7b386',
+        'PSH1221649MRE1@EME': '93b8f1a9b85498374382f5ebced0f7d5190b9eb24bb0bbbe35c46d50a5684799',
+      }[planId]
+      assert.equal(reviewed.marketTermsSha256, row.sha256, planId)
+    }
+    if (endpoint === 'globird' && selection.conflictingHoursSha256 !== undefined) {
       assert.equal(row.midday.reason, 'conflicting-hours')
       // Reviewed archive incentive and scope, independent of the reduced text.
-      reviewed.conflictingHoursSha256 =
-        'e23aa742103a793f6239f649132dc35c155ad4e9072cf49a52900807a55026ab'
+      reviewed.conflictingHoursSha256 = {
+        'GLO1176090MRE3@EME': 'e23aa742103a793f6239f649132dc35c155ad4e9072cf49a52900807a55026ab',
+        'GLO1176091MRE3@EME': 'fb7e891ccd1d40271e3d34b9f16aafee3a5e19e1d67813b926605ef90094610a',
+        'GLO1176090MRE2@EME': '06e2d9a0dbf56a71b023a8f6c5bb5638e6058a2b65f1676eb60b0d10059bd39d',
+        'GLO1176091MRE2@EME': '96e535711f08b26ae6dccb276d9699fea1fef9b64b64db793bc843967c7cfc37',
+      }[planId]
     }
     return { capture: source.capture, selection: reviewed }
   })
@@ -622,7 +638,10 @@ if (process.argv.includes('--dated')) {
         timedControlledLoadBlocks: facts.timedControlledLoadBlocks,
         listedClock: facts.listedClock,
         listedWindows: facts.listedWindows,
-        ...(outcome.consecutiveDays && { retailer: facts.retailer }),
+        ...((outcome.consecutiveDays ||
+          (facts.offerType === 'MARKET' && !facts.freeWindow?.hoursHold)) && {
+          retailer: facts.retailer,
+        }),
         fixedOffer: facts.fixedOffer,
         meterTypes: facts.meterTypes,
         freeWindow: facts.freeWindow,
@@ -654,8 +673,8 @@ if (process.argv.includes('--dated')) {
   const charging = rows.filter((r) => r.exampleKind === 'charging')
   const indicative = charging.filter((r) => r.datedExamples.saturday.status === 'indicative')
   const held = charging.filter((r) => r.datedExamples.saturday.status === 'held')
-  assert.equal(charging.length, 38)
-  assert.equal(indicative.length, 37)
+  assert.equal(charging.length, 47)
+  assert.equal(indicative.length, 43)
   const pairs = charging.filter((r) => r.consecutiveDays)
   assert.equal(pairs.length, 22)
   const batteryIncluded = pairs.filter(
@@ -711,22 +730,34 @@ if (process.argv.includes('--dated')) {
         : audit.volume.samples.solar10.conditional.firstChargeKWh,
     )
   }
+  const markets = indicative.filter((r) => r.offerType === 'MARKET')
+  assert.equal(markets.length, 6)
+  for (const r of markets) {
+    const audit = featured.find((a) => a.planId === r.planId)
+    assert.equal(r.consecutiveDays, undefined)
+    assert.equal(r.freeWindow.reviewedSolarSharer, undefined)
+    assert.equal(
+      r.datedExamples.saturday.firstChargeKWh,
+      audit.midday.samples.withSolar.conditional.firstChargeKWh,
+    )
+  }
   assert.deepEqual(
     held.map((r) => r.planId),
-    ['GLO1176090MRE3@EME'],
+    ['GLO1176090MRE3@EME', 'GLO1176091MRE3@EME', 'GLO1176090MRE2@EME', 'GLO1176091MRE2@EME'],
   )
-  const conflict = held[0]
-  assert.equal(conflict.offerType, 'MARKET')
-  assert.deepEqual(conflict.freeWindow.hoursHold, {
-    reason: 'conflicting-hours',
-    incentiveFrom: '11:00',
-    incentiveUntil: '14:00',
-  })
-  assert.equal(conflict.datedExamples.saturday.physicalInputKWh, '15.6')
-  for (const sample of Object.values(conflict.datedExamples)) {
-    assert.equal(sample.reason, 'conflicting-hours')
-    assert.equal(sample.assumedDailyKWh, null)
-    assert.ok(!('firstChargeKWh' in sample))
+  for (const conflict of held) {
+    assert.equal(conflict.offerType, 'MARKET')
+    assert.deepEqual(conflict.freeWindow.hoursHold, {
+      reason: 'conflicting-hours',
+      incentiveFrom: conflict.planId.endsWith('MRE2@EME') ? '23:00' : '11:00',
+      incentiveUntil: '14:00',
+    })
+    assert.equal(conflict.datedExamples.saturday.physicalInputKWh, '15.6')
+    for (const sample of Object.values(conflict.datedExamples)) {
+      assert.equal(sample.reason, 'conflicting-hours')
+      assert.equal(sample.assumedDailyKWh, null)
+      assert.ok(!('firstChargeKWh' in sample))
+    }
   }
   const sales = rows.filter((r) => r.exampleKind === 'surplus')
   assert.equal(sales.length, 1)

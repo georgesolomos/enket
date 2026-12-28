@@ -3,7 +3,7 @@ import { describe, it } from 'node:test'
 import { compareHome } from '../../../src/engine.ts'
 import { createCatalogue } from '../../fixtures/catalogue.ts'
 import { createRequest } from '../../fixtures/home.ts'
-import { dailyFixtures, dailyOffer, freeLunch } from '../../fixtures/offers/daily.ts'
+import { dailyFixtures, dailyOffer, freeLunch, lunchFixtures } from '../../fixtures/offers/daily.ts'
 import { onlyChargingVersion } from '../../helpers/comparison.ts'
 
 const batteryOnly = { solar: false, battery: true, usableKWh: 32 }
@@ -146,21 +146,72 @@ describe('FREELUNCH on SA Power Networks', () => {
     assert.equal(monday.reason, 'conflicting-hours')
   })
 
-  it('rejects MRE2 and crossed classes even when the structured hours agree', () => {
-    const older = freeLunch()
-    older.selection.scope.planId = 'GLO1176090MRE2@EME'
-    older.selection.scope.lastUpdated = '2026-09-30T14:05:50.185Z'
-    older.effectiveFrom = '2026-10-01T00:00:00.000Z'
-    older.electricityContract.incentives = [{ description: 'First 24 kWh per day 11pm-2pm' }]
-    assert.throws(() => createCatalogue(older), /Invalid input/)
+  it('preserves the October 11 pm and December 11 am conflicts across both circuits', () => {
+    const catalogue = createCatalogue(...lunchFixtures.map(freeLunch))
+    const october = compareHome(catalogue, createRequest({ at: '2026-10-01T00:00:00Z' }))
+    assert.deepEqual(
+      Object.values(october.versions)
+        .map((r) => r.facts.planId)
+        .sort(),
+      ['GLO1176090MRE2@EME', 'GLO1176091MRE2@EME'],
+    )
+    const result = compareHome(catalogue, createRequest({ home: batteryOnly }))
+    const rows = Object.values(result.versions)
+    assert.equal(rows.length, 4)
+    for (const [id, blocks, start] of [
+      ['GLO1176090MRE2@EME', 1, '23:00'],
+      ['GLO1176091MRE2@EME', 0, '23:00'],
+      ['GLO1176090MRE3@EME', 1, '11:00'],
+      ['GLO1176091MRE3@EME', 0, '11:00'],
+    ] as const) {
+      const row = rows.find((r) => r.facts.planId === id)
+      assert.ok(row && 'datedExamples' in row && row.exampleKind === 'charging', id)
+      assert.equal(row.facts.family, 'daily-24kWh')
+      assert.equal(row.facts.controlledLoadBlocks, blocks)
+      assert.equal(row.checks.includes('controlled-load'), blocks === 1)
+      assert.deepEqual(row.facts.freeWindow.hoursHold, {
+        reason: 'conflicting-hours',
+        incentiveFrom: start,
+        incentiveUntil: '14:00',
+      })
+      const day = row.datedExamples.saturday
+      assert.equal(day.status, 'held')
+      assert.equal(day.reason, 'conflicting-hours')
+      assert.equal(day.assumedDailyKWh, null)
+      assert.ok(!('firstChargeKWh' in day))
+    }
+  })
+
+  it('cannot use a December incentive review for October or release a split by removing it', () => {
+    const older = freeLunch(lunchFixtures[2])
+    older.selection.conflictingHoursSha256 = lunchFixtures[0].pin
+    const row = onlyChargingVersion(compareHome(createCatalogue(older), createRequest()))
+    assert.equal(row.datedExamples.saturday.status, 'held')
+    assert.equal(row.datedExamples.saturday.reason, 'unverified-hours')
+    const original = createCatalogue(freeLunch(lunchFixtures[2]))
+    const v = original.versions[0]!
+    assert.equal(v.family, 'daily-24kWh')
+    for (const hoursHold of [
+      null,
+      { reason: 'conflicting-hours', incentiveFrom: '11:00', incentiveUntil: '14:00' },
+    ] as const)
+      assert.throws(
+        () =>
+          compareHome(
+            { ...original, versions: [{ ...v, freeWindow: { ...v.freeWindow, hoursHold } }] },
+            createRequest(),
+          ),
+        /Invalid input/,
+      )
+  })
+
+  it('rejects crossed classes even when the structured hours agree', () => {
     const market = freeLunch()
     market.type = 'STANDING'
-    assert.throws(() => createCatalogue(market), /Unexpected hours review/)
-    delete market.selection.conflictingHoursSha256
-    assert.throws(() => createCatalogue(market), /Invalid input/)
+    assert.throws(() => createCatalogue(market), /Unreviewed product/)
     assert.throws(
       () => createCatalogue({ ...dailyOffer(dailyFixtures.globird), type: 'MARKET' }),
-      /Invalid input/,
+      /Unreviewed product/,
     )
   })
 

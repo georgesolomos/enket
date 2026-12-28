@@ -12,6 +12,7 @@ type DailyRevision = DailyTerms & {
   tail: string | null
   controlledLoadDates?: { from: string; through: string }
   eligibility?: 'reviewed-other' | 'existing-smart-meter'
+  marketHours?: 'listed' | '11:00' | '23:00'
   primaryLoadReview?: true
   fixedPriceReview?: true
   solarSharer?: {
@@ -270,6 +271,78 @@ const tango = {
     'scheme-combination',
   ],
 } as const
+const marketNoon = {
+  offerType: 'MARKET',
+  marketHours: 'listed',
+  clock: 'LOCAL',
+  season: july,
+} as const
+const daylight = {
+  ...marketNoon,
+  endpoint: 'diamond',
+  effectiveFrom: '2026-08-07T00:00:00.000Z',
+  effectiveTo: '2027-07-01T00:00:00.000Z',
+  meterTypes: ['Type 4', 'Type 5', 'Type 4a'],
+  tail: '0.143915',
+  checks: [
+    'interval-meter',
+    'network-tariff',
+    'daylight-opt-in',
+    'offer-end',
+    'referral-discount',
+    'greenpower',
+    'feed-in-eligibility',
+    'government-eligibility',
+    'scheme-combination',
+  ],
+} as const
+const marketSharer = {
+  ...marketNoon,
+  effectiveFrom: '2026-12-10T00:00:00.000Z',
+  effectiveTo: null,
+  meterTypes: [...meters, 'Type 5'],
+  eligibility: 'existing-smart-meter',
+  tail: '0.178756',
+  checks: [
+    'smart-meter',
+    'network-tariff',
+    'qualifications',
+    'signup-card-or-direct-debit',
+    'feed-in-eligibility',
+    'government-eligibility',
+    'scheme-combination',
+  ],
+} as const
+const koganMarket = {
+  ...marketSharer,
+  endpoint: 'kogan',
+  checks: [...marketSharer.checks, 'excess-rate'],
+} as const
+const powershopMarket = {
+  ...marketSharer,
+  endpoint: 'powershop',
+  checks: [...marketSharer.checks, 'greenpower'],
+} as const
+const freeLunch = {
+  endpoint: 'globird',
+  offerType: 'MARKET',
+  effectiveTo: juneEnd,
+  meterTypes: ['Type 4'],
+  clock: 'LOCAL',
+  season: july,
+  tail: '0.178756',
+  checks: ['type-4-meter', 'offer-end', 'free-window-hours', 'daily-reset', 'general-use'],
+} as const
+const octoberLunch = {
+  ...freeLunch,
+  effectiveFrom: '2026-10-01T00:00:00.000Z',
+  marketHours: '23:00',
+} as const
+const decemberLunch = {
+  ...freeLunch,
+  effectiveFrom: '2026-12-15T00:00:00.000Z',
+  marketHours: '11:00',
+} as const
 const dailyRevisions: readonly DailyRevision[] = [
   {
     offerType: 'STANDING',
@@ -460,18 +533,64 @@ const dailyRevisions: readonly DailyRevision[] = [
     controlledLoadTypes: ['singleRate'],
   },
   {
-    offerType: 'MARKET',
-    endpoint: 'globird',
+    ...daylight,
+    planId: 'DIA1122059MRE2@EME',
+    lastUpdated: '2026-08-07T03:51:07.076Z',
+    controlledLoadTypes: [],
+  },
+  {
+    ...daylight,
+    planId: 'DIA1122060MRE2@EME',
+    lastUpdated: '2026-08-07T03:51:06.921Z',
+    controlledLoadTypes: ['singleRate'],
+  },
+  {
+    ...koganMarket,
+    planId: 'KOG1221648MRE1@EME',
+    lastUpdated: '2026-12-09T14:05:23.567Z',
+    controlledLoadTypes: [],
+  },
+  {
+    ...koganMarket,
+    planId: 'KOG1221651MRE1@EME',
+    lastUpdated: '2026-12-09T14:05:24.324Z',
+    controlledLoadTypes: ['singleRate'],
+  },
+  {
+    ...powershopMarket,
+    planId: 'PSH1221610MRE1@EME',
+    lastUpdated: '2026-12-09T14:05:24.268Z',
+    controlledLoadTypes: [],
+  },
+  {
+    ...powershopMarket,
+    planId: 'PSH1221649MRE1@EME',
+    lastUpdated: '2026-12-09T14:05:25.189Z',
+    controlledLoadTypes: ['singleRate'],
+  },
+  {
+    ...octoberLunch,
+    planId: 'GLO1176090MRE2@EME',
+    lastUpdated: '2026-09-30T14:05:50.185Z',
+    controlledLoadTypes: ['singleRate'],
+  },
+  {
+    ...octoberLunch,
+    planId: 'GLO1176091MRE2@EME',
+    lastUpdated: '2026-09-30T14:05:49.564Z',
+    controlledLoadTypes: [],
+  },
+  {
+    ...decemberLunch,
     planId: 'GLO1176090MRE3@EME',
     lastUpdated: '2026-12-14T23:32:48.584Z',
-    effectiveFrom: '2026-12-15T00:00:00.000Z',
-    effectiveTo: juneEnd,
     controlledLoadTypes: ['singleRate'],
-    meterTypes: ['Type 4'],
-    clock: 'LOCAL',
-    season: july,
-    tail: '0.178756',
-    checks: ['type-4-meter', 'offer-end', 'free-window-hours', 'daily-reset', 'general-use'],
+  },
+  {
+    ...decemberLunch,
+    planId: 'GLO1176091MRE3@EME',
+    lastUpdated: '2026-12-14T23:32:48.645Z',
+    controlledLoadTypes: [],
   },
   {
     ...lumo,
@@ -615,22 +734,32 @@ function matchesAllowance(r: DailyRevision, w: DailyFacts['freeWindow']) {
   )
 }
 
+function matchesHours(r: DailyRevision, w: DailyFacts['freeWindow']) {
+  // A reviewed market tier can only support the single-day hypothesis.
+  if (r.marketHours === 'listed')
+    return w.hoursHold === null && w.reviewedMarketTerms === (w.assumption !== null)
+  if (w.reviewedMarketTerms !== undefined) return false
+  if (r.offerType === 'STANDING') return w.hoursHold === null
+  // Losing a disputed incentive must never unlock the structured hours.
+  return (
+    w.assumption === null &&
+    w.hoursHold !== null &&
+    (w.hoursHold.reason === 'unverified-hours' || w.hoursHold.incentiveFrom === r.marketHours)
+  )
+}
+
 export function createDailyLookup(revisions: readonly DailyRevision[]) {
   return (v: DailyFacts) => {
     const r = findRevision(revisions, v)
     if (!r) return undefined
     const controlled = r.controlledLoadTypes.length > 0
     const w = v.freeWindow
-    // The only reviewed market revision has disputed hours. Losing the
-    // incentive on refresh cannot release a split under the tariff alone.
     const matches =
       v.offerType === r.offerType &&
       (r.fixedPriceReview
         ? v.fixedOffer !== undefined && (v.fixedOffer !== null || !w.reviewedSolarSharer)
         : v.fixedOffer === undefined) &&
-      (r.offerType === 'MARKET'
-        ? w.hoursHold !== null && w.assumption === null
-        : w.hoursHold === null) &&
+      matchesHours(r, w) &&
       v.effectiveFrom === r.effectiveFrom &&
       v.effectiveTo === r.effectiveTo &&
       v.controlledLoadBlocks === r.controlledLoadTypes.length &&

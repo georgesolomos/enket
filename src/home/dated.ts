@@ -67,6 +67,7 @@ function chargingConditions(facts: ChargingVersion) {
   if (facts.controlledLoad) checks.push('controlled-load')
   if (reviewed !== undefined) checks.push('solar-sharer-opt-in')
   if (daily?.fixedOffer === null) checks.push('fixed-price-review')
+  if (daily?.freeWindow.reviewedMarketTerms === false) checks.push('market-terms-review')
   if (reviewed === false) checks.push('solar-sharer-review')
   if (!reviewed && facts.freeWindow.listedDailyKWh === null) {
     if (facts.freeWindow.period === 'P1Y') checks.push('unverified-reset')
@@ -88,6 +89,8 @@ function splitHold(v: ChargingVersion) {
   if (v.family === 'daily-24kWh' && v.freeWindow.hoursHold) return v.freeWindow.hoursHold.reason
   if (v.freeWindow.listedDailyKWh === null) return 'missing-volume'
   if (v.freeWindow.excessAUDPerKWh === null) return 'missing-excess-price'
+  if (v.family === 'daily-24kWh' && v.freeWindow.reviewedMarketTerms === false)
+    return 'unverified-market-terms'
   return 'shared-daily-tier'
 }
 

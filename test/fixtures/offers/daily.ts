@@ -422,24 +422,126 @@ export function dailyOffer(fixture: DailyFixture) {
   }
 }
 
-// Market revision with a separate circuit. The incentive disputes both
-// endpoints of the general-use tier. This pin covers the reduced text only.
-export function freeLunch() {
-  const offer = dailyOffer({
-    endpoint: 'globird',
+const daylight = {
+  endpoint: 'diamond',
+  start: '2026-08-07',
+  end: '2027-07-01',
+  meterTypes: ['Type 4', 'Type 5', 'Type 4a'],
+  tail: '0.143915',
+  retailerCredit: { period: 'P1Y', unitPrice: '0.031' },
+} as const
+const marketSharer = {
+  start: '2026-12-10',
+  meterTypes: ['Type 4', 'Type 4a', 'Type 5'],
+  existingSmartMeter: true,
+  tail: '0.178756',
+  retailerCredit: { period: 'P1Y', unitPrice: '0.01' },
+} as const
+
+export const marketFixtures = [
+  {
+    ...daylight,
+    planId: 'DIA1122059MRE2@EME',
+    lastUpdated: '2026-08-07T03:51:07.076Z',
+    blocks: 0,
+    pin: '06a3d8e2a70544b8f6e994be5c2d536d84360b01abbf632999e9268d5747f0d8',
+  },
+  {
+    ...daylight,
+    planId: 'DIA1122060MRE2@EME',
+    lastUpdated: '2026-08-07T03:51:06.921Z',
+    blocks: 1,
+    pin: '0c79843662b95f3b1ed4cd59667639f7dad62f4c11cc28a07d2a3e4833ea4cf5',
+  },
+  {
+    ...marketSharer,
+    endpoint: 'kogan',
+    planId: 'KOG1221648MRE1@EME',
+    lastUpdated: '2026-12-09T14:05:23.567Z',
+    blocks: 0,
+    pin: '0524c791dd8797c1f3612ac86f1085a2b7e2439e11771fd0497eca3b604c8fcc',
+  },
+  {
+    ...marketSharer,
+    endpoint: 'kogan',
+    planId: 'KOG1221651MRE1@EME',
+    lastUpdated: '2026-12-09T14:05:24.324Z',
+    blocks: 1,
+    pin: '7f576ce6f9e365be1384ca991be756f83dfae88386a8b08a83a035cb13389bf3',
+  },
+  {
+    ...marketSharer,
+    endpoint: 'powershop',
+    planId: 'PSH1221610MRE1@EME',
+    lastUpdated: '2026-12-09T14:05:24.268Z',
+    blocks: 0,
+    pin: '5e309135ad72712b423ec406f9b2c7d3be8da62ab0a621ba4bbc7d376ba56757',
+  },
+  {
+    ...marketSharer,
+    endpoint: 'powershop',
+    planId: 'PSH1221649MRE1@EME',
+    lastUpdated: '2026-12-09T14:05:25.189Z',
+    blocks: 1,
+    pin: 'a513d35feb9e8fa92583e2e101ef330fdade5c32b62512065b6efeb0f0e9b290',
+  },
+] as const
+
+export function marketOffer(fixture: DailyFixture & { pin: string }) {
+  const offer = dailyOffer(fixture)
+  offer.type = 'MARKET'
+  offer.selection.marketTermsSha256 = fixture.pin
+  return offer
+}
+
+// Each review covers the reduced incentive and exact scope.
+export const lunchFixtures = [
+  {
     planId: 'GLO1176090MRE3@EME',
     lastUpdated: '2026-12-14T23:32:48.584Z',
     start: '2026-12-15',
+    blocks: 1,
+    from: '11am',
+    pin: '56f4b4394587a7fb297bdd307df6f214d5f150c5f6b34822d8b273f21cda91c2',
+  },
+  {
+    planId: 'GLO1176091MRE3@EME',
+    lastUpdated: '2026-12-14T23:32:48.645Z',
+    start: '2026-12-15',
+    blocks: 0,
+    from: '11am',
+    pin: 'b4ef247268b8c123de3fdbd93a655d82a4b9d301c4c8eebaa5615b4065503fde',
+  },
+  {
+    planId: 'GLO1176090MRE2@EME',
+    lastUpdated: '2026-09-30T14:05:50.185Z',
+    start: '2026-10-01',
+    blocks: 1,
+    from: '11pm',
+    pin: 'ce211bf4f0ab9077215e5183bb21473ecd27c694a300c508a866c6d6ce4e1b01',
+  },
+  {
+    planId: 'GLO1176091MRE2@EME',
+    lastUpdated: '2026-09-30T14:05:49.564Z',
+    start: '2026-10-01',
+    blocks: 0,
+    from: '11pm',
+    pin: '0a8cd62da81e80a55c992b26f3e59b887493cc1e7485f8ad4640b10ad3f4d824',
+  },
+] as const
+
+export function freeLunch(fixture: (typeof lunchFixtures)[number] = lunchFixtures[0]) {
+  const offer = dailyOffer({
+    ...fixture,
+    endpoint: 'globird',
     end: '2027-06-30',
     tail: '0.178756',
-    blocks: 1,
   })
   offer.type = 'MARKET'
   offer.displayName = 'FREELUNCH example'
   offer.electricityContract.incentives = [
-    { description: 'General use 11am-2pm, first 24 kWh per day.' },
+    { description: 'General use ' + fixture.from + '-2pm, first 24 kWh per day.' },
   ]
-  offer.selection.conflictingHoursSha256 =
-    '56f4b4394587a7fb297bdd307df6f214d5f150c5f6b34822d8b273f21cda91c2'
+  offer.selection.conflictingHoursSha256 = fixture.pin
   return offer
 }

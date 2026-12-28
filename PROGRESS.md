@@ -1,24 +1,34 @@
 # Enket checkpoint · 28 December 2026
 
-**P9 step 5 is active.** [Flow Standing](audit/sapn/study.md#flow-power-standing-offer) has a published noon tariff and retailer guidance allowing battery charging. Confirm Type 4 metering, network tariff, opt-in, fees, direct debit, grid charging permission and expiry. Flow’s adjusted market offers retain their holds.
+**P9 step 5 is active.** All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have household outcomes. Six market revisions give conditional refills. Four FREELUNCH revisions retain physical limits only. Confirm Kogan’s excess rate and the GloBird hours. [Flow Standing](audit/sapn/study.md#flow-power-standing-offer) includes battery charging in the retailer guidance. Site permission remains unknown.
 
 ## Next steps
 
-**Which market timers can a household rely on?** Complete the [remaining noon group](audit/p9-classification.md#same-noon-calculation--32-remaining-of-38) in one batch. Check Diamond Daylight, Kogan and Powershop market pairs independently of standing entitlements. Preserve both contradictory GloBird incentive starts across the three remaining FREELUNCH revisions. Live pages and details matched the private archive during the Flow review. Recheck retailer terms before selecting.
+**Sell now or store a spare kWh?** Start with GloBird EASYEV GLO1221660MRE1 and GLO1221661MRE1. Compare [the two covered slots](audit/sapn/study.md#evidence-for-the-nine-revisions) against the [existing sale calculation](src/home/surplus.ts). Verify the EV and smart-meter requirements, circuit, source dates and 960 missing minutes in `.enket/p8a3/` and current primary sources. Leave uncovered rates unknown.
 
-Run [checks and replays](TESTING.md#running-the-checks). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both.
+Group the remaining 21 by household decision in [delivery order](ROADMAP.md#p9-delivery-order). Keep [exact reviews and independent expectations](audit/p9-classification.md#measuring-upkeep) within each batch.
+
+| Decision | Revisions |
+| --- | ---: |
+| [EASYEV sale timing](audit/p9-classification.md#sale-timing-and-competing-uses-of-solar--15) | 2 |
+| [AGL morning solar versus evening export](audit/sapn/study.md#free-charging-or-keeping-solar-for-evening-exports), including disputed hours | 3 |
+| [Origin Battery Charge](audit/p9-classification.md#sale-timing-and-competing-uses-of-solar--15), longer refill and disputed export terms | 2 |
+| [ENGIE seasonal timers](audit/p9-classification.md#other-charging-questions--17), including four home-business restrictions | 6 |
+| [Flow existing-plan access and export tiers](audit/p9-classification.md#flow-access-review) | 8 |
+
+Then validate the API and a second network in step 6. Run [checks and replays](TESTING.md#running-the-checks). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both.
 
 ## Current implementation
 
-[Result version 23](src/home/README.md#compatibility) uses `home-23` and `adelaide-23`. The [portable pilot](test/fixtures/archived.ts) has **19 recurring revisions**, two without recognised windows, plus the dated and unsupported rows below. Exclude the separate AGL Battery Rewards quote from archive counts.
+[Result version 24](src/home/README.md#compatibility) uses `home-24` and `adelaide-24`. The [portable pilot](test/fixtures/archived.ts) has **19 recurring revisions**, two without recognised windows, plus the dated and unsupported rows below. Exclude the separate AGL Battery Rewards quote from archive counts.
 
 | Population | Explained outcomes |
 | --- | --- |
 | [Discovery, frozen](audit/sapn/coverage.md) | 13 windows among 71 Adelaide matches. Four recurring and nine dated. |
 | [SA study, frozen](audit/sapn/study.md#what-could-a-home-compare) | 90 windows among 624 in date from 681 captures. 17 recurring window examples, ten with both seasonal nets and four with annual estimates. |
-| [Expanded SA replay](audit/sapn/study.md#additional-dated-coverage) | **60 of 90** explained. 58 examples (17 recurring and 41 dated) plus two unsupported subscriptions. 30 remain audit-only. Five with explicit retailer inclusion of battery charging. No confirmed household permissions or priced bills. |
+| [Expanded SA replay](audit/sapn/study.md#additional-dated-coverage) | **69 of 90** explained. 67 examples (17 recurring and 50 dated) plus two unsupported subscriptions. 21 remain audit-only. Five with explicit retailer inclusion of battery charging. No confirmed household permissions or priced bills. |
 
-Of the dated examples, 37 have indicative Saturday charging splits including 22 reviewed two-day examples, one has a held daily split, two have physical timer comparisons only and one compares sale dates. The [nine exact discovery matches](audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study) are already included.
+Of the dated examples, 43 have indicative Saturday charging splits including 22 reviewed two-day examples, four have held daily splits, two have physical timer comparisons only and one compares sale dates. The [nine exact discovery matches](audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study) are already included.
 
 ## Open questions
 
@@ -28,8 +38,8 @@ Of the dated examples, 37 have indicative Saturday charging splits including 22 
 
 ## Step 5 verification
 
-On the Flow addition after `92b4c51`, the live page and detail matched the archive. [Version 23](src/home/README.md#flow-power) gives conditional Saturday grid inputs of 9.3964 kWh with both systems, 3.9 kWh with a battery alone and zero without a battery. All 61 prior portable inputs matched. The four complete first visits matched after excluding the new row and normalising only the catalogue ID.
+On the market batch after `1766f48`, all four live v1 listing pages and ten v3 details matched the private capture byte for byte. [Version 24](src/home/README.md#market-noon-timers) checks exact market terms and distinguishes the October 23:00 and December 11:00 incentive claims. Each of the six agreed tiers gives conditional Saturday grid inputs of 9.3964 kWh with both systems, 3.9 kWh with a battery alone and zero without a battery. The three added conflicts remain held across all four homes. All 62 prior portable inputs matched. The four complete first visits matched after excluding the nine new rows and normalising only the catalogue ID, rules and result version.
 
-Node 26.15.1 passed `check` with 880 tests and the Free 4 probe. Coverage passed at 98.81% lines and 97.32% branches. All 880 tests passed with seed 47 in Adelaide, New York and UTC. Node and Chromium matched 126 household comparisons, rejected four invalid catalogues and passed the remaining worker checks. Chromium ran outside the command sandbox with browser sandboxing enabled. Both archives were available. Discovery, national counts, matrix, frozen study, historical join and expanded replay passed. Discovery, study and historical JSON matched `92b4c51` byte for byte. No prototype changes, page or separate prototype correction rerun, manual visual review, hosted CI or deployment.
+Node 26.15.1 passed `check` with 892 tests and the Free 4 probe. Coverage passed at 98.83% lines and 97.27% branches. All 892 tests passed with seed 47 in Adelaide, New York and UTC. Node and Chromium matched 126 household comparisons, rejected four invalid catalogues and passed the remaining worker checks. Chromium ran outside the command sandbox with browser sandboxing enabled. Both archives were available. Discovery, national counts, matrix, frozen study, historical join and expanded replay passed. Discovery, study and historical JSON matched `1766f48` byte for byte. No prototype changes, page or separate prototype correction rerun, manual visual review, hosted CI or deployment.
 
-> Continue Enket P9 step 5. Verify the nine remaining noon market revisions as a batch, starting with their access terms and conflicting incentives.
+> Continue Enket P9 step 5 in household decision batches. Start with both EASYEV revisions and verify the covered sale slots and access conditions.

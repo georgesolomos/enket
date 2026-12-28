@@ -14,6 +14,7 @@ import { aglStandingTerms } from './agl-standing.ts'
 import { evMaxTerms } from './evmax.ts'
 import { subscriptionTerms } from './subscription.ts'
 import { timerTerms } from './timer.ts'
+import { dailyProfile } from '../home/daily.ts'
 import { dailyTerms } from './daily.ts'
 import { radianTerms } from './radian.ts'
 import { originTerms } from './origin.ts'
@@ -44,6 +45,7 @@ export type Selection = {
   excessBand?: 'Solar Soak'
   primaryLoadSha256?: string
   conflictingHoursSha256?: string
+  marketTermsSha256?: string
   subscriptionSha256?: string
   accessReview?: AccessReview
   family: Version['family']
@@ -143,7 +145,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
   const { family, controlledLoad, fairUseExampleKWh } = s
   const daily = family === 'daily-24kWh'
   const timer = family === 'seasonal-timer'
-  const marketDaily = daily && scope.endpoint === 'globird' && d['type'] === 'MARKET'
+  const marketDaily = daily && dailyProfile(scope)?.offerType === 'MARKET'
   const adjusted = family === 'flow-4free' || family === 'happy-hour'
   const flat = family === 'anytime' || family === 'agl-standing'
   const model = flat ? 'SINGLE_RATE' : controlledLoad ? 'TIME_OF_USE_CONT_LOAD' : 'TIME_OF_USE'
@@ -171,6 +173,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
   if (!daily && s.excessBand !== undefined) throw Error('Unexpected excess band review')
   if (s.primaryLoadSha256 !== undefined && !(daily && scope.endpoint === 'lumo'))
     throw Error('Unexpected primary load review')
+  if (!marketDaily && s.marketTermsSha256 !== undefined) throw Error('Unexpected market review')
   if (s.conflictingHoursSha256 !== undefined && !marketDaily && !timer)
     throw Error('Unexpected hours review')
   if (s.subscriptionSha256 !== undefined && family !== 'managed-subscription')

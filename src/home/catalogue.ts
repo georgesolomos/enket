@@ -550,6 +550,7 @@ export const dailyEndpoint = z.enum([
   'flow-power',
   'future-x',
   'globird',
+  'kogan',
   'lumo',
   'origin',
   'ovo-energy',
@@ -594,6 +595,7 @@ const dailyFacts = dated.extend({
       // An annual block is never a published daily allowance.
       listedBlockKWh: z.literal(24).optional(),
       reviewedSolarSharer: z.boolean().optional(),
+      reviewedMarketTerms: z.boolean().optional(),
       // A reviewed reference to another band is separate from an inline tier.
       namedExcess: z
         .strictObject({
@@ -609,7 +611,7 @@ const dailyFacts = dated.extend({
         .discriminatedUnion('reason', [
           z.strictObject({
             reason: z.literal('conflicting-hours'),
-            incentiveFrom: z.literal('11:00'),
+            incentiveFrom: z.enum(['11:00', '23:00']),
             incentiveUntil: z.literal('14:00'),
           }),
           z.strictObject({ reason: z.literal('unverified-hours') }),
@@ -832,7 +834,7 @@ const version = z
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
-export const release = { schema: 'home-23', rulesId: 'adelaide-23', version: 23 } as const
+export const release = { schema: 'home-24', rulesId: 'adelaide-24', version: 24 } as const
 export const catalogue = z
   .strictObject({
     schema: z.literal(release.schema),

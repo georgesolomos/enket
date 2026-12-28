@@ -2,7 +2,15 @@
 import { input } from './catalogue.ts'
 import { anytime, versions } from './pilot.ts'
 import { aglStanding } from './offers/agl-standing.ts'
-import { dailyFixtures, dailyOffer, discoveryDailyFixtures, freeLunch } from './offers/daily.ts'
+import {
+  dailyFixtures,
+  dailyOffer,
+  discoveryDailyFixtures,
+  freeLunch,
+  lunchFixtures,
+  marketFixtures,
+  marketOffer,
+} from './offers/daily.ts'
 import { evMax } from './offers/evmax.ts'
 import { radian } from './offers/radian.ts'
 import { dodo } from './offers/dodo.ts'
@@ -74,6 +82,8 @@ export function studyDatedInputs() {
     ...standing('sumoGeneral', 'sumoControlled'),
     ...standing('tangoGeneral', 'tangoControlled'),
     ...standing('flowStanding'),
+    ...marketFixtures.map(marketOffer).map(input),
+    ...lunchFixtures.slice(1).map(freeLunch).map(input),
   ]
 }
 

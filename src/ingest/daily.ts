@@ -23,16 +23,17 @@ const primaryLoad = z.tuple([
     endDate: z.never().optional(),
   }),
 ])
-const disputedHours = z.tuple([
-  z.object({
-    description: z
-      .string()
-      .regex(/\b24\s*kwh\b/i)
-      .regex(/\b11am-2pm\b/i),
-    startDate: z.never().optional(),
-    endDate: z.never().optional(),
-  }),
-])
+const disputedHours = (from: '11:00' | '23:00') =>
+  z.tuple([
+    z.object({
+      description: z
+        .string()
+        .regex(/\b24\s*kwh\b/i)
+        .regex(from === '11:00' ? /\b11am-2pm\b/i : /\b11pm-2pm\b/i),
+      startDate: z.never().optional(),
+      endDate: z.never().optional(),
+    }),
+  ])
 const smartMeter = z.tuple([z.object({ type: z.literal('EXISTING_SMART_METER') })])
 
 const other = z.tuple([z.object({ type: z.literal('OTHER') })])
@@ -41,6 +42,7 @@ type Reviews = Pick<
   | 'accessReview'
   | 'primaryLoadSha256'
   | 'conflictingHoursSha256'
+  | 'marketTermsSha256'
   | 'solarSharerSha256'
   | 'fixedPriceSha256'
   | 'excessBand'
@@ -213,16 +215,31 @@ export function dailyTerms(
     throw Error('Unreviewed daily requirements or schedule')
   const { period, first, tail, shoulder } = schedule
 
-  // Bind the complete array to the reviewed revision and area. A market
-  // review identifies a contradiction only. Neither set of hours wins.
   const incentives = c['incentives']
   const reviewed =
     incentives !== undefined && hash(canonical([scope, incentives])) === incentiveSha256
+  const listed = i.freeImport[0]?.status === 'listed'
+  const hours = profile?.marketHours
+  if (reviews.marketTermsSha256 !== undefined && hours !== 'listed')
+    throw Error('Unexpected market review')
+  if (reviews.conflictingHoursSha256 !== undefined && (!hours || hours === 'listed'))
+    throw Error('Unexpected hours review')
+
+  // A matching full market detail can support its own listed tier.
+  // An incentive review only identifies a conflict, never a free timer.
+  const reviewedMarketTerms =
+    hours === 'listed'
+      ? reviews.marketTermsSha256 === sha256 &&
+        listed &&
+        incentives === undefined &&
+        first.volume === 24 &&
+        !!tail
+      : undefined
   const hoursHold: DailyVersion['freeWindow']['hoursHold'] =
-    offerType === 'STANDING'
+    offerType === 'STANDING' || hours === 'listed'
       ? null
-      : reviewed && disputedHours.safeParse(incentives).success
-        ? { reason: 'conflicting-hours', incentiveFrom: '11:00', incentiveUntil: '14:00' }
+      : hours && reviewed && disputedHours(hours).safeParse(incentives).success
+        ? { reason: 'conflicting-hours', incentiveFrom: hours, incentiveUntil: '14:00' }
         : { reason: 'unverified-hours' }
   const supported = profile?.primaryLoadReview
     ? primaryLoad.safeParse(incentives).success && reviewed
@@ -230,7 +247,6 @@ export function dailyTerms(
   const listedDailyKWh = !rule && first.volume === 24 ? 24 : null
   // The review covers the complete capture, including restrictions and
   // incentive wording. A stale review can never fall back to a listed split.
-  const listed = i.freeImport[0]?.status === 'listed'
   const reviewedSolarSharer = solarSharerSha256 === sha256 && (screened ? !!fixed : listed)
   const freeWindow: DailyVersion['freeWindow'] = {
     circuit: 'general',
@@ -241,6 +257,7 @@ export function dailyTerms(
     },
     days: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'],
     hoursHold,
+    ...(reviewedMarketTerms !== undefined && { reviewedMarketTerms }),
     from: '12:00',
     until: '15:00',
     period: rule?.period ?? 'P1D',
@@ -258,7 +275,7 @@ export function dailyTerms(
     listedDailyKWh,
     excessAUDPerKWh: tail?.unitPrice ?? null,
     assumption:
-      listedDailyKWh && tail && listed && supported && !hoursHold
+      listedDailyKWh && tail && listed && supported && !hoursHold && reviewedMarketTerms !== false
         ? 'shared-daily-house-first'
         : null,
   }
