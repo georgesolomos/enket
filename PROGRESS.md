@@ -1,10 +1,10 @@
 # Enket checkpoint · 28 December 2026
 
-**P9 step 6 is paused for [engineering quality](ROADMAP.md#p9-engineering-quality).** The [production survey](audit/p9-readability.md) and [review guidance](AGENTS.md#readability) are complete. The comparison engine still returns version 30. An unknown export price can prevent an annual estimate for a solar owner while the same plan remains comparable without exports.
+**P9 engineering quality stage 3 is in progress.** Step 6 is paused. [Seasonal costs](src/home/season.ts) now calculate purchases and solar sales separately. A solar-only household can still see an estimated credit when import prices are missing. The annual cost remains unavailable. No change to version 30 results, eligibility, tariff rules or selection.
 
 ## Next steps
 
-**Quality stage 3** · Start in [seasonal costs](src/home/season.ts) and [recurring summaries](src/home/recurring.ts). Separate purchases, sales, holds and display. Preserve the order of reasons and exact comparisons. Check the [portable baseline](audit/p9-readability.md#comparison-baseline) at `f48ef38` before moving to daily refills, access and dated holds.
+**Continue [quality stage 3](ROADMAP.md#p9-engineering-quality)** · When is it worth buying power to refill the battery? Start with the [loss threshold tests](src/home/day.test.ts) and [daily pricing](src/home/day.ts). Separate the shared window, peak overlap and refill order. Preserve the Free 4 strategy reversal, Dodo’s pre-noon hour and the quote’s overnight boundary. Review access and dated holds next. Use the [advisory report](TESTING.md#readability-review) and compare with the [portable baseline](audit/p9-readability.md#comparison-baseline) at `f48ef38`. Catalogue admission, other calculations and reports, and the final documentation review still follow.
 
 **After the quality milestone, resume P9 step 6.** Which version of each plan should I inspect first? Start with [per-version matches](src/home/filters.ts) and a colocated case for grouping matching recurring versions by reviewed membership. Check the result through the [four first visits](test/integration/home/first-visit.test.ts). Prefer general supply on Unsure, preserve the Free 4 strategy reversal and keep the exact reference separate. Only Free 4 has automatic suggestions today. Compare with the [prototype selection](design/README.md#why-these-plans-appear-by-default) before adding kept versions, stars, other filters and action-based suggestions. See the [remaining gaps](test/plan-comparison.md#p9-household-api-mapping).
 
@@ -40,6 +40,10 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Engineering quality verification
 
-The advisory command reproduced 35 functions above 20 and 42 nested ternary findings on the unchanged production source at `f48ef38`. The report is separate from CI. Node 26.15.1 passed `check` with 1,067 tests and the Free 4 probe. Captured two portable catalogues and 240 comparisons locally for the first refactor. No tariff or selection changes.
+[Survey and guidance](audit/p9-readability.md) landed in `adcbee2`. This first stage 3 change documents [compareHome](src/home/compare.ts), pricing and [recurring summaries](src/home/recurring.ts). The [season tests](src/home/season.test.ts) now protect the summer credit independently of purchase terms. Keep the worked price and clock cases in the integration suites.
 
-> Continue Enket P9 engineering quality stage 3. Separate seasonal costs and result summaries while preserving the four household decisions.
+Against `f48ef38`, two complete portable catalogues and all 240 comparisons matched byte for byte. Oxlint complexity went from 47 to 11 for `season` and 27 to 12 for `summary`. The production survey now reports 32 functions above 20 and 38 nested ternary findings. The longer purchase loop keeps the weighted energy quantities together so the same representative day feeds each total.
+
+Node 26.15.1 passed `check` and coverage with 1,068 tests, 99.20% lines and 97.36% branches. All 657 household and catalogue tests passed in Adelaide, New York and UTC with seed 47. Chromium ran outside the command sandbox with browser sandboxing enabled. The worker suite passed, including 140 household comparisons. Discovery, national counts, matrix, frozen SA study, historical join and the 90-revision expanded replay passed. No page or prototype changes, prototype checks, live refresh, hosted CI or deployment.
+
+> Continue Enket P9 engineering quality stage 3. Start with the paid refill threshold in src/home/day.test.ts and simplify daily pricing in src/home/day.ts.

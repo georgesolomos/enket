@@ -12,7 +12,7 @@ function year(solar: boolean, payment?: HomeRequest['payment']) {
   )
   const settings = example(q)
   const samples = Array.from({ length: 12 }, (_, month) => household(settings, month))
-  return { q, settings, samples, date: '2027-01-01', at: Date.parse(q.at) }
+  return { request: q, settings, samples, date: '2027-01-01', at: Date.parse(q.at) }
 }
 
 describe('Annual costs and the evidence needed to compare a full year', () => {
@@ -66,6 +66,25 @@ describe('Annual costs and the evidence needed to compare a full year', () => {
     assert.equal(r.summer.supply, null)
     assert.equal(r.summer.exports, null)
     assert.deepEqual([...r.holds], ['missing-supply', 'missing-retailer', 'controlled-load'])
+  })
+
+  it('keeps a solar-only credit when the cost of buying electricity is unknown', () => {
+    const offer = freeWindow({
+      purchases: null,
+      retailer: {
+        basis: 'listed',
+        audPerKWh: '0.01',
+        applies: { from: '2027-01-01', through: '2027-12-31' },
+      },
+    })
+    const { summer, annual, holds } = recurringCosts(offer, year(true), [], [])
+
+    // October–March generation of 10,253.3 kWh less 182 days of 4 kWh home use.
+    assert.equal(aud(summer.exports!), '95.253')
+    assert.equal(summer.purchases, null)
+    assert.equal(summer.total, null)
+    assert.equal(annual, null)
+    assert.deepEqual([...holds], ['import-terms'])
   })
 })
 

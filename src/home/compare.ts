@@ -3,83 +3,105 @@ import { subscriptionResult } from './subscription.ts'
 import { datedResult } from './dated.ts'
 import { evaluate } from './recurring.ts'
 import { filterOffers } from './filters.ts'
-import { catalogue, release, type Catalogue } from './catalogue.ts'
+import { catalogue as catalogueSchema, release, type Catalogue, type Version } from './catalogue.ts'
 import { reference } from './reference.ts'
-import { days, example, household, request, storedSaleVeto, type HomeRequest } from './day.ts'
+import {
+  days,
+  example,
+  household,
+  request as requestSchema,
+  storedSaleVeto,
+  type HomeRequest,
+} from './day.ts'
 
+function isDated(version: Version) {
+  return (
+    version.family === 'radian' ||
+    version.family === 'daily-24kWh' ||
+    version.family === 'evmax' ||
+    version.family === 'easyev' ||
+    version.family === 'linked-sale' ||
+    version.family === 'flow-sale' ||
+    version.family === 'seasonal-timer'
+  )
+}
+
+/**
+ * Compare a trusted local catalogue at the requested instant. A first visit
+ * needs only that instant, postcode and solar and battery ownership.
+ *
+ * All active versions remain inspectable. Filters narrow recurring suggestions
+ * while the exact current plan stays independent. Dated examples describe
+ * specific days and cannot establish annual savings or permission to charge.
+ *
+ * @throws If catalogue or request validation fails. An unsupported postcode
+ * returns a coverage result with no offers.
+ */
 export function compareHome(source: Catalogue, input: HomeRequest) {
-  const c = catalogue.parse(source)
-  const q = request.parse(input)
-  const at = Date.parse(q.at)
+  const catalogue = catalogueSchema.parse(source)
+  const request = requestSchema.parse(input)
+  const at = Date.parse(request.at)
   const date = decisionDate(at)
-  const settings = example(q)
-  const supported = c.postcode === q.home.postcode
-  const samples = days.map((_, m) => household(settings, m))
-  const context = { samples, at, date, q, settings }
-  const active = c.versions.filter(
-    (v) =>
+  const settings = example(request)
+  const supported = catalogue.postcode === request.home.postcode
+  const samples = days.map((_, month) => household(settings, month))
+  const context = { samples, at, date, request, settings }
+  const active = catalogue.versions.filter(
+    (version) =>
       supported &&
-      Date.parse(v.effectiveFrom) <= at &&
-      (!v.effectiveTo || at < Date.parse(v.effectiveTo)),
+      Date.parse(version.effectiveFrom) <= at &&
+      (!version.effectiveTo || at < Date.parse(version.effectiveTo)),
   )
   const recurring: ReturnType<typeof evaluate>[] = []
-  const results = active.map((v) => {
-    if (v.family === 'managed-subscription')
-      return { annual: null, result: subscriptionResult(v, q) }
-    if (
-      v.family === 'radian' ||
-      v.family === 'daily-24kWh' ||
-      v.family === 'evmax' ||
-      v.family === 'easyev' ||
-      v.family === 'linked-sale' ||
-      v.family === 'flow-sale' ||
-      v.family === 'seasonal-timer'
-    )
-      return { annual: null, result: datedResult(v, settings) }
-    const row = evaluate(v, context)
+  const results = active.map((version) => {
+    if (version.family === 'managed-subscription')
+      return { annual: null, result: subscriptionResult(version, request) }
+    if (isDated(version)) return { annual: null, result: datedResult(version, settings) }
+    const row = evaluate(version, context)
     recurring.push(row)
     return row
   })
-  const quote = supported && c.quote ? evaluate(c.quote, context) : null
+  const quote = supported && catalogue.quote ? evaluate(catalogue.quote, context) : null
   if (quote) recurring.push(quote)
-  const { lookup } = q
+  const { lookup } = request
   return {
     version: release.version,
-    catalogueId: c.catalogueId,
-    rulesId: c.rulesId,
-    at: q.at,
+    catalogueId: catalogue.catalogueId,
+    rulesId: catalogue.rulesId,
+    at: request.at,
     coverage: supported ? 'pilot' : 'unsupported',
     assumptions: {
       ...settings,
-      payment: q.payment,
-      zerohero: { ...q.zerohero, rewardBasis: 'no-evening-imports' },
+      payment: request.payment,
+      zerohero: { ...request.zerohero, rewardBasis: 'no-evening-imports' },
       localHours: !active.some(
-        (v) =>
-          v.family === 'evmax' ||
-          v.family === 'seasonal-timer' ||
-          v.family === 'managed-subscription' ||
-          (v.family === 'solarmax' && q.solarMaxClock === 'AEST') ||
-          (v.family === 'daily-24kWh' && v.freeWindow.clock === 'AEST'),
+        (version) =>
+          version.family === 'evmax' ||
+          version.family === 'seasonal-timer' ||
+          version.family === 'managed-subscription' ||
+          (version.family === 'solarmax' && request.solarMaxClock === 'AEST') ||
+          (version.family === 'daily-24kWh' && version.freeWindow.clock === 'AEST'),
       ),
-      solarMaxClock: q.solarMaxClock,
+      solarMaxClock: request.solarMaxClock,
       archivedPurchaseUpliftPercent: 10,
       constantFixedRates: true,
       feesExcluded: true,
-      conditionalStoredSales: q.home.solar && q.home.battery && !storedSaleVeto(settings),
-      conditionalGridCharging: q.home.battery && q.gridCharging !== 'decline',
+      conditionalStoredSales:
+        request.home.solar && request.home.battery && !storedSaleVeto(settings),
+      conditionalGridCharging: request.home.battery && request.gridCharging !== 'decline',
     },
     versions: Object.fromEntries(results.map(({ result }) => [result.facts.key, result])),
     quote: quote?.result ?? null,
     lookup: lookup
       ? active
           .filter(
-            (v) =>
-              v.planId === lookup.planId &&
-              (lookup.endpoint === undefined || v.endpoint === lookup.endpoint),
+            (version) =>
+              version.planId === lookup.planId &&
+              (lookup.endpoint === undefined || version.endpoint === lookup.endpoint),
           )
-          .map((v) => v.key)
+          .map((version) => version.key)
       : null,
-    reference: reference(q, c, quote ? [...results, quote] : results),
-    ...filterOffers(q, recurring),
+    reference: reference(request, catalogue, quote ? [...results, quote] : results),
+    ...filterOffers(request, recurring),
   }
 }

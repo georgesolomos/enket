@@ -7,63 +7,74 @@ const held = (reasons: string[]) => ({ status: 'held' as const, reasons })
 const indicative = (value: string) => ({ status: 'indicative' as const, value })
 type Season = ReturnType<typeof recurringCosts>['summer']
 
-// Convert exact totals to daily examples only after annual costs and
-// the inputs to the Free 4 comparison have been determined.
-function summary(v: Offer, values: Season, eveningIncentive: boolean) {
-  const { count, timer, total, holds, saleHolds } = values
-  const dailyAUD = (value: bigint | null) => (value === null ? null : aud(value, count))
-  const adjusted = 'importBasis' in v
-  const timed = v.retailer.basis === 'timed'
-  const singleWindow = 'pricing' in v.retailer
-  const hero = v.family === 'zerohero'
+function chargingSummary(offer: Offer, values: Season) {
+  const { count, timer } = values
   const flow = (value: bigint) => (values.missingFlows ? null : quantity(value, count))
   return {
-    days: count,
-    ...(timer && v.family === 'solarmax'
+    ...(timer && offer.family === 'solarmax'
       ? {
           adelaideWindows: {
-            free: v.freeWindow ? timer.windows.free : null,
-            evening: v.retailer.evening ? timer.windows.evening : null,
+            free: offer.freeWindow ? timer.windows.free : null,
+            evening: offer.retailer.evening ? timer.windows.evening : null,
           },
         }
       : {}),
-    ...(v.family === 'agl-rewards'
+    ...(offer.family === 'agl-rewards'
       ? {
           middayChargeKWh: flow(values.middayCharge),
           overnightChargeKWh: flow(values.paidCharge - values.middayCharge),
         }
       : {}),
-    ...(v.family === 'origin' || v.family === 'agl-rewards'
+    ...(offer.family === 'origin' || offer.family === 'agl-rewards'
       ? {
-          peakDemandKWh: v.purchases ? flow(values.peakDemand) : null,
+          peakDemandKWh: offer.purchases ? flow(values.peakDemand) : null,
           peakGridKWh: flow(values.peakGrid),
         }
       : {}),
-    ...(v.family === 'dodo' ? { beforeNoonHouseKWh: quantity(values.beforeNoonHouse, count) } : {}),
+    ...(offer.family === 'dodo'
+      ? { beforeNoonHouseKWh: quantity(values.beforeNoonHouse, count) }
+      : {}),
     freeHouseKWh: flow(values.freeHouse),
     freeChargeKWh: flow(values.freeCharge),
-    paidChargeKWh: adjusted ? null : flow(values.paidCharge),
+    paidChargeKWh: 'importBasis' in offer ? null : flow(values.paidCharge),
     deliveredKWh: flow(values.delivered),
+  }
+}
+
+/**
+ * Only timed exports have an evening credit. Preserve a held credit and
+ * its reasons even when the physical storage capacity can be shown.
+ */
+function eveningCredit(offer: Offer, values: Season, eveningIncentive: boolean) {
+  if (offer.retailer.basis !== 'timed') return null
+  if (values.saleHolds.size) return held([...values.saleHolds])
+
+  let basis = 'daily-tiers'
+  if (offer.family === 'zerohero') basis = eveningIncentive ? 'inclusive-incentive' : 'base-only'
+  else if ('pricing' in offer.retailer) basis = 'single-per-window'
+  return {
+    ...indicative(aud(values.evening, values.count)),
+    assumptions: ['eligible-stored-solar', basis],
+  }
+}
+
+/** Convert exact seasonal totals to mean daily AC kWh and AUD for display. */
+function summary(offer: Offer, values: Season, eveningIncentive: boolean) {
+  const { count, timer, total, holds, saleHolds } = values
+  const dailyAUD = (value: bigint | null) => (value === null ? null : aud(value, count))
+  const timed = offer.retailer.basis === 'timed'
+  return {
+    days: count,
+    ...chargingSummary(offer, values),
     directSolarKWh: saleHolds.size ? null : quantity(values.direct, count),
     availableStoredSolarKWh: timed && !values.excluded ? quantity(values.available, count) : null,
     storedSolarKWh: timed && !saleHolds.size ? quantity(values.stored, count) : null,
-    eveningCreditAUD: !timed
-      ? null
-      : saleHolds.size
-        ? held([...saleHolds])
-        : {
-            ...indicative(aud(values.evening, count)),
-            assumptions: hero
-              ? ['eligible-stored-solar', eveningIncentive ? 'inclusive-incentive' : 'base-only']
-              : singleWindow
-                ? ['eligible-stored-solar', 'single-per-window']
-                : ['eligible-stored-solar', 'daily-tiers'],
-          },
-    ...(hero ? { lowImportRewardAUD: dailyAUD(values.reward) } : {}),
-    ...(v.family === 'four4free' ? { paymentDiscountAUD: dailyAUD(values.discount) } : {}),
+    eveningCreditAUD: eveningCredit(offer, values, eveningIncentive),
+    ...(offer.family === 'zerohero' ? { lowImportRewardAUD: dailyAUD(values.reward) } : {}),
+    ...(offer.family === 'four4free' ? { paymentDiscountAUD: dailyAUD(values.discount) } : {}),
     purchasesAUD: dailyAUD(values.purchases),
     supplyAUD: dailyAUD(values.supply),
-    ...(timer || singleWindow
+    ...(timer || 'pricing' in offer.retailer
       ? {
           daytimeCreditAUD: saleHolds.size ? null : dailyAUD(values.daytime),
           displacedCreditAUD: dailyAUD(values.displaced),
@@ -74,11 +85,16 @@ function summary(v: Offer, values: Season, eveningIncentive: boolean) {
   }
 }
 
-export function evaluate<T extends Offer>(v: T, context: RecurringContext) {
-  const { q, date } = context
-  const { checks, exclusions, annualHolds } = recurringAccess(v, q.home)
+/**
+ * Compare one recurring offer or quote. Keep exact annual and winter totals
+ * for ranking before formatting the household result. An indicative amount
+ * still requires confirmation of eligibility and site permissions.
+ */
+export function evaluate<T extends Offer>(offer: T, context: RecurringContext) {
+  const { request, date } = context
+  const { checks, exclusions, annualHolds } = recurringAccess(offer, request.home)
   const { summer, winter, annual, holds, percent, credit } = recurringCosts(
-    v,
+    offer,
     context,
     exclusions,
     annualHolds,
@@ -87,27 +103,28 @@ export function evaluate<T extends Offer>(v: T, context: RecurringContext) {
     annual,
     winter: winter.total,
     result: {
-      facts: v,
-      ...(v.family === 'dodo' ? { solarSharer: dodoAllowance(v, date) } : {}),
+      facts: offer,
+      ...(offer.family === 'dodo' ? { solarSharer: dodoAllowance(offer, date) } : {}),
       checks,
       eligibility: exclusions.length ? 'excluded' : 'needs-confirmation',
       exclusions,
-      exportOrigin: v.retailer.basis === 'timed' ? 'stored-solar-and-direct' : 'direct-solar-only',
-      ...(v.family === 'zerohero'
+      exportOrigin:
+        offer.retailer.basis === 'timed' ? 'stored-solar-and-direct' : 'direct-solar-only',
+      ...(offer.family === 'zerohero'
         ? { retailerControlPermission: 'unknown', rewardEligibility: 'unknown' }
         : {}),
-      ...(v.family === 'four4free'
+      ...(offer.family === 'four4free'
         ? { paymentDiscountPercent: percent, discountEligibility: 'unknown' }
         : {}),
-      ...(v.family === 'agl-rewards' ? { assumedClock: 'LOCAL' } : {}),
-      ...(v.family === 'solarmax'
-        ? { assumedClock: q.solarMaxClock, resetAssumption: 'contract-midnight' }
+      ...(offer.family === 'agl-rewards' ? { assumedClock: 'LOCAL' } : {}),
+      ...(offer.family === 'solarmax'
+        ? { assumedClock: request.solarMaxClock, resetAssumption: 'contract-midnight' }
         : {}),
       gridPermission: 'unknown',
       storedExportPermission: 'unknown',
       directSolarRate: credit,
-      summer: summary(v, summer, q.zerohero.eveningIncentive),
-      winter: summary(v, winter, q.zerohero.eveningIncentive),
+      summer: summary(offer, summer, request.zerohero.eveningIncentive),
+      winter: summary(offer, winter, request.zerohero.eveningIncentive),
       annualAUD: annual === null ? held([...holds]) : indicative(aud(annual)),
     },
   }
