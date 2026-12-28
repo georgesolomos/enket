@@ -12,6 +12,8 @@
 
 **Without the archive**, inspect the [portable seasonal cases](test/integration/audit/seasonal.test.ts) and [timer tests](src/home/midday.test.ts). They verify the arithmetic and calendar. Exact revision review and [expanded replay](TESTING.md#private-replays) still need the original archive. A refresh cannot reproduce it.
 
+**Next milestone.** Once the pair is compared or its hold is documented, hand over to the [P9 household engine refactor](ROADMAP.md#p9-household-engine-refactor). Record the baseline commit. Complete that block before adding another offer.
+
 ## Current implementation
 
 The [portable pilot](test/fixtures/archived.ts) has **19 recurring revisions**, two without recognised windows, plus the dated and unsupported rows below. Exclude the separate AGL Battery Rewards quote from archive counts.

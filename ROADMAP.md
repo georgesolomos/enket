@@ -25,11 +25,30 @@ Give every window revision in the [SA study](audit/sapn/study.md) an explained o
 
 1. **Protect access conditions before expanding admission.** Recheck changed restrictions against the exact revision. Keep safety fixes separate from new offers. See [Flow EV requirements](audit/p9-classification.md#flow-access-review), [listing agreement](audit/p9-classification.md#listing-agreement) and [Lumo incentives](audit/p9-classification.md#lumo-incentive-review).
 2. **Explain partial outcomes.** Allow several independent questions per revision. Distinguish missing prices or allowances, unknown access, exclusions, genuine zeroes and unsupported calculations. Preserve [physical limits when hours conflict](src/home/README.md#freelunch-hours) and [managed subscription explanations](audit/p9-classification.md#managed-subscription-review).
-3. **Expand by household decision.** Reuse familiar circuit and endpoint patterns. Check separate block types and dates by exact revision.
-   - Test [reviewed allowances](src/home/README.md#reviewed-daily-allowances) and [seasonal timers](audit/sapn/study.md#seasonal-aest-charging) before generalising the daily pattern across standing and separately reviewed market variants.
+3. **Check the first seasonal pair.** Complete the [ENGIE SRE2 timer decision](audit/sapn/study.md#seasonal-aest-charging) or document the evidence holding it back. Preserve the [reviewed allowances](src/home/README.md#reviewed-daily-allowances) and check separate block types and dates by exact revision.
+4. **[Refactor the household engine in one block](#p9-household-engine-refactor).** Pause offer additions here. Use the seasonal case to test which clock and tariff assumptions really are shared.
+5. **Resume expansion by household decision.**
+   - Apply the daily pattern to remaining standing and separately reviewed market variants where the same assumptions hold.
    - Compare EASYEV's covered sale slots, then [AGL's linked refill and sale](audit/sapn/study.md#free-charging-or-keeping-solar-for-evening-exports) with both conflicting and usable evidence, then Origin's longer refill and disputed export terms. Avoid double counting energy.
    - Complete seasonal and home-business variants. Use the eight [Flow sensitivities](audit/p9-classification.md#sale-timing-and-competing-uses-of-solar--15) for existing-plan and access explanations, preserving closures, vetoes and missing terms.
-4. **Review duplication and the API.** Trace a rule through [comparison](src/home/compare.ts), [monthly days](src/home/day.ts) and [dated charging](src/home/midday.ts). Consolidate repeated interpretation only where assumptions agree. Check whether recurring conditions belong in revision data and [measure selection upkeep](audit/p9-classification.md#measuring-upkeep). Review the [19 priorities](audit/p9-classification.md#review-of-the-19-priorities) and [retirement candidates](audit/p9-review.md#what-to-consolidate-and-retire). Try a second network with a different clock or boundary convention before settling the regional format.
+6. **Validate the API and regional assumptions.** Test the expanded results against the four journeys. Try a second network with a different clock or boundary convention before settling the regional format.
+
+#### P9 household engine refactor
+
+One behaviour-preserving milestone. Use the commit that closes step 3 as the baseline, even if the pair remains audit-only. Capture before-and-after comparisons on identical portable inputs. Keep new offers, pricing changes and public result changes in separate milestones.
+
+The [19 priorities](audit/p9-classification.md#review-of-the-19-priorities) span several phases. Use the [original review](audit/p9-review.md#what-to-consolidate-and-retire) to distinguish duplication from independent checks.
+
+| Priorities | Work in this block |
+| --- | --- |
+| 1–6, 14 | Protect the existing revision lookup, listing agreement, access checks and unsupported subscription results. Keep invalid catalogues failing independently in the worker. |
+| 9, 13 | Separate common schedule checks in [daily projection](src/ingest/daily.ts) from exact product restrictions. Move repeated conditions into [reviewed revision data](src/home/daily.ts) where they agree. Simplify selection and fixture upkeep, [measure the effort](audit/p9-classification.md#measuring-upkeep) and keep expected values independent. |
+| 11, 15 | Trace dates, tariff clocks and house-first allocation through [dated examples](src/home/dated.ts), [monthly days](src/home/day.ts) and [charging limits](src/home/midday.ts). Consolidate equivalent calculations. Keep distinct allocation models and independent clock checks. |
+| 7, 8, 10, 17, 18 | Separate access checks and result construction from [recurring calculations](src/home/compare.ts). Isolate how dated actions report holds, vetoes and missing terms. Check that the four journeys can distinguish those outcomes. Leave new linked actions for the first linked sale and changes to seasonal arithmetic for a concrete recurring rule. |
+
+**Finish before step 5.** Compare complete results by revision, including checks, amounts, holds, quote and Free 4 picks for all four homes. Preserve rejection cases, compatibility and independent numerical expectations. Run [code, coverage and worker checks](TESTING.md#running-the-checks) and [available archive replays](TESTING.md#private-replays). Explain any retained duplication or verification gaps in the handover.
+
+**Later dependencies.** Managed corrections (12) belong to P10. Moving review authority and measuring regional delivery (13, 16) precede P11 publication. Finish the consumer API review (17) before P12 and retire prototype checks (19) only as replacements land.
 
 #### Evidence and exit criteria
 
