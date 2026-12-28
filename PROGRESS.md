@@ -1,10 +1,10 @@
 # Enket checkpoint · 29 December 2026
 
-**P10 in progress. Exact Free 4 authority tested.** See the [five acceptance findings](audit/p9-acceptance.md). The owner prioritised [visual plan understanding](DECISIONS.md#first-comparison) before approximate costs. In the [Adelaide example](test/plan-comparison.md#p9-household-api-mapping) the $1.89 yearly gap between Battery Rewards and SolarMax will count as close. The 10.29 kWh summer crossover still helps explain how the choice changes. The [two $50 rules](DECISIONS.md#approximate-yearly-costs) are planned for P12a. P9 calculations and the prototype are unchanged.
+**P10 in progress. Exact Free 4 authority and private history tested.** See the [five acceptance findings](audit/p9-acceptance.md). The owner prioritised [visual plan understanding](DECISIONS.md#first-comparison) before approximate costs. In the [Adelaide example](test/plan-comparison.md#p9-household-api-mapping) the $1.89 yearly gap between Battery Rewards and SolarMax will count as close. The 10.29 kWh summer crossover still helps explain how the choice changes. The [two $50 rules](DECISIONS.md#approximate-yearly-costs) are planned for P12a. P9 calculations and the prototype are unchanged.
 
 ## Next steps
 
-**P10 · Make private review manageable.** Continue [step 2](ROADMAP.md#p10-implementation-sequence) with validated persistence around [activeAt](src/ingest/authority.ts). The [credit review](src/ingest/credits.ts) retains harmless refreshes, flags new contradictions and holds a changed meter or ambiguous slot. A held export still allows battery-only purchase comparisons. No live approval. The filter and expiry fixtures bind their own modified evidence. Next integrate snapshots, exercise the three other evidence cases and measure review effort separately from engineering.
+**P10 · Make private review manageable.** Continue [step 3](ROADMAP.md#p10-implementation-sequence) with snapshot inspection and projection using [private history](review/README.md#managed-decisions). Every journal revision rechecks evidence, citations, transitions and expiry. The [credit review](src/ingest/credits.ts) retains harmless refreshes, flags new contradictions and holds a changed meter or ambiguous slot. A held export still allows battery-only purchase comparisons. No live approval. The filter and expiry fixtures bind their own modified evidence. Next integrate snapshots, exercise the three other evidence cases and measure review effort separately from engineering.
 
 Run [checks and replays](TESTING.md#running-the-checks). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both.
 
@@ -40,6 +40,6 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Verification
 
-P10 step 1 on `77084ea` passed Node 26 check, coverage, readability review, seeded ingestion tests (UTC, Adelaide, Sydney), worker parity and the separate prototype experiment. Solar only changes from 704475 to 704473. The battery-only reversal remains. Private archive replays follow integration.
+Step 2 on `08bbe53` passed check, coverage, readability review and the same three seeded ingestion zones. Tested private replay, corrupt evidence, rejection, replacement, expiry, revocation and lock contention with temporary archives. P10 step 1 on `77084ea` passed Node 26 check, coverage, readability review, seeded ingestion tests (UTC, Adelaide, Sydney), worker parity and the separate prototype experiment. Solar only changes from 704475 to 704473. The battery-only reversal remains. Private archive replays follow integration.
 
-> Continue Enket P10 step 2. Read AGENTS.md and PROGRESS.md, then persist validated decisions for activeAt.
+> Continue Enket P10 step 3. Read AGENTS.md and PROGRESS.md, then integrate snapshot refresh and private decision inspection.

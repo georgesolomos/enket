@@ -34,6 +34,22 @@ describe('Authority over a single offer field', () => {
       /supersession/,
     )
   })
+  it('rejects backdating, duplicate identifiers, empty validity and rescinding expired authority', () => {
+    assert.throws(() => activeAt([first, first], first.at), /duplicate/)
+    assert.throws(
+      () => activeAt([first, { ...next, at: '2026-11-30T00:00:00Z' }], first.at),
+      /Unordered/,
+    )
+    assert.throws(() => activeAt([{ ...first, expires: first.at }], first.at), /expiry/)
+    assert.throws(
+      () =>
+        activeAt(
+          [first, { action: 'revoke', at: first.expires, id: 'withdraw', decision: first.id }],
+          first.expires,
+        ),
+      /Inactive/,
+    )
+  })
   it('permits a new approval at expiry without claiming a replacement', () => {
     const renewed = { ...first, id: 'renewed', at: first.expires, expires: '2027-01-02T00:00:00Z' }
     assert.deepEqual(activeAt([first, renewed], first.expires), [renewed])
