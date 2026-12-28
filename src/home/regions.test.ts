@@ -109,3 +109,13 @@ it('keeps the last good file usable after failed refresh and never lends a withd
   })
   assert.deepEqual(old(query).comparison.lookup, [current])
 })
+
+it('does not accept a release whose source observation predates the selected update', async () => {
+  const { manifest, files } = sampleRelease()
+  const raw = JSON.stringify({
+    ...JSON.parse(files['Energex']!),
+    observedAt: '2026-09-08T14:05:20.774Z',
+  })
+  manifest.files.find((f) => f.distributor === 'Energex')!.sha256 = hash(raw)
+  await assert.rejects(openRegion(manifest, raw), /after observation/)
+})

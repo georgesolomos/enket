@@ -29,7 +29,8 @@ export function compareDatedRegion(entries: Entry[], query: ReturnType<typeof re
       gridPermission: 'unknown' as const,
       storedExportPermission: 'unknown' as const,
       directExportPermission: 'unknown' as const,
-      checks,
+      checks: [...checks],
+      scope: 'general-use-only' as const,
       comparisonOnly: true,
       annualAUD: { status: 'held' as const, reasons: ['dated-example'] },
       datedExamples: {

@@ -74,7 +74,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
     catalogueId: catalogue.catalogueId,
     rulesId: catalogue.rulesId,
     at: request.at,
-    coverage: supported ? 'pilot' : 'unsupported',
+    coverage: supported ? ('pilot' as const) : ('unsupported' as const),
     assumptions: {
       ...settings,
       payment: request.payment,

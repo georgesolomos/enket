@@ -1,5 +1,6 @@
 // Exact review pins for dated examples. See audit/discovery/regional.md.
 // The key for each postcode binds the complete scope and original detail digest.
+const covauExportDates = { from: '2026-07-01', through: '2030-06-30' } as const
 const sydney = {
   distributor: 'Ausgrid',
   city: 'Sydney',
@@ -24,6 +25,7 @@ const sydney = {
     unitPrice: '0.00',
   },
   exportAUDPerKWh: '0.00',
+  listedExportUnitPrice: '0.00',
   checks: [
     'smart-meter',
     'network-tariff',
@@ -39,6 +41,7 @@ export const ausgrid = [
     endpoint: 'covau',
     planId: 'COV1117995SRE2@EME',
     name: 'CovaU Solar Sharer',
+    exportDates: covauExportDates,
     lastUpdated: '2026-09-08T14:05:20.763Z',
     effectiveFrom: '2026-09-09T00:00:00.000Z',
     effectiveTo: null,
@@ -56,6 +59,7 @@ export const ausgrid = [
     endpoint: 'globird',
     planId: 'GLO1136645SRE2@EME',
     name: 'GloBird Solar Sharer',
+    exportDates: null,
     lastUpdated: '2026-07-03T07:56:28.871Z',
     effectiveFrom: '2026-07-03T00:00:00.000Z',
     effectiveTo: '2027-06-30T00:00:00.000Z',
@@ -81,9 +85,11 @@ export const energex = {
   window: sydney.window,
   checks: sydney.checks,
   exportAUDPerKWh: '0.00',
+  listedExportUnitPrice: '0.00',
   endpoint: 'covau',
   planId: 'COV1117998SRE2@EME',
   name: 'CovaU Solar Sharer',
+  exportDates: covauExportDates,
   lastUpdated: '2026-09-08T14:05:20.775Z',
   effectiveFrom: '2026-09-09T00:00:00.000Z',
   effectiveTo: null,
@@ -102,6 +108,7 @@ const victoria = {
   effectiveTo: null,
   meterTypes: null,
   exportAUDPerKWh: null,
+  exportDates: null,
   checks: ['smart-meter', 'network-tariff', 'battery-access', 'missing-unit', 'export-agreement'],
 } as const
 
@@ -111,6 +118,7 @@ export const ausnet = [
     endpoint: 'engie',
     planId: 'ENG799830SR@VEC',
     name: 'ENGIE Midday Power Saver',
+    listedExportUnitPrice: '0.01',
     offerType: 'STANDING',
     basis: 'midday-power-saver',
     listedClock: 'AEST',
@@ -131,6 +139,7 @@ export const ausnet = [
     ],
     checks: [
       ...victoria.checks,
+      'remotely-read-meter',
       'standing-offer-consent',
       'clock-discrepancy',
       'extra-hour-unverified',
@@ -143,6 +152,14 @@ export const ausnet = [
     endpoint: 'globird',
     planId: 'GLO803630MR@VEC',
     name: 'GloBird FREELUNCH',
+    listedExportUnitPrice: '0.000001',
+    incentive: {
+      dailyKWh: 24,
+      from: '11:00',
+      until: '14:00',
+      clock: 'LOCAL',
+      controlledLoad: false,
+    },
     offerType: 'MARKET',
     basis: 'disputed',
     listedClock: 'LOCAL',

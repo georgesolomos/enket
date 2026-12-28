@@ -1,0 +1,178 @@
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { compareHome, openRegion, resolveRegion } from '../../../src/engine.ts'
+import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
+import {
+  archivedInputs,
+  studyDatedInputs,
+  studySubscriptionInputs,
+} from '../../fixtures/archived.ts'
+import { at, createRequest } from '../../fixtures/home.ts'
+import { createCorrection } from '../../fixtures/pilot.ts'
+import { aglRewards } from '../../fixtures/offers/agl-rewards.ts'
+import { sampleRelease } from '../../fixtures/regions.ts'
+import { decimalNumber } from '../../helpers/assertions.ts'
+
+const pilot = buildCatalogue(
+  at,
+  [...archivedInputs(), ...studyDatedInputs(), ...studySubscriptionInputs()],
+  [createCorrection()],
+  aglRewards(),
+)
+const { manifest, files } = sampleRelease(pilot)
+const adelaide = await openRegion(manifest, files['SA Power Networks']!)
+const sydney = await openRegion(manifest, files['Ausgrid']!)
+const visit = '2026-12-29T00:00:00Z'
+
+describe('First visits through the static contract', () => {
+  for (const [name, solar, battery, suggestions, annual] of [
+    ['both', true, true, 9, 6],
+    ['battery', false, true, 6, 4],
+    ['solar', true, false, 5, 4],
+    ['neither', false, false, 4, 4],
+  ] as const) {
+    it(name + ' retains the complete Adelaide journey including every held revision', () => {
+      const query = createRequest({ home: { solar, battery } })
+      const result = adelaide(query).comparison
+      assert.deepEqual(result, compareHome(pilot, query))
+      assert.equal(Object.keys(result.versions).length, 92)
+      assert.equal(result.recommendations.suggestedKeys.length, suggestions)
+      assert.equal(result.comparison.comparableKeys.length, annual)
+    })
+    for (const [postcode, network, planId, withSolar, solarHouse] of [
+      ['2000', 'Ausgrid', 'COV1117995SRE2@EME', '9.136398891967', '1.62'],
+      ['3075', 'AusNet Services (electricity)', 'ENG799830SR@VEC', '10.316398891967', '5.16'],
+      ['4000', 'Energex', 'COV1117998SRE2@EME', '0', '0'],
+    ] as const) {
+      it(network + ' · ' + name + ' receives only the supported June example', async () => {
+        const route = resolveRegion(manifest, postcode)
+        assert.equal(route.status, 'available')
+        assert.equal(route.distributor, network)
+        const compare = await openRegion(manifest, files[network]!)
+        const query = { at: visit, home: { postcode, solar, battery } }
+        const result = compare(query).comparison
+        assert.equal(result.coverage, 'dated')
+        assert.equal(result.emptyReason, null)
+        assert.equal(result.assumptions.solarKW, solar ? 10 : 0)
+        assert.equal(result.assumptions.usableKWh, battery ? 32 : 0)
+        assert.equal(result.assumptions.strategy, battery ? 'balanced' : null)
+        assert.deepEqual(result.explanations.tracks, solar ? ['buy', 'sell'] : ['buy'])
+        assert.equal(result.reference, null)
+        assert.deepEqual(result.recommendations.suggestedKeys, [])
+        assert.equal(result.comparison.picks, null)
+        const row = Object.values(result.versions).find((r) => r.facts.planId === planId)
+        assert.ok(row)
+        assert.equal(row.gridPermission, 'unknown')
+        assert.equal(row.storedExportPermission, 'unknown')
+        assert.equal(row.eligibility, 'needs-confirmation')
+        assert.ok(row.checks.includes('smart-meter'))
+        const day = row.datedExamples.june
+        assert.equal(day.status, 'indicative')
+        const split = day.charging.conditional
+        assert.ok(split)
+        assert.equal(split.firstHouseKWh, solar ? solarHouse : '14.1')
+        const expected = solar ? withSolar : '3.9'
+        assert.equal(split.firstChargeKWh, battery ? expected : '0')
+      })
+    }
+  }
+})
+
+it('keeps market and standing evidence separate even with a veto and a free-hours filter', async () => {
+  const compare = await openRegion(manifest, files['AusNet Services (electricity)']!)
+  const query = createRequest({
+    at: visit,
+    home: { postcode: '3075', solar: false },
+    gridCharging: 'decline',
+    freeHoursOnly: true,
+    lookup: { planId: 'GLO803630MR@VEC' },
+  })
+  const result = compare(query).comparison
+  assert.equal(result.coverage, 'dated')
+  const key = result.lookup?.[0]
+  assert.ok(key)
+  const market = result.versions[key]!
+  assert.equal(market.facts.window.unitPrice, '0.000001')
+  assert.equal(market.facts.exportAUDPerKWh, null)
+  assert.equal(market.datedExamples.june.status, 'physical-only')
+  assert.equal(market.datedExamples.june.charging.conditional, null)
+  const standing = Object.values(result.versions).find((r) => r.facts.offerType === 'STANDING')!
+  const day = standing.datedExamples.june
+  assert.equal(day.status, 'indicative')
+  assert.equal(day.charging.conditional?.firstHouseKWh, '14.1')
+  assert.equal(day.charging.conditional?.firstChargeKWh, '0')
+  assert.deepEqual(compare({ ...query, current: key }).comparison.reference, {
+    key,
+    status: 'held',
+    reasons: ['dated-example'],
+  })
+})
+
+it('never substitutes a new postcode key for the same named version on the same network', () => {
+  const query = createRequest({
+    at: visit,
+    home: { postcode: '2000' },
+    lookup: { planId: 'COV1117995SRE2@EME' },
+  })
+  const current = sydney(query).comparison.lookup?.[0]
+  assert.ok(current)
+  const moved = { ...query, current, home: { ...query.home, postcode: '2250' } }
+  const result = sydney(moved, 'Ausgrid').comparison
+  assert.equal(result.lookup?.length, 1)
+  assert.notEqual(result.lookup?.[0], current)
+  assert.deepEqual(result.reference, {
+    key: current,
+    status: 'held',
+    reasons: ['missing-revision'],
+  })
+  assert.equal(resolveRegion(manifest, '2250', 'Endeavour').status, 'no-reviewed-plans')
+  assert.throws(() => sydney(moved, 'Endeavour'), /network/i)
+})
+
+it('restores the exact pin, savings, kept version, stars and crossover only on return to Adelaide', () => {
+  const find = (planId: string) =>
+    adelaide(createRequest({ lookup: { planId } })).comparison.lookup![0]!
+  const current = find('GLO1127666MRE2@EME')
+  const solar = find('COV1117616MRE3@EME')
+  const quote = 'agl-battery-rewards-5000'
+  const query = createRequest({
+    current,
+    keptKeys: [solar],
+    starredKeys: [solar, quote],
+    shortlistOnly: true,
+    sort: 'annual',
+    strategy: 'maximise-earnings',
+    exportPair: [solar, quote],
+  })
+  const first = adelaide(query).comparison
+  assert.equal(first.reference?.status, 'indicative')
+  assert.equal(decimalNumber(first.reference.savingsAUD[quote]).toFixed(2), '296.27')
+  assert.deepEqual(first.comparison.displayKeys, [current, quote, solar])
+  assert.equal(first.crossovers.summer.status, 'indicative')
+  assert.equal(decimalNumber(first.crossovers.summer.crossingsKWh[0]).toFixed(2), '10.29')
+  const away = sydney({ ...query, home: { ...query.home, postcode: '2000' } }).comparison
+  assert.deepEqual(away.reference, { key: current, status: 'held', reasons: ['missing-revision'] })
+  assert.deepEqual(
+    away.filters.retained.map((r) => r.status),
+    ['unavailable', 'unavailable'],
+  )
+  assert.deepEqual(away.comparison.comparableKeys, [])
+  assert.deepEqual(away.crossovers.summer, { status: 'held', reason: 'pair-unavailable' })
+  assert.deepEqual(adelaide(query).comparison, first)
+})
+
+it('explains the original export dates and keeps missing Victorian credit units distinct from zero', async () => {
+  const result = sydney(createRequest({ home: { postcode: '2000' } })).comparison
+  assert.equal(result.coverage, 'dated')
+  const covau = Object.values(result.versions).find((r) => r.facts.endpoint === 'covau')!
+  assert.deepEqual(covau.facts.exportDates, { from: '2026-07-01', through: '2030-06-30' })
+  assert.equal(covau.facts.exportAUDPerKWh, '0.00')
+  assert.equal(covau.directExportPermission, 'unknown')
+  const melbourne = await openRegion(manifest, files['AusNet Services (electricity)']!)
+  const example = melbourne(createRequest({ home: { postcode: '3075' } })).comparison
+  assert.equal(example.coverage, 'dated')
+  const engie = Object.values(example.versions).find((r) => r.facts.endpoint === 'engie')!
+  assert.equal(engie.facts.exportAUDPerKWh, null)
+  assert.equal(engie.facts.listedExportUnitPrice, '0.01')
+  assert.ok(engie.checks.includes('remotely-read-meter'))
+})

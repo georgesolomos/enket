@@ -40,6 +40,10 @@ for (const review of regionalReviews) {
     assert.equal(e.solarFeedInTariff.length, 1)
     const [credit] = e.solarFeedInTariff
     assert.equal(credit.payerType, 'RETAILER')
+    assert.equal(credit.startDate ?? null, review.exportDates?.from ?? null)
+    assert.equal(credit.endDate ?? null, review.exportDates?.through ?? null)
+    const prices = credit.singleTariff ? [credit.singleTariff] : credit.timeVaryingTariffs
+    for (const block of prices) assert.equal(block.rates[0].unitPrice, review.listedExportUnitPrice)
     if (review.exportAUDPerKWh !== null) {
       assert.deepEqual(credit.singleTariff.rates, [
         { unitPrice: review.exportAUDPerKWh, measureUnit: 'KWH' },

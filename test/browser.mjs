@@ -639,6 +639,26 @@ const visits = ['5000', '2000', '4000', '3075', '2250'].flatMap((postcode) =>
     })),
   ),
 )
+const saleKeys = [pin('COV1117616MRE3@EME'), 'agl-battery-rewards-5000']
+for (const postcode of ['5000', '2000', '5000']) {
+  visits.push({
+    ...both,
+    home: { ...both.home, postcode },
+    current: heroPin,
+    keptKeys: [saleKeys[0]],
+    starredKeys: saleKeys,
+    shortlistOnly: true,
+    sort: 'annual',
+    strategy: 'maximise-earnings',
+    exportPair: saleKeys,
+  })
+}
+visits.push({
+  ...batteryOnly,
+  home: { ...batteryOnly.home, postcode: '3075' },
+  gridCharging: 'decline',
+  freeHoursOnly: true,
+})
 const expectedRegions = await Promise.all(
   visits.map(async (visit) => {
     const choice = visit.home.postcode === '2250' ? 'Ausgrid' : undefined

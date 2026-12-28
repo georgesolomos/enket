@@ -106,3 +106,18 @@ The middle column records current evidence and the rules to test independently i
 - **Intentional differences** · The page alone gives 704475 the conditional credit by default. The new [shared rules](../src/home/README.md#shared-rules) hold all four stale credits until the test correction makes 704473 the solar-only choice. Future X keeps daily estimates and holds its annual amount at the example instant due to its listed end. Keep the [isolated probe](../audit/p8b.mjs) and page checks unchanged.
 - **As rules migrate** · Browser examples sample values and sometimes call the guide directly. Add independent tests at, below and above limits, including other shared caps, efficiency, reserve and crossover boundaries. Test missing vs zero, conflicting clocks, permissions, eligibility and incomplete seasons. Link tests here and review line and branch gaps separately from market coverage.
 - **P12** · The single page stops at first failure. Reset cannot prove a clean browser context. Cover independent and parallel runs, keyboard and screen reader use, visual regressions, file recovery and local data handling with the [production frontend](../ROADMAP.md#p12-build-the-website). Geometry cannot establish comprehension or a 15-second shortlist. Real multi-network coverage, weekend offers and VPP events remain outside this sample.
+
+### Regional household mapping
+
+[Four visits across four networks](integration/home/regions.test.ts) open the [sample files](fixtures/regions.ts) locally. The Adelaide result retains all 92 revisions, the separate quote, starred shortlist, correction experiment, picks and savings. The other files give dated general-use decisions only. Keep their rows visible even with no recurring suggestions. Use [the regional facts](../audit/discovery/regional.md) to explain why.
+
+| Home | Ausgrid 2000 | AusNet 3075 | Energex 4000 |
+| --- | --- | --- | --- |
+| Solar and battery | 9.1364 kWh refill | 10.3164 kWh refill | Solar surplus prevents simultaneous refill |
+| Battery only | 3.9 kWh refill | 3.9 kWh refill | 3.9 kWh refill |
+| Solar only | 1.62 kWh house | 5.16 kWh house | No midday grid demand |
+| Neither | 14.1 kWh house | 14.1 kWh house | 14.1 kWh house |
+
+These are conditional first-tier quantities on 12 June 2027, using the reviewed standing period, 4.7 kW load and the nearest illustrated capital city. No battery means no refill. Declining charging keeps the house share. The second AusNet row is a disputed market claim. Its original price, missing unit and hardware limit remain inspectable with no free split.
+
+The [split postcode check](../src/home/regions.test.ts) needs a network choice at 2250 even though only Ausgrid has a file. Exact keys change between 2000 and 2250. A move from SA to NSW retains the old reference as unavailable, excludes saved keys and holds the explicit export pair. Returning to SA recovers the same $296.27 quote saving and 10.29 kWh summer switch. The [worker](browser.mjs) repeats the visits offline, including the move, return and Victorian veto. Choosing a network on screen and measuring comprehension remain P12.

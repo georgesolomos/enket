@@ -4,9 +4,9 @@
 
 ## Next steps
 
-**P9 step 6** · [Regional sample files](src/home/README.md#static-regional-sample) now verify seven postcode mappings and support offline comparisons on four networks. Only SA offers recurring examples. Next recheck exact decisions and changes of network for the four homes, measure file and message costs and review the [exit criteria](ROADMAP.md#evidence-and-exit-criteria).
+**P9 step 6** · [Four journeys through regional files](test/plan-comparison.md#regional-household-mapping) and [local measurements](audit/discovery/regional.md#local-performance) are verified. Next reconcile the five exit criteria, record acceptance and prepare the P10 handover.
 
-Since `e72de32`, Node 26 passed check, coverage (1,190 tests, 99.29% lines and 97.36% branches), readability and all seven private replays. The 762 selected home tests passed under UTC, Adelaide and Sydney with seed 47. Offline Chromium matched 20 regional visits, 15 regional days and 169 household results. No publication or reliance on private files in portable tests.
+Since `abe3af8`, Node 26 passed check, coverage (1,211 tests, 99.29% lines and 97.43% branches), readability, all seven private replays, discovery summary and three P8a.3 checks. The 800 household and catalogue tests passed under UTC, Adelaide, Brisbane, Melbourne and Sydney with seed 47. Offline Chromium matched 24 regional visits, 15 timers and 169 household results. Phone and desktop plan comparison and the separate credit experiment passed. Exact export facts are mapping checks through the private replay and integration journey. No publication.
 
 Run [checks and replays](TESTING.md#running-the-checks). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both.
 

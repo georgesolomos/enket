@@ -27,3 +27,18 @@ All prices above are source decimals. Neither zero credit confirms the solar agr
 **Check winter solar before setting a daily refill.** 4000, **COV1117998SRE2@EME**, residential standing general TOU, Type 4/4a. Starts 9 September 2026 00:00 UTC with no listed end. One all-year 11:00–13:59 inclusive AEST band, next starts 14:00. AEST coincides with Brisbane civil time. The daily P1D 24 KWH zero tier, [regulatory period and CovaU guidance](#ausgrid) agree. Confirm the same access and export conditions. Listed excess 0.0736 and dated zero export, no whole bill. With 10 kW solar, June production of 25.9 kWh gives 5.18 kW against 4.7 kW of load. The model reserves 7.1 kWh of solar input for later demand. No simultaneous grid refill. Without solar the 3.9 kWh example still applies.
 
 **Additional review effort** · Three detail and listing joins, including ENGIE's three pages, state order and retailer cross-checks. About two minutes of inspection and retrieval excluding code and checks. The five exact records together are selected examples, no change to historical counts or estimate of national workload.
+
+## Local performance
+
+Run `mise exec -- node test/region-benchmark.ts` in a fresh process. One Apple M1 Pro run with Node 26.15.1 used the 92 portable Adelaide revisions without a correction or quote. Other rows use the [dated selections](../../src/home/regional-reviews.ts). A 941-byte test manifest selects the files. The minified shared engine including its review data measured 613,348 bytes (142,905 gzip).
+
+| File | Bytes / gzip | Result bytes | Parse ms | Open ms | Compare ms | Result echo ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| SA Power Networks | 78,545 / 9,597 | 364,255 | 0.185 | 4.248 | 43.148 | 3.240 |
+| Ausgrid | 430 / 306 | 8,413 | 0.001 | 0.050 | 1.301 | 0.116 |
+| AusNet | 318 / 249 | 7,126 | 0.001 | 0.030 | 0.910 | 0.102 |
+| Energex | 229 / 189 | 4,688 | 0.001 | 0.029 | 0.598 | 0.089 |
+
+Nearest-rank p50 of 30 after five warm-ups. Open includes hashing, parsing and validation. Repeated comparisons alternate 10 and 5 kW solar, 32 kWh usable storage. SA still validates the pilot on each edit. Result bytes are UTF-8 JSON for the first visit. Echo measures the whole object round trip through a Node worker without calculation. A request alone took 0.020 ms. These timings overlap and cannot be summed into page latency.
+
+Keep the verified file resident in the worker. The dated files transfer only keys, so their size says little about a future release containing the reviewed facts. SA spends much more time calculating than parsing. Before optimising, measure cold delivery, memory, large results and message copying on desktop and phone with real release data in P11.
