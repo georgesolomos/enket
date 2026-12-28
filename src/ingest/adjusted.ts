@@ -36,14 +36,9 @@ function noFreeWindow(c: Contract) {
   return complete ? 'none' : null
 }
 
-export function freeWindow(
-  c: Contract,
-  terms: Interpretation['unverifiedTerms'],
-): Exclude<AdjustedVersion['freeWindow'], 'none'> {
+function adjustedBands(c: Contract) {
   const period = c.tariffPeriod[0]!
   const { bands, issues } = extract(c, 'import')
-  const midday = bands.find((b) => daily(b.windows, '11:00-14:59'))
-  const outside = bands.find((b) => daily(b.windows, '00:00-10:59', '15:00-23:59'))
   if (
     c['timeZone'] !== 'LOCAL' ||
     c.tariffPeriod.length !== 1 ||
@@ -51,7 +46,21 @@ export function freeWindow(
     period['endDate'] !== '06-30' ||
     period['demandCharges'] !== undefined ||
     issues.length ||
-    bands.length !== 2 ||
+    bands.length !== 2
+  )
+    return null
+  return bands
+}
+
+export function freeWindow(
+  c: Contract,
+  terms: Interpretation['unverifiedTerms'],
+): Exclude<AdjustedVersion['freeWindow'], 'none'> {
+  const bands = adjustedBands(c)
+  if (!bands) return null
+  const midday = bands.find((b) => daily(b.windows, '11:00-14:59'))
+  const outside = bands.find((b) => daily(b.windows, '00:00-10:59', '15:00-23:59'))
+  if (
     !midday ||
     !outside ||
     midday.period !== 'P1D' ||

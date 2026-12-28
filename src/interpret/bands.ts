@@ -43,12 +43,58 @@ export type Issue = { path: string; reason: string }
 export const missingUnit = 'Confirm missing rate unit'
 export const zero = (s: string) => /^-?0+(?:\.0+)?$/.test(s)
 
+function readBand(
+  part: Record<string, unknown>,
+  path: string,
+  windowKey: string | null,
+  dates: z.infer<typeof group>,
+  issues: Issue[],
+) {
+  const { startDate, endDate, payerType, scheme } = dates
+  const rates = block.safeParse(part)
+  const span = windowKey === null ? null : windows.safeParse(part[windowKey])
+  if (!rates.success || (span && !span.success)) {
+    issues.push({ path, reason: 'Invalid price, unit, volume or window' })
+    return null
+  }
+  const band = {
+    ...rates.data,
+    path,
+    startDate,
+    endDate,
+    payerType,
+    scheme,
+    windows: span?.data ?? null,
+  }
+  if (rates.data.rates.some((r) => !r.measureUnit)) issues.push({ path, reason: missingUnit })
+  if (rates.data.rates.some((r) => !zero(r.unitPrice) && Math.abs(Number(r.unitPrice)) <= 0.000001))
+    issues.push({ path, reason: 'Confirm near-zero price before treating it as free' })
+  return band
+}
+
+const tariffFields = {
+  import: {
+    key: 'tariffPeriod',
+    single: 'singleRate',
+    timed: 'timeOfUseRates',
+    windowKey: 'timeOfUse',
+    discriminator: 'rateBlockUType',
+  },
+  export: {
+    key: 'solarFeedInTariff',
+    single: 'singleTariff',
+    timed: 'timeVaryingTariffs',
+    windowKey: 'timeVariations',
+    discriminator: 'tariffUType',
+  },
+} as const
+
+/**
+ * Retain each source path and original end minute for network-specific checks.
+ * Report malformed blocks independently so valid neighbouring bands survive.
+ */
 export function extract(c: Detail['electricityContract'], side: 'import' | 'export') {
-  const buying = side === 'import'
-  const key = buying ? 'tariffPeriod' : 'solarFeedInTariff'
-  const single = buying ? 'singleRate' : 'singleTariff'
-  const timed = buying ? 'timeOfUseRates' : 'timeVaryingTariffs'
-  const windowKey = buying ? 'timeOfUse' : 'timeVariations'
+  const { key, single, timed, windowKey, discriminator } = tariffFields[side]
   const base = '/electricityContract/' + key
   const issues: Issue[] = []
   const bands: Band[] = []
@@ -61,9 +107,8 @@ export function extract(c: Detail['electricityContract'], side: 'import' | 'expo
       issues.push({ path: parent, reason: 'Malformed tariff group' })
       continue
     }
-    const { startDate, endDate, payerType, scheme } = parsed.data
-    const kind = value[buying ? 'rateBlockUType' : 'tariffUType']
-    if (kind === 'demandCharges' && buying) continue
+    const kind = value[discriminator]
+    if (kind === 'demandCharges' && side === 'import') continue
     if (kind !== single && kind !== timed) {
       issues.push({ path: parent, reason: 'Unsupported tariff type' })
       continue
@@ -75,28 +120,8 @@ export function extract(c: Detail['electricityContract'], side: 'import' | 'expo
     }
     for (const [i, part] of parts.data.entries()) {
       const path = parent + '/' + kind + (kind === single ? '' : '/' + i)
-      const rates = block.safeParse(part)
-      const span = kind === single ? null : windows.safeParse(part[windowKey])
-      if (!rates.success || (span && !span.success)) {
-        issues.push({ path, reason: 'Invalid price, unit, volume or window' })
-        continue
-      }
-      bands.push({
-        ...rates.data,
-        path,
-        startDate,
-        endDate,
-        payerType,
-        scheme,
-        windows: span?.data ?? null,
-      })
-      if (rates.data.rates.some((r) => !r.measureUnit)) issues.push({ path, reason: missingUnit })
-      if (
-        rates.data.rates.some(
-          (r) => !zero(r.unitPrice) && Math.abs(Number(r.unitPrice)) <= 0.000001,
-        )
-      )
-        issues.push({ path, reason: 'Confirm near-zero price before treating it as free' })
+      const band = readBand(part, path, kind === single ? null : windowKey, parsed.data, issues)
+      if (band) bands.push(band)
     }
   }
   return { bands, issues }

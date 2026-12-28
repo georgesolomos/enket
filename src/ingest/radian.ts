@@ -36,34 +36,46 @@ function sharedDaily(value: unknown) {
   )
 }
 
-export function radianTerms(d: Detail, controlledLoad: boolean) {
-  const c = d.electricityContract
-  const i = interpret(d)
-  const { bands, basis, issues } = i.imports
-  const period = c.tariffPeriod[0]!
-  const meterTypes = z.tuple([z.literal('Type 4')]).parse(c['meterTypes'])
-  const weekday = bands.find((b) => daytime(b, ['MON', 'TUE', 'WED', 'THU', 'FRI']))?.rates
-  const weekend = bands.find((b) => daytime(b, ['SAT', 'SUN']))
-  const [first, tail, extra] = weekend?.rates ?? []
-  if (
-    c['eligibility'] !== undefined ||
-    i.vpp.participation !== 'not-indicated' ||
-    i.clock !== 'LOCAL' ||
-    c.tariffPeriod.length !== 1 ||
+type Contract = Detail['electricityContract']
+
+function validSchedule(contract: Contract, terms: ReturnType<typeof interpret>) {
+  const { bands, basis, issues } = terms.imports
+  const period = contract.tariffPeriod[0]!
+  return !(
+    contract['eligibility'] !== undefined ||
+    terms.vpp.participation !== 'not-indicated' ||
+    terms.clock !== 'LOCAL' ||
+    contract.tariffPeriod.length !== 1 ||
     period['timeZone'] !== undefined ||
     period['singleRate'] !== undefined ||
     period['demandCharges'] !== undefined ||
     basis !== 'published' ||
     issues.length ||
     bands.length !== 4 ||
-    bands.some((b) => b.period !== 'P1D' || b.startDate !== '08-01' || b.endDate !== '07-31') ||
-    weekday?.length !== 1 ||
-    weekday[0]!.volume !== undefined ||
-    ![
+    bands.some((b) => b.period !== 'P1D' || b.startDate !== '08-01' || b.endDate !== '07-31')
+  )
+}
+
+function hasPaidBands(bands: Band[]) {
+  const weekday = bands.find((b) => daytime(b, ['MON', 'TUE', 'WED', 'THU', 'FRI']))?.rates
+  return (
+    weekday?.length === 1 &&
+    weekday[0]!.volume === undefined &&
+    [
       weekday[0]!.unitPrice,
       singleRate(bands, '17:00-20:59'),
       singleRate(bands, '00:00-09:59', '16:00-16:59', '21:00-23:59'),
-    ].every((p) => Number(p) > 0) ||
+    ].every((price) => Number(price) > 0)
+  )
+}
+
+function weekendRates(contract: Contract, terms: ReturnType<typeof interpret>) {
+  const { bands } = terms.imports
+  const weekend = bands.find((b) => daytime(b, ['SAT', 'SUN']))
+  const [first, tail, extra] = weekend?.rates ?? []
+  if (
+    !validSchedule(contract, terms) ||
+    !hasPaidBands(bands) ||
     !first ||
     !zero(first.unitPrice) ||
     extra ||
@@ -71,6 +83,14 @@ export function radianTerms(d: Detail, controlledLoad: boolean) {
   )
     throw Error('Unreviewed Radian requirements or schedule')
 
+  return { first, tail }
+}
+
+export function radianTerms(detail: Detail, controlledLoad: boolean) {
+  const contract = detail.electricityContract
+  const terms = interpret(detail)
+  const meterTypes = z.tuple([z.literal('Type 4')]).parse(contract['meterTypes'])
+  const { first, tail } = weekendRates(contract, terms)
   const listedDailyKWh = first.volume === 15 ? 15 : null
   const excessAUDPerKWh = tail?.unitPrice ?? null
   const freeWindow: RadianVersion['freeWindow'] = {
@@ -87,8 +107,8 @@ export function radianTerms(d: Detail, controlledLoad: boolean) {
     assumption:
       listedDailyKWh &&
       excessAUDPerKWh &&
-      i.freeImport[0]?.status === 'listed' &&
-      sharedDaily(c['incentives'])
+      terms.freeImport[0]?.status === 'listed' &&
+      sharedDaily(contract['incentives'])
         ? 'shared-daily-house-first'
         : null,
   }

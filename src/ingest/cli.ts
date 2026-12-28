@@ -8,46 +8,56 @@ import { inspectOffer, assessOffer } from '../interpret/inspect.ts'
 const root = process.env['ENKET_HOME'] || '.enket'
 const [command, ...args] = process.argv.slice(2)
 const input = () => JSON.parse(readFileSync(args[0] ?? 0, 'utf8'))
+async function refreshDirectory() {
+  const directory = readFileSync(
+    new URL('../../audit/discovery/endpoints.txt', import.meta.url),
+    'utf8',
+  )
+    .trim()
+    .split('\n')
+  const chosen = args.filter((x) => x !== '--force')
+  const endpoints = chosen.length === 1 && chosen[0] === '--all' ? directory : chosen
+  if (!endpoints.length || endpoints.some((k) => !directory.includes(k)))
+    throw Error('Specify directory endpoints or --all')
+  const request = httpReader()
+  let lists = 0,
+    details = 0
+  const { id, data } = await refresh({
+    root,
+    endpoints,
+    force: args.includes('--force'),
+    reader: (spec) => {
+      if (spec.version === 1) lists++
+      else details++
+      return request(spec)
+    },
+  })
+  const results = endpoints.map((endpoint) => {
+    const r = data.retailers[endpoint]!
+    if (r.error) process.exitCode = 1
+    return {
+      endpoint,
+      lastSuccess: r.lastSuccess,
+      error: r.error,
+      plans: r.plans.length,
+      deferred: r.deferred.length,
+      withdrawn: r.withdrawn,
+    }
+  })
+  return { snapshot: id, lists, details, results }
+}
+
+function assessProfile() {
+  const [endpoint, planId, path, at] = args
+  if (!endpoint || !planId || !path || !at || args.length !== 4)
+    throw Error('Expected endpoint, plan ID, profile path and ISO evaluation instant')
+  return assessOffer(root, endpoint, planId, JSON.parse(readFileSync(path, 'utf8')), at)
+}
+
 async function main() {
   switch (command) {
-    case 'refresh': {
-      const directory = readFileSync(
-        new URL('../../audit/discovery/endpoints.txt', import.meta.url),
-        'utf8',
-      )
-        .trim()
-        .split('\n')
-      const chosen = args.filter((x) => x !== '--force')
-      const endpoints = chosen.length === 1 && chosen[0] === '--all' ? directory : chosen
-      if (!endpoints.length || endpoints.some((k) => !directory.includes(k)))
-        throw Error('Specify directory endpoints or --all')
-      const request = httpReader()
-      let lists = 0,
-        details = 0
-      const { id, data } = await refresh({
-        root,
-        endpoints,
-        force: args.includes('--force'),
-        reader: (spec) => {
-          if (spec.version === 1) lists++
-          else details++
-          return request(spec)
-        },
-      })
-      const results = endpoints.map((endpoint) => {
-        const r = data.retailers[endpoint]!
-        if (r.error) process.exitCode = 1
-        return {
-          endpoint,
-          lastSuccess: r.lastSuccess,
-          error: r.error,
-          plans: r.plans.length,
-          deferred: r.deferred.length,
-          withdrawn: r.withdrawn,
-        }
-      })
-      return { snapshot: id, lists, details, results }
-    }
+    case 'refresh':
+      return refreshDirectory()
     case 'inspect': {
       const [endpoint, planId, profile] = args
       if (!endpoint || !planId || args.length > 3)
@@ -59,12 +69,8 @@ async function main() {
         profile ? JSON.parse(readFileSync(profile, 'utf8')) : undefined,
       )
     }
-    case 'assess': {
-      const [endpoint, planId, path, at] = args
-      if (!endpoint || !planId || !path || !at || args.length !== 4)
-        throw Error('Expected endpoint, plan ID, profile path and ISO evaluation instant')
-      return assessOffer(root, endpoint, planId, JSON.parse(readFileSync(path, 'utf8')), at)
-    }
+    case 'assess':
+      return assessProfile()
     case 'verify':
       return verify(root, args[0])
     case 'snapshot':

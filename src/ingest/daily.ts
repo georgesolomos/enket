@@ -164,46 +164,42 @@ function separateCircuits(source: unknown, profile: Profile) {
   return { controlledLoadBlocks: circuits.length, ...(dates && { controlledLoadDates: dates }) }
 }
 
-export function dailyTerms(
-  observation: Observation,
-  controlledLoad: boolean,
-  reviews: Reviews = {},
-) {
-  const { detail: d, scope, sha256 } = observation
-  const endpoint = dailyEndpoint.parse(d.brand)
-  const offerType = z.enum(['STANDING', 'MARKET']).parse(d['type'])
-  const profile = dailyProfile(scope)
-  const rule = profile?.solarSharer
-  const { accessReview, solarSharerSha256, excessBand } = reviews
-  const incentiveSha256 = reviews.primaryLoadSha256 ?? reviews.conflictingHoursSha256
-  if (excessBand !== undefined && rule?.namedExcess?.band !== excessBand)
-    throw Error('Unexpected excess band review')
-  if (!rule && solarSharerSha256 !== undefined) throw Error('Unexpected Solar Sharer review')
-  const c = d.electricityContract
-  const i = interpret(d)
+function dailyPricing(observation: Observation, profile: Profile, reviews: Reviews) {
+  const detail = observation.detail
+  const contract = detail.electricityContract
+  const interpretation = interpret(detail)
   const screened = profile?.fixedPriceReview
   if (!screened && reviews.fixedPriceSha256 !== undefined)
     throw Error('Unexpected fixed price review')
   if (
     screened
-      ? [i.imports, i.exports].some((p) => p.basis !== 'wholesale' || p.source !== '/brand')
-      : i.imports.basis !== 'published'
+      ? [interpretation.imports, interpretation.exports].some(
+          (p) => p.basis !== 'wholesale' || p.source !== '/brand',
+        )
+      : interpretation.imports.basis !== 'published'
   )
     throw Error('Unreviewed daily pricing')
   const fixed = screened ? fixedOffer(observation, reviews.fixedPriceSha256) : undefined
   // Recover the listed schedule even on a hold, without publishing a split.
-  const { bands, issues } = screened ? extract(c, 'import') : i.imports
-  checkEligibility(c['eligibility'], profile, accessReview)
-  const schedule = noonSchedule(c, bands)
+  const { bands, issues } = screened ? extract(contract, 'import') : interpretation.imports
+  checkEligibility(contract['eligibility'], profile, reviews.accessReview)
+  return { bands, issues, fixed, interpretation }
+}
+
+function reviewedSchedule(observation: Observation, profile: Profile, reviews: Reviews) {
+  const { bands, issues, fixed, interpretation } = dailyPricing(observation, profile, reviews)
+  const rule = profile?.solarSharer
+  const contract = observation.detail.electricityContract
+  const schedule = noonSchedule(contract, bands)
   const named = rule?.namedExcess
   const missingUnreviewedVolume =
     rule?.retainIncompleteTier &&
     schedule?.first.volume === undefined &&
-    solarSharerSha256 !== sha256
+    reviews.solarSharerSha256 !== observation.sha256
   if (
     !schedule ||
-    i.vpp.participation !== 'not-indicated' ||
-    (i.clock !== 'LOCAL' && i.clock !== 'AEST') ||
+    interpretation.vpp.participation !== 'not-indicated' ||
+    (interpretation.clock !== 'LOCAL' && interpretation.clock !== 'AEST') ||
     // An incomplete named excess price need not hold the quantity.
     issues.some(
       (issue) => !named || issue.path !== schedule.shoulder.path || issue.reason !== missingUnit,
@@ -213,12 +209,42 @@ export function dailyTerms(
     (rule && !missingUnreviewedVolume && (schedule.first.volume ?? null) !== rule.listedBlockKWh)
   )
     throw Error('Unreviewed daily requirements or schedule')
-  const { period, first, tail, shoulder } = schedule
+  return {
+    schedule,
+    fixed,
+    clock: interpretation.clock,
+    listed: interpretation.freeImport[0]?.status === 'listed',
+  }
+}
 
-  const incentives = c['incentives']
+function marketHoursHold(
+  offerType: DailyVersion['offerType'],
+  hours: NonNullable<Profile>['marketHours'],
+  reviewed: boolean,
+  incentives: unknown,
+): DailyVersion['freeWindow']['hoursHold'] {
+  if (offerType === 'STANDING' || hours === 'listed') return null
+  if (hours && reviewed && disputedHours(hours).safeParse(incentives).success)
+    return { reason: 'conflicting-hours', incentiveFrom: hours, incentiveUntil: '14:00' }
+  return { reason: 'unverified-hours' }
+}
+
+function incentiveTerms(
+  observation: Observation,
+  profile: Profile,
+  reviews: Reviews,
+  offerType: DailyVersion['offerType'],
+  evidence: ReturnType<typeof reviewedSchedule>,
+) {
+  const {
+    listed,
+    schedule: { first, tail },
+  } = evidence
+  const { scope, sha256 } = observation
+  const incentiveSha256 = reviews.primaryLoadSha256 ?? reviews.conflictingHoursSha256
+  const incentives = observation.detail.electricityContract['incentives']
   const reviewed =
     incentives !== undefined && hash(canonical([scope, incentives])) === incentiveSha256
-  const listed = i.freeImport[0]?.status === 'listed'
   const hours = profile?.marketHours
   if (reviews.marketTermsSha256 !== undefined && hours !== 'listed')
     throw Error('Unexpected market review')
@@ -235,22 +261,61 @@ export function dailyTerms(
         first.volume === 24 &&
         !!tail
       : undefined
-  const hoursHold: DailyVersion['freeWindow']['hoursHold'] =
-    offerType === 'STANDING' || hours === 'listed'
-      ? null
-      : hours && reviewed && disputedHours(hours).safeParse(incentives).success
-        ? { reason: 'conflicting-hours', incentiveFrom: hours, incentiveUntil: '14:00' }
-        : { reason: 'unverified-hours' }
+  const hoursHold = marketHoursHold(offerType, hours, reviewed, incentives)
   const supported = profile?.primaryLoadReview
     ? primaryLoad.safeParse(incentives).success && reviewed
     : incentives === undefined
-  const listedDailyKWh = !rule && first.volume === 24 ? 24 : null
+  return { reviewedMarketTerms, hoursHold, supported }
+}
+
+type ScheduleEvidence = ReturnType<typeof reviewedSchedule>
+
+function standingTerms(
+  profile: Profile,
+  evidence: ScheduleEvidence,
+  reviews: Reviews,
+  sha256: string,
+) {
+  const rule = profile?.solarSharer
+  if (!rule) return {}
+  const { solarSharerSha256, excessBand } = reviews
+  const {
+    fixed,
+    listed,
+    schedule: { period, shoulder, first },
+  } = evidence
+  const named = rule.namedExcess
   // The review covers the complete capture, including restrictions and
   // incentive wording. A stale review can never fall back to a listed split.
-  const reviewedSolarSharer = solarSharerSha256 === sha256 && (screened ? !!fixed : listed)
+  const reviewedSolarSharer =
+    solarSharerSha256 === sha256 && (profile?.fixedPriceReview ? !!fixed : listed)
+  return {
+    reviewedSolarSharer,
+    ...(named && {
+      namedExcess:
+        reviewedSolarSharer && excessBand === named.band
+          ? namedExcess(period['timeOfUseRates'], shoulder, named)
+          : null,
+    }),
+    ...(first.volume === 24 && { listedBlockKWh: 24 as const }),
+  }
+}
+
+function chargingWindow(
+  profile: Profile,
+  evidence: ScheduleEvidence,
+  incentive: ReturnType<typeof incentiveTerms>,
+  reviews: Reviews,
+  sha256: string,
+) {
+  const rule = profile?.solarSharer
+  const { listed, clock, schedule } = evidence
+  const { period, first, tail } = schedule
+  const { reviewedMarketTerms, hoursHold, supported } = incentive
+  const listedDailyKWh = !rule && first.volume === 24 ? 24 : null
   const freeWindow: DailyVersion['freeWindow'] = {
     circuit: 'general',
-    clock: i.clock,
+    clock,
     season: {
       from: z.string().parse(period['startDate']),
       through: z.string().parse(period['endDate']),
@@ -261,16 +326,7 @@ export function dailyTerms(
     from: '12:00',
     until: '15:00',
     period: rule?.period ?? 'P1D',
-    ...(rule && {
-      reviewedSolarSharer,
-      ...(named && {
-        namedExcess:
-          reviewedSolarSharer && excessBand === named.band
-            ? namedExcess(period['timeOfUseRates'], shoulder, named)
-            : null,
-      }),
-      ...(first.volume === 24 && { listedBlockKWh: 24 as const }),
-    }),
+    ...standingTerms(profile, evidence, reviews, sha256),
     firstAUDPerKWh: first.unitPrice,
     listedDailyKWh,
     excessAUDPerKWh: tail?.unitPrice ?? null,
@@ -279,14 +335,41 @@ export function dailyTerms(
         ? 'shared-daily-house-first'
         : null,
   }
+  return freeWindow
+}
+
+/**
+ * Project a verified noon schedule and keep the evidence for its allowance
+ * separate. Conflicting hours or a stale review can leave a usable timer
+ * without a defensible free quantity. The separate circuit never adds room.
+ */
+export function dailyTerms(
+  observation: Observation,
+  controlledLoad: boolean,
+  reviews: Reviews = {},
+) {
+  const { detail, scope, sha256 } = observation
+  const endpoint = dailyEndpoint.parse(detail.brand)
+  const offerType = z.enum(['STANDING', 'MARKET']).parse(detail['type'])
+  const profile = dailyProfile(scope)
+  const rule = profile?.solarSharer
+  const { solarSharerSha256, excessBand } = reviews
+  if (excessBand !== undefined && rule?.namedExcess?.band !== excessBand)
+    throw Error('Unexpected excess band review')
+  if (!rule && solarSharerSha256 !== undefined) throw Error('Unexpected Solar Sharer review')
+  const contract = detail.electricityContract
+  const evidence = reviewedSchedule(observation, profile, reviews)
+  const { fixed } = evidence
+  const incentive = incentiveTerms(observation, profile, reviews, offerType, evidence)
+  const freeWindow = chargingWindow(profile, evidence, incentive, reviews, sha256)
   return {
     family: 'daily-24kWh' as const,
     ...(fixed !== undefined && { fixedOffer: fixed }),
     endpoint,
     offerType,
     controlledLoad,
-    ...separateCircuits(c['controlledLoad'], profile),
-    meterTypes: z.array(z.string()).parse(c['meterTypes']),
+    ...separateCircuits(contract['controlledLoad'], profile),
+    meterTypes: z.array(z.string()).parse(contract['meterTypes']),
     freeWindow,
   }
 }

@@ -40,20 +40,27 @@ function singlePrice(band: Band | undefined) {
   return rates[0]!.unitPrice
 }
 
-// The dated noon offers and Dodo share this EME schedule. A match
-// establishes neither the reset period nor entitlement to an allowance.
-// Keep the shoulder band intact for a separately named excess price.
-export function noonSchedule(c: Detail['electricityContract'], bands: readonly Band[]) {
+function singleUsagePeriod(c: Detail['electricityContract']) {
   const [period] = c.tariffPeriod
   if (
     !period ||
     c.tariffPeriod.length !== 1 ||
     period['timeZone'] !== undefined ||
     period['singleRate'] !== undefined ||
-    period['demandCharges'] !== undefined ||
-    bands.length !== 4
+    period['demandCharges'] !== undefined
   )
     return null
+  return period
+}
+
+/**
+ * Match the EME noon bands shared by Dodo and dated offers. Keep the
+ * shoulder band for a named excess price. Reset period and entitlement
+ * require separate evidence.
+ */
+export function noonSchedule(c: Detail['electricityContract'], bands: readonly Band[]) {
+  const period = singleUsagePeriod(c)
+  if (!period || bands.length !== 4) return null
   const midnightTo6 = singleRate(bands, '00:00-05:59')
   const peak = singleRate(bands, '06:00-09:59', '16:00-23:59')
   const shoulder = bands.find((b) => daily(b.windows, '10:00-11:59', '15:00-15:59'))

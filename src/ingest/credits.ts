@@ -82,6 +82,10 @@ function observeSlot(raw: unknown, i: number) {
     through: block?.endDate,
   }
 }
+/**
+ * Reconcile the archived listing and detail before interpreting any credit.
+ * Preserve malformed entries for review without assigning a price.
+ */
 export function observe(capture: Capture, area: Pick<Scope, 'distributor' | 'postcode'>) {
   const { endpoint, raw, listing, sha256 } = capture
   if (hash(raw) !== sha256) throw Error('Capture digest mismatch')
@@ -95,7 +99,9 @@ export function observe(capture: Capture, area: Pick<Scope, 'distributor' | 'pos
     throw Error('Outside capture geography')
   const { planId, lastUpdated } = detail
   const list = detail.electricityContract['solarFeedInTariff']
-  const slots = list === undefined ? [] : Array.isArray(list) ? list : [list]
+  const malformed = list !== undefined && !Array.isArray(list)
+  const slots = Array.isArray(list) ? list : []
+  if (malformed) slots.push(list)
   return {
     scope: {
       endpoint,
@@ -109,7 +115,7 @@ export function observe(capture: Capture, area: Pick<Scope, 'distributor' | 'pos
     detail,
     availability: { effectiveFrom, effectiveTo: effectiveTo ?? null },
     credits: slots.map(observeSlot),
-    malformed: list !== undefined && !Array.isArray(list),
+    malformed,
   }
 }
 export type Observation = ReturnType<typeof observe>

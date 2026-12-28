@@ -66,48 +66,31 @@ function auditHolds(d: Detail, block: (item: Blocker) => void) {
   }
 }
 
-// Private, lossless with respect to the validated detail. Never publish this object as-is.
-export function normalise(d: Detail) {
-  const interpretation = interpret(d)
-  const c = d.electricityContract
-  const g = record.safeParse(d['geography']).data
-  const blockers: Blocker[] = []
-  const block = (item: Blocker) => blockers.push(item)
-  const constraints = {
-    effectiveFrom: instant.safeParse(d['effectiveFrom']).data ?? null,
+function householdConstraints(detail: Detail) {
+  const contract = detail.electricityContract
+  const geography = record.safeParse(detail['geography']).data
+  return {
+    effectiveFrom: instant.safeParse(detail['effectiveFrom']).data ?? null,
     effectiveTo:
-      d['effectiveTo'] === undefined
+      detail['effectiveTo'] === undefined
         ? null
-        : (instant.safeParse(d['effectiveTo']).data ?? 'invalid'),
-    distributors: labels.safeParse(g?.['distributors']).data ?? null,
-    includedPostcodes: postcodeList.safeParse(g?.['includedPostcodes']).data ?? null,
+        : (instant.safeParse(detail['effectiveTo']).data ?? 'invalid'),
+    distributors: labels.safeParse(geography?.['distributors']).data ?? null,
+    includedPostcodes: postcodeList.safeParse(geography?.['includedPostcodes']).data ?? null,
     excludedPostcodes:
-      g?.['excludedPostcodes'] === undefined
+      geography?.['excludedPostcodes'] === undefined
         ? []
-        : (postcodes.safeParse(g['excludedPostcodes']).data ?? null),
-    meterTypes: labels.safeParse(c['meterTypes']).data ?? null,
+        : (postcodes.safeParse(geography['excludedPostcodes']).data ?? null),
+    meterTypes: labels.safeParse(contract['meterTypes']).data ?? null,
     eligibility:
-      c['eligibility'] === undefined ? [] : (records.safeParse(c['eligibility']).data ?? null),
-    terms: text(c['terms']),
+      contract['eligibility'] === undefined
+        ? []
+        : (records.safeParse(contract['eligibility']).data ?? null),
+    terms: text(contract['terms']),
   }
+}
 
-  const supply = c.tariffPeriod.map((p, i) => {
-    const path = root + '/tariffPeriod/' + i
-    const dailyAUD = amount.safeParse(p['dailySupplyCharge']).data ?? null
-    if (dailyAUD === null || p['dailySupplyChargeType'] !== 'SINGLE')
-      block({
-        affects: 'supply',
-        path: path + '/dailySupplyCharge',
-        reason: 'Missing or unsupported daily supply charge',
-      })
-    return {
-      path,
-      dailyAUD,
-      type: text(p['dailySupplyChargeType']),
-      startDate: text(p['startDate']),
-      endDate: text(p['endDate']),
-    }
-  })
+function checkPrices(interpretation: ReturnType<typeof interpret>, block: (item: Blocker) => void) {
   for (const affects of ['imports', 'exports'] as const) {
     const pricing = interpretation[affects]
     for (const issue of pricing.issues) block({ affects, ...issue })
@@ -137,7 +120,51 @@ export function normalise(d: Detail) {
         reason: 'Reconcile the advertised free period with the structured import rates',
       })
   }
+}
 
+function taxStatements(d: Detail) {
+  // GST language can differ between individual feed-in entries and fees.
+  const taxEvidence: { path: string; statement: string }[] = []
+  function visit(value: unknown, path: string) {
+    if (typeof value === 'string' && /\bGST\b/i.test(value))
+      taxEvidence.push({ path, statement: value })
+    else if (value && typeof value === 'object')
+      for (const [key, child] of Object.entries(value))
+        visit(child, path + '/' + key.replaceAll('~', '~0').replaceAll('/', '~1'))
+  }
+  visit(d, '')
+  return taxEvidence
+}
+
+/**
+ * Preserve the full validated detail and separate blockers by the amounts
+ * they affect. This private record contains evidence that must stay out of
+ * the published catalogue.
+ */
+export function normalise(d: Detail) {
+  const interpretation = interpret(d)
+  const c = d.electricityContract
+  const blockers: Blocker[] = []
+  const block = (item: Blocker) => blockers.push(item)
+  const constraints = householdConstraints(d)
+  const supply = c.tariffPeriod.map((p, i) => {
+    const path = root + '/tariffPeriod/' + i
+    const dailyAUD = amount.safeParse(p['dailySupplyCharge']).data ?? null
+    if (dailyAUD === null || p['dailySupplyChargeType'] !== 'SINGLE')
+      block({
+        affects: 'supply',
+        path: path + '/dailySupplyCharge',
+        reason: 'Missing or unsupported daily supply charge',
+      })
+    return {
+      path,
+      dailyAUD,
+      type: text(p['dailySupplyChargeType']),
+      startDate: text(p['startDate']),
+      endDate: text(p['endDate']),
+    }
+  })
+  checkPrices(interpretation, block)
   const benefits = (['solarFeedInTariff', 'incentives', 'discounts'] as const).flatMap((kind) => {
     if (c[kind] === undefined) return []
     const path = root + '/' + kind
@@ -191,16 +218,6 @@ export function normalise(d: Detail) {
     block({ affects: 'total', path: root + '/terms', reason: 'Malformed terms' })
   auditHolds(d, block)
 
-  // GST language can differ between individual feed-in entries and fees.
-  const taxEvidence: { path: string; statement: string }[] = []
-  function visit(value: unknown, path: string) {
-    if (typeof value === 'string' && /\bGST\b/i.test(value))
-      taxEvidence.push({ path, statement: value })
-    else if (value && typeof value === 'object')
-      for (const [key, child] of Object.entries(value))
-        visit(child, path + '/' + key.replaceAll('~', '~0').replaceAll('/', '~1'))
-  }
-  visit(d, '')
   return {
     format: 'enket.offer' as const,
     version: 1 as const,
@@ -212,7 +229,7 @@ export function normalise(d: Detail) {
     priceTerms: {
       fixed: typeof c['isFixed'] === 'boolean' ? c['isFixed'] : null,
       variation: text(c['variation']),
-      taxEvidence,
+      taxEvidence: taxStatements(d),
     },
     blockers,
   }

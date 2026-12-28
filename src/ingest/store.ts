@@ -3,12 +3,17 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmdirSync, writeFileSy
 import { join, dirname } from 'node:path'
 
 export const hash = (value: Buffer | string) => createHash('sha256').update(value).digest('hex')
+/** Stable object key order for catalogue identity. Keep array order and JSON encoding. */
 export const canonical = (value: unknown) =>
-  JSON.stringify(value, (_, v) =>
-    v && typeof v === 'object' && !Array.isArray(v)
-      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
-      : v,
-  )
+  JSON.stringify(value, (_, item) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return item
+    const entries = Object.entries(item)
+    entries.sort(([left], [right]) => {
+      if (left === right) return 0
+      return left < right ? -1 : 1
+    })
+    return Object.fromEntries(entries)
+  })
 export function atomic(path: string, value: unknown) {
   mkdirSync(dirname(path), { recursive: true })
   const temp = path + '.' + randomUUID()

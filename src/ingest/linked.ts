@@ -24,22 +24,19 @@ const datedFeed = z.array(
 )
 const blockNames = z.array(z.object({ displayName: z.string() }))
 
-export function linkedTerms({ detail, sha256 }: Observation, review: string | undefined) {
-  // One full-detail review per exact market revision. It covers eligibility,
-  // the incentive or contract wording and any dispute in the feed-in terms.
-  if (review !== sha256) throw Error('Unreviewed linked market terms')
-  const c = detail.electricityContract
-  const agl = detail.brand === 'agl'
-  const i = interpret(detail)
-  const { bands, issues } = i.imports
-  const [period] = c.tariffPeriod
+type Contract = Observation['detail']['electricityContract']
+type Interpretation = ReturnType<typeof interpret>
+
+function linkedImports(contract: Contract, interpretation: Interpretation, agl: boolean) {
+  const { bands, issues } = interpretation.imports
+  const [period] = contract.tariffPeriod
   if (
-    i.clock !== 'LOCAL' ||
-    i.vpp.participation !== 'not-indicated' ||
-    i.imports.basis !== 'published' ||
+    interpretation.clock !== 'LOCAL' ||
+    interpretation.vpp.participation !== 'not-indicated' ||
+    interpretation.imports.basis !== 'published' ||
     issues.length ||
     bands.length !== 4 ||
-    c.tariffPeriod.length !== 1 ||
+    contract.tariffPeriod.length !== 1 ||
     !period ||
     period['timeZone'] !== undefined ||
     period['singleRate'] !== undefined ||
@@ -48,15 +45,21 @@ export function linkedTerms({ detail, sha256 }: Observation, review: string | un
       (b) => b.period !== (agl ? 'P1D' : 'P1Y') || b.startDate !== '07-01' || b.endDate !== '06-30',
     ) ||
     (agl
-      ? c['eligibility'] !== undefined
+      ? contract['eligibility'] !== undefined
       : !z
           .array(z.object({ type: z.literal('OTHER') }))
           .length(3)
-          .safeParse(c['eligibility']).success)
+          .safeParse(contract['eligibility']).success)
   )
     throw Error('Unreviewed linked access or imports')
 
-  const entries = (agl ? datedFeed : timed('P1Y', 'any')).length(2).parse(c['solarFeedInTariff'])
+  return { bands, period }
+}
+
+function linkedExports(contract: Contract, interpretation: Interpretation, agl: boolean) {
+  const entries = (agl ? datedFeed : timed('P1Y', 'any'))
+    .length(2)
+    .parse(contract['solarFeedInTariff'])
   const blocks = entries.map((e) => e.timeVaryingTariffs[0])
   const peak = blocks.find((b) => daily(b.timeVariations, agl ? '17:00-20:59' : '18:00-20:59'))
   const outside = blocks.find((b) => daily(b.timeVariations, agl ? '21:00-16:59' : '21:00-17:59'))
@@ -64,25 +67,63 @@ export function linkedTerms({ detail, sha256 }: Observation, review: string | un
     !peak ||
     !outside ||
     blocks.some((b) => b.rates[0].volume !== undefined) ||
-    i.exports.basis !== 'published'
+    interpretation.exports.basis !== 'published'
   )
     throw Error('Unreviewed linked export schedule')
+  return { peak, outside }
+}
+
+function originAllowance(
+  period: Contract['tariffPeriod'][number],
+  bands: Interpretation['imports']['bands'],
+  terms: unknown,
+) {
+  const labels = blockNames.parse(period['timeOfUseRates'])
+  const overnight = labels.findIndex((b) => b.displayName === 'Overnight')
+  const free = bands.find((b) => daily(b.windows, '11:00-14:59'))
+  if (
+    !free ||
+    free.rates.length !== 1 ||
+    free.rates[0]!.volume !== undefined ||
+    !singleRate(bands, '16:00-21:59', '06:00-08:59') ||
+    !singleRate(bands, '09:00-10:59', '15:00-15:59') ||
+    labels.filter((b) => b.displayName === 'Overnight').length !== 1 ||
+    !z
+      .string()
+      .regex(/28\s*kwh/i)
+      .regex(/11am-3pm/i)
+      .safeParse(terms).success
+  )
+    throw Error('Unreviewed Battery Charge allowance')
+  return { free, overnight }
+}
+
+/** Bind the refill and both sale windows to one reviewed market revision. */
+export function linkedTerms({ detail, sha256 }: Observation, review: string | undefined) {
+  // One full-detail review per exact market revision. It covers eligibility,
+  // the incentive or contract wording and any dispute in the feed-in terms.
+  if (review !== sha256) throw Error('Unreviewed linked market terms')
+  const contract = detail.electricityContract
+  const agl = detail.brand === 'agl'
+  const interpretation = interpret(detail)
+  const { bands, period } = linkedImports(contract, interpretation, agl)
+  const { peak, outside } = linkedExports(contract, interpretation, agl)
   const common = {
     offerType: detail['type'],
-    meterTypes: c['meterTypes'],
-    controlledLoadBlocks: circuits.parse(c['controlledLoad']).length,
+    meterTypes: contract['meterTypes'],
+    controlledLoadBlocks: circuits.parse(contract['controlledLoad']).length,
   }
-  const window = { clock: i.clock, days, until: '15:00' }
+  const window = { clock: interpretation.clock, days, until: '15:00' }
   const feed = {
     basis: 'timed',
-    clock: i.clock,
+    clock: interpretation.clock,
     days,
     period: peak.period,
     until: '21:00',
     audPerKWh: peak.rates[0].unitPrice ?? null,
   }
   if (agl) {
-    const schedule = noonSchedule(c, bands)
+    const schedule = noonSchedule(contract, bands)
     if (
       !schedule ||
       !schedule.tail ||
@@ -96,7 +137,7 @@ export function linkedTerms({ detail, sha256 }: Observation, review: string | un
               .regex(/12pm-3pm every day/i),
           }),
         ])
-        .safeParse(c['incentives']).success
+        .safeParse(contract['incentives']).success
     )
       throw Error('Unreviewed Three for Free allowance')
     return {
@@ -123,23 +164,7 @@ export function linkedTerms({ detail, sha256 }: Observation, review: string | un
     }
   }
 
-  const labels = blockNames.parse(period['timeOfUseRates'])
-  const overnight = labels.findIndex((b) => b.displayName === 'Overnight')
-  const free = bands.find((b) => daily(b.windows, '11:00-14:59'))
-  if (
-    !free ||
-    free.rates.length !== 1 ||
-    free.rates[0]!.volume !== undefined ||
-    !singleRate(bands, '16:00-21:59', '06:00-08:59') ||
-    !singleRate(bands, '09:00-10:59', '15:00-15:59') ||
-    labels.filter((b) => b.displayName === 'Overnight').length !== 1 ||
-    !z
-      .string()
-      .regex(/28\s*kwh/i)
-      .regex(/11am-3pm/i)
-      .safeParse(c['terms']).success
-  )
-    throw Error('Unreviewed Battery Charge allowance')
+  const { free, overnight } = originAllowance(period, bands, contract['terms'])
   return {
     ...common,
     freeWindow: {

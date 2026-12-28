@@ -44,11 +44,9 @@ export function httpReader(
       if (attempt === 2 || (response.status !== 429 && response.status < 500))
         throw Error('HTTP ' + response.status + ' ' + url)
       const header = response.headers.get('retry-after')
-      const retry = header
-        ? /^\d+$/.test(header)
-          ? Number(header) * 1000
-          : Date.parse(header) - Date.now()
-        : 0
+      let retry = 0
+      if (header)
+        retry = /^\d+$/.test(header) ? Number(header) * 1000 : Date.parse(header) - Date.now()
       if (retry > 60000) throw Error('Retry deferred until ' + header)
       await pause(Math.max(1000 * 2 ** attempt, retry || 0))
     }

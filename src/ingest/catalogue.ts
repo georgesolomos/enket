@@ -1,4 +1,4 @@
-import { extract, zero } from '../interpret/bands.ts'
+import { extract, zero, type Band } from '../interpret/bands.ts'
 import {
   catalogue,
   subscription,
@@ -11,6 +11,7 @@ import {
   flatPurchases,
   price,
   type Version,
+  type SeasonalVersion,
   type Quote,
   type Four4freeTerms,
 } from '../home/catalogue.ts'
@@ -62,69 +63,74 @@ export type Selection = {
   fairUseExampleKWh: 24 | null
 }
 
+function dailyRate(band: Band) {
+  if (band.period !== 'P1D' || band.rates.length !== 1) return null
+  const [rate] = band.rates
+  if (!rate || rate.volume !== undefined || !price.safeParse(rate.unitPrice).success) return null
+  return rate
+}
+
+/** Accept only whole-hour EME windows with an inclusive final minute every day. */
+function hourlyPrices(bands: Band[]) {
+  const hours = new Map<number, string>()
+  for (const band of bands) {
+    const rate = dailyRate(band)
+    if (!band.windows || !rate) return null
+    for (const window of band.windows) {
+      const start = Number(window.startTime.slice(0, 2)),
+        end = Number(window.endTime.slice(0, 2)) + 1
+      if (
+        new Set(window.days).size !== 7 ||
+        !window.startTime.endsWith(':00') ||
+        !window.endTime.endsWith(':59') ||
+        end <= start
+      )
+        return null
+      for (let hour = start; hour < end; hour++) {
+        if (hours.has(hour)) return null
+        hours.set(hour, rate.unitPrice)
+      }
+    }
+  }
+  return hours
+}
+
+function free4Band(hour: number) {
+  if (hour < 6) return 'midnightTo6'
+  if (hour === 10 || hour === 15) return 'shoulder'
+  if (hour >= 11 && hour < 15) return 'midday'
+  return 'peak'
+}
+
 function purchases(
-  o: Observation,
+  observation: Observation,
   family: 'free4' | 'anytime',
 ): ReturnType<typeof flatPurchases> | null {
-  const c = o.detail.electricityContract
-  const [period] = c.tariffPeriod
+  const contract = observation.detail.electricityContract
+  const [period] = contract.tariffPeriod
   if (
-    c['timeZone'] !== 'LOCAL' ||
-    c.tariffPeriod.length !== 1 ||
+    contract['timeZone'] !== 'LOCAL' ||
+    contract.tariffPeriod.length !== 1 ||
     !period ||
     period['startDate'] !== '07-01' ||
     period['endDate'] !== '06-30' ||
     period['demandCharges'] !== undefined
   )
     return null
-  const { bands, issues } = extract(c, 'import')
-  const flat = family === 'anytime'
-  if (flat) {
+  const { bands, issues } = extract(contract, 'import')
+  if (family === 'anytime') {
     const [band] = bands
-    const rate = band?.rates[0]
-    if (
-      bands.length !== 1 ||
-      !band ||
-      band.windows ||
-      band.period !== 'P1D' ||
-      band.rates.length !== 1 ||
-      !rate ||
-      rate.volume !== undefined ||
-      !price.safeParse(rate.unitPrice).success
-    )
-      return null
-    return flatPurchases(rate.unitPrice, rate.measureUnit ?? 'assumed-KWH')
+    if (bands.length !== 1 || !band || band.windows) return null
+    const rate = dailyRate(band)
+    return rate ? flatPurchases(rate.unitPrice, rate.measureUnit ?? 'assumed-KWH') : null
   }
   if (issues.length) return null
-  // Accept only whole-hour EME windows (inclusive final minute) every day.
-  const hours = new Map<number, string>()
-  for (const b of bands) {
-    const [rate] = b.rates
-    if (
-      !b.windows ||
-      b.period !== 'P1D' ||
-      b.rates.length !== 1 ||
-      !rate ||
-      rate.volume !== undefined ||
-      !price.safeParse(rate.unitPrice).success
-    )
-      return null
-    for (const w of b.windows) {
-      const start = Number(w.startTime.slice(0, 2)),
-        end = Number(w.endTime.slice(0, 2)) + 1
-      if (
-        new Set(w.days).size !== 7 ||
-        !w.startTime.endsWith(':00') ||
-        !w.endTime.endsWith(':59') ||
-        end <= start
-      )
-        return null
-      for (let h = start; h < end; h++) {
-        if (hours.has(h)) return null
-        hours.set(h, rate.unitPrice)
-      }
-    }
-  }
+  const hours = hourlyPrices(bands)
+  if (!hours) return null
+  return free4Prices(hours)
+}
+
+function free4Prices(hours: Map<number, string>): ReturnType<typeof flatPurchases> | null {
   const midnightTo6 = hours.get(0),
     peak = hours.get(6),
     shoulder = hours.get(10),
@@ -138,88 +144,254 @@ function purchases(
     [midnightTo6, peak, shoulder].some(zero)
   )
     return null
-  for (let h = 0; h < 24; h++) {
-    const expected =
-      h < 6 ? midnightTo6 : h === 10 || h === 15 ? shoulder : h >= 11 && h < 15 ? midday : peak
-    if (hours.get(h) !== expected) return null
+  const rates = { midnightTo6, peak, shoulder, midday }
+  for (let hour = 0; hour < 24; hour++) {
+    if (hours.get(hour) !== rates[free4Band(hour)]) return null
   }
-  return { midnightTo6, peak, shoulder, midday, unit: 'KWH' }
+  return { ...rates, unit: 'KWH' }
 }
 
-function project(o: Observation, s: Selection, active: readonly CreditCorrection[]): Version {
-  const { detail: d, scope } = o
-  const c = d.electricityContract
-  const { family, controlledLoad, fairUseExampleKWh } = s
+type Family = Selection['family']
+
+function productKind(family: Family, scope: Scope) {
   const daily = family === 'daily-24kWh'
   const sale = family === 'flow-sale'
   const linked = family === 'linked-sale'
   const timer = family === 'seasonal-timer'
   const marketDaily = daily && dailyProfile(scope)?.offerType === 'MARKET'
   const adjusted = family === 'flow-4free' || family === 'happy-hour'
+  return { daily, sale, linked, timer, marketDaily, adjusted }
+}
+
+type ProductKind = ReturnType<typeof productKind>
+
+// Radian uses a different brand from its endpoint. Several retailers also
+// have independently reviewed daily or linked variants under the same brand.
+function matchesBrand(
+  { detail, scope }: Observation,
+  family: Family,
+  { daily, linked }: ProductKind,
+) {
+  const { brand } = detail
+  if ((scope.endpoint === 'radian') !== (family === 'radian')) return false
+  if (brand !== (family === 'radian' ? 'io-energy' : scope.endpoint)) return false
+  if (!daily && !linked) {
+    if ((brand === 'origin') !== (family === 'origin')) return false
+    if ((brand === 'agl') !== (family === 'agl-standing')) return false
+  }
+  if ((brand === 'dodo') !== (family === 'dodo')) return false
+  if (!daily && (brand === 'covau') !== (family === 'solarmax' || family === 'evmax')) return false
+  return daily || brand !== 'amber'
+}
+
+function matchesPricing(detail: Observation['detail'], selection: Selection, kind: ProductKind) {
+  const { family, controlledLoad, fairUseExampleKWh } = selection
   const flat = fixedSingleRate(family)
-  const model = flat ? 'SINGLE_RATE' : controlledLoad ? 'TIME_OF_USE_CONT_LOAD' : 'TIME_OF_USE'
+  const standing = flat || kind.timer || family === 'dodo' || (kind.daily && !kind.marketDaily)
+  if (detail['type'] !== (standing ? 'STANDING' : 'MARKET')) return false
+  if (kind.adjusted || kind.sale) return !controlledLoad && fairUseExampleKWh === null
+  if (!kind.daily) {
+    if (detail.brand === 'flow-power') return false
+    const globird = family === 'zerohero' || family === 'four4free' || family === 'easyev'
+    if ((detail.brand === 'globird') !== globird) return false
+  }
+  const timed = controlledLoad ? 'TIME_OF_USE_CONT_LOAD' : 'TIME_OF_USE'
+  return detail.electricityContract['pricingModel'] === (flat ? 'SINGLE_RATE' : timed)
+}
+
+function checkReviews(selection: Selection, kind: ProductKind) {
+  const { family, scope } = selection
+  const { daily, marketDaily, linked, sale, adjusted, timer } = kind
+  if (!adjusted && !sale && !daily && selection.accessReview)
+    throw Error('Unexpected access review')
+  if (!daily && selection.excessBand !== undefined) throw Error('Unexpected excess band review')
+  if (selection.primaryLoadSha256 !== undefined && !(daily && scope.endpoint === 'lumo'))
+    throw Error('Unexpected primary load review')
   if (
-    !sameScope(scope, s.scope) ||
-    (!daily && (d.brand === 'amber' || s.fixedPriceSha256 !== undefined)) ||
-    (scope.endpoint === 'radian') !== (family === 'radian') ||
-    d.brand !== (family === 'radian' ? 'io-energy' : scope.endpoint) ||
-    (!daily && !linked && (d.brand === 'origin') !== (family === 'origin')) ||
-    (!daily && !linked && (d.brand === 'agl') !== (family === 'agl-standing')) ||
-    (d.brand === 'dodo') !== (family === 'dodo') ||
-    (!daily && (d.brand === 'covau') !== (family === 'solarmax' || family === 'evmax')) ||
-    d.customerType !== 'RESIDENTIAL' ||
-    d.fuelType !== 'ELECTRICITY' ||
-    d['type'] !==
-      (flat || timer || family === 'dodo' || (daily && !marketDaily) ? 'STANDING' : 'MARKET') ||
-    (adjusted || sale
-      ? controlledLoad || fairUseExampleKWh !== null
-      : (!daily && d.brand === 'flow-power') ||
-        (!daily &&
-          (d.brand === 'globird') !==
-            (family === 'zerohero' || family === 'four4free' || family === 'easyev')) ||
-        c['pricingModel'] !== model)
+    !marketDaily &&
+    !linked &&
+    !sale &&
+    family !== 'easyev' &&
+    selection.marketTermsSha256 !== undefined
+  )
+    throw Error('Unexpected market review')
+  if (selection.conflictingHoursSha256 !== undefined && !marketDaily && !timer)
+    throw Error('Unexpected hours review')
+  if (selection.subscriptionSha256 !== undefined && family !== 'managed-subscription')
+    throw Error('Unexpected subscription review')
+}
+
+function reviewedIdentity(observation: Observation, selection: Selection, kind: ProductKind) {
+  const { detail, scope } = observation
+  if (
+    !sameScope(scope, selection.scope) ||
+    (!kind.daily && selection.fixedPriceSha256 !== undefined) ||
+    !matchesBrand(observation, selection.family, kind) ||
+    detail.customerType !== 'RESIDENTIAL' ||
+    detail.fuelType !== 'ELECTRICITY' ||
+    !matchesPricing(detail, selection, kind)
   )
     throw Error('Unreviewed product or revision')
-  if (!adjusted && !sale && !daily && s.accessReview) throw Error('Unexpected access review')
-  if (!daily && s.excessBand !== undefined) throw Error('Unexpected excess band review')
-  if (s.primaryLoadSha256 !== undefined && !(daily && scope.endpoint === 'lumo'))
-    throw Error('Unexpected primary load review')
-  if (!marketDaily && !linked && !sale && family !== 'easyev' && s.marketTermsSha256 !== undefined)
-    throw Error('Unexpected market review')
-  if (s.conflictingHoursSha256 !== undefined && !marketDaily && !timer)
-    throw Error('Unexpected hours review')
-  if (s.subscriptionSha256 !== undefined && family !== 'managed-subscription')
-    throw Error('Unexpected subscription review')
-  const circuit = c['controlledLoad']
+  checkReviews(selection, kind)
+  const contract = detail.electricityContract
+  const { controlledLoad } = selection
+  const circuit = contract['controlledLoad']
   if (controlledLoad ? !Array.isArray(circuit) || !circuit.length : circuit !== undefined)
     throw Error('Check circuit scope')
-  const [period] = c.tariffPeriod
+  const [period] = contract.tariffPeriod
   const supplyAUD =
-    c.tariffPeriod.length === 1 && period?.['dailySupplyChargeType'] === 'SINGLE'
+    contract.tariffPeriod.length === 1 && period?.['dailySupplyChargeType'] === 'SINGLE'
       ? (price.safeParse(period['dailySupplyCharge']).data ?? null)
       : null
   const { endpoint, planId, lastUpdated } = scope
-  const identity = {
-    key: hash(canonical([scope, o.sha256])),
+  return {
+    key: hash(canonical([scope, observation.sha256])),
     endpoint,
     planId,
     lastUpdated,
-    ...o.availability,
+    ...observation.availability,
     supplyAUD,
   }
+}
+
+type Projection = {
+  identity: ReturnType<typeof reviewedIdentity>
+  observation: Observation
+  selection: Selection
+  active: readonly CreditCorrection[]
+}
+
+function projectDated({ identity, observation, selection, active }: Projection): Version {
+  const { family, controlledLoad, fairUseExampleKWh } = selection
+  const daily = family === 'daily-24kWh'
+  if (
+    fairUseExampleKWh !== null ||
+    selection.eveningOrder !== undefined ||
+    (!daily && selection.solarSharerSha256 !== undefined)
+  )
+    throw Error('Unexpected dated window assumptions')
+  if (family === 'seasonal-timer')
+    return seasonalTimer.parse({
+      ...identity,
+      ...timerTerms(observation, controlledLoad, selection.conflictingHoursSha256),
+      ...resolveCredits(observation, active),
+      family,
+      controlledLoad,
+      fairUseExampleKWh,
+      purchases: null,
+    })
+  if (family === 'linked-sale')
+    return linkedSale.parse({
+      ...identity,
+      ...linkedTerms(observation, selection.marketTermsSha256),
+      family,
+      controlledLoad,
+      fairUseExampleKWh,
+      purchases: null,
+      government: [],
+    })
+  if (family === 'easyev')
+    return easyEV.parse({
+      ...identity,
+      ...easyEVTerms(observation, controlledLoad, selection.marketTermsSha256),
+      family,
+      controlledLoad,
+      fairUseExampleKWh,
+      purchases: null,
+      government: [],
+    })
+  if (family === 'evmax') {
+    if (controlledLoad) throw Error('Unexpected EVMax circuit')
+    return { ...identity, ...evMaxTerms(observation) }
+  }
+  const terms = daily
+    ? dailyTerms(observation, controlledLoad, selection)
+    : radianTerms(observation.detail, controlledLoad)
+  const credits = resolveCredits(observation, active)
+  if ('fixedOffer' in terms && terms.fixedOffer === null)
+    credits.retailer = { basis: 'unresolved', reason: 'unsupported-retailer' }
+  return {
+    ...identity,
+    ...terms,
+    purchases: null,
+    fairUseExampleKWh,
+    ...credits,
+  }
+}
+
+function projectRecurring(
+  { identity, observation, selection, active }: Projection,
+  family: Exclude<SeasonalVersion['family'], 'four4free'>,
+): Version {
+  const { controlledLoad, fairUseExampleKWh } = selection
+  const detail = observation.detail
+  const extraAssumptions = fairUseExampleKWh !== null || selection.eveningOrder !== undefined
+  if (family === 'origin') {
+    if (extraAssumptions) throw Error('Unexpected Origin assumptions')
+    return { ...identity, endpoint: 'origin', ...originTerms(detail, controlledLoad) }
+  }
+  if (family === 'agl-standing') {
+    if (controlledLoad || extraAssumptions) throw Error('Unexpected AGL Standing Offer assumptions')
+    return { ...identity, ...aglStandingTerms(observation, active) }
+  }
+  if (family === 'dodo') {
+    if (extraAssumptions) throw Error('Unexpected Dodo assumptions')
+    return {
+      ...identity,
+      endpoint: 'dodo',
+      ...dodoTerms(observation, controlledLoad, active, selection.solarSharerSha256),
+    }
+  }
+  if (family === 'solarmax') {
+    if (controlledLoad || fairUseExampleKWh !== null) throw Error('Unexpected SolarMax assumptions')
+    return { ...identity, ...solarMaxTerms(detail, selection.eveningOrder ?? null) }
+  }
+  if (family === 'zerohero') {
+    if (extraAssumptions) throw Error('Unexpected ZEROHERO assumptions')
+    return { ...identity, ...zeroheroTerms(detail, controlledLoad) }
+  }
+  if (family === 'flow-4free' || family === 'happy-hour')
+    return {
+      ...identity,
+      ...adjustedTerms(detail, family, selection.eveningOrder ?? null, selection.accessReview),
+    }
+  return {
+    ...identity,
+    family,
+    controlledLoad,
+    fairUseExampleKWh,
+    purchases: purchases(observation, family),
+    ...resolveCredits(observation, active),
+  }
+}
+
+function project(
+  observation: Observation,
+  selection: Selection,
+  active: readonly CreditCorrection[],
+): Version {
+  const { family, controlledLoad, fairUseExampleKWh } = selection
+  const kind = productKind(family, observation.scope)
+  const identity = reviewedIdentity(observation, selection, kind)
+  const projection = { identity, observation, selection, active }
   if (family === 'four4free') {
     if (fairUseExampleKWh !== null) throw Error('Unexpected FOUR4FREE assumptions')
     return {
       ...identity,
-      ...four4freeTerms(d, controlledLoad, s.eveningOrder ?? null, s.signupNote ?? null),
+      ...four4freeTerms(
+        observation.detail,
+        controlledLoad,
+        selection.eveningOrder ?? null,
+        selection.signupNote ?? null,
+      ),
     }
   }
-  if (s.signupNote !== undefined) throw Error('Unexpected sign-up note')
-  if (sale) {
-    if (s.solarSharerSha256 !== undefined) throw Error('Unexpected standing review')
+  if (selection.signupNote !== undefined) throw Error('Unexpected sign-up note')
+  if (family === 'flow-sale') {
+    if (selection.solarSharerSha256 !== undefined) throw Error('Unexpected standing review')
     return flowSale.parse({
       ...identity,
-      ...flowSaleTerms(o, s),
+      ...flowSaleTerms(observation, selection),
       family,
       controlledLoad,
       fairUseExampleKWh,
@@ -230,117 +402,35 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
   if (family === 'managed-subscription') {
     if (
       fairUseExampleKWh !== null ||
-      s.eveningOrder !== undefined ||
-      s.solarSharerSha256 !== undefined
+      selection.eveningOrder !== undefined ||
+      selection.solarSharerSha256 !== undefined
     )
       throw Error('Unexpected subscription assumptions')
     return subscription.parse({
       ...identity,
-      ...subscriptionTerms(o, controlledLoad, s.subscriptionSha256),
+      ...subscriptionTerms(observation, controlledLoad, selection.subscriptionSha256),
       fairUseExampleKWh,
-      ...resolveCredits(o, active),
+      ...resolveCredits(observation, active),
     })
   }
-  if (
-    family === 'radian' ||
-    daily ||
-    timer ||
-    linked ||
-    family === 'evmax' ||
-    family === 'easyev'
-  ) {
-    if (
-      fairUseExampleKWh !== null ||
-      s.eveningOrder !== undefined ||
-      (!daily && s.solarSharerSha256 !== undefined)
-    )
-      throw Error('Unexpected dated window assumptions')
-    if (timer)
-      return seasonalTimer.parse({
-        ...identity,
-        ...timerTerms(o, controlledLoad, s.conflictingHoursSha256),
-        ...resolveCredits(o, active),
-        family,
-        controlledLoad,
-        fairUseExampleKWh,
-        purchases: null,
-      })
-    if (linked)
-      return linkedSale.parse({
-        ...identity,
-        ...linkedTerms(o, s.marketTermsSha256),
-        family,
-        controlledLoad,
-        fairUseExampleKWh,
-        purchases: null,
-        government: [],
-      })
-    if (family === 'easyev')
-      return easyEV.parse({
-        ...identity,
-        ...easyEVTerms(o, controlledLoad, s.marketTermsSha256),
-        family,
-        controlledLoad,
-        fairUseExampleKWh,
-        purchases: null,
-        government: [],
-      })
-    if (family === 'evmax') {
-      if (controlledLoad) throw Error('Unexpected EVMax circuit')
-      return { ...identity, ...evMaxTerms(o) }
-    }
-    const terms = daily ? dailyTerms(o, controlledLoad, s) : radianTerms(d, controlledLoad)
-    const credits = resolveCredits(o, active)
-    if ('fixedOffer' in terms && terms.fixedOffer === null)
-      credits.retailer = { basis: 'unresolved', reason: 'unsupported-retailer' }
-    return {
-      ...identity,
-      ...terms,
-      purchases: null,
-      fairUseExampleKWh,
-      ...credits,
-    }
-  }
-  if (family === 'origin') {
-    if (fairUseExampleKWh !== null || s.eveningOrder !== undefined)
-      throw Error('Unexpected Origin assumptions')
-    return { ...identity, endpoint: 'origin', ...originTerms(d, controlledLoad) }
-  }
-  if (family === 'agl-standing') {
-    if (controlledLoad || fairUseExampleKWh !== null || s.eveningOrder !== undefined)
-      throw Error('Unexpected AGL Standing Offer assumptions')
-    return { ...identity, ...aglStandingTerms(o, active) }
-  }
-  if (family === 'dodo') {
-    if (fairUseExampleKWh !== null || s.eveningOrder !== undefined)
-      throw Error('Unexpected Dodo assumptions')
-    return {
-      ...identity,
-      endpoint: 'dodo',
-      ...dodoTerms(o, controlledLoad, active, s.solarSharerSha256),
-    }
-  }
-  if (family === 'solarmax') {
-    if (controlledLoad || fairUseExampleKWh !== null) throw Error('Unexpected SolarMax assumptions')
-    return { ...identity, ...solarMaxTerms(d, s.eveningOrder ?? null) }
-  }
-  if (family === 'zerohero') {
-    if (fairUseExampleKWh !== null || s.eveningOrder !== undefined)
-      throw Error('Unexpected ZEROHERO assumptions')
-    return { ...identity, ...zeroheroTerms(d, controlledLoad) }
-  }
-  if (adjusted)
-    return { ...identity, ...adjustedTerms(d, family, s.eveningOrder ?? null, s.accessReview) }
-  return {
-    ...identity,
-    family,
-    controlledLoad,
-    fairUseExampleKWh,
-    purchases: purchases(o, family),
-    ...resolveCredits(o, active),
+  switch (family) {
+    case 'radian':
+    case 'daily-24kWh':
+    case 'seasonal-timer':
+    case 'linked-sale':
+    case 'evmax':
+    case 'easyev':
+      return projectDated(projection)
+    default:
+      return projectRecurring(projection, family)
   }
 }
 
+/**
+ * Build a pilot catalogue from exact captures and private review decisions.
+ * Keep the supplementary quote separate and omit raw evidence from the result.
+ * @throws On overlapping corrections, incompatible revisions or invalid terms.
+ */
 export function buildCatalogue(
   observedAt: string,
   inputs: readonly { capture: Capture; selection: Selection }[],

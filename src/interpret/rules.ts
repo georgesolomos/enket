@@ -9,8 +9,56 @@ const text = (v: unknown) => (typeof v === 'string' ? v : '')
 const objects = (v: unknown): Record<string, unknown>[] =>
   Array.isArray(v) ? v.map((x) => (x && typeof x === 'object' ? x : {})) : []
 
-function pricing(d: Detail, side: 'import' | 'export', raw: ReturnType<typeof extract>): Pricing {
-  const c = d.electricityContract
+function importRestriction(
+  detail: Detail,
+  withhold: (basis: Basis, path: string, reason: string) => Pricing,
+) {
+  const contract = detail.electricityContract
+  for (const key of ['variation', 'terms'] as const) {
+    const wording = text(contract[key])
+    if (/price efficiency adjustment|monthly PEA\b/i.test(wording))
+      return withhold(
+        'adjusted',
+        root + '/' + key,
+        'Usage timing changes the base price through a market adjustment',
+      )
+    if (
+      /(?:usage|import|buy|purchase)[^.]{0,120}(?:wholesale|spot price)|wholesale [^.]{0,60}(?:usage|import)/i.test(
+        wording,
+      )
+    )
+      return withhold(
+        'wholesale',
+        root + '/' + key,
+        'Market-linked usage pricing requires separate analysis',
+      )
+  }
+  if (detail.brand.toLowerCase() === 'flow-power' && detail['type'] === 'MARKET')
+    return withhold('unresolved', '/brand', 'Confirm the import adjustment for this market offer')
+  if (/usage price.{0,50}estimate/i.test(text(contract['terms'])))
+    return withhold(
+      'unresolved',
+      root + '/terms',
+      'Confirm actual usage pricing before comparing imports',
+    )
+  if (
+    /estimate|wholesale|spot price/i.test(detail.displayName) &&
+    !/wholesale export|export (?:estimate|spot price)/i.test(detail.displayName)
+  )
+    return withhold(
+      'unresolved',
+      '/displayName',
+      'Confirm actual usage pricing before comparing imports',
+    )
+  return null
+}
+
+function pricing(
+  detail: Detail,
+  side: 'import' | 'export',
+  raw: ReturnType<typeof extract>,
+): Pricing {
+  const contract = detail.electricityContract
   const { bands, issues } = raw
   const buying = side === 'import'
   const source = root + (buying ? '/tariffPeriod' : '/solarFeedInTariff')
@@ -19,55 +67,21 @@ function pricing(d: Detail, side: 'import' | 'export', raw: ReturnType<typeof ex
   function withhold(basis: Basis, path: string, reason: string): Pricing {
     return { basis, source: path, bands: [], issues: [...issues, { path, reason }] }
   }
-  if (d.brand.toLowerCase() === 'amber')
+  if (detail.brand.toLowerCase() === 'amber')
     return withhold('wholesale', '/brand', 'Wholesale pricing is outside scheduled comparisons')
   if (buying) {
-    for (const key of ['variation', 'terms'] as const) {
-      const s = text(c[key])
-      if (/price efficiency adjustment|monthly PEA\b/i.test(s))
-        return withhold(
-          'adjusted',
-          root + '/' + key,
-          'Usage timing changes the base price through a market adjustment',
-        )
-      if (
-        /(?:usage|import|buy|purchase)[^.]{0,120}(?:wholesale|spot price)|wholesale [^.]{0,60}(?:usage|import)/i.test(
-          s,
-        )
-      )
-        return withhold(
-          'wholesale',
-          root + '/' + key,
-          'Market-linked usage pricing requires separate analysis',
-        )
-    }
-    if (d.brand.toLowerCase() === 'flow-power' && d['type'] === 'MARKET')
-      return withhold('unresolved', '/brand', 'Confirm the import adjustment for this market offer')
-    if (/usage price.{0,50}estimate/i.test(text(c['terms'])))
-      return withhold(
-        'unresolved',
-        root + '/terms',
-        'Confirm actual usage pricing before comparing imports',
-      )
-    if (
-      /estimate|wholesale|spot price/i.test(d.displayName) &&
-      !/wholesale export|export (?:estimate|spot price)/i.test(d.displayName)
-    )
-      return withhold(
-        'unresolved',
-        '/displayName',
-        'Confirm actual usage pricing before comparing imports',
-      )
+    const held = importRestriction(detail, withhold)
+    if (held) return held
   } else {
-    if (/wholesale export|export spot price/i.test(d.displayName))
+    if (/wholesale export|export spot price/i.test(detail.displayName))
       return withhold(
         'wholesale',
         '/displayName',
         'Market-linked exports require separate analysis',
       )
-    if (/export estimate/i.test(d.displayName))
+    if (/export estimate/i.test(detail.displayName))
       return withhold('unresolved', '/displayName', 'Verify actual feed-in pricing')
-    for (const [index, f] of objects(c['solarFeedInTariff']).entries()) {
+    for (const [index, f] of objects(contract['solarFeedInTariff']).entries()) {
       const description = text(f['displayName']) + ' ' + text(f['description'])
       if (/wholesale|spot price|estimate/i.test(description))
         return withhold(
@@ -78,7 +92,7 @@ function pricing(d: Detail, side: 'import' | 'export', raw: ReturnType<typeof ex
     }
   }
   if (!bands.length) return withhold('unresolved', source, 'No usable rate supplied')
-  if (bands.some((b) => b.windows) && !['LOCAL', 'AEST'].includes(text(c['timeZone'])))
+  if (bands.some((b) => b.windows) && !['LOCAL', 'AEST'].includes(text(contract['timeZone'])))
     issues.push({ path: root + '/timeZone', reason: 'Verify the contract clock' })
   if (!buying && bands.length > 1) {
     const keys = bands.map((b) => JSON.stringify([b.startDate, b.endDate, b.windows]))
@@ -171,17 +185,7 @@ function termsOf(lead: ReturnType<typeof claims>[number]) {
   return undefined
 }
 
-export function interpret(d: Detail) {
-  const raw = extract(d.electricityContract, 'import')
-  const imports = pricing(d, 'import', raw),
-    exports = pricing(d, 'export', extract(d.electricityContract, 'export'))
-  const leads = claims(d)
-  const vpp = classifyVpp(
-    d,
-    leads.filter((l) => l.kind === 'vpp'),
-  )
-  const unverifiedTerms = leads.map(termsOf).filter((x) => x !== undefined)
-  const c = d.electricityContract
+function demandCharges(c: Detail['electricityContract'], imports: Pricing) {
   const demand: string[] = []
   for (const [index, period] of c.tariffPeriod.entries()) {
     const charges = period['demandCharges']
@@ -201,6 +205,25 @@ export function interpret(d: Detail) {
         : 'Missing or malformed demand charges. Confirm the demand terms.',
     })
   }
+  return demand
+}
+
+/**
+ * Interpret import and export prices independently. A listed zero is a lead
+ * until the applicable clock, tier, usage limits and eligibility are checked.
+ */
+export function interpret(d: Detail) {
+  const raw = extract(d.electricityContract, 'import')
+  const imports = pricing(d, 'import', raw),
+    exports = pricing(d, 'export', extract(d.electricityContract, 'export'))
+  const leads = claims(d)
+  const vpp = classifyVpp(
+    d,
+    leads.filter((l) => l.kind === 'vpp'),
+  )
+  const unverifiedTerms = leads.map(termsOf).filter((x) => x !== undefined)
+  const c = d.electricityContract
+  const demand = demandCharges(c, imports)
   const hasHourlyCap = unverifiedTerms.some((t) => t.kind === 'hourly-cap')
   const freeImport = raw.bands.flatMap((b) => {
     const windows = b.windows

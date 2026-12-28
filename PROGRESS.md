@@ -1,10 +1,10 @@
 # Enket checkpoint · 28 December 2026
 
-**P9 engineering quality stage 3 is complete.** [Daily pricing](src/home/day.ts) separates the free allowance, peak overlap and paid refill order. The [Free 4 reversal](test/plan-comparison.md#why-the-winter-choice-changes) still depends on buying only when avoided purchases cover battery losses. Missing terms still withhold the affected amount.
+**P9 engineering quality stage 4 is complete.** A [daily offer](src/ingest/daily.ts) can retain its timer when the evidence for a free allowance goes stale. A [catalogue build](src/ingest/catalogue.ts) still rejects incompatible products and revisions.
 
 ## Next steps
 
-**Continue [quality stage 4](ROADMAP.md#p9-engineering-quality)** with [catalogue projection](src/ingest/catalogue.ts) and [daily evidence](src/ingest/daily.ts). Separate revision admission, review applicability and product routing. Preserve rejection reasons and independent worker checks. Other calculations, reports and the final documentation review follow.
+**Continue [quality stage 5](ROADMAP.md#p9-engineering-quality)** with [schedule compilation](src/billing/schedule.ts), physical dispatch, eligibility, comparisons and private report replay. Preserve independent settlement and validation. Finish the documentation review and rerun the portable baseline.
 
 **After the quality milestone, resume P9 step 6.** Which version of each plan should I inspect first? Start with [per-version matches](src/home/filters.ts) and a colocated case for grouping matching recurring versions by reviewed membership. Check the result through the [four first visits](test/integration/home/first-visit.test.ts). Prefer general supply on Unsure, preserve the Free 4 strategy reversal and keep the exact reference separate. Only Free 4 has automatic suggestions today. Compare with the [prototype selection](design/README.md#why-these-plans-appear-by-default) before adding kept versions, stars, other filters and action-based suggestions. See the [remaining gaps](test/plan-comparison.md#p9-household-api-mapping).
 
@@ -40,8 +40,8 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Engineering quality verification
 
-After `ea76fa9`, the household pass also separated [equipment checks](src/home/access.ts), [dated allowance checks](src/home/dated.ts) and [daily revision matching](src/home/daily.ts). The advisory report has no remaining household findings. No changed rules. Existing worked cases protect mappings and [day tests](src/home/day.test.ts) protect the loss threshold.
+After `f8424ad`, the catalogue pass separated product checks, review applicability and routing. Complexity dropped from 115 to 18 for `project` and 76 to 10 for `dailyTerms`. Admission remains protected by the integration suites that join the capture, selection and review. No rule changes. The CLI refresh was reorganised but no live requests were made.
 
-Node 26.15.1 passed `check`, coverage and all 1,068 tests in Adelaide, New York and UTC with seed 47. The sandboxed Chromium worker matched Node including 140 household comparisons. Two catalogues and all [240 comparisons](audit/p9-readability.md#comparison-baseline) matched `f48ef38` byte for byte. Discovery, national counts, matrix, frozen study, historical join and expanded SA replay passed. Coverage reached 99.20% lines and 97.35% branches.
+Node 26.15.1 passed `check`, coverage and all 1,068 tests in Adelaide, New York and UTC with seed 47. The sandboxed Chromium worker matched Node including 140 household comparisons. Two catalogues and all [240 comparisons](audit/p9-readability.md#comparison-baseline) matched `f48ef38` byte for byte. Discovery, national counts, matrix, frozen study, historical join and expanded SA replay passed. Coverage reached 99.18% lines and 97.27% branches. Offline snapshot verification passed.
 
-> Continue Enket P9 engineering quality stage 4. Review admission in src/ingest/catalogue.ts.
+> Continue Enket P9 engineering quality stage 5. Start with schedule compilation in src/billing/schedule.ts.
