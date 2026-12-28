@@ -96,6 +96,15 @@ export const dailyFixtures = {
     tail: '0.17875',
     blocks: 0,
   },
+  lumoSRCL: {
+    endpoint: 'lumo',
+    planId: 'LUM1116703SRE3@EME',
+    lastUpdated: '2026-12-14T14:05:25.554Z',
+    primaryLoadSha256: '1c092f8d82ff3d61b00fdb2f0f98ef1262b15e9f806fd9b0923c80782b0a7934',
+    start: '2026-12-15',
+    tail: '0.17875',
+    blocks: 1,
+  },
   powershopGeneral: {
     endpoint: 'powershop',
     planId: 'PSH1221614SRE1@EME',

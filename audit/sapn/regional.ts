@@ -15,9 +15,10 @@ import { at, home, pins } from './pilot.ts'
 import { heating, studies } from './windows.ts'
 
 // Reviewed scope and complete incentives in the pinned archives. Discovery
-// contains only TU. The expanded SA replay also checks SR.
+// contains only TU. The expanded SA replay also checks SR and SRCL.
 export const lumoPrimaryLoad = {
   'LUM1116702SRE3@EME': '4e7059c946544a308f67e9cd7b4e022279948fb7acfe25adac16c1a3174c638f',
+  'LUM1116703SRE3@EME': '9ad258ac5dc2a504e0ffab69d6c8791b168c46231f4123c192b1a46a31315fe7',
   'LUM1116704SRE3@EME': '0d25b0ef9435773e650044909fd578255dc199be54300f0a29b505a9238b730b',
 } as const
 

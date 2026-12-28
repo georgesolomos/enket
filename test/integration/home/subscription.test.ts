@@ -160,7 +160,7 @@ describe('ENGIE Battery Set & Forget Extra', () => {
     const prior = compareHome(buildCatalogue(at, others, [], aglRewards()), request)
     const mixed = buildCatalogue(at, [...studySubscriptionInputs(), ...others], [], aglRewards())
     const result = compareHome(mixed, request)
-    assert.equal(Object.keys(result.versions).length, 35)
+    assert.equal(Object.keys(result.versions).length, 36)
     for (const [key, row] of Object.entries(prior.versions))
       assert.deepEqual(result.versions[key], row)
     assert.deepEqual(result.free4, prior.free4)
