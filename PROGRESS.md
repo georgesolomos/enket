@@ -1,10 +1,12 @@
-# Enket checkpoint · 28 December 2026
+# Enket checkpoint · 29 December 2026
 
-**P9 complete. P10 has not started.** See the [five acceptance findings](audit/p9-acceptance.md). The [four Adelaide household journeys](test/plan-comparison.md#p9-household-api-mapping) now have selection, recommendation, comparison and export results. With 10 kW solar and a 32 kWh battery, Maximise earnings puts Battery Rewards ahead of SolarMax by $1.89 a year. The summer lead changes at 10.29 kWh offered. Confirm the quote, clock and sale rights. With a battery alone, Set and forget changes the Free 4 winter choice from $3.45 to $5.13 and drops two paid refills.
+**P9 complete. P10 has not started.** See the [five acceptance findings](audit/p9-acceptance.md). The owner prioritised [visual plan understanding](DECISIONS.md#first-comparison) before approximate costs. In the [Adelaide example](test/plan-comparison.md#p9-household-api-mapping) the $1.89 yearly gap between Battery Rewards and SolarMax will count as close. The 10.29 kWh summer crossover still helps explain how the choice changes. The [two $50 rules](DECISIONS.md#approximate-yearly-costs) are planned for P12a. P9 calculations and the prototype are unchanged.
 
 ## Next steps
 
-**P10 · Make private review manageable.** Start the [implementation sequence](ROADMAP.md#p10-implementation-sequence) by tracing the [Free 4 correction](audit/p8b.md#proposed-correction-boundary) through [resolveCredits](src/ingest/credits.ts) and [buildCatalogue](src/ingest/catalogue.ts). Write the changed-bytes regression before implementing private history. The active correction set currently comes from the caller. The [wording review](review/README.md#what-survives-a-rate-change) can span different prices and IDs. It cannot authorise a rate. This work grants no approval.
+**P10 · Make private review manageable.** Start the [implementation sequence](ROADMAP.md#p10-implementation-sequence) with the [Free 4 refresh tests](test/integration/ingest/catalogue.test.ts). Trace [resolveCredits](src/ingest/credits.ts) and [buildCatalogue](src/ingest/catalogue.ts). The existing test retains a correction through reordered entries and a conflicting price. First add focused tests for the [review outcome](DECISIONS.md#evidence-and-corrections) before implementing private history. Harmless changes retain the correction, an in-scope contradiction also raises an alert, and a material eligibility change holds the affected calculation. A new revision requires fresh approval. Reuse [wording research](review/README.md#what-survives-a-rate-change) for triage only.
+
+Next prove the workflow on clock, allowance and unresolved price evidence. Measure the human work on a real batch before deciding what to schedule. [P11a–e](ROADMAP.md#p11-publish-the-catalogue-and-comparison-api) retain monthly manual updates as a fallback. [P12a–c](ROADMAP.md#p12-build-the-website) cover visual comparison, production UI and private usability checks.
 
 Run [checks and replays](TESTING.md#running-the-checks). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both.
 
@@ -24,7 +26,7 @@ Of the dated examples, 43 have indicative Saturday charging splits including 22 
 
 ## Open questions
 
-Keep the disputed Victorian market price and ENGIE extra hour unresolved. Recheck regional standing periods beyond June 2027. WA and NT sources, shared service areas and coverage gaps remain in the [national inventory](audit/discovery/national.md). P11 needs trusted release generation, wider evidence, delivery and rollback. The small [measurements](audit/discovery/regional.md#local-performance) include worker-resident facts. P12 owns the production UI. No deployment or settlement expansion.
+Keep the disputed Victorian market price and ENGIE extra hour unresolved. Recheck regional standing periods beyond June 2027 and test [expiry between updates](ARCHITECTURE.md#freshness-and-expiry). WA and NT remain gaps in the [original inventory](audit/discovery/national.md). Both are in scope for [manual supplementary review](ROADMAP.md#p11c-nationwide-tariff-coverage), including areas where comparing battery strategies is more useful than switching retailer. No new tariffs have been admitted. The [local measurements](audit/discovery/regional.md#local-performance) include worker-resident facts. No deployment or settlement expansion.
 
 [Flow sales](audit/sapn/study.md#flow-sale-reviews) retain five Type 0 exclusions and three historical market exposure vetoes. Check the Plus trial deadline, battery scheduling, any two-way network charge and 4Free credits. Happy Hour and Happy Hour EV are closed to new customers. Purchases remain unpriced.
 
@@ -40,6 +42,8 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Verification
 
+The roadmap update after `1bce650` changes documentation only. Checked the approved decisions against the existing Free 4 refresh and withdrawal tests, regional loader and dated examples, and verified local links and anchors. No code or workflow changes. The results below are from P9.
+
 At `84b563a`, Node 26.15.1 passed `check`, coverage (1,211 tests, 99.29% lines and 97.43% branches), readability and [all archive checks](audit/p9-acceptance.md#verification). The 800 home and catalogue tests passed in UTC, Adelaide, Brisbane, Melbourne and Sydney with seed 47. Offline Chromium matched 169 household results, 24 regional visits and 15 regional days. Phone and desktop prototype journeys and the separate credit experiment passed. Browser sandboxing remained enabled. Exact source, eligibility and export fields have mapping checks at the private replay and [regional workflow](test/integration/home/regions.test.ts) boundaries. No unresolved P9 blocker.
 
-> Continue Enket P10. Read AGENTS.md and PROGRESS.md, then trace Free 4 through src/ingest/credits.ts and write the regression for changed detail bytes under unchanged scope before building private override history.
+> Continue Enket P10. Read AGENTS.md and PROGRESS.md, then extend the Free 4 refresh tests to distinguish harmless changes, a retained correction with a conflict alert and a hold for material eligibility changes.

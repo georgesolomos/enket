@@ -106,6 +106,34 @@ Research entry points cover [window bounds](src/comparison/windows.md), [chronol
 
 ## Planned delivery
 
-[P10–P12](ROADMAP.md#p10-make-private-review-manageable) add managed overrides, scheduled publication and a separate frontend. The public catalogue API will consist of versioned static files. The household comparison API stays a local function. Resolve postcode locally and download the relevant catalogue. Keep the postcode and household inputs out of requests. The host can see which public files were requested.
+### Private review and refresh
+
+[P10](ROADMAP.md#p10-implementation-sequence) will resolve typed decisions against observations before projection. Preserve each source digest for replay. A byte change produces a new capture identity. Separately check the [override scope and dependencies](DECISIONS.md#evidence-and-corrections) to decide whether the correction still applies. Recheck the full target, offer class, field identity, units and relevant eligibility. Record contradictions privately. Reusing a finding cannot migrate a household's exact pin or stars to a different key. Existing digest-bound component approvals keep their own checks.
+
+### Static releases
+
+[P11](ROADMAP.md#p11-publish-the-catalogue-and-comparison-api) will feed both automated captures and manually reviewed regional tariffs into the same validated projection. Retain the original source, service area, revision and evidence privately. Give supplementary records stable identities without inventing AER IDs. Move variable facts and membership into trusted files while keeping calculation rules and independent validation in the worker.
+
+Keep collection, change detection, review, build, validation and publication independently runnable. Scheduled GitHub Actions can invoke the same operations as a manual update. Keep private inputs and review material out of public logs and artefacts. Start with manual publication approval and retain the [monthly fallback](DECISIONS.md#catalogue-maintenance).
+
+The household comparison API stays a local function. Resolve postcode locally and download the relevant catalogue. Keep the postcode and household inputs out of requests. The host can see which public files were requested.
 
 **Proposed storage and endpoints.** Private object storage could retain the collector's exact bytes and run manifests. A revalidated `/v1/latest.json` could name the snapshot, generation time, coverage and immutable regional files such as `/v1/catalogues/{id}.json`. Measure loading and freshness before settling file sizes or cadence. Keep household state in memory by default, with optional IndexedDB persistence and interval series separate by scenario. Hosting, paths and persistence choices remain open.
+
+### Freshness and expiry
+
+Keep five dates independent during review, publication and offline use.
+
+| Evidence | Decision |
+| --- | --- |
+| Last successful source observation | Show age per source even if another retailer refreshed successfully. |
+| Offer effective interval | At the decision instant exclude expired offers from current choices, including between updates. |
+| Review validity | On expiry or revocation stop applying the decision and reassess dependent facts from valid evidence. |
+| Regulatory period | Apply the reviewed entitlement only on covered dates. Keep dated examples identifiable as historical after rollover. |
+| Catalogue generation | Identify the build and its review deadline. Regeneration alone cannot renew source evidence, an approval or a regulatory period. |
+
+Carry sufficient validity bounds into the public projection to enforce known cutoffs without connectivity. If no supported replacement fact is available, hold its dependent amount and preserve independent comparisons. A client offline since publication cannot discover intervening withdrawals until it refreshes.
+
+### Visual comparison
+
+For [P12a](ROADMAP.md#p12a-visual-comparison-and-approximate-costs), the worker should return local time bands, applicable limits, uncertainties and eligible comparisons. Keep unrounded calculations, signed differences and the configurable [close comparison rule](DECISIONS.md#approximate-yearly-costs) in the engine. The frontend renders the bands, actions and approximate amounts. The modelling accuracy target belongs in independent validation. It supplies no household confidence interval.

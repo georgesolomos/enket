@@ -2,7 +2,7 @@
 
 [Checkpoint and next task](PROGRESS.md) · [Product and engineering decisions](DECISIONS.md) · [System boundaries](ARCHITECTURE.md)
 
-**Help Australian battery owners decide which plans deserve a closer look.** Show what changes between summer and winter and what the household would have to do differently. With a current plan, show whether switching looks worthwhile.
+**Help Australian battery owners understand plans visually first.** Show when to charge, use stored energy or sell, what changes between summer and winter and which restrictions matter. Compare those choices side by side, then offer [approximate yearly costs](DECISIONS.md#approximate-yearly-costs) and optional deeper analysis.
 
 **Release sequence.** Iterate privately on SA Power Networks. Extend coverage nationwide, explaining gaps by location. Share a polished private preview with a few friends before inviting geographically dispersed Facebook and Whirlpool groups to the Australian beta.
 
@@ -80,24 +80,58 @@ Give the owner a way to set, inspect, replace and withdraw a structured catalogu
 
 Use the [review workflow](review/README.md), [prompt](review/prompt.md) and [proposal schema](review/proposal.schema.json) as the starting point for an optional local AI bridge. Prioritise ambiguities that affect user decisions. Reuse wording for triage. Keep evidence for displaying a claim separate from the stronger requirements for calculating a price.
 
-**Done when** a reviewer can inspect citations, correct or reject proposals, approve scoped findings, expire or revoke them and see what changed after refresh. Demonstrate that changed evidence cannot inherit unsupported authority. Measure review workload on a real batch.
+**Done when** a reviewer can inspect citations, correct or reject proposals, approve scoped findings, expire or revoke them and see what changed after refresh. Demonstrate the [refresh decisions](DECISIONS.md#evidence-and-corrections) across four kinds of evidence and measure the work on a real batch.
 
 #### P10 implementation sequence
 
-1. **Prove exact authority before storage.** Trace the [Free 4 experiment](audit/p8b.md#proposed-correction-boundary) through [observations and credit resolution](src/ingest/credits.ts) to [catalogue projection](src/ingest/catalogue.ts). Start with portable failing tests for changed detail bytes under unchanged scope, expiry at the boundary, wrong payer, ambiguous slot, overlapping decisions and a replacement that cannot inherit an old approval. Preserve the solar-only change and the battery-only reversal. Keep all examples hypothetical.
+1. **Prove exact authority before storage.** Trace the [Free 4 experiment](audit/p8b.md#proposed-correction-boundary) through [credit resolution](src/ingest/credits.ts) and [projection](src/ingest/catalogue.ts). Extend the [existing refresh tests](test/integration/ingest/catalogue.test.ts). First distinguish harmless changes, a contradictory price that retains the correction with an alert, and a material eligibility change that holds the affected calculation. Then test a new revision, expiry, wrong payer, ambiguity, overlap and replacement. Preserve the solar-only change and battery-only reversal. Keep test approvals hypothetical.
 2. **Record decisions privately.** Add a validated local history for typed overrides. Bind exact targets, source digests, field and slot, evidence citations, units, GST, applicability, actor, timestamps, rationale and supersession. Test persistence, atomic updates, concurrent writers, rejection, replacement, expiration, revocation and replay at a fixed instant. Keep private notes and author data out of catalogue fields.
 3. **Connect refresh and inspection.** Show original, proposed and effective values and their sources in the local review workflow. Resolve an active set before projection, retain immutable earlier results, flag drift and keep the last good capture on failed refresh. Test a complete withdrawal separately from a failed collection. Verify that an effective change changes catalogue identity while preserving the exact underlying reference.
-4. **Review a real batch.** Exercise cited proposals, human correction, rejection and scoped approval with [advisory review](review/README.md#handoff-to-a-local-reviewer) kept separate from executable facts. Measure unique wording, exact reviews, repeated decisions, changed terms and review time separately from implementation. Use private evidence locally and publish only reduced expectations. Repeat worker, source, household and withdrawal checks before acceptance.
+4. **Prove the workflow beyond prices.** Alongside Free 4 credit applicability, exercise [CovaU Ausgrid's clock](audit/discovery/regional.md#ausgrid), [ENGIE Victoria's regulated allowance and GloBird's disputed market claim](audit/discovery/regional.md#ausnet-services-electricity). Retain a supported timer or physical limit when a dependent quantity stays unknown. Show why accepting a citation cannot itself grant a price, eligibility or battery rights.
+5. **Review a real batch.** Measure time for a new tariff structure and a familiar variant, the share of reviews safely reusable after refresh and the number requiring human intervention. Estimate ongoing weekly review time and the work in a monthly batch, separately from engineering. Record how many unresolved offers still give a useful decision. Use this evidence to prioritise automation before scaling collection. Keep private evidence local and publish only reduced expectations. Repeat worker, source, household and withdrawal checks.
 
 ### P11. Publish the catalogue and comparison API
 
-Start with one network and target static hosting at enket.au, which the owner holds. See [proposed storage and endpoints](ARCHITECTURE.md#planned-delivery). **Before publication**, move variable regional facts into trusted releases while preserving independent worker validation. Revisit the boundary earlier if familiar variants require new worker branches. Measure regional bytes, cold loading, validation, message copying, memory and repeated comparisons on desktop and phone. Compare the [regional Node measurements](audit/discovery/regional.md#local-performance) with the [earlier baseline](audit/p9-review.md#nationwide-cost).
+Start with one network and target static hosting at enket.au, which the owner holds. Keep [manual maintenance and future automation](DECISIONS.md#catalogue-maintenance) available through the same commands.
 
-Harden the [collector](src/ingest/snapshot.ts) and [store](src/ingest/store.ts). Address malformed details, interrupted runs and stale locks, retention, response metadata, retry limits and stale retailers even when no error was reported. Preserve the last known good data with visible age. Infer withdrawal only from complete listings.
+#### P11a. Data-driven regional catalogues
 
-**Done when** a scheduled build produces validated, versioned catalogues for nationwide use and a browser worker can compare the relevant local offers. Verify postcode and network coverage against the P9 inventory. Check reuse rights and provenance before publication. Exercise failed refresh, partial coverage, withdrawal, stale-data handling, atomic publication and rollback. Exclude private evidence, household inputs, test approvals and raw prose from public files.
+Move variable facts, network mappings and reviewed membership out of [P9 worker code](ARCHITECTURE.md#p9-regional-review) into trusted releases. Demonstrate adding and withdrawing a familiar tariff without rebuilding the worker. Preserve independent validation, exact references, shared postcode choices, offline edits and rejection of invalid or incompatible files.
+
+#### P11b. Reliable collection and refresh
+
+Harden the [collector](src/ingest/snapshot.ts) and [store](src/ingest/store.ts). Address malformed details, interrupted runs, stale locks, retention, response metadata, retry limits and stale retailers even when no error was reported. Exercise repeatable manual collection, change detection and review queues before scheduling individual steps in GitHub Actions. Keep the last good data with visible age. Infer withdrawal only from complete listings.
+
+Test [independent expiry checks](ARCHITECTURE.md#freshness-and-expiry) during failed refreshes and between monthly updates. Rehearse the June–July 2027 regulatory rollover with and without a reviewed successor. Preserve the historical examples and withhold unsupported current entitlements.
+
+#### P11c. Nationwide tariff coverage
+
+Use the [AER and Victorian plan feeds](https://www.aer.gov.au/energy-product-reference-data) where available. Start WA and NT with small, structured, manually reviewed datasets. Check the current primary documents, reuse rights, service area, dates, local clock, smart-meter requirements, import and export conditions before admitting each tariff.
+
+| Area | First household comparison to investigate |
+| --- | --- |
+| WA | Compare [Synergy A1 and Midday Saver](https://stateofenergy.wa.gov.au/news/synergy-pilot-to-help-wa-households-unlock-bill-savings) for an eligible household. Check [Horizon Power A2](https://www.horizonpower.com.au/for-home/home-electricity-solutions/a2-residential-tariff/) separately for battery choices in its service areas. |
+| NT | Compare [Jacana Energy standard and time-of-use tariffs](https://jacanaenergy.com.au/residential/pricing) against the applicable [territory pricing order](https://utilicom.nt.gov.au/electricity/price-regulation/electricity-retail-pricing). Check remote supply schemes separately. |
+
+Report five measures per region with explicit denominators and gaps. Track postcodes with verified network choices, current listings collected, offers with reviewed terms, offers supporting a household decision and offers with comparable seasonal or yearly costs. Use the [national inventory](audit/discovery/national.md) as a historical cross-check. Wherever switching is limited, demonstrate a useful tariff or battery strategy comparison. Mark unverified areas unsupported.
+
+#### P11d. Static publication
+
+Build and validate versioned files independently of visits. Check provenance and reuse rights. Exclude private evidence, household inputs, test approvals and raw prose. Exercise partial coverage, withdrawal, stale files, atomic publication and rollback through the manual release path. Start with human approval and enable scheduled publication only once reliable. See [proposed storage and endpoints](ARCHITECTURE.md#planned-delivery).
+
+#### P11e. Performance and national acceptance
+
+**Done when** the browser worker can compare local offers from verified static releases across the intended national coverage, with explicit gaps and a tested monthly manual fallback. Verify network boundaries and all four journeys. Measure real file sizes, cold loading, validation, memory, message copying and repeated comparisons on desktop and phone. Compare with the [regional Node measurements](audit/discovery/regional.md#local-performance) and [earlier baseline](audit/p9-review.md#nationwide-cost). Use actual refresh and review workloads to choose a sustainable cadence and prioritise further automation.
 
 ### P12. Build the website
+
+#### P12a. Visual comparison and approximate costs
+
+Make the local-time tariff timeline the first explanation. Compare buying, charging and exporting side by side. Show free and cheap periods, expensive hours, seasonal shifts, caps, excess rates, missing evidence, required control and unconfirmed permissions. Keep a supported action visible even without a yearly cost. Let households adjust consumption and solar assumptions and see which changes reverse a choice.
+
+Validate the [two $50 decisions](DECISIONS.md#approximate-yearly-costs) independently. Benchmark simplified estimates against detailed worked examples with matched inputs across representative homes and tariffs. Report errors outside ±$50 per year and investigate changed choices. Test the default close comparison just below, at and above $50 in either direction, before rounding. Include ties, held amounts and the [close summer and winter choice](test/plan-comparison.md#p9-household-api-mapping). Lead with the seasonal trade-off when annual costs are close.
+
+#### P12b. Production frontend
 
 Build the production UI in its own source tree. Render the shared worker's results and explanations. Check the production dependency graph in CI to prevent imports from `design/`. Build the automated browser suite alongside the first user journey and extend it with every feature.
 
@@ -110,7 +144,11 @@ Implement the reviewed design with progressive input, side-by-side comparison, l
 
 Address the [owner’s feedback on the battery assumptions](design/README.md#explaining-the-battery-assumptions). A household should understand which choice changes battery behaviour, which depends on retailer terms and what happens when it switches each option off. Show which settings a preset changes and when the household has edited them. Consider saving named configurations locally. Keep both refinements out of the SA coverage exercise.
 
-**Done when** every P8d acceptance case has equivalent engine or production UI coverage, or a documented reason for an intentional change. Only then retire the prototype check. Verify the core journey on desktop and mobile and confirm household data stays local. Use the private preview to see whether someone can shortlist offers, explain the trade-offs and revise assumptions without assistance.
+**Done when** every P8d acceptance case has equivalent engine or production UI coverage, or a documented reason for an intentional change. Only then retire the prototype check. Verify the core journey on desktop and mobile and confirm household data stays local.
+
+#### P12c. Private preview and usability
+
+Observe whether households can read the timeline, choose a timer, identify a restriction and explain a seasonal trade-off without assistance. Check that they can shortlist plans, revise assumptions and distinguish a close estimate from a guaranteed saving. Include a household with limited retailer choice. Resolve material misunderstandings before the public beta.
 
 ### P13. Harden and run a public beta
 
@@ -120,7 +158,7 @@ Set measurable budgets for catalogue size, time to first comparison, worker memo
 
 ## Effort and open decisions
 
-Defer wholesale simulation, subscription arithmetic, detailed weather, broader eligibility questionnaires and additional discount classes. Surface known restrictions. Follow the [settlement decision](DECISIONS.md#modelling-scope).
+Defer wholesale simulation, subscription arithmetic, detailed weather, sophisticated confidence modelling, broader eligibility questionnaires and additional discount classes. Surface known restrictions. Follow the [settlement decision](DECISIONS.md#modelling-scope). Optimise where measurements show a household or maintenance problem.
 
 No launch date is set. The pre-P8 estimate (`git show 85852c2:ROADMAP.md`) predates the nationwide scope and expanded household journeys. Use the [measured additions](audit/sapn/study.md#review-effort-for-daily-additions) to separate reusable engineering, per-revision work and evidence review. These familiar revisions cannot predict national review throughput. Re-estimate after representative networks, coverage targets and publishing costs are known.
 

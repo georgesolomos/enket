@@ -12,9 +12,20 @@ Publish the collection and calculation code. Make assumptions inspectable throug
 
 ## First comparison
 
+**Make the plan visually understandable first.** Lead with a local-time view of buying, charging and selling across the day. Show seasonal changes, limits, control requirements and unresolved terms. Help the household see what to do differently and compare that choice across plans. Approximate yearly costs and optional detailed analysis come after that explanation. A useful timeline can stand on its own when a price is held.
+
 **Ask only for postcode and whether the home has solar and a battery.** The owner wants a useful shortlist before a household has to find a bill, identify its meter or upload a file. Make sizes editable examples, the current plan optional and historical data a refinement. [First visit](design/README.md#first-visit) and [owner feedback](design/README.md#owner-feedback-and-design-decisions) explain why the earlier dense cards and fixed purchase examples fell short.
 
 Start battery homes on **Balanced**. Let them try **Set and forget** and **Maximise earnings** without re-entry. Explain effort through actual timers, settings and control arrangements. Two identical systems can have different shortlists. Respect hard vetoes and show what changes with winter reserve, surplus income, stability and willingness to automate. Avoid a universal winner, score or annual prediction.
+
+## Approximate yearly costs
+
+Keep precise arithmetic in the shared engine and show rounded, indicative costs under stated assumptions. Two separate decisions use $50 a year.
+
+- **Modelling target.** Aim for each simplified yearly estimate to be within ±$50 of an independent, more detailed calculation using the same tariff, household assumptions and period. Report discrepancies and whether they change the choice. A postcode and ownership answers cannot predict a real bill to that tolerance.
+- **Close comparisons.** By default, describe two comparable estimates as financially close when the absolute difference before display rounding is **below $50 a year**. Make this threshold configurable in the engine. Preserve exact ties, order and crossover calculations. Explain seasonal trade-offs, effort and assumptions that could reverse the result. A larger gap alone establishes no confidence guarantee. Missing amounts stay held.
+
+For the [Battery Rewards and SolarMax example](test/plan-comparison.md#p9-household-api-mapping), the $1.89 gap counts as close. The summer export crossover and winter advantage still help the owner choose a strategy.
 
 ## Uncertain offers and control
 
@@ -29,6 +40,16 @@ Treat participation as required on VPP-labelled offers unless clearly optional o
 **Resolve discrepancies one fact at a time.** A matching name, standing status or similar hours cannot establish regulatory coverage. Apply verified requirements within their exact scope and effective dates. Preserve independently verified retailer benefits above the minimum. A daily allowance establishes neither an excess price nor battery access. See [Solar Sharer](audit/sapn/study.md#regulated-solar-sharer-evidence) and [Origin’s named rate](audit/sapn/study.md#origin-standing-excess-rate).
 
 **A valid manual catalogue override is authoritative within its scope.** Apply the resolved fact consistently in filters, prices and explanations. A refresh must never silently undo it or extend it to changed evidence. Retain original observations and correction history privately. The [Free 4 experiment](audit/p8b.md#reproduce-the-experiment) shows how correcting applicability can change a household's choice. It grants no live approval.
+
+The [AER plan data guide](https://www.aer.gov.au/energy-product-reference-data) describes a changed version number within the plan ID or a new ID for a new iteration. Use the full opaque ID as the primary revision signal. Check endpoint, update, network and postcode as well. Reuse research for a new target and require fresh approval before applying an override.
+
+| Refresh finding | Treatment of a manual correction |
+| --- | --- |
+| Same target and relevant evidence, including formatting, reordering or unrelated price changes | Retain automatically after identifying the same field and checking its dependencies. Record the new source digest. |
+| The source contradicts the corrected value within unchanged scope | Keep the correction and flag the discrepancy for inspection. |
+| Material eligibility, unit or structural change, or a missing or ambiguous target | Hold affected calculations for review. A correction may supply a missing value it explicitly covers only when the target entry remains uniquely identifiable. |
+| Withdrawal or expiry of a correction | Recompute from current evidence. Retain the history. |
+| Complete listing confirms the plan disappeared | Remove it from current offers. Preserve the historical reference and explain its unavailability. |
 
 Prefer deterministic extraction. AI may suggest cited interpretations privately. A [wording review](review/README.md) can cover several IDs and prices, so even human approval of that note grants no pricing or dispatch authority. Keep household rate edits local and separate from catalogue corrections.
 
@@ -48,7 +69,15 @@ The owner paused retailer-specific settlement after the [P7g exercise](review/ex
 
 **Use SA Power Networks as the development pilot and launch the beta nationwide.** The owner wants a polished private preview before inviting geographically dispersed groups. One network cannot resolve [shared postcodes or missing regional sources](audit/discovery/national.md).
 
+Include WA and NT through [supplementary tariff sources](ROADMAP.md#p11c-nationwide-tariff-coverage). A region with limited switching can qualify through useful comparisons of available tariffs or battery strategies on the existing tariff. Identify unsupported service areas explicitly. Measure household usefulness separately from retailer counts and annual price coverage.
+
 Keep original study populations fixed. Reclassifying an old sample after each addition would hide regressions and confuse new exact references with new household actions. Measure expanded outcomes beside the frozen results and record review effort separately from engineering.
+
+## Catalogue maintenance
+
+**Keep monthly manual updates viable.** Design collection, change detection, validation and publication as repeatable operations that can run through scheduled GitHub Actions. Automate individual steps as the measured workload warrants. Keep human review for ambiguous evidence and manual overrides. Start with manual release approval. Decide the routine cadence and any unattended publication after measuring reliability. Always show data age and honour known expiries between updates.
+
+**Superseded** · P11 previously required a scheduled build to demonstrate repeatable delivery. The [regional review](audit/discovery/regional.md#local-performance) measured local comparisons but left national review effort unknown. The owner accepted a [tested manual release path](ROADMAP.md#p11d-static-publication) so automation can follow the workload. This may mean longer gaps between discoveries. Keep the same validation, expiry, failed refresh and rollback checks for both paths.
 
 ## Static checks
 
