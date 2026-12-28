@@ -58,6 +58,13 @@ describe('Stored sale after forgoing a direct export', () => {
     assert.deepEqual(eveningSale(kWh, { ...tiers, firstAUDPerKWh: '0' }), { sold: 0n, credit: 0n })
   })
 
+  it('scales the tier with energy when pricing fractional offers', () => {
+    // Three equal shares of a 48 kWh quantity. 15 at 40c and 1 at 10c per share.
+    const sale = eveningSale(48n * kWh, tiers, '0', 3n)
+    assert.ok('credit' in sale)
+    assert.equal(aud(sale.credit, 3), '6.1')
+  })
+
   it('needs a tail price only above the block and stops at the block for an explicit zero', () => {
     const missing = { ...tiers, tailAUDPerKWh: null }
     const full = eveningSale(15n * kWh, missing)

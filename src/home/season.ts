@@ -280,7 +280,7 @@ function season(offer: Offer, period: keyof typeof seasons, pricing: Pricing) {
   for (const reason of sales.saleHolds) holds.add(reason)
   if (sales.daytime === null && credit.reason !== null) holds.add(credit.reason)
   if (percent === null) holds.add('payment-terms')
-  return { count, timer, excluded, ...imports, supply, ...sales, ...net, holds }
+  return { count, timer, excluded, examples, ...imports, supply, ...sales, ...net, holds }
 }
 
 /**

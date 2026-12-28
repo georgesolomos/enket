@@ -16,6 +16,10 @@ export const request = z.strictObject({
   at: instant,
   lookup: z.strictObject({ planId: z.string(), endpoint: z.string().optional() }).optional(),
   current: referenceKey.optional(),
+  exportPair: z
+    .tuple([referenceKey, referenceKey])
+    .refine(([a, b]) => a !== b, 'Choose two different export plans')
+    .optional(),
   keptKeys: z.array(referenceKey).default([]),
   starredKeys: z.array(referenceKey).default([]),
   sort: z.enum(['retailer', 'name', 'annual', 'summer', 'winter']).default('retailer'),

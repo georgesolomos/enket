@@ -1,16 +1,16 @@
 # Enket checkpoint · 28 December 2026
 
-**P9 step 6 is active.** The [comparison](src/home/README.md#picks-and-display-order) keeps the exact pin first. On Maximise earnings Battery Rewards leads SolarMax by $1.89 over the year. SolarMax leads in winter. Both depend on unconfirmed terms.
+**P9 step 6 is active.** The [summer lead](src/home/README.md#export-break-even) switches at 10.29 kWh offered between SolarMax and Battery Rewards. Balanced stays below it and Maximise earnings goes above it. Check access and clock assumptions.
 
 ## Next steps
 
-Start with a focused summer crossover test in `src/home/crossover.test.ts`. Reuse [stored-sale pricing](src/home/sales.ts) and the physical surplus for each month. Verify the 10.29 kWh switch, then [all four visits](test/plan-comparison.md#p9-household-api-mapping). Leave the second network and regional format for later.
+Review the four households against [the acceptance inventory](test/plan-comparison.md#p9-household-api-mapping). Check the explanations available to a frontend for picks, exact keys and crossovers. Update that mapping and handover. Leave the second network and regional format for later.
 
 Run [checks and replays](TESTING.md#running-the-checks). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both.
 
 ## Current implementation
 
-[Result version 37](src/home/README.md#compatibility) uses `home-37` and `adelaide-37`. The [portable pilot](test/fixtures/archived.ts) has **19 recurring revisions**, two without recognised windows, plus the dated and unsupported rows below. Exclude the separate AGL Battery Rewards quote from archive counts.
+[Result version 38](src/home/README.md#compatibility) uses `home-38` and `adelaide-38`. The [portable pilot](test/fixtures/archived.ts) has **19 recurring revisions**, two without recognised windows, plus the dated and unsupported rows below. Exclude the separate AGL Battery Rewards quote from archive counts.
 
 | Population | Explained outcomes |
 | --- | --- |
@@ -36,8 +36,8 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Selection and verification
 
-[All 16 combinations](test/integration/home/recommendations.test.ts) retain their action counts. [Ordering tests](src/home/ordering.test.ts) protect exact ties, partial costs and all five sorts. [First visits](test/integration/home/first-visit.test.ts) protect the seasonal lead, held references and controlled-load veto.
+The [16 action combinations](test/integration/home/recommendations.test.ts) and [picks](src/home/ordering.test.ts) remain covered. [Focused crossings](src/home/crossover.test.ts) cover missed, exact and multiple crossings, flat credits and held tails. [Integration tests](test/integration/home/crossover.test.ts) check 10.29 and 1.60 kWh, the AEST timer, vetoes, missing evidence and limited inverter room.
 
-On the comparison changes since `fc5a661`, Node 26.15.1 passed `check`, coverage (1,141 tests, 99.25% lines and 97.40% branches), readability and all six private replays. Chromium matched 156 household comparisons outside the command sandbox with browser sandboxing enabled. No page changes, live refresh or deployment.
+On the crossover changes since `46337e3`, Node 26.15.1 passed `check`, coverage (1,151 tests, 99.26% lines and 97.43% branches), readability and all six private replays. Chromium matched 158 household comparisons outside the command sandbox with browser sandboxing enabled. No page changes, live refresh or deployment.
 
-> Continue Enket P9 step 6. Start with reachable export comparisons in src/home/crossover.test.ts.
+> Continue Enket P9 step 6. Check the four journeys against test/plan-comparison.md.

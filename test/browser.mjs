@@ -368,6 +368,13 @@ for (const request of [
   { ...both, home: { ...both.home, battery: false }, noVppOnly: true },
   { ...batteryOnly, home: { ...batteryOnly.home, battery: false }, noVppOnly: true },
   { ...both, lookup: { endpoint: 'globird', planId: 'GLO1127666MRE2@EME' } },
+  {
+    ...both,
+    current: heroPin,
+    strategy: 'maximise-earnings',
+    exportPair: [pin('COV1117616MRE3@EME'), mixed.quote.key],
+  },
+  { ...both, home: { ...both.home, solarKW: 5 }, exportPair: [heroPin, pin('COV1117616MRE3@EME')] },
   { ...both, current: heroPin, strategy: 'maximise-earnings' },
   { ...both, current: mixed.quote.key, strategy: 'maximise-earnings' },
   { ...both, current: pin('FP11199048MRE2@EME') },

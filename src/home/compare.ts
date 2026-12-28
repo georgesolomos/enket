@@ -1,3 +1,4 @@
+import { crossovers } from './crossover.ts'
 import { compareSelection } from './ordering.ts'
 import { recommend } from './actions.ts'
 import { decisionDate } from './calendar.ts'
@@ -76,6 +77,13 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
   const selection = filterOffers(request, recurring)
   const recommendations = recommend(request, selection.filters, recurring)
   const baseline = reference(request, catalogue, quote ? [...results, quote] : results)
+  const comparison = compareSelection(
+    request.sort,
+    recurring,
+    baseline,
+    selection.filters,
+    recommendations,
+  )
   return {
     version: release.version,
     catalogueId: catalogue.catalogueId,
@@ -116,12 +124,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
     reference: baseline,
     ...selection,
     recommendations,
-    comparison: compareSelection(
-      request.sort,
-      recurring,
-      baseline,
-      selection.filters,
-      recommendations,
-    ),
+    comparison,
+    crossovers: crossovers(recurring, comparison.comparableKeys, context),
   }
 }

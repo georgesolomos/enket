@@ -85,6 +85,13 @@ function summary(offer: Offer, values: Season, eveningIncentive: boolean) {
   }
 }
 
+// Paid refills serve only the home. Changing the offer of spare solar
+// affects export credits alone, including the daytime credit given up.
+function exportInputs({ total, exports, examples }: Season) {
+  if (total === null || exports === null) return null
+  return { beforeExports: total + exports, months: examples }
+}
+
 /**
  * Compare one recurring offer or quote. Keep exact annual and seasonal totals
  * for ranking before formatting the household result. An indicative amount
@@ -101,6 +108,7 @@ export function evaluate<T extends Offer>(offer: T, context: RecurringContext) {
   )
   return {
     annual,
+    exportSeasons: { summer: exportInputs(summer), winter: exportInputs(winter) },
     summer: summer.total,
     winter: winter.total,
     result: {
