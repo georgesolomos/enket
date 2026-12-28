@@ -21,6 +21,14 @@ export const solarSharerReviews: readonly SolarSharerReview[] = [
     sha256: 'b7ab76c03edd35a02d36b3d3be8938d9d345be25baba4352c246f16de24db988',
   },
   {
+    endpoint: 'covau',
+    distributor: 'SA Power Networks',
+    retailerDailyKWh: 24,
+    planId: 'COV1165753SRE1@EME',
+    lastUpdated: '2026-09-08T14:05:21.644Z',
+    sha256: '842abfc75559f3754eacd160854d7be492e7f679608631e4f5ce1769bc6291b9',
+  },
+  {
     ...agl,
     planId: 'AGL1123054SRE3@EME',
     lastUpdated: '2026-12-09T04:45:15.807Z',

@@ -68,6 +68,7 @@ export function studyDatedInputs() {
     input(amberStanding()),
     input(seasonalStanding()),
     input(seasonalStanding({ controlledLoad: true })),
+    ...standing('covauControlled'),
   ]
 }
 

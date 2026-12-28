@@ -653,10 +653,10 @@ if (process.argv.includes('--dated')) {
   const charging = rows.filter((r) => r.exampleKind === 'charging')
   const indicative = charging.filter((r) => r.datedExamples.saturday.status === 'indicative')
   const held = charging.filter((r) => r.datedExamples.saturday.status === 'held')
-  assert.equal(charging.length, 24)
-  assert.equal(indicative.length, 23)
+  assert.equal(charging.length, 25)
+  assert.equal(indicative.length, 24)
   const pairs = charging.filter((r) => r.consecutiveDays)
-  assert.equal(pairs.length, 8)
+  assert.equal(pairs.length, 9)
   for (const row of pairs) {
     assert.equal(row.consecutiveDays.status, 'indicative')
     assert.equal(row.consecutiveDays.totalDeliveredKWh, '16.9605')

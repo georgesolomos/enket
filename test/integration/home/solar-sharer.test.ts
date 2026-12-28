@@ -16,18 +16,25 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
     const catalogue = buildCatalogue(studyAt, studyDatedInputs(), [])
     const result = compareHome(catalogue, heating)
     const rows = Object.values(result.versions)
-    assert.equal(rows.length, 27)
+    assert.equal(rows.length, 28)
     const pairs = rows.filter((r) => 'consecutiveDays' in r)
-    assert.equal(pairs.length, 8)
-    for (const [id, blocks, endpoint, credit, expired] of [
-      ['COV1117999SRE1@EME', 0, 'covau', null, false],
-      ['AMB1127898SRE1@EME', 0, 'amber', '0.00', false],
-      ['AGL1123054SRE3@EME', 0, 'agl', '0.00', false],
-      ['AGL1175154SRE3@EME', 1, 'agl', null, false],
-      ['AGL1175153SRE3@EME', 3, 'agl', null, false],
-      ['OVO1110158SRE3@EME', 0, 'ovo-energy', null, false],
-      ['OVO1110157SRE3@EME', 1, 'ovo-energy', null, true],
-      ['ORI1139976SRE4@EME', 0, 'origin', '0.02', false],
+    assert.equal(pairs.length, 9)
+    const ovoDates = { from: '2023-07-01', through: '2024-06-30' }
+    const covauDates = { from: '2026-01-01', through: '2026-12-31' }
+    const missing = { basis: 'unresolved', reason: 'missing-retailer' }
+    // The dated P1D zero credit is outside the flat P1Y credit model.
+    const unsupported = { basis: 'unresolved', reason: 'unsupported-retailer' }
+    const listed = (audPerKWh: string) => ({ basis: 'listed', audPerKWh, applies: null })
+    for (const [id, blocks, endpoint, credit, dates] of [
+      ['COV1165753SRE1@EME', 3, 'covau', unsupported, covauDates],
+      ['COV1117999SRE1@EME', 0, 'covau', missing],
+      ['AMB1127898SRE1@EME', 0, 'amber', listed('0.00')],
+      ['AGL1123054SRE3@EME', 0, 'agl', listed('0.00')],
+      ['AGL1175154SRE3@EME', 1, 'agl', missing],
+      ['AGL1175153SRE3@EME', 3, 'agl', missing],
+      ['OVO1110158SRE3@EME', 0, 'ovo-energy', missing],
+      ['OVO1110157SRE3@EME', 1, 'ovo-energy', missing, ovoDates],
+      ['ORI1139976SRE4@EME', 0, 'origin', listed('0.02')],
     ] as const) {
       const row = pairs.find((r) => r.facts.planId === id)
       assert.ok(row && 'consecutiveDays' in row, id)
@@ -48,17 +55,9 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
       assert.equal(checks.includes('network-tariff'), endpoint === 'agl' || endpoint === 'amber')
       assert.equal(checks.includes('reasonable-use'), endpoint === 'agl')
       assert.equal(checks.includes('controlled-load'), blocks > 0)
-      assert.equal(checks.includes('controlled-load-dates'), expired)
-      assert.deepEqual(
-        facts.controlledLoadDates,
-        expired ? { from: '2023-07-01', through: '2024-06-30' } : undefined,
-      )
-      assert.deepEqual(
-        facts.retailer,
-        credit !== null
-          ? { basis: 'listed', audPerKWh: credit, applies: null }
-          : { basis: 'unresolved', reason: 'missing-retailer' },
-      )
+      assert.equal(checks.includes('controlled-load-dates'), !!dates)
+      assert.deepEqual(facts.controlledLoadDates, dates)
+      assert.deepEqual(facts.retailer, credit)
       assert.equal(row.consecutiveDays?.status, 'indicative')
       assert.equal(row.eligibility, 'needs-confirmation')
       assert.equal(row.gridPermission, 'unknown')

@@ -12,6 +12,7 @@ export type DailyFixture = {
   circuitDates?: { startDate: string; endDate: string }
   calendarYear?: boolean
   existingSmartMeter?: boolean
+  zeroCredit?: { startDate: string; endDate: string }
   primaryLoadSha256?: string
   solarSharerSha256?: string
 }
@@ -22,6 +23,12 @@ const alinta = {
   endpoint: 'alinta',
   start: '2026-07-09',
   tail: '0.17876',
+} as const
+const covau = {
+  calendarYear: true,
+  existingSmartMeter: true,
+  endpoint: 'covau',
+  tail: '0.1787',
 } as const
 const globird = {
   endpoint: 'globird',
@@ -55,14 +62,11 @@ export const discoveryDailyFixtures = {
     blocks: 3,
   },
   covau: {
-    calendarYear: true,
-    existingSmartMeter: true,
-    endpoint: 'covau',
+    ...covau,
     planId: 'COV1117999SRE1@EME',
     solarSharerSha256: '4253c29a600d63e89279ab1a146190d66741ef3da4b4f018f49672b9103ab053',
     lastUpdated: '2026-06-30T14:06:51.067Z',
     start: '2026-07-01',
-    tail: '0.1787',
     blocks: 0,
   },
   'future-x': {
@@ -97,6 +101,16 @@ export const discoveryDailyFixtures = {
 
 export const dailyFixtures = {
   ...discoveryDailyFixtures,
+  covauControlled: {
+    ...covau,
+    planId: 'COV1165753SRE1@EME',
+    lastUpdated: '2026-09-08T14:05:21.644Z',
+    start: '2026-09-09',
+    blocks: 3,
+    circuitDates: { startDate: '2026-01-01', endDate: '2026-12-31' },
+    zeroCredit: { startDate: '2026-01-01', endDate: '2030-06-30' },
+    solarSharerSha256: '474c778470bcec7c9cb8283e9faaf8bad952083b8ff059b0d87267c7fb7a47b1',
+  },
   firstEnergyGeneral: {
     ...firstEnergy,
     planId: '1ST1123336SRE1@EME',
@@ -192,6 +206,17 @@ export function dailyOffer(fixture: DailyFixture) {
         endpoint === 'lumo'
           ? [{ description: '24 kWh per day 12pm-3pm on primary load, reasonable use applies.' }]
           : undefined,
+      ...(fixture.zeroCredit && {
+        solarFeedInTariff: [
+          {
+            ...fixture.zeroCredit,
+            payerType: 'RETAILER',
+            scheme: 'OTHER',
+            tariffUType: 'singleTariff',
+            singleTariff: { period: 'P1D', rates: [{ unitPrice: '0.00', measureUnit: 'KWH' }] },
+          },
+        ],
+      }),
       tariffPeriod: [
         {
           startDate: fixture.calendarYear ? '01-01' : '07-01',
