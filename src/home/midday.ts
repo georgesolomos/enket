@@ -1,5 +1,5 @@
-// Independent monthly day, general use only. The private replay checks the
-// revision, days and clock before passing local half-open hours to this rule.
+// These examples cover general use. Callers must resolve the revision and convert contract
+// hours to half-open local windows before comparing timers.
 import { z } from 'zod'
 import { minuteOfDay } from '../billing/clock.ts'
 import {
@@ -48,6 +48,10 @@ const load = z.number().nonnegative().max(6).multipleOf(0.01)
 const slot = (t: string) => minuteOfDay(t) / 30
 const show = (value: bigint) => quantity(value, 1)
 
+/**
+ * Use the same June solar profile across offers so changes in refill room reflect the
+ * tariff window or the supplied midday load in kW.
+ */
 export function juneCharging(
   input: HomeRequest,
   hours: z.infer<typeof window>,
@@ -56,8 +60,10 @@ export function juneCharging(
   return middayCharging(input, hours, 6, middayKW)
 }
 
-// Keep the load fixed across a clock change. Vary solar and its shoulder
-// hours with the local calendar month (January = 1).
+/**
+ * Compare local timers at a fixed midday load. The calendar month (January = 1) determines
+ * how much solar competes for charging room, including in the shoulder hours.
+ */
 export function middayCharging(
   input: HomeRequest,
   hours: z.infer<typeof window>,
@@ -108,12 +114,10 @@ function opportunity(
     const halfHour = middaySlot(f, i)
     house += halfHour.house
     room += halfHour.room
-    // A narrower timer limits only the refill. The house still draws
-    // from the same tier throughout the whole tariff window.
     if (i >= start && i < end) timedRoom += halfHour.room
   }
-  // House first over the entire window, even when an early charge could
-  // take the first tier and leave later heating at the excess price.
+  // Reserve the whole window’s heating demand so early charging cannot push later household
+  // use into the excess tier.
   const physical = min(room, f.inputRoomAfterSolar)
   const useful = min(timedRoom, min(physical, f.needed))
   return {
@@ -154,9 +158,10 @@ function allocate({ house, useful }: ReturnType<typeof opportunity>, balance: bi
   }
 }
 
-// Repeat the same June load and solar profile. All useful input serves
-// the following evening and night, so only the tier balance can carry.
-// An unknown opening balance supplies no split on either day.
+/**
+ * Repeat the June profile to isolate the effect of the allowance reset. A shared tier
+ * needs a known opening balance before either day can be allocated free energy.
+ */
 export function junePair(
   input: HomeRequest,
   hours: z.infer<typeof hoursSchema>,
@@ -203,19 +208,25 @@ export function chargingPair(
   }
 }
 
-// A one-kWh sensitivity, independent of the preset sale fraction. The June
-// morning PV normally serves the home via storage. Both sale routes need one
-// extra AC kWh of free refill for the home. Only waiting needs extra storage.
 const juneWindow = z.strictObject({
   from: z.enum(['11:00', '12:00']),
   until: z.literal('15:00'),
   assumedDailyKWh: limit.nullable(),
 })
 
+/**
+ * Test whether selling one morning kWh and refilling at midday can still cover the June
+ * evening and overnight demand.
+ */
 export function juneDiversion(input: HomeRequest, hours: z.infer<typeof juneWindow>) {
   return diversion(example(request.parse(input)), hours)
 }
 
+/**
+ * Compare mutually exclusive uses of the same AC kWh. Selling it requires a full
+ * replacement refill for home use. Waiting for the evening sale also requires storage
+ * space above reserve.
+ */
 export function diversion(settings: Settings, hours: z.infer<typeof juneWindow>) {
   const { assumedDailyKWh, ...local } = juneWindow.parse(hours)
   const day = opportunity(settings, local, 6, winterMiddayKW)

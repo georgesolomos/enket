@@ -12,6 +12,8 @@ export const timedFields = {
   reset: z.literal('contract-midnight'),
   stacking: z.literal('no-other-benefits'),
 }
+
+/** Allow one document to cover several topics but require a citation for each. */
 export function requiredEvidence(topics: readonly string[]) {
   return common.shape.evidence.refine(
     (docs) => topics.every((topic) => docs.some((doc) => doc.sections.includes(topic))),
@@ -19,7 +21,6 @@ export function requiredEvidence(topics: readonly string[]) {
   )
 }
 
-// Narrow all-week shapes shared by the two historical timed exercises.
 const days = z.tuple([
   z.literal('MON'),
   z.literal('TUE'),
@@ -29,6 +30,11 @@ const days = z.tuple([
   z.literal('SAT'),
   z.literal('SUN'),
 ])
+
+/**
+ * Require the exact all-week interval with its inclusive end minute. A weekday exception
+ * would change the historical comparison.
+ */
 export function window(start: string, end: string) {
   return z.strictObject({ days, startTime: z.literal(start), endTime: z.literal(end) })
 }

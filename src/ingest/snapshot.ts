@@ -40,6 +40,11 @@ type Options = {
   delayMs?: number
   force?: boolean
 }
+
+/**
+ * Read a specific snapshot or follow the latest pointer. A missing pointer on first use
+ * returns null. Reading the manifest alone does not verify its referenced captures.
+ */
 export function load(root: string, id?: string) {
   const pointer = join(root, 'latest.json')
   if (!id && !existsSync(pointer)) return null
@@ -75,6 +80,11 @@ async function listings(endpoint: string, fetchPage: (spec: RequestSpec) => Prom
 }
 const fingerprint = (p: Listing) => hash(canonical(p))
 
+/**
+ * Collect complete listings before treating missing IDs as withdrawals. Reuse unchanged
+ * details for up to seven days unless forced. A failed retailer keeps its previous
+ * evidence and records the error so callers can flag stale results.
+ */
 export function refresh(options: Options) {
   const { root, endpoints, reader = httpReader(), now = () => new Date(), delayMs = 250 } = options
   return exclusive(root, async () => {
@@ -132,6 +142,7 @@ export function refresh(options: Options) {
             throw error
           }
         }
+        // Let in-flight writes finish before releasing the archive lock on failure.
         const jobs = await Promise.allSettled([worker(), worker(), worker()])
         for (const job of jobs) if (job.status === 'rejected') throw job.reason
         const active = new Set(list.map((p) => p.planId))
@@ -161,7 +172,11 @@ export function refresh(options: Options) {
   })
 }
 
-// Replay the original list and each referenced detail without contacting the AER.
+/**
+ * Replay saved pages and details offline using the original selection policy. Reject
+ * missing, mismatched or corrupt captures. The count covers verified details from
+ * retailers with a successful collection.
+ */
 export async function verify(root: string, id?: string) {
   const snapshot = load(root, id)
   if (!snapshot) throw Error('No snapshot')

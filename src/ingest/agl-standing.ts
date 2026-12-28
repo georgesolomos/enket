@@ -46,6 +46,10 @@ const option = z.tuple([
   }),
 ])
 
+/**
+ * Project the reviewed standing offer. A repeating day can use one import price only when
+ * both annual blocks agree and the optional GreenPower charge can be excluded.
+ */
 export function aglStandingTerms(
   o: Observation,
   active: readonly CreditCorrection[],

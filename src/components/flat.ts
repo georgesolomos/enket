@@ -58,8 +58,8 @@ function sameHold(a: Blocker, b: Blocker) {
   return a.affects === b.affects && a.path === b.path && a.code === b.code && a.reason === b.reason
 }
 
-// Apply the sole permitted delta on a copy. Re-normalisation must
-// remove precisely the missing unit hold and preserve every other hold.
+// Rebuild the offer on a copy to prove that supplying the missing unit removes exactly one
+// hold and leaves the original evidence intact.
 function withImportUnit(offer: NormalisedOffer) {
   const block = single.safeParse(offer.detail.electricityContract.tariffPeriod[0]!['singleRate'])
   const hold = offer.blockers.find(
@@ -160,7 +160,8 @@ function settleReviewed(
   return { result, supply, imports, remainingHolds }
 }
 
-/** Require independent approval of each flat component. Keep the full
+/**
+ * Require independent approval of each flat component. Keep the full
  * bill held even when both components support an indicative subtotal.
  */
 function evaluate(
@@ -232,8 +233,10 @@ function evaluate(
   }
 }
 
-// Discovery has an archive date only. Treat its UTC midnight as the
-// conservative age origin for this historical exercise, never as fetchedAt.
+/**
+ * Check supply and imports against a dated archive with test approvals. Other charges
+ * remain unresolved even when both components support a subtotal.
+ */
 export function rehearseFlat(
   source: Archive,
   at: string,
@@ -256,8 +259,11 @@ export function rehearseFlat(
   )
 }
 
-// Trusted local caller chooses the archive. Neither time, decisions nor
-// evidence can be passed in through the household request.
+/**
+ * Verify the current private snapshot before applying human approvals. Read time and
+ * evidence from the local environment so a household request cannot supply its own
+ * approval. A stale capture withholds both amounts.
+ */
 export async function checkCachedFlat(
   root: string,
   endpoint: string,

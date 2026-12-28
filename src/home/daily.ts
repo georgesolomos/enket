@@ -694,6 +694,10 @@ function findRevision(revisions: readonly DailyRevision[], v: Identity) {
   return duplicate ? undefined : r
 }
 
+/**
+ * Find the unique review for the endpoint, full plan ID and update. The profile describes
+ * which terms to verify before admitting a captured offer.
+ */
 export function dailyProfile(identity: Identity) {
   return findRevision(dailyRevisions, identity)
 }
@@ -703,7 +707,7 @@ function matchesNamedExcess(rule: DailyRevision['solarSharer'], window: DailyFac
   const expected = rule?.namedExcess
   if (!expected) return named === undefined
   if (named === undefined) return false
-  if (named === null) return true // The band was checked but could not be priced.
+  if (named === null) return true // A missing price need not invalidate a verified quantity.
   return (
     !!window.reviewedSolarSharer &&
     named.band === expected.band &&
@@ -790,4 +794,8 @@ export function createDailyLookup(revisions: readonly DailyRevision[]) {
   }
 }
 
+/**
+ * Return the matching daily review after checking the projected terms. An unknown or
+ * inconsistent revision cannot supply an allowance.
+ */
 export const dailyRevision = createDailyLookup(dailyRevisions)

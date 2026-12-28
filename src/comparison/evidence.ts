@@ -4,8 +4,10 @@ import type { Interpretation } from '../interpret/rules.ts'
 import type { Blocker, NormalisedOffer } from '../offer.ts'
 import type { screenOffer } from '../opportunities/screen.ts'
 
-// Never pass through loose detail fields, contract prose, or review findings.
-// Paths are relative to this revision's data object.
+/**
+ * Keep the reason and revision-relative evidence path while excluding raw contract fields
+ * and review notes from the comparison.
+ */
 export function hold({ affects, path, reason, code }: Blocker) {
   return { affects, path, code: code ?? 'review', reason }
 }
@@ -59,6 +61,10 @@ function prices({ basis, source, bands }: Interpretation['imports'], feedIn = fa
   }
 }
 
+/**
+ * Project the facts needed to explain a result without copying the private offer. Keep
+ * visible free windows separate from the rates that can actually price a bill.
+ */
 export function evidence(offer: NormalisedOffer) {
   const { interpretation: plan, constraints, priceTerms } = offer
   const { brand, planId, lastUpdated, clock, imports, exports, vpp } = plan
@@ -99,6 +105,10 @@ export function evidence(offer: NormalisedOffer) {
   }
 }
 
+/**
+ * Retain check codes and source paths so callers can explain exclusions without exposing
+ * the original eligibility statements or household-specific reasons.
+ */
 export function screening(screen: ReturnType<typeof screenOffer>) {
   const { status, eligibility, vetoes, questions, dispatchHold } = screen
   const { plan, benefits, preferences } = eligibility

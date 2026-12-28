@@ -92,6 +92,10 @@ function calendar(range: BillingRange, clock: BlockTerms['clock'], intervalMinut
   return { days, minutes }
 }
 
+/**
+ * Map elapsed minutes to contract days so a repeated hour cannot reset a tier twice.
+ * Reject partial days and readings that straddle contract midnight.
+ */
 export function blockCalendar(range: BillingRange, terms: BlockTerms, intervalMinutes: number) {
   const timeline = calendar(range, terms.clock, intervalMinutes)
   if (typeof timeline === 'string') throw Error(timeline)
@@ -162,8 +166,8 @@ function direction(
       allocate(outside, volume, battery, battery)
       continue
     }
-    // Only this reading can compete for the remaining Wh. Later PV or
-    // household demand cannot take back a previously consumed allowance.
+    // Meter readings do not reveal which load used the last Wh within an interval. Bound the
+    // battery’s share there. Later intervals cannot reclaim that allowance.
     const used = Math.min(unusedWh, volume)
     const min = Math.max(0, used - existing)
     const max = Math.min(used, battery)
@@ -227,8 +231,10 @@ function traceError(range: BillingRange, input: FlowTrace) {
   return null
 }
 
-// One direction for the private fixed-flow exercise. No import rate, net
-// amount or dispatch terms are needed. The caller checks origin rights.
+/**
+ * Settle only the export side of a fixed trace. Return a reason if the trace cannot
+ * support a daily split. The caller must check energy origin and export rights separately.
+ */
 export function settleExportBlock(
   rangeInput: BillingRange,
   clock: BlockTerms['clock'],
@@ -254,13 +260,18 @@ export function settleExportBlock(
   return { days, amountAUD: displayAUD(credit, denominator, 12) }
 }
 
-// A fixed-flow experiment. Never infer a block, a battery action or an
-// entitlement from a captured offer, a review note or a dispatch cap.
+/**
+ * Price fixed meter flows against explicit daily tiers. The order of readings determines
+ * which energy earns the first rate. A dispatch cap alone cannot supply these prices.
+ */
 export function settleDailyBlocks(range: BillingRange, terms: BlockTerms, trace: FlowTrace) {
   return settleBlocksExact(range, terms, trace).settlement
 }
 
-// Internal arithmetic for terminal valuation. Only the settlement is portable.
+/**
+ * Retain the exact net fraction for terminal valuation. A held direction leaves the net
+ * unknown. Serialise only the settlement, which contains no bigint values.
+ */
 export function settleBlocksExact(
   rangeInput: BillingRange,
   termsInput: BlockTerms,

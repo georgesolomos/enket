@@ -83,8 +83,8 @@ const request = z.strictObject({
   }),
 })
 
-// Require the two coincident windows AND their overnight complement.
-// Array order only matters under a separately verified interpretation.
+// Both overlapping windows and their overnight complement are needed to identify the tiers.
+// Only a separate review can establish their order.
 const entry = z.strictObject({
   startDate: z.iso.date(),
   endDate: z.iso.date(),
@@ -181,7 +181,7 @@ function exportRange(offer: NormalisedOffer, input: z.input<typeof billingRange>
 }
 
 function checkOrigin(trace: z.infer<typeof request>['trace']) {
-  // Never discard an unqualified Wh and reassign the allowance to later PV.
+  // Dropping even one unclassified Wh could move a later solar export into a higher tier.
   for (const r of trace.readings) {
     if (r.solarToGrid + r.batteryToGrid + r.unknownWh !== r.exportWh) return 'origin-mismatch'
     if (r.unknownWh) return 'unknown-origin'

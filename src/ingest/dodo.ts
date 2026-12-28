@@ -53,6 +53,10 @@ const condition = z.tuple([
   }),
 ])
 
+/**
+ * Match the exact circuit revision before applying a reviewed noon allowance. Keep export
+ * equipment limits independent so an unresolved credit need not hide usable import terms.
+ */
 export function dodoTerms(
   o: Observation,
   controlledLoad: boolean,

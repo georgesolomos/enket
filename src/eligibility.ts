@@ -155,7 +155,8 @@ function solarSaversChecks(
   { description, path }: Condition,
   { add, test }: Checks,
 ) {
-  // P0 Solar Savers restricts inverter capacity, which is independent of PV peak output.
+  // This Solar Savers revision limits total inverter capacity. Panel output alone cannot
+  // establish eligibility.
   if (
     detail.brand === 'agl' &&
     detail.planId === 'AGL1067273MRE3@EME' &&
@@ -297,7 +298,8 @@ function benefitReason(excluded: boolean, kind: string) {
   return 'Verify benefit conditions, enrolment and interaction with other credits'
 }
 
-/** Check the plan separately from optional benefits. Unknown conditions
+/**
+ * Check the plan separately from optional benefits. Unknown conditions
  * require confirmation even when the equipment appears to match.
  */
 export function assessEligibility(offer: NormalisedOffer, input: unknown, at: string) {

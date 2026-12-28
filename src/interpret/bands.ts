@@ -41,6 +41,7 @@ export type Band = z.infer<typeof block> & {
 }
 export type Issue = { path: string; reason: string }
 export const missingUnit = 'Confirm missing rate unit'
+/** Recognise a literal decimal zero. A tiny positive charge must never qualify as free. */
 export const zero = (s: string) => /^-?0+(?:\.0+)?$/.test(s)
 
 function readBand(

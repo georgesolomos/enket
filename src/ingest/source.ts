@@ -24,6 +24,11 @@ export type Detail = z.infer<typeof detail>
 export type RequestSpec = { url: string; version: 1 | 3 }
 export type Reader = (spec: RequestSpec) => Promise<Buffer>
 
+/**
+ * Fetch the requested API version as bytes so the archive can reproduce the response.
+ * Retry HTTP 429 and server errors at most twice. Defer longer waits by throwing when
+ * Retry-After exceeds a minute.
+ */
 export function httpReader(
   send: typeof fetch = fetch,
   pause: (ms: number) => Promise<unknown> = wait,
@@ -54,16 +59,28 @@ export function httpReader(
   }
 }
 
+/** Use the retailer directory endpoint as the path segment for both lists and details. */
 export const base = (endpoint: string) =>
   'https://cdr.energymadeeasy.gov.au/' + endpoint + '/cds-au/v1/energy/plans'
+
+/**
+ * Request one page of electricity plans, starting at page 1. The collector filters
+ * residential offers after validating the full listing.
+ */
 export const listRequest = (endpoint: string, n: number): RequestSpec => ({
   url: base(endpoint) + '?fuelType=ELECTRICITY&page-size=1000&page=' + n,
   version: 1,
 })
+/** Encode the full plan ID as one path segment so retailer suffixes survive the v3 lookup. */
 export const detailRequest = (endpoint: string, id: string): RequestSpec => ({
   url: base(endpoint) + '/' + encodeURIComponent(id),
   version: 3,
 })
+
+/**
+ * Keep the original detail fields for review. Reject a mismatch on any of the six listing
+ * identity fields before the detail can be associated with that listing.
+ */
 export function parseDetail(raw: Buffer, p: Listing) {
   const d = detail.parse(JSON.parse(raw.toString()).data)
   for (const k of [
@@ -77,7 +94,12 @@ export function parseDetail(raw: Buffer, p: Listing) {
     if (d[k] !== p[k]) throw Error('Detail mismatch ' + p.planId + ' ' + k)
   return d
 }
-// V1 dropped mixed offers where only import pricing was an estimate.
+
+/**
+ * Use the snapshot’s original selection policy for replay. The first policy also skipped
+ * some mixed offers. The second keeps offers explicitly labelled with export estimates or
+ * wholesale export prices, except for Amber.
+ */
 export const deferred = (endpoint: string, p: Listing, policy: 1 | 2) => {
   if (endpoint === 'amber') return true
   if (policy === 1)

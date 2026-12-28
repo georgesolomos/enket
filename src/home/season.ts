@@ -274,7 +274,7 @@ function season(offer: Offer, period: keyof typeof seasons, pricing: Pricing) {
   const { percent, credit } = pricing
   const net = netCost(imports, sales, supply, percent)
 
-  // Keep purchase, supply, sale and payment reasons in household display order.
+  // The order of these reasons determines which missing term the household sees first.
   const holds = new Set(imports.holds)
   if (offer.supplyAUD === null) holds.add('missing-supply')
   for (const reason of sales.saleHolds) holds.add(reason)

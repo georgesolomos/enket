@@ -21,8 +21,11 @@ type Tiers = Omit<NonNullable<Tiered['evening']>, 'from' | 'until'>
 const worthwhile = (price: string, displaced: string) =>
   priceUnits(price)! * 361n > priceUnits(displaced)! * 400n
 
-// Non-stacking daily tiers. Missing prices hold only positive dependent
-// quantities. Never shift energy for an explicitly zero return.
+/**
+ * Price the first tier before the remaining volume. The stored sale must beat the lost
+ * direct credit after losses. A missing price matters only when energy reaches its tier.
+ * Use scaled kWh and decimal AUD/kWh.
+ */
 export function eveningSale(offered: bigint, tiers: Tiers | null, displaced = '0') {
   const none = { sold: 0n, credit: 0n }
   if (offered === 0n) return none

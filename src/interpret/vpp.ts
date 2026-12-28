@@ -39,6 +39,11 @@ function optionalOnly(statement: string) {
   return !/\bvpp\b/.test(other)
 }
 
+/**
+ * Use the reviewed standard ZEROHERO exception first. Otherwise treat an unexplained VPP
+ * mention as a possible requirement unless all references support optional participation.
+ * Silence leaves participation unspecified.
+ */
 export function classifyVpp(d: Detail, mentions: { path: string; statement: string }[]) {
   if (standardZerohero(d))
     return {

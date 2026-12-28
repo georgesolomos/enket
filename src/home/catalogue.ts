@@ -10,10 +10,8 @@ const dates = z
   .strictObject({ from: z.iso.date(), through: z.iso.date() })
   .refine(({ from, through }) => from <= through)
 
-// Daily contract hours. Only schedules verified against these exact
-// intervals by the private builder enter this first set of household rules.
-// Hours in the comments below describe Free 4. Both standing comparators are flat.
-// GloBird peak is 16–23. ZEROHERO starts its free period at noon.
+// These fields represent verified purchase bands. The hours below apply to Free 4. Other
+// families can share the fields with different schedules or a flat price.
 const purchases = z.strictObject({
   midnightTo6: price,
   peak: price, // 06–10 and 16–24
@@ -21,11 +19,19 @@ const purchases = z.strictObject({
   midday: price, // 11–15
   unit: z.enum(['KWH', 'assumed-KWH']),
 })
+
+/**
+ * Use one rate in every time band so moving demand cannot change its price. Preserve
+ * whether the kWh unit was stated or assumed.
+ */
 export function flatPurchases(rate: string, unit: z.infer<typeof purchases>['unit']) {
   return { peak: rate, midday: rate, shoulder: rate, midnightTo6: rate, unit }
 }
-// The builder checks these families against SINGLE_RATE even when the
-// purchase terms are incomplete. Adjusted imports carry their own usage type.
+
+/**
+ * Identify families whose import model is fixed by the catalogue even if prices are
+ * missing. Offers with explicit usage types need their own classification.
+ */
 export function fixedSingleRate(family: Version['family']) {
   return family === 'anytime' || family === 'agl-standing'
 }
@@ -198,8 +204,8 @@ const zerohero = identity
   .refine((v) => (v.purchases === null) === (v.noonWindow === null))
 export type ZeroheroVersion = z.infer<typeof zerohero>
 export type ZeroheroTerms = Omit<ZeroheroVersion, keyof z.infer<typeof identity>>
-// FOUR4FREE has no generation or storage prerequisite. Only the
-// general-use circuit supplies the repeated days, even on the CL version.
+// FOUR4FREE can serve a home without solar or storage. The separate circuit cannot supply a
+// general-use battery refill.
 const four4free = identity
   .extend({
     family: z.literal('four4free'),
@@ -317,8 +323,11 @@ export const dodoPurchases = purchases.refine(
     priceUnits(p.shoulder)! > 0n,
   { when: ({ issues }) => issues.length === 0 },
 )
-// The catalogue can only carry the reviewed decision on these SAPN revisions.
-// The private builder also checks the response digest and standing offer class.
+
+/**
+ * Select the reviewed SA standing revision for the requested circuit. The builder also
+ * checks the captured bytes before applying its allowance.
+ */
 export function dodoRevision(controlledLoad: boolean) {
   return controlledLoad
     ? {
@@ -380,6 +389,11 @@ export const annualBlocks = z.strictObject({
   tailAUDPerKWh: price,
   unit: purchases.shape.unit,
 })
+
+/**
+ * A repeating day has no annual volume counter. Treat both blocks as one rate only when
+ * their prices agree at full precision and are positive.
+ */
 export function equalAnnualPrice(b: z.infer<typeof annualBlocks>) {
   const first = priceUnits(b.firstAUDPerKWh)!
   return first > 0n && first === priceUnits(b.tailAUDPerKWh)
@@ -914,8 +928,8 @@ export const linkedSale = z
   )
 export type LinkedVersion = z.infer<typeof linkedSale>
 
-// These references support one sale sensitivity, including historical
-// exclusions. Neither the free tier nor adjusted purchases are executable.
+// These reviews support a sale comparison even when access is blocked. They cannot establish
+// a free refill or a purchase price.
 const flowSaleFacts = identity.extend({
   family: z.literal('flow-sale'),
   endpoint: z.literal('flow-power'),

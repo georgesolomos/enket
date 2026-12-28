@@ -64,6 +64,11 @@ function spareSale(v: LinkedVersion, settings: Settings) {
   }
 }
 
+/**
+ * Keep the sale of spare solar separate from diverting solar reserved for the home. Only
+ * the latter needs a replacement refill, so disputed free hours need not prevent a
+ * spare-solar comparison.
+ */
 export function linkedExample(v: LinkedVersion, settings: Settings, date: string) {
   const w = v.freeWindow
   if (!localWindow(v, date, w) || !localWindow(v, date, v.retailer))
@@ -101,6 +106,10 @@ export function linkedExample(v: LinkedVersion, settings: Settings, date: string
   }
 }
 
+/**
+ * List the confirmations still needed before acting on a linked refill and sale. The
+ * applicable checks depend on the circuit, retailer and solar ownership.
+ */
 export function linkedChecks(v: LinkedVersion, settings: Settings) {
   return [
     'smart-meter',

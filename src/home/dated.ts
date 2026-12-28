@@ -16,8 +16,8 @@ const monday = '2027-06-14'
 
 const revisionHold = { status: 'held', reason: 'revision' } as const
 
-// Resolve only on the example's local date. A listed zero or annual
-// volume alone can never supply the regulated daily quantity.
+// Only a dated entitlement can supply the regulated daily quantity. A listed zero or an
+// annual volume alone is insufficient.
 type ChargingRule = { terms: SolarSharerTerms; localClockReview: boolean }
 
 function chargingWindow(v: ChargingVersion, date: string, rule: ChargingRule | null) {
@@ -165,8 +165,8 @@ function consecutiveDays(
     : { dates, ...facts, status: 'held' as const, reason: splitHold(v) }
 }
 
-// A half hour of spare AC solar after home use, independent of monthly
-// production and dispatch. Storing 1 kWh needs 0.95 kWh above reserve.
+// The example assumes one spare AC kWh over half an hour. The 2 kW power check and the 0.95
+// kWh of storage room follow from that assumption.
 function saleExample(v: SurplusVersion, settings: Settings, date: string) {
   const timing = localWindow(v, date, v.retailer)
   if (!timing) return { date, ...revisionHold }

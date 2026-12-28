@@ -11,6 +11,10 @@ export const requirements = z.strictObject({
 })
 type Requirements = z.infer<typeof requirements>
 
+/**
+ * Apply mandatory conditions and owner vetoes to the shortlist. Check optional actions
+ * separately because a plan can be suitable even when the owner cannot dispatch.
+ */
 export function screenOffer(
   offer: NormalisedOffer,
   input: unknown,
@@ -46,7 +50,6 @@ export function screenOffer(
   if (eligibility.plan.status === 'ineligible' || vetoes.length) status = 'excluded'
   else if (eligibility.plan.status === 'needs-confirmation' || questions.length)
     status = 'needs-confirmation'
-  // A willing owner can shortlist the plan without being free to dispatch.
   const dispatchHold =
     terms.retailerControl === 'required'
       ? 'Retailer dispatch instructions are not modelled. Confirm when the owner can operate the battery.'

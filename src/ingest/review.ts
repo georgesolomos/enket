@@ -43,6 +43,12 @@ const tariff = /^\/electricityContract\/(tariffPeriod|solarFeedInTariff)\/\d+\//
 const priceField = /\/(rates\/\d+\/unitPrice|dailySupplyCharge)$/
 const prose =
   /\/(terms|variation|eligibility|description|information|displayName|incentives|discounts|fees|additionalFeeInformation)(\/|$)/
+
+/**
+ * Separate price, wording and schedule changes for reviewers. Replacing ordinary positive
+ * prices with a marker lets them share a review. Preserve zero, negative and near-zero
+ * values because a price change can create or remove a free window.
+ */
 export function analyse(endpoint: string, d: Detail) {
   const prices: Record<string, string> = {},
     wording: Record<string, unknown> = {},
@@ -63,7 +69,6 @@ export function analyse(endpoint: string, d: Detail) {
       /^-?\d+(\.\d+)?$/.test(v)
     ) {
       prices[path] = v
-      // Preserve zero, negative and near-zero transitions. Never turn a tiny charge into free energy.
       if (Number(v) > 0.000001) return '[positive rate]'
     }
     if (prose.test(path)) wording[path] = v
@@ -121,6 +126,10 @@ function validate(scope: Pick<Scope, 'reviewId' | 'evidence'>, input: unknown) {
   return result
 }
 
+/**
+ * Treat a failed refresh as stale even if the previous approval has time left. Revalidate
+ * the saved proposal against this evidence before returning notes from a current approval.
+ */
 export function reviewStatus(root: string, scope: Scope, stale: boolean, now = new Date()) {
   const path = file(root, scope.reviewId)
   if (stale) return { state: 'stale' as const }
@@ -183,10 +192,20 @@ function index(root: string, now: Date, requested?: string) {
   }
   return { snapshot: current.id, jobs: [...jobs.values()], evidence }
 }
+
+/**
+ * Group the latest captured plans by review ID. Compare each with its parent snapshot so
+ * reviewers can distinguish changed rates from changed conditions.
+ */
 export function queue(root: string, now = new Date()) {
   const { snapshot, jobs } = index(root, now)
   return { format: 'enket.queue', version: 1, snapshot, jobs }
 }
+
+/**
+ * Return one private review job with its source evidence. Reject a missing or stale job so
+ * reviewers cannot approve a superseded capture by ID alone.
+ */
 export function task(root: string, id: string) {
   if (!/^[a-f0-9]{64}$/.test(id)) throw Error('Invalid review ID')
   const { snapshot, jobs, evidence } = index(root, new Date(), id)
@@ -194,10 +213,20 @@ export function task(root: string, id: string) {
   if (!job || job.state === 'stale') throw Error('Review is absent or retailer refresh failed')
   return { format: 'enket.task', version: 1, snapshot, ...job, evidence }
 }
+
+/**
+ * Validate proposal scope and quoted evidence against the current task without writing an
+ * approval. An open question is allowed at this stage.
+ */
 export function check(root: string, input: unknown): Proposal {
   const parsed = proposal.parse(input)
   return validate(task(root, parsed.reviewId), parsed)
 }
+
+/**
+ * Recheck the proposal while holding the writer lock, then save the decision with a future
+ * UTC expiry. Open questions or unclear findings prevent approval.
+ */
 export function approve(root: string, input: unknown, expiresAt: string) {
   return exclusive(root, async () => {
     const result = check(root, input)

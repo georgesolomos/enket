@@ -58,6 +58,8 @@ const eveningDemand = 8n * kWh
 const overnightDemand = 4n * kWh
 export const laterDemand = eveningDemand + overnightDemand
 const energy = (n: number) => (BigInt(Math.round(n * 100)) * kWh) / 100n
+
+/** Keep both limits in the same integer scale so rounding cannot move a threshold. */
 export const min = (a: bigint, b: bigint) => (a < b ? a : b)
 const positive = (a: bigint) => (a > 0n ? a : 0n)
 /** AC input needed for a given AC output at 95% efficiency each way, in scaled kWh. */
@@ -99,6 +101,10 @@ export function example(input: Input) {
 
 export type Settings = ReturnType<typeof example>
 
+/**
+ * Explain why the owner or strategy rules out selling stored solar. A null result leaves
+ * site and retailer permission unresolved.
+ */
 export function storedSaleVeto(settings: Settings) {
   if (settings.storedSales === 'decline') return 'declined'
   if (settings.strategy === 'set-and-forget') return 'set-and-forget'
@@ -162,8 +168,7 @@ export function household(
     inputRoomAfterSolar: inputRoom - solarCharge,
     needed: canCharge ? target - solarCharge : 0n,
     room: pv > load ? 0n : 4n * min(inverter - pv, connection - imports),
-    // No simultaneous surplus export and grid refill. In winter only
-    // 10–11 receives PV, in summer both shoulder hours do.
+    // In the model, surplus solar precludes a simultaneous grid refill.
     tenTo11Room: side === 0n ? gridRoom : 0n,
     shoulderRoom: gridRoom * unusedShoulderHours,
     nightRoom: gridRoom * 2n,
@@ -172,11 +177,13 @@ export function household(
 }
 type Day = ReturnType<typeof household>
 
-// One hour of household imports in the uniform 11:00–15:00 block.
+/** Assume uniform demand across the four hours from 11:00 to 15:00. */
 export const hourlyHouse = (f: Day) => f.midday / 4n
 
-// Local half hours from 10:00 to 16:00. The tariff determines which
-// slots share an allowance and which still incur a purchase.
+/**
+ * Allocate demand and charging room to a local half-hour from 10:00 to 16:00. Slots count
+ * from midnight so a shifted tariff can reuse the same load profile.
+ */
 export function middaySlot(sample: Day, slot: number) {
   if (slot >= 22 && slot < 30) return { house: sample.midday / 8n, room: sample.room / 8n }
   const room = slot < 22 ? sample.tenTo11Room : sample.shoulderRoom - sample.tenTo11Room
@@ -190,8 +197,11 @@ export function creditFor(direct: bigint, price: string) {
   return direct * priceUnits(price)! * 10n
 }
 
-// Uniform 16–20 demand. Cover all 8 kWh before assuming no imports
-// at 18–21. Never decide equality at the unverified hourly threshold.
+/**
+ * Use full coverage of the 8 kWh evening load as a conservative test for the reward. This
+ * avoids guessing how the retailer treats an exact hourly threshold. A disabled reward
+ * earns zero. Missing terms leave a potential reward unpriced.
+ */
 export function lowImportReward(
   delivered: bigint,
   terms: ZeroheroVersion['lowImport'],
@@ -208,21 +218,29 @@ function purchaseFactor(v: Offer) {
   return 'purchaseGST' in v ? 10n : 11n
 }
 
+/**
+ * Value the specified number of days at the applicable supply rate. A missing rate leaves
+ * the amount unknown even if the home buys no energy.
+ */
 export function supplyFor(v: Offer, count: number) {
   return v.supplyAUD === null
     ? null
     : priceUnits(v.supplyAUD)! * kWh * purchaseFactor(v) * BigInt(count)
 }
 
+/**
+ * Give household imports first claim on a known allowance so a battery refill cannot
+ * displace them. Use the same energy unit for all quantities.
+ */
 export function firstTier(limit: bigint, house: bigint, opportunity: bigint) {
   const freeHouse = min(house, limit)
   return { freeHouse, freeCharge: min(opportunity, limit - freeHouse) }
 }
 
 /**
- * Allocate the tier to household imports before battery charging. All
- * quantities use the same integer energy scale. Hold positive demand
- * without a known allowance or when the excess price is unknown.
+ * Return zero for a plan without free hours. If a window exists, keep unknown terms
+ * distinct from a zero allowance. A missing limit matters only when the home or battery
+ * could use it.
  */
 export function sharedWindow(
   free: boolean,
@@ -239,6 +257,10 @@ export function sharedWindow(
   return { ...firstTier(limit, house, opportunity) }
 }
 
+/**
+ * Use the reviewed daily entitlement only within its local date range. A null result
+ * leaves the caller to check any independently listed tier.
+ */
 export function dodoAllowance(v: Extract<Offer, { family: 'dodo' }>, localDate: string) {
   const window = v.freeWindow
   if (!window?.reviewedSolarSharer) return null

@@ -32,8 +32,10 @@ function cachedOffer(root: string, endpoint: string, id: string) {
   }
 }
 
-// Bind the private evidence to the bytes we actually read. A review may
-// explain a condition but cannot provide executable comparison terms.
+/**
+ * Bind the comparison candidate to the actual cached bytes and review state. A review can
+ * explain an offer but cannot supply executable terms.
+ */
 export function cachedCandidate(root: string, endpoint: string, id: string) {
   const { d, source, review } = cachedOffer(root, endpoint, id)
   return {
@@ -50,6 +52,10 @@ export function cachedCandidate(root: string, endpoint: string, id: string) {
   } satisfies Candidate
 }
 
+/**
+ * Read private evidence for a cached offer. Optional preferences describe the effort
+ * required to use a benefit without changing the tariff interpretation.
+ */
 export function inspectOffer(root: string, endpoint: string, id: string, profile?: unknown) {
   const { d, source, review } = cachedOffer(root, endpoint, id)
   const plan = interpret(d)
@@ -61,6 +67,10 @@ export function inspectOffer(root: string, endpoint: string, id: string, profile
   }
 }
 
+/**
+ * Check eligibility at the supplied instant. The result includes private source and review
+ * details so a reviewer can trace each pricing hold.
+ */
 export function assessOffer(
   root: string,
   endpoint: string,

@@ -26,8 +26,8 @@ const study = z.strictObject({
   policies: blockPolicy.array().min(1),
 })
 
-// Accept consecutive Wh at the meter, beginning with the next Wh. Never
-// jump over a rejected price to reach a better price in a later tier.
+// The meter consumes Wh in order. A later price is unreachable if the controller declines the
+// next Wh in the current tier.
 function allowance(block: BlockTerms['imports'], accepts: (price: bigint) => boolean) {
   const first = accepts(priceUnits(block.firstAUDPerKWh)!)
   const tail = accepts(priceUnits(block.tailAUDPerKWh)!)
@@ -58,7 +58,8 @@ function policyAccess(context: Context, strategy: BlockPolicy) {
   return { charge, sale, issues }
 }
 
-/** Track physical Wh against both daily limits. The household and battery
+/**
+ * Track physical Wh against both daily limits. The household and battery
  * draw on the same balances until the next contract day.
  */
 function simulateBlocks(
@@ -131,7 +132,8 @@ function run(context: Context, strategy: BlockPolicy) {
   if (simulation.status !== 'simulated') return simulation
   const { physical, readings, balances, finish } = simulation
 
-  // Replay the actual flows from scratch, with no controller allocation hints.
+  // Passing the controller’s tier allocations into settlement would hide disagreements about
+  // which Wh used the allowance.
   const { settlement, net, denominator } = settleBlocksExact(range, terms.pricing, {
     intervalMinutes: trace.intervalMinutes,
     readings,
@@ -159,8 +161,11 @@ function run(context: Context, strategy: BlockPolicy) {
   }
 }
 
-// One hypothetical energy contract and the same weather, load and terminal
-// assumptions for every policy. No offer, review decision or P4 cap is accepted.
+/**
+ * Run each policy against the same hypothetical block prices, load and terminal
+ * conditions. Reprice the resulting meter flows independently so a controller allocation
+ * error cannot masquerade as a saving.
+ */
 export function compareBlockPolicies(input: z.input<typeof study>) {
   const { profile: home, contract, scenario: trace, policies } = study.parse(input)
   const range = billingRange.parse(scenarioRange(trace, home.site.timeZone))
@@ -172,8 +177,8 @@ export function compareBlockPolicies(input: z.input<typeof study>) {
   if (home.site.totalInverterW == null) issues.push('Confirm the shared inverter rating')
   const solarHold = solarIssue(trace, home.site.solarPeakW)
   if (solarHold) issues.push(solarHold)
-  // Unlike a fixed trace, even a zero reading may depend on a decision
-  // taken at a window edge. Require alignment before simulating.
+  // Even a zero reading could change if the controller saw a price change mid-interval.
+  // Require tariff boundaries to align with the simulation steps.
   const { minutes, buying, selling } = calendar
   for (let i = 1; i < minutes.length; i++) {
     if (i % step === 0) continue

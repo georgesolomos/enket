@@ -180,7 +180,8 @@ function dailyPricing(observation: Observation, profile: Profile, reviews: Revie
   )
     throw Error('Unreviewed daily pricing')
   const fixed = screened ? fixedOffer(observation, reviews.fixedPriceSha256) : undefined
-  // Recover the listed schedule even on a hold, without publishing a split.
+  // The brand screen withholds executable prices. The listing can still support a physical
+  // example while the pricing review is pending.
   const { bands, issues } = screened ? extract(contract, 'import') : interpretation.imports
   checkEligibility(contract['eligibility'], profile, reviews.accessReview)
   return { bands, issues, fixed, interpretation }

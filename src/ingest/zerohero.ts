@@ -22,8 +22,8 @@ function imports(c: Contract, i: Interpretation): Pick<ZeroheroTerms, 'purchases
   }
 }
 
-// P1Y is the period on both feed-in bands, not the incentive reset.
-// Preserve missing prices individually, but reject ambiguous schedules.
+// The P1Y label describes the feed-in bands. It cannot establish when the incentive resets.
+// An ambiguous schedule could affect both prices.
 function feed(c: Contract, i: Interpretation) {
   const held = { outside: null, base: null }
   if (i.clock !== 'LOCAL' || i.exports.basis !== 'published') return held
@@ -67,6 +67,10 @@ function benefits(i: Interpretation) {
   return { lowImport, inclusive }
 }
 
+/**
+ * Require the reviewed equipment and VPP classification. Keep the low-import reward and
+ * inclusive export incentive separate from base prices to avoid counting a benefit twice.
+ */
 export function zeroheroTerms(d: Detail, controlledLoad: boolean): ZeroheroTerms {
   const c = d.electricityContract
   const i = interpret(d)

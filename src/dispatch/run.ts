@@ -17,6 +17,11 @@ import {
   type Policy,
 } from './scenario.ts'
 
+/**
+ * Reject battery states and policy targets outside the installed capacity, and solar
+ * readings at a site without solar. A feasible starting state does not guarantee that the
+ * trace can meet its final minimum.
+ */
 export function checkInputs(home: Profile, trace: Scenario, strategy: Policy) {
   const capacity = home.battery?.usableWh ?? 0
   const reserve = home.battery?.reserveWh ?? 0
@@ -187,7 +192,8 @@ export function dispatch(
     issues.push(...bill.blockers.map((b) => b.reason))
     return { ...result, status: 'unpriced' as const, issues }
   }
-  // A subset of the settled FiT. It must never be added to the bill again.
+  // The bill already includes this export credit. Show it separately to explain the selected
+  // band without adding it again.
   const band = result.selectedExport
   const settled = {
     ...result,
@@ -207,14 +213,17 @@ export function dispatch(
   }
 }
 
+/**
+ * Value the change in stored energy at one common AUD/kWh rate before rounding the bill.
+ * Extra charge earns a credit and depletion incurs a cost. For a nonzero change the caller
+ * must first confirm a terminal value.
+ */
 export function terminalComparison(
   trace: Scenario,
   finish: { delta: bigint; scale: bigint },
   net: bigint,
   denominator: bigint,
 ) {
-  // Compare at the same stated value per stored kWh. Credit extra energy and
-  // charge for depleted energy. Never round the bill before this adjustment.
   const adjustment = -finish.delta * priceUnits(trace.terminalValueAUDPerKWh ?? '0')!
   const divisor = finish.scale * 1000n * scale
   return {

@@ -119,6 +119,8 @@ export function observe(capture: Capture, area: Pick<Scope, 'distributor' | 'pos
   }
 }
 export type Observation = ReturnType<typeof observe>
+
+/** Match corrections by endpoint, full plan ID, update, postcode and distributor. */
 export const sameScope = (a: Scope, b: Scope) =>
   a.endpoint === b.endpoint &&
   a.planId === b.planId &&
@@ -143,6 +145,11 @@ function listed(s: Slot) {
   }
 }
 
+/**
+ * Apply at most one scoped correction to an identifiable flat market credit. Keep
+ * government benefits separate and withhold an ambiguous retailer price. Overlapping
+ * corrections are an error even if their prices agree.
+ */
 export function resolveCredits(o: Observation, active: readonly CreditCorrection[]) {
   const matches = active.filter((d) => d.targets.some((t) => sameScope(o.scope, t)))
   if (matches.length > 1) throw Error('Overlapping retailer credit decisions')
@@ -173,7 +180,10 @@ export function resolveCredits(o: Observation, active: readonly CreditCorrection
   return { retailer, government }
 }
 
-// Flat credit corrections currently apply only to market offers.
+/**
+ * Withhold corrected or unpublished prices on standing offers. The correction process
+ * covers market offers only.
+ */
 export function standingCredit(
   o: Observation,
   active: readonly CreditCorrection[],

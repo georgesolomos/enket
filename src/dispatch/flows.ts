@@ -58,8 +58,8 @@ export function createPlant(home: Profile, scenario: Scenario) {
     const surplus = pv - solarToLoad
     const sellLimit = Math.min(exportLimit, mode.sellWh)
 
-    // Sell any priority volume first, then store as much surplus as
-    // possible before considering further passive exports.
+    // Only a priority sale may displace solar storage. Passive sales use the surplus left
+    // after charging.
     const prioritySale = Math.min(surplus, sellLimit, mode.priorityWh)
     const solarToBattery = Math.min(surplus - prioritySale, charger, store.room())
     const solarToGrid = Math.min(surplus - solarToBattery, sellLimit)
@@ -67,8 +67,8 @@ export function createPlant(home: Profile, scenario: Scenario) {
     const curtailedWh = solar - solarUsed
     const spare = inverter - solarUsed
 
-    // During a cheap interval serve load from the grid up to its
-    // connection and allowance limits, then use the battery if possible.
+    // Using the available cheap imports for the home preserves stored energy for later
+    // intervals. The battery can still cover demand above that limit.
     const cheapImport = Math.min(mode.cheapWh, importLimit)
     const requested = mode.target === null ? demand : Math.max(0, demand - cheapImport)
     const batteryToLoad = Math.min(requested, discharger, spare, store.available())

@@ -53,6 +53,10 @@ function physicalOnly<T extends { status: 'bounded' }>(
   return { status: 'physical-only' as const, reasons: [reason], physicalCeiling }
 }
 
+/**
+ * Reject starting energy, inverter headroom or household imports that exceed known site
+ * limits. A missing limit stays unknown for the later feasibility check.
+ */
 export function checkDayInputs(home: Profile, day: ScenarioDay) {
   const { battery, site } = home
   if (
@@ -73,8 +77,11 @@ export function checkDayInputs(home: Profile, day: ScenarioDay) {
   }
 }
 
-// One contract day. These alternatives have independent starting states.
-// No state, earnings or allowance is transferred from one to the other.
+/**
+ * Compare charging and export opportunities on one complete contract day. They use
+ * independent starting states, so a refill in one example cannot fund a sale in the other.
+ * The schedule must match the revision and site time zone.
+ */
 export function assessDay(
   offer: NormalisedOffer,
   input: unknown,

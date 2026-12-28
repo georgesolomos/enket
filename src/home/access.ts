@@ -15,6 +15,10 @@ const revisions = [
   ['FP11199061MRE2@EME', '2026-11-25T01:00:32.214Z', 'happy-hour', 'SINGLE_RATE', closedEV],
 ] as const
 
+/**
+ * Return the equipment and enrolment requirements only for a unique reviewed revision. A
+ * changed import model or product family invalidates the match.
+ */
 export function adjustedAccess(v: {
   planId: string
   lastUpdated: string
@@ -154,6 +158,7 @@ const saleReviews = [
   ['FP11199377MRE1@EME', '2026-09-30T14:05:49.555Z', 'TIME_OF_USE', '4free-ev'],
 ] as const
 
+/** Flag a sale-only plan ID. The exact revision still needs a separate check. */
 export function isFlowSaleId(planId: string) {
   return saleReviews.some(([id]) => planId === id)
 }

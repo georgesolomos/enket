@@ -60,8 +60,8 @@ const records = z.strictObject({
   imports: z.array(z.strictObject({ decision, approval: testApproval })),
 })
 
-// One verified source shape. Validate every window and rate, including
-// the three separate off-peak intervals. Never take a price from a decision.
+// The review can establish the clock but cannot supply a price. Validate all three off-peak
+// intervals against the captured tariff.
 const band = z.strictObject({
   displayName: z.string().optional(),
   description: z.string().optional(),
@@ -132,8 +132,8 @@ function supported(offer: NormalisedOffer) {
   return { hold: holds[0]!, dailyWh: first.volume * 1000, tail: tail.unitPrice }
 }
 
-// P7d has one outside rate. Here the three outside prices come from P3
-// segments. Split only the midday band at the daily volume boundary.
+// The three rates outside midday already apply to separate schedule segments. Only midday use
+// needs a split at the daily volume limit.
 function amount(
   schedule: Schedule,
   trace: z.output<typeof meterTrace>,
@@ -194,6 +194,11 @@ function amount(
   }
 }
 
+/**
+ * Test one clock interpretation against fixed import readings. Split the midday allowance
+ * in chronological order and preserve other holds. The result cannot establish the actual
+ * contract clock or a full bill.
+ */
 export function rehearseTimed(
   archive: Archive,
   at: string,

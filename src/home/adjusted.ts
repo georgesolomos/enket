@@ -3,8 +3,11 @@ import { hourlyHouse, kWh, min, outputFor, type household } from './day.ts'
 
 type Sample = ReturnType<typeof household>
 
-// All values use the caller's integer energy unit. House use takes priority
-// in its hour and across the window. Never bank an unused hourly allowance.
+/**
+ * Allocate household use before battery charging under both hourly and whole-window
+ * limits. Unused hourly energy expires. Use one integer energy unit throughout. Missing
+ * caps matter only if the home or battery could draw energy.
+ */
 export function cappedRefill(
   hours: readonly { house: bigint; room: bigint }[],
   needed: bigint,
@@ -22,12 +25,17 @@ export function cappedRefill(
   return { freeHouse, freeCharge: min(needed, min(room, total - freeHouse)) }
 }
 
+/**
+ * Estimate energy delivered despite unpriced imports. A confirmed absence of free hours
+ * leaves stored solar available. An unknown window can prevent the refill estimate.
+ */
 export function refill(v: AdjustedVersion, f: Sample) {
   const w = v.freeWindow
   if (w === 'none') return { freeHouse: 0n, freeCharge: 0n, delivered: outputFor(f.solarCharge) }
   if (!w && (f.midday > 0n || (f.needed > 0n && f.room > 0n)))
     return { hold: 'free-window' } as const
-  // The current example has four identical hours of demand and generation.
+  // Identical hours let us enforce the cap four times without inventing an hourly load
+  // profile.
   const hours = Array.from({ length: 4 }, () => ({ house: hourlyHouse(f), room: f.room / 4n }))
   const result = cappedRefill(
     hours,

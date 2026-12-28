@@ -66,8 +66,6 @@ function compareFairUse(question: Question, totalWh: number | null) {
   return totalWh === question.fairUseWh ? ('at' as const) : ('below' as const)
 }
 
-// Keep the physical experiment independent of enrolment and willingness.
-// No result from this module can be used as a dispatch permission.
 function assess(
   offer: NormalisedOffer,
   home: Profile,
@@ -133,6 +131,11 @@ function assess(
   }
 }
 
+/**
+ * Compare timing hypotheses only for a unique study matching the captured revision and
+ * distributor. Keep hardware bounds visible when an allowance cannot be split. A
+ * conditional quantity grants no dispatch permission.
+ */
 export function compareWindows(
   input: Input,
   candidates: readonly WindowCandidate[],

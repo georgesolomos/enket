@@ -42,8 +42,8 @@ export type ComparisonInput = {
   day?: ScenarioDay | undefined
 }
 
-// A P4 estimate is independent of the trace. Only use a complete contract
-// day beginning at the common start. Never slide to the next midnight.
+// Moving a partial trace to the next midnight would compare a different day. Require the
+// independent day example to start with the trace.
 function firstDay(range: BillingRange, clock: string | null) {
   if (clock !== 'LOCAL' && clock !== 'AEST') return null
   const start = Date.parse(range.start) / minuteMs

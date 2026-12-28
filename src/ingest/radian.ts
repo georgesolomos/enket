@@ -17,8 +17,6 @@ function daytime(b: Band, days: string[]) {
   )
 }
 
-// The structured tier alone cannot confirm that household use shares
-// the daily limit. Keep the hardware question if that wording is absent.
 function sharedDaily(value: unknown) {
   const incentives = z
     .array(
@@ -88,6 +86,10 @@ function weekendRates(contract: Contract, terms: ReturnType<typeof interpret>) {
   return { first, tail }
 }
 
+/**
+ * Match the weekend window and its surrounding paid bands. Retain the physical opportunity
+ * if the wording cannot confirm that the house and battery share a daily tier.
+ */
 export function radianTerms(detail: Detail, controlledLoad: boolean) {
   const contract = detail.electricityContract
   const terms = interpret(detail)

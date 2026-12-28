@@ -12,9 +12,10 @@ const timedCircuit = z
   )
   .length(3)
 
-// The archived wording alone does not establish mandatory VPP control.
-// Require the full capture reviewed against the special conditions, even
-// when a refreshed listing still has the same ID and all-day zero rates.
+/**
+ * Require the exact capture reviewed against the subscription conditions. All-day zero
+ * rates cannot establish an unlimited refill or the right to control dispatch.
+ */
 export function subscriptionTerms(
   { detail, sha256 }: Observation,
   controlledLoad: boolean,

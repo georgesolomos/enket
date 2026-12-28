@@ -1,5 +1,3 @@
-// Independent marginal question. The home has one AC kWh left after all
-// other uses. Neither route assumes access to the plan or a right to sell.
 import { z } from 'zod'
 import { price } from './catalogue.ts'
 import {
@@ -13,6 +11,10 @@ import {
   type Settings,
 } from './day.ts'
 
+/**
+ * Check whether the home can store one spare AC kWh above reserve. Passing this check
+ * leaves permission to export unresolved.
+ */
 export function storedSaleHold(settings: Settings) {
   if (!settings.usableKWh) return 'no-battery'
   const veto = storedSaleVeto(settings)
@@ -46,6 +48,10 @@ function storedCredit(delivered: bigint, terms: z.infer<typeof later>) {
   )
 }
 
+/**
+ * Compare selling one spare AC kWh now with selling 0.9025 kWh after storage losses.
+ * Positive shiftGainAUD favours waiting. Withhold credits that require a missing price.
+ */
 export function surplusKWh(directAUDPerKWh: string | null, laterTerms: z.infer<typeof later>) {
   const now = price.nullable().parse(directAUDPerKWh)
   const direct = now === null ? null : creditFor(kWh, now)

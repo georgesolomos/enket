@@ -23,8 +23,10 @@ const terms = z.strictObject({
 })
 export type SolarSharerTerms = z.infer<typeof terms>
 
-// The regional reference can explain conflicting hours without asserting
-// that an individual listing qualifies for the allowance.
+/**
+ * Return the regional minimum and local hours for a covered date in 2026–27. The reference
+ * can explain a clock discrepancy without proving that an offer qualifies.
+ */
 export function solarSharerReference(
   distributor: SolarSharerTerms['distributor'],
   localDate: string,
@@ -47,6 +49,11 @@ export function solarSharerReference(
   }
 }
 
+/**
+ * Apply the higher of the regional minimum and a verified retailer daily quantity. Keep
+ * billing-period averages separate because the remaining balance depends on earlier use.
+ * Return null outside the reviewed scope.
+ */
 export function solarSharerWindow(reviewed: SolarSharerTerms | null, localDate: string) {
   const offer = terms.safeParse(reviewed).data
   if (!offer) return null

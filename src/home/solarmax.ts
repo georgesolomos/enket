@@ -4,8 +4,6 @@ import { priceUnits } from '../billing/money.ts'
 import type { SolarMaxVersion } from './catalogue.ts'
 import { inputFor, kWh, min, middaySlot, outputFor, sharedWindow, type household } from './day.ts'
 
-// Half-hour slots on a repeated Adelaide day. Use the offset at midday
-// for timers after the DST change and at midnight for the preceding night.
 function shiftAt(utcMinute: number) {
   const [span] = clockSpans(utcMinute, utcMinute + 1, 'LOCAL', zone)
   return (span!.offset - 600) / 30
@@ -13,6 +11,10 @@ function shiftAt(utcMinute: number) {
 const time = (slot: number) =>
   String(Math.floor(slot / 2)).padStart(2, '0') + (slot % 2 ? ':30' : ':00')
 
+/**
+ * Map half-hour slots on the Adelaide example day to contract bands. Midnight and the
+ * daytime windows may use different offsets across a daylight saving change.
+ */
 export function schedule(clock: 'LOCAL' | 'AEST', date: string) {
   const utc = Date.parse(date) / minuteMs
   const shift = clock === 'LOCAL' ? 0 : shiftAt(utc + 120)
@@ -36,8 +38,10 @@ export function schedule(clock: 'LOCAL' | 'AEST', date: string) {
 
 type Groups = Record<'midnightTo6' | 'peak' | 'shoulder' | 'midday', bigint>
 
-// Grouped purchases for a single example day. The entire midday
-// window is on one contract date. Only excess Wh pay the second price.
+/**
+ * Price imports on one contract day. Only midday use above the allowance pays the excess
+ * rate. An unknown allowance blocks pricing only if the home imports at midday.
+ */
 export function importsFor(v: SolarMaxVersion, g: Groups) {
   const p = v.purchases
   const w = v.freeWindow

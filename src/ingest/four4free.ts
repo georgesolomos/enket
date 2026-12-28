@@ -81,6 +81,10 @@ function feed(c: Contract, i: Interpretation, order: EveningOrder): Retailer {
   return result
 }
 
+/**
+ * Match the circuit revision before interpreting the shared free period, payment discounts
+ * and export tiers. A sign-up note cannot establish a recurring discount.
+ */
 export function four4freeTerms(
   d: Detail,
   controlledLoad: boolean,

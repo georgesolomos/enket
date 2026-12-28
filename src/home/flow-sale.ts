@@ -3,6 +3,10 @@ import type { FlowSaleVersion } from './catalogue.ts'
 import type { Settings } from './day.ts'
 import { storedSaleHold, surplusKWh } from './surplus.ts'
 
+/**
+ * Keep the historical pilot exclusion separate from the current household’s equipment
+ * checks. A usable export example can still lack a purchase price.
+ */
 export function flowSaleAccess(v: FlowSaleVersion, settings: Settings) {
   const checks = [
     'smart-meter',
@@ -30,8 +34,8 @@ export function flowSaleAccess(v: FlowSaleVersion, settings: Settings) {
     checks,
     exclusions,
     eligibility: exclusions.length ? 'excluded' : 'needs-confirmation',
-    // The P7 pilot assumed Type 4 and declined market exposure. Neither
-    // answer belongs to the household making this comparison.
+    // The study assumed a Type 4 meter and declined market exposure. Applying those
+    // assumptions to this home could wrongly exclude the plan.
     pilotScreen: {
       status: 'excluded',
       reason: v.meterTypes[0] === 'Type 0' ? 'meter' : 'market-exposure-veto',
@@ -41,6 +45,10 @@ export function flowSaleAccess(v: FlowSaleVersion, settings: Settings) {
   }
 }
 
+/**
+ * Compare immediate and evening sales for several remaining premium balances in Wh. A veto
+ * removes stored sales while leaving a possible direct credit visible.
+ */
 export function flowSaleExample(
   v: FlowSaleVersion,
   settings: Settings,

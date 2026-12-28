@@ -71,6 +71,10 @@ function listedWindow(bands: Band[], season: (typeof seasons)[number]) {
   }
 }
 
+/**
+ * Keep the seasonal AEST timer and meter restrictions tied to the reviewed hours conflict.
+ * The timer supports a hardware comparison while the free allowance stays unresolved.
+ */
 export function timerTerms(
   { detail, sha256 }: Observation,
   controlledLoad: boolean,

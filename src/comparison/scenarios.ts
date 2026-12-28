@@ -25,14 +25,13 @@ export type ScenarioSet = {
   reference?: { offerIndex: number; policyIndex: number } | undefined
 }
 
-// Differences describe the two displayed, independently rounded costs.
-// Never substitute a bill or compare results from different scenario columns.
 type Outcome =
   | Pick<Extract<Result, { status: 'modelled' }>, 'status' | 'comparisonAUD' | 'evening'>
   | { status: Exclude<Result['status'], 'modelled'> }
+
 /**
- * Subtract the two displayed scenario costs in AUD. Positive means more
- * expensive than the reference. An unmodelled side leaves no comparison.
+ * Subtract the displayed scenario costs in AUD after rounding each one. A positive result
+ * means the candidate costs more. Return null unless both runs are modelled.
  */
 export function difference(result: Outcome, reference: Outcome | undefined) {
   if (result.status !== 'modelled' || reference?.status !== 'modelled') return null
@@ -44,6 +43,11 @@ export function difference(result: Outcome, reference: Outcome | undefined) {
 }
 
 type Context = Omit<Comparison, 'at' | 'rows' | 'policy'>
+
+/**
+ * Compare each scenario with the first in a nonempty set. Different durations, interval
+ * sizes or storage assumptions make a common cost range misleading.
+ */
 export function incompatibleInputs(cases: Context[]) {
   const first = cases[0]!
   const duration = (c: Context) => Date.parse(c.range.end) - Date.parse(c.range.start)
@@ -58,6 +62,11 @@ export function incompatibleInputs(cases: Context[]) {
   return changes
 }
 
+/**
+ * Report coverage even when the cost range is unknown. Omitting a difficult weather case
+ * could make a plan look safer. Require every evening checkpoint before reporting the
+ * minimum energy above reserve and preserve ties at both cost extremes.
+ */
 export function summarise(runs: { scenarioId: string; result: Outcome }[], incompatible: string[]) {
   const missing = []
   const costs: { scenarioId: string; cost: bigint; comparisonAUD: string }[] = []
@@ -80,7 +89,6 @@ export function summarise(runs: { scenarioId: string; result: Outcome }[], incom
         minimumEveningWh = aboveReserveWh
     }
   }
-  // Dropping even one weather case could make an option look safer.
   const coverage = { modelled: costs.length, total: runs.length, missing, incompatible }
   if (missing.length || incompatible.length)
     return { coverage, range: null, minimumEveningWh: null }
@@ -101,8 +109,10 @@ export function summarise(runs: { scenarioId: string; result: Outcome }[], incom
   }
 }
 
-// Priorities order the facts shown first. They do not change simulation,
-// vetoes, the order of the offers or the operator's chosen policy.
+/**
+ * Select facts in household priority order without changing offer order, policy choices,
+ * eligibility or simulated costs.
+ */
 export function focus(
   priorities: Profile['priorities'],
   row: Pick<Row, 'evidence' | 'screen' | 'assumptions'>,

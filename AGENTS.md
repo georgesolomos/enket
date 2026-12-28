@@ -42,7 +42,7 @@ Make the household decision easy to trace from evidence to result. Use the [read
 
 - Prefer descriptive domain names, early returns and named decisions over nested ternaries. Keep straightforward conditions together. Consider named options when a boolean argument hides the choice. Check the invariant behind each non-null assertion.
 - Aim for complexity around 10 or less. Look again above 15, beyond three levels of nesting or around 50 lines. Keep a coherent calculation intact when splitting it would obscure the reasoning. Avoid helpers that only move branches elsewhere.
-- Write JSDoc for public entry points and non-obvious domain rules as you work on them. Describe relevant units, dates, preconditions, assumptions and what zero, missing or held values mean. Explain why an exception exists. Let TypeScript describe the types. Link longer worked examples to the module guide.
+- Document every exported production function in `src/` with JSDoc at its definition, including callable constants. Keep simple contracts brief. Describe relevant units, dates, preconditions, assumptions and what zero, missing or held values mean. Use inline comments for the reasons behind decisions, exceptions and assumptions that the code cannot express. Let TypeScript describe the types. Link longer worked examples to the module guide.
 
 ## Committing completed work
 

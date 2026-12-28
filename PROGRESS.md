@@ -36,16 +36,12 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 [Amber](src/home/README.md#amber-fixed-standing) still needs smart-meter eligibility and billing frequency confirmed. Future X sign-off, SolarMax clock and tier order, OVO fair use and ZEROHERO resets remain open. See [P9 exit criteria](ROADMAP.md#evidence-and-exit-criteria) before declaring the phase complete.
 
-## Engineering quality verification
+## Documentation and verification
 
-The [survey](audit/p9-readability.md) and guidance landed in `adcbee2`, seasonal pricing in `ea76fa9`, daily pricing and access in `f8424ad`, catalogue admission in `2f5cc46` and trace and report checks in `55b6fc7`. The closing pass checked all 16 [engine exports](src/engine.ts) for JSDoc, clarified the timing and energy contracts and separated date applicability from window duration.
+The [engineering quality milestone](ROADMAP.md#p9-engineering-quality) closed at `1cd42c4` with JSDoc on all 16 [engine exports](src/engine.ts). The wider production audit found JSDoc on 58 of 189 exported functions. This pass covers **189 of 189**, counting callable constants and the generator at their definitions and counting re-exports only once. See the [comment guidance](AGENTS.md#readability).
 
-On the closing tree, [review:readability](TESTING.md#readability-review) reported zero functions above 20 and zero nested ternary findings in production, down from 35 and 42 at `f48ef38`. The [retained decisions](ROADMAP.md#p9-engineering-quality) still require judgment. No new CI limits. Existing integration suites protect catalogue admission, dispatch and settlement, worker rejection and report replay. The independent [season test](src/home/season.test.ts) covers the credit without priced purchases.
+The [refill calculation](src/home/day.ts) explains why the house has priority and why a paid refill must beat the later rate after losses. The [daily block bill](src/billing/blocks.ts) explains why the last Wh within a mixed reading can only be attributed within bounds. Neither household choices nor prices changed.
 
-Both complete catalogues and [240 household comparisons](audit/p9-readability.md#comparison-baseline) matched `f48ef38` byte for byte. The eight portable [worked examples](README.md#worked-examples) and CSV also matched, including a separate mixed report and replay with held and excluded results.
-
-Node 26.15.1 passed `check`, coverage (99.20% lines and 97.27% branches) and all 1,068 tests in Adelaide, New York and UTC with seed 47. Chromium ran outside the command sandbox with browser sandboxing enabled. Worker parity passed, including 140 household comparisons, both Adelaide clock changes, dispatch, settlement, file replay and CSV.
-
-[Private replays](TESTING.md#private-replays) passed for discovery, national counts, matrix, frozen study, nine historical matches and 90 expanded outcomes. The seven-offer projection, discovery summary, retailer register, interpretation, eligibility, readiness, components, timed imports, exports, windows and offline snapshot checks passed during this milestone. The portable suite leaves CLI orchestration and some defensive paths uncovered. No live refresh, prototype changes or page checks, manual visual review, hosted CI or deployment.
+Compared with `1cd42c4`, all 67 edited TypeScript files had identical syntax trees after excluding comments and positions, and identical JavaScript with comments and whitespace removed by esbuild. Node 26.15.1 passed `check`, coverage (1,068 tests, 99.22% lines and 97.27% branches) and the advisory readability review. Node and Chromium workers matched, including 140 household comparisons. Chromium ran outside the command sandbox with browser sandboxing enabled. The export audit was a local check. No new CI rule, private replay, live refresh, page check or deployment.
 
 > Continue Enket P9 step 6. Start with a grouping test beside src/home/filters.ts for reviewed plan membership and keep the exact current plan separate.

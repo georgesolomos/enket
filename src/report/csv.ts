@@ -1,8 +1,8 @@
 import { importReport, limits, type Report } from './files.ts'
 
-// Keep one physical line per run. Quoting alone does not prevent a spreadsheet
-// from interpreting a text cell as a formula. Only schema-checked numbers and
-// decimal strings bypass text handling, so negative costs stay numeric.
+// Quoting alone can leave text executable as a spreadsheet formula. Prefix risky text while
+// keeping validated negative amounts numeric. Strip line breaks so each run occupies one
+// physical line.
 function text(value: string) {
   const cleaned = value.replace(/[\p{Cc}\u2028\u2029]/gu, ' ')
   const prefix = /^[\s\p{Cf}]*[=+@-]/u.test(cleaned.normalize('NFKC')) ? "'" : ''

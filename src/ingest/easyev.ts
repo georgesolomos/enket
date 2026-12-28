@@ -14,6 +14,10 @@ const separate = z.tuple([
   }),
 ])
 
+/**
+ * Check the EV and meter requirements against the reviewed capture. Keep the late rate
+ * confined to its listed hour, leaving midnight to 16:00 unpriced.
+ */
 export function easyEVTerms(
   { detail, sha256 }: Observation,
   controlledLoad: boolean,

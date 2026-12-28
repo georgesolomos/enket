@@ -13,6 +13,10 @@ const entries = z
   )
   .length(2)
 
+/**
+ * Keep the two complementary export bands on their contract clock. The EV charging
+ * incentive supplies no evidence about the volume eligible for a sale.
+ */
 export function evMaxTerms({ detail: d }: Observation) {
   const c = d.electricityContract
   const i = interpret(d)

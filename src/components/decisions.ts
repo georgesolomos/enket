@@ -9,8 +9,8 @@ const instant = z.iso.datetime()
 const period = '/electricityContract/tariffPeriod/0'
 export const singlePath = period + '/singleRate'
 
-// This first adapter supports exactly one service configuration. Never
-// derive the household's actual answers from these expected values.
+// These literals describe the only reviewed service configuration. Using them as defaults
+// would silently answer questions for the household.
 export const service = z.strictObject({
   customer: z.literal('existing'),
   controlledLoad: z.literal(false),
@@ -102,6 +102,10 @@ type Context = {
 export type Archive = { listing: Listing & { endpoint: string }; raw: Buffer; archiveDate: string }
 export const ageLimit = 7 * 86400000
 
+/**
+ * Bind the review to exact bytes. Count age from UTC midnight because the archive has no
+ * fetch time. Flag future dates and ages of at least seven days as stale.
+ */
 export function archiveContext(archive: Archive, at: string) {
   const { listing, raw, archiveDate } = archive
   const { endpoint, planId, lastUpdated } = listing
@@ -181,6 +185,10 @@ export function verifyRecords<
   return current[0]!
 }
 
+/**
+ * Validate the selected component’s records independently. Return the scoped decision or
+ * the reason it cannot be used, leaving unrelated components available for review.
+ */
 export function review(component: Component, records: unknown, context: Context) {
   const parsed = entry.array().safeParse(records === undefined ? [] : records)
   if (!parsed.success) return 'invalid-decision'

@@ -21,12 +21,19 @@ export const action = z.strictObject({
 type Action = z.infer<typeof action>
 type Battery = NonNullable<Profile['battery']>
 
+/** Keep the action open when missing evidence could change the answer. */
 export const unresolved = (...reasons: string[]) => ({
   status: 'needs-confirmation' as const,
   reasons,
 })
+/** Record a known barrier to this action without excluding other uses of the plan. */
 export const unavailable = (...reasons: string[]) => ({ status: 'unavailable' as const, reasons })
 
+/**
+ * Check equipment, owner choices and contract permission separately. A veto rules out the
+ * action even if other answers are missing. Null means these checks passed, subject to the
+ * remaining physical and tariff limits.
+ */
 export function permission(
   home: Profile,
   side: 'gridCharging' | 'batteryExport',
@@ -47,8 +54,10 @@ export function permission(
   return reasons.length ? unresolved(...reasons) : null
 }
 
-// Convert the decimal representation of a validated efficiency to a ratio.
-// A floating-point product just below a whole Wh must not lose a Wh on flooring.
+/**
+ * Represent a validated efficiency as an exact decimal ratio so floating-point error
+ * cannot remove a whole Wh when a physical limit is rounded down.
+ */
 export function ratio(value: number) {
   const [mantissa, exponent] = value.toString().split('e')
   const [whole, fraction = ''] = mantissa!.split('.')
@@ -59,6 +68,11 @@ function wholeWh(n: bigint, d: bigint) {
   if (!Number.isSafeInteger(value)) throw Error('Energy exceeds safe whole Wh')
   return value
 }
+
+/**
+ * Convert whole watts over whole minutes to usable whole Wh. Round down and clamp negative
+ * headroom to zero so a bound never overstates capacity.
+ */
 export function durationWh(power: number, minutes: number) {
   return wholeWh(BigInt(power) * BigInt(minutes), 60n)
 }
@@ -79,6 +93,11 @@ function missing(inputs: Record<string, unknown>) {
   )
 }
 
+/**
+ * Bound AC charging Wh after household imports consume connection capacity and allowance.
+ * Only energy left after restoring the reserve and accounting for losses can serve later
+ * demand. Unknown limits require confirmation.
+ */
 export function chargeBound(
   site: Profile['site'],
   battery: Battery,
@@ -115,6 +134,11 @@ export function chargeBound(
   }
 }
 
+/**
+ * Bound AC battery exports in whole Wh after serving demand and allowing for existing
+ * solar exports. Negative net load represents surplus. The result is a physical ceiling
+ * and cannot establish export rights.
+ */
 export function exportBound(
   site: Profile['site'],
   battery: Battery,
@@ -132,11 +156,10 @@ export function exportBound(
     dailyWh === null
   )
     return missing({ ...state, exportLimitW, dailyWh })
-  // Serve residual household load throughout the selected window. Existing
-  // solar exports consume connection capacity and paid volume first.
   const load = Math.max(0, netLoadW)
   const surplus = Math.max(0, -netLoadW)
-  // Total site AC power must also accommodate any existing PV export.
+  // The existing solar flow also uses inverter capacity when the two sources share a site
+  // limit.
   const inverter =
     site.totalInverterW == null
       ? inverterAvailableW

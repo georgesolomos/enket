@@ -120,11 +120,16 @@ function circuit(
   }
 }
 
-// OTHER is not a structured equipment exclusion. Preserve these checks
-// only for the reviewed revisions and leave household access unresolved.
+// The OTHER condition needs a separate interpretation for each reviewed revision. Its
+// presence alone cannot exclude a household.
 const conditions = z
   .array(z.object({ type: z.literal('OTHER'), description: z.string() }))
   .length(3)
+
+/**
+ * Validate Battery Earner against its reviewed revision and circuit. Preserve separate
+ * load terms for inspection without treating that circuit as a battery charging source.
+ */
 export function originTerms(d: Detail, controlledLoad: boolean): OriginTerms {
   const c = d.electricityContract,
     i = interpret(d)

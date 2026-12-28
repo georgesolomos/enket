@@ -47,7 +47,8 @@ import {
 // or infer an allowance from a zero rate with no volume.
 export type Selection = {
   scope: Scope
-  // Trusted private review pins, independent of a newly observed digest.
+  // Keep the reviewed digest independent of the new capture so changed terms cannot approve
+  // themselves.
   solarSharerSha256?: string
   fixedPriceSha256?: string
   excessBand?: 'Solar Soak'

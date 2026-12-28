@@ -52,6 +52,10 @@ function adjustedBands(c: Contract) {
   return bands
 }
 
+/**
+ * Match the four-hour import window and retain its hourly and total caps independently.
+ * Missing evidence for one cap cannot be supplied by the other.
+ */
 export function freeWindow(
   c: Contract,
   terms: Interpretation['unverifiedTerms'],
@@ -74,7 +78,8 @@ export function freeWindow(
     Number(outside.rates[0]!.unitPrice) <= 0
   )
     return null
-  // A wording hint remains an example condition. Neither limit implies the other.
+  // Only the reviewed variation clause supports the hourly example. A matching number
+  // elsewhere could describe a different benefit.
   const caps = terms.filter((t) => t.kind === 'hourly-cap')
   return {
     from: '11:00',
@@ -116,6 +121,10 @@ export type AccessReview = {
   additionalRequirements: ('ev' | 'existing-customer')[]
 }
 
+/**
+ * Require the reviewed product, usage model and complete eligibility wording before adding
+ * any EV or existing-customer restriction.
+ */
 export function adjustedRequirements(
   d: Detail,
   family: AdjustedVersion['family'],
@@ -136,6 +145,10 @@ export function adjustedRequirements(
   return { usage, requires: ['solar', 'battery', 'smart-meter', ...review.additionalRequirements] }
 }
 
+/**
+ * Preserve usable charging limits and export terms even when the market adjustment
+ * prevents a fixed purchase price.
+ */
 export function adjustedTerms(
   d: Detail,
   family: AdjustedVersion['family'],

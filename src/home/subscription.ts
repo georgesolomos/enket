@@ -1,8 +1,11 @@
 import type { SubscriptionVersion } from './catalogue.ts'
 import type { request } from './day.ts'
 
-// The retailer can charge, pause and export. Willingness to let it do so
-// neither confirms access nor supplies the missing dispatch and balance.
+/**
+ * Keep the subscription visible with its equipment checks and owner preferences. The
+ * unknown monthly balance and retailer dispatch prevent seasonal and annual cost estimates
+ * even if the owner is willing.
+ */
 export function subscriptionResult(
   facts: SubscriptionVersion,
   q: ReturnType<typeof request.parse>,

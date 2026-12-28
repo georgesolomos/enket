@@ -62,8 +62,8 @@ function pricing(
   const { bands, issues } = raw
   const buying = side === 'import'
   const source = root + (buying ? '/tariffPeriod' : '/solarFeedInTariff')
-  // A numerical estimate is not a usable schedule. Never propagate an import
-  // classification to the other side without separate evidence.
+  // A market adjustment on imports can coexist with a usable export credit. Check each
+  // direction against its own evidence.
   function withhold(basis: Basis, path: string, reason: string): Pricing {
     return { basis, source: path, bands: [], issues: [...issues, { path, reason }] }
   }
@@ -105,7 +105,10 @@ function pricing(
   return { basis: 'published', source, bands, issues }
 }
 
-// Narrow text rules extract claims for review. They cannot apply a credit.
+/**
+ * Find possible benefits and control requirements in retailer prose. Keep the original
+ * statement and path for review because a keyword match cannot establish entitlement.
+ */
 export function claims(d: Detail) {
   const c = d.electricityContract
   const findings: Array<{

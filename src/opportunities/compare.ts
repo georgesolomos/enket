@@ -81,16 +81,18 @@ export function compareShortfall(result: DayAssessment, input: Demand) {
     assumptions,
     deliveredWh,
     directSavingAUD: windowPrice === 'exclude' ? null : displayAUD(directSaving, denominator, 12),
-    // First whole Wh that matches or beats the alternative. null means even
-    // eliminating the entire shortfall would not cover the extra daily cost.
+    // A null threshold means even eliminating the entire shortfall would leave the home
+    // behind on daily cost.
     requiredWh: possible ? Number(threshold) : null,
     outcome: outcome(advantage),
     advantageAtBoundAUD: displayAUD(advantage, denominator, 12),
   }
 }
 
-// Marginal test only. Replacing one exported AC kWh requires 1 / (ηc × ηd)
-// AC kWh. This price threshold does not establish permission or time to refill.
+/**
+ * Find the break-even refill rate in AUD/kWh after both storage losses. A positive margin
+ * still requires time, capacity and permission to refill.
+ */
 export function compareRefill(result: DayAssessment, refillAUDPerKWh: string) {
   const pricePaid = priceUnits(price.parse(refillAUDPerKWh))!
   if (result.screen.dispatchHold) return unresolved(result.screen.dispatchHold)

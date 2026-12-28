@@ -211,7 +211,7 @@ function checkWork(input: Study, selected: Selection) {
   }
 }
 
-// Both sides have passed the same schemas, including key ordering.
+// Both values pass through the same schema first, so key order is stable for this comparison.
 function same(actual: unknown, expected: unknown, field: string) {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) throw Error('Inconsistent ' + field)
 }

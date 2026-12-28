@@ -10,8 +10,9 @@ function controlFit(plan: Interpretation, preferences: Preferences['operatingPre
     : 'check-control'
 }
 
-/** Distinguish contract exposure from actions to access an optional benefit.
- * A preference can veto a step but cannot establish permission or eligibility.
+/**
+ * Distinguish mandatory exposure from optional actions. A preference can rule out an
+ * action without establishing whether the household qualifies for the plan.
  */
 export function assessEffort(plan: Interpretation, profile: Preferences) {
   const preferences = profile.operatingPreferences

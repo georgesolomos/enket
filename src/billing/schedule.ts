@@ -43,6 +43,10 @@ type Block = (
   code?: Blocker['code'],
 ) => void
 
+/**
+ * Require the same brand, full plan ID and update before applying billing assumptions.
+ * Matching dates alone could attach terms to a replacement plan.
+ */
 export function matchesRevision(offer: NormalisedOffer, terms: BillingTerms) {
   const { brand, planId, lastUpdated } = offer.interpretation
   return terms.brand === brand && terms.planId === planId && terms.lastUpdated === lastUpdated

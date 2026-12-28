@@ -1,9 +1,11 @@
 import type { Profile } from '../profile.ts'
 import { ratio } from '../opportunities/bounds.ts'
 
-// Whole Wh cross the AC meter. Inside the battery one Wh has a fixed number
-// of units exactly divisible by both charge efficiency's denominator and
-// discharge efficiency's numerator. No repeated rounding of stored energy.
+/**
+ * Track whole AC Wh using an internal scale that preserves both efficiency ratios.
+ * Rounding the stored balance after each interval would accumulate error. Discard the
+ * simulation if a step violates a storage invariant.
+ */
 export function storage(battery: Profile['battery'], initialWh: number) {
   const charge = ratio(battery?.chargeEfficiency ?? 1)
   const discharge = ratio(battery?.dischargeEfficiency ?? 1)

@@ -73,6 +73,10 @@ function feed(raw: unknown, order: EveningOrder): SolarMaxTerms['retailer'] {
   return result
 }
 
+/**
+ * Preserve the listed AEST schedule while clock precedence remains unresolved. Keep dated
+ * feed-in credits separate from the repeating import season.
+ */
 export function solarMaxTerms(d: Detail, order: EveningOrder): SolarMaxTerms {
   const c = d.electricityContract
   const i = interpret(d)

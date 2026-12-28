@@ -43,6 +43,10 @@ export const scenario = z
 
 export type Scenario = z.infer<typeof scenario>
 
+/**
+ * Derive the exclusive end from elapsed intervals. The site time zone locates tariff
+ * boundaries without changing the trace duration.
+ */
 export function scenarioRange(trace: Scenario, timeZone: string) {
   const duration = trace.loadWh.length * trace.intervalMinutes * minuteMs
   return {
@@ -52,8 +56,10 @@ export function scenarioRange(trace: Scenario, timeZone: string) {
   }
 }
 
-// Nameplate is a prompt for review. Never alter supplied readings or use
-// inverter clipping to disguise a series from a different installation.
+/**
+ * Flag a mismatched array or an implausible AC reading. Clipping to the inverter rating
+ * could conceal a trace from a different installation.
+ */
 export function solarIssue(trace: Scenario, sitePeakW: number) {
   const { solarBasis, intervalMinutes, solarWh } = trace
   if (solarBasis && solarBasis.arrayPeakW !== sitePeakW)
@@ -84,8 +90,8 @@ const selective = z.strictObject({
 export const policy = z.discriminatedUnion('kind', [selfConsumption, scheduled, selective])
 export type Policy = z.infer<typeof policy>
 
-// P5 selects one rate path. In the synthetic block experiment the same
-// window can have two different prices for the next Wh.
+// A window can cross a tier boundary within one reading. The next Wh determines the
+// applicable price even when the clock stays in the same band.
 export const blockPolicy = z.discriminatedUnion('kind', [
   selfConsumption,
   scheduled,

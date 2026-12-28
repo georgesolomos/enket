@@ -100,8 +100,8 @@ function originAllowance(
 
 /** Bind the refill and both sale windows to one reviewed market revision. */
 export function linkedTerms({ detail, sha256 }: Observation, review: string | undefined) {
-  // One full-detail review per exact market revision. It covers eligibility,
-  // the incentive or contract wording and any dispute in the feed-in terms.
+  // Even a wording change outside the rate bands can alter the interpretation of the disputed
+  // feed-in price.
   if (review !== sha256) throw Error('Unreviewed linked market terms')
   const contract = detail.electricityContract
   const agl = detail.brand === 'agl'

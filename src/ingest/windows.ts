@@ -4,7 +4,10 @@ import { windows, zero, type Band } from '../interpret/bands.ts'
 import type { Interpretation } from '../interpret/rules.ts'
 import type { Detail } from './source.ts'
 
-// Extra conditions require a separate review of the complete evidence.
+/**
+ * Match the complete set of equipment conditions, including OTHER only when requested.
+ * Extra restrictions require a separate review.
+ */
 export function requiresSystems(c: Detail['electricityContract'], extra?: 'OTHER') {
   const types = z
     .array(z.object({ type: z.string() }))
@@ -15,7 +18,10 @@ export function requiresSystems(c: Detail['electricityContract'], extra?: 'OTHER
   return types.length === expected.length && expected.every((type) => types.includes(type))
 }
 
-// EME inclusive end minutes, including the overnight outside band.
+/**
+ * Match all seven weekdays and the exact listed hours, including the final minute. Keep
+ * overnight ranges intact to match the original listing.
+ */
 export function daily(spans: Band['windows'], ...expected: string[]) {
   return (
     spans?.length === expected.length &&
@@ -30,6 +36,10 @@ export function daily(spans: Band['windows'], ...expected: string[]) {
   )
 }
 
+/**
+ * Read the first matching all-week band only if it has one rate and no volume limit. A
+ * tiered price cannot stand in for a single rate.
+ */
 export function singleRate(bands: readonly Band[], ...hours: string[]) {
   return singlePrice(bands.find((b) => daily(b.windows, ...hours)))
 }
@@ -81,6 +91,10 @@ export function noonSchedule(c: Detail['electricityContract'], bands: readonly B
   return { period, midnightTo6, peak, shoulder, shoulderPrice: singlePrice(shoulder), first, tail }
 }
 
+/**
+ * Validate undated retailer export bands with the specified period and optional kWh tier.
+ * A missing or malformed price leaves the band identifiable but unpriced.
+ */
 export const timed = (period: 'P1D' | 'P1Y', volume: 15 | 30 | 'any' = 15) =>
   z.array(
     z.object({
@@ -110,8 +124,10 @@ export const timed = (period: 'P1D' | 'P1Y', volume: 15 | 30 | 'any' = 15) =>
 export type EveningOrder = 'volume-first' | null
 type FeedEntry = z.infer<ReturnType<typeof timed>>[number]
 
-// Match structured bands by window and volume, independently of order or
-// missing prices. The caller still needs evidence for reset and stacking.
+/**
+ * Identify the outside band and paired evening tiers by hours and volume, regardless of
+ * array order. The caller still needs evidence for reset and stacking.
+ */
 export function matchTiers(
   entries: readonly Pick<FeedEntry, 'description' | 'timeVaryingTariffs'>[],
   volume: 15 | 30,
@@ -137,7 +153,10 @@ export function matchTiers(
   }
 }
 
-// Flow and FOUR4FREE require an undated, explicit outside zero.
+/**
+ * Build the matcher for Flow and FOUR4FREE. Only an explicit zero supports their outside
+ * rate. The evening tiers can survive an unsupported outside price.
+ */
 export function tieredFeed(
   period: 'P1D' | 'P1Y',
   volume: 15 | 30,
@@ -154,8 +173,10 @@ export function tieredFeed(
   }
 }
 
-// The two GloBird schedules share the same peak and one shoulder rate.
-// The first free hour and the supported allowance are product specific.
+/**
+ * Match the GloBird pattern at the product’s own start hour. Preserve the listed volume
+ * because the free rate alone cannot establish a daily allowance.
+ */
 export function globirdImports(
   c: Detail['electricityContract'],
   i: Interpretation,
