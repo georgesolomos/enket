@@ -194,6 +194,10 @@ export function dailyTerms(
   checkEligibility(c['eligibility'], profile, accessReview)
   const schedule = noonSchedule(c, bands)
   const named = rule?.namedExcess
+  const missingUnreviewedVolume =
+    rule?.retainIncompleteTier &&
+    schedule?.first.volume === undefined &&
+    solarSharerSha256 !== sha256
   if (
     !schedule ||
     i.vpp.participation !== 'not-indicated' ||
@@ -204,7 +208,7 @@ export function dailyTerms(
     ) ||
     (!named && !schedule.shoulderPrice) ||
     bands.some((b) => b.period !== (rule?.period ?? 'P1D')) ||
-    (rule && (schedule.first.volume ?? null) !== rule.listedBlockKWh)
+    (rule && !missingUnreviewedVolume && (schedule.first.volume ?? null) !== rule.listedBlockKWh)
   )
     throw Error('Unreviewed daily requirements or schedule')
   const { period, first, tail, shoulder } = schedule

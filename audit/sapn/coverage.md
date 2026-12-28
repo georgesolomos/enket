@@ -67,14 +67,14 @@ Times below are UTC. Effective dates start at midnight and exclude the end. A da
 | radian · IOR1219569MRE1@EME | 2026-11-18 04:53:15.978 | 2026-11-18 / — | 4 | General usage, weekend timer |
 | radian · IOR1219570MRE1@EME | 2026-11-18 04:53:16.438 | 2026-11-18 / — | 4 | Same timer, separate controlled load |
 | alinta · ALI1138361SRE2@EME | 2026-07-09 05:07:16.178 | 2026-07-09 / — | 4, 4a, 5 | Controlled load, network tariff, contract and qualifications |
-| covau · COV1117999SRE1@EME | 2026-06-30 14:06:51.067 | 2026-07-01 / — | 4, 4a | Fixed AEST and qualifications |
+| covau · COV1117999SRE1@EME | 2026-06-30 14:06:51.067 | 2026-07-01 / — | 4, 4a | Listed AEST, reviewed local hours, opt-in and qualifications |
 | future-x · FXP1125577SRE1@EME | 2026-07-01 00:32:10.606 | 2026-07-01 / 2027-06-30 | 4, 4a | Expiry and 0.17875636 AUD/kWh tail. Keep the flat control separate |
 | globird · GLO1128317SRE2@EME | 2026-07-03 07:56:30.462 | 2026-07-03 / 2027-06-30 | 4 | Expiry and controlled load. No ZEROHERO benefits inferred |
 | lumo · LUM1116702SRE3@EME | 2026-12-14 14:05:26.023 | 2026-12-15 / — | 4, 4a | Meter clock, network tariff and reasonable use on primary load |
 | powershop · PSH1221650SRE1@EME | 2026-12-09 14:05:25.109 | 2026-12-10 / — | 4, 4a, 5 | Controlled load, network tariff and qualifications |
 | covau · COV1117615MRE3@EME | 2026-09-30 14:08:00.190 | 2026-10-01 / — | 4, 4a | EVMax smart meter, fixed AEST and export origin |
 
-**Six daily windows** list 24 kWh from noon through 14:59 every day. The Saturday and Monday schedules both include this tier. In June, five run noon–3 pm local. CovaU's AEST field gives 11:30 am–2:30 pm in Adelaide. At 4.7 kW, the house takes 14.1 kWh inside either window. Connection headroom limits battery input to **3.9 kWh**, leaving 6 kWh of the assumed shared tier unused. With 10 kW solar and 32 kWh usable, the June example can take the remaining 9.3964 kWh refill on either day. Keep this a conditional split. The match establishes no regulated entitlement or verified reset.
+**Six daily windows** list 24 kWh from noon through 14:59 every day. The Saturday and Monday schedules both include this tier. In June all six household examples use noon–3 pm local. CovaU's AEST field gives 11:30 am–2:30 pm in the frozen study. The [separate standing review](study.md#covau-standing-clock) establishes local time and the daily allowance for that revision. At 4.7 kW, the house takes 14.1 kWh inside the window. Connection headroom limits battery input to **3.9 kWh**, leaving 6 kWh of the assumed shared tier unused. With 10 kW solar and 32 kWh usable, the June example can take the remaining 9.3964 kWh refill on either day. Keep this a conditional split. The historical match alone establishes no regulated entitlement or verified reset.
 
 **EVMax** lists 2¢/kWh from 16:00 through 22:59 AEST and zero otherwise. [One spare solar kWh](study.md#when-to-sell-spare-solar) sold directly at 4 pm Adelaide time would earn zero in January and 2¢ in June. Waiting until 8:30 pm would deliver 0.9025 kWh after losses, worth 1.805¢ in either month if eligible. This changes the preferred sale time without establishing actual surplus, storage room or permission.
 

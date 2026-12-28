@@ -13,6 +13,7 @@ export type DailyFixture = {
   calendarYear?: boolean
   existingSmartMeter?: boolean
   primaryLoadSha256?: string
+  solarSharerSha256?: string
 }
 
 const alinta = {
@@ -58,6 +59,7 @@ export const discoveryDailyFixtures = {
     existingSmartMeter: true,
     endpoint: 'covau',
     planId: 'COV1117999SRE1@EME',
+    solarSharerSha256: '4253c29a600d63e89279ab1a146190d66741ef3da4b4f018f49672b9103ab053',
     lastUpdated: '2026-06-30T14:06:51.067Z',
     start: '2026-07-01',
     tail: '0.1787',
@@ -158,6 +160,7 @@ export function dailyOffer(fixture: DailyFixture) {
   const selection: Selection = {
     scope: { ...area, endpoint, planId, lastUpdated },
     family: 'daily-24kWh',
+    ...(fixture.solarSharerSha256 && { solarSharerSha256: fixture.solarSharerSha256 }),
     ...(fixture.primaryLoadSha256 && { primaryLoadSha256: fixture.primaryLoadSha256 }),
     controlledLoad: blocks > 0,
     fairUseExampleKWh: null,

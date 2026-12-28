@@ -550,7 +550,11 @@ if (process.argv.includes('--dated')) {
     }
     if (selection.solarSharerSha256 !== undefined) {
       const rule = row.resets?.regulated ?? row.volume?.daily ?? row.amber?.fixed?.regulated
-      assert.equal(rule?.basis, 'solar-sharer-2026-27', planId)
+      if (row.midday) {
+        assert.equal(row.midday.clock, 'AEST')
+        assert.equal(row.midday.samples.heating.from, '11:30')
+        assert.equal(row.midday.samples.heating.until, '14:30')
+      } else assert.equal(rule?.basis, 'solar-sharer-2026-27', planId)
       const pin = [...solarSharerReviews, ...amberReviews].find(
         (r) =>
           r.endpoint === endpoint &&
@@ -559,6 +563,7 @@ if (process.argv.includes('--dated')) {
           r.distributor === selection.scope.distributor,
       )
       assert.ok(pin, planId)
+      assert.equal(pin.sha256, row.sha256)
       reviewed.solarSharerSha256 = pin.sha256
       if (row.amber) {
         assert.equal(row.amber.fixed.marketExposure, false)
@@ -651,11 +656,21 @@ if (process.argv.includes('--dated')) {
   assert.equal(charging.length, 24)
   assert.equal(indicative.length, 23)
   const pairs = charging.filter((r) => r.consecutiveDays)
-  assert.equal(pairs.length, 7)
+  assert.equal(pairs.length, 8)
   for (const row of pairs) {
     assert.equal(row.consecutiveDays.status, 'indicative')
     assert.equal(row.consecutiveDays.totalDeliveredKWh, '16.9605')
     const audit = featured.find((r) => r.planId === row.planId)
+    if (audit.midday) {
+      // The frozen study converts the literal AEST schedule. This review
+      // resolves only the regulated general-use window in the household API.
+      assert.equal(row.freeWindow.clock, 'AEST')
+      assert.equal(row.datedExamples.saturday.from, '12:00')
+      assert.equal(row.datedExamples.saturday.until, '15:00')
+      assert.equal(row.consecutiveDays.solarSharer.dailyKWh, 24)
+      assert.equal(row.consecutiveDays.solarSharer.clock, 'LOCAL')
+      continue
+    }
     if (audit.amber) {
       assert.equal(row.fixedOffer.marketExposure, fixed.marketExposure)
       assert.equal(row.fixedOffer.smartShift, fixed.smartShift)

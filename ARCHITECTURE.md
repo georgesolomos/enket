@@ -41,7 +41,7 @@ The [daily lookup](src/home/daily.ts) admits multiple reviewed revisions per end
 
 ## Household comparison
 
-[compareHome](src/home/compare.ts) takes a catalogue and [local request](src/home/day.ts). The decision instant filters offers using an inclusive start and exclusive end. A postcode outside the pilot returns unsupported coverage. The [pilot calendar](src/home/calendar.ts) uses the local decision date for recurring credits. A dated action needs a complete contract day inside the revision before its hours are converted to a household timer. Keep fixed AEST, Adelaide civil time and seasonal tariff changes distinct.
+[compareHome](src/home/compare.ts) takes a catalogue and [local request](src/home/day.ts). The decision instant filters offers using an inclusive start and exclusive end. A postcode outside the pilot returns unsupported coverage. The [pilot calendar](src/home/calendar.ts) uses the local decision date for recurring credits. A dated action needs a complete day inside the revision on the applicable clock. An [exact standing review](audit/sapn/study.md#covau-standing-clock) can resolve a regulated window to local time while retaining the listed clock. Keep fixed AEST, Adelaide civil time and seasonal tariff changes distinct.
 
 Read each version by its result kind before using amounts.
 

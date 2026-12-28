@@ -25,6 +25,7 @@ export const lumoPrimaryLoad = {
 
 type Captures = readonly DiscoveryCapture[]
 type HistoricalTarget = Pick<Selection, 'primaryLoadSha256'> & {
+  reviewedSolarSharer?: true
   pin: Pick<WindowStudy, 'endpoint' | 'planId' | 'lastUpdated' | 'sha256'>
   family: Extract<
     Selection['family'],
@@ -70,6 +71,7 @@ const targets: HistoricalTarget[] = [
       sha256: 'b7ab76c03edd35a02d36b3d3be8938d9d345be25baba4352c246f16de24db988',
     },
     family: 'daily-24kWh',
+    reviewedSolarSharer: true,
   },
   {
     pin: {
@@ -289,7 +291,13 @@ export function regionalCoverage(
   const region = captures.filter(({ offer }) => matchesGeography(offer, postcode, distributor))
   // Count dated opportunities apart from the five recurring household examples.
   const worked: Target[] = selected.map(
-    ({ pin: { sha256, ...identity }, family, controlledLoad = false, primaryLoadSha256 }) => ({
+    ({
+      pin: { sha256, ...identity },
+      family,
+      controlledLoad = false,
+      primaryLoadSha256,
+      reviewedSolarSharer,
+    }) => ({
       sha256,
       selection: {
         scope: { ...identity, postcode, distributor },
@@ -297,7 +305,7 @@ export function regionalCoverage(
         controlledLoad,
         ...(primaryLoadSha256 && { primaryLoadSha256 }),
         fairUseExampleKWh: family === 'free4' ? 24 : null,
-        ...(family === 'dodo' ? { solarSharerSha256: sha256 } : {}),
+        ...(family === 'dodo' || reviewedSolarSharer ? { solarSharerSha256: sha256 } : {}),
         ...(family === 'solarmax' ? { eveningOrder: 'volume-first' } : {}),
       },
     }),

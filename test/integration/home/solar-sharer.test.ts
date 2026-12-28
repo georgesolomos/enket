@@ -18,8 +18,9 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
     const rows = Object.values(result.versions)
     assert.equal(rows.length, 27)
     const pairs = rows.filter((r) => 'consecutiveDays' in r)
-    assert.equal(pairs.length, 7)
+    assert.equal(pairs.length, 8)
     for (const [id, blocks, endpoint, credit, expired] of [
+      ['COV1117999SRE1@EME', 0, 'covau', null, false],
       ['AMB1127898SRE1@EME', 0, 'amber', '0.00', false],
       ['AGL1123054SRE3@EME', 0, 'agl', '0.00', false],
       ['AGL1175154SRE3@EME', 1, 'agl', null, false],

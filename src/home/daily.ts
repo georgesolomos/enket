@@ -18,6 +18,8 @@ type DailyRevision = DailyTerms & {
     period: 'P1Y' | 'P1D'
     listedBlockKWh: 24 | null
     retailerDailyKWh: number | null
+    localClockReview?: true
+    retainIncompleteTier?: true
     namedExcess?: NonNullable<DailyVersion['freeWindow']['namedExcess']>
   }
   checks: readonly string[]
@@ -238,7 +240,14 @@ const dailyRevisions: readonly DailyRevision[] = [
     clock: 'AEST',
     season: january,
     tail: '0.1787',
-    checks: ['smart-meter', 'fixed-aest', 'qualifications'],
+    solarSharer: {
+      period: 'P1D',
+      listedBlockKWh: 24,
+      retailerDailyKWh: 24,
+      localClockReview: true,
+      retainIncompleteTier: true,
+    },
+    checks: ['smart-meter', 'fixed-aest', 'meter-clock', 'qualifications'],
   },
   {
     offerType: 'STANDING',
@@ -356,14 +365,17 @@ function matchesAllowance(r: DailyRevision, w: DailyFacts['freeWindow']) {
       (w.excessAUDPerKWh === null || w.excessAUDPerKWh === r.tail)
     )
 
+  // An incomplete listing can retain its physical window only on a hold.
+  const incomplete = rule.retainIncompleteTier === true && !w.reviewedSolarSharer
   return (
     r.offerType === 'STANDING' &&
     w.reviewedSolarSharer !== undefined &&
     w.period === rule.period &&
     w.assumption === null &&
     w.listedDailyKWh === null &&
-    (w.listedBlockKWh ?? null) === rule.listedBlockKWh &&
-    w.excessAUDPerKWh === r.tail
+    ((w.listedBlockKWh ?? null) === rule.listedBlockKWh ||
+      (incomplete && w.listedBlockKWh === undefined)) &&
+    (w.excessAUDPerKWh === r.tail || (incomplete && w.excessAUDPerKWh === null))
   )
 }
 

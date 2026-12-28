@@ -16,19 +16,26 @@ const revisionHold = { status: 'held', reason: 'revision' } as const
 
 // Resolve only on the example's local date. A listed zero or annual
 // volume alone can never supply the regulated daily quantity.
-function chargingWindow(v: ChargingVersion, date: string, terms: SolarSharerTerms | null) {
+type ChargingRule = { terms: SolarSharerTerms; localClockReview: boolean }
+
+function chargingWindow(v: ChargingVersion, date: string, rule: ChargingRule | null) {
   const w = v.freeWindow
   const { monthDay, day } = civilDay(date)
-  const timing = localWindow(v, date, w)
+  // A clock discrepancy needs its own review. Check the whole day on the
+  // effective clock, keeping the original clock in the catalogue facts.
+  const window = rule && solarSharerWindow(rule.terms, date)
+  const solarSharer =
+    window &&
+    (window.clock === w.clock || rule.localClockReview) &&
+    window.from === w.from &&
+    window.until === w.until
+      ? window
+      : null
+  const timing = localWindow(v, date, solarSharer ?? w)
   if (!timing) return { date, ...revisionHold }
   if (!inSeason(w.season, monthDay) || !w.days.some((d) => d === weekdays[day - 1]))
     return { date, status: 'inapplicable' as const, reason: 'no-window' }
 
-  const window = terms && solarSharerWindow(terms, date)
-  const solarSharer =
-    window && window.clock === w.clock && window.from === w.from && window.until === w.until
-      ? window
-      : null
   return { date, timing, solarSharer }
 }
 
@@ -44,9 +51,15 @@ function chargingConditions(facts: ChargingVersion) {
   if (dates && (dates.from > saturday || dates.through < monday))
     checks.push('controlled-load-dates')
   const reviewed = daily?.freeWindow.reviewedSolarSharer
-  const terms: SolarSharerTerms | null =
+  const rule: ChargingRule | null =
     reviewed && profile?.solarSharer
-      ? { distributor: 'SA Power Networks', retailerDailyKWh: profile.solarSharer.retailerDailyKWh }
+      ? {
+          terms: {
+            distributor: 'SA Power Networks',
+            retailerDailyKWh: profile.solarSharer.retailerDailyKWh,
+          },
+          localClockReview: !!profile.solarSharer.localClockReview,
+        }
       : null
   checks.push('fees', 'shared-free-window', 'grid-charging')
   if (facts.controlledLoad) checks.push('controlled-load')
@@ -59,13 +72,14 @@ function chargingConditions(facts: ChargingVersion) {
   }
   if (facts.freeWindow.excessAUDPerKWh === null && !daily?.freeWindow.namedExcess)
     checks.push('missing-excess-price')
-  return { checks, terms, compareDays: reviewed !== undefined }
+  return { checks, rule, compareDays: reviewed !== undefined }
 }
 
 function splitHold(v: ChargingVersion) {
   if (v.family === 'daily-24kWh' && v.freeWindow.reviewedSolarSharer !== undefined) {
     if (v.fixedOffer === null) return 'unverified-pricing'
     if (v.freeWindow.reviewedSolarSharer) return 'regulatory-scope'
+    if (v.freeWindow.clock === 'AEST') return 'unverified-hours'
     if (v.fixedOffer) return 'unverified-allowance'
     return v.freeWindow.period === 'P1Y' ? 'unverified-reset' : 'missing-volume'
   }
@@ -273,8 +287,8 @@ export function datedResult(facts: DatedVersion, settings: Settings) {
       },
     }
 
-  const { checks, terms, compareDays } = chargingConditions(facts)
-  const saturdayWindow = chargingWindow(facts, saturday, terms)
+  const { checks, rule, compareDays } = chargingConditions(facts)
+  const saturdayWindow = chargingWindow(facts, saturday, rule)
   return {
     ...common,
     facts,
@@ -285,11 +299,11 @@ export function datedResult(facts: DatedVersion, settings: Settings) {
         facts,
         settings,
         saturdayWindow,
-        chargingWindow(facts, sunday, terms),
+        chargingWindow(facts, sunday, rule),
       ),
     }),
     datedExamples: {
-      monday: juneExample(facts, settings, chargingWindow(facts, monday, terms)),
+      monday: juneExample(facts, settings, chargingWindow(facts, monday, rule)),
       saturday: juneExample(facts, settings, saturdayWindow),
       lightSaturday: juneExample(facts, settings, saturdayWindow, 1),
     },

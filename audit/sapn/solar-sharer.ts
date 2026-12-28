@@ -13,6 +13,14 @@ export type SolarSharerReview = SolarSharerTerms &
 const agl = { endpoint: 'agl', distributor: 'SA Power Networks', retailerDailyKWh: 24 } as const
 export const solarSharerReviews: readonly SolarSharerReview[] = [
   {
+    endpoint: 'covau',
+    distributor: 'SA Power Networks',
+    retailerDailyKWh: 24,
+    planId: 'COV1117999SRE1@EME',
+    lastUpdated: '2026-06-30T14:06:51.067Z',
+    sha256: 'b7ab76c03edd35a02d36b3d3be8938d9d345be25baba4352c246f16de24db988',
+  },
+  {
     ...agl,
     planId: 'AGL1123054SRE3@EME',
     lastUpdated: '2026-12-09T04:45:15.807Z',

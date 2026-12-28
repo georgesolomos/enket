@@ -31,8 +31,8 @@ for (const fixture of Object.values(dailyFixtures)) {
         assert.equal(example.status, 'indicative')
         assert.equal(row.facts.freeWindow.clock, aest ? 'AEST' : 'LOCAL')
         assert.equal(result.assumptions.localHours, !aest)
-        assert.equal(example.from, aest ? '11:30' : '12:00')
-        assert.equal(example.until, aest ? '14:30' : '15:00')
+        assert.equal(example.from, '12:00')
+        assert.equal(example.until, '15:00')
         assert.equal(example.middayKW, 4.7)
         assert.equal(example.assumption, 'shared-daily-house-first')
         assert.equal(example.assumedDailyKWh, 24)
@@ -312,6 +312,66 @@ for (const { general, controlled, plainId, controlledId, plainUpdate, controlled
   })
 }
 
+describe('CovaU standing clock', () => {
+  const general = dailyFixtures.covau
+  it('keeps the AEST listing but uses regulated local noon on both June days', () => {
+    const offer = dailyOffer(general)
+    const row = onlyChargingVersion(
+      compareHome(createCatalogue(offer), createRequest({ home: batteryOnly })),
+    )
+    const { facts, consecutiveDays: pair } = row
+    assert.equal(facts.family, 'daily-24kWh')
+    assert.equal(facts.freeWindow.clock, 'AEST')
+    assert.equal(facts.freeWindow.listedBlockKWh, 24)
+    assert.equal(facts.freeWindow.assumption, null)
+    assert.equal(facts.freeWindow.reviewedSolarSharer, true)
+    assert.ok(pair && pair.status === 'indicative')
+    assert.equal(pair.solarSharer.clock, 'LOCAL')
+    assert.equal(pair.solarSharer.from, '12:00')
+    assert.equal(pair.solarSharer.until, '15:00')
+    assert.equal(pair.solarSharer.dailyKWh, 24)
+    assert.equal(pair.totalDeliveredKWh, '7.0395')
+  })
+
+  for (const change of [
+    'withdrawn review',
+    'changed terms',
+    'missing volume',
+    'missing excess price',
+  ]) {
+    it('retains only the listed physical window after ' + change, () => {
+      const offer = dailyOffer(general)
+      if (change === 'withdrawn review') delete offer.selection.solarSharerSha256
+      if (change === 'changed terms')
+        offer.electricityContract.incentives = [{ description: 'Appliances only' }]
+      if (change === 'missing volume')
+        Reflect.deleteProperty(
+          offer.electricityContract.tariffPeriod[0]!.timeOfUseRates[0]!.rates[0]!,
+          'volume',
+        )
+      if (change === 'missing excess price')
+        offer.electricityContract.tariffPeriod[0]!.timeOfUseRates[0]!.rates.pop()
+      const row = onlyChargingVersion(
+        compareHome(createCatalogue(offer), createRequest({ home: batteryOnly })),
+      )
+      assert.ok(row.checks.includes('solar-sharer-review'))
+      assert.equal(row.checks.includes('missing-volume'), change === 'missing volume')
+      assert.equal(row.checks.includes('missing-excess-price'), change === 'missing excess price')
+      const day = row.datedExamples.saturday
+      assert.equal(day.status, 'held')
+      assert.equal(day.reason, 'unverified-hours')
+      assert.ok('physicalInputKWh' in day)
+      assert.equal(day.hoursBasis, 'listed-only')
+      assert.equal(day.from, '11:30')
+      assert.equal(day.until, '14:30')
+      assert.equal(day.physicalInputKWh, '3.9')
+      assert.equal(day.assumedDailyKWh, null)
+      assert.ok(!('firstChargeKWh' in day))
+      assert.equal(row.consecutiveDays?.status, 'held')
+    })
+  }
+})
+
 describe('1st Energy standing offers', () => {
   const general = dailyFixtures.firstEnergyGeneral
   const controlled = dailyFixtures.firstEnergyControlled
@@ -396,7 +456,12 @@ describe('Daily access and limits', () => {
         '0.17876',
         ['smart-meter', 'network-tariff', 'contract', 'qualifications'],
       ],
-      'COV1117999SRE1@EME': [meters, 0, '0.1787', ['smart-meter', 'fixed-aest', 'qualifications']],
+      'COV1117999SRE1@EME': [
+        meters,
+        0,
+        '0.1787',
+        ['smart-meter', 'fixed-aest', 'meter-clock', 'qualifications'],
+      ],
       'FXP1125577SRE1@EME': [meters, 0, '0.17875636', ['meter', 'offer-end']],
       'GLO1128316SRE2@EME': [['Type 4'], 0, '0.178756', ['type-4-meter', 'offer-end']],
       'GLO1128317SRE2@EME': [['Type 4'], 1, '0.178756', ['type-4-meter', 'offer-end']],
@@ -457,8 +522,10 @@ describe('Daily access and limits', () => {
         'shared-free-window',
         'grid-charging',
         ...(blocks > 0 ? ['controlled-load'] : []),
+        ...(facts.endpoint === 'covau' ? ['solar-sharer-opt-in'] : []),
       ])
       const window = facts.freeWindow
+      if (facts.endpoint !== 'covau') assert.equal(window.reviewedSolarSharer, undefined)
       assert.equal(window.circuit, 'general')
       assert.deepEqual(window.days, ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'])
       assert.equal(window.from, '12:00')
@@ -476,7 +543,7 @@ describe('Daily access and limits', () => {
     }
     assert.doesNotMatch(
       JSON.stringify(result),
-      /electricityContract|description|incentives|\/tariffPeriod|sha256|lowImport|reviewedSolarSharer/,
+      /electricityContract|description|incentives|\/tariffPeriod|sha256|lowImport/,
     )
   })
 
@@ -683,6 +750,7 @@ describe('Daily evidence boundaries', () => {
     reject({ freeWindow: { ...w, clock: 'LOCAL' } })
     reject({ freeWindow: { ...w, season: { ...w.season, from: '07-01' } } })
     reject({ freeWindow: { ...w, excessAUDPerKWh: '0.17875' } })
-    reject({ freeWindow: { ...w, listedDailyKWh: null } })
+    reject({ freeWindow: { ...w, listedDailyKWh: 24 } })
+    reject({ freeWindow: { ...w, reviewedSolarSharer: undefined } })
   })
 })

@@ -80,12 +80,13 @@ describe('Adelaide discovery sample', () => {
   it('counts dated versions separately from recurring comparisons and priced results', () => {
     const offers = datedInputs()
     const pins = offers.map(({ capture, selection }) => {
-      const { family, controlledLoad, scope, primaryLoadSha256 } = selection
+      const { family, controlledLoad, scope, primaryLoadSha256, solarSharerSha256 } = selection
       assert.ok(family === 'radian' || family === 'daily-24kWh' || family === 'evmax')
       return {
         pin: { ...scope, sha256: capture.sha256 },
         family,
         controlledLoad,
+        ...(solarSharerSha256 === capture.sha256 && { reviewedSolarSharer: true as const }),
         ...(primaryLoadSha256 && { primaryLoadSha256 }),
       }
     })

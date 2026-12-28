@@ -53,8 +53,8 @@ for (const row of results) {
     else {
       assert.equal(monday.firstChargeKWh, '9.396398891967')
       for (const example of [monday, saturday]) {
-        assert.equal(example.from, row.endpoint === 'covau' ? '11:30' : '12:00')
-        assert.equal(example.until, row.endpoint === 'covau' ? '14:30' : '15:00')
+        assert.equal(example.from, '12:00')
+        assert.equal(example.until, '15:00')
         assert.equal(example.assumedDailyKWh, 24)
       }
     }
