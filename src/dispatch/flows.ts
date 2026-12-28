@@ -35,6 +35,11 @@ type Mode = {
   sellWh: number
 }
 
+/**
+ * Create fresh battery state for one validated scenario. Each step consumes
+ * whole Wh and shares site limits across solar and storage. Call finish after
+ * the last interval to check the terminal minimum.
+ */
 export function createPlant(home: Profile, scenario: Scenario) {
   const { site, battery } = home
   const { intervalMinutes: minutes, initialBatteryWh } = scenario
@@ -128,6 +133,10 @@ export function createPlant(home: Profile, scenario: Scenario) {
   return { step, finish: () => store.finish(scenario.terminalMinimumWh) }
 }
 
+/**
+ * Apply the policy on aligned meter intervals. Carry stored energy across
+ * contract days, resetting only the daily import and export allowances.
+ */
 export function simulate(
   home: Profile,
   schedule: Schedule,

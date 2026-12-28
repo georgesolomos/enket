@@ -30,6 +30,10 @@ export type ScenarioSet = {
 type Outcome =
   | Pick<Extract<Result, { status: 'modelled' }>, 'status' | 'comparisonAUD' | 'evening'>
   | { status: Exclude<Result['status'], 'modelled'> }
+/**
+ * Subtract the two displayed scenario costs in AUD. Positive means more
+ * expensive than the reference. An unmodelled side leaves no comparison.
+ */
 export function difference(result: Outcome, reference: Outcome | undefined) {
   if (result.status !== 'modelled' || reference?.status !== 'modelled') return null
   return displayAUD(

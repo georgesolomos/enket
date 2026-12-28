@@ -47,9 +47,11 @@ type Input = z.output<typeof request>
 // Hundredths of kWh/kW/day. Same public Adelaide series as the city CSV.
 const sun = [631, 580, 466, 337, 240, 195, 215, 285, 393, 495, 569, 641]
 export const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-// Sizes to 0.01 kW × generation to 0.01 × shares to 0.01. Include both
-// denominators so 95% each way and the inverse refill are exact.
-// The last factor preserves whole percentage discounts on exact costs.
+/**
+ * Integer units per AC kWh. Preserve hundredths in sizes, generation and
+ * shares, then both directions of the 361/400 round trip and percentage
+ * discounts without intermediate rounding.
+ */
 export const kWh = 1_000_000n * 361n * 400n * 100n
 export const winterMiddayKW = 4.7
 const eveningDemand = 8n * kWh
@@ -60,12 +62,18 @@ export const min = (a: bigint, b: bigint) => (a < b ? a : b)
 const positive = (a: bigint) => (a > 0n ? a : 0n)
 /** AC input needed for a given AC output at 95% efficiency each way, in scaled kWh. */
 export const inputFor = (delivered: bigint) => (delivered * 400n) / 361n
+/** AC energy delivered after charging and discharging, in scaled kWh. */
 export const outputFor = (input: bigint) => (input * 361n) / 400n
+/** Convert a scaled energy total to mean daily kWh over a positive day count. */
 export const quantity = (value: bigint, count: number) => displayAUD(value, kWh * BigInt(count), 12)
 /** Format an exact cost as decimal AUD, optionally averaged over a positive day count. */
 export const aud = (value: bigint, count = 1) =>
   displayAUD(value, kWh * scale * 10n * BigInt(count), 12)
 
+/**
+ * Apply example sizes only for installed systems. A default strategy can
+ * model conditional actions but cannot grant consent or site permission.
+ */
 export function example(input: Input) {
   const solarKW = input.home.solar ? (input.home.solarKW ?? 10) : 0
   const usableKWh = input.home.battery ? (input.home.usableKWh ?? 32) : 0
@@ -104,8 +112,9 @@ function offeredForSale(settings: Settings, available: bigint) {
 
 /**
  * Model one repeating day in the zero-based month. Reserve solar for evening
- * and overnight demand before offering surplus. Only stored solar can be sold.
+ * and overnight demand before offering surplus. Grid refills serve the home only.
  * All energy quantities use the integer kWh scale. Power inputs are in kW.
+ * sharedSaleSlots counts half-hours sharing the inverter with evening load.
  */
 export function household(
   settings: ReturnType<typeof example>,
@@ -168,12 +177,15 @@ export const hourlyHouse = (f: Day) => f.midday / 4n
 
 // Local half hours from 10:00 to 16:00. The tariff determines which
 // slots share an allowance and which still incur a purchase.
-export function middaySlot(f: Day, slot: number) {
-  if (slot >= 22 && slot < 30) return { house: f.midday / 8n, room: f.room / 8n }
-  const room = slot < 22 ? f.tenTo11Room : f.shoulderRoom - f.tenTo11Room
+export function middaySlot(sample: Day, slot: number) {
+  if (slot >= 22 && slot < 30) return { house: sample.midday / 8n, room: sample.room / 8n }
+  const room = slot < 22 ? sample.tenTo11Room : sample.shoulderRoom - sample.tenTo11Room
   return { house: 0n, room: room / 2n }
 }
 
+/**
+ * Multiply scaled AC energy by a validated AUD/kWh rate without the import uplift.
+ */
 export function creditFor(direct: bigint, price: string) {
   return direct * priceUnits(price)! * 10n
 }
@@ -207,8 +219,11 @@ export function firstTier(limit: bigint, house: bigint, opportunity: bigint) {
   return { freeHouse, freeCharge: min(opportunity, limit - freeHouse) }
 }
 
-// All arguments use the same integer energy unit. House imports take
-// precedence. An excess price cannot be inferred from a fair-use threshold.
+/**
+ * Allocate the tier to household imports before battery charging. All
+ * quantities use the same integer energy scale. Hold positive demand
+ * without a known allowance or when the excess price is unknown.
+ */
 export function sharedWindow(
   free: boolean,
   limit: bigint | null,

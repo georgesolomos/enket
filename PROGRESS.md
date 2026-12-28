@@ -1,12 +1,10 @@
 # Enket checkpoint · 28 December 2026
 
-**P9 engineering quality stage 5 is complete.** Schedule checks, eligibility, physical dispatch, independent settlement and [private report validation](src/report/files.ts) now have separate steps. A household can still inspect energy flows when a daily cap prevents bill settlement.
+**P9 step 6 is active. The [engineering quality milestone](ROADMAP.md#p9-engineering-quality) is complete.** In the [battery-only example](test/plan-comparison.md#why-the-winter-choice-changes), Balanced still favours 704475 and Set and forget favours 704473. [Paid refills](src/home/day.ts) must beat buying later after losses. A [solar-only credit](src/home/season.test.ts) still survives missing import prices while the annual comparison stays unavailable. No tariff, eligibility, offer selection or public result change.
 
 ## Next steps
 
-**Finish [quality stage 6](ROADMAP.md#p9-engineering-quality)** by reviewing the public contracts in [engine.ts](src/engine.ts), explaining remaining complexity and checking the final comparison baseline. Resume P9 step 6 once verified.
-
-**After the quality milestone, resume P9 step 6.** Which version of each plan should I inspect first? Start with [per-version matches](src/home/filters.ts) and a colocated case for grouping matching recurring versions by reviewed membership. Check the result through the [four first visits](test/integration/home/first-visit.test.ts). Prefer general supply on Unsure, preserve the Free 4 strategy reversal and keep the exact reference separate. Only Free 4 has automatic suggestions today. Compare with the [prototype selection](design/README.md#why-these-plans-appear-by-default) before adding kept versions, stars, other filters and action-based suggestions. See the [remaining gaps](test/plan-comparison.md#p9-household-api-mapping).
+**P9 step 6** · Which version of each plan should I inspect first? Start with [per-version matches](src/home/filters.ts) and a colocated case for grouping matching recurring versions by reviewed membership. Check the result through the [four first visits](test/integration/home/first-visit.test.ts). Prefer general supply on Unsure, preserve the Free 4 strategy reversal and keep the exact reference separate. Only Free 4 has automatic suggestions today. Compare with the [prototype selection](design/README.md#why-these-plans-appear-by-default) before adding kept versions, stars, other filters and action-based suggestions. See the [remaining gaps](test/plan-comparison.md#p9-household-api-mapping).
 
 Then check comparable picks and reachable export crossovers, including the 10.29 kWh summer switch between SolarMax and Battery Rewards. [Try another network](audit/p9-classification.md#what-carries-nationwide) with different clock or boundary conventions before fixing the regional format. See [delivery order and exit criteria](ROADMAP.md#p9-delivery-order). P9 remains open.
 
@@ -40,8 +38,14 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Engineering quality verification
 
-After `2f5cc46`, the advisory report shows no production functions above 20 or nested ternary findings. No pricing or access rule changed. Keep settlement and replay independent. The eight worked examples and CSV matched `f48ef38` byte for byte.
+The [survey](audit/p9-readability.md) and guidance landed in `adcbee2`, seasonal pricing in `ea76fa9`, daily pricing and access in `f8424ad`, catalogue admission in `2f5cc46` and trace and report checks in `55b6fc7`. The closing pass checked all 16 [engine exports](src/engine.ts) for JSDoc, clarified the timing and energy contracts and separated date applicability from window duration.
 
-Node 26.15.1 passed `check`, coverage and all 1,068 tests in Adelaide, New York and UTC with seed 47. The sandboxed Chromium worker matched Node including 140 household comparisons. Two catalogues and all [240 comparisons](audit/p9-readability.md#comparison-baseline) matched `f48ef38` byte for byte. Discovery, national counts, matrix, frozen study, historical join and expanded SA replay passed. Coverage reached 99.20% lines and 97.27% branches. The seven-offer projection, discovery summary, retailer register, components, timed and export rehearsals, windows, eligibility, interpretation and readiness also passed.
+On the closing tree, [review:readability](TESTING.md#readability-review) reported zero functions above 20 and zero nested ternary findings in production, down from 35 and 42 at `f48ef38`. The [retained decisions](ROADMAP.md#p9-engineering-quality) still require judgment. No new CI limits. Existing integration suites protect catalogue admission, dispatch and settlement, worker rejection and report replay. The independent [season test](src/home/season.test.ts) covers the credit without priced purchases.
 
-> Continue Enket P9 engineering quality stage 6. Verify the public contracts in src/engine.ts and close the quality milestone.
+Both complete catalogues and [240 household comparisons](audit/p9-readability.md#comparison-baseline) matched `f48ef38` byte for byte. The eight portable [worked examples](README.md#worked-examples) and CSV also matched, including a separate mixed report and replay with held and excluded results.
+
+Node 26.15.1 passed `check`, coverage (99.20% lines and 97.27% branches) and all 1,068 tests in Adelaide, New York and UTC with seed 47. Chromium ran outside the command sandbox with browser sandboxing enabled. Worker parity passed, including 140 household comparisons, both Adelaide clock changes, dispatch, settlement, file replay and CSV.
+
+[Private replays](TESTING.md#private-replays) passed for discovery, national counts, matrix, frozen study, nine historical matches and 90 expanded outcomes. The seven-offer projection, discovery summary, retailer register, interpretation, eligibility, readiness, components, timed imports, exports, windows and offline snapshot checks passed during this milestone. The portable suite leaves CLI orchestration and some defensive paths uncovered. No live refresh, prototype changes or page checks, manual visual review, hosted CI or deployment.
+
+> Continue Enket P9 step 6. Start with a grouping test beside src/home/filters.ts for reviewed plan membership and keep the exact current plan separate.

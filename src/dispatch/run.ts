@@ -110,8 +110,8 @@ function checkAllowances(schedule: Schedule, terms: OpportunityTerms, issues: st
 
 /**
  * Derive meter flows for one policy using only the current interval and
- * carried state. An unresolved daily cap can support a physical trace
- * while withholding a bill. A different final charge needs a terminal value.
+ * carried state. A known daily cap can constrain the physical trace
+ * without establishing a bill. A different final charge needs a terminal value.
  */
 export function dispatch(
   offer: NormalisedOffer,

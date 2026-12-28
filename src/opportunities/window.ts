@@ -6,28 +6,34 @@ import type { Band } from '../interpret/bands.ts'
 type Clock = 'AEST' | 'LOCAL'
 const valid = z.iso.date()
 
-// A single contiguous opportunity on one contract date. No expansion of
-// expired absolute dates into annual seasons or joining disjoint windows.
+function coversDate(band: Band, date: string, monthDay: string, exporting: boolean) {
+  const { startDate: from, endDate: through } = band
+  if (!from || !through) return exporting && from === undefined && through === undefined
+  if (valid.safeParse('2000-' + from).success && valid.safeParse('2000-' + through).success)
+    return inSeason({ from, through }, monthDay)
+  // Absolute feed-in dates expire. Never expand them into a repeating season.
+  return (
+    exporting &&
+    valid.safeParse(from).success &&
+    valid.safeParse(through).success &&
+    from <= date &&
+    date <= through
+  )
+}
+
+/**
+ * Resolve one contiguous opportunity on the contract date. Convert the
+ * source end-minute convention to a half-open range before testing duration.
+ */
 export function onDate(
   band: Band,
   date: string,
   end: 'inclusive' | 'exclusive',
   exporting: boolean,
 ) {
-  const { startDate: from, endDate: through, windows } = band
   const { day, monthDay } = civilDay(date)
-  if (from && through) {
-    if (valid.safeParse('2000-' + from).success && valid.safeParse('2000-' + through).success) {
-      if (!inSeason({ from, through }, monthDay)) return null
-    } else if (
-      !exporting ||
-      !valid.safeParse(from).success ||
-      !valid.safeParse(through).success ||
-      date < from ||
-      date > through
-    )
-      return null
-  } else if (!exporting || from !== undefined || through !== undefined) return null
+  if (!coversDate(band, date, monthDay, exporting)) return null
+  const { windows } = band
   if (windows?.length !== 1) return null
   const w = windows[0]!
   if (!w.days.includes(weekdays[day - 1]!)) return null
@@ -41,8 +47,10 @@ function localTime(at: number, zone: string) {
   return iso(at + span!.offset).slice(0, 16)
 }
 
-// Intersect real instants with civil minutes, including both occurrences
-// of a repeated hour. A split interval needs a different hardware model.
+/**
+ * Intersect real instants with contract minutes, including both occurrences
+ * of a repeated hour. Return null for a missing or disjoint interval.
+ */
 export function timingFor(
   date: string,
   clock: Clock,
@@ -71,8 +79,10 @@ export function timingFor(
   }
 }
 
-// At the hardware ceiling, direct consumption or existing PV comes first.
-// This is one independent day's volume experiment, never a money ledger.
+/**
+ * Allocate whole Wh at the hardware ceiling. Household use or existing PV
+ * has priority over the battery. This example does not price either tier.
+ */
 export function splitDaily(dailyWh: number, existingWh: number, batteryWh: number) {
   const firstExisting = Math.min(dailyWh, existingWh)
   const firstBattery = Math.min(dailyWh - firstExisting, batteryWh)

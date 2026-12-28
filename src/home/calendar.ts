@@ -4,7 +4,7 @@ import type { DatedVersion } from './catalogue.ts'
 
 export const zone = 'Australia/Adelaide'
 
-// Recurring examples check credit applicability on the local decision date.
+/** Adelaide calendar date for checking recurring credits at a Unix instant in ms. */
 export function decisionDate(at: number) {
   const parts = new Intl.DateTimeFormat('en-AU', {
     timeZone: zone,
@@ -15,21 +15,23 @@ export function decisionDate(at: number) {
   return ['year', 'month', 'day'].map((k) => parts.find((p) => p.type === k)!.value).join('-')
 }
 
-// Dated actions need a whole contract day within the revision. Resolve
-// its real instants before locating the timer on the household clock.
+/**
+ * Convert the contract timer to Adelaide time. Return null unless the full
+ * contract day lies within this revision, including on daylight saving dates.
+ */
 export function localWindow(
-  v: Pick<DatedVersion, 'effectiveFrom' | 'effectiveTo'>,
+  revision: Pick<DatedVersion, 'effectiveFrom' | 'effectiveTo'>,
   date: string,
-  w: { clock: 'LOCAL' | 'AEST'; from: string; until: string },
+  window: { clock: 'LOCAL' | 'AEST'; from: string; until: string },
 ) {
-  const timing = timingFor(date, w.clock, zone, {
-    startMinute: minuteOfDay(w.from),
-    endMinute: minuteOfDay(w.until),
+  const timing = timingFor(date, window.clock, zone, {
+    startMinute: minuteOfDay(window.from),
+    endMinute: minuteOfDay(window.until),
   })
   if (
     !timing ||
-    Date.parse(timing.dayStart) < Date.parse(v.effectiveFrom) ||
-    (v.effectiveTo && Date.parse(timing.nextDayStart) > Date.parse(v.effectiveTo))
+    Date.parse(timing.dayStart) < Date.parse(revision.effectiveFrom) ||
+    (revision.effectiveTo && Date.parse(timing.nextDayStart) > Date.parse(revision.effectiveTo))
   )
     return null
   return { from: timing.localStart.slice(11), until: timing.localEnd.slice(11) }

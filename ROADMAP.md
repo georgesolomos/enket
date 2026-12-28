@@ -31,11 +31,11 @@ Give every window revision in the [SA study](audit/sapn/study.md) an explained o
    - Apply the daily pattern to remaining standing and separately reviewed market variants where the same assumptions hold.
    - Compare EASYEV's covered sale slots, then [AGL's linked refill and sale](audit/sapn/study.md#free-charging-or-keeping-solar-for-evening-exports) with both conflicting and usable evidence, then Origin's longer refill and disputed export terms. Avoid double counting energy.
    - Complete seasonal and home-business variants. Use the eight [Flow sensitivities](audit/p9-classification.md#sale-timing-and-competing-uses-of-solar--15) for existing-plan and access explanations, preserving closures, vetoes and missing terms.
-6. **Validate the API and regional assumptions.** Complete the [engineering quality milestone](#p9-engineering-quality) before extending selection. Test the expanded results against the four journeys. Try a second network with a different clock or boundary convention before settling the regional format.
+6. **Validate the API and regional assumptions.** Resume selection with reviewed plan grouping after the [engineering quality milestone](#p9-engineering-quality). Test the expanded results against the four journeys. Try a second network with a different clock or boundary convention before settling the regional format.
 
 #### P9 engineering quality
 
-Pause step 6 after exact references and per-version filters. Before adding grouping and recommendations, make it easy to trace why a household can compare two plans or must wait for better evidence. Keep prices, admissions, selections and public results unchanged throughout. The earlier [engine refactor](#p9-household-engine-refactor) separated responsibilities across files. This pass addresses decisions inside functions.
+**Complete.** This pass followed the exact reference and per-version filters. It preserved the version 30 household results. The earlier [engine refactor](#p9-household-engine-refactor) separated responsibilities across files. This review focused on tracing decisions inside functions. Keep the [readability guidance](AGENTS.md#readability) for subsequent work.
 
 1. **Audit production code.** Record the [baseline and review priorities](audit/p9-readability.md) for branching, repeated decisions and missing documentation.
 2. **Set review guidance.** Use [readability conventions](AGENTS.md#readability) and an [advisory report](TESTING.md#readability-review). Prefer clear domain rules to numerical targets.
@@ -45,7 +45,7 @@ Pause step 6 after exact references and per-version filters. Before adding group
 6. **Review the whole change.** Check JSDoc at public boundaries, explain any complex decisions retained and rerun the [comparison baseline](audit/p9-readability.md#comparison-baseline). A reader should be able to trace a changed choice and a withheld amount without reconstructing the tariff from tests.
 7. **Resume step 6** with reviewed plan grouping and the [four household journeys](test/plan-comparison.md#p9-household-api-mapping).
 
-Commit independently reviewable changes with [relevant checks](TESTING.md#running-the-checks) and checkpoint updates. Resolve differences in outcomes before moving on. Keep any rule correction separate.
+**What remains together.** Keep the [catalogue checks](src/ingest/catalogue.ts) for revision identity, circuit and applicable review close to the product routing. A wrong route could apply a benefit to the wrong version. Keep [daily schedule checks](src/ingest/daily.ts) in evidence order so a partial listing cannot inherit an allowance. The [dispatch loop](src/dispatch/flows.ts) keeps competing flows in one place to show how they share inverter limits and stored energy. [Settlement](src/billing/bill.ts) and [report validation](src/report/files.ts) still check the resulting readings and references independently. Review these decisions when adding a branch, even when the advisory report is clean.
 
 #### P9 household engine refactor
 

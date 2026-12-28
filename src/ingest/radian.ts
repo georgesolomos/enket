@@ -41,18 +41,20 @@ type Contract = Detail['electricityContract']
 function validSchedule(contract: Contract, terms: ReturnType<typeof interpret>) {
   const { bands, basis, issues } = terms.imports
   const period = contract.tariffPeriod[0]!
-  return !(
-    contract['eligibility'] !== undefined ||
-    terms.vpp.participation !== 'not-indicated' ||
-    terms.clock !== 'LOCAL' ||
-    contract.tariffPeriod.length !== 1 ||
-    period['timeZone'] !== undefined ||
-    period['singleRate'] !== undefined ||
-    period['demandCharges'] !== undefined ||
-    basis !== 'published' ||
-    issues.length ||
-    bands.length !== 4 ||
-    bands.some((b) => b.period !== 'P1D' || b.startDate !== '08-01' || b.endDate !== '07-31')
+  return (
+    contract['eligibility'] === undefined &&
+    terms.vpp.participation === 'not-indicated' &&
+    terms.clock === 'LOCAL' &&
+    contract.tariffPeriod.length === 1 &&
+    period['timeZone'] === undefined &&
+    period['singleRate'] === undefined &&
+    period['demandCharges'] === undefined &&
+    basis === 'published' &&
+    issues.length === 0 &&
+    bands.length === 4 &&
+    bands.every(
+      (band) => band.period === 'P1D' && band.startDate === '08-01' && band.endDate === '07-31',
+    )
   )
 }
 

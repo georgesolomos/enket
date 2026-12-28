@@ -9,23 +9,23 @@ type Reason = 'usage' | 'circuit' | 'equipment-excluded' | 'no-solar-or-battery-
 
 // Use the verified general import model. Neither a timed export credit nor
 // the price on a separate hot-water circuit changes it.
-function usageType(v: Offer): Exclude<Query['usage'], 'any'> {
-  const single = 'usage' in v ? v.usage === 'SINGLE_RATE' : fixedSingleRate(v.family)
+function usageType(offer: Offer): Exclude<Query['usage'], 'any'> {
+  const single = 'usage' in offer ? offer.usage === 'SINGLE_RATE' : fixedSingleRate(offer.family)
   return single ? 'single-rate' : 'time-of-use'
 }
 
-function screen(q: Query, { facts, exclusions }: Row['result']) {
+function screen(request: Query, { facts, exclusions }: Row['result']) {
   const usage = usageType(facts)
   const controlledLoad = 'controlledLoad' in facts ? facts.controlledLoad : null
   const reasons: Reason[] = []
-  if (q.usage !== 'any' && usage !== q.usage) reasons.push('usage')
+  if (request.usage !== 'any' && usage !== request.usage) reasons.push('usage')
   // The quote covers general use only. No separate terms were supplied.
-  if (q.circuit !== 'unsure' && (controlledLoad === true) !== (q.circuit === 'yes'))
+  if (request.circuit !== 'unsure' && (controlledLoad === true) !== (request.circuit === 'yes'))
     reasons.push('circuit')
   if (exclusions.length) reasons.push('equipment-excluded')
   // The prototype omits Battery Earner without either system. Its actual
   // access conditions remain unresolved, even when the plan is pinned.
-  if (facts.family === 'origin' && !q.home.solar && !q.home.battery)
+  if (facts.family === 'origin' && !request.home.solar && !request.home.battery)
     reasons.push('no-solar-or-battery-action')
   return { usage, controlledLoad, reasons }
 }
@@ -34,17 +34,17 @@ function screen(q: Query, { facts, exclusions }: Row['result']) {
  * Screen recurring versions by general import type, circuit and equipment.
  * Keep a reason for each omission. Matching does not establish eligibility.
  */
-export function filterOffers(q: Query, rows: Row[]) {
+export function filterOffers(request: Query, rows: Row[]) {
   const byKey: Record<string, ReturnType<typeof screen>> = {}
   const alternativeKeys: string[] = []
   const free4: Candidate[] = []
   for (const row of rows) {
     const { facts } = row.result
     const { key } = facts
-    const match = screen(q, row.result)
+    const match = screen(request, row.result)
     byKey[key] = match
     if (match.reasons.length) continue
-    if (key !== q.current) alternativeKeys.push(key)
+    if (key !== request.current) alternativeKeys.push(key)
     if (facts.family === 'free4')
       free4.push({
         key,
@@ -54,7 +54,7 @@ export function filterOffers(q: Query, rows: Row[]) {
       })
   }
   return {
-    filters: { usage: q.usage, circuit: q.circuit, byKey, alternativeKeys },
+    filters: { usage: request.usage, circuit: request.circuit, byKey, alternativeKeys },
     free4: suggest(free4),
   }
 }

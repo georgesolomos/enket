@@ -13,14 +13,20 @@ export const meterTrace = z.strictObject({
 
 export type MeterTrace = z.input<typeof meterTrace>
 
-// Accept only a schedule compiled in this process. Never deserialise a review or
-// report into a schedule. Each trace starts at the first instant of that schedule.
+/**
+ * Bill a complete meter trace in Wh starting at the first schedule instant.
+ * Use a schedule compiled in this process. A saved report cannot supply one.
+ */
 export function bill(schedule: Schedule, input: MeterTrace) {
   return settle(schedule, input).bill
 }
 
-// Dispatch values stored energy and reviewed components apply tax before
-// rounding. Keep exact numerators internal. Only the bill is JSON data.
+/**
+ * Settle meter flows independently of the battery controller. Keep exact
+ * cost numerators for terminal adjustments and tax before rounding. Only
+ * the bill is JSON data. Blocked components have no amount.
+ * @throws When readings do not cover the range or include disabled exports.
+ */
 export function settle(schedule: Schedule, input: MeterTrace) {
   const { intervalMinutes, importWh, exportWh, allocation } = meterTrace.parse(input)
   const start = Date.parse(schedule.start)

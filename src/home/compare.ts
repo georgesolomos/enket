@@ -34,8 +34,14 @@ function isDated(version: Version) {
  * while the exact current plan stays independent. Dated examples describe
  * specific days and cannot establish annual savings or permission to charge.
  *
- * @throws If catalogue or request validation fails. An unsupported postcode
- * returns a coverage result with no offers.
+ * A postcode outside the pilot yields unsupported coverage and no offers.
+ * @throws If catalogue or request validation fails.
+ * @example
+ * const comparison = compareHome(catalogue, {
+ *   at: '2026-12-26T05:17:00Z',
+ *   home: { postcode: '5000', solar: true, battery: true },
+ * })
+ * // The example assumes 10 kW solar and 32 kWh usable storage.
  */
 export function compareHome(source: Catalogue, input: HomeRequest) {
   const catalogue = catalogueSchema.parse(source)
