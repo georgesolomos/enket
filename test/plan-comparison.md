@@ -53,7 +53,9 @@ The [mixed household tests](integration/home/first-visit.test.ts) call [compareH
 
 [Evening boost](../src/home/README.md#evening-boost) leaves **7 plans across 11 versions** with both systems, even with stored sales declined. [Single rate](integration/home/filters.test.ts) narrows that to one Happy Hour version. The [other three homes](integration/home/first-visit.test.ts) clear the hidden filter and retain **6, 5 and 4 plans**. The same tests combine free hours, evening boost and the shortlist without losing the Free 4 pin or kept sibling.
 
-The VPP filter, curation, display sorting, name search, manual rates and chart results remain open. Keep the page checks for entry, pin placement, keyboard, focus, layout and chart interactions.
+[No VPP](../src/home/README.md#no-vpp) keeps **9 plans across 17 versions** with both systems, including both ZEROHERO circuits and the separate quote. [The other three visits](integration/home/first-visit.test.ts) clear the hidden filter. The two managed subscriptions stay outside recurring matches. [Synthetic VPP mentions](integration/home/filters.test.ts) put the pin and saved alternatives outside the matches while preserving the exact reference, savings, kept choice and stars.
+
+Curation, display sorting, name search, manual rates and chart results remain open. Keep the page checks for entry, pin placement, keyboard, focus, layout and chart interactions.
 
 ## Other scenario groups
 

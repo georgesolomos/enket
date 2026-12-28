@@ -12,6 +12,7 @@ type Reason =
   | 'not-shortlisted'
   | 'usage'
   | 'circuit'
+  | 'vpp-assumed-required'
   | 'no-free-hours'
   | 'uncertain-free-hours'
   | 'no-evening-boost'
@@ -82,11 +83,21 @@ function importFilters(request: Query, facts: Offer) {
   return { usage, controlledLoad, freeHours, reasons }
 }
 
+// The remaining recurring families reject VPP mentions at admission.
+// Silence cannot establish that the household may schedule its battery.
+function membership(facts: Offer) {
+  if (!('vpp' in facts)) return 'not-indicated'
+  return 'enrolment' in facts.vpp ? facts.vpp.enrolment : facts.vpp.participation
+}
+
 function screen(request: Query, result: Row['result'], stars: Set<string>) {
   const { facts, exclusions } = result
   const imports = importFilters(request, facts)
   const { reasons } = imports
   if (request.shortlistOnly && !stars.has(facts.key)) reasons.unshift('not-shortlisted')
+  const vppParticipation = membership(facts)
+  if (request.noVppOnly && vppParticipation === 'assumed-required')
+    reasons.push('vpp-assumed-required')
   const boost = eveningBoost(request, result)
   if (request.eveningBoostOnly && boost !== 'higher')
     reasons.push(boost === 'uncertain' ? 'uncertain-evening-boost' : 'no-evening-boost')
@@ -95,7 +106,7 @@ function screen(request: Query, result: Row['result'], stars: Set<string>) {
   // access conditions remain unresolved, even when the plan is pinned.
   if (facts.family === 'origin' && !request.home.solar && !request.home.battery)
     reasons.push('no-solar-or-battery-action')
-  return { ...imports, eveningBoost: boost }
+  return { ...imports, vppParticipation, eveningBoost: boost }
 }
 
 // The pilot selection declares product membership. Flow also uses the same
@@ -173,8 +184,9 @@ function groupVersions(screened: Screened, kept: Set<string>) {
  * precedence only while it matches. Stars limit matches only in shortlist
  * mode. Free hours require a listed window, even for unpriced plans.
  * Evening boost compares the first listed evening credit with daytime
- * before storage losses. Only homes with both systems can apply that
- * filter. Filters leave the exact reference, prices and eligibility intact.
+ * before storage losses. No VPP screens presumed membership requirements
+ * independently of owner consent. Both filters need solar and a battery.
+ * Filters leave the exact reference, prices and eligibility intact.
  *
  * Keep automatic choices separate, including every exact Free 4 cost tie.
  * @throws If more than one active version of the same plan is kept.
@@ -182,11 +194,12 @@ function groupVersions(screened: Screened, kept: Set<string>) {
 export function filterOffers(request: Query, rows: Row[]) {
   const kept = new Set(request.keptKeys)
   const stars = new Set(request.starredKeys)
-  // The prototype clears this control when either system is removed.
-  // A hidden filter must not narrow the household's alternatives.
-  const eveningBoostOnly = request.eveningBoostOnly && request.home.solar && request.home.battery
+  // The prototype clears both hidden controls when either system is removed.
+  const both = request.home.solar && request.home.battery
+  const eveningBoostOnly = both && request.eveningBoostOnly
+  const noVppOnly = both && request.noVppOnly
   const { byKey, alternativeKeys, screened } = screenVersions(
-    { ...request, eveningBoostOnly },
+    { ...request, eveningBoostOnly, noVppOnly },
     rows,
     stars,
   )
@@ -205,6 +218,7 @@ export function filterOffers(request: Query, rows: Row[]) {
     filters: {
       usage,
       circuit,
+      noVppOnly,
       freeHoursOnly,
       eveningBoostOnly,
       shortlistOnly,

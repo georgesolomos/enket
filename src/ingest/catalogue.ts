@@ -1,4 +1,5 @@
 import { extract, zero, type Band } from '../interpret/bands.ts'
+import { interpret } from '../interpret/rules.ts'
 import {
   catalogue,
   subscription,
@@ -361,6 +362,7 @@ function projectRecurring(
     family,
     controlledLoad,
     fairUseExampleKWh,
+    vpp: { participation: interpret(detail).vpp.participation },
     purchases: purchases(observation, family),
     ...resolveCredits(observation, active),
   }

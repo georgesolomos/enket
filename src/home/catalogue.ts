@@ -67,9 +67,13 @@ const identity = z.strictObject({
   effectiveTo: instant.nullable(),
   supplyAUD: price.nullable(),
 })
+const listedVpp = z.strictObject({
+  participation: z.enum(['not-indicated', 'optional', 'assumed-required']),
+})
 const fixed = identity
   .extend({
     family: z.enum(['free4', 'anytime']),
+    vpp: listedVpp,
     controlledLoad: z.boolean(),
     purchases: purchases.nullable(),
     fairUseExampleKWh: z.literal(24).nullable(),
@@ -101,6 +105,7 @@ const requires = z.tuple([z.literal('solar'), z.literal('battery'), z.literal('s
 const adjusted = identity
   .extend({
     family: z.enum(['flow-4free', 'happy-hour']),
+    vpp: listedVpp,
     controlledLoad: z.literal(false),
     fairUseExampleKWh: z.null(),
     purchases: z.null(),
@@ -1146,7 +1151,7 @@ const version = z
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
-export const release = { schema: 'home-34', rulesId: 'adelaide-34', version: 34 } as const
+export const release = { schema: 'home-35', rulesId: 'adelaide-35', version: 35 } as const
 export const catalogue = z
   .strictObject({
     schema: z.literal(release.schema),

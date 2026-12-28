@@ -100,6 +100,7 @@ describe('First-visit plans and versions', () => {
       assert.equal(circuit, 'unsure')
       assert.equal(result.filters.freeHoursOnly, false)
       assert.equal(result.filters.eveningBoostOnly, false)
+      assert.equal(result.filters.noVppOnly, false)
       const rows = new Map(
         [...Object.values(result.versions), result.quote!].map((row) => [row.facts.key, row]),
       )
@@ -131,6 +132,34 @@ describe('First-visit plans and versions', () => {
         byKey[zero.facts.key]?.reasons,
         solar && battery ? [] : ['equipment-excluded'],
       )
+    })
+
+    it(name + ' · No VPP keeps unconfirmed plans visible and leaves control undecided', () => {
+      const result = compareHome(
+        mixedCatalogue(),
+        createRequest({ home: { solar, battery }, noVppOnly: true }),
+      )
+      const { noVppOnly, groups, byKey } = result.filters
+      assert.equal(noVppOnly, solar && battery)
+      assert.deepEqual(
+        Object.fromEntries(groups.map((g) => [g.plan, g.matchingKeys.length])),
+        expected,
+      )
+      assert.equal(result.assumptions.vpp, 'ask')
+      assert.equal(result.assumptions.retailerControl, 'ask')
+      for (const id of ['GLO1127666MRE2@EME', 'GLO1127667MRE2@EME']) {
+        const row = versionFor(result, id)
+        assert.equal(byKey[row.facts.key]?.vppParticipation, 'optional')
+        assert.equal(row.retailerControlPermission, 'unknown')
+      }
+      assert.equal(byKey[result.quote!.facts.key]?.vppParticipation, 'separate')
+      assert.equal(byKey[versionFor(result, one).facts.key]?.vppParticipation, 'not-indicated')
+      for (const row of Object.values(result.versions)) {
+        if (!('status' in row)) continue
+        assert.equal(row.facts.vpp.participation, 'required')
+        assert.equal(byKey[row.facts.key], undefined)
+        assert.ok(row.ownerQuestions.includes('vpp'))
+      }
     })
 
     it(name + ' · listed hours remain searchable with grid charging declined', () => {

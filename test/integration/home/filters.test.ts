@@ -7,8 +7,8 @@ import { at, createRequest } from '../../fixtures/home.ts'
 import { aglRewards } from '../../fixtures/offers/agl-rewards.ts'
 import { flowEV, flowVersions } from '../../fixtures/offers/flow.ts'
 import { origin } from '../../fixtures/offers/origin.ts'
-import { createCatalogue } from '../../fixtures/catalogue.ts'
-import { anytime, pilot, versions } from '../../fixtures/pilot.ts'
+import { createCatalogue, input } from '../../fixtures/catalogue.ts'
+import { anytime, createCorrection, pilot, versions } from '../../fixtures/pilot.ts'
 import { versionFor } from '../../helpers/comparison.ts'
 
 const one = 'OVO704473MRE26@EME'
@@ -21,6 +21,54 @@ function alternatives(r: ReturnType<typeof compareHome>) {
     .map((key) => (key === r.quote?.facts.key ? key : r.versions[key]!.facts.planId))
     .sort()
 }
+
+describe('No VPP with synthetic listing changes', () => {
+  it('keeps an exact pin and restores a saved version when the membership filter clears', () => {
+    const [flat, , timedRate] = versions()
+    const [, flow] = flowVersions()
+    flat.displayName += ' VPP'
+    timedRate.displayName += ' VPP'
+    flow.electricityContract.variation = 'You must join our virtual power plant.'
+    const quote = aglRewards()
+    const catalogue = buildCatalogue(
+      at,
+      [flat, timedRate, flow].map(input),
+      [createCorrection()],
+      quote,
+    )
+    const first = compareHome(catalogue, createRequest())
+    const current = versionFor(first, one).facts.key
+    const kept = versionFor(first, topUp).facts.key
+    const adjusted = versionFor(first, timed).facts.key
+    const saved = createRequest({
+      current,
+      keptKeys: [kept],
+      starredKeys: [kept, adjusted, quote.key],
+      shortlistOnly: true,
+    })
+    const filtered = compareHome(catalogue, { ...saved, noVppOnly: true })
+    assert.deepEqual(filtered.filters.groupedAlternativeKeys, [quote.key])
+    assert.deepEqual(filtered.filters.byKey[current]?.reasons, [
+      'not-shortlisted',
+      'vpp-assumed-required',
+    ])
+    for (const key of [kept, adjusted])
+      assert.deepEqual(filtered.filters.byKey[key]?.reasons, ['vpp-assumed-required'])
+    assert.deepEqual(filtered.filters.retained, [
+      { key: kept, kept: true, starred: true, status: 'outside-filters' },
+      { key: adjusted, kept: false, starred: true, status: 'outside-filters' },
+      { key: quote.key, kept: false, starred: true, status: 'matching' },
+    ])
+    assert.equal(filtered.reference?.key, current)
+    assert.equal(filtered.reference.status, 'indicative')
+    assert.ok(kept in filtered.reference.savingsAUD)
+
+    const restored = compareHome(catalogue, saved)
+    assert.deepEqual(restored.filters.groupedAlternativeKeys, [kept, adjusted, quote.key])
+    assert.equal(restored.filters.groups[0]?.keptKey, kept)
+    assert.deepEqual(restored.reference, filtered.reference)
+  })
+})
 
 describe('General import rates and controlled load', () => {
   it('keeps identically titled Flow EV offers apart from their standard counterparts', () => {
@@ -64,6 +112,7 @@ describe('General import rates and controlled load', () => {
     assert.deepEqual(first.filters.byKey[flat.facts.key], {
       usage: 'single-rate',
       controlledLoad: false,
+      vppParticipation: 'not-indicated',
       freeHours: 'absent',
       eveningBoost: 'higher',
       reasons: ['usage'],
@@ -120,6 +169,7 @@ describe('General import rates and controlled load', () => {
     assert.deepEqual(r.filters.byKey[r.quote!.facts.key], {
       usage: 'time-of-use',
       controlledLoad: null,
+      vppParticipation: 'separate',
       freeHours: 'absent',
       eveningBoost: 'higher',
       reasons: ['circuit'],

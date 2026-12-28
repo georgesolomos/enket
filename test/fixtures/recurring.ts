@@ -6,6 +6,7 @@ type Fixed = Extract<Offer, { family: 'free4' | 'anytime' }>
 export function freeWindow(overrides: Partial<Fixed> = {}): Fixed {
   return {
     family: 'free4',
+    vpp: { participation: 'not-indicated' },
     key: 'a'.repeat(64),
     planId: 'TEST1@EME',
     endpoint: 'example',

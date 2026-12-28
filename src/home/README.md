@@ -11,7 +11,7 @@ Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [p
 
 ## Compatibility
 
-Use `home-34` with `adelaide-34` rules for result version 34. Version 33 lacks the [evening boost filter](#evening-boost) and its per-version comparison. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, branch on `exampleKind` before reading `datedExamples`. The `charging` and `surplus` objects retain their named examples. Only `timer` uses an array. [Linked sales](#keeping-or-selling-morning-solar) use `datedExamples.june`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
+Use `home-35` with `adelaide-35` rules for result version 35. Version 34 lacks [No VPP](#no-vpp) and the membership classification on Free 4, Future X and recurring Flow versions. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, branch on `exampleKind` before reading `datedExamples`. The `charging` and `surplus` objects retain their named examples. Only `timer` uses an array. [Linked sales](#keeping-or-selling-morning-solar) use `datedExamples.june`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
 
 Run the [portable household tests](../../test/integration/home) with `mise exec -- node --test test/integration/ingest/catalogue.test.ts "src/home/*.test.ts" "test/integration/home/*.test.ts"`. To compare the Free 4 example before and after the test correction, run from the repository root.
 
@@ -35,7 +35,7 @@ JS
 
 [Filters](filters.ts) use the [verified general import model](../ingest/catalogue.ts) even when prices are incomplete. Free 4 with one paid rate still has timed free hours. Both Origin circuit variants have timed general imports. With both systems in 5000, **Single rate** returns Future X Anytime, AGL Standing Offer and Happy Hour FP11199047MRE2@EME. The last has timed export credits and unpriced adjusted imports. Select controlled load Yes as well and no recurring option matches. The area still has coverage.
 
-Read `filters.usage` and `filters.circuit` for the active choices. `filters.byKey[key]` reports the actual `usage`, `controlledLoad`, `freeHours`, `eveningBoost` and all reasons a recurring version or quote falls outside the selection. An empty `reasons` array means a match. Dated examples and subscriptions stay in `versions` outside this selection.
+Read `filters.usage` and `filters.circuit` for the active choices. `filters.byKey[key]` reports the actual `usage`, `controlledLoad`, `freeHours`, `eveningBoost`, `vppParticipation` and all reasons a recurring version or quote falls outside the selection. An empty `reasons` array means a match. Dated examples and subscriptions stay in `versions` outside this selection.
 
 | Reason | What to explain |
 | --- | --- |
@@ -44,6 +44,7 @@ Read `filters.usage` and `filters.circuit` for the active choices. `filters.byKe
 | `circuit` | The circuit differs. Only the AGL quote reports `controlledLoad: null`. It describes general use and matches No or Unsure. Check separate terms for Yes. |
 | `no-free-hours` | The general import schedule has no free window. |
 | `uncertain-free-hours` | Check the hours with the retailer. The evidence cannot establish a free window or rule one out. |
+| `vpp-assumed-required` | A VPP mention remains unresolved or indicates compulsory membership. Check whether the household can take the plan without joining. |
 | `no-evening-boost` | The evening credit is equal to or below the daytime credit. |
 | `uncertain-evening-boost` | Check the prices, credit dates and selected incentive. At least one rate is unresolved. |
 | `equipment-excluded` | Read the exact row's `exclusions` for missing equipment. |
@@ -72,6 +73,17 @@ With both systems, [pin Origin Battery Earner and shortlist SolarMax and Battery
 A small increase may fail to cover [storage losses](sales.ts). Declining stored sales leaves these comparisons available. Check eligibility, export permission, reset rules and remaining volume before scheduling a sale.
 
 With the test credit correction, [pin Free 4 704473, keep and star 704475 and star SolarMax](../../test/integration/home/first-visit.test.ts). On the shortlist, free hours and evening boost together leave SolarMax. Switching off evening boost restores 704475. Both calls compare against the same 704473 and preserve the full savings map.
+
+### No VPP
+
+**Can I compare plans without joining a virtual power plant?** With solar and a battery, pass `noVppOnly: true` to screen out plans where Enket assumes participation is required. The filter starts off. Removing either system clears it. Read `filters.noVppOnly` for the active setting and `filters.byKey[key].vppParticipation` for the evidence even when the filter is off.
+
+- `optional` includes both [standard ZEROHERO circuits](#standard-zerohero). Sign-up requires a checkbox. Connection needs separate inverter details. You can schedule the battery yourself. The example excludes event income.
+- `separate` means the [Battery Rewards quote](#agl-battery-rewards) leaves enrolment to a separate decision. The household schedules exports.
+- `not-indicated` keeps the plan visible. The reviewed terms give no VPP indication. Confirm membership and control conditions before switching.
+- `assumed-required` follows the [VPP label rule](../../DECISIONS.md#uncertain-offers-and-control). An unexplained mention is enough to exclude the version under No VPP. [ENGIE's two subscriptions](#engie-battery-set--forget-extra) have confirmed requirements for registration and retailer control. They remain inspectable outside recurring matches even with the filter off.
+
+The filter leaves `vpp` and `retailerControl` preferences, permissions and reward eligibility unchanged. In a [synthetic test](../../test/integration/home/filters.test.ts), VPP labels put the Free 4 pin and saved sibling outside the filter. The quote still matches. Clearing No VPP with the same saved keys restores the sibling and keeps the full savings comparison against the original pin.
 
 ### Which version to inspect first
 

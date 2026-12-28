@@ -334,7 +334,32 @@ const pin = (planId) => {
 const heroPin = pin('GLO1127666MRE2@EME')
 const oneRate = pin('OVO704473MRE26@EME')
 const topUps = pin('OVO704475MRE26@EME')
+const labelled = versions()[2]
+labelled.displayName += ' VPP'
+const membership = createCatalogue(versions()[0], labelled)
+homeCases.push([
+  membership,
+  {
+    ...both,
+    noVppOnly: true,
+    current: membership.versions[0].key,
+    keptKeys: [membership.versions[1].key],
+    starredKeys: [membership.versions[1].key],
+  },
+])
 for (const request of [
+  {
+    ...independent,
+    noVppOnly: true,
+    current: oneRate,
+    keptKeys: [heroPin],
+    starredKeys: [heroPin, mixed.quote.key],
+    shortlistOnly: true,
+    eveningBoostOnly: true,
+  },
+  { ...batteryOnly, noVppOnly: true },
+  { ...both, home: { ...both.home, battery: false }, noVppOnly: true },
+  { ...batteryOnly, home: { ...batteryOnly.home, battery: false }, noVppOnly: true },
   { ...both, lookup: { endpoint: 'globird', planId: 'GLO1127666MRE2@EME' } },
   { ...both, current: heroPin, strategy: 'maximise-earnings' },
   { ...both, current: mixed.quote.key, strategy: 'maximise-earnings' },
@@ -416,7 +441,10 @@ const invalidTiers = structuredClone(mixed)
 invalidTiers.versions.find((v) => v.product === 'happy-hour').retailer.tailPeriod = 'P1D'
 const invalidUsage = structuredClone(mixed)
 invalidUsage.versions.find((v) => v.planId === 'FP11199047MRE2@EME').usage = 'TIME_OF_USE'
+const missingParticipation = structuredClone(mixed)
+delete missingParticipation.versions.find((v) => v.family === 'free4').vpp
 const invalidCases = [
+  missingParticipation,
   invalidUsage,
   invalidTrial,
   invalidTiers,
@@ -432,6 +460,7 @@ const invalidCases = [
 invalidCases.push([mixed, { ...both, keptKeys: ['OVO704475MRE26@EME'] }])
 invalidCases.push([mixed, { ...both, freeHoursOnly: 'false' }])
 invalidCases.push([mixed, { ...both, eveningBoostOnly: 'false' }])
+invalidCases.push([mixed, { ...both, noVppOnly: 'false' }])
 for (const args of invalidCases) assert.throws(() => compareHome(...args), { name: 'ZodError' })
 const missingTail = dailyOffer(dailyFixtures.covau)
 missingTail.electricityContract.tariffPeriod[0].timeOfUseRates[0].rates.pop()

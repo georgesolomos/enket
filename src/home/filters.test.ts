@@ -3,7 +3,7 @@ import { describe, it } from 'node:test'
 import { createRequest } from '../../test/fixtures/home.ts'
 import { aglRewards } from '../../test/fixtures/offers/agl-rewards.ts'
 import { freeWindow } from '../../test/fixtures/recurring.ts'
-import type { AdjustedVersion, OriginVersion } from './catalogue.ts'
+import type { AdjustedVersion, OriginVersion, ZeroheroVersion } from './catalogue.ts'
 import { request } from './day.ts'
 import { filterOffers } from './filters.ts'
 
@@ -35,6 +35,71 @@ function happyHour(key: string, usage: AdjustedVersion['usage'], options: { ev?:
   const directSolarRate = { price: facts.retailer.outsideAUDPerKWh }
   return { annual: null, winter: null, result: { facts, exclusions: [], directSolarRate } }
 }
+
+describe('No VPP', () => {
+  it('keeps optional membership despite a required checkbox and distinguishes separate enrolment', () => {
+    const hero: ZeroheroVersion = {
+      ...freeWindow({ key: other }),
+      family: 'zerohero',
+      endpoint: 'globird',
+      requires: ['solar', 'battery', 'smart-meter'],
+      vpp: {
+        participation: 'optional',
+        signUpCheckbox: 'required',
+        connection: 'separate-inverter-details',
+        selfScheduling: true,
+        eventCredit: 'excluded',
+      },
+      government: [],
+      fairUseExampleKWh: null,
+      purchases: null,
+      noonWindow: null,
+      lowImport: null,
+      retailer: {
+        basis: 'timed',
+        outsideAUDPerKWh: '0',
+        base: { from: '16:00', until: '23:00', audPerKWh: '0.02' },
+        inclusive: null,
+      },
+    }
+    const quote = aglRewards()
+    const rows = [hero, quote].map((facts) => ({
+      annual: null,
+      winter: null,
+      result: { facts, exclusions: [], directSolarRate: { price: null } },
+    }))
+    const query = request.parse(createRequest({ vpp: 'decline', retailerControl: 'decline' }))
+    assert.equal(filterOffers(query, rows).filters.noVppOnly, false)
+    const { filters } = filterOffers({ ...query, noVppOnly: true }, rows)
+    assert.equal(filters.noVppOnly, true)
+    assert.equal(filters.byKey[other]?.vppParticipation, 'optional')
+    assert.equal(filters.byKey[quote.key]?.vppParticipation, 'separate')
+    assert.deepEqual(filters.groupedAlternativeKeys, [other, quote.key])
+  })
+
+  it('screens an unexplained VPP label before selection and leaves silent terms unresolved', () => {
+    const labelled = row(other, 1n, 1n)
+    labelled.result.facts.vpp = { participation: 'assumed-required' }
+    const rows = [labelled, row(current, 2n, 2n)]
+    const query = request.parse(createRequest({ vpp: 'allow', keptKeys: [other] }))
+    assert.deepEqual(filterOffers(query, rows).free4.keys, [other])
+    const { filters, free4 } = filterOffers({ ...query, noVppOnly: true }, rows)
+    assert.equal(filters.byKey[other]?.vppParticipation, 'assumed-required')
+    assert.deepEqual(filters.byKey[other]?.reasons, ['vpp-assumed-required'])
+    assert.equal(filters.byKey[current]?.vppParticipation, 'not-indicated')
+    assert.deepEqual(filters.alternativeKeys, [current])
+    assert.deepEqual(free4.keys, [current])
+    assert.equal(filters.retained[0]?.status, 'outside-filters')
+    for (const home of [{ solar: false }, { battery: false }]) {
+      const changed = filterOffers(
+        { ...query, home: { ...query.home, ...home }, noVppOnly: true },
+        rows,
+      )
+      assert.equal(changed.filters.noVppOnly, false)
+      assert.equal(changed.filters.groups[0]?.inspectKey, other)
+    }
+  })
+})
 
 describe('Evening export boost', () => {
   for (const [label, daytime, evening, status, reasons] of [
@@ -287,6 +352,7 @@ describe('Free 4 selection within matching imports and circuits', () => {
     assert.deepEqual(r.filters.byKey[quote.key], {
       usage: 'time-of-use',
       controlledLoad: null,
+      vppParticipation: 'separate',
       freeHours: 'absent',
       eveningBoost: 'higher',
       reasons: ['usage', 'circuit', 'equipment-excluded'],

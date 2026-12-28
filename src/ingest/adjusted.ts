@@ -166,6 +166,7 @@ export function adjustedTerms(
     purchases: null,
     government: [],
     requires,
+    vpp: { participation: i.vpp.participation },
     importBasis: i.imports.basis === 'adjusted' ? 'adjusted' : 'unresolved',
     freeWindow: family === 'flow-4free' ? freeWindow(c, i.unverifiedTerms) : noFreeWindow(c),
     retailer: timedRetailer(c, i.exports.basis === 'published', order),
