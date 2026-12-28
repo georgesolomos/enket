@@ -146,25 +146,40 @@ describe('Lumo primary-load reviews', () => {
   const tu = dailyFixtures.lumo
   const sr = dailyFixtures.lumoSR
 
-  it('holds only SRCL when it borrows the SR review for identical wording', () => {
-    const crossed = dailyOffer(dailyFixtures.lumoSRCL)
-    crossed.selection.primaryLoadSha256 = sr.primaryLoadSha256
-    const request = createRequest({ home: batteryOnly })
-    const general = [dailyOffer(tu), dailyOffer(sr)]
-    const before = compareHome(createCatalogue(...general), request)
-    const result = compareHome(createCatalogue(crossed, ...general), request)
+  for (const [target, source] of [
+    [dailyFixtures.lumoSRCL, sr],
+    [dailyFixtures.lumoTUCL, dailyFixtures.lumoSRCL],
+  ] as const) {
+    it('holds only ' + target.planId + ' with a borrowed review for identical wording', () => {
+      const crossed = dailyOffer(target)
+      crossed.selection.primaryLoadSha256 = source.primaryLoadSha256
+      const request = createRequest({ home: batteryOnly })
+      const neighbours = [tu, sr, dailyFixtures.lumoSRCL, dailyFixtures.lumoTUCL]
+        .filter((fixture) => fixture !== target)
+        .map(dailyOffer)
+      const before = compareHome(createCatalogue(...neighbours), request)
+      const result = compareHome(createCatalogue(crossed, ...neighbours), request)
 
-    for (const [key, row] of Object.entries(before.versions))
-      assert.deepEqual(result.versions[key], row)
-    const row = Object.values(result.versions).find((r) => r.facts.planId === 'LUM1116703SRE3@EME')
-    assert.ok(row && 'datedExamples' in row && row.exampleKind === 'charging')
-    assert.ok(row.checks.includes('controlled-load'))
-    const { monday } = row.datedExamples
-    assert.equal(monday.status, 'held')
-    assert.equal(monday.reason, 'shared-daily-tier')
-    assert.ok('physicalInputKWh' in monday)
-    assert.equal(monday.physicalInputKWh, '3.9')
-    assert.ok(!('firstChargeKWh' in monday))
+      for (const [key, row] of Object.entries(before.versions))
+        assert.deepEqual(result.versions[key], row)
+      const row = Object.values(result.versions).find((r) => r.facts.planId === target.planId)
+      assert.ok(row && 'datedExamples' in row && row.exampleKind === 'charging')
+      assert.ok(row.checks.includes('controlled-load'))
+      const { monday } = row.datedExamples
+      assert.equal(monday.status, 'held')
+      assert.equal(monday.reason, 'shared-daily-tier')
+      assert.ok('physicalInputKWh' in monday)
+      assert.equal(monday.physicalInputKWh, '3.9')
+      assert.ok(!('firstChargeKWh' in monday))
+    })
+  }
+
+  it('rejects a published TUCL row with the single-rate block count', () => {
+    const catalogue = createCatalogue(dailyOffer(dailyFixtures.lumoTUCL))
+    const row = catalogue.versions[0]!
+    assert.equal(row.family, 'daily-24kWh')
+    row.controlledLoadBlocks = 1
+    assert.throws(() => compareHome(catalogue, createRequest()), /Invalid input/)
   })
 
   it('keeps the reviewed split across an unrelated change to the capture', () => {
@@ -244,6 +259,14 @@ for (const { general, controlled, plainId, controlledId, plainUpdate, controlled
     controlledUpdate: '2026-12-14T14:05:25.554Z',
   },
   {
+    general: dailyFixtures.lumo,
+    controlled: dailyFixtures.lumoTUCL,
+    plainId: 'LUM1116702SRE3@EME',
+    controlledId: 'LUM1116705SRE3@EME',
+    plainUpdate: '2026-12-14T14:05:26.023Z',
+    controlledUpdate: '2026-12-14T14:05:25.806Z',
+  },
+  {
     general: dailyFixtures.powershopGeneral,
     controlled: dailyFixtures.powershop,
     plainId: 'PSH1221614SRE1@EME',
@@ -252,7 +275,7 @@ for (const { general, controlled, plainId, controlledId, plainUpdate, controlled
     controlledUpdate: '2026-12-09T14:05:25.109Z',
   },
 ]) {
-  describe(general.endpoint + ' general and controlled versions', () => {
+  describe(plainId + ' and ' + controlledId + ' circuit checks', () => {
     for (const [first, second] of [
       [general, controlled],
       [controlled, general],
@@ -325,6 +348,12 @@ describe('Daily access and limits', () => {
         '0.17875',
         ['meter', 'meter-clock', 'network-tariff', 'primary-load', 'reasonable-use'],
       ],
+      'LUM1116705SRE3@EME': [
+        meters,
+        3,
+        '0.17875',
+        ['meter', 'meter-clock', 'network-tariff', 'primary-load', 'reasonable-use'],
+      ],
       'PSH1221614SRE1@EME': [
         withFive,
         0,
@@ -338,7 +367,7 @@ describe('Daily access and limits', () => {
         ['smart-meter', 'network-tariff', 'qualifications'],
       ],
     } as const
-    assert.equal(Object.keys(result.versions).length, 11)
+    assert.equal(Object.keys(result.versions).length, 12)
     assert.deepEqual(result.free4, { period: 'review', keys: [] })
     for (const [planId, [types, blocks, tail, checks]] of Object.entries(expected)) {
       const version = catalogue.versions.find((v) => v.planId === planId)
@@ -385,7 +414,7 @@ describe('Daily access and limits', () => {
     const catalogue = createCatalogue(...Object.values(dailyFixtures).map(dailyOffer))
     const before = compareHome(catalogue, createRequest({ at: '2027-06-29T23:59:59.999Z' }))
     const end = compareHome(catalogue, createRequest({ at: '2027-06-30T00:00:00Z' }))
-    assert.equal(Object.keys(before.versions).length, 11)
+    assert.equal(Object.keys(before.versions).length, 12)
     assert.deepEqual(
       Object.values(end.versions)
         .map((r) => r.facts.planId)
@@ -397,6 +426,7 @@ describe('Daily access and limits', () => {
         'LUM1116702SRE3@EME',
         'LUM1116703SRE3@EME',
         'LUM1116704SRE3@EME',
+        'LUM1116705SRE3@EME',
         'PSH1221614SRE1@EME',
         'PSH1221650SRE1@EME',
       ],
@@ -428,6 +458,7 @@ describe('Daily evidence boundaries', () => {
   for (const [fixture, wrongType] of [
     [dailyFixtures.alinta, 'singleRate'],
     [dailyFixtures.lumoSRCL, 'timeOfUseRates'],
+    [dailyFixtures.lumoTUCL, 'singleRate'],
   ] as const) {
     it('rejects ' + fixture.planId + ' with a changed block type at the same count', () => {
       const offer = dailyOffer(fixture)
@@ -436,7 +467,12 @@ describe('Daily evidence boundaries', () => {
     })
   }
 
-  for (const fixture of [dailyFixtures.lumo, dailyFixtures.lumoSR, dailyFixtures.lumoSRCL]) {
+  for (const fixture of [
+    dailyFixtures.lumo,
+    dailyFixtures.lumoSR,
+    dailyFixtures.lumoSRCL,
+    dailyFixtures.lumoTUCL,
+  ]) {
     it('keeps only the physical refill after a new exclusion on ' + fixture.planId, () => {
       const offer = dailyOffer(fixture)
       offer.electricityContract.incentives![0]!.description += ' Battery charging is excluded.'

@@ -1,6 +1,6 @@
 # P9 household comparison pilot
 
-Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [portable selection](../../test/fixtures/archived.ts) has 19 recurring revisions, 15 dated examples and two managed subscriptions. The [AGL Battery Rewards quote](#agl-battery-rewards) is separate. See [regional coverage](../../PROGRESS.md#completed-and-checked) for the archive populations.
+Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [portable selection](../../test/fixtures/archived.ts) has 19 recurring revisions, 16 dated examples and two managed subscriptions. The [AGL Battery Rewards quote](#agl-battery-rewards) is separate. See [regional coverage](../../PROGRESS.md#completed-and-checked) for the archive populations.
 
 | Household decision | Worked cases |
 | --- | --- |
@@ -252,7 +252,7 @@ Read `versions[key].datedExamples` for [these results](dated.ts). Each example n
 
 **How much of the free window can I use while heating?** On both Monday 14 June and Saturday 12 June 2027, a battery-only home drawing 4.7 kW has 1.3 kW left on a 6 kW connection. Over three hours the house imports 14.1 kWh and the battery can take 3.9 kWh, delivering 3.51975 kWh after losses. That leaves 6 kWh of the assumed shared tier unused. Another 4.7 kWh of heating falls outside the window. With 10 kW solar and 32 kWh usable, the June example needs 9.3964 kWh from the grid for later demand.
 
-For these eleven standing offers, use the local hours in each [indicative example](dated.ts). The [six discovery revisions](../../audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study), the Lumo SR and SRCL additions and the general-only GloBird, Alinta and Powershop revisions all list noon through 14:59 on the contract clock. In June that means noon–3 pm in Adelaide except for CovaU, where fixed AEST means **11:30 am–2:30 pm**. This clock stays independent of the SolarMax setting. `assumptions.localHours` is false when any included version uses AEST. Separate controlled loads never enter the split.
+For these twelve standing offers, use the local hours in each [indicative example](dated.ts). The [six discovery revisions](../../audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study), the Lumo SR, SRCL and TUCL additions and the general-only GloBird, Alinta and Powershop revisions all list noon through 14:59 on the contract clock. In June that means noon–3 pm in Adelaide except for CovaU, where fixed AEST means **11:30 am–2:30 pm**. This clock stays independent of the SolarMax setting. `assumptions.localHours` is false when any included version uses AEST. Separate controlled loads never enter the split.
 
 **Which Powershop Solar Sharer Standing Offer matches my circuit?** The [two listings](../../audit/sapn/study.md#review-effort-for-daily-additions) share a name. PSH1221614SRE1@EME covers general use only. PSH1221650SRE1@EME adds one controlled-load circuit at $0.20227/kWh. Only that version needs the controlled-load check. The separate circuit adds no free charging and its usage stays unpriced. Both list the first 24 kWh of general use free from noon to 3 pm daily, then $0.178756/kWh. Either leaves the same conditional 3.9 kWh refill in the heating example. Check the smart meter, network tariff, Powershop’s responsibility for supply at the address, fees and permission to charge from the grid.
 
@@ -260,9 +260,16 @@ For these eleven standing offers, use the local hours in each [indicative exampl
 
 **Do I need a controlled-load check for GloBird?** GLO1128316SRE2@EME lists general use only. GLO1128317SRE2@EME also lists a separate single-rate circuit. Only that version carries `controlled-load`. Both need a Type 4 meter check and both leave the comparison at 00:00 UTC on 30 June 2027. The same local noon timer and conditional 3.9 kWh refill apply to general use on either version. The separate circuit contributes no charging allowance and its usage stays unpriced.
 
-**Which Lumo reference is mine?** The [pinned SA study](../../audit/sapn/study.md) labels LUM1116702SRE3@EME as Flexible Ref TU and LUM1116704SRE3@EME as Flexible Ref SR. Both cover general use only. LUM1116703SRE3@EME (SRCL) adds one controlled-load circuit. If your hot water runs on that circuit, Lumo still charges for it during the free window. The listed rate is $0.20227/kWh at times set by the distributor. Enket leaves that usage unpriced and shows the controlled-load check only on SRCL.
+**Which Lumo reference is mine?** If your hot water runs on a separate controlled-load circuit, Lumo still charges for it during the free window. Check the exact reference on your plan and when the distributor switches that circuit on.
 
-All three list the same daily 24 kWh primary-load allowance from noon to 3 pm, then $0.17875/kWh. The June heating example leaves the same conditional 3.9 kWh refill. Match the exact ID and update. Confirm the network tariff, Type 4 or 4a metering, reasonable use and whether battery charging qualifies. Check the clock before setting a summer timer. Lumo specifies ACST with daylight saving for interval meters.
+| Flexible reference | Archived revision | Separate controlled load |
+| --- | --- | --- |
+| TU | LUM1116702SRE3@EME | None listed |
+| SR | LUM1116704SRE3@EME | None listed |
+| SRCL | LUM1116703SRE3@EME | One rate of $0.20227/kWh |
+| TUCL | LUM1116705SRE3@EME | [Three timed blocks](../../audit/sapn/study.md#timed-lumo-controlled-load), including $0.12679/kWh from 9:30 am to 4:30 pm |
+
+Enket shows the controlled-load check only on SRCL and TUCL. It leaves that usage unpriced. All four list the same daily 24 kWh primary-load allowance from noon to 3 pm, then $0.17875/kWh. The June heating example leaves the same conditional 3.9 kWh refill. Match the exact ID and update. Confirm the network tariff, Type 4 or 4a metering, reasonable use and whether battery charging qualifies. Check the clock before setting a summer timer. Lumo specifies ACST with daylight saving for interval meters.
 
 **What if Lumo changes the incentive?** Each reference needs a [private review of the full incentive](../../audit/p9-classification.md#lumo-incentive-review). If it changes, the battery-only Monday still shows noon–3 pm, 14.1 kWh of house use and 3.9 kWh of physical charging room. The listed 24 kWh remains visible. The split stays held pending review, so the example omits `firstChargeKWh`. A charging veto on a reviewed example instead gives zero and keeps the house share.
 
