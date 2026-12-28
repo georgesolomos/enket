@@ -238,6 +238,38 @@ const sumo = {
   },
   checks: ['smart-meter', 'fixed-aest', 'meter-clock', 'network-tariff', 'feed-in-dates'],
 } as const
+const tango = {
+  endpoint: 'tango',
+  offerType: 'STANDING',
+  effectiveFrom: '2026-10-01T00:00:00.000Z',
+  effectiveTo: null,
+  meterTypes: meters,
+  eligibility: 'reviewed-other',
+  clock: 'AEST',
+  season: january,
+  tail: '0.178756',
+  solarSharer: {
+    period: 'P1D',
+    listedBlockKWh: 24,
+    retailerDailyKWh: 24,
+    localClockReview: true,
+    retainIncompleteTier: true,
+  },
+  // The feed mentions a possible local adjustment. Only the protected
+  // general-use window has a verified clock for these revisions.
+  checks: [
+    'smart-meter',
+    'area-availability',
+    'network-tariff',
+    'fixed-aest',
+    'meter-clock',
+    'local-time-adjustment',
+    'rate-units',
+    'feed-in-eligibility',
+    'government-eligibility',
+    'scheme-combination',
+  ],
+} as const
 const dailyRevisions: readonly DailyRevision[] = [
   {
     offerType: 'STANDING',
@@ -495,6 +527,19 @@ const dailyRevisions: readonly DailyRevision[] = [
     planId: 'SUM1125536SRE4@EME',
     lastUpdated: '2026-11-18T06:07:50.540Z',
     controlledLoadTypes: ['timeOfUseRates', 'timeOfUseRates', 'timeOfUseRates'],
+    controlledLoadDates: { from: '2026-01-01', through: '2026-12-31' },
+  },
+  {
+    ...tango,
+    planId: 'TAN1128312SRE2@EME',
+    lastUpdated: '2026-09-30T14:06:49.659Z',
+    controlledLoadTypes: [],
+  },
+  {
+    ...tango,
+    planId: 'TAN1128313SRE2@EME',
+    lastUpdated: '2026-09-30T14:06:48.548Z',
+    controlledLoadTypes: ['singleRate'],
     controlledLoadDates: { from: '2026-01-01', through: '2026-12-31' },
   },
 ]

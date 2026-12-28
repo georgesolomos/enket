@@ -14,6 +14,9 @@ export type DailyFixture = {
   calendarYear?: boolean
   clock?: 'AEST' | 'LOCAL'
   existingSmartMeter?: boolean
+  otherEligibility?: string
+  eligibilitySha256?: string
+  additionalFeeInformation?: string
   incentive?: string
   retailerCredit?: {
     period: 'P1Y' | 'P1D'
@@ -94,6 +97,21 @@ const sumo = {
     period: 'P1D',
     unitPrice: '0.00',
     dates: { startDate: '2026-04-01', endDate: '2026-12-31' },
+  },
+} as const
+const tango = {
+  endpoint: 'tango',
+  start: '2026-10-01',
+  clock: 'AEST',
+  calendarYear: true,
+  otherEligibility: 'Residential opt-in, local network and smart meter required.',
+  eligibilitySha256: '03ae37c852be53216b4047ee558e9167c9f0df8ad343d4075ef78b7ac03daef4',
+  additionalFeeInformation: 'Usage aggregated in AEST with a possible local time adjustment.',
+  tail: '0.178756',
+  retailerCredit: {
+    period: 'P1D',
+    unitPrice: '0.00',
+    dates: { startDate: '2023-07-01', endDate: '2030-12-31' },
   },
 } as const
 const firstEnergy = {
@@ -293,6 +311,21 @@ export const dailyFixtures = {
     blocks: 3,
     circuitDates: { startDate: '2026-01-01', endDate: '2026-12-31' },
   },
+  tangoGeneral: {
+    ...tango,
+    planId: 'TAN1128312SRE2@EME',
+    solarSharerSha256: 'c7ee8fe67b3110853a89981015d2f354a77c05dcc23a4609c26f1b96eb26eb3d',
+    lastUpdated: '2026-09-30T14:06:49.659Z',
+    blocks: 0,
+  },
+  tangoControlled: {
+    ...tango,
+    planId: 'TAN1128313SRE2@EME',
+    solarSharerSha256: '87ee331608e8ab0804fdb27e4af0903dba28b5582460d234577beca8ffff2456',
+    lastUpdated: '2026-09-30T14:06:48.548Z',
+    blocks: 1,
+    circuitDates: { startDate: '2026-01-01', endDate: '2026-12-31' },
+  },
 } as const satisfies Record<string, DailyFixture>
 
 export function dailyOffer(fixture: DailyFixture) {
@@ -300,11 +333,21 @@ export function dailyOffer(fixture: DailyFixture) {
   const selection: Selection = {
     scope: { ...area, endpoint, planId, lastUpdated },
     family: 'daily-24kWh',
+    ...(fixture.eligibilitySha256 && {
+      accessReview: {
+        eligibilitySha256: fixture.eligibilitySha256,
+        additionalRequirements: [],
+      },
+    }),
     ...(fixture.solarSharerSha256 && { solarSharerSha256: fixture.solarSharerSha256 }),
     ...(fixture.primaryLoadSha256 && { primaryLoadSha256: fixture.primaryLoadSha256 }),
     controlledLoad: blocks > 0,
     fairUseExampleKWh: null,
   }
+  const eligibility: { type: string; description?: string }[] = []
+  if (fixture.existingSmartMeter) eligibility.push({ type: 'EXISTING_SMART_METER' })
+  if (fixture.otherEligibility)
+    eligibility.push({ type: 'OTHER', description: fixture.otherEligibility })
   const meterTypes = ['Type 4']
   if (endpoint !== 'globird') meterTypes.push('Type 4a')
   if (endpoint === 'alinta' || endpoint === 'powershop') meterTypes.push('Type 5')
@@ -324,7 +367,8 @@ export function dailyOffer(fixture: DailyFixture) {
     electricityContract: {
       timeZone: fixture.clock ?? 'LOCAL',
       meterTypes: fixture.meterTypes ? [...fixture.meterTypes] : meterTypes,
-      eligibility: fixture.existingSmartMeter ? [{ type: 'EXISTING_SMART_METER' }] : undefined,
+      eligibility: eligibility.length ? eligibility : undefined,
+      additionalFeeInformation: fixture.additionalFeeInformation,
       pricingModel: blocks ? 'TIME_OF_USE_CONT_LOAD' : 'TIME_OF_USE',
       controlledLoad: blocks
         ? Array.from({ length: blocks }, () => ({

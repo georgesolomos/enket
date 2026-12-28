@@ -16,9 +16,9 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
     const catalogue = buildCatalogue(studyAt, studyDatedInputs(), [])
     const result = compareHome(catalogue, heating)
     const rows = Object.values(result.versions)
-    assert.equal(rows.length, 38)
+    assert.equal(rows.length, 40)
     const pairs = rows.filter((r) => 'consecutiveDays' in r)
-    assert.equal(pairs.length, 19)
+    assert.equal(pairs.length, 21)
     const redCredit = {
       basis: 'listed',
       audPerKWh: '0.02',
@@ -37,6 +37,8 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
       'ovo-energy': ['Type 5', 'Type 4', 'Type 4a'],
     }
     for (const [id, blocks, endpoint, credit, dates] of [
+      ['TAN1128312SRE2@EME', 0, 'tango', unsupported],
+      ['TAN1128313SRE2@EME', 1, 'tango', unsupported, circuit2026],
       ['SUM1125533SRE3@EME', 0, 'sumo-power', unsupported],
       ['SUM1125536SRE4@EME', 3, 'sumo-power', unsupported, circuit2026],
       ['RED1116698SRE3@EME', 0, 'red-energy', redCredit],
@@ -80,9 +82,15 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
       assert.ok(checks.includes('solar-sharer-opt-in'))
       assert.equal(
         checks.includes('network-tariff'),
-        ['agl', 'amber', 'diamond', 'energyaustralia', 'red-energy', 'sumo-power'].includes(
-          endpoint,
-        ),
+        [
+          'agl',
+          'amber',
+          'diamond',
+          'energyaustralia',
+          'red-energy',
+          'sumo-power',
+          'tango',
+        ].includes(endpoint),
       )
       assert.equal(
         checks.includes('reasonable-use'),
@@ -91,7 +99,12 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
       assert.equal(checks.includes('controlled-load'), blocks > 0)
       assert.equal(
         checks.includes('controlled-load-dates'),
-        ['OVO1110157SRE3@EME', 'COV1165753SRE1@EME', 'SUM1125536SRE4@EME'].includes(id),
+        [
+          'OVO1110157SRE3@EME',
+          'COV1165753SRE1@EME',
+          'SUM1125536SRE4@EME',
+          'TAN1128313SRE2@EME',
+        ].includes(id),
       )
       assert.deepEqual(facts.controlledLoadDates, dates)
       assert.deepEqual(facts.retailer, credit)
@@ -108,7 +121,7 @@ describe('Reviewed standing allowances in the SA dated selection', () => {
     assert.deepEqual(result.free4.keys, [])
     assert.doesNotMatch(
       JSON.stringify([catalogue, result]),
-      /sha256|incentives|electricityContract|description/i,
+      /sha256|incentives|electricityContract|description|additionalFeeInformation|accessReview/i,
     )
   })
 

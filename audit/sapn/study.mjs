@@ -551,7 +551,7 @@ if (process.argv.includes('--dated')) {
     if (selection.solarSharerSha256 !== undefined) {
       const rule = row.resets?.regulated ?? row.volume?.daily ?? row.amber?.fixed?.regulated
       if (row.midday) {
-        const fixed = endpoint === 'covau' || endpoint === 'sumo-power'
+        const fixed = ['covau', 'sumo-power', 'tango'].includes(endpoint)
         assert.equal(row.midday.clock, fixed ? 'AEST' : 'LOCAL')
         assert.equal(row.midday.samples.heating.from, fixed ? '11:30' : '12:00')
         assert.equal(row.midday.samples.heating.until, fixed ? '14:30' : '15:00')
@@ -654,10 +654,10 @@ if (process.argv.includes('--dated')) {
   const charging = rows.filter((r) => r.exampleKind === 'charging')
   const indicative = charging.filter((r) => r.datedExamples.saturday.status === 'indicative')
   const held = charging.filter((r) => r.datedExamples.saturday.status === 'held')
-  assert.equal(charging.length, 35)
-  assert.equal(indicative.length, 34)
+  assert.equal(charging.length, 37)
+  assert.equal(indicative.length, 36)
   const pairs = charging.filter((r) => r.consecutiveDays)
-  assert.equal(pairs.length, 19)
+  assert.equal(pairs.length, 21)
   const batteryIncluded = pairs.filter(
     (r) => r.consecutiveDays.solarSharer?.retailerBatteryCharging === 'included-in-primary-load',
   )
@@ -668,7 +668,7 @@ if (process.argv.includes('--dated')) {
     assert.equal(row.consecutiveDays.totalDeliveredKWh, '16.9605')
     const audit = featured.find((r) => r.planId === row.planId)
     if (audit.midday) {
-      // Preserve each listed clock. CovaU and Sumo have a different effective clock.
+      // Preserve each listed clock. Check the protected local hours separately.
       assert.equal(row.freeWindow.clock, audit.midday.clock)
       assert.equal(row.datedExamples.saturday.from, '12:00')
       assert.equal(row.datedExamples.saturday.until, '15:00')

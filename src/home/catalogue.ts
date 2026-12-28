@@ -555,6 +555,7 @@ export const dailyEndpoint = z.enum([
   'powershop',
   'red-energy',
   'sumo-power',
+  'tango',
 ])
 const allWeek = z.tuple([
   z.literal('MON'),

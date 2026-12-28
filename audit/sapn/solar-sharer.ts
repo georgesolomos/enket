@@ -17,7 +17,26 @@ const redEnergy = {
   retailerDailyKWh: 24,
   retailerBatteryCharging: 'included-in-primary-load',
 } as const
+const tango = {
+  endpoint: 'tango',
+  distributor: 'SA Power Networks',
+  retailerDailyKWh: 24,
+  // Identical OTHER arrays. The full responses have independent clock reviews.
+  eligibilitySha256: '1166f60191fd4fbb76325ba296979e43f024c671008a1dd125cf5ae8358ca991',
+} as const
 export const solarSharerReviews: readonly SolarSharerReview[] = [
+  {
+    ...tango,
+    planId: 'TAN1128312SRE2@EME',
+    lastUpdated: '2026-09-30T14:06:49.659Z',
+    sha256: '0c0a94e41683f11212badf3c6eb6d9640560fe168ec06f0df9ff167f0006ad60',
+  },
+  {
+    ...tango,
+    planId: 'TAN1128313SRE2@EME',
+    lastUpdated: '2026-09-30T14:06:48.548Z',
+    sha256: 'f737cf480cfea6f74315eacae4475eb87ee6137b095422cf8ffd6f17bf081001',
+  },
   {
     endpoint: 'sumo-power',
     distributor: 'SA Power Networks',
