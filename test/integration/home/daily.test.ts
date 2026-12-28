@@ -82,7 +82,7 @@ describe('Two daily revisions at one endpoint', () => {
     lastUpdated: '2026-07-01T01:00:00Z',
     effectiveFrom: '2026-07-01T00:00:00.000Z',
     effectiveTo: '2027-06-12T00:00:00.000Z',
-    controlledLoadBlocks: 0,
+    controlledLoadTypes: [],
     meterTypes: ['Type 4'],
     clock: 'LOCAL',
     season: { from: '07-01', through: '06-30' },
@@ -95,7 +95,7 @@ describe('Two daily revisions at one endpoint', () => {
     lastUpdated: '2026-07-02T01:00:00Z',
     effectiveFrom: '2026-07-02T00:00:00.000Z',
     effectiveTo: '2027-06-30T00:00:00.000Z',
-    controlledLoadBlocks: 1,
+    controlledLoadTypes: ['singleRate'],
     checks: ['network-tariff', 'offer-end'],
   } as const
 
@@ -132,7 +132,7 @@ describe('Two daily revisions at one endpoint', () => {
   })
 
   it('rejects duplicate identity before a circuit difference can break the tie', () => {
-    const lookup = createDailyLookup([first, { ...first, controlledLoadBlocks: 1 }])
+    const lookup = createDailyLookup([first, { ...first, controlledLoadTypes: ['singleRate'] }])
     assert.equal(lookup(facts(general)), undefined)
   })
 
@@ -425,6 +425,17 @@ describe('Daily access and limits', () => {
 })
 
 describe('Daily evidence boundaries', () => {
+  for (const [fixture, wrongType] of [
+    [dailyFixtures.alinta, 'singleRate'],
+    [dailyFixtures.lumoSRCL, 'timeOfUseRates'],
+  ] as const) {
+    it('rejects ' + fixture.planId + ' with a changed block type at the same count', () => {
+      const offer = dailyOffer(fixture)
+      offer.electricityContract.controlledLoad!.at(-1)!.rateBlockUType = wrongType
+      assert.throws(() => createCatalogue(offer), /Invalid input/)
+    })
+  }
+
   for (const fixture of [dailyFixtures.lumo, dailyFixtures.lumoSR, dailyFixtures.lumoSRCL]) {
     it('keeps only the physical refill after a new exclusion on ' + fixture.planId, () => {
       const offer = dailyOffer(fixture)

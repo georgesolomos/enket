@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { dailyEndpoint, type DailyVersion } from '../home/catalogue.ts'
+import { dailyCircuitTypes } from '../home/daily.ts'
 import { zero } from '../interpret/bands.ts'
 import { interpret } from '../interpret/rules.ts'
 import type { Observation } from './credits.ts'
@@ -109,20 +110,25 @@ export function dailyTerms(
         ? 'shared-daily-house-first'
         : null,
   }
+  // Check the private discriminators before projecting just the count.
+  // Unselected revisions can be inspected but fail catalogue validation.
+  const expected = dailyCircuitTypes(scope)
   const circuits = z
-    .array(
-      z.object({
-        rateBlockUType: z.literal(endpoint === 'alinta' ? 'timeOfUseRates' : 'singleRate'),
-      }),
+    .array(z.object({ rateBlockUType: z.enum(['singleRate', 'timeOfUseRates']) }))
+    .default([])
+    .refine(
+      (blocks) =>
+        !expected ||
+        (blocks.length === expected.length &&
+          blocks.every((b, i) => b.rateBlockUType === expected[i])),
     )
-    .optional()
     .parse(c['controlledLoad'])
   return {
     family: 'daily-24kWh' as const,
     endpoint,
     offerType,
     controlledLoad,
-    controlledLoadBlocks: circuits?.length ?? 0,
+    controlledLoadBlocks: circuits.length,
     meterTypes: z.array(z.string()).parse(c['meterTypes']),
     freeWindow,
   }
