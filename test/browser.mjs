@@ -30,7 +30,16 @@ import { buildCatalogue } from '../src/ingest/catalogue.ts'
 import { at } from './fixtures/home.ts'
 import { pilot, createCorrection, versions, anytime } from './fixtures/pilot.ts'
 import { createCatalogue, input as homeInput } from './fixtures/catalogue.ts'
-import { compareHome, exportReport, importReport, replayReport, summaryCSV } from '../src/engine.ts'
+import { sampleRelease } from './fixtures/regions.ts'
+import {
+  resolveRegion,
+  openRegion,
+  compareHome,
+  exportReport,
+  importReport,
+  replayReport,
+  summaryCSV,
+} from '../src/engine.ts'
 import { surplusKWh } from '../src/home/surplus.ts'
 import { solarSharerWindow } from '../src/home/solar-sharer.ts'
 import { juneDiversion, junePair, middayCharging } from '../src/home/midday.ts'
@@ -621,11 +630,37 @@ const regionalDays = regionalReviews.flatMap((review) =>
     ),
   ]),
 )
+const regional = sampleRelease(mixed)
+const visits = ['5000', '2000', '4000', '3075', '2250'].flatMap((postcode) =>
+  [true, false].flatMap((solar) =>
+    [true, false].map((battery) => ({
+      at: '2026-12-29T00:00:00Z',
+      home: { postcode, solar, battery },
+    })),
+  ),
+)
+const expectedRegions = await Promise.all(
+  visits.map(async (visit) => {
+    const choice = visit.home.postcode === '2250' ? 'Ausgrid' : undefined
+    const route = resolveRegion(regional.manifest, visit.home.postcode, choice)
+    const compare = await openRegion(regional.manifest, regional.files[route.distributor])
+    return JSON.stringify(compare(visit, choice))
+  }),
+)
 const worker = await browserBundle('test/worker.mjs')
 const browser = await launchTestBrowser()
 try {
   const page = await browser.newPage()
+  // Supply a secure origin for Web Crypto entirely offline.
+  await page.route('**/*', (route) =>
+    route.request().url() === 'https://enket.invalid/'
+      ? route.fulfill({ contentType: 'text/html', body: '<!doctype html>' })
+      : route.abort(),
+  )
+  await page.goto('https://enket.invalid/')
+  await page.context().setOffline(true)
   const {
+    regionalResults,
     results,
     windows,
     blocks,
@@ -650,6 +685,8 @@ try {
       }),
     {
       source: worker.text,
+      regional,
+      visits,
       regionalDays,
       fixtures,
       generatedAt,
@@ -665,6 +702,11 @@ try {
       surplusCases,
     },
   )
+  assert.deepEqual(regionalResults, {
+    visits: expectedRegions,
+    rejected: ['Error', 'ZodError'],
+    split: { status: 'choose-network', networks: ['Ausgrid', 'Endeavour'] },
+  })
   assert.deepEqual(
     timers,
     regionalDays.map((args) => regionalDay(...args)),
@@ -717,7 +759,7 @@ try {
     assert.deepEqual(replay, snapshot)
   }
   console.log(
-    `Node and Chromium worker matched ${homeCases.length} household comparisons, ${middayCases.length} midday charging examples, ${pairCases.length} June pairs, ${solarSharerCases.length} Solar Sharer checks, ${surplusCases.length} surplus comparisons, ${diversionCases.length} solar diversions,` +
+    `Node and Chromium worker matched ${homeCases.length} household comparisons, ${visits.length} regional visits, ${regionalDays.length} regional timers, ${middayCases.length} midday charging examples, ${pairCases.length} June pairs, ${solarSharerCases.length} Solar Sharer checks, ${surplusCases.length} surplus comparisons, ${diversionCases.length} solar diversions,` +
       ' daily block dispatch and settlement, conditional windows, report replay, CSV, both Adelaide DST transitions and ±0.5 cent ties.',
   )
 } finally {

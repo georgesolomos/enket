@@ -581,3 +581,22 @@ Read [the June result](linked.ts) in `datedExamples.june`. Treat the three quest
 **AGL Three for Free** · Confirm SA hours, network tariff, smart meter, qualifying generator and the inverter or export limit of 10 kVA per phase. The general reference keeps [its hours conflict](../../audit/sapn/study.md#linked-sale-reviews). The other two use noon–3 pm and 24 kWh daily conditionally. At 5 kW solar the home falls 1.44075 kWh short even without a sale. A genuinely spare kWh returns 0¢ directly or 13.5375¢ after storage. The 15¢ rate applies to this example sale only.
 
 **Origin Battery Charge** · The fourth hour from 11 am lets the 5 kW home replace a sale. Check tariff, smart meter, net metering, government feed-in status and separate battery export setup. The reviewed 28 kWh resets daily. The export allowance averages 10 kWh per day **over the bill**. The [test cases](../../test/integration/home/linked.test.ts) leave 1, 0.5 or 0 kWh after earlier qualifying exports. They test both disputed outside rates with a hypothetical 3¢ excess. With no peak allowance left, waiting earns 2.7075¢, beating 2¢ now but losing to 3¢. Verify both rates and the balance before choosing.
+
+## Static regional sample
+
+The [portable release](../../test/fixtures/regions.ts) demonstrates the private P9 contract. Only the clock, postcode and ownership are required for a first comparison on a unique network. Supply the decision instant from the application. Run the following in a secure worker with a trusted application manifest and cached UTF-8 JSON text.
+
+```ts
+const route = resolveRegion(manifest, input.home.postcode, chosenDistributor)
+if (route.status === 'available') {
+  const compare = await openRegion(manifest, localFiles.get(route.sha256))
+  const result = compare(input, chosenDistributor)
+}
+```
+
+Resolve again after changes. An absent postcode yields `unsupported`. For `choose-network` show all exact candidates and ask the household to check the distributor on its bill. Clear an incompatible choice on `network-mismatch`. For `no-reviewed-plans` the network is listed but the sample has no file. Neither status means zero available tariffs. See [national gaps](../../audit/discovery/national.md). Never send the inputs or consult a retailer. Use only the opaque digest to request a regional file if needed. Create the replacement comparison function before retiring an earlier one. A failed open must leave the last good comparison available with its own dates.
+
+- **Manifest** · Strict `regional-1` and `timers-1+adelaide-39`, generation and later review instants, locations (four-digit postcode and exact network labels) and unique file descriptors (distributor and lowercase SHA-256 of UTF-8 file text). Seven sample postcode mappings are independently checked against [discovery](../../audit/discovery/regional.mjs). Omitting an ambiguous neighbour fails. File omission can withdraw coverage without deleting a location.
+- **Files** · Same schema, rules and generation, one distributor and its observation instant. SA carries the validated `pilot` with matching observation time. The other three files carry unique, nonempty `keys` selecting [reviewed facts](regional-reviews.ts). Each key binds endpoint, full ID, update, distributor, postcode and source digest as in the pilot. Omitting a key withdraws that exact example. Unknown keys fail. Match observations and file hashes before use. A digest protects against a mismatched file. It cannot make an untrusted manifest authoritative.
+- **Result** · Always partial coverage. Show observation and generation dates. `freshness.stale` begins at `reviewAfter` and `beforeObservation` flags an earlier decision. Neither changes effective dates. Sample dates exercise behaviour only. Reuse the closure for offline edits. A different network requires its own file.
+- **Comparison** · The inner SA result is unchanged. For `comparison.coverage === 'dated'` inspect `versions` even with an empty recurring shortlist. Check `emptyReason`, exact reference, checks, permissions, city and source facts. January and June show the [reviewed choices](../../audit/discovery/regional.md). Display `listedLocal` separately from the applicable window. For `indicative` show the conditional house and refill quantities, plus the shorter timer starting at noon. For `physical-only` the conflicting price leaves the split null. For `held` explain the reason. Never add a dated comparison to annual picks. Retention and filter results apply only to recurring suggestions.

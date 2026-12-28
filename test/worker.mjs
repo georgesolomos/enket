@@ -1,6 +1,14 @@
 import { regionalDay } from '../src/home/regional-day.ts'
 // Parity harness only. Portable inputs arrive by message from the Node test.
-import { compareHome, exportReport, importReport, replayReport, summaryCSV } from '../src/engine.ts'
+import {
+  resolveRegion,
+  openRegion,
+  compareHome,
+  exportReport,
+  importReport,
+  replayReport,
+  summaryCSV,
+} from '../src/engine.ts'
 import { surplusKWh } from '../src/home/surplus.ts'
 import { solarSharerWindow } from '../src/home/solar-sharer.ts'
 import { juneDiversion, junePair, middayCharging } from '../src/home/midday.ts'
@@ -17,8 +25,34 @@ function validationError(args) {
   }
 }
 
-self.onmessage = ({
+async function regionalChecks({ manifest, files }, visits) {
+  const rejected = []
+  for (const [index, raw] of [
+    [manifest, files.Ausgrid + ' '],
+    [{ ...manifest, schema: 'unknown' }, files.Ausgrid],
+  ]) {
+    try {
+      await openRegion(index, raw)
+    } catch (error) {
+      rejected.push(error.name)
+    }
+  }
+  const loaded = new Map()
+  for (const [name, raw] of Object.entries(files)) loaded.set(name, await openRegion(manifest, raw))
+  return {
+    rejected,
+    split: resolveRegion(manifest, '2250'),
+    visits: visits.map((visit) => {
+      const choice = visit.home.postcode === '2250' ? 'Ausgrid' : undefined
+      const route = resolveRegion(manifest, visit.home.postcode, choice)
+      return JSON.stringify(loaded.get(route.distributor)(visit, choice))
+    }),
+  }
+}
+self.onmessage = async ({
   data: {
+    regional,
+    visits,
     fixtures,
     regionalDays,
     generatedAt,
@@ -35,6 +69,7 @@ self.onmessage = ({
   },
 }) =>
   self.postMessage({
+    regionalResults: await regionalChecks(regional, visits),
     timers: regionalDays.map((args) => regionalDay(...args)),
     diversions: diversionCases.map((args) => juneDiversion(...args)),
     surplus: surplusCases.map((args) => surplusKWh(...args)),

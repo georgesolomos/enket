@@ -14,7 +14,9 @@ describe('Browser entry points', () => {
       'importProfile',
       'importReport',
       'limits',
+      'openRegion',
       'replayReport',
+      'resolveRegion',
       'summaryCSV',
     ])
     await browserBundle('src/engine.ts')

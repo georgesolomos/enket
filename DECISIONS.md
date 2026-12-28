@@ -55,3 +55,7 @@ Keep original study populations fixed. Reclassifying an old sample after each ad
 We chose [Oxlint](.oxlintrc.json) for fast local feedback, built-in TypeScript rules and a small configuration. No ESLint-specific plugins are required. Its current parser and scope checks can miss a discarded refresh promise that strict TypeScript also accepts.
 
 **Proposed.** Trial [type-aware linting](https://oxc.rs/docs/guide/usage/linter/type-aware) with `oxlint-tsgolint` alongside both compiler checks. Start with unhandled promises, missing cases and boolean tests that confuse zero with absent rates. Measure runtime, scope and false positives before changing CI.
+
+## Regional sample compatibility
+
+**Keep P9 review authority in the matching worker.** The [five additional revisions](audit/discovery/regional.md) show that shared timer arithmetic can coexist with different legal periods, clocks and absent units. Use a [versioned sample manifest](src/home/README.md#static-regional-sample) and immutable network files, requiring an exact match to the worker's location inventory and reviewed keys. This preserves the independent checks and permits withdrawals. It still requires rebuilding for new regional reviews. Moving variable facts out of code, publication trust, refresh cadence and nationwide delivery remain [P11](ROADMAP.md#p11-publish-the-catalogue-and-comparison-api). No change to privacy, settlement or rollout commitments.

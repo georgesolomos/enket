@@ -4,9 +4,9 @@
 
 ## Next steps
 
-**P9 step 6** · [Shared selection](ARCHITECTURE.md#p9-regional-review) is independent of Adelaide pricing. Next add validated static sample files with local network resolution, exercise all journeys and measure costs. Public API still limited to 5000.
+**P9 step 6** · [Regional sample files](src/home/README.md#static-regional-sample) now verify seven postcode mappings and support offline comparisons on four networks. Only SA offers recurring examples. Next recheck exact decisions and changes of network for the four homes, measure file and message costs and review the [exit criteria](ROADMAP.md#evidence-and-exit-criteria).
 
-Refactor since `2300c59` preserves byte-identical outputs on 169 household and 15 regional day cases. Node 26 passed check, coverage (1,169 tests, 99.28% lines and 97.40% branches), readability, all seven private replays and Chromium parity. The 741 selected home tests passed in UTC, Adelaide and Sydney with seed 47. Selection composition stays covered by first-visit and parity checks. Effective boundaries and endpoint lookup have their own tests.
+Since `e72de32`, Node 26 passed check, coverage (1,190 tests, 99.29% lines and 97.36% branches), readability and all seven private replays. The 762 selected home tests passed under UTC, Adelaide and Sydney with seed 47. Offline Chromium matched 20 regional visits, 15 regional days and 169 household results. No publication or reliance on private files in portable tests.
 
 Run [checks and replays](TESTING.md#running-the-checks). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both.
 

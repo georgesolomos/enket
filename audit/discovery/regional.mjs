@@ -6,7 +6,17 @@ import { hash, canonical } from '../../src/ingest/store.ts'
 import { regionalReviews } from '../../src/home/regional-reviews.ts'
 import { discoveryCaptures } from './captures.mjs'
 
-const rows = discoveryCaptures()
+import { regionalLocations } from '../../src/home/regions.ts'
+import { catalogue } from './catalogue.mjs'
+const { offers } = catalogue()
+for (const [postcode, expected] of Object.entries(regionalLocations)) {
+  const candidates = offers.filter(
+    ({ geography: g }) =>
+      g.includedPostcodes.includes(postcode) && !g.excludedPostcodes?.includes(postcode),
+  )
+  assert.deepEqual(new Set(candidates.flatMap((p) => p.geography.distributors)), new Set(expected))
+}
+const rows = discoveryCaptures(offers)
 for (const review of regionalReviews) {
   const { endpoint, planId, distributor, lastUpdated, sha256, window } = review
   const { capture, offer } = rows.find(
