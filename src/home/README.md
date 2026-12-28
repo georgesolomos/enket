@@ -11,7 +11,7 @@ Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [p
 
 ## Compatibility
 
-Use `home-28` with `adelaide-28` rules for result version 28. [Flow sale comparisons](#flow-sale-comparisons) add `exampleKind: 'tiered-sale'`, `comparisonOnly` and a separate historical pilot screen. Version 27 cannot represent these cases. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, branch on `exampleKind` before reading `datedExamples`. The `charging` and `surplus` objects retain their named examples. Only `timer` uses an array. [Linked sales](#keeping-or-selling-morning-solar) use `datedExamples.june`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
+Use `home-29` with `adelaide-29` rules for result version 29. Version 28 lacks [exact lookup and annual savings](#exact-current-plan-and-savings). Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, branch on `exampleKind` before reading `datedExamples`. The `charging` and `surplus` objects retain their named examples. Only `timer` uses an array. [Linked sales](#keeping-or-selling-morning-solar) use `datedExamples.june`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
 
 Run the [portable household tests](../../test/integration/home) with `mise exec -- node --test test/integration/ingest/catalogue.test.ts "src/home/*.test.ts" "test/integration/home/*.test.ts"`. To compare the Free 4 example before and after the test correction, run from the repository root.
 
@@ -28,6 +28,18 @@ for (const source of [pilot(), pilot([createCorrection()])]) {
 }
 JS
 ```
+
+## Exact current plan and savings
+
+**Which version am I on?** Start with postcode and ownership as in the [first visits](../../test/integration/home/first-visit.test.ts). Both `lookup` and `reference` return null until requested. To find a plan on a bill, pass `lookup: { planId: 'GLO1127666MRE2@EME', endpoint: 'globird' }` to [compareHome](compare.ts). The endpoint is optional. Match the full ID and any supplied endpoint exactly. Read the returned `lookup` array of keys against `versions`. An empty array means no match. Excluded and separate-circuit versions remain searchable. Searching never changes the current plan.
+
+Pass the chosen `facts.key` as `current` on subsequent calls. For [Battery Rewards](#agl-battery-rewards), use `quote.facts.key` directly. It has no archive ID. Keep the key through changes to strategy and equipment. Omit `current` to clear it. If new source bytes replace a revision, choose again. If a correction changes the terms on the same key, the catalogue ID changes and both costs are calculated again. See [identity checks](../../test/integration/home/reference.test.ts).
+
+**Would I save by switching?** Read `reference.key` independently of `free4.keys`. For `status: 'indicative'`, `reference.annualAUD` is the current annual example. Each `reference.savingsAUD[alternativeKey]` is that cost less the alternative's cost, calculated before rounding. Positive means cheaper to switch, negative means dearer and a tie is `'0'`. These are decimal strings for the same 365 days. The map includes all other complete annual examples, even another version in the same family. It gives no ranking. Check the exact alternative's `annualAUD.reasons` when held. Never treat a missing key as zero.
+
+For `status: 'held'`, show `reference.reasons` and omit savings. In addition to the plan's annual holds, a pin can be outside the pilot (`unsupported-postcode`), absent from the release (`missing-revision`) or out of date (`outside-effective-dates`). Unsure assumes no separate usage. Answering Yes to controlled load holds the whole-home comparison even with a general-use pin. The individual examples remain available for inspection.
+
+With 10 kW solar and 32 kWh usable, pin standard ZEROHERO without controlled load. On Balanced, SolarMax saves an indicative **$281.29/year** and Battery Rewards **$33.07**. On Maximise earnings the summer sale rises from 8.25 to 16.5 kWh. Battery Rewards now saves **$296.27** against **$294.38** for SolarMax. Confirm the address quote, clock, export rights and reward access before relying on a $1.89 margin. With Happy Hour current, a possible $5.40 summer credit still leaves adjusted imports and the offer end unresolved. See the [four journeys and remaining gaps](../../test/plan-comparison.md#p9-household-api-mapping).
 
 ### Four first visits at 883fd6d
 

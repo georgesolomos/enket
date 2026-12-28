@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { solarSharerWindow } from './solar-sharer.ts'
 import { displayAUD, priceUnits, scale } from '../billing/money.ts'
-import { instant, type Offer, type ZeroheroVersion } from './catalogue.ts'
+import { instant, referenceKey, type Offer, type ZeroheroVersion } from './catalogue.ts'
 
 const size = z.number().positive().max(100).multipleOf(0.01)
 const preference = z.enum(['ask', 'allow', 'decline']).default('ask')
@@ -14,6 +14,8 @@ const zerohero = z
   .prefault({})
 export const request = z.strictObject({
   at: instant,
+  lookup: z.strictObject({ planId: z.string(), endpoint: z.string().optional() }).optional(),
+  current: referenceKey.optional(),
   home: z.strictObject({
     postcode: z.string().regex(/^\d{4}$/),
     solar: z.boolean(),

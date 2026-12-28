@@ -10,6 +10,17 @@ import {
 import { at, createRequest } from '../../fixtures/home.ts'
 import { aglRewards } from '../../fixtures/offers/agl-rewards.ts'
 import { createCorrection } from '../../fixtures/pilot.ts'
+import { assertNear, decimalNumber } from '../../helpers/assertions.ts'
+import { versionFor } from '../../helpers/comparison.ts'
+
+function mixedCatalogue() {
+  return buildCatalogue(
+    at,
+    [...archivedInputs(), ...studyDatedInputs(), ...studySubscriptionInputs()],
+    [createCorrection()],
+    aglRewards(),
+  )
+}
 
 describe('First visit with the test credit correction and supplementary quote', () => {
   // With both systems, the battery needs 12 / 0.95² kWh of input less 3.9 kWh of solar.
@@ -27,15 +38,15 @@ describe('First visit with the test credit correction and supplementary quote', 
       ['requires-battery', 'access-without-solar'],
     ],
   ] as const) {
-    it(name + ' keeps the Free 4 choice separate from quote access and disputed charging', () => {
-      const catalogue = buildCatalogue(
-        at,
-        [...archivedInputs(), ...studyDatedInputs(), ...studySubscriptionInputs()],
-        [createCorrection()],
-        aglRewards(),
-      )
-      const result = compareHome(catalogue, createRequest({ home: { solar, battery } }))
+    it(name + ' · Free 4 choice stays separate from quote access and disputed charging', () => {
+      const result = compareHome(mixedCatalogue(), createRequest({ home: { solar, battery } }))
 
+      assert.equal(result.lookup, null)
+      assert.equal(result.reference, null)
+      assert.equal(result.assumptions.solarKW, solar ? 10 : 0)
+      assert.equal(result.assumptions.usableKWh, battery ? 32 : 0)
+      assert.equal(result.assumptions.strategy, battery ? 'balanced' : null)
+      assert.equal(result.assumptions.conditionalStoredSales, solar && battery)
       assert.equal(result.free4.period, 'annual')
       assert.deepEqual(
         result.free4.keys.map((key) => result.versions[key]!.facts.planId),
@@ -64,4 +75,161 @@ describe('First visit with the test credit correction and supplementary quote', 
       assert.ok(!('firstChargeKWh' in disputed))
     })
   }
+})
+
+const hero = 'GLO1127666MRE2@EME'
+const solarMax = 'COV1117616MRE3@EME'
+const one = 'OVO704473MRE26@EME'
+const timed = 'OVO704475MRE26@EME'
+
+describe('Annual savings after choosing an exact current plan', () => {
+  it('both systems switch the lead from SolarMax to the separate quote against the same ZEROHERO', () => {
+    const catalogue = mixedCatalogue()
+    const found = compareHome(
+      catalogue,
+      createRequest({ lookup: { endpoint: 'globird', planId: hero } }),
+    )
+    const current = versionFor(found, hero).facts.key
+    const solar = versionFor(found, solarMax).facts.key
+    const quote = 'agl-battery-rewards-5000'
+    assert.deepEqual(found.lookup, [current])
+    assert.equal(found.reference, null)
+
+    const comparable = [
+      one,
+      timed,
+      solarMax,
+      'GLO1221670MRE1@EME',
+      'AGL15385SRE34@EME',
+      'ORI1214874MRE1@EME',
+    ].map((id) => versionFor(found, id).facts.key)
+    for (const [strategy, offered, baseline, agl, covau] of [
+      ['balanced', '8.25', '455.88', '33.07', '281.29'],
+      ['maximise-earnings', '16.5', '315.65', '296.27', '294.38'],
+    ] as const) {
+      const result = compareHome(
+        catalogue,
+        createRequest({ current, strategy, lookup: { planId: solarMax } }),
+      )
+      assert.deepEqual(result.lookup, [solar])
+      const { reference } = result
+      assert.equal(reference?.status, 'indicative')
+      assert.equal(reference.key, current)
+      assert.equal(decimalNumber(reference.annualAUD).toFixed(2), baseline)
+      assert.equal(result.quote?.summer.storedSolarKWh, offered)
+      assert.equal(decimalNumber(reference.savingsAUD[quote]).toFixed(2), agl)
+      assert.equal(decimalNumber(reference.savingsAUD[solar]).toFixed(2), covau)
+      assert.deepEqual(Object.keys(reference.savingsAUD).sort(), [...comparable, quote].sort())
+    }
+
+    const reversed = compareHome(
+      catalogue,
+      createRequest({ current: quote, strategy: 'maximise-earnings' }),
+    )
+    assert.equal(reversed.reference?.status, 'indicative')
+    assert.equal(decimalNumber(reversed.reference.savingsAUD[solar]).toFixed(2), '-1.89')
+    assert.ok(!(quote in reversed.reference.savingsAUD))
+    assert.ok(!(quote in reversed.versions))
+  })
+
+  it('battery only keeps 704473 pinned when Set and forget removes the paid refill', () => {
+    const catalogue = mixedCatalogue()
+    const home = { solar: false }
+    const found = compareHome(catalogue, createRequest({ home }))
+    const current = versionFor(found, one).facts.key
+    const alternative = versionFor(found, timed).facts.key
+    // Summer costs and supply cancel. Winter has 7.307 kWh left after free charging.
+    for (const [strategy, pick, winter, paid] of [
+      ['balanced', alternative, '3.45', (7.307 / 0.95 ** 2) * 0.1549],
+      ['set-and-forget', current, '5.13', 4 * 0.2959 + 3.307 * 0.5111],
+    ] as const) {
+      const r = compareHome(catalogue, createRequest({ home, current, strategy, circuit: 'no' }))
+      assert.deepEqual(r.free4.keys, [pick])
+      const day = r.versions[pick]!.winter.netAUD
+      assert.equal(day.status, 'indicative')
+      assert.equal(decimalNumber(day.value).toFixed(2), winter)
+      assert.equal(r.reference?.status, 'indicative')
+      assert.equal(r.reference.key, current)
+      assertNear(r.reference.savingsAUD[alternative], 183 * 1.1 * (7.307 * 0.381 - paid))
+      assert.ok(!(r.quote!.facts.key in r.reference.savingsAUD))
+    }
+  })
+
+  for (const solar of [true, false]) {
+    it(
+      (solar ? 'solar only' : 'neither system') +
+        ' favours one paid rate on the same 12 kWh outside free hours',
+      () => {
+        const catalogue = mixedCatalogue()
+        const home = { solar, battery: false }
+        const found = compareHome(catalogue, createRequest({ home }))
+        const current = versionFor(found, timed).facts.key
+        const r = compareHome(
+          catalogue,
+          createRequest({ home, current, strategy: 'maximise-earnings' }),
+        )
+        const cheaper = versionFor(r, one)
+        assert.equal(r.assumptions.strategy, null)
+        assert.equal(r.reference?.status, 'indicative')
+        assert.equal(r.reference.savingsAUD[cheaper.facts.key], '281.2106')
+        if (solar) {
+          const direct = versionFor(r, solarMax)
+          assert.equal(decimalNumber(direct.summer.directSolarKWh).toFixed(2), '52.34')
+          assert.equal(decimalNumber(direct.winter.directSolarKWh).toFixed(2), '9.70')
+          assert.equal(direct.summer.storedSolarKWh, '0')
+        } else {
+          assert.equal(cheaper.summer.freeHouseKWh, '4')
+          assert.equal(cheaper.winter.freeHouseKWh, '18.8')
+          assert.equal(cheaper.winter.directSolarKWh, '0')
+        }
+      },
+    )
+  }
+})
+
+describe('Pins without a comparable annual cost', () => {
+  for (const [planId, reasons] of [
+    ['FP11199048MRE2@EME', ['adjusted-imports', 'offer-end']],
+    ['OVO704474MRE26@EME', ['controlled-load']],
+    ['DOD1110329SRE1@EME', ['retailer-end']],
+    ['OVO1110158SRE3@EME', ['dated-window-only']],
+    ['ENG1230062MRE1@EME', ['monthly-allowance-and-retailer-control']],
+  ] as const) {
+    it(planId + ' remains searchable outside suggestions and explains the hold', () => {
+      const catalogue = mixedCatalogue()
+      const q = createRequest({ strategy: 'maximise-earnings', circuit: 'no', lookup: { planId } })
+      const found = compareHome(catalogue, q)
+      assert.equal(found.lookup?.length, 1)
+      const key = found.lookup[0]!
+      assert.equal(found.versions[key]!.facts.planId, planId)
+      const r = compareHome(catalogue, { ...q, current: key })
+      assert.deepEqual(r.reference, { key, status: 'held', reasons })
+      assert.equal(r.quote?.annualAUD.status, 'indicative')
+      if (planId === 'FP11199048MRE2@EME')
+        assert.equal(versionFor(r, planId).summer.creditAUD, '5.4')
+    })
+  }
+
+  it('keeps ZEROHERO visible through circuit and equipment conflicts without substituting its sibling', () => {
+    const catalogue = mixedCatalogue()
+    const current = versionFor(compareHome(catalogue, createRequest()), hero).facts.key
+    const circuit = compareHome(catalogue, createRequest({ current, circuit: 'yes' }))
+    assert.equal(circuit.free4.period, 'winter')
+    assert.deepEqual(circuit.reference, {
+      key: current,
+      status: 'held',
+      reasons: ['controlled-load'],
+    })
+    const excluded = compareHome(
+      catalogue,
+      createRequest({ current, home: { battery: false }, lookup: { planId: hero } }),
+    )
+    assert.deepEqual(excluded.lookup, [current])
+    assert.deepEqual(excluded.reference, {
+      key: current,
+      status: 'held',
+      reasons: ['requires-battery'],
+    })
+    assert.equal(excluded.versions[current]!.eligibility, 'excluded')
+  })
 })

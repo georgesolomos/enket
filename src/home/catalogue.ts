@@ -1075,6 +1075,7 @@ const quote = z.strictObject({
   vpp: z.strictObject({ enrolment: z.literal('separate'), selfScheduling: z.literal(true) }),
 })
 export type Quote = z.infer<typeof quote>
+export const referenceKey = z.union([digest, quote.shape.key])
 
 const version = z
   .union([
@@ -1112,7 +1113,7 @@ const version = z
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
-export const release = { schema: 'home-28', rulesId: 'adelaide-28', version: 28 } as const
+export const release = { schema: 'home-29', rulesId: 'adelaide-29', version: 29 } as const
 export const catalogue = z
   .strictObject({
     schema: z.literal(release.schema),

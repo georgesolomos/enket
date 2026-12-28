@@ -1,16 +1,18 @@
 # Enket checkpoint · 28 December 2026
 
-**P9 step 5 is complete.** The [expanded replay](audit/sapn/study.md#additional-dated-coverage) now explains all 90 SA window revisions. Eight [Flow comparisons](src/home/README.md#flow-sale-comparisons) illustrate sales on existing plans. After 15 kWh of earlier qualifying exports, Happy Hour Plus gives the same credit as Happy Hour. Confirm access and the remaining balance before relying on either.
+**P9 step 6 is underway.** All [four household cases](test/plan-comparison.md#p9-household-api-mapping) now exercise [exact current plans and annual savings](src/home/README.md#exact-current-plan-and-savings) through `compareHome`. A battery-only home on Free 4 revision 704473 could save about $308/year on 704475 with paid refills. On Set and forget the switch costs about $18 more. Confirm charging access and the assumed shared limit. A separate circuit, missing price or incompatible pin can rule out a comparison.
 
 ## Next steps
 
-**P9 step 6** · Can a household identify its exact current plan, understand the filters and compare supported savings? Start by mapping the [four acceptance cases](test/plan-comparison.md#four-household-acceptance-cases) to [compareHome](src/home/compare.ts) using [first-visit fixtures](test/integration/home/first-visit.test.ts). Check pins, strategies, reasons for holds, comparable costs and crossovers. Only Free 4 currently gets suggestions. Then [try another network](audit/p9-classification.md#what-carries-nationwide) with different clock or boundary conventions before fixing the regional format. See [delivery order and exit criteria](ROADMAP.md#p9-delivery-order). P9 remains open.
+**P9 step 6** · Which versions match my filters and why? Start with [first-visit tests](test/integration/home/first-visit.test.ts) and [compareHome](src/home/compare.ts). Check general import type and circuit before grouping recurring versions. Keep single-rate Happy Hour distinct from timed imports. Preserve the independent current key through filter changes. Only Free 4 has automatic suggestions today. Use the [prototype inventory](test/plan-comparison.md#p9-household-api-mapping) for kept versions, stars, shortlist counts and remaining differences. Keep dated and unsupported rows inspectable.
+
+Then check comparable picks and reachable export crossovers, including the 10.29 kWh summer switch between SolarMax and Battery Rewards. [Try another network](audit/p9-classification.md#what-carries-nationwide) with different clock or boundary conventions before fixing the regional format. See [delivery order and exit criteria](ROADMAP.md#p9-delivery-order). P9 remains open.
 
 Run [checks and replays](TESTING.md#running-the-checks). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both.
 
 ## Current implementation
 
-[Result version 28](src/home/README.md#compatibility) uses `home-28` and `adelaide-28`. The [portable pilot](test/fixtures/archived.ts) has **19 recurring revisions**, two without recognised windows, plus the dated and unsupported rows below. Exclude the separate AGL Battery Rewards quote from archive counts.
+[Result version 29](src/home/README.md#compatibility) uses `home-29` and `adelaide-29`. The [portable pilot](test/fixtures/archived.ts) has **19 recurring revisions**, two without recognised windows, plus the dated and unsupported rows below. Exclude the separate AGL Battery Rewards quote from archive counts.
 
 | Population | Explained outcomes |
 | --- | --- |
@@ -34,10 +36,10 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 [Amber](src/home/README.md#amber-fixed-standing) still needs smart-meter eligibility and billing frequency confirmed. Future X sign-off, SolarMax clock and tier order, OVO fair use and ZEROHERO resets remain open. See [P9 exit criteria](ROADMAP.md#evidence-and-exit-criteria) before declaring the phase complete.
 
-## Step 5 verification
+## Step 6 verification so far
 
-After `ed9bec4` all eight Flow details and the listing page matched the private capture byte for byte. Across all four batches after `12517ea`, 21 live details matched. The four first visits preserved all 71 original inputs and results including quote and suggestions after excluding the 21 additions and normalising only the catalogue ID, rules and result version. With both systems, 15 of the 21 additions show a conditional stored credit and six compare physical timer limits. No new seasonal or annual estimates. The expanded replay checks the 73 dated and unsupported outcomes against reduced inputs on all four homes and reconciles all 90 IDs with the frozen recurring set.
+Compared with `a24f51a`, all four blank-size first visits preserved assumptions, 92 archived results, quote and Free 4 picks. Only the release identifiers and new null `lookup` and `reference` fields differed. [Identity tests](test/integration/home/reference.test.ts) cover changed bytes, withdrawn test correction, dates, postcode, ties and subtraction before rounding. No offer or tariff changes.
 
-Node 26.15.1 passed `check` with 946 tests and the Free 4 probe. Coverage passed at 98.91% lines and 96.97% branches. All 946 tests passed with seed 47 in Adelaide, New York and UTC. Node and Chromium matched 126 household comparisons, rejected ten invalid catalogues including a removed trial date and changed tier period and passed the remaining worker checks. Chromium ran outside the command sandbox with browser sandboxing enabled. Both archives were available. Discovery, national counts, matrix, frozen study, historical join and expanded replay passed. Discovery, study and historical JSON matched `12517ea` byte for byte. No prototype changes, page or separate prototype correction rerun, manual visual review, hosted CI or deployment.
+Node 26.15.1 passed `check` with 961 tests and the Free 4 probe. Coverage passed at 98.91% lines and 96.99% branches. All 545 household integration tests passed with seed 47 in Adelaide, New York and UTC. Node and Chromium matched 135 household comparisons, rejected ten invalid catalogues and passed the remaining worker checks. Chromium ran outside the command sandbox with browser sandboxing enabled. Both archives were available. Discovery, national counts, matrix, frozen study, historical join and expanded replay passed. No prototype changes, page or separate prototype correction rerun, visual review, hosted CI or deployment.
 
-> Continue Enket P9 step 6. Map the four household acceptance cases to compareHome, starting with exact plan references and supported savings.
+> Continue Enket P9 step 6. Add import and circuit filters to compareHome, keeping the current revision pinned.

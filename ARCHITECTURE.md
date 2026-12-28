@@ -43,6 +43,8 @@ The [daily lookup](src/home/daily.ts) admits multiple reviewed revisions per end
 
 [compareHome](src/home/compare.ts) takes a catalogue and [local request](src/home/day.ts). The decision instant filters offers using an inclusive start and exclusive end. A postcode outside the pilot returns unsupported coverage. The [pilot calendar](src/home/calendar.ts) uses the local decision date for recurring credits. A dated action needs a complete day inside the revision on the applicable clock. An [exact standing review](audit/sapn/study.md#covau-standing-clock) can resolve a regulated window to local time while retaining the listed clock. Keep fixed AEST, Adelaide civil time and seasonal tariff changes distinct.
 
+[Exact lookup and savings](src/home/README.md#exact-current-plan-and-savings) stay local. Search active archive IDs independently of filters. Only a caller-selected revision key or the separate quote key can establish a reference. Preserve a missing or incompatible key with its reason. Reprice both sides on each call. Subtract comparable annual totals before rounding, excluding the reference itself. Neither a priced general-use day nor a sale credit can fill a missing annual amount.
+
 Read each version by its result kind before using amounts.
 
 - **Recurring** comparisons separate [access checks and exclusions](src/home/access.ts), [exact seasonal and annual costs](src/home/season.ts) and [result construction](src/home/recurring.ts). Free 4 picks use unrounded totals. Seasonal means and supported annual examples describe a repeating energy balance. They cannot establish chronological dispatch.

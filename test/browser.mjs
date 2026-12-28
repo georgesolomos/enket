@@ -326,6 +326,26 @@ for (const request of [
 ])
   homeCases.push([mixed, request])
 homeCases.push([mixed, independent], [mixed, { ...both, vpp: 'allow', retailerControl: 'allow' }])
+const pin = (planId) => {
+  const matches = mixed.versions.filter((v) => v.planId === planId)
+  assert.equal(matches.length, 1, planId)
+  return matches[0].key
+}
+const heroPin = pin('GLO1127666MRE2@EME')
+const oneRate = pin('OVO704473MRE26@EME')
+const topUps = pin('OVO704475MRE26@EME')
+for (const request of [
+  { ...both, lookup: { endpoint: 'globird', planId: 'GLO1127666MRE2@EME' } },
+  { ...both, current: heroPin, strategy: 'maximise-earnings' },
+  { ...both, current: mixed.quote.key, strategy: 'maximise-earnings' },
+  { ...both, current: pin('FP11199048MRE2@EME') },
+  { ...both, current: heroPin, circuit: 'yes' },
+  { ...batteryOnly, current: oneRate },
+  { ...batteryOnly, current: oneRate, strategy: 'set-and-forget' },
+  { ...both, home: { ...both.home, battery: false }, current: topUps },
+  { ...batteryOnly, home: { ...batteryOnly.home, battery: false }, current: topUps },
+])
+  homeCases.push([mixed, request])
 const invalidCatalogue = structuredClone(mixed)
 invalidCatalogue.versions.find((v) => v.family === 'managed-subscription').vpp.selfScheduling = true
 const invalidMeter = createCatalogue(amberStanding())

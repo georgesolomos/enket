@@ -3,7 +3,7 @@ import { subscriptionResult } from './subscription.ts'
 import { datedResult } from './dated.ts'
 import { evaluate } from './recurring.ts'
 import { catalogue, release, type Catalogue, type SeasonalVersion } from './catalogue.ts'
-import { days, example, household, request, storedSaleVeto, type HomeRequest } from './day.ts'
+import { aud, days, example, household, request, storedSaleVeto, type HomeRequest } from './day.ts'
 
 // Compare like circuits only. A general-use winter example can help inspect
 // a controlled-load version without ever providing a whole-home annual pick.
@@ -33,6 +33,35 @@ function suggest(
   return { period: 'review' as const, keys: [] }
 }
 
+type AnnualRow = {
+  annual: bigint | null
+  result: { facts: { key: string }; annualAUD: ReturnType<typeof evaluate>['result']['annualAUD'] }
+}
+
+// Keep the pin independent of search, eligibility and automatic suggestions.
+// An expired or replaced revision cannot fall through to a namesake.
+function reference(q: HomeRequest, c: Catalogue, rows: AnnualRow[]) {
+  const key = q.current
+  if (!key) return null
+  const held = (...reasons: string[]) => ({ key, status: 'held' as const, reasons })
+  if (q.home.postcode !== c.postcode) return held('unsupported-postcode')
+  const pinned = rows.find((row) => row.result.facts.key === key)
+  if (!pinned)
+    return held(
+      c.versions.some((v) => v.key === key) ? 'outside-effective-dates' : 'missing-revision',
+    )
+  const { annualAUD } = pinned.result
+  if (annualAUD.status === 'held') return held(...annualAUD.reasons)
+  if (q.circuit === 'yes') return held('controlled-load')
+
+  const savingsAUD: Record<string, string> = {}
+  for (const row of rows) {
+    if (row === pinned || row.annual === null) continue
+    savingsAUD[row.result.facts.key] = aud(pinned.annual! - row.annual)
+  }
+  return { key, status: 'indicative' as const, annualAUD: annualAUD.value, savingsAUD }
+}
+
 export function compareHome(source: Catalogue, input: HomeRequest) {
   const c = catalogue.parse(source)
   const q = request.parse(input)
@@ -42,15 +71,16 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
   const supported = c.postcode === q.home.postcode
   const samples = days.map((_, m) => household(settings, m))
   const context = { samples, at, date, q, settings }
-  const current = c.versions.filter(
+  const active = c.versions.filter(
     (v) =>
       supported &&
       Date.parse(v.effectiveFrom) <= at &&
       (!v.effectiveTo || at < Date.parse(v.effectiveTo)),
   )
   const rows: ReturnType<typeof evaluate<SeasonalVersion>>[] = []
-  const results = current.map((v) => {
-    if (v.family === 'managed-subscription') return subscriptionResult(v, q)
+  const results = active.map((v) => {
+    if (v.family === 'managed-subscription')
+      return { annual: null, result: subscriptionResult(v, q) }
     if (
       v.family === 'radian' ||
       v.family === 'daily-24kWh' ||
@@ -60,11 +90,13 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
       v.family === 'flow-sale' ||
       v.family === 'seasonal-timer'
     )
-      return datedResult(v, settings)
+      return { annual: null, result: datedResult(v, settings) }
     const row = evaluate(v, context)
     rows.push(row)
-    return row.result
+    return row
   })
+  const quote = supported && c.quote ? evaluate(c.quote, context) : null
+  const { lookup } = q
   return {
     version: release.version,
     catalogueId: c.catalogueId,
@@ -75,7 +107,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
       ...settings,
       payment: q.payment,
       zerohero: { ...q.zerohero, rewardBasis: 'no-evening-imports' },
-      localHours: !current.some(
+      localHours: !active.some(
         (v) =>
           v.family === 'evmax' ||
           v.family === 'seasonal-timer' ||
@@ -90,8 +122,18 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
       conditionalStoredSales: q.home.solar && q.home.battery && !storedSaleVeto(settings),
       conditionalGridCharging: q.home.battery && q.gridCharging !== 'decline',
     },
-    versions: Object.fromEntries(results.map((r) => [r.facts.key, r])),
-    quote: supported && c.quote ? evaluate(c.quote, context).result : null,
+    versions: Object.fromEntries(results.map(({ result }) => [result.facts.key, result])),
+    quote: quote?.result ?? null,
+    lookup: lookup
+      ? active
+          .filter(
+            (v) =>
+              v.planId === lookup.planId &&
+              (lookup.endpoint === undefined || v.endpoint === lookup.endpoint),
+          )
+          .map((v) => v.key)
+      : null,
+    reference: reference(q, c, quote ? [...results, quote] : results),
     free4: suggest(rows, q.circuit),
   }
 }
