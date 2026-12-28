@@ -4,9 +4,9 @@
 
 ## Next steps
 
-**P9 step 6** · [Five regional revisions](audit/discovery/regional.md) now cover Ausgrid, AusNet and Energex. The public pilot still accepts only 5000. Next separate shared selection and effective dates from Adelaide calculations before adding the regional files, rechecking the journeys and measuring costs.
+**P9 step 6** · [Shared selection](ARCHITECTURE.md#p9-regional-review) is independent of Adelaide pricing. Next add validated static sample files with local network resolution, exercise all journeys and measure costs. Public API still limited to 5000.
 
-Since `c51910e`, Node 26 passed check, coverage (1,167 tests, 99.28% lines and 97.39% branches), readability, six private replays and the five-review replay. The 739 selected home tests passed in UTC, Adelaide and Sydney with seed 47. Chromium matched 169 household results and 15 regional days.
+Refactor since `2300c59` preserves byte-identical outputs on 169 household and 15 regional day cases. Node 26 passed check, coverage (1,169 tests, 99.28% lines and 97.40% branches), readability, all seven private replays and Chromium parity. The 741 selected home tests passed in UTC, Adelaide and Sydney with seed 47. Selection composition stays covered by first-visit and parity checks. Effective boundaries and endpoint lookup have their own tests.
 
 Run [checks and replays](TESTING.md#running-the-checks). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both.
 

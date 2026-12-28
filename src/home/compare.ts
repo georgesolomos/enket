@@ -1,11 +1,8 @@
-import { crossovers } from './crossover.ts'
-import { compareSelection } from './ordering.ts'
-import { recommend, explanations } from './actions.ts'
+import { activeAt, lookupKeys, selectionSummary } from './selection.ts'
 import { decisionDate } from './calendar.ts'
 import { subscriptionResult } from './subscription.ts'
 import { datedResult } from './dated.ts'
 import { evaluate } from './recurring.ts'
-import { filterOffers } from './filters.ts'
 import { catalogue as catalogueSchema, release, type Catalogue, type Version } from './catalogue.ts'
 import { reference } from './reference.ts'
 import {
@@ -59,12 +56,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
   const supported = catalogue.postcode === request.home.postcode
   const samples = days.map((_, month) => household(settings, month))
   const context = { samples, at, date, request, settings }
-  const active = catalogue.versions.filter(
-    (version) =>
-      supported &&
-      Date.parse(version.effectiveFrom) <= at &&
-      (!version.effectiveTo || at < Date.parse(version.effectiveTo)),
-  )
+  const active = catalogue.versions.filter((version) => supported && activeAt(version, at))
   const recurring: ReturnType<typeof evaluate>[] = []
   const results = active.map((version) => {
     if (version.family === 'managed-subscription')
@@ -76,17 +68,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
   })
   const quote = supported && catalogue.quote ? evaluate(catalogue.quote, context) : null
   if (quote) recurring.push(quote)
-  const { lookup } = request
-  const selection = filterOffers(request, recurring)
-  const recommendations = recommend(request, selection.filters, recurring)
   const baseline = reference(request, catalogue, quote ? [...results, quote] : results)
-  const comparison = compareSelection(
-    request.sort,
-    recurring,
-    baseline,
-    selection.filters,
-    recommendations,
-  )
   return {
     version: release.version,
     catalogueId: catalogue.catalogueId,
@@ -115,20 +97,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
     },
     versions: Object.fromEntries(results.map(({ result }) => [result.facts.key, result])),
     quote: quote?.result ?? null,
-    lookup: lookup
-      ? active
-          .filter(
-            (version) =>
-              version.planId === lookup.planId &&
-              (lookup.endpoint === undefined || version.endpoint === lookup.endpoint),
-          )
-          .map((version) => version.key)
-      : null,
-    reference: baseline,
-    ...selection,
-    recommendations,
-    comparison,
-    explanations: explanations(request.home, recurring),
-    crossovers: crossovers(recurring, comparison.comparableKeys, context),
+    lookup: lookupKeys(active, request.lookup),
+    ...selectionSummary(context, recurring, baseline),
   }
 }

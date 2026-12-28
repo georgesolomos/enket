@@ -194,7 +194,7 @@ function periodCurve(
 export function crossovers(
   rows: Row[],
   comparableKeys: string[],
-  { request, settings }: RecurringContext,
+  { request, settings }: Pick<RecurringContext, 'request' | 'settings'>,
 ) {
   const byKey = new Map(rows.map((row) => [row.result.facts.key, row]))
   const optionKeys = comparableKeys.filter(
