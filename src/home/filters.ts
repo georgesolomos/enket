@@ -4,7 +4,7 @@ import type { request } from './day.ts'
 type Query = ReturnType<typeof request.parse>
 type Costs = { annual: bigint | null; winter: bigint | null }
 type Row = Costs & { result: { facts: Offer; exclusions: string[] } }
-type Candidate = Costs & { key: string; controlledLoad: boolean }
+type Candidate = Costs & { key: string }
 type Reason = 'usage' | 'circuit' | 'equipment-excluded' | 'no-solar-or-battery-action'
 
 // Use the verified general import model. Neither a timed export credit nor
@@ -30,40 +30,67 @@ function screen(request: Query, { facts, exclusions }: Row['result']) {
   return { usage, controlledLoad, reasons }
 }
 
+// The pilot selection declares product membership. Flow also uses the same
+// pricing families for independently reviewed EV products.
+function reviewedPlan(facts: Offer) {
+  if (facts.family === 'happy-hour' && facts.requires.includes('ev')) return 'happy-hour-ev'
+  if (facts.family === 'flow-4free' && facts.requires.includes('ev')) return 'flow-4free-ev'
+  return facts.family
+}
+
 /**
- * Screen recurring versions by general import type, circuit and equipment.
- * Keep a reason for each omission. Matching does not establish eligibility.
+ * Screen recurring versions and the quote before choosing one inspection
+ * key per matching plan. Preserve catalogue order and all mismatch reasons.
+ * A matching current version can lead its group but is never an alternative.
+ * Only Free 4 compares costs. Inspection does not establish eligibility.
  */
 export function filterOffers(request: Query, rows: Row[]) {
   const byKey: Record<string, ReturnType<typeof screen>> = {}
   const alternativeKeys: string[] = []
-  const free4: Candidate[] = []
-  for (const row of rows) {
-    const { facts } = row.result
-    const { key } = facts
-    const match = screen(request, row.result)
+  const screened = rows.map(({ result, annual, winter }) => {
+    const { key } = result.facts
+    const match = screen(request, result)
     byKey[key] = match
-    if (match.reasons.length) continue
-    if (key !== request.current) alternativeKeys.push(key)
-    if (facts.family === 'free4')
-      free4.push({
-        key,
-        controlledLoad: facts.controlledLoad,
-        annual: row.annual,
-        winter: row.winter,
-      })
+    const matches = match.reasons.length === 0
+    if (matches && key !== request.current) alternativeKeys.push(key)
+    return {
+      plan: reviewedPlan(result.facts),
+      key,
+      matches,
+      controlledLoad: match.controlledLoad,
+      annual,
+      winter,
+    }
+  })
+
+  const groups = []
+  let free4: ReturnType<typeof suggest> = { period: 'review', keys: [] }
+  for (const [plan, versions] of Map.groupBy(screened, (row) => row.plan)) {
+    const matches = versions.filter((row) => row.matches)
+    const general = matches.filter((row) => !row.controlledLoad)
+    const pool = general.length ? general : matches
+    const [first] = pool
+    if (!first) continue
+
+    const suggestion = plan === 'free4' ? suggest(pool) : null
+    if (suggestion) free4 = suggestion
+    groups.push({
+      plan,
+      versionKeys: versions.map((row) => row.key),
+      matchingKeys: matches.map((row) => row.key),
+      inspectKey: suggestion?.keys[0] ?? first.key,
+      basis: suggestion?.period ?? ('catalogue' as const),
+    })
   }
   return {
-    filters: { usage: request.usage, circuit: request.circuit, byKey, alternativeKeys },
-    free4: suggest(free4),
+    filters: { usage: request.usage, circuit: request.circuit, byKey, alternativeKeys, groups },
+    free4,
   }
 }
 
-// Compare like circuits only. A general-use winter example can help inspect
-// a controlled-load version without ever providing a whole-home annual pick.
-function suggest(matches: Candidate[]) {
-  const general = matches.filter((r) => !r.controlledLoad)
-  const pool = general.length ? general : matches
+// A general-use winter example can help inspect a controlled-load
+// version without ever providing a whole-home annual pick.
+function suggest(pool: Candidate[]) {
   for (const period of ['annual', 'winter'] as const) {
     let best: bigint | null = null
     const keys: string[] = []

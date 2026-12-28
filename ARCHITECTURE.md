@@ -47,6 +47,8 @@ The [daily lookup](src/home/daily.ts) admits multiple reviewed revisions per end
 
 [Import and circuit filters](src/home/README.md#import-and-circuit-filters) screen individual recurring versions and the supplementary quote. The [builder](src/ingest/catalogue.ts) and [engine](src/home/filters.ts) share the single-rate classification for fixed tariffs. Flow and the quote carry explicit import types. Keep export timing and separate-circuit schedules independent. Distinguish filter mismatches, equipment exclusions and editorial omissions from missing prices. The alternative list excludes the pin. All active rows remain inspectable.
 
+[Plan groups](src/home/README.md#which-version-to-inspect-first) use reviewed recurring membership, including the separate Flow EV access reviews. Only matches can lead a group. Prefer general supply on Unsure, then use catalogue order except for the Free 4 cost comparison. The inspection key can coincide with the exact reference and never replaces it. Grouping transfers no price, permission or eligibility.
+
 Read each version by its result kind before using amounts.
 
 - **Recurring** comparisons separate [access checks and exclusions](src/home/access.ts), [exact seasonal and annual costs](src/home/season.ts) and [result construction](src/home/recurring.ts). Free 4 picks use unrounded totals. Seasonal means and supported annual examples describe a repeating energy balance. They cannot establish chronological dispatch.

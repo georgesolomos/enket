@@ -5,6 +5,8 @@ import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
 import { archivedInputs } from '../../fixtures/archived.ts'
 import { at, createRequest } from '../../fixtures/home.ts'
 import { aglRewards } from '../../fixtures/offers/agl-rewards.ts'
+import { flowEV, flowVersions } from '../../fixtures/offers/flow.ts'
+import { origin } from '../../fixtures/offers/origin.ts'
 import { createCatalogue } from '../../fixtures/catalogue.ts'
 import { anytime, pilot, versions } from '../../fixtures/pilot.ts'
 import { versionFor } from '../../helpers/comparison.ts'
@@ -21,6 +23,37 @@ function alternatives(r: ReturnType<typeof compareHome>) {
 }
 
 describe('General import rates and controlled load', () => {
+  it('keeps identically titled Flow EV offers apart from their standard counterparts', () => {
+    const catalogue = createCatalogue(
+      ...flowVersions(),
+      flowEV('single'),
+      flowEV('4free'),
+      flowEV('tou'),
+    )
+    const result = compareHome(catalogue, createRequest({ usage: 'any' }))
+    const plans = result.filters.groups.map(({ plan, matchingKeys }) => [
+      plan,
+      matchingKeys.map((key) => result.versions[key]!.facts.planId),
+    ])
+    assert.deepEqual(plans, [
+      ['flow-4free', ['FP11199378MRE1@EME']],
+      ['happy-hour', [timed, single]],
+      ['happy-hour-ev', ['FP11199061MRE2@EME', 'FP11199062MRE2@EME']],
+      ['flow-4free-ev', ['FP11199377MRE1@EME']],
+    ])
+  })
+
+  it('leads with Origin general supply even when both circuit versions come first', () => {
+    const catalogue = createCatalogue(origin('timed'), origin('flat'), origin())
+    const first = compareHome(catalogue, createRequest())
+    const current = versionFor(first, 'ORI1214874MRE1@EME').facts.key
+    assert.equal(first.filters.groups[0]?.inspectKey, current)
+    const yes = compareHome(catalogue, createRequest({ current, circuit: 'yes' }))
+    const timedCircuit = versionFor(yes, 'ORI1214875MRE1@EME').facts.key
+    assert.equal(yes.filters.groups[0]?.inspectKey, timedCircuit)
+    assert.deepEqual(yes.reference, { key: current, status: 'held', reasons: ['controlled-load'] })
+  })
+
   it('separates Happy Hour imports despite the same timed export and unpriced purchases', () => {
     const c = buildCatalogue(at, archivedInputs(), [], aglRewards())
     const first = compareHome(c, createRequest())

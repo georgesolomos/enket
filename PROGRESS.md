@@ -1,18 +1,18 @@
 # Enket checkpoint · 28 December 2026
 
-**P9 step 6 is active. The [engineering quality milestone](ROADMAP.md#p9-engineering-quality) is complete.** In the [battery-only example](test/plan-comparison.md#why-the-winter-choice-changes), Balanced still favours 704475 and Set and forget favours 704473. [Paid refills](src/home/day.ts) must beat buying later after losses. A [solar-only credit](src/home/season.test.ts) still survives missing import prices while the annual comparison stays unavailable. No tariff, eligibility, offer selection or public result change.
+**P9 step 6 is active.** The [household API](src/home/README.md#which-version-to-inspect-first) now groups recurring matches by reviewed plan and identifies one version to inspect. Unsure favours general supply. Only Free 4 compares costs within a plan. In the [battery-only example](test/plan-comparison.md#why-the-winter-choice-changes), Balanced favours 704475 and Set and forget favours 704473. The exact pin stays fixed. No new prices or permissions.
 
 ## Next steps
 
-**P9 step 6** · Which version of each plan should I inspect first? Start with [per-version matches](src/home/filters.ts) and a colocated case for grouping matching recurring versions by reviewed membership. Check the result through the [four first visits](test/integration/home/first-visit.test.ts). Prefer general supply on Unsure, preserve the Free 4 strategy reversal and keep the exact reference separate. Only Free 4 has automatic suggestions today. Compare with the [prototype selection](design/README.md#why-these-plans-appear-by-default) before adding kept versions, stars, other filters and action-based suggestions. See the [remaining gaps](test/plan-comparison.md#p9-household-api-mapping).
+**P9 step 6** · Can I keep a particular version while changing strategy? Start with a [focused filter test](src/home/filters.test.ts) for an exact choice alongside the independent automatic result and current key. Check a filter conflict and restoration. The [prototype](design/household.html) keeps choices by plan and stars by revision. Read `selection()`, the star handler and [Free 4 choice and stars](test/plan-comparison.mjs) together. Preserve every saved key through strategy changes and keep excluded rows out of suggestions.
 
-Then check comparable picks and reachable export crossovers, including the 10.29 kWh summer switch between SolarMax and Battery Rewards. [Try another network](audit/p9-classification.md#what-carries-nationwide) with different clock or boundary conventions before fixing the regional format. See [delivery order and exit criteria](ROADMAP.md#p9-delivery-order). P9 remains open.
+Then check additional filters, [action-based curation](design/README.md#why-these-plans-appear-by-default), comparable picks and reachable export crossovers, including the 10.29 kWh summer switch between SolarMax and Battery Rewards. See the [remaining gaps](test/plan-comparison.md#p9-household-api-mapping). [Try another network](audit/p9-classification.md#what-carries-nationwide) with different clock or boundary conventions before fixing the regional format. See [delivery order and exit criteria](ROADMAP.md#p9-delivery-order). P9 remains open.
 
 Run [checks and replays](TESTING.md#running-the-checks). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both.
 
 ## Current implementation
 
-[Result version 30](src/home/README.md#compatibility) uses `home-30` and `adelaide-30`. The [portable pilot](test/fixtures/archived.ts) has **19 recurring revisions**, two without recognised windows, plus the dated and unsupported rows below. Exclude the separate AGL Battery Rewards quote from archive counts.
+[Result version 31](src/home/README.md#compatibility) uses `home-31` and `adelaide-31`. The [portable pilot](test/fixtures/archived.ts) has **19 recurring revisions**, two without recognised windows, plus the dated and unsupported rows below. Exclude the separate AGL Battery Rewards quote from archive counts.
 
 | Population | Explained outcomes |
 | --- | --- |
@@ -36,12 +36,10 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 [Amber](src/home/README.md#amber-fixed-standing) still needs smart-meter eligibility and billing frequency confirmed. Future X sign-off, SolarMax clock and tier order, OVO fair use and ZEROHERO resets remain open. See [P9 exit criteria](ROADMAP.md#evidence-and-exit-criteria) before declaring the phase complete.
 
-## Documentation and verification
+## Grouping and verification
 
-The [engineering quality milestone](ROADMAP.md#p9-engineering-quality) closed at `1cd42c4` with JSDoc on all 16 [engine exports](src/engine.ts). The wider production audit found JSDoc on 58 of 189 exported functions. This pass covers **189 of 189**, counting callable constants and the generator at their definitions and counting re-exports only once. See the [comment guidance](AGENTS.md#readability).
+The [four first visits](test/integration/home/first-visit.test.ts) now group 17, 13, 12 and 9 matching versions into **9, 6, 5 and 4 plans**. These are matches before curation. With the test credit correction, the initial versions support **6, 4, 4 and 4 annual estimates**. [Dodo's credit end](src/home/README.md#dodo-solar-sharer) holds one annual amount for each solar home compared with the prototype. The [Flow checks](test/integration/home/filters.test.ts) keep EV products distinct despite identical titles. The separate access probes do not expand the pilot.
 
-The [refill calculation](src/home/day.ts) explains why the house has priority and why a paid refill must beat the later rate after losses. The [daily block bill](src/billing/blocks.ts) explains why the last Wh within a mixed reading can only be attributed within bounds. Neither household choices nor prices changed.
+On the grouping changes since `e3f0b35`, Node 26.15.1 passed `check`, coverage (1,072 tests, 99.23% lines and 97.29% branches) and the advisory readability review. Node and Chromium workers matched, including 140 household comparisons. The unchanged prototype passed `test:plan-comparison` on phone and desktop. Chromium required execution outside the command sandbox with browser sandboxing enabled. All six [private replays](TESTING.md#private-replays) passed. No live refresh, prototype correction experiment or deployment.
 
-Compared with `1cd42c4`, all 67 edited TypeScript files had identical syntax trees after excluding comments and positions, and identical JavaScript with comments and whitespace removed by esbuild. Node 26.15.1 passed `check`, coverage (1,068 tests, 99.22% lines and 97.27% branches) and the advisory readability review. Node and Chromium workers matched, including 140 household comparisons. Chromium ran outside the command sandbox with browser sandboxing enabled. The export audit was a local check. No new CI rule, private replay, live refresh, page check or deployment.
-
-> Continue Enket P9 step 6. Start with a grouping test beside src/home/filters.ts for reviewed plan membership and keep the exact current plan separate.
+> Continue Enket P9 step 6. Test keeping an exact version through the Free 4 strategy reversal beside src/home/filters.ts.

@@ -77,43 +77,44 @@ describe('First visit with the test credit correction and supplementary quote', 
   }
 })
 
-describe('First-visit alternatives before grouping versions', () => {
-  // Keep each circuit in the expected population, even with no annual amount.
-  const common = [
-    'free4',
-    'free4',
-    'free4',
-    'free4',
-    'four4free',
-    'four4free',
-    'dodo',
-    'dodo',
-    'solarmax',
-  ]
-  const earner = ['origin', 'origin', 'origin']
-  for (const [name, solar, battery, expected] of [
+describe('First-visit plans and versions', () => {
+  // Counts include controlled circuits. Annual holds below apply to the version shown first.
+  const common = { free4: 4, four4free: 2, solarmax: 1, dodo: 2 }
+  const batteryPlans = { ...common, origin: 3, 'agl-rewards': 1 }
+  for (const [name, solar, battery, expected, held] of [
     [
       'both systems',
       true,
       true,
-      [...common, ...earner, 'agl-rewards', 'zerohero', 'zerohero', 'flow-4free', 'happy-hour'],
+      { ...batteryPlans, zerohero: 2, 'flow-4free': 1, 'happy-hour': 1 },
+      ['dodo', 'flow-4free', 'happy-hour'],
     ],
-    ['battery only', false, true, [...common, ...earner, 'agl-rewards']],
-    ['solar only', true, false, [...common, ...earner]],
-    ['neither system', false, false, common],
+    ['battery only', false, true, batteryPlans, ['agl-rewards', 'origin']],
+    ['solar only', true, false, { ...common, origin: 3 }, ['dodo']],
+    ['neither system', false, false, common, []],
   ] as const) {
-    it(name + ' · time of use and unsure keep every matching circuit inspectable', () => {
+    it(name + ' · Unsure leads with general supply and keeps every matching circuit', () => {
       const result = compareHome(mixedCatalogue(), createRequest({ home: { solar, battery } }))
-      const { usage, circuit, byKey, alternativeKeys } = result.filters
+      const { usage, circuit, byKey, alternativeKeys, groups } = result.filters
       assert.equal(usage, 'time-of-use')
       assert.equal(circuit, 'unsure')
       const rows = new Map(
         [...Object.values(result.versions), result.quote!].map((row) => [row.facts.key, row]),
       )
+      assert.deepEqual(groups.flatMap((g) => g.matchingKeys).sort(), [...alternativeKeys].sort())
       assert.deepEqual(
-        alternativeKeys.map((key) => rows.get(key)!.facts.family).sort(),
-        [...expected].sort(),
+        Object.fromEntries(groups.map((g) => [g.plan, g.matchingKeys.length])),
+        expected,
       )
+      const unpriced = []
+      for (const { plan, matchingKeys, inspectKey } of groups) {
+        assert.ok(matchingKeys.includes(inspectKey))
+        assert.ok(matchingKeys.every((key) => rows.get(key)?.facts.family === plan))
+        assert.equal(byKey[inspectKey]?.controlledLoad, plan === 'agl-rewards' ? null : false)
+        if (plan === 'free4') assert.deepEqual([inspectKey], result.free4.keys)
+        if (rows.get(inspectKey)!.annualAUD.status === 'held') unpriced.push(plan)
+      }
+      assert.deepEqual(unpriced.sort(), held)
       assert.equal(Object.keys(byKey).length, 20)
       for (const [key, row] of rows)
         assert.equal(key in byKey, !('datedExamples' in row || 'status' in row))
@@ -200,6 +201,10 @@ describe('Annual savings after choosing an exact current plan', () => {
     ] as const) {
       const r = compareHome(catalogue, createRequest({ home, current, strategy, circuit: 'no' }))
       assert.deepEqual(r.free4.keys, [pick])
+      const group = r.filters.groups.find((g) => g.plan === 'free4')
+      assert.equal(group?.inspectKey, pick)
+      assert.deepEqual(group.matchingKeys, [current, alternative])
+      assert.ok(!r.filters.alternativeKeys.includes(current))
       const day = r.versions[pick]!.winter.netAUD
       assert.equal(day.status, 'indicative')
       assert.equal(decimalNumber(day.value).toFixed(2), winter)
