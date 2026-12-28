@@ -3,10 +3,26 @@ import { localWindow } from './calendar.ts'
 import type { Settings } from './day.ts'
 import { chargingDay } from './midday.ts'
 import { solarSharerWindow } from './solar-sharer.ts'
-import type { ausgrid } from './regional-reviews.ts'
+import type { RegionalReview } from './regional-reviews.ts'
 
-type Review = Omit<(typeof ausgrid)[number], 'seasons'> & {
-  seasons: readonly { from: string; through: string }[]
+type Season = { from: string; through: string; start?: string }
+
+function entitlement(review: RegionalReview, date: string) {
+  if (review.basis === 'solar-sharer')
+    return solarSharerWindow(
+      { distributor: review.distributor, retailerDailyKWh: review.window.volume },
+      date,
+    )
+  if (review.basis !== 'midday-power-saver') return null
+  // Victoria has its own Order, independent of the missing unit in VEC.
+  if (date < '2026-10-01' || date > '2027-06-30') return null
+  return {
+    basis: 'midday-power-saver-2026-27',
+    clock: 'LOCAL',
+    from: '11:00',
+    until: '14:00',
+    dailyKWh: 24,
+  } as const
 }
 
 /**
@@ -14,20 +30,37 @@ type Review = Omit<(typeof ausgrid)[number], 'seasons'> & {
  * Hold incomplete days and ambiguous seasons. Use a constant 4.7 kW load to
  * isolate timing and solar effects. Neither timer establishes permission.
  */
-export function regionalDay(review: Review, date: string, settings: Settings) {
+export function regionalDay(review: RegionalReview, date: string, settings: Settings) {
   const active = review.seasons.filter((s) => inSeason(s, date.slice(5)))
   const hold = (reason: string) => ({ status: 'held' as const, date, reason })
   if (active.length !== 1) return hold('season')
-  const { window, listedClock, distributor, zone } = review
-  const regulated = solarSharerWindow({ distributor, retailerDailyKWh: window.volume }, date)
-  if (!regulated || regulated.from !== window.from || regulated.until !== window.until)
-    return hold('unreviewed-window')
-  const local = localWindow(review, date, regulated, zone)
-  if (!local) return hold('revision')
-  const listedLocal = localWindow(review, date, { ...window, clock: listedClock }, zone)
-  const hours = { ...local, assumedDailyKWh: regulated.dailyKWh }
+  const { window, listedClock, zone } = review
+  const season: Season = active[0]!
+  const from = 'from' in window ? window.from : season.start
+  if (!from) return hold('season')
+  const listedLocal = localWindow(
+    review,
+    date,
+    { from, until: window.until, clock: listedClock },
+    zone,
+  )
   const home = { ...settings, solarCity: review.city }
   const month = Number(date.slice(5, 7))
+  if (review.basis === 'disputed') {
+    if (!listedLocal) return hold('revision')
+    return {
+      status: 'physical-only' as const,
+      date,
+      reason: 'conflicting-price' as const,
+      listedLocal,
+      charging: chargingDay(home, { ...listedLocal, assumedDailyKWh: null }, month),
+    }
+  }
+  const regulated = entitlement(review, date)
+  if (!regulated) return hold('unreviewed-window')
+  const local = localWindow(review, date, regulated, zone)
+  if (!local) return hold('revision')
+  const hours = { ...local, assumedDailyKWh: regulated.dailyKWh }
   return {
     status: 'indicative' as const,
     date,

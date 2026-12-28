@@ -3,11 +3,11 @@
 import assert from 'node:assert/strict'
 import { observe } from '../../src/ingest/credits.ts'
 import { hash, canonical } from '../../src/ingest/store.ts'
-import { ausgrid } from '../../src/home/regional-reviews.ts'
+import { regionalReviews } from '../../src/home/regional-reviews.ts'
 import { discoveryCaptures } from './captures.mjs'
 
 const rows = discoveryCaptures()
-for (const review of ausgrid) {
+for (const review of regionalReviews) {
   const { endpoint, planId, distributor, lastUpdated, sha256, window } = review
   const { capture, offer } = rows.find(
     ({ capture: c }) => c.endpoint === endpoint && c.listing.planId === planId,
@@ -30,24 +30,37 @@ for (const review of ausgrid) {
     assert.equal(e.solarFeedInTariff.length, 1)
     const [credit] = e.solarFeedInTariff
     assert.equal(credit.payerType, 'RETAILER')
-    assert.deepEqual(credit.singleTariff.rates, [
-      { unitPrice: review.exportAUDPerKWh, measureUnit: 'KWH' },
-    ])
+    if (review.exportAUDPerKWh !== null) {
+      assert.deepEqual(credit.singleTariff.rates, [
+        { unitPrice: review.exportAUDPerKWh, measureUnit: 'KWH' },
+      ])
+    } else if (review.basis === 'disputed') {
+      assert.deepEqual(
+        credit.timeVaryingTariffs.map((t) => t.rates),
+        Array(3).fill([{ unitPrice: '0.000001' }]),
+      )
+    } else assert.deepEqual(credit.singleTariff.rates, [{ unitPrice: '0.01' }])
   }
-  const tiers = offer.interpretation.freeImport
-  assert.equal(tiers.length, review.seasons.length)
+  const periods = offer.detail.electricityContract.tariffPeriod
+  assert.equal(periods.length, review.seasons.length)
+  assert.equal(
+    offer.interpretation.freeImport.length,
+    review.basis === 'disputed' ? 0 : periods.length,
+  )
   for (const season of review.seasons) {
-    const tier = tiers.find((t) => t.startDate === season.from && t.endDate === season.through)
+    const period = periods.find((t) => t.startDate === season.from && t.endDate === season.through)
+    const tier = period.timeOfUseRates.find((r) => r.rates[0].volume === window.volume)
     assert.equal(tier.period, window.period)
-    assert.equal(tier.status, 'listed')
-    assert.equal(tier.measureUnit, window.unit)
-    assert.equal(tier.volume, window.volume)
-    assert.equal(tier.unitPrice, window.unitPrice)
-    assert.equal(tier.windows.length, 1)
-    const [hours] = tier.windows
+    assert.equal(tier.rates[0].measureUnit ?? null, window.unit)
+    assert.equal(tier.rates[0].unitPrice, window.unitPrice)
+    assert.equal(tier.timeOfUse.length, 1)
+    const [hours] = tier.timeOfUse
     assert.deepEqual([...hours.days].sort(), ['FRI', 'MON', 'SAT', 'SUN', 'THU', 'TUE', 'WED'])
-    assert.equal(hours.startTime, window.from)
+    assert.equal(hours.startTime, season.start ?? window.from)
     assert.equal(hours.endTime, window.sourceEnd)
+    assert.ok(
+      period.timeOfUseRates.some((r) => r.timeOfUse.some((w) => w.startTime === window.until)),
+    )
   }
 }
-console.log('Verified regional reviews:', ausgrid.length)
+console.log('Verified regional reviews:', regionalReviews.length)

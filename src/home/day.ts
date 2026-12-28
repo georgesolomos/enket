@@ -58,6 +58,8 @@ type Input = z.output<typeof request>
 
 // Hundredths of kWh/kW/day. Illustrative city means, defaulting to Adelaide.
 const sun = {
+  Brisbane: [550, 506, 406, 365, 287, 259, 283, 357, 436, 489, 542, 563],
+  Melbourne: [568, 516, 401, 274, 194, 149, 167, 214, 311, 428, 515, 576],
   Sydney: [536, 504, 392, 335, 254, 208, 241, 309, 416, 481, 553, 577],
   Adelaide: [631, 580, 466, 337, 240, 195, 215, 285, 393, 495, 569, 641],
 }

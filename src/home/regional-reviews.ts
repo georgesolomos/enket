@@ -12,7 +12,7 @@ const sydney = {
     { from: '04-01', through: '05-31' },
     { from: '06-01', through: '08-31' },
     { from: '09-01', through: '10-31' },
-  ],
+  ] as readonly { from: string; through: string }[],
   window: {
     from: '11:00',
     sourceEnd: '13:59',
@@ -68,3 +68,108 @@ export const ausgrid = [
     },
   },
 ] as const
+
+const year = [{ from: '01-01', through: '12-31' }] as const
+export const energex = {
+  distributor: 'Energex',
+  zone: 'Australia/Brisbane',
+  city: 'Brisbane',
+  offerType: 'STANDING',
+  basis: 'solar-sharer',
+  reviewedOn: '2026-12-28',
+  seasons: year,
+  window: sydney.window,
+  checks: sydney.checks,
+  exportAUDPerKWh: '0.00',
+  endpoint: 'covau',
+  planId: 'COV1117998SRE2@EME',
+  name: 'CovaU Solar Sharer',
+  lastUpdated: '2026-09-08T14:05:20.775Z',
+  effectiveFrom: '2026-09-09T00:00:00.000Z',
+  effectiveTo: null,
+  listedClock: 'AEST',
+  meterTypes: ['Type 4', 'Type 4a'],
+  sha256: '8b854c55158ef82012b4be0ce4ed99863b602f1d97fae5af924777e13d1f16f8',
+  keys: { '4000': 'c991a66b4fd9153ff8822d73752f4f72bf3a5a7f12104a133ffa3002f122cdf0' },
+} as const
+
+const victoria = {
+  distributor: 'AusNet Services (electricity)',
+  zone: 'Australia/Melbourne',
+  city: 'Melbourne',
+  reviewedOn: '2026-12-28',
+  effectiveFrom: '2026-09-30T14:00:00Z',
+  effectiveTo: null,
+  meterTypes: null,
+  exportAUDPerKWh: null,
+  checks: ['smart-meter', 'network-tariff', 'battery-access', 'missing-unit', 'export-agreement'],
+} as const
+
+export const ausnet = [
+  {
+    ...victoria,
+    endpoint: 'engie',
+    planId: 'ENG799830SR@VEC',
+    name: 'ENGIE Midday Power Saver',
+    offerType: 'STANDING',
+    basis: 'midday-power-saver',
+    listedClock: 'AEST',
+    lastUpdated: '2026-09-20T21:17:01Z',
+    window: {
+      sourceEnd: '14:00',
+      end: 'exclusive',
+      until: '14:00',
+      unit: null,
+      volume: 24,
+      period: 'P1D',
+      unitPrice: '0.00',
+    },
+    seasons: [
+      { from: '01-01', through: '04-30', start: '10:00' },
+      { from: '05-01', through: '09-30', start: '11:00' },
+      { from: '10-01', through: '12-31', start: '10:00' },
+    ],
+    checks: [
+      ...victoria.checks,
+      'standing-offer-consent',
+      'clock-discrepancy',
+      'extra-hour-unverified',
+    ],
+    sha256: '673c77a701db8cecd4209eb68d08171eb905a5f3c20c566c4fdad3734658082f',
+    keys: { '3075': 'b704c24abc177e7243a50189e6f656583a9596678a078e117919eaf2eb00675b' },
+  },
+  {
+    ...victoria,
+    endpoint: 'globird',
+    planId: 'GLO803630MR@VEC',
+    name: 'GloBird FREELUNCH',
+    offerType: 'MARKET',
+    basis: 'disputed',
+    listedClock: 'LOCAL',
+    lastUpdated: '2026-09-27T22:38:08Z',
+    window: {
+      from: '11:00',
+      sourceEnd: '14:00',
+      end: 'exclusive',
+      until: '14:00',
+      unit: null,
+      volume: 24,
+      period: 'P1D',
+      unitPrice: '0.000001',
+    },
+    seasons: year,
+    checks: [
+      ...victoria.checks,
+      'confirm-eligibility',
+      'conflicting-free-claim',
+      'confirm-hours',
+      'conditional-direct-debit',
+      'variable-export-missing-unit',
+    ],
+    sha256: '7018091f12b0862225a47c10bc12eb616c6a5233700e0ab8766c770174cf9673',
+    keys: { '3075': 'f26239af0dfceab4ce43a42c7e9dcf187cc6b92605469fc1461a879b3aeaac31' },
+  },
+] as const
+
+export const regionalReviews = [...ausgrid, energex, ...ausnet] as const
+export type RegionalReview = (typeof regionalReviews)[number]

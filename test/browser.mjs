@@ -1,3 +1,5 @@
+import { regionalReviews } from '../src/home/regional-reviews.ts'
+import { request, example as settingsFor } from '../src/home/day.ts'
 import { regionalDay } from '../src/home/regional-day.ts'
 // Integration check for the shared engine and separate research exercises.
 import assert from 'node:assert/strict'
@@ -607,13 +609,16 @@ const solarSharerCases = [
   [null, '2027-06-12'],
 ]
 
-import { ausgrid } from '../src/home/regional-reviews.ts'
-import { request, example as settingsFor } from '../src/home/day.ts'
-const regionalDays = ausgrid.flatMap((review) =>
+const regionalDays = regionalReviews.flatMap((review) =>
   ['2027-01-12', '2027-06-12', '2027-04-04'].map((date) => [
     review,
     date,
-    settingsFor(request.parse({ at, home: { postcode: '2000', solar: true, battery: true } })),
+    settingsFor(
+      request.parse({
+        at,
+        home: { postcode: Object.keys(review.keys)[0], solar: true, battery: true },
+      }),
+    ),
   ]),
 )
 const worker = await browserBundle('test/worker.mjs')

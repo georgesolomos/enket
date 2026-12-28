@@ -4,9 +4,9 @@
 
 ## Next steps
 
-**P9 step 6** · [Two Ausgrid standing revisions](audit/discovery/regional.md) now have tested local timers and Sydney yield in an internal dated comparison. The public pilot still accepts only 5000. Next check ENG799830SR@VEC, GLO803630MR@VEC and Energex in discovery before deciding the regional contract. Then check network selection, household parity, performance and all [exit criteria](ROADMAP.md#evidence-and-exit-criteria).
+**P9 step 6** · [Five regional revisions](audit/discovery/regional.md) now cover Ausgrid, AusNet and Energex. The public pilot still accepts only 5000. Next separate shared selection and effective dates from Adelaide calculations before adding the regional files, rechecking the journeys and measuring costs.
 
-On the changes from `80e4866`, Node 26 passed check, coverage (1,161 tests, 99.27% lines and 97.45% branches), readability, the six private replays and the new regional replay. The 733 selected home cases passed under UTC, Adelaide and Sydney with seed 47. Chromium matched 169 household comparisons and six new dated timers. No publication.
+Since `c51910e`, Node 26 passed check, coverage (1,167 tests, 99.28% lines and 97.39% branches), readability, six private replays and the five-review replay. The 739 selected home tests passed in UTC, Adelaide and Sydney with seed 47. Chromium matched 169 household results and 15 regional days.
 
 Run [checks and replays](TESTING.md#running-the-checks). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both.
 
