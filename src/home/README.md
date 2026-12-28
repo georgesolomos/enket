@@ -1,17 +1,17 @@
 # P9 household comparison pilot
 
-Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [portable selection](../../test/fixtures/archived.ts) has 19 recurring revisions, 18 dated examples and two managed subscriptions. The [AGL Battery Rewards quote](#agl-battery-rewards) is separate. See [regional coverage](../../PROGRESS.md#completed-and-checked) for the archive populations.
+Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [portable selection](../../test/fixtures/archived.ts) has 19 recurring revisions, 23 dated examples and two managed subscriptions. The [AGL Battery Rewards quote](#agl-battery-rewards) is separate. See [regional coverage](../../PROGRESS.md#completed-and-checked) for the archive populations.
 
 | Household decision | Worked cases |
 | --- | --- |
 | Compare usage rates and paid refills | [Free 4 and Future X](#shared-rules), [AGL Standing Offer](#agl-standing-offer), [Dodo Solar Sharer](#dodo-solar-sharer) |
 | Weigh control, discounts and evening sales | [Flow Power](#flow-power), [ZEROHERO](#standard-zerohero), [FOUR4FREE](#four4free), [SolarMax](#solarmax), [Origin Battery Earner](#origin-battery-earner) |
-| Choose a timer or compare two sale dates | [Radian weekends](#radian-weekends), [daily windows](#daily-24-kwh-windows), [FREELUNCH hours](#freelunch-hours), [CovaU EVMax](#covau-evmax) |
+| Choose a timer or compare two sale dates | [Radian weekends](#radian-weekends), [daily windows](#daily-24-kwh-windows), [AGL and OVO over two days](#reviewed-daily-allowances), [FREELUNCH hours](#freelunch-hours), [CovaU EVMax](#covau-evmax) |
 | Check who controls the battery | [ENGIE Battery Set & Forget Extra](#engie-battery-set--forget-extra) |
 
 ## Compatibility
 
-Use `home-16` with `adelaide-16` rules for result version 16. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, `exampleKind` distinguishes `charging` from `surplus`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
+Use `home-17` with `adelaide-17` rules for result version 17. Daily facts can now carry a yearly period, a Solar Sharer review and separate circuit dates. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, `exampleKind` distinguishes `charging` from `surplus`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
 
 Run the [portable household tests](../../test/integration/home) with `mise exec -- node --test test/integration/ingest/catalogue.test.ts "src/home/*.test.ts" "test/integration/home/*.test.ts"`. To compare the Free 4 example before and after the test correction, run from the repository root.
 
@@ -252,7 +252,7 @@ Read `versions[key].datedExamples` for [these results](dated.ts). Each example n
 
 **How much of the free window can I use while heating?** On both Monday 14 June and Saturday 12 June 2027, a battery-only home drawing 4.7 kW has 1.3 kW left on a 6 kW connection. Over three hours the house imports 14.1 kWh and the battery can take 3.9 kWh, delivering 3.51975 kWh after losses. That leaves 6 kWh of the assumed shared tier unused. Another 4.7 kWh of heating falls outside the window. With 10 kW solar and 32 kWh usable, the June example needs 9.3964 kWh from the grid for later demand.
 
-Use the local hours in each [indicative example](dated.ts). All fourteen standing offers in this group list noon through 14:59 on the contract clock, including the [six discovery revisions](../../audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study). In June that means noon–3 pm in Adelaide except for CovaU, where fixed AEST means **11:30 am–2:30 pm**. This clock stays independent of the SolarMax setting. `assumptions.localHours` is false when any included version uses AEST. Separate controlled loads never enter the split.
+Use the local hours in each [indicative example](dated.ts). All nineteen standing offers in this group list noon through 14:59 on the contract clock, including the [six discovery revisions](../../audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study). In June that means noon–3 pm in Adelaide except for CovaU, where fixed AEST means **11:30 am–2:30 pm**. This clock stays independent of the SolarMax setting. `assumptions.localHours` is false when any included version uses AEST. Separate controlled loads never enter the split.
 
 **Does my 1st Energy hot water rate apply next winter?** The [standing pair](../../audit/sapn/study.md#1st-energy-standing-pair) lists Type 4 or 4a meters. 1ST1123336SRE1@EME covers general use. Only 1ST1166240SRE1@EME adds a separately metered rate of $0.20227/kWh, with dates ending on 31 December 2026. Its `controlled-load-dates` check asks you to confirm the rate for June 2027. Neither offer lists an end for general use. Both give the same conditional 3.9 kWh refill from noon to 3 pm if the first 24 kWh resets daily, the house takes its share first and the separate circuit draws no power then. Check grid charging rights and any simultaneous hot water demand.
 
@@ -275,7 +275,24 @@ Enket shows the controlled-load check only on SRCL and TUCL. It leaves that usag
 
 **What if Lumo changes the incentive?** Each reference needs a [private review of the full incentive](../../audit/p9-classification.md#lumo-incentive-review). If it changes, the battery-only Monday still shows noon–3 pm, 14.1 kWh of house use and 3.9 kWh of physical charging room. The listed 24 kWh remains visible. The split stays held pending review, so the example omits `firstChargeKWh`. A charging veto on a reviewed example instead gives zero and keeps the house share.
 
-After [listing agreement](#private-build), the [daily adapter](../ingest/daily.ts) checks eligibility and the weekly general-use schedule. For a reviewed revision it checks the number and type of separate rate blocks against [the exact endpoint, ID and update](daily.ts). The public facts retain only circuit presence and block count. The [catalogue](catalogue.ts) rechecks both, the meter list, clock, season, dates and excess price. An unselected revision can be inspected privately but cannot pass catalogue validation. A missing volume, missing tail or unsupported incentive holds the split while preserving the physical example. The shared daily reset and house-first allocation are hypotheses. No regulated benefit, eligibility, charging permission or net price follows. The [portable tests](../../test/integration/home/daily.test.ts) also cover the exclusive end of the Future X and GloBird offers. Keep their results separate from Future X Anytime and ZEROHERO.
+After [listing agreement](#private-build), the [daily adapter](../ingest/daily.ts) checks eligibility and the weekly general-use schedule. For a reviewed revision it checks each separate rate block’s type and date bounds against [the exact endpoint, ID and update](daily.ts). The [catalogue](catalogue.ts) rechecks circuit presence, block count, any common `controlledLoadDates`, meter list, clock, season, offer dates and excess price. If the separate dates miss an example day, check that circuit before relying on its rate. General use keeps its own schedule. An unselected revision can be inspected privately but cannot pass catalogue validation. For the fourteen standing offers relying on listed tiers alone, a missing volume, missing tail or unsupported incentive holds the split while preserving the physical example. The shared daily reset and house-first allocation are hypotheses. No regulated benefit, eligibility, charging permission or net price follows. The [portable tests](../../test/integration/home/daily.test.ts) also cover the exclusive end of the Future X and GloBird offers. Keep their results separate from Future X Anytime and ZEROHERO.
+
+### Reviewed daily allowances
+
+**If I use 18 kWh on Saturday, will I have enough left to refill on Sunday?** For the [five reviewed standing offers](../../audit/sapn/study.md#reviewed-agl-and-ovo-allowances), Sunday starts with another 24 kWh. On 12 and 13 June 2027 a battery-only home can use 14.1 kWh for heating and draw 3.9 kWh for charging each day. That delivers **7.0395 kWh** over two evenings after losses. With 10 kW solar and 32 kWh usable storage the two grid refills deliver **16.9605 kWh**. A grid veto keeps the house share and removes both refills.
+
+| General-use evidence | AGL Solar Sharer | OVO Basic Standing Solar Sharer |
+| --- | --- | --- |
+| Captured period and quantity | P1Y with a 24 kWh block | P1D without a quantity |
+| Reviewed example | 24 kWh daily, noon–3 pm Adelaide time | Same daily allowance and hours |
+| Excess rate | $0.178756/kWh | Unknown. The nearby Solar Sponge rate cannot fill the gap. |
+| What to check | Smart meter, network tariff, reasonable use and any separate circuit | Smart meter even if Type 5 is listed. The separate CL1 dates ended in June 2024. |
+
+The example connection can draw at most 18 kWh in three hours. The missing OVO excess price stays visible without blocking this example. Check opt-in, fees, simultaneous loads and grid charging rights. The calculation reserves general-use house imports first and assumes no separate circuit uses connection capacity during the window. These five offers remain outside annual estimates and picks.
+
+**Reading the result** · `facts.freeWindow` preserves `period`, the AGL `listedBlockKWh` and the actual `excessAUDPerKWh`. Both have `listedDailyKWh: null`. The [private selection](../ingest/catalogue.ts) binds `solarSharerSha256` to a complete reviewed detail. Only `reviewedSolarSharer` crosses the boundary as evidence of that match. [Each example](dated.ts) resolves `solarSharer` for its local date, independently of the decision instant. `consecutiveDays` repeats the heating profile on Saturday and Sunday. Its totals already include Saturday. Never add them to the separate Saturday example.
+
+Missing, borrowed or stale reviews leave the physical bounds. Check `solar-sharer-review` and the held reason, `unverified-reset` on AGL or `missing-volume` on OVO. A date or clock outside the reviewed rule cannot establish the allowance. Run `mise exec -- node --test test/integration/home/solar-sharer.test.ts` for the [portable cases](../../test/integration/home/solar-sharer.test.ts).
 
 ### FREELUNCH hours
 

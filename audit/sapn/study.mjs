@@ -11,6 +11,7 @@ import {
 } from '../../test/fixtures/archived.ts'
 import { hasWindow, population } from '../discovery/population.ts'
 import { lumoPrimaryLoad } from './regional.ts'
+import { solarSharerReviews } from './solar-sharer.ts'
 import { subscriptionReviews } from './volume.ts'
 import { loadStudy, studyCoverage } from './study.ts'
 
@@ -546,6 +547,19 @@ if (process.argv.includes('--dated')) {
       assert.ok(pin)
       reviewed.subscriptionSha256 = pin.sha256
     }
+    if (selection.solarSharerSha256 !== undefined) {
+      const rule = row.resets?.regulated ?? row.volume?.daily
+      assert.equal(rule?.basis, 'solar-sharer-2026-27', planId)
+      const pin = solarSharerReviews.find(
+        (r) =>
+          r.endpoint === endpoint &&
+          r.planId === planId &&
+          r.lastUpdated === lastUpdated &&
+          r.distributor === selection.scope.distributor,
+      )
+      assert.ok(pin, planId)
+      reviewed.solarSharerSha256 = pin.sha256
+    }
     if (endpoint === 'lumo') reviewed.primaryLoadSha256 = lumoPrimaryLoad[planId]
     if (planId === 'GLO1176090MRE3@EME') {
       assert.equal(row.midday.reason, 'conflicting-hours')
@@ -578,6 +592,8 @@ if (process.argv.includes('--dated')) {
         offerType: facts.offerType,
         controlledLoad: facts.controlledLoad,
         controlledLoadBlocks: facts.controlledLoadBlocks,
+        controlledLoadDates: facts.controlledLoadDates,
+        ...(outcome.consecutiveDays && { retailer: facts.retailer }),
         meterTypes: facts.meterTypes,
         freeWindow: facts.freeWindow,
         ...outcome,
@@ -589,8 +605,22 @@ if (process.argv.includes('--dated')) {
   const charging = rows.filter((r) => r.exampleKind === 'charging')
   const indicative = charging.filter((r) => r.datedExamples.saturday.status === 'indicative')
   const held = charging.filter((r) => r.datedExamples.saturday.status === 'held')
-  assert.equal(charging.length, 17)
-  assert.equal(indicative.length, 16)
+  assert.equal(charging.length, 22)
+  assert.equal(indicative.length, 21)
+  const pairs = charging.filter((r) => r.consecutiveDays)
+  assert.equal(pairs.length, 5)
+  for (const row of pairs) {
+    assert.equal(row.consecutiveDays.status, 'indicative')
+    assert.equal(row.consecutiveDays.totalDeliveredKWh, '16.9605')
+    const audit = featured.find((r) => r.planId === row.planId)
+    assert.deepEqual(row.consecutiveDays.solarSharer, audit.resets?.regulated ?? audit.volume.daily)
+    assert.equal(
+      row.datedExamples.saturday.firstChargeKWh,
+      audit.resets
+        ? audit.resets.samples.withSolar.conditional.first.firstChargeKWh
+        : audit.volume.samples.solar10.conditional.firstChargeKWh,
+    )
+  }
   assert.deepEqual(
     held.map((r) => r.planId),
     ['GLO1176090MRE3@EME'],
@@ -634,6 +664,7 @@ if (process.argv.includes('--dated')) {
     charging: charging.length,
     indicativeCharging: indicative.length,
     heldCharging: held.length,
+    reviewedPairs: pairs.length,
     sales: sales.length,
     remaining: featured.length - recurring - rows.length,
   })

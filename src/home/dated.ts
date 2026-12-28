@@ -5,7 +5,12 @@ import type { DatedVersion, ChargingVersion, EvMaxVersion } from './catalogue.ts
 import { dailyRevision } from './daily.ts'
 import type { example, HomeRequest } from './day.ts'
 import { surplusKWh } from './surplus.ts'
-import { juneCharging } from './midday.ts'
+import { juneCharging, junePair } from './midday.ts'
+import { solarSharerWindow, type SolarSharerTerms } from './solar-sharer.ts'
+
+const saturday = '2027-06-12'
+const sunday = '2027-06-13'
+const monday = '2027-06-14'
 
 const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const
 const minute = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
@@ -25,14 +30,9 @@ function localWindow(v: DatedVersion, date: string) {
   return { from: timing.localStart.slice(11), until: timing.localEnd.slice(11) }
 }
 
-function splitHold(v: ChargingVersion) {
-  if (v.family === 'daily-24kWh' && v.freeWindow.hoursHold) return v.freeWindow.hoursHold.reason
-  if (v.freeWindow.listedDailyKWh === null) return 'missing-volume'
-  if (v.freeWindow.excessAUDPerKWh === null) return 'missing-excess-price'
-  return 'shared-daily-tier'
-}
-
-function juneExample(v: ChargingVersion, input: HomeRequest, date: string, middayKW?: number) {
+// Resolve only on the example's local date. A listed zero or annual
+// volume alone can never supply the regulated daily quantity.
+function chargingWindow(v: ChargingVersion, date: string, terms: SolarSharerTerms | null) {
   const w = v.freeWindow
   const { monthDay, day } = civilDay(date)
   const timing = localWindow(v, date)
@@ -40,11 +40,41 @@ function juneExample(v: ChargingVersion, input: HomeRequest, date: string, midda
   if (!inSeason(w.season, monthDay) || !w.days.some((d) => d === weekdays[day - 1]))
     return { date, status: 'inapplicable' as const, reason: 'no-window' }
 
+  const window = terms && solarSharerWindow(terms, date)
+  const solarSharer =
+    window && window.clock === w.clock && window.from === w.from && window.until === w.until
+      ? window
+      : null
+  return { date, timing, solarSharer }
+}
+
+type ChargingWindow = ReturnType<typeof chargingWindow>
+
+function splitHold(v: ChargingVersion) {
+  if (v.family === 'daily-24kWh' && v.freeWindow.reviewedSolarSharer !== undefined) {
+    if (v.freeWindow.reviewedSolarSharer) return 'regulatory-scope'
+    return v.freeWindow.period === 'P1Y' ? 'unverified-reset' : 'missing-volume'
+  }
+  if (v.family === 'daily-24kWh' && v.freeWindow.hoursHold) return v.freeWindow.hoursHold.reason
+  if (v.freeWindow.listedDailyKWh === null) return 'missing-volume'
+  if (v.freeWindow.excessAUDPerKWh === null) return 'missing-excess-price'
+  return 'shared-daily-tier'
+}
+
+function juneExample(
+  v: ChargingVersion,
+  input: HomeRequest,
+  day: ChargingWindow,
+  middayKW?: number,
+) {
+  if (!day.timing) return day
+  const { date, timing, solarSharer } = day
+  const w = v.freeWindow
   const { conditional, ...limits } = juneCharging(
     input,
     {
       ...timing,
-      assumedDailyKWh: w.assumption ? w.listedDailyKWh : null,
+      assumedDailyKWh: solarSharer?.dailyKWh ?? (w.assumption ? w.listedDailyKWh : null),
     },
     middayKW,
   )
@@ -60,9 +90,35 @@ function juneExample(v: ChargingVersion, input: HomeRequest, date: string, midda
     date,
     ...limits,
     status: 'indicative' as const,
-    assumption: w.assumption,
+    assumption: solarSharer ? 'shared-daily-house-first' : w.assumption,
+    ...(solarSharer && { solarSharer }),
     ...conditional,
   }
+}
+
+// Repeat the same home profile only when both complete days share one
+// reviewed local window. Never roll an annual balance into the next day.
+function consecutiveDays(
+  v: ChargingVersion,
+  input: HomeRequest,
+  first: ChargingWindow,
+  second: ChargingWindow,
+) {
+  const dates = [first.date, second.date]
+  if (
+    !first.timing ||
+    !second.timing ||
+    first.timing.from !== second.timing.from ||
+    first.timing.until !== second.timing.until
+  )
+    return { dates, status: 'held' as const, reason: 'revision' as const }
+  const rule = first.solarSharer
+  const allowance =
+    rule && rule.dailyKWh === second.solarSharer?.dailyKWh ? { dailyKWh: rule.dailyKWh } : null
+  const { conditional, ...facts } = junePair(input, first.timing, allowance)
+  return conditional && rule
+    ? { dates, ...facts, status: 'indicative' as const, solarSharer: rule, ...conditional }
+    : { dates, ...facts, status: 'held' as const, reason: splitHold(v) }
 }
 
 type Settings = ReturnType<typeof example>
@@ -148,21 +204,42 @@ export function datedResult(facts: DatedVersion, input: HomeRequest, settings: S
       },
     }
 
-  const requirements =
-    facts.family === 'radian' ? ['type-4-meter', 'network-tariff'] : dailyRevision(facts)!.checks
-  const checks = [...requirements, 'fees', 'shared-free-window', 'grid-charging']
+  const daily = facts.family === 'daily-24kWh' ? facts : null
+  const profile = daily && dailyRevision(daily)
+  const checks = profile ? [...profile.checks] : ['type-4-meter', 'network-tariff']
+  const dates = daily?.controlledLoadDates
+  if (dates && (dates.from > saturday || dates.through < monday))
+    checks.push('controlled-load-dates')
+  const reviewed = daily?.freeWindow.reviewedSolarSharer
+  const terms: SolarSharerTerms | null =
+    reviewed && profile?.solarSharer
+      ? { distributor: 'SA Power Networks', retailerDailyKWh: profile.solarSharer.retailerDailyKWh }
+      : null
+  const saturdayWindow = chargingWindow(facts, saturday, terms)
+  checks.push('fees', 'shared-free-window', 'grid-charging')
   if (facts.controlledLoad) checks.push('controlled-load')
-  if (facts.freeWindow.listedDailyKWh === null) checks.push('missing-volume')
+  if (reviewed !== undefined) checks.push('solar-sharer-opt-in')
+  if (reviewed === false) checks.push('solar-sharer-review')
+  if (!reviewed && facts.freeWindow.listedDailyKWh === null)
+    checks.push(facts.freeWindow.period === 'P1Y' ? 'unverified-reset' : 'missing-volume')
   if (facts.freeWindow.excessAUDPerKWh === null) checks.push('missing-excess-price')
   return {
     ...common,
     facts,
     exampleKind: 'charging' as const,
     checks,
+    ...(reviewed !== undefined && {
+      consecutiveDays: consecutiveDays(
+        facts,
+        input,
+        saturdayWindow,
+        chargingWindow(facts, sunday, terms),
+      ),
+    }),
     datedExamples: {
-      monday: juneExample(facts, input, '2027-06-14'),
-      saturday: juneExample(facts, input, '2027-06-12'),
-      lightSaturday: juneExample(facts, input, '2027-06-12', 1),
+      monday: juneExample(facts, input, chargingWindow(facts, monday, terms)),
+      saturday: juneExample(facts, input, saturdayWindow),
+      lightSaturday: juneExample(facts, input, saturdayWindow, 1),
     },
   }
 }

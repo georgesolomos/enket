@@ -318,10 +318,6 @@ describe('1st Energy standing offers', () => {
 
   it('adds the separate circuit in September and keeps its 2026 dates off general use', () => {
     const offer = dailyOffer(controlled)
-    Object.assign(offer.electricityContract.controlledLoad![0]!, {
-      startDate: '2026-01-01',
-      endDate: '2026-12-31',
-    })
     const catalogue = createCatalogue(offer, dailyOffer(general))
     const idsAt = (at: string) =>
       Object.values(compareHome(catalogue, createRequest({ at })).versions)

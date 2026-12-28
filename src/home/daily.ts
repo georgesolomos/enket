@@ -9,11 +9,20 @@ type DailyRevision = DailyTerms & {
   meterTypes: readonly string[]
   clock: DailyVersion['freeWindow']['clock']
   season: DailyVersion['freeWindow']['season']
-  tail: string
+  tail: string | null
+  controlledLoadDates?: { from: string; through: string }
+  solarSharer?: {
+    period: 'P1Y' | 'P1D'
+    listedBlockKWh: 24 | null
+    retailerDailyKWh: number | null
+  }
   checks: readonly string[]
 }
 type DailyFacts = DailyTerms &
-  Pick<DailyVersion, 'controlledLoadBlocks' | 'controlledLoad' | 'meterTypes' | 'freeWindow'>
+  Pick<
+    DailyVersion,
+    'controlledLoadBlocks' | 'controlledLoad' | 'controlledLoadDates' | 'meterTypes' | 'freeWindow'
+  >
 
 // Exact historical offers. Matching hours do not establish a
 // regulated entitlement, a shared allowance or a right to charge.
@@ -21,7 +30,64 @@ const january = { from: '01-01', through: '12-31' }
 const july = { from: '07-01', through: '06-30' }
 const juneEnd = '2027-06-30T00:00:00.000Z'
 const meters = ['Type 4', 'Type 4a']
+// These profiles describe reviewed source shapes. Only a matching private
+// review can activate the regional rule on an individual example date.
+const aglSharer = {
+  offerType: 'STANDING',
+  endpoint: 'agl',
+  effectiveFrom: '2026-12-09T00:00:00.000Z',
+  effectiveTo: null,
+  meterTypes: meters,
+  clock: 'LOCAL',
+  season: july,
+  tail: '0.178756',
+  solarSharer: { period: 'P1Y', listedBlockKWh: 24, retailerDailyKWh: 24 },
+  checks: ['smart-meter', 'network-tariff', 'reasonable-use'],
+} as const
+const ovoSharer = {
+  offerType: 'STANDING',
+  endpoint: 'ovo-energy',
+  effectiveFrom: '2026-07-01T00:00:00.000Z',
+  effectiveTo: null,
+  meterTypes: ['Type 5', ...meters],
+  clock: 'LOCAL',
+  season: july,
+  tail: null,
+  solarSharer: { period: 'P1D', listedBlockKWh: null, retailerDailyKWh: 24 },
+  checks: ['smart-meter'],
+} as const
 const dailyRevisions: readonly DailyRevision[] = [
+  {
+    ...aglSharer,
+    planId: 'AGL1123054SRE3@EME',
+    lastUpdated: '2026-12-09T04:45:15.807Z',
+    controlledLoadTypes: [],
+  },
+  {
+    ...aglSharer,
+    planId: 'AGL1175154SRE3@EME',
+    lastUpdated: '2026-12-09T04:45:24.748Z',
+    controlledLoadTypes: ['singleRate'],
+  },
+  {
+    ...aglSharer,
+    planId: 'AGL1175153SRE3@EME',
+    lastUpdated: '2026-12-09T04:45:16.492Z',
+    controlledLoadTypes: ['timeOfUseRates', 'timeOfUseRates', 'timeOfUseRates'],
+  },
+  {
+    ...ovoSharer,
+    planId: 'OVO1110158SRE3@EME',
+    lastUpdated: '2026-06-30T23:13:30.989Z',
+    controlledLoadTypes: [],
+  },
+  {
+    ...ovoSharer,
+    planId: 'OVO1110157SRE3@EME',
+    lastUpdated: '2026-06-30T23:13:30.896Z',
+    controlledLoadTypes: ['singleRate'],
+    controlledLoadDates: { from: '2023-07-01', through: '2024-06-30' },
+  },
   {
     offerType: 'STANDING',
     endpoint: '1st-energy',
@@ -48,8 +114,8 @@ const dailyRevisions: readonly DailyRevision[] = [
     clock: 'LOCAL',
     season: january,
     tail: '0.17875',
-    // Only the separate circuit lists an end before the June examples.
-    checks: ['meter', 'controlled-load-dates'],
+    controlledLoadDates: { from: '2026-01-01', through: '2026-12-31' },
+    checks: ['meter'],
   },
   {
     offerType: 'STANDING',
@@ -167,6 +233,7 @@ const dailyRevisions: readonly DailyRevision[] = [
     offerType: 'STANDING',
     endpoint: 'lumo',
     planId: 'LUM1116703SRE3@EME',
+    controlledLoadDates: { from: '2024-10-31', through: '9999-12-31' },
     lastUpdated: '2026-12-14T14:05:25.554Z',
     effectiveFrom: '2026-12-15T00:00:00.000Z',
     effectiveTo: null,
@@ -195,6 +262,7 @@ const dailyRevisions: readonly DailyRevision[] = [
     offerType: 'STANDING',
     endpoint: 'lumo',
     planId: 'LUM1116705SRE3@EME',
+    controlledLoadDates: { from: '2024-07-01', through: '9999-12-31' },
     lastUpdated: '2026-12-14T14:05:25.806Z',
     effectiveFrom: '2026-12-15T00:00:00.000Z',
     effectiveTo: null,
@@ -245,8 +313,29 @@ function findRevision(revisions: readonly DailyRevision[], v: Identity) {
   return duplicate ? undefined : r
 }
 
-export function dailyCircuitTypes(identity: Identity) {
-  return findRevision(dailyRevisions, identity)?.controlledLoadTypes
+export function dailyProfile(identity: Identity) {
+  return findRevision(dailyRevisions, identity)
+}
+
+function matchesAllowance(r: DailyRevision, w: DailyFacts['freeWindow']) {
+  const rule = r.solarSharer
+  if (!rule)
+    return (
+      w.period === 'P1D' &&
+      w.reviewedSolarSharer === undefined &&
+      w.listedBlockKWh === undefined &&
+      (w.excessAUDPerKWh === null || w.excessAUDPerKWh === r.tail)
+    )
+
+  return (
+    r.offerType === 'STANDING' &&
+    w.reviewedSolarSharer !== undefined &&
+    w.period === rule.period &&
+    w.assumption === null &&
+    w.listedDailyKWh === null &&
+    (w.listedBlockKWh ?? null) === rule.listedBlockKWh &&
+    w.excessAUDPerKWh === r.tail
+  )
 }
 
 export function createDailyLookup(revisions: readonly DailyRevision[]) {
@@ -266,12 +355,14 @@ export function createDailyLookup(revisions: readonly DailyRevision[]) {
       v.effectiveTo === r.effectiveTo &&
       v.controlledLoadBlocks === r.controlledLoadTypes.length &&
       v.controlledLoad === controlled &&
+      v.controlledLoadDates?.from === r.controlledLoadDates?.from &&
+      v.controlledLoadDates?.through === r.controlledLoadDates?.through &&
       v.meterTypes.length === r.meterTypes.length &&
       v.meterTypes.every((m, i) => m === r.meterTypes[i]) &&
       w.clock === r.clock &&
       w.season.from === r.season.from &&
       w.season.through === r.season.through &&
-      (w.excessAUDPerKWh === null || w.excessAUDPerKWh === r.tail)
+      matchesAllowance(r, w)
     return matches ? r : undefined
   }
 }

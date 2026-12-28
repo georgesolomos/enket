@@ -1,14 +1,14 @@
 import { z } from 'zod'
 import { dailyEndpoint, type DailyVersion } from '../home/catalogue.ts'
-import { dailyCircuitTypes } from '../home/daily.ts'
+import { dailyProfile } from '../home/daily.ts'
 import { zero } from '../interpret/bands.ts'
 import { interpret } from '../interpret/rules.ts'
 import type { Observation } from './credits.ts'
 import { canonical, hash } from './store.ts'
 import { daily, singleRate } from './windows.ts'
 
-// Only Lumo has a separate incentive among the standing examples. Do not
-// extrapolate dated wording or a changed load restriction to both days.
+// Lumo requires a separate primary-load review. Do not extrapolate dated
+// wording or a changed load restriction to both days.
 const primaryLoad = z.tuple([
   z.object({
     description: z
@@ -35,12 +35,16 @@ const disputedHours = z.tuple([
 const smartMeter = z.tuple([z.object({ type: z.literal('EXISTING_SMART_METER') })])
 
 export function dailyTerms(
-  { detail: d, scope }: Observation,
+  { detail: d, scope, sha256 }: Observation,
   controlledLoad: boolean,
   incentiveSha256?: string,
+  solarSharerSha256?: string,
 ) {
   const endpoint = dailyEndpoint.parse(d.brand)
   const offerType = z.enum(['STANDING', 'MARKET']).parse(d['type'])
+  const profile = dailyProfile(scope)
+  const rule = profile?.solarSharer
+  if (!rule && solarSharerSha256 !== undefined) throw Error('Unexpected Solar Sharer review')
   const c = d.electricityContract
   const i = interpret(d)
   const { bands, basis, issues } = i.imports
@@ -61,7 +65,7 @@ export function dailyTerms(
     basis !== 'published' ||
     issues.length ||
     bands.length !== 4 ||
-    bands.some((b) => b.period !== 'P1D') ||
+    bands.some((b) => b.period !== (rule?.period ?? 'P1D')) ||
     ![
       shoulder,
       singleRate(bands, '00:00-05:59'),
@@ -70,6 +74,7 @@ export function dailyTerms(
     !first ||
     !zero(first.unitPrice) ||
     extra ||
+    (rule && (first.volume ?? null) !== rule.listedBlockKWh) ||
     (tail && (tail.volume !== undefined || tail.unitPrice !== shoulder))
   )
     throw Error('Unreviewed daily requirements or schedule')
@@ -89,7 +94,10 @@ export function dailyTerms(
     endpoint === 'lumo'
       ? primaryLoad.safeParse(incentives).success && reviewed
       : incentives === undefined
-  const listedDailyKWh = first.volume === 24 ? 24 : null
+  const listedDailyKWh = !rule && first.volume === 24 ? 24 : null
+  // The review covers the complete capture, including restrictions and
+  // incentive wording. A stale review can never fall back to a listed split.
+  const listed = i.freeImport[0]?.status === 'listed'
   const freeWindow: DailyVersion['freeWindow'] = {
     circuit: 'general',
     clock: i.clock,
@@ -101,26 +109,42 @@ export function dailyTerms(
     hoursHold,
     from: '12:00',
     until: '15:00',
-    period: 'P1D',
+    period: rule?.period ?? 'P1D',
+    ...(rule && {
+      reviewedSolarSharer: solarSharerSha256 === sha256 && listed,
+      ...(first.volume === 24 && { listedBlockKWh: 24 as const }),
+    }),
     firstAUDPerKWh: first.unitPrice,
     listedDailyKWh,
     excessAUDPerKWh: tail?.unitPrice ?? null,
     assumption:
-      listedDailyKWh && tail && i.freeImport[0]?.status === 'listed' && supported && !hoursHold
+      listedDailyKWh && tail && listed && supported && !hoursHold
         ? 'shared-daily-house-first'
         : null,
   }
-  // Check the private discriminators before projecting just the count.
-  // Unselected revisions can be inspected but fail catalogue validation.
-  const expected = dailyCircuitTypes(scope)
+  // Publish common dates only when every separate block agrees with the
+  // reviewed bounds. Never use those dates as the general offer interval.
+  const expected = profile?.controlledLoadTypes
+  const dates = profile?.controlledLoadDates
   const circuits = z
-    .array(z.object({ rateBlockUType: z.enum(['singleRate', 'timeOfUseRates']) }))
+    .array(
+      z.object({
+        rateBlockUType: z.enum(['singleRate', 'timeOfUseRates']),
+        startDate: z.string().optional(),
+        endDate: z.string().optional(),
+      }),
+    )
     .default([])
     .refine(
       (blocks) =>
         !expected ||
         (blocks.length === expected.length &&
-          blocks.every((b, i) => b.rateBlockUType === expected[i])),
+          blocks.every(
+            (b, i) =>
+              b.rateBlockUType === expected[i] &&
+              b.startDate === dates?.from &&
+              b.endDate === dates?.through,
+          )),
     )
     .parse(c['controlledLoad'])
   return {
@@ -129,6 +153,7 @@ export function dailyTerms(
     offerType,
     controlledLoad,
     controlledLoadBlocks: circuits.length,
+    ...(dates && { controlledLoadDates: dates }),
     meterTypes: z.array(z.string()).parse(c['meterTypes']),
     freeWindow,
   }

@@ -9,6 +9,7 @@ export type DailyFixture = {
   end?: string
   tail: string
   blocks: number
+  circuitDates?: { startDate: string; endDate: string }
   calendarYear?: boolean
   existingSmartMeter?: boolean
   primaryLoadSha256?: string
@@ -89,6 +90,7 @@ export const dailyFixtures = {
   firstEnergyControlled: {
     endpoint: '1st-energy',
     planId: '1ST1166240SRE1@EME',
+    circuitDates: { startDate: '2026-01-01', endDate: '2026-12-31' },
     lastUpdated: '2026-09-08T05:03:22.533Z',
     start: '2026-09-08',
     calendarYear: true,
@@ -126,6 +128,7 @@ export const dailyFixtures = {
   lumoSRCL: {
     endpoint: 'lumo',
     planId: 'LUM1116703SRE3@EME',
+    circuitDates: { startDate: '2024-10-31', endDate: '9999-12-31' },
     lastUpdated: '2026-12-14T14:05:25.554Z',
     primaryLoadSha256: '1c092f8d82ff3d61b00fdb2f0f98ef1262b15e9f806fd9b0923c80782b0a7934',
     start: '2026-12-15',
@@ -135,6 +138,7 @@ export const dailyFixtures = {
   lumoTUCL: {
     endpoint: 'lumo',
     planId: 'LUM1116705SRE3@EME',
+    circuitDates: { startDate: '2024-07-01', endDate: '9999-12-31' },
     lastUpdated: '2026-12-14T14:05:25.806Z',
     primaryLoadSha256: 'f5afd59b80aeece5f53930ab8d756767b930db23061654d3ffdb035fc9a44eb0',
     start: '2026-12-15',
@@ -180,6 +184,7 @@ export function dailyOffer(fixture: DailyFixture) {
       pricingModel: blocks ? 'TIME_OF_USE_CONT_LOAD' : 'TIME_OF_USE',
       controlledLoad: blocks
         ? Array.from({ length: blocks }, () => ({
+            ...fixture.circuitDates,
             rateBlockUType: blocks === 3 ? 'timeOfUseRates' : 'singleRate',
           }))
         : undefined,

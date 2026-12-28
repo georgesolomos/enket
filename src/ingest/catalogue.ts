@@ -147,7 +147,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     (scope.endpoint === 'radian') !== (family === 'radian') ||
     d.brand !== (family === 'radian' ? 'io-energy' : scope.endpoint) ||
     (d.brand === 'origin') !== (family === 'origin') ||
-    (d.brand === 'agl') !== (family === 'agl-standing') ||
+    (!daily && (d.brand === 'agl') !== (family === 'agl-standing')) ||
     (d.brand === 'dodo') !== (family === 'dodo') ||
     (!daily && (d.brand === 'covau') !== (family === 'solarmax' || family === 'evmax')) ||
     d.customerType !== 'RESIDENTIAL' ||
@@ -209,7 +209,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     if (
       fairUseExampleKWh !== null ||
       s.eveningOrder !== undefined ||
-      s.solarSharerSha256 !== undefined
+      (!daily && s.solarSharerSha256 !== undefined)
     )
       throw Error('Unexpected dated window assumptions')
     if (family === 'evmax') {
@@ -219,7 +219,12 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     return {
       ...identity,
       ...(daily
-        ? dailyTerms(o, controlledLoad, s.primaryLoadSha256 ?? s.conflictingHoursSha256)
+        ? dailyTerms(
+            o,
+            controlledLoad,
+            s.primaryLoadSha256 ?? s.conflictingHoursSha256,
+            s.solarSharerSha256,
+          )
         : radianTerms(d, controlledLoad)),
       purchases: null,
       fairUseExampleKWh,

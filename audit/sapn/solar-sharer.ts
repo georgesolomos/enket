@@ -10,7 +10,7 @@ export type SolarSharerReview = SolarSharerTerms &
   }
 
 const agl = { endpoint: 'agl', distributor: 'SA Power Networks', retailerDailyKWh: 24 } as const
-const reviewed: readonly SolarSharerReview[] = [
+export const solarSharerReviews: readonly SolarSharerReview[] = [
   {
     ...agl,
     planId: 'AGL1123054SRE3@EME',
@@ -58,7 +58,7 @@ const reviewed: readonly SolarSharerReview[] = [
 
 export function reviewedSolarSharer(
   item: DiscoveryCapture,
-  reviews: readonly SolarSharerReview[] = reviewed,
+  reviews: readonly SolarSharerReview[] = solarSharerReviews,
 ) {
   const review = reviewedRevision(item, 'STANDING', reviews)
   if (!review) return null

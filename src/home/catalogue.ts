@@ -506,7 +506,11 @@ const chargingTier = z.strictObject({
   excessAUDPerKWh: price.refine((p) => priceUnits(p)! > 0n).nullable(),
   assumption: z.literal('shared-daily-house-first').nullable(),
 })
-function supportedTier(w: z.infer<typeof chargingTier> & { listedDailyKWh: number | null }) {
+function supportedTier(
+  w: Pick<z.infer<typeof chargingTier>, 'assumption' | 'excessAUDPerKWh'> & {
+    listedDailyKWh: number | null
+  },
+) {
   return !w.assumption || (w.listedDailyKWh !== null && w.excessAUDPerKWh !== null)
 }
 const radian = dated
@@ -537,11 +541,13 @@ export type RadianVersion = z.infer<typeof radian>
 
 export const dailyEndpoint = z.enum([
   '1st-energy',
+  'agl',
   'alinta',
   'covau',
   'future-x',
   'globird',
   'lumo',
+  'ovo-energy',
   'powershop',
 ])
 const allWeek = z.tuple([
@@ -559,8 +565,13 @@ const dailyFacts = dated.extend({
   offerType: z.enum(['STANDING', 'MARKET']),
   meterTypes: z.array(z.string()),
   controlledLoadBlocks: z.int().nonnegative(),
+  controlledLoadDates: dates.optional(),
   freeWindow: chargingTier
     .extend({
+      period: z.enum(['P1D', 'P1Y']),
+      // An annual block is never a published daily allowance.
+      listedBlockKWh: z.literal(24).optional(),
+      reviewedSolarSharer: z.boolean().optional(),
       clock: z.enum(['LOCAL', 'AEST']),
       season: z.strictObject({ from: z.string(), through: z.string() }),
       days: allWeek,
@@ -726,7 +737,7 @@ const version = z
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
-export const release = { schema: 'home-16', rulesId: 'adelaide-16', version: 16 } as const
+export const release = { schema: 'home-17', rulesId: 'adelaide-17', version: 17 } as const
 export const catalogue = z
   .strictObject({
     schema: z.literal(release.schema),
