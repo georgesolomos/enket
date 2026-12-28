@@ -109,9 +109,11 @@ function screen(request: Query, result: Row['result'], stars: Set<string>) {
   return { ...imports, vppParticipation, eveningBoost: boost }
 }
 
-// The pilot selection declares product membership. Flow also uses the same
-// pricing families for independently reviewed EV products.
-function reviewedPlan(facts: Offer): Offer['family'] | 'happy-hour-ev' | 'flow-4free-ev' {
+/**
+ * Identify the reviewed product independently of its display title. Flow
+ * also uses the same pricing families for separately reviewed EV products.
+ */
+export function reviewedPlan(facts: Offer): Offer['family'] | 'happy-hour-ev' | 'flow-4free-ev' {
   if (facts.family === 'happy-hour' && facts.requires.includes('ev')) return 'happy-hour-ev'
   if (facts.family === 'flow-4free' && facts.requires.includes('ev')) return 'flow-4free-ev'
   return facts.family

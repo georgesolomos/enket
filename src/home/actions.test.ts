@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { describeAction, selectSuggestions } from './actions.ts'
+import { describeAction, selectSuggestions, highlight } from './actions.ts'
 
 const idle = {
   storedSolarKWh: '0',
@@ -45,6 +45,7 @@ describe('What would the household actually do?', () => {
       )
     assert.equal(decide('flow-4free', '0', '0.8').action, 'use-free-hours')
     assert.equal(decide('flow-4free', '0').omission, 'no-free-use-or-sale')
+    assert.equal(decide('flow-4free', null).omission, 'free-use-or-sale-unknown')
     assert.equal(decide('happy-hour', '0').omission, 'no-stored-sale')
     assert.equal(decide('happy-hour', null).omission, 'sale-unknown')
     assert.equal(decide('happy-hour', '0.01').omission, null)
@@ -122,5 +123,25 @@ describe('Suggestion limits in catalogue order', () => {
         selectSuggestions(rows, view).visibleKeys,
         rows.map((row) => row.key),
       )
+  })
+})
+
+describe('Seasonal evidence for a displayed plan', () => {
+  it('leads with sales in summer and free refills in winter on mixed days', () => {
+    const day = { ...idle, storedSolarKWh: '1', freeChargeKWh: '2', freeHouseKWh: '1' }
+    assert.equal(highlight(day, 'summer'), 'storedSolarKWh')
+    assert.equal(highlight(day, 'winter'), 'freeChargeKWh')
+  })
+  it('skips held and zero flows without losing an independently known quantity', () => {
+    assert.equal(highlight({ ...idle, storedSolarKWh: null }, 'summer'), null)
+    assert.equal(
+      highlight({ ...idle, storedSolarKWh: null, freeHouseKWh: '1' }, 'summer'),
+      'freeHouseKWh',
+    )
+    assert.equal(
+      highlight({ ...idle, paidChargeKWh: '12', middayChargeKWh: '11.2' }, 'winter'),
+      'middayChargeKWh',
+    )
+    assert.equal(highlight({ ...idle, directSolarKWh: '5' }, 'summer'), 'directSolarKWh')
   })
 })

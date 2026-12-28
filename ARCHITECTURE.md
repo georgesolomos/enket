@@ -63,6 +63,8 @@ The [daily lookup](src/home/daily.ts) admits multiple reviewed revisions per end
 
 [Export comparisons](src/home/README.md#export-break-even) use the exact comparable pair and its original seasonal days. Change only offered spare solar. Reprice the displaced exports and every monthly tier before solving for changes of lead. A missing rate can shorten the range. Differing sale limits hold the shared axis.
 
+[Explanations](src/home/README.md#explaining-the-comparison) identify the applicable tracks and a seasonal quantity on each recurring row independently of visibility. Use the row’s own status, eligibility checks and permissions even when an action or amount can be shown.
+
 Read each version by its result kind before using amounts.
 
 - **Recurring** comparisons separate [access checks and exclusions](src/home/access.ts), [exact seasonal and annual costs](src/home/season.ts) and [result construction](src/home/recurring.ts). Free 4 picks use unrounded totals. Seasonal means and supported annual examples describe a repeating energy balance. They cannot establish chronological dispatch.

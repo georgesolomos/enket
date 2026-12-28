@@ -119,6 +119,20 @@ describe('First-visit plans and versions', () => {
       }
       assert.deepEqual(unpriced.sort(), held)
       assert.equal(Object.keys(byKey).length, 20)
+      assert.deepEqual(result.explanations.tracks, solar ? ['buy', 'sell'] : ['buy'])
+      assert.deepEqual(Object.keys(result.explanations.byKey), Object.keys(byKey))
+      assert.equal(result.recommendations.suggestedKeys.length, Object.keys(expected).length)
+      assert.equal(
+        result.comparison.comparableKeys.length,
+        Object.keys(expected).length - held.length,
+      )
+      if (!solar || !battery) {
+        assert.deepEqual(result.crossovers.summer, {
+          status: 'held',
+          reason: 'requires-solar-and-battery',
+        })
+        assert.deepEqual(result.crossovers.winter, result.crossovers.summer)
+      }
       for (const [key, row] of rows)
         assert.equal(key in byKey, !('datedExamples' in row || 'status' in row))
       const origin = versionFor(result, 'ORI1214874MRE1@EME')
@@ -301,6 +315,11 @@ describe('Annual savings after choosing an exact current plan', () => {
       if (strategy === 'maximise-earnings') {
         assert.deepEqual(picks.summer, [quote])
         assert.deepEqual(picks.winter, [solar])
+        const { byKey } = result.explanations
+        assert.equal(byKey[current]?.name, 'ZEROHERO')
+        assert.equal(byKey[current]?.summer, 'storedSolarKWh')
+        assert.equal(byKey[quote]?.summer, 'storedSolarKWh')
+        assert.equal(byKey[solar]?.winter, 'freeChargeKWh')
         assert.equal(decimalNumber(picks.annualGapAUD).toFixed(2), '1.89')
       }
       assert.deepEqual(result.filters.groupedAlternativeKeys, [solar, quote])
@@ -338,6 +357,7 @@ describe('Annual savings after choosing an exact current plan', () => {
     ] as const) {
       const r = compareHome(catalogue, createRequest({ home, current, strategy, circuit: 'no' }))
       assert.deepEqual(r.free4.keys, [pick])
+      assert.equal(r.explanations.byKey[pick]?.winter, 'freeChargeKWh')
       const group = r.filters.groups.find((g) => g.plan === 'free4')
       assert.equal(group?.inspectKey, pick)
       assert.deepEqual(group.matchingKeys, [current, alternative])
@@ -374,9 +394,11 @@ describe('Annual savings after choosing an exact current plan', () => {
           assert.equal(decimalNumber(direct.summer.directSolarKWh).toFixed(2), '52.34')
           assert.equal(decimalNumber(direct.winter.directSolarKWh).toFixed(2), '9.70')
           assert.equal(direct.summer.storedSolarKWh, '0')
+          assert.equal(r.explanations.byKey[direct.facts.key]?.summer, 'directSolarKWh')
         } else {
           assert.equal(cheaper.summer.freeHouseKWh, '4')
           assert.equal(cheaper.winter.freeHouseKWh, '18.8')
+          assert.equal(r.explanations.byKey[cheaper.facts.key]?.winter, 'freeHouseKWh')
           assert.equal(cheaper.winter.directSolarKWh, '0')
         }
       },

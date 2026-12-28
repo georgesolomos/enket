@@ -1,6 +1,6 @@
 import { crossovers } from './crossover.ts'
 import { compareSelection } from './ordering.ts'
-import { recommend } from './actions.ts'
+import { recommend, explanations } from './actions.ts'
 import { decisionDate } from './calendar.ts'
 import { subscriptionResult } from './subscription.ts'
 import { datedResult } from './dated.ts'
@@ -37,6 +37,9 @@ function isDated(version: Version) {
  * while the exact current plan stays independent. Kept versions and stars
  * apply only to exact keys in the recurring selection. Dated examples describe
  * specific days and cannot establish annual savings or permission to charge.
+ * Read recommendations for suggested actions and comparison for picks and
+ * display order. Explanations cover all recurring keys. An unavailable
+ * explicit export pair remains held even when another pair is priced.
  *
  * A postcode outside the pilot yields unsupported coverage and no offers.
  * @throws On invalid inputs or multiple active choices for one plan.
@@ -125,6 +128,7 @@ export function compareHome(source: Catalogue, input: HomeRequest) {
     ...selection,
     recommendations,
     comparison,
+    explanations: explanations(request.home, recurring),
     crossovers: crossovers(recurring, comparison.comparableKeys, context),
   }
 }

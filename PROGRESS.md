@@ -1,16 +1,16 @@
 # Enket checkpoint · 28 December 2026
 
-**P9 step 6 is active.** The [summer lead](src/home/README.md#export-break-even) switches at 10.29 kWh offered between SolarMax and Battery Rewards. Balanced stays below it and Maximise earnings goes above it. Check access and clock assumptions.
+**P9 step 6 is active.** The [four Adelaide household journeys](test/plan-comparison.md#p9-household-api-mapping) now have selection, recommendation, comparison and export results. With 10 kW solar and a 32 kWh battery, Maximise earnings puts Battery Rewards ahead of SolarMax by $1.89 a year. The summer lead changes at 10.29 kWh offered. Confirm the quote, clock and sale rights. With a battery alone, Set and forget changes the Free 4 winter choice from $3.45 to $5.13 and drops two paid refills.
 
 ## Next steps
 
-Review the four households against [the acceptance inventory](test/plan-comparison.md#p9-household-api-mapping). Check the explanations available to a frontend for picks, exact keys and crossovers. Update that mapping and handover. Leave the second network and regional format for later.
+**P9 step 6** · [Try a second network](audit/p9-classification.md#what-carries-nationwide) before settling the regional format. Start with an Ausgrid record with repeated seasonal hours from the private discovery archive. Verify the network, revision, offer class, dates, local clock, end-minute convention and units. Identify which household decision changes. Keep the separate [P9 exit criteria](ROADMAP.md#evidence-and-exit-criteria) open. No regional format decision yet.
 
 Run [checks and replays](TESTING.md#running-the-checks). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both.
 
 ## Current implementation
 
-[Result version 38](src/home/README.md#compatibility) uses `home-38` and `adelaide-38`. The [portable pilot](test/fixtures/archived.ts) has **19 recurring revisions**, two without recognised windows, plus the dated and unsupported rows below. Exclude the separate AGL Battery Rewards quote from archive counts.
+[Result version 39](src/home/README.md#compatibility) uses `home-39` and `adelaide-39`. The [portable pilot](test/fixtures/archived.ts) has **19 recurring revisions**, two without recognised windows, plus the dated and unsupported rows below. Exclude the separate AGL Battery Rewards quote from archive counts.
 
 | Population | Explained outcomes |
 | --- | --- |
@@ -36,8 +36,10 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Selection and verification
 
-The [16 action combinations](test/integration/home/recommendations.test.ts) and [picks](src/home/ordering.test.ts) remain covered. [Focused crossings](src/home/crossover.test.ts) cover missed, exact and multiple crossings, flat credits and held tails. [Integration tests](test/integration/home/crossover.test.ts) check 10.29 and 1.60 kWh, the AEST timer, vetoes, missing evidence and limited inverter room.
+[Filters](src/home/README.md#import-and-circuit-filters) through `c0b6c72` were already implemented and reverified. [Recommendations](src/home/README.md#suggested-actions) in `fc5a661` reproduce all 16 combinations. [Picks](src/home/README.md#picks-and-display-order) in `46337e3` keep exact ties and partial estimates independent of display sorting. [Curves](src/home/README.md#export-break-even) in `62586bc` stop at unsupported tiers and hold different sale limits. This acceptance revision adds [seasonal explanations](src/home/README.md#explaining-the-comparison) and checks pins, tracks and the full matrix in worker parity.
 
-On the crossover changes since `46337e3`, Node 26.15.1 passed `check`, coverage (1,151 tests, 99.26% lines and 97.43% branches), readability and all six private replays. Chromium matched 158 household comparisons outside the command sandbox with browser sandboxing enabled. No page changes, live refresh or deployment.
+With the test correction the four visits show **9, 6, 5 and 4 suggestions** with **6, 4, 4 and 4 annual comparisons**. [Differences](test/plan-comparison.md#differences-to-retain) include Dodo’s expiry and the solar-only Free 4 choice. Name search, editable rates and scenarios, timeline bands, interaction and usability remain outside this API review. No new evidence or eligibility decisions. The [first visits](test/integration/home/first-visit.test.ts) test track and exact-key wiring together because the risk is attaching the wrong explanation to a version. [Action tests](src/home/actions.test.ts) cover the independent seasonal priorities.
 
-> Continue Enket P9 step 6. Check the four journeys against test/plan-comparison.md.
+On the acceptance changes since `62586bc`, Node 26.15.1 passed `check`, coverage (1,153 tests, 99.26% lines and 97.44% branches), readability and all six private replays. All 742 household and catalogue tests passed under UTC and Australia/Adelaide with seed 47. Chromium matched 169 household comparisons. The unchanged phone and desktop prototype passed `test:plan-comparison` and the separate `test:prototype` credit experiment passed. Chromium ran outside the command sandbox with browser sandboxing enabled. No live refresh or deployment.
+
+> Continue Enket P9 step 6. Start with the Ausgrid seasonal-hours check in audit/p9-classification.md before deciding the regional format.

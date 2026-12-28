@@ -313,13 +313,19 @@ const mixed = buildCatalogue(
   [createCorrection()],
   aglRewards(),
 )
+// Four visits and the full action matrix. Omit defaults on the first visit.
+for (const input of [both, batteryOnly]) {
+  const withoutBattery = { ...input, home: { ...input.home, battery: false } }
+  const visits = [
+    input,
+    withoutBattery,
+    { ...input, strategy: 'set-and-forget' },
+    { ...input, strategy: 'maximise-earnings' },
+  ]
+  for (const visit of visits) homeCases.push([mixed, visit], [mixed, { ...visit, usage: 'any' }])
+}
 for (const request of [
-  batteryOnly,
-  { ...batteryOnly, home: { ...batteryOnly.home, battery: false } },
-  both,
-  { ...both, home: { ...both.home, battery: false } },
   { ...both, storedSales: 'decline' },
-  { ...both, strategy: 'set-and-forget' },
   { ...both, storedSales: 'allow', solarMaxClock: 'AEST' },
   { ...batteryOnly, gridCharging: 'decline' },
   { ...batteryOnly, at: '2027-06-30T00:00:00Z' },

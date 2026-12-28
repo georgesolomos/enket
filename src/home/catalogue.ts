@@ -1151,7 +1151,7 @@ const version = z
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
-export const release = { schema: 'home-38', rulesId: 'adelaide-38', version: 38 } as const
+export const release = { schema: 'home-39', rulesId: 'adelaide-39', version: 39 } as const
 export const catalogue = z
   .strictObject({
     schema: z.literal(release.schema),

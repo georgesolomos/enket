@@ -101,6 +101,7 @@ describe('Table order', () => {
       const result = compareHome(source, { ...request, sort })
       assert.deepEqual(result.recommendations, initial.recommendations)
       assert.deepEqual(result.comparison.picks, initial.comparison.picks)
+      assert.deepEqual(result.crossovers, initial.crossovers)
       assert.deepEqual(result.comparison.comparableKeys, initial.comparison.comparableKeys)
       assert.equal(result.comparison.sort, sort)
       assert.deepEqual(

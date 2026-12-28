@@ -1,4 +1,4 @@
-import type { filterOffers } from './filters.ts'
+import { reviewedPlan, type filterOffers } from './filters.ts'
 import type { evaluate } from './recurring.ts'
 import type { request } from './day.ts'
 
@@ -34,9 +34,14 @@ const labels = {
   origin: ['Origin', 'Battery Earner'],
 } as const satisfies Record<Plan, readonly [string, string]>
 
+// Seasonal flows and rewards are nonnegative canonical decimal strings.
+function positive(value: string | null | undefined) {
+  return value != null && value !== '0'
+}
+
 function use({ summer, winter }: Example, field: keyof Season) {
   const values = [summer[field], winter[field]]
-  if (values.some((value) => value != null && value !== '0')) return 'used'
+  if (values.some(positive)) return 'used'
   return values.includes(null) ? 'unknown' : 'idle'
 }
 
@@ -157,4 +162,48 @@ export function recommend(
   let view: View = query.allMatches ? 'all' : 'suggested'
   if (query.shortlistOnly) view = 'shortlist'
   return selectSuggestions(matches, view)
+}
+
+/**
+ * Choose one positive daily quantity to illustrate a season, including on
+ * a partial estimate. Null leaves no highlighted flow. Read the net status
+ * and checks separately before describing any benefit.
+ */
+export function highlight(day: Season, period: 'summer' | 'winter') {
+  if (period === 'winter' && positive(day.freeChargeKWh)) return 'freeChargeKWh'
+  const fields = [
+    'storedSolarKWh',
+    'freeChargeKWh',
+    'lowImportRewardAUD',
+    'middayChargeKWh',
+    'paidChargeKWh',
+    'directSolarKWh',
+    'freeHouseKWh',
+  ] as const
+  return fields.find((field) => positive(day[field])) ?? null
+}
+
+/** Label all recurring keys, including the pin and saved versions outside filters. Solar enables the sell track. */
+export function explanations(
+  home: Pick<ReturnType<typeof request.parse>['home'], 'solar'>,
+  rows: ReturnType<typeof evaluate>[],
+) {
+  const tracks = home.solar ? (['buy', 'sell'] as const) : (['buy'] as const)
+  const byKey = Object.fromEntries(
+    rows.map(({ result }) => {
+      const plan = reviewedPlan(result.facts)
+      const [retailer, name] = labels[plan]
+      return [
+        result.facts.key,
+        {
+          plan,
+          retailer,
+          name,
+          summer: highlight(result.summer, 'summer'),
+          winter: highlight(result.winter, 'winter'),
+        },
+      ]
+    }),
+  )
+  return { tracks, byKey }
 }

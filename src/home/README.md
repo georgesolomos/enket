@@ -11,7 +11,7 @@ Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [p
 
 ## Compatibility
 
-Use `home-38` with `adelaide-38` rules for result version 38. Version 37 lacks seasonal export comparisons. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, branch on `exampleKind` before reading `datedExamples`. The `charging` and `surplus` objects retain their named examples. Only `timer` uses an array. [Linked sales](#keeping-or-selling-morning-solar) use `datedExamples.june`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
+Use `home-39` with `adelaide-39` rules for result version 39. Version 38 lacks recurring labels and seasonal highlights for every active key. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, branch on `exampleKind` before reading `datedExamples`. The `charging` and `surplus` objects retain their named examples. Only `timer` uses an array. [Linked sales](#keeping-or-selling-morning-solar) use `datedExamples.june`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
 
 Run the [portable household tests](../../test/integration/home) with `mise exec -- node --test test/integration/ingest/catalogue.test.ts "src/home/*.test.ts" "test/integration/home/*.test.ts"`. To compare the Free 4 example before and after the test correction, run from the repository root.
 
@@ -133,6 +133,20 @@ Pass two distinct exact keys in `exportPair` or let `crossovers.pair` take the f
 - Read `summer` and `winter` separately. A held result gives a reason, including declined sales, Set and forget, missing equipment, insufficient spare solar or different monthly limits. With a 5 kW inverter, fixed AEST can leave SolarMax 12 kWh of summer sale room versus 11 on the quote. A shared axis would misstate at least one active example.
 - An indicative result gives `points` from zero to the priced limit and `active` at the chosen strategy. Each shows daily mean `offeredKWh`, the exact `leaderKey` (null for a tie), and `first` and `second` in pair order with `netAUD` and `soldKWh`. Flat plans keep direct exports. Never extend a line past the last point. A non-null `truncated` identifies the key and missing price beyond it.
 - [The calculation](crossover.ts) uses the same fraction of each month’s physical surplus after household demand, reserve and equipment limits. Purchases, discounts and rewards stay fixed. The 10 kW inverter ceiling cannot exceed the pilot export limit, so all unused solar displaces direct exports when stored. Revisit this if those limits diverge. Reprice every reachable monthly tier using [the existing sale rule](sales.ts). Between adjacent boundaries costs are linear. `crossingsKWh` reports only changes of lead, including at a tier. An empty list can mean one leader or equal costs. Inspect the point leaders to tell which.
+
+## Explaining the comparison
+
+A client can explain the [four journeys](../../test/plan-comparison.md#p9-household-api-mapping) from one local result. Use exact keys throughout. Never match by plan title.
+
+| Household question | Result to read |
+| --- | --- |
+| What can I inspect? | Start with `coverage`, then `comparison.displayKeys` and `explanations.tracks`. Only homes with solar get a sell track. Read `assumptions.strategy` for the battery controls. |
+| Which version is this? | `explanations.byKey[key]` gives the reviewed plan, retailer and name for each active recurring version, even the quote or a filtered pin. Use `quote` for its exact key and `versions[key]` for archive identities and terms. Check `reference` for an unavailable pin and branch separately for dated or unsupported products. |
+| Why this plan? | Read `filters.byKey` for each mismatch, `filters.groups` for version selection and `recommendations.candidates` for action, omission and retention. No action confers permission. |
+| What helps in this season? | The `summer` and `winter` fields of each explanation name a positive daily quantity on the corresponding seasonal row. For example, read the quote’s `storedSolarKWh` in summer and SolarMax’s `freeChargeKWh` in winter. Null means no highlight. Show the actual net status and caveats independently. A possible credit can coexist with unpriced imports. |
+| Which option leads? | Use `comparison.picks` and `barKeys`, even when display order changes. Show savings only from an indicative `reference.savingsAUD`. Use `crossovers` for the actual pair, seasonal lead and limits. Never derive a tariff, saving or intersection from rounded display values. |
+
+The highlights illustrate use. They do not decompose the price difference. The client still needs wording, formatting and interactions. These results do not yet supply full timeline bands, manual rates or arbitrary scenario edits.
 
 ## Exact current plan and savings
 
