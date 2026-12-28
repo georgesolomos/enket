@@ -347,6 +347,20 @@ for (const request of [
   { ...batteryOnly, circuit: 'yes', current: oneRate },
   { ...batteryOnly, current: oneRate },
   { ...batteryOnly, current: oneRate, strategy: 'set-and-forget' },
+  {
+    ...batteryOnly,
+    current: oneRate,
+    strategy: 'set-and-forget',
+    keptKeys: [topUps],
+    starredKeys: [topUps],
+  },
+  {
+    ...both,
+    current: heroPin,
+    strategy: 'maximise-earnings',
+    starredKeys: [mixed.quote.key, pin('COV1117616MRE3@EME')],
+    shortlistOnly: true,
+  },
   { ...both, home: { ...both.home, battery: false }, current: topUps },
   { ...batteryOnly, home: { ...batteryOnly.home, battery: false }, current: topUps },
 ])
@@ -391,6 +405,7 @@ const invalidCases = [
   invalidLink,
   invalidBalance,
 ].map((catalogue) => [catalogue, both])
+invalidCases.push([mixed, { ...both, keptKeys: ['OVO704475MRE26@EME'] }])
 for (const args of invalidCases) assert.throws(() => compareHome(...args), { name: 'ZodError' })
 const missingTail = dailyOffer(dailyFixtures.covau)
 missingTail.electricityContract.tariffPeriod[0].timeOfUseRates[0].rates.pop()

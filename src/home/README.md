@@ -11,7 +11,7 @@ Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [p
 
 ## Compatibility
 
-Use `home-31` with `adelaide-31` rules for result version 31. Version 30 lacks [plan groups](#which-version-to-inspect-first). Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, branch on `exampleKind` before reading `datedExamples`. The `charging` and `surplus` objects retain their named examples. Only `timer` uses an array. [Linked sales](#keeping-or-selling-morning-solar) use `datedExamples.june`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
+Use `home-32` with `adelaide-32` rules for result version 32. Version 31 lacks [kept versions and stars](#keeping-a-version-and-shortlisting) and reports the group basis directly. Version 32 places it under `automatic`. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, branch on `exampleKind` before reading `datedExamples`. The `charging` and `surplus` objects retain their named examples. Only `timer` uses an array. [Linked sales](#keeping-or-selling-morning-solar) use `datedExamples.june`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
 
 Run the [portable household tests](../../test/integration/home) with `mise exec -- node --test test/integration/ingest/catalogue.test.ts "src/home/*.test.ts" "test/integration/home/*.test.ts"`. To compare the Free 4 example before and after the test correction, run from the repository root.
 
@@ -39,6 +39,7 @@ Read `filters.usage` and `filters.circuit` for the active choices. `filters.byKe
 
 | Reason | What to explain |
 | --- | --- |
+| `not-shortlisted` | Shortlist is on and this exact key has no star. The current plan stays pinned. |
 | `usage` | The general import type differs. Check `usage` even if the purchase rate is missing. |
 | `circuit` | The circuit differs. Only the AGL quote reports `controlledLoad: null`. It describes general use and matches No or Unsure. Check separate terms for Yes. |
 | `equipment-excluded` | Read the exact row's `exclusions` for missing equipment. |
@@ -51,10 +52,21 @@ Use `filters.alternativeKeys` for matching versions in catalogue order, with the
 Read `filters.groups` in catalogue order. Each group has at least one match. Its `plan` comes from [reviewed membership](../ingest/catalogue.ts). The [Flow access review](access.ts) distinguishes `happy-hour-ev` and `flow-4free-ev` from their standard counterparts even when the titles agree. Happy Hour's two import variants belong together. The supplementary quote has its own group when it matches.
 
 - `versionKeys` gives every active sibling. `matchingKeys` gives the subset passing the filters. Read exclusions and rates on the exact version. No terms transfer between siblings.
-- `inspectKey` gives one matching version to open first. On Unsure, prefer general supply even when its price is held. With only controlled versions, inspect general use and check the separate circuit. A matching pin can lead its group. If it does, show the reference once and keep the other versions available to inspect.
-- `basis: 'catalogue'` means the first match for that circuit type. Only Free 4 compares unrounded costs, first `annual`, then `winter`. Inspect the first tied version and read all ties from `free4.keys`. With `review`, inspect the first version for that circuit while withholding the cost suggestion.
+- `inspectKey` gives one matching version to open first. A matching kept version takes precedence. Otherwise, on Unsure prefer general supply even when its price is held. With only controlled versions, inspect general use and check the separate circuit. A matching pin can lead its group. If it does, show the reference once and keep the other versions available to inspect.
+- `automatic.key` and `automatic.basis` explain what the engine would open without the kept choice. A basis of `catalogue` means the first match for that circuit type. Only Free 4 compares unrounded costs, first `annual`, then `winter`. Inspect the first tied version and read all ties from `free4.keys`. With `review`, inspect the first version for that circuit while withholding the cost suggestion.
 
 In the [four first visits](../../test/plan-comparison.md#p9-household-api-mapping), a battery-only home can inspect six plans on either strategy. Balanced leads with 704475 for Free 4. Set and forget leads with 704473. Pinning 704473 keeps that exact reference throughout. The groups precede [action-based curation](../../design/README.md#why-these-plans-appear-by-default).
+
+### Keeping a version and shortlisting
+
+**Can I keep 704475 while testing Set and forget?** Pass its exact key in `keptKeys`. With a battery alone, [the kept version](../../test/integration/home/filters.test.ts) stays open even when 704473 becomes cheaper. If 704473 is also current, the reference and the automatic result now agree. The kept alternative still costs $18.08 more per year. Remove its key from `keptKeys` to return to automatic selection.
+
+- Pass at most one active kept key per plan. Conflicting choices fail even if filters hide one. Read `keptKey` beside `inspectKey` on a matching group. Changing the circuit to Yes hides a kept general version from matches. Returning to No restores it if the request retains that key.
+- Pass independent `starredKeys` and set `shortlistOnly: true` to narrow matches to those revisions. Empty lists and `false` are the defaults. With both systems, [star the AGL quote and SolarMax](../../test/integration/home/first-visit.test.ts) and pin ZEROHERO. Only the two starred alternatives appear. The unstarred pin still supports savings.
+- Read `filters.groupedAlternativeKeys` for one key per matching plan after removing the exact pin. If the selected version is current, no sibling automatically takes its place. `filters.alternativeKeys` still includes every matching alternative.
+- `filters.retained` lists each kept or starred key once, including choices without a matching group. Check `matching`, `outside-filters` with reasons in `byKey`, or `unavailable` when the key is absent from active recurring results. A [changed capture](../../test/integration/home/reference.test.ts) needs a new choice.
+
+The caller holds both lists locally and sends their current state on each comparison. In the [prototype](../../design/household.html), starring a non-current variant also keeps it. To reproduce that click, include the key in both lists. When removing a star, release only a choice made by that star. Choosing automatic can leave a star in place. The engine receives no click history.
 
 ## Exact current plan and savings
 

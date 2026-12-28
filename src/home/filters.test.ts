@@ -55,14 +55,16 @@ describe('Which recurring version to inspect first', () => {
         versionKeys: [flatKey, timedKey],
         matchingKeys: [flatKey, timedKey],
         inspectKey: flatKey,
-        basis: 'catalogue',
+        keptKey: null,
+        automatic: { key: flatKey, basis: 'catalogue' },
       },
       {
         plan: 'happy-hour-ev',
         versionKeys: [evKey],
         matchingKeys: [evKey],
         inspectKey: evKey,
-        basis: 'catalogue',
+        keptKey: null,
+        automatic: { key: evKey, basis: 'catalogue' },
       },
     ])
     const reversed = filterOffers(query, [timed, flat]).filters
@@ -82,7 +84,8 @@ describe('Which recurring version to inspect first', () => {
         versionKeys: [flatKey, timedKey],
         matchingKeys: [flatKey],
         inspectKey: flatKey,
-        basis: 'catalogue',
+        keptKey: null,
+        automatic: { key: flatKey, basis: 'catalogue' },
       },
     ])
   })
@@ -100,7 +103,7 @@ describe('Free 4 selection within matching imports and circuits', () => {
 
     assert.deepEqual(r.free4, { period: 'annual', keys: [other, current] })
     assert.equal(r.filters.groups[0]?.inspectKey, other)
-    assert.equal(r.filters.groups[0]?.basis, 'annual')
+    assert.equal(r.filters.groups[0]?.automatic.basis, 'annual')
     assert.deepEqual(r.filters.alternativeKeys, [circuit, other])
   })
 
@@ -125,12 +128,13 @@ describe('Free 4 selection within matching imports and circuits', () => {
         versionKeys: [circuit, current],
         matchingKeys: [circuit, current],
         inspectKey: current,
-        basis: 'review',
+        keptKey: null,
+        automatic: { key: current, basis: 'review' },
       },
     ])
     const controlled = filterOffers({ ...query, circuit: 'yes' }, rows)
     assert.deepEqual(controlled.free4, { period: 'winter', keys: [circuit] })
-    assert.equal(controlled.filters.groups[0]?.basis, 'winter')
+    assert.equal(controlled.filters.groups[0]?.automatic.basis, 'winter')
     assert.deepEqual(controlled.filters.groups[0]?.matchingKeys, [circuit])
     assert.deepEqual(controlled.filters.byKey[current]?.reasons, ['circuit'])
   })
@@ -154,5 +158,75 @@ describe('Free 4 selection within matching imports and circuits', () => {
     })
     assert.deepEqual(r.filters.alternativeKeys, [])
     assert.deepEqual(r.filters.groups, [])
+  })
+})
+
+describe('Exact choices and shortlist', () => {
+  const query = request.parse(createRequest({ current }))
+  const rows = [row(current, 1n, 1n), row(other, 2n, 2n), row(circuit, null, 0n, true)]
+
+  it('allows a matching circuit choice without changing the general suggestion or pin', () => {
+    const result = filterOffers({ ...query, keptKeys: [circuit] }, rows)
+    const group = result.filters.groups[0]
+    assert.equal(group?.inspectKey, circuit)
+    assert.equal(group.keptKey, circuit)
+    assert.deepEqual(group.automatic, { key: current, basis: 'annual' })
+    assert.deepEqual(result.free4.keys, [current])
+    assert.deepEqual(result.filters.groupedAlternativeKeys, [circuit])
+
+    const automatic = filterOffers(query, rows)
+    assert.equal(automatic.filters.groups[0]?.inspectKey, current)
+    assert.deepEqual(automatic.filters.groupedAlternativeKeys, [])
+    assert.deepEqual(automatic.filters.alternativeKeys, [other, circuit])
+  })
+
+  it('keeps a conflicting choice visible and restores it only when it matches', () => {
+    const kept = { ...query, keptKeys: [other], starredKeys: [other] }
+    const yes = filterOffers({ ...kept, circuit: 'yes' }, rows).filters
+    assert.equal(yes.groups[0]?.keptKey, other)
+    assert.equal(yes.groups[0]?.inspectKey, circuit)
+    assert.deepEqual(yes.retained, [
+      { key: other, kept: true, starred: true, status: 'outside-filters' },
+    ])
+    assert.deepEqual(yes.byKey[other]?.reasons, ['circuit'])
+
+    const flat = filterOffers({ ...kept, usage: 'single-rate' }, rows).filters
+    assert.deepEqual(flat.groups, [])
+    assert.deepEqual(flat.retained, yes.retained)
+
+    const restored = filterOffers({ ...kept, circuit: 'no' }, rows).filters
+    assert.equal(restored.groups[0]?.inspectKey, other)
+    assert.equal(restored.retained[0]?.status, 'matching')
+  })
+
+  it('applies shortlist to exact revisions before choosing among matches', () => {
+    const shortlist = { ...query, shortlistOnly: true, keptKeys: [current] }
+    const empty = filterOffers(shortlist, rows)
+    assert.deepEqual(empty.filters.groups, [])
+    assert.deepEqual(empty.free4.keys, [])
+
+    const result = filterOffers({ ...shortlist, starredKeys: [circuit, other] }, rows)
+    assert.deepEqual(result.filters.byKey[current]?.reasons, ['not-shortlisted'])
+    assert.deepEqual(result.filters.groups[0]?.matchingKeys, [other, circuit])
+    assert.deepEqual(result.filters.groupedAlternativeKeys, [other])
+    assert.deepEqual(result.free4.keys, [other])
+  })
+
+  it('cannot transfer a missing star or choice to its replacement', () => {
+    const result = filterOffers(
+      { ...query, keptKeys: [other], starredKeys: [other], shortlistOnly: true },
+      [row(current, 0n, 0n)],
+    )
+    assert.deepEqual(result.filters.retained, [
+      { key: other, kept: true, starred: true, status: 'unavailable' },
+    ])
+    assert.deepEqual(result.filters.groups, [])
+  })
+
+  it('rejects conflicting choices for one plan even when a filter hides one', () => {
+    assert.throws(
+      () => filterOffers({ ...query, keptKeys: [other, circuit], circuit: 'no' }, rows),
+      /one version per plan/,
+    )
   })
 })

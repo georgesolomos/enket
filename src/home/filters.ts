@@ -5,7 +5,12 @@ type Query = ReturnType<typeof request.parse>
 type Costs = { annual: bigint | null; winter: bigint | null }
 type Row = Costs & { result: { facts: Offer; exclusions: string[] } }
 type Candidate = Costs & { key: string }
-type Reason = 'usage' | 'circuit' | 'equipment-excluded' | 'no-solar-or-battery-action'
+type Reason =
+  | 'not-shortlisted'
+  | 'usage'
+  | 'circuit'
+  | 'equipment-excluded'
+  | 'no-solar-or-battery-action'
 
 // Use the verified general import model. Neither a timed export credit nor
 // the price on a separate hot-water circuit changes it.
@@ -14,10 +19,11 @@ function usageType(offer: Offer): Exclude<Query['usage'], 'any'> {
   return single ? 'single-rate' : 'time-of-use'
 }
 
-function screen(request: Query, { facts, exclusions }: Row['result']) {
+function screen(request: Query, { facts, exclusions }: Row['result'], stars: Set<string>) {
   const usage = usageType(facts)
   const controlledLoad = 'controlledLoad' in facts ? facts.controlledLoad : null
   const reasons: Reason[] = []
+  if (request.shortlistOnly && !stars.has(facts.key)) reasons.push('not-shortlisted')
   if (request.usage !== 'any' && usage !== request.usage) reasons.push('usage')
   // The quote covers general use only. No separate terms were supplied.
   if (request.circuit !== 'unsure' && (controlledLoad === true) !== (request.circuit === 'yes'))
@@ -38,18 +44,14 @@ function reviewedPlan(facts: Offer) {
   return facts.family
 }
 
-/**
- * Screen recurring versions and the quote before choosing one inspection
- * key per matching plan. Preserve catalogue order and all mismatch reasons.
- * A matching current version can lead its group but is never an alternative.
- * Only Free 4 compares costs. Inspection does not establish eligibility.
- */
-export function filterOffers(request: Query, rows: Row[]) {
-  const byKey: Record<string, ReturnType<typeof screen>> = {}
+type Match = ReturnType<typeof screen>
+
+function screenVersions(request: Query, rows: Row[], stars: Set<string>) {
+  const byKey: Record<string, Match> = {}
   const alternativeKeys: string[] = []
   const screened = rows.map(({ result, annual, winter }) => {
     const { key } = result.facts
-    const match = screen(request, result)
+    const match = screen(request, result, stars)
     byKey[key] = match
     const matches = match.reasons.length === 0
     if (matches && key !== request.current) alternativeKeys.push(key)
@@ -63,9 +65,22 @@ export function filterOffers(request: Query, rows: Row[]) {
     }
   })
 
+  return { byKey, alternativeKeys, screened }
+}
+
+function retentionStatus(match: Match | undefined) {
+  if (!match) return 'unavailable'
+  return match.reasons.length ? 'outside-filters' : 'matching'
+}
+
+type Screened = ReturnType<typeof screenVersions>['screened']
+
+function groupVersions(screened: Screened, kept: Set<string>) {
   const groups = []
   let free4: ReturnType<typeof suggest> = { period: 'review', keys: [] }
   for (const [plan, versions] of Map.groupBy(screened, (row) => row.plan)) {
+    const [choice, conflict] = versions.filter((row) => kept.has(row.key))
+    if (conflict) throw Error('Keep only one version per plan')
     const matches = versions.filter((row) => row.matches)
     const general = matches.filter((row) => !row.controlledLoad)
     const pool = general.length ? general : matches
@@ -74,16 +89,57 @@ export function filterOffers(request: Query, rows: Row[]) {
 
     const suggestion = plan === 'free4' ? suggest(pool) : null
     if (suggestion) free4 = suggestion
+    const automatic = {
+      key: suggestion?.keys[0] ?? first.key,
+      basis: suggestion?.period ?? ('catalogue' as const),
+    }
+    const inspectKey = choice?.matches ? choice.key : automatic.key
     groups.push({
       plan,
       versionKeys: versions.map((row) => row.key),
       matchingKeys: matches.map((row) => row.key),
-      inspectKey: suggestion?.keys[0] ?? first.key,
-      basis: suggestion?.period ?? ('catalogue' as const),
+      automatic,
+      keptKey: choice?.key ?? null,
+      inspectKey,
     })
   }
+  return { groups, free4 }
+}
+
+/**
+ * Choose one version to inspect per matching plan. A kept version takes
+ * precedence only while it matches. Stars limit matches only in shortlist
+ * mode. Neither changes the exact reference, prices or eligibility.
+ *
+ * Keep automatic choices separate, including every exact Free 4 cost tie.
+ * @throws If more than one active version of the same plan is kept.
+ */
+export function filterOffers(request: Query, rows: Row[]) {
+  const kept = new Set(request.keptKeys)
+  const stars = new Set(request.starredKeys)
+  const { byKey, alternativeKeys, screened } = screenVersions(request, rows, stars)
+  const retained = [...kept.union(stars)].map((key) => ({
+    key,
+    kept: kept.has(key),
+    starred: stars.has(key),
+    status: retentionStatus(byKey[key]),
+  }))
+  const { groups, free4 } = groupVersions(screened, kept)
+  const groupedAlternativeKeys = groups
+    .map((group) => group.inspectKey)
+    .filter((key) => key !== request.current)
+  const { usage, circuit, shortlistOnly } = request
   return {
-    filters: { usage: request.usage, circuit: request.circuit, byKey, alternativeKeys, groups },
+    filters: {
+      usage,
+      circuit,
+      shortlistOnly,
+      byKey,
+      alternativeKeys,
+      groups,
+      groupedAlternativeKeys,
+      retained,
+    },
     free4,
   }
 }

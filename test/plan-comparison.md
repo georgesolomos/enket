@@ -36,7 +36,7 @@ The [mixed household tests](integration/home/first-visit.test.ts) call [compareH
 
 | Home | What the shared API verifies | Still to migrate or verify |
 | --- | --- | --- |
-| Both | Pin GLO1127666MRE2@EME. On Maximise earnings, Battery Rewards saves $296.27/year and COV1117616MRE3@EME saves $294.38. Balanced reverses the lead. [Seasonal comparisons](integration/home/agl-rewards.test.ts) favour the quote in summer and SolarMax in winter on Maximise earnings. With FP11199048MRE2@EME current, $5.40 of possible credit leaves savings held. | Star both alternatives, keep the pin first, expose the 10.29 kWh summer crossing and explain disabled sales. |
+| Both | Pin GLO1127666MRE2@EME and shortlist the quote and SolarMax. On Maximise earnings, Battery Rewards saves $296.27/year and COV1117616MRE3@EME saves $294.38. Balanced reverses the lead. [Seasonal comparisons](integration/home/agl-rewards.test.ts) favour the quote in summer and SolarMax in winter on Maximise earnings. With FP11199048MRE2@EME current, $5.40 of possible credit leaves savings held. | Keep the pin first, expose the 10.29 kWh summer crossing and explain disabled sales. |
 | Battery only | Pin OVO704473MRE26@EME. Switching to OVO704475MRE26@EME saves $307.96/year on Balanced, then costs $18.08 more on Set and forget. The suggested winter day changes from $3.45 to $5.13. Unconfirmed AGL access holds savings on the quote. [No grid resale](integration/home/agl-rewards.test.ts). | Explain which paid refills drop out of suggestions and why there is no solar crossover. |
 | Solar only | No battery strategy. SolarMax exports 52.34 and 9.70 kWh directly. Against 704475, 704473 saves $281.2106/year with the test correction. [Withdrawing it](integration/home/reference.test.ts) holds the reference. | Show buy and sell tracks only. |
 | Neither | No strategy or solar sales. Free 4 covers 4 and 18.8 kWh of house use. The same 12 kWh outside free hours favours 704473 by $281.2106/year without needing a credit. | Show buy tracks only and omit the crossover. |
@@ -47,7 +47,9 @@ The [mixed household tests](integration/home/first-visit.test.ts) call [compareH
 
 [Grouping](../src/home/README.md#which-version-to-inspect-first) gives **9, 6, 5 and 4 matching plans** respectively. The versions shown first support **6, 4, 4 and 4 indicative annual amounts**. For both homes with solar, [Dodo's export credit expires](../src/home/README.md#dodo-solar-sharer) within the example year, leaving one fewer annual estimate than on the page. The [Free 4 test correction](../src/home/README.md#shared-rules) also changes the solar-only choice. These are matches before action-based curation.
 
-Free hours, evening boost and VPP filters, curation, kept versions, shortlist ordering, name search, manual rates and chart results remain open. Keep the page checks for entry, pin placement, keyboard, focus, layout and chart interactions.
+[Kept choices and stars](../src/home/README.md#keeping-a-version-and-shortlisting) survive the battery-only reversal when supplied on each call. [Filter tests](../src/home/filters.test.ts) cover a conflicting circuit, restoration and an empty shortlist. [Replacement bytes](integration/home/reference.test.ts) do not inherit a star. The prototype still checks the click sequence that decides when starring also keeps a version.
+
+Free hours, evening boost and VPP filters, curation, display sorting, name search, manual rates and chart results remain open. Keep the page checks for entry, pin placement, keyboard, focus, layout and chart interactions.
 
 ## Other scenario groups
 

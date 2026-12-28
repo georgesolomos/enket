@@ -166,6 +166,32 @@ describe('General import rates and controlled load', () => {
     assert.equal(restored.reference?.key, current)
   })
 
+  it('holds a starred top-up version through the reversal and releases only the choice', () => {
+    const catalogue = pilot()
+    const home = { solar: false }
+    const first = compareHome(catalogue, createRequest({ home }))
+    const current = versionFor(first, one).facts.key
+    const chosen = versionFor(first, topUp).facts.key
+    const saved = createRequest({ home, current, keptKeys: [chosen], starredKeys: [chosen] })
+    const balanced = compareHome(catalogue, saved)
+    assert.deepEqual(balanced.free4.keys, [chosen])
+
+    const simple = { ...saved, strategy: 'set-and-forget' as const }
+    const kept = compareHome(catalogue, simple)
+    assert.deepEqual(kept.free4.keys, [current])
+    assert.deepEqual(kept.filters.groupedAlternativeKeys, [chosen])
+    assert.equal(kept.reference?.key, current)
+
+    const automatic = compareHome(catalogue, { ...simple, keptKeys: [] })
+    assert.deepEqual(automatic.filters.groupedAlternativeKeys, [])
+    assert.deepEqual(automatic.filters.retained, [
+      { key: chosen, kept: false, starred: true, status: 'matching' },
+    ])
+    const shortlist = compareHome(catalogue, { ...simple, keptKeys: [], shortlistOnly: true })
+    assert.deepEqual(shortlist.filters.groupedAlternativeKeys, [chosen])
+    assert.deepEqual(shortlist.reference, kept.reference)
+  })
+
   it('keeps verified import types when both purchase schedules are missing', () => {
     const ovo = versions()[0]
     const future = anytime()

@@ -31,11 +31,12 @@ function isDated(version: Version) {
  * needs only that instant, postcode and solar and battery ownership.
  *
  * All active versions remain inspectable. Filters narrow recurring suggestions
- * while the exact current plan stays independent. Dated examples describe
+ * while the exact current plan stays independent. Kept versions and stars
+ * apply only to exact keys in the recurring selection. Dated examples describe
  * specific days and cannot establish annual savings or permission to charge.
  *
  * A postcode outside the pilot yields unsupported coverage and no offers.
- * @throws If catalogue or request validation fails.
+ * @throws On invalid inputs or multiple active choices for one plan.
  * @example
  * const comparison = compareHome(catalogue, {
  *   at: '2026-12-26T05:17:00Z',

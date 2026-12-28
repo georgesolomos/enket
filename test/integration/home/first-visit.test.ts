@@ -165,9 +165,17 @@ describe('Annual savings after choosing an exact current plan', () => {
     ] as const) {
       const result = compareHome(
         catalogue,
-        createRequest({ current, strategy, lookup: { planId: solarMax } }),
+        createRequest({
+          current,
+          strategy,
+          lookup: { planId: solarMax },
+          starredKeys: [quote, solar],
+          shortlistOnly: true,
+        }),
       )
       assert.deepEqual(result.lookup, [solar])
+      assert.deepEqual(result.filters.groupedAlternativeKeys, [solar, quote])
+      assert.deepEqual(result.filters.byKey[current]?.reasons, ['not-shortlisted'])
       const { reference } = result
       assert.equal(reference?.status, 'indicative')
       assert.equal(reference.key, current)
@@ -282,9 +290,19 @@ describe('Pins without a comparable annual cost', () => {
     })
     const excluded = compareHome(
       catalogue,
-      createRequest({ current, home: { battery: false }, lookup: { planId: hero } }),
+      createRequest({
+        current,
+        home: { battery: false },
+        lookup: { planId: hero },
+        keptKeys: [current],
+        starredKeys: [current],
+        shortlistOnly: true,
+      }),
     )
     assert.deepEqual(excluded.lookup, [current])
+    assert.deepEqual(excluded.filters.groups, [])
+    assert.deepEqual(excluded.filters.byKey[current]?.reasons, ['equipment-excluded'])
+    assert.equal(excluded.filters.retained[0]?.status, 'outside-filters')
     assert.deepEqual(excluded.reference, {
       key: current,
       status: 'held',

@@ -30,10 +30,21 @@ describe('Exact current plan identity', () => {
     const replacement = createCatalogue(offer)
     const result = compareHome(
       replacement,
-      createRequest({ home: { solar: false }, current, lookup }),
+      createRequest({
+        home: { solar: false },
+        current,
+        lookup,
+        keptKeys: [current],
+        starredKeys: [current],
+        shortlistOnly: true,
+      }),
     )
 
     assert.deepEqual(result.lookup, [replacement.versions[0]!.key])
+    assert.deepEqual(result.filters.groups, [])
+    assert.deepEqual(result.filters.retained, [
+      { key: current, kept: true, starred: true, status: 'unavailable' },
+    ])
     assert.deepEqual(result.reference, {
       key: current,
       status: 'held',

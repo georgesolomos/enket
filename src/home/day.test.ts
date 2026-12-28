@@ -50,6 +50,9 @@ describe('Household requests', () => {
   for (const [label, change] of [
     ['unknown import type', { usage: 'fixed' }],
     ['unknown circuit', { circuit: 'any' }],
+    ['a kept plan ID without an exact key', { keptKeys: ['OVO704475MRE26@EME'] }],
+    ['a star on a family name', { starredKeys: ['free4'] }],
+    ['a non-boolean shortlist filter', { shortlistOnly: 'no' }],
     ['local time without offset', { at: '2027-01-01T12:00:00' }],
     ['unsupported consent', { gridCharging: true }],
     ['negative reward', { zerohero: { rewardPercent: -1 } }],
