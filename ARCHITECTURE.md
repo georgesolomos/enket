@@ -21,7 +21,7 @@ Shared TypeScript       compareHome ←── local household request
                  facts, checks and results
 ```
 
-The [parity harness](test/browser.mjs) builds reduced catalogues in Node and sends portable inputs to [the worker](test/worker.mjs). [Bundle checks](test/bundle.ts) inspect the dependency graph before tree shaking. Keep the private adapters, fixtures, archive and prototype out of both browser entry points. Extra research functions exercised by the worker are outside the [supported exports](test/integration/engine/boundary.test.ts).
+The [parity harness](test/browser.mjs) builds reduced catalogues in Node and sends portable inputs to [the worker](test/worker.mjs). [Bundle checks](test/bundle.ts) inspect the dependency graph before tree shaking. Keep the private adapters, fixtures, archive and prototype out of both browser entry points. The [regional sample](#p9-regional-review) adds a local manifest and file loader around the pilot and dated comparisons. Extra research functions exercised by the worker are outside the [supported exports](test/integration/engine/boundary.test.ts).
 
 ## From evidence to catalogue
 
@@ -86,6 +86,16 @@ Use [portable selections](test/fixtures/archived.ts) and [archive replays](TESTI
 
 For a new revision, trace the [builder](src/ingest/catalogue.ts), validation, result and [integration expectations](test/integration/home). A successful audit calculation alone does not admit a revision to the household API. Record [review effort separately from engineering](audit/p9-classification.md#measuring-upkeep).
 
+### P9 regional review
+
+The [five additional revisions](audit/discovery/regional.md) support a narrower comparison than Adelaide. They need a local timer and physical refill, sometimes a conditional household split. They do not need new retailer settlement or recurring rankings. [Selection](src/home/selection.ts) shares exact lookup, effective instants, reference placement, filters, suggestions, ordering and crossover holds. Only recurring evaluations enter recommendations. A caller can supply an empty recurring pool alongside dated references.
+
+Keep listing agreement and byte verification in private ingestion. Pin distributor labels, review scope, class, units, boundary convention, clock, season and restrictions as [reviewed facts](src/home/regional-reviews.ts). A changed capture requires new evidence. Share [calendar conversion](src/home/calendar.ts) and [house-first allocation](src/home/midday.ts). Change the illustrative city yield independently of physical assumptions. The [Victorian entitlement](src/home/regional-day.ts) has different authority and dates. It cannot be selected by a missing unit or a retailer name.
+
+The SA family adapters, controlled circuits, reviewed filters, action labels, recurring credit dates and SolarMax windows remain pilot-specific. An identical-looking plan in a different region cannot inherit those reviews. Avoid routing new schedules through the Adelaide four-band parser. Review one-off exceptional terms separately. The two regional standing products with the same local window share the calculation even when their source end minutes differ. Presentation consumes these decisions without resolving tariff clocks.
+
+[Regional sample contract](src/home/README.md#static-regional-sample) · The application calls [resolveRegion and openRegion](src/home/regions.ts) locally. The loader verifies a trusted manifest's outer digest before reading the strict regional file. The pilot retains its existing internal catalogue ID check. The [dated comparison](src/home/dated-region.ts) combines exact scoped facts with the same selection functions and no recurring candidates. The browser test supplies a synthetic secure origin entirely from memory for Web Crypto and switches offline before sending cases. No public release, service or cache has been deployed.
+
 ## Trace simulation and private files
 
 [compareScenario](src/comparison/README.md#evidence-and-one-scenario) follows one policy. [compareScenarios](src/comparison/README.md#matched-scenarios) compares matched studies. Keep [decision time, scenario calendar and weather provenance](src/comparison/README.md#three-times) separate. [Opportunity bounds](src/opportunities/README.md) describe potential, [dispatch](src/dispatch/README.md) produces physical flows and [billing](src/billing/README.md) settles the meter trace independently.
@@ -99,13 +109,3 @@ Research entry points cover [window bounds](src/comparison/windows.md), [chronol
 [P10–P12](ROADMAP.md#p10-make-private-review-manageable) add managed overrides, scheduled publication and a separate frontend. The public catalogue API will consist of versioned static files. The household comparison API stays a local function. Resolve postcode locally and download the relevant catalogue. Keep the postcode and household inputs out of requests. The host can see which public files were requested.
 
 **Proposed storage and endpoints.** Private object storage could retain the collector's exact bytes and run manifests. A revalidated `/v1/latest.json` could name the snapshot, generation time, coverage and immutable regional files such as `/v1/catalogues/{id}.json`. Measure loading and freshness before settling file sizes or cadence. Keep household state in memory by default, with optional IndexedDB persistence and interval series separate by scenario. Hosting, paths and persistence choices remain open.
-
-### P9 regional review
-
-The [five additional revisions](audit/discovery/regional.md) support a narrower comparison than Adelaide. They need a local timer and physical refill, sometimes a conditional household split. They do not need new retailer settlement or recurring rankings. [Selection](src/home/selection.ts) shares exact lookup, effective instants, reference placement, filters, suggestions, ordering and crossover holds. Only recurring evaluations enter recommendations. A caller can supply an empty recurring pool alongside dated references.
-
-Keep listing agreement and byte verification in private ingestion. Pin distributor labels, review scope, class, units, boundary convention, clock, season and restrictions as [reviewed facts](src/home/regional-reviews.ts). A changed capture requires new evidence. Share [calendar conversion](src/home/calendar.ts) and [house-first allocation](src/home/midday.ts). Change the illustrative city yield independently of physical assumptions. The [Victorian entitlement](src/home/regional-day.ts) has different authority and dates. It cannot be selected by a missing unit or a retailer name.
-
-The SA family adapters, controlled circuits, reviewed filters, action labels, recurring credit dates and SolarMax windows remain pilot-specific. An identical-looking plan in a different region cannot inherit those reviews. Avoid routing new schedules through the Adelaide four-band parser. Review one-off exceptional terms separately. The two regional standing products with the same local window share the calculation even when their source end minutes differ. Presentation consumes these decisions without resolving tariff clocks.
-
-[Regional sample contract](src/home/README.md#static-regional-sample) · The application calls [resolveRegion and openRegion](src/home/regions.ts) locally. The loader verifies a trusted manifest's outer digest before reading the strict regional file. The pilot retains its existing internal catalogue ID check. The [dated comparison](src/home/dated-region.ts) combines exact scoped facts with the same selection functions and no recurring candidates. The browser test supplies a synthetic secure origin entirely from memory for Web Crypto and switches offline before sending cases. No public release, service or cache has been deployed.

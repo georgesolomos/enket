@@ -49,7 +49,7 @@ The JSON field `midday` also counts **93** captures with at least one timed zero
 
 The `repeated` check finds that all 16 have one all-week window per tier with volume 24 and P1D. Fourteen repeat the same source hours across seasons, thirteen on Ausgrid and one on Endeavour. The other two, on AusNet Services and Powercor, shift from a 10:00 start to 11:00 in May–September, end at 14:00 and omit the unit. None has the [SA seasonal pair](../sapn/study.md#seasonal-aest-charging). Repeated source hours can still shift on a local clock when the contract uses fixed AEST.
 
-Only the SA replays measure independent hardware bounds, conditional amounts, exact household examples, permissions and priced bills. Leave these measures unassessed elsewhere. The [AGL Battery Rewards quote](../../src/home/README.md#agl-battery-rewards) contributes to none of the archive counts.
+In the original inventory only the SA replays measured independent hardware bounds, conditional amounts, exact household examples, permissions and priced bills. Keep the [subsequent regional examples](#subsequent-regional-checks) separate from those measures. The [AGL Battery Rewards quote](../../src/home/README.md#agl-battery-rewards) contributes to none of the archive counts.
 
 ## Offline replay
 
@@ -61,3 +61,7 @@ mise exec -- node audit/discovery/report.mjs | diff - audit/discovery/summary.js
 mise exec -- node audit/discovery/national.mjs | diff - audit/discovery/national-counts.md
 mise exec -- node audit/discovery/national.mjs --json
 ```
+
+## Subsequent regional checks
+
+The [P9 regional review](regional.md) tested five exact revisions across Ausgrid, AusNet and Energex after this inventory. The historical counts above remain unchanged. [Local resolution](../../src/home/regions.ts) checks seven sample postcode mappings. At 2250 the archive names Ausgrid and Endeavour. Only Ausgrid has a reviewed sample file. At 4870 and 7000 a network is known but the regional samples contain no plans. At 0800 and 6000 the inventory lacks a source. None of those gaps establishes that a household cannot switch.

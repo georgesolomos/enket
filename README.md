@@ -34,7 +34,7 @@ If mise is installed but inactive, prefix each npm or Node command with `mise ex
 node_modules/.bin/playwright-core install chromium --only-shell
 ```
 
-Use [src/engine.ts](src/engine.ts) for the supported Node and worker API. The [architecture guide](ARCHITECTURE.md) maps the private builder, household comparison, trace simulation and file boundaries.
+Use [src/engine.ts](src/engine.ts) for the supported Node and worker API. Its [offline regional examples](src/home/README.md#static-regional-sample) include Ausgrid, AusNet and Energex alongside the Adelaide pilot. The prototype page stays scoped to 5000. The [architecture guide](ARCHITECTURE.md) maps the private builder, household comparison, trace simulation and file boundaries.
 
 ### Performance baseline
 

@@ -19,7 +19,7 @@
 
 ### P9. Generalise comparison across real plans
 
-Give every window revision in the [SA study](audit/sapn/study.md) an explained outcome through the household API. Use the [original classification](audit/p9-classification.md#revision-ledger) to identify the first useful question for each group. The [checkpoint](PROGRESS.md#current-implementation) tracks the expanded selection.
+**Complete.** The [acceptance review](audit/p9-acceptance.md) accounts for all 90 [SA study](audit/sapn/study.md) revisions and tests four networks through a [static sample contract](src/home/README.md#static-regional-sample). Preserve the [original classification](audit/p9-classification.md#revision-ledger), frozen populations and [journey mappings](test/plan-comparison.md#regional-household-mapping).
 
 #### P9 delivery order
 
@@ -66,7 +66,7 @@ The [19 priorities](audit/p9-classification.md#review-of-the-19-priorities) span
 
 #### Evidence and exit criteria
 
-P9 is complete when all of the following hold.
+All five criteria passed at `84b563a`. See the [evidence and limitations](audit/p9-acceptance.md).
 
 - **Regional outcomes.** Account for each of the 90 revisions once, including explicit holds and unsupported cases. Report visibility, physical bounds, conditional quantities, permissions and priced outcomes with denominators and regressions. Distinguish exact references, circuit options and new actions. Preserve [frozen populations and historical matches](ARCHITECTURE.md#regional-evidence).
 - **Household decisions.** Validate the four homes, exact references, competing priorities and strategy reversals without requiring simulation. Preserve [regulated minimums](audit/sapn/study.md#regulated-solar-sharer-evidence) and verified additional benefits. Justify exceptions.
@@ -82,9 +82,16 @@ Use the [review workflow](review/README.md), [prompt](review/prompt.md) and [pro
 
 **Done when** a reviewer can inspect citations, correct or reject proposals, approve scoped findings, expire or revoke them and see what changed after refresh. Demonstrate that changed evidence cannot inherit unsupported authority. Measure review workload on a real batch.
 
+#### P10 implementation sequence
+
+1. **Prove exact authority before storage.** Trace the [Free 4 experiment](audit/p8b.md#proposed-correction-boundary) through [observations and credit resolution](src/ingest/credits.ts) to [catalogue projection](src/ingest/catalogue.ts). Start with portable failing tests for changed detail bytes under unchanged scope, expiry at the boundary, wrong payer, ambiguous slot, overlapping decisions and a replacement that cannot inherit an old approval. Preserve the solar-only change and the battery-only reversal. Keep all examples hypothetical.
+2. **Record decisions privately.** Add a validated local history for typed overrides. Bind exact targets, source digests, field and slot, evidence citations, units, GST, applicability, actor, timestamps, rationale and supersession. Test persistence, atomic updates, concurrent writers, rejection, replacement, expiration, revocation and replay at a fixed instant. Keep private notes and author data out of catalogue fields.
+3. **Connect refresh and inspection.** Show original, proposed and effective values and their sources in the local review workflow. Resolve an active set before projection, retain immutable earlier results, flag drift and keep the last good capture on failed refresh. Test a complete withdrawal separately from a failed collection. Verify that an effective change changes catalogue identity while preserving the exact underlying reference.
+4. **Review a real batch.** Exercise cited proposals, human correction, rejection and scoped approval with [advisory review](review/README.md#handoff-to-a-local-reviewer) kept separate from executable facts. Measure unique wording, exact reviews, repeated decisions, changed terms and review time separately from implementation. Use private evidence locally and publish only reduced expectations. Repeat worker, source, household and withdrawal checks before acceptance.
+
 ### P11. Publish the catalogue and comparison API
 
-Start with one network and target static hosting at enket.au, which the owner holds. See [proposed storage and endpoints](ARCHITECTURE.md#planned-delivery). **Before publication**, move variable regional facts into trusted releases while preserving independent worker validation. Revisit the boundary earlier if familiar variants require new worker branches. Measure regional bytes, cold loading, validation, message copying, memory and repeated comparisons on desktop and phone. The [Node measurements](audit/p9-review.md#nationwide-cost) are historical context.
+Start with one network and target static hosting at enket.au, which the owner holds. See [proposed storage and endpoints](ARCHITECTURE.md#planned-delivery). **Before publication**, move variable regional facts into trusted releases while preserving independent worker validation. Revisit the boundary earlier if familiar variants require new worker branches. Measure regional bytes, cold loading, validation, message copying, memory and repeated comparisons on desktop and phone. Compare the [regional Node measurements](audit/discovery/regional.md#local-performance) with the [earlier baseline](audit/p9-review.md#nationwide-cost).
 
 Harden the [collector](src/ingest/snapshot.ts) and [store](src/ingest/store.ts). Address malformed details, interrupted runs and stale locks, retention, response metadata, retry limits and stale retailers even when no error was reported. Preserve the last known good data with visible age. Infer withdrawal only from complete listings.
 
