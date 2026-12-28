@@ -42,9 +42,9 @@ These are original collection observations. The window count misses Ezi Peak's c
 
 Run `--dated` to measure the [dated and managed selections](../../test/fixtures/archived.ts) separately from the frozen results below. It uses only the pinned SA archive. The [driver](study.mjs) checks that every selected revision is in the 90, outside the recurring set and present in the household result. It compares the dated outcomes, availability, checks, meters, circuits, controlled-load block counts and charging windows with portable fixtures. Capture keys and unrelated prices differ.
 
-See the [checkpoint](../../PROGRESS.md#current-implementation) for current totals. Count recurring and dated results as household examples. [FREELUNCH](../p9-classification.md#freelunch-hours-review) contributes a physical limit only. [Managed subscriptions](../p9-classification.md#managed-subscription-review) count as explained outcomes outside the examples. None of these additions establishes a seasonal or annual amount, a confirmed permission or a priced bill.
+See the [checkpoint](../../PROGRESS.md#current-implementation) for current totals. Count recurring and dated results as household examples. [FREELUNCH](../p9-classification.md#freelunch-hours-review) and the [ENGIE SRE2 pair](#engie-sre2-hours-review) contribute physical examples with the free split held. [Managed subscriptions](../p9-classification.md#managed-subscription-review) count as explained outcomes outside the examples. None of these additions establishes a seasonal or annual amount, a confirmed permission or a priced bill.
 
-Count the [nine exact discovery matches](coverage.md#nine-exact-matches-to-the-26-december-study) once each, then Lumo SR, SRCL and TUCL, FREELUNCH, the general-only GloBird, Alinta and Powershop revisions, the [1st Energy pair](#1st-energy-standing-pair), the [five AGL and OVO revisions](#reviewed-agl-and-ovo-allowances), [Origin Standing](#origin-standing-excess-rate) and [Amber](#amber-fixed-offer-in-the-household-comparison). SR adds an exact reference. SRCL, TUCL and the three general-only additions each give a circuit choice without changing the general-use timer or refill. The [paired tests](../../test/integration/home/daily.test.ts) cover both input orders, swapped circuits and GloBird’s exclusive expiry.
+Count the [nine exact discovery matches](coverage.md#nine-exact-matches-to-the-26-december-study) once each, then Lumo SR, SRCL and TUCL, FREELUNCH, the general-only GloBird, Alinta and Powershop revisions, the [1st Energy pair](#1st-energy-standing-pair), the [five AGL and OVO revisions](#reviewed-agl-and-ovo-allowances), [Origin Standing](#origin-standing-excess-rate), [Amber](#amber-fixed-offer-in-the-household-comparison) and the two ENGIE timer revisions. SR adds an exact reference. SRCL, TUCL and the three general-only additions each give a circuit choice without changing the general-use timer or refill. The [paired tests](../../test/integration/home/daily.test.ts) cover both input orders, swapped circuits and GloBird’s exclusive expiry.
 
 ### Review effort for daily additions
 
@@ -344,6 +344,8 @@ The [P9 monthly day](../../src/home/day.ts) uses 32 kWh usable, 2 kWh reserve, a
 
 ## Seasonal AEST charging
 
+The following audit tests the listed hours as a hypothesis across eight revisions. See the [SRE2 review](#engie-sre2-hours-review) before relying on any hours. The household comparison withholds the free split.
+
 **A battery-only home could get 6.81 kWh back later by following the four-hour window, or 3.52 kWh with one fixed Adelaide timer.** With 10 kW of solar, the shorter timer can cover the whole useful refill in June and July. In May and August it misses the only useful half-hour. These are independent examples on the [same household assumptions](#which-limit-matters). They assume a fresh general-use allowance, household imports first and permission still unknown.
 
 ### When to change the timer
@@ -380,6 +382,29 @@ The [monthly calculation](../../src/home/midday.ts) uses 95% efficiency each way
 - The two all-week first tiers each list 24 KWH and P1D. **Only the active season contributes.** Both descriptions and the terms support the AEST reading with inclusive EME end minutes. Neither the descriptions nor an incentive independently establishes a daily reset or battery access. Each second rate has an explicit KWH unit and no further volume. The replay preserves its decimal string without pricing any imports.
 - **Overnight hold.** Under the [P3 starting-day convention](../../src/billing/schedule.ts), the October–April 23:00–05:59 band carries into 1 May, overlapping the new rate for six hours. On 1 October there is no carry from September, leaving a six-hour gap. Both start at midnight AEST. Check the retailer's rollover rule before pricing either day. The adjacent daytime bands join across 10:00–17:00 AEST on every sampled date.
 - The study JSON keeps these twelve dates per record under `seasonal`, separate from `midday`. All eight support the physical and conditional examples. Together the midday and seasonal checks cover 48 of the 64 unmatched import records physically and 44 conditionally. No additions to the exact household, P7, permission or bill counts. The [national sample](../discovery/national.md#next-comparison-decision) contains no exact seasonal pair.
+
+### ENGIE SRE2 hours review
+
+**Can the extra half-hour after heating be counted as free?** Leave it unpriced. Even the fixed timer begins outside the regulated period. Ask ENGIE which clock it bills on these exact references, whether the four-hour tier applies in addition to the local protection and how any earlier imports count towards the daily cap.
+
+**Evidence review** · 28 December 2026, about two minutes including the initial projection probe. Both residential standing electricity listings matched every corresponding field in their pinned 26 December details, including SA Power Networks and 5000. The live [Energy Made Easy product data](https://www.aer.gov.au/energy-product-reference-data) at endpoint `engie` matched both list v1 entries after parsing and detail v3 responses byte for byte. Both start at `2026-07-02T00:00:00.000Z` with no listed end.
+
+| Exact reference | Updated UTC | Separate controlled load |
+| --- | --- | --- |
+| ENG1118352SRE2@EME | 2026-07-01 23:13:19.116 | None listed |
+| ENG1118351SRE2@EME | 2026-07-01 23:13:19.027 | Three undated time-of-use blocks |
+
+Both list Types 4, 4a, 5 and 6. The explicit eligibility condition requires a remotely read smart meter. Confirm it even if the meter type appears in the list. The same-name ENG1118353SRE1 and ENG1118354SRE1 start 1 July and list only Types 4 and 4a. The four SOHO revisions add a home-business restriction. None of those six inherits this review.
+
+Only the pricing model and separate blocks differ between the SRE2 contracts. The separate circuit lists peak, off-peak and Solar Sponge, each P1D with no start or end date. Solar Sponge lists 0.1267 AUD/kWh at 09:00–17:00 AEST. Leave that circuit out of the general-use comparison. Each general season has a single daily supply charge of 1.6368 AUD and four all-week bands. The zero bands list 24 KWH at 0.00 then 0.1787 AUD/kWh, P1D, 11:00–14:59 October–April and 12:00–15:59 May–September. The descriptions and billing terms agree on AEST. Neither contract lists an incentive explaining the extra time.
+
+**Why the hold remains**
+
+- [ENGIE’s Solar Sharer guide](https://engie.com.au/help-centre/understanding-the-solar-sharer-offer) identifies its regulated residential offer, smart meter and daily 24 kWh cap. It describes at least three hours but also says standard rates apply outside three hours. It does not identify these exact revisions or explain how it would bill the fourth hour.
+- The [Code and determination](#regulated-solar-sharer-evidence) protect the first 24 kWh in the **12:00–15:00 local** period on a covered SAPN offer through 30 June 2027. The [joint compliance bulletin](https://www.aer.gov.au/system/files/2026-05/ACCC_AER%20joint%20compliance%20bulletin_%20Electricity%20Retail%20Code%20v2_1.pdf#page=7) confirms the clock. On 4–30 April the listed tier ends at 14:30, missing the last half-hour. When the listed hours surround 12:00–15:00, counting pre-noon use against a single 24 kWh balance could leave less than the protected quantity available at noon.
+- Keep that regional minimum visible separately. The name, standing class and longer listing leave the conflict unresolved. Do not merge the hours, stack allowances, treat the excess rate as a price for disputed time or extend the determination into July. The [overnight hold](#evidence-and-limits) also remains. Recheck the complete listings, details, tariff terms and determination on refresh.
+
+**Engineering** · At `11a24fa` both failed the single daily endpoint check. One new [dated timer comparison](../../src/home/README.md#engie-seasonal-timers) now covers two references. It reuses the clock conversion and monthly charging calculation, separating the regional reference from verified membership. The [private builder](../../src/ingest/timer.ts) and [worker validation](../../src/home/catalogue.ts) check the two-season schedule and exact revision scope. The [portable pair](../../test/fixtures/offers/timer.ts) and [expanded replay](study.mjs) have separate full-detail review pins. The replay checks both solar timer options against the audit on all twelve dates, omitting its hypothetical allocation. [Independent household expectations](../../test/integration/home/timer.test.ts) cover both clock changes, tariff changes, circuit choice and the charging veto. No new indicative split, permission or price. About two minutes through the initial expanded replay and a further two through tests and review, excluding handover and commit.
 
 ## Consecutive winter days on AGL
 

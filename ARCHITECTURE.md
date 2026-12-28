@@ -44,7 +44,7 @@ The [daily lookup](src/home/daily.ts) admits multiple reviewed revisions per end
 Read each version by its result kind before using amounts.
 
 - **Recurring** comparisons use monthly example days. Seasonal means and supported annual examples describe a repeating energy balance. They cannot establish chronological dispatch.
-- **[Dated examples](src/home/dated.ts)** compare charging or surplus sales on specific dates. Never annualise them. In [midday charging](src/home/midday.ts), a narrower battery timer leaves the house's full window share intact.
+- **[Dated examples](src/home/dated.ts)** compare charging or surplus sales on specific dates. Never annualise them. In [midday charging](src/home/midday.ts), a narrower battery timer leaves the house's full window share intact. The [seasonal timer comparison](src/home/README.md#engie-seasonal-timers) keeps the regional reference separate from any reviewed entitlement. Conflicting hours can support a hardware comparison while the free split stays held.
 - **[Managed subscriptions](src/home/subscription.ts)** explain why a usage calculation is unsupported. They remain inspectable.
 - **[Supplementary quote](src/home/README.md#agl-battery-rewards)** has its own result outside archived revisions. The Free 4 suggestion compares versions within that family. It cannot establish eligibility.
 

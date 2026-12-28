@@ -2,6 +2,7 @@ import { extract, zero } from '../interpret/bands.ts'
 import {
   catalogue,
   subscription,
+  seasonalTimer,
   release,
   flatPurchases,
   price,
@@ -12,6 +13,7 @@ import {
 import { aglStandingTerms } from './agl-standing.ts'
 import { evMaxTerms } from './evmax.ts'
 import { subscriptionTerms } from './subscription.ts'
+import { timerTerms } from './timer.ts'
 import { dailyTerms } from './daily.ts'
 import { radianTerms } from './radian.ts'
 import { originTerms } from './origin.ts'
@@ -140,6 +142,7 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
   const c = d.electricityContract
   const { family, controlledLoad, fairUseExampleKWh } = s
   const daily = family === 'daily-24kWh'
+  const timer = family === 'seasonal-timer'
   const marketDaily = daily && scope.endpoint === 'globird' && d['type'] === 'MARKET'
   const adjusted = family === 'flow-4free' || family === 'happy-hour'
   const flat = family === 'anytime' || family === 'agl-standing'
@@ -155,7 +158,8 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
     (!daily && (d.brand === 'covau') !== (family === 'solarmax' || family === 'evmax')) ||
     d.customerType !== 'RESIDENTIAL' ||
     d.fuelType !== 'ELECTRICITY' ||
-    d['type'] !== (flat || family === 'dodo' || (daily && !marketDaily) ? 'STANDING' : 'MARKET') ||
+    d['type'] !==
+      (flat || timer || family === 'dodo' || (daily && !marketDaily) ? 'STANDING' : 'MARKET') ||
     (adjusted
       ? controlledLoad || fairUseExampleKWh !== null
       : d.brand === 'flow-power' ||
@@ -167,7 +171,8 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
   if (!daily && s.excessBand !== undefined) throw Error('Unexpected excess band review')
   if (s.primaryLoadSha256 !== undefined && !(daily && scope.endpoint === 'lumo'))
     throw Error('Unexpected primary load review')
-  if (s.conflictingHoursSha256 !== undefined && !marketDaily) throw Error('Unexpected hours review')
+  if (s.conflictingHoursSha256 !== undefined && !marketDaily && !timer)
+    throw Error('Unexpected hours review')
   if (s.subscriptionSha256 !== undefined && family !== 'managed-subscription')
     throw Error('Unexpected subscription review')
   const circuit = c['controlledLoad']
@@ -209,13 +214,23 @@ function project(o: Observation, s: Selection, active: readonly CreditCorrection
       ...resolveCredits(o, active),
     })
   }
-  if (family === 'radian' || daily || family === 'evmax') {
+  if (family === 'radian' || daily || timer || family === 'evmax') {
     if (
       fairUseExampleKWh !== null ||
       s.eveningOrder !== undefined ||
       (!daily && s.solarSharerSha256 !== undefined)
     )
       throw Error('Unexpected dated window assumptions')
+    if (timer)
+      return seasonalTimer.parse({
+        ...identity,
+        ...timerTerms(o, controlledLoad, s.conflictingHoursSha256),
+        ...resolveCredits(o, active),
+        family,
+        controlledLoad,
+        fairUseExampleKWh,
+        purchases: null,
+      })
     if (family === 'evmax') {
       if (controlledLoad) throw Error('Unexpected EVMax circuit')
       return { ...identity, ...evMaxTerms(o) }

@@ -6,12 +6,12 @@ Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [p
 | --- | --- |
 | Compare usage rates and paid refills | [Free 4 and Future X](#shared-rules), [AGL Standing Offer](#agl-standing-offer), [Dodo Solar Sharer](#dodo-solar-sharer) |
 | Weigh control, discounts and evening sales | [Flow Power](#flow-power), [ZEROHERO](#standard-zerohero), [FOUR4FREE](#four4free), [SolarMax](#solarmax), [Origin Battery Earner](#origin-battery-earner) |
-| Choose a timer or compare two sale dates | [Radian weekends](#radian-weekends), [daily windows](#daily-24-kwh-windows), [two-day allowances](#reviewed-daily-allowances), [Origin Standing](#origin-standing-solar-sharer), [Amber fixed standing](#amber-fixed-standing), [FREELUNCH hours](#freelunch-hours), [CovaU EVMax](#covau-evmax) |
+| Choose a timer or compare two sale dates | [Radian weekends](#radian-weekends), [daily windows](#daily-24-kwh-windows), [two-day allowances](#reviewed-daily-allowances), [Origin Standing](#origin-standing-solar-sharer), [Amber fixed standing](#amber-fixed-standing), [FREELUNCH hours](#freelunch-hours), [ENGIE seasonal timers](#engie-seasonal-timers), [CovaU EVMax](#covau-evmax) |
 | Check who controls the battery | [ENGIE Battery Set & Forget Extra](#engie-battery-set--forget-extra) |
 
 ## Compatibility
 
-Use `home-19` with `adelaide-19` rules for result version 19. Daily facts can now carry the [Amber fixed offer review](#amber-fixed-standing) separately from the allowance. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, `exampleKind` distinguishes `charging` from `surplus`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
+Use `home-20` with `adelaide-20` rules for result version 20. The new [timer comparison](#engie-seasonal-timers) returns an array of dated alternatives. Rebuild the catalogue and worker together. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, branch on `exampleKind` before reading `datedExamples`. The `charging` and `surplus` objects retain their named examples. Only `timer` uses an array. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
 
 Run the [portable household tests](../../test/integration/home) with `mise exec -- node --test test/integration/ingest/catalogue.test.ts "src/home/*.test.ts" "test/integration/home/*.test.ts"`. To compare the Free 4 example before and after the test correction, run from the repository root.
 
@@ -61,7 +61,7 @@ The [two-day check](../../audit/sapn/study.md#consecutive-winter-days-on-agl) us
 
 The [private study](../../audit/sapn/solar-sharer.ts) checks membership against the reviewed revision before supplying the network and verified retailer quantity to [solarSharerWindow](solar-sharer.ts). Keep these facts out of household inputs. The [2026–27 determination](../../audit/sapn/study.md#regulated-solar-sharer-evidence) uses the customer's local calendar date and local hours. For confirmed membership, `retailerDailyKWh: null` means only the 24 kWh minimum is established. A larger verified daily quantity takes precedence. No excess rate or upper limit follows from the minimum. Null membership, an unsupported network or an out-of-period day yields no regulated window. [Boundary tests](../../src/home/solar-sharer.test.ts) exercise all five regions and both clock changes.
 
-The three verified AGL standing revisions each provide 24 kWh per day for general use. Their structured P1Y values stay in the private evidence. This resolves the reset only. Keep separate controlled loads, eligibility, charging rights, export terms and amounts independent. These examples remain outside the worked catalogue and public API.
+The three verified AGL standing revisions each provide 24 kWh per day for general use. Their structured P1Y values stay in the private evidence. This resolves the reset only. Keep separate controlled loads, eligibility, charging rights, export terms and amounts independent. The [dated comparison](#reviewed-daily-allowances) includes them separately from the frozen recurring selection.
 
 ## Flow Power
 
@@ -239,6 +239,17 @@ The [result](subscription.ts) has `status: 'unsupported'` and reason `monthly-al
 - Missing solar or a battery gives `eligibility: 'excluded'`. Otherwise access needs confirmation.
 - `ownerQuestions` lists unanswered choices. `ownerConflicts` flags declined VPP participation or control. It also flags declined grid charging or stored sales because the retailer can charge and export. This treats a stored sales veto conservatively as an objection to retailer exports. It implies no sale or reward.
 - Even allowing all four leaves registration, permissions and retailer dispatch unknown. Run `mise exec -- node --test test/integration/home/subscription.test.ts` for the [portable cases](../../test/integration/home/subscription.test.ts).
+
+## ENGIE seasonal timers
+
+**Is it worth changing the timer?** First confirm which hours ENGIE will honour. The [two SRE2 standing revisions](../../audit/sapn/study.md#engie-sre2-hours-review) list four hours on fixed AEST. The common 11:30–14:30 Adelaide timer fits both local versions of those hours. It begins half an hour before the regulated SA period. Neither timer is a recommendation.
+
+With 4.7 kW heating and no solar, following the listed window allows **7.55 kWh** of useful grid input, against **3.9 kWh** on the fixed timer. The house still imports 16.45 kWh during the four hours. With 10 kW solar and 32 kWh usable, the fixed timer suffices in June and July. In May and August only the final 15:00–15:30 half-hour can add a useful refill of 3 kWh. In May that half-hour falls outside the regulated period. August needs the next determination. Different sun or heating could change the choice.
+
+**Reading the result** · For `exampleKind: 'timer'`, compare `following.usefulInputKWh` and `fixed.usefulInputKWh` on each of the [twelve dates](../../audit/sapn/study.md#when-to-change-the-timer). They are alternatives for the same home. `physicalInputKWh` covers the entire listed window in both. Declining grid charging removes the useful input while retaining the physical ceiling and household imports. Check the smart meter, tariff, opt-in, ability to schedule and charging rights. Only ENG1118351SRE2 adds a separate controlled load. Assume no draw on it in the example.
+
+- `facts.listedWindows` retains both first tiers and excess rates. Only one season applies. The [projection](../ingest/timer.ts) requires the full detail review and checks the schedule. A missing or stale review stops admission.
+- `regionalReference` describes the regulated offer in Adelaide through 30 June 2027 and is null afterwards. It supplies no allowance to these listings. The [dated results](dated.ts) hold the split for `conflicting-hours` with `assumedDailyKWh` and `conditional` both null. No price, bill or permission follows. The [tests](../../test/integration/home/timer.test.ts) cover the changes of clock and season, access, circuit and vetoes.
 
 ## Radian weekends
 

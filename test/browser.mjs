@@ -335,10 +335,11 @@ const heldAmber = createCatalogue(unverified)
 homeCases.push([heldAmber, batteryOnly])
 const invalidSplit = structuredClone(heldAmber)
 invalidSplit.versions[0].freeWindow.reviewedSolarSharer = true
-const invalidCases = [invalidCatalogue, invalidMeter, invalidSplit].map((catalogue) => [
-  catalogue,
-  both,
-])
+const invalidTimer = structuredClone(mixed)
+invalidTimer.versions.find((v) => v.family === 'seasonal-timer').listedWindows[1].until = '15:00'
+const invalidCases = [invalidCatalogue, invalidMeter, invalidSplit, invalidTimer].map(
+  (catalogue) => [catalogue, both],
+)
 for (const args of invalidCases) assert.throws(() => compareHome(...args), { name: 'ZodError' })
 const missingTail = dailyOffer(dailyFixtures.covau)
 missingTail.electricityContract.tariffPeriod[0].timeOfUseRates[0].rates.pop()

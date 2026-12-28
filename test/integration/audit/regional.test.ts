@@ -109,6 +109,7 @@ describe('Adelaide discovery sample', () => {
         assert.equal(dated.datedExamples.june.status, 'indicative')
         continue
       }
+      assert.equal(dated.exampleKind, 'charging')
       const saturday = dated.datedExamples.saturday
       assert.equal(saturday.status, 'indicative')
       assert.equal(saturday.firstChargeKWh, '9.396398891967')

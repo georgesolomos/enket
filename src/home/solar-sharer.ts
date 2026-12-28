@@ -18,23 +18,38 @@ const terms = z.strictObject({
 })
 export type SolarSharerTerms = z.infer<typeof terms>
 
-export function solarSharerWindow(reviewed: SolarSharerTerms | null, localDate: string) {
-  const offer = terms.safeParse(reviewed).data
+// The regional reference can explain conflicting hours without asserting
+// that an individual listing qualifies for the allowance.
+export function solarSharerReference(
+  distributor: SolarSharerTerms['distributor'],
+  localDate: string,
+) {
   if (
-    !offer ||
+    !terms.shape.distributor.safeParse(distributor).success ||
     !z.iso.date().safeParse(localDate).success ||
     localDate < '2026-07-01' ||
     localDate > '2027-06-30'
   )
     return null
   const minimumDailyKWh = 24
-  const sa = offer.distributor === 'SA Power Networks'
+  const sa = distributor === 'SA Power Networks'
   return {
     basis: 'solar-sharer-2026-27' as const,
     clock: 'LOCAL' as const,
     from: sa ? '12:00' : '11:00',
     until: sa ? '15:00' : '14:00',
     minimumDailyKWh,
+  }
+}
+
+export function solarSharerWindow(reviewed: SolarSharerTerms | null, localDate: string) {
+  const offer = terms.safeParse(reviewed).data
+  if (!offer) return null
+  const reference = solarSharerReference(offer.distributor, localDate)
+  if (!reference) return null
+  const { minimumDailyKWh } = reference
+  return {
+    ...reference,
     retailerDailyKWh: offer.retailerDailyKWh,
     dailyKWh: Math.max(minimumDailyKWh, offer.retailerDailyKWh ?? minimumDailyKWh),
   }

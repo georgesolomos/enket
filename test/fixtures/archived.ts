@@ -12,6 +12,7 @@ import { originVersions } from './offers/origin.ts'
 import { amberStanding, originStanding, solarSharer } from './offers/solar-sharer.ts'
 import { solarMax } from './offers/solarmax.ts'
 import { subscriptionOffer } from './offers/subscription.ts'
+import { seasonalStanding } from './offers/timer.ts'
 import { zerohero } from './offers/zerohero.ts'
 
 export const studyAt = '2026-12-26T05:17:18.132Z'
@@ -62,6 +63,8 @@ export function studyDatedInputs() {
     input(solarSharer('ovoSingle')),
     input(originStanding()),
     input(amberStanding()),
+    input(seasonalStanding()),
+    input(seasonalStanding({ controlledLoad: true })),
   ]
 }
 

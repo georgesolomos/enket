@@ -571,6 +571,15 @@ if (process.argv.includes('--dated')) {
           additionalRequirements: [],
         }
     }
+    if (selection.family === 'seasonal-timer') {
+      assert.equal(row.seasonal.homeBusinessOnly, false)
+      assert.ok(row.seasonal.smartMeter && row.seasonal.termsAEST)
+      assert.ok(row.seasonal.bands.every((b) => b.hoursMatch))
+      reviewed.conflictingHoursSha256 = {
+        'ENG1118352SRE2@EME': '6923a02752250ce0d6784c9ed976d198e09c2d7041a95dbc693d7fc8ec2cec1a',
+        'ENG1118351SRE2@EME': '1f6dfcec73308462c68fa74a39056556d53cfb6a5c3d6f9b2120e453f220de63',
+      }[planId]
+    }
     if (endpoint === 'lumo') reviewed.primaryLoadSha256 = lumoPrimaryLoad[planId]
     if (planId === 'GLO1176090MRE3@EME') {
       assert.equal(row.midday.reason, 'conflicting-hours')
@@ -604,6 +613,9 @@ if (process.argv.includes('--dated')) {
         controlledLoad: facts.controlledLoad,
         controlledLoadBlocks: facts.controlledLoadBlocks,
         controlledLoadDates: facts.controlledLoadDates,
+        timedControlledLoadBlocks: facts.timedControlledLoadBlocks,
+        listedClock: facts.listedClock,
+        listedWindows: facts.listedWindows,
         ...(outcome.consecutiveDays && { retailer: facts.retailer }),
         fixedOffer: facts.fixedOffer,
         meterTypes: facts.meterTypes,
@@ -614,6 +626,25 @@ if (process.argv.includes('--dated')) {
   }
   const rows = run(sources)
   assert.deepEqual(rows, run(reduced))
+  const timers = rows.filter((r) => r.exampleKind === 'timer')
+  assert.equal(timers.length, 2)
+  for (const row of timers) {
+    const audit = seasonalRows.find((r) => r.planId === row.planId).seasonal
+    assert.equal(row.controlledLoad, audit.circuit === 'with-controlled-load')
+    assert.equal(row.datedExamples.length, audit.samples.length)
+    for (const { date, comparison } of audit.samples) {
+      const day = row.datedExamples.find((d) => d.date === date)
+      assert.equal(day.reason, 'conflicting-hours')
+      // The study tests a hypothetical shared allowance. Only compare the
+      // independent hardware and useful inputs with the household response.
+      for (const [actual, expected] of [
+        [day.following, comparison.withSolar],
+        [day.fixed, comparison.solarCommonTimer],
+      ]) {
+        assert.deepEqual(actual, { ...expected, assumedDailyKWh: null, conditional: null })
+      }
+    }
+  }
   const charging = rows.filter((r) => r.exampleKind === 'charging')
   const indicative = charging.filter((r) => r.datedExamples.saturday.status === 'indicative')
   const held = charging.filter((r) => r.datedExamples.saturday.status === 'held')
@@ -688,7 +719,8 @@ if (process.argv.includes('--dated')) {
   console.log({
     windows: featured.length,
     recurring,
-    dated: charging.length + sales.length,
+    dated: charging.length + sales.length + timers.length,
+    heldTimers: timers.length,
     unsupported: unsupported.length,
     charging: charging.length,
     indicativeCharging: indicative.length,

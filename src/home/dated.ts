@@ -1,12 +1,12 @@
 import { civilDay } from '../billing/clock.ts'
 import { timingFor } from '../opportunities/window.ts'
 import { inSeason } from '../rates.ts'
-import type { DatedVersion, ChargingVersion, EvMaxVersion } from './catalogue.ts'
+import type { DatedVersion, ChargingVersion, EvMaxVersion, TimerVersion } from './catalogue.ts'
 import { dailyRevision } from './daily.ts'
 import type { example, HomeRequest } from './day.ts'
 import { surplusKWh } from './surplus.ts'
-import { juneCharging, junePair } from './midday.ts'
-import { solarSharerWindow, type SolarSharerTerms } from './solar-sharer.ts'
+import { juneCharging, junePair, middayCharging } from './midday.ts'
+import { solarSharerReference, solarSharerWindow, type SolarSharerTerms } from './solar-sharer.ts'
 
 const saturday = '2027-06-12'
 const sunday = '2027-06-13'
@@ -15,8 +15,11 @@ const monday = '2027-06-14'
 const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const
 const minute = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
 
-function localWindow(v: DatedVersion, date: string) {
-  const w = v.family === 'evmax' ? v.retailer : v.freeWindow
+function localWindow(
+  v: DatedVersion,
+  date: string,
+  w: { clock: 'LOCAL' | 'AEST'; from: string; until: string },
+) {
   const timing = timingFor(date, w.clock, 'Australia/Adelaide', {
     startMinute: minute(w.from),
     endMinute: minute(w.until),
@@ -35,7 +38,7 @@ function localWindow(v: DatedVersion, date: string) {
 function chargingWindow(v: ChargingVersion, date: string, terms: SolarSharerTerms | null) {
   const w = v.freeWindow
   const { monthDay, day } = civilDay(date)
-  const timing = localWindow(v, date)
+  const timing = localWindow(v, date, w)
   if (!timing) return { date, status: 'held' as const, reason: 'revision' as const }
   if (!inSeason(w.season, monthDay) || !w.days.some((d) => d === weekdays[day - 1]))
     return { date, status: 'inapplicable' as const, reason: 'no-window' }
@@ -136,7 +139,7 @@ function storedSaleHold(settings: Settings) {
 // A half hour of spare AC solar after home use, independent of monthly
 // production and dispatch. Storing 1 kWh needs 0.95 kWh above reserve.
 function saleExample(v: EvMaxVersion, settings: Settings, date: string) {
-  const timing = localWindow(v, date)
+  const timing = localWindow(v, date, v.retailer)
   if (!timing) return { date, status: 'held' as const, reason: 'revision' as const }
   const window = { date, ...timing, directAt: '16:00', storedAt: '20:30' }
   const { applies, audPerKWh, outsideAUDPerKWh } = v.retailer
@@ -175,6 +178,42 @@ function saleExample(v: EvMaxVersion, settings: Settings, date: string) {
   }
 }
 
+// Isolate the Adelaide clock changes from the AEST tariff boundaries.
+// Independent days, holding the load constant and varying the solar profile.
+const timerDates = [
+  '2027-01-12',
+  '2027-04-03',
+  '2027-04-04',
+  '2027-04-30',
+  '2027-05-01',
+  '2027-06-12',
+  '2027-07-12',
+  '2027-08-12',
+  '2027-09-30',
+  '2027-10-01',
+  '2027-10-02',
+  '2027-10-03',
+]
+
+function timerExample(v: TimerVersion, input: HomeRequest, date: string) {
+  const { monthDay } = civilDay(date)
+  const active = v.listedWindows.find((w) => inSeason(w.season, monthDay))!
+  const timing = localWindow(v, date, { clock: v.listedClock, ...active })
+  if (!timing) return { date, status: 'held' as const, reason: 'revision' as const }
+  const hours = { ...timing, assumedDailyKWh: null }
+  const month = Number(date.slice(5, 7))
+  const timer = { from: '11:30', until: '14:30' }
+  return {
+    date,
+    status: 'held' as const,
+    reason: 'conflicting-hours' as const,
+    hoursBasis: 'listed-only' as const,
+    regionalReference: solarSharerReference('SA Power Networks', date),
+    following: middayCharging(input, hours, month),
+    fixed: middayCharging(input, { ...hours, timer }, month),
+  }
+}
+
 export function datedResult(facts: DatedVersion, input: HomeRequest, settings: Settings) {
   const held = () => ({ status: 'held' as const, reasons: ['dated-window-only'] })
   const common = {
@@ -186,6 +225,26 @@ export function datedResult(facts: DatedVersion, input: HomeRequest, settings: S
     winter: { netAUD: held() },
     annualAUD: held(),
   }
+  if (facts.family === 'seasonal-timer')
+    return {
+      ...common,
+      facts,
+      exampleKind: 'timer' as const,
+      checks: [
+        'smart-meter',
+        'network-tariff',
+        'solar-sharer-opt-in',
+        'solar-sharer-review',
+        'fixed-aest',
+        'conflicting-hours',
+        'shared-free-window',
+        'grid-charging',
+        'overnight-rollover',
+        'fees',
+        ...(facts.controlledLoad ? ['controlled-load'] : []),
+      ],
+      datedExamples: timerDates.map((date) => timerExample(facts, input, date)),
+    }
   if (facts.family === 'evmax')
     return {
       ...common,

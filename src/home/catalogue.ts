@@ -658,7 +658,59 @@ const evMax = identity
       v.effectiveFrom === '2026-10-01T00:00:00.000Z',
   )
 export type EvMaxVersion = z.infer<typeof evMax>
-export type DatedVersion = ChargingVersion | EvMaxVersion
+
+// Only the two residential listings covered by the conflicting hours review.
+// Keep the listed tiers intact without making either one an allowance.
+const timerRevisions = [
+  { planId: 'ENG1118352SRE2@EME', lastUpdated: '2026-07-01T23:13:19.116Z', blocks: 0 },
+  { planId: 'ENG1118351SRE2@EME', lastUpdated: '2026-07-01T23:13:19.027Z', blocks: 3 },
+]
+const timerBand = z.strictObject({
+  period: z.literal('P1D'),
+  listedBlockKWh: z.literal(24),
+  firstAUDPerKWh: z.literal('0.00'),
+  excessAUDPerKWh: z.literal('0.1787'),
+})
+export const seasonalTimer = dated
+  .extend({
+    family: z.literal('seasonal-timer'),
+    endpoint: z.literal('engie'),
+    offerType: z.literal('STANDING'),
+    effectiveFrom: z.literal('2026-07-02T00:00:00.000Z'),
+    effectiveTo: z.null(),
+    supplyAUD: z.null(),
+    meterTypes: z.tuple([
+      z.literal('Type 4'),
+      z.literal('Type 4a'),
+      z.literal('Type 5'),
+      z.literal('Type 6'),
+    ]),
+    timedControlledLoadBlocks: z.union([z.literal(0), z.literal(3)]),
+    listedClock: z.literal('AEST'),
+    listedWindows: z.tuple([
+      timerBand.extend({
+        season: z.strictObject({ from: z.literal('10-01'), through: z.literal('04-30') }),
+        from: z.literal('11:00'),
+        until: z.literal('15:00'),
+      }),
+      timerBand.extend({
+        season: z.strictObject({ from: z.literal('05-01'), through: z.literal('09-30') }),
+        from: z.literal('12:00'),
+        until: z.literal('16:00'),
+      }),
+    ]),
+  })
+  .refine((v) =>
+    timerRevisions.some(
+      (r) =>
+        r.planId === v.planId &&
+        r.lastUpdated === v.lastUpdated &&
+        r.blocks === v.timedControlledLoadBlocks &&
+        v.controlledLoad === Boolean(r.blocks),
+    ),
+  )
+export type TimerVersion = z.infer<typeof seasonalTimer>
+export type DatedVersion = ChargingVersion | EvMaxVersion | TimerVersion
 
 // These general-use bands describe a subscription. Never let a selected
 // revision enter the independent charging or recurring purchase models.
@@ -761,16 +813,20 @@ const version = z
     radian,
     daily,
     evMax,
+    seasonalTimer,
     subscription,
   ])
   .refine(
     (v) => v.family === 'managed-subscription' || !subscriptions.some((r) => r.planId === v.planId),
   )
+  .refine(
+    (v) => v.family === 'seasonal-timer' || !timerRevisions.some((r) => r.planId === v.planId),
+  )
   .refine((v) => v.endpoint !== 'amber' || v.family === 'daily-24kWh')
   .refine((v) => v.effectiveTo === null || Date.parse(v.effectiveFrom) < Date.parse(v.effectiveTo))
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
-export const release = { schema: 'home-19', rulesId: 'adelaide-19', version: 19 } as const
+export const release = { schema: 'home-20', rulesId: 'adelaide-20', version: 20 } as const
 export const catalogue = z
   .strictObject({
     schema: z.literal(release.schema),

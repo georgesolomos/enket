@@ -1,0 +1,96 @@
+import { z } from 'zod'
+import { extract, windows, type Band } from '../interpret/bands.ts'
+import type { Observation } from './credits.ts'
+import { daily, singleRate } from './windows.ts'
+
+const smartMeter = z.tuple([z.object({ type: z.literal('EXISTING_SMART_METER') })])
+const separate = z
+  .array(
+    z.object({
+      rateBlockUType: z.literal('timeOfUseRates'),
+      startDate: z.never().optional(),
+      endDate: z.never().optional(),
+      singleRate: z.never().optional(),
+      timeOfUseRates: z.tuple([z.object({ timeOfUse: windows })]),
+    }),
+  )
+  .length(3)
+
+const seasons = [
+  {
+    start: '10-01',
+    zero: '11:00-14:59',
+    until: '15:00',
+    peak: ['06:00-08:59', '16:00-22:59'],
+    overnight: '23:00-05:59',
+    shoulder: ['09:00-10:59', '15:00-15:59'],
+  },
+  {
+    start: '05-01',
+    zero: '12:00-15:59',
+    until: '16:00',
+    peak: ['07:00-09:59', '17:00-23:59'],
+    overnight: '00:00-06:59',
+    shoulder: ['10:00-11:59', '16:00-16:59'],
+  },
+] as const
+
+// Check the neighbours as well as the inclusive EME end. Neither overnight
+// band resolves how ENGIE bills the change of season.
+function listedWindow(bands: Band[], season: (typeof seasons)[number]) {
+  const group = bands.filter((b) => b.startDate === season.start)
+  const tier = group.find((b) => daily(b.windows, season.zero))
+  if (
+    !tier ||
+    group.length !== 4 ||
+    group.some((b) => b.endDate !== tier.endDate || b.period !== 'P1D') ||
+    tier.rates.length !== 2 ||
+    tier.rates[1]!.volume !== undefined ||
+    singleRate(group, ...season.peak) !== '0.5349' ||
+    singleRate(group, season.overnight) !== '0.3197' ||
+    singleRate(group, ...season.shoulder) !== '0.1787'
+  )
+    throw Error('Unreviewed seasonal schedule')
+  return {
+    season: { from: tier.startDate, through: tier.endDate },
+    from: tier.windows![0]!.startTime,
+    until: season.until,
+    period: tier.period,
+    listedBlockKWh: tier.rates[0]!.volume,
+    firstAUDPerKWh: tier.rates[0]!.unitPrice,
+    excessAUDPerKWh: tier.rates[1]!.unitPrice,
+  }
+}
+
+export function timerTerms(
+  { detail, sha256 }: Observation,
+  controlledLoad: boolean,
+  review: string | undefined,
+) {
+  // The review covers the complete wording, including the meter condition,
+  // AEST terms and both descriptions. It grants no free charging.
+  if (review !== sha256) throw Error('Unreviewed seasonal hours conflict')
+  const c = detail.electricityContract
+  const { bands, issues } = extract(c, 'import')
+  if (
+    !smartMeter.safeParse(c['eligibility']).success ||
+    c['incentives'] !== undefined ||
+    c.tariffPeriod.length !== 2 ||
+    issues.length ||
+    bands.length !== 8 ||
+    c.tariffPeriod.some(
+      (p) =>
+        p['timeZone'] !== undefined ||
+        p['singleRate'] !== undefined ||
+        p['demandCharges'] !== undefined,
+    )
+  )
+    throw Error('Unreviewed seasonal requirements or tariff')
+  return {
+    offerType: detail['type'],
+    listedClock: c['timeZone'],
+    meterTypes: c['meterTypes'],
+    timedControlledLoadBlocks: controlledLoad ? separate.parse(c['controlledLoad']).length : 0,
+    listedWindows: seasons.map((season) => listedWindow(bands, season)),
+  }
+}

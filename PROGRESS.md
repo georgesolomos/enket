@@ -1,41 +1,37 @@
 # Enket checkpoint · 28 December 2026
 
-**P9 is active.** [Step 3 of the delivery order](ROADMAP.md#p9-delivery-order) expands the household comparison by decision. Amber’s fixed Solar Sharer now has a conditional June comparison. The seasonal ENGIE standing pair is still audit-only.
+**P9 is active.** [Step 3](ROADMAP.md#p9-delivery-order) is complete. The [ENGIE SRE2 pair](src/home/README.md#engie-seasonal-timers) now compares two timers with the free split held. Pause offer additions for the [step 4 household engine refactor](ROADMAP.md#p9-household-engine-refactor).
 
 ## Next steps
 
-**Would a household get enough extra winter charge to justify changing its Adelaide timer?** Start with ENGIE `ENG1118352SRE2@EME` and `ENG1118351SRE2@EME`.
+**Can all four homes still make the same choices after the refactor?** Use the commit containing this checkpoint, `Compare ENGIE standing timers and hold disputed free hours`, as the baseline. Record its hash before editing.
 
-1. Compare both listings and details in the pinned `.enket/p8a3` archive with the [seasonal evidence](audit/sapn/seasonal.ts) and [worked timer case](audit/sapn/study.md#seasonal-aest-charging). Check standing class, SAPN, dates, meter, eligibility, separate circuit and both AEST bands. Distinguish the same-name SRE1 pair and home-business versions.
-2. Resolve how the listed four-hour benefit relates to the [regulated local window](DECISIONS.md#evidence-and-corrections) before applying either. Verify exact scope against current primary sources. Keep the overnight tariff gap and overlap unpriced pending rollover evidence.
-3. Trace the [catalogue and result path](ARCHITECTURE.md#household-comparison) and preserve the [study populations](ARCHITECTURE.md#regional-evidence). Reuse [middayCharging](src/home/midday.ts). Compare following the active window with one fixed timer. Check April and October clock changes separately from May and October tariff changes. Keep the house share independent of the battery timer. Test the grid veto and 10 kW solar case.
-
-**Without the archive**, inspect the [portable seasonal cases](test/integration/audit/seasonal.test.ts) and [timer tests](src/home/midday.test.ts). They verify the arithmetic and calendar. Exact revision review and [expanded replay](TESTING.md#private-replays) still need the original archive. A refresh cannot reproduce it.
-
-**Next milestone.** Once the pair is compared or its hold is documented, hand over to the [P9 household engine refactor](ROADMAP.md#p9-household-engine-refactor). Record the baseline commit. Complete that block before adding another offer.
+1. Capture complete results for all four first visits on identical portable inputs. Start from the mixed catalogue in [test/browser.mjs](test/browser.mjs) and the [four journeys](test/plan-comparison.md#four-household-acceptance-cases). Include the quote, Free 4 picks, conditions, vetoes, amounts and holds by revision. Preserve invalid catalogue cases separately.
+2. Follow the [refactor block](ROADMAP.md#p9-household-engine-refactor) in one behaviour-preserving milestone. Trace [daily projection](src/ingest/daily.ts), [reviewed facts](src/home/daily.ts), [dated actions](src/home/dated.ts) and [recurring results](src/home/compare.ts). Separate common checks from product restrictions. Keep independent expectations, clock checks and distinct energy allocations.
+3. Compare complete before and after results. Run [required checks](TESTING.md#running-the-checks) and [private replays](TESTING.md#private-replays). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both. A refresh cannot reproduce either archive. Record retained duplication and any verification gaps before step 5.
 
 ## Current implementation
 
-The [portable pilot](test/fixtures/archived.ts) has **19 recurring revisions**, two without recognised windows, plus the dated and unsupported rows below. Exclude the separate AGL Battery Rewards quote from archive counts.
+[Result version 20](src/home/README.md#compatibility) adds `exampleKind: 'timer'`. The [portable pilot](test/fixtures/archived.ts) has **19 recurring revisions**, two without recognised windows, plus the dated and unsupported rows below. Exclude the separate AGL Battery Rewards quote from archive counts.
 
 | Population | Explained outcomes |
 | --- | --- |
 | [Discovery, frozen](audit/sapn/coverage.md) | 13 windows among 71 Adelaide matches. Four recurring and nine dated. |
 | [SA study, frozen](audit/sapn/study.md#what-could-a-home-compare) | 90 windows among 624 in date from 681 captures. 17 recurring window examples, ten with both seasonal nets and four with annual estimates. |
-| [Expanded SA replay](audit/sapn/study.md#additional-dated-coverage) | **44 of 90** explained. 42 examples (17 recurring and 25 dated) plus two unsupported subscriptions. 46 remain audit-only. No confirmed permissions or priced bills. |
+| [Expanded SA replay](audit/sapn/study.md#additional-dated-coverage) | **46 of 90** explained. 44 examples (17 recurring and 27 dated) plus two unsupported subscriptions. 44 remain audit-only. No confirmed permissions or priced bills. |
 
-Of the dated examples, 23 have indicative Saturday charging splits, one has physical limits only and one compares sale dates. The [nine exact discovery matches](audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study) are already included.
+Of the dated examples, 23 have indicative Saturday charging splits, one has a held daily split, two have physical timer comparisons only and one compares sale dates. The [nine exact discovery matches](audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study) are already included.
 
 ## Open questions
 
-[Amber](src/home/README.md#amber-fixed-standing) still needs smart-meter eligibility and billing frequency confirmed. Keep the fixed-price and daily allowance reviews independent. Follow [catalogue compatibility](src/home/README.md#compatibility) when adding revisions. Future X sign-off, SolarMax clock and tier order, OVO fair use and ZEROHERO resets remain open. See [P9 exit criteria](ROADMAP.md#evidence-and-exit-criteria) before declaring the phase complete.
+The [ENGIE review](audit/sapn/study.md#engie-sre2-hours-review) found no reconciliation of the four-hour AEST listings with regulated local hours. Confirm the applicable tariff, cap treatment, battery access and overnight rollover. The eight-record audit still tests a hypothetical daily split. Neither selected revision inherits it. Recheck the determination after 30 June 2027.
+
+[Amber](src/home/README.md#amber-fixed-standing) still needs smart-meter eligibility and billing frequency confirmed. Future X sign-off, SolarMax clock and tier order, OVO fair use and ZEROHERO resets remain open. See [P9 exit criteria](ROADMAP.md#evidence-and-exit-criteria) before declaring the phase complete.
 
 ## Verification
 
-At `af5f9e5`, the documentation audit reran [local checks](TESTING.md#running-the-checks) on Node 26.15.1. All 747 tests and the Free 4 probe passed. Coverage was 98.75% lines and 97.33% branches. Node and Chromium matched 125 household comparisons and the other parity checks. Automated desktop and phone journeys and the isolated correction passed. Chromium ran outside the command sandbox with browser sandboxing enabled.
+For the step 3 change on `11a24fa`, Node 26.15.1 passed `check` including all 766 tests and the Free 4 probe. Coverage passed at 98.77% lines and 97.34% branches. The 46 seasonal, midday, timer and Solar Sharer tests passed with seed 47 in Adelaide, New York and UTC. Node and Chromium matched 125 household comparisons and the other worker checks, including rejection of a changed timer. Chromium ran outside the command sandbox with browser sandboxing enabled.
 
-Both private archives were available. Discovery, frozen study, historical join and expanded replay passed. The audit did not repeat live verification, multi-zone runs, manual visual review, hosted CI or deployment. See `git show af5f9e5:PROGRESS.md` for the earlier Amber checks.
+Both private archives were available. Discovery, national counts, matrix, frozen study, historical join and expanded replay passed. Live checks covered the SRE2 listings, details and linked primary sources only. No prototype changes, page or isolated correction rerun, manual visual review, hosted CI or deployment.
 
-For this documentation change, checked local links and followed the restart instructions in an archive-free copy with the installed dependencies. All 24 seasonal audit and midday tests passed there.
-
-> Continue Enket P9. Follow AGENTS.md and check the ENGIE SRE2 standing pair against the seasonal AEST timer audit.
+> Continue Enket P9 step 4. Follow AGENTS.md and capture the four household baselines at the ENGIE commit before refactoring the engine.
