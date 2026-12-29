@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { hash } from '../../../src/ingest/store.ts'
+import { canonical, hash } from '../../../src/ingest/store.ts'
 import { compareHome, openRegion, resolveRegion } from '../../../src/engine.ts'
 import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
 import {
@@ -191,4 +191,70 @@ it('rejects a rehashed SA file with a stale pilot ID or mismatched observation',
   const changed = structuredClone(manifest)
   changed.files.find((f) => f.distributor === distributor)!.sha256 = hash(raw)
   await assert.rejects(openRegion(changed, raw), /Observation mismatch/)
+})
+
+describe('Adelaide refresh with recomputed transport and catalogue hashes', () => {
+  for (const [name, family, change, reason] of [
+    ['removed equipment condition', 'flow-sale', { requires: [] }, /Invalid input/],
+    [
+      'invented annual adjustment price',
+      'happy-hour',
+      { purchases: { peak: '0.52' } },
+      /Invalid input/,
+    ],
+    [
+      'valid but unreviewed import model',
+      'happy-hour',
+      { usage: 'SINGLE_RATE' },
+      /Unreviewed Adelaide terms/,
+    ],
+    ['general to separate circuit', 'dodo', { controlledLoad: true }, /Invalid input/],
+    ['changed household price', 'solarmax', { supplyAUD: '0.1' }, /Unreviewed Adelaide terms/],
+    [
+      'new eligibility limit',
+      'origin',
+      { inverterOrExportLimitKW: 90 },
+      /Unreviewed Adelaide terms/,
+    ],
+    [
+      'unverified participation',
+      'zerohero',
+      { vpp: { participation: 'not-indicated' } },
+      /Invalid input/,
+    ],
+    ['private review notes', 'daily-24kWh', { approval: 'private' }, /approval/],
+    [
+      'new update with the earlier source key',
+      'agl-standing',
+      { lastUpdated: '2026-12-10T14:00:00Z' },
+      /key mismatch/,
+    ],
+    ['future revision', 'radian', { lastUpdated: '2026-12-28T00:00:00Z' }, /after observation/],
+    [
+      'changed home business restriction',
+      'seasonal-timer',
+      { homeBusinessOnly: true },
+      /Unreviewed Adelaide terms/,
+    ],
+    ['unsupported EASYEV endpoint', 'easyev', { endpoint: 'dodo' }, /Invalid input/],
+    ['unreviewed sibling circuit', 'evmax', { controlledLoad: true }, /Invalid input/],
+    [
+      'subscription turned into fixed purchases',
+      'managed-subscription',
+      { family: 'anytime' },
+      /Invalid input/,
+    ],
+  ] as const)
+    it('rejects ' + name, async () => {
+      const index = structuredClone(manifest)
+      const data = JSON.parse(files['SA Power Networks']!)
+      const { catalogueId, ...content } = data.pilot
+      const row = content.versions.find((v: { family: string }) => v.family === family)
+      Object.assign(row, change)
+      data.pilot.catalogueId = hash(canonical(content))
+      assert.notEqual(data.pilot.catalogueId, catalogueId)
+      const raw = JSON.stringify(data)
+      index.files.find((f) => f.distributor === 'SA Power Networks')!.sha256 = hash(raw)
+      await assert.rejects(openRegion(index, raw), reason)
+    })
 })

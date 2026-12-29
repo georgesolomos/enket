@@ -11,12 +11,26 @@ async function checkBundle(entry: Parameters<typeof browserBundle>[0]) {
     assert.ok(!text.includes(review.planId))
     assert.ok(!text.includes(review.sha256))
   }
+  if (entry === 'src/home/regions.ts') {
+    assert.doesNotMatch(text, /[A-Z0-9]{6,}@EME/)
+    for (const literal of [
+      '0.48004',
+      '0.4627273',
+      '0.17875636',
+      '3.8961',
+      '2026-12-16T00:00:00.000Z',
+    ])
+      assert.ok(!text.includes(literal))
+  }
   // The shared postcode must arrive by message, including its unserved neighbour.
   assert.ok(!text.includes('"2250"'))
   assert.ok(!text.includes('"Endeavour"'))
 }
 
 describe('Browser entry points', () => {
+  it('the regional entry excludes pilot tables, quote prices and scenario eligibility', async () => {
+    await checkBundle('src/home/regions.ts')
+  })
   it('the shared engine entry point keeps the supported browser surface explicit', async () => {
     assert.deepEqual(Object.keys(engine).sort(), [
       'compareHome',

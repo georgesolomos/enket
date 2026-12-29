@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { price } from './catalogue.ts'
+import { price } from './terms.ts'
 import {
   aud,
   creditFor,

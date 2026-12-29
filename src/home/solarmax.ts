@@ -1,7 +1,7 @@
 import { zone } from './calendar.ts'
 import { clockSpans, minuteMs } from '../billing/clock.ts'
 import { priceUnits } from '../billing/money.ts'
-import type { SolarMaxVersion } from './catalogue.ts'
+import type { SolarMaxVersion } from './terms.ts'
 import { inputFor, kWh, min, middaySlot, outputFor, sharedWindow, type household } from './day.ts'
 
 function shiftAt(utcMinute: number) {

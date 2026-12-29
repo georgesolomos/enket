@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { solarSharerWindow } from './solar-sharer.ts'
 import { displayAUD, priceUnits, scale } from '../billing/money.ts'
-import { instant, referenceKey, type Offer, type ZeroheroVersion } from './catalogue.ts'
+import { instant, referenceKey, type Offer, type ZeroheroVersion } from './terms.ts'
 
 const size = z.number().positive().max(100).multipleOf(0.01)
 const preference = z.enum(['ask', 'allow', 'decline']).default('ask')

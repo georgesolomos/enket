@@ -1,4 +1,4 @@
-import type { Offer } from './catalogue.ts'
+import type { Offer } from './terms.ts'
 import { recurringAccess } from './access.ts'
 import { aud, dodoAllowance, quantity } from './day.ts'
 import { recurringCosts, type RecurringContext } from './season.ts'

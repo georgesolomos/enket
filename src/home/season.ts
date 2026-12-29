@@ -1,7 +1,7 @@
 import { schedule, solarMaxDay } from './solarmax.ts'
 import { refill } from './adjusted.ts'
 import { solarSale } from './sales.ts'
-import type { Offer } from './catalogue.ts'
+import type { Offer } from './terms.ts'
 import {
   inputFor,
   creditFor,

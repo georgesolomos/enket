@@ -1,5 +1,5 @@
 import { priceUnits } from '../billing/money.ts'
-import { fixedSingleRate, type Offer } from './catalogue.ts'
+import { fixedSingleRate, type Offer } from './terms.ts'
 import type { request } from './day.ts'
 
 type Query = ReturnType<typeof request.parse>

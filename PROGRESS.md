@@ -1,10 +1,10 @@
 # Enket checkpoint · 29 December 2026
 
-**P11a dated regional release workflow complete locally. Adelaide membership remains in the worker.** See the [P10 evidence and workload](audit/p10.md) and [P9 household findings](audit/p9-acceptance.md). The owner prioritised [visual plan understanding](DECISIONS.md#first-comparison) before approximate costs. In the [Adelaide example](test/plan-comparison.md#p9-household-api-mapping) the $1.89 yearly gap between Battery Rewards and SolarMax will count as close. The 10.29 kWh summer crossover still helps explain how the choice changes. The [two $50 rules](DECISIONS.md#approximate-yearly-costs) are planned for P12a. P9 calculations and the prototype are unchanged.
+**P11a dated regional release workflow complete locally. Adelaide membership now loads separately. Offline acceptance pending.** See the [P10 evidence and workload](audit/p10.md) and [P9 household findings](audit/p9-acceptance.md). The owner prioritised [visual plan understanding](DECISIONS.md#first-comparison) before approximate costs. In the [Adelaide example](test/plan-comparison.md#p9-household-api-mapping) the $1.89 yearly gap between Battery Rewards and SolarMax will count as close. The 10.29 kWh summer crossover still helps explain how the choice changes. The [two $50 rules](DECISIONS.md#approximate-yearly-costs) are planned for P12a. P9 calculations and the prototype are unchanged.
 
 ## Next steps
 
-**P11a · [Daily addition](test/integration/home/adelaide.test.ts) works in regional-3.** Direct home-39 still rejects it. The [baseline](audit/p11a.md) and [compatibility decision](DECISIONS.md#adelaide-compatibility) are recorded at `5f9a252`. Next separate Flow access and the remaining catalogue evidence, isolate the regional graph, exercise offline Adelaide refreshes and compare all results. P11b has not started.
+**P11a · [Daily addition](test/integration/home/adelaide.test.ts) works in regional-3.** Direct home-39 still rejects it. The [baseline](audit/p11a.md) and [compatibility decision](DECISIONS.md#adelaide-compatibility) are recorded at `5f9a252`. The regional graph now excludes pilot and scenario membership. Next exercise offline Adelaide refreshes in test/browser.mjs and compare all results. P11b has not started.
 
 The [dated release](src/home/README.md#build-the-local-sample) can change familiar membership and locations without rebuilding either browser entry point. At 2250 choose Ausgrid or Endeavour even when only Ausgrid has a file. A failed refresh keeps the last good age. A withdrawn pin reports `missing-revision` even if lookup finds the same plan ID. The [trust decision](DECISIONS.md#regional-sample-compatibility) relies on reviewed candidate sets and exact projections. Hashes alone cannot establish source agreement or geographic completeness. No live additions or publication.
 
@@ -48,7 +48,9 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Verification
 
-Daily migration after `5f9a252` · The synthetic noon addition failed at the old regional pilot validator and now gives the battery-only home 3.9 kWh conditionally. The shared household calculation is wiring covered by the four whole-result comparisons. Profile rules have focused tests. Node check, coverage, readability and offline Chromium passed. Zone runs, private replays, prototype, final measurements and phase acceptance await the remaining dependencies.
+Regional split after `22e0652` · Node check, coverage (1,315 tests), readability and the existing Chromium parity matrix passed. [Terms tests](src/home/terms.test.ts) cover product restrictions. [Regional integration](test/integration/home/adelaide.test.ts) verifies assembly, exact quote identity and new Flow access. Assembly only packages reviewed data. The [bundle boundary](test/integration/engine/boundary.test.ts) excludes frozen membership.
+
+Daily migration at `22e0652` · The synthetic noon addition failed at the old regional pilot validator and now gives the battery-only home 3.9 kWh conditionally. The shared household calculation is wiring covered by the four whole-result comparisons. Profile rules have focused tests. Node check, coverage, readability and offline Chromium passed. Zone runs, private replays, prototype, final measurements and phase acceptance await the remaining dependencies.
 
 
 P11a · [Trust decision](DECISIONS.md#regional-sample-compatibility) at `1001a01`, builder and loader at `dd91ac2`, offline harness in this checkpoint. [Local measurements](audit/discovery/regional.md#p11a-local-release-comparison) compare against `77b5572`. All 119 canonical inner results matched. Two builds reproduced the same manifest and immutable objects. The outer schema and hashes changed. The compressed engine shrank by 351 bytes. The dated files grew and took longer to open.
@@ -57,4 +59,4 @@ Node 26.15.1 check, coverage (1,276 tests, 98.97% lines and 97.27% branches) and
 
 All [private replay commands](TESTING.md#private-replays) passed for regional sources, journal previews, discovery, SA, historical join and workload. The prototype structure was unchanged, so the additional private P8a.3 structural checks were not repeated. The [P10 live checks](audit/p10.md#evidence-and-household-outcomes) remain historical. No new collection, scheduling, push or deployment.
 
-> Continue Enket P11a. Separate the remaining access and catalogue evidence from the regional worker. Stop before P11b.
+> Continue Enket P11a. Exercise Adelaide refreshes in one offline Chromium worker and complete the acceptance review. Stop before P11b.

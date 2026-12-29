@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { flowSaleReview } from '../home/access.ts'
+import { flowSaleReview } from '../home/pilot-access.ts'
 import { interpret } from '../interpret/rules.ts'
 import { adjustedRequirements, freeWindow } from './adjusted.ts'
 import type { Selection } from './catalogue.ts'

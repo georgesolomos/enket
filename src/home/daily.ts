@@ -1,4 +1,4 @@
-import type { DailyVersion } from './catalogue.ts'
+import type { DailyVersion } from './terms.ts'
 
 type DailyTerms = Pick<
   DailyVersion,

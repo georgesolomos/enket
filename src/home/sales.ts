@@ -5,7 +5,7 @@ import type {
   Offer,
   SolarMaxVersion,
   ZeroheroVersion,
-} from './catalogue.ts'
+} from './terms.ts'
 import { creditFor, inputFor, kWh, min, type household } from './day.ts'
 
 type Sample = Pick<ReturnType<typeof household>, 'offered' | 'direct'>

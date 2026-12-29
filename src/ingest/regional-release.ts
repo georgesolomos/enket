@@ -1,9 +1,40 @@
 import { join } from 'node:path'
 import type { DailyRevision } from '../home/daily.ts'
-import type { Catalogue } from '../home/catalogue.ts'
+import { adelaideTerms, release, type Catalogue, type Version, type Quote } from '../home/terms.ts'
 import { manifest, openRegion, regionalFormat } from '../home/regions.ts'
 import type { RegionalReview } from '../home/regional-review.ts'
-import { atomic, hash, put } from './store.ts'
+import { atomic, canonical, hash, put } from './store.ts'
+
+/**
+ * Assemble explicitly selected public projections for 5000, in display order.
+ * Keep the reviewed source keys intact. The caller must separately supply
+ * the trusted terms digest before these facts can enter a regional release.
+ */
+export function assembleAdelaide(
+  observedAt: string,
+  rows: readonly {
+    version: Version
+    sourceSha256: string
+    daily?: DailyRevision
+  }[],
+  quote: Quote | null = null,
+) {
+  const content = {
+    schema: release.schema,
+    rulesId: release.rulesId,
+    postcode: '5000',
+    distributor: 'SA Power Networks',
+    observedAt,
+    versions: rows.map((row) => row.version),
+    quote,
+  }
+  const pilot = adelaideTerms.parse({ ...content, catalogueId: hash(canonical(content)) })
+  return {
+    pilot,
+    sources: rows.map((r) => r.sourceSha256),
+    daily: rows.flatMap((r) => r.daily ?? []),
+  }
+}
 
 type Inputs = {
   generatedAt: string

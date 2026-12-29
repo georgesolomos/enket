@@ -1,4 +1,4 @@
-import type { LinkedVersion } from './catalogue.ts'
+import type { LinkedVersion } from './terms.ts'
 import { localWindow } from './calendar.ts'
 import type { Settings } from './day.ts'
 import { chargingDay, diversion } from './midday.ts'

@@ -107,7 +107,7 @@ Move variable facts, network mappings and reviewed membership out of [P9 worker 
 3. The [local builder](src/home/README.md#build-the-local-sample) packages five dated revisions and seven candidate sets. The [worker](src/home/regions.ts) validates format, scope, source identity, chronology and [supported terms](src/home/regional-review.ts) even with a recomputed file hash. Calendar, entitlement and charging rules stay in the engine.
 4. The [single-worker refresh](test/regional-refresh.mjs) compares with Node and independent household expectations. Retain the 3.9 versus 2.6 kWh battery-only decision, ENGIE's three verified hours and GloBird's physical-only result.
 
-**Remaining P11a scope** · The [Adelaide dependencies](ARCHITECTURE.md#remaining-worker-dependencies) still require rebuilding for familiar additions. Preserve the pilot's inner contract and rejection of unsupported amounts when separating those reviews. No new tariff admission, pricing rules, collection changes, scheduling or deployment in the dated exercise. Broader national measurements belong to P11e.
+**Remaining P11a scope** · Verify [Adelaide refreshes](ARCHITECTURE.md#remaining-worker-dependencies) in a single offline worker and compare the whole [baseline](audit/p11a.md). No new tariff admission, pricing rules, collection changes, scheduling or deployment in the dated exercise. Broader national measurements belong to P11e.
 
 #### P11b. Reliable collection and refresh
 

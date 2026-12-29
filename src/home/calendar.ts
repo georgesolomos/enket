@@ -1,6 +1,6 @@
 import { minuteOfDay } from '../billing/clock.ts'
 import { timingFor } from '../opportunities/window.ts'
-import type { DatedVersion } from './catalogue.ts'
+import type { DatedVersion } from './terms.ts'
 
 export const zone = 'Australia/Adelaide'
 

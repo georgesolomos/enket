@@ -1,7 +1,7 @@
 import { civilDay, weekdays } from '../billing/clock.ts'
 import { localWindow } from './calendar.ts'
 import { inSeason } from '../rates.ts'
-import type { DatedVersion, ChargingVersion, SurplusVersion, TimerVersion } from './catalogue.ts'
+import type { DatedVersion, ChargingVersion, SurplusVersion, TimerVersion } from './terms.ts'
 import type { DailyRevision } from './daily.ts'
 import type { Settings } from './day.ts'
 import { flowSaleAccess, flowSaleExample } from './flow-sale.ts'

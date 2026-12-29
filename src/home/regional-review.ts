@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { instant, price } from './catalogue.ts'
+import { instant, price } from './terms.ts'
 
 export const postcode = z.string().regex(/^\d{4}$/)
 export const digest = z.string().regex(/^[0-9a-f]{64}$/)

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { instant, release } from './catalogue.ts'
+import { instant, release } from './terms.ts'
 import { adelaide, openAdelaide } from './adelaide.ts'
 import { request, type HomeRequest } from './day.ts'
 import { canonical, sha256Of } from '../canonical.ts'

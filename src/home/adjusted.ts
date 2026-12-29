@@ -1,4 +1,4 @@
-import type { AdjustedVersion } from './catalogue.ts'
+import type { AdjustedVersion } from './terms.ts'
 import { hourlyHouse, kWh, min, outputFor, type household } from './day.ts'
 
 type Sample = ReturnType<typeof household>

@@ -1,4 +1,4 @@
-import type { SubscriptionVersion } from './catalogue.ts'
+import type { SubscriptionVersion } from './terms.ts'
 import type { request } from './day.ts'
 
 /**

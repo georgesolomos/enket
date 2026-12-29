@@ -4,7 +4,7 @@ import { decisionDate } from './calendar.ts'
 import { subscriptionResult } from './subscription.ts'
 import { datedResult } from './dated.ts'
 import { evaluate } from './recurring.ts'
-import { release, type Catalogue, type Version } from './catalogue.ts'
+import { release, type Catalogue, type Version } from './terms.ts'
 import { reference } from './reference.ts'
 import { days, example, household, request as requestSchema, storedSaleVeto } from './day.ts'
 

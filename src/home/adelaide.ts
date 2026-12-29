@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { canonical, sha256Of } from '../canonical.ts'
-import { adelaideTerms, dailyEndpoint, instant, price } from './catalogue.ts'
+import { adelaideTerms, dailyEndpoint, instant, price, type Quote, type Version } from './terms.ts'
 import { createDailyLookup, type DailyRevision } from './daily.ts'
 import { evaluateHome } from './household.ts'
 import { digest } from './regional-review.ts'
@@ -132,9 +132,43 @@ export const adelaide = {
 
 type Adelaide = z.infer<z.ZodObject<typeof adelaide>>
 
+// The pilot alias predates content keys. Only the original complete quote can
+// keep that alias. Changes and partial quotes need their own content identity.
+async function checkQuote({ key, ...terms }: Quote) {
+  const expected =
+    key === 'agl-battery-rewards-5000'
+      ? '06f83c3d85d3ec9a73f14c694985e703639e1c09856809129e9e7c917a5d8407'
+      : key
+  if ((await sha256Of(canonical(terms))) !== expected)
+    throw Error('Supplementary quote key mismatch')
+}
+
+// These families carry product-specific advice and labels. A matching rate
+// schedule elsewhere cannot establish those conditions.
+function supportedProduct(v: Version) {
+  switch (v.family) {
+    case 'free4':
+      return v.endpoint === 'ovo-energy'
+    case 'anytime':
+      return v.endpoint === 'future-x'
+    case 'solarmax':
+      return v.endpoint === 'covau'
+    case 'zerohero':
+    case 'four4free':
+      return v.endpoint === 'globird'
+    default:
+      return true // Other families restrict their endpoint in the schema.
+  }
+}
+
 async function checkSources({ pilot, sources }: Adelaide) {
   const { versions, observedAt, distributor, postcode } = pilot
   if (sources.length !== versions.length) throw Error('Missing or extra Adelaide source')
+  if (pilot.quote) {
+    if (versions.some((v) => v.key === pilot.quote?.key)) throw Error('Duplicate quote key')
+    await checkQuote(pilot.quote)
+  }
+  if (!versions.every(supportedProduct)) throw Error('Unsupported Adelaide product')
   await Promise.all(
     versions.map(async ({ endpoint, planId, lastUpdated, key }, i) => {
       if (Date.parse(lastUpdated) > Date.parse(observedAt))

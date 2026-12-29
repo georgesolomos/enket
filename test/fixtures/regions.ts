@@ -1,5 +1,4 @@
 import { dailyProfile } from '../../src/home/pilot-daily.ts'
-import { canonical, hash } from '../../src/ingest/store.ts'
 import { archivedInputs, studyDatedInputs, studySubscriptionInputs } from './archived.ts'
 import type { Catalogue } from '../../src/engine.ts'
 import { buildRegionalRelease } from '../../src/ingest/regional-release.ts'
@@ -22,6 +21,10 @@ export function sampleRelease(pilot?: Catalogue) {
   const inputs = [...archivedInputs(), ...studyDatedInputs(), ...studySubscriptionInputs()]
   const sources = inputs.map(({ capture }) => capture.sha256)
   const daily = inputs.flatMap(({ selection }) => dailyProfile(selection.scope) ?? [])
-  const termsSha256 = hash(canonical([pilot.catalogueId, daily]))
+  // Freeze the two reduced exercises separately. A changed projection
+  // must fail against these expectations even after rehashing the catalogue.
+  const termsSha256 = pilot.quote
+    ? '2761858cd31f2d463293f87b1d66f4d2cb13c1f87e724c1cb2c41784a8d28cc3'
+    : 'b51ee0698636ef67e35048ef83ab825e87970f449b8198b43a4af0e96e12d8b0'
   return buildRegionalRelease({ ...regionalSample, pilot, sources, daily, termsSha256 })
 }

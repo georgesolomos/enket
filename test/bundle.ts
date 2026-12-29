@@ -2,11 +2,13 @@ import assert from 'node:assert/strict'
 import { build } from 'esbuild'
 
 // Check the whole runtime graph before tree shaking. Type-only imports are erased.
-export async function browserBundle(entry: 'src/engine.ts' | 'test/worker.mjs') {
+export async function browserBundle(
+  entry: 'src/engine.ts' | 'src/home/regions.ts' | 'test/worker.mjs',
+) {
   const { metafile, outputFiles } = await build({
     entryPoints: [entry],
     platform: 'browser',
-    format: entry === 'src/engine.ts' ? 'esm' : 'iife',
+    format: entry.startsWith('src/') ? 'esm' : 'iife',
     bundle: true,
     minify: true,
     metafile: true,
@@ -14,6 +16,8 @@ export async function browserBundle(entry: 'src/engine.ts' | 'test/worker.mjs') 
   })
   for (const file of Object.keys(metafile.inputs)) {
     if (file === entry || file.startsWith('node_modules/zod/')) continue
+    if (entry === 'src/home/regions.ts')
+      assert.doesNotMatch(file, /^src\/(home\/(catalogue|compare|pilot-.*)|eligibility)\.ts$/)
     assert.match(file, /^src\/.+\.ts$/, 'Unexpected browser dependency ' + file)
     assert.doesNotMatch(file, /\.(test|spec)\.ts$/)
     assert.doesNotMatch(file, /^src\/(ingest\/|components\/|interpret\/inspect\.ts|offer\.ts)/)

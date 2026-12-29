@@ -1,5 +1,5 @@
 import { localWindow } from './calendar.ts'
-import type { FlowSaleVersion } from './catalogue.ts'
+import type { FlowSaleVersion } from './terms.ts'
 import type { Settings } from './day.ts'
 import { storedSaleHold, surplusKWh } from './surplus.ts'
 

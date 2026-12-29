@@ -3,7 +3,8 @@ import { describe, it } from 'node:test'
 import { createHome } from '../../test/fixtures/home.ts'
 import { aglRewards } from '../../test/fixtures/offers/agl-rewards.ts'
 import { freeWindow } from '../../test/fixtures/recurring.ts'
-import { adjustedAccess, recurringAccess } from './access.ts'
+import { adjustedAccess } from './pilot-access.ts'
+import { recurringAccess } from './access.ts'
 
 describe('Equipment exclusions and conditions still to check', () => {
   it('separates the quote battery prerequisite from unresolved access without solar', () => {

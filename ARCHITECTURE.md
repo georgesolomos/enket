@@ -37,7 +37,7 @@ The [parity harness](test/browser.mjs) builds reduced catalogues in Node and sen
 
 Dodo and the dated noon offers share [four-band schedule validation](src/ingest/windows.ts). [Recurring Dodo](src/ingest/dodo.ts) needs ordered purchase prices. The [dated projection](src/ingest/daily.ts) checks the reviewed period, eligibility, incentives and separate circuits. A missing named excess price can leave a reviewed quantity intact. [Market noon examples](audit/sapn/study.md#market-noon-offers) require their own review of the full detail before allocating a listed tier. A disputed incentive review can explain conflicting hours only. Neither review establishes regulated standing terms.
 
-The [daily lookup](src/home/daily.ts) admits multiple reviewed revisions per endpoint. The earlier singleton could lose a circuit variant. Adelaide facts still ship in worker code. Rebuild the pilot catalogue and worker together when Adelaide membership changes. See [current compatibility](src/home/README.md#compatibility) and [why moving these checks awaits trusted releases](audit/p9-review.md#daily-revision-migration).
+The [daily lookup](src/home/daily.ts) admits multiple reviewed revisions per endpoint. The earlier singleton could lose a circuit variant. The regional loader supplies the reviewed profiles. The direct pilot keeps its fixed snapshot. See [compatibility](src/home/README.md#compatibility) and the [original migration risk](audit/p9-review.md#daily-revision-migration).
 
 ## Household comparison
 
@@ -100,16 +100,13 @@ The loader hashes file text before parsing. It checks [supported evidence shapes
 
 ### Remaining worker dependencies
 
-At `dd91ac2`, the [dated regional workflow](test/regional-refresh.mjs) can add and withdraw familiar reviews without a rebuild. The separate `home-39` pilot still depends on exact membership in worker code. Searching the minified [engine bundle](test/bundle.ts) for full EME plan IDs and tracing them to source found the following. These counts describe code dependencies, independent of study populations.
+Use [regions.ts](src/home/regions.ts) as the regional entry point. Its [bundle boundary](test/integration/engine/boundary.test.ts) excludes every full plan ID in the [baseline inventory](audit/p11a.md#before-migration). The combined [engine](src/engine.ts) still serves synchronous pilot and trace callers. It includes [frozen membership](src/home/catalogue.ts), [daily profiles](src/home/pilot-daily.ts), [Flow reviews](src/home/pilot-access.ts) and [Solar Savers scenario eligibility](src/eligibility.ts). Trace checks depend on exact wording and site evidence outside the household projection. Never pass household release authority into a trace.
 
-| Worker source | Distinct IDs | What a review protects |
-| --- | ---: | --- |
-| [Daily revisions](src/home/daily.ts) | 45 | Circuit, clock, allowance, excess, eligibility checks and standing or market treatment |
-| [Access](src/home/access.ts) | 11 | Flow equipment, enrolment and dated sale restrictions, with some IDs shared across purposes |
-| [Catalogue](src/home/catalogue.ts) | 26 | Dodo, AGL and Origin revisions, Radian, EASYEV, ENGIE timers, linked sales and subscriptions |
-| [Eligibility](src/eligibility.ts) | 1 | Solar Savers inverter and feed-in checks in the separate scenario path |
+The Adelaide release supplies prices, revision and circuit membership, equipment, daily and dated restrictions, conflict flags and exact source keys. [Supported terms](src/home/terms.ts) validate combinations without a list of IDs. [Release validation](src/home/adelaide.ts) checks source keys and joins the independent noon evidence before [comparison](src/home/household.ts). Recompute only the household comparison on edits. Clone the validated projection for each call so a returned result cannot edit the cached tariff.
 
-The pilot also fixes postcode 5000, its network, family-specific terms and the supplementary quote contract. Removing these guards could give an unreviewed circuit or new revision the earlier allowance. A trusted outer digest alone cannot replace the [independent daily checks](src/home/daily.test.ts). Full P11a acceptance remains open for SA. Start with a familiar daily addition and withdrawal through the regional loader. Preserve the direct pilot API and reject mismatched evidence before granting any held benefit. Treat the scenario dependency separately from household membership.
+The [reviewed commitment](src/home/README.md#adelaide-evidence) covers the complete ordered projection because even catalogue order can change a suggestion. A digest alone cannot establish a source fact such as EV access or a business restriction. Check the exact candidate against original evidence and expected household outcomes separately. [Rehashed edits](test/integration/home/regions.test.ts) cannot alter those facts under a retained commitment.
+
+Keep calculation preconditions in code. Supported family names drive grouping, labels, access questions, timer slots, entitlement dates, reward logic and exclusions. A new family, new consent interpretation, unsupported circuit or different settlement model needs engineering. Keep the Adelaide scope at 5000 on SAPN. The [quote](test/integration/home/adelaide.test.ts) has one legacy key alias. Its frozen fingerprint preserves existing pins without embedding the quoted prices. A different quote uses a new content key.
 
 ## Trace simulation and private files
 
