@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import type { DailyRevision } from '../home/daily.ts'
 import type { Catalogue } from '../home/catalogue.ts'
 import { manifest, openRegion, regionalFormat } from '../home/regions.ts'
 import type { RegionalReview } from '../home/regional-review.ts'
@@ -10,8 +11,15 @@ type Inputs = {
   observedAt: string
   locations: readonly { postcode: string; networks: readonly string[] }[]
   reviews: readonly RegionalReview[]
-  pilot?: Catalogue | undefined
-}
+} & (
+  | {
+      pilot: Catalogue
+      sources: readonly string[]
+      daily: readonly DailyRevision[]
+      termsSha256: string
+    }
+  | { pilot?: never; sources?: never; daily?: never; termsSha256?: never }
+)
 
 /**
  * Package explicit public projections and complete reviewed candidate sets.
@@ -25,6 +33,9 @@ export async function buildRegionalRelease({
   locations,
   reviews,
   pilot,
+  sources,
+  daily,
+  termsSha256,
 }: Inputs) {
   const header = { ...regionalFormat, generatedAt }
   const files: Record<string, string> = Object.create(null)
@@ -37,12 +48,18 @@ export async function buildRegionalRelease({
       distributor: pilot.distributor,
       observedAt: pilot.observedAt,
       pilot,
+      sources,
+      daily,
     })
   const index = manifest.parse({
     ...header,
     reviewAfter,
     locations,
-    files: Object.entries(files).map(([distributor, raw]) => ({ distributor, sha256: hash(raw) })),
+    files: Object.entries(files).map(([distributor, raw]) => ({
+      distributor,
+      sha256: hash(raw),
+      ...(distributor === pilot?.distributor && { termsSha256 }),
+    })),
   })
   for (const raw of Object.values(files)) await openRegion(index, raw)
   return { manifest: index, files }

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { dailyEndpoint, type DailyVersion } from '../home/catalogue.ts'
-import { dailyProfile } from '../home/daily.ts'
+import { dailyProfile } from '../home/pilot-daily.ts'
 import { extract, missingUnit, type Band } from '../interpret/bands.ts'
 import { interpret } from '../interpret/rules.ts'
 import type { Selection } from './catalogue.ts'

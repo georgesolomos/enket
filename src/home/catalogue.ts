@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { adjustedAccess, flowSaleReview, isFlowSaleId } from './access.ts'
-import { dailyRevision } from './daily.ts'
+import { dailyRevision } from './pilot-daily.ts'
 import { priceUnits } from '../billing/money.ts'
 
 export const instant = z.iso.datetime({ offset: true })
@@ -649,7 +649,6 @@ const dailyFacts = dated.extend({
 })
 export type DailyVersion = z.infer<typeof dailyFacts>
 const daily = dailyFacts.refine((v) => {
-  if (!dailyRevision(v)) return false
   if (v.fixedOffer === undefined) return true
   const r = v.retailer
   if (v.government.length) return false
@@ -1152,7 +1151,7 @@ const version = z
 export type AdjustedVersion = z.infer<typeof adjusted>
 export type AdjustedTerms = Omit<AdjustedVersion, keyof z.infer<typeof identity>>
 export const release = { schema: 'home-39', rulesId: 'adelaide-39', version: 39 } as const
-export const catalogue = z
+export const adelaideTerms = z
   .strictObject({
     schema: z.literal(release.schema),
     rulesId: z.literal(release.rulesId),
@@ -1171,6 +1170,9 @@ export const catalogue = z
         versions.length,
     'Duplicate catalogue revision',
   )
+export const catalogue = adelaideTerms.refine(({ versions }) =>
+  versions.every((v) => v.family !== 'daily-24kWh' || dailyRevision(v)),
+)
 /** Trusted pilot release. In-date versions and the separate quote have independent keys. */
 export type Catalogue = z.infer<typeof catalogue>
 export type Version = z.infer<typeof version>

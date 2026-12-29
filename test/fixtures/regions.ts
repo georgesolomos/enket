@@ -1,3 +1,6 @@
+import { dailyProfile } from '../../src/home/pilot-daily.ts'
+import { canonical, hash } from '../../src/ingest/store.ts'
+import { archivedInputs, studyDatedInputs, studySubscriptionInputs } from './archived.ts'
 import type { Catalogue } from '../../src/engine.ts'
 import { buildRegionalRelease } from '../../src/ingest/regional-release.ts'
 import { ausgrid, regionalSample } from '../../src/ingest/regional-reviews.ts'
@@ -15,5 +18,10 @@ export const synthetic = {
 } as const
 
 export function sampleRelease(pilot?: Catalogue) {
-  return buildRegionalRelease({ ...regionalSample, pilot })
+  if (!pilot) return buildRegionalRelease(regionalSample)
+  const inputs = [...archivedInputs(), ...studyDatedInputs(), ...studySubscriptionInputs()]
+  const sources = inputs.map(({ capture }) => capture.sha256)
+  const daily = inputs.flatMap(({ selection }) => dailyProfile(selection.scope) ?? [])
+  const termsSha256 = hash(canonical([pilot.catalogueId, daily]))
+  return buildRegionalRelease({ ...regionalSample, pilot, sources, daily, termsSha256 })
 }

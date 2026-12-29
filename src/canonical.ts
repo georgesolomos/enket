@@ -9,3 +9,10 @@ export const canonical = (value: unknown) =>
     })
     return Object.fromEntries(entries)
   })
+
+/** Hash UTF-8 release text or canonical public facts in a secure context. */
+export async function sha256Of(raw: string) {
+  const bytes = new TextEncoder().encode(raw)
+  const hash = await crypto.subtle.digest('SHA-256', bytes)
+  return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('')
+}

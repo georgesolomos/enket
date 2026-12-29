@@ -2,7 +2,7 @@ import { civilDay, weekdays } from '../billing/clock.ts'
 import { localWindow } from './calendar.ts'
 import { inSeason } from '../rates.ts'
 import type { DatedVersion, ChargingVersion, SurplusVersion, TimerVersion } from './catalogue.ts'
-import { dailyRevision } from './daily.ts'
+import type { DailyRevision } from './daily.ts'
 import type { Settings } from './day.ts'
 import { flowSaleAccess, flowSaleExample } from './flow-sale.ts'
 import { linkedChecks, linkedExample } from './linked.ts'
@@ -62,9 +62,8 @@ function allowanceChecks(facts: ChargingVersion) {
 
 // Report missing terms independently of the reason a split is held.
 // A reviewed allowance can still lack an excess price.
-function chargingConditions(facts: ChargingVersion) {
+function chargingConditions(facts: ChargingVersion, profile: DailyRevision | undefined) {
   const daily = facts.family === 'daily-24kWh' ? facts : null
-  const profile = daily && dailyRevision(daily)
   const checks = profile ? [...profile.checks] : ['type-4-meter', 'network-tariff']
   const dates = daily?.controlledLoadDates
   if (dates && (dates.from > saturday || dates.through < monday))
@@ -247,7 +246,11 @@ function timerExample(v: TimerVersion, settings: Settings, date: string) {
  * Compare actions only on the named example dates. A physical limit can
  * remain useful even when the price, allowance or permission is unresolved.
  */
-export function datedResult(facts: DatedVersion, settings: Settings) {
+export function datedResult(
+  facts: DatedVersion,
+  settings: Settings,
+  profile: DailyRevision | undefined,
+) {
   const held = () => ({ status: 'held' as const, reasons: ['dated-window-only'] })
   const common = {
     eligibility: 'needs-confirmation',
@@ -326,7 +329,7 @@ export function datedResult(facts: DatedVersion, settings: Settings) {
       },
     }
 
-  const { checks, rule, compareDays } = chargingConditions(facts)
+  const { checks, rule, compareDays } = chargingConditions(facts, profile)
   const saturdayWindow = chargingWindow(facts, saturday, rule)
   return {
     ...common,

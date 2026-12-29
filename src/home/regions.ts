@@ -1,8 +1,8 @@
 import { z } from 'zod'
-import { catalogue, instant, release } from './catalogue.ts'
-import { compareHome } from './compare.ts'
+import { instant, release } from './catalogue.ts'
+import { adelaide, openAdelaide } from './adelaide.ts'
 import { request, type HomeRequest } from './day.ts'
-import { canonical } from '../canonical.ts'
+import { canonical, sha256Of } from '../canonical.ts'
 import { regionalReview, digest, postcode } from './regional-review.ts'
 import { compareDatedRegion } from './dated-region.ts'
 
@@ -22,7 +22,7 @@ const locations = z
   .refine((rows) => unique(rows.map((r) => r.postcode)))
 
 export const regionalFormat = {
-  schema: 'regional-2',
+  schema: 'regional-3',
   rulesId: 'timers-1+' + release.rulesId,
 } as const
 const header = {
@@ -32,10 +32,10 @@ const header = {
 }
 const sa = z.literal('SA Power Networks')
 const network = z.enum(['Ausgrid', 'AusNet Services (electricity)', 'Energex'])
-const descriptor = z.strictObject({
-  distributor: z.union([network, sa]),
-  sha256: digest,
-})
+const descriptor = z.discriminatedUnion('distributor', [
+  z.strictObject({ distributor: network, sha256: digest }),
+  z.strictObject({ distributor: sa, sha256: digest, termsSha256: digest }),
+])
 export const manifest = z
   .strictObject({ ...header, reviewAfter: instant, locations, files: z.array(descriptor) })
   .refine((m) => Date.parse(m.generatedAt) < Date.parse(m.reviewAfter))
@@ -45,7 +45,7 @@ export const manifest = z
   )
 const file = z
   .discriminatedUnion('distributor', [
-    z.strictObject({ ...header, observedAt: instant, distributor: sa, pilot: catalogue }),
+    z.strictObject({ ...header, observedAt: instant, distributor: sa, ...adelaide }),
     z.strictObject({
       ...header,
       observedAt: instant,
@@ -65,7 +65,7 @@ function resolve(index: Manifest, code: string, choice?: string) {
   if (!networks.includes(distributor)) return { status: 'network-mismatch' as const, networks }
   const selected = index.files.find((f) => f.distributor === distributor)
   if (!selected) return { status: 'no-reviewed-plans' as const, distributor }
-  return { status: 'available' as const, ...selected }
+  return { status: 'available' as const, distributor, sha256: selected.sha256 }
 }
 
 /**
@@ -75,12 +75,6 @@ function resolve(index: Manifest, code: string, choice?: string) {
  */
 export function resolveRegion(source: unknown, code: string, distributor?: string) {
   return resolve(manifest.parse(source), postcode.parse(code), distributor)
-}
-
-async function sha256Of(raw: string) {
-  const bytes = new TextEncoder().encode(raw)
-  const hash = await crypto.subtle.digest('SHA-256', bytes)
-  return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
 type DatedFile = Extract<z.infer<typeof file>, { reviews: unknown }>
@@ -114,12 +108,13 @@ async function datedEntries(index: Manifest, data: DatedFile) {
 async function validatePilot(
   index: Manifest,
   data: Extract<z.infer<typeof file>, { pilot: unknown }>,
+  termsSha256: string,
 ) {
-  const { catalogueId, ...content } = data.pilot
+  const content = data.pilot
   if (content.observedAt !== data.observedAt) throw Error('Observation mismatch')
   if (resolve(index, content.postcode, data.distributor).status !== 'available')
     throw Error('Outside pilot network')
-  if ((await sha256Of(canonical(content))) !== catalogueId) throw Error('Pilot catalogue mismatch')
+  return openAdelaide(data, termsSha256)
 }
 
 /**
@@ -137,7 +132,10 @@ export async function openRegion(source: unknown, raw: string) {
   const { distributor, generatedAt, observedAt } = data
   if (descriptor.distributor !== distributor || generatedAt !== index.generatedAt)
     throw Error('Regional release mismatch')
-  if ('pilot' in data) await validatePilot(index, data)
+  const compareSA =
+    'pilot' in data && 'termsSha256' in descriptor
+      ? await validatePilot(index, data, descriptor.termsSha256)
+      : null
   const versions = 'reviews' in data ? await datedEntries(index, data) : []
   return (input: HomeRequest, choice?: string) => {
     const query = request.parse(input)
@@ -146,8 +144,7 @@ export async function openRegion(source: unknown, raw: string) {
       throw Error('Choose the matching network file')
     const { reviewAfter } = index
     const at = Date.parse(query.at)
-    const comparison =
-      'pilot' in data ? compareHome(data.pilot, query) : compareDatedRegion(versions, query)
+    const comparison = compareSA ? compareSA(query) : compareDatedRegion(versions, query)
     return {
       schema: index.schema,
       rulesId: index.rulesId,

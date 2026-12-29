@@ -4,7 +4,7 @@
 
 ## Next steps
 
-**P11a · [Adelaide baseline](audit/p11a.md) captured at `684a18c`.** The [compatibility decision](DECISIONS.md#adelaide-compatibility) separates the regional graph from the frozen pilot. Full phase acceptance remains open. Start with [daily.test.ts](src/home/daily.test.ts) and the [catalogue boundary](src/home/catalogue.ts). Trace a familiar synthetic SA daily addition through the regional loader. The worker still requires the [daily review table](src/home/daily.ts) for identity, clock, tier, circuit and access checks. Preserve the direct `home-39` contract and keep conflicting revisions held. P11b has not started.
+**P11a · [Daily addition](test/integration/home/adelaide.test.ts) works in regional-3.** Direct home-39 still rejects it. The [baseline](audit/p11a.md) and [compatibility decision](DECISIONS.md#adelaide-compatibility) are recorded at `5f9a252`. Next separate Flow access and the remaining catalogue evidence, isolate the regional graph, exercise offline Adelaide refreshes and compare all results. P11b has not started.
 
 The [dated release](src/home/README.md#build-the-local-sample) can change familiar membership and locations without rebuilding either browser entry point. At 2250 choose Ausgrid or Endeavour even when only Ausgrid has a file. A failed refresh keeps the last good age. A withdrawn pin reports `missing-revision` even if lookup finds the same plan ID. The [trust decision](DECISIONS.md#regional-sample-compatibility) relies on reviewed candidate sets and exact projections. Hashes alone cannot establish source agreement or geographic completeness. No live additions or publication.
 
@@ -48,10 +48,13 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Verification
 
+Daily migration after `5f9a252` · The synthetic noon addition failed at the old regional pilot validator and now gives the battery-only home 3.9 kWh conditionally. The shared household calculation is wiring covered by the four whole-result comparisons. Profile rules have focused tests. Node check, coverage, readability and offline Chromium passed. Zone runs, private replays, prototype, final measurements and phase acceptance await the remaining dependencies.
+
+
 P11a · [Trust decision](DECISIONS.md#regional-sample-compatibility) at `1001a01`, builder and loader at `dd91ac2`, offline harness in this checkpoint. [Local measurements](audit/discovery/regional.md#p11a-local-release-comparison) compare against `77b5572`. All 119 canonical inner results matched. Two builds reproduced the same manifest and immutable objects. The outer schema and hashes changed. The compressed engine shrank by 351 bytes. The dated files grew and took longer to open.
 
 Node 26.15.1 check, coverage (1,276 tests, 98.97% lines and 97.27% branches) and readability passed. Seed 47 passed 919 household and ingestion tests each in UTC, Adelaide, Brisbane, Melbourne and Sydney on the migrated engine. Sandboxed Chromium matched Node for 169 household comparisons, 24 regional visits, 15 timers and [five refresh steps](test/regional-refresh.mjs) offline. The [worker harness](test/worker.mjs) tests retaining a manifest and comparison together because the caller owns that interaction. The loader, supported terms and builder have separate focused tests. Phone and desktop prototype journeys and the separate credit experiment passed.
 
 All [private replay commands](TESTING.md#private-replays) passed for regional sources, journal previews, discovery, SA, historical join and workload. The prototype structure was unchanged, so the additional private P8a.3 structural checks were not repeated. The [P10 live checks](audit/p10.md#evidence-and-household-outcomes) remain historical. No new collection, scheduling, push or deployment.
 
-> Continue Enket P11a. Read AGENTS.md and PROGRESS.md. Trace a synthetic SA daily addition from src/home/daily.test.ts through the regional loader and preserve the pilot protections. Stop before P11b.
+> Continue Enket P11a. Separate the remaining access and catalogue evidence from the regional worker. Stop before P11b.
