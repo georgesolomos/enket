@@ -1,12 +1,18 @@
 # Enket checkpoint · 29 December 2026
 
-**P10 in progress. Four managed evidence cases exercised.** See the [five acceptance findings](audit/p9-acceptance.md). The owner prioritised [visual plan understanding](DECISIONS.md#first-comparison) before approximate costs. In the [Adelaide example](test/plan-comparison.md#p9-household-api-mapping) the $1.89 yearly gap between Battery Rewards and SolarMax will count as close. The 10.29 kWh summer crossover still helps explain how the choice changes. The [two $50 rules](DECISIONS.md#approximate-yearly-costs) are planned for P12a. P9 calculations and the prototype are unchanged.
+**P10 complete against the private review criteria. P11a is next.** See the [P10 evidence and workload](audit/p10.md) and [P9 household findings](audit/p9-acceptance.md). The owner prioritised [visual plan understanding](DECISIONS.md#first-comparison) before approximate costs. In the [Adelaide example](test/plan-comparison.md#p9-household-api-mapping) the $1.89 yearly gap between Battery Rewards and SolarMax will count as close. The 10.29 kWh summer crossover still helps explain how the choice changes. The [two $50 rules](DECISIONS.md#approximate-yearly-costs) are planned for P12a. P9 calculations and the prototype are unchanged.
 
 ## Next steps
 
-**P10 · Make private review manageable.** Continue [step 5](ROADMAP.md#p10-implementation-sequence) with workload measurement, keeping review effort separate from engineering. [Regional findings](review/README.md#regional-findings) give two conditional timers and one physical limit. The private previews leave P9 worker authority unchanged. The [local workflow](review/README.md#inspecting-a-refresh) resolves private history against verified collector evidence. Earlier receipts survive failed collection and complete withdrawal. The [credit review](src/ingest/credits.ts) retains harmless refreshes, flags new contradictions and holds a changed meter or ambiguous slot. A held export still allows battery-only purchase comparisons. No live approval. The filter and expiry fixtures bind their own modified evidence.
+**P11a · Data-driven regional catalogues.** Start with [reviewedKeys](src/home/regions.ts) and the [regional pins](src/home/regional-reviews.ts). Write a failing test in [regions.test.ts](src/home/regions.test.ts) for adding and withdrawing a familiar Ausgrid reference without rebuilding the worker. Preserve independent validation, immutable references, shared postcode choices and offline edits. Follow the [P11 sequence](ROADMAP.md#p11-publish-the-catalogue-and-comparison-api). Keep monthly manual release approval available. No scheduled automation, publication or deployment.
 
-Run [checks and replays](TESTING.md#running-the-checks). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both.
+## Private review
+
+[Managed decisions](review/README.md#managed-decisions) bind one field to an exact offer and archived citations. Free 4 keeps the hypothetical correction through harmless refreshes, flags contradictions and holds changed eligibility. Battery-only purchases remain comparable when export value is held. [Three regional previews](review/README.md#regional-findings) preserve two conditional timers and one physical limit. Earlier receipts survive withdrawal. The existing worker still owns the P9 regional facts. No live approvals.
+
+[Workload and timing](audit/p10.md) · All 90 SA source records matched after one Red Energy pagination retry. 88 still support a comparison. No measured operator time or national churn rate. Weekly and monthly human budgets are scenarios. Prioritise retry and expiry checks in P11b. Recheck workload at a price change before scheduling.
+
+Run [checks and replays](TESTING.md#running-the-checks). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both. The workload replay additionally needs `.enket/p10-workload/`. Keep all private.
 
 ## Current implementation
 
@@ -40,6 +46,8 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Verification
 
-Step 4 on `130aad3` passed check, coverage, readability, three seeded ingestion zones, both regional archive scripts and the private Free 4 probe. Regional journal-to-collector wiring is exercised by the private replay because the exact review pins require the original bytes. Colocated tests cover independent refresh decisions. The three current listings, updates and detail digests matched discovery on 29 December. Rechecked the AER and CovaU clock, Victorian Order and GloBird promotion linked in the regional guide. The ENGIE help page could not be independently reopened. No new entitlement or price. Repeat worker, source and household checks at close.
+P10 implementation through `47e8f2a` plus the workload replay passed Node 26.15.1 check, coverage (1,234 tests, 98.95% lines and 97.28% branches) and readability. The 878 household and ingestion tests passed with seed 47 in UTC, Adelaide, Brisbane, Melbourne and Sydney. Chromium matched 169 household comparisons, 24 regional visits and 15 regional days offline. Phone and desktop prototype journeys and the separate credit experiment passed with browser sandboxing enabled.
 
-> Continue Enket P10 step 5. Read AGENTS.md and PROGRESS.md, then measure real batch review workload and verify phase criteria.
+All [private replays](TESTING.md#private-replays) passed, including the [regional journal workflow](audit/discovery/managed.mjs) which requires the original pinned bytes. [Snapshot and catalogue integration](test/integration/ingest/managed.test.ts) covers failure, withdrawal, expiry, privacy and reference stability. The collector verified 358 stored details independently. Original P8a.3 verification, report diff and expanded check passed. Three current regional listing and detail pairs matched discovery. ENGIE describes four hours in October–April without identifying the tariff clock. Retain the verified three-hour overlap until the extra hour is located. See [P10 evidence](audit/p10.md#evidence-and-household-outcomes).
+
+> Continue Enket P11a. Read AGENTS.md and PROGRESS.md, then test adding and withdrawing a familiar Ausgrid tariff without rebuilding the worker.

@@ -147,7 +147,7 @@ On failure the script attempts a full-page screenshot in `test-results/plan-comp
 
 ## Private replays
 
-Run from the repository root. Keep detailed JSON local. A fresh checkout lacks both archives. A live refresh cannot recreate them.
+Run from the repository root. Keep detailed JSON local. A fresh checkout lacks these archives. A live refresh cannot recreate them.
 
 ```sh
 # audit/raw/discovery/
@@ -163,6 +163,9 @@ mise exec -- node audit/sapn/study.mjs --dated
 
 # Both archives
 mise exec -- node audit/sapn/study.mjs --historical
+
+# Both archives plus the 29 December .enket/p10-workload/ sample
+mise exec -- node audit/sapn/workload.mjs
 ```
 
 The original local P8a.3 scripts are also private. Before changing the prototype’s structure, run `mise exec -- node .enket/p8a3/collect.mjs --verify`, `mise exec -- node .enket/p8a3/report.mjs | diff - .enket/p8a3/report.json` and `mise exec -- node .enket/p8a3/check-expanded.mjs` where available. The report reads the page and guide directly. [Other historical replays](README.md#catalogue-discovery) have separate inputs.
