@@ -73,6 +73,8 @@ See [the changed credit procedure](review/README.md#when-a-credit-changes) for t
 
 **Compare prices on the shared clock.** The first Svelte version coloured purchases and charging by activity. The owner found the prototype’s [price colours](design/eucalyptus.md#price-bands) easier to scan. Restore Buy and Sell with the price legend. Keep charging in the instructions. The owner is trying [annual and seasonal picks with the routine underneath](design/eucalyptus.md#review-the-three-picks). The layout remains under review.
 
+**Reserve “Check first” for a specific issue.** The owner wants ordinary free-window examples to show battery charging and the shared allowance without a generic retailer warning. The [routine summary](design/eucalyptus.md#routine-guidance) previously asked every household to confirm charging because the worker records grid permission as unknown. That field alone gives no evidence of a restriction. Keep actual offer conditions visible and ask a concrete question when the answer could change the routine. This presentation choice leaves [evidence requirements](#evidence-and-corrections), consent and eligibility unchanged.
+
 **Use [Nunito Sans](design/typography.md) for the redesign.** The owner preferred its warm, rounded shapes in the winter example. Its tested figures align across regular, semibold and bold weights. Use one locally served family with a system fallback. Preserve the font’s copyright and SIL Open Font License alongside the MIT application.
 
 ## Modelling scope

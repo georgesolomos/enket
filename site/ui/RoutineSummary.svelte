@@ -1,12 +1,20 @@
 <script lang="ts">
-  import type { Snippet } from 'svelte'
+  import type { ComponentProps } from 'svelte'
+  import ChargingInstructions from './ChargingInstructions.svelte'
+  import RetailerCheck from './RetailerCheck.svelte'
+
   type Fact = { label: string; value: string; cost?: string; note: string }
   let {
     title,
     facts,
     check,
-    children,
-  }: { title: string; facts: [Fact, Fact, Fact]; check: string; children?: Snippet } = $props()
+    charging,
+  }: {
+    title: string
+    facts: [Fact, Fact, Fact]
+    check?: string | undefined
+    charging?: ComponentProps<typeof ChargingInstructions>
+  } = $props()
 </script>
 
 <section aria-label={title} aria-live="polite" aria-atomic="true">
@@ -23,25 +31,13 @@
       </div>
     {/each}
   </dl>
-  {#if children}
-    <aside aria-label="Charging instructions">{@render children()}</aside>
-  {/if}
-  <p>
-    <svg
-      viewBox="0 0 20 20"
-      aria-hidden="true"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.7"
-    >
-      <circle cx="10" cy="10" r="8.5" /><path stroke-linecap="round" d="M10 9v5M10 5.8v.3" />
-    </svg>
-    <span><strong>Check first</strong> · {check}</span>
-  </p>
+  {#if charging}<ChargingInstructions {...charging} />{/if}
+  {#if check}<RetailerCheck message={check} />{/if}
 </section>
 
 <style>
   section {
+    --routine-radius: 0px;
     border-radius: var(--radius);
     overflow: hidden;
   }
@@ -78,15 +74,6 @@
   .cost::before {
     content: '· ';
   }
-  aside {
-    background: var(--green);
-    color: var(--surface);
-    padding: 0.7rem 1.5rem;
-    border-top: 1px solid color-mix(in srgb, var(--surface) 30%, transparent);
-  }
-  aside :global(strong) {
-    color: var(--sun);
-  }
   dd strong {
     display: block;
     font-size: 1.45rem;
@@ -96,19 +83,6 @@
   }
   dd .note {
     font-size: 0.9375rem;
-  }
-  p {
-    background: var(--check-bg);
-    color: var(--check);
-    display: flex;
-    align-items: flex-start;
-    gap: 0.5rem;
-    padding: 0.75rem 1.5rem;
-  }
-  svg {
-    width: 1.15rem;
-    flex: none;
-    margin-top: 0.16rem;
   }
   @container (max-width: 55rem) {
     dl {
@@ -125,10 +99,6 @@
       align-items: center;
       gap: 0.5rem;
       flex-wrap: wrap;
-    }
-    aside {
-      padding: 0.65rem 0.85rem;
-      font-size: 0.875rem;
     }
     div:first-child dd {
       display: flex;
@@ -152,18 +122,12 @@
     dd strong {
       font-size: 1.125rem;
     }
-    dd .note,
-    p {
-      font-size: 0.875rem;
-    }
     dd .note {
+      font-size: 0.875rem;
       display: inline-block;
     }
     dt {
       font-size: 0.7rem;
-    }
-    p {
-      padding: 0.65rem 0.85rem;
     }
   }
   @container (max-width: 35rem) {
@@ -182,15 +146,9 @@
     div:first-child {
       margin-bottom: 0.45rem;
     }
-    dd .note,
-    aside,
-    p {
+    dd .note {
       font-size: 0.825rem;
       line-height: 1.35;
-    }
-    aside,
-    p {
-      padding: 0.55rem 0.85rem;
     }
   }
   @container (max-width: 19rem) {

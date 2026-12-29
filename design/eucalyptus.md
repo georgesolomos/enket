@@ -16,9 +16,9 @@ For a battery-only household with a 32 kWh example battery, the [winter example]
 >
 > Your home uses 18.8 kWh of the 24 kWh allowance. That leaves 5.2 kWh for the battery.
 >
-> **Check first** · Ask your retailer if the free hours cover battery charging.
+> **Paid top-up** · An extra 3.66 kWh at 04:00–06:00 makes Timed cheaper in winter. With midday charging alone, Steady costs less.
 
-Keep the action, time and condition together. Follow with the cost of a typical winter day and the effort involved. In this example, a second timer before dawn makes Timed cheaper. With only a midday timer, Steady costs less. Let the household change the routine where it can see both results. Expand **How we worked this out** for the assumptions, losses, tiers, source dates and exact plan version.
+Keep the action, time and condition together. Reserve [Check first](../DECISIONS.md#frontend-and-identity) for a specific issue that could change the decision. Let the household change the routine where it can see both results. Expand **How we worked this out** for the assumptions, losses, tiers, source dates and exact plan version.
 
 - Use everyday verbs such as **buy**, **charge**, **sell** and **keep**. Spell out specialist terms when someone first needs them. Ask one question at a time when location or access needs confirmation.
 - Keep comparisons aligned. On a phone, pair each amount with its unit and period. Keep the condition that could invalidate an action in view even when details are closed.
@@ -60,7 +60,7 @@ Reserve blue, violet, ochre and teal **flow** colours for explanations of where 
 
 | Pattern | Always visible | Optional detail |
 | --- | --- | --- |
-| Routine | Action, local hours, season or date, permission to check | Alternative timer, competing household load, reserve |
+| Routine | Action, local hours, season or date, any specific condition to check | Alternative timer, competing household load, reserve |
 | Amount | Indicative amount, sign, unit and period, or a reason it is unavailable | Purchases, supply, discounts, rewards and export credits |
 | Comparison | Which costs less, an exact tie or a held comparison, effort and what could reverse it | Both seasonal totals and the full break-even range |
 | Assumption | Example or edited value, unit and what it changes | Limits, source and how to restore the example |
@@ -77,7 +77,7 @@ Use comfortable space between decisions and tighter alignment within each one. P
 
 ## Component showcase
 
-Use Storybook to show reusable components and their states. Start with the [household entry controls](#household-entry-controls), [comparison controls](#comparison-controls), [search and sorting](#search-and-sorting), [costs and plan status](#costs-and-plan-status), [routine switch](http://127.0.0.1:6006/?path=/story/components-routine-choice--balanced) or [price legend and time axis](#price-legend-and-time-axis). The existing comparison stories show how components work together with synthetic data. Keep page design in the site and compare its behaviour with the [original prototype](README.md#historical-prototype).
+Use Storybook to show reusable components and their states. Start with the [household entry controls](#household-entry-controls), [comparison controls](#comparison-controls), [search and sorting](#search-and-sorting), [costs and plan status](#costs-and-plan-status), [routine guidance](#routine-guidance) or [price legend and time axis](#price-legend-and-time-axis). The existing comparison stories show how components work together with synthetic data. Keep page design in the site and compare its behaviour with the [original prototype](README.md#historical-prototype).
 
 After [setup](../README.md#setup-and-checks), run `mise exec -- npm run storybook`. Open [Storybook](http://127.0.0.1:6006/) or the full-width examples below. It builds once and serves only generated files on loopback. Stop with Ctrl+C and rerun after edits. The [national preview](../site/README.md) remains at port 4173.
 
@@ -150,6 +150,19 @@ Open [Buy and Sell](http://127.0.0.1:6006/?path=/story/components-timeline--buy-
 
 The [clock helper](../site/ui/clock.ts) checks coverage separately for each plan and direction. A listed window with an unknown price still occupies its stated hours. An export credit cannot fill a gap in purchases. In [Solar and battery](http://127.0.0.1:6006/?path=/story/plan-comparison--solar-and-battery), star only Sun Saver and select Shortlist. Peak and Export boost disappear from the key until Evening Boost is visible again.
 
+### Routine guidance
+
+Name the plan beside the charging times. A household might choose the lowest yearly cost and overlook that the winter timer belongs to a different plan. Give the shared allowance in the charging instructions. Use an amber **Check first** note only when there is a concrete question for the retailer.
+
+| Component | Try in Storybook | Behaviour |
+| --- | --- | --- |
+| [RoutineChoice](../site/ui/RoutineChoice.svelte) | [Balanced](http://127.0.0.1:6006/?path=/story/components-routine-choice--balanced), [Set and forget](http://127.0.0.1:6006/?path=/story/components-routine-choice--set-and-forget) or [Maximise earnings](http://127.0.0.1:6006/?path=/story/components-routine-choice--maximise-earnings) | The native radio group keeps focus while the guidance changes. |
+| [RoutineSummary](../site/ui/RoutineSummary.svelte) | [Different winter pick](http://127.0.0.1:6006/?path=/story/components-routine-summary--different-winter-pick), [summer tie](http://127.0.0.1:6006/?path=/story/components-routine-summary--winter-timers), [shortlist](http://127.0.0.1:6006/?path=/story/components-routine-summary--shortlist) or [disputed timer](http://127.0.0.1:6006/?path=/story/components-routine-summary--disputed-timer) | Present three facts and optional guidance in one polite live region. Use the worker’s picks and exact ties. For disputed hours, show the date, listed hours and physical room only. |
+| [ChargingInstructions](../site/ui/ChargingInstructions.svelte) | [Paid top-up](http://127.0.0.1:6006/?path=/story/components-charging-instructions--paid-top-up), [midday only](http://127.0.0.1:6006/?path=/story/components-charging-instructions--midday-only) or [solar first](http://127.0.0.1:6006/?path=/story/components-charging-instructions--solar-first) | Use the [chosen grid refills](../site/ui/charging.ts) from the winter plan’s timeline. Show the free window first and identify paid charging explicitly. Leave out unused windows and physical openings. |
+| [RetailerCheck](../site/ui/RetailerCheck.svelte) | [Stored solar](http://127.0.0.1:6006/?path=/story/components-retailer-check--stored-solar) or [disputed price](http://127.0.0.1:6006/?path=/story/components-retailer-check--disputed-price) | Name the rate or limit in doubt. Omit the note when there is no specific issue, as in [no scheduled sale](http://127.0.0.1:6006/?path=/story/components-routine-summary--no-scheduled-sale). |
+
+The [story examples](../showcase/routines.ts) share the same prepared answers as the comparison. Ordinary examples model charging in the free window. The worker’s unknown permission field alone does not trigger a warning. Keep explicit restrictions and refusals in force. A preset never establishes permission.
+
 ### Review the three picks
 
 Open [Solar and battery](http://127.0.0.1:6006/iframe.html?viewMode=story&id=plan-comparison--solar-and-battery) alongside the [Adelaide prototype](household.html). The owner is trying the prototype’s annual, summer and winter picks with charging advice directly underneath. In the example, 10 kW of solar and 32 kWh of usable storage make the evening export price worth exploring.
@@ -174,7 +187,7 @@ Show the summer tie explicitly using the exact comparison. With disputed hours a
 | Prototype interaction | Svelte component | What to preserve |
 | --- | --- | --- |
 | Switch strategy in place | [RoutineChoice](../site/ui/RoutineChoice.svelte) | One native radio group, selected mark and visible focus. A preset never grants permission. |
-| Scan the dark summary | [RoutineSummary](../site/ui/RoutineSummary.svelte) | Keep the action, alternative and retailer question together. Announce changes without moving focus. |
+| Scan the dark summary | [RoutineSummary](../site/ui/RoutineSummary.svelte) | Keep the action, alternative and any specific retailer question together. Announce changes without moving focus. |
 | Compare plans against one clock | [PlanTable](../site/ui/PlanTable.svelte) and [Timeline](../site/ui/Timeline.svelte) | Use the same scale for each row. Align Buy and Sell, using the [price legend](#price-bands). A gap says nothing about the price. Short bands can omit labels when space runs out. Keep exact hours and rates in text. |
 | Star or expand a plan | [PlanRow](../site/ui/PlanRow.svelte) | Key by exact revision. Keep prices beside the plan on phones. Reveal the calculations in place. |
 

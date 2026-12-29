@@ -1,5 +1,6 @@
 <script lang="ts">
   import { examples } from './generated/cases.ts'
+  import { picks, disputedTimer } from './routines.ts'
   import { solarRates, batteryRates } from './rates.ts'
   import { cents, describePrice } from '../site/ui/prices.ts'
   import { amount, energy, type Row } from '../site/html.ts'
@@ -18,41 +19,18 @@
   let strategy = $state<Query['strategy']>('balanced')
   let model = $derived(scenario === 'disputed' ? examples.disputed : examples[scenario][strategy])
   let rows = $derived(model.comparison.displayKeys.map((key) => model.versions[key]!))
-  let pair = $derived(model.comparison.leadingPair)
-  let winter = $derived(plan(model.comparison.winterPick))
-  let summer = $derived(plan(model.comparison.summerPick))
-  let annual = $derived(plan(model.comparison.annualPick))
-  let day = $derived(winter?.winter)
-  let paid = $derived(day?.effort.includes('paid-refill'))
-  let timer = $derived(rows[0]?.datedExamples?.june)
-  let charge = $derived(timer?.status === 'physical-only' ? timer.charging : null)
   let starred = $state<string[]>([])
   let filter = $state<HTMLButtonElement>()
   let shortlist = $state(false)
   let shown = $derived(shortlist ? rows.filter((r) => starred.includes(r.facts.key)) : rows)
   let schedules = $derived(shown.map(prices))
   let hasBoost = $derived(schedules.some((bands) => bands.some((band) => band.boost)))
-  function plan(key: string | null) {
-    return key ? model.versions[key] : undefined
-  }
+  let summary = $derived(
+    scenario === 'disputed' ? disputedTimer() : picks(scenario, strategy, shortlist),
+  )
   function toggleStar(key: string) {
     if (shortlist && starred.includes(key)) filter?.focus()
     starred = starred.includes(key) ? starred.filter((k) => k !== key) : [...starred, key]
-  }
-  function winterNote() {
-    if (solar) return 'Use solar first, then top up.'
-    const alternative = examples.winter[paid ? 'set-and-forget' : 'balanced'].comparison.winterPick
-    const other = plan(alternative)
-    if (!other || other === winter) return 'Compare both winter days below.'
-    return paid
-      ? 'Midday only? ' + other.label + ' costs less.'
-      : 'A second timer puts ' + other.label + ' ahead.'
-  }
-  function summerNote() {
-    if (!solar) return 'Both plans cost the same.'
-    if (summer?.summer?.effort.includes('stored-sale'))
-      return 'Sell ' + energy(summer.summer.storedSolarKWh) + ' at 18:00⁠–⁠21:00 if eligible.'
-    return 'Sell spare solar as you generate it.'
   }
   const headings = {
     solar: 'Adelaide example',
@@ -98,60 +76,7 @@
         <p>{solar ? solarHints[strategy] : hints[strategy]}</p>
       </div>
     {/if}
-    {#if annual?.annualAUD.status === 'indicative' && summer?.summer && winter && day && pair.status === 'indicative'}
-      <RoutineSummary
-        title="Plan picks and charging"
-        facts={[
-          {
-            label: shortlist ? 'Annual pick · All plans' : 'Annual pick',
-            value: pair.tie ? 'Tie' : annual.label,
-            note: amount(annual.annualAUD.value) + ' per year',
-          },
-          {
-            label: 'Summer pick',
-            value: pair.summer.tie ? 'Tie' : summer.label,
-            cost: daily(summer.summer) + '/day',
-            note: summerNote(),
-          },
-          {
-            label: 'Winter pick',
-            value: pair.winter.tie ? 'Tie' : winter.label,
-            cost: daily(day) + '/day',
-            note: winterNote(),
-          },
-        ]}
-        check={'Ask your retailer if the free hours cover battery charging. Your home uses ' +
-          energy(day.freeHouseKWh).replace(' ', ' ') +
-          ' of the shared 24 kWh.'}
-      >
-        <strong>Winter charging</strong> · Charge {energy(day.freeChargeKWh)} at <b>11:00–15:00</b>.
-        {#if paid}
-          Top up another {energy(day.paidChargeKWh)} at <b>04:00–06:00</b> at the overnight rate.
-        {:else if !solar}
-          Buy the remaining {energy(day.peakKWh)} at 16:00–20:00.
-        {:else}
-          Keep it for tonight.
-        {/if}
-      </RoutineSummary>
-    {:else if charge}
-      <RoutineSummary
-        title="Winter routine"
-        facts={[
-          { label: '12 June 2027', value: 'Price disputed', note: 'Wait before setting a timer.' },
-          {
-            label: 'Listed hours',
-            value: charge.from + '–' + charge.until,
-            note: energy(charge.houseKWh) + ' for your home.',
-          },
-          {
-            label: 'Room to charge',
-            value: energy(charge.usefulInputKWh),
-            note: 'No confirmed free allowance.',
-          },
-        ]}
-        check="Ask the retailer for the price per kWh, the daily limit and whether you can charge your battery."
-      />
-    {/if}
+    <RoutineSummary {...summary} />
 
     <section aria-label="Plan comparison">
       <div class="tools">
@@ -282,8 +207,7 @@
 {/snippet}
 
 <style>
-  .hours,
-  b {
+  .hours {
     white-space: nowrap;
   }
   .enket {

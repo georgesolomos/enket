@@ -74,6 +74,7 @@ test('Solar · annual and seasonal picks follow the routine while buy and sell r
   await page.getByRole('radio', { name: 'Maximise earnings' }).press('ArrowLeft')
   await page.keyboard.press('ArrowLeft')
   await expect(picks.nth(1)).toContainText('Sun Saver −$1.89/day')
+  await expect(summary.getByRole('note')).toHaveCount(0)
   await expect(plan.locator('.boost')).toBeVisible()
   await expect(plan).toContainText('Evening sales are off.')
   const key = page.getByRole('group', { name: 'Price legend' })
@@ -97,7 +98,7 @@ test('Winter · changing the routine updates the pick, costs and early charge to
   await expect(summary).toContainText('Timed $4.57/day')
   await expect(summary).toContainText('Midday only? Steady costs less.')
   await expect(summary).toContainText('5.2 kWh')
-  await expect(summary).toContainText('Ask your retailer')
+  await expect(summary.getByRole('note')).toHaveCount(0)
   await expect(summary).toContainText('18.8 kWh of the shared 24 kWh')
   await expect(summary).toContainText('Tie $2.07/day')
   await expect(summary).toContainText('3.66 kWh')
@@ -113,6 +114,10 @@ test('Winter · changing the routine updates the pick, costs and early charge to
   await balanced.press('ArrowLeft')
   await expect(page.getByRole('radio', { name: 'Set and forget' })).toBeFocused()
   await expect(summary).toContainText('Steady $5.13/day')
+  await expect(summary.getByLabel('Charging instructions')).toContainText(
+    'Winter charging with Steady',
+  )
+  await expect(summary.getByLabel('Charging instructions')).not.toContainText('Paid top-up')
   await expect(summary).toContainText('A second timer puts Timed ahead.')
   await expect(summary).not.toContainText('04:00')
   await expect(timed.getByRole('definition').nth(1)).toHaveText('$5.23')
