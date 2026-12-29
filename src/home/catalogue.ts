@@ -5,6 +5,26 @@ import { adjustedAccess, flowSaleReview, isFlowSaleId } from './pilot-access.ts'
 import { dailyRevision } from './pilot-daily.ts'
 export * from './terms.ts'
 
+export const dailyEndpoint = z.enum([
+  '1st-energy',
+  'agl',
+  'alinta',
+  'amber',
+  'covau',
+  'diamond',
+  'energyaustralia',
+  'flow-power',
+  'future-x',
+  'globird',
+  'kogan',
+  'lumo',
+  'origin',
+  'ovo-energy',
+  'powershop',
+  'red-energy',
+  'sumo-power',
+  'tango',
+])
 // The pilot's supported offer values stay frozen even when the regional
 // calculation can handle a reviewed change in quantity or price.
 const zerohero = terms.zerohero.refine((v) => {
@@ -38,6 +58,7 @@ const solarmax = terms.solarmax.refine(
     (!v.retailer.evening || v.retailer.evening.firstKWh === 30),
 )
 const adjusted = terms.adjusted
+  .refine((v) => !v.retailer.evening || v.retailer.evening.firstKWh === 15)
   .refine((v) => {
     const w = v.freeWindow
     return (
@@ -81,6 +102,7 @@ const dodo = terms.dodo.refine((v) => {
   const { controlledLoad } = v
   const revision = dodoRevision(controlledLoad)
   if (
+    (v.freeWindow?.listedDailyKWh != null && v.freeWindow.listedDailyKWh !== 24) ||
     (v.creditLimits && (v.creditLimits.panelsKW !== 10 || v.creditLimits.inverterKW !== 10)) ||
     v.planId !== revision.planId ||
     v.lastUpdated !== revision.lastUpdated ||
@@ -90,6 +112,7 @@ const dodo = terms.dodo.refine((v) => {
     return false
   return true
 })
+export const annualBlocks = terms.annualBlocks.extend({ firstKWh: z.literal(4000) })
 export const aglStandingRevision = z.object({
   endpoint: z.literal('agl'),
   planId: z.literal('AGL15385SRE34@EME'),
@@ -99,6 +122,7 @@ export const aglStandingRevision = z.object({
 export type AglStandingTerms = terms.AglStandingTerms & z.infer<typeof aglStandingRevision>
 const aglStanding = terms.aglStanding
   .safeExtend(aglStandingRevision.shape)
+  .refine((v) => !v.annualBlocks || v.annualBlocks.firstKWh === 4000)
   .refine((v) => !v.greenPower || v.greenPower.audPerKWh === '0.011')
 export const originRevisions = [
   { planId: 'ORI1214874MRE1@EME', lastUpdated: '2026-10-27T02:32:35.800Z', kind: 'general' },
@@ -123,14 +147,16 @@ const radianRevisions = [
   { planId: 'IOR1219570MRE1@EME', lastUpdated: '2026-11-18T04:53:16.438Z', controlledLoad: true },
 ] as const
 
-export const radian = terms.radian.refine((v) =>
-  radianRevisions.some(
-    (r) =>
-      r.planId === v.planId &&
-      r.lastUpdated === v.lastUpdated &&
-      r.controlledLoad === v.controlledLoad,
-  ),
-)
+const radian = terms.radian
+  .refine((v) => v.freeWindow.listedDailyKWh === null || v.freeWindow.listedDailyKWh === 15)
+  .refine((v) =>
+    radianRevisions.some(
+      (r) =>
+        r.planId === v.planId &&
+        r.lastUpdated === v.lastUpdated &&
+        r.controlledLoad === v.controlledLoad,
+    ),
+  )
 
 export const evMaxFields = terms.evMaxFields.extend({
   retailer: terms.evMaxFields.shape.retailer.extend({
@@ -243,12 +269,14 @@ export const linkedSale = terms.linkedSale
     if (v.endpoint === 'agl')
       return (
         v.inverterOrExportLimitKVAPerPhase === 10 &&
+        v.freeWindow.listedBlockKWh === 24 &&
         v.freeWindow.excessAUDPerKWh === '0.1787' &&
         v.retailer.applies.from === '2026-10-01' &&
         v.retailer.applies.through === '9999-12-31' &&
         (v.retailer.audPerKWh === null || v.retailer.audPerKWh === '0.15')
       )
     return (
+      v.freeWindow.reviewedDailyKWh === 28 &&
       v.freeWindow.namedExcess.audPerKWh === '0.4627273' &&
       (v.retailer.audPerKWh === null || v.retailer.audPerKWh === '0.11') &&
       v.retailer.listedOutsideAUDPerKWh === '0.02' &&
@@ -302,6 +330,8 @@ export const flowSale = terms.flowSale
     const rule = flowSaleReview(offer)
     if (!rule) return false
     return (
+      (!offer.freeWindow ||
+        (offer.freeWindow.hourlyKWh === 8 && offer.freeWindow.totalKWh === 32)) &&
       rule.usage === offer.usage &&
       rule.product === offer.product &&
       offer.effectiveFrom === rule.start + 'T00:00:00.000Z' &&
@@ -324,14 +354,16 @@ export const subscription = terms.subscription
     effectiveFrom: z.literal('2026-12-16T00:00:00.000Z'),
     supplyAUD: z.literal('3.8961'),
   })
-  .refine((v) =>
-    subscriptions.some(
-      (r) =>
-        r.planId === v.planId &&
-        r.lastUpdated === v.lastUpdated &&
-        r.controlledLoad === v.controlledLoad &&
-        v.timedControlledLoadBlocks === (r.controlledLoad ? 3 : 0),
-    ),
+  .refine(
+    (v) =>
+      v.subscription.fairUseBufferPercent === 20 &&
+      subscriptions.some(
+        (r) =>
+          r.planId === v.planId &&
+          r.lastUpdated === v.lastUpdated &&
+          r.controlledLoad === v.controlledLoad &&
+          v.timedControlledLoadBlocks === (r.controlledLoad ? 3 : 0),
+      ),
   )
 
 const quote = z.strictObject({
@@ -376,7 +408,7 @@ const version = z
     aglStanding,
     origin,
     radian,
-    terms.daily.refine((v) => !!dailyRevision(v)),
+    terms.daily.safeExtend({ endpoint: dailyEndpoint }).refine((v) => !!dailyRevision(v)),
     evMax,
     easyEV,
     linkedSale,

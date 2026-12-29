@@ -20,13 +20,18 @@ function addition() {
   const planId = 'TEST1111111SRE1@EME'
   const lastUpdated = '2026-12-20T00:00:00Z'
   const { distributor, postcode } = content
-  const scope = { distributor, postcode, endpoint: 'globird', planId, lastUpdated }
+  const scope = { distributor, postcode, endpoint: 'example-energy', planId, lastUpdated }
   const source = hash('synthetic noon listing')
-  Object.assign(row, { planId, lastUpdated, key: hash(canonical([scope, source])) })
+  Object.assign(row, {
+    endpoint: scope.endpoint,
+    planId,
+    lastUpdated,
+    key: hash(canonical([scope, source])),
+  })
   const pilot = { ...content, catalogueId: hash(canonical(content)) }
   const daily = [
     {
-      endpoint: 'globird',
+      endpoint: 'example-energy',
       planId,
       lastUpdated,
       offerType: 'STANDING',

@@ -4,7 +4,7 @@
 
 ## Next steps
 
-**P11a · [Daily addition](test/integration/home/adelaide.test.ts) works in regional-3.** Direct home-39 still rejects it. The [baseline](audit/p11a.md) and [compatibility decision](DECISIONS.md#adelaide-compatibility) are recorded at `5f9a252`. The regional graph now excludes pilot and scenario membership. The [offline worker](test/region-worker.mjs) now exercises both refresh sequences. Next complete the architectural review, final measures, zones, replays and acceptance checks. P11b has not started.
+**P11a · [Daily addition](test/integration/home/adelaide.test.ts) works in regional-3.** Direct home-39 still rejects it. The [baseline](audit/p11a.md) and [compatibility decision](DECISIONS.md#adelaide-compatibility) are recorded at `5f9a252`. The regional graph now excludes pilot and scenario membership. The [offline worker](test/region-worker.mjs) now exercises both refresh sequences. Final checks passed after moving the residual daily endpoint list to the direct pilot. Next record the measurements and assess each phase criterion in audit/p11a.md. P11b has not started.
 
 The [dated release](src/home/README.md#build-the-local-sample) can change familiar membership and locations without rebuilding either browser entry point. At 2250 choose Ausgrid or Endeavour even when only Ausgrid has a file. A failed refresh keeps the last good age. A withdrawn pin reports `missing-revision` even if lookup finds the same plan ID. The [trust decision](DECISIONS.md#regional-sample-compatibility) relies on reviewed candidate sets and exact projections. Hashes alone cannot establish source agreement or geographic completeness. No live additions or publication.
 
@@ -48,6 +48,9 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Verification
 
+Final review after `f6a0435` · A new synthetic endpoint passes the regional noon check. Node check, 1,324 coverage tests, readability, 966 tests in five seeded zones, Chromium parity and private replays passed. The prototype journeys also passed. All 119 results matched. Final records remain to be written.
+
+
 Offline harness after `477c215` · All 119 canonical inner results matched the `684a18c` baseline byte for byte. Node check, coverage and readability passed. Chromium matched 24 regional visits, five dated and seven Adelaide steps in one worker plus the separate direct pilot and trace matrix. Only the caller can verify replacement of the open file during offline edits, so this is a workflow test.
 
 Regional split after `22e0652` · Node check, coverage (1,315 tests), readability and the existing Chromium parity matrix passed. [Terms tests](src/home/terms.test.ts) cover product restrictions. [Regional integration](test/integration/home/adelaide.test.ts) verifies assembly, exact quote identity and new Flow access. Assembly only packages reviewed data. The [bundle boundary](test/integration/engine/boundary.test.ts) excludes frozen membership.
@@ -61,4 +64,4 @@ Node 26.15.1 check, coverage (1,276 tests, 98.97% lines and 97.27% branches) and
 
 All [private replay commands](TESTING.md#private-replays) passed for regional sources, journal previews, discovery, SA, historical join and workload. The prototype structure was unchanged, so the additional private P8a.3 structural checks were not repeated. The [P10 live checks](audit/p10.md#evidence-and-household-outcomes) remain historical. No new collection, scheduling, push or deployment.
 
-> Continue Enket P11a. Review the remaining regional preconditions and complete final verification. Stop before P11b.
+> Continue Enket P11a. Record the acceptance evidence in audit/p11a.md and replace this checkpoint. Stop before P11b.

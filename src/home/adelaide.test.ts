@@ -15,6 +15,20 @@ const parse = () => z.strictObject(adelaide).parse({ pilot, sources: [source], d
 
 describe('Adelaide evidence independent of file and catalogue hashes', () => {
   for (const [name, change] of [
+    ['unrelated fixed-price exception', { fixedPriceReview: true, meterTypes: ['Type 0'] }],
+    ['unexplained Type 0 meter', { meterTypes: ['Type 0'] }],
+    ['missing area check', { eligibility: 'reviewed-other' }],
+    [
+      'unexplained billing period average',
+      {
+        solarSharer: {
+          period: 'P1D',
+          listedBlockKWh: 24,
+          retailerDailyKWh: null,
+          billingPeriodAverageKWhPerDay: 24,
+        },
+      },
+    ],
     ['bad season', { season: { from: '01-01', through: '06-30' } }],
     ['missing smart meter check', { checks: ['meter'] }],
     ['unknown check', { checks: ['smart-meter', 'approve'] }],

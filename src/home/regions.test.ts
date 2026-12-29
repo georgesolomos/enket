@@ -33,6 +33,7 @@ describe('local network choice', async () => {
     assert.deepEqual(route, resolveRegion(manifest, '2250', 'Ausgrid'))
   })
   for (const [label, change] of [
+    ['previous pilot envelope', { schema: 'regional-2' }],
     ['unknown schema', { schema: 'regional-1' }],
     ['wrong rules', { rulesId: 'new' }],
     [
@@ -59,6 +60,7 @@ describe('opening an immutable regional file', () => {
     await assert.rejects(openRegion(manifest, files['Ausgrid'] + ' '), /digest/i)
   })
   for (const [label, patch] of [
+    ['previous pilot format', { schema: 'regional-2' }],
     ['previous format', { schema: 'regional-1' }],
     ['wrong network', { distributor: 'Energex' }],
     ['different generation', { generatedAt: '2026-12-27T23:00:00Z' }],

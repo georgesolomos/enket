@@ -1,6 +1,13 @@
 import { z } from 'zod'
 import { canonical, sha256Of } from '../canonical.ts'
-import { adelaideTerms, dailyEndpoint, instant, price, type Quote, type Version } from './terms.ts'
+import {
+  adelaideTerms,
+  dailyEndpoint,
+  instant,
+  positivePrice,
+  type Quote,
+  type Version,
+} from './terms.ts'
 import { createDailyLookup, type DailyRevision } from './daily.ts'
 import { evaluateHome } from './household.ts'
 import { digest } from './regional-review.ts'
@@ -52,7 +59,6 @@ const season = z.union([
   z.strictObject({ from: z.literal('01-01'), through: z.literal('12-31') }),
   z.strictObject({ from: z.literal('07-01'), through: z.literal('06-30') }),
 ])
-const positivePrice = price.refine((p) => Number(p) > 0)
 const sharer = z.strictObject({
   period: z.enum(['P1D', 'P1Y']),
   listedBlockKWh: z.literal(24).nullable(),
@@ -66,22 +72,32 @@ const sharer = z.strictObject({
     .optional(),
 })
 
+// Type 0 conflicts with the meter advice on the fixed-price exception.
+// A different retailer cannot use the exception to bypass its pricing screen.
+function supportedFixedScreen(r: DailyRevision) {
+  if (!r.fixedPriceReview) return r.endpoint !== 'amber' && !r.meterTypes.includes('Type 0')
+  return (
+    r.endpoint === 'amber' &&
+    r.meterTypes.length === 1 &&
+    r.meterTypes[0] === 'Type 0' &&
+    !!r.solarSharer &&
+    r.checks.includes('meter-conflict')
+  )
+}
+
 function supportedClass(r: DailyRevision) {
-  if (r.offerType === 'MARKET')
-    return (
-      !!r.marketHours &&
-      !r.solarSharer &&
-      !r.fixedPriceReview &&
-      !r.primaryLoadReview &&
-      r.clock === 'LOCAL' &&
-      (r.marketHours === 'listed' || r.checks.includes('free-window-hours'))
-    )
-  if (r.marketHours || (r.endpoint === 'amber') !== !!r.fixedPriceReview) return false
-  if (r.fixedPriceReview && (!r.solarSharer || !r.checks.includes('meter-conflict'))) return false
-  if (r.solarSharer?.namedExcess && r.tail !== null) return false
-  if (r.clock === 'AEST')
-    return !!r.solarSharer?.localClockReview && r.checks.includes('fixed-aest')
-  return !r.solarSharer?.localClockReview
+  if (r.offerType === 'STANDING') return !r.marketHours
+  return (
+    !!r.marketHours &&
+    !r.solarSharer &&
+    !r.primaryLoadReview &&
+    (r.marketHours === 'listed' || r.checks.includes('free-window-hours'))
+  )
+}
+
+function supportedClock(r: DailyRevision) {
+  if (r.clock === 'LOCAL') return !r.solarSharer?.localClockReview
+  return !!r.solarSharer?.localClockReview && r.checks.includes('fixed-aest')
 }
 
 const dailyEvidence = z
@@ -120,9 +136,17 @@ const dailyEvidence = z
     solarSharer: sharer.optional(),
   })
   .refine(supportedClass)
+  .refine(supportedFixedScreen)
+  .refine(supportedClock)
+  .refine((r) => !r.solarSharer?.namedExcess || r.tail === null)
   .refine((r) => !r.controlledLoadDates || r.controlledLoadTypes.length > 0)
   .refine((r) => r.eligibility !== 'existing-smart-meter' || r.checks.includes('smart-meter'))
   .refine((r) => !r.primaryLoadReview || r.checks.includes('primary-load'))
+  .refine((r) => r.eligibility !== 'reviewed-other' || r.checks.includes('area-availability'))
+  .refine(
+    (r) =>
+      !r.solarSharer?.billingPeriodAverageKWhPerDay || r.checks.includes('billing-period-average'),
+  )
 
 export const adelaide = {
   pilot: adelaideTerms,

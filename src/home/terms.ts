@@ -3,8 +3,12 @@ import { priceUnits } from '../billing/money.ts'
 
 export const instant = z.iso.datetime({ offset: true })
 export const price = z.string().regex(/^\d+(?:\.\d{1,18})?$/)
-const positivePrice = price.regex(/[1-9]/)
-const quantity = z.int().positive()
+export const positivePrice = price.regex(/[1-9]/)
+// The household model converts whole quantities to hundredths before scaling.
+const quantity = z
+  .int()
+  .positive()
+  .max(Math.floor(Number.MAX_SAFE_INTEGER / 100))
 const digest = z.string().regex(/^[0-9a-f]{64}$/)
 const dates = z
   .strictObject({ from: z.iso.date(), through: z.iso.date() })
@@ -129,7 +133,7 @@ export const adjusted = identity
         .strictObject({
           from: z.literal('17:30'),
           until: z.literal('21:30'),
-          firstKWh: z.literal(15),
+          firstKWh: quantity,
           firstAUDPerKWh: price.nullable(),
           tailAUDPerKWh: price.nullable(),
           dailyOrder: z.literal('volume-first').nullable(),
@@ -139,11 +143,16 @@ export const adjusted = identity
   })
   .refine((v) => {
     if (v.endpoint !== 'flow-power') return false
-    const extra = v.requires.slice(3).join('/')
+    const vehicle = v.requires[3] === 'ev'
+    const standard = v.requires.length === 3
     if (v.family === 'flow-4free')
-      return v.usage === 'TIME_OF_USE' && v.freeWindow !== 'none' && (!extra || extra === 'ev')
+      return (
+        v.usage === 'TIME_OF_USE' &&
+        v.freeWindow !== 'none' &&
+        (standard || (vehicle && v.requires.length === 4))
+      )
     return (
-      (!extra || extra === 'ev/existing-customer') &&
+      (standard || (vehicle && v.requires[4] === 'existing-customer' && v.requires.length === 5)) &&
       (v.freeWindow === null || v.freeWindow === 'none')
     )
   })
@@ -341,7 +350,7 @@ export const dodo = identity
       .strictObject({
         from: z.literal('12:00'),
         until: z.literal('15:00'),
-        listedDailyKWh: z.literal(24).nullable(),
+        listedDailyKWh: quantity.nullable(),
         reviewedSolarSharer: z.boolean(),
         excessAUDPerKWh: price.nullable(),
       })
@@ -355,7 +364,7 @@ export const dodo = identity
     if (!p || !w) return p === null && w === null
     if (controlledLoad) return w.listedDailyKWh === null && w.excessAUDPerKWh === null
     return (
-      (!w.reviewedSolarSharer || (w.listedDailyKWh === 24 && w.excessAUDPerKWh !== null)) &&
+      (!w.reviewedSolarSharer || (w.listedDailyKWh !== null && w.excessAUDPerKWh !== null)) &&
       (w.excessAUDPerKWh === null || w.excessAUDPerKWh === p.shoulder)
     )
   })
@@ -364,7 +373,7 @@ export type DodoTerms = Omit<z.infer<typeof dodo>, keyof z.infer<typeof identity
 // Repeating days have no annual meter counter. A single price can represent
 // both blocks only when they agree at full source precision.
 export const annualBlocks = z.strictObject({
-  firstKWh: z.literal(4000),
+  firstKWh: quantity,
   firstAUDPerKWh: price,
   tailAUDPerKWh: price,
   unit: purchases.shape.unit,
@@ -480,7 +489,7 @@ const chargingTier = z.strictObject({
   circuit: z.literal('general'),
   period: z.literal('P1D'),
   firstAUDPerKWh: price.regex(/^0+(?:\.0+)?$/),
-  excessAUDPerKWh: price.refine((p) => priceUnits(p)! > 0n).nullable(),
+  excessAUDPerKWh: positivePrice.nullable(),
   assumption: z.literal('shared-daily-house-first').nullable(),
 })
 function supportedTier(
@@ -501,32 +510,15 @@ export const radian = dated.extend({
       days: z.tuple([z.literal('SAT'), z.literal('SUN')]),
       from: z.literal('10:00'),
       until: z.literal('16:00'),
-      listedDailyKWh: z.literal(15).nullable(),
+      listedDailyKWh: quantity.nullable(),
     })
     .refine(supportedTier),
 })
 export type RadianVersion = z.infer<typeof radian>
 
-export const dailyEndpoint = z.enum([
-  '1st-energy',
-  'agl',
-  'alinta',
-  'amber',
-  'covau',
-  'diamond',
-  'energyaustralia',
-  'flow-power',
-  'future-x',
-  'globird',
-  'kogan',
-  'lumo',
-  'origin',
-  'ovo-energy',
-  'powershop',
-  'red-energy',
-  'sumo-power',
-  'tango',
-])
+// A reviewed noon window carries its own access checks and source identity.
+// No family label or permission is inferred from the endpoint name.
+export const dailyEndpoint = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
 const allWeek = z.tuple([
   z.literal('MON'),
   z.literal('TUE'),
@@ -631,7 +623,6 @@ export const easyEV = identity.extend({
   family: z.literal('easyev'),
   endpoint: z.literal('globird'),
   offerType: z.literal('MARKET'),
-
   effectiveTo: z.null(),
   controlledLoad: z.boolean(),
   meterTypes: z.tuple([z.literal('Type 4')]),
@@ -735,7 +726,7 @@ export const linkedSale = z
       freeWindow: linkedWindow.extend({
         from: z.literal('12:00'),
         period: z.literal('P1D'),
-        listedBlockKWh: z.literal(24),
+        listedBlockKWh: quantity,
         excessAUDPerKWh: positivePrice,
         hoursHold: z
           .strictObject({
@@ -759,7 +750,7 @@ export const linkedSale = z
         from: z.literal('11:00'),
         period: z.literal('P1Y'),
         listedBlockKWh: z.null(),
-        reviewedDailyKWh: z.literal(28),
+        reviewedDailyKWh: quantity,
         namedExcess: z.strictObject({
           band: z.literal('Overnight'),
           audPerKWh: positivePrice,
@@ -808,8 +799,8 @@ const flowSaleFacts = identity.extend({
     .strictObject({
       from: z.literal('11:00'),
       until: z.literal('15:00'),
-      hourlyKWh: z.literal(8),
-      totalKWh: z.literal(32),
+      hourlyKWh: quantity,
+      totalKWh: quantity,
       hourlyCarry: z.literal(false),
       status: z.literal('unverified'),
     })
@@ -831,26 +822,39 @@ const flowSaleFacts = identity.extend({
   }),
 })
 
-export const flowSale = flowSaleFacts.refine((offer) => {
-  const four = offer.product === '4free' || offer.product === '4free-ev'
-  const vehicle = offer.product === '4free-ev' || offer.product === 'happy-hour-ev'
-  const plus = offer.product === 'happy-hour-plus'
-  const closed = !four && !plus
+type SaleFacts = z.infer<typeof flowSaleFacts>
+
+// An EV sale has independent equipment requirements. A standard Type 0
+// listing cannot establish a household's meter or a fixed purchase price.
+function saleEquipment(offer: SaleFacts) {
+  const vehicle = offer.product.endsWith('-ev')
+  const closed = offer.product === 'happy-hour' || offer.product === 'happy-hour-ev'
   const access = vehicle ? ['solar', 'battery', 'smart-meter', 'ev'] : []
   if (closed) access.push('existing-customer')
-  const period = four || vehicle ? 'P1D' : 'P1Y'
   return (
-    offer.requires.join('/') === access.join('/') &&
-    Boolean(offer.joinBy) === plus &&
-    (!offer.joinBy || Date.parse(offer.joinBy) < Date.parse(offer.effectiveTo)) &&
+    offer.requires.length === access.length &&
+    access.every((item, i) => offer.requires[i] === item) &&
     offer.meterTypes[0] === (vehicle ? 'Type 4' : 'Type 0') &&
-    offer.importBasis === (vehicle ? 'adjusted' : 'unresolved') &&
+    offer.importBasis === (vehicle ? 'adjusted' : 'unresolved')
+  )
+}
+
+function saleSchedule(offer: SaleFacts) {
+  const four = offer.product === '4free' || offer.product === '4free-ev'
+  const period = four || offer.product === 'happy-hour-ev' ? 'P1D' : 'P1Y'
+  return (
     Boolean(offer.freeWindow) === four &&
     (!four || offer.usage === 'TIME_OF_USE') &&
     offer.retailer.tailPeriod === period &&
     offer.retailer.outsidePeriod === period
   )
-})
+}
+
+export const flowSale = flowSaleFacts
+  .refine(saleEquipment)
+  .refine(saleSchedule)
+  .refine((v) => Boolean(v.joinBy) === (v.product === 'happy-hour-plus'))
+  .refine((v) => !v.joinBy || Date.parse(v.joinBy) < Date.parse(v.effectiveTo))
 export type FlowSaleVersion = z.infer<typeof flowSale>
 
 export type DatedVersion =
@@ -867,7 +871,6 @@ export const subscription = identity
     family: z.literal('managed-subscription'),
     endpoint: z.literal('engie'),
     offerType: z.literal('MARKET'),
-
     effectiveTo: z.null(),
     controlledLoad: z.boolean(),
     timedControlledLoadBlocks: z.union([z.literal(0), z.literal(3)]),
@@ -889,7 +892,7 @@ export const subscription = identity
       gridAllowance: z.literal('monthly'),
       includesVppCharging: z.literal(true),
       carryForward: z.literal('until-anniversary'),
-      fairUseBufferPercent: z.literal(20),
+      fairUseBufferPercent: z.int().min(0).max(100),
     }),
     vpp: z.strictObject({
       participation: z.literal('required'),

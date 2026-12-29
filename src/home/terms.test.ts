@@ -2,6 +2,9 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
   adjusted,
+  dodo,
+  radian,
+  aglStanding,
   flowSale,
   four4free,
   linkedSale,
@@ -16,9 +19,33 @@ import { zerohero as hero } from '../../test/fixtures/offers/zerohero.ts'
 import { linkedFixtures, linkedOffer } from '../../test/fixtures/offers/linked.ts'
 import { seasonalStanding } from '../../test/fixtures/offers/timer.ts'
 import { subscriptionOffer } from '../../test/fixtures/offers/subscription.ts'
+import { dodo as dodoOffer } from '../../test/fixtures/offers/dodo.ts'
+import { radian as radianOffer } from '../../test/fixtures/offers/radian.ts'
+import { aglStanding as standingOffer } from '../../test/fixtures/offers/agl-standing.ts'
 import { catalogue } from './catalogue.ts'
 
 describe('Supported terms independently of the release digest', () => {
+  it('requires positive annual blocks with identical purchase prices regardless of the threshold', () => {
+    const v = aglStanding.parse(createCatalogue(standingOffer()).versions[0])
+    const annualBlocks = { ...v.annualBlocks, firstKWh: 4500 }
+    assert.ok(aglStanding.safeParse({ ...v, annualBlocks }).success)
+    assert.throws(() => aglStanding.parse({ ...v, annualBlocks: { ...annualBlocks, firstKWh: 0 } }))
+    assert.throws(() =>
+      aglStanding.parse({ ...v, annualBlocks: { ...annualBlocks, tailAUDPerKWh: '0.381003' } }),
+    )
+  })
+  it('keeps the general circuit allowance off the separately metered Dodo revision', () => {
+    const v = dodo.parse(createCatalogue(dodoOffer()).versions[0])
+    const freeWindow = { ...v.freeWindow, listedDailyKWh: 30 }
+    assert.ok(dodo.safeParse({ ...v, freeWindow }).success)
+    assert.throws(() => dodo.parse({ ...v, freeWindow, controlledLoad: true }))
+  })
+  it('keeps an unresolved weekend allowance off the charging split', () => {
+    const v = radian.parse(createCatalogue(radianOffer()).versions[0])
+    const freeWindow = { ...v.freeWindow, listedDailyKWh: 12 }
+    assert.ok(radian.safeParse({ ...v, freeWindow }).success)
+    assert.throws(() => radian.parse({ ...v, freeWindow: { ...freeWindow, listedDailyKWh: null } }))
+  })
   it('allows changed payment percentages only up to the whole gross charge', () => {
     const v = four4free.parse(createCatalogue(four()).versions[0])
     const payment = { ...v.payment, onTimePercent: 98 }
