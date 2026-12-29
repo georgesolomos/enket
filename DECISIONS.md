@@ -79,11 +79,13 @@ See [the changed credit procedure](review/README.md#when-a-credit-changes) for t
 
 ## Tariff schedules
 
-**Help a household choose a shortlist.** The owner wants a guide using explainable example days. Keep demand and generation fixed when a price changes. Keep dollar entry and show cents per kWh on the clock. A flat bill needs no timer. A blank Sell default means unknown, while an explicit zero prices that use.
+**Help a household choose a shortlist.** The owner wants a guide using explainable example days. Give each plan the same underlying household needs, solar and flexibility. A plan can change when electricity is bought, stored or sold. Charging already responds to prices. Keep ordinary appliance timing fixed in annual estimates until we can explain how much a household can reasonably move and when. Keep dollar entry and show cents per kWh on the clock. A flat bill needs no timer. A blank Sell default means unknown, while an explicit zero prices that use.
 
 **Use one development catalogue.** There are no live plans to migrate. Rebuild examples in [one format](ARCHITECTURE.md#scheduled-regional-terms-and-bill-files), preserving independent checks and the historical research. Changes to projected terms require their own review. Saved household files have a separate input migration.
 
 **Give every plan the same charging rule.** Move the overlapping summer solar hour to 08–09. This leaves the 16–20 demand and daily energy unchanged. Balanced and Maximise earnings use the cheapest supported refill opportunities with room before the evening, after household demand, solar, shared limits and losses. Set and forget skips paid charging. Keep the [worked comparison](design/tariff-schedules.md) separate from forecasts of any household’s bill.
+
+**Protect 10% of usable capacity by default.** A fixed 2 kWh treated small batteries very differently from large ones. Recalculate the default on resize and preserve explicit household floors, including zero. Apply losses only to energy actually moved.
 
 ## Modelling scope
 

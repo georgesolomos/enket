@@ -21,7 +21,8 @@ export const output = (v: bigint) => (v * 361n) / 400n
 /** AC charge needed before both conversion losses. */
 export const input = (v: bigint) => (v * 400n) / 361n
 /** AC charging capacity above protected reserve, before charging losses. */
-export const capacity = (s: Settings) => ((energy(s.usableKWh) - energy(s.reserveKWh)) * 20n) / 19n
+export const capacity = (s: Settings) =>
+  ((energy(s.usableKWh) - (BigInt(Math.round(s.reserveKWh * 1000)) * kWh) / 1000n) * 20n) / 19n
 
 function solar(s: Settings, month: number, yieldPerKW: number, heatingKW?: number) {
   const winter = month >= 3 && month <= 8

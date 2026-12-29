@@ -27,9 +27,9 @@ function schedule(month: number, home: Household, plan: Tariff) {
   const houseInput = home.battery ? min(available, full) : 0n
   const excess = available - houseInput
   const tiered = plan === 'DISCOUNT' || plan === 'REWARD'
-  // Only these two accept stored exports. Offer half of 16.5 kWh
+  // Only these two accept stored exports. Offer half of 15.36 kWh
   // or half the output left in the smaller April and September surpluses.
-  const forSale = tiered && home.battery ? min(excess / 2n, (825n * unit * 4n) / 361n) : 0n
+  const forSale = tiered && home.battery ? min(excess / 2n, (768n * unit * 4n) / 361n) : 0n
   let cheap = 0n
   let free = 0n,
     paid = 0n
@@ -93,7 +93,7 @@ function invoice(plan: Tariff, night: bigint, evening: bigint, flow: ReturnType<
 export function detailedYear(plan: Tariff, home: Household) {
   if (plan === 'REWARD') assert.ok(home.solar && home.battery)
   // Start at local midnight with the previous December evening's carry.
-  // Inventory in deliverable AC units above the protected 2 kWh.
+  // Inventory in deliverable AC units above the protected 3.2 kWh.
   let start = 0n
   if (home.battery && (home.solar || plan === 'BASE' || plan === 'EXPORT' || plan === 'FREE'))
     start = 4n * unit
@@ -111,7 +111,7 @@ export function detailedYear(plan: Tariff, home: Household) {
     const night = 4n * unit - inventory
     assert.ok(night >= 0n)
     inventory = ((flow.paid + flow.pv + flow.free) * 361n) / 400n
-    assert.ok(inventory <= (home.battery ? (285n * unit) / 10n : 0n))
+    assert.ok(inventory <= (home.battery ? (2736n * unit) / 100n : 0n))
     const served = min(8n * unit, inventory)
     inventory -= served + flow.sale
     assert.ok(inventory >= 0n)

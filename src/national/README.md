@@ -49,7 +49,7 @@ Supply the current instant on each edit. Show the actual snapshot, `freshness.ag
 
 [Start](request.ts) with a postcode and two ownership answers. Balanced, 10 kW of panels and 32 kWh usable apply where installed. Import, export and shared inverter examples are 6, 10 and 10 kW. Missing site yield holds solar-dependent amounts until supplied. An edit in kWh/kW/day replaces all twelve daily means.
 
-The default reserve is the smaller of 2 kWh and usable capacity. [Access](access.ts) and energy balance use the same resolved settings. A fully reserved battery or zero inverter rules out compulsory grid charging and stored sales. Zero imports rule out charging from the grid and zero exports rule out selling. Only an explicit solar requirement excludes a battery-only home on that ground. The illustration can have no spare solar to sell even when equipment fits. Willingness leaves contractual permissions unknown.
+The default reserve tracks 10% of usable capacity. A 32 kWh battery protects 3.2 kWh, leaving 28.8 kWh in storage or 27.36 kWh delivered after discharge losses. A household can enter a different floor in kWh, including zero. [Access](access.ts) and energy balance use the same resolved settings. A fully reserved battery or zero inverter rules out compulsory grid charging and stored sales. Zero imports rule out charging from the grid and zero exports rule out selling. Only an explicit solar requirement excludes a battery-only home on that ground. The illustration can have no spare solar to sell even when equipment fits. Willingness leaves contractual permissions unknown.
 
 ### Recurring purchases and sales
 
@@ -59,7 +59,7 @@ The [example day](day.ts) assigns 60% of summer production and 80% in April–Se
 
 ### How much would change the leader?
 
-Use `leaderAtZero` even for a range with no crossing. Use the curve’s `ties` for all equalities in mean daily kWh offered. Each has inclusive `fromKWh` and `throughKWh`, the cheaper key on either side (`leaderBefore`, `leaderAfter`) and `reversal`. A null leader means the range ends there. `crossingsKWh` lists isolated reversals only. In the [two-tier example](crossover.test.ts), A costs $1 a day and B $1.10 before sales. B catches up at 1 kWh by paying 20¢ against 10¢. Both pay 10¢ on the next kWh. B then pays 10¢ against 5¢, leading by 72.5¢ at 16.5 kWh. A tie at the limit alone cannot show a change of leader.
+Use `leaderAtZero` even for a range with no crossing. Use the curve’s `ties` for all equalities in mean daily kWh offered. Each has inclusive `fromKWh` and `throughKWh`, the cheaper key on either side (`leaderBefore`, `leaderAfter`) and `reversal`. A null leader means the range ends there. `crossingsKWh` lists isolated reversals only. In the [two-tier example](crossover.test.ts), A costs $1 a day and B $1.10 before sales. B catches up at 1 kWh by paying 20¢ against 10¢. Both pay 10¢ on the next kWh. B then pays 10¢ against 5¢, leading by 66.8¢ at 15.36 kWh. A tie at the limit alone cannot show a change of leader.
 
 ### Charging on a specific date
 

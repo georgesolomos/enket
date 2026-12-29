@@ -13,7 +13,7 @@ const home = z
     solarKW: quantity.positive().optional(),
     usableKWh: quantity.positive().optional(),
     inverterKW: quantity.default(10),
-    reserveKWh: quantity.optional(),
+    reserveKWh: z.number().min(0).max(100).multipleOf(0.001).optional(),
     importLimitKW: quantity.default(6),
     exportLimitKW: quantity.default(10),
     heatingKW: quantity.default(4.7),
@@ -139,6 +139,10 @@ export const request = z
   .refine((q) => !(q.manual && q.current))
 export type HomeRequest = z.input<typeof request>
 export type Query = z.output<typeof request>
+/** Protect 10% of usable kWh by default. An explicit floor, including zero, wins. */
+export function reserveFor(usableKWh: number) {
+  return Math.round(usableKWh * 100) / 1000
+}
 /** Apply sizes only to installed equipment. Missing site yield holds solar-dependent examples. */
 export function assumptions(q: Query, site: Site | undefined) {
   const { home, strategy, gridCharging, storedSales, vpp, retailerControl, payment } = q
@@ -152,7 +156,7 @@ export function assumptions(q: Query, site: Site | undefined) {
     ...home,
     usableKWh,
     solarKW,
-    reserveKWh: home.reserveKWh ?? Math.min(2, usableKWh),
+    reserveKWh: home.reserveKWh ?? reserveFor(usableKWh),
     solarYield,
     zone: site?.zone ?? null,
     efficiencyEachWay: 0.95,

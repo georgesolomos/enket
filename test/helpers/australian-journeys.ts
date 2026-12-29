@@ -210,10 +210,10 @@ for (const [code, choice, status] of [
     assert.equal(response.result, null)
   })
 for (const [usableKWh, inverterKW, solarKW, grid, spare] of [
-  [7.69, 2, 2, false, false],
-  [7.7, 1.99, 2, false, false],
-  [7.7, 2, 1.99, true, false],
-  [7.71, 2.01, 2, true, true],
+  [6.33, 2, 2, false, false],
+  [6.34, 1.99, 2, false, false],
+  [6.34, 2, 1.99, true, false],
+  [6.35, 2.01, 2, true, true],
   [2, 5, 10, false, false],
 ] as const)
   test('Darwin · ' + [usableKWh, inverterKW, solarKW].join('/'), async (visit) => {
@@ -312,9 +312,9 @@ test('Optional control, inclusive reward and marginal export tier stay distinct'
   const day = season(c, 'REWARD')
   assert.ok('lowImportRewardAUD' in day)
   assert.equal(day.lowImportRewardAUD, '0.68')
-  assert.equal(day.storedSolarKWh, '8.25')
-  assert.equal(day.creditAUD, '0.6125')
-  assert.equal(season(c, 'DISCOUNT').creditAUD, '1.225')
+  assert.equal(day.storedSolarKWh, '7.68')
+  assert.equal(day.creditAUD, '0.584')
+  assert.equal(season(c, 'DISCOUNT').creditAUD, '1.168')
   const veto = await loaded(visit, { ...ask('5000'), storedSales: 'decline' })
   assert.equal(season(veto, 'REWARD').storedSolarKWh, '0')
   assert.equal(season(veto, 'REWARD').creditAUD, '0')
@@ -409,7 +409,7 @@ test('An adjusted purchase leaves a timed sale to inspect without authority to s
   const summer = row.timeline.find((p) => p.period === 'summer')!
   assert.ok(summer.gaps.includes('adjusted-imports'))
   const sale = summer.bands.find((b) => b.action === 'stored-sale')!
-  assert.equal(sale.kWh, '8.25')
+  assert.equal(sale.kWh, '7.68')
   assert.equal(row.storedExportPermission, 'unknown')
 })
 test('A close selected comparison stays distinct from tied leaders and a pinned saving', async (visit) => {

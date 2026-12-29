@@ -10,7 +10,7 @@ const meta = {
 } satisfies Meta<typeof RetailerCheck>
 export default meta
 type Story = StoryObj<typeof meta>
-const boost = picks('solar', 'balanced').check
+const boost = picks('solar', 'maximise-earnings').check
 if (!boost) throw Error('Missing export boost condition')
 export const StoredSolar: Story = { args: { message: boost } }
 export const DisputedPrice: Story = { args: { message: disputedTimer().check } }

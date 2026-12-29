@@ -43,7 +43,7 @@ it('keeps both ends of a tied tier when the cheaper plan changes', () => {
   const b = tiered('B', '1.10', 1, '0.20', '0.10')
   for (const curve of [summer(a, b), summer(b, a)]) {
     assert.equal(curve.status, 'indicative')
-    assert.equal(curve.maximumKWh, '16.5')
+    assert.equal(curve.maximumKWh, '15.36')
     assert.deepEqual(curve.ties, [
       { fromKWh: '1', throughKWh: '2', leaderBefore: a.key, leaderAfter: b.key, reversal: true },
     ])

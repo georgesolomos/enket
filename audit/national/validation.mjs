@@ -103,11 +103,11 @@ async function exercise(visit) {
           assert.ok(result.checks.includes('enrolment-disputed'))
           assert.ok(result.annualAUD.reasons.includes('adjusted-imports'))
           if (solar && battery) {
-            assert.equal(result.summer.creditAUD, '2.8875')
+            assert.equal(result.summer.creditAUD, '2.688')
             const summer = result.timeline.find((p) => p.period === 'summer')
             assert.ok(summer.gaps.includes('adjusted-imports'))
             const sale = summer.bands.find((b) => b.action === 'stored-sale')
-            assert.deepEqual([sale.from, sale.until, sale.kWh], ['18:00', '21:00', '8.25'])
+            assert.deepEqual([sale.from, sale.until, sale.kWh], ['18:00', '21:00', '7.68'])
             assert.equal(result.storedExportPermission, 'unknown')
           }
         }

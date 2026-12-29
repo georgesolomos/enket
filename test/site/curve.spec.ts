@@ -16,7 +16,7 @@ test('Break-even · keyboard and pointer reach both sides of the full tied range
   await slider.press('Home')
   await expect(slider).toHaveAttribute('aria-valuetext', '0 kWh · Day A leads')
   await slider.press('End')
-  await expect(slider).toHaveAttribute('aria-valuetext', '16.5 kWh · Day B leads')
+  await expect(slider).toHaveAttribute('aria-valuetext', '15.36 kWh · Day B leads')
   await slider.press('Home')
   for (let i = 0; i < 9; i++) await slider.press('ArrowRight')
   await expect(slider).toHaveAttribute('aria-valuetext', /Tie$/)

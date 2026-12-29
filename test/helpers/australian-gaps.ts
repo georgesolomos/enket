@@ -128,7 +128,7 @@ test('Disputed enrolment permits inspection only', 'inspect only', async (visit)
   const key = row.facts.key
   const pin = await loaded(visit, { ...q, current: key })
   assert.deepEqual(pin.reference, { key, status: 'held', reasons: ['adjusted-imports'] })
-  assert.equal(season(pin, 'DISPUTED').creditAUD, '1.225')
+  assert.equal(season(pin, 'DISPUTED').creditAUD, '1.168')
   return c.recommendations.suggestedKeys.includes(key) ? 'suggested' : 'inspect only'
 })
 for (const noVppOnly of [true, false])

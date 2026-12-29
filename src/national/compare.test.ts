@@ -120,18 +120,18 @@ it('chooses the same plan with the default and an identical explicit reserve', a
   const base = { ...recurring(), supplyAUD: '2' }
   const compare = await open([required, base])
   for (const [usableKWh, reserveKWh] of [
-    [1.5, 1.5],
-    [2, 2],
-    [2.01, 2],
+    [1.5, 0.15],
+    [2, 0.2],
+    [2.01, 0.201],
+    [32, 3.2],
   ] as const) {
     const battery = { ...home, usableKWh }
     const result = compare({ at, home: battery }).comparison
     assert.deepEqual(result, compare({ at, home: { ...battery, reserveKWh } }).comparison)
-    const full = usableKWh <= 2
-    assert.equal(result.comparison.annualPick, full ? base.key : required.key)
+    assert.equal(result.comparison.annualPick, required.key)
     const row = result.versions[required.key]!
-    assert.deepEqual(row.exclusions, full ? ['grid-charging', 'stored-sales'] : [])
-    assert.equal(row.switching, full ? 'inspect-only' : 'check-eligibility')
+    assert.deepEqual(row.exclusions, [])
+    assert.equal(row.switching, 'check-eligibility')
     assert.equal(row.summer?.storedSolarKWh, '0')
     assert.equal(row.storedExportPermission, 'unknown')
   }

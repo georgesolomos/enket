@@ -45,7 +45,7 @@ it('keeps a dated sale distinct from expired or unconfirmed export prices', () =
   const sell = bands().find((b) => b.action === 'stored-sale')!
   assert.deepEqual(
     [sell.from, sell.until, sell.kWh, sell.priceAUDPerKWh],
-    ['18:00', '21:00', '8.25', '0.30'],
+    ['18:00', '21:00', '7.68', '0.30'],
   )
   assert.deepEqual(sell.tier, { firstKWh: 2, excessAUDPerKWh: '0.10', shared: false })
   r.creditDates = null

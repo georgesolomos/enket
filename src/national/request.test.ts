@@ -32,3 +32,15 @@ it('accepts nonnegative comparisons in dollars and cents with a $50 default', ()
   for (const closeThresholdAUD of [-0.01, 10.001, 50.00000000000001, Infinity, NaN, '50', null])
     assert.throws(() => request.parse({ at, home, closeThresholdAUD }))
 })
+it('protects 10% of usable capacity, including batteries smaller than 2 kWh', () => {
+  for (const [usableKWh, expected] of [
+    [32, 3.2],
+    [13.5, 1.35],
+    [2.01, 0.201],
+    [0.01, 0.001],
+  ] as const)
+    assert.equal(
+      assumptions(request.parse({ at, home: { ...home, usableKWh } }), undefined).reserveKWh,
+      expected,
+    )
+})

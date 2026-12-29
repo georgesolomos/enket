@@ -33,7 +33,7 @@ it('sells beyond the first tier only above the price of displaced direct solar a
 it('offers the edited share only when scheduled sales are possible', () => {
   const s = settings({ solarYieldKWhPerKW: 6 }, { saleSharePercent: 40 })
   const d = balance(s, 0)!
-  assert.equal(quantity(offered(d, s)), '6.6')
+  assert.equal(quantity(offered(d, s)), '6.144')
   assert.equal(offered(d, { ...s, strategy: 'set-and-forget' }), 0n)
   assert.equal(offered(d, { ...s, storedSales: 'decline' }), 0n)
 })

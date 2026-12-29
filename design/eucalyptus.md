@@ -197,8 +197,8 @@ The [story examples](../showcase/routines.ts) share the same prepared answers as
 
 Open [Solar and battery](http://127.0.0.1:6006/iframe.html?viewMode=story&id=plan-comparison--solar-and-battery) alongside the [Adelaide prototype](household.html). The owner is trying the prototype’s annual, summer and winter picks with charging advice directly underneath. In the example, 10 kW of solar and 32 kWh of usable storage make the evening export price worth exploring.
 
-- **Balanced** gives Sun Saver the lowest annual and winter cost. Evening Boost leads in summer if the household can sell 8.25 kWh of spare stored solar in the gold band.
-- **Set and forget** leaves the boost visible. Skipping scheduled evening sales makes Sun Saver cheaper in summer too.
+- **Balanced** gives Sun Saver the lowest annual, summer and winter costs. Evening Boost comes close in summer with a conditional sale of 7.68 kWh of stored solar in the gold band.
+- **Set and forget** leaves the boost visible. Skipping scheduled evening sales widens Sun Saver’s summer lead.
 - **Maximise earnings** makes Evening Boost cheaper for the year. Sun Saver still leads in winter. Negative amounts are example credits. A preset never grants access.
 
 The [two fictional plans](../showcase/solar.ts) have [complete illustrative price schedules](../showcase/rates.ts). The national engine and clock now read the same explicit schedules. Never fill gaps in real tariff evidence with these examples.

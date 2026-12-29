@@ -1,4 +1,4 @@
-import { request, type Query, type HomeRequest } from '../src/national/request.ts'
+import { reserveFor, request, type Query, type HomeRequest } from '../src/national/request.ts'
 import { action, byId, field, html, select, toggle } from './html.ts'
 
 function ownership(id: string, label: string, value?: boolean) {
@@ -39,7 +39,7 @@ function metric(id: Metric, value: number | undefined, hint: string | number, mi
       inputmode="decimal"
       min="${min}"
       max="${max}"
-      step="0.01"
+      step="${id === 'reserveKWh' ? '0.001' : '0.01'}"
       id="${id}"
       value="${value}"
       placeholder="${hint}"
@@ -221,14 +221,14 @@ export function settings(q: Query) {
   return html`<details id="settings">
     <summary>
       Comparison assumptions · ${h.heatingKW} kW winter · ${h.eveningKWh} kWh evening
-      ${h.battery && `· ${h.reserveKWh ?? Math.min(h.usableKWh ?? 32, 2)} kWh reserve`}
+      ${h.battery && `· ${h.reserveKWh ?? reserveFor(h.usableKWh ?? 32)} kWh reserve`}
     </summary>
     <form id="adjust" autocomplete="off">
       <p>
         Example demand · 1 kW at midday in summer, winter heating from 11–15, evening use from 16–20
         and 4 kWh overnight. Seasonal examples count use before 4 am with the previous evening.
         Standalone timers use your heating load in both examples. Check your connection and inverter
-        limits.
+        limits. ${h.battery && 'Leave the reserve blank to protect 10% of usable capacity.'}
       </p>
       <p>
         Changes to example quantities · ${edits.join(', ') || 'None'}. Clear a quantity to restore
@@ -246,7 +246,7 @@ export function settings(q: Query) {
           metric('solarYieldKWhPerKW', h.solarYieldKWhPerKW, 'Local monthly means', 0, 24),
         ]}
         ${h.battery &&
-        metric('reserveKWh', h.reserveKWh, Math.min(h.usableKWh ?? 32, 2), 0, h.usableKWh ?? 32)}
+        metric('reserveKWh', h.reserveKWh, reserveFor(h.usableKWh ?? 32), 0, h.usableKWh ?? 32)}
         <label
           >Close below ($/year)<input
             id="close"

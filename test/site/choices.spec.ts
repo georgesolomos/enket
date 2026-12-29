@@ -96,7 +96,7 @@ test('Routine · vetoes survive resets of the proposed share', async ({ page, ho
   await home.visit(true, true)
   await home.button('Edit assumptions').click()
   await home.edit('Spare solar offered (%)', '40')
-  await expect(home.plan('DISCOUNT1@EME')).toContainText('6.6 kWh')
+  await expect(home.plan('DISCOUNT1@EME')).toContainText('6.14 kWh')
   await home.button('Edit assumptions').click()
   await home.choose('Sell stored solar', 'decline')
   await home.choose('Retailer control', 'decline')
@@ -114,7 +114,7 @@ test('Discount · test payment and reward assumptions without changing listed pr
 }) => {
   await home.visit(true, true)
   const discount = home.plan('DISCOUNT1@EME')
-  await expect(discount).toContainText('$177.10')
+  await expect(discount).toContainText('$187.48')
   await home.button('Discounts').click()
   await page.getByLabel('Pay on time').uncheck()
   await home.button('Apply changes').click()
@@ -172,4 +172,18 @@ test('Winter reversal · a paid timer changes the leading revision and the seaso
   await expect(page.locator('.lead')).toContainText('Steady')
   await expect(page.locator('.bars').first()).toContainText('winter · $5.13/day')
   await expect(home.plan('Timed')).toContainText('$5.23/day')
+})
+test('A blank reserve scales with the battery and an explicit zero stays zero', async ({
+  home,
+  page,
+}) => {
+  await home.visit(false, true)
+  await expect(page.getByText(/3.2 kWh reserve/)).toBeVisible()
+  await home.button('Change home').click()
+  await page.getByLabel('Usable battery (kWh)').fill('13.5')
+  await home.button('Compare plans').click()
+  await expect(page.getByText(/1.35 kWh reserve/)).toBeVisible()
+  await home.button('Edit assumptions').click()
+  await home.edit('Reserve floor (kWh)', '0')
+  await expect(page.getByText(/0 kWh reserve/)).toBeVisible()
 })

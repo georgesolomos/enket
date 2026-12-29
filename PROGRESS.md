@@ -8,6 +8,12 @@ The [prototype is the UX baseline](DECISIONS.md#frontend-and-identity). Keep its
 
 The owner is open to rewriting files under `site/` as needed. The [national client](site/app.ts) still powers `npm run preview`. The Svelte components reuse the worker types and formatters in [html.ts](site/html.ts) and reason text in [words.ts](site/words.ts). When migrating, separate those helpers from the HTML renderer and retain the [worker contract](ARCHITECTURE.md#national-household-contract). No production rewrite has started.
 
+## Household assumptions
+
+The reserve now tracks 10% of usable storage unless the household specifies a floor. The 32 kWh example protects 3.2 kWh. After discharge losses and 12 kWh of household use, 15.36 kWh remains for a sale in the fixed sunny example. Balanced offers half. The 81-case replay changed two annual amounts and no annual winner. The separate Storybook example changed its Balanced summer pick. The local check passed 1,920 tests plus 56 site and 204 component browser checks.
+
+Keep the same household needs across plans. Let the tariff shape the routine within the same limits. Annual comparisons already adapt charging. Review flexible appliances separately with the owner. Savings components remain paused.
+
 ## Time-of-use schedule handoff
 
 **Schedules complete locally. Stop before the savings components.** The owner wants [a practical guide](DECISIONS.md#tariff-schedules) that helps people shortlist plans. Keep the prototype familiar and use the same example activity across plans. One development format, regional-7 / household-2, replaces the earlier dual reader. Rebuild development catalogues. No live plan migration, publication or renewal of review.
@@ -87,7 +93,7 @@ Yes reveals an optional capacity. No excludes it from native validation and form
 
 **[Open Solar and battery](http://127.0.0.1:6006/?path=/story/plan-comparison--solar-and-battery)** · Storybook builds once. Restart after edits. The owner is trying [annual, summer and winter picks with charging instructions underneath](design/eucalyptus.md#review-the-three-picks). The [shared Buy and Sell clock](design/eucalyptus.md#price-bands) restores the prototype’s price colours. Review one design decision at a time.
 
-- For the synthetic 10 kW solar and 32 kWh battery home, Balanced favours Sun Saver annually and in winter. Evening Boost leads in summer if stored solar sales are permitted. Maximise earnings changes the annual pick. Set and forget skips the sale. The price clock stays fixed. The [full fictional schedules](showcase/solar.ts) feed both the clock and worker.
+- For the synthetic 10 kW solar and 32 kWh battery home, Balanced now favours Sun Saver annually and in both seasons with a 10% reserve. Maximise earnings changes the annual pick. Set and forget skips the sale. The price clock stays fixed. The [full fictional schedules](showcase/solar.ts) feed both the clock and worker.
 - In [Winter and Disputed Timer](design/eucalyptus.md#review-the-winter-choice) there is no solar to sell. The battery-only example ties in summer and switches winter leader when the early refill stops. Disputed prices still prevent a pick. Use only supported hours. Show any specific retailer check beside the action.
 - The [story page](showcase/Comparison.svelte) switches among [prepared national results](showcase/prepare.ts). The shortlist filters the rows and leaves the overall picks visible. The [national site](site/README.md) uses the live worker and remains unchanged.
 

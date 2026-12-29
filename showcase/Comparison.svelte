@@ -183,7 +183,7 @@
       {/each}
     </p>
     <p>
-      The battery delivers {energy(row.winter.deliveredKWh)} after 5% loss each way. We keep 2 kWh in
+      The battery delivers {energy(row.winter.deliveredKWh)} after 5% loss each way. We keep 3.2 kWh in
       reserve.
     </p>
     <p>

@@ -45,14 +45,14 @@ test('Solar · annual and seasonal picks follow the routine while buy and sell r
   const picks = summary.locator('dd')
   await expect(picks).toHaveCount(3)
   await expect(picks.nth(0)).toContainText('Sun Saver −$142.54 per year')
-  await expect(picks.nth(1)).toContainText('Evening Boost −$1.99/day')
+  await expect(picks.nth(1)).toContainText('Sun Saver −$1.89/day')
   await expect(picks.nth(2)).toContainText('Sun Saver $1.10/day')
   await expect(summary.getByLabel('Charging instructions')).toContainText(
     'Charge 9.9 kWh at 11:00–15:00',
   )
   const plan = page.getByRole('article', { name: 'Evening Boost' })
   const costs = plan.getByRole('group', { name: 'Indicative costs' })
-  await expect(costs.locator('strong')).toHaveText(['−$1.99', '$1.50', '−$87.22'])
+  await expect(costs.locator('strong')).toHaveText(['−$1.86', '$1.50', '−$64.85'])
   await expect(costs.locator('small')).toHaveText(['Credit', 'Credit'])
   await expect(plan.locator('.track strong')).toHaveText(['Buy', 'Sell'])
   await expect(plan.locator('.free')).toContainText('Free 24 kWh')
