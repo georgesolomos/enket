@@ -51,6 +51,9 @@ test('Solar · annual and seasonal picks follow the routine while buy and sell r
     'Charge 9.9 kWh at 11:00–15:00',
   )
   const plan = page.getByRole('article', { name: 'Evening Boost' })
+  const costs = plan.getByRole('group', { name: 'Indicative costs' })
+  await expect(costs.locator('strong')).toHaveText(['−$1.99', '$1.50', '−$87.22'])
+  await expect(costs.locator('small')).toHaveText(['Credit', 'Credit'])
   await expect(plan.locator('.track strong')).toHaveText(['Buy', 'Sell'])
   await expect(plan.locator('.free')).toContainText('Free 24 kWh')
   await expect(plan.locator('.low')).toHaveAttribute('title', /00:00–06:00 · 22¢/)
@@ -103,7 +106,7 @@ test('Winter · changing the routine updates the pick, costs and early charge to
   await expect(summary).toContainText('Steady $5.13/day')
   await expect(summary).toContainText('A second timer puts Timed ahead.')
   await expect(summary).not.toContainText('04:00')
-  await expect(timed).toContainText('$5.23')
+  await expect(timed.getByRole('definition').nth(1)).toHaveText('$5.23')
   await expect(expand).toHaveAttribute('aria-expanded', 'true')
   // The timer is off. The listed price is unchanged.
   await expect(timed.locator('.track')).toContainText('04:00–06:00')
@@ -196,6 +199,9 @@ test('Shortlist · keep stars independent from filtering and expanding a plan', 
   if (info.project.use.hasTouch) await star.tap()
   else await star.click()
   await expect(star).toHaveAttribute('aria-pressed', 'true')
+  await expect(timed.getByText('Shortlisted', { exact: true })).toBeVisible()
+  await expect(timed.getByRole('button', { name: 'Shortlist Timed' })).toHaveCount(1)
+  await expect(steady.getByText('Shortlisted', { exact: true })).toHaveCount(0)
   await expect(timed.getByRole('button', { name: 'Timed', exact: true })).toHaveAttribute(
     'aria-expanded',
     'false',

@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  import { amount, type Row } from '../html.ts'
-  import { daily } from '../words.ts'
+  import type { Row } from '../html.ts'
+  import PlanCosts from './PlanCosts.svelte'
+  import PlanStatus from './PlanStatus.svelte'
   import type { PriceBand } from './prices.ts'
   import ShortlistStar from './ShortlistStar.svelte'
   import Timeline from './Timeline.svelte'
@@ -29,48 +30,46 @@
 <article aria-label={row.label}>
   <div class="identity">
     <ShortlistStar plan={row.label} bind:starred={() => starred, onstar} />
-    <h3>
-      <button
-        class="name"
-        type="button"
-        aria-expanded={expanded}
-        aria-controls={id}
-        onclick={() => (expanded = !expanded)}
-      >
-        {row.label}
-        <svg
-          viewBox="0 0 16 16"
-          stroke="currentColor"
-          stroke-width="2"
-          fill="none"
-          aria-hidden="true"
+    <div class="title">
+      <h3>
+        <button
+          class="name"
+          type="button"
+          aria-expanded={expanded}
+          aria-controls={id}
+          onclick={() => (expanded = !expanded)}
         >
-          <path d="m5 2 6 6-6 6" />
-        </svg>
-      </button>
-    </h3>
+          {row.label}
+          <svg
+            viewBox="0 0 16 16"
+            stroke="currentColor"
+            stroke-width="2"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path d="m5 2 6 6-6 6" />
+          </svg>
+        </button>
+      </h3>
+      <PlanStatus
+        saved={{ ...row.saved, starred }}
+        visible={row.visible}
+        switching={row.switching}
+        status={row.status}
+      />
+    </div>
   </div>
   <div class="hours">
     <Timeline {bands} />
     <p>{@render description(row)}</p>
   </div>
   {#if period === 'winter'}
-    <dl>
-      <div>
-        <dt>Summer/day</dt>
-        <dd>{row.summer ? daily(row.summer) : 'Unavailable'}</dd>
-      </div>
-      <div>
-        <dt>Winter/day</dt>
-        <dd>{row.winter ? daily(row.winter) : 'Unavailable'}</dd>
-      </div>
-      <div>
-        <dt>Per year</dt>
-        <dd>
-          {row.annualAUD.status === 'indicative' ? amount(row.annualAUD.value) : 'Unavailable'}
-        </dd>
-      </div>
-    </dl>
+    <PlanCosts
+      summer={row.summer?.netAUD ?? null}
+      winter={row.winter?.netAUD ?? null}
+      annual={row.annualAUD}
+      inTable
+    />
   {:else}
     <strong class="held">Price disputed</strong>
   {/if}
@@ -89,7 +88,7 @@
   }
   .identity {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.25rem;
     margin-left: -0.55rem;
   }
@@ -103,9 +102,11 @@
   button:hover {
     background: var(--tint);
   }
+  .title {
+    min-width: 0;
+  }
   h3 {
     font-size: 1.125rem;
-    min-width: 0;
   }
   .name {
     text-align: left;
@@ -124,21 +125,6 @@
     color: var(--secondary);
     margin: 0.4rem 0 0 var(--track-label);
   }
-  dl {
-    display: grid;
-    grid-template-columns: subgrid;
-    grid-column: 3/-1;
-    text-align: right;
-  }
-  dd {
-    font-weight: 700;
-    font-size: 1.0625rem;
-  }
-  dt {
-    font-size: 0.75rem;
-    color: var(--secondary);
-    font-weight: 600;
-  }
   .held {
     grid-column: 3/-1;
     text-align: right;
@@ -151,15 +137,6 @@
     border-radius: 0.6rem;
     font-size: 0.9375rem;
   }
-  @container (min-width:55.001rem) {
-    dt {
-      position: absolute;
-      clip-path: inset(50%);
-      height: 1px;
-      width: 1px;
-      overflow: hidden;
-    }
-  }
   @container (max-width:55rem) {
     article {
       display: flex;
@@ -171,12 +148,6 @@
     .identity {
       margin-right: auto;
     }
-    dl {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.6rem;
-      margin-left: auto;
-    }
     .hours {
       order: 1;
       width: 100%;
@@ -185,17 +156,13 @@
       order: 2;
       width: 100%;
     }
-    dd {
-      font-size: 0.9375rem;
-    }
   }
   @container (23.5rem <= width <= 55rem) {
     article {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-columns: minmax(8rem, 1fr) auto;
       row-gap: 0.35rem;
     }
-    dl,
     .held {
       grid-column: 2;
     }
@@ -210,12 +177,6 @@
     h3 {
       font-size: 0.9375rem;
       line-height: 1.2;
-    }
-    dl {
-      gap: 0.4rem;
-    }
-    dt {
-      font-size: 0.7rem;
     }
     .identity {
       gap: 0;

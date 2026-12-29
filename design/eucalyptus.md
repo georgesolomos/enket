@@ -76,7 +76,7 @@ Use comfortable space between decisions and tighter alignment within each one. P
 
 ## Component showcase
 
-Use Storybook to show reusable components and their states. Start with the [household entry controls](#household-entry-controls), [comparison controls](#comparison-controls), [search and sorting](#search-and-sorting), [routine switch](http://127.0.0.1:6006/?path=/story/components-routine-choice--balanced) or [timeline](http://127.0.0.1:6006/?path=/story/components-timeline--across-midnight). The existing comparison stories show how components work together with synthetic data. Keep page design in the site and compare its behaviour with the [original prototype](README.md#historical-prototype).
+Use Storybook to show reusable components and their states. Start with the [household entry controls](#household-entry-controls), [comparison controls](#comparison-controls), [search and sorting](#search-and-sorting), [costs and plan status](#costs-and-plan-status), [routine switch](http://127.0.0.1:6006/?path=/story/components-routine-choice--balanced) or [timeline](http://127.0.0.1:6006/?path=/story/components-timeline--across-midnight). The existing comparison stories show how components work together with synthetic data. Keep page design in the site and compare its behaviour with the [original prototype](README.md#historical-prototype).
 
 After [setup](../README.md#setup-and-checks), run `mise exec -- npm run storybook`. Open [Storybook](http://127.0.0.1:6006/) or the full-width examples below. It builds once and serves only generated files on loopback. Stop with Ctrl+C and rerun after edits. The [national preview](../site/README.md) remains at port 4173.
 
@@ -122,6 +122,20 @@ Use these controls to find a familiar offer in the comparison list. The [current
 Use `bind:value` with the [national request](../src/national/request.ts) fields `search` and `sort` respectively. The [worker matches](../src/national/access.ts) the search text against name, retailer and plan ID. It [orders results](../src/national/compare.ts) independently of the picks and chart pair. Keep edits in memory.
 
 The isolated stories use synthetic feedback. In the site, pass `result` with the original search string and the number of matching alternatives from the latest confirmed reply. Omit it while a changed request is pending. A missing result leaves the status blank. Only a confirmed zero shows the recovery hint.
+
+### Costs and plan status
+
+A summer credit can sit beside a winter cost. A household can still compare those days when an offer ends too soon to estimate a full year. Keep each period visible and explain any missing amount where the number would go.
+
+| Component | Try in Storybook | Behaviour |
+| --- | --- | --- |
+| [CostDisplay](../site/ui/CostDisplay.svelte) | [Annual cost](http://127.0.0.1:6006/?path=/story/components-cost-display--annual-cost), [summer credit](http://127.0.0.1:6006/?path=/story/components-cost-display--summer-credit), [zero](http://127.0.0.1:6006/?path=/story/components-cost-display--known-zero) or [unconfirmed credit](http://127.0.0.1:6006/?path=/story/components-cost-display--missing-credit) | Show dollars per day or per year. Mark a net credit in green with a minus sign and a text label. Reserve $0.00 for zero. Use “Under 1¢” with an explicit [cost](http://127.0.0.1:6006/?path=/story/components-cost-display--small-charge) or [credit](http://127.0.0.1:6006/?path=/story/components-cost-display--small-credit) label for smaller nonzero amounts. |
+| [PlanCosts](../site/ui/PlanCosts.svelte) | [Seasonal credit](http://127.0.0.1:6006/?path=/story/components-plan-costs--seasonal-credit), [partial year](http://127.0.0.1:6006/?path=/story/components-plan-costs--partial-year) or [missing supply charge](http://127.0.0.1:6006/?path=/story/components-plan-costs--missing-supply) | Use the worker’s summer and winter daily estimates and its separate annual estimate. Preserve each available amount. Use `inTable` only in [PlanTable](../site/ui/PlanTable.svelte), where the headings supply the visible desktop periods. |
+| [PlanStatus](../site/ui/PlanStatus.svelte) | [Current outside filters](http://127.0.0.1:6006/?path=/story/components-plan-status--current-outside-filters), [kept and shortlisted](http://127.0.0.1:6006/?path=/story/components-plan-status--kept-and-shortlisted), [for review only](http://127.0.0.1:6006/?path=/story/components-plan-status--for-review-only) or [expired review](http://127.0.0.1:6006/?path=/story/components-plan-status--review-expired) | Show the independent states of one exact version. Current plan identifies the reference. Kept version preserves it for inspection. Shortlisted reflects the star. Keep filter conflicts and review warnings visible. None of these choices establishes eligibility. |
+
+Pass `netAUD` for a seasonal day and `annualAUD` for the year. The [display helper](../site/ui/costs.ts) uses the existing [AUD formatting](../site/html.ts) and [reason text](../site/words.ts). A held amount shows its reasons. A [missing estimate](http://127.0.0.1:6006/?path=/story/components-cost-display--no-estimate) without a reason simply says “Unavailable”. Leave all comparisons and rounding for decisions to the [worker](../src/national/compare.ts).
+
+[PlanRow](../site/ui/PlanRow.svelte) takes `saved`, `visible`, `switching` and `status` from the same version. The showcase substitutes its local star state so the label follows the button. The status labels are read-only.
 
 ### Review the three picks
 

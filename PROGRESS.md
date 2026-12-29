@@ -6,6 +6,16 @@
 
 The [prototype is the UX baseline](DECISIONS.md#frontend-and-identity). Keep its layout and interactions familiar as Eucalyptus is applied. Use Storybook for components and their states. Review whole-page changes in the site alongside the prototype. The owner wants [consistent, useful expanded plan details](design/README.md#expanded-plan-details). Content and order are deferred.
 
+The owner is open to rewriting files under `site/` as needed. Continue the component library first. The [national client](site/app.ts) still powers `npm run preview`. The Svelte components reuse the worker types and formatters in [html.ts](site/html.ts) and reason text in [words.ts](site/words.ts). When migrating, separate those helpers from the HTML renderer and retain the [worker contract](ARCHITECTURE.md#national-household-contract). No production rewrite has started.
+
+## Costs and plan status
+
+Can a household recognise a winter cost, a summer credit and an unavailable annual estimate on the same plan? Run `mise exec -- npm run storybook` and try [partial year](http://127.0.0.1:6006/?path=/story/components-plan-costs--partial-year), [small credit](http://127.0.0.1:6006/?path=/story/components-cost-display--small-credit) and [current outside filters](http://127.0.0.1:6006/?path=/story/components-plan-status--current-outside-filters). The [component guide](design/eucalyptus.md#costs-and-plan-status) covers 18 new states.
+
+[PlanRow](site/ui/PlanRow.svelte) uses the new displays and read-only labels. Credits have text as well as colour. For values smaller than one cent, the Svelte components use “Under 1¢” with cost or credit to avoid the ambiguous “−< $0.01”. The national formatter is unchanged. A held estimate keeps its reasons. Saved states remain independent and a filtered reference stays identifiable. The original prototype, production site and expanded panel are unchanged.
+
+**Verified on the changes from `b44a8d8`** · Node 26.15.1, `check`, readability, coverage (1,881 passed, 99.55% lines and 96.83% branches in `src/`), production build, bundle checks, 114 showcase and 52 national site checks passed locally. [Cost tests](test/showcase/costs.test.ts) protect sub-cent direction, zero and withheld amounts. The 36 new [browser cases](test/showcase/costs.spec.ts) exercise the rendered labels, reasons, combinations, axe, 320 px and doubled and fallback type. [Comparison checks](test/showcase/comparison.spec.ts) cover worker estimates and local stars in the same rows. Inspected desktop and phone examples and a starred row. No physical phone, participant testing, private replays, hosted CI or deployment.
+
 ## Search and sorting
 
 Can a household find a familiar plan and put the cheapest winter options first? Run `mise exec -- npm run storybook` and try [plan search](http://127.0.0.1:6006/?path=/story/components-plan-search--no-matches) and [plan sort](http://127.0.0.1:6006/?path=/story/components-plan-sort--winter-cost). The [component guide](design/eucalyptus.md#search-and-sorting) covers ten new states. Start with empty search and Retailer A–Z. Escape and Clear search return focus to the field. Editing hides feedback that belongs to another query.
@@ -65,10 +75,10 @@ Run `mise exec -- npm run preview` and open [the loopback site](http://127.0.0.1
 
 ## Next steps
 
-**[Eucalyptus component library](ROADMAP.md#eucalyptus-before-private-preview)** · The next proposed group is cost displays and plan status labels. Can a household tell whether a figure is a cost, a credit, a known zero or an estimate we can’t provide?
+**[Eucalyptus component library](ROADMAP.md#eucalyptus-before-private-preview)** · The next proposed group is the price legend and shared time axis. Can a household read when buying is cheap and selling pays more, without mistaking an unpriced period for a free one?
 
-1. Check owner feedback first. Compare [prototype rows](design/household.html) with [national amounts](site/html.ts), [plan states](site/rows.ts) and [Svelte rows](site/ui/PlanRow.svelte). Reuse existing formatting. Keep units and periods explicit. Preserve uncertainty and the distinction between a star, a retained version and a pin.
-2. Show isolated states in Storybook alongside the [comparison controls](design/eucalyptus.md#comparison-controls). Check narrow and enlarged layouts, fallback fonts, accessible text, existing comparison examples and production isolation per [Testing](TESTING.md#running-the-checks). No private files needed.
-3. Preserve the prototype. Keep whole-page design and the [expanded plan panel](design/README.md#expanded-plan-details) separate. Leave the production site, worker, tariff rules and selection unchanged. Stop before P12c, deployment or push.
+1. Check owner feedback first. Compare the [prototype](design/household.html) with the existing legend in [Comparison](showcase/Comparison.svelte), axis in [PlanTable](site/ui/PlanTable.svelte) and [Timeline](site/ui/Timeline.svelte). Reuse the [price bands](design/eucalyptus.md#price-bands) and their labels.
+2. Extract reusable Svelte components and show isolated states for Buy, Buy and Sell, gaps and disputed hours in Storybook. Verify alignment from midnight to midnight, exact text alternatives, narrow and enlarged layouts, fallback fonts, existing comparison examples and production isolation per [Testing](TESTING.md#running-the-checks). No private files needed.
+3. Preserve the original prototype, production site, tariff rules and worker. Keep whole-page design and [expanded plan details](design/README.md#expanded-plan-details) separate. Stop before P12c, deployment or push.
 
-> Continue the Eucalyptus component library with reusable cost displays and plan status labels based on the prototype and national behaviour. Show individual states in Storybook, verify accessibility and production isolation, and commit locally with the handover. Stop before whole-page work, expanded plan details or P12c. No deployment or push.
+> Continue the Eucalyptus component library with a reusable price legend and shared time axis based on the prototype and existing Svelte timeline. Show individual states in Storybook, verify accessibility, alignment and production isolation, and commit locally with the handover. Stop before whole-page work, expanded plan details or P12c. No deployment or push.
