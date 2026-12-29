@@ -25,7 +25,7 @@ function validationError(args) {
   }
 }
 
-async function regionalChecks({ manifest, files }, visits) {
+async function regionalChecks({ manifest, files }, visits, routing) {
   const rejected = []
   for (const [index, raw] of [
     [manifest, files.Ausgrid + ' '],
@@ -41,17 +41,41 @@ async function regionalChecks({ manifest, files }, visits) {
   for (const [name, raw] of Object.entries(files)) loaded.set(name, await openRegion(manifest, raw))
   return {
     rejected,
-    split: resolveRegion(manifest, '2250'),
+    split: resolveRegion(manifest, routing.postcode),
     visits: visits.map((visit) => {
-      const choice = visit.home.postcode === '2250' ? 'Ausgrid' : undefined
+      const choice = visit.home.postcode === routing.postcode ? routing.choice : undefined
       const route = resolveRegion(manifest, visit.home.postcode, choice)
       return JSON.stringify(loaded.get(route.distributor)(visit, choice))
     }),
   }
 }
+
+async function refreshChecks(steps, routing) {
+  const results = []
+  let active
+  for (const { manifest, raw, query } of steps) {
+    let error = null
+    try {
+      active = { manifest, compare: await openRegion(manifest, raw) }
+    } catch (failure) {
+      error = failure.name
+    }
+    results.push({
+      error,
+      split: resolveRegion(active.manifest, query.home.postcode),
+      neighbour: resolveRegion(active.manifest, query.home.postcode, routing.neighbour),
+      location: resolveRegion(active.manifest, routing.extra),
+      result: active.compare(query, routing.choice),
+    })
+  }
+  return results
+}
+
 self.onmessage = async ({
   data: {
     regional,
+    refresh,
+    routing,
     visits,
     fixtures,
     regionalDays,
@@ -69,7 +93,8 @@ self.onmessage = async ({
   },
 }) =>
   self.postMessage({
-    regionalResults: await regionalChecks(regional, visits),
+    refreshResults: await refreshChecks(refresh, routing),
+    regionalResults: await regionalChecks(regional, visits, routing),
     timers: regionalDays.map((args) => regionalDay(...args)),
     diversions: diversionCases.map((args) => juneDiversion(...args)),
     surplus: surplusCases.map((args) => surplusKWh(...args)),

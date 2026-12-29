@@ -98,6 +98,19 @@ The SA family adapters, controlled circuits, reviewed filters, action labels, re
 
 The loader hashes file text before parsing. It checks [supported evidence shapes](src/home/regional-review.ts) and recomputes each exact postcode key using the same [canonical JSON](src/canonical.ts) as ingestion. It checks the SA envelope against the inner observation, postcode and canonical catalogue ID. Direct `compareHome` still accepts the trusted pilot under its own schema. The [dated comparison](src/home/dated-region.ts) combines exact scoped facts with the same selection functions and no recurring candidates. The browser test supplies a synthetic secure origin entirely from memory for Web Crypto and switches offline before sending cases. No public release, service or cache has been deployed.
 
+### Remaining worker dependencies
+
+At `dd91ac2`, the [dated regional workflow](test/regional-refresh.mjs) can add and withdraw familiar reviews without a rebuild. The separate `home-39` pilot still depends on exact membership in worker code. Searching the minified [engine bundle](test/bundle.ts) for full EME plan IDs and tracing them to source found the following. These counts describe code dependencies, independent of study populations.
+
+| Worker source | Distinct IDs | What a review protects |
+| --- | ---: | --- |
+| [Daily revisions](src/home/daily.ts) | 45 | Circuit, clock, allowance, excess, eligibility checks and standing or market treatment |
+| [Access](src/home/access.ts) | 11 | Flow equipment, enrolment and dated sale restrictions, with some IDs shared across purposes |
+| [Catalogue](src/home/catalogue.ts) | 26 | Dodo, AGL and Origin revisions, Radian, EASYEV, ENGIE timers, linked sales and subscriptions |
+| [Eligibility](src/eligibility.ts) | 1 | Solar Savers inverter and feed-in checks in the separate scenario path |
+
+The pilot also fixes postcode 5000, its network, family-specific terms and the supplementary quote contract. Removing these guards could give an unreviewed circuit or new revision the earlier allowance. A trusted outer digest alone cannot replace the [independent daily checks](src/home/daily.test.ts). Full P11a acceptance remains open for SA. Start with a familiar daily addition and withdrawal through the regional loader. Preserve the direct pilot API and reject mismatched evidence before granting any held benefit. Treat the scenario dependency separately from household membership.
+
 ## Trace simulation and private files
 
 [compareScenario](src/comparison/README.md#evidence-and-one-scenario) follows one policy. [compareScenarios](src/comparison/README.md#matched-scenarios) compares matched studies. Keep [decision time, scenario calendar and weather provenance](src/comparison/README.md#three-times) separate. [Opportunity bounds](src/opportunities/README.md) describe potential, [dispatch](src/dispatch/README.md) produces physical flows and [billing](src/billing/README.md) settles the meter trace independently.

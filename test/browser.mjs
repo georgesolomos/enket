@@ -4,6 +4,7 @@ import { regionalDay } from '../src/home/regional-day.ts'
 // Integration check for the shared engine and separate research exercises.
 import assert from 'node:assert/strict'
 import { launchTestBrowser } from './chromium.mjs'
+import { refreshCases, checkRefresh } from './regional-refresh.mjs'
 import { browserBundle } from './bundle.ts'
 import { candidates, input } from '../examples/comparison.ts'
 import { study } from '../examples/scenarios.ts'
@@ -667,6 +668,7 @@ const expectedRegions = await Promise.all(
     return JSON.stringify(compare(visit, choice))
   }),
 )
+const refresh = await refreshCases()
 const worker = await browserBundle('test/worker.mjs')
 const browser = await launchTestBrowser()
 try {
@@ -680,6 +682,7 @@ try {
   await page.goto('https://enket.invalid/')
   await page.context().setOffline(true)
   const {
+    refreshResults,
     regionalResults,
     results,
     windows,
@@ -705,6 +708,8 @@ try {
       }),
     {
       source: worker.text,
+      refresh,
+      routing: { postcode: '2250', choice: 'Ausgrid', neighbour: 'Endeavour', extra: '9999' },
       regional,
       visits,
       regionalDays,
@@ -722,6 +727,7 @@ try {
       surplusCases,
     },
   )
+  await checkRefresh(refresh, refreshResults)
   assert.deepEqual(regionalResults, {
     visits: expectedRegions,
     rejected: ['Error', 'ZodError'],
@@ -779,7 +785,7 @@ try {
     assert.deepEqual(replay, snapshot)
   }
   console.log(
-    `Node and Chromium worker matched ${homeCases.length} household comparisons, ${visits.length} regional visits, ${regionalDays.length} regional timers, ${middayCases.length} midday charging examples, ${pairCases.length} June pairs, ${solarSharerCases.length} Solar Sharer checks, ${surplusCases.length} surplus comparisons, ${diversionCases.length} solar diversions,` +
+    `Node and Chromium worker matched ${homeCases.length} household comparisons, ${visits.length} regional visits, ${refresh.length} offline refresh steps, ${regionalDays.length} regional timers, ${middayCases.length} midday charging examples, ${pairCases.length} June pairs, ${solarSharerCases.length} Solar Sharer checks, ${surplusCases.length} surplus comparisons, ${diversionCases.length} solar diversions,` +
       ' daily block dispatch and settlement, conditional windows, report replay, CSV, both Adelaide DST transitions and ±0.5 cent ties.',
   )
 } finally {

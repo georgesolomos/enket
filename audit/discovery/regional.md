@@ -30,7 +30,7 @@ All prices above are source decimals. Neither zero credit confirms the solar agr
 
 ## Local performance
 
-Run `mise exec -- node test/region-benchmark.ts` in a fresh process. One Apple M1 Pro run with Node 26.15.1 used the 92 portable Adelaide revisions without a correction or quote. Other rows use the [dated selections](../../src/ingest/regional-reviews.ts). A 941-byte test manifest selects the files. The minified shared engine including its review data measured 613,348 bytes (142,905 gzip).
+Run `mise exec -- node test/region-benchmark.ts` in a fresh process. The original P9 Apple M1 Pro run with Node 26.15.1 used the 92 portable Adelaide revisions without a correction or quote. Other rows use the [dated selections](../../src/ingest/regional-reviews.ts). A 941-byte test manifest selects the files. The minified shared engine including its review data measured 613,348 bytes (142,905 gzip).
 
 | File | Bytes / gzip | Result bytes | Parse ms | Open ms | Compare ms | Result echo ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -41,4 +41,19 @@ Run `mise exec -- node test/region-benchmark.ts` in a fresh process. One Apple M
 
 Nearest-rank p50 of 30 after five warm-ups. Open includes hashing, parsing and validation. Repeated comparisons alternate 10 and 5 kW solar, 32 kWh usable storage. SA still validates the pilot on each edit. Result bytes are UTF-8 JSON for the first visit. Echo measures the whole object round trip through a Node worker without calculation. A request alone took 0.020 ms. These timings overlap and cannot be summed into page latency.
 
-Keep the verified file resident in the worker. The dated files transfer only keys, so their size says little about a future release containing the reviewed facts. SA spends much more time calculating than parsing. Before optimising, measure cold delivery, memory, large results and message copying on desktop and phone with real release data in P11.
+Keep the verified file resident in the worker. The P9 dated files transferred only keys. See the [P11a comparison](#p11a-local-release-comparison) for files containing the reviewed facts. SA spends much more time calculating than parsing. Before optimising, measure cold delivery, memory, large results and message copying on desktop and phone with real release data in P11.
+
+## P11a local release comparison
+
+On 29 December 2026 the [benchmark](../../test/region-benchmark.ts) ran in fresh processes on the same M1 Pro and Node 26.15.1, first at `77b5572` and then with the `dd91ac2` engine. The inputs and sampling method above stayed fixed. The 941-byte compact manifest includes the SA pilot. The [dated-only disk build](../../src/home/README.md#build-the-local-sample) omits SA and writes a formatted manifest.
+
+| Network | File bytes before → after | Gzip before → after | First result bytes, both | Parse ms | Open ms | Edit ms | Result echo ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ausgrid | 430 → 2,390 | 306 → 969 | 8,413 | 0.001 → 0.006 | 0.043 → 0.191 | 1.276 → 1.367 | 0.116 → 0.126 |
+| AusNet | 318 → 2,388 | 249 → 1,030 | 7,126 | 0.001 → 0.005 | 0.031 → 0.150 | 0.909 → 0.856 | 0.096 → 0.109 |
+| Energex | 229 → 1,104 | 189 → 667 | 4,688 | 0.001 → 0.003 | 0.030 → 0.109 | 0.577 → 0.566 | 0.074 → 0.080 |
+| SA Power Networks | 78,545 → 78,545 | 9,597 → 9,596 | 364,255 | 0.172 → 0.182 | 4.010 → 5.232 | 43.826 → 44.272 | 3.239 → 3.259 |
+
+Request echo was 0.023 → 0.016 ms. The minified shared engine went from 613,348 to 613,768 bytes, or 142,905 to 142,554 gzip. The [bundle checks](../../test/integration/engine/boundary.test.ts) exclude the dated pins and shared postcode. Strict validation adds code. Dated files now carry their own facts. Opening checks each key or recomputes the SA catalogue ID. Offline edits reuse the opened file. These are local observations with run-to-run variation. National, phone and cold delivery measurements remain open.
+
+**Household results** · Separately, the [integration pilot](../../test/integration/home/regions.test.ts) included the correction and quote. We compared canonical inner results for the four ownership combinations at 5000, 2000, 2250 (Ausgrid), 3075 and 4000 at `2026-12-29T00:00:00Z`. For the home with both systems we also pinned, starred and looked up each active archive revision in turn (92 SA and seven other postcode keys). All 119 matched byte for byte. The outer schema changed from `regional-1` to `regional-2`, so every file digest changed, including SA. Rules, dates and exact household keys stayed the same. This exercise used existing evidence with no new tariff review.

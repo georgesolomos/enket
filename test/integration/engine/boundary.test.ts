@@ -1,7 +1,20 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import * as engine from '../../../src/engine.ts'
+import { regionalReviews } from '../../../src/ingest/regional-reviews.ts'
+import { synthetic } from '../../fixtures/regions.ts'
 import { browserBundle } from '../../bundle.ts'
+
+async function checkBundle(entry: Parameters<typeof browserBundle>[0]) {
+  const { text } = await browserBundle(entry)
+  for (const review of [...regionalReviews, synthetic]) {
+    assert.ok(!text.includes(review.planId))
+    assert.ok(!text.includes(review.sha256))
+  }
+  // The shared postcode must arrive by message, including its unserved neighbour.
+  assert.ok(!text.includes('"2250"'))
+  assert.ok(!text.includes('"Endeavour"'))
+}
 
 describe('Browser entry points', () => {
   it('the shared engine entry point keeps the supported browser surface explicit', async () => {
@@ -19,10 +32,10 @@ describe('Browser entry points', () => {
       'resolveRegion',
       'summaryCSV',
     ])
-    await browserBundle('src/engine.ts')
+    await checkBundle('src/engine.ts')
   })
 
   it('the parity worker bundles without private adapters, fixtures or archive data', async () => {
-    await browserBundle('test/worker.mjs')
+    await checkBundle('test/worker.mjs')
   })
 })
