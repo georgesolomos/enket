@@ -18,14 +18,14 @@ worker.postMessage({ staticVisit: { query, refresh: true } })
 
 1. **Resolve the route.** Handle [failure](#what-happens-if-an-update-stalls) first. Otherwise read `route`, `freshness`, `attribution` and `coverage` even if `result` is null. For `choose-network` show every candidate and repeat the refresh with the household’s exact `choice`. A town condition needs explicit confirmation, even for a single distributor. Clear a mismatched choice. A gap in the catalogue says nothing about how many plans the retailer sells.
 2. **Find the offer.** For a loaded result let `c = result.comparison`. Follow `c.comparison.displayKeys` into `c.versions[key]`. Read `result.sources[key]` for that revision’s age. Use `query.lookup` with the full `planId` and optional `endpoint` to get active keys in `c.lookup`. Resend the exact `current`, `starredKeys` and `keptKeys` on edits. A name cannot restore a missing key.
-3. **Explain the action.** Read the row’s `kind`, `status` and [timeline](#when-can-i-act) alongside [access checks](access.ts). Inspect `annualAUD.status` before showing money. For `held` explain `reasons` and show any independent quantities. Only `indicative` supplies a `value`. A zero flow or price is a result in its own right.
+3. **Explain the action.** Read the row’s `kind`, `status` and [timeline](#when-can-i-act) alongside [access checks](access.ts). Inspect `annualAUD.status` before showing a yearly amount. For `held` explain `reasons` and show any independent quantities. Only `indicative` supplies a `value`. A zero flow or price is a result in its own right.
 4. **Recalculate locally.** Keep the same worker and confirmed choice. Send the complete [query](request.ts) with `refresh: false`. A change of postcode may require another network file. Only a refresh may download it.
 
 ### Why can I see a timer or daily price but no yearly saving?
 
 | Example | What survives | Why the year is held |
 | --- | --- | --- |
-| [3062, AusNet, battery only](../../test/helpers/australian-journeys.ts) | The June [timer](timer.ts) gives 3.9 kWh of useful input at 11–14 local. | `conflicting-price` leaves `charging.conditional` null. The day is `physical-only`. Even a priced timer would still be a `dated-example`. |
+| [3062, AusNet, battery only](../../test/helpers/australian-journeys.ts) | After network confirmation, `datedExamples.june` gives 3.9 kWh of useful input at 11:00–14:00 local. | [timerDay](timer.ts) returns `physical-only` with `conflicting-price` and a null `charging.conditional`. Even a priced timer would still be a `dated-example`. |
 | [SHORT](compare.test.ts) | A supported winter day sorts first. | The offer ends on 1 January 2027. [Recurring costs](recurring.ts) return `offer-end`. The plan cannot win even the winter pick because picks require a comparable year. |
 | [Expired review](compare.ts) | The active revision and its checks remain visible. | `review-inactive` removes the timeline and the example. A new download alone cannot renew a review. |
 
@@ -33,7 +33,13 @@ worker.postMessage({ staticVisit: { query, refresh: true } })
 
 Use a boolean for `refresh` and either a distributor name or an exact `{ distributor, confirmArea }` answer for `choice`. The worker validates the entire message before downloading. Invalid edits fail even on an unavailable route or a clock behind generation. A valid visit can still return a route or clock warning with a null result.
 
-Use one active visit per worker. A newer visit cancels an unfinished refresh, including when an offline edit arrives. Superseded visits have no reply. The only failure reply is `{ failed: true }`. It can indicate invalid input, a download failure or a comparison error. After a failed visit, submit a valid request with `refresh: false` to inspect the last compatible pair. It exists only in that worker's memory. If no compatible file has loaded, show the gap or initial failure. After a new prompt the [session](snapshot.ts) can fall back to the whole previous pair only when both routes agree on the distributor and town condition. A verified loss of coverage clears that fallback. The [saved-plan replay](../../test/helpers/portability.ts) checks a failed refresh, offline edit and subsequent withdrawal.
+Use one active visit per worker. A newer visit cancels an unfinished refresh, including when an offline edit arrives. Superseded visits have no reply. The only failure reply is `{ failed: true }`. It can indicate invalid input, a download failure or a comparison error. After a failed visit, submit a valid request with `refresh: false` to inspect the last compatible pair. It exists only in that worker's memory. If no compatible file has loaded, show the gap or initial failure. After a new prompt the [session](snapshot.ts) can fall back to the whole previous pair only when both routes agree on the distributor and town condition. A verified loss of coverage clears that fallback.
+
+**Trace a saved plan.** The [portability test](../../test/integration/home/portability.test.ts) runs [this sequence](../../test/helpers/portability.ts) through the same session as the worker.
+
+1. A reviewed addition saves $40.15 a year in this example. A rehashed replacement fails review.
+2. Retry offline with the added key pinned and starred. Setting the export limit to zero changes the flows. The pin remains the annual pick in this fixture.
+3. A later verified withdrawal changes `reference.reasons` to `['withdrawn']` and the retained star’s status to `withdrawn`. [Selection](compare.ts) keeps the old key unavailable. Never assign it to the next pick.
 
 The [static session](../static.ts) allows 15 seconds for the whole refresh, 4 KiB for the pointer and 4 MiB per snapshot or regional file. It checks declared lengths and counts streamed bytes after HTTP decoding, including when a length is absent. These provisional limits allow headroom above [measured samples](../../audit/regional/browser.md#bytes). They are local safeguards pending hosted tests.
 

@@ -22,7 +22,7 @@ mise exec -- npm ci
 mise exec -- npm run check
 ```
 
-With a compatible Node and npm on your path you can omit mise. If mise selects an older Node 26, run `mise upgrade node`. The standard check needs no private archive or browser. For [browser and coverage checks](TESTING.md#running-the-checks), install the matching Chromium shell after `npm ci`.
+With a compatible Node and npm on your path you can omit mise. If mise selects an older Node 26, run `mise upgrade node`. The standard check needs no private archive or browser. Coverage also runs in Node. For [browser checks](TESTING.md#running-the-checks), install the matching Chromium shell after `npm ci`.
 
 ```sh
 mise exec -- node_modules/.bin/playwright-core install chromium --only-shell

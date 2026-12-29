@@ -17,34 +17,21 @@ Both private national builds and [all 18 network measures](audit/national/editio
 
 The [audit guide](audit/README.md) separates historical evidence. [Architecture](ARCHITECTURE.md) traces the national worker.
 
-**Editor fix from `caa90ac`** · The [root TypeScript project](tsconfig.json) includes tests so Node assertions narrow held and indicative results correctly. Both compiler projects retain the same options and file lists. TypeScript 7.1.2 reproduced the crossover diagnostics before the fix and reported no errors or warnings across all 365 tracked TypeScript files afterwards. Node 26 check and coverage passed all 1,865 tests. No calculation changes.
+**Editor fix `8d2b2ce` from `caa90ac`** · The [root TypeScript project](tsconfig.json) includes tests so Node assertions narrow held and indicative results correctly. Both compiler projects retain the same options and file lists. TypeScript 7.1.2 reproduced the crossover diagnostics before the fix and reported no errors or warnings across all 365 tracked TypeScript files afterwards. Node 26 check and coverage passed all 1,865 tests. No calculation changes.
 
-**Documentation pass from `c2f88cb`** · No implementation changes or private replays.
+**Documentation consolidation from `c2f88cb`** · [README](README.md#first-comparison) now leads to the export reversal, unpriced timer, saved plan recovery and changed credit review. The [journey inventory](test/plan-comparison.md) separates page, corrected pilot and national expectations. All four traces and local links checked. The historical and national [release stores](review/README.md#monthly-catalogue-pass) remain separate.
 
-1. Separated national requests and held results from the pilot and regional-5. Both pilot snippets, 1,268 focused Node 26 tests and repository links passed.
-
-2. Separated owner choices from the four journeys and mapped all 34 scenario calls. Node 26 test:plan-comparison and test:prototype passed with local Chromium. The hypothetical credit changed the solar-only choice and preserved the winter reversal. A concurrent package.json edit is outside this assignment.
-
-3. Organised portable and private checks by purpose. Preserved the editor guidance from `8d2b2ce`. On `caa90ac` the 1,865 portable Node tests, Chromium worker parity and 119 historical outputs passed. Both synthetic reset digests and the historical sample manifest repeated in temporary storage. No real approval, activation or archive work.
-
-4. Shortened the README, moved benchmark, dispatch and source examples to their guides and retained unfinished criteria and both $50 decisions. Clean `3661320` passed offline install and npm run check. The walkthrough, eight portable examples, bench and link checks passed.
+- Clean `3661320` passed offline install and `npm run check`. With the same source at `fef0373`, 327 focused tests and all 1,865 coverage tests passed on Node 26.15.1 (99.54% lines, 96.86% branches). The earlier P12a figures above belong to their own run.
+- During this pass Chromium matched the worker and both prototype scripts passed. Both pilot snippets, eight portable examples, the benchmark, the historical 119-result checksum and repeated synthetic builds passed. No private replay, physical phone, live review or release in this pass.
+- An unrelated unstaged `package.json` change to `allowScripts` remains outside these commits.
 
 ## Next steps
 
-**Documentation consolidation only. Stop before [P12b](ROADMAP.md#p12b-production-frontend).** A contributor should be able to trace why a household would change a charging routine, why a saving is withheld and which test protects that decision. Make the current national path easy to find without losing the evidence behind earlier behaviour.
+**[P12b only · Production frontend](ROADMAP.md#p12b-production-frontend), in a fresh assignment.** Can I privately choose a routine on my phone, see what would change it and recognise a price or action I still need to confirm?
 
-### Start here
+1. Start with [the worker contract](src/national/README.md#make-a-first-visit), [first visit](design/README.md#first-visit), [four journeys](test/plan-comparison.md#four-household-acceptance-cases) and [remaining frontend findings](audit/findings.md#remaining-work-for-p12b). Map [the other scenarios](test/plan-comparison.md#other-scenario-groups) to national checks or intentional changes before retiring prototype behaviour. Start strict TypeScript and isolated desktop and phone Playwright checks with the first journey. Handle correlation, safe errors and [recovery](TESTING.md#worker-recovery) before concurrent use.
+2. Build the accessible separate site around the national worker. Cover the three answers, routing, side-by-side routines, settings and edits, permissions, uncertain prices, close comparisons, search, pins, shortlists, filters, discounts and versioned local files. Recalculate locally. Test privacy from first load through failures, redirects, offline edits and imports.
+3. Replace historical checks with independent national expectations. Remove the runnable prototype, duplicate calculations, curation and superseded checks. Update CI, entry points and guides. Demonstrate an isolated deliberate failure and clean independent, parallel and CI runs. Verify all four journeys, accessibility, privacy, bundle boundaries and [required replays](TESTING.md#running-the-checks).
+4. Keep raw evidence private. Preserve ignored `audit/raw/discovery/`, `.enket/p8a3/`, `.enket/p10-workload/`, `.enket/p11c/`, `.enket/p11f/` and `.enket/p11g/targets.json` for [private checks](TESTING.md#private-replays). Keep [retailer settlement paused](DECISIONS.md#modelling-scope) and exclude new real selections, P12c, deployment and push.
 
-Start at [README](README.md) and verify all four paths before restoring the handover. Keep the [architecture walkthrough](ARCHITECTURE.md#trace-a-comparison) as the style reference and follow [document ownership](AGENTS.md#where-to-read-and-what-to-maintain).
-
-### Remaining milestones
-
-5. **Read it as a new contributor.** Start at README and trace an export-limit reversal, an unpriced timer, a saved plan after failed refresh and a changed offer awaiting review. Check the path from question to code, test and remaining uncertainty in each case. Report the before and after size, material moves, unresolved conflicts and checks actually run. Replace this temporary plan with the next P12b handover using `git show c1bec70:PROGRESS.md` for the original assignment. Update its links and retain the [four journeys](test/plan-comparison.md#four-household-acceptance-cases), [frontend findings](audit/findings.md#remaining-work-for-p12b), release holds, remediation schedule and [private dependencies](TESTING.md#private-replays). Stop there.
-
-### Verification and limits
-
-At each milestone check claims against code and test expectations, resolve repository-wide local Markdown links and anchors, search for obsolete paths, run `git diff --check` and review the whole change. Follow [documentation checks](TESTING.md#running-the-checks). Exercise revised portable examples with Node 26 via `mise exec --`. Record skipped checks separately from earlier results. Update this checkpoint and commit each milestone locally before continuing.
-
-Keep edits to documentation. Treat the consolidated audit and architecture as references, repairing links where necessary. Preserve [open findings](audit/findings.md), source identities, review dates, original study populations and both [yearly cost decisions](DECISIONS.md#approximate-yearly-costs). Leave code, executable tests, CI, generated files, reviewer prompt and schema, prototype assets and private archives untouched. Preserve any anchors these files reference. No archive is required for this pass. Do not collect, approve, publish, change owner commitments or phase scope, implement P12b, deploy or push.
-
-> Complete the remaining documentation milestones in PROGRESS.md. Verify and commit each with its checkpoint. Restore the P12b handover and stop before implementation. No deployment or push.
+> Complete Enket P12b through the ROADMAP.md exit criteria. Start from PROGRESS.md and the national worker. Build and verify the four accessible private journeys, replace the prototype and update CI and guides. Preserve evidence, release holds and the remediation schedule. Verify and commit each milestone locally with its handover. Stop before P12c. No deployment or push.

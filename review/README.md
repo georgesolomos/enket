@@ -115,7 +115,7 @@ Inspect `approval.original`, the proposal, cited evidence and approved value bes
 
 ### When a credit changes
 
-Trace the [Free 4 conflict test](../test/integration/ingest/managed.test.ts) through [managedBuild](../src/ingest/managed.ts) to [credit resolution](../src/ingest/credits.ts).
+In the [Free 4 test](../test/integration/ingest/managed.test.ts), changing only `lastUpdated` to `2026-12-04T00:00:00Z` makes [managedBuild](../src/ingest/managed.ts) report `new-revision` for the previous selection. Its catalogue is null. Selecting the new revision returns the listed basis. [Credit resolution](../src/ingest/credits.ts) needs a fresh approval to apply a correction. Recheck [the evidence and scope](../DECISIONS.md#evidence-and-corrections) before relying on the credit.
 
 | Latest observation | Decision for the household |
 | --- | --- |

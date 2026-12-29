@@ -188,7 +188,7 @@ Pass two distinct exact keys in `exportPair` or let `crossovers.pair` take the f
 | [Start heating at 11](#dodo-solar-sharer) | Noon protection leaves an earlier paid hour | [Dodo](../../audit/sapn/solar-sharer.md#worked-dodo-solar-sharer-revisions) | [Circuit split](../../test/integration/home/dodo.test.ts) |
 | [Stay on flat rates](#agl-standing-offer) | Equal blocks remove the need for prior usage | [AGL](../ingest/agl-standing.ts) | [Future X comparison](../../test/integration/home/agl-standing.test.ts) |
 
-## Flow Power
+### Flow Power
 
 [Standing FP11199353SRE1@EME](../../audit/sapn/daily.md#flow-power-standing-offer) explicitly includes charging in the daily 24 kWh. A changed review removes that statement and holds the split. The [market fixtures](../../test/fixtures/offers/flow.ts) below leave adjusted purchases unresolved.
 
@@ -205,7 +205,7 @@ Pass two distinct exact keys in `exportPair` or let `crossovers.pair` take the f
 - **Capacity.** [After reserve and home use](adjusted.ts), (32 − 2) × 0.95 − 12 = 16.5 kWh remains. The 18–21 sale shares two inverter hours with the house. Deduct diverted solar from direct exports. Never sell a grid refill. Balanced offers half. Set and forget or `storedSales: 'decline'` leaves physical room only.
 - **Free imports.** Count house use first against both 4Free limits at 11–15. Apply 8 kWh each hour without carry and 32 kWh daily. [Tests](adjusted.test.ts) vary each cap beyond the normal 6 kW connection. Missing evidence holds a used window. `none` records verified absence.
 
-### Flow sale comparisons
+#### Flow sale comparisons
 
 **Do earlier exports change the value of keeping another kWh?** Yes. With 14.5 kWh already exported in the 5:30–9:30 pm window, only the next 0.5 kWh earns the premium. Compare selling one spare solar kWh for zero at 4 pm with exporting 0.9025 kWh after storage at 8:30 pm. Assume eligibility and room above reserve for this example only.
 
@@ -219,7 +219,7 @@ Read `datedExamples.january.cases` and `.june.cases` for the [eight exact refere
 
 All eight are `comparisonOnly`. Keep the [P7 screen](flow-sale.ts) (five Type 0 and three market exposure exclusions) separate from household eligibility. Happy Hour and EV are closed. Plus assumes enrolment by 31 December 2026. The 4Free limits fund no sale. Check two-way tariffs, direct debit, EV access and export rights. [Full review](../ingest/flow-sale.ts) and [tests](../../test/integration/home/flow-sale.test.ts) cover tier order, veto and expiry.
 
-## Standard ZEROHERO
+### Standard ZEROHERO
 
 [Both circuits](../ingest/zerohero.ts) require solar, a battery and a smart meter. Missing equipment excludes flows and prices. The [sign-up checkbox](../../audit/sapn/README.md#zerohero) still allows self-scheduling. VPP connection needs separate inverter details. `vpp` and `retailerControl` default to `ask`. Even `allow` grants no permission. Exclude event payments. Set these assumptions under `zerohero`.
 
@@ -233,7 +233,7 @@ The [monthly example](day.ts) buys the 11 am heating shortfall at 45¢ before up
 
 **What changes the result?** At 10 kW and 32 kWh, Balanced offers 8.25 kWh of stored solar on a summer day. Indicative daily cost is $2.035 supply − $0.825 export credit − $0.85 reward = **$0.36**. With only the base credit it becomes $1.02. With the incentive but no reward it becomes $1.21. Maximise earnings sells 16.5 kWh for $1.53 with the incentive. [Independent tests](../../test/integration/home/zerohero.test.ts) also check the 4.4 kW Balanced reference at about $648/year for the [payment example](../../design/README.md#payment-discounts). No annual ranking or permission follows from these examples.
 
-## FOUR4FREE
+### FOUR4FREE
 
 **Does paying on time change the choice?** In the [portable comparison](../../test/integration/home/four4free.test.ts), a 4.4 kW solar home with 32 kWh usable and Balanced pays an indicative **$648.34/year on standard ZEROHERO**. Both plans use the same equipment, usage and weather. These examples use the general versions.
 
@@ -252,7 +252,7 @@ The winter refill covers remaining household needs. Summer supplies 615.282715 k
 
 **What the exports assume.** From 4–11 pm the listed prices are 10¢ then 6¢ on the general version, or 8¢ then 5¢ with controlled load. The [private projection](../ingest/four4free.ts) retains the yearly period and the 11 pm–midnight zero band. A daily reset after the first 30 kWh needs matching wording and an explicit tier interpretation. Extending zero to daytime separately needs the all-other-hours clause. Verify both assumptions and stored-solar rights. The 6–9 pm example cannot reach the tail, so the tests also price 29,999, 30,000 and 30,001 Wh directly against each projected schedule.
 
-## SolarMax
+### SolarMax
 
 **Which timer should I set?** The [selected Adelaide revision](../../test/fixtures/offers/solarmax.ts) lists fixed AEST. The [plan terms](../../audit/sapn/README.md#solarmax) describe a local default with exceptions. Confirm which takes precedence. Pass `solarMaxClock: 'LOCAL'` (the prototype default) or `'AEST'` to [compareHome](compare.ts). Each run keeps one SolarMax row with the same key, unresolved clock precedence and the assumed timer in Adelaide time. Other plans keep their own hours.
 
@@ -270,7 +270,7 @@ The winter refill covers remaining household needs. Summer supplies 615.282715 k
 
 **Conditions to check.** The [private projection](../ingest/solarmax.ts) verifies the all-week schedule and absolute feed-in dates. Assume contract-midnight resets and the first 50 kWh shared between the home and charging at zero, then 31.97¢ before uplift. Assume successive evening tiers of 15¢ for 30 kWh then 5¢, with 5¢ outside. The example connection and inverter cannot reach either tail. The portable tests cross each limit by one Wh. Without a tier interpretation, hold dependent sales and retain the independent direct rate. Check smart metering, general supply without controlled load, overnight access, tax basis, solar agreement, stored-solar rights and benefit interactions. No scenario grants permission.
 
-## Dodo Solar Sharer
+### Dodo Solar Sharer
 
 **When can I start heating?** Both [Adelaide standing offers](../../test/fixtures/offers/dodo.ts) start the zero rate at noon local time. A battery-only home using 4.7 kW for heating from 11 am to 3 pm has 1.3 kW left on its 6 kW connection. The [winter comparison](../../test/integration/home/dodo.test.ts) keeps the 11 am purchase in `beforeNoonHouseKWh` even if the noon terms are incomplete.
 
@@ -288,7 +288,7 @@ The [private selection](../ingest/catalogue.ts) supplies a reviewed digest indep
 
 **Will I receive the 1¢ credit?** Check opt-in, network tariff, Type 4 or 4a metering, grid charging rights and eligibility for an ongoing small solar contract. Both panel and inverter ratings must be at most 10 kW. A larger rating or an unverified condition holds the credit on positive direct exports. No stored sales are proposed. The listed credit runs from 1 July 2026 through 30 June 2027 inclusive in Adelaide. The seasonal examples use the decision date. Unlike the prototype, the December 2026 comparison withholds a full year depending on that credit because it ends during the year. A battery-only home needs no credit.
 
-## AGL Standing Offer
+### AGL Standing Offer
 
 **Will a flat plan reward a battery timer?** Neither [Standing Offer](../../test/fixtures/offers/agl-standing.ts) nor [Future X Anytime](../../test/fixtures/pilot.ts) has cheap hours. Shifting grid purchases through the battery would add losses. The [portable comparison](../../test/integration/home/agl-standing.test.ts) buys 4 × 4.7 kWh of heating, 8 kWh in the evening and 4 kWh overnight on both plans for a battery-only winter day.
 
@@ -304,7 +304,7 @@ The [private selection](../ingest/catalogue.ts) supplies a reviewed digest indep
 
 **What to confirm.** Both offers assume kWh for the missing import unit. AGL supply is $1.636828/day before uplift. Exclude optional 100% GreenPower at 1.1¢/kWh. Confirm the applicable network tariff, meter, fees, export entitlement and tax basis. Keep the separate [Battery Rewards quote](../../design/README.md#agl-and-origin-evening-exports) outside this archived offer.
 
-## Origin Battery Earner
+### Origin Battery Earner
 
 **How much is worth buying overnight?** The [three portable versions](../../test/fixtures/offers/origin.ts) share a 5–9 pm local peak every day. The 4–8 pm example uses 2 kWh per hour. Only 5–8 pm overlaps, so the [day calculation](day.ts) reserves battery output for those 6 kWh first. The first 2 kWh and the 4 kWh midnight load cost the same as a refill. Buying extra for them would waste energy in conversion.
 
@@ -323,7 +323,7 @@ The illustrative 10% uplift gives $1.8403/day supply, 58.96¢/kWh peak and 33¢ 
 
 **What to confirm.** Check Type 4 or 4a metering, network tariff, net metering, absence of a premium feed-in tariff, the 50 kW inverter or export limit, scheduling and stored-solar rights. The three OTHER conditions leave access without solar unanswered. The comparison keeps daily examples and holds the annual amount in that case. No preset establishes eligibility or permission.
 
-## AGL Battery Rewards
+### AGL Battery Rewards
 
 **What happens at midnight?** The [postcode 5000 quote](../../design/README.md#agl-and-origin-evening-exports) charges 48.004¢/kWh at 6–10 am and 3 pm–1 am. All 8 kWh of the 4–8 pm load and the first 1 kWh of the following midnight–4 am load fall at peak. The remaining 3 kWh cost 31.207¢/kWh. Supply is $1.74603/day. All these prices and the 22.055¢/kWh daytime rate include GST.
 
@@ -364,7 +364,7 @@ JS
 
 [subscriptionResult](subscription.ts) returns `unsupported` with `monthly-allowance-and-retailer-control` inside pilot coverage. Retain facts but withhold costs, timers and independent actions. Missing solar or battery excludes the home. `ownerQuestions` keeps unanswered choices. `ownerConflicts` includes refusals of grid charging and stored sales as the retailer can charge, pause or export. The preset cannot answer these questions. See [subscription tests](../../test/integration/home/subscription.test.ts).
 
-## Dated charging and sales
+## Dated charging rules
 
 ### Independent June charging evidence
 
@@ -378,7 +378,7 @@ The [two-day check](../../audit/sapn/solar-sharer.md#consecutive-winter-days-on-
 
 The [private study](../../audit/sapn/solar-sharer.ts) checks membership against the reviewed revision before supplying the network and verified retailer quantity to [solarSharerWindow](solar-sharer.ts). Keep these facts out of household inputs. The [2026–27 determination](../../audit/sapn/solar-sharer.md#regulated-solar-sharer-evidence) uses the customer's local calendar date and local hours. For confirmed membership, `retailerDailyKWh: null` means the daily calculation uses the 24 kWh minimum. Check `billingPeriodAverageKWhPerDay` separately for a verified benefit across the bill. A larger verified daily quantity takes precedence. No excess rate or upper limit follows from the minimum. Null membership, an unsupported network or an out-of-period day yields no regulated window. [Boundary tests](../../src/home/solar-sharer.test.ts) exercise all five regions and both clock changes.
 
-## ENGIE seasonal timers
+### ENGIE seasonal timers
 
 **Is it worth changing the timer?** First confirm which hours ENGIE will honour. The [eight standing revisions](../../audit/sapn/charging.md#engie-home-business-and-meter-variants) list four hours on fixed AEST. The common 11:30–14:30 Adelaide timer fits both local versions of those hours. It begins half an hour before the regulated SA period. Neither timer is a recommendation.
 
@@ -391,7 +391,7 @@ With 4.7 kW heating and no solar, following the listed window allows **7.55 kWh*
 - `facts.listedWindows` retains both first tiers and excess rates. Only one season applies. The [projection](../ingest/timer.ts) requires the full detail review and checks the schedule. A missing or stale review stops admission.
 - `regionalReference` describes the regulated offer in Adelaide through 30 June 2027 and is null afterwards. It supplies no allowance to these listings. The [dated results](dated.ts) hold the split for `conflicting-hours` with `assumedDailyKWh` and `conditional` both null. No price, bill or permission follows. The [tests](../../test/integration/home/timer.test.ts) cover the changes of clock and season, access, circuit and vetoes.
 
-## Radian weekends
+### Radian weekends
 
 **Should I set a weekend timer?** Both [archived versions](../../audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study) list 10 am–4 pm Adelaide time on Saturday and Sunday. A battery-only home heating at 4.7 kW for four hours uses 18.8 kWh. Even with 17.2 kWh of physical charging room, there is no first-tier refill left if the house takes its share first. Charging early could push more heating onto the listed 0.072727 AUD/kWh tail. At 1 kW of house demand, 11 kWh remains for charging. With 10 kW of example solar and the original heating, 9.3964 kWh of grid input covers the remaining refill.
 
