@@ -1,12 +1,18 @@
 # Enket checkpoint · Eucalyptus design
 
-**[P12b](ROADMAP.md#p12b-production-frontend) passed locally. [Eucalyptus](ROADMAP.md#eucalyptus-before-private-preview) is the current focus.** Can I enter my own rates when my plan is missing and see which prices Enket will use?
+**[P12b](ROADMAP.md#p12b-production-frontend) passed locally. [Eucalyptus](ROADMAP.md#eucalyptus-before-private-preview) is the current focus.** Can I compare plans with different time periods against the same household routine?
 
 ## Design direction
 
 The [prototype is the UX baseline](DECISIONS.md#frontend-and-identity). Keep its layout and interactions familiar as Eucalyptus is applied. Use Storybook for components and their states. Review whole-page changes in the site alongside the prototype. The owner wants [consistent, useful expanded plan details](design/README.md#expanded-plan-details). Content and order are deferred.
 
-The owner is open to rewriting files under `site/` as needed. Continue the component library first. The [national client](site/app.ts) still powers `npm run preview`. The Svelte components reuse the worker types and formatters in [html.ts](site/html.ts) and reason text in [words.ts](site/words.ts). When migrating, separate those helpers from the HTML renderer and retain the [worker contract](ARCHITECTURE.md#national-household-contract). No production rewrite has started.
+The owner is open to rewriting files under `site/` as needed. The [national client](site/app.ts) still powers `npm run preview`. The Svelte components reuse the worker types and formatters in [html.ts](site/html.ts) and reason text in [words.ts](site/words.ts). When migrating, separate those helpers from the HTML renderer and retain the [worker contract](ARCHITECTURE.md#national-household-contract). No production rewrite has started.
+
+## Time-of-use schedule handoff
+
+**Planning only, based on `2c6189b`.** The owner raised start and end times with a price per period and a default for the remaining hours. The [handoff report](design/tariff-schedules.md) recommends resolving these schedules in the shared national engine before the savings components. It separates the proposed implementation from the [existing editor](design/eucalyptus.md#household-rates). The [recurring model](src/national/README.md#recurring-purchases-and-sales) still uses fixed energy blocks. The full solar Storybook clock includes fictional rates.
+
+Reviewed the implementation, checked the worked examples and verified the documentation links and diff. No software, tariff, schema or evidence changes. No application tests or private replays rerun for this documentation-only handoff. The first modelling choice is how to place household demand within the day. Keep the profile fixed across offers and explain the impact of any change to existing assumptions.
 
 ## Household rate entry
 
@@ -109,10 +115,10 @@ Run `mise exec -- npm run preview` and open [the loopback site](http://127.0.0.1
 
 ## Next steps
 
-**[Eucalyptus component library](ROADMAP.md#eucalyptus-before-private-preview)** · The next proposed group is savings against a current plan. Can a household tell whether switching would cost less, whether the difference is small and why a saving might be unavailable?
+**[Proposed schedule work before savings](ROADMAP.md#eucalyptus-before-private-preview)** · Can a household enter its bill’s default rate and timed exceptions, then tell which plan costs less for the same activity?
 
-1. Check the latest owner feedback. Review the [prototype](design/household.html), [national saving display](site/rows.ts), [worker differences](src/national/README.md#is-it-worth-switching), [current references](site/ui/CurrentPlan.svelte) and [cost components](design/eucalyptus.md#costs-and-plan-status). Keep the reference distinct from the two leading offers.
-2. Build reusable Svelte components and isolated Storybook states for paying less or more, an exact tie, a close result, a sub-cent difference, a seasonal reversal and held or absent comparisons. Use prepared synthetic worker results and preserve the worker’s exact direction, period and reasons. Cover catalogue and household references. Verify accessibility, offline behaviour, narrow and enlarged text and production isolation per [Testing](TESTING.md#running-the-checks). No private files needed.
-3. Preserve the original prototype, production site, worker and tariffs. Keep whole-page design, [expanded plan details](design/README.md#expanded-plan-details) and break-even charts separate. Stop before P12c, deployment or push.
+1. Read the [schedule handoff](design/tariff-schedules.md) and capture the current [annual answers](TESTING.md#annual-prices-and-local-bands) and [four journeys](test/plan-comparison.md#four-household-acceptance-cases). Start with the synthetic 16:00–20:00 versus 19:00–23:00 reversal. Inspect [rate matching](src/rates.ts), [clock spans](src/billing/clock.ts) and the [national day](src/national/day.ts) before choosing the shared schedule representation.
+2. Follow the [delivery order and acceptance checks](design/tariff-schedules.md#delivery-order-and-acceptance). Resolve the schedule, price a common demand and battery profile, carry the result through reviewed terms, worker and saved files, then connect the editor and price clock. Verify independent examples, unknowns, calendar edges, regression results, worker parity, accessible offline use and production isolation. Use synthetic data to start. Record any unavailable private checks and flag proposed changes to accepted assumptions for owner review.
+3. Stop at the [schedule handover](design/tariff-schedules.md#decisions-and-stopping-point). The following component group remains [savings against the current plan](src/national/README.md#is-it-worth-switching), including exact ties, close results, seasonal reversals and held amounts. Leave that presentation work, expanded plan details and whole-page design for separate assignments.
 
-> Continue the Eucalyptus component library with savings against a current plan. Show individual Storybook states using the worker’s differences, verify accessibility and production isolation, and commit locally with the handover. Stop before whole-page work, expanded plan details, break-even charts or P12c. No deployment or push.
+> Implement the time-of-use tariff schedules in design/tariff-schedules.md. Start with the worked change of leader and a shared schedule resolver. Complete the engine, compatibility and editor milestones, verify and commit each locally with its handover, and stop after schedule acceptance. No savings component group, new real offers, retailer-specific settlement, whole-site rewrite, P12c, deployment or push.

@@ -30,6 +30,8 @@ Build a separate, accessible website around the verified worker. Begin with post
 
 Apply Eucalyptus to the prototype’s familiar layout and interactions. Use [Storybook](design/eucalyptus.md#component-showcase) for reusable components. Review the full flow in the site, including a later pass on [consistent expanded plan details](design/README.md#expanded-plan-details). Retain the [winter reversal and disputed timer](design/eucalyptus.md#review-the-winter-choice) when carrying these patterns into the four journeys. Preserve the [P12b acceptance criteria](#p12b-production-frontend), including private offline recalculation. Keep visual changes separate from tariff rules. The design documentation alone does not complete the migration.
 
+**Proposed before the savings components** · Follow the [time-of-use schedule handoff](design/tariff-schedules.md). Let a household specify a default Buy rate and timed exceptions. Compare different plan clocks against the same household activity. Verify a change of leader when only one price window moves, preserve existing references and keep unsupported prices visible. The report describes planned work. The current editor still uses a fixed evening period.
+
 #### P12c. Private preview and usability
 
 Observe households across different regions, including limited-choice areas. Use synthetic examples until real distribution is cleared. Measure time to a useful shortlist against the 15-second goal.
