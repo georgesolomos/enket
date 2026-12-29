@@ -15,7 +15,8 @@ Follow [setup](README.md#setup-and-checks) first. From the root use `mise exec -
 | Source or tests | Also run `test:coverage`. Review uncovered behaviour by risk. |
 | Shared engine | Run `test:browser` for [Node and Chromium worker parity](test/browser.mjs), including rejection of invalid inputs. |
 | Time-sensitive rules | Exercise real clock boundaries and [vary host time zones](#time). |
-| Plan comparison page | Run `test:plan-comparison` and inspect the visible journey on desktop and phone. Check [additional private comparisons](#private-replays) for structural changes where available. |
+| Production comparison | Run `build` and `test:site` for the [static site](site/README.md), including isolated desktop and phone checks. |
+| Historical plan comparison page | Run `test:plan-comparison` and inspect the visible journey on desktop and phone. Check [additional private comparisons](#private-replays) for structural changes where available. |
 | Hypothetical credit correction | Run `test:prototype` separately. Expect the solar-only suggestion to change and the battery-only winter reversal to remain. Keep [engine differences](src/home/README.md#shared-rules) explicit. |
 | Research or catalogue coverage | Use portable expectations and the relevant [private replays](#private-replays) when available. Identify skipped checks and missing inputs. |
 | National results, files or worker | Include [annual checks](#annual-prices-and-local-bands), [isolation](#national-comparison-and-validation), [updates](#national-updates) and [recovery](#worker-recovery) for the affected paths. |

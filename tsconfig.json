@@ -6,5 +6,5 @@
     "erasableSyntaxOnly": true,
     "noEmit": true
   },
-  "include": ["src/**/*.ts", "test/**/*.ts", "examples/**/*.ts", "audit/**/*.ts"]
+  "include": ["site/**/*.ts", "src/**/*.ts", "test/**/*.ts", "examples/**/*.ts", "audit/**/*.ts"]
 }

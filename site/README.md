@@ -1,0 +1,19 @@
+# Enket plan comparison
+
+Run `mise exec -- npm run preview` after [setup](../README.md#setup-and-checks). Open [localhost](http://127.0.0.1:4173). This is a loopback-only server with **synthetic files**. It serves the [same build](build.ts) as the browser checks and adds an example notice. The example reviews are dated. A later clock can remove a price.
+
+## Try a decision
+
+- **Can I refill in winter?** Enter 5000, no solar, battery. Leave the size empty. In FREE1@EME, the 11–15 tier covers 18.8 kWh at home and 5.2 kWh for charging if permitted. In **Edit assumptions** decline grid charging, then apply. The house keeps its share. Try 3062 and AusNet for a disputed price. A physical 3.9 kWh opening is insufficient evidence for a free refill.
+- **Is it worth selling?** Enter 5000 and Yes twice. Inspect the summer and winter terms, shortlist two offers and open **Side by side**. Set and forget skips paid top-ups and scheduled sales. A star filters the shortlist, keeping a version preserves it for inspection and a pin supplies a reference. Each acts independently on an exact revision. A managed subscription can still lack a price.
+- **Would a limit change my choice?** With solar alone, use BASE1@EME as current. Compare EXPORT1@EME before and after a zero export limit. The extra daily charge now outweighs the credit. With neither system, look for supply and purchases alone. See the [four cases](../test/plan-comparison.md#four-household-acceptance-cases).
+
+## What stays local
+
+[The page](app.ts) requests a comparison from the [national worker](../src/national/README.md). It sends a new random ID and decision time on each edit. Only the latest reply counts. Downloads occur on first comparison, change of location or network and explicit refresh. A failed refresh tries the compatible in-memory catalogue. **Start over** discards that worker. Closing the page loses the session. The host can infer the selected network. No household fields enter the request paths.
+
+[Files](files.ts) are UTF-8 JSON up to 1 MiB. Both `enket-home-1` and `enket-result-1` store the query, units and optional network confirmation. Result files also store the snapshot and visible annual estimates or reasons by exact key. Treat these files as personal. Loading one replaces settings and recalculates. A saved number cannot supply a price. With the page and network file open, import and change settings offline. For a different area load the new file explicitly. The editor accepts [simple household rates](../src/national/README.md#local-edits-and-household-prices). Bill uploads, traces, extra charges, one-off discounts and unrecognised settings are unsupported.
+
+## Static assets
+
+`mise exec -- npm run build` writes four files into ignored `dist/`. Serve those assets at the origin root over HTTPS or loopback with the separately approved [catalogue layout](../ARCHITECTURE.md#national-edition-transitions). The build includes no example offers or approved data. No real distribution is authorised. See [checks](../TESTING.md#how-the-plan-comparison-check-works).

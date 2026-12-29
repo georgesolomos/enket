@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; worker-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'"
+    />
+    <title>Enket · Electricity plan comparison</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong
+        ><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true">
+          <path fill="currentColor" d="M0 17 18 1l18 16v17H0z" />
+          <path fill="#ffcf60" d="M22 7 10 22h7l-2 9 12-15h-8z" /></svg
+        >Enket</strong
+      ><span>Plan comparison</span><button id="reset" hidden>Start over</button>
+    </header>
+    <main id="main"></main>
+    <p role="status" id="status"></p>
+    <p role="alert" id="error"></p>
+    <footer>
+      Household details stay in this tab. The host can see ordinary site requests and the regional
+      file you load. Saved files stay on your device unless you share them.
+    </footer>
+    <noscript>Enable JavaScript for the private calculator.</noscript>
+  </body>
+</html>

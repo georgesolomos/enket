@@ -22,7 +22,7 @@ Retailer feeds and documents            Postcode and network choice
                                           Actions, costs and gaps
 ```
 
-**Start in [`src/national/`](src/national/README.md) for new work.** The national engine reads the `regional-6` catalogue format. Both the worker and publication process have been tested locally. The [production interface](ROADMAP.md#p12b-production-frontend) is still to be built. The [Adelaide prototype](design/README.md) runs its own calculations.
+**Start in [`src/national/`](src/national/README.md) for new work.** The national engine reads the `regional-6` catalogue format. Both the worker and publication process have been tested locally. The [static interface](site/README.md) uses the national worker for every plan. Its [build](site/build.ts) limits runtime imports separately for page and worker. The local synthetic server is outside both bundles.
 
 The [reviewed national sample](audit/national/editions.md#regional-measures) supports conditional actions but no yearly bills. Distribution remains on hold. See the [checkpoint](PROGRESS.md) for current coverage and open work.
 
@@ -51,7 +51,7 @@ Follow the same input through these functions. The [test harness](test/integrati
 
 The worker keeps calculation off the page’s main thread. It calls the same local comparison as Node, so a test can exercise the pricing rules without a browser.
 
-The [ES module worker](src/national/worker.ts) receives a `staticVisit` with a query, a refresh flag and an optional network choice. The site supplies an opaque UUIDv4 per edit and the decision instant. Only the latest matching reply may update the view. Household rates use the same recurring calculation in a separate reference, outside the catalogue and rankings. The household starts with a postcode and two ownership answers. The worker validates the message before fetching anything.
+The [page](site/app.ts) keeps answers and exact selections in memory. The [file reader](site/files.ts) validates the version and units before replacing settings. A saved estimate never reaches the engine. The [ES module worker](src/national/worker.ts) receives a `staticVisit` with a query, a refresh flag and an optional network choice. The site supplies an opaque UUIDv4 per edit and the decision instant. Only the latest matching reply may update the view. Household rates use the same recurring calculation in a separate reference, outside the catalogue and rankings. The household starts with a postcode and two ownership answers. The worker validates the message before fetching anything.
 
 Only refresh contacts the static host. It reads `/v1/latest.json` and the snapshot it names. The snapshot’s manifest lists candidate distributors separately from available files. If two distributors share a postcode and only one has reviewed offers, [`routeFor`](src/static.ts) still asks which one supplies the home.
 
