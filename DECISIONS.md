@@ -55,7 +55,7 @@ Prefer deterministic extraction. AI may suggest cited interpretations privately.
 
 ## Shared engine and production frontend
 
-**Own calculations in the shared TypeScript engine.** Node can verify the same rules used in the browser. A narrow catalogue projection keeps raw terms private. Independent worker validation currently means rebuilding for changes to reviewed membership. [P11](ROADMAP.md#p11-publish-the-catalogue-and-comparison-api) revisits that cost before nationwide publication.
+**Own calculations in the shared TypeScript engine.** Node can verify the same rules used in the browser. A narrow catalogue projection keeps raw terms private. The Adelaide pilot still requires a rebuild for changes to reviewed membership. The [dated regional contract](#regional-sample-compatibility) separates release authority from worker rules.
 
 **Build a separate production frontend.** Promoting the prototype directly would carry its DOM, embedded catalogue, pricing and curation shortcuts into production. Preserve the household decisions and interactions instead. Accept overlapping checks until [each journey has a replacement or a documented change](test/plan-comparison.md#coverage-gaps-and-separate-checks).
 
@@ -87,4 +87,10 @@ We chose [Oxlint](.oxlintrc.json) for fast local feedback, built-in TypeScript r
 
 ## Regional sample compatibility
 
-**Keep P9 review authority in the matching worker.** The [five additional revisions](audit/discovery/regional.md) show that shared timer arithmetic can coexist with different legal periods, clocks and absent units. Use a [versioned sample manifest](src/home/README.md#static-regional-sample) and immutable network files, requiring an exact match to the worker's location inventory and reviewed keys. This preserves the independent checks and permits withdrawals. It still requires rebuilding for new regional reviews. Moving variable facts out of code, publication trust, refresh cadence and nationwide delivery remain [P11](ROADMAP.md#p11-publish-the-catalogue-and-comparison-api). No change to privacy, settlement or rollout commitments.
+**Trust the locally reviewed release for dated membership and routing.** A household at 2250 must still see Endeavour when only Ausgrid has reviewed examples. Use explicit, code-reviewed candidate sets (including networks without files) and exact reviewed projections for each source revision and postcode. Check both against [discovery](audit/discovery/regional.mjs) before accepting the local sample. Keep original bytes, citations and journal decisions private. A capture, a journal preview or a test approval cannot add a plan.
+
+Supply the resulting manifest through the trusted application boundary. Its distributor and SHA-256 bind the immutable file text. The worker must independently validate strict shapes, dates, unique scopes, source-bound keys, routing consistency and the supported class, clock, season, unit and entitlement combinations. It cannot verify that a well-formed projection matches the original source or that a candidate set is complete. Changing both inputs can produce another valid release. Never treat an arbitrary manifest or a recomputed digest as proof of review. Public distribution and approval remain [P11d](ROADMAP.md#p11d-static-publication).
+
+Use `regional-2` with `timers-1+adelaide-39`. Only the outer data contract changes. Incompatible manifests or files fail closed and callers retain the earlier comparison with its own age. Leave the pilot protections and the calculation rules intact.
+
+**Superseded for dated regions** · P9 embedded the [five revisions](audit/discovery/regional.md) and postcode inventory to reject unknown keys and suppressed neighbours independently. At `77b5572` even a new synthetic standing revision at 2250 failed in `reviewedKeys` after rebinding the file digest. Retaining that lookup would require shipping worker code for each addition. Move completeness checks to release review and exercise the new boundary in the [loader tests](src/home/regions.test.ts) and [offline worker](test/worker.mjs). No change to privacy, settlement or rollout commitments.
