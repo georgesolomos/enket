@@ -16,6 +16,8 @@ The [offline contract](DECISIONS.md#offline-evidence) after `7edd542` now carrie
 
 After `577bb9f` the [rollover](src/home/README.md#regulatory-rollover) holds July terms separately from June history. Only the synthetic continuing revision has a hypothetical successor in tests. Node check, coverage, readability and sandboxed Chromium passed, including eight dated steps. No live successor or permission.
 
+Final review at `1d35599` exposed a [business reclassification](test/integration/ingest/managed.test.ts) previously called a withdrawal. The complete listing now distinguishes those cases. Both remove the offer from household choices. Check, coverage, readability, private replays and verification of 358 cached details passed on this change.
+
 **Review acceptance.** Follow the [assignment workflow](AGENTS.md#scope-of-an-assignment), check every P11b criterion, run [applicable checks and replays](TESTING.md#running-the-checks) and update the handover. Stop before P11c. Keep live collection, scheduling, tariff admission, settlement expansion, push and deployment outside this local exercise.
 
 Use [regional-4](src/home/README.md#adelaide-evidence) with a trusted manifest. Recheck postcode candidates, exact sources and expected terms before release. Changing both trusted inputs can authorise different facts. Failed refreshes retain the previous comparison with its own age. A withdrawn key reports `missing-revision` even when lookup finds a successor. The [direct pilot](DECISIONS.md#adelaide-compatibility) stays frozen. Scenario eligibility is separate.

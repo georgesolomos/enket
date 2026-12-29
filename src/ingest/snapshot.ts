@@ -30,6 +30,7 @@ type Retailer = {
   pages: Ref[]
   plans: Entry[]
   deferred: string[]
+  reclassified?: string[]
   withdrawn: string[]
 }
 export type Snapshot = {
@@ -104,9 +105,10 @@ async function listings(
     }
   }
   if (rows.size !== total) throw Error('Incomplete listing')
-  return [...rows.values()].filter(
+  const residential = [...rows.values()].filter(
     (p) => p.customerType === 'RESIDENTIAL' && p.fuelType === 'ELECTRICITY',
   )
+  return { rows, residential }
 }
 const fingerprint = (p: Listing) => hash(canonical(p))
 
@@ -176,7 +178,7 @@ async function collect(options: Options, endpoint: string, previous: Retailer): 
   try {
     const collection = { version: 2, pageSize } as const
     const pages: Ref[] = []
-    const list = await listings(
+    const { rows, residential: list } = await listings(
       endpoint,
       async (spec) => {
         const { raw, ref } = await fetchRef(spec)
@@ -188,7 +190,8 @@ async function collect(options: Options, endpoint: string, previous: Retailer): 
     const known = new Map(previous.plans.map((p) => [p.id, p]))
     const queue = list.filter((p) => !deferred(endpoint, p, 2))
     const plans = await details(root, endpoint, known, queue, fetchRef, now, options.force)
-    const active = new Set(list.map((p) => p.planId))
+    // The full listing, including business plans, is the evidence for disappearance.
+    const prior = [...known.keys(), ...previous.deferred]
     return {
       selectionVersion: 2,
       collection,
@@ -197,10 +200,17 @@ async function collect(options: Options, endpoint: string, previous: Retailer): 
       pages,
       plans,
       deferred: list.filter((p) => deferred(endpoint, p, 2)).map((p) => p.planId),
-      withdrawn: [...known.keys(), ...previous.deferred].filter((id) => !active.has(id)),
+      withdrawn: prior.filter((id) => !rows.has(id)),
+      reclassified: prior.filter((id) => rows.get(id)?.customerType === 'BUSINESS'),
     }
   } catch (e) {
-    return { ...previous, error: String(e).slice(0, 600), withdrawn: [], rejected }
+    return {
+      ...previous,
+      error: String(e).slice(0, 600),
+      withdrawn: [],
+      reclassified: [],
+      rejected,
+    }
   }
 }
 
@@ -215,7 +225,7 @@ export function refresh(options: Options) {
     const old = load(root)
     const retailers: Snapshot['retailers'] = Object.create(null)
     for (const [k, r] of Object.entries(old?.data.retailers ?? {}))
-      retailers[k] = { ...r, withdrawn: [] }
+      retailers[k] = { ...r, withdrawn: [], reclassified: [] }
     if (!endpoints.length) throw Error('Specify retailers')
     for (const endpoint of new Set(endpoints)) {
       if (!/^[a-z0-9][a-z0-9-]*$/.test(endpoint)) throw Error('Invalid endpoint')
@@ -242,6 +252,33 @@ export function refresh(options: Options) {
   })
 }
 
+function verifyDetails(root: string, endpoint: string, r: Retailer, list: Listing[]) {
+  const expected = new Map(list.map((p) => [p.planId, p]))
+  for (const entry of r.plans) {
+    const p = expected.get(entry.id)
+    if (
+      !p ||
+      deferred(endpoint, p, r.selectionVersion ?? 1) ||
+      fingerprint(p) !== entry.listingHash ||
+      entry.detail.url !== detailRequest(endpoint, p.planId).url ||
+      entry.detail.version !== 3
+    )
+      throw Error('Mismatched entry ' + entry.id)
+    const validate = r.collection ? checkBlocks : parseDetail
+    validate(read(root, entry.detail.sha256), p)
+    expected.delete(entry.id)
+  }
+  if (
+    canonical(
+      [...expected.values()]
+        .filter((p) => deferred(endpoint, p, r.selectionVersion ?? 1))
+        .map((p) => p.planId),
+    ) !== canonical(r.deferred) ||
+    expected.size !== r.deferred.length
+  )
+    throw Error('Missing entries')
+}
+
 /**
  * Replay saved pages and details offline using the original selection policy. Reject
  * missing, mismatched or corrupt captures. The count covers verified details from
@@ -255,7 +292,7 @@ export async function verify(root: string, id?: string) {
     for (const ref of r.rejected ?? []) if (ref.sha256 !== null) read(root, ref.sha256)
     if (!r.lastSuccess) continue
     let n = 0
-    const list = await listings(
+    const { rows, residential: list } = await listings(
       endpoint,
       (spec) => {
         const ref = r.pages[n++]
@@ -265,32 +302,15 @@ export async function verify(root: string, id?: string) {
       },
       r.collection,
     )
-    const expected = new Map(list.map((p) => [p.planId, p]))
-    for (const entry of r.plans) {
-      const p = expected.get(entry.id)
-      if (
-        !p ||
-        deferred(endpoint, p, r.selectionVersion ?? 1) ||
-        fingerprint(p) !== entry.listingHash ||
-        entry.detail.url !== detailRequest(endpoint, p.planId).url ||
-        entry.detail.version !== 3
-      )
-        throw Error('Mismatched entry ' + entry.id)
-      const validate = r.collection ? checkBlocks : parseDetail
-      validate(read(root, entry.detail.sha256), p)
-      expected.delete(entry.id)
-      count++
-    }
     if (
-      n !== r.pages.length ||
-      canonical(
-        [...expected.values()]
-          .filter((p) => deferred(endpoint, p, r.selectionVersion ?? 1))
-          .map((p) => p.planId),
-      ) !== canonical(r.deferred) ||
-      expected.size !== r.deferred.length
+      r.collection &&
+      (r.withdrawn.some((id) => rows.has(id)) ||
+        r.reclassified?.some((id) => rows.get(id)?.customerType !== 'BUSINESS'))
     )
-      throw Error('Missing entries')
+      throw Error('Invalid removal')
+    if (n !== r.pages.length) throw Error('Extra pages')
+    verifyDetails(root, endpoint, r, list)
+    count += r.plans.length
   }
   return { snapshot: snapshot.id, verified: count }
 }
@@ -307,5 +327,6 @@ export function retailerStatus(r: Retailer, at: number) {
     stalePages,
     stale: age.stale || stalePages || staleDetails > 0,
     withdrawn: r.withdrawn,
+    reclassified: r.reclassified ?? [],
   }
 }

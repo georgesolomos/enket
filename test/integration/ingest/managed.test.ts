@@ -193,3 +193,20 @@ it('shortens the offline grant for a known revocation', async (t) => {
   assert.deepEqual(after.releaseEvidence?.creditReviews, [])
   assert.equal(after.catalogue?.versions[0]?.retailer.basis, 'listed')
 })
+
+it('distinguishes a listing that changed customer class from a missing ID', async (t) => {
+  const root = createTempDirectory(t)
+  const original = input(versions()[0])
+  await collect(root, original)
+  const changed = input(versions()[0])
+  changed.capture.listing.customerType = 'BUSINESS'
+  const refreshed = await collect(root, changed, at)
+  const retailer = refreshed.data.retailers['ovo-energy']!
+  assert.equal(retailer.error, null)
+  assert.deepEqual(retailer.withdrawn, [])
+  assert.deepEqual(retailer.reclassified, [selection.scope.planId])
+  assert.deepEqual(retailer.plans, [])
+  const result = await managedBuild(root, [selection], at)
+  assert.equal(result.catalogue, null)
+  assert.equal(result.reports[0]?.status, 'outside-residential')
+})

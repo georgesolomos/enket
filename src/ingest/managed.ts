@@ -28,13 +28,15 @@ function lookup(root: string, data: Snapshot, { endpoint, planId }: Scope, at: s
   const { lastSuccess, error } = retailer
   const freshness = retailerStatus(retailer, Date.parse(at))
   const entry = retailer.plans.find((p) => p.id === planId)
-  if (!entry) {
-    const status = retailer.deferred.includes(planId) ? 'deferred' : 'withdrawn'
-    return { freshness, lastSuccess, error, status, capture: null }
-  }
   const listing = retailer.pages
     .flatMap((ref) => page.parse(JSON.parse(read(root, ref.sha256).toString())).data.plans)
     .find((p) => p.planId === planId)
+  if (!entry) {
+    let status = 'withdrawn'
+    if (listing) status = 'outside-residential'
+    if (retailer.deferred.includes(planId)) status = 'deferred'
+    return { freshness, lastSuccess, error, status, capture: null }
+  }
   if (!listing) throw Error('No listing for ' + planId)
   const { sha256, fetchedAt, url } = entry.detail
   const capture: Capture = { endpoint, listing, raw: read(root, sha256), sha256 }
