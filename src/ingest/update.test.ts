@@ -11,8 +11,8 @@ import { canonical, hash, read } from './store.ts'
 import { openEdition } from './edition.ts'
 import { updateCommand, recheck } from './update.ts'
 
-const first = '24eddffd4995bf21c94dfabfbdcfc6a27f45db9028391e4625176996bf4a7856'
-const second = '247a322f4d7e05bb4132a02ca182e75dfc52e3348122b4fc0f0f7ff20584a6a1'
+const first = '96ff1b01d528094053070add275c50877369e02c6b909b4af5d7506c619e20bf'
+const second = 'cd1b1e0f677d8a342173f201d93b426de545e9b12191f88e18bfe1dd1b883c6f'
 
 function setup(t: TestContext) {
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse(before.generatedAt) })

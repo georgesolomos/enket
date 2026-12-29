@@ -173,5 +173,5 @@ it('binds new schedules to new review digests and matching version pairs', async
   const old = { schema: 'regional-6', rulesId: 'household-1' }
   const body = canonical({ ...JSON.parse(raw), ...old })
   manifest.files[0]!.sha256 = hash(body)
-  await assert.rejects(verifiedRegion({ ...manifest, ...old }, body), /Incompatible/)
+  await assert.rejects(verifiedRegion({ ...manifest, ...old }, body), ZodError)
 })

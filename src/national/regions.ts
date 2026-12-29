@@ -15,11 +15,10 @@ import {
 } from './terms.ts'
 
 const unique = (items: string[]) => new Set(items).size === items.length
-export const format = { schema: 'regional-6', rulesId: 'household-1' } as const
-export const timedFormat = { schema: 'regional-7', rulesId: 'household-2' } as const
+export const format = { schema: 'regional-7', rulesId: 'household-2' } as const
 const header = {
-  schema: z.enum([format.schema, timedFormat.schema]),
-  rulesId: z.enum([format.rulesId, timedFormat.rulesId]),
+  schema: z.literal(format.schema),
+  rulesId: z.literal(format.rulesId),
   generatedAt: instant,
 }
 const location = z.strictObject({
@@ -37,9 +36,6 @@ export const manifest = z
   })
   .refine(
     (m) =>
-      (m.schema === format.schema
-        ? m.rulesId === format.rulesId
-        : m.rulesId === timedFormat.rulesId) &&
       Date.parse(m.generatedAt) < Date.parse(m.reviewAfter) &&
       unique(m.locations.map((r) => r.postcode)) &&
       unique(m.files.map((r) => r.distributor)) &&
@@ -165,9 +161,6 @@ export async function verifiedRegion(source: unknown, raw: string) {
   const data = file.parse(JSON.parse(raw))
   const p = data.projection
   if (
-    data.schema !== index.schema ||
-    data.rulesId !== index.rulesId ||
-    (data.schema === format.schema && p.rows.some((r) => r.kind === 'recurring' && r.schedule)) ||
     !descriptor ||
     data.generatedAt !== index.generatedAt ||
     descriptor.distributor !== p.distributor ||

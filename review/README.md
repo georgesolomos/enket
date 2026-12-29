@@ -145,7 +145,7 @@ All require separate eligibility and battery checks. Check the dated outcome eve
 
 | Format | Check active pointer | Store and authority under `.enket/` |
 | --- | --- | --- |
-| [National `regional-6`](#national-edition-pass) | `mise exec -- node src/ingest/update.ts verify` | `national/` and `national-authority/` |
+| [National `regional-7`](#national-edition-pass) | `mise exec -- node src/ingest/update.ts verify` | `national/` and `national-authority/` |
 | [Historical `regional-5`](#historical-release) | `mise exec -- node src/ingest/publish.ts verify` | `publication/` and `release-authority/` |
 
 1. Record the active pointer. Check [cadence and deadlines](../audit/regional/browser.md#workload-and-cadence) at least weekly in active use and earlier on source, offer, review or regulatory changes. During a reset, measure human work on completeness, new structures, variants, documents, individual findings, outstanding queries, permissions and release separately. Exclude pauses, machine time and engineering.
@@ -159,7 +159,7 @@ Use [publish.ts](../src/ingest/publish.ts) for the [pinned historical builds](..
 
 ## National edition pass
 
-Use [update.ts](../src/ingest/update.ts) in an isolated workspace for `regional-6`. The commands below are a private rehearsal. The [illustrative inputs](../examples/reset.ts) write two new files once. Reuse those files for subsequent passes. The JSON strings printed by build identify snapshots.
+Use [update.ts](../src/ingest/update.ts) in an isolated workspace for `regional-7`. The commands below are a private rehearsal. The [illustrative inputs](../examples/reset.ts) write two new files once. Reuse those files for subsequent passes. The JSON strings printed by build identify snapshots.
 
 Use UTF-8 JSON without a byte order mark for selections, review pins and signed decisions. The [operator](../src/ingest/edition.ts) reopens the complete edition before returning a snapshot ID. The snapshot and each network file must fit **4 MiB each** in encoded bytes. The [pointer](../src/static.ts) must fit 4,096 bytes. Private inputs can be larger. Use each exact key only once across all rows and notices in all files. A failed build can leave private objects behind. It cannot update the site or grant approval.
 
@@ -167,8 +167,8 @@ Use UTF-8 JSON without a byte order mark for selections, review pins and signed 
 mise exec -- node examples/reset.ts
 mise exec -- node src/ingest/update.ts build before
 mise exec -- node src/ingest/update.ts build after
-before=24eddffd4995bf21c94dfabfbdcfc6a27f45db9028391e4625176996bf4a7856
-after=247a322f4d7e05bb4132a02ca182e75dfc52e3348122b4fc0f0f7ff20584a6a1
+before=96ff1b01d528094053070add275c50877369e02c6b909b4af5d7506c619e20bf
+after=cd1b1e0f677d8a342173f201d93b426de545e9b12191f88e18bfe1dd1b883c6f
 mise exec -- node src/ingest/update.ts validate "$after"
 mise exec -- node src/ingest/update.ts diff "$after" "$before"
 mise exec -- node src/ingest/update.ts verify

@@ -8,7 +8,7 @@ import { catalogue } from '../discovery/catalogue.mjs'
 import { inputs } from './reviewed.mjs'
 import { stageEdition, openEdition, editionChanges } from '../../src/ingest/edition.ts'
 import { recheck } from '../../src/ingest/update.ts'
-import { read } from '../../src/ingest/store.ts'
+import { read, hash, canonical } from '../../src/ingest/store.ts'
 import { openRegion } from '../../src/national/compare.ts'
 
 const attribution = [
@@ -104,6 +104,19 @@ async function report(root, edition) {
   assert.deepEqual(totals, [12, 12, 0, 0])
 }
 
+// Independently check that changing only the transport and rules header
+// recovers the frozen study. No historical reader or approval enters the app.
+function historicalId(root, id) {
+  const header = { schema: 'regional-6', rulesId: 'household-1' }
+  const snapshot = JSON.parse(read(root, id).toString())
+  Object.assign(snapshot.manifest, header)
+  for (const file of snapshot.manifest.files) {
+    const body = JSON.parse(read(root, file.sha256).toString())
+    file.sha256 = hash(canonical({ ...body, ...header }))
+  }
+  return hash(canonical(snapshot))
+}
+
 const root = mkdtempSync(join(tmpdir(), 'enket-review-'))
 try {
   const ids = []
@@ -114,10 +127,13 @@ try {
     assert.deepEqual(await openEdition(copy, id), await openEdition(root, id))
     ids.push(id)
   }
-  assert.deepEqual(ids, [
-    '5da4f3e1c42449b519147d244cd88a3213e01e4e6484646b9d4827190c1199bd',
-    'fd3c5120191359136d37f9b7ff990a3617f156d48de4728459632e70d8313816',
-  ])
+  assert.deepEqual(
+    ids.map((id) => historicalId(root, id)),
+    [
+      '5da4f3e1c42449b519147d244cd88a3213e01e4e6484646b9d4827190c1199bd',
+      'fd3c5120191359136d37f9b7ff990a3617f156d48de4728459632e70d8313816',
+    ],
+  )
   const first = await openEdition(root, ids[0])
   const second = await openEdition(root, ids[1])
   const changes = editionChanges(first, second)

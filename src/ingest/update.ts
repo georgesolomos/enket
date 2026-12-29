@@ -51,7 +51,7 @@ function operator(authority: string, root: string) {
   })
 }
 
-/** Run one regional-6 operation. Only full, signed transitions can touch
+/** Run one national catalogue operation. Only full, signed transitions can touch
  * the site. A rehearsal baseline affects only the private report. */
 export async function updateCommand(workspace: string, [action, target, base, ...extra]: string[]) {
   const root = join(workspace, 'national')

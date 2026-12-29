@@ -77,6 +77,14 @@ See [the changed credit procedure](review/README.md#when-a-credit-changes) for t
 
 **Use [Nunito Sans](design/typography.md) for the redesign.** The owner preferred its warm, rounded shapes in the winter example. Its tested figures align across regular, semibold and bold weights. Use one locally served family with a system fallback. Preserve the font’s copyright and SIL Open Font License alongside the MIT application.
 
+## Tariff schedules
+
+**Help a household choose a shortlist.** The owner wants a guide using explainable example days. Keep demand and generation fixed when a price changes. Keep dollar entry and show cents per kWh on the clock. A flat bill needs no timer. A blank Sell default means unknown, while an explicit zero prices that use.
+
+**Use one development catalogue.** There are no live plans to migrate. Rebuild examples in [one format](ARCHITECTURE.md#scheduled-regional-terms-and-bill-files), preserving independent checks and the historical research. Changes to projected terms require their own review. Saved household files have a separate input migration.
+
+**Give every plan the same charging rule.** Move the overlapping summer solar hour to 08–09. This leaves the 16–20 demand and daily energy unchanged. Balanced and Maximise earnings use the cheapest supported refill opportunities with room before the evening, after household demand, solar, shared limits and losses. Set and forget skips paid charging. Keep the [worked comparison](design/tariff-schedules.md) separate from forecasts of any household’s bill.
+
 ## Modelling scope
 
 **Start with editable monthly examples.** Historical NEM12 flows reflect the old controller. They cannot uniquely recover gross demand, solar production and battery behaviour under a different plan. Keep [trace simulation](src/comparison/README.md) optional. Compare ending charge as well as cash flows. In the [winter example](src/dispatch/blocks.md), selling 6 kWh earns 90¢ but saves only about 8¢ on net energy and leaves 3.6 kWh less stored.
@@ -111,7 +119,7 @@ We chose [Oxlint](.oxlintrc.json) for fast local feedback, built-in TypeScript r
 
 ## Regional sample compatibility
 
-**Current path.** Use [`regional-6`](ARCHITECTURE.md#national-household-contract) for new comparisons. Trust reviewed membership and routing. In the [historical 2250 case](src/home/regions.test.ts) a household must see Endeavour even when only Ausgrid has examples. A worker can verify structure, scope, dates and file integrity. It cannot prove all neighbours were included or a rate was transcribed correctly. Check exact projections and candidate sets against original evidence. A supplied manifest and recomputed digest cannot authorise a tariff.
+**Current path.** Use [`regional-7`](ARCHITECTURE.md#national-household-contract) for new comparisons. Trust reviewed membership and routing. In the [historical 2250 case](src/home/regions.test.ts) a household must see Endeavour even when only Ausgrid has examples. A worker can verify structure, scope, dates and file integrity. It cannot prove all neighbours were included or a rate was transcribed correctly. Check exact projections and candidate sets against original evidence. A supplied manifest and recomputed digest cannot authorise a tariff.
 
 **Superseded regional formats.** Only matching loaders and files can work together. Reject mixed generations and incompatible replacements. Keep the last compatible pair and its own age on failure.
 
