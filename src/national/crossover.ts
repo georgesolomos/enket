@@ -30,32 +30,56 @@ function bends(pair: Pair, months: Month[]) {
   const shares = new Set([0n, scale, ...fractions.map((f) => (scale * f.amount) / f.available)])
   return { scale, shares: [...shares].sort((a, b) => (a < b ? -1 : 1)) }
 }
-function crossingPoints(
-  points: { share: bigint; gap: bigint }[],
-  range: bigint,
-  denominator: bigint,
-) {
+type Point = { share: bigint; gap: bigint }
+
+function crossingPoints(points: Point[], pair: Pair, range: bigint, denominator: bigint) {
   const crossingsKWh: string[] = []
-  for (const [i, b] of points.entries()) {
+  const volume = (share: bigint) => displayAUD(range * share, denominator, 12)
+  function leader(point: Point | undefined) {
+    if (!point) return null
+    return point.gap < 0n ? pair[0].facts.key : pair[1].facts.key
+  }
+  function tie(
+    before: Point | undefined,
+    after: Point | undefined,
+    fromKWh: string,
+    throughKWh: string,
+  ) {
+    const leaderBefore = leader(before)
+    const leaderAfter = leader(after)
+    const reversal = leaderBefore !== null && leaderAfter !== null && leaderBefore !== leaderAfter
+    return { fromKWh, throughKWh, leaderBefore, leaderAfter, reversal }
+  }
+  const ties = []
+  for (let i = 0; i < points.length; i++) {
     const a = points[i - 1]
-    if (!a || !b.gap) continue
-    if (!a.gap) {
-      const previous = points[i - 2]
-      if (previous && previous.gap * b.gap < 0n)
-        crossingsKWh.push(displayAUD(range * a.share, denominator, 12))
-    } else if (a.gap * b.gap < 0n) {
+    const b = points[i]!
+    if (b.gap === 0n) {
+      // Linear segments joining consecutive exact ties tie everywhere between.
+      const first = i
+      while (points[i + 1]?.gap === 0n) i++
+      const run = tie(a, points[i + 1], volume(b.share), volume(points[i]!.share))
+      ties.push(run)
+      if (first === i && run.reversal) crossingsKWh.push(run.fromKWh)
+    } else if (a && a.gap * b.gap < 0n) {
       const left = a.gap < 0n ? -a.gap : a.gap
       const right = b.gap < 0n ? -b.gap : b.gap
-      crossingsKWh.push(
-        displayAUD(range * (b.share * left + a.share * right), denominator * (left + right), 12),
+      const crossing = displayAUD(
+        range * (b.share * left + a.share * right),
+        denominator * (left + right),
+        12,
       )
+      crossingsKWh.push(crossing)
+      ties.push(tie(a, b, crossing, crossing))
     }
   }
-  return crossingsKWh
+  return { crossingsKWh, ties }
 }
 
 /** Vary only the share of available stored solar offered for sale.
- * Reprice the same physical days at each reachable bend. */
+ * Reprice the same physical days at each reachable bend. Return all ties
+ * in mean daily kWh, with null leaders at the limits of the range.
+ * Only isolated reversals also appear in crossingsKWh. */
 export function exportCurve(pair: Pair, period: 'summer' | 'winter', s: Settings, date: string) {
   const hold = (reason: string) => ({ status: 'held' as const, reason })
   if (s.storedSales === 'decline' || s.strategy === 'set-and-forget') return hold('stored-sale-off')
@@ -86,6 +110,6 @@ export function exportCurve(pair: Pair, period: 'summer' | 'winter', s: Settings
     status: 'indicative' as const,
     keys: pair.map((p) => p.facts.key),
     maximumKWh: displayAUD(range * scale, denominator, 12),
-    crossingsKWh: crossingPoints(points, range, denominator),
+    ...crossingPoints(points, pair, range, denominator),
   }
 }
