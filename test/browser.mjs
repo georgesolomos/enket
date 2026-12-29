@@ -1,3 +1,5 @@
+import { nationalSample } from '../src/ingest/national-sample.ts'
+import { buildRegionalRelease } from '../src/ingest/regional-release.ts'
 import { adelaideCases, checkAdelaide } from './adelaide-refresh.mjs'
 import { regionalReviews } from '../src/ingest/regional-reviews.ts'
 import { request, example as settingsFor } from '../src/home/day.ts'
@@ -671,6 +673,28 @@ const expectedRegions = await Promise.all(
     return JSON.stringify(compare(visit, choice))
   }),
 )
+const national = await buildRegionalRelease(nationalSample)
+const strategies = nationalSample.strategies.map(({ distributor: choice, rows }) => {
+  const { postcode, key: current, expiresAt } = rows[0]
+  const home = { postcode, solar: true, battery: true }
+  const queries = [true, false].flatMap((solar) =>
+    [true, false].map((battery) => ({
+      at: national.manifest.generatedAt,
+      home: { postcode, solar, battery },
+    })),
+  )
+  queries.push(
+    { at: national.manifest.reviewAfter, home, current, gridCharging: 'decline' },
+    { at: expiresAt, home, current },
+  )
+  return { manifest: national.manifest, raw: national.files[choice], choice, queries }
+})
+const expectedStrategies = await Promise.all(
+  strategies.map(async ({ manifest, raw, choice, queries }) => {
+    const compare = await openRegion(manifest, raw)
+    return { error: null, visits: queries.map((q) => compare(q, choice)) }
+  }),
+)
 const refresh = await refreshCases()
 const adelaide = await adelaideCases()
 const regionalWorker = await browserBundle('test/region-worker.mjs')
@@ -699,14 +723,16 @@ try {
         }),
       payload,
     )
-  const { refreshResults, regionalResults, adelaideResults } = await runWorker({
+  const { refreshResults, regionalResults, adelaideResults, strategyResults } = await runWorker({
     source: regionalWorker.text,
+    strategies,
     adelaide,
     refresh,
     routing: { postcode: '2250', choice: 'Ausgrid', neighbour: 'Endeavour', extra: '9999' },
     regional,
     visits,
   })
+  assert.deepEqual(strategyResults, expectedStrategies)
   await checkAdelaide(adelaide, adelaideResults)
   const {
     results,
@@ -795,7 +821,7 @@ try {
     assert.deepEqual(replay, snapshot)
   }
   console.log(
-    `Node and Chromium worker matched ${homeCases.length} household comparisons, ${visits.length} regional visits, ${refresh.length} dated and ${adelaide.length} Adelaide offline refresh steps, ${regionalDays.length} regional timers, ${middayCases.length} midday charging examples, ${pairCases.length} June pairs, ${solarSharerCases.length} Solar Sharer checks, ${surplusCases.length} surplus comparisons, ${diversionCases.length} solar diversions,` +
+    `Node and Chromium worker matched ${homeCases.length} household comparisons, ${visits.length} regional visits, ${strategies.length} strategy files, ${refresh.length} dated and ${adelaide.length} Adelaide offline refresh steps, ${regionalDays.length} regional timers, ${middayCases.length} midday charging examples, ${pairCases.length} June pairs, ${solarSharerCases.length} Solar Sharer checks, ${surplusCases.length} surplus comparisons, ${diversionCases.length} solar diversions,` +
       ' daily block dispatch and settlement, conditional windows, report replay, CSV, both Adelaide DST transitions and ±0.5 cent ties.',
   )
 } finally {

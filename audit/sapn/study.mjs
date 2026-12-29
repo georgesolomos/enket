@@ -680,6 +680,17 @@ if (process.argv.includes('--dated')) {
       }
     })
   }
+  if (process.argv.includes('--national')) {
+    const recurring = targets
+      .filter((t) => featured.some((r) => r.sha256 === t.sha256))
+      .map(({ selection, sha256 }) => ({
+        selection,
+        capture: captures.find((r) => r.capture.sha256 === sha256).capture,
+      }))
+    assert.equal(recurring.length, 17)
+    const { nationwide } = await import('../discovery/nationwide.mjs')
+    await nationwide([...recurring, ...sources])
+  }
   const rows = run(sources)
   assert.deepEqual(rows, run(reduced))
   for (const [solar, battery] of [

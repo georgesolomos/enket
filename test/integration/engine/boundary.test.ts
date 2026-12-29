@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import * as engine from '../../../src/engine.ts'
+import { strategies } from '../../../src/ingest/national-reviews.ts'
 import { regionalReviews } from '../../../src/ingest/regional-reviews.ts'
 import { synthetic } from '../../fixtures/regions.ts'
 import { browserBundle } from '../../bundle.ts'
@@ -10,6 +11,12 @@ async function checkBundle(entry: Parameters<typeof browserBundle>[0]) {
   for (const review of [...regionalReviews, synthetic]) {
     assert.ok(!text.includes(review.planId))
     assert.ok(!text.includes(review.sha256))
+  }
+  for (const { rows } of strategies) {
+    for (const row of rows) {
+      assert.ok(!text.includes(row.planId))
+      assert.ok(!text.includes(row.sha256))
+    }
   }
   if (entry === 'src/home/regions.ts' || entry === 'test/region-worker.mjs') {
     assert.doesNotMatch(text, /[A-Z0-9]{6,}@EME/)

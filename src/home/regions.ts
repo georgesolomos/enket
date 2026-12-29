@@ -1,3 +1,4 @@
+import { strategyReview, compareStrategies, verifyStrategies } from './strategy-region.ts'
 import { regulation, standingTargets, successor } from './rollover.ts'
 import { observation, sourceAges, validateObservations } from './validity.ts'
 import { z } from 'zod'
@@ -17,6 +18,7 @@ const locations = z
   .array(
     z.strictObject({
       postcode,
+      confirmArea: networkName.optional(),
       networks: z.array(networkName).min(1).refine(unique),
     }),
   )
@@ -24,8 +26,8 @@ const locations = z
   .refine((rows) => unique(rows.map((r) => r.postcode)))
 
 export const regionalFormat = {
-  schema: 'regional-4',
-  rulesId: 'timers-2+' + release.rulesId,
+  schema: 'regional-5',
+  rulesId: 'strategies-1+timers-2+' + release.rulesId,
 } as const
 const header = {
   schema: z.literal(regionalFormat.schema),
@@ -34,7 +36,9 @@ const header = {
 }
 const sa = z.literal('SA Power Networks')
 const network = z.enum(['Ausgrid', 'AusNet Services (electricity)', 'Energex'])
-const descriptor = z.discriminatedUnion('distributor', [
+const strategyNetwork = networkName.refine((n) => !network.safeParse(n).success && n !== sa.value)
+const descriptor = z.union([
+  z.strictObject({ distributor: strategyNetwork, sha256: digest, strategySha256: digest }),
   z.strictObject({ distributor: network, sha256: digest }),
   z.strictObject({ distributor: sa, sha256: digest, termsSha256: digest }),
 ])
@@ -51,7 +55,13 @@ const captures = {
   observations: z.record(z.string(), observation),
 }
 const file = z
-  .discriminatedUnion('distributor', [
+  .union([
+    z.strictObject({
+      ...header,
+      ...captures,
+      distributor: strategyNetwork,
+      strategies: z.array(strategyReview).min(1),
+    }),
     z.strictObject({ ...header, ...captures, distributor: sa, ...adelaide }),
     z.strictObject({
       ...header,
@@ -64,8 +74,12 @@ const file = z
 
 type Manifest = z.infer<typeof manifest>
 function resolve(index: Manifest, code: string, choice?: string) {
-  const networks = index.locations.find((row) => row.postcode === code)?.networks
-  if (!networks) return { status: 'unsupported' as const }
+  const location = index.locations.find((row) => row.postcode === code)
+  if (!location) return { status: 'unsupported' as const }
+  const { networks, confirmArea } = location
+  if (confirmArea && choice === undefined)
+    return { status: 'choose-network' as const, networks, confirmArea }
+  if (confirmArea && !networks.includes(choice ?? '')) return { status: 'unsupported' as const }
   if (choice === undefined && networks.length > 1)
     return { status: 'choose-network' as const, networks }
   const distributor = choice ?? networks[0]!
@@ -126,6 +140,74 @@ async function validatePilot(
   return openAdelaide(data, termsSha256, data.successors)
 }
 
+async function strategyEntries(
+  index: Manifest,
+  data: Extract<z.infer<typeof file>, { strategies: unknown }>,
+  terms: string,
+) {
+  const { distributor, strategies, generatedAt } = data
+  for (const row of strategies) {
+    if (
+      row.distributor !== distributor ||
+      resolve(index, row.postcode, distributor).status !== 'available'
+    )
+      throw Error('Outside strategy network')
+    if (
+      row.source === 'manual' &&
+      row.endpoint === 'horizon-power' &&
+      !index.locations.find((l) => l.postcode === row.postcode)?.confirmArea
+    )
+      throw Error('Confirm town supply before using a regional tariff')
+    const source = data.observations[row.key]
+    if (
+      !source ||
+      Date.parse(row.reviewedAt) > Date.parse(generatedAt) ||
+      (row.source === 'single-rate' && Date.parse(row.reviewedAt) < Date.parse(row.lastUpdated))
+    )
+      throw Error('Invalid strategy chronology')
+  }
+  await verifyStrategies(strategies, terms)
+  return strategies
+}
+
+async function openComparisons(
+  index: Manifest,
+  data: z.infer<typeof file>,
+  entry: Manifest['files'][number],
+) {
+  const { observations, observedAt, successors, generatedAt } = data
+  if ('pilot' in data) {
+    if (!('termsSha256' in entry)) throw Error('Missing pilot commitment')
+    const compare = await validatePilot(index, data, entry.termsSha256)
+    const { versions, quote } = data.pilot
+    validateObservations(
+      observations,
+      quote ? [...versions, { key: quote.key }] : versions,
+      observedAt,
+    )
+    return {
+      compare,
+      windows: regulation(standingTargets([], data), successors, generatedAt),
+    }
+  }
+  if ('strategies' in data) {
+    if (!('strategySha256' in entry)) throw Error('Missing strategy commitment')
+    const rows = await strategyEntries(index, data, entry.strategySha256)
+    validateObservations(observations, rows, observedAt)
+    return {
+      compare: (query: ReturnType<typeof request.parse>) => compareStrategies(rows, query),
+      windows: regulation([], successors, generatedAt),
+    }
+  }
+  const versions = await datedEntries(index, data)
+  const rows = versions.map(({ key, review }) => ({ key, lastUpdated: review.lastUpdated }))
+  validateObservations(observations, rows, observedAt)
+  return {
+    compare: (query: ReturnType<typeof request.parse>) => compareDatedRegion(versions, query),
+    windows: regulation(standingTargets(versions), successors, generatedAt),
+  }
+}
+
 /**
  * Verify an immutable UTF-8 JSON file against a trusted manifest in a secure
  * context. Keep the returned comparison function local to the worker.
@@ -141,22 +223,7 @@ export async function openRegion(source: unknown, raw: string) {
   const { distributor, generatedAt, observedAt } = data
   if (descriptor.distributor !== distributor || generatedAt !== index.generatedAt)
     throw Error('Regional release mismatch')
-  const compareSA =
-    'pilot' in data && 'termsSha256' in descriptor
-      ? await validatePilot(index, data, descriptor.termsSha256)
-      : null
-  const versions = 'reviews' in data ? await datedEntries(index, data) : []
-  const rows: { key: string; lastUpdated?: string }[] =
-    'pilot' in data
-      ? [...data.pilot.versions]
-      : versions.map(({ key, review }) => ({ key, lastUpdated: review.lastUpdated }))
-  if ('pilot' in data && data.pilot.quote) rows.push({ key: data.pilot.quote.key })
-  validateObservations(data.observations, rows, observedAt)
-  const windows = regulation(
-    standingTargets(versions, 'pilot' in data ? data : undefined),
-    data.successors,
-    generatedAt,
-  )
+  const { compare, windows } = await openComparisons(index, data, descriptor)
   return (input: HomeRequest, choice?: string) => {
     const query = request.parse(input)
     const route = resolve(index, query.home.postcode, choice)
@@ -164,7 +231,7 @@ export async function openRegion(source: unknown, raw: string) {
       throw Error('Choose the matching network file')
     const { reviewAfter } = index
     const at = Date.parse(query.at)
-    const comparison = compareSA ? compareSA(query) : compareDatedRegion(versions, query)
+    const comparison = compare(query)
     return {
       schema: index.schema,
       rulesId: index.rulesId,

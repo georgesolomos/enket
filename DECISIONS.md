@@ -105,3 +105,7 @@ P11a superseded `regional-2` for the local sample with `regional-3`. Its SA file
 ### Offline evidence
 
 P11b uses [regional-4](src/home/README.md#adelaide-evidence) with timers-2 and unchanged adelaide-39. The previous file could bind reviewed prices but could neither distinguish differently aged details nor stop a correction at its own expiry offline. Require per-key observations and commit to bounded credits and their listed fallbacks. This costs extra file space and requires a compatible loader. The [expiry and withdrawal exercise](test/integration/ingest/managed.test.ts) keeps the exact pin until removal. A stale source is a warning. A known cutoff changes the comparison. No change to direct pilot authority or privacy.
+
+### Comparing timing without a yearly bill
+
+P11c uses `regional-5` for the [local exercise](src/home/README.md#national-strategy-examples). The previous format lacked an area confirmation within a postcode and could not express manual schedules. [Broome and Darwin](audit/p11c.md#household-choices) show why both matter. Bind a small comparison to its own original evidence, timing and review period. Keep missing-unit feed examples useful through energy differences alone. This costs a new compatible worker and leaves annual coverage unchanged. Preserve the previous compatible pair on failure. The frozen pilot, owner commitments and requirement for separate publication approval remain unchanged.

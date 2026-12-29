@@ -1,3 +1,4 @@
+import type { StrategyReview } from '../home/strategy-region.ts'
 import type { Successor } from '../home/rollover.ts'
 import type { Observations, CreditReview } from '../home/validity.ts'
 import { join } from 'node:path'
@@ -39,12 +40,17 @@ export function assembleAdelaide(
 }
 
 type Inputs = {
+  strategies?: readonly {
+    distributor: string
+    rows: readonly StrategyReview[]
+    strategySha256: string
+  }[]
   successors?: readonly Successor[]
   observations?: Observations
   generatedAt: string
   reviewAfter: string
   observedAt: string
-  locations: readonly { postcode: string; networks: readonly string[] }[]
+  locations: readonly { postcode: string; confirmArea?: string; networks: readonly string[] }[]
   reviews: readonly RegionalReview[]
 } & (
   | {
@@ -75,6 +81,7 @@ export async function buildRegionalRelease({
   observations,
   creditReviews = [],
   successors = [],
+  strategies = [],
 }: Inputs) {
   const header = { ...regionalFormat, generatedAt }
   // A shared capture instant is an explicit assertion for uniform historical samples.
@@ -106,6 +113,23 @@ export async function buildRegionalRelease({
       reviews: rows,
     })
   }
+  const commitments = new Map<string, string>()
+  for (const { distributor, rows, strategySha256 } of strategies) {
+    if (files[distributor] || distributor === pilot?.distributor)
+      throw Error('Duplicate regional file')
+    commitments.set(distributor, strategySha256)
+    files[distributor] = JSON.stringify({
+      ...header,
+      distributor,
+      observedAt,
+      observations: captures(
+        rows.map((r) => r.key),
+        observedAt,
+      ),
+      successors: [],
+      strategies: rows,
+    })
+  }
   if (pilot)
     files[pilot.distributor] = JSON.stringify({
       ...header,
@@ -130,6 +154,7 @@ export async function buildRegionalRelease({
     files: Object.entries(files).map(([distributor, raw]) => ({
       distributor,
       sha256: hash(raw),
+      ...(commitments.has(distributor) && { strategySha256: commitments.get(distributor) }),
       ...(distributor === pilot?.distributor && { termsSha256 }),
     })),
   })

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { catalogue, endpoints } from './catalogue.mjs'
 import { page, checkBlocks } from '../../src/ingest/source.ts'
+import { activeAt } from '../../src/home/selection.ts'
 import { hash } from '../../src/ingest/store.ts'
 import { observe } from '../../src/ingest/credits.ts'
 import { regionalLocations, regionalReviews } from '../../src/ingest/regional-reviews.ts'
@@ -35,9 +36,40 @@ assert.equal(index.size, 11674)
 assert.equal(index.size, offers.length)
 for (const p of offers) assert.deepEqual(index.get(p.endpoint + '/' + p.planId), p)
 
+// The reporting group is safe only because every label on each record maps
+// to one group. Never pass these collapsed labels into the household router.
+const current = all.filter((p) =>
+  activeAt({ ...p, effectiveTo: p.effectiveTo ?? null }, Date.parse('2026-12-29T03:25:30Z')),
+)
+assert.equal(current.length, 10845)
+const regions = Map.groupBy(current, (p) => {
+  const groups = new Set(
+    p.geography.distributors.map((label) =>
+      label.replace(/^Essential Energy (Standard|Far West)$/, 'Essential Energy'),
+    ),
+  )
+  assert.equal(groups.size, 1)
+  return [...groups][0]
+})
+assert.deepEqual(Object.fromEntries([...regions].map(([name, rows]) => [name, rows.length])), {
+  Evoenergy: 575,
+  Ausgrid: 1549,
+  Endeavour: 1432,
+  'Essential Energy': 1643,
+  Energex: 1423,
+  Ergon: 74,
+  'SA Power Networks': 624,
+  TasNetworks: 75,
+  'AusNet Services (electricity)': 692,
+  Citipower: 694,
+  Jemena: 683,
+  Powercor: 691,
+  'United Energy': 690,
+})
+
 export function checkLocations(locations) {
   for (const { postcode, networks } of locations) {
-    const candidates = all.filter(
+    const candidates = current.filter(
       ({ geography: g }) =>
         g.includedPostcodes.includes(postcode) && !g.excludedPostcodes?.includes(postcode),
     )
@@ -49,10 +81,14 @@ export function checkLocations(locations) {
   }
 }
 
-export function currentDetail({ endpoint, planId, distributor, lastUpdated, sha256 }, postcode) {
-  const listing = index.get(endpoint + '/' + planId)
+export function currentDetail(
+  { endpoint, planId, distributor, lastUpdated, sha256 },
+  postcode,
+  captured,
+) {
+  const listing = page.shape.data.shape.plans.element.parse(index.get(endpoint + '/' + planId))
   assert.ok(listing)
-  const raw = read(planId + '.json')
+  const raw = captured ?? read(planId + '.json')
   assert.equal(hash(raw), sha256)
   checkBlocks(raw, listing)
   const { detail, scope } = observe({ endpoint, listing, raw, sha256 }, { distributor, postcode })

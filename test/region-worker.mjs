@@ -47,25 +47,26 @@ async function refreshChecks(steps, routing) {
   return results
 }
 
-async function adelaideChecks(steps) {
+async function fileChecks(steps) {
   let active
   const results = []
-  for (const { manifest, raw, queries } of steps) {
+  for (const { manifest, raw, queries, choice } of steps) {
     let error = null
     try {
       active = await openRegion(manifest, raw)
     } catch (failure) {
       error = failure.name
     }
-    results.push({ error, visits: queries.map((query) => active(query)) })
+    results.push({ error, visits: queries.map((query) => active(query, choice)) })
   }
   return results
 }
 
-self.onmessage = async ({ data: { regional, visits, routing, refresh, adelaide } }) => {
+self.onmessage = async ({ data: { regional, visits, routing, refresh, adelaide, strategies } }) => {
   self.postMessage({
     refreshResults: await refreshChecks(refresh, routing),
     regionalResults: await regionalChecks(regional, visits, routing),
-    adelaideResults: await adelaideChecks(adelaide),
+    strategyResults: await fileChecks(strategies),
+    adelaideResults: await fileChecks(adelaide),
   })
 }

@@ -1,17 +1,10 @@
 # Enket checkpoint · 29 December 2026
 
-**P11b complete locally through `78c96e8`. P11c is underway from `9aa47dc`. The [national baseline](audit/p11c.md) matches 11,674 listings and all five dated details on 29 December. No new tariff is admitted yet.** The [acceptance review](audit/p11b.md) covers every criterion from `d1b0eb7`. A household can keep comparing a saved revision through a failed refresh and see the age of its own evidence. When the hypothetical Free 4 correction expires, solar-dependent savings are held while battery-only purchases remain comparable. A complete listing distinguishes withdrawal from reclassification. Neither lends the pin to another offer.
-
-Use [regional-4](src/home/README.md#static-regional-sample) with a trusted manifest and matching worker. The [current standing window](src/home/README.md#regulatory-rollover) is separate from the historical January and June examples. After local midnight on 1 July 2027 a current allowance needs a new exact review. The 30 kWh successor is fictional and appears only in tests. The [direct pilot](DECISIONS.md#adelaide-compatibility) stays frozen. No changed live terms or permissions. An offline client cannot discover a new withdrawal or revocation until it receives a refresh.
+**P11c comparisons implemented locally after baseline `6fd5fed`.** [Household examples](audit/p11c.md) compare moving evening demand, a grid refill and spare solar. Confirm Broome town supply, Darwin class 3a and Perth AMI access. The [national exercise](src/home/README.md#national-strategy-examples) uses regional-5. It includes nine single-rate feed examples with dollars withheld and five bounded manual examples. No public reuse approval.
 
 ## Next steps
 
-**Complete [P11c · Nationwide tariff coverage](ROADMAP.md#p11c-nationwide-tariff-coverage) through acceptance in a fresh session.** Which plans or battery strategies can a household actually compare in its service area, and what could change the choice?
-
-1. Use the [recorded denominators and gaps](audit/p11c.md). Replay with `mise exec -- node audit/discovery/current.mjs` using private `.enket/p11c/` and discovery. Check source evidence for limited switching and the remaining network groups. Keep study populations separate.
-2. Check current AER and Victorian evidence where available. Investigate the roadmap’s WA and NT comparisons using primary sources, recording reuse rights, service boundaries, revision, dates, meter and clock, eligibility, import and export conditions. Keep raw material private. Admit only supported, explicitly reviewed tariff facts.
-3. Exercise useful household decisions including areas with limited switching. Preserve uncertain offers, hold unsupported amounts and show network choices and unsupported areas. Recheck exact keys, independent expiry, first visits and all four journeys. Report the five regional coverage measures with denominators and gaps.
-4. Review every criterion, run [applicable checks and private replays](TESTING.md#running-the-checks), update the evidence and handover, and commit each milestone locally. Stop before P11d. Exclude publication, scheduling, deployment, push, frontend work and speculative settlement expansion.
+Finish [P11c acceptance](ROADMAP.md#p11c-nationwide-tariff-coverage). Record the five regional measures with denominators, the limitations and exact final verification, then commit the handover. Stop before P11d. No publication, scheduling, deployment, push, frontend work or new settlement. The [checks](TESTING.md#private-replays) need private `.enket/p11c/` in addition to earlier archives.
 
 ## Private review
 
@@ -37,7 +30,7 @@ Of the dated examples, 43 have indicative Saturday charging splits including 22 
 
 ## Open questions
 
-Keep the disputed Victorian market price and ENGIE extra hour unresolved. Recheck actual standing terms beyond June 2027. The [expiry rehearsal](audit/p11b.md#five-independent-clocks) supplies no current evidence. WA and NT remain gaps in the [original inventory](audit/discovery/national.md). Both are in scope for [manual supplementary review](ROADMAP.md#p11c-nationwide-tariff-coverage), including areas where comparing battery strategies is more useful than switching retailer. No new tariffs have been admitted. No deployment or settlement expansion.
+Keep the disputed Victorian market price and ENGIE extra hour unresolved. Recheck actual standing terms beyond June 2027. The [expiry rehearsal](audit/p11b.md#five-independent-clocks) supplies no current evidence. WA and NT remain gaps in the [original inventory](audit/discovery/national.md). Both are in scope for [manual supplementary review](ROADMAP.md#p11c-nationwide-tariff-coverage), including areas where comparing battery strategies is more useful than switching retailer. See the [limited WA and NT examples](audit/p11c.md#household-choices). No deployment or settlement expansion.
 
 [Flow sales](audit/sapn/study.md#flow-sale-reviews) retain five Type 0 exclusions and three historical market exposure vetoes. Check the Plus trial deadline, battery scheduling, any two-way network charge and 4Free credits. Happy Hour and Happy Hour EV are closed to new customers. Purchases remain unpriced.
 
@@ -53,8 +46,6 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Verification
 
-[Checks and results](audit/p11b.md#verification) · Node 26.15.1 check, coverage (1,355 tests, 98.96% lines, 97.12% branches), readability and 997 cases per host zone with seed 47 passed through `78c96e8`. All nine private replays passed. The managed regional preview relies on original private captures. Temporary-archive integration tests cover collection, queue, receipt and household reference interactions. [Source age](src/freshness.test.ts), [credit fallback](src/home/validity.test.ts) and [regulatory boundaries](src/home/rollover.test.ts) have focused tests.
+On the national implementation after `6fd5fed`, Node 26.15.1 check, coverage (1,387 tests, 99.00% lines, 97.13% branches), readability and 1,029 cases in each of eight host zones passed. The 119 inner results matched. Chromium worker parity, phone and desktop prototype journeys, correction and all private replays passed. The [national replay](audit/discovery/nationwide.mjs) opened 16 files with 109 records. No human approval or publication.
 
-Through `1d35599` all 119 inner results matched, repeated builds agreed and sandboxed Chromium matched Node for 26 regional visits, eight dated and seven SA refresh steps. The separate direct harness, prototype phone and desktop journeys and hypothetical correction passed. The final private collector fix left the browser graph unchanged. No prototype structural change, live collection, approval, deployment or push. Retain all digest objects and monitor private disk growth. [Writer recovery](review/README.md#interrupted-writers) assumes a single host.
-
-> Complete Enket P11c. Read AGENTS.md and PROGRESS.md. Start with the national coverage baseline and complete all remaining milestones through acceptance. Verify and commit each milestone locally. Follow the exclusions in Next steps and stop before P11d.
+> Finish Enket P11c acceptance. Read AGENTS.md and PROGRESS.md. Reconcile the five coverage measures with the replay, verify and commit the handover locally. Stop before P11d.
