@@ -1,37 +1,47 @@
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
 import { recurring, settings } from '../../test/fixtures/national.ts'
-import { balance, aud, kWh } from './day.ts'
-import { purchases } from './purchases.ts'
+import { aud, kWh } from './day.ts'
+import { pricesFor } from './purchases.ts'
+import { dispatch } from './dispatch.ts'
+function purchases(
+  r: ReturnType<typeof recurring>,
+  season: 'summer' | 'winter',
+  s: ReturnType<typeof settings>,
+) {
+  const date = season === 'summer' ? '2027-01-01' : '2027-06-01'
+  const { buys } = dispatch(s, pricesFor(r), date, r)[0]!
+  return { ...buys, hold: [...buys.holds][0] }
+}
 it('charges the actual excess rate after the first 16 kWh and holds unknown excess', () => {
   const r = recurring()
   const w = r.imports!.window!
   w.dailyKWh = 16
   const s = settings({ solar: false, battery: false })
-  const d = balance(s, 5)!
+  const d = 'winter'
   assert.equal(purchases(r, d, s).hold, 'unknown-excess')
   w.excessAUDPerKWh = '0.30'
   assert.equal(aud(purchases(r, d, s).cost!), '5.324')
 })
 it('a free-only refusal leaves paid replenishment while all-grid refusal removes both', () => {
   const s = settings({ solar: false, freeCharging: 'decline' })
-  const d = balance(s, 0)!
+  const d = 'summer'
   const result = purchases(recurring(), d, s)
   assert.equal(result.freeCharge, 0n)
   assert.equal(result.delivered, 8n * kWh)
   const veto = settings({ solar: false }, { gridCharging: 'decline' })
-  const held = purchases(recurring(), balance(veto, 0)!, veto)
+  const held = purchases(recurring(), 'summer', veto)
   assert.equal(held.freeCharge, 0n)
   assert.equal(held.paidCharge, 0n)
 })
 it('does not rank an infeasible load as a cheap import', () => {
   const s = settings({ solar: false, importLimitKW: 4.69 })
-  assert.equal(purchases(recurring(), balance(s, 5)!, s).hold, 'import-limit')
+  assert.equal(purchases(recurring(), 'winter', s).hold, 'import-limit')
 })
 
 it('refills overnight only below 36.1 cents for a 40 cent peak purchase', () => {
   const s = settings({ solar: false, freeCharging: 'decline' })
-  const d = balance(s, 0)!
+  const d = 'summer'
   const r = recurring()
   for (const [night, delivered] of [
     ['0.360999999999999999', 8n],
@@ -52,7 +62,7 @@ it('uses shoulder for the house before noon and night for paid charging', () => 
   r.imports!.night = '0.1805'
   r.purchaseGST = 'included'
   const s = settings({ solar: false, freeCharging: 'decline' })
-  const result = purchases(r, balance(s, 0)!, s)
+  const result = purchases(r, 'summer', s)
   // 1 kWh shoulder, 4 overnight, 8 delivered at 20 cents after both losses.
   assert.equal(result.freeHouse, 3n * kWh)
   assert.equal(result.delivered, 8n * kWh)
@@ -63,7 +73,7 @@ it('keeps the house allocation and the paid refill when only the excess price is
   const r = recurring()
   r.imports!.window!.dailyKWh = 16
   const s = settings({ solar: false })
-  const result = purchases(r, balance(s, 5)!, s)
+  const result = purchases(r, 'winter', s)
   assert.equal(result.hold, 'unknown-excess')
   assert.equal(result.freeHouse, 16n * kWh)
   assert.equal(result.freeCharge, 0n)
@@ -75,7 +85,7 @@ it('tests reward frequency for one revision without changing access', () => {
   const r = recurring()
   r.reward = { noEveningImportsAUD: '0.80', examplePercent: 85 }
   const s = settings({ solar: false }, { rewardPercent: { [r.key]: 0 } })
-  const d = balance(s, 0)!
+  const d = 'summer'
   assert.equal(purchases(r, d, s).reward, 0n)
   assert.equal(
     aud(purchases({ ...r, key: recurring(undefined, 'next').key }, d, s).reward!),

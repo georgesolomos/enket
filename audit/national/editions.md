@@ -1,5 +1,7 @@
 # P11h · Repeatable catalogue updates
 
+**Historical identifiers.** The [development format](../../ARCHITECTURE.md#scheduled-regional-terms-and-bill-files) has changed. Use the [current reset identifiers](../../review/README.md#national-edition-pass) for reproduction. The [private inventory check](editions.mjs) also verifies the original snapshot hashes by substituting the historical headers on a separate copy in memory. This grants no approval.
+
 ## Baseline and price reset
 
 At `31e724b` the [national builder](../../src/national/build.ts) reopened single mixed editions. The [historical commands](../../src/ingest/publish.ts) required four regional-5 pins. A concurrent request failed immediately and an unanswered body could keep the session busy indefinitely. The four [P11g journeys](validation.md#acceptance-review) and historical consumer and operator checks passed again (128 tests). All [distribution holds](../regional/publication.md#source-and-rights-review) remain.

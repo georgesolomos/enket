@@ -15,7 +15,14 @@ import { annualGap } from './difference.ts'
 import { aud } from './day.ts'
 import { recurringCosts } from './recurring.ts'
 import { resolveRegion, verifiedRegion, type Projection } from './regions.ts'
-import { request, assumptions, type HomeRequest, type Query, type Settings } from './request.ts'
+import {
+  householdSchedule,
+  request,
+  assumptions,
+  type HomeRequest,
+  type Query,
+  type Settings,
+} from './request.ts'
 import { evaluateStrategy, dailyOrder } from './strategy.ts'
 import { timerDay } from './timer.ts'
 import type { Revision } from './terms.ts'
@@ -208,7 +215,7 @@ function householdPin(q: Query, distributor: string, rows: Row[], s: Settings, d
   const days = {
     summer: costs.summer.result,
     winter: costs.winter.result,
-    timeline: scheduleTimeline(costs, s, 'revision'),
+    timeline: scheduleTimeline(costs, s, 'revision', householdSchedule(q.manual!)),
   }
   if (q.circuit === 'yes') return { key, ...days, ...held('controlled-load') }
   if (costs.annual === null) return { key, ...days, ...held(...costs.holds) }

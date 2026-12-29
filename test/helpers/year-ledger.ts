@@ -30,9 +30,15 @@ function schedule(month: number, home: Household, plan: Tariff) {
   // Only these two accept stored exports. Offer half of 16.5 kWh
   // or half the output left in the smaller April and September surpluses.
   const forSale = tiered && home.battery ? min(excess / 2n, (825n * unit * 4n) / 361n) : 0n
+  let cheap = 0n
   let free = 0n,
     paid = 0n
-  if (home.battery && plan === 'Timed' && !home.solar) paid = peak
+  if (home.battery && plan === 'Timed' && !home.solar) {
+    // A noon refill at 10 cents has 5 kW of room in summer and
+    // 1.3 kW in winter. The 20-cent morning timer covers the shortfall.
+    paid = peak
+    cheap = min(peak, winter ? (52n * unit) / 10n : 20n * unit)
+  }
   if (home.battery && !supplement) {
     if (home.solar) {
       // May and August have midday surplus throughout. Only May needs
@@ -47,6 +53,7 @@ function schedule(month: number, home: Household, plan: Tariff) {
   }
   return {
     clipped,
+    cheap,
     midday: (BigInt(house) * unit) / 10n,
     pv: houseInput + forSale,
     direct: excess - forSale,
@@ -59,10 +66,16 @@ function schedule(month: number, home: Household, plan: Tariff) {
 // Rates in hundredths of a cent including GST. Apply the two five-point
 // discounts to supply and purchases, never to exports.
 function invoice(plan: Tariff, night: bigint, evening: bigint, flow: ReturnType<typeof schedule>) {
-  const { midday, paid, sale, direct } = flow
+  const { midday, paid, sale, direct, cheap } = flow
   if (plan === 'Flat') return dollar + (night + evening + midday) * 3000n - direct * 400n
   if (plan === 'Timed')
-    return dollar + (night + paid) * 2000n + evening * 4500n + midday * 1000n - direct * 400n
+    return (
+      dollar +
+      (night + paid - cheap) * 2000n +
+      evening * 4500n +
+      (midday + cheap) * 1000n -
+      direct * 400n
+    )
   const supply = plan === 'EXPORT' ? 12100n : 11000n
   const shoulder = plan === 'REWARD' ? midday / 4n : 0n
   const excess = plan === 'DISCOUNT' && midday > 16n * unit ? midday - 16n * unit : 0n

@@ -1,5 +1,7 @@
 # P12a · When should I charge or sell?
 
+**Historical P12a calculation.** The Timed battery-only result below assumes paid charging before dawn. The [schedule comparison](../../design/tariff-schedules.md#implementation-and-evidence) records the later owner decision to use cheaper midday charging and the revised independent calculation.
+
 ## Annual baseline
 
 At `08b1e89`, 1,803 portable tests passed. The [worker](../../src/national/compare.ts) already sorted unrounded estimates and offered export curves. Recurring hours were implicit, and there was no configurable financial comparison. The [original reserved answers](validation.md#reserved-answers) and validation manifest matched their recorded hashes. The [reviewed selection](editions.md#regional-measures) has **zero** evidenced full years. Neither the 41 regression details, the five reserved details, five manual schedules, two disputed sales nor historical regional estimates supply substitute yearly prices. Preserve the holds and report each sample separately.

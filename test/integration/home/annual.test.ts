@@ -1,3 +1,5 @@
+import type { Schedule, Period } from '../../../src/national/schedule.ts'
+import type { Recurring } from '../../../src/national/terms.ts'
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { annualEdition, sites } from '../../fixtures/annual.ts'
@@ -17,6 +19,39 @@ const profiles = [
 const portable = await australianEdition()
 const supplement = await annualEdition()
 
+// Independently describe the same synthetic ledger instructions as dated
+// exceptions. No retailer default is inferred from the sampled hours.
+function matchedSchedule(r: Recurring): Schedule {
+  const { night, midday, shoulder, peak, window: w } = r.imports!
+  const rule = (from: string, until: string, price: string): Period => ({
+    from,
+    until,
+    days: 'daily',
+    price,
+  })
+  const noon = rule(w?.from ?? '11:00', '15:00', midday)
+  if (w) noon.allowance = { firstKWh: w.dailyKWh!, excess: w.excessAUDPerKWh }
+  const periods = [rule('00:00', '06:00', night), rule('16:00', '20:00', peak), noon]
+  if (w?.from === '12:00') periods.push(rule('11:00', '12:00', shoulder))
+  const schedule: Schedule = {
+    clock: 'LOCAL',
+    buy: { default: null, periods },
+    sell: { default: null, periods: [rule('08:00', '16:00', r.directAUDPerKWh!)] },
+  }
+  if (r.sale) {
+    const sale = r.sale
+    schedule.stored = {
+      default: null,
+      periods: [
+        {
+          ...rule(sale.from, sale.until, sale.first),
+          allowance: { firstKWh: sale.firstKWh, excess: sale.tail },
+        },
+      ],
+    }
+  }
+  return schedule
+}
 function verifyFlows(
   year: ReturnType<typeof recurringCosts>,
   ledger: ReturnType<typeof detailedYear>,
@@ -30,7 +65,7 @@ function verifyFlows(
     sum(() => 1n),
     365n,
   )
-  const december = year.summer.samples[2]!
+  const december = year.summer.samples.at(-1)!
   const delivered = december.buys.delivered!
   assert.equal((delivered > 8n * kWh ? delivered - 8n * kWh : 0n) * unit, start * kWh)
   const actual = {
@@ -98,6 +133,23 @@ async function verify(
     assert.equal(year.annual! * dollar, cost * kWh * scale * 10n, id)
     assert.deepEqual(row.annualAUD, { status: 'indicative', value: aud(year.annual!) })
     verifyFlows(year, ledger, id)
+    const scheduled = recurringCosts(
+      {
+        ...row.facts,
+        imports: null,
+        directAUDPerKWh: null,
+        sale: null,
+        schedule: matchedSchedule(row.facts),
+      },
+      assumptions,
+      '2027-01-01',
+      Date.parse(at),
+    )
+    assert.equal(scheduled.annual, year.annual, id + ' timed ledger')
+    const first = scheduled.summer.samples[0]!
+    assert.ok('activity' in first)
+    assert.equal(first.activity.opening * ledger.unit, ledger.start * kWh)
+    verifyFlows(scheduled, ledger, id)
     const pinned = session.compare({ ...query, current: row.facts.key }).result!.comparison
       .reference
     assert.equal(pinned?.status, 'indicative')

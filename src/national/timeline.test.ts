@@ -88,3 +88,26 @@ it('retains reviewed hours when generation is unknown but offers no timer quanti
     [['allowance', '11:00', '14:00', null]],
   )
 })
+
+it('keeps scheduled prices inspectable when yield prevents a quantity', () => {
+  const r = recurring()
+  r.imports = null
+  r.directAUDPerKWh = null
+  r.schedule = {
+    clock: 'LOCAL',
+    buy: {
+      default: null,
+      periods: [{ from: '10:15', until: '12:30', price: '0.10', days: 'daily' }],
+    },
+    sell: { default: '0', periods: [] },
+  }
+  const s = settings()
+  const costs = recurringCosts(r, s, date, Date.parse(at))
+  const example = recurringTimeline(r, costs, s, date)[0]!
+  assert.deepEqual(example.gaps, ['missing-solar-yield'])
+  assert.deepEqual(
+    example.bands.filter((x) => x.track === 'buy').map((x) => x.priceAUDPerKWh),
+    [null, '0.10', null],
+  )
+  assert.ok(example.bands.every((x) => x.kWh === null))
+})

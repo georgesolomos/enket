@@ -72,18 +72,37 @@ function activity(s: Settings, date: string, intervals: Interval[]) {
   const rows = flows(day, s, month, intervals)
   const night = rows.filter((x) => x.from < 240)
   const evening = rows.filter((x) => x.from >= 960 && x.from < 1200)
-  return { date, month, day, rows, night, evening, opening: 0n, closing: 0n }
+  return {
+    date,
+    month,
+    day,
+    rows,
+    night,
+    evening,
+    opening: 0n,
+    closing: 0n,
+    uncertainRefill: false,
+  }
 }
 export type Activity = NonNullable<ReturnType<typeof activity>>
 /** Match each day's charging target to the coming evening and following
- * night. The last charge supplies the first morning in this cyclic year. */
-export function activities(s: Settings, schedule: Schedule, date: string) {
+ * night. Index zero seeds allowances only. The last charge supplies the
+ * first priced morning in this cyclic year. */
+export function activities(
+  s: Settings,
+  schedule: Schedule,
+  date: string,
+  mode: 'all' | 'repeating',
+) {
   if (!s.solarYield || !s.zone) return []
-  const days = resolveDays(schedule, date, 365, s.zone).map(
+  // Include the previous date to establish how much of an overnight
+  // allowance has already been spent when the illustration begins.
+  const previous = new Date(Date.parse(date) - 86400000).toISOString().slice(0, 10)
+  const days = resolveDays(schedule, previous, 366, s.zone, mode).map(
     (x) => activity(s, x.date, x.intervals)!,
   )
   for (const [i, { day }] of days.entries()) {
-    const next = days[(i + 1) % days.length]!
+    const next = days[i + 1] ?? days[1]!
     const night = next.night.reduce((n, x) => n + x.deliverable, 0n)
     const target = min(capacity(s), input(day.peakTarget + night))
     day.solarCharge = min(day.sun.surplus, target)

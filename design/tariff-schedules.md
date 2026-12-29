@@ -1,8 +1,15 @@
-# Handoff for time-of-use tariff schedules
+# Time-of-use tariff schedules
 
-**Planning only · baseline `2c6189b`** · Can I enter the hours on my bill and compare two plans with different peak, charging or export times against the same home?
+**Household question** · Can I enter the hours on my bill and compare two plans with different peak, charging or export times against the same home?
 
-The owner wants a default rate for all other times and suggested entering a start time, end time and price for each exception. Build the simple case first in the interface. A flat-rate household should never have to set a clock. The shared calculation design, delivery order and additional controls below are recommendations. No schedule implementation or change to tariff evidence is included in this handoff.
+## Implementation and evidence
+
+Enket compares the same illustrative home across plans. The aim is to help someone shortlist plans and understand which timer matters. Use the [example day](../src/national/README.md#dated-tariff-schedules), [catalogue and file contract](../ARCHITECTURE.md#scheduled-regional-terms-and-bill-files) and [editor guide](eucalyptus.md#household-rates) for current behaviour. The original brief below records the starting point at `2c6189b`.
+
+- **Move the price, keep the load.** The [2 kW example](../src/national/schedule.test.ts) switches from B to A. In the [annual comparison](../src/national/compare.test.ts) that same change puts A $73 ahead, including identical usage outside the evening. A bill with the same prices ties A and remains outside the rankings.
+- **Choose the lower-cost refill on every plan.** The [independent ledger](../test/helpers/year-ledger.ts) originally assumed a paid refill only before dawn. In the eight battery-only Timed examples, 10¢ midday electricity replaces 20¢ purchases. Summer has room for all 8 ÷ 0.9025 kWh. Winter allows 5.2 kWh and the morning timer supplies the balance. The difference is 10¢ × (182 × 8 ÷ 0.9025 + 183 × 5.2), or $256.49 per year. At $1 daily supply the cost goes from $1,720.93 to $1,464.44. This exceeds the $50 investigation threshold because the charging routine changed. Under matched assumptions the [81 exact annual estimates](../test/integration/home/annual.test.ts) agree with the independent calculation. No annual order, tie or winner changed.
+- **Keep a night together.** Seasonal means run from 04:00 to 04:00. Calendar-midnight grouping moved $0.37444 of difference between the two seasons in the winter example because one overnight draw crossed a season boundary. Grouping it with the previous evening preserves the exact summer tie. The actual price, allowance and elapsed time still follow the contract clock. Timed leads winter at $4.57 with both timers. Removing paid top-ups puts Steady ahead at $5.13 against $5.23.
+- **Keep the guide simple.** Enter GST-inclusive dollars. A flat plan needs no rows. One optional allowance resets when each period starts and the house uses it first. No implied excess rate or stored-sale rights. Full reviews support seasons and fixed AEST. Household entry is local with every day, weekday and weekend choices, no seasonal dates or stored-sale offer. The dated examples show a weekday and a weekend per season. Break-even curves stay held for general schedules. The fixed-tier examples retain their curves.
 
 ## What the household should see
 
@@ -20,6 +27,8 @@ Preview the selected day using the [coloured Buy and Sell timeline](eucalyptus.m
 Keep bill entry optional. The first visit still needs only a postcode and the two ownership answers. Keep units visible and the dialog usable by keyboard and touch. Show an incomplete or conflicting row where it occurs. Keep the last valid reference until the user applies a valid edit. Preserve cancellation, clearing, re-editing and the distinction between household rates and offers to join.
 
 ## Why the change reaches the engine
+
+The following table and delivery plan describe the original brief, before implementation.
 
 | At the baseline | Implication |
 | --- | --- |

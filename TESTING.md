@@ -152,7 +152,7 @@ Use exact equality wherever the domain permits it. Apply numerical tolerances on
 
 ## National comparison and validation
 
-For [`regional-6`](src/national/README.md) repeat the relevant suites below in the [eight host zones](#time). Run `mise exec -- npm run test:browser` for intercepted requests, complete replies and offline edits. [Portability](test/helpers/portability.ts) adds an offer, rejects an invalid replacement, edits offline and confirms removal in both runtimes.
+For [`regional-7`](src/national/README.md) repeat the relevant suites below in the [eight host zones](#time). Run `mise exec -- npm run test:browser` for intercepted requests, complete replies and offline edits. [Portability](test/helpers/portability.ts) adds an offer, rejects an invalid replacement, edits offline and confirms removal in both runtimes.
 
 **Isolation.** [Bundle checks](test/integration/engine/boundary.test.ts) cover the worker and builder. To reproduce a clean build, copy locked package files, non-test `src/national/*.ts` and only the shared modules allowed in [bundle.ts](test/bundle.ts) into an empty directory. Install with Node 26 and `npm ci`. Bundle `src/national/worker.ts` and `src/national/build.ts` with esbuild for browser ESM. Keep pilot fixtures, prototype and archives out.
 
@@ -162,7 +162,7 @@ For [`regional-6`](src/national/README.md) repeat the relevant suites below in t
 mise exec -- node --test "src/national/*.test.ts" test/integration/home/annual.test.ts test/integration/home/australia.test.ts
 ```
 
-The [ledger](test/helpers/year-ledger.ts) uses independent flows and closing charge. Compare [matched cases](audit/national/annual.md#independent-annual-answers), exact amounts, all orders and ties. Investigate errors beyond ±$50 and every changed choice. Test the separate [strict financial threshold](src/national/difference.test.ts) before rounding. [Browser parity](test/australia.mjs) checks annual replies and pins. Real estimates need matching evidence for their own terms and dates.
+The [ledger](test/helpers/year-ledger.ts) uses independent flows and closing charge. The [annual test](test/integration/home/annual.test.ts) checks the same scenarios using sampled hours and explicit periods. For Timed, test the 10¢ midday refill before the 20¢ morning top-up. [Resolver tests](src/national/schedule.test.ts) isolate calendar and overlap rules. [Dispatch tests](src/national/dispatch.test.ts) keep physical flows and monetary consequences together. The [worker journeys](test/helpers/portability.ts) include a scheduled offer and a local bill across a failed refresh. Compare [matched cases](audit/national/annual.md#independent-annual-answers), exact amounts, all orders and ties. Investigate errors beyond ±$50 and every changed choice. Test the separate [strict financial threshold](src/national/difference.test.ts) before rounding. [Browser parity](test/australia.mjs) checks annual replies and pins. Real estimates need matching evidence for their own terms and dates.
 
 ### P11f discrepancies
 

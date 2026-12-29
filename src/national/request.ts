@@ -85,6 +85,8 @@ const manual = z
         const cap = row.allowance
         if (
           row.season ||
+          row.houseOnly ||
+          row.until === '24:00' ||
           !dollars.safeParse(row.price).success ||
           cap === null ||
           (cap && cap !== 'uncapped' && !dollars.safeParse(cap.excess).success)

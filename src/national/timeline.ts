@@ -1,3 +1,5 @@
+import { pricesFor } from './purchases.ts'
+import { resolveDays, type Schedule, type Interval } from './schedule.ts'
 import { civilDay } from '../billing/clock.ts'
 import { quantity, rate } from './day.ts'
 import type { Flow } from './activity.ts'
@@ -80,15 +82,26 @@ function imports(r: NonNullable<Recurring['imports']>, m: Means, s: Settings) {
  * the production example, not an interval dispatch or a sale guarantee.
  * Keep listed buy rates on their original GST basis. */
 export function recurringTimeline(r: Recurring, costs: Costs, s: Settings, date: string): Period[] {
-  if (r.schedule) return scheduleTimeline(costs, s, r.creditDates)
+  if (r.schedule) return scheduleTimeline(costs, s, r.creditDates, r.schedule)
+  if (
+    costs.winter.samples
+      .concat(costs.summer.samples)
+      .some((x) =>
+        x.activity.rows.some(
+          (row) =>
+            row.charge && row.from >= 360 && row.buy.price !== null && rate(row.buy.price) > 0n,
+        ),
+      )
+  )
+    return scheduleTimeline(costs, s, r.creditDates, pricesFor(r))
   const priced = creditApplies(r, date)
   return (['summer', 'winter'] as const).map((period) => {
     const { result: m, holds } = costs[period]
     const bands = r.imports ? imports(r.imports, m, s) : []
     if (s.solar) {
       const daylight = {
-        from: '09:00',
-        until: period === 'summer' ? '17:00' : '15:00',
+        from: period === 'summer' ? '08:00' : '09:00',
+        until: period === 'summer' ? '16:00' : '15:00',
         basis: 'routine' as const,
       }
       if (s.battery)
@@ -266,9 +279,9 @@ function wall(minute: number) {
     String(Math.floor(minute / 60)).padStart(2, '0') + ':' + String(minute % 60).padStart(2, '0')
   )
 }
-function datedBands(row: Flow, s: Settings, current: boolean) {
+function datedBands(row: Flow | Interval, s: Settings, current: boolean) {
   const bands: Band[] = []
-  function add(track: Band['track'], action: string, energy: bigint, rule: Flow['buy']) {
+  function add(track: Band['track'], action: string, energy: bigint | null, rule: Flow['buy']) {
     const cap = rule.source?.allowance
     const priced = track !== 'sell' || current
     const band: Band = {
@@ -278,7 +291,7 @@ function datedBands(row: Flow, s: Settings, current: boolean) {
       until: wall(row.until),
       basis: 'routine',
       priceAUDPerKWh: priced ? rule.price : null,
-      kWh: quantity(energy),
+      kWh: energy === null ? null : quantity(energy),
     }
     if (cap !== 'uncapped' && cap !== undefined)
       band.tier = {
@@ -286,14 +299,16 @@ function datedBands(row: Flow, s: Settings, current: boolean) {
         excessAUDPerKWh: priced ? (cap?.excess ?? null) : null,
         shared: track !== 'sell',
       }
-    if (row.excess && track === 'buy') band.excessKWh = quantity(row.excess)
+    if ('excess' in row && row.excess && track === 'buy') band.excessKWh = quantity(row.excess)
     bands.push(band)
   }
-  add('buy', 'house', row.house, row.buy)
-  if (row.charge)
-    add('charge', rate(row.buy.price!) === 0n ? 'free-refill' : 'paid-refill', row.charge, row.buy)
-  if (s.solar) add('sell', 'direct', row.direct, row.sell)
-  if (s.battery && row.stored.price !== null) add('sell', 'stored-sale', row.sold, row.stored)
+  const flow = 'house' in row ? row : null
+  add('buy', 'house', flow?.house ?? null, row.buy)
+  if (flow?.charge)
+    add('charge', rate(row.buy.price!) === 0n ? 'free-refill' : 'paid-refill', flow.charge, row.buy)
+  if (s.solar) add('sell', 'direct', flow?.direct ?? null, row.sell)
+  if (s.battery && row.stored.price !== null)
+    add('sell', 'stored-sale', flow?.sold ?? null, row.stored)
   return bands
 }
 /** Actual dated weekday and weekend examples from the priced ledger.
@@ -302,6 +317,7 @@ export function scheduleTimeline(
   costs: Costs,
   s: Settings,
   credits: Recurring['creditDates'],
+  schedule: Schedule,
 ): Period[] {
   const periods: Period[] = []
   for (const period of ['summer', 'winter'] as const) {
@@ -320,6 +336,17 @@ export function scheduleTimeline(
         bands: rows.flatMap((x) => datedBands(x, s, active)),
       })
     }
+  }
+  if (!periods.length && s.zone) {
+    const date = costs.period.from
+    const active = creditApplies({ creditDates: credits }, date)
+    const rows = resolveDays(schedule, date, 1, s.zone)[0]!.intervals
+    periods.push({
+      period: 'current',
+      date,
+      gaps: [...costs.holds],
+      bands: rows.flatMap((x) => datedBands(x, s, active)),
+    })
   }
   return periods
 }

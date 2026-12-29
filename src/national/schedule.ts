@@ -12,6 +12,8 @@ const period = z
     days: z.enum(['daily', 'weekdays', 'weekends']),
     season: z.strictObject({ from: monthDay, through: monthDay }).optional(),
     price: money.nullable(),
+    // A general-use observation alone cannot authorise an extra battery timer.
+    houseOnly: z.literal(true).optional(),
     // One pool per occurrence, resetting at the period's opening minute.
     allowance: z
       .union([
@@ -86,7 +88,10 @@ export const schedule = z
     sell: track,
     stored: track.optional(),
   })
-  .superRefine(({ buy }, ctx) => {
+  .superRefine(({ buy, sell, stored }, ctx) => {
+    if (sell.periods.some((p) => p.houseOnly) || stored?.periods.some((p) => p.houseOnly))
+      ctx.addIssue({ code: 'custom', message: 'House-only applies to purchases' })
+
     for (const [i, p] of buy.periods.entries())
       if (p.price !== null && !/[1-9]/.test(p.price) && p.allowance === undefined)
         ctx.addIssue({
@@ -161,14 +166,40 @@ function spans(date: string, count: number, zone: string) {
 }
 // A comparison repeats the same supply calendar across offers and edits.
 // Cache only one calendar, never rates, household activity or actions.
-let previous: { key: string; local: Span[] } | undefined
+let previous: { key: string; local: Span[]; examples: Span[] } | undefined
+
+// Equal daily rules and monthly production repeat exactly between calendar
+// edges. Keep both neighbours of each clock or month change for night carry.
+function representatives(local: Span[]) {
+  return local.filter((span, i) => {
+    if (i < 4 || i >= local.length - 2 || !span.startsDay || !span.endsDay) return true
+    const before = local[i - 2]!,
+      after = local[i + 1]!
+    return (
+      !after.endsDay ||
+      before.date.slice(0, 7) !== after.date.slice(0, 7) ||
+      before.offset !== after.offset
+    )
+  })
+}
 /** Resolve validated prices over complete supply dates. Local wall minutes
- * may repeat. Unix minutes identify real elapsed time on either clock. */
-export function resolveDays(s: Schedule, date: string, count: number, zone: string) {
+ * may repeat. Unix minutes identify real elapsed time on either clock.
+ * Repeating mode is only for local daily samples with no overnight tiers,
+ * seasonal exceptions or credit cutoffs. */
+export function resolveDays(
+  s: Schedule,
+  date: string,
+  count: number,
+  zone: string,
+  mode: 'all' | 'repeating' = 'all',
+) {
   const key = [zone, date, count].join('/')
-  if (previous?.key !== key) previous = { key, local: spans(date, count, zone) }
+  if (previous?.key !== key) {
+    const local = spans(date, count, zone)
+    previous = { key, local, examples: representatives(local) }
+  }
   const days = new Map<string, Interval[]>()
-  for (const local of previous.local) {
+  for (const local of mode === 'repeating' ? previous.examples : previous.local) {
     const intervals = days.get(local.date) ?? []
     const first = local.midnight + local.startMinute,
       last = local.midnight + local.endMinute

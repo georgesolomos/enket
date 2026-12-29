@@ -83,3 +83,32 @@ it('filters general purchases independently of timed sales and missing units', (
   assert.equal(visible(r, { ...q, usage: 'timed' }), false)
   assert.equal(visible({ ...r, imports: null, importHold: 'subscription' }, q), false)
 })
+
+it('filters scheduled prices independently without inventing an evening premium', () => {
+  const r = recurring()
+  r.imports = null
+  r.directAUDPerKWh = null
+  const s: NonNullable<typeof r.schedule> = {
+    clock: 'LOCAL',
+    buy: { default: '0.3', periods: [] },
+    sell: { default: '0.05', periods: [] },
+  }
+  r.schedule = s
+  const q = request.parse({ at, home })
+  const filter = (options: Partial<Query>) => visible(r, { ...q, ...options })
+  assert.equal(filter({ usage: 'single' }), true)
+  assert.equal(filter({ eveningBoostOnly: true }), false)
+  s.sell.periods.push({ from: '18:00', until: '21:00', price: '0.25', days: 'weekends' })
+  assert.equal(filter({ eveningBoostOnly: true, usage: 'single' }), true)
+  s.sell.default = null
+  assert.equal(filter({ eveningBoostOnly: true }), false)
+  assert.equal(filter({ freeHoursOnly: true }), false)
+  s.buy.periods.push({
+    from: '09:30',
+    until: '10:30',
+    price: '0',
+    days: 'daily',
+    allowance: 'uncapped',
+  })
+  assert.equal(filter({ usage: 'timed', freeHoursOnly: true }), true)
+})

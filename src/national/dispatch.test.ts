@@ -141,7 +141,39 @@ it('retains a single shared tier across midnight and other price cuts', () => {
   })
   tariff.sell.periods = [{ ...peak, from: '01:15', until: '01:40' }]
   const days = dispatch(home, tariff, date, conditions)
+  assert.equal(quantity(days[0]!.buys.excess!), '2')
   const second = days[1]!
-  assert.equal(quantity(second.buys.excess), '2')
-  assert.equal(quantity(second.buys.freeHouse), '3')
+  assert.equal(quantity(second.buys.excess!), '2')
+  assert.equal(quantity(second.buys.freeHouse!), '3')
+})
+it('separates a general-use midday price from a cheaper eligible refill', () => {
+  const early = { ...peak, from: '04:00', until: '06:00', price: '0.20' }
+  const midday = { ...peak, from: '11:00', until: '15:00', price: '0.10' }
+  const s = settings({ solar: false })
+  const bill = (houseOnly: boolean) =>
+    year(plan(early, { ...midday, ...(houseOnly ? { houseOnly: true as const } : {}) }, peak), s)
+      .annual!
+  // Summer can refill all 8 / 0.9025 kWh. Winter has 5.2 kWh of input room.
+  assert.equal(aud(bill(true) - bill(false)), '256.489639889197')
+})
+it('keeps elapsed overnight capacity and season boundaries when grouping equal dates', () => {
+  const s = settings({ solar: false, inverterKW: 1, eveningKWh: 0 })
+  const tariff = plan({ ...free, allowance: 'uncapped' })
+  const read = (mode: 'all' | 'repeating') =>
+    dispatch(s, tariff, date, conditions, mode).reduce(
+      (total, x) => total + x.buys.cost! * x.weight,
+      0n,
+    )
+  assert.equal(read('repeating'), read('all'))
+})
+
+it('keeps adjusted imports unpriced even when the solar example needs no summer grid energy', () => {
+  const held = recurringCosts(
+    { ...conditions, imports: null, importHold: 'adjusted-imports' },
+    settings({ solarYieldKWhPerKW: 6 }),
+    date,
+    Date.parse(at),
+  )
+  assert.equal(held.summer.result.purchasesAUD, null)
+  assert.deepEqual(held.summer.result.netAUD, { status: 'held', reasons: ['adjusted-imports'] })
 })
