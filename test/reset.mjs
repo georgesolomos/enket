@@ -4,9 +4,16 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { before, after } from '../examples/reset.ts'
 import { stageEdition, openEdition } from '../src/ingest/edition.ts'
-import { read } from '../src/ingest/store.ts'
-import { createStaticCatalogue } from '../src/national/snapshot.ts'
-import { latest, staticPage, staticVisits } from './static-refresh.mjs'
+import { hash, read } from '../src/ingest/store.ts'
+import { query, malformed, slow } from './fixtures/worker.ts'
+import {
+  latest,
+  staticPage,
+  staticVisits,
+  nationalWorker,
+  closeStaticPage,
+  postToWorker,
+} from './static-refresh.mjs'
 
 async function staged(files) {
   const root = mkdtempSync(join(tmpdir(), 'enket-reset-'))
@@ -24,24 +31,59 @@ async function staged(files) {
   }
 }
 
-async function rapidMove(page, query) {
-  const stalled = Promise.withResolvers()
-  await page.route('**/v1/latest.json', (route) => stalled.resolve(route), { times: 1 })
-  await page.evaluate((q) => {
+// Keep recording through release and a distinct round trip. A late failure must not
+// disappear between visits or be mistaken for the answer to the next edit.
+async function interrupt({ page, calls, setOffline, stallPointer }, visit, a, oldPointer, action) {
+  await setOffline(false)
+  const move = action === 'move'
+  const stalled = stallPointer()
+  await page.evaluate((query) => {
     window.replies = []
-    worker.onmessage = (e) => replies.push(e.data)
+    window.recordReply = ({ data }) => replies.push(data.result?.comparison.assumptions.eveningKWh)
+    worker.addEventListener('message', recordReply)
     worker.postMessage({
-      staticVisit: { query: { ...q, home: { ...q.home, postcode: '9999' } }, refresh: true },
+      staticVisit: {
+        query: { ...query, home: { ...query.home, postcode: '9999' } },
+        refresh: true,
+      },
     })
   }, query)
-  const old = await stalled.promise
-  await page.evaluate(
-    (query) => worker.postMessage({ staticVisit: { query, refresh: true } }),
-    query,
+  const old = await stalled
+  try {
+    const active = await visit(query, move)
+    assert.equal(active.snapshot, a.snapshot)
+    assert.deepEqual(
+      calls.splice(0),
+      move ? [latest, latest, '/v1/objects/' + a.snapshot, a.file] : [latest],
+    )
+  } finally {
+    await old.fulfill({ contentType: 'application/json', body: oldPointer })
+  }
+  await setOffline(true)
+  const edited = await visit({ ...query, home: { ...query.home, eveningKWh: 5 } }, false)
+  assert.equal(edited.snapshot, a.snapshot)
+  assert.deepEqual(
+    await page.evaluate(() => {
+      worker.removeEventListener('message', recordReply)
+      return replies
+    }),
+    [8, 5],
   )
-  await page.waitForFunction(() => replies.length > 0)
-  await old.abort().catch(() => {})
-  assert.deepEqual(await page.evaluate(() => replies.map((r) => r.route?.status)), ['available'])
+  assert.deepEqual(calls, [])
+}
+
+async function invalidEdits({ page, calls }, visit) {
+  for (const [name, message] of malformed) {
+    assert.deepEqual(await postToWorker(page, message), { failed: true }, name)
+    assert.deepEqual(calls, [], name)
+  }
+  const early = await visit({ ...query, at: slow }, false)
+  assert.equal(early.freshness.clockBehind, true)
+  assert.equal(early.result, null)
+  const outside = await visit({ ...query, home: { ...query.home, postcode: '9999' } }, false)
+  assert.equal(outside.route.status, 'unsupported')
+  assert.equal(outside.result, null)
+  assert.deepEqual(calls, [])
 }
 
 function checkDay(comparison, home, changed) {
@@ -66,58 +108,125 @@ function checkDay(comparison, home, changed) {
   assert.deepEqual(comparison.comparison.comparableKeys, [])
 }
 
+async function fourHomes({ calls, setOffline }, visit, edition, changed) {
+  await setOffline(false)
+  const at = changed ? after.generatedAt : before.generatedAt
+  let refresh = true
+  for (const solar of [true, false]) {
+    for (const battery of [true, false]) {
+      const home = { postcode: '6100', solar, battery }
+      const response = await visit({ home, at }, refresh)
+      assert.equal(response.snapshot, edition.snapshot)
+      checkDay(response.result.comparison, home, changed)
+      if (refresh) {
+        assert.deepEqual(calls.splice(0), [latest, '/v1/objects/' + edition.snapshot, edition.file])
+        await setOffline(true)
+        refresh = false
+      }
+      const edit = await visit({ at, home: { ...home, eveningKWh: 5 } }, false)
+      assert.equal(edit.result.comparison.assumptions.eveningKWh, 5)
+      assert.deepEqual(calls, [])
+    }
+  }
+}
+
+async function rejectReplacements({ calls, setOffline }, visit, files, a, b) {
+  const snapshot = '/v1/objects/' + b.snapshot
+  const pointer = files.get(latest)
+  const body = files.get(b.file)
+  const padded = files.get(snapshot) + '\n'
+  const digest = hash(padded)
+  files.set('/v1/objects/' + digest, padded)
+  const noncanonical = JSON.stringify({ ...JSON.parse(pointer), snapshot: digest })
+  const timed = before.networks[0].projection.rows.find((r) => r.name === 'Timed')
+  for (const [path, replacement, error, paths] of [
+    [latest, '{', SyntaxError, [latest]],
+    [latest, Buffer.from([0xff]), TypeError, [latest]],
+    [
+      latest,
+      pointer.replace('{', '{"unexpected":true,'),
+      { name: 'ZodError', message: /unexpected/ },
+      [latest],
+    ],
+    [latest, noncanonical, /Noncanonical snapshot/, [latest, '/v1/objects/' + digest]],
+    [b.file, files.get(a.file), /Wrong network file/, [latest, snapshot, b.file]],
+    [b.file, undefined, /Static download failed/, [latest, snapshot, b.file]],
+  ]) {
+    await setOffline(false)
+    if (replacement === undefined) files.delete(path)
+    else files.set(path, replacement)
+    assert.deepEqual(
+      await visit({ ...query, search: 'private-marker' }, true, undefined, { refresh: error }),
+      { failed: true },
+    )
+    assert.deepEqual(calls.splice(0), paths)
+    await setOffline(true)
+    const retained = await visit(
+      { ...query, at: before.reviewAfter, gridCharging: 'decline' },
+      false,
+    )
+    assert.equal(retained.snapshot, a.snapshot)
+    assert.equal(retained.sequence, 1)
+    assert.equal(retained.freshness.ageMs, 604800000)
+    assert.equal(retained.freshness.stale, true)
+    assert.equal(retained.result.sources[timed.key].ageMs, 604800000)
+    const { comparison, versions } = retained.result.comparison
+    assert.equal(comparison.dailyOrder.shifted[0], timed.key)
+    assert.equal(versions[timed.key].day.moveAppliances.purchasesAUD, '4')
+    assert.equal(versions[timed.key].day.gridRefill, null)
+    assert.deepEqual(calls, [])
+    files.set(latest, pointer)
+    files.set(b.file, body)
+  }
+}
+
 export async function checkReset(browser, source) {
   const files = new Map()
   const [a, b] = await staged(files)
   const pointer = (sequence, snapshot, previous) =>
     files.set(latest, JSON.stringify({ schema: 'static-1', sequence, snapshot, previous }))
-  const { page, calls, setOffline } = await staticPage(browser, source, files)
+  // Force module syntax even if this build happens to have no exports.
+  const session = await staticPage(browser, source + '\nexport {};', files)
+  const { page, calls, setOffline } = session
+  let diagnostic = false
+  page.on('pageerror', () => {
+    diagnostic = true
+  })
+  page.on('console', () => {
+    diagnostic = true
+  })
   try {
     pointer(1, a.snapshot, null)
-    const visit = await staticVisits(page, files, createStaticCatalogue)
-    const homes = [true, false].flatMap((solar) =>
-      [true, false].map((battery) => ({ postcode: '6100', solar, battery })),
-    )
-    const q = { at: after.generatedAt, home: homes[0] }
-    await rapidMove(page, q)
-    assert.deepEqual(calls.splice(0), [latest, '/v1/objects/' + a.snapshot, a.file])
-    async function all(edition, changed) {
-      await setOffline(false)
-      for (const [i, home] of homes.entries()) {
-        const response = await visit(
-          { home, at: changed ? after.generatedAt : before.generatedAt },
-          i === 0,
-        )
-        assert.equal(response.snapshot, edition.snapshot)
-        checkDay(response.result.comparison, home, changed)
-        if (i === 0) await setOffline(true)
-      }
-      assert.deepEqual(calls.splice(0), [latest, '/v1/objects/' + edition.snapshot, edition.file])
-    }
-    await all(a, false)
-    pointer(2, b.snapshot, a.snapshot)
-    const bytes = files.get(b.file)
-    files.delete(b.file)
-    await setOffline(false)
-    assert.deepEqual(await visit(q, true), { failed: true })
-    assert.deepEqual(calls.splice(0), [latest, '/v1/objects/' + b.snapshot, b.file])
-    await setOffline(true)
-    const retained = await visit({ ...q, at: before.reviewAfter, gridCharging: 'decline' }, false)
-    assert.equal(retained.snapshot, a.snapshot)
-    assert.equal(retained.freshness.ageMs, 604800000)
-    assert.equal(retained.freshness.stale, true)
-    const [replaced, withdrawn] = after.networks[0].projection.notices.map((n) => n.key)
-    assert.equal(retained.result.comparison.versions[replaced].day.gridRefill, null)
-    files.set(b.file, bytes)
-    await all(b, true)
-    const saved = await visit({ ...q, current: replaced, starredKeys: [withdrawn] }, false)
-    assert.deepEqual(saved.result.comparison.reference.reasons, ['replaced'])
-    assert.equal(saved.result.comparison.filters.retained[0].status, 'withdrawn')
+    const visit = await staticVisits(session, files, nationalWorker)
+    await visit(query, false, undefined, { compare: /No verified release/ })
     assert.deepEqual(calls, [])
+    await interrupt(session, visit, a, files.get(latest), 'move')
+    await fourHomes(session, visit, a, false)
+    pointer(2, b.snapshot, a.snapshot)
+    await invalidEdits(session, visit)
+    await interrupt(session, visit, a, files.get(latest), 'offline edit')
+    await rejectReplacements(session, visit, files, a, b)
+    await fourHomes(session, visit, b, true)
+    const [replaced, withdrawn] = after.networks[0].projection.notices.map((n) => n.key)
+    const saved = { ...query, current: replaced, starredKeys: [withdrawn] }
+    const active = await visit(saved, false)
+    assert.deepEqual(active.result.comparison.reference.reasons, ['replaced'])
+    assert.equal(active.result.comparison.filters.retained[0].status, 'withdrawn')
+    assert.equal(active.result.comparison.versions[withdrawn], undefined)
+    assert.deepEqual(calls, [])
+
+    pointer(1, a.snapshot, null)
+    await setOffline(false)
+    await visit(saved, true, undefined, { refresh: /Older publication/ })
+    assert.deepEqual(calls.splice(0), [latest])
+    await setOffline(true)
+    assert.deepEqual(await visit(saved, false), active)
+    assert.deepEqual(calls, [])
+    assert.equal(diagnostic, false, 'Unexpected console output or uncaught error')
     console.log(
       'National reset matched all four homes in Node and Chromium through interruption and recovery.',
     )
   } finally {
-    await page.close()
+    await closeStaticPage(page)
   }
 }

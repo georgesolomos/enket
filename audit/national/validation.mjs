@@ -95,25 +95,30 @@ console.log(
 if (process.argv.includes('--browser')) {
   const { browserBundle } = await import('../../test/bundle.ts')
   const { launchTestBrowser } = await import('../../test/chromium.mjs')
-  const { staticPage, staticVisits } = await import('../../test/static-refresh.mjs')
+  const { staticPage, staticVisits, nationalWorker, closeStaticPage } =
+    await import('../../test/static-refresh.mjs')
   const worker = await browserBundle('src/national/worker.ts')
   const browser = await launchTestBrowser()
   try {
     const { page, calls, setOffline } = await staticPage(browser, worker.text, files)
-    const visit = await staticVisits(page, files, createStaticCatalogue)
-    await exercise(async (q, choice, refresh) => {
-      if (refresh) await setOffline(false)
-      const r = await visit(q, refresh, choice)
-      assert.deepEqual(
-        calls.splice(0),
-        refresh
-          ? ['/v1/latest.json', '/v1/objects/' + r.snapshot, '/v1/objects/' + r.route.sha256]
-          : [],
-      )
-      if (refresh) await setOffline(true)
-      return r
-    })
-    console.log('Chromium matched all twelve revisions including offline edits.')
+    try {
+      const visit = await staticVisits({ page, calls }, files, nationalWorker)
+      await exercise(async (q, choice, refresh) => {
+        if (refresh) await setOffline(false)
+        const r = await visit(q, refresh, choice)
+        assert.deepEqual(
+          calls.splice(0),
+          refresh
+            ? ['/v1/latest.json', '/v1/objects/' + r.snapshot, '/v1/objects/' + r.route.sha256]
+            : [],
+        )
+        if (refresh) await setOffline(true)
+        return r
+      })
+      console.log('Chromium matched all twelve revisions including offline edits.')
+    } finally {
+      await closeStaticPage(page)
+    }
   } finally {
     await browser.close()
   }

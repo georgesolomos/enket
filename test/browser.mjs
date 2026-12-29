@@ -718,18 +718,27 @@ try {
   await page.goto('https://enket.invalid/')
   await page.context().setOffline(true)
   const runWorker = (payload) =>
-    page.evaluate(
-      ({ source, ...cases }) =>
-        new Promise((resolve, reject) => {
-          const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
-          const worker = new Worker(url)
+    page.evaluate(async ({ source, ...cases }) => {
+      const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
+      let worker, timer
+      try {
+        worker = new Worker(url, { type: 'classic' })
+        return await new Promise((resolve, reject) => {
+          timer = setTimeout(() => reject(Error('Worker timed out')), 15000)
           worker.onmessage = (e) => resolve(e.data)
-          worker.onerror = (e) => reject(Error(e.message + ' at worker line ' + e.lineno))
+          worker.onerror = (e) => {
+            e.preventDefault()
+            reject(Error('Fixture worker failed at line ' + e.lineno))
+          }
+          worker.onmessageerror = () => reject(Error('Invalid fixture reply'))
           worker.postMessage(cases)
-          setTimeout(() => reject(Error('Worker timed out')), 15000)
-        }),
-      payload,
-    )
+        })
+      } finally {
+        clearTimeout(timer)
+        worker?.terminate()
+        URL.revokeObjectURL(url)
+      }
+    }, payload)
   const { refreshResults, regionalResults, adelaideResults, strategyResults } = await runWorker({
     source: regionalWorker.text,
     strategies,

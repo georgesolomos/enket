@@ -35,7 +35,11 @@ function projection(area: Area): Projection {
   return { sites: [site], distributor, rows: [first, timer(area), strategy(area)], notices: [] }
 }
 type Reply = ReturnType<ReturnType<typeof createStaticCatalogue>['compare']>
-type Visit = (query: HomeRequest, refresh: boolean) => Promise<Reply | { failed: true }>
+type Visit = (
+  query: HomeRequest,
+  refresh: boolean,
+  failure?: { refresh: RegExp },
+) => Promise<Reply | { failed: true }>
 
 export async function portability(files: Map<string, string>, visit: Visit) {
   const left = projection(west),
@@ -88,7 +92,7 @@ export async function portability(files: Map<string, string>, visit: Visit) {
   assert.equal(added.reference.savingsAUD[next.key], '40.15')
   assert.equal(added.comparison.annualPick, next.key)
   await install(true)
-  assert.deepEqual(await visit(q, true), { failed: true })
+  assert.deepEqual(await visit(q, true, { refresh: /Unreviewed projection/ }), { failed: true })
   const saved = { ...q, current: next.key, starredKeys: [next.key] }
   const retained = await read({ ...saved, home: { ...home, exportLimitKW: 0 } }, false)
   assert.equal(retained.comparison.annualPick, next.key)

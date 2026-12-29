@@ -152,48 +152,44 @@ function componentOnly({ interpretation, constraints, supply, blockers }) {
 async function checkComponents(probes) {
   const { browserBundle } = await import('../../test/bundle.ts')
   const { launchTestBrowser } = await import('../../test/chromium.mjs')
-  const { staticPage } = await import('../../test/static-refresh.mjs')
+  const { staticPage, startWorker, postToWorker, closeStaticPage } =
+    await import('../../test/static-refresh.mjs')
   const worker = await browserBundle('test/worker.mjs')
   const browser = await launchTestBrowser()
   try {
     const { page, calls, setOffline } = await staticPage(browser, worker.text, new Map())
-    await page.evaluate(() => {
-      window.worker = new Worker('/worker.js')
-    })
-    await setOffline(true)
-    const actual = await page.evaluate(
-      (contractDays) =>
-        new Promise((resolve, reject) => {
-          const timer = setTimeout(() => reject(Error('Component timeout')), 15000)
-          window.worker.onmessage = ({ data }) => {
-            clearTimeout(timer)
-            resolve(data.components)
-          }
-          window.worker.onerror = () => reject(Error('Component worker failed'))
-          window.worker.postMessage({
-            contractDays,
-            fixtures: [],
-            regionalDays: [],
-            windowCases: [],
-            blockCases: [],
-            dispatchCases: [],
-            homeCases: [],
-            invalidCases: [],
-            middayCases: [],
-            pairCases: [],
-            solarSharerCases: [],
-            diversionCases: [],
-            surplusCases: [],
-          })
-        }),
-      probes.map(({ offer, terms, trace, range }) => ({ offer, terms, trace, range })),
-    )
-    assert.deepEqual(
-      actual,
-      probes.map((p) => p.expected),
-    )
-    assert.deepEqual(calls, [])
-    console.log('All private import components matched in offline Chromium.')
+    try {
+      await startWorker(page, 'classic')
+      await setOffline(true)
+      const { components: actual } = await postToWorker(page, {
+        contractDays: probes.map(({ offer, terms, trace, range }) => ({
+          offer,
+          terms,
+          trace,
+          range,
+        })),
+        fixtures: [],
+        regionalDays: [],
+        windowCases: [],
+        blockCases: [],
+        dispatchCases: [],
+        homeCases: [],
+        invalidCases: [],
+        middayCases: [],
+        pairCases: [],
+        solarSharerCases: [],
+        diversionCases: [],
+        surplusCases: [],
+      })
+      assert.deepEqual(
+        actual,
+        probes.map((p) => p.expected),
+      )
+      assert.deepEqual(calls, [])
+      console.log('All private import components matched in offline Chromium.')
+    } finally {
+      await closeStaticPage(page)
+    }
   } finally {
     await browser.close()
   }

@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { publicationCommand } from '../src/ingest/publish.ts'
 import { read } from '../src/ingest/store.ts'
 import { createStaticCatalogue } from '../src/home/snapshot.ts'
+import { createStaticCatalogue as createNationalCatalogue } from '../src/national/snapshot.ts'
 import { ausgrid } from '../src/ingest/regional-reviews.ts'
 
 async function objects() {
@@ -32,53 +33,137 @@ export async function staticPage(browser, source, responses, options) {
   const page = await browser.newPage(options)
   const origin = 'https://enket.invalid'
   const calls = []
-  await page.route('**/*', (route) => {
+  let stalled
+  function stallPointer() {
+    const waiting = Promise.withResolvers()
+    stalled = waiting
+    const timer = setTimeout(() => waiting.reject(Error('Missing pointer request')), 10000)
+    return waiting.promise.finally(() => clearTimeout(timer))
+  }
+  const initial = new Map([
+    [origin + '/', { contentType: 'text/html', body: '<!doctype html>' }],
+    [origin + '/worker.js', { contentType: 'text/javascript', body: source }],
+  ])
+  await page.route('**/*', async (route) => {
     const request = route.request()
     const url = request.url()
-    if (url === origin + '/')
-      return route.fulfill({ contentType: 'text/html', body: '<!doctype html>' })
-    if (url === origin + '/worker.js')
-      return route.fulfill({ contentType: 'text/javascript', body: source })
+    const asset = initial.get(url)
+    if (asset && request.method() === 'GET') {
+      initial.delete(url)
+      return route.fulfill(asset)
+    }
+    const headers = await request.allHeaders()
     const path = url.slice(origin.length)
     const valid =
       url.startsWith(origin + '/') &&
       request.method() === 'GET' &&
       !request.postData() &&
-      !request.headers().referer &&
-      !request.headers().cookie
+      !headers.referer &&
+      !headers.cookie &&
+      !headers.authorization &&
+      !Object.values(headers).some((value) => value.includes('private-marker')) &&
+      (path === latest || /^\/v1\/objects\/[a-f0-9]{64}$/.test(path))
     calls.push(valid ? path : 'unexpected')
+    if (valid && path === latest && stalled) {
+      stalled.resolve(route)
+      stalled = undefined
+      return
+    }
     if (!valid || !responses.has(path)) return route.fulfill({ status: 503 })
     return route.fulfill({ contentType: 'application/json', body: responses.get(path) })
   })
   await page.goto(origin + '/')
-  return { page, calls, setOffline: (offline) => page.context().setOffline(offline) }
+  return { page, calls, stallPointer, setOffline: (offline) => page.context().setOffline(offline) }
 }
 
-export async function staticVisits(page, responses, createSession = createStaticCatalogue) {
-  await page.evaluate(() => {
-    window.worker = new Worker('/worker.js')
-  })
-  const local = createSession(async (path) => responses.get(path))
-  const visit = async (query, refresh, choice) => {
-    const result = await page.evaluate(
-      (staticVisit) =>
-        new Promise((resolve, reject) => {
-          const worker = window.worker
-          const timer = setTimeout(() => reject(Error('Static visit timeout')), 10000)
-          worker.onmessage = (e) => {
-            clearTimeout(timer)
-            resolve(e.data)
-          }
-          worker.onerror = () => reject(Error('Static worker failed'))
-          worker.postMessage({ staticVisit })
-        }),
-      { query, refresh, choice },
-    )
-    if (refresh && !result.failed) await local.refresh(query.home.postcode, choice)
-    if (!result.failed) assert.deepEqual(result, local.compare(query, choice))
-    return result
+export const nationalWorker = { type: 'module', createSession: createNationalCatalogue }
+const classicWorker = { type: 'classic', createSession: createStaticCatalogue }
+
+export async function startWorker(page, type) {
+  await page.evaluate((type) => {
+    window.worker = new Worker('/worker.js', { type })
+    // A load error can arrive before the first visit. Never forward arbitrary error text.
+    worker.onerror = (event) => {
+      event.preventDefault()
+      window.workerError = Error('Static worker failed at line ' + event.lineno)
+      window.rejectVisit?.(workerError)
+    }
+  }, type)
+}
+
+export async function closeStaticPage(page) {
+  try {
+    await page.evaluate(() => window.worker?.terminate())
+  } finally {
+    await page.close()
   }
-  return visit
+}
+
+export function postToWorker(page, message) {
+  return page.evaluate(async (message) => {
+    if (window.workerError) throw window.workerError
+    const { promise, resolve, reject } = Promise.withResolvers()
+    // Allow the catalogue's own 15 second deadline to fire first.
+    const timer = setTimeout(() => reject(Error('Static visit timeout')), 20000)
+    try {
+      window.rejectVisit = reject
+      worker.onmessage = (event) => resolve(event.data)
+      worker.onmessageerror = () => reject(Error('Invalid worker reply'))
+      worker.postMessage(message)
+      return await promise
+    } finally {
+      clearTimeout(timer)
+      worker.onmessage = worker.onmessageerror = window.rejectVisit = null
+    }
+  }, message)
+}
+
+// Check the failed operation explicitly. A failed comparison can follow a successful install.
+async function nodeVisit(local, { query, refresh, choice }, failure) {
+  if (failure?.refresh) {
+    assert.equal(refresh, true)
+    await assert.rejects(
+      local.refresh(query.home.postcode, choice),
+      failure.refresh,
+      'Node refresh',
+    )
+    return { failed: true }
+  }
+  if (refresh) await local.refresh(query.home.postcode, choice)
+  if (failure?.compare) {
+    assert.throws(() => local.compare(query, choice), failure.compare, 'Node comparison')
+    return { failed: true }
+  }
+  return local.compare(query, choice)
+}
+
+export async function staticVisits(
+  { page, calls },
+  responses,
+  { type, createSession } = classicWorker,
+) {
+  await startWorker(page, type)
+  const reads = []
+  const local = createSession(async (path) => {
+    reads.push(path)
+    if (!responses.has(path)) throw Error('Static download failed')
+    const body = responses.get(path)
+    if (typeof body === 'string') return body
+    return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(body)
+  })
+  return async (query, refresh, choice, failure) => {
+    const staticVisit = { query, refresh, choice }
+    const start = calls.length
+    const [browser, node] = await Promise.allSettled([
+      postToWorker(page, { staticVisit }),
+      nodeVisit(local, staticVisit, failure),
+    ])
+    if (node.status === 'rejected') throw node.reason
+    if (browser.status === 'rejected') throw browser.reason
+    assert.deepEqual(reads.splice(0), calls.slice(start), 'Node and Chromium request paths')
+    assert.deepEqual(browser.value, node.value)
+    return browser.value
+  }
 }
 
 export async function checkStatic(browser, source) {
@@ -87,8 +172,16 @@ export async function checkStatic(browser, source) {
     responses.set(latest, JSON.stringify({ schema: 'static-1', sequence, snapshot, previous }))
   setPointer(1, first.id, null)
   const { page, calls } = await staticPage(browser, source, responses)
-  const compare = await staticVisits(page, responses)
-  const visit = (query, refresh) => compare(query, refresh, 'Ausgrid')
+  try {
+    await checkUpdates(page, calls, responses, first, second, setPointer)
+  } finally {
+    await closeStaticPage(page)
+  }
+}
+
+async function checkUpdates(page, calls, responses, first, second, setPointer) {
+  const compare = await staticVisits({ page, calls }, responses)
+  const visit = (query, refresh, failure) => compare(query, refresh, 'Ausgrid', failure)
   const at = '2026-12-29T04:00:00Z'
   const home = { postcode: '2250', solar: false, battery: true }
   const key = ausgrid[0].keys['2250']
@@ -110,7 +203,9 @@ export async function checkStatic(browser, source) {
   const file = '/v1/objects/' + second.file
   const raw = responses.get(file)
   responses.delete(file)
-  assert.deepEqual(await visit(saved, true), { failed: true })
+  assert.deepEqual(await visit(saved, true, { refresh: /Static download failed/ }), {
+    failed: true,
+  })
   assert.deepEqual(calls.splice(0), [latest, '/v1/objects/' + second.id, file])
   await page.context().setOffline(true)
   const edit = await visit({ ...saved, at: '2027-01-05T00:00:00Z', gridCharging: 'decline' }, false)
@@ -123,7 +218,16 @@ export async function checkStatic(browser, source) {
   assert.deepEqual(calls, [])
   await page.context().setOffline(false)
   responses.set(file, raw)
+  // The classic fixture validates at comparison. A bad time must still install edition two.
+  await visit({ ...saved, at: 'invalid' }, true, { compare: { name: 'ZodError' } })
+  assert.deepEqual(calls.splice(0), [latest, '/v1/objects/' + second.id, file])
+  await page.context().setOffline(true)
+  const installed = await visit(saved, false)
+  assert.equal(installed.snapshot, second.id)
+  assert.deepEqual(calls, [])
+  await page.context().setOffline(false)
   const withdrawn = await visit(saved, true)
+  assert.deepEqual(installed, withdrawn)
   assert.deepEqual(withdrawn.result.comparison.reference, {
     key,
     status: 'held',
@@ -141,7 +245,6 @@ export async function checkStatic(browser, source) {
     '/v1/objects/' + first.id,
     '/v1/objects/' + first.file,
   ])
-  await page.close()
   console.log(
     'Static worker matched Node for offline edits, failed refresh, withdrawal and rollback.',
   )

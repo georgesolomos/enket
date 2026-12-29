@@ -8,7 +8,7 @@ import { read } from '../src/ingest/store.ts'
 import { browserBundle } from './bundle.ts'
 import { launchTestBrowser } from './chromium.mjs'
 import { decimalNumber } from './helpers/assertions.ts'
-import { latest, staticPage, staticVisits } from './static-refresh.mjs'
+import { latest, staticPage, staticVisits, closeStaticPage } from './static-refresh.mjs'
 
 const object = (sha) => '/v1/objects/' + sha
 const at = '2026-12-29T04:00:00Z'
@@ -203,30 +203,33 @@ export async function checkNational(
   const selected = joined ? [...routes, ['5000', 'SA Power Networks', 90]] : routes
   for (const options of profiles) {
     const { page, calls, setOffline } = await open(browser, source, responses, options)
-    const visit = await staticVisits(page, responses)
-    const load = async (code, choice, network) => {
-      const response = await visit(request(code), true, choice)
-      assert.equal(response.snapshot, snapshot)
-      assert.equal(response.coverage, 'partial')
-      const expected = [latest, object(snapshot)]
-      if (network) {
-        const file = files.find((f) => f.distributor === network)
-        assert.equal(response.result.sha256, file.sha256)
-        expected.push(object(file.sha256))
-      } else assert.equal(response.result, null)
-      assert.deepEqual(calls.splice(0), expected)
-      return response.route
+    try {
+      const visit = await staticVisits({ page, calls }, responses)
+      const load = async (code, choice, network) => {
+        const response = await visit(request(code), true, choice)
+        assert.equal(response.snapshot, snapshot)
+        assert.equal(response.coverage, 'partial')
+        const expected = [latest, object(snapshot)]
+        if (network) {
+          const file = files.find((f) => f.distributor === network)
+          assert.equal(response.result.sha256, file.sha256)
+          expected.push(object(file.sha256))
+        } else assert.equal(response.result, null)
+        assert.deepEqual(calls.splice(0), expected)
+        return response.route
+      }
+      await gaps(load, joined)
+      for (const route of selected) {
+        const [code, network, , choice] = route
+        await load(code, choice, network)
+        await setOffline(true)
+        await checkRoute(visit, route)
+        assert.deepEqual(calls, [])
+        await setOffline(false)
+      }
+    } finally {
+      await closeStaticPage(page)
     }
-    await gaps(load, joined)
-    for (const route of selected) {
-      const [code, network, , choice] = route
-      await load(code, choice, network)
-      await setOffline(true)
-      await checkRoute(visit, route)
-      assert.deepEqual(calls, [])
-      await setOffline(false)
-    }
-    await page.close()
   }
   console.log(
     'Static national worker matched Node across',
