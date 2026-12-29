@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { schedule } from './solarmax.ts'
+import { createCatalogue } from '../../test/fixtures/catalogue.ts'
+import { createRequest } from '../../test/fixtures/home.ts'
+import { solarMax } from '../../test/fixtures/offers/solarmax.ts'
+import { household, example, request, kWh, aud } from './day.ts'
+import { solarMaxDay, schedule } from './solarmax.ts'
 
 describe('SolarMax tariff clock', () => {
   // Half-hour slots in Adelaide. During standard time 23:30 is already
@@ -35,4 +39,25 @@ describe('SolarMax tariff clock', () => {
       })
     }
   }
+})
+
+it('charges the third kWh at the SolarMax excess price with a confirmed two kWh tier', () => {
+  const v = createCatalogue(solarMax()).versions[0]!
+  assert.equal(v.family, 'solarmax')
+  const f = household(
+    example(request.parse(createRequest({ home: { solar: false, battery: false } }))),
+    5,
+    4,
+    1,
+  )
+  const run = () => solarMaxDay(v, f, schedule('LOCAL', '2027-06-01'))
+  const base = run()
+  assert.ok(!base.hold)
+  v.freeWindow!.listedDailyKWh = 2
+  const result = run()
+  assert.ok(!result.hold)
+  assert.equal(result.freeHouse, 2n * kWh)
+  assert.equal(aud(result.purchases - base.purchases), '0.35167')
+  v.freeWindow!.listedDailyKWh = null
+  assert.equal(run().hold, 'daily-tier-unconfirmed')
 })

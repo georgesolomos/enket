@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { RadianVersion } from '../home/catalogue.ts'
+import { price, positivePrice, type RadianVersion } from '../home/catalogue.ts'
 import { zero, type Band } from '../interpret/bands.ts'
 import { interpret } from '../interpret/rules.ts'
 import type { Detail } from './source.ts'
@@ -77,7 +77,9 @@ function weekendRates(contract: Contract, terms: ReturnType<typeof interpret>) {
     !validSchedule(contract, terms) ||
     !hasPaidBands(bands) ||
     !first ||
+    !price.safeParse(first.unitPrice).success ||
     !zero(first.unitPrice) ||
+    (tail && !positivePrice.safeParse(tail.unitPrice).success) ||
     extra ||
     tail?.volume !== undefined
   )

@@ -1,9 +1,12 @@
+import { solarSharerPeriod } from './solar-sharer.ts'
 import { schedule, solarMaxDay } from './solarmax.ts'
 import { refill } from './adjusted.ts'
 import { solarSale } from './sales.ts'
 import type { Offer } from './terms.ts'
 import {
   inputFor,
+  dodoAllowance,
+  kWh,
   creditFor,
   supplyFor,
   day,
@@ -295,6 +298,24 @@ function creditEndsEarly(retailer: Offer['retailer'], { date, samples, credit }:
   return dates.through < lastDay && samples.some((sample) => sample.direct > 0n)
 }
 
+// The frozen adapter emits 24 or null. Regional terms also admit smaller
+// reviewed tiers. Check only months actually exposed after the uplift ends.
+function needsExpiredAllowance(offer: Offer, { date, samples }: Pricing) {
+  if (offer.family !== 'dodo') return false
+  const window = dodoAllowance(offer, date)
+  if (!window || window.retailerDailyKWh === null || window.retailerDailyKWh >= window.dailyKWh)
+    return false
+  const listed = BigInt(window.retailerDailyKWh) * kWh
+  const last = Date.parse(date) + 364 * 86400000
+  const next = new Date(Date.parse(solarSharerPeriod.through) + 86400000)
+  while (next.getTime() <= last) {
+    const use = day(offer, samples[next.getUTCMonth()]!, true, date)
+    if (!use.hold && use.freeHouse + use.freeCharge > listed) return true
+    next.setUTCMonth(next.getUTCMonth() + 1)
+  }
+  return false
+}
+
 /**
  * Calculate unrounded totals for the two repeating seasons and a 365-day
  * comparison. Energy uses the integer kWh scale in day.ts and money uses
@@ -323,6 +344,7 @@ export function recurringCosts(
   )
     holds.add('offer-end')
   if (creditEndsEarly(offer.retailer, pricing)) holds.add('retailer-end')
+  if (!holds.size && needsExpiredAllowance(offer, pricing)) holds.add('solar-sharer-end')
   const annual =
     holds.size || summer.total === null || winter.total === null
       ? null

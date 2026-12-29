@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { cappedRefill } from './adjusted.ts'
+import { createCatalogue } from '../../test/fixtures/catalogue.ts'
+import { fourFree } from '../../test/fixtures/offers/flow.ts'
+import { createRequest } from '../../test/fixtures/home.ts'
+import { example, request, household } from './day.ts'
+import { refill, cappedRefill } from './adjusted.ts'
 
 describe('cappedRefill', () => {
   const empty = { house: 0n, room: 0n } as const
@@ -66,4 +70,17 @@ describe('cappedRefill', () => {
       freeCharge: 0n,
     })
   })
+})
+
+it('respects zero hourly or total room on direct calls without inventing a missing allowance', () => {
+  const v = createCatalogue(fourFree()).versions[0]!
+  assert.equal(v.family, 'flow-4free')
+  assert.ok(v.freeWindow && v.freeWindow !== 'none')
+  const f = household(example(request.parse(createRequest({ home: { solar: false } }))), 5, 4, 0)
+  for (const key of ['hourlyKWh', 'totalKWh']) {
+    const terms: Parameters<typeof refill>[0] = { ...v, freeWindow: { ...v.freeWindow, [key]: 0 } }
+    const r = refill(terms, f)
+    assert.ok(!('hold' in r))
+    assert.equal(r.freeCharge, 0n)
+  }
 })

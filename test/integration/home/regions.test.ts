@@ -2,6 +2,10 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { canonical, hash } from '../../../src/ingest/store.ts'
 import { compareHome, openRegion, resolveRegion } from '../../../src/engine.ts'
+import { buildRegionalRelease, assembleAdelaide } from '../../../src/ingest/regional-release.ts'
+import { regionalSample } from '../../../src/ingest/regional-reviews.ts'
+import { createCatalogue, input } from '../../fixtures/catalogue.ts'
+import { dodo } from '../../fixtures/offers/dodo.ts'
 import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
 import {
   archivedInputs,
@@ -283,4 +287,25 @@ it('ends the regulated Adelaide day half an hour after Sydney and rejects an una
   const raw = JSON.stringify(data)
   changed.files.find((f) => f.distributor === network)!.sha256 = hash(raw)
   await assert.rejects(openRegion(changed, raw), /Unreviewed Adelaide terms/)
+})
+
+it('can inspect a reviewed smaller Dodo tier regionally without extending the uplift for a year', async () => {
+  const version = createCatalogue(dodo()).versions[0]!
+  assert.equal(version.family, 'dodo')
+  assert.equal(version.freeWindow?.listedDailyKWh, 24)
+  version.freeWindow!.listedDailyKWh = 2
+  const sa = assembleAdelaide(at, [{ version, sourceSha256: input(dodo()).capture.sha256 }])
+  const release = await buildRegionalRelease({
+    ...regionalSample,
+    reviews: [],
+    ...sa,
+    termsSha256: hash(canonical([sa.pilot.catalogueId, []])),
+  })
+  const compare = await openRegion(release.manifest, release.files['SA Power Networks']!)
+  const result = compare(createRequest({ at: '2027-01-01T00:00:00Z', home: { solar: false } }))
+  assert.equal(result.regulation[version.key]?.window?.dailyKWh, 24)
+  const row = result.comparison.versions[version.key]!
+  assert.ok('annualAUD' in row)
+  assert.deepEqual(row.annualAUD, { status: 'held', reasons: ['solar-sharer-end'] })
+  assert.equal(result.comparison.comparison.comparableKeys.length, 0)
 })

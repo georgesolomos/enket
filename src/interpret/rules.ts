@@ -10,38 +10,50 @@ const text = (v: unknown) => (typeof v === 'string' ? v : '')
 const objects = (v: unknown): Record<string, unknown>[] =>
   Array.isArray(v) ? v.map((x) => (x && typeof x === 'object' ? x : {})) : []
 
+const adjustment = /price efficiency adjustment|monthly PEA\b/i
+const exportsMentioned = /\bexports?\b|feed[- ]in/i
+const importsMentioned = /\b(?:usage|imports?|buy|purchases?)\b/i
+
+// Match the direction within the same clause. Separate statements about
+// buying and selling can describe entirely different pricing models.
+function wordingRestriction(detail: Detail, side: 'import' | 'export') {
+  for (const key of ['variation', 'terms'] as const) {
+    const path = root + '/' + key
+    for (const clause of text(detail.electricityContract[key]).split(/[.;\n]/)) {
+      const buying = importsMentioned.test(clause)
+      const selling = exportsMentioned.test(clause)
+      if (side === 'export' && !selling) continue
+      if (side === 'import' && selling && !buying) continue
+      if (adjustment.test(clause))
+        return { basis: 'adjusted' as const, path, reason: 'Price depends on a market adjustment' }
+      if (!buying && !selling) continue
+      if (/wholesale|spot price/i.test(clause))
+        return {
+          basis: 'wholesale' as const,
+          path,
+          reason: 'Market-linked pricing requires separate analysis',
+        }
+      if (
+        /(?:usage|import|purchase|export|feed[- ]in)[^.]{0,50}estimate|estimated? (?:usage|import|purchase|export|feed[- ]in)/i.test(
+          clause,
+        )
+      )
+        return {
+          basis: 'unresolved' as const,
+          path,
+          reason: 'Confirm actual pricing before comparing',
+        }
+    }
+  }
+  return null
+}
+
 function importRestriction(
   detail: Detail,
   withhold: (basis: Basis, path: string, reason: string) => Pricing,
 ) {
-  const contract = detail.electricityContract
-  for (const key of ['variation', 'terms'] as const) {
-    const wording = text(contract[key])
-    if (/price efficiency adjustment|monthly PEA\b/i.test(wording))
-      return withhold(
-        'adjusted',
-        root + '/' + key,
-        'Usage timing changes the base price through a market adjustment',
-      )
-    if (
-      /(?:usage|import|buy|purchase)[^.]{0,120}(?:wholesale|spot price)|wholesale [^.]{0,60}(?:usage|import)/i.test(
-        wording,
-      )
-    )
-      return withhold(
-        'wholesale',
-        root + '/' + key,
-        'Market-linked usage pricing requires separate analysis',
-      )
-  }
-  if (detail.brand.toLowerCase() === 'flow-power' && detail['type'] === 'MARKET')
+  if (detail.brand.toLowerCase() === 'flow-power' && detail['type'] !== 'STANDING')
     return withhold('unresolved', '/brand', 'Confirm the import adjustment for this market offer')
-  if (/usage price.{0,50}estimate/i.test(text(contract['terms'])))
-    return withhold(
-      'unresolved',
-      root + '/terms',
-      'Confirm actual usage pricing before comparing imports',
-    )
   if (
     /estimate|wholesale|spot price/i.test(detail.displayName) &&
     !/wholesale export|export (?:estimate|spot price)/i.test(detail.displayName)
@@ -70,6 +82,8 @@ function pricing(
   }
   if (detail.brand.toLowerCase() === 'amber')
     return withhold('wholesale', '/brand', 'Wholesale pricing is outside scheduled comparisons')
+  const restriction = wordingRestriction(detail, side)
+  if (restriction) return withhold(restriction.basis, restriction.path, restriction.reason)
   if (buying) {
     const held = importRestriction(detail, withhold)
     if (held) return held
@@ -84,6 +98,8 @@ function pricing(
       return withhold('unresolved', '/displayName', 'Verify actual feed-in pricing')
     for (const [index, f] of objects(contract['solarFeedInTariff']).entries()) {
       const description = text(f['displayName']) + ' ' + text(f['description'])
+      if (adjustment.test(description))
+        return withhold('adjusted', source + '/' + index, 'Feed-in price depends on an adjustment')
       if (/wholesale|spot price|estimate/i.test(description))
         return withhold(
           /wholesale|spot price/i.test(description) ? 'wholesale' : 'unresolved',
@@ -235,7 +251,12 @@ export function interpret(d: Detail) {
     return b.rates.flatMap((r, i) => {
       if (!zero(r.unitPrice)) return []
       const listed =
-        imports.basis === 'published' && r.measureUnit && b.period && i === 0 && !hasHourlyCap
+        imports.basis === 'published' &&
+        ['LOCAL', 'AEST'].includes(text(c['timeZone'])) &&
+        r.measureUnit &&
+        b.period &&
+        i === 0 &&
+        !hasHourlyCap
       return [
         {
           path: b.path + '/rates/' + i,

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { plan } from '../../examples/opportunities.ts'
 import { fixedDetail } from '../../test/fixtures/detail.ts'
 import { interpret } from './rules.ts'
 
@@ -58,3 +59,37 @@ it('keeps the event and export leads beside compulsory membership without granti
   assert.deepEqual(result.unverifiedTerms, [])
   assert.equal(result.exports.bands[0]?.rates[0]?.unitPrice, '0.02')
 })
+
+it('requires an explicit standing class to bypass the Flow adjustment check', () => {
+  const d = fixedDetail()
+  d.brand = 'flow-power'
+  Reflect.deleteProperty(d, 'type')
+  assert.equal(interpret(d).imports.basis, 'unresolved')
+  d['type'] = 'STANDING'
+  assert.equal(interpret(d).imports.basis, 'published')
+})
+it('keeps a zero as a lead on missing or unsupported clocks', () => {
+  const d = structuredClone(plan.detail)
+  const period = d.electricityContract.tariffPeriod[0]!
+  for (const band of period['timeOfUseRates'] as object[]) Object.assign(band, { period: 'P1D' })
+  assert.equal(interpret(d).freeImport[0]?.status, 'listed')
+  for (const clock of [undefined, 'UTC']) {
+    d.electricityContract['timeZone'] = clock
+    assert.equal(interpret(d).freeImport[0]?.status, 'verify')
+  }
+})
+
+for (const [wording, side, basis] of [
+  ['Usage price is estimated', 'imports', 'unresolved'],
+  ['Export credits follow wholesale prices', 'exports', 'wholesale'],
+  ['Monthly PEA applies to exports', 'exports', 'adjusted'],
+  ['Feed-in tariff is an estimate', 'exports', 'unresolved'],
+] as const) {
+  it('keeps only the affected side held for ' + wording, () => {
+    const d = fixedDetail()
+    d.electricityContract['variation'] = wording
+    const result = interpret(d)
+    assert.equal(result[side].basis, basis)
+    assert.equal(result[side === 'imports' ? 'exports' : 'imports'].basis, 'published')
+  })
+}

@@ -55,7 +55,7 @@ export function evMaxTerms({ detail: d }: Observation) {
       period: peak.period,
       days: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'],
       applies:
-        from && through && from === outside.from && through === outside.through
+        from && through && from <= through && from === outside.from && through === outside.through
           ? { from, through }
           : null,
       from: '16:00',

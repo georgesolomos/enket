@@ -58,27 +58,35 @@ function normalized(key: string, value: unknown): unknown {
   if (!value || typeof value !== 'object') return value
   return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, normalized(k, v)]))
 }
-function dependencies(source: Observation) {
-  const { electricityContract, ...product } = source.detail
-  const { solarFeedInTariff, tariffPeriod, ...conditions } = electricityContract
-  const prices: unknown[] = []
-  const periods = structuredClone(tariffPeriod)
-  for (const p of periods) {
-    delete p['dailySupplyCharge']
-    const bands = p['timeOfUseRates']
+function reviewedPeriods(
+  input: Observation['detail']['electricityContract']['tariffPeriod'],
+  view: 'terms' | 'reviewed-prices',
+) {
+  const periods = structuredClone(input)
+  for (const period of periods) {
+    delete period['dailySupplyCharge']
+    const bands = period['timeOfUseRates']
     if (!Array.isArray(bands)) continue
     for (const band of bands) {
       if (!Array.isArray(band?.rates)) continue
       for (const rate of band.rates) {
         if (!rate || typeof rate !== 'object') continue
-        if (rate.volume === 24) prices.push(normalPrice(rate.unitPrice))
-        delete rate.unitPrice
+        if (view === 'reviewed-prices' && rate.volume === 24)
+          rate.unitPrice = normalPrice(rate.unitPrice)
+        else delete rate.unitPrice
       }
     }
   }
+  return normalized('periods', periods)
+}
+
+function dependencies(source: Observation) {
+  const { electricityContract, ...product } = source.detail
+  const { solarFeedInTariff, tariffPeriod, ...conditions } = electricityContract
+  // Keep each reviewed price inside its original tier while sorting bands.
   return {
-    terms: canonical({ product, conditions, periods: normalized('periods', periods) }),
-    prices: canonical(prices),
+    terms: canonical({ product, conditions, periods: reviewedPeriods(tariffPeriod, 'terms') }),
+    prices: canonical(reviewedPeriods(tariffPeriod, 'reviewed-prices')),
   }
 }
 

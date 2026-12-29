@@ -88,10 +88,12 @@ export function solarMaxDay(
   const window = sharedWindow(
     true,
     limit === null ? null : BigInt(limit) * kWh,
-    g.midday,
+    // Only the covered share is free. importsFor prices the rest of g.midday.
+    limit === null ? g.midday : min(g.midday, BigInt(limit) * kWh),
     min(room, f.needed),
   )
-  if (window.hold) return { hold: 'daily-tier-unconfirmed' } as const
+  if (window.hold === 'missing-fair-use') return { hold: 'daily-tier-unconfirmed' } as const
+  if (window.hold) return window
   const { freeHouse, freeCharge } = window
   g.midday += freeCharge
   const stored = f.solarCharge + freeCharge

@@ -47,6 +47,22 @@ function metadata({ status, headers }: Response): ResponseInfo {
   }
 }
 
+// Allow headroom above the measured 1.89 MB listing. Count decompressed
+// bytes because Content-Length can describe the compressed response.
+const responseLimit = 4 * 1024 * 1024
+async function bodyBytes(response: Response) {
+  if (!response.body) throw Error('Missing response body')
+  const chunks: Uint8Array[] = []
+  let length = 0
+  for await (const chunk of response.body) {
+    if (!chunk.length) continue
+    length += chunk.length
+    if (length > responseLimit) throw Error('Retailer response too large')
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks, length)
+}
+
 async function attempt(
   send: typeof fetch,
   { url, version }: RequestSpec,
@@ -62,7 +78,7 @@ async function attempt(
     report?.(metadata(response))
     const actual = response.headers.get('x-v')
     if (response.status === 200 && (actual === null || actual === String(version)))
-      return { raw: Buffer.from(await response.arrayBuffer()) }
+      return { raw: await bodyBytes(response) }
     await response.body?.cancel()
     if (response.status === 200) throw Error('Unexpected API version ' + actual)
     const { status } = response
@@ -79,14 +95,19 @@ async function attempt(
 
 function backoff(header: string | null, tries: number) {
   const minimum = 1000 * 2 ** tries
-  if (!header) return minimum
-  const requested = /^\d+$/.test(header) ? Number(header) * 1000 : Date.parse(header) - Date.now()
-  return Math.max(minimum, requested)
+  if (header === null) return minimum
+  if (/^\d+$/.test(header)) return Math.max(minimum, Number(header) * 1000)
+  // Accept only a canonical HTTP date including the matching weekday.
+  const date = new Date(header)
+  if (!Number.isFinite(date.getTime()) || date.toUTCString() !== header)
+    throw Error('Retry deferred: ' + header)
+  return Math.max(minimum, date.getTime() - Date.now())
 }
 
 /**
  * Return complete response bytes. Transport, timeout, 408, 429 and server failures
  * share three attempts and one minute of total waiting per logical request.
+ * Defer ambiguous retry instructions and reject bodies above 4 MiB after decoding.
  */
 export function httpReader(
   send: typeof fetch = fetch,
@@ -158,7 +179,11 @@ export const deferred = (endpoint: string, p: Listing, policy: 1 | 2) => {
 
 /** Decode retailer JSON without silently replacing invalid UTF-8 in terms or identifiers. */
 export function decodeResponse(raw: Buffer): Record<string, unknown> {
-  return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw))
+  if (raw.length > responseLimit) throw Error('Retailer response too large')
+  const value: unknown = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(raw))
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    throw Error('Expected retailer response object')
+  return value as Record<string, unknown>
 }
 
 const rates = z.object({ rates: z.array(z.looseObject({})).min(1) })

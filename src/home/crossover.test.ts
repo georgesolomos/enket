@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { exportCurve } from './crossover.ts'
+import { createRequest } from '../../test/fixtures/home.ts'
+import { example, request } from './day.ts'
+import { crossovers, exportCurve } from './crossover.ts'
 import { kWh } from './day.ts'
 import type { ZeroheroVersion } from './catalogue.ts'
 
@@ -95,4 +97,22 @@ describe('Physically reachable export comparisons', () => {
       ['1.5', '1.1'],
     )
   })
+})
+
+it('keeps the supported part of a curve when the selected strategy reaches an unknown tail', () => {
+  const plan = { ...tier, timed: { ...prices, base: { ...prices.base, audPerKWh: null } } }
+  const partial = exportCurve([plan, flat], full, true, 'maximise-earnings')
+  assert.equal(partial.status, 'partial')
+  assert.equal(partial.active, null)
+  assert.equal(partial.points.at(-1)?.offeredKWh, '15')
+  assert.deepEqual(partial.truncated, { key: 'tier', reason: 'tail-price' })
+})
+
+it('withholds a pair when supplied keys have no matching rows', () => {
+  const a = '1'.repeat(64),
+    b = '2'.repeat(64)
+  const q = request.parse(createRequest({ exportPair: [a, b] }))
+  const result = crossovers([], [a, b], { request: q, settings: example(q) })
+  assert.deepEqual(result.optionKeys, [])
+  assert.deepEqual(result.summer, { status: 'held', reason: 'pair-unavailable' })
 })

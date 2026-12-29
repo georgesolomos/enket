@@ -117,7 +117,8 @@ function changes(vertices: Vertex[], axis: Axis) {
  * Compare two priced seasonal examples on matching physical days. Vary the
  * same fraction of each day's spare stored solar, retaining direct exports
  * on flat plans. Stop at the last priced tier if a higher one is unresolved.
- * Inputs use exact household units. Outputs are mean daily kWh and AUD.
+ * When the active strategy falls beyond that point, return a partial curve
+ * with no active price. Inputs use exact household units. Outputs are mean daily kWh and AUD.
  */
 export function exportCurve(
   pair: Pair,
@@ -142,14 +143,14 @@ export function exportCurve(
     vertices.push(result)
   }
   const active = compareAt(pair, strategy === 'balanced' ? units / 2n : units, axis)
-  if ('reason' in active) return { ...held(active.reason), key: active.key }
-  return {
-    status: 'indicative' as const,
+  const curve = {
     points: vertices.map((v) => v.point),
     crossingsKWh: changes(vertices, axis),
-    active: active.point,
     truncated,
   }
+  if ('reason' in active)
+    return { ...curve, status: 'partial' as const, active: null, truncated: active }
+  return { status: 'indicative' as const, ...curve, active: active.point }
 }
 
 type Row = ReturnType<typeof evaluate>
@@ -197,9 +198,15 @@ export function crossovers(
   { request, settings }: Pick<RecurringContext, 'request' | 'settings'>,
 ) {
   const byKey = new Map(rows.map((row) => [row.result.facts.key, row]))
-  const optionKeys = comparableKeys.filter(
-    (key) => byKey.get(key)!.result.directSolarRate.price !== null,
-  )
+  const optionKeys = comparableKeys.filter((key) => {
+    const row = byKey.get(key)
+    return (
+      row?.annual != null &&
+      row.result.directSolarRate.price !== null &&
+      row.exportSeasons.summer &&
+      row.exportSeasons.winter
+    )
+  })
   const pair = request.exportPair ?? optionKeys.slice(0, 2)
   const unavailable = (reason: string) => ({
     optionKeys,
@@ -213,9 +220,10 @@ export function crossovers(
   if (veto) return unavailable(veto)
   const [a, b] = pair
   if (!a || !b) return unavailable('need-two-plans')
-  if (!optionKeys.includes(a) || !optionKeys.includes(b)) return unavailable('pair-unavailable')
-  const first = byKey.get(a)!
-  const second = byKey.get(b)!
+  const first = byKey.get(a)
+  const second = byKey.get(b)
+  if (!first || !second || !optionKeys.includes(a) || !optionKeys.includes(b))
+    return unavailable('pair-unavailable')
   return {
     optionKeys,
     pair,

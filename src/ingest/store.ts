@@ -98,17 +98,29 @@ export async function exclusive<T>(root: string, fn: () => Promise<T>) {
   mkdirSync(root, { recursive: true })
   const dir = join(root, 'writer.lock')
   const owner = join(dir, randomUUID())
-  mkdirSync(dir)
+  mkdirSync(dir, { mode: 0o700 })
+  function release() {
+    // Only remove our unique marker. A replacement lock belongs to another writer.
+    unlinkSync(owner)
+    rmdirSync(dir)
+  }
+  let result: T
   try {
     writeFileSync(owner, JSON.stringify({ host: hostname(), pid: process.pid }), {
       flag: 'wx',
       mode: 0o600,
     })
-    return await fn()
-  } finally {
-    if (existsSync(owner)) unlinkSync(owner)
-    rmdirSync(dir)
+    result = await fn()
+  } catch (error) {
+    try {
+      release()
+    } catch {
+      // Preserve the writer's original failure if the lock was lost or replaced.
+    }
+    throw error
   }
+  release()
+  return result
 }
 
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/
@@ -144,20 +156,29 @@ export function retention(root: string, options: { clean?: boolean } = {}) {
   return exclusive(root, async () => {
     const report = { objects: 0, bytes: 0, abandoned: 0, removed: 0 }
     const cutoff = Date.now() - 7 * 86400000
-    for (const subdir of ['', 'objects', 'approved']) {
+    for (const subdir of [
+      '',
+      'objects',
+      'approved',
+      'site/v1',
+      'site/v1/objects',
+      'receipts/objects',
+      'reports/objects',
+    ]) {
       const dir = join(root, subdir)
       if (!existsSync(dir)) continue
       for (const file of readdirSync(dir, { withFileTypes: true })) {
         if (!file.isFile()) continue
         const path = join(dir, file.name)
-        if (subdir === 'objects' && /^[a-f0-9]{64}$/.test(file.name)) {
+        if (subdir.endsWith('objects') && /^[a-f0-9]{64}$/.test(file.name)) {
           report.objects++
           report.bytes += statSync(path).size
           continue
         }
         if (!staging(subdir, file.name) || statSync(path).mtimeMs > cutoff) continue
         report.abandoned++
-        if (options.clean) {
+        const inventoryOnly = subdir.includes('/') || file.name.startsWith('diagnostic.json.')
+        if (options.clean && !inventoryOnly) {
           unlinkSync(path)
           report.removed++
         }
@@ -171,7 +192,8 @@ function staging(dir: string, name: string) {
   const dot = name.lastIndexOf('.')
   if (!uuid.test(name.slice(dot + 1))) return false
   const target = name.slice(0, dot)
-  if (dir === 'objects') return /^[a-f0-9]{64}$/.test(target)
+  if (dir.endsWith('objects')) return /^[a-f0-9]{64}$/.test(target)
   if (dir === 'approved') return /^[a-f0-9]{64}\.json$/.test(target)
-  return ['latest.json', 'decisions.json'].includes(target)
+  if (dir === 'site/v1') return target === 'latest.json'
+  return ['latest.json', 'decisions.json', 'diagnostic.json'].includes(target)
 }

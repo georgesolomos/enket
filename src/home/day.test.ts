@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { createCatalogue } from '../../test/fixtures/catalogue.ts'
+import { zerohero } from '../../test/fixtures/offers/zerohero.ts'
+import { four4free } from '../../test/fixtures/offers/four4free.ts'
 import { createRequest } from '../../test/fixtures/home.ts'
 import { freeWindow } from '../../test/fixtures/recurring.ts'
 import { aud, kWh, lowImportReward, sharedWindow, day, example, household, request } from './day.ts'
@@ -149,4 +152,51 @@ it('keeps the city yield separate from the same June load', () => {
   const home = example(request.parse(createRequest()))
   assert.equal(household(home, 5).solarCharge, (39n * kWh) / 10n)
   assert.equal(household({ ...home, solarCity: 'Sydney' }, 5).solarCharge, (416n * kWh) / 100n)
+})
+
+it('rejects months outside the twelve solar samples even with zero panels', () => {
+  const s = example(request.parse(createRequest({ home: { solar: false } })))
+  for (const month of [-1, 0.5, 12]) assert.throws(() => household(s, month), /month/)
+})
+it('prices FOUR4FREE excess at its own rate after the house has used the full allowance', () => {
+  const v = createCatalogue(four4free()).versions[0]!
+  assert.equal(v.family, 'four4free')
+  const sample = household(
+    example(request.parse(createRequest({ home: { solar: false, battery: false } }))),
+    5,
+    4,
+    1,
+  )
+  const run = () => day(v, sample, true, '2027-01-01')
+  const base = run()
+  assert.ok(!base.hold)
+  Object.assign(v.freeWindow!, { listedDailyKWh: 3, excessAUDPerKWh: '0.17' })
+  const result = run()
+  assert.ok(!result.hold)
+  assert.equal(result.freeHouse, 3n * kWh)
+  assert.equal(result.freeCharge, 0n)
+  assert.equal(aud(result.purchases - base.purchases), '0.187')
+  v.freeWindow!.listedDailyKWh = null
+  assert.equal(run().hold, 'daily-tier-unconfirmed')
+})
+it('requires the ZEROHERO daily hypothesis and a separate price for excess', () => {
+  const v = createCatalogue(zerohero()).versions[0]!
+  assert.equal(v.family, 'zerohero')
+  const sample = household(
+    example(request.parse(createRequest({ home: { solar: false, battery: false } }))),
+    5,
+    4,
+    1,
+  )
+  const run = () => day(v, sample, true, '2027-01-01')
+  const base = run()
+  assert.ok(!base.hold)
+  Object.assign(v.noonWindow!, { listedDailyKWh: 2, excessAUDPerKWh: null })
+  assert.equal(run().hold, 'unknown-excess')
+  v.noonWindow!.excessAUDPerKWh = '0.13'
+  const result = run()
+  assert.ok(!result.hold)
+  assert.equal(result.freeHouse, 2n * kWh)
+  assert.equal(aud(result.purchases - base.purchases), '0.143')
+  assert.equal(day(v, sample, false, '2027-01-01').hold, 'daily-tier-unconfirmed')
 })

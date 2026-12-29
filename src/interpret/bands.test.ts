@@ -73,3 +73,33 @@ describe('Evidence for a published price', () => {
     )
   })
 })
+
+it('distinguishes a missing tariff list from null and rejects malformed weekday windows', () => {
+  const contract = { tariffPeriod: [] }
+  assert.deepEqual(extract(contract, 'export').issues, [])
+  assert.deepEqual(extract({ ...contract, solarFeedInTariff: null }, 'export').issues, [
+    { path: '/electricityContract/solarFeedInTariff', reason: 'Malformed tariff list' },
+  ])
+  const check = (days: string[], startTime = '00:00') =>
+    extract(
+      {
+        tariffPeriod: [
+          {
+            rateBlockUType: 'timeOfUseRates',
+            timeOfUseRates: [
+              {
+                timeOfUse: [{ days, startTime, endTime: '24:00' }],
+                rates: [{ unitPrice: '0', measureUnit: 'KWH' }],
+              },
+            ],
+          },
+        ],
+      },
+      'import',
+    )
+  assert.equal(check(['MON']).bands.length, 1)
+  for (const r of [check(['MON', 'MON']), check(['MONDAY']), check(['MON'], '24:00')]) {
+    assert.deepEqual(r.bands, [])
+    assert.equal(r.issues[0]?.reason, 'Invalid price, unit, volume or window')
+  }
+})

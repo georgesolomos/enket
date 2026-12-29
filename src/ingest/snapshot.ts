@@ -30,6 +30,7 @@ type Retailer = {
   pages: Ref[]
   plans: Entry[]
   deferred: string[]
+  lastChanges?: { confirmedAt: string; withdrawn: string[]; reclassified: string[] }
   reclassified?: string[]
   withdrawn: string[]
 }
@@ -75,6 +76,7 @@ function electricityListing(p: Listing) {
 
 function checkPage({ data, meta }: ReturnType<typeof page.parse>, size?: number) {
   const { totalRecords: total, totalPages: pages } = meta
+  if (pages > 16) throw Error('Listing page limit exceeded')
   if ((total > 0 && (!pages || pages > total)) || (!total && pages > 1))
     throw Error('Invalid page count')
   if (size && (data.plans.length > size || total > pages * size)) throw Error('Invalid page size')
@@ -150,7 +152,10 @@ async function details(
   // Let in-flight writes finish before releasing the archive lock on failure.
   const jobs = await Promise.allSettled([worker(), worker(), worker()])
   for (const job of jobs) if (job.status === 'rejected') throw job.reason
-  return plans.sort((a, b) => a.id.localeCompare(b.id))
+  return plans.sort((a, b) => {
+    if (a.id === b.id) return 0
+    return a.id < b.id ? -1 : 1
+  })
 }
 
 async function collect(options: Options, endpoint: string, previous: Retailer): Promise<Retailer> {
@@ -192,16 +197,22 @@ async function collect(options: Options, endpoint: string, previous: Retailer): 
     const plans = await details(root, endpoint, known, queue, fetchRef, now, options.force)
     // The full listing, including business plans, is the evidence for disappearance.
     const prior = [...known.keys(), ...previous.deferred]
+    const lastSuccess = now().toISOString()
+    const withdrawn = prior.filter((id) => !rows.has(id))
+    const reclassified = prior.filter((id) => rows.get(id)?.customerType === 'BUSINESS')
     return {
       selectionVersion: 2,
       collection,
-      lastSuccess: now().toISOString(),
+      lastSuccess,
       error: null,
       pages,
       plans,
       deferred: list.filter((p) => deferred(endpoint, p, 2)).map((p) => p.planId),
-      withdrawn: prior.filter((id) => !rows.has(id)),
-      reclassified: prior.filter((id) => rows.get(id)?.customerType === 'BUSINESS'),
+      withdrawn,
+      reclassified,
+      ...((withdrawn.length || reclassified.length) && {
+        lastChanges: { confirmedAt: lastSuccess, withdrawn, reclassified },
+      }),
     }
   } catch (e) {
     return {
@@ -217,15 +228,23 @@ async function collect(options: Options, endpoint: string, previous: Retailer): 
 /**
  * Collect complete listings before treating missing IDs as withdrawals. Reuse unchanged
  * details for up to seven days unless forced. Failed runs keep their attempted captures
- * separate from the last successful evidence.
+ * separate from the last successful evidence. Only new deltas appear in withdrawn
+ * and reclassified. lastChanges belongs to the last successful listing until replaced.
  */
 export function refresh(options: Options) {
   const { root, endpoints, now = () => new Date() } = options
   return exclusive(root, async () => {
     const old = load(root)
     const retailers: Snapshot['retailers'] = Object.create(null)
-    for (const [k, r] of Object.entries(old?.data.retailers ?? {}))
-      retailers[k] = { ...r, withdrawn: [], reclassified: [] }
+    for (const [k, r] of Object.entries(old?.data.retailers ?? {})) {
+      // Keep the last complete listing's changes separately from this run's deltas,
+      // including when upgrading an earlier v1 manifest.
+      const { lastSuccess, withdrawn, reclassified = [] } = r
+      const prior = { ...r, withdrawn: [], reclassified: [] }
+      if (lastSuccess && (withdrawn.length || reclassified.length))
+        prior.lastChanges = { confirmedAt: lastSuccess, withdrawn, reclassified }
+      retailers[k] = prior
+    }
     if (!endpoints.length) throw Error('Specify retailers')
     for (const endpoint of new Set(endpoints)) {
       if (!/^[a-z0-9][a-z0-9-]*$/.test(endpoint)) throw Error('Invalid endpoint')
@@ -308,6 +327,14 @@ export async function verify(root: string, id?: string) {
         r.reclassified?.some((id) => rows.get(id)?.customerType !== 'BUSINESS'))
     )
       throw Error('Invalid removal')
+    const prior = r.lastChanges
+    if (
+      prior &&
+      (prior.confirmedAt !== r.lastSuccess ||
+        prior.withdrawn.some((id) => rows.has(id)) ||
+        prior.reclassified.some((id) => rows.get(id)?.customerType !== 'BUSINESS'))
+    )
+      throw Error('Invalid retained changes')
     if (n !== r.pages.length) throw Error('Extra pages')
     verifyDetails(root, endpoint, r, list)
     count += r.plans.length
@@ -326,6 +353,7 @@ export function retailerStatus(r: Retailer, at: number) {
     staleDetails,
     stalePages,
     stale: age.stale || stalePages || staleDetails > 0,
+    ...(r.lastChanges && { lastChanges: r.lastChanges }),
     withdrawn: r.withdrawn,
     reclassified: r.reclassified ?? [],
   }

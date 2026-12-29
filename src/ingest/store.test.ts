@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import {
+  rmSync,
+  statSync,
   readFileSync,
   existsSync,
   mkdirSync,
@@ -101,4 +103,34 @@ it('preserves valid replacement characters and rejects malformed UTF-8 without s
   assert.equal(decodeText(Buffer.from('\uFFFD')), '\uFFFD')
   assert.throws(() => decodeText(Buffer.from([0xc3])), /encoded data/)
   assert.equal(decodeText(Buffer.from('\uFEFF{}')), '\uFEFF{}')
+})
+
+it('keeps a lost lock from masking the writer failure', async (t) => {
+  const root = createTempDirectory(t)
+  const lock = join(root, 'writer.lock')
+  await assert.rejects(
+    exclusive(root, async () => {
+      assert.equal(statSync(lock).mode & 0o777, 0o700)
+      rmSync(lock, { recursive: true })
+      throw Error('capture interrupted')
+    }),
+    /capture interrupted/,
+  )
+})
+it('inventories private and site staging without expanding cleanup', async (t) => {
+  const root = createTempDirectory(t)
+  const digest = 'a'.repeat(64)
+  const names = [
+    'diagnostic.json',
+    'site/v1/latest.json',
+    ...['receipts', 'reports', 'site/v1'].map((dir) => dir + '/objects/' + digest),
+  ]
+  for (const target of names) {
+    const path = join(root, target + '.' + randomUUID())
+    mkdirSync(join(path, '..'), { recursive: true })
+    writeFileSync(path, 'staged')
+    utimesSync(path, 1, 1)
+  }
+  assert.equal((await retention(root, { clean: true })).removed, 0)
+  assert.equal((await retention(root)).abandoned, 5)
 })

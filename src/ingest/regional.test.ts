@@ -121,3 +121,23 @@ describe('Dated findings for a battery-only home', () => {
     )
   })
 })
+
+it('binds the reviewed price to season and band, retaining tier order', () => {
+  const original = reduced(ausnet[1])
+  const period = (startDate: string, unitPrice: string) => ({
+    startDate,
+    rateBlockUType: 'timeOfUseRates',
+    timeOfUseRates: [{ rates: [{ unitPrice, volume: 24 }, { unitPrice: '0.33' }] }],
+  })
+  original.detail.electricityContract.tariffPeriod = [period('01-01', '0'), period('07-01', '0.1')]
+  const compare = (periods: ReturnType<typeof period>[]) => {
+    const next = structuredClone(original)
+    next.detail.electricityContract.tariffPeriod = periods
+    return regionalOutcome(original, next, ausnet[1], '2027-01-12').status
+  }
+  assert.equal(compare([period('07-01', '0.10'), period('01-01', '0')]), 'retained')
+  assert.equal(compare([period('07-01', '0'), period('01-01', '0.1')]), 'conflict')
+  const changed = period('01-01', '0')
+  changed.timeOfUseRates[0]!.rates.reverse()
+  assert.equal(compare([changed, period('07-01', '0.1')]), 'held')
+})

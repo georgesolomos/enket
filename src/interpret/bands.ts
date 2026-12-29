@@ -6,8 +6,11 @@ const time = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$|^24:00$/)
 export const windows = z
   .array(
     z.object({
-      days: z.array(z.enum(['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'])).min(1),
-      startTime: time,
+      days: z
+        .array(z.enum(['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']))
+        .min(1)
+        .refine((days) => new Set(days).size === days.length),
+      startTime: time.refine((t) => t !== '24:00'),
       endTime: time,
     }),
   )
@@ -99,7 +102,7 @@ export function extract(c: Detail['electricityContract'], side: 'import' | 'expo
   const base = '/electricityContract/' + key
   const issues: Issue[] = []
   const bands: Band[] = []
-  const list = objects.safeParse(c[key] ?? [])
+  const list = objects.safeParse(c[key] === undefined ? [] : c[key])
   if (!list.success) issues.push({ path: base, reason: 'Malformed tariff list' })
   for (const [index, value] of (list.data ?? []).entries()) {
     const parent = base + '/' + index

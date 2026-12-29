@@ -59,6 +59,9 @@ describe('Exact strategy authority', () => {
     })
   })
   for (const [name, patch] of [
+    ['trimmed name', { name: ' Example' }],
+    ['line feed', { name: 'Two\nlines' }],
+    ['carriage return', { name: 'Two\rlines' }],
     ['WA clock', { zone: 'Australia/Perth' }],
     ['wrong network', { distributor: 'Western Power' }],
     ['no order end', { effectiveTo: null }],

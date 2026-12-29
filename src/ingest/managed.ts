@@ -8,7 +8,7 @@ import { inspectCredit, observe, sameScope, type Capture, type Scope } from './c
 import { decisionScope, evidence, preserve, replay } from './history.ts'
 import { load, retailerStatus, verify, type Snapshot } from './snapshot.ts'
 import { page } from './source.ts'
-import { canonical, exclusive, put, read } from './store.ts'
+import { canonical, exclusive, hash, put, read } from './store.ts'
 
 const selection = z.strictObject({
   scope: decisionScope.extend({
@@ -68,9 +68,17 @@ function releaseEvidence(
   const observations: Observations = {}
   const creditReviews: CreditReview[] = []
   const sources: string[] = []
-  const selected = rows.filter((row) => row.capture)
-  for (const [i, version] of pilot.versions.entries()) {
-    const { capture, report } = selected[i]!
+  const selected = new Map<string, (typeof rows)[number]>()
+  for (const row of rows) {
+    if (!row.capture) continue
+    const key = hash(canonical([row.report.scope, row.capture.sha256]))
+    if (selected.has(key)) throw Error('Duplicate detail capture')
+    selected.set(key, row)
+  }
+  for (const version of pilot.versions) {
+    const match = selected.get(version.key)
+    if (!match) throw Error('Missing scoped detail capture')
+    const { capture, report } = match
     if (!capture || !('fetchedAt' in report) || !report.fetchedAt)
       throw Error('Missing detail capture')
     const { key } = version

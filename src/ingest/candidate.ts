@@ -1,7 +1,8 @@
 import { snapshot } from '../home/snapshot.ts'
 import { manifest, openRegion } from '../home/regions.ts'
 import type { buildRegionalRelease } from './regional-release.ts'
-import { canonical, hash, put, read } from './store.ts'
+import { objectLimit } from '../static.ts'
+import { decodeText, canonical, hash, put, read } from './store.ts'
 
 type Release = Awaited<ReturnType<typeof buildRegionalRelease>>
 
@@ -34,6 +35,7 @@ export function ausgridOnly(release: Release): Release {
 // The projections have strict schemas. Also reject ambiguous encodings, experimental
 // corrections, quotes and successor rehearsals even in otherwise compatible files.
 async function checkFile(index: Release['manifest'], raw: string, expected: string) {
+  if (Buffer.byteLength(raw) > objectLimit) throw Error('Static file too large')
   if (hash(raw) !== expected) throw Error('Wrong regional bytes')
   await openRegion(index, raw)
   const data = JSON.parse(raw)
@@ -49,6 +51,7 @@ async function checkFile(index: Release['manifest'], raw: string, expected: stri
 /**
  * Stage only the manifest and named regional projections in private storage.
  * The returned SHA-256 commits to all exact bytes, routes, dates and credits.
+ * Reopen the snapshot and each file within the static byte limit before returning.
  * This is a review target only. Staging cannot authorise distribution.
  */
 export async function stageCandidate(root: string, release: Release) {
@@ -57,7 +60,7 @@ export async function stageCandidate(root: string, release: Release) {
     const raw = release.files[distributor]
     if (!raw) throw Error('Missing regional file')
     await checkFile(index, raw, sha256)
-    put(root, Buffer.from(raw))
+    put(root, Buffer.from(raw), objectLimit)
   }
   const local = index.locations.every((row) => row.networks.includes('Ausgrid'))
   const content = snapshot.parse({
@@ -66,16 +69,18 @@ export async function stageCandidate(root: string, release: Release) {
     manifest: index,
     attribution: local ? [eme] : credits,
   })
-  return put(root, Buffer.from(canonical(content)))
+  const id = put(root, Buffer.from(canonical(content)), objectLimit)
+  await validateCandidate(root, id)
+  return id
 }
 
 /** Reopen every staged or published byte before relying on a snapshot. No directory copy. */
 export async function validateCandidate(root: string, id: string) {
-  const raw = read(root, id).toString()
+  const raw = decodeText(read(root, id, objectLimit))
   const content = snapshot.parse(JSON.parse(raw))
   if (canonical(content) !== raw) throw Error('Noncanonical snapshot')
   for (const { sha256 } of content.manifest.files)
-    await checkFile(content.manifest, read(root, sha256).toString(), sha256)
+    await checkFile(content.manifest, decodeText(read(root, sha256, objectLimit)), sha256)
   return content
 }
 

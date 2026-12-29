@@ -40,8 +40,8 @@ export function refill(v: AdjustedVersion, f: Sample) {
   const result = cappedRefill(
     hours,
     f.needed,
-    w?.hourlyKWh ? BigInt(w.hourlyKWh) * kWh : null,
-    w?.totalKWh ? BigInt(w.totalKWh) * kWh : null,
+    w?.hourlyKWh != null ? BigInt(w.hourlyKWh) * kWh : null,
+    w?.totalKWh != null ? BigInt(w.totalKWh) * kWh : null,
   )
   if (result.hold) return result
   return { ...result, delivered: outputFor(f.solarCharge + result.freeCharge) }

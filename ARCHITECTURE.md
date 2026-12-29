@@ -31,7 +31,7 @@ The [parity harness](test/browser.mjs) builds reduced catalogues in Node and sen
 
 | Boundary | What matters |
 | --- | --- |
-| [Collection](src/ingest/snapshot.ts) and [storage](src/ingest/store.ts) | The local CLI stores response bytes and versioned manifests privately. Refresh, verification and advisory review are separate operations. See [cache and replay](review/README.md#cache-and-replay). |
+| [Collection](src/ingest/snapshot.ts) and [storage](src/ingest/store.ts) | The local CLI stores bounded response bytes and versioned manifests privately. [Current deltas and retained changes](review/README.md#collection-and-retained-changes) have separate lifetimes. Refresh, verification and advisory review are separate operations. See [cache and replay](review/README.md#cache-and-replay). |
 | [Interpretation](src/interpret/README.md), [normalisation](src/offer.ts) and [eligibility](audit/eligibility.md) | A private candidate can contain raw terms. Preserve source precision, units and missing fields. Zero, a tiny positive price and an absent price can lead to three different decisions. |
 | [Observation](src/ingest/credits.ts) | Reconcile listing and detail identity, offer class, geography and effective dates before projection. A digest binds bytes. The review must establish which fact those bytes support. |
 | [Private builder](src/ingest/catalogue.ts) | Select exact revisions and project only approved fields. Family adapters interpret the evidence. Review pins come from trusted inputs independently of the newly observed bytes. See [private build](src/home/README.md#private-build). |
@@ -122,7 +122,7 @@ Keep calculation preconditions in code. Supported family names drive grouping, l
 
 ## Trace simulation and private files
 
-[compareScenario](src/comparison/README.md#evidence-and-one-scenario) follows one policy. [compareScenarios](src/comparison/README.md#matched-scenarios) compares matched studies. Keep [decision time, scenario calendar and weather provenance](src/comparison/README.md#three-times) separate. [Opportunity bounds](src/opportunities/README.md) describe potential, [dispatch](src/dispatch/README.md) produces physical flows and [billing](src/billing/README.md) settles the meter trace independently.
+[compareScenario](src/comparison/README.md#evidence-and-one-scenario) follows one policy. [compareScenarios](src/comparison/README.md#matched-scenarios) compares matched studies. Use the [exact whole-Wh checkpoint and complete civil days](src/comparison/README.md#detailed-benchmark-limits). Keep [decision time, scenario calendar and weather provenance](src/comparison/README.md#three-times) separate. [Opportunity bounds](src/opportunities/README.md) describe potential, [dispatch](src/dispatch/README.md) produces physical flows and [billing](src/billing/README.md) settles the meter trace independently.
 
 [Private v1 profiles and reports](src/report/README.md) have their own versions and [strict file limits](src/report/files.ts). Replay with independently supplied trusted candidates. A saved result cannot approve a tariff. Preserve v1 replay and version incompatible changes explicitly.
 

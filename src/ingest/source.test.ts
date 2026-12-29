@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { checkBlocks, httpReader } from './source.ts'
+import { decodeResponse, checkBlocks, httpReader } from './source.ts'
 
 describe('AER request retries', () => {
   it('honours Retry-After in seconds and stops after three attempts', async () => {
@@ -135,4 +135,58 @@ describe('replacement detail integrity', () => {
     raw[raw.indexOf('0.25')] = 255
     assert.throws(() => checkBlocks(raw, listing), /utf-8/i)
   })
+})
+
+it('requires a JSON object before accessing response fields', () => {
+  for (const text of ['null', '1', '[]', '"hello"'])
+    assert.throws(() => decodeResponse(Buffer.from(text)), /response object/)
+})
+it('counts decoded stream bytes even when the header understates the body', async () => {
+  const size = 4 * 1024 * 1024
+  let cancelled = false
+  const send = async () =>
+    new Response(
+      new ReadableStream({
+        start(c) {
+          c.enqueue(new Uint8Array(size))
+          c.enqueue(new Uint8Array(1))
+          c.enqueue(new Uint8Array(1))
+        },
+        pull(c) {
+          c.close()
+        },
+        cancel() {
+          cancelled = true
+        },
+      }),
+      { headers: { 'content-length': '1' } },
+    )
+  const req = { url: 'example', version: 1 as const }
+  assert.equal((await httpReader(async () => new Response(new Uint8Array(size)))(req)).length, size)
+  await assert.rejects(httpReader(send)(req), /response too large/)
+  assert.equal(cancelled, true)
+})
+it('rejects ambiguous retry instructions before waiting', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-01T00:00:00Z') })
+  for (const header of ['-5', 'bogus 1', '', '1.5', 'Wed, 01 Dec 2026 00:00:04 GMT']) {
+    const reader = httpReader(
+      async () => new Response(null, { status: 503, headers: { 'Retry-After': header } }),
+      async () => assert.fail('unexpected retry'),
+    )
+    await assert.rejects(reader({ url: 'example', version: 1 }), /Retry deferred/)
+  }
+  const delays: number[] = []
+  let count = 0
+  const reader = httpReader(
+    async () =>
+      count++
+        ? new Response('{}')
+        : new Response(null, {
+            status: 429,
+            headers: { 'Retry-After': 'Tue, 01 Dec 2026 00:00:04 GMT' },
+          }),
+    async (ms) => delays.push(ms),
+  )
+  await reader({ url: 'example', version: 1 })
+  assert.deepEqual(delays, [4000])
 })

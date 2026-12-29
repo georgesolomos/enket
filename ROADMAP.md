@@ -13,7 +13,7 @@ The [pre-website review](audit/pre-p12.md) found that the engine could load exam
 | [P11f · Measured locally](audit/p11f.md#acceptance-review) | We tested situations like mine across Australia. |
 | [P11g · Verified locally](audit/p11g.md#acceptance-review) | My location, equipment and choices determine what I can do. |
 | [P11h · Rehearsed locally](audit/p11h.md#acceptance-review) | I can tell how current the information is and recover from a failed update. |
-| **[Pre-P12 review fixes](audit/pre-p12-remediation.md#before-p12a) · Milestones 1–4 verified locally** | My reserve, local timer and refusals matter. I can keep using the last verified comparison after a failed update. |
+| **[Pre-P12 review fixes](audit/pre-p12-remediation.md#review-reconciliation) · Milestones 1–6 verified locally** | My reserve, local timer and refusals matter. I can keep using the last verified comparison after a failed update. In detailed checks, I can see the whole charge available and which prices depend on uncertain evidence. |
 | [P12a](#p12a-visual-comparison-and-approximate-costs) then [P12b–c](#p12-build-the-website) | I can compare routines, understand estimates and use the site privately on my phone. |
 | [P13](#p13-harden-and-run-a-public-beta) | Coverage is measurable, limitations are visible and the service can recover. |
 

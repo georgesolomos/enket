@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { createCatalogue } from '../../test/fixtures/catalogue.ts'
+import { dodo } from '../../test/fixtures/offers/dodo.ts'
+import { adelaideTerms } from './terms.ts'
 import { createRequest } from '../../test/fixtures/home.ts'
 import { freeWindow } from '../../test/fixtures/recurring.ts'
 import { aud, example, household, request, type HomeRequest } from './day.ts'
@@ -130,4 +133,29 @@ describe('Payment deductions on gross charges', () => {
     const onTime = year(false, { payOnTime: true, directDebit: false })
     assert.equal(aud(recurringCosts(offer, onTime, [], []).annual!), '2282.126')
   })
+})
+
+it('holds a year depending on a temporary uplift only for a smaller regional Dodo tier', () => {
+  const pilot = createCatalogue(dodo())
+  const v = pilot.versions[0]!
+  assert.equal(v.family, 'dodo')
+  const run = () => recurringCosts(v, year(false), [], [])
+  const full = run()
+  assert.ok(full.annual)
+  assert.equal(v.freeWindow!.listedDailyKWh, 24)
+  v.freeWindow!.listedDailyKWh = 2
+  assert.ok(adelaideTerms.safeParse(pilot).success)
+  const raised = run()
+  assert.equal(raised.winter.total, full.winter.total)
+  assert.equal(raised.annual, null)
+  assert.deepEqual([...raised.holds], ['solar-sharer-end'])
+  const first = year(false)
+  first.date = '2026-07-01'
+  first.at = Date.parse('2026-07-01T00:00:00Z')
+  assert.equal(recurringCosts(v, first, [], []).annual, full.annual)
+  first.date = '2026-07-02'
+  first.at += 86400000
+  assert.equal(recurringCosts(v, first, [], []).annual, null)
+  v.freeWindow!.listedDailyKWh = 20
+  assert.equal(run().annual, full.annual)
 })

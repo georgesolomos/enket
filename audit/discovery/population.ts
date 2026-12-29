@@ -51,7 +51,11 @@ function singleWindow(p: Plan) {
   const [tier] = p.freeImport
   if (
     p.freeImport.length !== 1 ||
-    tier?.status !== 'listed' ||
+    // Recognise the source shape before the separate clock check. An
+    // unknown clock keeps a verification lead and a specific clock hold.
+    p.imports.basis !== 'published' ||
+    p.unverifiedTerms.some((t) => t.kind === 'hourly-cap') ||
+    !tier?.path.endsWith('/rates/0') ||
     tier.measureUnit !== 'KWH' ||
     tier.windows.length !== 1
   )

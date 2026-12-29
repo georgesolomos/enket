@@ -46,3 +46,11 @@ it('only uses a correction within the exact interval and restores a listed zero 
   assert.throws(() => creditReview.parse({ ...reviews[0], until: at }))
   assert.throws(() => creditReview.parse({ ...reviews[0], fallback: read(start) }))
 })
+
+it('never accepts inherited observations even if the key count matches', () => {
+  const sources = Object.assign(Object.create({ missing: current }), { unrelated: stale })
+  assert.throws(
+    () => validateObservations(sources, [{ key: 'missing' }], at),
+    /Missing source observation/,
+  )
+})

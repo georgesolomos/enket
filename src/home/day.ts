@@ -145,6 +145,7 @@ export function household(
   sharedSaleSlots = 4,
   middayKW?: number,
 ) {
+  if (!Number.isInteger(month) || month < 0 || month >= 12) throw Error('Invalid solar month')
   const winter = month >= 3 && month <= 8
   const production =
     (energy(settings.solarKW) * BigInt(sun[settings.solarCity ?? 'Adelaide'][month]!)) / 100n
@@ -319,6 +320,13 @@ function dailyLimit(offer: DailyOffer, assumeDailyTier: boolean, localDate: stri
   }
 }
 
+function excessPrice(offer: DailyOffer) {
+  if (offer.family === 'zerohero') return offer.noonWindow?.excessAUDPerKWh
+  if (offer.family === 'dodo' || offer.family === 'four4free')
+    return offer.freeWindow?.excessAUDPerKWh
+  return null
+}
+
 function middayAllocation(
   offer: DailyOffer,
   sample: Day,
@@ -334,17 +342,23 @@ function middayAllocation(
   const listedTier = noon || offer.family === 'four4free'
   const limit = dailyLimit(offer, assumeDailyTier, localDate)
   const house = sample.midday - before
-  const excess = dodo && limit !== null ? positive(house - energy(limit)) : 0n
-  if (dodo && excess > 0n && offer.freeWindow!.excessAUDPerKWh === null)
-    return { hold: 'unknown-excess' } as const
+  const excess = limit === null ? 0n : positive(house - energy(limit))
+  let excessCost = 0n
+  if (excess > 0n) {
+    const rate = excessPrice(offer)
+    if (rate == null) return { hold: 'unknown-excess' } as const
+    excessCost = excess * priceUnits(rate)!
+  }
   const window = sharedWindow(
     listedTier || offer.family === 'free4',
     limit === null ? null : energy(limit),
     house - excess,
     min(sample.needed, room),
   )
-  if (window.hold) return listedTier ? ({ hold: 'daily-tier-unconfirmed' } as const) : window
-  return { ...window, before, excess, house }
+  if (window.hold === 'missing-fair-use' && listedTier)
+    return { hold: 'daily-tier-unconfirmed' } as const
+  if (window.hold) return window
+  return { ...window, before, excessCost, house: house - excess }
 }
 
 function purchaseRates(prices: PurchaseRates) {
@@ -426,7 +440,7 @@ export function day(offer: DailyOffer, sample: Day, assumeDailyTier: boolean, lo
   }
   const allocation = middayAllocation(offer, sample, assumeDailyTier, localDate)
   if (allocation.hold) return { hold: allocation.hold } as const
-  const { freeHouse, freeCharge, before, house, excess } = allocation
+  const { freeHouse, freeCharge, before, house, excessCost } = allocation
   const { peakDemand, peakTarget, otherDemand } = peakOverlap(offer.purchases, sample)
   const rates = purchaseRates(offer.purchases)
   const { storedInput, paidCharge, paidCost, middayCharge } = paidRefills(
@@ -444,8 +458,9 @@ export function day(offer: DailyOffer, sample: Day, assumeDailyTier: boolean, lo
     (peakGrid * peak +
       otherGrid * night +
       paidCost +
-      (before + excess) * shoulder +
-      (house - excess) * midday) *
+      before * shoulder +
+      excessCost +
+      house * midday) *
     purchaseFactor(offer)
   return {
     freeHouse,

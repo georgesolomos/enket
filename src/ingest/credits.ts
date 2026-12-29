@@ -1,5 +1,6 @@
 // Private observations. Preserve malformed and incomplete entries before a
 // validator for executable rate blocks could discard their identity.
+import { interpret, type Interpretation } from '../interpret/rules.ts'
 import { isDeepStrictEqual } from 'node:util'
 import { z } from 'zod'
 import { canonical, hash } from './store.ts'
@@ -139,10 +140,13 @@ type Slot = Observation['credits'][number]
 function listed(s: Slot) {
   const from = z.iso.date().safeParse(s.from).data
   const through = z.iso.date().safeParse(s.through).data
-  return {
-    audPerKWh: price.safeParse(s.unitPrice).data ?? null,
-    applies: from && through && from <= through ? { from, through } : null,
-  }
+  if (!s.flatKWh) return null
+  const audPerKWh = price.safeParse(s.unitPrice).data
+  if (s.unitPrice !== undefined && audPerKWh === undefined) return null
+  if (s.from === undefined && s.through === undefined)
+    return { audPerKWh: audPerKWh ?? null, applies: null }
+  if (!from || !through || from > through) return null
+  return { audPerKWh: audPerKWh ?? null, applies: { from, through } }
 }
 
 function retailerSlot(o: Observation) {
@@ -220,17 +224,31 @@ function contradiction(
 type Retailer = Exclude<Version['retailer'], { basis: 'timed' }>
 type Outcome = { status: 'source' | 'held' | 'conflict' | 'retained'; retailer: Retailer }
 
-function resolveRetailer(o: Observation, decision?: CreditCorrection): Outcome {
+// Separate payers can share a window. Only issues on this exact slot
+// undermine its flat price. Scheme combination still requires confirmation.
+function supportedPrice(slot: Slot, pricing: Interpretation['exports']) {
+  const value = listed(slot)
+  if (!value || value.audPerKWh === null) return value
+  if (pricing.basis !== 'published') return null
+  if (pricing.issues.some((i) => i.path === slot.path || i.path.startsWith(slot.path + '/')))
+    return null
+  return value
+}
+
+function resolveRetailer(
+  o: Observation,
+  pricing: Interpretation['exports'],
+  match?: { decision: CreditCorrection; target: ReturnType<typeof creditTarget> },
+): Outcome {
   const slot = retailerSlot(o)
   if (typeof slot === 'string')
-    return { status: decision ? 'held' : 'source', retailer: { basis: 'unresolved', reason: slot } }
+    return { status: match ? 'held' : 'source', retailer: { basis: 'unresolved', reason: slot } }
   const unsupported = { basis: 'unresolved', reason: 'unsupported-retailer' } as const
-  if (!decision) {
-    const original = listed(slot)
-    const invalid = (slot.from !== undefined || slot.through !== undefined) && !original.applies
-    return { status: 'source', retailer: invalid ? unsupported : { basis: 'listed', ...original } }
+  if (!match) {
+    const original = supportedPrice(slot, pricing)
+    return { status: 'source', retailer: original ? { basis: 'listed', ...original } : unsupported }
   }
-  const target = decision.targets.find((t) => sameScope(t, o.scope))!
+  const { target, decision } = match
   if (!market(o) || target.conditions !== dependencies(o, slot))
     return { status: 'held', retailer: unsupported }
   return {
@@ -240,34 +258,46 @@ function resolveRetailer(o: Observation, decision?: CreditCorrection): Outcome {
 }
 
 /** Report private refresh drift separately from the effective catalogue credit. */
-export function inspectCredit(o: Observation, active: readonly CreditCorrection[]) {
-  const matches = active.filter((d) => d.targets.some((t) => sameScope(o.scope, t)))
+export function inspectCredit(
+  o: Observation,
+  active: readonly CreditCorrection[],
+  pricing = interpret(o.detail).exports,
+) {
+  const matches = active.flatMap((decision) =>
+    decision.targets.filter((t) => sameScope(o.scope, t)).map((target) => ({ decision, target })),
+  )
   if (matches.length > 1) throw Error('Overlapping retailer credit decisions')
-  return { sha256: o.sha256, ...resolveRetailer(o, matches[0]) }
+  return { sha256: o.sha256, ...resolveRetailer(o, pricing, matches[0]) }
 }
 
 /** Resolve one market credit without transferring authority to government benefits. */
-export function resolveCredits(o: Observation, active: readonly CreditCorrection[]) {
+export function resolveCredits(
+  o: Observation,
+  active: readonly CreditCorrection[],
+  pricing = interpret(o.detail).exports,
+) {
   const government = o.credits
-    .filter((s) => s.payer === 'GOVERNMENT' && s.scheme === 'PREMIUM' && s.flatKWh)
-    .map((s) => ({ scheme: 'PREMIUM' as const, ...listed(s) }))
-  return { retailer: inspectCredit(o, active).retailer, government }
+    .filter((s) => s.payer === 'GOVERNMENT' && s.scheme === 'PREMIUM')
+    .map((s) => {
+      const value = supportedPrice(s, pricing)
+      if (!value)
+        return { scheme: 'PREMIUM', basis: 'unresolved', reason: 'unsupported-government' } as const
+      return { scheme: 'PREMIUM' as const, ...value }
+    })
+  return { retailer: inspectCredit(o, active, pricing).retailer, government }
 }
 
 /**
  * Withhold corrected or unpublished prices on standing offers. The correction process
- * covers market offers only.
+ * covers market offers only. Supply the export interpretation for these same bytes.
  */
 export function standingCredit(
   o: Observation,
   active: readonly CreditCorrection[],
-  published: boolean,
+  pricing: Interpretation['exports'],
 ) {
-  const { retailer } = resolveCredits(o, active)
-  if (
-    retailer.basis === 'corrected' ||
-    (retailer.basis === 'listed' && retailer.audPerKWh !== null && !published)
-  )
+  const { retailer } = inspectCredit(o, active, pricing)
+  if (retailer.basis === 'corrected')
     return { basis: 'unresolved', reason: 'unsupported-retailer' } as const
   return retailer
 }

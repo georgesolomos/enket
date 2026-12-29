@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
+import { createCatalogue } from '../../test/fixtures/catalogue.ts'
+import { dodo } from '../../test/fixtures/offers/dodo.ts'
 import { renewal, continuing, synthetic } from '../../test/fixtures/regions.ts'
 import { ausnet } from '../ingest/regional-reviews.ts'
 import { regulation, standingTargets, successor } from './rollover.ts'
@@ -60,4 +62,23 @@ it('rejects an unbound, duplicate, weaker or mismatched successor', () => {
   const standing = standingTargets([{ ...entry, review: ausnet[0] }])
   assert.throws(() => regulation(standing, [renewal], generated), /scope/)
   assert.equal(regulation(standing, [], generated)(midnight, '2250')[key]?.window, null)
+})
+
+it('binds a Dodo successor to only the reviewed circuit and holds the other after June', () => {
+  const pilot = createCatalogue(dodo(), dodo({ controlledLoad: true }))
+  const [general, controlled] = pilot.versions
+  assert.ok(general?.family === 'dodo' && controlled?.family === 'dodo')
+  const rows = () => standingTargets([], { pilot, daily: [] })
+  assert.deepEqual(
+    rows().map((r) => r.key),
+    [general.key, controlled.key],
+  )
+  const next = { ...renewal, key: controlled.key, from: '12:00' as const, until: '15:00' as const }
+  const evaluate = regulation(rows(), [next], generated)
+  const cutoff = Date.parse('2027-06-30T14:30:00Z')
+  assert.equal(evaluate(cutoff - 1, '5000')[controlled.key]?.window?.dailyKWh, 24)
+  assert.equal(evaluate(cutoff, '5000')[controlled.key]?.window?.dailyKWh, 30)
+  assert.equal(evaluate(cutoff, '5000')[general.key]?.reason, 'unreviewed-period')
+  controlled.freeWindow!.reviewedSolarSharer = false
+  assert.throws(() => regulation(rows(), [next], generated), /Wrong successor scope/)
 })

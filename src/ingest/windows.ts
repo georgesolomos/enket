@@ -202,6 +202,7 @@ export function globirdImports(
     !peak ||
     !shoulder ||
     !midday ||
+    [...peak, ...shoulder, ...midday].some((r) => !price.safeParse(r.unitPrice).success) ||
     [peak, shoulder].some(
       (r) => r.length !== 1 || r[0]!.volume !== undefined || Number(r[0]!.unitPrice) <= 0,
     ) ||

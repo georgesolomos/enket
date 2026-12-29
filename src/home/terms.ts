@@ -83,11 +83,19 @@ export const fixed = identity
     fairUseExampleKWh: z.literal(24).nullable(),
     retailer,
     government: z.array(
-      z.strictObject({
-        scheme: z.literal('PREMIUM'),
-        audPerKWh: price.nullable(),
-        applies: dates.nullable(),
-      }),
+      z
+        .strictObject({
+          scheme: z.literal('PREMIUM'),
+          basis: z.literal('unresolved'),
+          reason: z.literal('unsupported-government'),
+        })
+        .or(
+          z.strictObject({
+            scheme: z.literal('PREMIUM'),
+            audPerKWh: price.nullable(),
+            applies: dates.nullable(),
+          }),
+        ),
     ),
   })
   .refine(({ family, purchases: p, controlledLoad, fairUseExampleKWh }) => {

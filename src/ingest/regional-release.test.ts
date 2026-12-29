@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { it } from 'node:test'
 import { createTempDirectory } from '../../test/helpers/temp-directory.ts'
+import { pilot } from '../../test/fixtures/pilot.ts'
 import { synthetic } from '../../test/fixtures/regions.ts'
 import { openRegion, resolveRegion } from '../home/regions.ts'
 import { regionalSample, ausgrid, energex } from './regional-reviews.ts'
@@ -79,4 +80,32 @@ it('requires complete observations for a mixed collection and preserves a failed
   assert.equal(result.sources[old]?.failed, true)
   assert.equal(result.sources[fresh]?.ageMs, 7200000)
   assert.equal(result.sources[fresh]?.stale, false)
+})
+
+it('rejects a future SA review colliding with the pilot before writing files', async (t) => {
+  const root = createTempDirectory(t)
+  const collision = structuredClone(synthetic)
+  Object.assign(collision, { distributor: 'SA Power Networks' })
+  await assert.rejects(
+    writeRegionalRelease(root, {
+      ...regionalSample,
+      reviews: [collision],
+      pilot: pilot(),
+      sources: [],
+      daily: [],
+      termsSha256: 'a'.repeat(64),
+    }),
+    /Duplicate regional file/,
+  )
+  assert.deepEqual(readdirSync(root), [])
+})
+
+it('bounds a regional file before writing a manifest or any objects', async (t) => {
+  const root = createTempDirectory(t)
+  const oversized = { ...synthetic, name: 'é'.repeat(2 * 1024 * 1024) }
+  await assert.rejects(
+    writeRegionalRelease(root, { ...regionalSample, reviews: [oversized] }),
+    /Static file too large/,
+  )
+  assert.deepEqual(readdirSync(root), [])
 })

@@ -1,5 +1,5 @@
-import { extract, zero, type Band } from '../interpret/bands.ts'
-import { interpret } from '../interpret/rules.ts'
+import { missingUnit, zero, type Band } from '../interpret/bands.ts'
+import { interpret, type Interpretation } from '../interpret/rules.ts'
 import {
   catalogue,
   subscription,
@@ -107,6 +107,7 @@ function free4Band(hour: number) {
 function purchases(
   observation: Observation,
   family: 'free4' | 'anytime',
+  { basis, bands, issues }: Interpretation['imports'],
 ): ReturnType<typeof flatPurchases> | null {
   const contract = observation.detail.electricityContract
   const [period] = contract.tariffPeriod
@@ -119,9 +120,11 @@ function purchases(
     period['demandCharges'] !== undefined
   )
     return null
-  const { bands, issues } = extract(contract, 'import')
+  if (basis !== 'published') return null
   if (family === 'anytime') {
     const [band] = bands
+    // The historical flat example explicitly labels its assumed kWh unit.
+    if (issues.some((issue) => issue.reason !== missingUnit)) return null
     if (bands.length !== 1 || !band || band.windows) return null
     const rate = dailyRate(band)
     return rate ? flatPurchases(rate.unitPrice, rate.measureUnit ?? 'assumed-KWH') : null
@@ -310,8 +313,13 @@ function projectDated({ identity, observation, selection, active }: Projection):
     ? dailyTerms(observation, controlledLoad, selection)
     : radianTerms(observation.detail, controlledLoad)
   const credits = resolveCredits(observation, active)
-  if ('fixedOffer' in terms && terms.fixedOffer === null)
-    credits.retailer = { basis: 'unresolved', reason: 'unsupported-retailer' }
+  if ('fixedOffer' in terms) {
+    // fixedOffer verifies the exact standing digest and its single undated zero
+    // credit independently of the general wholesale brand screen.
+    credits.retailer = terms.fixedOffer
+      ? { basis: 'listed', audPerKWh: '0.00', applies: null }
+      : { basis: 'unresolved', reason: 'unsupported-retailer' }
+  }
   return {
     ...identity,
     ...terms,
@@ -357,14 +365,15 @@ function projectRecurring(
       ...identity,
       ...adjustedTerms(detail, family, selection.eveningOrder ?? null, selection.accessReview),
     }
+  const terms = interpret(detail)
   return {
     ...identity,
     family,
     controlledLoad,
     fairUseExampleKWh,
-    vpp: { participation: interpret(detail).vpp.participation },
-    purchases: purchases(observation, family),
-    ...resolveCredits(observation, active),
+    vpp: { participation: terms.vpp.participation },
+    purchases: purchases(observation, family, terms.imports),
+    ...resolveCredits(observation, active, terms.exports),
   }
 }
 

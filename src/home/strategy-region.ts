@@ -13,7 +13,12 @@ const common = {
   sha256: digest,
   postcode,
   distributor: z.string().min(1),
-  name: z.string().trim().min(1).max(120),
+  name: z
+    .string()
+    .min(1)
+    .max(120)
+    .regex(/^[^\r\n]+$/)
+    .refine((name) => name.trim() === name),
   effectiveFrom: instant,
   effectiveTo: instant.nullable(),
   reviewedAt: instant,

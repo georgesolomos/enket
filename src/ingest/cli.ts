@@ -4,13 +4,13 @@ import { retailerStatus, refresh, load, verify } from './snapshot.ts'
 import { queue, task, proposal, check, approve } from './review.ts'
 import { decision, record, history } from './history.ts'
 import { managedBuild, managedRegion, receipt } from './managed.ts'
-import { put, recoverWriter, retention } from './store.ts'
+import { decodeText, put, recoverWriter, retention } from './store.ts'
 import { httpReader } from './source.ts'
 import { inspectOffer, assessOffer } from '../interpret/inspect.ts'
 
 const root = process.env['ENKET_HOME'] || '.enket'
 const [command, ...args] = process.argv.slice(2)
-const input = () => JSON.parse(readFileSync(args[0] ?? 0, 'utf8'))
+const input = () => JSON.parse(decodeText(readFileSync(args[0] ?? 0)))
 async function refreshDirectory() {
   const directory = readFileSync(
     new URL('../../audit/discovery/endpoints.txt', import.meta.url),

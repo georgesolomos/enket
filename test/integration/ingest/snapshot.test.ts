@@ -219,3 +219,84 @@ describe('private attempt history', () => {
     assert.deepEqual(bad.withdrawn, [])
   })
 })
+
+it('bounds pagination before following an advertised next page', async (t) => {
+  const { listing } = createRetailer()
+  let calls = 0
+  const options = captureOptions(t, async () => {
+    calls++
+    return Buffer.from(
+      JSON.stringify({ data: { plans: [listing] }, meta: { totalPages: 17, totalRecords: 17 } }),
+    )
+  })
+  assert.match(retailer(await refresh(options)).error ?? '', /page limit/)
+  assert.equal(calls, 1)
+})
+it('orders opaque IDs by code unit even when locale order differs', async (t) => {
+  const { reader, listing, rows } = createRetailer()
+  rows.push({ ...listing, planId: 'Z' })
+  const result = retailer(await refresh(captureOptions(t, reader)))
+  assert.deepEqual(
+    result.plans.map((p) => p.id),
+    ['Z', 'one@EME'],
+  )
+})
+it('keeps last confirmed changes through a failed and omitted refresh without another removal', async (t) => {
+  const { reader, listing, rows } = createRetailer()
+  rows.push({ ...listing, planId: 'two' })
+  const opts = captureOptions(t, reader)
+  await refresh(opts)
+  rows.splice(0, 2, { ...listing, customerType: 'BUSINESS' }, { ...listing, planId: 'new' })
+  const broken = {
+    ...opts,
+    reader: async (spec: Parameters<Reader>[0]) => {
+      if (spec.url.endsWith('page=2')) throw Error('lost second page')
+      return reader(spec)
+    },
+  }
+  const failed = retailer(await refresh(broken))
+  assert.match(failed.error ?? '', /lost second page/)
+  assert.deepEqual(failed.withdrawn, [])
+  const good = await refresh(opts)
+  const changes = {
+    confirmedAt: new Date(capturedAt).toISOString(),
+    withdrawn: ['two'],
+    reclassified: ['one@EME'],
+  }
+  assert.deepEqual(retailer(good).withdrawn, changes.withdrawn)
+  assert.deepEqual(retailer(good).reclassified, changes.reclassified)
+  for (const result of [await refresh({ ...opts, endpoints: ['other'] }), await refresh(broken)]) {
+    const old = retailer(result)
+    assert.deepEqual(old.withdrawn, [])
+    assert.deepEqual(old.reclassified, [])
+    assert.deepEqual(old.lastChanges, changes)
+    assert.equal((await verify(opts.root, result.id)).verified, 2)
+  }
+  const next = retailer(await refresh(opts))
+  assert.deepEqual(next.withdrawn, [])
+  assert.deepEqual(next.reclassified, [])
+  assert.equal(next.lastChanges, undefined)
+})
+
+it('admits sixteen complete pages and rejects a changed page count mid-run', async (t) => {
+  const { reader, listing, rows } = createRetailer()
+  for (let n = 2; n <= 16; n++) rows.push({ ...listing, planId: String(n) })
+  const options = captureOptions(t, reader)
+  const good = retailer(await refresh(options))
+  assert.equal(good.error, null)
+  assert.equal(good.pages.length, 16)
+  const bad = retailer(
+    await refresh({
+      ...options,
+      reader: async (spec) => {
+        const body = await reader(spec)
+        if (!spec.url.endsWith('page=2')) return body
+        const value = JSON.parse(body.toString())
+        value.meta.totalPages = 15
+        return Buffer.from(JSON.stringify(value))
+      },
+    }),
+  )
+  assert.match(bad.error ?? '', /Pagination changed/)
+  assert.deepEqual(bad.pages, good.pages)
+})

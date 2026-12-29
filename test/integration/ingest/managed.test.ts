@@ -5,7 +5,7 @@ import { regionalSample } from '../../../src/ingest/regional-reviews.ts'
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { record } from '../../../src/ingest/history.ts'
-import { managedBuild, receipt } from '../../../src/ingest/managed.ts'
+import { managedRegion, managedBuild, receipt } from '../../../src/ingest/managed.ts'
 import { refresh } from '../../../src/ingest/snapshot.ts'
 import { createTempDirectory } from '../../helpers/temp-directory.ts'
 import { exercise } from '../../fixtures/decision.ts'
@@ -209,4 +209,48 @@ it('distinguishes a listing that changed customer class from a missing ID', asyn
   const result = await managedBuild(root, [selection], at)
   assert.equal(result.catalogue, null)
   assert.equal(result.reports[0]?.status, 'outside-residential')
+})
+
+it('keeps exact scope and observed time with each selected capture across omissions and reordering', async (t) => {
+  const root = createTempDirectory(t)
+  const [a, b, c] = versions().map(input)
+  assert.ok(a && b && c)
+  const captures = [a.capture, c.capture]
+  const plans = captures.map((c) => c.listing)
+  await refresh({
+    root,
+    endpoints: ['ovo-energy'],
+    delayMs: 0,
+    now: () => new Date(initial),
+    reader: async (spec) => {
+      if (spec.version === 1)
+        return Buffer.from(
+          JSON.stringify({ data: { plans }, meta: { totalRecords: 2, totalPages: 1 } }),
+        )
+      return (
+        captures.find((c) => decodeURIComponent(spec.url).endsWith('/' + c.listing.planId))?.raw ??
+        assert.fail()
+      )
+    },
+  })
+  const built = await managedBuild(root, [c.selection, b.selection, a.selection], at)
+  assert.deepEqual(
+    built.reports.map((r) => r.status),
+    ['source', 'withdrawn', 'source'],
+  )
+  assert.deepEqual(built.releaseEvidence?.sources, [c.capture.sha256, a.capture.sha256])
+  for (const source of [a, c]) {
+    const key = hash(canonical([source.selection.scope, source.capture.sha256]))
+    assert.equal(built.releaseEvidence?.observations[key]?.observedAt, initial)
+  }
+  const request = { scope: { ...a.selection.scope, lastUpdated: initial }, date: '2027-01-01' }
+  const changed = await managedRegion(root, request, at)
+  const report = receipt(root, changed.receipt)
+  assert.equal(report.status, 'new-revision')
+  assert.deepEqual(report.current.scope, a.selection.scope)
+  assert.equal(report.approval, undefined)
+  await assert.rejects(
+    managedRegion(root, request, '2026-11-29T00:00:00Z'),
+    /Build before snapshot/,
+  )
 })

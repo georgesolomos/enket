@@ -89,7 +89,7 @@ export function aglStandingTerms(
     greenPower,
     purchases:
       b && greenPower && equalAnnualPrice(b) ? flatPurchases(b.firstAUDPerKWh, b.unit) : null,
-    retailer: standingCredit(o, active, i.exports.basis === 'published'),
+    retailer: standingCredit(o, active, i.exports),
     government: [],
   }
 }

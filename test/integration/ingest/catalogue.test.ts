@@ -375,3 +375,44 @@ describe('Retailer credit corrections and catalogue release', () => {
     }
   })
 })
+
+for (const create of [() => versions()[0], anytime]) {
+  const family = create().selection.family
+  for (const terms of [
+    'Imports follow wholesale prices',
+    'Usage price is an estimate',
+    'Monthly PEA applies',
+  ]) {
+    it('holds only ' + family + ' imports for ' + terms, () => {
+      const v = create()
+      Object.assign(v.electricityContract, { terms })
+      const row = buildCatalogue(at, [input(v)], []).versions[0]!
+      assert.equal(row.purchases, null)
+      assert.equal(row.retailer.basis, 'listed')
+    })
+  }
+  for (const description of [
+    'Wholesale export',
+    'Export estimate',
+    'Price efficiency adjustment',
+  ]) {
+    it('holds only ' + family + ' retailer exports for ' + description, () => {
+      const v = create()
+      Object.assign(v.electricityContract.solarFeedInTariff[0]!, { description })
+      const row = buildCatalogue(at, [input(v)], []).versions[0]!
+      assert.ok(row.purchases)
+      assert.deepEqual(row.retailer, { basis: 'unresolved', reason: 'unsupported-retailer' })
+    })
+  }
+}
+it('checks extraction issues independently of reviewed unit and credit exceptions', () => {
+  const v = anytime()
+  v.electricityContract.tariffPeriod[0]!.singleRate.rates[0]!.unitPrice = '0.0000001'
+  assert.equal(buildCatalogue(at, [input(v)], []).versions[0]?.purchases, null)
+  const f = versions()[0]
+  f.electricityContract.tariffPeriod[0]!.timeOfUseRates[0]!.timeOfUse[0]!.days.push('MON')
+  Object.assign(f.electricityContract.solarFeedInTariff[0]!, { description: 'Export estimate' })
+  const row = buildCatalogue(at, [input(f)], [createCorrection([f])]).versions[0]!
+  assert.equal(row.purchases, null)
+  assert.deepEqual(row.retailer, effective)
+})

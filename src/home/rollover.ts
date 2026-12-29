@@ -59,8 +59,12 @@ export function standingTargets(
   }
   if (!sa) return targets
   for (const v of sa.pilot.versions) {
-    if (v.family !== 'daily-24kWh' || !v.freeWindow.reviewedSolarSharer) continue
-    const terms = findRevision(sa.daily, v)?.solarSharer
+    if (v.family !== 'daily-24kWh' && v.family !== 'dodo') continue
+    if (!v.freeWindow?.reviewedSolarSharer) continue
+    const terms =
+      v.family === 'dodo'
+        ? { retailerDailyKWh: v.freeWindow.listedDailyKWh }
+        : findRevision(sa.daily, v)?.solarSharer
     if (!terms) continue
     targets.push({
       key: v.key,

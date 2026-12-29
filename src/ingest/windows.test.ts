@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { daily, matchTiers, requiresSystems } from './windows.ts'
+import { four4free } from '../../test/fixtures/offers/four4free.ts'
+import { input } from '../../test/fixtures/catalogue.ts'
+import { parseDetail } from './source.ts'
+import { interpret } from '../interpret/rules.ts'
+import { globirdImports, daily, matchTiers, requiresSystems } from './windows.ts'
 
 type Entry = Parameters<typeof matchTiers>[0][number]
 const peak = '18:00-20:59'
@@ -90,4 +94,22 @@ describe('Reviewed equipment conditions', () => {
     assert.equal(requiresSystems(terms), false)
     assert.equal(requiresSystems(terms, 'OTHER'), true)
   })
+})
+
+it('holds unsupported GloBird decimals before catalogue validation', () => {
+  const v = four4free()
+  const rates = v.electricityContract.tariffPeriod[0]!.timeOfUseRates.find(
+    (b) => b.rates.length === 2,
+  )!.rates
+  for (const [first, tail] of [
+    ['-0.00', '0.2'],
+    ['0', '0.1234567890123456789'],
+    ['0', '0'],
+  ] as const) {
+    rates[0]!.unitPrice = first
+    rates[1]!.unitPrice = tail
+    const { capture } = input(v)
+    const d = parseDetail(capture.raw, capture.listing)
+    assert.equal(globirdImports(d.electricityContract, interpret(d), '11:00'), null)
+  }
 })

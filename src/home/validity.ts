@@ -24,7 +24,7 @@ export function validateObservations(
 ) {
   if (Object.keys(sources).length !== rows.length) throw Error('Source count mismatch')
   for (const { key, lastUpdated } of rows) {
-    const source = sources[key]
+    const source = Object.hasOwn(sources, key) ? sources[key] : undefined
     if (!source) throw Error('Missing source observation')
     const observed = Date.parse(source.observedAt)
     if (observed > Date.parse(latest) || (lastUpdated && observed < Date.parse(lastUpdated)))

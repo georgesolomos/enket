@@ -1,3 +1,4 @@
+import { objectLimit } from '../static.ts'
 import type { StrategyReview } from '../home/strategy-region.ts'
 import type { Successor } from '../home/rollover.ts'
 import type { Observations, CreditReview } from '../home/validity.ts'
@@ -130,6 +131,7 @@ export async function buildRegionalRelease({
       strategies: rows,
     })
   }
+  if (pilot && files[pilot.distributor]) throw Error('Duplicate regional file')
   if (pilot)
     files[pilot.distributor] = JSON.stringify({
       ...header,
@@ -158,13 +160,16 @@ export async function buildRegionalRelease({
       ...(distributor === pilot?.distributor && { termsSha256 }),
     })),
   })
-  for (const raw of Object.values(files)) await openRegion(index, raw)
+  for (const raw of Object.values(files)) {
+    if (Buffer.byteLength(raw) > objectLimit) throw Error('Static file too large')
+    await openRegion(index, raw)
+  }
   return { manifest: index, files }
 }
 
 /** Write verified content-addressed bytes before replacing the local manifest. */
 export async function writeRegionalRelease(root: string, inputs: Inputs) {
   const { manifest, files } = await buildRegionalRelease(inputs)
-  for (const raw of Object.values(files)) put(root, Buffer.from(raw))
+  for (const raw of Object.values(files)) put(root, Buffer.from(raw), objectLimit)
   atomic(join(root, 'manifest.json'), manifest)
 }

@@ -94,7 +94,7 @@ export function dodoTerms(
         }
       : null,
     government: [],
-    retailer: standingCredit(o, active, i.exports.basis === 'published'),
+    retailer: standingCredit(o, active, i.exports),
     creditLimits: condition.safeParse(c['solarFeedInTariff']).success
       ? { panelsKW: 10, inverterKW: 10 }
       : null,
