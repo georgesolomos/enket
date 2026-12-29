@@ -1,6 +1,6 @@
 # Enket checkpoint · 29 December 2026
 
-**P11d in progress from `405226a`.** The [private staging and rights review](audit/p11d.md) covers Ausgrid alone, the portable 15 files and the 16-file private join. No release authority or reuse clearance. P11c complete locally through `842291f`. The [acceptance review](audit/p11c.md#acceptance) covers the criteria from `9aa47dc`. An eligible home in Perth or Darwin can compare moving evening use and charging at midday. On the example load the flat tariff leads before shifting. After shifting, time of use leads. On Broome A2 the same grid refill buys 585 Wh extra. Confirm town supply, meter, battery access, actual spare solar and sale terms.
+**P11d in progress from `405226a`.** The [private staging and rights review](audit/p11d.md) covers Ausgrid alone, the portable 15 files and the 16-file private join. The [manual path](audit/p11d.md#manual-release-procedure) checks signed decisions, per-output evidence, replacement and rollback in temporary stores. No operator key, human approval or reuse clearance. P11c complete locally through `842291f`. The [acceptance review](audit/p11c.md#acceptance) covers the criteria from `9aa47dc`. An eligible home in Perth or Darwin can compare moving evening use and charging at midday. On the example load the flat tariff leads before shifting. After shifting, time of use leads. On Broome A2 the same grid refill buys 585 Wh extra. Confirm town supply, meter, battery access, actual spare solar and sale terms.
 
 [Regional measures](audit/p11c.md#regional-measures) · 13 of 2,221 feed postcodes plus three supplementary localities. 10,845 of 11,674 feed listings were in date. The private exercise reviewed 104 of those plus five manual tariffs. 107 of 109 support an example. Only ten have both seasonal net amounts and four have yearly estimates, all in Adelaide. No public reuse approval.
 
@@ -8,8 +8,8 @@
 
 **Complete [P11d · Static publication](ROADMAP.md#p11d-static-publication) through local acceptance in a fresh session.** Can a household keep comparing the last verified release if part of the next update fails, or if the current plan disappears?
 
-1. Add the trusted approval boundary around [private candidates](src/ingest/candidate.ts). Bind human approval to each transition, check rights for the index and every file, and keep the journal, raw prose, personal data, test approvals and fixtures out of public artefacts.
-2. Build and validate versioned files independently of visits. Exercise manual approval, atomic replacement, rollback, partial coverage, withdrawals, failed refreshes and stale files with the prior compatible pair retained. Verify exact keys, area choices, deadlines and offline recalculation. Keep a repeatable manual path.
+1. Add the local consumer for the [static contract](src/home/snapshot.ts). Keep the prior compatible pair through failed reads and accept explicit coverage loss on a verified update.
+2. Exercise changes through the manual release path including partial coverage, withdrawals, failed refreshes, stale files and rollback. Verify exact keys, area choices, deadlines and offline recalculation. Keep a repeatable manual path.
 3. Review each criterion, run [applicable checks and private replays](TESTING.md#running-the-checks), update the handover and commit milestones locally. Do not self-approve, push, deploy externally or schedule jobs. Exclude frontend work, settlement expansion and P11e performance or national acceptance.
 
 ## Private review
@@ -54,7 +54,7 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Verification
 
-P11d staging on `405226a` · Check, coverage (1,391 tests, 98.84% lines, 97.06% branches) and readability passed. All baseline private replays passed and the new 16-file staging replay repeated exactly. CLI build and validation exercised manually. Pointer workflow and browser checks still pending.
+P11d staging on `405226a` · Check, coverage (1,391 tests, 98.84% lines, 97.06% branches) and readability passed. All baseline private replays passed and the new 16-file staging replay repeated exactly. CLI build and validation exercised manually. On `662f82f` plus the manual pointer workflow, check, coverage (1,398 tests, 98.97% lines, 96.99% branches) and readability passed. Portable builds matched and the real pointer remained null. Consumer and browser checks still pending.
 
 [Checks at `842291f`](audit/p11c.md#acceptance) · Node 26.15.1 check, coverage (1,387 tests, 99.00% lines, 97.13% branches), readability and 1,029 cases in each of eight host zones passed. All 119 inner results matched. Repeated builds, Chromium worker parity, phone and desktop prototype journeys, correction and the private replays passed. No human approval or publication.
 

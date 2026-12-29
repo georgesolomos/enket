@@ -82,6 +82,7 @@ export async function validateCandidate(root: string, id: string) {
 // P11c provenance review only. A matching projection still needs a separate
 // human release decision and rights evidence for the index and every file.
 export const reviewedSnapshots = {
+  limited: '4f38c4ff4b5c004893435237a511062f6debbfe529c62d59960a09c55ed70fb3',
   ausgrid: 'bfdcec7da62aa910b239bf45ef12dfa5b60a62eb885983b535b8e39cd781e941',
   national: 'ddc59f9678b0e46ba00de107e9e1a15c7d3c3bb9595c05217552a61cec21e3ce',
   joined: 'de8612b37957052ab3cc51ddd5d7c589943341e9d245ed4c8eef5d878c980a21',

@@ -130,13 +130,15 @@ Research entry points cover [window bounds](src/comparison/windows.md), [chronol
 
 ### Static releases
 
-[P11](ROADMAP.md#p11-publish-the-catalogue-and-comparison-api) will feed both automated captures and manually reviewed regional tariffs into the same validated projection. Retain the original source, service area, revision and evidence privately. Give supplementary records stable identities without inventing AER IDs. Move variable facts and membership into trusted files while keeping calculation rules and independent validation in the worker.
+[P11](ROADMAP.md#p11-publish-the-catalogue-and-comparison-api) feeds both automated captures and manually reviewed regional tariffs into the same validated projection. Retain the original source, service area, revision and evidence privately. Give supplementary records stable identities without inventing AER IDs. Move variable facts and membership into trusted files while keeping calculation rules and independent validation in the worker.
 
 Keep collection, change detection, review, build, validation and publication independently runnable. Scheduled GitHub Actions can invoke the same operations as a manual update. Keep private inputs and review material out of public logs and artefacts. Start with manual publication approval and retain the [monthly fallback](DECISIONS.md#catalogue-maintenance).
 
 The household comparison API stays a local function. Resolve postcode locally and download the relevant catalogue. Keep the postcode and household inputs out of requests. The host can see which public files were requested.
 
-**Proposed storage and endpoints.** Private object storage could retain the collector's exact bytes and run manifests. A revalidated `/v1/latest.json` could name the snapshot, generation time, coverage and immutable regional files such as `/v1/catalogues/{id}.json`. Measure loading and freshness before settling file sizes or cadence. Keep household state in memory by default, with optional IndexedDB persistence and interval series separate by scenario. Hosting, paths and persistence choices remain open.
+**Local publication contract.** The [private builder](src/ingest/candidate.ts) stages a canonical `static-1` snapshot with attribution, partial coverage and the unchanged `regional-5` manifest. Its SHA-256 binds the routes, credits, deadlines and immutable UTF-8 files. The [manual publisher](src/ingest/publication.ts) requires both a reviewed snapshot and a [separately signed human decision](audit/p11d.md#manual-release-procedure). The operator controls the verification key, code, writer and site. A new signature binds each change to the complete prior pointer and rights evidence for each output. Only named objects cross the boundary. Signatures, evidence and locks stay private.
+
+Under the dedicated local site root, revalidate `/v1/latest.json` and address both snapshot and catalogues as `/v1/objects/<sha256>`. Reopen all files before atomically replacing the pointer. Readers may finish on retained objects. An approved rollback targets the immediate predecessor, advances the sequence and preserves every evidence clock. This tests local rename semantics. Future hosting must restrict writes, serve exact bytes over a trusted origin and preserve that ordering across caches. Hosting, persistent storage, file sizes and cadence remain open. Keep household state in memory by default.
 
 ### Freshness and expiry
 
