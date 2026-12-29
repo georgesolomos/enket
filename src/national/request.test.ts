@@ -22,3 +22,13 @@ it('rejects impossible reserve and preserves an explicit zero', () => {
     0,
   )
 })
+it('accepts nonnegative comparisons in dollars and cents with a $50 default', () => {
+  assert.equal(request.parse({ at, home }).closeThresholdAUD, 50)
+  for (const closeThresholdAUD of [0, 0.01, 49.99, 100.1])
+    assert.equal(
+      request.parse({ at, home, closeThresholdAUD }).closeThresholdAUD,
+      closeThresholdAUD,
+    )
+  for (const closeThresholdAUD of [-0.01, 10.001, 50.00000000000001, Infinity, NaN, '50', null])
+    assert.throws(() => request.parse({ at, home, closeThresholdAUD }))
+})

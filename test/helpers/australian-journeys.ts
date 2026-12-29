@@ -412,6 +412,35 @@ test('An adjusted purchase leaves a timed sale to inspect without authority to s
   assert.equal(sale.kWh, '8.25')
   assert.equal(row.storedExportPermission, 'unknown')
 })
+test('A close selected comparison stays distinct from tied leaders and a pinned saving', async (visit) => {
+  const q = ask('5000', storage)
+  const first = await loaded(visit, q)
+  const base = offer(first, 'BASE').facts.key
+  const premium = offer(first, 'EXPORT').facts.key
+  // Same battery-only imports. The supply premium is 11 cents × 365.
+  for (const [closeThresholdAUD, close] of [
+    [50, true],
+    [40.15, false],
+    [40.16, true],
+  ] as const) {
+    const c = await loaded(visit, {
+      ...q,
+      current: premium,
+      closeThresholdAUD,
+      exportPair: [base, premium],
+    })
+    const { leadingPair, selectedPair } = c.comparison
+    assert.equal(leadingPair.status, 'indicative')
+    assert.equal(leadingPair.tie, true)
+    assert.equal(selectedPair.status, 'indicative')
+    assert.equal(selectedPair.differenceAUD, '-40.15')
+    assert.equal(selectedPair.close, close)
+    assert.equal(c.reference?.status, 'indicative')
+    assert.equal(c.reference.differences[base]?.differenceAUD, '40.15')
+    assert.equal(c.reference.differences[base]?.close, close)
+    assert.equal(c.comparison.annualPick, base)
+  }
+})
 test('Replacing a revision and withdrawing a tariff never transfer a pin', async (visit) => {
   const act = ask('2601')
   const wa = ask('6000')

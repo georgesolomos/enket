@@ -66,3 +66,17 @@ Read each version's [timeline](timeline.ts) in `assumptions.zone` with its own `
 - Example periods are either isolated raw energy components on a date or fixed residual purchases including GST. Use each routine’s own price basis. Appliance moves, spare solar and grid refills are separate alternatives. The 09–15 envelope includes three hours for the house. A fixed what-if action can be available under a preset that would skip it. Do not add it to the selected routine.
 
 [Worked demand and solar reversals](../../audit/p12a.md#local-actions) exercise offline changes without a bill upload.
+
+## Is it worth switching?
+
+The recurring `period` spans 365 local dates from the decision date, inclusive. Weights follow the actual months in this period, including 29 February. Check review and offer ends separately against 365 days from the decision instant. These are fixed-price illustrations, with no allowance for intra-day price changes. For seasonal results read `effort` alongside quantities. Even occasional paid or free refills, stored sales or rewards for avoiding evening imports can require a timer or monitoring. Payment discounts depend on the selected payment settings. Confirm the meter, participation, control and export conditions before relying on the price.
+
+Use [annual gaps](difference.ts) for three separate questions.
+
+- `comparison.leadingPair` compares the two cheapest comparable keys, in ranking order. The first remains the stable pick on an exact tie.
+- `comparison.selectedPair` follows `exportPair` in the supplied order, defaulting to the leading pair. The annual comparison can stand even when the export curve is unavailable. An unsupported pair stays held.
+- `reference.differences[key]` compares the current pin with that eligible alternative. It preserves the sign of `savingsAUD[key]`. A positive amount favours the alternative. Only compare keys present in the map.
+
+In each case `differenceAUD` subtracts the second cost from the first. Summer and winter differences use **totals** for the months in that period. Use `cheaperKey`, `tie` and `seasonalTradeOff` even if two amounts round alike. A change of seasonal leader assumes no right to switch midyear. Use `crossovers` to see what an achievable change in daily stored sales could do. Keep the full tied interval.
+
+`closeThresholdAUD` accepts nonnegative dollars to cents, default 50. The absolute annual difference must be **strictly below** that threshold before rounding. Zero disables the label, preserving exact ties. Never use the threshold to rank, establish eligibility or infer confidence. See [matched errors and boundary examples](../../audit/p12a.md).

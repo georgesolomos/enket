@@ -278,6 +278,10 @@ for (const enrolment of ['closed', 'disputed'] as const) {
     assert.equal(c.reference.savingsAUD[alt.key], '-40.15')
     assert.ok('summer' in c.crossovers && c.crossovers.summer.status === 'indicative')
     assert.deepEqual(c.crossovers.summer.keys, [alt.key, pin.key])
+    assert.equal(c.comparison.leadingPair.status, 'held')
+    assert.equal(c.comparison.selectedPair.status, 'indicative')
+    assert.equal(c.comparison.selectedPair.differenceAUD, '40.15')
+    assert.equal(c.comparison.selectedPair.close, true)
     assert.deepEqual(compare(q).comparison.crossovers, incomparable)
     const reverse = compare({
       at,
@@ -313,6 +317,8 @@ for (const [reason, change] of [
     }).comparison
     assert.deepEqual(c.reference, { key: pin.key, status: 'held', reasons: [reason] })
     assert.deepEqual(c.crossovers, incomparable)
+    assert.equal(c.comparison.selectedPair.status, 'held')
+    assert.equal(c.comparison.leadingPair.status, 'held')
     assert.equal(c.comparison.annualPick, alt.key)
   })
 }
@@ -389,5 +395,101 @@ it('respects separate refusals on a cheaper reviewed VPP offer even with filters
     assert.equal(row?.switching, 'inspect-only')
     assert.deepEqual(result.recommendations.suggestedKeys, [base.key])
     assert.equal(result.comparison.annualPick, base.key)
+  }
+})
+it('keeps exact seasonal trade-offs, reference direction and order at a displayed $50', async () => {
+  const a = recurring(coast, 'A'),
+    b = recurring(coast, 'B')
+  for (const plan of [a, b]) {
+    plan.purchaseGST = 'included'
+    plan.imports!.window = null
+  }
+  a.imports!.midday = '0.10'
+  b.imports!.midday = '0.65'
+  // Summer adds $2.20 for 182 days against $0.96 saved on 365 supply charges.
+  for (const [supplyAUD, close] of [
+    ['0.039999999999999999', true],
+    ['0.04', false],
+    ['0.040000000000000001', false],
+  ] as const) {
+    const compare = await open([{ ...b, supplyAUD }, a])
+    const q = { at, home: { ...home, battery: false, heatingKW: 0 }, current: b.key }
+    const c = compare(q).comparison
+    const gap = c.comparison.leadingPair
+    assert.equal(gap.status, 'indicative')
+    assert.deepEqual(gap.keys, [a.key, b.key])
+    assert.equal(gap.differenceAUD, '-50')
+    assert.equal(gap.close, close)
+    assert.equal(gap.summer.differenceAUD, '-225.68')
+    assert.equal(gap.winter.differenceAUD, '175.68')
+    assert.equal(gap.seasonalTradeOff, true)
+    assert.equal(c.reference?.status, 'indicative')
+    assert.equal(c.reference.savingsAUD[a.key], '50')
+    assert.equal(c.reference.differences[a.key]?.close, close)
+    assert.equal(c.reference.differences[a.key]?.cheaperKey, a.key)
+    assert.equal(c.comparison.annualPick, a.key)
+    assert.equal(c.comparison.winterPick, b.key)
+  }
+})
+it('counts the leap day in a rolling 365 days before declaring the cheaper plan', async () => {
+  const a = recurring(coast, 'A'),
+    b = recurring(coast, 'B')
+  for (const r of [a, b]) {
+    r.imports!.window = null
+    r.purchaseGST = 'included'
+  }
+  a.imports!.midday = '0.10'
+  b.imports!.midday = '0.20'
+  b.supplyAUD = '0.80'
+  const compare = await open([a, b])
+  const query = { home: { ...home, battery: false, heatingKW: 0 }, current: b.key }
+  // A saves 20 cents per warm day, B saves 20 cents per cold day.
+  for (const [start, end, leader, saving] of [
+    ['2027-05-01', '2028-04-29', a.key, '0.2'],
+    ['2028-05-01', '2029-04-30', b.key, '-0.2'],
+  ] as const) {
+    const c = compare({ ...query, at: start + 'T00:00:00+10:00' }).comparison
+    assert.equal(c.comparison.annualPick, leader)
+    assert.equal(c.reference?.status, 'indicative')
+    assert.equal(c.reference.savingsAUD[a.key], saving)
+    assert.deepEqual(c.versions[a.key]!.period, { from: start, through: end })
+  }
+})
+
+it('does not change a crossover or its tied range when only the financial threshold changes', async () => {
+  const a = recurring(coast, 'A'),
+    b = recurring(coast, 'B')
+  for (const r of [a, b]) {
+    r.purchaseGST = 'included'
+    r.directAUDPerKWh = '0'
+  }
+  b.supplyAUD = '1.10'
+  a.sale = { from: '18:00', until: '21:00', firstKWh: 2, first: '0.10', tail: '0.05' }
+  b.sale = { ...a.sale, firstKWh: 1, first: '0.20', tail: '0.10' }
+  const compare = await open([b, a])
+  const q = {
+    at,
+    home: { ...sunny, exportLimitKW: 1 },
+    current: a.key,
+    strategy: 'maximise-earnings' as const,
+  }
+  const first = compare(q).comparison
+  assert.ok('summer' in first.crossovers && first.crossovers.summer.status === 'indicative')
+  assert.deepEqual(first.crossovers.summer.ties, [
+    { fromKWh: '1', throughKWh: '2', leaderBefore: a.key, leaderAfter: b.key, reversal: true },
+  ])
+  for (const [closeThresholdAUD, close] of [
+    [18.24, false],
+    [18.25, false],
+    [18.26, true],
+    [50, true],
+  ] as const) {
+    const c = compare({ ...q, closeThresholdAUD }).comparison
+    assert.equal(c.comparison.leadingPair.status, 'indicative')
+    assert.equal(c.comparison.leadingPair.close, close)
+    assert.equal(c.comparison.annualPick, b.key)
+    assert.equal(c.reference?.status, 'indicative')
+    assert.equal(c.reference.differences[b.key]?.differenceAUD, '18.25')
+    assert.deepEqual(c.crossovers, first.crossovers)
   }
 })

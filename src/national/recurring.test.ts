@@ -108,3 +108,25 @@ it('requires the full year of general supply but keeps both example days', () =>
     assert.deepEqual(season.result.netAUD, { status: 'indicative', value: '5.5' })
   }
 })
+
+it('replaces one April day with 29 February and keeps the credit deadline inclusive', () => {
+  const r = recurring()
+  const s = settings({ battery: false, solarYieldKWhPerKW: 6 })
+  const start = '2027-05-01'
+  const costs = () => recurringCosts(r, s, start, Date.parse(start + 'T00:00:00+10:00'))
+  r.creditDates = { from: start, through: '2028-04-29' }
+  const year = costs()
+  // $5.50 less 4 cents on 56 warm or 33.2 winter kWh after clipping.
+  assert.equal(aud(year.annual!), '1355.884')
+  r.creditDates.through = '2028-04-28'
+  assert.deepEqual(costs().holds, new Set(['retailer-end']))
+})
+it('reports the timers behind the price and drops the paid one under Set and forget', () => {
+  const r = recurring()
+  const day = (strategy: 'balanced' | 'set-and-forget') =>
+    recurringCosts(r, settings({ solar: false }, { strategy }), '2026-12-29', Date.parse(at))
+  const balanced = day('balanced')
+  assert.deepEqual(balanced.summer.result.effort, ['free-refill'])
+  assert.deepEqual(balanced.winter.result.effort, ['free-refill', 'paid-refill'])
+  assert.deepEqual(day('set-and-forget').winter.result.effort, ['free-refill'])
+})

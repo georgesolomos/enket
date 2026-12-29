@@ -35,6 +35,12 @@ export const request = z.strictObject({
     .strictObject({ payOnTime: z.boolean(), directDebit: z.boolean() })
     .default({ payOnTime: true, directDebit: true }),
   circuit: z.enum(['yes', 'no', 'unsure']).default('unsure'),
+  closeThresholdAUD: z
+    .number()
+    .nonnegative()
+    .max(Number.MAX_SAFE_INTEGER / 100)
+    .refine((amount) => /^\d+(?:\.\d{1,2})?$/.test(String(amount)))
+    .default(50),
   current: digest.optional(),
   starredKeys: z.array(digest).default([]),
   keptKeys: z.array(digest).default([]),

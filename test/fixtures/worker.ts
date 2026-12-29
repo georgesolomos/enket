@@ -20,6 +20,10 @@ export const malformed = [
   ],
   ['invalid edit', { staticVisit: { ...visit, query: { ...query, home: invalid } } }],
   ['invalid refresh', { staticVisit: { refresh: true, query: { ...query, home: invalid } } }],
+  [
+    'negative threshold',
+    { staticVisit: { refresh: true, query: { ...query, closeThresholdAUD: -1 } } },
+  ],
   ['invalid time', { staticVisit: { ...visit, query: { ...query, at: 'private-marker' } } }],
   ['invalid on slow clock', { staticVisit: { ...visit, query: { at: slow, home: invalid } } }],
   [

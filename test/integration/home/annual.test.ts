@@ -70,7 +70,8 @@ async function verify(
   })
   const at = '2027-01-01T00:00:00' + offset
   await session.refresh(postcode)
-  const result = session.compare({ home: { postcode, ...home }, at }).result!.comparison
+  const query = { home: { postcode, ...home }, at }
+  const result = session.compare(query).result!.comparison
   const { versions, comparison, assumptions } = result
   const ranked = comparison.comparableKeys.map((k) => versions[k]!.facts.planId)
   assert.deepEqual(
@@ -95,6 +96,17 @@ async function verify(
     assert.equal(year.annual! * dollar, cost * kWh * scale * 10n, id)
     assert.deepEqual(row.annualAUD, { status: 'indicative', value: aud(year.annual!) })
     verifyFlows(year, ledger, id)
+    const pinned = session.compare({ ...query, current: row.facts.key }).result!.comparison
+      .reference
+    assert.equal(pinned?.status, 'indicative')
+    const alternatives = expected.filter((other) => other.id !== id)
+    assert.equal(Object.keys(pinned.differences).length, alternatives.length)
+    for (const other of alternatives) {
+      const key = Object.values(versions).find((r) => r.facts.planId === other.id)!.facts.key
+      const distance = cost > other.cost ? cost - other.cost : other.cost - cost
+      assert.equal(pinned.differences[key]?.close, distance < 50n * dollar)
+      assert.equal(pinned.differences[key]?.tie, cost === other.cost)
+    }
   }
 }
 describe('2027 conditional estimates against the dated ledger', () => {

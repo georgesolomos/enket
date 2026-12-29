@@ -4,6 +4,7 @@ import { sourceAge } from '../freshness.ts'
 import { decisionDate } from '../calendar.ts'
 import { access, visible } from './access.ts'
 import { exportCurve } from './crossover.ts'
+import { annualGap } from './difference.ts'
 import { aud } from './day.ts'
 import { recurringCosts } from './recurring.ts'
 import { resolveRegion, verifiedRegion, type Projection } from './regions.ts'
@@ -74,6 +75,7 @@ function evaluation(r: Revision, s: Settings, date: string, at: number) {
     status: 'conditional' as const,
     action,
     annualAUD,
+    period: costs.period,
     timeline: recurringTimeline(r, costs, s, date),
     summer: costs.summer.result,
     winter: costs.winter.result,
@@ -125,10 +127,24 @@ function reference(q: Query, rows: Row[], missing: (key: string) => string) {
   const conflicts = pin.result.blocks.filter((b) => b !== 'closed' && b !== 'disputed')
   if (conflicts.length) return { key, ...held(...conflicts) }
   const savingsAUD: Record<string, string> = {}
-  for (const row of rows)
-    if (!row.pin && !row.blocked && row.annual !== null)
-      savingsAUD[row.key] = aud(pin.annual! - row.annual)
-  return { key, status: 'indicative' as const, annualAUD: pin.result.annualAUD.value, savingsAUD }
+  const differences: Record<
+    string,
+    Extract<ReturnType<typeof annualGap>, { status: 'indicative' }>
+  > = {}
+  for (const row of rows) {
+    if (row.pin || row.blocked) continue
+    const gap = annualGap(pin.plan, row.plan, q.closeThresholdAUD)
+    if (gap.status === 'held') continue
+    savingsAUD[row.key] = gap.differenceAUD
+    differences[row.key] = gap
+  }
+  return {
+    key,
+    status: 'indicative' as const,
+    annualAUD: pin.result.annualAUD.value,
+    savingsAUD,
+    differences,
+  }
 }
 function amount(r: Row, sort: Query['sort']) {
   if (sort === 'summer' || sort === 'winter') return r.plan?.costs[sort].net ?? null
@@ -151,12 +167,14 @@ function order(a: Row, b: Row, sort: Query['sort']) {
   if (y === null) return -1
   return x < y ? -1 : 1
 }
-function curves(q: Query, ranked: Row[], referencePlan: Row['plan'], s: Settings, date: string) {
+function selectedPlans(q: Query, ranked: Row[], referencePlan: Row['plan']) {
   const pair = q.exportPair ?? ranked.slice(0, 2).map((r) => r.key)
-  const [a, b] = pair.map((key) => {
+  return pair.map((key) => {
     if (q.exportPair && key === q.current) return referencePlan
     return ranked.find((r) => r.key === key)?.plan
   })
+}
+function curves([a, b]: Row['plan'][], s: Settings, date: string) {
   if (!a || !b) return { status: 'held', reason: 'incomparable' }
   return {
     summer: exportCurve([a, b], 'summer', s, date),
@@ -180,6 +198,7 @@ function selection(
   const current = reference(q, matches, missing)
   const referencePlan =
     current?.status === 'indicative' ? matches.find((r) => r.pin)?.plan : undefined
+  const selected = selectedPlans(q, ranked, referencePlan)
   const retained = [...new Set([...q.starredKeys, ...q.keptKeys])].map((key) => {
     const row = rows.find((r) => r.key === key)
     let status = missing(key)
@@ -205,6 +224,9 @@ function selection(
         }),
       ),
       comparableKeys: keys(ranked),
+      closeThresholdAUD: q.closeThresholdAUD,
+      leadingPair: annualGap(ranked[0]?.plan, ranked[1]?.plan, q.closeThresholdAUD),
+      selectedPair: annualGap(selected[0], selected[1], q.closeThresholdAUD),
       annualPick: ranked[0]?.key ?? null,
       summerPick: comparable.toSorted((a, b) => order(a, b, 'summer'))[0]?.key ?? null,
       winterPick: comparable.toSorted((a, b) => order(a, b, 'winter'))[0]?.key ?? null,
@@ -212,7 +234,7 @@ function selection(
     explanations: {
       tracks: ['buy', ...(s.battery ? ['charge'] : []), ...(s.solar ? ['sell'] : [])],
     },
-    crossovers: curves(q, ranked, referencePlan, s, date),
+    crossovers: curves(selected, s, date),
   }
 }
 function local(p: Projection, q: Query) {
