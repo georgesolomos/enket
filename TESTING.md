@@ -230,7 +230,7 @@ The [strategy replay](audit/discovery/strategies.mjs) includes the current listi
 
 For publication repeat `mise exec -- node audit/sapn/study.mjs --dated --national --stage` and validate the printed digest with [publish.ts](audit/regional/publication.md#build-and-validate). Run `mise exec -- node test/static-national.mjs` separately for all 16 files with intercepted requests and offline edits. Check [journey differences](audit/regional/browser.md#adelaide-journeys) before comparing counts.
 
-The original private P8a.3 report and expanded checks read the retired page and guide. Replay them only with the matching historical tree at `e4d50ff`. Keep the private captures intact. The portable checks and current private national replays require no page extraction.
+The original private P8a.3 report and expanded checks read both the [reference page](design/household.html) and historical guide text. Replay them only with the matching historical tree at `e4d50ff`. Keep the private captures intact. The portable checks and current private national replays require no page extraction.
 
 ### P11f private draw
 

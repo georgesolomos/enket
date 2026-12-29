@@ -6,6 +6,8 @@
 
 **Agreed** · Svelte, the Eucalyptus identity, [Nunito Sans](typography.md), a friendly household voice and a component showcase. **Working examples** · The colour values and component patterns below are a starting point for the redesign. The [current site](../site/README.md) still uses native TypeScript rendering and system fonts.
 
+**Design reference** · Use the [original interactive comparison](README.md#historical-prototype) to review the first visit, compact rows, shared time axis, strategy changes and expanded details. Check the same tasks at phone width. The national preview is the calculation baseline. Call out intentional interaction changes during design review.
+
 ## What to show first
 
 For a battery-only household with a 32 kWh example battery, the [winter example](../test/site/catalogue.ts) could read like this.

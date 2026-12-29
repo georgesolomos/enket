@@ -14,7 +14,7 @@
 
 #### P12b. Production frontend
 
-**Complete locally.** See the [site](site/README.md), [replacement decisions](test/plan-comparison.md#other-scenario-groups), [frontend review](audit/findings.md#p12b-frontend-review) and [check procedure](TESTING.md#how-the-plan-comparison-check-works). Original acceptance criteria follow.
+**Complete locally.** See the [site](site/README.md), [replacement decisions](test/plan-comparison.md#other-scenario-groups), [frontend review](audit/findings.md#p12b-frontend-review) and [check procedure](TESTING.md#how-the-plan-comparison-check-works). Original acceptance criteria follow. The later [owner decision](DECISIONS.md#shared-engine-and-production-frontend) supersedes removal of the runnable prototype from the repository. Preserve the [local design reference](design/README.md#historical-prototype) outside the national site.
 
 Build a separate, accessible website around the verified worker. Begin with postcode and two ownership answers. Explain additional network questions only where needed. Support side-by-side comparison, exact references, search, shortlist, sorting, filters, discounts and local profile and result files. Show [what each preset changes](design/README.md#explaining-the-battery-assumptions), what the household edited and what requires retailer consent. Version the file format, check units and disclose unsupported settings. Recalculate against trusted offers.
 
@@ -26,7 +26,7 @@ Build a separate, accessible website around the verified worker. Begin with post
 
 #### Eucalyptus before private preview
 
-**Can I spot the timer and its conditions at a glance?** Review one design choice at a time using the [Eucalyptus guide](design/eucalyptus.md). Svelte, the green and gold identity and [Nunito Sans](design/typography.md) are [decided](DECISIONS.md#frontend-and-identity).
+**Can I spot the timer and its conditions at a glance?** Review one design choice at a time using the [Eucalyptus guide](design/eucalyptus.md) and the [original interactions](design/README.md#historical-prototype). Svelte, the green and gold identity and [Nunito Sans](design/typography.md) are [decided](DECISIONS.md#frontend-and-identity).
 
 For the subsequent frontend work, demonstrate a priced winter routine and a disputed timer in the local component showcase. Carry the same patterns into the four journeys. Preserve the [P12b acceptance criteria](#p12b-production-frontend), including private offline recalculation. Keep visual changes separate from tariff rules. The design documentation alone does not complete the migration.
 

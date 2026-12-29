@@ -1,6 +1,6 @@
 # Household journeys and regression checks
 
-Use the [national site](../site/README.md) and [independent checks](../TESTING.md#how-the-plan-comparison-check-works). The retired page at `e4d50ff` and the corrected pilot used different examples. Historical prices below explain those differences. The [reviewed national sample](../audit/national/editions.md#regional-measures) supports no yearly amounts.
+Use the [national site](../site/README.md) and [independent checks](../TESTING.md#how-the-plan-comparison-check-works). The [original design reference](../design/household.html) from `e4d50ff` and the corrected pilot used different examples. Historical prices below explain those differences. The [reviewed national sample](../audit/national/editions.md#regional-measures) supports no yearly amounts.
 
 ## Four household acceptance cases
 
@@ -32,7 +32,7 @@ Counts are **suggestions / annual comparisons** in the prototype, then the corre
 
 [Import and circuit tests](integration/home/filters.test.ts) exercise [per-version matches](../src/home/README.md#import-and-circuit-filters), reasons for omissions, both Happy Hour import types, the unquoted AGL circuit, independent pins and empty results. With Time of use and Unsure, the four homes above start with **17, 13, 12 and 9 matching versions** respectively, including the quote where relevant. The [first-visit tests](integration/home/first-visit.test.ts) keep all 71 dated examples and both unsupported subscriptions outside that pool.
 
-[Kept choices and stars](../src/home/README.md#keeping-a-version-and-shortlisting) survive the battery-only reversal when supplied on each call. [Filter tests](../src/home/filters.test.ts) cover a conflicting circuit, restoration and an empty shortlist. [Replacement bytes](integration/home/reference.test.ts) do not inherit a star. The retired page coupled some clicks. The site keeps starring and retaining independent.
+[Kept choices and stars](../src/home/README.md#keeping-a-version-and-shortlisting) survive the battery-only reversal when supplied on each call. [Filter tests](../src/home/filters.test.ts) cover a conflicting circuit, restoration and an empty shortlist. [Replacement bytes](integration/home/reference.test.ts) do not inherit a star. The original page coupled some clicks. The site keeps starring and retaining independent.
 
 [Listed free hours](../src/home/README.md#listed-free-hours) narrow the [four visits](integration/home/first-visit.test.ts) to **6, 4, 4 and 4 plans** (12, 9, 9 and 9 versions) even with grid charging declined. All four homes can inspect Free 4, FOUR4FREE, SolarMax and Dodo. Both systems also match ZEROHERO and Flow 4Free. A [shortlisted quote](integration/home/filters.test.ts) outside the filter keeps its star and savings against the pinned Origin version.
 
@@ -49,7 +49,7 @@ Counts are **suggestions / annual comparisons** in the prototype, then the corre
 
 #### Differences to retain
 
-The retired page assumed one conditional Free 4 credit. The shared API holds stale credits unless corrected. The test correction is hypothetical. [Dodo](../src/home/README.md#dodo-solar-sharer) also uses a reviewed minimum where the page still holds the winter split. Dodo and Future X expiry checks can withhold annual amounts. These differences affect comparison membership. A retained version outside the filters stays available for inspection without adding an automatic suggestion for a different, idle sibling. Exact ties remain visible. The page can choose another pair automatically. The API holds an unavailable explicit pair, can truncate a curve at uncertain evidence and can withhold a comparison when the two clocks yield different physical limits. The API reports positive surplus at calculation precision even below the page’s 0.01 kWh display threshold.
+The original page assumed one conditional Free 4 credit. The shared API holds stale credits unless corrected. The test correction is hypothetical. [Dodo](../src/home/README.md#dodo-solar-sharer) also uses a reviewed minimum where the page still holds the winter split. Dodo and Future X expiry checks can withhold annual amounts. These differences affect comparison membership. A retained version outside the filters stays available for inspection without adding an automatic suggestion for a different, idle sibling. Exact ties remain visible. The page can choose another pair automatically. The API holds an unavailable explicit pair, can truncate a curve at uncertain evidence and can withhold a comparison when the two clocks yield different physical limits. The API reports positive surplus at calculation precision even below the page’s 0.01 kWh display threshold.
 
 ## Why the winter choice changes
 

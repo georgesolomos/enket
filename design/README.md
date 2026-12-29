@@ -2,10 +2,11 @@
 
 A household should be able to choose a routine, see what might reverse that choice and know which terms still need checking.
 
+- [Open the original Adelaide prototype](household.html) in a browser to review the [layout and interactions](#historical-prototype).
 - [Eucalyptus](eucalyptus.md) defines the voice, colour roles and reusable patterns for the Svelte redesign. See [Nunito Sans](typography.md) in a winter example.
 - This guide covers [the first visit](#first-visit), [the shortlist](#why-these-plans-appear-by-default) and [the controls](#explaining-the-battery-assumptions).
 
-The current [site](../site/README.md) implements the P12b journeys with the [national worker](../src/national/README.md). The [journey inventory](../test/plan-comparison.md) records changes from the retired Adelaide page at `e4d50ff`. Its archived calculations below explain design choices only.
+The current [site](../site/README.md) implements the P12b journeys with the [national worker](../src/national/README.md). The [journey inventory](../test/plan-comparison.md) records changes from the original Adelaide page at `e4d50ff`. Its archived calculations below explain design choices only.
 
 ## Owner feedback and design decisions
 
@@ -101,7 +102,7 @@ Defer a broader eligibility questionnaire. Revisit rewards membership and senior
 
 ### P8a.3 shortlist and variants
 
-The old **Compare versions** grouping was retired with the page. Inspect exact revisions separately. Current lookup covers all active local versions, including filtered rows.
+The original **Compare versions** grouping is specific to the prototype. Inspect exact revisions separately. Current lookup covers all active local versions, including filtered rows.
 
 A pin is the independent reference. A star adds one version to the shortlist. Keep version retains it separately outside filters. Releasing that choice preserves the star. Only comparable priced rows enter yearly picks. **Use automatic pair** releases a selected comparison.
 
@@ -112,9 +113,19 @@ Choose **Discounts** above the table or open **Comparison assumptions**. Direct 
 - Both FOUR4FREE revisions list 2% for paying on time. The extra 1% explicitly requires paying on time by direct debit. Assume the two percentages add on the same usage and supply charges, including paid refills. Assume 2% with on-time payment alone and 0% whenever on-time payment is off. Check that both discounts can apply together.
 - Supply and timeline prices stay as listed in the example. The breakdown deducts the discount before export credits, with no intermediate rounding. On the 10 kW Maximise earnings summer day, $1.98 supply × 0.97 − $1.65 evening credit gives $0.2706. Against ZEROHERO the annual difference falls from $206 more to $180 more. ZEROHERO’s separate $1 reward is counted only once.
 
-One-off credits are excluded. The retired page tested a temporary note on one version. The current catalogue carries no such field. See the [historical 4.4 kW reversal](../src/home/README.md#four4free).
+One-off credits are excluded. The historical browser check tested a temporary note on one version. The current catalogue carries no such field. See the [historical 4.4 kW reversal](../src/home/README.md#four4free).
 
 ## Historical prototype
+
+Open [household.html](household.html) directly from the checkout. On macOS run `open design/household.html` from the project root. No install or server is needed. Choose **Try the Adelaide example** for 10 kW solar and 32 kWh usable storage, or enter **5000** and both ownership answers.
+
+Keep this working reference intact. When reviewing the Svelte design, compare the same tasks on desktop and phone.
+
+1. Switch between the three strategies. Watch the annual, summer and winter choices update above the comparison.
+2. Scan the aligned buy and sell bands across plans. Expand a row, compare versions, star an alternative and add a current plan.
+3. Open **Comparison assumptions** and change a limit. Follow the effect through the rows, seasonal bars and break-even chart.
+
+The page, scripts and [rooftop illustration](rooftop.svg) reproduce `e4d50ff`. Its December 2026 offers, prices and suggestions are historical examples. The [national worker](../src/national/README.md) remains the authority for calculations and eligibility in the site.
 
 ### First comparison
 
@@ -126,7 +137,7 @@ The [four household cases](../test/plan-comparison.md#four-household-acceptance-
 
 ### Suggested days
 
-These assumptions describe the retired guide at `e4d50ff`. For the current model see [national energy flows](../src/national/README.md#can-i-refill-or-export).
+These assumptions describe the [original guide](guide.js) at `e4d50ff`. For the current model see [national energy flows](../src/national/README.md#can-i-refill-or-export).
 
 - **Demand** · Every plan serves 4 kWh from midnight to 4 am, 4 kWh from 11 am to 3 pm and 8 kWh from 4 to 8 pm. Winter adds 3.7 kW of heating from 11 am to 3 pm. The heating and evening load are editable. The import limit is 6 kW.
 - **Solar** · Use a repeated day for each month, weighted by calendar days. Summer covers October through March (182 days) and winter April through September (183 days). Spread 60% of summer generation and 80% of winter generation evenly over 11 am to 3 pm. Split the rest equally over 8–11 am and 3–4 pm in summer, or 9–11 am in winter. This rough timing shapes the free charging opportunity. The city data only provides daily totals.
@@ -149,7 +160,7 @@ Solar exposure comes from the [NASA POWER Project](https://power.larc.nasa.gov/d
 
 #### P8a.3c household action review
 
-The review at `ca793ea` compared both import filters across strategies. The retired curation kept Happy Hour only with an evening sale and 4Free with a sale or useful free imports. For a battery alone, retain AGL and Origin when their paid refills help. With solar, their peak periods also distinguish them. When both flat plans match without exports, show Future X first. With exports, contrast 3¢ and 0¢. Keep AGL Standing accessible. No weekend routine, VPP event or genuinely low fixed charge fills the remaining gaps. See [counts by strategy](../test/plan-comparison.md#suggestions-by-strategy).
+The review at `ca793ea` compared both import filters across strategies. The [original curation](curation.js) kept Happy Hour only with an evening sale and 4Free with a sale or useful free imports. For a battery alone, retain AGL and Origin when their paid refills help. With solar, their peak periods also distinguish them. When both flat plans match without exports, show Future X first. With exports, contrast 3¢ and 0¢. Keep AGL Standing accessible. No weekend routine, VPP event or genuinely low fixed charge fills the remaining gaps. See [counts by strategy](../test/plan-comparison.md#suggestions-by-strategy).
 
 #### Evidence and assumptions
 

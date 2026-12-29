@@ -12,6 +12,8 @@ Household answers and calculations stay on the device. The national worker reque
 
 After [setup](#setup-and-checks), run `mise exec -- npm run preview` and open [the local comparison](http://127.0.0.1:4173). Enter **5000** and answer the two questions. Try [a winter timer, a managed plan or an export limit](site/README.md#try-a-decision). These files are synthetic. Stop with Ctrl+C.
 
+For the **original design reference**, open [design/household.html](design/household.html) directly in a browser and choose **Try the Adelaide example**. It runs offline with the [original interactions and archived examples](design/README.md#historical-prototype). The preview command above serves the separate national site.
+
 ## Setup and checks
 
 Use [mise](mise.toml) from the repository root. Node 26.14.0 or newer within Node 26 runs native ESM TypeScript. Use explicit `.ts` imports and erasable syntax.

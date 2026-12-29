@@ -61,6 +61,8 @@ See [the changed credit procedure](review/README.md#when-a-credit-changes) for t
 
 **Build a separate production frontend.** Promoting the prototype directly would carry its DOM, embedded catalogue, pricing and curation shortcuts into production. Preserve the household decisions and interactions instead. [National checks and documented changes](test/plan-comparison.md#other-scenario-groups) replace those interactions. Start with Any so a location with only unpriced timers or isolated hours has something to inspect. Preserve each exact revision separately. A local household price may supply a reference but never enter the catalogue.
 
+**Keep the [Adelaide prototype](design/README.md#historical-prototype) as an interactive design reference.** P12b removed the original page to avoid shipping two pricing and selection paths. The owner found that the replacement differed substantially in appearance and behaviour. Restoring the original locally preserves decisions that written journeys alone cannot convey. This supersedes the removal requirement for the design directory only. Keep the page and its dependencies out of the national preview and production build.
+
 ### Frontend and identity
 
 **Use Svelte with strict TypeScript for the next interface.** The [P12b page](site/app.ts) rebuilds the main view on each reply and restores focus and open details by hand. The owner chose Svelte for reusable, reactive components. Accept the additional compiler and component checks. Preserve static hosting, offline edits and the national worker as the calculation authority. The current site remains the working baseline.
