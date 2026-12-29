@@ -366,3 +366,28 @@ it('ends a reviewed timer at expiry even while the listed revision remains effec
   assert.equal(expired.currentTimer, undefined)
   assert.equal(expired.datedExamples, undefined)
 })
+
+it('respects separate refusals on a cheaper reviewed VPP offer even with filters off', async () => {
+  const base = recurring()
+  const cheaper = recurring(coast, 'ADD-ON')
+  cheaper.supplyAUD = '0'
+  cheaper.vpp = 'assumed-required'
+  cheaper.retailerControl = 'required'
+  const compare = await open([base, cheaper])
+  const willing = { at, home, vpp: 'allow', retailerControl: 'allow' } as const
+  const choice = compare(willing).comparison
+  assert.equal(choice.comparison.annualPick, cheaper.key)
+  assert.equal(choice.versions[cheaper.key]?.retailerControlPermission, 'unknown')
+  assert.equal(choice.versions[cheaper.key]?.storedExportPermission, 'unknown')
+  assert.equal(choice.versions[cheaper.key]?.rewardEligibility, 'unknown')
+
+  for (const refusal of ['vpp', 'retailerControl']) {
+    const result = compare({ ...willing, [refusal]: 'decline' }).comparison
+    const row = result.versions[cheaper.key]
+    assert.equal(row?.visible, true)
+    assert.deepEqual(row?.ownerConflicts, [refusal])
+    assert.equal(row?.switching, 'inspect-only')
+    assert.deepEqual(result.recommendations.suggestedKeys, [base.key])
+    assert.equal(result.comparison.annualPick, base.key)
+  }
+})

@@ -122,7 +122,7 @@ export function claims(d: Detail) {
       findings.push({ path, kind, statement })
     if (/\bvpp\b|virtual power plant/i.test(statement)) add('vpp')
     if (/critical peak|dispatch event|peak event/i.test(statement)) add('event')
-    else if (
+    if (
       /super export|(?:peak|premium|boosted) (?:solar )?feed.in|export credit|cents?\/kwh applies to the first .*exports/i.test(
         statement,
       )

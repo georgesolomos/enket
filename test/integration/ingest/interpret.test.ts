@@ -156,6 +156,25 @@ describe('VPP participation', () => {
     }
   })
 
+  it('holds the scoped exception when an incentive contradicts the reviewed revision', () => {
+    const d = example('vpp')
+    d['type'] = 'MARKET'
+    d.displayName = 'ZEROHERO VPP Residential (Flexible Rate)-SAPN'
+    d.planId = 'GLO1127666MRE2@EME'
+    d.lastUpdated = '2026-07-03T07:56:29.600Z'
+    d.electricityContract['terms'] = 'VPP events may be offered. A smart meter is required.'
+    assert.equal(interpret(d).vpp.basis, 'manual')
+
+    d.electricityContract['incentives'] = [
+      { eligibility: 'VPP add-on participation is mandatory.' },
+    ]
+    const changed = interpret(d)
+    assert.equal(changed.vpp.conflict, 'review-contradicted')
+    assert.ok(
+      assessEffort(changed, cautious).some((f) => f.kind === 'control' && f.fit === 'conflict'),
+    )
+  })
+
   it('ZEROHERO participation fact does not waive other VPP requirements', () => {
     const d = example('vpp')
     d.planId = 'other@EME'

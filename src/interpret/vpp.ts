@@ -1,37 +1,51 @@
-// One field can describe both compulsory membership and an optional bonus.
-// Account for each reference. A bare reference still defaults to required.
-function optionalOnly(statement: string) {
-  const text = statement
+// Limit the decision to membership language. A requirement for equipment or
+// payment elsewhere in the field need not contradict reviewed self-scheduling.
+function wording({ statement }: { statement: string }) {
+  return statement
     .toLowerCase()
+    .trim()
     .replace(/\s+/g, ' ')
     .replace(/\bvirtual power plant\b(?: \(vpp\))?/g, 'vpp')
-  const optional =
-    /\b(?:optional vpp|vpp (?:add[- ]on|(?:(?:participation|enrolment|membership) )?is (?:optional|not required)))\b/g
-  const rest = text.replace(optional, '')
-  if (rest === text) return false
-  if (
-    /\b(?:non[- ]?optional|not optional|compulsory|mandatory|required) vpp\b/.test(text) ||
-    /\b(?:must|required to) (?:join|enrol in|participate in) (?:the |our )?vpp\b/.test(text) ||
-    /\bvpp add[- ]on is (?:required|mandatory|compulsory|not optional)\b/.test(text)
-  )
-    return false
-  // These explanatory references accompany add-ons in the discovery sample.
-  const other = rest.replace(
-    /\b(?:allows customers to participate in the vpp|vpp services agreement terms apply)\b/g,
-    '',
-  )
-  return !/\bvpp\b/.test(other)
+    .replace(/\badd on\b/g, 'add-on')
+    .replace(
+      /\b(?:not required to|do not have to|don't have to) (?:join|enrol in|participate in) (?:the |our |a )?vpp\b/g,
+      'optional vpp',
+    )
+    .replace(/\bnot (?:required|mandatory|compulsory)\b/g, 'optional')
+    .replace(
+      /\b(?:non[- ]?optional|not optional|not voluntary|compulsory|mandatory)\b/g,
+      'required',
+    )
 }
 
-function compulsory({ statement }: { statement: string }) {
-  const clause = statement
-    .toLowerCase()
-    .replace(/virtual power plant/g, 'vpp')
-    .replace(/\s+/g, ' ')
-    .replace(/not required/g, 'optional')
-  return /\b(?:must|required|compulsory|mandatory|non[- ]optional|not optional)\b.{0,80}\bvpp\b|\bvpp\b.{0,60}\b(?:required|compulsory|mandatory|not optional)\b/.test(
-    clause,
+function compulsory(text: string) {
+  const obligation =
+    /\b(?:must|have to|need to|required to) (?:also )?(?:join|enrol in|participate in|sign up for|be enrolled in|be a member of) (?:(?:a|the|our|optional) )*(?:vpp|it)\b/
+  const before =
+    /\brequired (?:participation in |membership of |enrolment in )?(?:the |our |a )?vpp\b/
+  const after =
+    /\b(?:vpp(?: add-on)?|participation|enrolment|membership|joining|it) (?:is |remains |will be )?(?:now |also )?required\b/
+  return (
+    obligation.test(text) ||
+    before.test(text) ||
+    after.test(text) ||
+    /\b(?:but|and) (?:is )?required\b/.test(text)
   )
+}
+
+// Account for each reference. Availability of an add-on can establish a
+// choice. An optional reward alone says nothing about joining the scheme.
+function optionalOnly(text: string) {
+  const rest = text
+    .replace(/\bvpp add-on that allows customers to participate in the vpp\b/g, '')
+    .replace(/\bvpp add-on (?:is )?available\b/g, '')
+    .replace(
+      /\bvpp(?: add-on)?(?: participation| enrolment| membership)? is (?:optional|voluntary)\b/g,
+      '',
+    )
+    .replace(/\boptional vpp(?: add-on| participation| enrolment| membership|(?=[.,;!]|$))\b/g, '')
+  if (rest === text) return false
+  return !/\bvpp\b/.test(rest.replace(/\bvpp services agreement terms apply\b/g, ''))
 }
 
 /** Flag a new obligation against a scoped optional finding for re-review.
@@ -40,7 +54,9 @@ export function classifyVpp(
   review: { reason: string } | null,
   mentions: { path: string; statement: string }[],
 ) {
-  if (review && mentions.some(compulsory))
+  const statements = mentions.map(wording)
+  const obligation = statements.some(compulsory)
+  if (review && obligation)
     return {
       participation: 'assumed-required' as const,
       basis: 'vpp-label' as const,
@@ -49,7 +65,7 @@ export function classifyVpp(
   if (review)
     return { participation: 'optional' as const, basis: 'manual' as const, reason: review.reason }
   if (!mentions.length) return { participation: 'not-indicated' as const }
-  if (mentions.every((m) => optionalOnly(m.statement)))
+  if (!obligation && statements.every(optionalOnly))
     return { participation: 'optional' as const, basis: 'offer-text' as const }
   return { participation: 'assumed-required' as const, basis: 'vpp-label' as const }
 }

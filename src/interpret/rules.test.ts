@@ -35,3 +35,26 @@ describe('Published numbers contradicted by offer wording', () => {
     assert.deepEqual(result.exports.bands, [])
   })
 })
+
+it('keeps the event and export leads beside compulsory membership without granting a reward', () => {
+  const d = fixedDetail()
+  const statement = 'Customers must join a VPP add-on. Dispatch events can earn an export credit.'
+  d.electricityContract['terms'] = statement
+
+  const result = interpret(d)
+  const path = '/electricityContract/terms'
+  assert.deepEqual(
+    result.leads,
+    ['vpp', 'event', 'premium-export'].map((kind) => ({ path, statement, kind })),
+  )
+  assert.equal(result.vpp.participation, 'assumed-required')
+  assert.deepEqual(
+    result.effort.map((e) => [e.kind, e.appliesTo]),
+    [
+      ['events', 'benefit'],
+      ['control', 'eligibility'],
+    ],
+  )
+  assert.deepEqual(result.unverifiedTerms, [])
+  assert.equal(result.exports.bands[0]?.rates[0]?.unitPrice, '0.02')
+})
