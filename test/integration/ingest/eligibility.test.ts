@@ -209,7 +209,8 @@ describe('Plan and benefit eligibility', () => {
 
   it('ZEROHERO allows declining the VPP without waiving required equipment', () => {
     const d = example('vpp')
-    d.displayName = 'ZEROHERO VPP'
+    d['type'] = 'MARKET'
+    d.displayName = 'ZEROHERO VPP Residential (Flexible Rate)-SAPN'
     const o = normalise(d)
     const result = assess(d, { smartMeter: true })
     assert.equal(result.plan.status, 'eligible')
@@ -218,7 +219,7 @@ describe('Plan and benefit eligibility', () => {
     assert.equal(assessEligibility(o, { ...home, battery: null }, at).plan.status, 'ineligible')
     assert.equal(assess(d, { solarPeakW: 0 }).plan.status, 'ineligible')
     d.lastUpdated = at
-    assert.ok(assess(d, { smartMeter: true }).preferences.some((x) => x.fit === 'skip-vpp'))
+    assert.ok(assess(d, { smartMeter: true }).preferences.some((x) => x.fit === 'conflict'))
     d.planId = 'another@EME'
     d.displayName = 'Other VPP'
     const assumed = assess(d, { smartMeter: true })

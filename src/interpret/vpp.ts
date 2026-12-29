@@ -1,19 +1,3 @@
-import type { Detail } from '../ingest/source.ts'
-
-// Owner-confirmed product fact for standard residential ZEROHERO.
-// https://www.globirdenergy.com.au/join-vpp/ and /energy-saver/battery/
-// The Adelaide IDs also identify the product in reduced records without its title.
-// No rate, reward eligibility, household consent or dispatch right follows.
-function standardZerohero(d: Detail) {
-  if (d.brand !== 'globird' || d.customerType !== 'RESIDENTIAL' || d.fuelType !== 'ELECTRICITY')
-    return false
-  if (d.planId === 'GLO1127666MRE2@EME' || d.planId === 'GLO1127667MRE2@EME') return true
-  const name = d.displayName.trim().replace(/\s+/g, ' ')
-  return /^(?:globird )?zerohero(?: vpp)?(?: residential(?: \(flexible rate(?: ctl| with cl)? ?\)(?:-| ).+)?)?$/i.test(
-    name,
-  )
-}
-
 // One field can describe both compulsory membership and an optional bonus.
 // Account for each reference. A bare reference still defaults to required.
 function optionalOnly(statement: string) {
@@ -39,19 +23,31 @@ function optionalOnly(statement: string) {
   return !/\bvpp\b/.test(other)
 }
 
-/**
- * Use the reviewed standard ZEROHERO exception first. Otherwise treat an unexplained VPP
- * mention as a possible requirement unless all references support optional participation.
- * Silence leaves participation unspecified.
- */
-export function classifyVpp(d: Detail, mentions: { path: string; statement: string }[]) {
-  if (standardZerohero(d))
+function compulsory({ statement }: { statement: string }) {
+  const clause = statement
+    .toLowerCase()
+    .replace(/virtual power plant/g, 'vpp')
+    .replace(/\s+/g, ' ')
+    .replace(/not required/g, 'optional')
+  return /\b(?:must|required|compulsory|mandatory|non[- ]optional|not optional)\b.{0,80}\bvpp\b|\bvpp\b.{0,60}\b(?:required|compulsory|mandatory|not optional)\b/.test(
+    clause,
+  )
+}
+
+/** Flag a new obligation against a scoped optional finding for re-review.
+ * Otherwise a bare VPP label still implies a possible requirement. */
+export function classifyVpp(
+  review: { reason: string } | null,
+  mentions: { path: string; statement: string }[],
+) {
+  if (review && mentions.some(compulsory))
     return {
-      participation: 'optional' as const,
-      basis: 'manual' as const,
-      reason:
-        'GloBird confirms ZEROHERO works without joining its VPP. Sign-up requires a consent checkbox. Connection requires separate inverter details.',
+      participation: 'assumed-required' as const,
+      basis: 'vpp-label' as const,
+      conflict: 'review-contradicted' as const,
     }
+  if (review)
+    return { participation: 'optional' as const, basis: 'manual' as const, reason: review.reason }
   if (!mentions.length) return { participation: 'not-indicated' as const }
   if (mentions.every((m) => optionalOnly(m.statement)))
     return { participation: 'optional' as const, basis: 'offer-text' as const }

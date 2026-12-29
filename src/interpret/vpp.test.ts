@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { fixedDetail } from '../../test/fixtures/detail.ts'
 import { classifyVpp } from './vpp.ts'
 
 describe('VPP membership and optional extras in the same clause', () => {
@@ -15,10 +14,7 @@ describe('VPP membership and optional extras in the same clause', () => {
     'The VPP add-on is mandatory.',
   ]) {
     it('requires review of membership for “' + statement + '”', () => {
-      assert.equal(
-        classifyVpp(fixedDetail(), [{ path, statement }]).participation,
-        'assumed-required',
-      )
+      assert.equal(classifyVpp(null, [{ path, statement }]).participation, 'assumed-required')
     })
   }
 
@@ -28,7 +24,18 @@ describe('VPP membership and optional extras in the same clause', () => {
     'VPP add-on available. VPP Services Agreement terms apply.',
   ]) {
     it('keeps membership optional for “' + statement + '”', () => {
-      assert.equal(classifyVpp(fixedDetail(), [{ path, statement }]).participation, 'optional')
+      assert.equal(classifyVpp(null, [{ path, statement }]).participation, 'optional')
     })
   }
+})
+
+it('retains an ordinary VPP mention but flags compulsory membership against reviewed self-scheduling', () => {
+  const review = { reason: 'Optional membership' }
+  const clause = (statement: string) => [{ path: '/terms', statement }]
+  assert.equal(classifyVpp(review, clause('VPP events')).participation, 'optional')
+  assert.deepEqual(classifyVpp(review, clause('You must join our virtual power plant.')), {
+    participation: 'assumed-required',
+    basis: 'vpp-label',
+    conflict: 'review-contradicted',
+  })
 })

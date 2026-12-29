@@ -1,3 +1,4 @@
+import { participationReview } from './participation-reviews.ts'
 import { classifyVpp } from './vpp.ts'
 import type { Detail } from '../ingest/source.ts'
 import { extract, zero, type Band, type Issue } from './bands.ts'
@@ -221,7 +222,7 @@ export function interpret(d: Detail) {
     exports = pricing(d, 'export', extract(d.electricityContract, 'export'))
   const leads = claims(d)
   const vpp = classifyVpp(
-    d,
+    participationReview(d),
     leads.filter((l) => l.kind === 'vpp'),
   )
   const unverifiedTerms = leads.map(termsOf).filter((x) => x !== undefined)

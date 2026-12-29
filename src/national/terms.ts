@@ -1,0 +1,147 @@
+import { z } from 'zod'
+import { priceUnits } from '../billing/money.ts'
+
+export const instant = z.iso.datetime({ offset: true })
+export const digest = z.string().regex(/^[0-9a-f]{64}$/)
+export const postcode = z.string().regex(/^\d{4}$/)
+export const label = z
+  .string()
+  .min(1)
+  .max(150)
+  .refine((s) => s.trim() === s && !/[\r\n]/.test(s))
+const price = z.string().regex(/^\d+(?:\.\d{1,18})?$/)
+const positive = price.regex(/[1-9]/)
+const percent = z.int().min(0).max(100)
+const daily = z.int().positive().max(10000)
+const participation = z.enum(['not-indicated', 'required', 'assumed-required', 'optional'])
+const identity = {
+  key: digest,
+  sha256: digest,
+  endpoint: label,
+  planId: label,
+  name: label,
+  postcode,
+  distributor: label,
+  lastUpdated: instant.nullable(),
+  offerType: z.enum(['MARKET', 'STANDING', 'REGULATED', 'manual']),
+  effectiveFrom: instant,
+  effectiveTo: instant.nullable(),
+  observedAt: instant,
+  failed: z.boolean(),
+  reviewedAt: instant,
+  expiresAt: instant.nullable(),
+  checks: z.array(label).min(1),
+  enrolment: z.enum(['conditional', 'closed', 'disputed']),
+  vpp: participation,
+  retailerControl: participation,
+  requires: z.array(z.enum(['battery', 'solar', 'no-solar', 'grid-charging', 'stored-sales'])),
+  controlledLoad: z.boolean(),
+}
+// Repeating local example. Midday covers 11–15, evening 16–20,
+// overnight 00–04. A separate shoulder price covers optional top-ups.
+const imports = z
+  .strictObject({
+    unit: z.literal('KWH'),
+    midday: price,
+    peak: price,
+    night: price,
+    shoulder: price,
+    window: z
+      .strictObject({
+        from: z.enum(['11:00', '12:00']),
+        until: z.literal('15:00'),
+        dailyKWh: daily.nullable(),
+        excessAUDPerKWh: price.nullable(),
+      })
+      .nullable(),
+  })
+  .refine((r) => (priceUnits(r.midday) === 0n) === (r.window !== null))
+const recurring = z
+  .strictObject({
+    ...identity,
+    kind: z.literal('recurring'),
+    clock: z.literal('LOCAL'),
+    supplyAUD: price.nullable(),
+    purchaseGST: z.enum(['included', 'add-10-percent']),
+    imports: imports.nullable(),
+    importHold: z.enum(['adjusted-imports', 'import-terms', 'subscription']).nullable(),
+    directAUDPerKWh: price.nullable(),
+    creditDates: z
+      .strictObject({ from: z.iso.date(), through: z.iso.date() })
+      .refine((d) => d.from <= d.through)
+      .nullable(),
+    sale: z
+      .strictObject({
+        from: z.literal('18:00'),
+        until: z.literal('21:00'),
+        firstKWh: daily,
+        first: price,
+        tail: price,
+      })
+      .nullable(),
+    reward: z.strictObject({ noEveningImportsAUD: positive, examplePercent: percent }).nullable(),
+    payment: z
+      .strictObject({ onTime: percent, debit: percent })
+      .refine((p) => p.onTime + p.debit <= 100)
+      .nullable(),
+  })
+  .refine((r) => (r.imports === null) === (r.importHold !== null))
+const strategy = z
+  .strictObject({
+    ...identity,
+    kind: z.literal('strategy'),
+    clock: z.enum(['LOCAL', 'AEST']).nullable(),
+    timing: z.enum(['no-time-discount', 'time-of-use']),
+    // GST inclusive, local 09–15, 15–21 and 21–09. No inference from retailer or zone.
+    rates: z
+      .strictObject({
+        dailyAUD: positive,
+        middayAUDPerKWh: positive,
+        eveningAUDPerKWh: positive,
+        nightAUDPerKWh: positive,
+      })
+      .nullable(),
+  })
+  .refine((r) => {
+    if (!r.rates) return r.timing === 'no-time-discount' && r.checks.includes('missing-import-unit')
+    const { middayAUDPerKWh, eveningAUDPerKWh, nightAUDPerKWh } = r.rates
+    const flat =
+      priceUnits(middayAUDPerKWh) === priceUnits(eveningAUDPerKWh) &&
+      priceUnits(eveningAUDPerKWh) === priceUnits(nightAUDPerKWh)
+    return r.clock === 'LOCAL' && flat === (r.timing === 'no-time-discount')
+  })
+const dated = z
+  .strictObject({
+    ...identity,
+    kind: z.literal('dated'),
+    basis: z.enum(['solar-sharer', 'midday-power-saver', 'disputed', 'listed']),
+    clock: z.enum(['LOCAL', 'AEST']),
+    from: z.enum(['10:00', '11:00', '12:00']),
+    until: z.enum(['14:00', '15:00']),
+    retailerDailyKWh: daily.nullable(),
+    unit: z.enum(['KWH', 'missing']),
+    listedPrice: price,
+  })
+  .refine((r) => {
+    if (r.basis === 'disputed') return r.retailerDailyKWh === null
+    if (priceUnits(r.listedPrice) !== 0n) return false
+    if (r.basis === 'listed') return r.unit === 'KWH'
+    if (r.offerType !== 'STANDING') return false
+    if (r.basis === 'midday-power-saver') return r.until === '14:00' && r.clock === 'AEST'
+    return r.unit === 'KWH'
+  })
+export const revision = z
+  .discriminatedUnion('kind', [recurring, dated, strategy])
+  .refine(
+    (r) =>
+      (r.lastUpdated === null) === (r.offerType === 'manual') &&
+      (!r.lastUpdated || Date.parse(r.lastUpdated) <= Date.parse(r.observedAt)) &&
+      Date.parse(r.observedAt) <= Date.parse(r.reviewedAt) &&
+      (!r.effectiveTo || Date.parse(r.effectiveFrom) < Date.parse(r.effectiveTo)) &&
+      (!r.expiresAt || Date.parse(r.reviewedAt) < Date.parse(r.expiresAt)) &&
+      !(r.requires.includes('solar') && r.requires.includes('no-solar')),
+  )
+export type Revision = z.infer<typeof revision>
+export type Recurring = z.infer<typeof recurring>
+export type Strategy = z.infer<typeof strategy>
+export type Dated = z.infer<typeof dated>

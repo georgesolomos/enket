@@ -159,3 +159,7 @@ The [regional projection](src/home/README.md#adelaide-evidence) carries per-key 
 ### Visual comparison
 
 For [P12a](ROADMAP.md#p12a-visual-comparison-and-approximate-costs), the worker should return local time bands, applicable limits, uncertainties and eligible comparisons. Keep unrounded calculations, signed differences and the configurable [close comparison rule](DECISIONS.md#approximate-yearly-costs) in the engine. The frontend renders the bands, actions and approximate amounts. The modelling accuracy target belongs in independent validation. It supplies no household confidence interval.
+
+## National household contract
+
+P11g introduces [regional-6](src/national/regions.ts) alongside the frozen regional-5 replay. A [private builder](src/national/build.ts) consumes an independent commitment per network covering site clocks, monthly yields, ordered mixed rows and exact removal notices. It reopens every file. The trusted manifest still supplies candidate sets and exact area prompts. Site assumptions may be missing. A postcode, retailer, product title or revision key cannot supply missing terms. A source-bound key identifies a specific revision at one local scope. A refreshed source never inherits the old star or pin. [Participation evidence](src/interpret/participation-reviews.ts) used in historical interpretation now requires a reviewed market revision. New mandatory language blocks the optional finding. No historical membership, archive or release authorisation enters this builder.

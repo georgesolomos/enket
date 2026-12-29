@@ -1,0 +1,80 @@
+import { z } from 'zod'
+import { digest, instant, postcode } from './terms.ts'
+import type { Site } from './regions.ts'
+
+const quantity = z.number().min(0).max(100).multipleOf(0.01)
+const willingness = z.enum(['ask', 'allow', 'decline']).default('ask')
+const home = z
+  .strictObject({
+    postcode,
+    solar: z.boolean(),
+    battery: z.boolean(),
+    solarKW: quantity.positive().optional(),
+    usableKWh: quantity.positive().optional(),
+    inverterKW: quantity.default(10),
+    reserveKWh: quantity.optional(),
+    importLimitKW: quantity.default(6),
+    exportLimitKW: quantity.default(10),
+    heatingKW: quantity.default(4.7),
+    eveningKWh: quantity.default(8),
+    solarYieldKWhPerKW: quantity.max(24).optional(),
+    freeCharging: willingness,
+  })
+  .refine(
+    (h) => h.reserveKWh === undefined || h.reserveKWh <= (h.battery ? (h.usableKWh ?? 32) : 0),
+  )
+export const request = z.strictObject({
+  at: instant,
+  home,
+  gridCharging: willingness,
+  storedSales: willingness,
+  vpp: willingness,
+  retailerControl: willingness,
+  strategy: z.enum(['balanced', 'set-and-forget', 'maximise-earnings']).default('balanced'),
+  payment: z
+    .strictObject({ payOnTime: z.boolean(), directDebit: z.boolean() })
+    .default({ payOnTime: true, directDebit: true }),
+  circuit: z.enum(['yes', 'no', 'unsure']).default('unsure'),
+  current: digest.optional(),
+  starredKeys: z.array(digest).default([]),
+  keptKeys: z.array(digest).default([]),
+  lookup: z.strictObject({ endpoint: z.string().optional(), planId: z.string() }).optional(),
+  search: z.string().default(''),
+  shortlistOnly: z.boolean().default(false),
+  noVppOnly: z.boolean().default(false),
+  freeHoursOnly: z.boolean().default(false),
+  eveningBoostOnly: z.boolean().default(false),
+  sort: z.enum(['name', 'retailer', 'annual', 'summer', 'winter']).default('retailer'),
+  exportPair: z
+    .tuple([digest, digest])
+    .refine(([a, b]) => a !== b)
+    .optional(),
+})
+export type HomeRequest = z.input<typeof request>
+export type Query = z.output<typeof request>
+/** Apply sizes only to installed equipment. Missing site yield holds solar-dependent examples. */
+export function assumptions(q: Query, site: Site | undefined) {
+  const { home, strategy, gridCharging, storedSales, vpp, retailerControl, payment } = q
+  const usableKWh = home.battery ? (home.usableKWh ?? 32) : 0
+  const solarKW = home.solar ? (home.solarKW ?? 10) : 0
+  let solarYield = site?.solarYield ?? null
+  if (home.solarYieldKWhPerKW !== undefined)
+    solarYield = Array<number>(12).fill(home.solarYieldKWhPerKW)
+  if (!solarKW) solarYield = Array<number>(12).fill(0)
+  return {
+    ...home,
+    usableKWh,
+    solarKW,
+    reserveKWh: home.reserveKWh ?? Math.min(2, usableKWh),
+    solarYield,
+    zone: site?.zone ?? null,
+    efficiencyEachWay: 0.95,
+    strategy: home.battery ? strategy : null,
+    gridCharging,
+    storedSales,
+    vpp,
+    retailerControl,
+    payment,
+  }
+}
+export type Settings = ReturnType<typeof assumptions>

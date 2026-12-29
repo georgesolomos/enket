@@ -127,23 +127,32 @@ describe('Published rates and adjustments', () => {
 })
 
 describe('VPP participation', () => {
-  it('GloBird standard ZEROHERO participation stays optional across circuits and refreshes', () => {
+  it('keeps the reviewed standard revisions optional without transferring access by name or ID', () => {
     const d = example('vpp')
-    for (const planId of ['GLO1127666MRE2@EME', 'GLO1127667MRE2@EME']) {
-      d.planId = planId
-      d.lastUpdated = '2026-12-01T00:00:00Z'
+    d['type'] = 'MARKET'
+    for (const [planId, lastUpdated, displayName] of [
+      [
+        'GLO1127666MRE2@EME',
+        '2026-07-03T07:56:29.600Z',
+        'ZEROHERO VPP Residential (Flexible Rate)-SAPN',
+      ],
+      [
+        'GLO1127667MRE2@EME',
+        '2026-07-03T07:57:15.594Z',
+        'ZEROHERO VPP Residential (Flexible Rate CTL)-SAPN',
+      ],
+    ] as const) {
+      Object.assign(d, { planId, lastUpdated, displayName })
       const x = interpret(d)
       assert.equal(x.vpp.basis, 'manual')
-      assert.equal(x.vpp.participation, 'optional')
       assert.ok(assessEffort(x, cautious).some((f) => f.fit === 'skip-vpp'))
-    }
-    d.planId = 'new@EME'
-    for (const name of [
-      'ZEROHERO VPP Residential (Flexible Rate CTL)-SAPN',
-      'GloBird  ZEROHERO Residential (Flexible Rate With CL) AusNet Services (electricity)',
-    ]) {
-      d.displayName = name
-      assert.equal(interpret(d).vpp.participation, 'optional')
+      for (const change of [
+        { planId: 'new@EME' },
+        { lastUpdated: '2026-12-01T00:00:00Z' },
+        { displayName: 'ZEROHERO Plus VPP' },
+        { type: 'STANDING' },
+      ])
+        assert.equal(interpret({ ...d, ...change }).vpp.participation, 'assumed-required')
     }
   })
 
