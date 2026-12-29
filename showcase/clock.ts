@@ -4,7 +4,7 @@ import type { PriceBand } from '../site/ui/prices.ts'
 
 // Keep the isolated examples on the same schedules as the comparison rows.
 const solar = Object.values(examples.solar.balanced.versions).find(
-  (row) => row.facts.kind === 'recurring' && row.facts.sale,
+  (row) => row.facts.kind === 'recurring' && row.facts.schedule?.stored,
 )
 const winter = Object.values(examples.winter.balanced.versions).find((row) =>
   row.winter?.effort.includes('paid-refill'),

@@ -1,83 +1,121 @@
-import { request, type Query } from '../../src/national/request.ts'
+import {
+  householdPeriods,
+  householdSchedule,
+  request,
+  type Query,
+} from '../../src/national/request.ts'
+import { resolveDays, type Period, type Schedule } from '../../src/national/schedule.ts'
 import type { Row } from '../html.ts'
+import type { PriceBand } from './prices.ts'
 
 export type HouseholdRates = NonNullable<Query['manual']>
 export type Supply = Pick<HouseholdRates, 'postcode' | 'distributor'> & { solar: boolean }
 export type Reference = string | HouseholdRates | null
-export type Draft = Record<
-  Exclude<keyof HouseholdRates, 'postcode' | 'distributor' | 'periods'>,
-  string
->
+export type Side = 'buy' | 'sell'
+export type DraftPeriod = {
+  from: string
+  until: string
+  days: Period['days']
+  price: string
+  limit: string
+  first: string
+  excess: string
+}
+export type Draft = Record<'name' | 'supplyAUD' | 'usageAUDPerKWh' | 'directAUDPerKWh', string> &
+  Record<Side, DraftPeriod[]>
 type CataloguePlan = Pick<Row, 'label' | 'status' | 'facts'>
 const manual = request.shape.manual.unwrap()
+export const days = { daily: 'Every day', weekdays: 'Weekdays', weekends: 'Weekends' }
+export const week = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+export const sides = ['buy', 'sell'] as const
+export const limits = {
+  standard: 'Standard rate',
+  uncapped: 'No cap',
+  limited: 'First kWh, then another rate',
+}
+export const title = { buy: 'Buy', sell: 'Sell' }
 
-/** A household estimate follows the original postcode and network. */
 export function sameSupply(a: Pick<Supply, 'postcode' | 'distributor'>, b: Supply) {
   return a.postcode === b.postcode && a.distributor === b.distributor
 }
-
-/** Only copy a schedule the ordinary and evening fields can represent. */
-function compatible({ facts, status }: CataloguePlan) {
-  if (status === 'review-inactive' || facts.kind !== 'recurring') return
-  if (
-    facts.purchaseGST !== 'included' ||
-    facts.controlledLoad ||
-    facts.payment ||
-    facts.reward ||
-    facts.sale
-  )
-    return
-  const rates = facts.imports
-  if (!rates || rates.window || rates.night !== rates.midday || rates.shoulder !== rates.midday)
-    return
-  if (
-    !manual.shape.usageAUDPerKWh.safeParse(rates.midday).success ||
-    !manual.shape.peakAUDPerKWh.safeParse(rates.peak).success
-  )
-    return
+export function newPeriod(p?: Period): DraftPeriod {
+  const tier = p?.allowance
+  const cap = tier && tier !== 'uncapped' ? tier : null
+  let limit = 'standard'
+  if (cap) limit = 'limited'
+  if (tier === 'uncapped') limit = 'uncapped'
   return {
-    supplyAUD: manual.shape.supplyAUD.safeParse(facts.supplyAUD).data ?? '',
-    usageAUDPerKWh: rates.midday,
-    peakAUDPerKWh: rates.peak,
-    directAUDPerKWh:
-      facts.creditDates === 'revision'
-        ? (manual.shape.directAUDPerKWh.safeParse(facts.directAUDPerKWh).data ?? '')
-        : '',
+    from: p?.from ?? '',
+    until: p?.until ?? '',
+    days: p?.days ?? 'daily',
+    price: p?.price ?? '',
+    limit,
+    first: cap ? String(cap.firstKWh) : '',
+    excess: cap?.excess ?? '',
   }
 }
-
-/** Start a fresh draft after a search. Preserve a household's own credit
- * when editing its import prices with solar temporarily switched off. */
+// Selected legacy hours do not establish an all-day default.
+function compatible({ facts: f, status, label }: CataloguePlan) {
+  if (status === 'review-inactive' || f.kind !== 'recurring' || !f.schedule) return
+  const { buy, sell, stored, clock } = f.schedule
+  if (
+    f.purchaseGST !== 'included' ||
+    f.controlledLoad ||
+    f.reward ||
+    f.payment ||
+    stored ||
+    clock !== 'LOCAL'
+  )
+    return
+  if (f.creditDates !== 'revision' && (sell.periods.length || sell.default !== null)) return
+  return manual.safeParse({
+    name: label,
+    postcode: f.postcode,
+    distributor: f.distributor,
+    supplyAUD: f.supplyAUD,
+    usageAUDPerKWh: buy.default,
+    directAUDPerKWh: sell.default ?? undefined,
+    periods: { buy: buy.periods, sell: sell.periods },
+  }).data
+}
 export function rateDraft(supply: Supply, source?: HouseholdRates | CataloguePlan): Draft {
   const blank = {
     name: 'My plan',
     supplyAUD: '',
     usageAUDPerKWh: '',
-    peakAUDPerKWh: '',
     directAUDPerKWh: '',
+    buy: [],
+    sell: [],
   }
   if (!source) return blank
-  if ('facts' in source) {
-    if (!sameSupply(source.facts, supply)) return blank
-    const prices = compatible(source)
-    if (!prices) return blank
-    return {
-      name: source.label,
-      ...prices,
-      directAUDPerKWh: supply.solar ? prices.directAUDPerKWh : '',
-    }
-  }
-  if (!sameSupply(source, supply)) return blank
+  const catalogue = 'facts' in source
+  const m = catalogue ? compatible(source) : source
+  if (!m || !sameSupply(m, supply)) return blank
+  const periods = householdPeriods(m)
+  const keep = supply.solar || !catalogue
   return {
-    name: source.name,
-    supplyAUD: source.supplyAUD,
-    usageAUDPerKWh: source.usageAUDPerKWh,
-    peakAUDPerKWh: source.peakAUDPerKWh ?? '',
-    directAUDPerKWh: source.directAUDPerKWh ?? '',
+    name: m.name,
+    supplyAUD: m.supplyAUD,
+    usageAUDPerKWh: m.usageAUDPerKWh,
+    directAUDPerKWh: keep ? (m.directAUDPerKWh ?? '') : '',
+    buy: periods.buy.map(newPeriod),
+    sell: keep ? periods.sell.map(newPeriod) : [],
   }
 }
-
-/** Validate the bill fields with the worker schema, keeping exact decimals and confirmed zeroes. */
+function rule(row: DraftPeriod) {
+  const { from, until, days, price, limit, first, excess } = row
+  const p = { from, until, days, price: price.trim() }
+  if (limit === 'limited')
+    return {
+      ...p,
+      allowance: {
+        firstKWh: /^\d+(\.\d{1,2})?$/.test(first.trim()) ? Number(first) : 0,
+        excess: excess.trim(),
+      },
+    }
+  if (limit === 'uncapped') return { ...p, allowance: 'uncapped' }
+  return p
+}
 export function householdRates(draft: Draft, supply: Supply) {
   return manual.safeParse({
     postcode: supply.postcode,
@@ -85,7 +123,78 @@ export function householdRates(draft: Draft, supply: Supply) {
     name: draft.name.trim(),
     supplyAUD: draft.supplyAUD.trim(),
     usageAUDPerKWh: draft.usageAUDPerKWh.trim(),
-    peakAUDPerKWh: draft.peakAUDPerKWh.trim() || undefined,
     directAUDPerKWh: draft.directAUDPerKWh.trim() || undefined,
+    periods: { buy: draft.buy.map(rule), sell: draft.sell.map(rule) },
   })
+}
+export function rowError(result: ReturnType<typeof householdRates>, side: Side, i: number) {
+  const issue = result.error?.issues.find(
+    (x) => x.path[1] === side && (x.path[2] === i || x.path[2] === undefined),
+  )
+  if (!issue) return ''
+  if (issue.message.includes('Overlapping'))
+    return 'These hours overlap another period. Check the days and overnight times.'
+  if (issue.message.includes('free allowance'))
+    return 'Choose No cap or enter the allowance and excess price for free hours.'
+  if (issue.message.includes('different times')) return 'From and Until must be different.'
+  if (issue.code === 'too_big' && issue.path.length === 2)
+    return 'Use up to 64 periods per direction.'
+  return 'Check both times and enter a non-negative rate. For a cap, enter the first kWh and the rate after it.'
+}
+export function describePeriod(p: Period) {
+  const cap = p.allowance
+  const message =
+    days[p.days] +
+    ' ' +
+    p.from +
+    '–' +
+    p.until +
+    (p.from > p.until ? ' next day' : '') +
+    ' · $' +
+    p.price +
+    '/kWh'
+  if (cap === 'uncapped') return message + ' · No cap'
+  if (!cap) return message
+  return message + ' for ' + cap.firstKWh + ' kWh, then $' + cap.excess + '/kWh'
+}
+// Bill rules are local and non-seasonal. This ordinary week includes
+// Friday carry, Saturday and Sunday without a daylight-saving transition.
+export function preview(m: HouseholdRates, solar: boolean, index: number, zone: string) {
+  const s = householdSchedule(m)
+  const date = '2027-01-' + String(4 + index).padStart(2, '0')
+  return priceBands(s, solar, date, zone)
+}
+export function priceBands(s: Schedule, solar: boolean, date: string, zone: string) {
+  const intervals = resolveDays(s, date, 1, zone)[0]!.intervals
+  const bands: PriceBand[] = []
+  for (const track of sides) {
+    if (track === 'sell' && !solar) continue
+    let previous: Period | null | undefined
+    for (const row of intervals) {
+      const { price, source } = track === 'sell' && row.stored.source ? row.stored : row[track]
+      const time = (n: number) =>
+        String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0')
+      const until = time(row.until)
+      if (previous === source) {
+        bands.at(-1)!.until = until
+        continue
+      }
+      previous = source
+      const tier = source?.allowance
+      const boost =
+        track === 'sell' &&
+        price !== null &&
+        s.sell.default !== null &&
+        Number(price) > Number(s.sell.default)
+      const band: PriceBand = { track, from: time(row.from), until, priceAUDPerKWh: price, boost }
+      if (tier && tier !== 'uncapped')
+        band.tier = {
+          firstKWh: tier.firstKWh,
+          excessAUDPerKWh: tier.excess,
+          shared: track === 'buy',
+        }
+      bands.push(band)
+    }
+  }
+  return bands
 }

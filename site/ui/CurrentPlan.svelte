@@ -112,7 +112,7 @@
       <div class="editor">
         <h2 id={id + '-edit'}>My household rates</h2>
         <button type="button" class="link" onclick={switchPanel}>Back to plan search</button>
-        <HouseholdRateEditor {id} initial={draft} {supply} onapply={choose} />
+        <HouseholdRateEditor {id} {zone} initial={draft} {supply} onapply={choose} />
       </div>
     {/if}
     <div class="actions">

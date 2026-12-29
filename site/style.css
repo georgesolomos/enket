@@ -472,3 +472,46 @@ input[type='range'] {
 .intro h1 {
   letter-spacing: -0.045em;
 }
+.bill-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0 0.7rem;
+}
+#manual fieldset {
+  margin: 1rem 0;
+  border: 1px solid var(--line);
+  padding: 0.7rem;
+  border-radius: 12px;
+  background: #edf3ee;
+  min-inline-size: 0;
+}
+#manual h3 {
+  margin: 1rem 0 0.5rem;
+}
+.bill-error {
+  color: #982f26;
+}
+.bill-clock {
+  display: flex;
+  height: 1.25rem;
+  border-radius: 0.4rem;
+  overflow: hidden;
+}
+.bill-clock .free {
+  background: #007c68;
+}
+.bill-clock .low {
+  background: #c6dafa;
+}
+.bill-clock .ordinary {
+  background: #e8eef0;
+}
+.bill-clock .peak {
+  background: #ffbfb5;
+}
+.bill-clock .boost {
+  background: #ffda80;
+}
+.bill-clock .missing {
+  border: 2px dashed #425c52;
+}

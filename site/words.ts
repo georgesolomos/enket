@@ -1,3 +1,4 @@
+import { chargingSteps } from './ui/charging.ts'
 import { amount, energy, html, type Row, type Day, type Model } from './html.ts'
 
 const reasons: Record<string, string> = {
@@ -80,18 +81,47 @@ export function lead(r: Row, c: Model) {
     if (t.status === 'physical-only') return 'Check the disputed price before setting a timer.'
     return `Try ${t.charging.from}–${t.charging.until} for household use. Check the shared limit first.`
   }
+  if (r.facts.kind === 'recurring' && r.timeline.some((x) => x.date)) return scheduledAdvice(r)
   return repeating(r, c)
 }
+function scheduledAdvice(r: Row) {
+  for (const example of r.timeline) {
+    const sale = example.bands.find((b) => b.action === 'stored-sale' && Number(b.kWh) > 0)
+    if (sale)
+      return (
+        'On ' +
+        example.date +
+        ' check permission to sell ' +
+        energy(sale.kWh) +
+        ' of stored solar at ' +
+        sale.from +
+        '–' +
+        sale.until +
+        '.'
+      )
+    const steps = chargingSteps(example.bands)
+    if (steps.length)
+      return (
+        'On ' +
+        example.date +
+        ' charge ' +
+        steps
+          .map((step) => energy(step.kWh) + ' at ' + step.from + '–' + step.until)
+          .join(' and ') +
+        '. Check the dated rates and any shared allowance.'
+      )
+  }
+  return 'Compare the dated Buy and Sell periods and daily supply charge.'
+}
 function repeating(r: Row, c: Model) {
+  const sale = r.timeline
+    .find((t) => t.period === 'summer')
+    ?.bands.find((b) => b.action === 'stored-sale')
   const w = r.winter
   if (!w) return 'Check terms first.'
-  if (r.summer?.effort.includes('stored-sale'))
-    return `Keep enough for tonight. Check permission to sell ${energy(r.summer.storedSolarKWh)} of spare solar at 18:00–21:00 on a summer day.`
-  const paid = w.effort.includes('paid-refill')
-    ? ' Check a paid 04:00–06:00 refill of ' +
-      energy(w.paidChargeKWh) +
-      ' to reduce evening purchases.'
-    : ''
+  if (sale && r.summer?.effort.includes('stored-sale'))
+    return `Keep enough for tonight. Check permission to sell ${energy(r.summer.storedSolarKWh)} of spare solar at ${sale.from}–${sale.until} on a summer day.`
+  const paid = paidAdvice(r, w)
   const window = r.facts.kind === 'recurring' && r.facts.imports?.window
   if (window && w.freeHouseKWh !== null) {
     const time = window.from + '–' + window.until
@@ -124,4 +154,19 @@ export function conditions(r: Row) {
   ${r.ownerConflicts.length > 0 && html`<p>Declined · ${words(r.ownerConflicts)}</p>`}
   ${(f.vpp !== 'not-indicated' || f.retailerControl !== 'not-indicated') &&
   html`<p>VPP · ${words([f.vpp])} / Retailer control · ${words([f.retailerControl])}</p>`}`
+}
+
+function paidAdvice(r: Row, w: Day) {
+  const refill = r.timeline
+    .find((t) => t.period === 'winter')
+    ?.bands.find((b) => b.action === 'paid-refill')
+  return refill && w.effort.includes('paid-refill')
+    ? ' Check a paid ' +
+        refill.from +
+        '–' +
+        refill.until +
+        ' refill of ' +
+        energy(w.paidChargeKWh) +
+        ' to reduce evening purchases.'
+    : ''
 }

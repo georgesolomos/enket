@@ -6,7 +6,7 @@
     value = $bindable(''),
     invalid = false,
   }: {
-    name: Exclude<keyof Draft, 'name'>
+    name: Exclude<keyof Draft, 'name' | 'buy' | 'sell'>
     value?: string
     invalid?: boolean
   } = $props()
@@ -14,12 +14,11 @@
   const labels = {
     supplyAUD: 'Daily supply',
     usageAUDPerKWh: 'Ordinary rate',
-    peakAUDPerKWh: 'Evening (4–8 pm)',
     directAUDPerKWh: 'Solar feed-in',
   }
   let daily = $derived(name === 'supplyAUD')
   let required = $derived(daily || name === 'usageAUDPerKWh')
-  let purchase = $derived(name === 'usageAUDPerKWh' || name === 'peakAUDPerKWh')
+  let purchase = $derived(name === 'usageAUDPerKWh')
 </script>
 
 <div>
@@ -46,8 +45,6 @@
           the decimal point and 8 after.
         {/if}
       </p>
-    {:else if name === 'peakAUDPerKWh'}
-      <p>Leave blank to use the ordinary rate.</p>
     {:else if name === 'directAUDPerKWh'}
       <p>Leave blank if unknown. Enter 0 only for a confirmed zero credit.</p>
     {/if}

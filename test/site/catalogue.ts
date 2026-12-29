@@ -17,13 +17,16 @@ export async function tiers() {
   b.sale = { ...a.sale, firstKWh: 1, first: '0.20', tail: '0.10' }
   const single = recurring(area, 'Flat')
   single.purchaseGST = 'included'
-  single.imports = {
-    unit: 'KWH',
-    window: null,
-    midday: '0.30',
-    night: '0.30',
-    peak: '0.40',
-    shoulder: '0.30',
+  single.imports = null
+  single.directAUDPerKWh = null
+  single.creditDates = 'revision'
+  single.schedule = {
+    clock: 'LOCAL',
+    buy: {
+      default: '0.30',
+      periods: [{ from: '16:00', until: '20:00', price: '0.40', days: 'daily' }],
+    },
+    sell: { default: null, periods: [] },
   }
   const files = await buildRegionalRelease({
     ...dates,

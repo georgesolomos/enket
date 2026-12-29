@@ -226,8 +226,9 @@ export function settings(q: Query) {
     <form id="adjust" autocomplete="off">
       <p>
         Example demand · 1 kW at midday in summer, winter heating from 11–15, evening use from 16–20
-        and 4 kWh overnight. Standalone timers use your heating load in both examples. Check your
-        connection and inverter limits.
+        and 4 kWh overnight. Seasonal examples count use before 4 am with the previous evening.
+        Standalone timers use your heating load in both examples. Check your connection and inverter
+        limits.
       </p>
       <p>
         Changes to example quantities · ${edits.join(', ') || 'None'}. Clear a quantity to restore

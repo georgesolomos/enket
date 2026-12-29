@@ -12,7 +12,7 @@ function editor(page: Page) {
     title: dialog.getByRole('textbox', { name: 'Plan name' }),
     supply: dialog.getByRole('textbox', { name: 'Daily supply ($/day)' }),
     ordinary: dialog.getByRole('textbox', { name: 'Ordinary rate ($/kWh)' }),
-    evening: dialog.getByRole('textbox', { name: 'Evening (4–8 pm) ($/kWh)' }),
+    evening: dialog.getByRole('textbox', { name: 'Rate ($/kWh)', exact: true }),
     credit: dialog.getByRole('textbox', { name: 'Solar feed-in ($/kWh)' }),
     save: dialog.getByRole('button', { name: 'Use household rates' }),
     back: dialog.getByRole('button', { name: 'Back to plan search' }),
@@ -27,7 +27,7 @@ test('Household rates · enter a bill, then confirm a zero export credit offline
   const { dialog, title, supply, ordinary, evening, credit, save } = editor(page)
   await expect(title).toBeFocused()
   await expect(dialog).toContainText('dollars including GST')
-  await expect(evening).toHaveAccessibleDescription(/ordinary rate/)
+  await expect(evening).toHaveCount(0)
   await expect(credit).toHaveAccessibleDescription(/unknown.*confirmed zero/)
   await expect(supply).toHaveAttribute('inputmode', 'decimal')
   await title.fill('<img src="private-marker">')
@@ -41,7 +41,7 @@ test('Household rates · enter a bill, then confirm a zero export credit offline
   const summary = page.getByRole('status')
   await expect(summary).toContainText('Household rates · <img src="private-marker">')
   await expect(summary).toContainText('Supply $1.25/day · Ordinary $0.30000001/kWh')
-  await expect(summary).toContainText('4–8 pm uses the ordinary rate')
+  await expect(summary).not.toContainText('16:00')
   await expect(summary).toContainText('Solar feed-in unknown')
   await expect(page.getByRole('button', { name: edit })).toBeFocused()
   await accessible(page)
@@ -50,10 +50,13 @@ test('Household rates · enter a bill, then confirm a zero export credit offline
   await expect(ordinary).toHaveValue('0.30000001')
   await expect(credit).toHaveValue('')
   await credit.fill('0')
+  await dialog.getByText('Add time period · Buy').click()
+  await dialog.getByLabel('From', { exact: true }).fill('16:00')
+  await dialog.getByLabel('Until', { exact: true }).fill('20:00')
   await evening.fill('0.45')
   await save.click()
   await expect(summary).toContainText('Solar feed-in $0/kWh')
-  await expect(summary).toContainText('4–8 pm $0.45/kWh')
+  await expect(summary).toContainText('16:00–20:00 · $0.45/kWh')
   await expect(summary).not.toContainText('unknown')
   await expect(page).toHaveURL(url)
   offline()
@@ -70,21 +73,19 @@ test('Household rates · explain errors beside fields and focus the first remain
   await title.fill('  ')
   await supply.fill('0')
   await ordinary.fill('0.00')
-  await evening.fill('-1')
+  await expect(evening).toHaveCount(0)
   await credit.fill('0.000000001')
   await save.click()
   await expect(title).toBeFocused()
   await expect(title).toHaveAccessibleDescription(/Enter a name/)
   await expect(supply).toHaveAttribute('aria-invalid', 'false')
   await expect(ordinary).toHaveAccessibleDescription(/positive amount/)
-  await expect(evening).toHaveAccessibleDescription(/positive amount/)
   await expect(credit).toHaveAccessibleDescription(/8 after/)
   await accessible(page)
   await title.fill('Example')
   await save.click()
   await expect(ordinary).toBeFocused()
   await ordinary.fill('0.35')
-  await evening.fill('')
   await credit.fill('')
   await expect(dialog.getByRole('alert')).toHaveCount(0)
   await save.click()
@@ -129,7 +130,8 @@ test('Household rates · free hours stay out of the editor and cancellation keep
 }) => {
   const offline = await open(page, story + 'free-hours')
   const { dialog, supply, ordinary, evening, credit } = editor(page)
-  for (const field of [supply, ordinary, evening]) await expect(field).toHaveValue('')
+  await expect(evening).toHaveCount(0)
+  for (const field of [supply, ordinary]) await expect(field).toHaveValue('')
   await expect(credit).toHaveCount(0)
   await expect(dialog).toContainText('free hours')
   await supply.fill('2')
@@ -185,7 +187,7 @@ test('Household rates · choose a catalogue version instead of saved rates', asy
   offline()
 })
 
-for (const state of ['invalid', 'edit', 'unknown-credit', 'zero-credit']) {
+for (const state of ['invalid', 'edit', 'unknown-credit', 'zero-credit', 'timed-bill']) {
   test(
     'Household rates · ' + state + ' at narrow widths and doubled text',
     async ({ page }, info) => {
@@ -228,5 +230,26 @@ test('Rate field · a supply amount keeps leading zeroes and its listed precisio
   await input.fill('0.00123000')
   await expect(input).toHaveValue('0.00123000')
   await accessible(page)
+  offline()
+})
+test('Timed bill · weekday and weekend preview, overlap recovery and offline save', async ({
+  page,
+}) => {
+  const offline = await open(page, story + 'timed-bill')
+  const { dialog, save } = editor(page)
+  const details = dialog.locator('details')
+  await dialog.getByText('Exact hours and rates').click()
+  await expect(details).toContainText('16:00–21:00 · 55¢')
+  await expect(details).toContainText('18:00–21:00 · 25¢')
+  await dialog.getByLabel('Preview local day').selectOption({ label: 'Saturday' })
+  await expect(details).not.toContainText('55¢')
+  await expect(details).toContainText('25¢')
+  await accessible(page)
+  await dialog.getByLabel('From', { exact: true }).nth(2).fill('13:00')
+  await save.click()
+  await expect(dialog.getByRole('alert')).toContainText('overlap')
+  await dialog.getByText('Remove Buy period 3').click()
+  await save.click()
+  await expect(page.getByRole('status')).toContainText('24 kWh, then $0.30')
   offline()
 })

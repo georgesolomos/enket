@@ -38,7 +38,7 @@ test('Edit compatible rates · prefill an ordinary price but never a complex fre
   await home.button('Change current plan').click()
   await page.getByText('Enter or edit rates').click()
   await expect(page.getByLabel('Ordinary imports ($/kWh)')).toHaveValue('0.30')
-  await expect(page.getByLabel('Evening 16–20 ($/kWh)')).toHaveValue('0.40')
+  await expect(page.getByLabel('Rate ($/kWh)', { exact: true })).toHaveValue('0.40')
   await home.button('Cancel').click()
   await home.plan('Day A').getByText('Use as current').click()
   await expect(page.getByRole('article').first()).toHaveAccessibleName('Day A')

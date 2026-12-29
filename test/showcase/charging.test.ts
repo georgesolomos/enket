@@ -45,3 +45,9 @@ it('does not turn a listing, alternative, missing amount or solar flow into a gr
     [],
   )
 })
+it('joins adjacent portions of a refill split by a display boundary', () => {
+  const first = { ...free, until: '13:45', kWh: '0.005' }
+  const last = { ...free, from: '13:45', kWh: '2.495' }
+  assert.deepEqual(chargingSteps([first, last]), chargingSteps([free]))
+  assert.equal(chargingSteps([first, { ...last, from: '13:46' }]).length, 2)
+})

@@ -44,23 +44,30 @@ function winterCharging(winter: Row, solar: boolean) {
 }
 
 function sharedAllowance(winter: Row) {
-  const window = winter.facts.kind === 'recurring' && winter.facts.imports?.window
+  const window = winter.timeline
+    .find((t) => t.period === 'winter')
+    ?.bands.find((b) => b.action === 'free-refill')?.tier
   const house = winter.winter?.freeHouseKWh
-  if (!window || window.dailyKWh == null || house == null) return undefined
+  if (!window || window.firstKWh == null || house == null) return undefined
   const used = energy(house).replace(' ', ' ')
-  return 'Your home uses ' + used + ' of the shared ' + window.dailyKWh + ' kWh.'
+  return 'Your home uses ' + used + ' of the shared ' + window.firstKWh + ' kWh.'
 }
 
 function summerAdvice(summer: Row, tie: boolean, solar: boolean) {
   if (tie) return { note: 'Both plans cost the same.' }
   if (!solar) return { note: 'Compare both summer days below.' }
-  const sale = summer.facts.kind === 'recurring' && summer.facts.sale
+  const sale = summer.facts.kind === 'recurring' && summer.facts.schedule?.stored?.periods[0]
   const day = summer.summer
-  if (!sale || !day?.effort.includes('stored-sale'))
+  if (
+    !sale ||
+    !sale.allowance ||
+    sale.allowance === 'uncapped' ||
+    !day?.effort.includes('stored-sale')
+  )
     return { note: 'Sell spare solar as you generate it.' }
   return {
     note: 'Sell ' + energy(day.storedSolarKWh) + ' at ' + hours(sale) + ' if eligible.',
-    check: `Does ${summer.label} pay ${cents(sale.first)}/kWh for the first ${sale.firstKWh} kWh of stored solar?`,
+    check: `Does ${summer.label} pay ${cents(sale.price)}/kWh for the first ${sale.allowance.firstKWh} kWh of stored solar?`,
   }
 }
 

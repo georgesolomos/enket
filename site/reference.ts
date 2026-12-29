@@ -1,4 +1,5 @@
-import { request, type Query } from '../src/national/request.ts'
+import { describePeriod, sides, title } from './ui/household.ts'
+import { householdPeriods, type Query } from '../src/national/request.ts'
 import { daily } from './words.ts'
 import {
   html,
@@ -24,10 +25,17 @@ export function pin(c: Model, q: Query) {
     ${q.manual &&
     html`<strong>Household rates · ${q.manual.name}</strong>
       <p>
-        $${q.manual.supplyAUD}/day · $${q.manual.usageAUDPerKWh}/kWh · 16–20
-        $${q.manual.peakAUDPerKWh ?? q.manual.usageAUDPerKWh}/kWh · direct credit
-        ${q.manual.directAUDPerKWh ?? 'unknown'} AUD/kWh
+        $${q.manual.supplyAUD}/day · Buy $${q.manual.usageAUDPerKWh}/kWh
+        ${q.home.solar &&
+        ' · Direct credit ' + (q.manual.directAUDPerKWh ?? 'unknown') + ' AUD/kWh'}
       </p>
+      ${sides.map(
+        (side) =>
+          (side === 'buy' || q.home.solar) &&
+          householdPeriods(q.manual!)[side].map(
+            (x) => html`<p>${title[side]} · ${describePeriod(x)}</p>`,
+          ),
+      )}
       ${hasDays(ref) &&
       html`<p>Summer ${daily(ref.summer)} · Winter ${daily(ref.winter)} per day</p>`}`}
     ${ref.status === 'held'
@@ -36,27 +44,9 @@ export function pin(c: Model, q: Query) {
     ${!c.versions[ref.key] && action('clear', 'Remove current')}
   </div>`
 }
-// Only carry prices that have the identical tax and time basis in this editor.
-function prefill(c: Model, q: Query) {
-  if (q.manual) return q.manual
-  const r = q.current ? c.versions[q.current] : undefined
-  if (!r || r.status === 'review-inactive' || r.facts.kind !== 'recurring') return
-  const f = r.facts
-  if (f.purchaseGST !== 'included' || f.controlledLoad || f.payment || f.reward || f.sale) return
-  const i = f.imports
-  if (!i || i.window || i.night !== i.midday) return
-  return {
-    name: r.label,
-    supplyAUD: f.supplyAUD,
-    usageAUDPerKWh: i.midday,
-    peakAUDPerKWh: i.peak,
-    directAUDPerKWh: f.creditDates === 'revision' ? f.directAUDPerKWh : null,
-  }
-}
-export function lookup(r: Result, q: Query) {
+export function lookup(r: Result) {
   const c = r.comparison
   const retailers = [...new Set(Object.values(c.versions).map((v) => v.facts.endpoint))].sort()
-  const m = prefill(c, q)
   return html`<dialog id="dialog" aria-labelledby="lookup-title">
     <h2 id="lookup-title">Current plan</h2>
     <p>
@@ -74,41 +64,7 @@ export function lookup(r: Result, q: Query) {
     <div id="found"></div>
     <details>
       <summary>Enter or edit rates</summary>
-      <form id="manual" autocomplete="off">
-        <p>
-          Household estimate for this supply only, GST included. Special windows, incentives, fees
-          and tiers cannot be reproduced. A blank evening price uses the ordinary rate. Leave
-          unknown credits blank.
-        </p>
-        <label
-          >Reference name<input id="title" required maxlength="150" value="${m?.name ?? 'My plan'}"
-        /></label>
-        <label
-          >Daily supply ($/day)<input
-            id="supply"
-            required
-            inputmode="decimal"
-            value="${m?.supplyAUD}"
-        /></label>
-        <label
-          >Ordinary imports ($/kWh)<input
-            id="ordinary"
-            required
-            inputmode="decimal"
-            value="${m?.usageAUDPerKWh}"
-        /></label>
-        <label
-          >Evening 16–20 ($/kWh)<input id="peak" inputmode="decimal" value="${m?.peakAUDPerKWh}"
-        /></label>
-        <label
-          >Direct credit ($/kWh)<input
-            id="credit"
-            inputmode="decimal"
-            value="${m?.directAUDPerKWh}"
-        /></label>
-        <p role="alert" id="manual-error"></p>
-        <button class="primary">Use household rates</button>
-      </form>
+      <form id="manual" autocomplete="off"></form>
     </details>
     ${action('close', 'Cancel')}
   </dialog>`
@@ -137,24 +93,4 @@ export function find(c: Model) {
         ${action('choose-' + f.key, 'Use ' + name(c, f.key))}
       </div>`,
   )}`.value
-}
-export function manual(q: Query, r: Result) {
-  const value = (id: string) => field(id).value.trim()
-  const proposed = request.safeParse({
-    ...q,
-    current: undefined,
-    manual: {
-      name: value('title'),
-      postcode: q.home.postcode,
-      distributor: r.distributor,
-      supplyAUD: value('supply'),
-      usageAUDPerKWh: value('ordinary'),
-      peakAUDPerKWh: value('peak') || undefined,
-      directAUDPerKWh: value('credit') || undefined,
-    },
-  })
-  if (!proposed.success)
-    byId('manual-error').textContent =
-      'Enter a name and prices in dollars up to 8 decimal places. Import rates must be positive. Other prices can be zero.'
-  return proposed.data
 }

@@ -3,18 +3,50 @@ import { dates, network, recurring } from '../test/fixtures/national.ts'
 import { edition } from '../test/helpers/edition.ts'
 
 // Two invented schedules for a house with both panels and storage.
-// The full price clock for these examples is defined in rates.ts.
+// The same explicit schedules feed the worker and the price clock.
 export async function solarEdition() {
   const area = { postcode: '5000', distributor: 'Example network' }
   const daytime = recurring(area, 'Sun Saver')
   const evening = recurring(area, 'Evening Boost')
-  for (const plan of [daytime, evening]) plan.purchaseGST = 'included'
-  daytime.supplyAUD = '1.10'
-  daytime.directAUDPerKWh = '0.07'
-  Object.assign(daytime.imports!, { night: '0.18', peak: '0.36', shoulder: '0.31' })
-  evening.supplyAUD = '1.50'
-  Object.assign(evening.imports!, { night: '0.22', peak: '0.54', shoulder: '0.34' })
-  evening.sale = { from: '18:00', until: '21:00', firstKWh: 15, first: '0.26', tail: '0.04' }
+  for (const plan of [daytime, evening]) {
+    const boost = plan === evening
+    plan.purchaseGST = 'included'
+    plan.supplyAUD = boost ? '1.50' : '1.10'
+    plan.imports = null
+    plan.directAUDPerKWh = null
+    plan.creditDates = 'revision'
+    plan.schedule = {
+      clock: 'LOCAL',
+      buy: {
+        default: boost ? '0.34' : '0.31',
+        periods: [
+          { days: 'daily', from: '00:00', until: '06:00', price: boost ? '0.22' : '0.18' },
+          {
+            days: 'daily',
+            from: '11:00',
+            until: '15:00',
+            price: '0',
+            allowance: { firstKWh: 24, excess: null },
+          },
+          { days: 'daily', from: '16:00', until: '20:00', price: boost ? '0.54' : '0.36' },
+        ],
+      },
+      sell: { default: boost ? '0.04' : '0.07', periods: [] },
+    }
+    if (boost)
+      plan.schedule.stored = {
+        default: null,
+        periods: [
+          {
+            days: 'daily',
+            from: '18:00',
+            until: '21:00',
+            price: '0.26',
+            allowance: { firstKWh: 15, excess: '0.04' },
+          },
+        ],
+      }
+  }
   const solarYield = [6, 6, 6, 1.7, 1.7, 1.7, 1.7, 1.7, 1.7, 6, 6, 6]
   return edition(
     await buildRegionalRelease({

@@ -5,7 +5,8 @@ import { action, byId, field, html, select, toggle, type Result, type Model } fr
 import { entry, first, sizes, settings, adjusted, routine } from './form.ts'
 import { age, lead, name, words } from './words.ts'
 import { charts, point } from './charts.ts'
-import { pin, lookup, find, manual } from './reference.ts'
+import { openBill, manual } from './bill.ts'
+import { pin, lookup, find } from './reference.ts'
 import { save, restore, download, fileLimit } from './files.ts'
 import { row } from './rows.ts'
 
@@ -286,7 +287,7 @@ function view(result: Result) {
       ? html`<p>No reviewed plans active here.</p>`
       : !matches.length && html`<p>No alternatives match. Clear filters or add a star.</p>`}
     ${pin(c, q)} ${keys.map((k) => row(k, result, q))}${retained(result)} ${settings(q)}
-    ${charts(c, q)}${lookup(result, q)}
+    ${charts(c, q)}${lookup(result)}
     <h2>Private files</h2>
     <p>
       Files include your answers and exact choices. Opening either file recalculates with the local
@@ -418,6 +419,8 @@ function localAction(id: string) {
       download(save(query(), choice, id === 'result' ? last : undefined), id)
       break
     case 'lookup':
+      byId('dialog').outerHTML = lookup(last!.result!).value
+      openBill(query(), last!.result!)
       find(last!.result!.comparison)
       ;(byId('dialog') as HTMLDialogElement).showModal()
       break
@@ -520,7 +523,11 @@ main.onsubmit = (e) => {
 main.oninput = (e) => {
   const id = (e.target as HTMLElement).id
   if (id === 'summer' || id === 'winter') point(last!.result!.comparison, id)
-  if (['needle', 'method', 'retailer'].includes(id)) find(last!.result!.comparison)
+  if (['needle', 'method', 'retailer'].includes(id)) {
+    find(last!.result!.comparison)
+    if (!byId('found').querySelector('button'))
+      openBill({ ...query(), manual: undefined, current: undefined }, last!.result!)
+  }
 }
 main.onchange = (e) => {
   const el = e.target as HTMLInputElement

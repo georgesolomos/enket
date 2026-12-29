@@ -142,15 +142,16 @@ function facts(r: Row, q: Query) {
     </form>`}
     ${q.home.solar &&
     html`<p>
-      Listed direct credit · ${rate(f.directAUDPerKWh)}. Applies ·
+      Listed direct credit · ${rate(f.schedule?.sell.default ?? f.directAUDPerKWh)}. Applies ·
       ${typeof f.creditDates === 'object' && f.creditDates
         ? f.creditDates.from + ' to ' + f.creditDates.through
         : (f.creditDates ?? 'dates unknown')}
     </p>`}
     ${r.period &&
     html`<p>
-      Fixed prices · ${r.period.from} to ${r.period.through}. Summer October–March and winter
-      April–September use mean days. Solar hours describe production, not a dispatch schedule.
+      ${f.schedule ? 'Dated examples with seasonal mean costs' : 'Fixed prices'} · ${r.period.from}
+      to ${r.period.through}. Summer October–March and winter April–September use mean days. Solar
+      hours describe production, not a dispatch schedule.
     </p>`}`
 }
 function details(r: Row, result: Result, q: Query) {

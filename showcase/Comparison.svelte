@@ -1,5 +1,6 @@
 <script lang="ts">
   import { examples } from './generated/cases.ts'
+  import { chargingSteps } from '../site/ui/charging.ts'
   import { picks, disputedTimer } from './routines.ts'
   import { solarRates, batteryRates } from './rates.ts'
   import { cents, describePrice } from '../site/ui/prices.ts'
@@ -12,6 +13,9 @@
   import RoutineChoice from '../site/ui/RoutineChoice.svelte'
   import RoutineSummary from '../site/ui/RoutineSummary.svelte'
 
+  function winterSteps(row: Row) {
+    return chargingSteps(row.timeline.find((t) => t.period === 'winter')?.bands ?? [])
+  }
   let { scenario }: { scenario: keyof typeof examples } = $props()
   let disputed = $derived(scenario === 'disputed')
   let solar = $derived(scenario === 'solar')
@@ -128,18 +132,21 @@
 
 {#snippet description(row: Row)}
   {#if solar && row.summer}
-    {#if row.facts.kind === 'recurring' && row.facts.sale}
-      {cents(row.facts.sale.first)} for the first {row.facts.sale.firstKWh} kWh of stored solar at
-      <span class="hours">{row.facts.sale.from}–{row.facts.sale.until}</span>, then {cents(
-        row.facts.sale.tail,
+    {#each prices(row).filter((b) => b.boost) as sale}
+      {cents(sale.priceAUDPerKWh)} for the first {sale.tier?.firstKWh} kWh of stored solar at
+      <span class="hours">{sale.from}–{sale.until}</span>, then {cents(
+        sale.tier?.excessAUDPerKWh ?? null,
       )}.
       {#if !row.summer.effort.includes('stored-sale')}Evening sales are off.{/if}
-    {:else if row.facts.kind === 'recurring' && row.facts.directAUDPerKWh !== null}
-      Sell spare solar directly for {cents(row.facts.directAUDPerKWh)}/kWh.
-    {/if}
+    {:else}
+      {#if row.facts.kind === 'recurring' && row.facts.schedule}
+        Sell spare solar directly for {cents(row.facts.schedule.sell.default)}/kWh.
+      {/if}
+    {/each}
   {:else if row.winter}
     {#if row.winter.effort.includes('paid-refill')}
-      Top up at 04:00 instead of buying power at the evening rate.
+      Top up at {winterSteps(row).find((step) => step.action === 'paid-refill')?.from} instead of buying
+      power at the evening rate.
     {:else}
       Charge at midday and buy {energy(row.winter.peakKWh)} in the evening.
     {/if}
@@ -170,9 +177,10 @@
       </p>
     {/if}
     <p>
-      Winter charging from the grid · {energy(row.winter.freeChargeKWh)} at 11:00–15:00.
-      {#if row.winter.effort.includes('paid-refill')}Paid top-up · 04:00–06:00 at the overnight rate
-        for {energy(row.winter.paidChargeKWh)}.{/if}
+      Winter charging from the grid
+      {#each winterSteps(row) as step}
+        {step.action === 'paid-refill' ? 'Paid top-up' : 'Free refill'} · {energy(step.kWh)} at {step.from}–{step.until}.
+      {/each}
     </p>
     <p>
       The battery delivers {energy(row.winter.deliveredKWh)} after 5% loss each way. We keep 2 kWh in

@@ -45,3 +45,38 @@ export const Edit: Story = {
 export const UnknownCredit: Story = { args: { initial: bill } }
 export const ZeroCredit: Story = { args: { initial: { ...bill, directAUDPerKWh: '0' } } }
 export const OtherSupply: Story = { args: { initial: { ...bill, distributor: 'Other' } } }
+export const TimedBill: Story = {
+  args: {
+    initial: {
+      ...bill,
+      directAUDPerKWh: '0.05',
+      periods: {
+        buy: [
+          { from: '00:00', until: '06:00', days: 'daily', price: '0.15' },
+          {
+            from: '11:00',
+            until: '14:00',
+            days: 'daily',
+            price: '0',
+            allowance: { firstKWh: 24, excess: '0.30' },
+          },
+          { from: '16:00', until: '21:00', days: 'weekdays', price: '0.55' },
+        ],
+        sell: [{ from: '18:00', until: '21:00', days: 'daily', price: '0.25' }],
+      },
+    },
+  },
+  play: edit,
+}
+export const Overnight: Story = {
+  args: {
+    initial: {
+      ...bill,
+      periods: {
+        buy: [{ from: '22:00', until: '06:00', days: 'weekdays', price: '0.15' }],
+        sell: [],
+      },
+    },
+  },
+  play: edit,
+}

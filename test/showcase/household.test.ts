@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
-import { householdRates, rateDraft } from '../../site/ui/household.ts'
+import { newPeriod, preview, householdRates, rateDraft } from '../../site/ui/household.ts'
 import { coast, recurring, strategy } from '../fixtures/national.ts'
 import type { Recurring } from '../../src/national/terms.ts'
 
@@ -9,7 +9,8 @@ const blank = {
   name: 'My plan',
   supplyAUD: '',
   usageAUDPerKWh: '',
-  peakAUDPerKWh: '',
+  buy: [],
+  sell: [],
   directAUDPerKWh: '',
 }
 const bill = { ...coast, name: 'My bill', supplyAUD: '0', usageAUDPerKWh: '0.30000001' }
@@ -40,18 +41,17 @@ it('keeps unknown exports and inherited evening rates separate from explicit zer
     name: ' My bill ',
     supplyAUD: '0',
     usageAUDPerKWh: ' 0.30000001 ',
-    peakAUDPerKWh: ' ',
+
     directAUDPerKWh: ' ',
   }
   assert.deepEqual(householdRates(draft, supply).data, {
     ...bill,
-    peakAUDPerKWh: undefined,
+    periods: { buy: [], sell: [] },
     directAUDPerKWh: undefined,
   })
-  assert.deepEqual(
-    householdRates({ ...draft, peakAUDPerKWh: '0.45', directAUDPerKWh: '0' }, supply).data,
-    { ...bill, peakAUDPerKWh: '0.45', directAUDPerKWh: '0' },
-  )
+  const old = rateDraft(supply, { ...bill, peakAUDPerKWh: '0.45', directAUDPerKWh: '0' })
+  assert.equal(old.buy[0]!.from, '16:00')
+  assert.equal(householdRates(old, supply).data?.directAUDPerKWh, '0')
 })
 
 it('rejects unsupported prices and blank names before replacing the reference', () => {
@@ -65,32 +65,36 @@ it('rejects unsupported prices and blank names before replacing the reference', 
     { usageAUDPerKWh: '0.00' },
     { usageAUDPerKWh: '0.123456789' },
     { usageAUDPerKWh: '1e-2' },
-    { peakAUDPerKWh: '0' },
+    { buy: [newPeriod()] },
     { directAUDPerKWh: '-0.01' },
   ])
     assert.equal(householdRates({ ...draft, ...edit }, supply).success, false)
 })
 
 it('copies simple GST-inclusive prices without rounding or extending a dated credit', () => {
-  const expected = {
-    name: 'Simple',
-    supplyAUD: '1.2345',
-    usageAUDPerKWh: '0.30',
-    peakAUDPerKWh: '0.40',
-    directAUDPerKWh: '0.05',
+  const schedule = {
+    clock: 'LOCAL' as const,
+    buy: {
+      default: '0.30',
+      periods: [{ days: 'weekdays' as const, from: '16:00', until: '21:00', price: '0.55' }],
+    },
+    sell: {
+      default: '0.05',
+      periods: [{ days: 'daily' as const, from: '18:00', until: '21:00', price: '0.25' }],
+    },
   }
-  assert.deepEqual(rateDraft(supply, plan()), expected)
-  assert.deepEqual(
-    rateDraft(
-      supply,
-      plan({ supplyAUD: null, creditDates: { from: '2026-01-01', through: '2026-12-31' } }),
-    ),
-    { ...expected, supplyAUD: '', directAUDPerKWh: '' },
-  )
-  assert.equal(rateDraft(supply, plan({ directAUDPerKWh: '0' })).directAUDPerKWh, '0')
-  assert.equal(rateDraft(supply, plan({ supplyAUD: '1.234567891' })).supplyAUD, '')
+  const fields = { imports: null, directAUDPerKWh: null, schedule }
+  const draft = rateDraft(supply, plan(fields))
+  assert.equal(draft.supplyAUD, '1.2345')
+  const m = householdRates(draft, supply).data!
+  const clock = (day: number) =>
+    preview(m, true, day, 'Australia/Adelaide').map((b) => b.priceAUDPerKWh)
+  assert.deepEqual(clock(2), ['0.30', '0.55', '0.30', '0.05', '0.25', '0.05'])
+  assert.deepEqual(clock(5), ['0.30', '0.05', '0.25', '0.05'])
+  assert.deepEqual(rateDraft(supply, plan({ ...fields, creditDates: null })), blank)
+  assert.deepEqual(rateDraft(supply, plan({ ...fields, supplyAUD: '1.234567891' })), blank)
+  assert.deepEqual(rateDraft(supply, plan()), blank)
 })
-
 it('never flattens a special window, different night or shoulder price, or incentive', () => {
   for (const changes of [
     { imports: recurring().imports },
