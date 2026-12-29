@@ -13,7 +13,9 @@ export type Household = { solar: boolean; battery: boolean }
 // Independent Adelaide sums in hundred-thousandths of a kWh. Multiply
 // each local exposure share by 10 kW and the monthly daily yield. Subtract
 // 1 or 4.7 kW at 11–15 and 2 kW at 16–20 before summing positive and
-// negative hours separately. Only the first surplus is available by 16:00.
+// negative hours separately. In these particular 10 kW examples,
+// early production covers the battery target on every day with late
+// surplus. Smaller systems can use later input as well (sunlight.test.ts).
 const early = [
   4563446, 4169820, 3424462, 1336772, 941040, 726180, 797005, 1112640, 1832643, 3807995, 4315303,
   4745948,

@@ -67,7 +67,7 @@ function refill(a: Activity, s: Settings, pools: Pools) {
     }
     const limit = pool(pools, x.buy)
     const available = min(x.room, limit?.remaining ?? x.room)
-    const charged = a.day.solarCharge + a.day.needed - needed
+    const charged = a.day.solarCharge - a.day.afterCharge + a.day.needed - needed
     const useful = free ? needed : worthwhile(a, price(x), charged)
     x.charge = min(needed, min(available, useful))
     needed -= x.charge
@@ -136,7 +136,7 @@ function purchases(a: Activity, s: Settings, r: Conditions, items: Priced[]) {
 function solarSources(a: Activity) {
   // Prefer otherwise curtailed solar, then displace the cheapest known
   // direct exports. Unknown credits remain a hold wherever exports remain.
-  const sources = a.rows.filter((x) => x.from < 960 && (x.direct || x.curtailed))
+  const sources = a.rows.filter((x) => x.direct || x.curtailed)
   const priced = sources.toSorted((a, b) => {
     const cost = (x: Flow) => rate(x.sell.price ?? '9999999999999')
     return order(cost(a), cost(b))
@@ -154,30 +154,74 @@ function solarSources(a: Activity) {
     })),
   ]
 }
+const eveningEnd = 20 * 60
 function store(a: Activity) {
   const sources = solarSources(a)
-  let target = a.day.solarCharge
+  const { solarCharge, afterCharge } = a.day
+  let first = solarCharge - afterCharge,
+    later = afterCharge
   for (const { x, kind } of sources) {
-    const take = min(target, x[kind])
+    const take = min(x.from < eveningEnd ? first : later, x[kind])
+    x.solarForHouse += take
     x.solar += take
     x[kind] -= take
-    target -= take
+    if (x.from < eveningEnd) first -= take
+    else later -= take
   }
   return sources
 }
-function sellStored(a: Activity, s: Settings, pools: Pools, sources: ReturnType<typeof store>) {
-  const rows = a.rows.filter((x) => x.from >= 960 && x.stored.price !== null)
+// A charge before evening demand must fit alongside the household
+// refill. A later charge only shares space with the overnight carry.
+function saleBudget(a: Activity, s: Settings, rows: Flow[]) {
+  const cap = capacity(s)
+  const last = rows.at(-1)!.from
+  const grid = a.rows.reduce((n, x) => n + x.charge, 0n)
+  const before = positive(cap - grid - (a.day.solarCharge - a.day.afterCharge))
+  const after = positive(cap - input(a.closing))
+  let earlySurplus = 0n,
+    lateSurplus = 0n
+  for (const x of a.rows) {
+    if (x.until > last) break
+    if (x.from < eveningEnd) earlySurplus += x.direct + x.curtailed
+    else lateSurplus += x.direct + x.curtailed
+  }
   const room = rows.reduce((n, x) => n + x.saleRoom, 0n)
-  const available = min(
-    room,
-    output(
-      min(
-        positive(a.day.sun.surplus - a.day.solarCharge),
-        positive(capacity(s) - a.day.solarCharge),
-      ),
-    ),
+  const available = min(room, output(min(before, earlySurplus) + min(after, lateSurplus)))
+  return { before, after, remaining: offered({ ...a.day, available }, s), displaced: 0n }
+}
+function fundSale(
+  row: Flow,
+  sources: ReturnType<typeof store>,
+  budget: ReturnType<typeof saleBudget>,
+  value: bigint,
+  limit: bigint,
+) {
+  let left = min(limit, budget.remaining)
+  for (const { x, kind, cost } of sources) {
+    if (!left || cost === null || value * 361n <= cost * 400n) break
+    // Only earlier surplus can fund a sale. Never charge while selling.
+    if (x.until > row.from || x.sold) continue
+    let available = x[kind]
+    if (x.from < eveningEnd) available = min(available, budget.before)
+    if (row.from >= eveningEnd) available = min(available, budget.after)
+    const sale = min(left, output(available))
+    const charge = input(sale)
+    if (x.from < eveningEnd) budget.before -= charge
+    if (row.from >= eveningEnd) budget.after -= charge
+    if (kind === 'direct') budget.displaced += charge
+    x[kind] -= charge
+    x.solar += charge
+    row.sold += sale
+    budget.remaining -= sale
+    left -= sale
+  }
+}
+function sellStored(a: Activity, s: Settings, pools: Pools, sources: ReturnType<typeof store>) {
+  const rows = a.rows.filter(
+    (x) => x.from >= 960 && x.stored.price !== null && !x.solar && x.saleRoom,
   )
-  let remaining = offered({ ...a.day, available }, s)
+  if (!rows.length) return { credit: 0n, displaced: 0n }
+  const budget = saleBudget(a, s, rows)
   let credit = 0n
   for (const row of rows) {
     const tier = pool(pools, row.stored)
@@ -187,24 +231,17 @@ function sellStored(a: Activity, s: Settings, pools: Pools, sources: ReturnType<
       { limit: row.saleRoom - first, price: tier?.excess },
     ]
     for (const step of steps) {
-      if (!remaining || step.price == null || row.stored.source?.allowance === null) break
+      if (!budget.remaining || step.price == null || row.stored.source?.allowance === null) break
       const value = rate(step.price)
-      let left = min(step.limit, remaining)
-      for (const { x, kind, cost } of sources) {
-        if (!left || cost === null || value * 361n <= cost * 400n) break
-        const sale = min(left, output(x[kind]))
-        x[kind] -= input(sale)
-        x.solar += input(sale)
-        row.sold += sale
-        remaining -= sale
-        left -= sale
-        credit += sale * value
-      }
-      if (tier) tier.remaining = positive(tier.remaining - row.sold)
-      if (left) break
+      const opening = row.sold
+      fundSale(row, sources, budget, value, step.limit)
+      const sold = row.sold - opening
+      credit += sold * value
+      if (tier) tier.remaining = positive(tier.remaining - sold)
+      if (sold < step.limit) break
     }
   }
-  return credit
+  return { credit, displaced: budget.displaced }
 }
 function directCredit(x: Flow, pools: Pools) {
   if (!x.direct) return 0n
@@ -218,7 +255,8 @@ function directCredit(x: Flow, pools: Pools) {
 function exportsFor(a: Activity, s: Settings, r: Conditions, pools: Pools) {
   const sources = store(a)
   const active = creditApplies(r, a.date)
-  let credit = active ? sellStored(a, s, pools, sources) : 0n
+  const sale = active ? sellStored(a, s, pools, sources) : { credit: 0n, displaced: 0n }
+  let credit = sale.credit
   let direct = 0n,
     sold = 0n,
     curtailed = 0n,
@@ -237,7 +275,7 @@ function exportsFor(a: Activity, s: Settings, r: Conditions, pools: Pools) {
     sold,
     curtailed,
     storedInput,
-    displaced: positive(storedInput - a.day.curtailed),
+    displaced: sale.displaced,
     credit: unknown ? null : credit * 10n,
   }
 }

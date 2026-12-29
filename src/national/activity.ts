@@ -1,4 +1,4 @@
-import { balance, input, min, capacity, output, type Day } from './day.ts'
+import { balance, storagePlan, min, output, type Day } from './day.ts'
 import type { Interval, Schedule } from './schedule.ts'
 import { resolveDays } from './schedule.ts'
 import type { Settings } from './request.ts'
@@ -45,6 +45,7 @@ function flows(d: Day, s: Settings, intervals: Interval[]) {
         deliverable: overnight ? min(hours(d.sun.inverter), load) : hours(block.deliverable),
         saleRoom: hours(block.saleRoom),
         solar: 0n,
+        solarForHouse: 0n,
         charge: 0n,
         served: 0n,
         sold: 0n,
@@ -93,9 +94,7 @@ export function activities(
   for (const [i, { day }] of days.entries()) {
     const next = days[i + 1] ?? days[1]!
     const night = next.night.reduce((n, x) => n + x.deliverable, 0n)
-    const target = min(capacity(s), input(day.peakTarget + night))
-    day.solarCharge = min(day.sun.surplus, target)
-    day.needed = s.gridCharging === 'decline' ? 0n : target - day.solarCharge
+    Object.assign(day, storagePlan(s, day.sun, night))
   }
   return days
 }
@@ -117,8 +116,9 @@ function deliver(rows: Flow[], available: bigint) {
 /** Spread a finite discharge evenly over the same elapsed minutes as
  * demand. Adding an unrelated Sell boundary cannot move Buy energy. */
 export function serve(today: Activity, next: Activity) {
-  const charged = today.rows.reduce((n, x) => n + x.charge, today.day.solarCharge)
-  const remaining = deliver(today.evening, output(charged))
+  const { solarCharge, afterCharge } = today.day
+  const charged = today.rows.reduce((n, x) => n + x.charge, solarCharge - afterCharge)
+  const remaining = deliver(today.evening, output(charged)) + output(afterCharge)
   next.opening = today.closing = remaining
   if (deliver(next.night, remaining)) throw Error('Unbalanced daily storage')
 }

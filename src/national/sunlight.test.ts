@@ -3,7 +3,9 @@ import { it } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { sunlight } from './sunlight.ts'
-import { balance, kWh, quantity } from './day.ts'
+import { balance, capacity, output, kWh, quantity } from './day.ts'
+import { recurringCosts } from './recurring.ts'
+import { recurringTimeline } from './timeline.ts'
 import { dispatch } from './dispatch.ts'
 import { pricesFor } from './purchases.ts'
 import { projection } from './regions.ts'
@@ -44,6 +46,11 @@ it('keeps 96 local shapes normalised against the eight original monthly yield se
       )
       assert.ok(hours.every((n) => Number.isInteger(n) && n >= 0))
       assert.deepEqual(hours.slice(0, 4), [0, 0, 0, 0])
+      const evening = hours.slice(16, 20)
+      assert.deepEqual(
+        evening,
+        evening.toSorted((a, b) => b - a),
+      )
     }
     assert.ok(city.hours[0]![18]! > 0)
     assert.ok(city.hours[5]![16]! > 0)
@@ -57,7 +64,10 @@ it('serves evening demand from local sunlight before estimating a refill and sca
   assert.equal(quantity(jan.sun.production), '63.1')
   assert.equal(quantity(jan.sun.hours[18]!.pv), '2.56186')
   assert.equal(quantity(jan.peakTarget), '0.9273')
-  assert.equal(quantity(jan.sun.late), '6.39284')
+  assert.equal(
+    quantity(jan.direct - jan.sun.hours.slice(0, 16).reduce((n, h) => n + h.direct, 0n)),
+    '6.39284',
+  )
   const june = balance(example(false), 5)!
   assert.equal(quantity(june.sun.hours[16]!.pv), '0.54405')
   assert.equal(quantity(june.peakTarget), '7.3955')
@@ -103,15 +113,108 @@ it('shares the inverter and export limit during a stored sale without spending f
   assert.ok(days.some((d) => d.exports.sold))
   for (const { activity, day } of days) {
     let generation = day.sun.clipped
+    let inventory = 0n
     for (const x of activity.rows) {
       const minutes = BigInt(x.until - x.from)
       const used = x.load - x.house - x.served
       assert.equal(x.pv, used + x.direct + x.curtailed + x.solar)
       assert.ok(x.pv + x.served + x.sold + x.charge <= (5n * kWh * minutes) / 60n)
       assert.ok(x.direct + x.sold <= (2n * kWh * minutes) / 60n)
-      if (x.from >= 960) assert.equal(x.solar, 0n)
+      if (x.solar) assert.equal(x.served + x.sold, 0n)
+      if (x.from >= 240) {
+        inventory += output(x.solar + x.charge) - x.served - x.sold
+        assert.ok(inventory >= 0n && inventory <= output(capacity(s)))
+      }
       generation += x.pv
     }
     assert.equal(generation, day.sun.production)
+    assert.equal(inventory, activity.closing)
   }
+})
+it('keeps weak afternoon sunshine for overnight use instead of exporting it or buying a larger refill', () => {
+  const s = { ...example(true, 0.5), eveningKWh: 0 }
+  const free: Schedule = {
+    ...plan,
+    buy: {
+      ...plan.buy,
+      periods: [
+        { from: '11:00', until: '15:00', days: 'daily', price: '0', allowance: 'uncapped' },
+      ],
+    },
+  }
+  const day = dispatch(s, free, date, terms, 'repeating')[0]!
+  const afternoon = day.activity.rows.filter((x) => x.from >= 960)
+  const late = afternoon.reduce((n, x) => n + x.solar, 0n)
+  // 5 kWh daily, with 21.34% at or after 16:00. No evening load.
+  assert.equal(quantity(late), '1.067')
+  assert.equal(day.exports.direct, 0n)
+  assert.equal(day.activity.closing, 4n * kWh)
+  assert.equal(day.buys.night, 0n)
+  assert.equal(quantity(day.buys.freeCharge! + day.day.solarCharge), '4.432132963989')
+})
+it('recharges freed space after evening demand without borrowing from the future', () => {
+  const s = { ...example(true), usableKWh: 0.5, reserveKWh: 0.05 }
+  const day = dispatch(s, plan, date, terms, 'repeating')[0]!
+  // The first 0.45 kWh above reserve delivers 0.4275. At 20:00 another
+  // 0.18299 kWh arrives for the night, too late to meet 19:00 demand.
+  assert.equal(quantity(day.buys.peak!), '0.4998')
+  assert.equal(quantity(day.activity.rows.find((x) => x.from === 1200)!.solar), '0.18299')
+  assert.equal(quantity(day.activity.closing), '0.165148475')
+})
+it('allows a profitable sale only after the cheaper afternoon solar has arrived', () => {
+  const s = { ...example(true), eveningKWh: 0, strategy: 'maximise-earnings' as const }
+  const sale = (from: string, until: string): Schedule => ({
+    ...plan,
+    sell: {
+      default: '0.4',
+      periods: [{ from: '17:00', until: '19:00', price: '0', days: 'daily' }],
+    },
+    stored: { default: null, periods: [{ from, until, days: 'daily', price: '0.30' }] },
+  })
+  const first = (from: string, until: string) =>
+    dispatch(s, sale(from, until), date, terms, 'repeating')[0]!
+  assert.equal(first('16:00', '17:00').exports.sold, 0n)
+  // 17–19 produces 6.6886 kWh. Reserve a 4 kWh delivery for the night.
+  const later = first('19:00', '20:00')
+  assert.equal(quantity(later.exports.sold), '2.0364615')
+  assert.ok(later.activity.rows.find((x) => x.from === 1080)!.solar > 0n)
+})
+it('keeps the overnight share before offering any new surplus for a later sale', () => {
+  const s = {
+    ...example(true),
+    usableKWh: 5.7,
+    reserveKWh: 0.57,
+    strategy: 'maximise-earnings' as const,
+  }
+  const schedule: Schedule = {
+    ...plan,
+    stored: {
+      default: null,
+      periods: [{ from: '21:00', until: '22:00', days: 'daily', price: '0.30' }],
+    },
+  }
+  const day = dispatch(s, schedule, date, terms, 'repeating')[0]!
+  // 5.13 stored delivers 4.8735. Evening and night use 4.9273. Only
+  // the remaining part of the 0.165148475 late delivery may be sold.
+  assert.equal(day.activity.closing, 4n * kWh)
+  assert.equal(quantity(day.exports.sold), '0.111348475')
+})
+
+it('shows the late refill on the clock and prices only the residual overnight imports', () => {
+  const s = { ...example(true), usableKWh: 0.5, reserveKWh: 0.05 }
+  const r = {
+    ...terms,
+    schedule: plan,
+    imports: null,
+    directAUDPerKWh: null,
+    purchaseGST: 'included' as const,
+  }
+  const costs = recurringCosts(r, s, date, Date.parse(at))
+  const timeline = recurringTimeline(r, costs, s, date)
+  const jan = timeline.find((x) => x.date === date)!
+  const charge = jan.bands.find((b) => b.action === 'solar-for-house' && b.from === '20:00')
+  assert.equal(charge?.kWh, '0.18299')
+  const first = costs.summer.samples[0]!
+  assert.equal(quantity(first.buys.night!), '3.834851525')
+  assert.equal(first.buys.cost, (first.buys.night! + first.buys.peak!) * 3n * scale)
 })

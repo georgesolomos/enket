@@ -166,7 +166,7 @@ The [offline profiles](../src/national/sunlight.ts) use the hourly sunlight from
 
 The [generator](../audit/national/sunlight.mjs) reads NASA POWER UTC hours covering 31 December 2015 through 31 December 2025. Run `mise exec -- node audit/national/sunlight.mjs DIRECTORY` with the original Adelaide response as `hourly.json` and the others named by city, e.g. `Sydney.json`. Check coordinates, units and continuous coverage. Place each half of the observed hour in its local clock hour to handle the half-hour offsets. Use local daylight saving as observed from 2016 through 2025, including all 3,653 days. Transition months average the two clock settings. Round cumulative shares so each day sums to one. No raw files or external calls are needed to run the app.
 
-For 10 kW in Adelaide, January averages 63.1 kWh before clipping. About 2.56 kWh arrives from 18–19. With a 2 kW load, 2 kWh goes to the home and 0.56 kWh remains for direct export. June has about 0.54 kWh from 16–17. Other cities can have quite different shoulders. A [site](../src/national/regions.ts) names its representative city explicitly. Sharing a time zone alone tells us little about local generation.
+For 10 kW in Adelaide, January averages 63.1 kWh before clipping. About 2.56 kWh arrives from 18–19. With a 2 kW load, 2 kWh goes to the home and 0.56 kWh remains for storage or direct export. With room in a battery, it can offset later demand or fund an eligible later sale. June has about 0.54 kWh from 16–17. Other cities can have quite different shoulders. A [site](../src/national/regions.ts) names its representative city explicitly. Sharing a time zone alone tells us little about local generation.
 
 ### Expanded Adelaide selection
 

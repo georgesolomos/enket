@@ -66,9 +66,10 @@ function solar(s: Settings, month: number, yieldPerKW: number, heatingKW?: numbe
     hours,
     production,
     clipped: production - sum(0, 24, 'pv'),
-    surplus: sum(0, 16, 'surplus'),
-    exportable: sum(0, 16, 'direct'),
-    late: sum(16, 24, 'direct'),
+    surplus: sum(0, 20, 'surplus'),
+    exportable: sum(0, 20, 'direct'),
+    afterEvening: sum(20, 24, 'surplus'),
+    afterDirect: sum(20, 24, 'direct'),
     peakTarget: sum(16, 20, 'deliverable'),
     midday: sum(11, 15, 'imports'),
     salePower: sum(18, 21, 'saleRoom'),
@@ -78,31 +79,47 @@ function solar(s: Settings, month: number, yieldPerKW: number, heatingKW?: numbe
   }
 }
 
-/** Plan a refill before 16:00. Later solar serves contemporaneous demand
- * and exports directly. Never draw on that surplus to meet an earlier load. */
+// In every monthly profile output falls through 16–20 while demand stays
+// level. Surplus in that block therefore precedes any battery discharge.
+// After 20:00, the battery can reuse space freed by the evening load.
+/** Reserve solar for the evening and the following night's deliverable
+ * demand. Inputs are AC kWh on the common integer scale. */
+export function storagePlan(s: Settings, sun: ReturnType<typeof solar>, night: bigint) {
+  const cap = capacity(s)
+  const eveningInput = min(cap, input(sun.peakTarget))
+  const nightInput = min(cap, input(night))
+  const first = min(sun.surplus, min(cap, eveningInput + nightInput))
+  const carry = positive(first - eveningInput)
+  const afterCharge = min(sun.afterEvening, nightInput - carry)
+  const target = min(cap, eveningInput + nightInput - afterCharge)
+  const spare = sun.surplus - first
+  const direct = min(sun.exportable, spare)
+  return {
+    solarCharge: first + afterCharge,
+    afterCharge,
+    needed: s.gridCharging === 'decline' ? 0n : target - first,
+    direct: direct + min(sun.afterDirect, sun.afterEvening - afterCharge),
+    curtailed: spare - direct,
+    available: min(sun.salePower, output(min(spare, cap - first))),
+  }
+}
+
+/** Estimate a local day. Dated activities refine the overnight target
+ * for the actual number of elapsed hours at the next midnight. */
 export function balance(s: Settings, month: number, heatingKW?: number) {
   const yieldPerKW = s.solarYield?.[month]
   if (yieldPerKW === undefined) return null
   const sun = solar(s, month, yieldPerKW, heatingKW)
-  const { surplus, peakTarget, inverter, connection, evening } = sun
+  const { peakTarget, inverter, connection, evening, midday } = sun
   const night = 4n * kWh
-  const target = min(capacity(s), input(peakTarget + min(night, 4n * inverter)))
-  const solarCharge = min(surplus, target)
-  const spare = surplus - solarCharge
-  const direct = min(sun.exportable, spare)
-  const available = min(sun.salePower, output(min(spare, capacity(s) - solarCharge)))
   return {
     sun,
     evening,
     night,
     peakTarget,
-    solarCharge,
-    direct: direct + sun.late,
-    curtailed: spare - direct,
-    available,
-    needed: s.gridCharging === 'decline' ? 0n : target - solarCharge,
     connection,
-    midday: sun.midday,
+    midday,
+    ...storagePlan(s, sun, min(night, 4n * inverter)),
   }
 }
 export type Day = NonNullable<ReturnType<typeof balance>>

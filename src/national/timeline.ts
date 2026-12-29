@@ -101,6 +101,7 @@ export function recurringTimeline(r: Recurring, costs: Costs, s: Settings, date:
     const bands = r.imports ? imports(r.imports, m, s) : []
     if (s.solar) {
       const lit = costs[period].samples.flatMap((x) => x.activity.rows.filter((row) => row.pv))
+      const charging = lit.filter((row) => row.solarForHouse)
       const daylight = {
         from: lit.length ? wall(Math.min(...lit.map((row) => row.from))) : '08:00',
         until: lit.length ? wall(Math.max(...lit.map((row) => row.until))) : '16:00',
@@ -109,7 +110,12 @@ export function recurringTimeline(r: Recurring, costs: Costs, s: Settings, date:
       if (s.battery)
         bands.push({
           ...daylight,
-          until: daylight.until > '16:00' ? '16:00' : daylight.until,
+          from: charging.length
+            ? wall(Math.min(...charging.map((row) => row.from)))
+            : daylight.from,
+          until: charging.length
+            ? wall(Math.max(...charging.map((row) => row.until)))
+            : daylight.until,
           track: 'charge',
           action: 'solar-for-house',
           kWh: m.solarChargeKWh,
@@ -307,6 +313,16 @@ function datedBands(row: Flow | Interval, s: Settings, current: boolean) {
   }
   const flow = 'house' in row ? row : null
   add('buy', 'house', flow?.house ?? null, row.buy)
+  if (flow?.solarForHouse)
+    bands.push({
+      track: 'charge',
+      action: 'solar-for-house',
+      from: wall(row.from),
+      until: wall(row.until),
+      basis: 'routine',
+      priceAUDPerKWh: null,
+      kWh: quantity(flow.solarForHouse),
+    })
   if (flow?.charge)
     add('charge', rate(row.buy.price!) === 0n ? 'free-refill' : 'paid-refill', flow.charge, row.buy)
   if (s.solar) add('sell', 'direct', flow?.direct ?? null, row.sell)

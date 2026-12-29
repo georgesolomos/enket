@@ -282,8 +282,10 @@ function view(result: Result) {
           ? c.assumptions.solarCity +
             ' timing uses average hourly sunlight from NASA POWER for each month, 2016–2025.'
           : 'Without a local hourly profile, a supplied yield uses example daytime hours.'}
-        Solar covers use in the same hour. From 4 pm, spare solar goes to direct export within your
-        limit. Your roof and weather can change the result.
+        Solar covers use in the same hour.
+        ${q.home.battery &&
+        'Spare solar can charge the battery even after 4 pm for later use or an eligible sale.'}
+        Remaining exports are subject to your limit. Your roof and weather can change the result.
       </p>
     </details>`}
     ${q.circuit === 'yes' &&

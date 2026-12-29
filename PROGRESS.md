@@ -10,6 +10,10 @@ The owner is open to rewriting files under `site/` as needed. The [national clie
 
 ## Household assumptions
 
+The 16:00 cut-off now applies only to grid top-ups. Use [later sunshine](src/national/README.md#dated-tariff-schedules) for later demand or an eligible stored sale. The 81 standard annual amounts stayed unchanged from `678920c`. Separate [late-solar cases](src/national/sunlight.test.ts) demonstrate a smaller free refill, afternoon input for a later sale and reuse of space after discharge. Keep the same household needs and the same overnight balance when comparing plans.
+
+Both changes passed 1,930 Node tests with 99.57% line and 96.59% branch coverage, 347 targeted checks in eight host zones, all 58 site and 204 showcase checks, worker parity, build, readability and bundle checks. A local sweep of 15,792 example days across all city profiles checked inventory, inverter, export and energy balance. The 81 annual prices match the independent ledger exactly.
+
 The whole-home import limit is optional. Blank leaves the inverter, battery and plan limits in force. A known 6 kW supply leaves 3.9 kWh to charge over three hours with 4.7 kW heating. Without that cap a confirmed 24 kWh shared allowance leaves 9.9 kWh. The separate disputed example has 13.3 kWh of useful room and no confirmed free price. Removing the cap cuts eight synthetic battery-only annual estimates by $67.06 with no winner change. Node passed 1,925 tests. Desktop and phone checked setting and clearing the value offline.
 
 `de79af1` changed the default reserve. It now tracks 10% of usable storage unless the household specifies a floor. The 32 kWh example protects 3.2 kWh. After discharge losses and 12 kWh of household use, 15.36 kWh remains for a sale in the fixed sunny example. Balanced offers half. The 81-case replay changed two annual amounts and no annual winner. The separate Storybook example changed its Balanced summer pick. The local check passed 1,920 tests plus 56 site and 204 component browser checks.
