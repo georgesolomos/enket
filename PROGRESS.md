@@ -2,7 +2,13 @@
 
 **[P12b](ROADMAP.md#p12b-production-frontend) passed locally. [Eucalyptus](ROADMAP.md#eucalyptus-before-private-preview) is the current focus.** Can I spot a useful timer and understand the conditions before I act?
 
-## Svelte design review
+## Design direction
+
+The [prototype is the UX baseline](DECISIONS.md#frontend-and-identity). Keep its layout and interactions familiar as Eucalyptus is applied. Use Storybook for components and their states. Review whole-page changes in the site alongside the prototype. The owner wants [consistent, useful expanded plan details](design/README.md#expanded-plan-details). Content and order are deferred.
+
+Documentation update on `e6919b9`. Checked the current component and site boundaries, local links and diff. No code changes or test reruns. The verification below belongs to the earlier implementation.
+
+## Existing Svelte examples
 
 **[Open Solar and battery](http://127.0.0.1:6006/?path=/story/plan-comparison--solar-and-battery)** · After `mise exec -- npm ci` run `mise exec -- npm run storybook`. It builds once and serves the generated Storybook on loopback. The owner is trying [annual, summer and winter picks with charging instructions underneath](design/eucalyptus.md#review-the-three-picks). The [shared Buy and Sell clock](design/eucalyptus.md#price-bands) restores the prototype’s price colours. Review one design decision at a time.
 
@@ -10,7 +16,7 @@
 - In [Winter and Disputed Timer](design/eucalyptus.md#review-the-winter-choice) there is no solar to sell. The battery-only example ties in summer and switches winter leader when the early refill stops. Disputed prices still prevent a pick. Use only supported hours. Keep the retailer check beside the action.
 - The [story page](showcase/Comparison.svelte) switches among [prepared national results](showcase/prepare.ts). The shortlist filters the rows and leaves the overall picks visible. The [national site](site/README.md) uses the live worker and remains unchanged.
 
-**Verified on changes from `c45187f`** · Node 26.15.1, `check`, readability, coverage (1,879 tests, 99.55% lines and 96.82% branches under `src/`), production build, bundle checks, 52 site checks and 16 [showcase browser checks](test/showcase/comparison.spec.ts) passed locally. Inspected the running Storybook and all three full-width examples at 1366, 390 and 320 px. Checked offline interaction, doubled and fallback type, price bands, seasonal changes, keyboard and axe. [Price rules](test/showcase/prices.test.ts) have independent tests. The new solar fixture and display schedule are covered together at the rendered price and pick boundary. No private replays, hosted CI, physical device, participant observation, deployment or push.
+**Verified at `e6919b9`** · Node 26.15.1, `check`, readability, coverage (1,879 tests, 99.55% lines and 96.82% branches under `src/`), production build, bundle checks, 52 site checks and 16 [showcase browser checks](test/showcase/comparison.spec.ts) passed locally. Inspected the running Storybook and all three full-width examples at 1366, 390 and 320 px. Checked offline interaction, doubled and fallback type, price bands, seasonal changes, keyboard and axe. [Price rules](test/showcase/prices.test.ts) have independent tests. The new solar fixture and display schedule are covered together at the rendered price and pick boundary. No private replays, hosted CI, physical device, participant observation, deployment or push.
 
 ## Original design reference
 
@@ -36,10 +42,10 @@ Run `mise exec -- npm run preview` and open [the loopback site](http://127.0.0.1
 
 ## Next steps
 
-**[Eucalyptus design review](ROADMAP.md#eucalyptus-before-private-preview).** Can a household see why its annual and seasonal picks differ and find the hours to buy or sell? Review the owner’s feedback on [Solar and battery](design/eucalyptus.md#review-the-three-picks) before extending the showcase.
+**[Eucalyptus components](ROADMAP.md#eucalyptus-before-private-preview)** · Help a household enter its postcode and equipment without learning a new flow. Start from the [original first visit](design/household.html) and [entry behaviour](design/README.md#first-visit). Keep the reference intact.
 
-1. Compare the [original](design/household.html) with [the Svelte examples](showcase/Comparison.svelte). Keep exact ties, price uncertainty, shared allowances and permission checks visible. Apply any requested refinements and record confirmed decisions.
-2. The next proposed component review covers the [three-question entry](design/README.md#first-visit) and rooftop illustration. Keep all four homes in scope for entry. Preserve blank ownership answers, postcode leading zeroes, optional sizes and clear defaults. Reuse [shared styles](site/ui/eucalyptus.css) and verify desktop, phone, keyboard, enlarged and fallback type, offline use and production isolation per [Testing](TESTING.md#running-the-checks). No private data needed.
-3. Keep the prototype intact. Filters, independent reference, assumptions, charts, production migration and [P12c](ROADMAP.md#p12c-private-preview-and-usability) remain separate. No real offers, tariff changes, distribution, deployment or push.
+1. For the next component pass, isolate the reusable controls needed for entry. Use [shared styles](site/ui/eucalyptus.css) and show individual states in Storybook. Preserve blank ownership answers, postcode leading zeroes, optional sizes and clear defaults.
+2. Verify relevant states across the four equipment combinations, desktop and phone widths, keyboard, enlarged and fallback type and production isolation per [Testing](TESTING.md#running-the-checks). No private data needed.
+3. Leave page composition and the separate [plan detail review](design/README.md#expanded-plan-details) for the site. No full migration, tariff changes, real selections, [P12c](ROADMAP.md#p12c-private-preview-and-usability), deployment or push.
 
-> Continue the Eucalyptus design review from the owner’s latest feedback. Preserve the three picks, charging instructions and price clock while reviewing the prototype alongside the Svelte examples. For the next component pass, build the household entry in Storybook, verify all four homes and production isolation, and commit each completed milestone locally with its handover. Stop for review before full migration or P12c. No deployment or push.
+> Continue Eucalyptus with reusable household entry controls based on design/household.html. Preserve the prototype’s UX. Show component states in Storybook, verify them and production isolation, and commit each completed milestone locally with its handover. Stop before whole-page work, expanded plan details or P12c. No deployment or push.

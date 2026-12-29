@@ -14,6 +14,12 @@ The owner struggled to scan dense cards. Tabs separated choices that needed comp
 
 Keep **Enket** and **plan comparison** as the product language. Use one page. Lead with a short action such as “Charge at midday and keep enough for tonight.” Keep comparable demand across plans, let the routine respond to prices, and expand a row for quantities and conditions. Historical readings reflect the previous controller. Uploads and detailed usage edits can wait.
 
+### Expanded plan details
+
+Keep the prototype’s inline expansion so a household can inspect a plan without losing its place in the comparison. Use a consistent structure across plans. Someone who opens a second plan should know where to find the same information and what could change their choice. Keep important restrictions visible even with the row closed.
+
+Review the content and order separately in the comparison page. The [current site details](../site/rows.ts) and [Storybook example text](../showcase/Comparison.svelte) are references. The shared panel design is still open.
+
 ### First visit
 
 1. Ask for **postcode**, **Do you have solar?** and **Do you have a battery?** Preserve leading zeroes. Start both answers blank. Each Yes reveals an optional size. Label the owner’s examples of **10 kW solar and 32 kWh usable battery** wherever defaults apply. Ignore hidden values on No. A preview must identify the example home.

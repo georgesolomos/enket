@@ -76,6 +76,8 @@ Use comfortable space between decisions and tighter alignment within each one. P
 
 ## Component showcase
 
+Use Storybook to show reusable components and their states. Start with the [routine switch](http://127.0.0.1:6006/?path=/story/components-routine-choice--balanced) or [timeline](http://127.0.0.1:6006/?path=/story/components-timeline--across-midnight). The existing comparison stories show how components work together with synthetic data. Keep page design in the site and compare its behaviour with the [original prototype](README.md#historical-prototype).
+
 After [setup](../README.md#setup-and-checks), run `mise exec -- npm run storybook`. Open [Storybook](http://127.0.0.1:6006/) or the full-width examples below. It builds once and serves only generated files on loopback. Stop with Ctrl+C and rerun after edits. The [national preview](../site/README.md) remains at port 4173.
 
 ### Review the three picks
@@ -108,6 +110,6 @@ Show the summer tie explicitly using the exact comparison. With disputed hours a
 
 The [story page](../showcase/Comparison.svelte) owns example copy, the home header and temporary selection state. [Preparation](../showcase/prepare.ts) uses the [solar](../showcase/solar.ts), [winter](../test/site/catalogue.ts) and [disputed](../test/fixtures/australia.ts) synthetic cases. It runs the national comparison before the stories load. Keep the [production worker contract](../ARCHITECTURE.md#national-household-contract) during migration. No prototype scripts or archived offers enter either build.
 
-**Next design passes** · Review the three-question entry and roof illustration. Bring back the prototype’s filter controls, independent reference, assumptions and charts as their national behaviours are connected. Exercise a long name, exact tie, small credit, filtered pin, withdrawal and invalid input with the [four homes](../test/plan-comparison.md#four-household-acceptance-cases). Keep the original available throughout.
+**Component coverage** · Useful states include a long name, exact tie, small credit, filtered pin, withdrawal and invalid input. Check the [four homes](../test/plan-comparison.md#four-household-acceptance-cases) in the site. Review [expanded plan details](README.md#expanded-plan-details) there in context.
 
 Record owner choices in [Decisions](../DECISIONS.md#frontend-and-identity), reusable guidance here and household flows in the [interaction guide](README.md). Link to live stories for component states. The [type comparison](typography.md) remains a dated decision aid.
