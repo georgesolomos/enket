@@ -11,7 +11,8 @@ const offer = dailyOffer(dailyFixtures.alintaGeneral)
 const pilot = createCatalogue(offer)
 const source = input(offer).capture.sha256
 const profile = dailyProfile(offer.selection.scope)!
-const parse = () => z.strictObject(adelaide).parse({ pilot, sources: [source], daily: [profile] })
+const parse = () =>
+  z.strictObject(adelaide).parse({ pilot, creditReviews: [], sources: [source], daily: [profile] })
 
 describe('Adelaide evidence independent of file and catalogue hashes', () => {
   for (const [name, change] of [

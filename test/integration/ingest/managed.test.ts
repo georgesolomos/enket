@@ -1,3 +1,7 @@
+import { openRegion, compareHome } from '../../../src/engine.ts'
+import { canonical, hash } from '../../../src/ingest/store.ts'
+import { buildRegionalRelease } from '../../../src/ingest/regional-release.ts'
+import { regionalSample } from '../../../src/ingest/regional-reviews.ts'
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { record } from '../../../src/ingest/history.ts'
@@ -7,7 +11,7 @@ import { createTempDirectory } from '../../helpers/temp-directory.ts'
 import { exercise } from '../../fixtures/decision.ts'
 import { input } from '../../fixtures/catalogue.ts'
 import { versions } from '../../fixtures/pilot.ts'
-import { at } from '../../fixtures/home.ts'
+import { at, createRequest } from '../../fixtures/home.ts'
 
 const initial = '2026-11-30T00:00:00.000Z'
 const selection = versions()[0].selection
@@ -106,4 +110,86 @@ describe('Private review across collections', () => {
     const next = await managedBuild(root, [changed.selection], at)
     assert.equal(next.catalogue?.versions[0]?.retailer.basis, 'listed')
   })
+})
+
+it('rechecks a retained Free 4 pin offline at credit expiry and loses it on confirmed withdrawal', async (t) => {
+  const root = createTempDirectory(t)
+  const d = exercise(root)
+  await record(root, d)
+  await collect(root, input(versions()[0]), at)
+  await collect(root, 'failed', '2026-12-27T00:00:00Z')
+  const generatedAt = '2026-12-28T00:00:00Z'
+  const preview = await managedBuild(root, [selection], generatedAt)
+  const { catalogue: pilot, releaseEvidence } = preview
+  assert.ok(pilot && releaseEvidence)
+  const key = pilot.versions[0]!.key
+  const release = await buildRegionalRelease({
+    ...regionalSample,
+    reviews: [],
+    generatedAt,
+    reviewAfter: '2027-01-28T00:00:00Z',
+    pilot,
+    daily: [],
+    ...releaseEvidence,
+    termsSha256: hash(canonical([pilot.catalogueId, [], releaseEvidence.creditReviews])),
+  })
+  const raw = release.files[pilot.distributor]!
+  assert.doesNotMatch(raw, /private reviewer|test-only|two cents|citation|Offline/)
+  const compare = await openRegion(release.manifest, raw)
+  const query = createRequest({
+    current: key,
+    home: { battery: false },
+    at: '2026-12-31T23:59:59.999Z',
+  })
+  const before = compare(query)
+  assert.equal(before.sources[key]?.failed, true)
+  assert.equal(before.sources[key]?.observedAt, new Date(at).toISOString())
+  assert.equal(before.comparison.reference?.status, 'indicative')
+  const expired = compare({ ...query, at: d.expires })
+  assert.equal(expired.freshness.stale, false)
+  assert.equal(expired.creditReviews[0]?.active, false)
+  assert.deepEqual(expired.comparison.reference, {
+    key,
+    status: 'held',
+    reasons: ['retailer-applicability'],
+  })
+  const battery = compare(createRequest({ at: d.expires, current: key, home: { solar: false } }))
+  assert.equal(battery.comparison.reference?.status, 'indicative')
+  const changed = JSON.parse(raw)
+  changed.creditReviews[0].until = '2027-02-01T00:00:00Z'
+  const altered = JSON.stringify(changed)
+  release.manifest.files[0]!.sha256 = hash(altered)
+  await assert.rejects(openRegion(release.manifest, altered), /Unreviewed Adelaide terms/)
+  assert.deepEqual(compare(query), before)
+  const sibling = versions()[2]
+  const withdrawn = await collect(root, input(sibling), d.expires)
+  assert.deepEqual(withdrawn.data.retailers['ovo-energy']?.withdrawn, [selection.scope.planId])
+  const next = await managedBuild(root, [selection, sibling.selection], d.expires)
+  assert.ok(next.catalogue)
+  assert.deepEqual(compareHome(next.catalogue, { ...query, at: d.expires }).reference, {
+    key,
+    status: 'held',
+    reasons: ['missing-revision'],
+  })
+})
+
+it('shortens the offline grant for a known revocation', async (t) => {
+  const root = createTempDirectory(t)
+  const d = exercise(root)
+  await collect(root, input(versions()[0]), at)
+  await record(root, d)
+  const stop = '2026-12-30T00:00:00Z'
+  await record(root, {
+    action: 'revoke',
+    id: 'stop',
+    actor: d.actor,
+    reason: 'Withdraw test',
+    decision: d.id,
+    at: stop,
+  })
+  const prior = await managedBuild(root, [selection], at)
+  assert.equal(prior.releaseEvidence?.creditReviews[0]?.until, stop)
+  const after = await managedBuild(root, [selection], stop)
+  assert.deepEqual(after.releaseEvidence?.creditReviews, [])
+  assert.equal(after.catalogue?.versions[0]?.retailer.basis, 'listed')
 })

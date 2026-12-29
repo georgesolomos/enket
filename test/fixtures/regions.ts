@@ -21,10 +21,29 @@ export function sampleRelease(pilot?: Catalogue) {
   const inputs = [...archivedInputs(), ...studyDatedInputs(), ...studySubscriptionInputs()]
   const sources = inputs.map(({ capture }) => capture.sha256)
   const daily = inputs.flatMap(({ selection }) => dailyProfile(selection.scope) ?? [])
+  const creditReviews = pilot.versions
+    .filter((v) => v.retailer.basis === 'corrected')
+    .map((v) => ({
+      key: v.key,
+      from: '2026-12-01T00:00:00Z',
+      until: '2027-01-01T00:00:00Z',
+      fallback: {
+        basis: 'listed' as const,
+        audPerKWh: '0.01',
+        applies: { from: '2023-07-01', through: '2024-06-30' },
+      },
+    }))
   // Freeze the two reduced exercises separately. A changed projection
   // must fail against these expectations even after rehashing the catalogue.
   const termsSha256 = pilot.quote
-    ? '2761858cd31f2d463293f87b1d66f4d2cb13c1f87e724c1cb2c41784a8d28cc3'
+    ? 'd37520a85a31ad90d5a1d80ecc6b380e2898b46e42cbd2992c9c07de9466dfcc'
     : 'b51ee0698636ef67e35048ef83ab825e87970f449b8198b43a4af0e96e12d8b0'
-  return buildRegionalRelease({ ...regionalSample, pilot, sources, daily, termsSha256 })
+  return buildRegionalRelease({
+    ...regionalSample,
+    pilot,
+    sources,
+    daily,
+    creditReviews,
+    termsSha256,
+  })
 }

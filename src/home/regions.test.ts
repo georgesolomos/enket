@@ -33,7 +33,7 @@ describe('local network choice', async () => {
     assert.deepEqual(route, resolveRegion(manifest, '2250', 'Ausgrid'))
   })
   for (const [label, change] of [
-    ['previous pilot envelope', { schema: 'regional-2' }],
+    ['previous pilot envelope', { schema: 'regional-3' }],
     ['unknown schema', { schema: 'regional-1' }],
     ['wrong rules', { rulesId: 'new' }],
     [
@@ -103,6 +103,7 @@ it('keeps the last good file usable after failed refresh and never lends a withd
   const current = synthetic.keys['2250']
   const data = JSON.parse(raw)
   const entry = manifest.files.find((f) => f.distributor === 'Ausgrid')!
+  data.observations[current] = { observedAt: data.observedAt, failed: false }
   data.reviews.push(synthetic)
   entry.sha256 = hash(JSON.stringify(data))
   const added = await openRegion(manifest, JSON.stringify(data))

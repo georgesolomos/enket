@@ -42,7 +42,7 @@ export function fixedSingleRate(family: Version['family']) {
 function flat(p: z.infer<typeof purchases>) {
   return p.peak === p.midday && p.midday === p.shoulder && p.shoulder === p.midnightTo6
 }
-const observedRetailer = z.discriminatedUnion('basis', [
+export const observedRetailer = z.discriminatedUnion('basis', [
   z.strictObject({
     basis: z.literal('listed'),
     audPerKWh: price.nullable(),

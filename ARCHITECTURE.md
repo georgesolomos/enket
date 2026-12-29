@@ -144,7 +144,7 @@ Keep five dates independent during review, publication and offline use.
 | Regulatory period | Apply the reviewed entitlement only on covered dates. Keep dated examples identifiable as historical after rollover. |
 | Catalogue generation | Identify the build and its review deadline. Regeneration alone cannot renew source evidence, an approval or a regulatory period. |
 
-Carry sufficient validity bounds into the public projection to enforce known cutoffs without connectivity. If no supported replacement fact is available, hold its dependent amount and preserve independent comparisons. A client offline since publication cannot discover intervening withdrawals until it refreshes.
+The [regional projection](src/home/README.md#adelaide-evidence) carries per-key source times and bounded Free 4 credit reviews. Apply known cutoffs before comparing even without connectivity. A private preview is assessed at its build instant. The offline worker takes a fresh decision instant on each edit. If no supported replacement fact is available, hold its dependent amount and preserve independent comparisons. A client offline since publication cannot discover intervening withdrawals until it refreshes.
 
 ### Visual comparison
 

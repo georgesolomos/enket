@@ -1,3 +1,4 @@
+import type { Observations, CreditReview } from '../home/validity.ts'
 import { join } from 'node:path'
 import type { DailyRevision } from '../home/daily.ts'
 import { adelaideTerms, release, type Catalogue, type Version, type Quote } from '../home/terms.ts'
@@ -37,6 +38,7 @@ export function assembleAdelaide(
 }
 
 type Inputs = {
+  observations?: Observations
   generatedAt: string
   reviewAfter: string
   observedAt: string
@@ -48,8 +50,9 @@ type Inputs = {
       sources: readonly string[]
       daily: readonly DailyRevision[]
       termsSha256: string
+      creditReviews?: readonly CreditReview[]
     }
-  | { pilot?: never; sources?: never; daily?: never; termsSha256?: never }
+  | { pilot?: never; creditReviews?: never; sources?: never; daily?: never; termsSha256?: never }
 )
 
 /**
@@ -67,21 +70,47 @@ export async function buildRegionalRelease({
   sources,
   daily,
   termsSha256,
+  observations,
+  creditReviews = [],
 }: Inputs) {
   const header = { ...regionalFormat, generatedAt }
+  // A shared capture instant is an explicit assertion for uniform historical samples.
+  // Mixed runs must supply every key so a missing observation cannot look fresh.
+  const pending = new Set(Object.keys(observations ?? {}))
+  function captures(keys: string[], at: string) {
+    return Object.fromEntries(
+      keys.map((key) => {
+        pending.delete(key)
+        return [key, observations ? observations[key] : { observedAt: at, failed: false }]
+      }),
+    )
+  }
   const files: Record<string, string> = Object.create(null)
   for (const [distributor, rows] of Map.groupBy(reviews, (r) => r.distributor)) {
-    files[distributor] = JSON.stringify({ ...header, distributor, observedAt, reviews: rows })
+    const keys = rows.flatMap((row) => Object.values(row.keys))
+    files[distributor] = JSON.stringify({
+      ...header,
+      distributor,
+      observedAt,
+      observations: captures(keys, observedAt),
+      reviews: rows,
+    })
   }
   if (pilot)
     files[pilot.distributor] = JSON.stringify({
       ...header,
       distributor: pilot.distributor,
       observedAt: pilot.observedAt,
+      observations: captures(
+        [...pilot.versions.map((v) => v.key), ...(pilot.quote ? [pilot.quote.key] : [])],
+        pilot.observedAt,
+      ),
+      creditReviews,
       pilot,
       sources,
       daily,
     })
+  if (pending.size) throw Error('Unexpected source observation')
   const index = manifest.parse({
     ...header,
     reviewAfter,

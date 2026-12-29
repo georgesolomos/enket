@@ -661,6 +661,8 @@ visits.push({
   gridCharging: 'decline',
   freeHoursOnly: true,
 })
+for (const at of ['2026-12-31T23:59:59.999Z', '2027-01-01T00:00:00Z'])
+  visits.push({ at, home: { postcode: '5000', solar: true, battery: false } })
 const expectedRegions = await Promise.all(
   visits.map(async (visit) => {
     const choice = visit.home.postcode === '2250' ? 'Ausgrid' : undefined

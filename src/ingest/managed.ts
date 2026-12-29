@@ -1,5 +1,7 @@
 import { regionalOutcome, regionalPin } from './regional.ts'
 import { z } from 'zod'
+import { observedRetailer, type Catalogue } from '../home/terms.ts'
+import type { CreditReview, Observations } from '../home/validity.ts'
 import { instant } from '../home/catalogue.ts'
 import { buildCatalogue } from './catalogue.ts'
 import { inspectCredit, observe, sameScope, type Capture, type Scope } from './credits.ts'
@@ -54,6 +56,39 @@ function inspect(root: string, scope: Scope, data: Snapshot, decisions: Decision
   return { capture, report: { ...fields, status, effective: retailer } }
 }
 
+// A later journal event already known at replay must shorten the offline grant.
+// Unknown future actions can only reach a household through another release.
+function releaseEvidence(
+  pilot: Catalogue,
+  rows: ReturnType<typeof inspect>[],
+  decisions: Decisions,
+) {
+  const observations: Observations = {}
+  const creditReviews: CreditReview[] = []
+  const sources: string[] = []
+  const selected = rows.filter((row) => row.capture)
+  for (const [i, version] of pilot.versions.entries()) {
+    const { capture, report } = selected[i]!
+    if (!capture || !('fetchedAt' in report) || !report.fetchedAt)
+      throw Error('Missing detail capture')
+    const { key } = version
+    observations[key] = { observedAt: report.fetchedAt, failed: report.error !== null }
+    sources.push(capture.sha256)
+    const grant = report.approval
+    if (!grant) continue
+    const end = decisions.events.find(
+      (e) =>
+        (e.action === 'revoke' && e.decision === grant.id) ||
+        (e.action === 'approve' && e.supersedes === grant.id),
+    )
+    const fallback = observedRetailer.parse(
+      inspectCredit(observe(capture, report.scope), []).retailer,
+    )
+    creditReviews.push({ key, from: grant.at, until: end?.at ?? grant.expires, fallback })
+  }
+  return { observations, creditReviews, sources }
+}
+
 /**
  * Build a private Free 4 comparison from a verified snapshot and one journal head.
  * Keep last success separate from decision time. An empty selection after withdrawal
@@ -85,6 +120,7 @@ export function managedBuild(root: string, input: unknown, at: string) {
       selections,
       reports,
       catalogue,
+      releaseEvidence: catalogue ? releaseEvidence(catalogue, rows, decisions) : null,
     }
     return { receipt: put(root, Buffer.from(canonical(result))), ...result }
   })

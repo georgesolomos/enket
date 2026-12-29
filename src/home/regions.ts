@@ -1,3 +1,4 @@
+import { observation, sourceAges, validateObservations } from './validity.ts'
 import { z } from 'zod'
 import { instant, release } from './terms.ts'
 import { adelaide, openAdelaide } from './adelaide.ts'
@@ -22,8 +23,8 @@ const locations = z
   .refine((rows) => unique(rows.map((r) => r.postcode)))
 
 export const regionalFormat = {
-  schema: 'regional-3',
-  rulesId: 'timers-1+' + release.rulesId,
+  schema: 'regional-4',
+  rulesId: 'timers-2+' + release.rulesId,
 } as const
 const header = {
   schema: z.literal(regionalFormat.schema),
@@ -43,12 +44,13 @@ export const manifest = z
   .refine(({ files, locations }) =>
     files.every((f) => locations.some((l) => l.networks.includes(f.distributor))),
   )
+const captures = { observedAt: instant, observations: z.record(z.string(), observation) }
 const file = z
   .discriminatedUnion('distributor', [
-    z.strictObject({ ...header, observedAt: instant, distributor: sa, ...adelaide }),
+    z.strictObject({ ...header, ...captures, distributor: sa, ...adelaide }),
     z.strictObject({
       ...header,
-      observedAt: instant,
+      ...captures,
       distributor: network,
       reviews: z.array(regionalReview).min(1),
     }),
@@ -137,6 +139,12 @@ export async function openRegion(source: unknown, raw: string) {
       ? await validatePilot(index, data, descriptor.termsSha256)
       : null
   const versions = 'reviews' in data ? await datedEntries(index, data) : []
+  const rows: { key: string; lastUpdated?: string }[] =
+    'pilot' in data
+      ? [...data.pilot.versions]
+      : versions.map(({ key, review }) => ({ key, lastUpdated: review.lastUpdated }))
+  if ('pilot' in data && data.pilot.quote) rows.push({ key: data.pilot.quote.key })
+  validateObservations(data.observations, rows, observedAt)
   return (input: HomeRequest, choice?: string) => {
     const query = request.parse(input)
     const route = resolve(index, query.home.postcode, choice)
@@ -151,6 +159,16 @@ export async function openRegion(source: unknown, raw: string) {
       sha256,
       distributor,
       coverage: 'partial' as const,
+      sources: sourceAges(data.observations, at),
+      creditReviews:
+        'pilot' in data
+          ? data.creditReviews.map(({ key, from, until }) => ({
+              key,
+              from,
+              until,
+              active: at >= Date.parse(from) && at < Date.parse(until),
+            }))
+          : [],
       freshness: {
         generatedAt,
         observedAt,

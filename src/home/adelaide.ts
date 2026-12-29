@@ -1,3 +1,4 @@
+import { creditResolver, creditReview } from './validity.ts'
 import { z } from 'zod'
 import { canonical, sha256Of } from '../canonical.ts'
 import {
@@ -150,6 +151,7 @@ const dailyEvidence = z
 
 export const adelaide = {
   pilot: adelaideTerms,
+  creditReviews: z.array(creditReview),
   sources: z.array(digest),
   daily: z.array(dailyEvidence),
 }
@@ -214,8 +216,10 @@ export async function openAdelaide(data: Adelaide, termsSha256: string) {
   const tiers = pilot.versions.filter((v) => v.family === 'daily-24kWh')
   if (tiers.length !== daily.length || !tiers.every((v) => lookup(v)))
     throw Error('Daily evidence mismatch')
-  if ((await sha256Of(canonical([catalogueId, daily]))) !== termsSha256)
-    throw Error('Unreviewed Adelaide terms')
+  const { creditReviews } = data
+  const terms = creditReviews.length ? [catalogueId, daily, creditReviews] : [catalogueId, daily]
+  if ((await sha256Of(canonical(terms))) !== termsSha256) throw Error('Unreviewed Adelaide terms')
+  const resolve = creditResolver(pilot, creditReviews)
   return (query: ReturnType<typeof request.parse>) =>
-    evaluateHome(structuredClone(pilot), query, lookup)
+    evaluateHome(resolve(Date.parse(query.at)), query, lookup)
 }
