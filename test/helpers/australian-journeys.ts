@@ -1,0 +1,305 @@
+import assert from 'node:assert/strict'
+import type { HomeRequest } from '../../src/home/day.ts'
+import type { createStaticCatalogue } from '../../src/home/snapshot.ts'
+import { town } from '../fixtures/australia.ts'
+
+type Session = ReturnType<typeof createStaticCatalogue>
+type Response = ReturnType<Session['compare']>
+type Comparison = NonNullable<Response['result']>['comparison']
+type Choice = Parameters<Session['compare']>[1]
+export type Visit = (query: HomeRequest, choice?: Choice) => Promise<Response | { failed: true }>
+type Journey = { name: string; run: (visit: Visit) => Promise<void> }
+
+const at = '2026-12-29T04:00:00Z'
+const both = { solar: true, battery: true }
+const storage = { solar: false, battery: true }
+const neither = { solar: false, battery: false }
+function ask(postcode: string, ownership = both): HomeRequest {
+  return { at, home: { postcode, ...ownership } }
+}
+async function loaded(visit: Visit, q: HomeRequest, choice?: Choice) {
+  const reply = await visit(q, choice)
+  assert.ok('result' in reply && reply.result, 'Expected a loaded local comparison')
+  return reply.result.comparison
+}
+function offer(c: Comparison, id: string) {
+  assert.equal(c.coverage, 'pilot')
+  const rows = Object.values(c.versions).filter((v) => v.facts.planId === id + '1@EME')
+  assert.equal(rows.length, 1)
+  return rows[0]!
+}
+function season(c: Comparison, id: string) {
+  const row = offer(c, id)
+  assert.ok('summer' in row && 'purchasesAUD' in row.summer)
+  return row.summer
+}
+function timed(c: Comparison) {
+  assert.equal(c.coverage, 'strategy')
+  const rows = Object.values(c.versions).filter((v) => v.timing === 'time-of-use')
+  assert.equal(rows.length, 1)
+  return rows[0]!
+}
+
+// These answers are independent of the generated manifest and the review rows.
+const routes: [string, string, Choice?][] = [
+  ['2601', 'Evoenergy'],
+  ['2113', 'Ausgrid', 'Ausgrid'],
+  ['2113', 'Endeavour', 'Endeavour'],
+  ['2648', 'Essential Energy Far West', 'Essential Energy Far West'],
+  ['4005', 'Energex'],
+  ['4810', 'Ergon'],
+  ['5000', 'SA Power Networks'],
+  ['7004', 'TasNetworks'],
+  ['3062', 'AusNet Services (electricity)', 'AusNet Services (electricity)'],
+  ['3002', 'Citipower'],
+  ['3040', 'Jemena'],
+  ['3350', 'Powercor'],
+  ['3150', 'United Energy'],
+  ['6000', 'Western Power'],
+  ['6725', 'Horizon Power', town],
+  ['0800', 'Power and Water'],
+]
+function checkDay(c: Comparison, postcode: string, home: HomeRequest['home']) {
+  assert.equal(c.coverage, 'strategy')
+  const pair = postcode === '6000' || postcode === '0800'
+  const rows = Object.values(c.versions)
+  assert.equal(rows.length, pair ? 2 : 1)
+  const flat = rows.find((v) => v.timing === 'no-time-discount')
+  assert.ok(flat?.day)
+  const priced = pair || postcode === '6725'
+  assert.equal(
+    flat.day.priceBasis,
+    priced ? 'indicative-including-supply-and-gst' : 'held-missing-unit',
+  )
+  assert.equal(flat.day.unchangedAUD, priced ? '4.98' : null)
+  assert.equal(flat.day.moveAppliances.purchasesAUD, priced ? '4.98' : null)
+  if (home.battery) {
+    assert.equal(flat.day.gridRefill?.extraImportsKWh, '0.585')
+    assert.equal(flat.day.gridRefill.purchasesAUD, priced ? '5.13795' : null)
+  } else assert.equal(flat.day.gridRefill, null)
+  if (home.battery && home.solar) {
+    assert.equal(flat.day.spareSolar?.deliveredKWh, '5.415')
+    assert.equal(flat.day.spareSolar.forgoneCreditAUD, null)
+  } else assert.equal(flat.day.spareSolar, null)
+  if (!pair) return
+  const nt = postcode === '0800'
+  const row = timed(c)
+  assert.ok(row.checks.includes(nt ? 'class-3a' : 'ami-available-and-installed'))
+  assert.ok(row.day)
+  assert.equal(row.day.unchangedAUD, nt ? '5.16' : '5.9')
+  assert.equal(row.day.moveAppliances.purchasesAUD, nt ? '4.2' : '3.5')
+  if (home.battery) assert.equal(row.day.gridRefill?.purchasesAUD, nt ? '4.3872' : '3.7808')
+  else assert.equal(row.day.gridRefill, null)
+}
+
+function checkTimer(c: Comparison, postcode: string, home: HomeRequest['home']) {
+  assert.equal(c.coverage, 'dated')
+  const rows = Object.values(c.versions)
+  assert.equal(rows.length, 1)
+  const { january, june } = rows[0]!.datedExamples
+  assert.notEqual(january.status, 'held')
+  assert.notEqual(june.status, 'held')
+  if (january.status === 'held' || june.status === 'held') assert.fail('Missing timer')
+  assert.deepEqual(june.listedLocal, { from: '11:00', until: '14:00' })
+  assert.deepEqual(
+    january.listedLocal,
+    postcode === '2113' ? { from: '12:00', until: '15:00' } : { from: '11:00', until: '14:00' },
+  )
+  if (postcode === '3062') {
+    assert.equal(june.status, 'physical-only')
+    assert.equal(june.reason, 'conflicting-price')
+    assert.equal(june.charging.conditional, null)
+    if (!home.solar && home.battery) assert.equal(june.charging.usefulInputKWh, '3.9')
+    return
+  }
+  assert.equal(january.status, 'indicative')
+  assert.equal(june.status, 'indicative')
+  assert.equal(january.charging.from, '11:00')
+  if (!home.solar) {
+    assert.equal(june.charging.conditional?.firstHouseKWh, '14.1')
+    assert.equal(june.charging.conditional.firstChargeKWh, home.battery ? '3.9' : '0')
+    assert.equal(june.charging.conditional.deliveredFromChargeKWh, home.battery ? '3.51975' : '0')
+    assert.equal(june.noonTimer.conditional?.firstChargeKWh, home.battery ? '2.6' : '0')
+  } else {
+    assert.equal(january.charging.houseKWh, '0')
+    assert.equal(june.charging.houseKWh, postcode === '2113' ? '1.62' : '0')
+  }
+}
+
+function checkRecurring(c: Comparison, home: HomeRequest['home']) {
+  assert.equal(c.coverage, 'pilot')
+  assert.equal(Object.keys(c.versions).length, 6)
+  assert.deepEqual(c.explanations.tracks, home.solar ? ['buy', 'sell'] : ['buy'])
+  const managed = offer(c, 'MANAGED')
+  assert.ok('ownerQuestions' in managed)
+  assert.ok(managed.ownerQuestions.includes('retailerControl'))
+  assert.equal(managed.annualAUD.status, 'held')
+  assert.equal(managed.eligibility, home.solar && home.battery ? 'needs-confirmation' : 'excluded')
+  const free = offer(c, 'FREE')
+  assert.ok('winter' in free && 'freeChargeKWh' in free.winter)
+  if (!home.solar) {
+    assert.equal(free.winter.freeHouseKWh, '18.8')
+    assert.equal(free.winter.freeChargeKWh, home.battery ? '5.2' : '0')
+    assert.equal(free.winter.directSolarKWh, '0')
+  }
+  if (!home.battery) assert.equal(free.winter.paidChargeKWh, '0')
+}
+
+function firstVisits(): Journey[] {
+  return routes.flatMap(([postcode, network, choice]) =>
+    [both, storage, { solar: true, battery: false }, neither].map((home) => ({
+      name: network + ' · solar ' + home.solar + ', battery ' + home.battery,
+      async run(visit: Visit) {
+        const q = ask(postcode, home)
+        if (choice) {
+          const prompt = await visit(q)
+          assert.ok('route' in prompt)
+          assert.equal(prompt.route.status, 'choose-network')
+          assert.ok(prompt.route.networks.includes(network))
+          assert.equal(prompt.result, null)
+        }
+        const response = await visit(q, choice)
+        assert.ok('result' in response && response.result)
+        assert.equal(response.result.distributor, network)
+        const c = response.result.comparison
+        assert.equal(c.reference, null)
+        assert.equal(c.assumptions.solarKW, home.solar ? 10 : 0)
+        assert.equal(c.assumptions.usableKWh, home.battery ? 32 : 0)
+        assert.equal(c.assumptions.strategy, home.battery ? 'balanced' : null)
+        for (const row of Object.values(c.versions)) {
+          assert.equal(row.gridPermission, 'unknown')
+          assert.equal(row.storedExportPermission, 'unknown')
+          if (postcode !== '5000') {
+            assert.equal(row.annualAUD.status, 'held')
+            assert.equal(row.eligibility, 'needs-confirmation')
+          }
+        }
+        if (postcode === '5000') checkRecurring(c, q.home)
+        else if (network === 'Ausgrid' || postcode === '4005' || postcode === '3062')
+          checkTimer(c, postcode, q.home)
+        else checkDay(c, postcode, q.home)
+      },
+    })),
+  )
+}
+
+export const journeys: Journey[] = firstVisits()
+function test(name: string, run: Journey['run']) {
+  journeys.push({ name, run })
+}
+for (const [code, choice, status] of [
+  ['0872', undefined, 'unsupported'],
+  ['7256', undefined, 'unsupported'],
+  ['9999', undefined, 'unsupported'],
+  ['2113', 'Ergon', 'network-mismatch'],
+  ['2648', 'Essential Energy Standard', 'no-reviewed-plans'],
+  ['6725', 'Horizon Power', 'choose-network'],
+  ['6725', { ...town, confirmArea: 'Outside town' }, 'choose-network'],
+  ['6725', 'Western Power', 'unsupported'],
+] as const)
+  test(code + ' · ' + JSON.stringify(choice) + ' → ' + status, async (visit) => {
+    const response = await visit(ask(code), choice)
+    assert.ok('route' in response)
+    assert.equal(response.route.status, status)
+    assert.equal(response.result, null)
+  })
+for (const [usableKWh, inverterKW, solarKW, grid, spare] of [
+  [7.69, 2, 2, false, false],
+  [7.7, 1.99, 2, false, false],
+  [7.7, 2, 1.99, true, false],
+  [7.71, 2.01, 2, true, true],
+  [2, 5, 10, false, false],
+] as const)
+  test('Darwin · ' + [usableKWh, inverterKW, solarKW].join('/'), async (visit) => {
+    const q = ask('0800')
+    const c = await loaded(visit, { ...q, home: { ...q.home, usableKWh, inverterKW, solarKW } })
+    const day = timed(c).day
+    assert.ok(day)
+    assert.equal(day.gridRefill !== null, grid)
+    assert.equal(day.spareSolar !== null, spare)
+  })
+test('A grid veto leaves shifting and spare solar available', async (visit) => {
+  const c = await loaded(visit, {
+    ...ask('6000'),
+    gridCharging: 'decline',
+    strategy: 'maximise-earnings',
+  })
+  const day = timed(c).day
+  assert.ok(day)
+  assert.equal(day.gridRefill, null)
+  assert.equal(day.spareSolar?.purchasesAUD, '3.3008')
+  assert.equal(day.moveAppliances.purchasesAUD, '3.5')
+})
+test('A managed subscription cannot promise free usage or override refusal', async (visit) => {
+  const c = await loaded(visit, { ...ask('5000'), retailerControl: 'decline', vpp: 'decline' })
+  const managed = offer(c, 'MANAGED')
+  assert.ok('ownerConflicts' in managed)
+  assert.deepEqual(managed.ownerConflicts, ['vpp', 'retailerControl'])
+  assert.equal(managed.retailerControlPermission, 'unknown')
+  assert.ok(!c.recommendations.suggestedKeys.includes(managed.facts.key))
+  assert.deepEqual(managed.annualAUD, {
+    status: 'held',
+    reasons: ['monthly-allowance-and-retailer-control'],
+  })
+})
+test('Unknown allowance holds charging and the circuit stays out of annual comparisons', async (visit) => {
+  const c = await loaded(visit, { ...ask('5000', storage), circuit: 'yes' })
+  const row = offer(c, 'CIRCUIT')
+  assert.ok('winter' in row && 'freeChargeKWh' in row.winter)
+  assert.equal(row.winter.freeChargeKWh, null)
+  assert.deepEqual(row.winter.netAUD, { status: 'held', reasons: ['missing-fair-use'] })
+  assert.equal(row.annualAUD.status, 'held')
+  assert.ok([...row.annualAUD.reasons].includes('controlled-load'))
+  assert.deepEqual(c.comparison.comparableKeys, [])
+})
+for (const [payOnTime, directDebit, discount] of [
+  [true, true, '0.55'],
+  [true, false, '0.275'],
+  [false, true, '0'],
+] as const)
+  test('Discount on supply and usage · ' + discount, async (visit) => {
+    const c = await loaded(visit, { ...ask('5000', neither), payment: { payOnTime, directDebit } })
+    const day = season(c, 'DISCOUNT')
+    assert.ok('paymentDiscountAUD' in day)
+    assert.equal(day.paymentDiscountAUD, discount)
+  })
+test('Optional control, inclusive reward and marginal export tier stay distinct', async (visit) => {
+  const c = await loaded(visit, {
+    ...ask('5000'),
+    vpp: 'decline',
+    retailerControl: 'decline',
+    noVppOnly: true,
+  })
+  const row = offer(c, 'REWARD')
+  assert.ok('rewardEligibility' in row)
+  assert.equal(row.rewardEligibility, 'unknown')
+  assert.equal(row.retailerControlPermission, 'unknown')
+  assert.ok(c.recommendations.suggestedKeys.includes(row.facts.key))
+  const day = season(c, 'REWARD')
+  assert.ok('lowImportRewardAUD' in day)
+  assert.equal(day.lowImportRewardAUD, '0.68')
+  assert.equal(day.storedSolarKWh, '8.25')
+  assert.equal(day.creditAUD, '0.6125')
+  assert.equal(season(c, 'DISCOUNT').creditAUD, '1.225')
+  const veto = await loaded(visit, { ...ask('5000'), storedSales: 'decline' })
+  assert.equal(season(veto, 'REWARD').storedSolarKWh, '0')
+  assert.equal(season(veto, 'REWARD').creditAUD, '0')
+})
+test('Review expiry at the instant removes the example, not its identity', async (visit) => {
+  const q = ask('6000')
+  const before = timed(await loaded(visit, { ...q, at: '2027-01-31T23:59:59.999Z' }))
+  assert.ok(before.day)
+  const after = timed(await loaded(visit, { ...q, at: '2027-02-01T00:00:00Z' }))
+  assert.equal(after.facts.key, before.facts.key)
+  assert.equal(after.day, null)
+  assert.equal(after.status, 'review-inactive')
+})
+test('Darwin local midnight ends the revision and preserves an expired pin', async (visit) => {
+  const q = ask('0800')
+  const key = timed(await loaded(visit, q)).facts.key
+  const before = await loaded(visit, { ...q, at: '2027-06-30T14:29:59.999Z' })
+  assert.ok(before.versions[key])
+  const after = await loaded(visit, { ...q, current: key, at: '2027-06-30T14:30:00Z' })
+  assert.deepEqual(after.reference, { key, status: 'held', reasons: ['outside-effective-dates'] })
+  assert.equal(Object.keys(after.versions).length, 0)
+})

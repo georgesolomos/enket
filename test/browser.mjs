@@ -1,3 +1,4 @@
+import { checkAustralia } from './australia.mjs'
 import { nationalSample } from '../src/ingest/national-sample.ts'
 import { buildRegionalRelease } from '../src/ingest/regional-release.ts'
 import { adelaideCases, checkAdelaide } from './adelaide-refresh.mjs'
@@ -705,6 +706,7 @@ const browser = await launchTestBrowser()
 try {
   await checkStatic(browser, regionalWorker.text)
   await checkNational(browser, regionalWorker.text)
+  await checkAustralia(browser, regionalWorker.text)
   const page = await browser.newPage()
   // Supply a secure origin for Web Crypto entirely offline.
   await page.route('**/*', (route) =>
