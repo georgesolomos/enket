@@ -140,6 +140,8 @@ The household comparison API stays a local function. Resolve postcode locally an
 
 Under the dedicated local site root, revalidate `/v1/latest.json` and address both snapshot and catalogues as `/v1/objects/<sha256>`. Reopen all files before atomically replacing the pointer. Readers may finish on retained objects. An approved rollback targets the immediate predecessor, advances the sequence and preserves every evidence clock. This tests local rename semantics. Future hosting must restrict writes, serve exact bytes over a trusted origin and preserve that ordering across caches. Hosting, persistent storage, file sizes and cadence remain open. Keep household state in memory by default.
 
+The [worker session](src/home/README.md#static-updates-in-a-worker) resolves the route locally and downloads only the selected regional file after verifying the canonical snapshot. Reject an older sequence, two different pointers at the same sequence or a broken immediate predecessor link. A household can miss several editions. As on first load, it trusts the origin for the latest pointer. The browser does not authenticate the operator. Keep a compatible pair through failure, including an intermediate area prompt. A confirmed coverage gap has no active comparison.
+
 ### Freshness and expiry
 
 Keep five dates independent during review, publication and offline use.

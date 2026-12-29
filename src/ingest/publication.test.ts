@@ -3,6 +3,7 @@ import { generateKeyPairSync, sign } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { it, type TestContext } from 'node:test'
+import { createStaticCatalogue } from '../home/snapshot.ts'
 import { publicationCommand } from './publish.ts'
 import { createTempDirectory } from '../../test/helpers/temp-directory.ts'
 import { synthetic } from '../../test/fixtures/regions.ts'
@@ -62,7 +63,7 @@ async function rehearsal(t: TestContext) {
 }
 
 it('requires an independently trusted signature for the exact reviewed bytes and action', async (t) => {
-  const { root, site, decide, activate, rollback, authority } = await rehearsal(t)
+  const { root, site, decide, activate, rollback, authority, run } = await rehearsal(t)
   await assert.rejects(activate(ausgrid), /ENOENT/)
   decide(ausgrid, {}, keyPair())
   await assert.rejects(activate(ausgrid), /Invalid release signature/)
@@ -75,6 +76,7 @@ it('requires an independently trusted signature for the exact reviewed bytes and
     root,
     await buildRegionalRelease({ ...regionalSample, reviews: [synthetic] }),
   )
+  await assert.rejects(run('validate', example), /Unreviewed projection/)
   decide(example)
   await assert.rejects(activate(example), /Unreviewed projection/)
   assert.equal(existsSync(site), false)
@@ -163,16 +165,42 @@ it('refuses rollback to a damaged retained object even with a healthy private co
 })
 
 it('uses the operator commands for a reviewed withdrawal and an explicitly authorised rollback', async (t) => {
-  const { run, decide } = await rehearsal(t)
+  const { run, decide, site } = await rehearsal(t)
+  const session = createStaticCatalogue(async (path) =>
+    readFileSync(join(site, '..', path), 'utf8'),
+  )
+  const key = '3f3f8f9fc98225f9e5e30308e69989b699c1ece410c997ef189010964720dea8'
+  const compare = async () => {
+    await session.refresh('2250', 'Ausgrid')
+    const { result } = session.compare(
+      {
+        at: approvedAt,
+        home: { postcode: '2250', solar: false, battery: true },
+        current: key,
+        starredKeys: [key],
+      },
+      'Ausgrid',
+    )
+    assert.ok(result)
+    return result.comparison
+  }
   assert.equal(await run('build', 'ausgrid'), ausgrid)
   const limited = reviewedSnapshots.limited
   assert.equal(await run('build', 'limited'), limited)
   assert.ok(await run('validate', limited))
   decide(ausgrid)
   const first = await run('publish', ausgrid)
+  const before = await compare()
+  assert.ok(before.versions[key])
   decide(limited, { from: first })
   const second = await run('publish', limited)
   assert.deepEqual(await run('verify'), second)
+  const held = await compare()
+  assert.equal(held.versions[key], undefined)
+  assert.deepEqual(held.reference, { key, status: 'held', reasons: ['missing-revision'] })
+  assert.deepEqual(held.filters.retained, [
+    { key, kept: false, starred: true, status: 'unavailable' },
+  ])
   decide(ausgrid, { from: second })
   await assert.rejects(run('publish', ausgrid), /Require explicit rollback/)
   decide(ausgrid, { action: 'rollback', from: second })
@@ -182,4 +210,5 @@ it('uses the operator commands for a reviewed withdrawal and an explicitly autho
     snapshot: ausgrid,
     previous: limited,
   })
+  assert.deepEqual(await compare(), before)
 })

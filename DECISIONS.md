@@ -79,6 +79,12 @@ Keep original study populations fixed. Reclassifying an old sample after each ad
 
 **Superseded** · P11 previously required a scheduled build to demonstrate repeatable delivery. The [regional review](audit/discovery/regional.md#local-performance) measured local comparisons but left national review effort unknown. The owner accepted a [tested manual release path](ROADMAP.md#p11d-static-publication) so automation can follow the workload. This may mean longer gaps between discoveries. Keep the same validation, expiry, failed refresh and rollback checks for both paths.
 
+### Manual static publication
+
+Use [two separate checks](audit/p11d.md#manual-release-procedure) for local releases. A code-reviewed snapshot fixes the exact public projection, including routes and attribution. A human signs the change from the observed pointer with references to private reuse evidence. This prevents a new digest, test decision or collection run alone from changing the catalogue. The cost is key custody, a fresh decision even on rollback and an explicit update of the reviewed pins when coverage changes.
+
+Trust the controlled static origin for the pointer. The browser checks compatibility and integrity, with no signing key or private approval in the worker. Reuse clearance remains outstanding. Local tests do not establish a hosting provider, public key infrastructure, schedule or public launch.
+
 ## Static checks
 
 We chose [Oxlint](.oxlintrc.json) for fast local feedback, built-in TypeScript rules and a small configuration. No ESLint-specific plugins are required. Its current parser and scope checks can miss a discarded refresh promise that strict TypeScript also accepts.

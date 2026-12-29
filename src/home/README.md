@@ -602,6 +602,21 @@ Resolve again after changes. An absent postcode yields `unsupported`. For `choos
 - **Result** · Always partial coverage. Show observation and generation dates. Use `sources[key]` for each exact capture’s time, elapsed milliseconds, known collection failure and seven-day stale flag. A newer neighbour can leave an older key stale. The network observation bounds all its source times. Supply explicit `observations` for all keys in mixed runs, including quotes. Omitting the map asserts that all captures share their file’s observation and none failed. `freshness.stale` begins at `reviewAfter` and `beforeObservation` flags an earlier decision. Neither changes effective dates. Sample dates exercise behaviour only. Reuse the closure for offline edits. A different network requires its own file.
 - **Comparison** · The inner SA result is unchanged. For `comparison.coverage === 'dated'` inspect `versions` even with an empty recurring shortlist. Check `emptyReason`, exact reference, checks, permissions, city and source facts. January and June show the [reviewed choices](../../audit/discovery/regional.md). Display `listedLocal` separately from the applicable window. For `indicative` show the conditional house and refill quantities, plus the shorter timer starting at noon. For `physical-only` the conflicting price leaves the split null. Keep the advertised incentive separate from the listed price. A `listedExportUnitPrice` with null `exportAUDPerKWh` lacks a supported unit. For dated credits show `exportDates`. Neither field grants sale rights. For `held` explain the reason. Never add a dated comparison to annual picks. Retention and filter results apply only to recurring suggestions.
 
+### Static updates in a worker
+
+Use [createStaticCatalogue](snapshot.ts) in a secure same-origin worker served over HTTPS. Keep the instance inside the worker. The [manual path](../../audit/p11d.md#manual-release-procedure) owns the pointer. Its hosting origin must be trusted. No arbitrary endpoint or manifest from household input.
+
+```ts
+const catalogue = createStaticCatalogue()
+const route = await catalogue.refresh(input.home.postcode, choice)
+const { sequence, snapshot, attribution, result } = catalogue.compare(input, choice)
+```
+
+- Start with no choice. For a shared network or town condition, show all choices and the condition and repeat `refresh` with the confirmed distributor. Recheck after moving home. Pass a current application instant on every `compare`. If `result` is null, show the returned route. An available but unloaded file needs a refresh. Never turn a missing result into a zero amount.
+- Show the attribution, partial coverage, source ages and deadline from the release actually used. Only `refresh` makes requests. It revalidates the pointer then checks the snapshot and selected file on the same origin. The host can infer the file requested. No household query, referrer, cookies or retailer request. Run refreshes one at a time.
+- On rejection, explain the failed update and call `compare` on the same instance. Before any successful load report no verified release. After a second area prompt, fallback requires the same distributor and area condition and a matching route in both releases. It returns the entire older pair with its own sequence. A valid withdrawal removes the exact key or network, even if older data remain cached. Preserve the missing pin and star as unavailable. Keep the original deadlines on rollback.
+- Offline edits use memory for the loaded network. Closing the worker loses that state. Rechecking the decision date handles known expiry. New withdrawals need a successful refresh. See [the browser exercise](../../test/static-refresh.mjs).
+
 ### National strategy examples
 
 Run `await buildRegionalRelease(nationalSample)` with the [builder](../ingest/regional-release.ts) and [local inputs](../ingest/national-sample.ts). This produces three dated and twelve strategy files in memory. The [private replay](../../audit/discovery/nationwide.mjs) adds Adelaide with 90 real source bindings. Keep this distinct from the smaller portable regression exercise below. No test approval or quote enters this national comparison. See the [evidence and worked prices](../../audit/p11c.md).

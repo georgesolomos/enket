@@ -8,9 +8,7 @@
 
 **Complete [P11d · Static publication](ROADMAP.md#p11d-static-publication) through local acceptance in a fresh session.** Can a household keep comparing the last verified release if part of the next update fails, or if the current plan disappears?
 
-1. Add the local consumer for the [static contract](src/home/snapshot.ts). Keep the prior compatible pair through failed reads and accept explicit coverage loss on a verified update.
-2. Exercise changes through the manual release path including partial coverage, withdrawals, failed refreshes, stale files and rollback. Verify exact keys, area choices, deadlines and offline recalculation. Keep a repeatable manual path.
-3. Review each criterion, run [applicable checks and private replays](TESTING.md#running-the-checks), update the handover and commit milestones locally. Do not self-approve, push, deploy externally or schedule jobs. Exclude frontend work, settlement expansion and P11e performance or national acceptance.
+The [consumer](src/home/README.md#static-updates-in-a-worker) retains the previous comparison on failure and holds the saved CovaU reference on a verified removal. Finish the acceptance review against each criterion and record the checks in [the audit](audit/p11d.md). Update the handover and commit locally. Do not self-approve, push, deploy externally or schedule jobs. Exclude frontend work, settlement expansion and P11e performance or national acceptance.
 
 ## Private review
 
@@ -54,7 +52,7 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Verification
 
-P11d staging on `405226a` · Check, coverage (1,391 tests, 98.84% lines, 97.06% branches) and readability passed. All baseline private replays passed and the new 16-file staging replay repeated exactly. CLI build and validation exercised manually. On `662f82f` plus the manual pointer workflow, check, coverage (1,398 tests, 98.97% lines, 96.99% branches) and readability passed. Portable builds matched and the real pointer remained null. Consumer and browser checks still pending.
+P11d staging on `405226a` · Check, coverage (1,391 tests, 98.84% lines, 97.06% branches) and readability passed. All baseline private replays passed and the new 16-file staging replay repeated exactly. CLI build and validation exercised manually. On `662f82f` plus the manual pointer workflow, check, coverage (1,398 tests, 98.97% lines, 96.99% branches) and readability passed. Portable builds matched and the real pointer remained null. On `e968df7` plus the consumer, check, coverage (1,402 tests, 98.90% lines and 97.00% branches), readability, 1,044 cases in each of eight zones, repeated builds, worker parity, phone and desktop journeys, correction, private replays and all 119 historical comparisons passed. The [operator test](src/ingest/publication.test.ts) covers the full signed transition and exact pin. The [browser check](test/static-refresh.mjs) exercises actual fetch against intercepted paths.
 
 [Checks at `842291f`](audit/p11c.md#acceptance) · Node 26.15.1 check, coverage (1,387 tests, 99.00% lines, 97.13% branches), readability and 1,029 cases in each of eight host zones passed. All 119 inner results matched. Repeated builds, Chromium worker parity, phone and desktop prototype journeys, correction and the private replays passed. No human approval or publication.
 

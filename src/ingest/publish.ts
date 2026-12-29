@@ -31,10 +31,11 @@ export async function publicationCommand(workspace: string, [action, target, ...
     return id
   }
   if (action === 'validate' && target) {
+    if (!Object.values(reviewedSnapshots).includes(target)) throw Error('Unreviewed projection')
     const { manifest, attribution } = await validateCandidate(root, target)
     return {
       snapshot: target,
-      reviewedProjection: Object.values(reviewedSnapshots).includes(target),
+      reviewedProjection: true,
       generatedAt: manifest.generatedAt,
       reviewAfter: manifest.reviewAfter,
       files: manifest.files.map(({ distributor, sha256 }) => ({ distributor, sha256 })),
