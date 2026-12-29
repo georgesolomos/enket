@@ -123,6 +123,8 @@ For [static publication](audit/p11d.md), repeat the portable builds and validati
 
 The [national browser replay](test/static-national.mjs) runs the 15-file portable edition inside `test:browser` on desktop and emulated phone. After staging the private join, run `mise exec -- node test/static-national.mjs` separately for all 16 files. Keep the intercepted origin, synthetic pointer and offline edits. Check [journey differences](audit/p11e.md#adelaide-journeys) before comparing counts across samples.
 
+For [browser measurements](audit/p11e.md#local-performance) use `mise exec -- node test/static-benchmark.mjs` separately on an idle machine with the private join staged. The benchmark checks the worker graph and exact paths. Keep memory probes separate from edits and distinguish phone emulation from hardware. Timing is advisory.
+
 ### Readability review
 
 Run `mise exec -- npm run review:readability` for a list of production locations to inspect. It uses the locked Oxlint version with two extra warnings for nested ternaries and cyclomatic complexity above its default of 20. Warnings here are advisory. This separate command leaves `check` and CI unchanged. Use the [review guidance](AGENTS.md#readability) even for functions below that threshold.

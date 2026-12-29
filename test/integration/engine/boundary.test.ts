@@ -18,7 +18,11 @@ async function checkBundle(entry: Parameters<typeof browserBundle>[0]) {
       assert.ok(!text.includes(row.sha256))
     }
   }
-  if (entry === 'src/home/regions.ts' || entry === 'test/region-worker.mjs') {
+  if (
+    entry === 'src/home/regions.ts' ||
+    entry === 'test/region-worker.mjs' ||
+    entry === 'test/static-timing-worker.mjs'
+  ) {
     assert.doesNotMatch(text, /[A-Z0-9]{6,}@EME/)
     for (const literal of [
       '0.48004',
@@ -38,6 +42,7 @@ describe('Browser entry points', () => {
   it('the regional entry excludes pilot tables, quote prices and scenario eligibility', async () => {
     await checkBundle('src/home/regions.ts')
     await checkBundle('test/region-worker.mjs')
+    await checkBundle('test/static-timing-worker.mjs')
   })
   it('the shared engine entry point keeps the supported browser surface explicit', async () => {
     assert.deepEqual(Object.keys(engine).sort(), [
