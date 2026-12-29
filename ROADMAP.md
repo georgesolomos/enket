@@ -100,14 +100,13 @@ Move variable facts, network mappings and reviewed membership out of [P9 worker 
 
 ##### P11a implementation sequence
 
-**Dated regional release workflow complete locally.** A battery owner at 2250 must choose Ausgrid or Endeavour. Only Ausgrid has a file. The [offline exercise](test/plan-comparison.md#regional-household-mapping) adds a synthetic timer, rejects a bad refresh, preserves the earlier age and explains a withdrawn pin even with a same-ID successor. A location change needs no tariff change.
+**Complete locally through `1b51f21`.** See the [acceptance review and costs](audit/p11a.md#acceptance-at-1b51f21). A battery owner at 2250 must choose Ausgrid or Endeavour. Only Ausgrid has a file. The [offline exercise](test/plan-comparison.md#regional-household-mapping) adds a synthetic timer, rejects a bad refresh, preserves the earlier age and explains a withdrawn pin even with a same-ID successor. A location change needs no tariff change.
 
 1. The [addition regression](src/home/regions.test.ts) failed at `77b5572` because the worker knew only the original keys. The [before and after comparison](audit/discovery/regional.md#p11a-local-release-comparison) covers the four first visits, exact references and local measurements.
 2. The [trust decision](DECISIONS.md#regional-sample-compatibility) assigns membership and geographic completeness to reviewed inputs. Retain the [independent source and location replay](audit/discovery/regional.mjs). Never promote a preview, journal record or test approval automatically.
 3. The [local builder](src/home/README.md#build-the-local-sample) packages five dated revisions and seven candidate sets. The [worker](src/home/regions.ts) validates format, scope, source identity, chronology and [supported terms](src/home/regional-review.ts) even with a recomputed file hash. Calendar, entitlement and charging rules stay in the engine.
 4. The [single-worker refresh](test/regional-refresh.mjs) compares with Node and independent household expectations. Retain the 3.9 versus 2.6 kWh battery-only decision, ENGIE's three verified hours and GloBird's physical-only result.
-
-**Remaining P11a scope** · Verify [Adelaide refreshes](ARCHITECTURE.md#remaining-worker-dependencies) in a single offline worker and compare the whole [baseline](audit/p11a.md). No new tariff admission, pricing rules, collection changes, scheduling or deployment in the dated exercise. Broader national measurements belong to P11e.
+5. [Adelaide releases](src/home/README.md#adelaide-evidence) carry source bindings, daily evidence and reviewed membership. The [regional entry](ARCHITECTURE.md#remaining-worker-dependencies) excludes frozen pilot and scenario tables. The direct pilot keeps its historical guards. The [same worker](test/adelaide-refresh.mjs) accepts a familiar synthetic tariff, rejects a rehashed price substitution, changes the annual pick on a reviewed revision and explains a withdrawn pin. All 119 baseline inner results matched. No new live tariff, settlement, collection change, scheduling or deployment. Broader national measurements belong to P11e.
 
 #### P11b. Reliable collection and refresh
 

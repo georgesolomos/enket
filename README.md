@@ -34,7 +34,7 @@ If mise is installed but inactive, prefix each npm or Node command with `mise ex
 node_modules/.bin/playwright-core install chromium --only-shell
 ```
 
-Use [src/engine.ts](src/engine.ts) for the supported Node and worker API. Its [offline regional examples](src/home/README.md#static-regional-sample) include Ausgrid, AusNet and Energex alongside the Adelaide pilot. The prototype page stays scoped to 5000. The [architecture guide](ARCHITECTURE.md) maps the private builder, household comparison, trace simulation and file boundaries.
+For a regional worker import `resolveRegion` and `openRegion` from [src/home/regions.ts](src/home/regions.ts). Familiar reviewed additions use [regional releases](src/home/README.md#static-regional-sample) without rebuilding that worker. [src/engine.ts](src/engine.ts) also exposes the frozen Adelaide pilot, trace and report APIs. See the [local comparison](audit/p11a.md#local-measurements). The prototype page stays scoped to 5000. The [architecture guide](ARCHITECTURE.md) maps the private builder, household comparison, trace simulation and file boundaries.
 
 ### Performance baseline
 
