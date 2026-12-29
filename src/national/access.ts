@@ -1,4 +1,4 @@
-import type { Query } from './request.ts'
+import type { Query, Settings } from './request.ts'
 import type { Revision } from './terms.ts'
 
 /** A required action remains compulsory even if the filter isn't displayed. */
@@ -6,39 +6,40 @@ export function compulsory(term: Revision['vpp']) {
   return term === 'required' || term === 'assumed-required'
 }
 
-function impossibleRequirement(item: Revision['requires'][number], home: Query['home']) {
+function impossibleRequirement(item: Revision['requires'][number], home: Settings) {
   if (item === 'solar') return !home.solar
   if (item === 'battery') return !home.battery
   if (item === 'no-solar') return home.solar
-  const protectedCapacity = home.reserveKWh === (home.usableKWh ?? 32)
+  const protectedCapacity = home.reserveKWh >= home.usableKWh
   if (!home.battery || home.inverterKW === 0 || protectedCapacity) return true
   if (item === 'grid-charging') return home.importLimitKW === 0
+  // Stored sales alone say nothing about the contractual source of energy.
   return home.exportLimitKW === 0
 }
 
 /** Distinguish a refusal from an unanswered question or a missing permission. */
-export function access(r: Revision, q: Query) {
+export function access(r: Revision, home: Settings, circuit: Query['circuit']) {
   const checks = [...r.checks]
   const ownerQuestions: string[] = []
   const ownerConflicts: string[] = []
   for (const item of ['vpp', 'retailerControl'] as const) {
     if (!compulsory(r[item])) continue
-    if (q[item] === 'ask') ownerQuestions.push(item)
-    if (q[item] === 'decline') ownerConflicts.push(item)
+    if (home[item] === 'ask') ownerQuestions.push(item)
+    if (home[item] === 'decline') ownerConflicts.push(item)
   }
   for (const field of ['gridCharging', 'storedSales'] as const) {
     const action = field === 'gridCharging' ? 'grid-charging' : 'stored-sales'
     if (!r.requires.includes(action)) continue
-    if (q[field] === 'ask') ownerQuestions.push(field)
-    if (q[field] === 'decline') ownerConflicts.push(field)
+    if (home[field] === 'ask') ownerQuestions.push(field)
+    if (home[field] === 'decline') ownerConflicts.push(field)
   }
-  const exclusions = r.requires.filter((item) => impossibleRequirement(item, q.home))
+  const exclusions = r.requires.filter((item) => impossibleRequirement(item, home))
   if (r.enrolment === 'closed') checks.push('closed-to-new-customers')
   if (r.enrolment === 'disputed') checks.push('enrolment-disputed')
   if (r.controlledLoad) checks.push('controlled-load')
   const blocks = [...ownerConflicts, ...exclusions]
   if (r.enrolment !== 'conditional') blocks.push(r.enrolment)
-  if (q.circuit !== 'unsure' && (q.circuit === 'yes') !== r.controlledLoad)
+  if (circuit !== 'unsure' && (circuit === 'yes') !== r.controlledLoad)
     blocks.push('circuit-mismatch')
   if (r.kind !== 'recurring' || r.importHold === 'subscription') blocks.push('example-only')
   return {

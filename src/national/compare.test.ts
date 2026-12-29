@@ -106,3 +106,26 @@ it('keeps inspection but withholds a pin saving for a physically impossible requ
   assert.equal(c.versions[r.key]?.switching, 'inspect-only')
   assert.equal(c.comparison.annualPick, null)
 })
+
+it('chooses the same plan with the default and an identical explicit reserve', async () => {
+  const required = recurring(coast, 'REFILL')
+  required.requires = ['grid-charging', 'stored-sales']
+  const base = { ...recurring(), supplyAUD: '2' }
+  const compare = await open([required, base])
+  for (const [usableKWh, reserveKWh] of [
+    [1.5, 1.5],
+    [2, 2],
+    [2.01, 2],
+  ] as const) {
+    const battery = { ...home, usableKWh }
+    const result = compare({ at, home: battery }).comparison
+    assert.deepEqual(result, compare({ at, home: { ...battery, reserveKWh } }).comparison)
+    const full = usableKWh <= 2
+    assert.equal(result.comparison.annualPick, full ? base.key : required.key)
+    const row = result.versions[required.key]!
+    assert.deepEqual(row.exclusions, full ? ['grid-charging', 'stored-sales'] : [])
+    assert.equal(row.switching, full ? 'inspect-only' : 'check-eligibility')
+    assert.equal(row.summer?.storedSolarKWh, '0')
+    assert.equal(row.storedExportPermission, 'unknown')
+  }
+})

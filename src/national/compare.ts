@@ -68,7 +68,7 @@ function evaluation(r: Revision, s: Settings, date: string, at: number) {
 }
 
 function evaluate(r: Revision, q: Query, s: Settings, date: string, at: number) {
-  const permissions = access(r, q)
+  const permissions = access(r, s, q.circuit)
   const { plan, exact, ...result } = evaluation(r, s, date, at)
   if (result.status === 'review-inactive') permissions.blocks.push('review-inactive')
   if (plan?.costs.holds.has('import-limit')) permissions.blocks.push('import-limit')

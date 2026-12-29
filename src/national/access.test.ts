@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
-import { at, recurring } from '../../test/fixtures/national.ts'
+import { at, recurring, settings } from '../../test/fixtures/national.ts'
 import { access, visible } from './access.ts'
-import { request } from './request.ts'
+import { request, assumptions, type Query } from './request.ts'
+function inspect(r: ReturnType<typeof recurring>, q: Query) {
+  return access(r, assumptions(q, undefined), q.circuit)
+}
+
 const home = { postcode: '2113', solar: false, battery: true }
 it('keeps control refusal independent of membership and search', () => {
   const r = recurring()
@@ -10,28 +14,62 @@ it('keeps control refusal independent of membership and search', () => {
   r.retailerControl = 'required'
   const q = request.parse({ at, home, noVppOnly: true, retailerControl: 'decline', search: 'buy' })
   assert.equal(visible(r, q), true)
-  assert.deepEqual(access(r, q).blocks, ['retailerControl'])
+  assert.deepEqual(inspect(r, q).blocks, ['retailerControl'])
   assert.equal(visible(r, { ...q, shortlistOnly: true }), false)
-  assert.deepEqual(access(r, { ...q, retailerControl: 'allow' }).blocks, [])
-  assert.equal(access(r, { ...q, retailerControl: 'allow' }).retailerControlPermission, 'unknown')
+  assert.deepEqual(inspect(r, { ...q, retailerControl: 'allow' }).blocks, [])
+  assert.equal(inspect(r, { ...q, retailerControl: 'allow' }).retailerControlPermission, 'unknown')
 })
 it('does not infer consent to compulsory grid charging from a preset', () => {
   const r = recurring()
   r.requires = ['grid-charging']
   const q = request.parse({ at, home, strategy: 'maximise-earnings' })
-  assert.deepEqual(access(r, q).ownerQuestions, ['gridCharging'])
-  assert.deepEqual(access(r, { ...q, gridCharging: 'decline' }).ownerConflicts, ['gridCharging'])
+  assert.deepEqual(inspect(r, q).ownerQuestions, ['gridCharging'])
+  assert.deepEqual(inspect(r, { ...q, gridCharging: 'decline' }).ownerConflicts, ['gridCharging'])
 })
-it('willingness cannot enable required sales when the site cannot discharge or export', () => {
+for (const [site, exclusions] of [
+  [{ battery: false }, ['grid-charging', 'stored-sales']],
+  [{ inverterKW: 0 }, ['grid-charging', 'stored-sales']],
+  [{ reserveKWh: 32 }, ['grid-charging', 'stored-sales']],
+  [{ importLimitKW: 0 }, ['grid-charging']],
+  [{ exportLimitKW: 0 }, ['stored-sales']],
+  [{ solar: false }, []],
+  [{ solarYieldKWhPerKW: 0 }, []],
+] as const) {
+  it('separates required equipment from permission at ' + JSON.stringify(site), () => {
+    const r = recurring()
+    r.requires = ['grid-charging', 'stored-sales']
+    const s = settings(site, { gridCharging: 'allow', storedSales: 'allow' })
+    const result = access(r, s, 'unsure')
+    assert.deepEqual(result.exclusions, exclusions)
+    assert.equal(result.gridPermission, 'unknown')
+    assert.equal(result.storedExportPermission, 'unknown')
+    assert.equal(result.directExportPermission, 'unknown')
+    assert.equal(result.rewardEligibility, 'unknown')
+  })
+}
+
+for (const veto of ['vpp', 'retailerControl', 'gridCharging', 'storedSales'] as const) {
+  it('respects a single refusal of compulsory ' + veto, () => {
+    const r = recurring()
+    r.requires = ['grid-charging', 'stored-sales']
+    r.vpp = 'assumed-required'
+    r.retailerControl = 'required'
+    const s = settings({}, { [veto]: 'decline', strategy: 'maximise-earnings' })
+    const result = access(r, s, 'unsure')
+    assert.deepEqual(result.blocks, [veto])
+    assert.equal(result.ownerQuestions.length, 3)
+    assert.equal(result.ownerQuestions.includes(veto), false)
+  })
+}
+
+it('distinguishes an explicit solar requirement and a free-only refusal', () => {
   const r = recurring()
-  r.requires = ['stored-sales']
-  for (const limit of [
-    { battery: false },
-    { inverterKW: 0 },
-    { reserveKWh: 32 },
-    { exportLimitKW: 0 },
-  ]) {
-    const q = request.parse({ at, home: { ...home, ...limit }, storedSales: 'allow' })
-    assert.deepEqual(access(r, q).exclusions, ['stored-sales'])
-  }
+  r.requires = ['stored-sales', 'solar', 'grid-charging']
+  const s = settings({ solar: false, freeCharging: 'decline' })
+  assert.deepEqual(access(r, s, 'unsure').blocks, ['solar'])
+  r.requires = ['no-solar', 'battery']
+  assert.deepEqual(access(r, settings({ battery: false }), 'unsure').blocks, [
+    'no-solar',
+    'battery',
+  ])
 })
