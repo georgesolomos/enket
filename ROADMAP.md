@@ -110,6 +110,8 @@ Move variable facts, network mappings and reviewed membership out of [P9 worker 
 
 #### P11b. Reliable collection and refresh
 
+**Complete locally through `78c96e8`.** The [acceptance review](audit/p11b.md) covers manual recovery, retained source ages, expiry and the June–July rehearsal. No real successor or scheduled release.
+
 Harden the [collector](src/ingest/snapshot.ts) and [store](src/ingest/store.ts). Address malformed details, interrupted runs, stale locks, retention, response metadata, retry limits and stale retailers even when no error was reported. Exercise repeatable manual collection, change detection and review queues before scheduling individual steps in GitHub Actions. Keep the last good data with visible age. Infer withdrawal only from complete listings.
 
 Test [independent expiry checks](ARCHITECTURE.md#freshness-and-expiry) during failed refreshes and between monthly updates. Rehearse the June–July 2027 regulatory rollover with and without a reviewed successor. Preserve the historical examples and withhold unsupported current entitlements.
