@@ -94,3 +94,9 @@ Supply the resulting manifest through the trusted application boundary. Its dist
 Use `regional-2` with `timers-1+adelaide-39`. Only the outer data contract changes. Incompatible manifests or files fail closed and callers retain the earlier comparison with its own age. Leave the pilot protections and the calculation rules intact.
 
 **Superseded for dated regions** · P9 embedded the [five revisions](audit/discovery/regional.md) and postcode inventory to reject unknown keys and suppressed neighbours independently. At `77b5572` even a new synthetic standing revision at 2250 failed in `reviewedKeys` after rebinding the file digest. Retaining that lookup would require shipping worker code for each addition. Move completeness checks to release review and exercise the new boundary in the [loader tests](src/home/regions.test.ts) and [offline worker](test/worker.mjs). No change to privacy, settlement or rollout commitments.
+
+### Adelaide compatibility
+
+The synchronous two-argument `compareHome` API receives no independent membership input. Dropping its frozen guards would let a new revision borrow the pilot's review. Preserve those guards for direct callers. Separate the regional browser graph so refreshes do not depend on that snapshot or the unrelated scenario API.
+
+Supersede `regional-2` for the local sample with `regional-3`. Its SA file must carry source bindings and daily evidence that the old envelope lacks. Use a separate trusted commitment to reviewed terms, including holds, alongside the transport digest. Retain independent semantic checks. Recomputing file and catalogue hashes cannot authorise an altered amount. Review the exact projection against source before changing both. No authenticity or completeness guarantee follows from self-supplied inputs. Reject mixed generations and incompatible pairs. Retain the previous working pair on failure. Preserve the inner result, `home-39` direct contract and scenario behaviour.
