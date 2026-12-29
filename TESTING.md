@@ -221,3 +221,13 @@ Run `mise exec -- node audit/national/draw.mjs` with the 29 December listing pag
 After the historical private replays, stage the joined edition as above and run `mise exec -- node audit/national/replay.mjs` with the additional private `.enket/p11f/` captures. It checks exact source agreement, the [worked components](audit/p11f.md#independent-source-checks), five manual schedules and the separate enrolment conflict. Repeat `mise exec -- node test/static-national.mjs` for browser parity. No live fetch during replay.
 
 The [portable national suite](test/integration/home/australia.test.ts) runs in `npm test`. Use `npm run test:browser` to repeat its [worked decisions](audit/p11f.md#portable-comparisons) through the intercepted regional worker. Neither needs the listing pages.
+
+### P11f discrepancies
+
+Run `mise exec -- node --test test/integration/home/australia.test.ts` for all portable checks and `mise exec -- node audit/national/replay.mjs --browser` for the private component comparison. Normal CI checks that each [open discrepancy](audit/p11f.md#open-household-discrepancies) still has its measured signature. A changed observation requires reconciliation, including when a fix succeeds.
+
+```sh
+ENKET_STRICT_ACCEPTANCE=1 mise exec -- node --test test/integration/home/australia.test.ts
+```
+
+This diagnostic intentionally fails on unmet household expectations. At P11f it has 94 passes and 20 failures. For P11g fix the smallest independent rule with colocated tests, promote the corresponding journey to an ordinary passing assertion in both runtimes and remove its discrepancy. Keep the target even if the API encoding changes. Keep edition replacement last in the shared browser session. See the [reserved validation procedure](audit/p11f.md#acceptance-review).

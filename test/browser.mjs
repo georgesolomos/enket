@@ -1,3 +1,4 @@
+import { contractDays } from './fixtures/contract-days.ts'
 import { checkAustralia } from './australia.mjs'
 import { nationalSample } from '../src/ingest/national-sample.ts'
 import { buildRegionalRelease } from '../src/ingest/regional-release.ts'
@@ -741,6 +742,7 @@ try {
   assert.deepEqual(strategyResults, expectedStrategies)
   await checkAdelaide(adelaide, adelaideResults)
   const {
+    components,
     results,
     windows,
     blocks,
@@ -755,6 +757,7 @@ try {
     surplus,
   } = await runWorker({
     source: worker.text,
+    contractDays,
     regionalDays,
     fixtures,
     generatedAt,
@@ -770,6 +773,10 @@ try {
     surplusCases,
   })
   await checkRefresh(refresh, refreshResults)
+  assert.deepEqual(
+    components,
+    contractDays.map((d) => d.expected),
+  )
   assert.deepEqual(regionalResults, {
     visits: expectedRegions,
     rejected: ['Error', 'ZodError'],

@@ -6,12 +6,12 @@
 
 ## Phases and completion criteria
 
-The [pre-website review](audit/pre-p12.md) found that the engine could load examples around Australia while the ranked list stayed empty on 16 of 17 routes. The next work closes that gap before building the site. [P0–P11e](#completed-work) remain local evidence.
+The [pre-website review](audit/pre-p12.md) found that the engine could load examples around Australia while the ranked list stayed empty on 16 of 17 routes. The [national tests](audit/p11f.md#acceptance-review) now measure this gap. Close it before building the site. [P0–P11e](#completed-work) remain local evidence.
 
 | Order | What a household should be able to trust |
 | --- | --- |
-| **Next · [P11f](#p11f-representative-australian-tests)** | We tested situations like mine across Australia. |
-| [P11g](#p11g-one-national-comparison-engine) | My location, equipment and choices determine what I can do. |
+| [P11f · Measured locally](audit/p11f.md#acceptance-review) | We tested situations like mine across Australia. |
+| **Next · [P11g](#p11g-one-national-comparison-engine)** | My location, equipment and choices determine what I can do. |
 | [P11h](#p11h-repeatable-catalogue-updates) | I can tell how current the information is and recover from a failed update. |
 | [P12a–c](#p12-build-the-website) | I can compare routines, understand estimates and use the site privately on my phone. |
 | [P13](#p13-harden-and-run-a-public-beta) | Coverage is measurable, limitations are visible and the service can recover. |
@@ -39,7 +39,7 @@ The [pre-website review](audit/pre-p12.md) found that the engine could load exam
 
 ### P11g. One national comparison engine
 
-**What can I actually do at my address?** Work through the failures from P11f in separate milestones.
+**What can I actually do at my address?** Work through the [failures from P11f](audit/p11f.md#open-household-discrepancies) in separate milestones.
 
 1. **Remove geographic and product shortcuts.** Replace [network-specific file types](src/home/regions.ts), [pilot assembly](src/ingest/regional-release.ts), [named request fields and default solar profile](src/home/day.ts) with reviewed, versioned location and tariff facts and shared calculation rules. Allow recurring offers, dated actions and strategy examples together on any network. Use explicit local assumptions or hold dependent amounts. Move [product exceptions](src/interpret/vpp.ts) to scoped evidence and flag contradictory changes. Keep independent validation, exact scope, dates, permissions and verified benefits above regulated minimums.
 2. **Respect physical limits.** Apply import, export, inverter, reserve and charging choices to direct solar, stored energy, refills, costs, rankings and crossovers. Account for curtailed energy. Test zero export separately from declining stored sales, and free charging separately from all grid charging. Show a choice reversal with independent arithmetic.

@@ -7,33 +7,37 @@ type Session = ReturnType<typeof createStaticCatalogue>
 type Response = ReturnType<Session['compare']>
 type Comparison = NonNullable<Response['result']>['comparison']
 type Choice = Parameters<Session['compare']>[1]
-export type Visit = (query: HomeRequest, choice?: Choice) => Promise<Response | { failed: true }>
-type Journey = { name: string; run: (visit: Visit) => Promise<void> }
+export type Visit = (
+  query: HomeRequest,
+  choice?: Choice,
+  replace?: boolean,
+) => Promise<Response | { failed: true }>
+export type Journey = { name: string; run: (visit: Visit) => Promise<void> }
 
 const at = '2026-12-29T04:00:00Z'
 const both = { solar: true, battery: true }
 const storage = { solar: false, battery: true }
 const neither = { solar: false, battery: false }
-function ask(postcode: string, ownership = both): HomeRequest {
+export function ask(postcode: string, ownership = both): HomeRequest {
   return { at, home: { postcode, ...ownership } }
 }
-async function loaded(visit: Visit, q: HomeRequest, choice?: Choice) {
+export async function loaded(visit: Visit, q: HomeRequest, choice?: Choice) {
   const reply = await visit(q, choice)
   assert.ok('result' in reply && reply.result, 'Expected a loaded local comparison')
   return reply.result.comparison
 }
-function offer(c: Comparison, id: string) {
+export function offer(c: Comparison, id: string) {
   assert.equal(c.coverage, 'pilot')
   const rows = Object.values(c.versions).filter((v) => v.facts.planId === id + '1@EME')
   assert.equal(rows.length, 1)
   return rows[0]!
 }
-function season(c: Comparison, id: string) {
+export function season(c: Comparison, id: string) {
   const row = offer(c, id)
   assert.ok('summer' in row && 'purchasesAUD' in row.summer)
   return row.summer
 }
-function timed(c: Comparison) {
+export function timed(c: Comparison) {
   assert.equal(c.coverage, 'strategy')
   const rows = Object.values(c.versions).filter((v) => v.timing === 'time-of-use')
   assert.equal(rows.length, 1)
@@ -97,8 +101,6 @@ function checkTimer(c: Comparison, postcode: string, home: HomeRequest['home']) 
   const rows = Object.values(c.versions)
   assert.equal(rows.length, 1)
   const { january, june } = rows[0]!.datedExamples
-  assert.notEqual(january.status, 'held')
-  assert.notEqual(june.status, 'held')
   if (january.status === 'held' || june.status === 'held') assert.fail('Missing timer')
   assert.deepEqual(june.listedLocal, { from: '11:00', until: '14:00' })
   assert.deepEqual(
@@ -128,7 +130,7 @@ function checkTimer(c: Comparison, postcode: string, home: HomeRequest['home']) 
 
 function checkRecurring(c: Comparison, home: HomeRequest['home']) {
   assert.equal(c.coverage, 'pilot')
-  assert.equal(Object.keys(c.versions).length, 6)
+  assert.equal(Object.keys(c.versions).length, 9)
   assert.deepEqual(c.explanations.tracks, home.solar ? ['buy', 'sell'] : ['buy'])
   const managed = offer(c, 'MANAGED')
   assert.ok('ownerQuestions' in managed)
@@ -302,4 +304,54 @@ test('Darwin local midnight ends the revision and preserves an expired pin', asy
   const after = await loaded(visit, { ...q, current: key, at: '2027-06-30T14:30:00Z' })
   assert.deepEqual(after.reference, { key, status: 'held', reasons: ['outside-effective-dates'] })
   assert.equal(Object.keys(after.versions).length, 0)
+})
+
+test('Changing network at a shared postcode cannot keep the old timer active', async (visit) => {
+  const q = ask('2113')
+  const first = await loaded(visit, q, 'Ausgrid')
+  const [key] = Object.keys(first.versions)
+  assert.ok(key)
+  const moved = await loaded(visit, { ...q, current: key }, 'Endeavour')
+  assert.equal(moved.coverage, 'strategy')
+  assert.equal(moved.versions[key], undefined)
+  assert.equal(moved.reference?.status, 'held')
+})
+test('A paid refill depends on automation and willingness to use the grid', async (visit) => {
+  const q = ask('5000', storage)
+  const paid = offer(await loaded(visit, q), 'BASE')
+  const manual = offer(await loaded(visit, { ...q, strategy: 'set-and-forget' }), 'BASE')
+  const veto = offer(await loaded(visit, { ...q, gridCharging: 'decline' }), 'BASE')
+  for (const row of [paid, manual, veto]) {
+    assert.ok('winter' in row && 'paidChargeKWh' in row.winter)
+    const { winter } = row
+    assert.equal(winter.freeChargeKWh, row === veto ? '0' : '5.2')
+    if (row === paid) {
+      // Free charging delivers 4.693 kWh. Cheap imports cover the remaining
+      // 3.307 of peak use. Overnight demand costs less to buy directly.
+      assert.equal(winter.deliveredKWh, '8')
+    } else assert.equal(winter.paidChargeKWh, '0')
+  }
+})
+test('Replacing a revision and withdrawing a tariff never transfer a pin', async (visit) => {
+  const act = ask('2601')
+  const wa = ask('6000')
+  const original = await loaded(visit, act)
+  const [key] = Object.keys(original.versions)
+  assert.ok(key)
+  const removed = timed(await loaded(visit, wa)).facts.key
+  const updated = await visit({ ...act, current: key, starredKeys: [key] }, undefined, true)
+  assert.ok('result' in updated && updated.result)
+  const c = updated.result.comparison
+  assert.equal(updated.sequence, 2)
+  assert.equal(c.versions[key], undefined)
+  assert.equal(Object.keys(c.versions).length, 1)
+  assert.deepEqual(c.reference, { key, status: 'held', reasons: ['missing-revision'] })
+  const remaining = await loaded(visit, { ...wa, current: removed })
+  assert.deepEqual(remaining.reference, {
+    key: removed,
+    status: 'held',
+    reasons: ['missing-revision'],
+  })
+  assert.equal(Object.keys(remaining.versions).length, 1)
+  assert.equal(remaining.versions[removed], undefined)
 })

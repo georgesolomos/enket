@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { australianEdition } from './fixtures/australia.ts'
-import { journeys } from './helpers/australian-journeys.ts'
+import { journeys, ask } from './helpers/australian-journeys.ts'
+import { gaps } from './helpers/australian-gaps.ts'
 import { staticPage, staticVisits, latest } from './static-refresh.mjs'
 
 export async function checkAustralia(browser, source) {
@@ -8,33 +9,40 @@ export async function checkAustralia(browser, source) {
   const { page, calls, setOffline } = await staticPage(browser, source, files)
   const visit = await staticVisits(page, files)
   let last
+  async function compare(q, choice, replace) {
+    const route = JSON.stringify([q.home.postcode, choice])
+    if (replace) {
+      const next = await australianEdition(JSON.parse(files.get(latest)).snapshot)
+      for (const [path, body] of next) files.set(path, body)
+    }
+    // Load using only the three answers before trying an unsupported edit.
+    if (replace || last !== route) {
+      await setOffline(false)
+      const { solar, battery, postcode } = q.home
+      const first = await visit(ask(postcode, { solar, battery }), true, choice)
+      const expected = [latest, '/v1/objects/' + first.snapshot]
+      if (first.route.status === 'available') expected.push('/v1/objects/' + first.route.sha256)
+      assert.deepEqual(calls.splice(0), expected)
+      await setOffline(true)
+      last = route
+    }
+    const reply = await visit(q, false, choice)
+    assert.deepEqual(calls, [])
+    return reply
+  }
   try {
-    for (const journey of journeys) {
-      await journey
-        .run(async (q, choice) => {
-          const route = JSON.stringify([q.home.postcode, choice])
-          const refresh = last !== route
-          if (refresh) await setOffline(false)
-          const reply = await visit(q, refresh, choice)
-          if (refresh) {
-            const expected = [latest, '/v1/objects/' + reply.snapshot]
-            if (reply.route.status === 'available')
-              expected.push('/v1/objects/' + reply.route.sha256)
-            assert.deepEqual(calls.splice(0), expected)
-            await setOffline(true)
-            last = route
-          } else assert.deepEqual(calls, [])
-          return reply
-        })
-        .catch((cause) => {
-          throw Error(journey.name, { cause })
-        })
+    for (const journey of [...gaps, ...journeys]) {
+      await journey.run(compare).catch((cause) => {
+        throw Error(journey.name, { cause })
+      })
     }
   } finally {
     await page.close()
   }
   console.log(
     journeys.length,
-    'independent Australian journeys checked against the worker and Node.',
+    'Australian journeys matched;',
+    gaps.length,
+    'open discrepancies reproduced.',
   )
 }

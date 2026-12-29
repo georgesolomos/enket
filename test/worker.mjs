@@ -1,3 +1,5 @@
+import { bill } from '../src/billing/bill.ts'
+import { compileSchedule } from '../src/billing/schedule.ts'
 import { regionalDay } from '../src/home/regional-day.ts'
 // Parity harness only. Portable inputs arrive by message from the Node test.
 import { compareHome, exportReport, importReport, replayReport, summaryCSV } from '../src/engine.ts'
@@ -19,6 +21,7 @@ function validationError(args) {
 
 self.onmessage = async ({
   data: {
+    contractDays,
     fixtures,
     regionalDays,
     generatedAt,
@@ -35,6 +38,10 @@ self.onmessage = async ({
   },
 }) =>
   self.postMessage({
+    components: contractDays.map(
+      ({ offer, range, terms, trace }) =>
+        bill(compileSchedule(offer, range, terms), trace).importAUD,
+    ),
     timers: regionalDays.map((args) => regionalDay(...args)),
     diversions: diversionCases.map((args) => juneDiversion(...args)),
     surplus: surplusCases.map((args) => surplusKWh(...args)),

@@ -44,21 +44,61 @@ assert.deepEqual(tier.rates, [
 // One hour with 6,000 Wh at noon or 18:00 on the contract clock.
 // Index is zero-based in the frozen draw. Values are six times the inspected
 // rate, excluding supply, tax adjustments, separate circuits and benefits.
+const clock = 'Confirm the contract clock'
+const unit = 'Confirm missing rate unit'
+const tierHold = 'Confirm tier order, shared allowance and reset period'
+const demand = 'Peak demand can add charges beyond energy rates'
+// Missing clocks use a site-local trace, never an assumed billing clock.
+// Row 33 uses Broken Hill as a clock scenario, not a service determination.
 const choices = [
+  [0, 'Sydney', 11, clock],
   [1, 'Sydney', 11, '1.1274', '2.8236'],
+  [2, 'Brisbane', 10, clock],
   [3, 'Brisbane', 10, '0.38098908', '2.60649816'],
+  [4, 'Melbourne', 11, unit],
+  [5, 'Melbourne', 11, unit],
+  [6, 'Sydney', 11, unit],
   [7, 'Sydney', 10, '1.269', '2.19'],
+  [8, 'Sydney', 11, clock],
   [9, 'Sydney', 11, '0.67350546', '2.54028546'],
+  [10, 'Melbourne', 10, unit],
+  [11, 'Melbourne', 11, unit],
+  [12, 'Melbourne', 11, unit],
+  [13, 'Melbourne', 11, unit],
+  [14, 'Hobart', 10, unit],
   [15, 'Hobart', 10, '0.9282', '1.9734'],
   [16, 'Sydney', 11, '1.929', '1.929'],
   [17, 'Sydney', 11, '1.0764', '2.7285'],
+  [18, 'Melbourne', 11, unit],
+  [19, 'Melbourne', 11, unit],
+  [20, 'Adelaide', 10.5, clock],
   [21, 'Adelaide', 10.5, '0.92958', '3.0666'],
+  [22, 'Brisbane', 10, tierHold],
   [23, 'Brisbane', 10, '0.38202', '2.5749'],
-  [25, 'Melbourne', 11, null, null],
+  [24, 'Melbourne', 11, unit],
+  [25, 'Melbourne', 11, unit],
   [26, 'Sydney', 11, '1.311204', '3.283452'],
-  [34, 'Melbourne', 11, null, null],
+  [27, 'Brisbane', 10, '0.3804', '2.6064'],
+  [28, 'Brisbane', 10, tierHold],
+  [29, 'Brisbane', 10, '0.377178', '2.580432'],
+  [30, 'Sydney', 10, unit],
+  [31, 'Brisbane', 10, '0.38094', '2.60646'],
+  [32, 'Adelaide', 10.5, '0.9294', '3.0666'],
+  [33, 'Broken_Hill', 10.5, '1.215522', '2.973324'],
+  [34, 'Melbourne', 11, unit],
+  [35, 'Sydney', 11, unit],
+  [36, 'Brisbane', 10, demand],
+  [37, 'Sydney', 10, '0', '0'],
+  [38, 'Melbourne', 11, unit],
+  [39, 'Sydney', 11, clock],
+  [40, 'Brisbane', 10, clock],
 ]
-for (const [i, city, offset, noon, evening] of choices) {
+assert.deepEqual(
+  choices.map((row) => row[0]),
+  details.map((_, i) => i),
+)
+const cases = []
+for (const [i, city, offset, noonOrHold, evening] of choices) {
   const { brand, planId, lastUpdated } = sample[i]
   const midnight = Date.UTC(2027, 0, 12) - offset * 3600000
   const range = {
@@ -67,30 +107,97 @@ for (const [i, city, offset, noon, evening] of choices) {
     end: new Date(midnight + 86400000).toISOString(),
   }
   const windowEnd = planId.endsWith('VEC') ? 'exclusive' : 'inclusive'
-  const schedule = compileSchedule(normalise(details[i]), range, {
-    brand,
-    planId,
-    lastUpdated,
-    windowEnd,
-    exportOption: 'disabled',
-  })
-  for (const [hour, expected] of [
-    [12, noon],
-    [18, evening],
-  ]) {
+  const terms = { brand, planId, lastUpdated, windowEnd, exportOption: 'disabled' }
+  const offer = normalise(details[i])
+  const schedule = compileSchedule(offer, range, terms)
+  const held = evening === undefined
+  for (const hour of [12, 18]) {
     const importWh = Array(24).fill(0)
     importWh[hour] = 6000
-    const cost = bill(schedule, { intervalMinutes: 60, importWh, exportWh: Array(24).fill(0) })
+    const trace = { intervalMinutes: 60, importWh, exportWh: Array(24).fill(0) }
+    const cost = bill(schedule, trace)
+    const expected = held ? null : [noonOrHold, evening][hour === 12 ? 0 : 1]
     assert.equal(cost.importAUD, expected, 'Import component at row ' + i)
-    if (expected === null)
+    if (held)
       assert.ok(
-        cost.blockers.some(
-          (b) => b.affects === 'imports' && b.reason.includes('missing rate unit'),
-        ),
+        cost.blockers.some((b) => b.reason === noonOrHold),
+        'Hold at row ' + i,
       )
+    if (i === 37) assert.equal(cost.totalAUD, null, 'Unknown subscription balance')
+    cases.push({ offer: componentOnly(offer), range, terms, trace, expected })
   }
 }
-console.log('Matched 41 details and 24 general import components or unit holds.')
+console.log('Matched 41 details and 82 general import components or holds.')
+if (process.argv.includes('--browser')) await checkComponents(cases)
+
+// Only normalised rate bands, constraints on dates, and engine blockers
+// are needed for the import probe. Never pass source text or geography.
+function componentOnly({ interpretation, constraints, supply, blockers }) {
+  const { brand, planId, lastUpdated, clock, imports } = interpretation
+  const { effectiveFrom, effectiveTo } = constraints
+  return {
+    interpretation: {
+      brand,
+      planId,
+      lastUpdated,
+      clock,
+      imports: { bands: imports.bands, source: imports.source },
+    },
+    constraints: { effectiveFrom, effectiveTo },
+    benefits: [],
+    supply,
+    blockers,
+  }
+}
+async function checkComponents(probes) {
+  const { browserBundle } = await import('../../test/bundle.ts')
+  const { launchTestBrowser } = await import('../../test/chromium.mjs')
+  const { staticPage } = await import('../../test/static-refresh.mjs')
+  const worker = await browserBundle('test/worker.mjs')
+  const browser = await launchTestBrowser()
+  try {
+    const { page, calls, setOffline } = await staticPage(browser, worker.text, new Map())
+    await page.evaluate(() => {
+      window.worker = new Worker('/worker.js')
+    })
+    await setOffline(true)
+    const actual = await page.evaluate(
+      (contractDays) =>
+        new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(Error('Component timeout')), 15000)
+          window.worker.onmessage = ({ data }) => {
+            clearTimeout(timer)
+            resolve(data.components)
+          }
+          window.worker.onerror = () => reject(Error('Component worker failed'))
+          window.worker.postMessage({
+            contractDays,
+            fixtures: [],
+            regionalDays: [],
+            windowCases: [],
+            blockCases: [],
+            dispatchCases: [],
+            homeCases: [],
+            invalidCases: [],
+            middayCases: [],
+            pairCases: [],
+            solarSharerCases: [],
+            diversionCases: [],
+            surplusCases: [],
+          })
+        }),
+      probes.map(({ offer, terms, trace, range }) => ({ offer, terms, trace, range })),
+    )
+    assert.deepEqual(
+      actual,
+      probes.map((p) => p.expected),
+    )
+    assert.deepEqual(calls, [])
+    console.log('All private import components matched in offline Chromium.')
+  } finally {
+    await browser.close()
+  }
+}
 
 // A different question from the billing probe: could a household inspect
 // this exact revision anywhere in the joined household catalogue?

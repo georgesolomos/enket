@@ -209,6 +209,17 @@ function recurring() {
     dailyOrder: 'volume-first',
   } as const
   const rows: Version[] = [
+    ...['BASE', 'EXPORT'].map(
+      (id): Version => ({
+        ...identity('ovo-energy', id + '1@EME'),
+        family: 'free4',
+        purchases,
+        fairUseExampleKWh: 24,
+        vpp,
+        supplyAUD: id === 'BASE' ? '1' : '1.10',
+        retailer: { ...retailer, audPerKWh: id === 'BASE' ? '0.04' : '0.10' },
+      }),
+    ),
     {
       ...identity('ovo-energy', 'FREE1@EME'),
       family: 'free4',
@@ -271,21 +282,23 @@ function recurring() {
         inclusive: { from: '18:00', until: '21:00', audPerKWh: '0.15', firstKWh: 2 },
       },
     },
-    {
-      ...identity('flow-power', 'DISPUTED1@EME'),
-      family: 'happy-hour',
-      vpp,
-      requires: [...requires],
-      purchases: null,
-      importBasis: 'adjusted',
-      usage: 'TIME_OF_USE',
-      freeWindow: 'none',
-      retailer: {
-        basis: 'timed',
-        outsideAUDPerKWh: '0',
-        evening: { ...evening, from: '17:30', until: '21:30' },
-      },
-    },
+    ...['DISPUTED', 'CLOSED'].map(
+      (id): Version => ({
+        ...identity('flow-power', id + '1@EME'),
+        family: 'happy-hour',
+        vpp,
+        requires: id === 'CLOSED' ? [...requires, 'ev', 'existing-customer'] : [...requires],
+        purchases: null,
+        importBasis: 'adjusted',
+        usage: 'TIME_OF_USE',
+        freeWindow: 'none',
+        retailer: {
+          basis: 'timed',
+          outsideAUDPerKWh: '0',
+          evening: { ...evening, from: '17:30', until: '21:30' },
+        },
+      }),
+    ),
     {
       ...identity('engie', 'MANAGED1@EME'),
       endpoint: 'engie',
@@ -321,11 +334,11 @@ function recurring() {
   return { ...bundle, termsSha256: hash(canonical([bundle.pilot.catalogueId, []])) }
 }
 
-export async function australianEdition(revision = 1) {
+export async function australianEdition(previous?: string) {
   const entries = [
-    ...single.map(([code, network]) => flat(code, network, revision)),
+    ...single.map(([code, network]) => flat(code, network, previous && code === '2601' ? 2 : 1)),
     manual('6000', west, false),
-    manual('6000', west, true),
+    ...(previous ? [] : [manual('6000', west, true)]),
     manual('0800', north, false),
     manual('0800', north, true),
     manual('6725', town.distributor, false),
@@ -352,7 +365,12 @@ export async function australianEdition(revision = 1) {
   const responses = new Map([
     [
       '/v1/latest.json',
-      canonical({ schema: 'static-1', sequence: 1, previous: null, snapshot: hash(raw) }),
+      canonical({
+        schema: 'static-1',
+        sequence: previous ? 2 : 1,
+        previous: previous ?? null,
+        snapshot: hash(raw),
+      }),
     ],
   ])
   for (const body of [raw, ...Object.values(files)])
