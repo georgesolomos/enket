@@ -118,6 +118,8 @@ Test [independent expiry checks](ARCHITECTURE.md#freshness-and-expiry) during fa
 
 #### P11c. Nationwide tariff coverage
 
+**Complete locally through `842291f`.** The [regional measures](audit/p11c.md#regional-measures) cover selected examples in eight jurisdictions. Only 13 of 2,221 feed postcodes and three supplementary localities have reviewed routes. [Public reuse](audit/p11c.md#provenance-and-reuse) remains a publication check.
+
 Use the [AER and Victorian plan feeds](https://www.aer.gov.au/energy-product-reference-data) where available. Start WA and NT with small, structured, manually reviewed datasets. Check the current primary documents, reuse rights, service area, dates, local clock, smart-meter requirements, import and export conditions before admitting each tariff.
 
 | Area | First household comparison to investigate |

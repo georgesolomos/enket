@@ -1,20 +1,28 @@
 # Enket checkpoint · 29 December 2026
 
-**P11c comparisons implemented locally after baseline `6fd5fed`.** [Household examples](audit/p11c.md) compare moving evening demand, a grid refill and spare solar. Confirm Broome town supply, Darwin class 3a and Perth AMI access. The [national exercise](src/home/README.md#national-strategy-examples) uses regional-5. It includes nine single-rate feed examples with dollars withheld and five bounded manual examples. No public reuse approval.
+**P11c complete locally through `842291f`. P11d has not started.** The [acceptance review](audit/p11c.md#acceptance) covers the criteria from `9aa47dc`. An eligible home in Perth or Darwin can compare moving evening use and charging at midday. On the example load the flat tariff leads before shifting. After shifting, time of use leads. On Broome A2 the same grid refill buys 585 Wh extra. Confirm town supply, meter, battery access, actual spare solar and sale terms.
+
+[Regional measures](audit/p11c.md#regional-measures) · 13 of 2,221 feed postcodes plus three supplementary localities. 10,845 of 11,674 feed listings were in date. The private exercise reviewed 104 of those plus five manual tariffs. 107 of 109 support an example. Only ten have both seasonal net amounts and four have yearly estimates, all in Adelaide. No public reuse approval.
 
 ## Next steps
 
-Finish [P11c acceptance](ROADMAP.md#p11c-nationwide-tariff-coverage). Record the five regional measures with denominators, the limitations and exact final verification, then commit the handover. Stop before P11d. No publication, scheduling, deployment, push, frontend work or new settlement. The [checks](TESTING.md#private-replays) need private `.enket/p11c/` in addition to earlier archives.
+**Complete [P11d · Static publication](ROADMAP.md#p11d-static-publication) through local acceptance in a fresh session.** Can a household keep comparing the last verified release if part of the next update fails, or if the current plan disappears?
+
+1. Start with the [regional-5 contract](src/home/README.md#national-strategy-examples), [source rights and evidence](audit/p11c.md#provenance-and-reuse) and [release architecture](ARCHITECTURE.md#static-releases). Establish the trusted approval boundary. Check provenance, attribution and permitted uses for each output. Hold uncleared material. Keep the journal, raw prose, personal data, test approvals and fixtures out of public artefacts.
+2. Build and validate versioned files independently of visits. Exercise manual approval, atomic replacement, rollback, partial coverage, withdrawals, failed refreshes and stale files with the prior compatible pair retained. Verify exact keys, area choices, deadlines and offline recalculation. Keep a repeatable manual path.
+3. Review each criterion, run [applicable checks and private replays](TESTING.md#running-the-checks), update the handover and commit milestones locally. Do not self-approve, push, deploy externally or schedule jobs. Exclude frontend work, settlement expansion and P11e performance or national acceptance.
 
 ## Private review
 
-[Managed decisions](review/README.md#managed-decisions) bind one field to an exact offer and archived citations. Free 4 keeps the hypothetical correction through harmless refreshes, flags contradictions and holds changed eligibility. Battery-only purchases remain comparable when export value is held. [Three regional previews](review/README.md#regional-findings) preserve two conditional timers and one physical limit. Earlier receipts survive withdrawal. The local release carries the five dated projections and seven postcode mappings. The journal remains separate. No live approvals.
+[Managed decisions](review/README.md#managed-decisions) bind one field to an exact offer and archived citations. Free 4 keeps the hypothetical correction through harmless refreshes, flags contradictions and holds changed eligibility. Battery-only purchases remain comparable when export value is held. [Three regional previews](review/README.md#regional-findings) preserve two conditional timers and one physical limit. Earlier receipts survive withdrawal. The original regression sample carries five dated projections and seven mappings. The journal remains separate. No live approvals.
 
 [Workload and timing](audit/p10.md) · All 90 SA source records matched after one Red Energy pagination retry. 88 still support a comparison. No measured operator time or national churn rate. Weekly and monthly human budgets are scenarios. Recheck workload at a price change before scheduling.
 
-Run [checks and replays](TESTING.md#running-the-checks). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both. The workload replay additionally needs `.enket/p10-workload/`. Keep all private.
+Run [checks and replays](TESTING.md#running-the-checks). Discovery needs `audit/raw/discovery/`, the SA study needs `.enket/p8a3/` and the historical join needs both. The workload replay additionally needs `.enket/p10-workload/`. The national replays also use `.enket/p11c/` for the 29 December pages, detail timestamps and manual documents. Keep all private.
 
 ## Current implementation
+
+The [national exercise](src/home/README.md#national-strategy-examples) uses `regional-5` with `strategies-1+timers-2+adelaide-39`. The 15-file in-memory build excludes SA. The [private join](audit/discovery/nationwide.mjs) adds exactly 90 SA records. New strategy reviews stop at 1 February 2027 UTC. Only the original five dated records use the [separate regional timer review](audit/discovery/regional.md). Keep the standing window [rollover](src/home/README.md#regulatory-rollover) independent of example dates. The 30 kWh successor remains fictional.
 
 The [portable exercise](src/home/README.md#static-regional-sample) covers seven postcode mappings with files for four networks. The local sample command writes three dated files. Adelaide is exercised in memory. The [five reviewed revisions](audit/discovery/regional.md) add dated decisions on Ausgrid, AusNet and Energex. Starting at 11 am instead of noon brings an extra 1.3 kWh inside the window for the battery-only example. With both systems, June grid refill varies from zero in Brisbane to about 9.14 kWh in Sydney and 10.32 kWh in Melbourne. These are illustrative city profiles. Check eligibility, actual solar and access.
 
@@ -30,7 +38,7 @@ Of the dated examples, 43 have indicative Saturday charging splits including 22 
 
 ## Open questions
 
-Keep the disputed Victorian market price and ENGIE extra hour unresolved. Recheck actual standing terms beyond June 2027. The [expiry rehearsal](audit/p11b.md#five-independent-clocks) supplies no current evidence. WA and NT remain gaps in the [original inventory](audit/discovery/national.md). Both are in scope for [manual supplementary review](ROADMAP.md#p11c-nationwide-tariff-coverage), including areas where comparing battery strategies is more useful than switching retailer. See the [limited WA and NT examples](audit/p11c.md#household-choices). No deployment or settlement expansion.
+Keep the disputed Victorian market price and ENGIE extra hour unresolved. Recheck actual standing terms beyond June 2027. The [expiry rehearsal](audit/p11b.md#five-independent-clocks) supplies no current evidence. WA and NT remain gaps in the [original inventory](audit/discovery/national.md). Recheck the [limited WA and NT examples](audit/p11c.md#household-choices) before reuse. Remote supply and the two mismatched Aurora details remain unsupported. No deployment or settlement expansion.
 
 [Flow sales](audit/sapn/study.md#flow-sale-reviews) retain five Type 0 exclusions and three historical market exposure vetoes. Check the Plus trial deadline, battery scheduling, any two-way network charge and 4Free credits. Happy Hour and Happy Hour EV are closed to new customers. Purchases remain unpriced.
 
@@ -46,6 +54,6 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Verification
 
-On the national implementation after `6fd5fed`, Node 26.15.1 check, coverage (1,387 tests, 99.00% lines, 97.13% branches), readability and 1,029 cases in each of eight host zones passed. The 119 inner results matched. Chromium worker parity, phone and desktop prototype journeys, correction and all private replays passed. The [national replay](audit/discovery/nationwide.mjs) opened 16 files with 109 records. No human approval or publication.
+[Checks at `842291f`](audit/p11c.md#acceptance) · Node 26.15.1 check, coverage (1,387 tests, 99.00% lines, 97.13% branches), readability and 1,029 cases in each of eight host zones passed. All 119 inner results matched. Repeated builds, Chromium worker parity, phone and desktop prototype journeys, correction and the private replays passed. No human approval or publication.
 
-> Finish Enket P11c acceptance. Read AGENTS.md and PROGRESS.md. Reconcile the five coverage measures with the replay, verify and commit the handover locally. Stop before P11d.
+> Complete Enket P11d. Read AGENTS.md and PROGRESS.md. Start from the local regional-5 release and rights review. Complete the manual static publication path through local acceptance, verify and commit each milestone locally. Follow the exclusions in Next steps and stop before P11e.
