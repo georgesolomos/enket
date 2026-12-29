@@ -4,7 +4,7 @@ import { refresh, load, verify } from './snapshot.ts'
 import { queue, task, proposal, check, approve } from './review.ts'
 import { decision, record, history } from './history.ts'
 import { managedBuild, managedRegion, receipt } from './managed.ts'
-import { put } from './store.ts'
+import { put, recoverWriter, retention } from './store.ts'
 import { httpReader } from './source.ts'
 import { inspectOffer, assessOffer } from '../interpret/inspect.ts'
 
@@ -79,10 +79,27 @@ async function managedCommand() {
   }
 }
 
-function main() {
+function archiveCommand() {
   switch (command) {
+    case 'recover-writer':
+      return recoverWriter(root)
+    case 'retention':
+      if (args.length && (args.length !== 1 || args[0] !== '--clean'))
+        throw Error('Expected retention [--clean]')
+      return retention(root, { clean: args[0] === '--clean' })
     case 'refresh':
       return refreshDirectory()
+    case 'verify':
+      return verify(root, args[0])
+    case 'snapshot':
+      return load(root, args[0])
+    default:
+      return managedCommand()
+  }
+}
+
+function main() {
+  switch (command) {
     case 'inspect': {
       const [endpoint, planId, profile] = args
       if (!endpoint || !planId || args.length > 3)
@@ -96,10 +113,6 @@ function main() {
     }
     case 'assess':
       return assessProfile()
-    case 'verify':
-      return verify(root, args[0])
-    case 'snapshot':
-      return load(root, args[0])
     case 'queue':
       return queue(root)
     case 'task':
@@ -113,7 +126,7 @@ function main() {
       return approve(root, input(), args[1]!)
     }
     default:
-      return managedCommand()
+      return archiveCommand()
   }
 }
 try {

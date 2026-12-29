@@ -1,17 +1,36 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, renameSync, rmdirSync, writeFileSync } from 'node:fs'
+import { hostname } from 'node:os'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmdirSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { join, dirname } from 'node:path'
 
 /** Identify exact bytes by their SHA-256 digest. Strings use UTF-8. */
 export const hash = (value: Buffer | string) => createHash('sha256').update(value).digest('hex')
 export { canonical } from '../canonical.ts'
 
-/** Rename a completed sibling file so readers cannot see partially written JSON. */
-export function atomic(path: string, value: unknown) {
+function replace(path: string, bytes: Buffer | string) {
   mkdirSync(dirname(path), { recursive: true })
   const temp = path + '.' + randomUUID()
-  writeFileSync(temp, JSON.stringify(value, null, 2) + '\n', { flag: 'wx' })
-  renameSync(temp, path)
+  try {
+    writeFileSync(temp, bytes, { flag: 'wx', mode: 0o600, flush: true })
+    renameSync(temp, path)
+  } finally {
+    if (existsSync(temp)) unlinkSync(temp)
+  }
+}
+
+/** Rename a completed sibling file so readers cannot see partially written JSON. */
+export function atomic(path: string, value: unknown) {
+  replace(path, JSON.stringify(value, null, 2) + '\n')
 }
 
 /**
@@ -21,12 +40,8 @@ export function atomic(path: string, value: unknown) {
 export function put(root: string, raw: Buffer) {
   const digest = hash(raw)
   const path = join(root, 'objects', digest)
-  if (!existsSync(path)) {
-    mkdirSync(dirname(path), { recursive: true })
-    const temp = path + '.' + randomUUID()
-    writeFileSync(temp, raw, { flag: 'wx' })
-    renameSync(temp, path)
-  } else read(root, digest)
+  if (!existsSync(path)) replace(path, raw)
+  else read(root, digest)
   return digest
 }
 
@@ -35,23 +50,92 @@ export function put(root: string, raw: Buffer) {
  * references before using them as filenames.
  */
 export function read(root: string, digest: string) {
-  if (!/^[a-f0-9]{64}$/.test(digest)) throw Error('Invalid object reference')
+  if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest))
+    throw Error('Invalid object reference')
   const raw = readFileSync(join(root, 'objects', digest))
   if (hash(raw) !== digest) throw Error('Corrupt object ' + digest)
   return raw
 }
 
-/**
- * Hold the archive’s writer lock until the operation settles. Fail immediately if another
- * writer holds it so updates cannot overwrite one another.
- */
+/** Hold a local writer lock through settlement. Never infer death from elapsed time. */
 export async function exclusive<T>(root: string, fn: () => Promise<T>) {
   mkdirSync(root, { recursive: true })
   const dir = join(root, 'writer.lock')
+  const owner = join(dir, randomUUID())
   mkdirSync(dir)
   try {
+    writeFileSync(owner, JSON.stringify({ host: hostname(), pid: process.pid }), {
+      flag: 'wx',
+      mode: 0o600,
+    })
     return await fn()
   } finally {
+    if (existsSync(owner)) unlinkSync(owner)
     rmdirSync(dir)
   }
+}
+
+const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/
+
+/** Remove only a dead local writer's unique marker. Unknown and foreign locks require inspection. */
+export function recoverWriter(root: string) {
+  const dir = join(root, 'writer.lock')
+  const files = readdirSync(dir)
+  const [token] = files
+  if (!token || files.length !== 1 || !uuid.test(token)) throw Error('Unknown writer lock')
+  const path = join(dir, token)
+  const { host, pid } = JSON.parse(readFileSync(path, 'utf8'))
+  if (host !== hostname() || !Number.isSafeInteger(pid) || pid <= 0)
+    throw Error('Unknown writer owner')
+  try {
+    process.kill(pid, 0)
+    throw Error('Writer still running')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error
+  }
+  // A racing recovery cannot unlink a subsequent writer's different token.
+  unlinkSync(path)
+  rmdirSync(dir)
+  return { recovered: pid }
+}
+
+/**
+ * Inventory retained objects and abandoned staging files. Only remove known temporary
+ * names at least seven days old on explicit request. Even unlinked digests may be
+ * private citations or receipts kept by a reviewer.
+ */
+export function retention(root: string, options: { clean?: boolean } = {}) {
+  return exclusive(root, async () => {
+    const report = { objects: 0, bytes: 0, abandoned: 0, removed: 0 }
+    const cutoff = Date.now() - 7 * 86400000
+    for (const subdir of ['', 'objects', 'approved']) {
+      const dir = join(root, subdir)
+      if (!existsSync(dir)) continue
+      for (const file of readdirSync(dir, { withFileTypes: true })) {
+        if (!file.isFile()) continue
+        const path = join(dir, file.name)
+        if (subdir === 'objects' && /^[a-f0-9]{64}$/.test(file.name)) {
+          report.objects++
+          report.bytes += statSync(path).size
+          continue
+        }
+        if (!staging(subdir, file.name) || statSync(path).mtimeMs > cutoff) continue
+        report.abandoned++
+        if (options.clean) {
+          unlinkSync(path)
+          report.removed++
+        }
+      }
+    }
+    return report
+  })
+}
+
+function staging(dir: string, name: string) {
+  const dot = name.lastIndexOf('.')
+  if (!uuid.test(name.slice(dot + 1))) return false
+  const target = name.slice(0, dot)
+  if (dir === 'objects') return /^[a-f0-9]{64}$/.test(target)
+  if (dir === 'approved') return /^[a-f0-9]{64}\.json$/.test(target)
+  return ['latest.json', 'decisions.json'].includes(target)
 }

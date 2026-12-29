@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import {
+  readFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs'
+import { join } from 'node:path'
+import { describe, it } from 'node:test'
+import { createTempDirectory } from '../../test/helpers/temp-directory.ts'
+import { atomic, exclusive, put, read, recoverWriter, retention } from './store.ts'
+
+describe('interrupted local writers', () => {
+  it('refuses a live or unidentified writer', async (t) => {
+    const root = createTempDirectory(t)
+    await exclusive(root, async () => {
+      assert.throws(() => recoverWriter(root), /still running/)
+      await assert.rejects(retention(root, { clean: true }), /EEXIST/)
+    })
+    mkdirSync(join(root, 'writer.lock'))
+    assert.throws(() => recoverWriter(root), /Unknown writer lock/)
+  })
+  it('allows another writer after a killed process without publishing its staged pointer', async (t) => {
+    const root = createTempDirectory(t)
+    const path = join(root, 'latest.json')
+    atomic(path, { snapshot: 'previous' })
+    const child = spawnSync(process.execPath, [
+      '--input-type=module',
+      '-e',
+      `
+      import {exclusive,put} from '${new URL('./store.ts', import.meta.url).href}'
+      import {writeFileSync} from 'node:fs'
+      await exclusive(process.argv[1],async()=>{
+        put(process.argv[1],Buffer.from('unpublished'))
+        writeFileSync(process.argv[1]+'/latest.json.'+crypto.randomUUID(),'{')
+        process.exit(45)
+      })
+    `,
+      root,
+    ])
+    assert.equal(child.status, 45, child.stderr.toString())
+    await assert.rejects(
+      exclusive(root, async () => {}),
+      /EEXIST/,
+    )
+    assert.deepEqual(recoverWriter(root), { recovered: child.pid })
+    assert.equal((await retention(root)).objects, 1)
+    assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')), { snapshot: 'previous' })
+    await exclusive(root, async () => atomic(path, { snapshot: 'next' }))
+    assert.deepEqual(JSON.parse(readFileSync(path, 'utf8')), { snapshot: 'next' })
+  })
+  it('cleans staging on a failed rename', (t) => {
+    const root = createTempDirectory(t)
+    const path = join(root, 'latest.json')
+    mkdirSync(path)
+    assert.throws(() => atomic(path, {}))
+    assert.deepEqual(readdirSync(root), ['latest.json'])
+  })
+})
+
+it('retains all evidence and only cleans week-old staging on request', async (t) => {
+  const root = createTempDirectory(t)
+  const evidence = Buffer.from('receipt')
+  const id = put(root, evidence)
+  const object = join(root, 'objects', id)
+  const old = [object + '.' + randomUUID(), join(root, 'latest.json.' + randomUUID())]
+  const unrelated = join(root, 'notes.' + randomUUID())
+  const recent = join(root, 'decisions.json.' + randomUUID())
+  const then = Date.parse('2026-12-01T00:00:00Z')
+  for (const name of [...old, unrelated, recent]) writeFileSync(name, 'partial')
+  for (const name of [...old, object, unrelated]) utimesSync(name, then / 1000, then / 1000)
+  utimesSync(recent, then / 1000 + 1, then / 1000 + 1)
+  t.mock.timers.enable({ apis: ['Date'], now: then + 7 * 86400000 - 1 })
+  assert.equal((await retention(root)).abandoned, 0)
+  t.mock.timers.setTime(then + 7 * 86400000)
+  const report = await retention(root)
+  assert.deepEqual(report, { objects: 1, bytes: 7, abandoned: 2, removed: 0 })
+  assert.deepEqual(await retention(root, { clean: true }), { ...report, removed: 2 })
+  assert.deepEqual(read(root, id), evidence)
+  assert.ok(existsSync(unrelated) && existsSync(recent))
+  assert.equal((await retention(root)).abandoned, 0)
+})

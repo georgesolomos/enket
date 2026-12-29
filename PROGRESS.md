@@ -1,6 +1,8 @@
 # Enket checkpoint · 29 December 2026
 
-**P11b in progress from `d1b0eb7`.** The [collector](review/README.md#cache-and-replay) now rejects partial responses, malformed import blocks and unsafe listings. Bounded retries retain a saved plan and the original age on failure. [Synthetic tests](test/integration/ingest/snapshot.test.ts) cover exhausted retries, rejected evidence and a complete smaller-page recovery. The 119 inner results started at `138071ba322423a97a7f20ff41415b37e79ec58a05dcbf36dcb039d070eb4f5a`. Node 26 check, coverage (1,332 tests) and readability passed for this milestone. No live requests.
+**P11b in progress from `d1b0eb7`.** At `066b995` the [collector](review/README.md#cache-and-replay) now rejects partial responses, malformed import blocks and unsafe listings. Bounded retries retain a saved plan and the original age on failure. [Synthetic tests](test/integration/ingest/snapshot.test.ts) cover exhausted retries, rejected evidence and a complete smaller-page recovery. The 119 inner results started at `138071ba322423a97a7f20ff41415b37e79ec58a05dcbf36dcb039d070eb4f5a`. Node 26 check, coverage (1,332 tests) and readability passed for this milestone. No live requests.
+
+[Archive recovery](review/README.md#interrupted-writers) now protects the previous pointer through a process exit. A live or unknown writer stays locked. Cleanup keeps every digest, including unlinked receipts. Node 26 check and coverage passed after `066b995`. The [store tests](src/ingest/store.test.ts) use temporary archives only.
 
 **P11a complete locally at `1b51f21`.** The [acceptance review](audit/p11a.md#acceptance-at-1b51f21) covers each criterion. A 5000 household can compare familiar reviewed revisions without rebuilding the [regional worker](src/home/regions.ts). A synthetic 20¢ daily supply cut saved $80.30 over the year and changed the annual pick. The summer crossover moved from 10.29 to 11.71 kWh. No real prices changed. The [existing household example](test/plan-comparison.md#p9-household-api-mapping) still has a $1.89 gap. Eligibility, export permission and actual flows remain uncertain. Keep [visual plan understanding](DECISIONS.md#first-comparison) and the [two $50 rules](DECISIONS.md#approximate-yearly-costs) for P12a.
 
@@ -8,7 +10,6 @@
 
 **Complete [P11b · Reliable collection and refresh](ROADMAP.md#p11b-reliable-collection-and-refresh) through acceptance.** Can a household still identify its saved plan, see the age of the evidence and tell which benefits remain valid when a refresh fails?
 
-1. Harden interrupted writes, stale lock recovery and retention in [store.ts](src/ingest/store.ts).
 2. Detect stale retailers even without a reported error and preserve source ages in queue, inspection and release paths.
 3. **Rehearse the manual workflow.** Repeat collection, change detection and review queue processing with controlled inputs. Demonstrate recovery, genuine withdrawal and the effect on exact household references.
 4. **Verify validity offline.** Exercise [independent expiry](ARCHITECTURE.md#freshness-and-expiry) during failed refreshes and between monthly updates. Rehearse the June–July 2027 rollover with and without a reviewed successor. Keep historical examples available and withhold unsupported current benefits.
@@ -62,4 +63,4 @@ Node 26.15.1 passed check, coverage (1,324 tests, 99.00% lines, 97.33% branches)
 
 All [private replay commands](TESTING.md#private-replays) passed, including discovery, managed previews, SA study, historical join and workload. An additional in-memory comparison matched four visits across 92 original projections. The earlier [live workload](audit/p10.md) remains historical. The [terms](src/home/terms.test.ts) and [daily evidence](src/home/adelaide.test.ts) have focused tests. Assembly, comparison wiring and retaining the last good file are integration cases because they depend on the builder, loader and caller working together.
 
-> Complete Enket P11b. Read AGENTS.md and PROGRESS.md. Start with interrupted writers and retention, then work autonomously through all remaining milestones and the final acceptance review. Verify and commit each milestone locally. Follow the exclusions in Next steps and stop before P11c.
+> Complete Enket P11b. Read AGENTS.md and PROGRESS.md. Start with stale retailer detection, then work autonomously through all remaining milestones and the final acceptance review. Verify and commit each milestone locally. Follow the exclusions in Next steps and stop before P11c.
