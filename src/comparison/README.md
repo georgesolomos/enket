@@ -77,3 +77,11 @@ A two-day Adelaide winter trace beginning at 14:30 UTC starts at local midnight 
 Use [cachedCandidate](../interpret/inspect.ts) in Node with the collector root, endpoint and opaque plan ID. Pass the returned object to `compareScenario`. Cached candidates carry the snapshot, detail digest, retrieval instant, review ID, review state at read time and any active expiry. They only supply evidence. An approved human or AI-assisted interpretation cannot authorise a tariff.
 
 The [projection](evidence.ts) excludes raw details, display and contract prose, private eligibility explanations and review findings. The result still describes a household's choices and is private. The [report reader](../report/files.ts) accepts a versioned envelope and requires independent candidates for replay. [Portable tests](../../test/integration/comparison/scenario.test.ts) cover mixed outcomes and clock boundaries. [Cached evidence tests](../../test/integration/ingest/cached.test.ts) verify that approval grants no permission. [Offline replay](../../audit/readiness.mjs) checks evidence retention on the discovery archive.
+
+## Detailed benchmark limits
+
+At 20:00, use the [whole Wh](../dispatch/storage.ts) from the interval ending at the checkpoint. The fractional display can lose precision. Starting at 16,384 Wh and adding 1 Wh at 0.999999999999 efficiency leaves 14,384 whole Wh above a 2,000 Wh reserve. The exact balance misses a 16,385 Wh terminal minimum. With a 25¢/kWh terminal value, the displayed credit is $0.00025. [The comparison test](../../test/integration/comparison/scenario.test.ts) checks the separate decisions.
+
+A late gap or overlap invalidates the affected direction throughout the range. Only a confirmed schedule with no free minutes establishes zero direct saving. Complete days follow changes of civil date, including skipped and repeated midnight. A declared empty metering list still leaves the total unresolved without evidence of applicability.
+
+Match the exact period, rate revision, eligibility, physical flows and opening and closing charge before using a run for validation. The [v1 scenario difference](scenarios.ts) subtracts rounded amounts for display. Neither it nor the rounded bill can establish either [yearly threshold](../../DECISIONS.md#approximate-yearly-costs).

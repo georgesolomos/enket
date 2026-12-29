@@ -67,7 +67,11 @@ export function* clockSpans(start: number, end: number, clock: 'AEST' | 'LOCAL',
         else stop = mid
       }
     }
+    // Midnight can be skipped or repeated. Only a change of date resets a day.
+    const day = Math.floor(local / 1440)
     yield {
+      startsDay: Math.floor((cursor - 1 + offsetAt(cursor - 1)) / 1440) !== day,
+      endsDay: Math.floor((stop + offsetAt(stop)) / 1440) !== day,
       date: iso(local).slice(0, 10),
       previousDate: iso(local - 1440).slice(0, 10),
       offset,

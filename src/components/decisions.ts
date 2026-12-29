@@ -109,10 +109,12 @@ export type Archive = { listing: Listing & { endpoint: string }; raw: Buffer; ar
 export function archiveContext(archive: Archive, at: string) {
   const { listing, raw, archiveDate } = archive
   const { endpoint, planId, lastUpdated } = listing
-  const age = Date.parse(instant.parse(at)) - Date.parse(z.iso.date().parse(archiveDate))
+  const validInstant = instant.safeParse(at).success
+  const age = Date.parse(at) - Date.parse(z.iso.date().parse(archiveDate))
   return {
     source: { endpoint, planId, lastUpdated, sha256: hash(raw) },
-    stale: age < 0 || age >= ageLimit,
+    validInstant,
+    stale: !validInstant || age < 0 || age >= ageLimit,
   }
 }
 
@@ -157,6 +159,11 @@ export function verifyRecords<
   context: Context,
 ) {
   const { mode, read } = context
+  if (
+    ![context.at, context.start, context.end].every((t) => instant.safeParse(t).success) ||
+    Date.parse(context.start) >= Date.parse(context.end)
+  )
+    return 'invalid-instant'
   const now = Date.parse(context.at)
   const ids = records.map((r) => r.decision.id)
   if (new Set(ids).size !== ids.length) return 'conflict'

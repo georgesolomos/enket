@@ -38,14 +38,16 @@ const household = profile.strict().extend({
 })
 const reference = z.strictObject({ offerIndex: count, policyIndex: count })
 const fileScenario = scenario.safeExtend({
+  provenance: scenario.shape.provenance.max(1024),
   label: scenario.shape.label.max(1024),
   id: scenario.shape.id.max(1024),
 })
+const fileDay = dayInput.extend({ label: dayInput.shape.label.max(1024) })
 const study = z.strictObject({
   at: instant,
   profile: household,
   cases: z
-    .array(z.strictObject({ scenario: fileScenario, day: dayInput.optional() }))
+    .array(z.strictObject({ scenario: fileScenario, day: fileDay.optional() }))
     .min(1)
     .max(limits.cases),
   policies: z.array(policy).min(1).max(limits.policies),
@@ -63,7 +65,7 @@ const context = z.strictObject({
   initialBatteryWh: count,
   terminalMinimumWh: count,
   terminalValueAUDPerKWh: amount.nullable(),
-  day: dayInput.nullable(),
+  day: fileDay.nullable(),
 })
 const row = z.strictObject({
   evidence,
@@ -120,7 +122,12 @@ function checkCollections(value: unknown, depth = 0, key = '') {
       for (const item of value) checkCollections(item, depth + 1)
     }
   } else if (value && typeof value === 'object') {
-    for (const [name, item] of Object.entries(value)) checkCollections(item, depth + 1, name)
+    let count = 0
+    for (const name in value) {
+      if (!Object.hasOwn(value, name)) continue
+      if (++count > 4096) throw Error('Collection too large')
+      checkCollections((value as Record<string, unknown>)[name], depth + 1, name)
+    }
   }
 }
 function read(json: string, max: number): unknown {

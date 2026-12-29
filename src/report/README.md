@@ -41,3 +41,5 @@ npm run test:browser
 ```
 
 esbuild bundles the pure engine in memory. Playwright runs a dedicated Web Worker in headless Chromium. The worker test uses only synthetic and reduced portable inputs. The test compares JSON and CSV byte for byte, checks replay, and independently asserts 20:00 local on both Adelaide DST transitions and rounding of ±0.5 cent to ±1 cent. The ordinary Node test suite needs no browser.
+
+V1 accepts up to 4,096 keys per object and 1,024 characters for scenario provenance and day labels, including the repeated day in the result. These limits also apply to earlier files. Keep the originals if a file exceeds the new bounds. [File tests](files.test.ts) start with an exported study and change one boundary at a time.

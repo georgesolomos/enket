@@ -35,23 +35,36 @@ type Mode = {
   sellWh: number
 }
 
+function checkInterval(load: number, solar: number, mode: Mode) {
+  if (mode.target !== null && mode.keep !== null) throw Error('Conflicting charge and sale targets')
+  if (!Number.isSafeInteger(load) || !Number.isSafeInteger(solar) || load < 0 || solar < 0)
+    throw Error('Invalid plant flow')
+  for (const limit of [mode.cheapWh, mode.priorityWh, mode.sellWh]) {
+    if (limit !== Infinity && (!Number.isSafeInteger(limit) || limit < 0))
+      throw Error('Invalid interval allowance')
+  }
+}
+
 /**
  * Create fresh battery state for one validated scenario. Each step consumes
  * whole Wh and shares site limits across solar and storage. Call finish after
- * the last interval to check the terminal minimum.
+ * the last interval to check the terminal minimum. Require known import and
+ * inverter limits. An absent export limit permits no sales.
  */
 export function createPlant(home: Profile, scenario: Scenario) {
   const { site, battery } = home
   const { intervalMinutes: minutes, initialBatteryWh } = scenario
   const energy = (watts: number) => durationWh(watts, minutes)
-  const inverter = energy(site.totalInverterW!)
-  const importLimit = energy(site.importLimitW!)
+  if (site.totalInverterW == null || site.importLimitW == null) throw Error('Missing site limit')
+  const inverter = energy(site.totalInverterW)
+  const importLimit = energy(site.importLimitW)
   const exportLimit = energy(site.exportLimitW ?? 0)
   const charger = energy(battery?.maxChargeW ?? 0)
   const discharger = energy(battery?.maxDischargeW ?? 0)
   const store = storage(battery, initialBatteryWh)
 
   function step(load: number, solar: number, mode: Mode) {
+    checkInterval(load, solar, mode)
     const pv = Math.min(inverter, solar)
     const solarToLoad = Math.min(load, pv)
     const demand = load - solarToLoad
@@ -127,6 +140,7 @@ export function createPlant(home: Profile, scenario: Scenario) {
         batteryToGrid,
         curtailedWh,
         batteryWh,
+        wholeBatteryWh: store.wholeWh(),
       },
     }
   }

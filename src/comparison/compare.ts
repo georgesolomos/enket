@@ -49,8 +49,8 @@ function firstDay(range: BillingRange, clock: string | null) {
   const start = Date.parse(range.start) / minuteMs
   const end = Date.parse(range.end) / minuteMs
   for (const span of clockSpans(start, end, clock, range.timeZone)) {
-    if (span.midnight + span.startMinute === start && span.startMinute !== 0) return null
-    if (span.endMinute === 1440) return { ...range, end: iso(span.midnight + 1440) }
+    if (span.midnight + span.startMinute === start && !span.startsDay) return null
+    if (span.endsDay) return { ...range, end: iso(span.midnight + span.endMinute) }
   }
   return null
 }
@@ -61,7 +61,7 @@ export const eveningLocalTime = `${eveningHour}:00` as const
 // Use the household clock even on a fixed-AEST tariff. A checkpoint
 // inside an interval cannot be inferred from its closing state.
 function evening(
-  intervals: { batteryWh: number }[],
+  intervals: { wholeBatteryWh: number }[],
   home: Profile,
   trace: Scenario,
   range: BillingRange,
@@ -76,11 +76,12 @@ function evening(
     const at = span.midnight + minute
     const i = (at - start) / trace.intervalMinutes
     let stored = null
-    if (Number.isInteger(i)) stored = i === 0 ? trace.initialBatteryWh : intervals[i - 1]!.batteryWh
+    if (Number.isInteger(i))
+      stored = i === 0 ? trace.initialBatteryWh : intervals[i - 1]!.wholeBatteryWh
     samples.push({
       date: span.date,
       at: iso(at),
-      aboveReserveWh: stored === null ? null : Math.floor(stored - home.battery.reserveWh),
+      aboveReserveWh: stored === null ? null : stored - home.battery.reserveWh,
     })
   }
   return { localTime: eveningLocalTime, reserveWh: home.battery.reserveWh, samples }

@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { meterTrace, settle } from '../billing/bill.ts'
 import { minuteMs } from '../billing/clock.ts'
 import { displayAUD } from '../billing/money.ts'
-import { compileSchedule } from '../billing/schedule.ts'
+import { billingRange, compileSchedule } from '../billing/schedule.ts'
 import { assessEligibility } from '../eligibility.ts'
 import { detail, parseDetail, type Listing } from '../ingest/source.ts'
 import { load, verify } from '../ingest/snapshot.ts'
@@ -197,6 +197,8 @@ function evaluate(
   if (!registered.success) return stop('missing-or-invalid-register')
   if (!answers.success) return stop('unconfirmed-services')
   if (assessEligibility(offer, home, at).plan.status !== 'eligible') return stop('eligibility')
+  if (!billingRange.safeParse({ start, end, timeZone: home.site.timeZone }).success)
+    return stop('incomplete-trace')
   const hold = traceHold(data, trace, start, end)
   if (hold) return stop(hold)
 
@@ -246,17 +248,9 @@ export function rehearseFlat(
 ) {
   const { listing, raw } = source
   const context = archiveContext(source, at)
-  return evaluate(
-    'test',
-    context.source,
-    raw,
-    listing,
-    at,
-    input,
-    records,
-    readEvidence,
-    context.stale ? 'stale-archive' : null,
-  )
+  let hold = context.stale ? 'stale-archive' : null
+  if (!context.validInstant) hold = 'invalid-instant'
+  return evaluate('test', context.source, raw, listing, at, input, records, readEvidence, hold)
 }
 
 /**
@@ -280,7 +274,15 @@ export async function checkCachedFlat(
   const raw = read(root, sha256)
   const listing = detail.parse(JSON.parse(raw.toString()).data)
   const path = join(root, 'components', sha256 + '.json')
-  const records = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : null
+  let records: unknown = null
+  if (existsSync(path)) {
+    const bytes = readFileSync(path)
+    try {
+      records = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
+    } catch {
+      /* An unreadable decision grants no authority. */
+    }
+  }
   const now = Date.now()
   const stale =
     retailer.error !== null ||

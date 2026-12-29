@@ -4,7 +4,7 @@ import { ratio } from '../opportunities/bounds.ts'
 /**
  * Track whole AC Wh using an internal scale that preserves both efficiency ratios.
  * Rounding the stored balance after each interval would accumulate error. Discard the
- * simulation if a step violates a storage invariant.
+ * display fraction for whole-Wh decisions. Invalid flows leave state unchanged.
  */
 export function storage(battery: Profile['battery'], initialWh: number) {
   const charge = ratio(battery?.chargeEfficiency ?? 1)
@@ -18,27 +18,39 @@ export function storage(battery: Profile['battery'], initialWh: number) {
   let current = initial
   let minimum = initial
 
+  function safeFlow(value: bigint) {
+    return value > BigInt(Number.MAX_SAFE_INTEGER) ? Number.MAX_SAFE_INTEGER : Number(value)
+  }
   function wh(units: bigint) {
     // Display values only. A very small efficiency may give an enormous scale.
-    return Number(units / scale) + Number(((units % scale) * 10n ** 12n) / scale) / 1e12
+    const whole = Number(units / scale)
+    const value = whole + Number(((units % scale) * 10n ** 12n) / scale) / 1e12
+    // Float addition can round a fraction across the next Wh boundary.
+    return value < whole + 1 ? value : Math.max(whole, value - value * Number.EPSILON)
   }
   return {
+    wholeWh: () => Number(current / scale),
     room(target = capacity) {
       const left = BigInt(target) * scale - current
-      return left > 0n ? Number(left / up) : 0
+      return left > 0n ? safeFlow(left / up) : 0
     },
     available(keep = reserve) {
       const usable = current - BigInt(Math.max(keep, reserve)) * scale
-      return usable > 0n ? Number(usable / down) : 0
+      return usable > 0n ? safeFlow(usable / down) : 0
     },
     step(input: number, output: number) {
-      current += BigInt(input) * up - BigInt(output) * down
       if (
-        current < BigInt(reserve) * scale ||
-        current > BigInt(capacity) * scale ||
+        !Number.isSafeInteger(input) ||
+        !Number.isSafeInteger(output) ||
+        input < 0 ||
+        output < 0 ||
         (input && output)
       )
+        throw Error('Battery state invariant failed: invalid flows')
+      const next = current + BigInt(input) * up - BigInt(output) * down
+      if (next < BigInt(reserve) * scale || next > BigInt(capacity) * scale)
         throw Error('Battery state invariant failed')
+      current = next
       if (current < minimum) minimum = current
       return wh(current)
     },

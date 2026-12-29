@@ -320,3 +320,14 @@ describe('Permissions and physical limits', () => {
     assert.equal(sell!.status, 'held')
   })
 })
+
+it('excludes a benefit at its exact path and below it', () => {
+  for (const exact of [true, false]) {
+    const { candidate, study } = fixture()
+    const benefit = candidate.offer.benefits[0]!
+    benefit.payerType = 'GOVERNMENT'
+    if (exact) benefit.path = study.questions[1]!.path
+    const sell = compareWindows(createWindowInput(), [candidate], [study]).rows[0]!.windows[1]!
+    assert.equal(sell.reason, 'Benefit excluded')
+  }
+})

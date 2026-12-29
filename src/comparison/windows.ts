@@ -104,7 +104,7 @@ function assess(
     screen.benefits.some(
       (b) =>
         b.status === 'ineligible' &&
-        [question.path, source.tail?.path].some((p) => p?.startsWith(b.path + '/')),
+        [question.path, source.tail?.path].some((p) => p === b.path || p?.startsWith(b.path + '/')),
     )
   )
     return held('Benefit excluded')

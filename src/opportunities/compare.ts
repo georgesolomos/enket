@@ -28,7 +28,7 @@ function windowSaving(
   windowPrice: Demand['alternativeWindowAUDPerKWh'],
 ) {
   // Keep W × minutes here. Direct household consumption may span a fraction of a Wh.
-  if (windowPrice === 'exclude') return 0n
+  if (minutes === 0 || windowPrice === 'exclude') return 0n
   const { houseImportW } = result.day.charge
   const { dailyWh } = result.terms.charge
   if (houseImportW === null || dailyWh === null)

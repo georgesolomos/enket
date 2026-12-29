@@ -51,11 +51,15 @@ type Context = Omit<Comparison, 'at' | 'rows' | 'policy'>
 export function incompatibleInputs(cases: Context[]) {
   const first = cases[0]!
   const duration = (c: Context) => Date.parse(c.range.end) - Date.parse(c.range.start)
-  const value = (c: Context) =>
-    c.terminalValueAUDPerKWh === null ? null : priceUnits(c.terminalValueAUDPerKWh)
+  const prices = cases.map(({ terminalValueAUDPerKWh: price }) => {
+    if (price === null) return null
+    const units = priceUnits(price)
+    if (units === null) throw Error('Unsupported terminal price precision')
+    return units
+  })
   const changes = []
   if (cases.some((c) => duration(c) !== duration(first))) changes.push('duration')
-  if (cases.some((c) => value(c) !== value(first))) changes.push('terminalValueAUDPerKWh')
+  if (prices.some((p) => p !== prices[0])) changes.push('terminalValueAUDPerKWh')
   for (const key of ['intervalMinutes', 'initialBatteryWh', 'terminalMinimumWh'] as const) {
     if (cases.some((c) => c[key] !== first[key])) changes.push(key)
   }

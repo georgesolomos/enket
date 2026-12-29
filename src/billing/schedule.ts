@@ -107,7 +107,12 @@ function rates(
     for (const w of band.windows) {
       const start = minute(w.startTime)
       const end = minute(w.endTime) + (convention === 'inclusive' ? 1 : 0)
-      if (!convention || start >= 1440 || end > 1440 || start === end) {
+      if (
+        !convention ||
+        start >= 1440 ||
+        end > 1440 ||
+        (start === end && convention === 'exclusive')
+      ) {
         block(side, path, 'Confirm the end-minute convention or ambiguous window')
         continue
       }
@@ -270,8 +275,11 @@ export function compileSchedule(offer: NormalisedOffer, range: BillingRange, inp
     exports: !disabled && !blocked('exports'),
     supply: !blocked('supply'),
   }
+  let complete = true
   for (const span of clockSpans(first / minuteMs, last / minuteMs, clock, timeZone)) {
     const { date, previousDate, startMinute, endMinute, midnight, offset } = span
+    if (midnight + startMinute === first / minuteMs && !span.startsDay) complete = false
+    if (midnight + endMinute === last / minuteMs && !span.endsDay) complete = false
     const today = civilDay(date)
     if (days.at(-1)?.date !== date)
       days.push(
@@ -292,8 +300,9 @@ export function compileSchedule(offer: NormalisedOffer, range: BillingRange, inp
       if (!canPrice[side]) return null
       const match = rateAtMinute(daily[side], minute)
       if (match.status !== 'priced') {
-        if (!blocked(side))
-          block(side, plan[side].source, match.status + ' rate at ' + iso(midnight + minute))
+        canPrice[side] = false
+        for (const previous of segments) previous[side] = null
+        block(side, plan[side].source, match.status + ' rate at ' + iso(midnight + minute))
         return null
       }
       return { path: match.rate.path, unitPrice: match.rate.unitPrice }
@@ -313,7 +322,7 @@ export function compileSchedule(offer: NormalisedOffer, range: BillingRange, inp
       })
     }
   }
-  if (segments[0]!.startMinute !== 0 || segments.at(-1)!.endMinute !== 1440)
+  if (!complete)
     block(
       'supply',
       '/electricityContract/tariffPeriod',

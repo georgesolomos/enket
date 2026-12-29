@@ -110,11 +110,7 @@ export function assessDay(
   const schedule = compileSchedule(offer, range, terms.billing)
   const blockers = schedule.blockers
   if (!schedule.segments.length) return { ...context, blockers, alternatives: null }
-  if (
-    schedule.days.length !== 1 ||
-    schedule.segments[0]!.startMinute !== 0 ||
-    schedule.segments.at(-1)!.endMinute !== 1440
-  )
+  if (schedule.days.length !== 1 || blockers.some((b) => b.code === 'partial-contract-day'))
     throw Error('Provide exactly one complete contract day')
   checkDayInputs(home, day)
   const { battery, site } = home
@@ -126,9 +122,11 @@ export function assessDay(
     return issues.length ? unresolved(...issues.map((b) => b.reason)) : null
   }
   function charging() {
-    const stop = permission(home, 'gridCharging', terms.charge) ?? hold('imports')
+    const stop = hold('imports')
     if (stop) return stop
     if (!free.minutes) return unavailable('No free imports on this date')
+    const denied = permission(home, 'gridCharging', terms.charge)
+    if (denied) return denied
     const bound = chargeBound(site, battery!, day.charge, terms.charge.dailyWh, free.minutes)
     if (bound.status === 'bounded' && screen.dispatchHold)
       return physicalOnly(bound, screen.dispatchHold)

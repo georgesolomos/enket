@@ -74,8 +74,8 @@ export function timingFor(
     minutes: end - start,
     localStart: localTime(start, zone),
     localEnd: localTime(end, zone),
-    dayStart: iso(spans[0]!.midnight),
-    nextDayStart: iso(spans.at(-1)!.midnight + 1440),
+    dayStart: iso(spans[0]!.midnight + spans[0]!.startMinute),
+    nextDayStart: iso(spans.at(-1)!.midnight + spans.at(-1)!.endMinute),
   }
 }
 

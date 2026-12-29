@@ -33,3 +33,11 @@ describe('Supply evidence and additional metering charges', () => {
     )
   })
 })
+
+it('keeps a declared but empty metering list unresolved pending evidence', () => {
+  const d = fixedDetail()
+  d['meteringCharges'] = []
+  assert.ok(
+    normalise(d).blockers.some((b) => b.path === '/meteringCharges' && b.affects === 'total'),
+  )
+})

@@ -2,6 +2,7 @@ import { describe, it, type TestContext } from 'node:test'
 import type { RequestSpec } from '../../../src/ingest/source.ts'
 import assert from 'node:assert/strict'
 import { createTempDirectory } from '../../helpers/temp-directory.ts'
+import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { at } from '../../../audit/sapn/pilot.ts'
 import { example } from '../../../examples/opportunities.ts'
@@ -295,6 +296,14 @@ describe('live flat component checks', () => {
     }
   }
 
+  it('holds a corrupt register without changing the archive', async (t) => {
+    const { options, check, save } = await createArchive(t)
+    save()
+    writeFileSync(join(options.root, 'components', hash(raw) + '.json'), '{')
+    const result = await check()
+    withheld(result)
+    assert.equal(result.supply.reason, 'missing-or-invalid-register')
+  })
   it('rejects a missing register, test decisions and a register supplied by the household', async (t) => {
     const { options, input, register, check, save } = await createArchive(t)
     withheld(await check())
@@ -368,4 +377,16 @@ describe('live flat component checks', () => {
 
     assert.equal((await check()).supply.reason, 'stale-capture')
   })
+})
+
+it('holds sub-minute traces and invalid decision instants', () => {
+  const { input, source, register, run } = fixture()
+  for (const key of ['start', 'end'] as const)
+    input[key] = new Date(Date.parse(input[key]) + 1000).toISOString()
+  const r = run()
+  withheld(r)
+  assert.equal(r.imports.reason, 'incomplete-trace')
+  const invalid = rehearseFlat(source, 'invalid', request, register, () => reference)
+  withheld(invalid)
+  assert.equal(invalid.supply.reason, 'invalid-instant')
 })

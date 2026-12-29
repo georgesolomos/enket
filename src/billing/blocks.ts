@@ -75,10 +75,7 @@ function calendar(range: BillingRange, clock: BlockTerms['clock'], intervalMinut
     const offset = span.midnight - start
     const from = offset + span.startMinute
     const to = offset + span.endMinute
-    if (
-      (from === 0 && span.startMinute !== 0) ||
-      (to === minutes.length && span.endMinute !== 1440)
-    )
+    if ((from === 0 && !span.startsDay) || (to === minutes.length && !span.endsDay))
       return 'Daily blocks require complete contract days'
     for (let i = from; i < to; i++) minutes[i] = i - offset
     const previous = days.at(-1)

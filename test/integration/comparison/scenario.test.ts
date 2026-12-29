@@ -363,3 +363,28 @@ describe('Winter policy reversal', () => {
     })
   }
 })
+
+it('reports whole Wh at 20:00 without rounding up a fractional charge', () => {
+  const { input, household } = createLegacyStudy()
+  Object.assign(household.battery, {
+    usableWh: 32000,
+    chargeEfficiency: 0.999999999999,
+    dischargeEfficiency: 1,
+  })
+  const trace = input.scenario
+  trace.initialBatteryWh = 16384
+  trace.loadWh = Array<number>(24).fill(0)
+  trace.solarWh = Array<number>(24).fill(0)
+  trace.solarWh[18] = 1
+  const run = () =>
+    compareScenario({ ...input, profile: household, policy: { kind: 'self-consumption' } }, [
+      candidate(flat),
+    ]).rows[0]!.result
+  const result = run()
+  assert.equal(result.status, 'modelled')
+  assert.equal(result.evening?.samples[0]?.aboveReserveWh, 14384)
+  assert.equal(result.importedWh + result.exportedWh, 0)
+  assert.equal(result.terminalAdjustmentAUD, '-0.00025')
+  trace.terminalMinimumWh = 16385
+  assert.equal(run().status, 'infeasible')
+})

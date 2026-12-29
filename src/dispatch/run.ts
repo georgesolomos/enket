@@ -224,7 +224,10 @@ export function terminalComparison(
   net: bigint,
   denominator: bigint,
 ) {
-  const adjustment = -finish.delta * priceUnits(trace.terminalValueAUDPerKWh ?? '0')!
+  const price = priceUnits(trace.terminalValueAUDPerKWh ?? '0')
+  if (price === null) throw Error('Unsupported terminal price precision')
+  if (finish.delta !== 0n && !trace.terminalValueAUDPerKWh) throw Error('Missing terminal price')
+  const adjustment = -finish.delta * price
   const divisor = finish.scale * 1000n * scale
   return {
     terminalValueAUDPerKWh: trace.terminalValueAUDPerKWh ?? null,
