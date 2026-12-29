@@ -24,7 +24,12 @@ type Candidate = {
 type Policy<T extends Candidate> = {
   requireReview: (id: string) => void
   validateCandidate: (store: string, id: string) => Promise<T>
-  checkTransition?: (site: string, current: string | null, candidate: T) => Promise<void>
+  checkTransition?: (
+    site: string,
+    current: string | null,
+    candidate: T,
+    action: Decision['action'],
+  ) => Promise<void>
   checkEvidence?: (candidate: T) => void
 }
 
@@ -127,8 +132,8 @@ export function publisher<T extends Candidate>({
       checkTime(approved, candidate)
       checkEvidence?.(candidate)
       checkRights(authority, approved.rights, outputs)
+      await checkTransition?.(site, next.previous, candidate, action)
       if (action === 'publish') {
-        await checkTransition?.(site, next.previous, candidate)
         for (const digest of outputs) put(site, read(root, digest))
         await validateCandidate(site, id)
       }

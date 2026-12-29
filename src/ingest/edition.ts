@@ -41,11 +41,17 @@ export async function stageEdition(root: string, value: unknown) {
 function history(p: Projection) {
   return p.notices.map((n) => ({ ...n, distributor: p.distributor }))
 }
-function checkHistory(previous: Edition, next: Edition) {
+/** A signed rollback may reverse a replacement, but cannot restore a confirmed withdrawal. */
+export function preserveNotices(previous: Edition, next: Edition, action: 'publish' | 'rollback') {
   const notices = new Map(next.networks.flatMap(history).map((n) => [n.key, n]))
   for (const n of previous.networks.flatMap(history)) {
+    if (action === 'rollback' && n.reason === 'replaced') continue
     if (canonical(notices.get(n.key)) !== canonical(n)) throw Error('Lost removal notice')
   }
+  return notices
+}
+function checkHistory(previous: Edition, next: Edition) {
+  const notices = preserveNotices(previous, next, 'publish')
   const rows = new Map(next.networks.flatMap((p) => p.rows).map((r) => [r.key, r]))
   for (const p of previous.networks) {
     for (const old of p.rows) {

@@ -115,3 +115,23 @@ Run `mise exec -- node src/ingest/cli.ts regional "$archive/region.json"` after 
 | GloBird AusNet claim | Display the dispute. Calculate only room in the listed window. | No free price, daily split, export value or standing protection. |
 
 All require separate eligibility and battery checks. Check the dated outcome even on retained findings. Review expiry and the regulatory period are independent. The [isolated replay](../audit/discovery/managed.mjs) uses temporary hypothetical approvals and the original discovery details. It exercises reordered schedules, changed supply prices, contradictory tiers, units and expiry. Its listing excerpts identify the source under test. They cannot substantiate a regulatory entitlement alone.
+
+## National edition pass
+
+Use [update.ts](../src/ingest/update.ts) in an isolated workspace for regional-6. The commands below are a private rehearsal. The [illustrative inputs](../examples/reset.ts) write two new files once. Reuse those files for subsequent passes. The JSON strings printed by build identify snapshots.
+
+```sh
+mise exec -- node examples/reset.ts
+mise exec -- node src/ingest/update.ts build before
+mise exec -- node src/ingest/update.ts build after
+before=24eddffd4995bf21c94dfabfbdcfc6a27f45db9028391e4625176996bf4a7856
+after=247a322f4d7e05bb4132a02ca182e75dfc52e3348122b4fc0f0f7ff20584a6a1
+mise exec -- node src/ingest/update.ts validate "$after"
+mise exec -- node src/ingest/update.ts diff "$after" "$before"
+mise exec -- node src/ingest/update.ts verify
+```
+
+1. Repeat [monthly collection](#monthly-catalogue-pass) and check at least weekly in active use. Bring forward each earlier source, offer, review or regulatory deadline. Keep rejected captures and verification evidence private. In a reset log the time a human spends verifying each revision and recording the finding. Pause for queries and machine work. Count separate decisions, unresolved items and time on permissions separately. Record engineering and replay time independently.
+2. Supply a complete reviewed selection under `.enket/editions/<name>.json` (lowercase letters, digits and hyphens). Include the exact sites, other candidates, attribution, generation and review instants and each [projection](../src/national/regions.ts) with its independently checked canonical SHA-256. Keep all prior notices and add explicit scoped reasons for removals. Retain an empty rows list and the site for withdrawals. Never infer withdrawal from absence. On failed collection mark affected rows failed with original last-success times and hold the update.
+3. Use `build <name>`, then `validate <digest>`. Validation checks the bytes and reports the first recheck and collection failure flag. It grants no authority. Use `diff <digest>` for the actual active baseline (empty on first activation). The optional second digest compares against a staged rehearsal only. Inspect `.enket/national/reports/objects/<report>` privately for exact before and after rows, order, clocks, notices, coverage and acknowledgements. Check all fields against source evidence, including text leakage. On error inspect the latest `.enket/national/diagnostic.json`. A failed pass leaves the pointer in place. Verify it before retrying.
+4. Keep real releases held. Only after independent code review of the exact snapshot and all outputs, a trusted operator can list its digest in the JSON array `.enket/national-authority/reviewed.json`. Keep existing valid pins there. The builder cannot approve outputs. Apply the separate [human decision and rights procedure](../audit/p11d.md#manual-release-procedure) using that national authority directory, the [same decision format](../src/ingest/release.ts), `src/ingest/update.ts` and `.enket/national/` for storage. Use `verify`, then separately signed `publish <digest>` or `rollback <previous>`, then `verify` again. Retain private originals, including the current edition for comparison if its site copy fails. A rollback must preserve confirmed withdrawals. Prepare a fresh reviewed update if the previous selection is unsafe.

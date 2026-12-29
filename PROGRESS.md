@@ -1,8 +1,8 @@
 # Enket checkpoint · 29 December 2026
 
-**[P11h in progress](audit/p11h.md).** From `31e724b`, [private staging and changes](src/ingest/edition.ts) now rebuild two independently committed example projections and reject missing withdrawals. Node 26 check and coverage passed (98.91% lines, 96.54% branches), readability clean. No activation. Owner estimates about a minute for an LLM-assisted arithmetic check. Source review time remains unmeasured.
+**[P11h in progress](audit/p11h.md).** `db2db3a` introduced repeatable national staging, `4042120` isolated the signed writer. The [national commands](review/README.md#national-edition-pass) now verify active changes, retain withdrawals through retries, reject failed or expired updates and exercise signed recovery with temporary authority. No real activation. The owner estimates about a minute for an LLM-assisted arithmetic check. Human evidence review duration remains unmeasured.
 
-After `db2db3a`, the [shared signed writer](src/ingest/release.ts) is isolated from historical pins. The historical wrapper retains the same commitments. Verified the extraction with the existing [publication workflow](src/ingest/publication.test.ts) covering signature, clock, rights, interrupted copying and rollback together. Full check, coverage (1,561 tests), readability and Chromium passed. Connect national review in the next milestone.
+At `4042120` plus operator changes Node check and coverage passed (1,568 tests, 98.91% lines, 96.54% branches), readability clean. Seed 47 passed in eight zones. Chromium passed on the writer extraction. The [operator tests](src/ingest/update.test.ts) cover signed transitions at the command boundary where writer, clocks, review pins and stored bytes interact.
 
 ## Current implementation
 
@@ -18,10 +18,8 @@ At `d1ff67f` plus the final P11g changes, Node 26.15.1 check and coverage passed
 
 **Complete P11h only.** Can a household trust the age of a comparison after a price change or failed refresh?
 
-1. Staging and diff verified. Recheck [exit criteria](ROADMAP.md#p11h-repeatable-catalogue-updates), the [national contract](ARCHITECTURE.md#national-household-contract), [builder](src/national/build.ts), [static session](src/static.ts) and [historical commands](src/ingest/publish.ts). Connect the new stages to an independent snapshot review and signed transitions. Preserve notices at activation too.
-2. Exercise operator commands and private diagnostics in isolated directories. Rehearse failed collection, expiry, monthly fallback and signed rollback with test authority. Measure review separately from engineering. Preserve manual approval and independent evidence deadlines.
-3. Bound downloads, supersede stalls and test late replies, clock anomalies, rapid moves, active updates and stale offline edits. Recover the last compatible pair with its age. Show what changed across editions for all four households.
-4. Report per-network denominators, unresolved sources, rights, attribution and next review dates. Propose minimum useful coverage for owner agreement. Run [required checks](TESTING.md#running-the-checks) and private replays with `audit/raw/discovery/`, `.enket/p8a3/`, `.enket/p10-workload/`, `.enket/p11c/`, `.enket/p11f/` and `.enket/p11g/`. Update the handover and commit verified milestones locally.
+1. Bound downloads, supersede stalls and test late replies, clock anomalies, rapid moves, active updates and stale offline edits. Recover the last compatible pair with its age. Show what changed across editions for all four households.
+2. Report per-network denominators, unresolved sources, rights, attribution and next review dates. Propose minimum useful coverage for owner agreement. Run [required checks](TESTING.md#running-the-checks) and private replays with `audit/raw/discovery/`, `.enket/p8a3/`, `.enket/p10-workload/`, `.enket/p11c/`, `.enket/p11f/` and `.enket/p11g/`. Update the handover and commit verified milestones locally.
 
 Stop before P12a. No website, prototype development, settlement expansion, real approvals, publication, scheduling or push.
 
