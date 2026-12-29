@@ -26,7 +26,7 @@ Build a separate, accessible website around the verified worker. Begin with post
 
 #### Eucalyptus before private preview
 
-**Can I spot the timer and its conditions at a glance?** Start with the [type specimens](design/typography.md). Review one design choice at a time using the [Eucalyptus guide](design/eucalyptus.md). Svelte and the green and gold identity are [decided](DECISIONS.md#frontend-and-identity).
+**Can I spot the timer and its conditions at a glance?** Review one design choice at a time using the [Eucalyptus guide](design/eucalyptus.md). Svelte, the green and gold identity and [Nunito Sans](design/typography.md) are [decided](DECISIONS.md#frontend-and-identity).
 
 For the subsequent frontend work, demonstrate a priced winter routine and a disputed timer in the local component showcase. Carry the same patterns into the four journeys. Preserve the [P12b acceptance criteria](#p12b-production-frontend), including private offline recalculation. Keep visual changes separate from tariff rules. The design documentation alone does not complete the migration.
 

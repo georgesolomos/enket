@@ -4,9 +4,9 @@
 
 ## Design direction
 
-The owner chose [Svelte and Eucalyptus](DECISIONS.md#frontend-and-identity) for a friendly household tool. Green and gold represent Australia, trees and sunlight. Keep the action and its conditions visible together. Let households expand the detail. A local component showcase is agreed. Storybook is proposed. The [design system](design/eucalyptus.md) distinguishes the direction from provisional values. The active choice is [typography](design/typography.md).
+The owner chose [Svelte and Eucalyptus](DECISIONS.md#frontend-and-identity) for a friendly household tool. Green and gold represent Australia, trees and sunlight. Keep the action and its conditions visible together. Let households expand the detail. A local component showcase is agreed. Storybook is proposed. The [design system](design/eucalyptus.md) distinguishes the direction from provisional values. The owner selected [Nunito Sans](design/typography.md) for its warm, rounded feel.
 
-This documentation pass from `680a6b8` changes no site code or dependencies. Verified the candidate licences, rendered actual Latin variable files in Chromium, checked digit widths at three weights, calculated contrast pairs and replayed the synthetic winter reversal. No font files added. P12b runs below are historical. No repeat of the full suites, private replays or participant testing for this documentation change.
+The design guide at `3212cb7` and the font selection change no site code or dependencies. Verified the candidate licences, rendered actual Latin variable files in Chromium, checked digit widths at three weights, calculated contrast pairs and replayed the synthetic winter reversal. The standalone phone specimen fit at 320 and 390 CSS pixels with Nunito Sans and the system fallback at 16 and 32 px root sizes. No font files added to the repository. P12b runs below are historical. No repeat of the full suites, private replays or participant testing for this documentation change.
 
 ## Current implementation
 
@@ -26,10 +26,10 @@ Run `mise exec -- npm run preview` and open [the loopback site](http://127.0.0.1
 
 ## Next steps
 
-**[Eucalyptus · typography first](design/typography.md).** Start with the owner’s response to the three specimens. If no choice has been recorded, keep it open. Ask for one design decision at a time.
+**[Eucalyptus · first components](ROADMAP.md#eucalyptus-before-private-preview).** Can someone read the winter timer and understand what needs confirming on a phone? The font decision is complete. Keep further design reviews focused on one choice at a time.
 
-1. Record the selected typeface, why it suits households and how its licence travels with the site. Keep the selection separate from installing or migrating the frontend. Check the style guide against the decision, verify links and commit the documentation locally.
-2. For the subsequent implementation assignment, start with the [showcase cases](design/eucalyptus.md#component-showcase). Show the useful winter timer and the disputed price using the same Svelte components. Review remaining design choices in context. Preserve static delivery, [worker boundaries](ARCHITECTURE.md#national-household-contract), [four household journeys](test/plan-comparison.md#four-household-acceptance-cases) and [verification](TESTING.md#how-the-plan-comparison-check-works).
-3. Keep [P12c](ROADMAP.md#p12c-private-preview-and-usability) separate. Household observation, the 15-second shortlist measure and retesting misunderstandings remain outstanding. No tariff changes, new real selections, distribution, deployment or push.
+1. Start with the [showcase cases](design/eucalyptus.md#component-showcase). Check how a development-only Svelte showcase fits the existing [build](site/build.ts) and strict checks. Storybook is the proposed tool. Use the same CSS roles and [locally served Nunito Sans with its OFL notice](design/typography.md#verification-and-licence) in the examples and future site.
+2. Show the useful winter timer and the disputed price using the same components. Check narrow layouts, enlarged and fallback type, focus, keyboard use and the text alternatives. Review remaining design choices in context. Preserve static delivery, [worker boundaries](ARCHITECTURE.md#national-household-contract), [four household journeys](test/plan-comparison.md#four-household-acceptance-cases) and [verification](TESTING.md#how-the-plan-comparison-check-works).
+3. Keep full migration and [P12c](ROADMAP.md#p12c-private-preview-and-usability) separate from the first component review. Household observation, the 15-second shortlist measure and retesting misunderstandings remain outstanding. No tariff changes, new real selections, distribution, deployment or push.
 
-> Continue Enket’s Eucalyptus typography review. Use the owner’s feedback on design/typography.md to settle the font for a friendly household tool. Keep Svelte and the green and gold direction. Verify and commit the design decision locally with its handover. Stop before the showcase build, frontend migration or P12c.
+> Start Enket’s Eucalyptus component showcase from design/eucalyptus.md and design/typography.md. Use Svelte and Nunito Sans. Demonstrate the priced winter choice and the disputed timer, verify accessible local examples and production isolation, and commit each milestone locally with its handover. Stop for design review before migrating the full site or starting P12c. No deployment or push.

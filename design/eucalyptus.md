@@ -4,7 +4,7 @@
 
 [Direction](../DECISIONS.md#frontend-and-identity) · [Type specimens](typography.md) · [Household interactions](README.md#first-visit) · [Examples to exercise](#component-showcase)
 
-**Agreed** · Svelte, the Eucalyptus identity, a friendly household voice and a component showcase. **Working examples** · The colour values and component patterns below are a starting point for the redesign. The [current site](../site/README.md) still uses native TypeScript rendering and system fonts.
+**Agreed** · Svelte, the Eucalyptus identity, [Nunito Sans](typography.md), a friendly household voice and a component showcase. **Working examples** · The colour values and component patterns below are a starting point for the redesign. The [current site](../site/README.md) still uses native TypeScript rendering and system fonts.
 
 ## What to show first
 
