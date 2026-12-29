@@ -194,10 +194,14 @@ async function checkRoute(visit, [code, network, count, choice]) {
   }
 }
 
-export async function checkNational(browser, source, joined = false) {
+export async function checkNational(
+  browser,
+  source,
+  { joined = false, profiles = [desktop, phone] } = {},
+) {
   const { responses, snapshot, files } = await nationalObjects(joined)
   const selected = joined ? [...routes, ['5000', 'SA Power Networks', 90]] : routes
-  for (const options of [desktop, phone]) {
+  for (const options of profiles) {
     const { page, calls } = await staticPage(browser, source, responses, options)
     const visit = await staticVisits(page, responses)
     const load = async (code, choice, network) => {
@@ -227,7 +231,7 @@ export async function checkNational(browser, source, joined = false) {
   console.log(
     'Static national worker matched Node across',
     selected.length,
-    'routes, all four homes, gaps and offline edits on desktop and emulated phone.',
+    'routes, all four homes, gaps and offline edits.',
   )
 }
 
@@ -235,7 +239,7 @@ if (import.meta.main) {
   const { text } = await browserBundle('test/region-worker.mjs')
   const browser = await launchTestBrowser()
   try {
-    await checkNational(browser, text, true)
+    await checkNational(browser, text, { joined: true })
   } finally {
     await browser.close()
   }

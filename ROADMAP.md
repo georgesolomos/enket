@@ -137,6 +137,8 @@ Build and validate versioned files independently of visits. Check provenance and
 
 #### P11e. Performance and national acceptance
 
+**In progress.** The [acceptance review](audit/p11e.md#acceptance-review) covers the verified national worker, monthly fallback and local performance. Physical phone measurements remain open.
+
 **Done when** the browser worker can compare local offers from verified static releases across the intended national coverage, with explicit gaps and a tested monthly manual fallback. Verify network boundaries and all four journeys. Measure real file sizes, cold loading, validation, memory, message copying and repeated comparisons on desktop and phone. Compare with the [regional Node measurements](audit/discovery/regional.md#local-performance) and [earlier baseline](audit/p9-review.md#nationwide-cost). Use actual refresh and review workloads to choose a sustainable cadence and prioritise further automation.
 
 ### P12. Build the website

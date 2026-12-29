@@ -125,6 +125,22 @@ The [national browser replay](test/static-national.mjs) runs the 15-file portabl
 
 For [browser measurements](audit/p11e.md#local-performance) use `mise exec -- node test/static-benchmark.mjs` separately on an idle machine with the private join staged. The benchmark checks the worker graph and exact paths. Keep memory probes separate from edits and distinguish phone emulation from hardware. Timing is advisory.
 
+### Physical phone replay
+
+Use a trusted local test handset and a clean disposable Chromium profile with a dedicated Playwright context. Keep private files off remote device farms and public servers. After staging the join, supply the connected context without viewport overrides. The caller owns the context and its cleanup.
+
+```js
+import { checkDevice } from './test/static-benchmark.mjs'
+
+try {
+  await checkDevice(context)
+} finally {
+  await context.close()
+}
+```
+
+The check requires an empty context without service workers. It intercepts the static origin, runs all joined journeys and takes fresh pages through the three [performance cases](audit/p11e.md#local-performance). A connected device reuses its browser context. Record the physical model, OS, Chromium version, connection and any unsupported heap probes. Compare results with the same staged bytes. A local desktop context can exercise the adapter without qualifying as a phone.
+
 ### Readability review
 
 Run `mise exec -- npm run review:readability` for a list of production locations to inspect. It uses the locked Oxlint version with two extra warnings for nested ternaries and cyclomatic complexity above its default of 20. Warnings here are advisory. This separate command leaves `check` and CI unchanged. Use the [review guidance](AGENTS.md#readability) even for functions below that threshold.

@@ -1,6 +1,6 @@
 # Enket checkpoint · 29 December 2026
 
-**P11e in progress from `37fcb08`. Physical phone measurement remains open.** [Browser acceptance](audit/p11e.md) covers 17 routes across 16 privately staged files. At 6725 a saved network name cannot confirm Broome town supply. A coverage gap still shows the review date. The [monthly fallback](audit/p11e.md#monthly-fallback) keeps the last verified Perth result with its original age and holds the day at review expiry. The [local benchmark](audit/p11e.md#local-performance) used one M1 Pro for desktop and phone emulation. No attached phone or mobile debugging connection found.
+**P11e in progress from `37fcb08`. Physical phone measurement remains open.** [Acceptance review](audit/p11e.md#acceptance-review) covers 17 routes across 16 privately staged files. At 6725 a saved network name cannot confirm Broome town supply. A coverage gap still shows the review date. The [monthly fallback](audit/p11e.md#monthly-fallback) keeps the last verified Perth result with its original age and holds the day at review expiry. The [local benchmark](audit/p11e.md#local-performance) used one M1 Pro for desktop and phone emulation. No attached phone or mobile debugging connection found.
 
 [Manual publication](audit/p11d.md#manual-release-procedure) requires a reviewed snapshot, private rights evidence and a separate signed human decision for each activation or rollback. [All four candidates remain held](audit/p11d.md#source-and-rights-review). No real operator key, approval or local activation. No public deployment or jobs.
 
@@ -8,7 +8,7 @@
 
 ## Next steps
 
-**Finish [P11e · Performance and national acceptance](ROADMAP.md#p11e-performance-and-national-acceptance).** On a dedicated physical phone, can an owner change battery settings promptly on the largest reviewed network? Keep the joined files private. Rebuild with `mise exec -- node audit/sapn/study.mjs --dated --national --stage`. Use the [benchmark](test/static-benchmark.mjs) with an isolated local test device and the intercepted origin. Measure cold load, validation, heap, echo and repeated comparisons alongside the [existing baselines](audit/p11e.md#comparison-with-earlier-work). Record hardware and limitations. Verify household parity, run [applicable checks](TESTING.md#running-the-checks), review every criterion and commit locally. No external publication, real approvals, jobs, push, settlement expansion or P12.
+**Finish [P11e · Performance and national acceptance](ROADMAP.md#p11e-performance-and-national-acceptance).** On a dedicated physical phone, can an owner change battery settings promptly on the largest reviewed network? Keep the joined files private. Rebuild with `mise exec -- node audit/sapn/study.mjs --dated --national --stage`. Validate the printed digest privately. Use [checkDevice](TESTING.md#physical-phone-replay) with a trusted local Chromium handset, a clean, empty context and the intercepted origin. Measure cold load, validation, heap, echo and repeated comparisons alongside the [existing baselines](audit/p11e.md#comparison-with-earlier-work). Record hardware and limitations. Verify household parity, run [applicable checks](TESTING.md#running-the-checks), review every criterion and commit locally. No external publication, real approvals, jobs, push, settlement expansion or P12.
 
 ## Private review
 
@@ -52,6 +52,6 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Verification
 
-On the `5000793` engine and benchmark plus the monthly rehearsal, Node 26.15.1 check, coverage (1,405 tests, 98.91% lines, 97.02% branches), readability and 1,047 tests per zone in eight host zones passed. Both national Chromium runs, worker parity, prototype journeys and correction passed. Private replays through `5000793` matched including both report diffs and the 119 historical results. Dated builds reproduced the manifest and three digests. The local site pointer remains null. No real phone, operator timing or hosting evidence.
+Through `8bcbc74`, Node 26.15.1 check, coverage (1,405 tests, 98.91% lines, 97.02% branches), readability and 1,047 tests per zone in eight host zones passed. Both national Chromium runs, worker parity, prototype journeys and correction passed. The device adapter in this handover passed the same joined journeys and three benchmarks in a dedicated desktop context and rejected an in-use one. The default benchmark and both Chromium suites passed again. Private replays through `5000793` matched including both report diffs and the 119 historical results. Dated builds reproduced the manifest and three digests. The local site pointer remains null. No real phone, operator timing or hosting evidence.
 
 > Finish Enket P11e. Read AGENTS.md and PROGRESS.md. Complete the physical phone measurements and national acceptance review, verify and commit each milestone locally. Follow the exclusions in Next steps and stop before P12.

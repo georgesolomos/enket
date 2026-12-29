@@ -4,7 +4,7 @@ import { cpus } from 'node:os'
 import { gzipSync } from 'node:zlib'
 import { browserBundle } from './bundle.ts'
 import { launchTestBrowser } from './chromium.mjs'
-import { desktop, phone, nationalObjects } from './static-national.mjs'
+import { checkNational, desktop, phone, nationalObjects } from './static-national.mjs'
 import { latest, staticPage } from './static-refresh.mjs'
 
 const bytes = (text) => [Buffer.byteLength(text), gzipSync(text).length]
@@ -157,6 +157,7 @@ async function measure(browser, source, release, options, code, network) {
       const sampled = await heap.highWater(query)
       const { echo, request, validate } = await page.evaluate(overhead, { query, objects })
       assert.deepEqual(calls, [])
+      await page.context().setOffline(false)
       const median = (key) => rank(runs.map((r) => r[key]))
       console.log(
         network,
@@ -181,18 +182,16 @@ async function measure(browser, source, release, options, code, network) {
   }
 }
 
-const release = await nationalObjects(true)
-const { text } = await browserBundle('test/static-timing-worker.mjs')
-const browser = await launchTestBrowser()
-try {
-  console.log(cpus()[0].model, process.version, browser.version())
+async function benchmark(browser, profiles) {
+  const release = await nationalObjects(true)
+  const { text } = await browserBundle('test/static-timing-worker.mjs')
   console.log('Worker', ...bytes(text))
   console.log('Test pointer', ...bytes(release.responses.get(latest)))
   console.log('Index', ...bytes(release.responses.get('/v1/objects/' + release.snapshot)))
   for (const file of release.files)
     console.log(file.distributor, ...bytes(release.responses.get('/v1/objects/' + file.sha256)))
-  for (const options of [desktop, phone]) {
-    console.log(options.isMobile ? 'Phone emulation' : 'Desktop')
+  for (const [label, options] of profiles) {
+    console.log(label)
     for (const [code, network] of [
       ['2000', 'Ausgrid'],
       ['6000', 'Western Power'],
@@ -200,6 +199,27 @@ try {
     ])
       await measure(browser, text, release, options, code, network)
   }
-} finally {
-  await browser.close()
+}
+
+// The caller owns a dedicated, disposable Chromium context on a trusted local device.
+// No device discovery, remote service or simulated viewport. Use fresh pages in this context.
+export async function checkDevice(context) {
+  assert.equal(context.pages().length, 0, 'Use an empty test context')
+  assert.equal(context.serviceWorkers().length, 0, 'Use a clean test profile')
+  const { text } = await browserBundle('test/region-worker.mjs')
+  await checkNational(context, text, { joined: true, profiles: [undefined] })
+  await benchmark(context, [['Supplied Chromium context', undefined]])
+}
+
+if (import.meta.main) {
+  const browser = await launchTestBrowser()
+  try {
+    console.log(cpus()[0].model, process.version, browser.version())
+    await benchmark(browser, [
+      ['Desktop', desktop],
+      ['Phone emulation', phone],
+    ])
+  } finally {
+    await browser.close()
+  }
 }
