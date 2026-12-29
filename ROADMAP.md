@@ -131,7 +131,9 @@ Report five measures per region with explicit denominators and gaps. Track postc
 
 #### P11d. Static publication
 
-Build and validate versioned files independently of visits. Check provenance and reuse rights. Exclude private evidence, household inputs, test approvals and raw prose. Exercise partial coverage, withdrawal, stale files, atomic publication and rollback through the manual release path. Start with human approval and enable scheduled publication only once reliable. See [proposed storage and endpoints](ARCHITECTURE.md#planned-delivery).
+**Complete locally through `9a8df29`.** The [acceptance review](audit/p11d.md#acceptance) covers signed manual changes and offline recovery. All real outputs remain held for reuse clearance and human approval.
+
+Build and validate versioned files independently of visits. Check provenance and reuse rights. Exclude private evidence, household inputs, test approvals and raw prose. Exercise partial coverage, withdrawal, stale files, atomic publication and rollback through the manual release path. Start with human approval and enable scheduled publication only once reliable. See [local storage and endpoints](ARCHITECTURE.md#static-releases).
 
 #### P11e. Performance and national acceptance
 
