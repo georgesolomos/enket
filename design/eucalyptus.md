@@ -76,9 +76,23 @@ Use comfortable space between decisions and tighter alignment within each one. P
 
 ## Component showcase
 
-Use Storybook to show reusable components and their states. Start with the [routine switch](http://127.0.0.1:6006/?path=/story/components-routine-choice--balanced) or [timeline](http://127.0.0.1:6006/?path=/story/components-timeline--across-midnight). The existing comparison stories show how components work together with synthetic data. Keep page design in the site and compare its behaviour with the [original prototype](README.md#historical-prototype).
+Use Storybook to show reusable components and their states. Start with the [household entry controls](#household-entry-controls), [routine switch](http://127.0.0.1:6006/?path=/story/components-routine-choice--balanced) or [timeline](http://127.0.0.1:6006/?path=/story/components-timeline--across-midnight). The existing comparison stories show how components work together with synthetic data. Keep page design in the site and compare its behaviour with the [original prototype](README.md#historical-prototype).
 
 After [setup](../README.md#setup-and-checks), run `mise exec -- npm run storybook`. Open [Storybook](http://127.0.0.1:6006/) or the full-width examples below. It builds once and serves only generated files on loopback. Stop with Ctrl+C and rerun after edits. The [national preview](../site/README.md) remains at port 4173.
+
+### Household entry controls
+
+Open **Components** in Storybook. Use the controls in the canvas with synthetic values. The [first visit](README.md#first-visit) still needs just a postcode and two answers. A household can compare plans without knowing its system size.
+
+| Component | Try in Storybook | Behaviour |
+| --- | --- | --- |
+| [EquipmentQuestion](../site/ui/EquipmentQuestion.svelte) | [Solar](http://127.0.0.1:6006/?path=/story/components-equipment-question--solar) or [battery](http://127.0.0.1:6006/?path=/story/components-equipment-question--battery) | Start with neither answer selected. Yes reveals the size in place. No removes it from form submission and validation. Returning to Yes restores the draft. |
+| [PostcodeField](../site/ui/PostcodeField.svelte) | [Leading zero](http://127.0.0.1:6006/?path=/story/components-postcode--leading-zero) or [incomplete](http://127.0.0.1:6006/?path=/story/components-postcode--incomplete) | Keep the postcode as a four-digit string. Format validation leaves location and network checks to the worker. |
+| [YesNo](../site/ui/YesNo.svelte) | [Unanswered](http://127.0.0.1:6006/?path=/story/components-yes-or-no--unanswered) or [required](http://127.0.0.1:6006/?path=/story/components-yes-or-no--required) | Give each required radio group a unique name and a visible question. A tick marks the selected answer. Arrow keys switch answers. |
+| [CapacityField](../site/ui/CapacityField.svelte) | [Solar](http://127.0.0.1:6006/?path=/story/components-capacity--solar), [battery](http://127.0.0.1:6006/?path=/story/components-capacity--battery) or [invalid size](http://127.0.0.1:6006/?path=/story/components-capacity--invalid) | Label the unit and explain the blank example. Use 10 kW for solar and 32 kWh for usable storage. Edits accept 0.01–100 in steps of 0.01, matching the [national request](../src/national/request.ts). The historical prototype allowed a third decimal place. |
+| [ActionButton](../site/ui/ActionButton.svelte) | [Primary](http://127.0.0.1:6006/?path=/story/components-action-button--primary), [secondary](http://127.0.0.1:6006/?path=/story/components-action-button--secondary) or [disabled](http://127.0.0.1:6006/?path=/story/components-action-button--disabled) | Set `type="submit"` explicitly for a form action. Other actions default to `button`. The arrow is decorative. |
+
+Use `bind:owned` and `bind:size` on an equipment question. Treat the size as a draft. Omit it from the request when ownership is No or the input is blank. Leave an unanswered question unresolved. Keep the [shared field styles](../site/ui/eucalyptus.css) inside an `.enket` container. The controls stack when space is tight. The isolated stories have no submit destination.
 
 ### Review the three picks
 

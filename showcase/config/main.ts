@@ -6,6 +6,15 @@ export default {
   features: { docgenServer: false },
   staticDirs: ['../generated/fonts'],
   stories: ['../*.stories.ts'],
+  storySorts: [
+    {
+      order: [
+        'Components',
+        ['Equipment question', 'Postcode', 'Yes or no', 'Capacity', 'Action button'],
+        'Examples',
+      ],
+    },
+  ],
   core: { disableTelemetry: true, disableWhatsNewNotifications: true },
   viteFinal(config) {
     config.plugins = [...(config.plugins ?? []), svelte({ configFile: false })]
