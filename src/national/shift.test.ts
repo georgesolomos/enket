@@ -1,3 +1,4 @@
+import { shiftPeriod } from './timeline.ts'
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
 import { identity, coast, settings } from '../../test/fixtures/national.ts'
@@ -28,4 +29,16 @@ it('keeps timing without inferring free energy from a zero with missing units', 
   assert.equal(result.comparison?.noonAUD, null)
   assert.equal(result.comparison?.signal, 'lower-at-noon')
   assert.equal(shiftDay({ ...r, effectiveTo: '2027-01-12T00:00:00Z' }, settings()).comparison, null)
+})
+
+it('puts just the converted hours on the timeline with a demand warning', () => {
+  const period = shiftPeriod(r, shiftDay(r, settings()))
+  assert.deepEqual(
+    period.bands.map((b) => [b.from, b.until, b.priceAUDPerKWh]),
+    [
+      ['13:00', '14:00', '0.12'],
+      ['19:00', '20:00', '0.30'],
+    ],
+  )
+  assert.ok(period.gaps.includes('demand-charge'))
 })

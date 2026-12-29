@@ -83,14 +83,18 @@ function hours(r: Dated, date: string, zone: string) {
 /** Compare starts for a validated revision and site on a complete contract
  * date. Preserve the whole house allocation and infer no bill or consent. */
 export function timerDay(r: Dated, s: Settings, date: string) {
-  const hold = (reason: string) => ({ status: 'held' as const, date, reason })
+  const hold = <Reason extends string>(reason: Reason) => ({
+    status: 'held' as const,
+    date,
+    reason,
+  })
   if (!s.zone) return hold('missing-clock')
   const local = hours(r, date, s.zone)
   if ('reason' in local) return hold(local.reason)
   const { listedLocal, window } = local
   const d = balance(s, Number(date.slice(5, 7)) - 1, s.heatingKW)
-  if (!d) return hold('missing-solar-yield')
-  if (d.sun.imports > d.connection) return hold('import-limit')
+  if (!d) return { ...hold('missing-solar-yield'), ...local }
+  if (d.sun.imports > d.connection) return { ...hold('import-limit'), ...local }
   const houseMinutes = overlap(minuteOfDay(window.from), minuteOfDay(window.until), 660, 900)
   const house = (d.sun.imports * houseMinutes) / 60n
   const full = charging(d, s, window, window.from, house)

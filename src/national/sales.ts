@@ -8,12 +8,16 @@ export function offered(d: Day, s: Settings) {
   return s.strategy === 'maximise-earnings' ? d.available : d.available / 2n
 }
 
+/** Whether the reviewed export prices cover this local example date. */
+export function creditApplies(r: Recurring, date: string) {
+  const dates = r.creditDates
+  return dates === 'revision' || (dates !== null && dates.from <= date && date <= dates.through)
+}
+
 /** Price declining tiers in order. An otherwise curtailed input has no
  * displaced credit. Beyond it a sale must beat the full lost AC input. */
 export function sales(r: Recurring, d: Day, offer: bigint, date: string, multiple = 1n) {
-  const dates = r.creditDates
-  const current =
-    dates === 'revision' || (dates !== null && dates.from <= date && date <= dates.through)
+  const current = creditApplies(r, date)
   const directRate = current && r.directAUDPerKWh !== null ? rate(r.directAUDPerKWh) : null
   const curtailed = d.curtailed * multiple
   const unpriced = d.direct > 0n && directRate === null

@@ -60,6 +60,11 @@ function season(r: Recurring, s: Settings, months: number[], date: string) {
   const net =
     holds.size || beforeExports === null || credit === null ? null : beforeExports - credit
   const result = {
+    overnightKWh: flow((x) => x.buys.night ?? null),
+    peakKWh: flow((x) => x.buys.peak ?? null),
+    middayKWh: flow((x) => x.day.midday),
+    shoulderKWh: flow((x) => x.buys.shoulder ?? null),
+    excessHouseKWh: flow((x) => x.buys.excess ?? null),
     freeHouseKWh: flow((x) => x.buys.freeHouse ?? null),
     freeChargeKWh: flow((x) => x.buys.freeCharge ?? null),
     paidChargeKWh: flow((x) => x.buys.paidCharge ?? null),

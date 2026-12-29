@@ -58,3 +58,16 @@ it('uses shoulder for the house before noon and night for paid charging', () => 
   assert.equal(result.delivered, 8n * kWh)
   assert.equal(aud(result.cost!), '2.822')
 })
+
+it('keeps the house allocation and the paid refill when only the excess price is missing', () => {
+  const r = recurring()
+  r.imports!.window!.dailyKWh = 16
+  const s = settings({ solar: false })
+  const result = purchases(r, balance(s, 5)!, s)
+  assert.equal(result.hold, 'unknown-excess')
+  assert.equal(result.freeHouse, 16n * kWh)
+  assert.equal(result.freeCharge, 0n)
+  assert.equal(result.excess, (28n * kWh) / 10n)
+  assert.equal(result.delivered, 8n * kWh)
+  assert.equal(result.cost, undefined)
+})

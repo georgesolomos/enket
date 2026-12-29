@@ -133,7 +133,9 @@ function checkTimer(c: Comparison, postcode: string, home: HomeRequest['home']) 
 function checkRecurring(c: Comparison, home: HomeRequest['home']) {
   assert.equal(c.coverage, 'partial')
   assert.equal(Object.keys(c.versions).length, 9)
-  assert.deepEqual(c.explanations.tracks, home.solar ? ['buy', 'sell'] : ['buy'])
+  assert.equal(c.explanations.tracks.includes('buy'), true)
+  assert.equal(c.explanations.tracks.includes('charge'), home.battery)
+  assert.equal(c.explanations.tracks.includes('sell'), home.solar)
   const managed = offer(c, 'MANAGED')
   assert.ok('ownerQuestions' in managed)
   assert.ok(managed.ownerQuestions.includes('retailerControl'))
@@ -361,6 +363,54 @@ test('A paid refill depends on automation and willingness to use the grid', asyn
       assert.equal(winter.deliveredKWh, '8')
     } else assert.equal(winter.paidChargeKWh, '0')
   }
+})
+test('Winter heating exhausts the discounted tier and reverses the annual pick', async (visit) => {
+  const q = ask('5000', neither)
+  const first = await loaded(visit, q)
+  const discount = offer(first, 'DISCOUNT')
+  assert.equal(first.comparison.annualPick, discount.facts.key)
+  const hot = await loaded(visit, {
+    ...q,
+    home: { ...q.home, heatingKW: 6 },
+    current: discount.facts.key,
+  })
+  const base = offer(hot, 'BASE')
+  assert.equal(hot.comparison.annualPick, base.facts.key)
+  const winter = offer(hot, 'DISCOUNT').timeline.find((x) => x.period === 'winter')!
+  const window = winter.bands.find((b) => b.action === 'allowance')!
+  assert.deepEqual(
+    [window.kWh, window.excessKWh, window.tier?.excessAUDPerKWh],
+    ['16', '8', '0.20'],
+  )
+  // 8 excess kWh × 22 cents × 90% × 183 days less 10% of $2007.50.
+  assert.equal(hot.reference?.status, 'indicative')
+  assert.equal(hot.reference.savingsAUD[base.facts.key], '89.122')
+})
+test('A lower yield removes the advantage of selling at ten cents', async (visit) => {
+  const q = ask('5000', { solar: true, battery: false })
+  const first = await loaded(visit, q)
+  const premium = offer(first, 'EXPORT')
+  assert.equal(first.comparison.annualPick, premium.facts.key)
+  const shade = await loaded(visit, {
+    ...q,
+    current: premium.facts.key,
+    home: { ...q.home, solarYieldKWhPerKW: 0 },
+  })
+  const discount = offer(shade, 'DISCOUNT')
+  assert.equal(shade.comparison.annualPick, discount.facts.key)
+  assert.equal(shade.reference?.status, 'indicative')
+  assert.equal(shade.reference.savingsAUD[discount.facts.key], '139.4448')
+})
+test('An adjusted purchase leaves a timed sale to inspect without authority to sell', async (visit) => {
+  const c = await loaded(visit, ask('5000'))
+  const row = offer(c, 'DISPUTED')
+  assert.equal(row.switching, 'inspect-only')
+  assert.equal(row.annualAUD.status, 'held')
+  const summer = row.timeline.find((p) => p.period === 'summer')!
+  assert.ok(summer.gaps.includes('adjusted-imports'))
+  const sale = summer.bands.find((b) => b.action === 'stored-sale')!
+  assert.equal(sale.kWh, '8.25')
+  assert.equal(row.storedExportPermission, 'unknown')
 })
 test('Replacing a revision and withdrawing a tariff never transfer a pin', async (visit) => {
   const act = ask('2601')

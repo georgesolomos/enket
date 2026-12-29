@@ -1,3 +1,4 @@
+import { recurringTimeline, timerPeriod, shiftPeriod, strategyPeriod } from './timeline.ts'
 import { shiftDay } from './shift.ts'
 import { sourceAge } from '../freshness.ts'
 import { decisionDate } from '../calendar.ts'
@@ -18,6 +19,7 @@ function evaluation(r: Revision, s: Settings, date: string, at: number) {
     return {
       status: 'review-inactive' as const,
       action: 'check-review',
+      timeline: [],
       annualAUD: held('review-inactive'),
       day: null,
     }
@@ -28,6 +30,7 @@ function evaluation(r: Revision, s: Settings, date: string, at: number) {
       action: 'compare-general-use-hours',
       annualAUD: held(...shift.holds),
       shift,
+      timeline: [shiftPeriod(r, shift)],
     }
   }
   if (r.kind === 'strategy') {
@@ -38,16 +41,26 @@ function evaluation(r: Revision, s: Settings, date: string, at: number) {
       annualAUD: held('strategy-example'),
       exact,
       day,
+      timeline: [strategyPeriod(r, day)],
     }
   }
-  if (r.kind === 'dated')
+  if (r.kind === 'dated') {
+    const currentTimer = timerDay(r, s, date)
+    const january = timerDay(r, s, '2027-01-12')
+    const june = timerDay(r, s, '2027-06-12')
     return {
       status: 'conditional' as const,
       action: 'compare-timers',
       annualAUD: held('dated-example'),
-      currentTimer: timerDay(r, s, date),
-      datedExamples: { january: timerDay(r, s, '2027-01-12'), june: timerDay(r, s, '2027-06-12') },
+      currentTimer,
+      datedExamples: { january, june },
+      timeline: [
+        timerPeriod('current', r, currentTimer, s),
+        timerPeriod('january', r, january, s),
+        timerPeriod('june', r, june, s),
+      ],
     }
+  }
   const costs = recurringCosts(r, s, date, at)
   const annualAUD =
     costs.annual === null
@@ -61,6 +74,7 @@ function evaluation(r: Revision, s: Settings, date: string, at: number) {
     status: 'conditional' as const,
     action,
     annualAUD,
+    timeline: recurringTimeline(r, costs, s, date),
     summer: costs.summer.result,
     winter: costs.winter.result,
     plan: { facts: r, costs },
@@ -195,7 +209,9 @@ function selection(
       summerPick: comparable.toSorted((a, b) => order(a, b, 'summer'))[0]?.key ?? null,
       winterPick: comparable.toSorted((a, b) => order(a, b, 'winter'))[0]?.key ?? null,
     },
-    explanations: { tracks: q.home.solar ? ['buy', 'sell'] : ['buy'] },
+    explanations: {
+      tracks: ['buy', ...(s.battery ? ['charge'] : []), ...(s.solar ? ['sell'] : [])],
+    },
     crossovers: curves(q, ranked, referencePlan, s, date),
   }
 }

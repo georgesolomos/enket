@@ -134,7 +134,12 @@ for (const [reason, s] of [
 ] as const) {
   it('holds the timer for ' + reason, () => {
     const r = { ...timer(), clock: 'AEST' as const }
-    assert.deepEqual(timerDay(r, s, june), { status: 'held', date: june, reason })
+    const held = timerDay(r, s, june)
+    const expected = { status: 'held', date: june, reason }
+    if (reason === 'missing-solar-yield' || reason === 'import-limit') {
+      const listedLocal = { from: '11:00', until: '14:00' }
+      assert.deepEqual(held, { ...expected, listedLocal, window: { ...listedLocal, dailyKWh: 24 } })
+    } else assert.deepEqual(held, expected)
   })
 }
 

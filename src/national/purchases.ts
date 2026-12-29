@@ -4,17 +4,24 @@ import type { Recurring } from './terms.ts'
 
 type Rates = NonNullable<Recurring['imports']>
 function midday(d: Day, r: Rates, s: Settings) {
-  if (!r.window) return { freeHouse: 0n, freeCharge: 0n, cost: d.midday * rate(r.midday) }
+  if (!r.window)
+    return {
+      freeHouse: 0n,
+      freeCharge: 0n,
+      excess: 0n,
+      before: 0n,
+      cost: d.midday * rate(r.midday),
+    }
   const before = r.window.from === '12:00' ? d.sun.imports : 0n
   const hours = r.window.from === '12:00' ? 3n : 4n
   const useful = s.freeCharging === 'decline' ? 0n : min(d.needed, d.room * hours)
   const split = allocate(d.midday - before, useful, r.window.dailyKWh)
   if (!split) return { hold: 'missing-fair-use' } as const
   const excessRate = r.window.excessAUDPerKWh
-  if (split.excess && excessRate === null) return { hold: 'unknown-excess' } as const
+  if (split.excess && excessRate === null) return { ...split, before, cost: null }
   const cost =
     before * rate(r.shoulder) + (excessRate === null ? 0n : split.excess * rate(excessRate))
-  return { ...split, cost }
+  return { ...split, before, cost }
 }
 
 function paidRefill(d: Day, s: Settings, r: Rates, freeCharge: bigint) {
@@ -24,9 +31,33 @@ function paidRefill(d: Day, s: Settings, r: Rates, freeCharge: bigint) {
   return min(needed, min(d.nightRoom, d.needed - freeCharge))
 }
 
+type Flows = {
+  freeHouse: bigint
+  freeCharge: bigint
+  excess: bigint
+  shoulder: bigint
+  paidCharge: bigint
+  delivered: bigint
+  peak: bigint
+  night: bigint
+  reward: bigint
+}
+type Purchases =
+  | (Flows & { cost: bigint; hold?: never })
+  | (Flows & { cost?: never; hold: 'unknown-excess' })
+  | ({
+      hold:
+        | 'import-limit'
+        | 'adjusted-imports'
+        | 'import-terms'
+        | 'monthly-allowance-and-retailer-control'
+        | 'missing-fair-use'
+      cost?: never
+    } & Partial<Record<keyof Flows, never>>)
+
 /** Price a repeating day without assuming an unserved load disappears.
  * Only a strictly cheaper refill after both losses displaces a peak purchase. */
-export function purchases(r: Recurring, d: Day, s: Settings) {
+export function purchases(r: Recurring, d: Day, s: Settings): Purchases {
   if (!r.imports)
     return {
       hold:
@@ -44,11 +75,23 @@ export function purchases(r: Recurring, d: Day, s: Settings) {
   if (peak > d.connection * 4n || night > d.connection * 4n)
     return { hold: 'import-limit' } as const
   const factor = r.purchaseGST === 'included' ? 10n : 11n
-  const cost =
-    split.cost + peak * rate(r.imports.peak) + (night + paidCharge) * rate(r.imports.night)
   const reward =
     peak === 0n && r.reward
       ? (rate(r.reward.noEveningImportsAUD) * kWh * 10n * BigInt(r.reward.examplePercent)) / 100n
       : 0n
-  return { freeHouse, freeCharge, paidCharge, delivered, cost: cost * factor, reward }
+  const flows = {
+    freeHouse,
+    freeCharge,
+    excess: split.excess,
+    shoulder: split.before,
+    paidCharge,
+    delivered,
+    peak,
+    night,
+    reward,
+  }
+  if (split.cost === null) return { ...flows, hold: 'unknown-excess' } as const
+  const cost =
+    split.cost + peak * rate(r.imports.peak) + (night + paidCharge) * rate(r.imports.night)
+  return { ...flows, cost: cost * factor }
 }

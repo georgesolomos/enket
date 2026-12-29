@@ -54,7 +54,7 @@ export function evaluateStrategy(s: Settings, rates: Strategy['rates']) {
       midday: ['09:00', '15:00'],
       evening: ['15:00', '21:00'],
       night: ['21:00', '09:00'],
-    },
+    } as const,
     generalUseKWh: { midday: 2, evening: s.eveningKWh, night: 4 },
     priceBasis: mixed ? 'mixed' : unchangedPriceBasis,
     unchangedPriceBasis,

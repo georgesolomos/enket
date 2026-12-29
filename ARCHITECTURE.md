@@ -164,7 +164,7 @@ The [regional projection](src/home/README.md#adelaide-evidence) carries per-key 
 
 ### Visual comparison
 
-For [P12a](ROADMAP.md#p12a-visual-comparison-and-approximate-costs), the worker should return local time bands, applicable limits, uncertainties and eligible comparisons. Keep unrounded calculations, signed differences and the configurable [close comparison rule](DECISIONS.md#approximate-yearly-costs) in the engine. The frontend renders the bands, actions and approximate amounts. The modelling accuracy target belongs in independent validation. It supplies no household confidence interval.
+The [national timeline](src/national/README.md#when-can-i-act) projects local hours and quantities from the same seasonal balances, timers, residual days and inspected components that support costs. Read the period gaps alongside site limits, permissions and annual holds. Distinguish the selected routine from physical room and mutually exclusive alternatives. Keep unrounded calculations, signed differences and the configurable [close comparison rule](DECISIONS.md#approximate-yearly-costs) in the engine. The frontend renders the bands, actions and approximate amounts. The modelling accuracy target belongs in independent validation. It supplies no household confidence interval.
 
 ## National household contract
 
