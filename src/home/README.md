@@ -1,19 +1,22 @@
-# P9 household comparison pilot
+# Adelaide pilot and historical regional files
 
-Use [compareHome](compare.ts) with a trusted catalogue for Adelaide 5000. The [portable selection](../../test/fixtures/archived.ts) includes recurring revisions, dated examples and managed subscriptions. The [AGL Battery Rewards quote](#agl-battery-rewards) is separate. See [current coverage](../../PROGRESS.md#current-implementation) for counts and populations.
+For current work start at the [national worker](../national/README.md). These examples explain earlier behaviour and protect compatibility. A supported Adelaide price says nothing about national coverage.
 
-| Household decision | Worked cases |
-| --- | --- |
-| Compare usage rates and paid refills | [Free 4 and Future X](#shared-rules), [AGL Standing Offer](#agl-standing-offer), [Dodo Solar Sharer](#dodo-solar-sharer) |
-| Weigh control, discounts and evening sales | [Flow Power](#flow-power), [Flow sale comparisons](#flow-sale-comparisons), [ZEROHERO](#standard-zerohero), [FOUR4FREE](#four4free), [SolarMax](#solarmax), [Origin Battery Earner](#origin-battery-earner) |
-| Choose a timer or compare two sale dates | [Radian weekends](#radian-weekends), [daily windows](#daily-24-kwh-windows), [two-day allowances](#reviewed-daily-allowances), [Origin Standing](#origin-standing-solar-sharer), [Amber fixed standing](#amber-fixed-standing), [FREELUNCH hours](#freelunch-hours), [ENGIE seasonal timers](#engie-seasonal-timers), [CovaU EVMax](#covau-evmax), [GloBird EASYEV](#globird-easyev), [AGL and Origin](#keeping-or-selling-morning-solar) |
-| Check who controls the battery | [ENGIE Battery Set & Forget Extra](#engie-battery-set--forget-extra) |
+| Which result are you tracing? | Start here | What can change it? |
+| --- | --- | --- |
+| Direct comparison for 5000 | [Build](#private-build) → [compareHome](compare.ts) → [read the result](#explaining-the-comparison) | Frozen membership, a scoped correction or a separate [AGL quote](#agl-battery-rewards) |
+| A particular date or circuit | [Revision ledger](../../audit/sapn/revisions.md#revision-ledger) → [daily windows](#daily-24-kwh-windows) → [dated examples](dated.ts) | Clock, eligibility, separate load and review scope |
+| Historical `regional-5` response | [Static sample](#static-regional-sample) → [file checks](regions.ts) → [Adelaide evidence](#adelaide-evidence) | Reviewed membership, effective dates and withdrawals |
+
+[Find a pin](#exact-current-plan-and-savings) · [Filter versions](#import-and-circuit-filters) · [Read picks](#picks-and-display-order) · [Compare prices](#worked-recurring-comparisons) · [Trace a CovaU timer](#trace-the-covau-timer) · [Price spare solar](#dated-sale-options)
 
 ## Compatibility
 
-Use `home-39` with `adelaide-39` rules for result version 39. Version 38 lacks recurring labels and seasonal highlights for every active key. Use the matching direct pilot for historical comparisons. Use the [regional entry](regions.ts) for refreshed membership. The [access checks](access.ts), daily `offerType` and `freeWindow.hoursHold` still apply. In `versions[key]`, check for `status: 'unsupported'` and `datedExamples` before reading recurring flows. On dated rows, branch on `exampleKind` before reading `datedExamples`. The `charging` and `surplus` objects retain their named examples. Only `timer` uses an array. [Linked sales](#keeping-or-selling-morning-solar) use `datedExamples.june`. The quote has its own result. The uplift assumption is `archivedPurchaseUpliftPercent`. The [private v1 report format](../report/README.md) and [prototype](../../design/README.md) are separate.
+Use [`home-39` with `adelaide-39`](terms.ts) for result version 39. Version 38 lacks recurring labels and seasonal highlights for every active key. The [prototype](../../design/README.md) and [private v1 report](../report/README.md) are separate. The [portable selection](../../test/fixtures/archived.ts) keeps recurring, dated and managed subscription inputs distinct.
 
-Run the [portable household tests](../../test/integration/home) with `mise exec -- node --test test/integration/ingest/catalogue.test.ts "src/home/*.test.ts" "test/integration/home/*.test.ts"`. To compare the Free 4 example before and after the test correction, run from the repository root.
+### What changes when the Free 4 credit is corrected?
+
+Run this from the root. In the uncorrected pilot the stale credit leaves solar-only costs unresolved. The test correction applies the same 1¢ to all four versions. General supply `OVO704473MRE26@EME` then beats `OVO704475MRE26@EME` by $281.2106 a year, all in purchases. The [independent calculation](../../test/integration/home/free4.test.ts) checks both. The [prototype experiment](../../audit/p8b.md#reproduce-the-experiment) starts from a different assumption.
 
 ```sh
 mise exec -- node --input-type=module <<'JS'
@@ -29,13 +32,76 @@ for (const source of [pilot(), pilot([createCorrection()])]) {
 JS
 ```
 
+Run the [portable household tests](../../test/integration/home) with `mise exec -- node --test test/integration/ingest/catalogue.test.ts "src/home/*.test.ts" "test/integration/home/*.test.ts"`.
+
+## Private build
+
+[observe](../ingest/credits.ts) verifies the detail digest and [six listing identity fields](../ingest/source.ts). For every selected revision, `reconcile` requires the same offer type, complete geography and effective instants in both sources. Compare the supplied fields exactly before applying defaults or testing distributor and postcode coverage. Missing required evidence, a one-sided end, disagreement or an invalid interval stops the build. When both omit the end, `effectiveTo: null` means no listed end. A valid interval stays available for replay. [compareHome](compare.ts) includes the start and excludes the end at the household decision instant. See the [Free 4 expiry case](../../audit/sapn/revisions.md#listing-agreement).
+
+Retain each credit slot and path even when a price is missing. Resolve one unique flat RETAILER/OTHER kWh slot against exact endpoint, ID, update, network and postcode targets. A correction owns both credit price and applicability. It cannot extend offer availability. Government credits stay separate. The test passes an active set on each build. Rebuilding with an empty set restores the latest observations. For persisted decisions, follow the [managed history](../../review/README.md#managed-decisions) and [bounded regional release](#adelaide-evidence).
+
+[buildCatalogue](../ingest/catalogue.ts) takes explicit pilot selections and produces a [strict projection](catalogue.ts). The version key binds scope and source bytes. A change to effective content changes the catalogue ID even when the source key stays the same. The caller supplies a trusted build. Schema checks at both ends reject unexpected fields and incompatible rules. The browser receives no bytes from the private archive, evidence paths or register. Never accept a household-supplied catalogue as authority.
+
+## Shared rules
+
+[compareHome](compare.ts) checks the decision instant, postcode, two ownership answers and optional example settings. Positive sizes up to 100 in steps of 0.01 kW or kWh are supported here. Grid charging defaults to a conditional example. A veto stops free and paid refills. Unknown permissions, retailer access, fees and meter checks remain explicit. [Import and circuit filters](#import-and-circuit-filters) narrow Free 4 suggestions while keeping every in-date version inspectable. Compare annual amounts first and fall back to winter general use within the same circuit type. Return all exact ties. Review means no supported choice.
+
+[Monthly days](day.ts) use the [Adelaide assumptions](../../design/README.md#suggested-days), local all-week hours, 6 kW import limit, 10 kW inverter and export limit, and a protected 2 kWh up to capacity. The optional `home.inverterKW` is the nameplate rating, defaulting to 10. The pilot operates at up to 10 kW even with a larger unit. The response reports this separately as `inverterOperatingKW`. A smaller inverter limits generation, grid charging, evening and overnight discharge and simultaneous sales on every plan.
+
+For Free 4 the 24 kWh shared threshold is an explicit example. Its source zero tier has no volume. Free 4 uses 11 am–3 pm, with possible refills at 10–11 am, 3–4 pm and 4–6 am. Preserve the household load and replace only dearer later purchases after losses. No stored sales on flat credits, so Balanced and Maximise earnings coincide. This is a repeating energy balance with advance knowledge of the day. It cannot verify chronological dispatch.
+
+Seasonal flows are daily AC kWh means. Costs are AUD per day or per 365-day example. The illustrative 10% `archivedPurchaseUpliftPercent` uplift applies only to archived purchases and supply. The AGL quote already includes GST. Export credits receive no uplift. Integer ratios preserve energy, efficiency and price precision through aggregation and ranking. Return decimal strings to 12 places at most. Zero direct sales need no credit. An unavailable input holds dependent amounts. Separate controlled-load circuits stay unpriced. Future X assumes the missing purchase unit is kWh and uses its undated 3¢ credit conditionally. The example withholds its annual amount because the listed end falls inside the next 365 days.
+
+## Explaining the comparison
+
+A client can explain the [four journeys](../../test/plan-comparison.md#p9-household-api-mapping) from one local result. Use exact keys throughout. Never match by plan title.
+
+| Household question | Result to read |
+| --- | --- |
+| What can I inspect? | Start with `coverage`, then `comparison.displayKeys` and `explanations.tracks`. Only homes with solar get a sell track. Read `assumptions.strategy` for the battery controls. |
+| Which version is this? | `explanations.byKey[key]` gives the reviewed plan, retailer and name for each active recurring version, even the quote or a filtered pin. Use `quote` for its exact key and `versions[key]` for archive identities and terms. Check `reference` for an unavailable pin and branch separately for dated or unsupported products. |
+| Why this plan? | Read `filters.byKey` for each mismatch, `filters.groups` for version selection and `recommendations.candidates` for action, omission and retention. No action confers permission. |
+| What helps in this season? | The `summer` and `winter` fields of each explanation name a positive daily quantity on the corresponding seasonal row. For example, read the quote’s `storedSolarKWh` in summer and SolarMax’s `freeChargeKWh` in winter. Null means no highlight. Show the actual net status and caveats independently. A possible credit can coexist with unpriced imports. |
+| Which option leads? | Use `comparison.picks` and `barKeys`, even when display order changes. Show savings only from an indicative `reference.savingsAUD`. Use `crossovers` for the actual pair, seasonal lead and limits. Never derive a tariff, saving or intersection from rounded display values. |
+
+The highlights illustrate use. They do not decompose the price difference. The client still needs wording, formatting and interactions. These results do not yet supply full timeline bands, manual rates or arbitrary scenario edits.
+
+In [evaluateHome](household.ts), check `status: 'unsupported'` and branch on `exampleKind` before reading seasonal flows. [Charging](#daily-24-kwh-windows) uses named days, [surplus](#covau-evmax) and [tiered sales](#flow-sale-comparisons) use January and June, [linked sales](#keeping-or-selling-morning-solar) use June alone. Only [seasonal timers](#engie-seasonal-timers) use an array. Read the quote from `result.quote`.
+
+## Exact current plan and savings
+
+Pass `lookup: { planId: 'GLO1127666MRE2@EME', endpoint: 'globird' }` to find active keys in `versions`, including excluded and controlled versions. Match the full ID and any supplied endpoint exactly. `lookup` is null until requested and empty on a miss. Searching leaves the pin unchanged.
+
+Pass `facts.key` as `current` on each edit. Use `quote.facts.key` for [Battery Rewards](#agl-battery-rewards). Omitting `current` clears `reference` to null. Changed source bytes need a new choice. A correction on the same key changes the catalogue ID and reprices both sides. See [identity checks](../../test/integration/home/reference.test.ts).
+
+For an indicative pin, `reference.savingsAUD[alternativeKey]` subtracts the other exact annual cost from the current one before rounding. Positive saves money. `'0'` is a tie. All other complete examples count, even siblings outside the filters. Missing keys have no comparison. Inspect `annualAUD.reasons`.
+
+For `status: 'held'`, show `reference.reasons` and omit savings. In addition to the plan's annual holds, a pin can be outside the pilot (`unsupported-postcode`), absent from the release (`missing-revision`) or out of date (`outside-effective-dates`). Unsure assumes no separate usage. Answering Yes to controlled load holds the whole-home comparison even with a general-use pin. The individual examples remain available for inspection.
+
+With 10 kW solar and 32 kWh usable, pin standard ZEROHERO without controlled load. On Balanced, SolarMax saves an indicative **$281.29/year** and Battery Rewards **$33.07**. On Maximise earnings the summer sale rises from 8.25 to 16.5 kWh. Battery Rewards now saves **$296.27** against **$294.38** for SolarMax. Confirm the address quote, clock, export rights and reward access before relying on a $1.89 margin. With Happy Hour current, a possible $5.40 summer credit still leaves adjusted imports and the offer end unresolved. See the [four journeys and remaining gaps](../../test/plan-comparison.md#p9-household-api-mapping).
+
+### Four first visits at 883fd6d
+
+**Which Free 4 version should I inspect first?** The [mixed catalogue](../../test/integration/home/first-visit.test.ts) uses the test-only credit correction. The annual pick compares general-use Free 4 versions only. The examples assume 10 kW of solar and 32 kWh of usable battery capacity where owned. Both battery homes start on Balanced. [Changing strategy](../../test/plan-comparison.md#why-the-winter-choice-changes) can reverse the winter choice. The [quote](#agl-battery-rewards) has separate equipment and access checks.
+
+| Postcode 5000 | Free 4 pick | Free 4 annual estimate | AGL quote annual result | OVO standing Saturday refill |
+| --- | --- | ---: | --- | ---: |
+| Both systems | 704475 | $751.83 | $422.81 indicative | 9.3964 kWh |
+| Battery only | 704475 | $1,008.20 | Check access without solar | 3.9 kWh |
+| Solar only | 704473 | $2,478.41 | Requires a battery | 0 kWh |
+| Neither | 704473 | $2,591.40 | Both holds | 0 kWh |
+
+The [standing offer](#reviewed-daily-allowances) OVO1110158SRE3@EME supports a conditional split on 12 June 2027 even with the excess price missing. A zero refill can mean no battery or a grid veto. [FREELUNCH](#freelunch-hours) withholds the split for all four homes because its hours conflict. [Radian](#radian-weekends) has no Monday window. No result establishes permission or a bill.
+
+For the [step 4 comparison](../../ROADMAP.md#p9-household-engine-refactor), use the [portable selections](../../test/fixtures/archived.ts) at `883fd6d` in recurring, dated and subscription order. Build with `[createCorrection()]`, the separate `aglRewards()` quote and the [fixed instant](../../test/fixtures/home.ts) `2026-12-26T05:17:00Z`. Pass only that instant, postcode and ownership answers. The four complete `compareHome` results in table order, including all 48 keys per visit, had SHA-256 `5f60436be956a7af2590832b12a9ec39a42d0d9a2b94692809b6beedddf78eec` over UTF-8 `JSON.stringify(results)` before and after. This records equality for that selection. Use the independent household tests for correctness.
+
 ## Import and circuit filters
 
-**Which plans have the usage rates and circuits I want?** [Compare](compare.ts) with `usage` set to `time-of-use` (default), `single-rate` or `any`. Set `circuit` to `unsure` (default), `yes` for a separate controlled load or `no` for general use alone. Check the bill for separately charged hot water. Neither answer grants the battery access to that circuit. Confirm the actual tariff and meter with the retailer.
+[Filter](filters.ts) verified general imports by `usage` (`time-of-use` by default, `single-rate` or `any`) and `circuit` (`unsure` by default, `yes` for separate controlled load or `no`). Timed free hours count even with one paid rate. Hot water on a separate circuit adds no battery access.
 
-[Filters](filters.ts) use the [verified general import model](../ingest/catalogue.ts) even when prices are incomplete. Free 4 with one paid rate still has timed free hours. Both Origin circuit variants have timed general imports. With both systems in 5000, **Single rate** returns Future X Anytime, AGL Standing Offer and Happy Hour FP11199047MRE2@EME. The last has timed export credits and unpriced adjusted imports. Select controlled load Yes as well and no recurring option matches. The area still has coverage.
+With both systems, single rate returns Future X Anytime, AGL Standing and Happy Hour FP11199047MRE2@EME despite its timed exports and unpriced imports. Adding controlled load Yes leaves no recurring matches. Coverage remains.
 
-Read `filters.usage` and `filters.circuit` for the active choices. `filters.byKey[key]` reports the actual `usage`, `controlledLoad`, `freeHours`, `eveningBoost`, `vppParticipation` and all reasons a recurring version or quote falls outside the selection. An empty `reasons` array means a match. Dated examples and subscriptions stay in `versions` outside this selection.
+Read the selections on `filters`. Each recurring version and quote reports `usage`, `controlledLoad`, `freeHours`, `eveningBoost`, `vppParticipation` and mismatch `reasons` under `filters.byKey[key]`. An empty list means a match. Dated examples and subscriptions stay outside these filters.
 
 | Reason | What to explain |
 | --- | --- |
@@ -54,46 +120,25 @@ Use `filters.alternativeKeys` for matching versions in catalogue order, with the
 
 ### Listed free hours
 
-**Which plans offer free hours I can investigate?** Set `freeHoursOnly: true` to match only recurring versions with a listed free import window. The default is `false`. Read `filters.freeHoursOnly` for the selection and `filters.byKey[key].freeHours` for the evidence even when the filter is off.
-
-- `listed` includes Free 4 with a verified 11 am–3 pm zero band, ZEROHERO with its noon window and plans with explicit free hours. Check the clock, allowance, excess rate and charging permission separately. [Flow 4Free](../../test/integration/home/flow.test.ts) still matches if its hourly cap is missing, while the winter refill stays unknown.
-- `absent` includes Happy Hour when the complete import schedule shows positive estimates, even though purchases remain unpriced. [AGL Standing](../../test/integration/home/agl-standing.test.ts) has annual blocks without timed hours. Battery Rewards charges for its midday refill.
-- `uncertain` covers missing or unverified schedules. A gap in Flow's hours or a missing Free 4 schedule leaves the version inspectable outside the filter. A plan name alone cannot establish free hours.
-
-With both systems, [pin Origin Battery Earner and shortlist SolarMax and Battery Rewards](../../test/integration/home/filters.test.ts). Only SolarMax matches the free hours filter. The exact Origin plan still supplies the comparison and the saved quote remains in `filters.retained`. Turn the filter off with the same keys to see both alternatives again.
+`freeHoursOnly` matches `listed`. [Flow 4Free](../../test/integration/home/flow.test.ts) can match with a missing hourly cap and a held refill. A complete positive import schedule gives `absent` even on adjusted Happy Hour. Missing hours give `uncertain`. Check clock, cap, excess and charging permission separately.
 
 ### Evening boost
 
-**Which plans pay more per kWh at 7 pm than at 1 pm?** With solar and a battery, pass `eveningBoostOnly: true` to match only a strictly higher credit. The default is off. As in the [prototype](../../design/household.html), removing either system clears the filter. Read `filters.eveningBoostOnly` for the active setting and `filters.byKey[key].eveningBoost` for each comparison even when the control is hidden.
-
-- `higher` compares the evening rate with `directSolarRate.price` on the Adelaide decision date. All timed pilot windows cover 7 pm and exclude 1 pm. For tiers, compare the listed price for the first block. [SolarMax](../../test/integration/home/solarmax.test.ts) can match at 15¢ versus 5¢ while uncertain tier order still holds the sale amount.
-- `not-higher` covers flat, equal and lower rates, including zero against zero. [ZEROHERO](../../test/integration/home/zerohero.test.ts) uses the selected 10¢ inclusive incentive or the 2¢ base alone. Its separate reward for avoiding imports has no effect here.
-- `uncertain` means a comparison price is missing or inapplicable. An expired credit cannot qualify. A missing first price cannot borrow a later tier. Check [the exact version](filters.test.ts) even when a sibling matches.
-
-A small increase may fail to cover [storage losses](sales.ts). Declining stored sales leaves these comparisons available. Check eligibility, export permission, reset rules and remaining volume before scheduling a sale.
-
-With the test credit correction, [pin Free 4 704473, keep and star 704475 and star SolarMax](../../test/integration/home/first-visit.test.ts). On the shortlist, free hours and evening boost together leave SolarMax. Switching off evening boost restores 704475. Both calls compare against the same 704473 and preserve the full savings map.
+`eveningBoostOnly` requires `higher` at 19:00 than 13:00 on the Adelaide decision date. Compare first tiers, including the selected ZEROHERO incentive but excluding its reward. Equal or lower gives `not-higher`. An expired or missing first price gives `uncertain`. SolarMax can match at 15¢ versus 5¢ while the [sale](sales.ts) still depends on tier order, losses and permission. Declining sales leaves the comparison intact.
 
 ### No VPP
 
-**Can I compare plans without joining a virtual power plant?** With solar and a battery, pass `noVppOnly: true` to screen out plans where Enket assumes participation is required. The filter starts off. Removing either system clears it. Read `filters.noVppOnly` for the active setting and `filters.byKey[key].vppParticipation` for the evidence even when the filter is off.
+`noVppOnly` excludes `assumed-required` under the [VPP label rule](../../DECISIONS.md#uncertain-offers-and-control). Keep `optional` for [standard ZEROHERO](#standard-zerohero), `separate` for the [quote](#agl-battery-rewards) and `not-indicated` when there is no evidence. Confirm control separately. [ENGIE subscriptions](#engie-battery-set--forget-extra) stay outside recurring matches.
 
-- `optional` includes both [standard ZEROHERO circuits](#standard-zerohero). Sign-up requires a checkbox. Connection needs separate inverter details. You can schedule the battery yourself. The example excludes event income.
-- `separate` means the [Battery Rewards quote](#agl-battery-rewards) leaves enrolment to a separate decision. The household schedules exports.
-- `not-indicated` keeps the plan visible. The reviewed terms give no VPP indication. Confirm membership and control conditions before switching.
-- `assumed-required` follows the [VPP label rule](../../DECISIONS.md#uncertain-offers-and-control). An unexplained mention is enough to exclude the version under No VPP. [ENGIE's two subscriptions](#engie-battery-set--forget-extra) have confirmed requirements for registration and retailer control. They remain inspectable outside recurring matches even with the filter off.
-
-The filter leaves `vpp` and `retailerControl` preferences, permissions and reward eligibility unchanged. In a [synthetic test](../../test/integration/home/filters.test.ts), VPP labels put the Free 4 pin and saved sibling outside the filter. The quote still matches. Clearing No VPP with the same saved keys restores the sibling and keeps the full savings comparison against the original pin.
+All three filters default off. Removing either system clears evening boost and No VPP. The [filter cases](../../test/integration/home/filters.test.ts) and [first visits](../../test/integration/home/first-visit.test.ts) show how to restore filtered stars without changing the pin or the savings map.
 
 ### Which version to inspect first
 
-Read `filters.groups` in catalogue order. Each group has at least one match. Its `plan` comes from [reviewed membership](../ingest/catalogue.ts). The [pilot Flow access review](pilot-access.ts) distinguishes `happy-hour-ev` and `flow-4free-ev` from their standard counterparts even when the titles agree. Happy Hour's two import variants belong together. The supplementary quote has its own group when it matches.
+Read `filters.groups` in catalogue order. Only groups with matches appear. [Reviewed membership](../ingest/catalogue.ts) groups Happy Hour’s two import variants. [EV versions](pilot-access.ts) have distinct groups, even under identical titles. The quote stands alone.
 
-- `versionKeys` gives every active sibling. `matchingKeys` gives the subset passing the filters. Read exclusions and rates on the exact version. No terms transfer between siblings.
-- `inspectKey` gives one matching version to open first. A matching kept version takes precedence. Otherwise, on Unsure prefer general supply even when its price is held. With only controlled versions, inspect general use and check the separate circuit. A matching pin can lead its group. If it does, show the reference once and keep the other versions available to inspect.
-- `automatic.key` and `automatic.basis` explain what the engine would open without the kept choice. A basis of `catalogue` means the first match for that circuit type. Only Free 4 compares unrounded costs, first `annual`, then `winter`. Inspect the first tied version and read all ties from `free4.keys`. With `review`, inspect the first version for that circuit while withholding the cost suggestion.
-
-In the [four first visits](../../test/plan-comparison.md#p9-household-api-mapping), a battery-only home can inspect six plans on either strategy. Balanced leads with 704475 for Free 4. Set and forget leads with 704473. Pinning 704473 keeps that exact reference throughout. The groups precede [action-based curation](../../design/README.md#why-these-plans-appear-by-default).
+- `versionKeys` includes all active siblings. `matchingKeys` includes matches only. Never transfer terms.
+- `inspectKey` prefers a matching kept key, then automatic selection. With `unsure` prefer general supply even with held prices. Show a leading pin once and keep siblings inspectable.
+- `automatic.key` and `automatic.basis` preserve the default. `catalogue` takes the first matching circuit. Only Free 4 compares unrounded `annual` then `winter` costs. Open the first tie and show all `free4.keys`. On `review` open the first matching circuit without a cost suggestion.
 
 ### Keeping a version and shortlisting
 
@@ -118,8 +163,6 @@ Read `recommendations.candidates` for each inspected alternative in catalogue or
 
 ## Picks and display order
 
-**Is the lowest winter day also the lowest year?** With both systems, pin ZEROHERO, shortlist SolarMax and Battery Rewards and choose Maximise earnings. Battery Rewards leads in summer and by $1.89 over the year. SolarMax leads in winter and becomes the annual pick on Balanced. Check the quote and sale rights before relying on that narrow margin.
-
 - `comparison.comparableKeys` follows selection order, with an indicative reference first. Only visible alternatives with whole-home annual estimates join it. A winter-only result can guide version inspection but cannot win a seasonal comparison. With controlled load Yes the pilot has no whole-home picks.
 - `picks` is null below two comparable rows. Otherwise read `annual`, `summer` and `winter` for all tied keys in selection order. `annualGapAUD` gives the margin over second place, zero on an exact tie. `seasonalAdvantageAUD` compares the best year with using the two seasonal lows, before switching costs or access checks. Both use unrounded totals.
 - `sort` defaults to `retailer`. Choose `name`, `annual`, `summer` or `winter` to change only display order. [Ordering](ordering.ts) uses the requested period even on partial rows, missing amounts last and retailer then name for ties. `displayKeys` starts with the exact reference, including a held or unavailable pin. Unmatched kept plans in `outsideKeys` come last for inspection. `barKeys` follows display order for comparable rows only.
@@ -134,86 +177,20 @@ Pass two distinct exact keys in `exportPair` or let `crossovers.pair` take the f
 - An indicative result gives `points` from zero to the priced limit and `active` at the chosen strategy. Each shows daily mean `offeredKWh`, the exact `leaderKey` (null for a tie), and `first` and `second` in pair order with `netAUD` and `soldKWh`. Flat plans keep direct exports. Never extend a line past the last point. A non-null `truncated` identifies the key and missing price beyond it.
 - [The calculation](crossover.ts) uses the same fraction of each month’s physical surplus after household demand, reserve and equipment limits. Purchases, discounts and rewards stay fixed. The 10 kW inverter ceiling cannot exceed the pilot export limit, so all unused solar displaces direct exports when stored. Revisit this if those limits diverge. Reprice every reachable monthly tier using [the existing sale rule](sales.ts). Between adjacent boundaries costs are linear. `crossingsKWh` reports only changes of lead, including at a tier. An empty list can mean one leader or equal costs. Inspect the point leaders to tell which.
 
-## Explaining the comparison
+## Worked recurring comparisons
 
-A client can explain the [four journeys](../../test/plan-comparison.md#p9-household-api-mapping) from one local result. Use exact keys throughout. Never match by plan title.
-
-| Household question | Result to read |
-| --- | --- |
-| What can I inspect? | Start with `coverage`, then `comparison.displayKeys` and `explanations.tracks`. Only homes with solar get a sell track. Read `assumptions.strategy` for the battery controls. |
-| Which version is this? | `explanations.byKey[key]` gives the reviewed plan, retailer and name for each active recurring version, even the quote or a filtered pin. Use `quote` for its exact key and `versions[key]` for archive identities and terms. Check `reference` for an unavailable pin and branch separately for dated or unsupported products. |
-| Why this plan? | Read `filters.byKey` for each mismatch, `filters.groups` for version selection and `recommendations.candidates` for action, omission and retention. No action confers permission. |
-| What helps in this season? | The `summer` and `winter` fields of each explanation name a positive daily quantity on the corresponding seasonal row. For example, read the quote’s `storedSolarKWh` in summer and SolarMax’s `freeChargeKWh` in winter. Null means no highlight. Show the actual net status and caveats independently. A possible credit can coexist with unpriced imports. |
-| Which option leads? | Use `comparison.picks` and `barKeys`, even when display order changes. Show savings only from an indicative `reference.savingsAUD`. Use `crossovers` for the actual pair, seasonal lead and limits. Never derive a tariff, saving or intersection from rounded display values. |
-
-The highlights illustrate use. They do not decompose the price difference. The client still needs wording, formatting and interactions. These results do not yet supply full timeline bands, manual rates or arbitrary scenario edits.
-
-## Exact current plan and savings
-
-**Which version am I on?** Start with postcode and ownership as in the [first visits](../../test/integration/home/first-visit.test.ts). Both `lookup` and `reference` return null until requested. To find a plan on a bill, pass `lookup: { planId: 'GLO1127666MRE2@EME', endpoint: 'globird' }` to [compareHome](compare.ts). The endpoint is optional. Match the full ID and any supplied endpoint exactly. Read the returned `lookup` array of keys against `versions`. An empty array means no match. Excluded and separate-circuit versions remain searchable. Searching never changes the current plan.
-
-Pass the chosen `facts.key` as `current` on subsequent calls. For [Battery Rewards](#agl-battery-rewards), use `quote.facts.key` directly. It has no archive ID. Keep the key through changes to strategy and equipment. Omit `current` to clear it. If new source bytes replace a revision, choose again. If a correction changes the terms on the same key, the catalogue ID changes and both costs are calculated again. See [identity checks](../../test/integration/home/reference.test.ts).
-
-**Would I save by switching?** Read `reference.key` independently of `free4.keys`. For `status: 'indicative'`, `reference.annualAUD` is the current annual example. Each `reference.savingsAUD[alternativeKey]` is that cost less the alternative's cost, calculated before rounding. Positive means cheaper to switch, negative means dearer and a tie is `'0'`. These are decimal strings for the same 365 days. The map includes all other complete annual examples, even another version in the same family. It gives no ranking. Check the exact alternative's `annualAUD.reasons` when held. Never treat a missing key as zero.
-
-For `status: 'held'`, show `reference.reasons` and omit savings. In addition to the plan's annual holds, a pin can be outside the pilot (`unsupported-postcode`), absent from the release (`missing-revision`) or out of date (`outside-effective-dates`). Unsure assumes no separate usage. Answering Yes to controlled load holds the whole-home comparison even with a general-use pin. The individual examples remain available for inspection.
-
-With 10 kW solar and 32 kWh usable, pin standard ZEROHERO without controlled load. On Balanced, SolarMax saves an indicative **$281.29/year** and Battery Rewards **$33.07**. On Maximise earnings the summer sale rises from 8.25 to 16.5 kWh. Battery Rewards now saves **$296.27** against **$294.38** for SolarMax. Confirm the address quote, clock, export rights and reward access before relying on a $1.89 margin. With Happy Hour current, a possible $5.40 summer credit still leaves adjusted imports and the offer end unresolved. See the [four journeys and remaining gaps](../../test/plan-comparison.md#p9-household-api-mapping).
-
-### Four first visits at 883fd6d
-
-**Which Free 4 version should I inspect first?** The [mixed catalogue](../../test/integration/home/first-visit.test.ts) uses the test-only credit correction. The annual pick compares general-use Free 4 versions only. The examples assume 10 kW of solar and 32 kWh of usable battery capacity where owned. Both battery homes start on Balanced. [Changing strategy](../../test/plan-comparison.md#why-the-winter-choice-changes) can reverse the winter choice. The [quote](#agl-battery-rewards) has separate equipment and access checks.
-
-| Postcode 5000 | Free 4 pick | Free 4 annual estimate | AGL quote annual result | OVO standing Saturday refill |
-| --- | --- | ---: | --- | ---: |
-| Both systems | 704475 | $751.83 | $422.81 indicative | 9.3964 kWh |
-| Battery only | 704475 | $1,008.20 | Check access without solar | 3.9 kWh |
-| Solar only | 704473 | $2,478.41 | Requires a battery | 0 kWh |
-| Neither | 704473 | $2,591.40 | Both holds | 0 kWh |
-
-The [standing offer](#reviewed-daily-allowances) OVO1110158SRE3@EME supports a conditional split on 12 June 2027 even with the excess price missing. A zero refill can mean no battery or a grid veto. [FREELUNCH](#freelunch-hours) withholds the split for all four homes because its hours conflict. [Radian](#radian-weekends) has no Monday window. No result establishes permission or a bill.
-
-For the [step 4 comparison](../../ROADMAP.md#p9-household-engine-refactor), use the [portable selections](../../test/fixtures/archived.ts) at `883fd6d` in recurring, dated and subscription order. Build with `[createCorrection()]`, the separate `aglRewards()` quote and the [fixed instant](../../test/fixtures/home.ts) `2026-12-26T05:17:00Z`. Pass only that instant, postcode and ownership answers. The four complete `compareHome` results in table order, including all 48 keys per visit, had SHA-256 `5f60436be956a7af2590832b12a9ec39a42d0d9a2b94692809b6beedddf78eec` over UTF-8 `JSON.stringify(results)` before and after. This records equality for that selection. Use the independent household tests for correctness.
-
-## Private build
-
-[observe](../ingest/credits.ts) verifies the detail digest and [six listing identity fields](../ingest/source.ts). For every selected revision, `reconcile` requires the same offer type, complete geography and effective instants in both sources. Compare the supplied fields exactly before applying defaults or testing distributor and postcode coverage. Missing required evidence, a one-sided end, disagreement or an invalid interval stops the build. When both omit the end, `effectiveTo: null` means no listed end. A valid interval stays available for replay. [compareHome](compare.ts) includes the start and excludes the end at the household decision instant. See the [Free 4 expiry case](../../audit/sapn/revisions.md#listing-agreement).
-
-Retain each credit slot and path even when a price is missing. Resolve one unique flat RETAILER/OTHER kWh slot against exact endpoint, ID, update, network and postcode targets. A correction owns both credit price and applicability. It cannot extend offer availability. Government credits stay separate. The test passes an active set on each build. Rebuilding with an empty set restores the latest observations. The managed register, history, expiry, rollback and publication remain future work.
-
-[buildCatalogue](../ingest/catalogue.ts) takes explicit pilot selections and produces a [strict projection](catalogue.ts). The version key binds scope and source bytes. A change to effective content changes the catalogue ID even when the source key stays the same. The caller supplies a trusted build. Schema checks at both ends reject unexpected fields and incompatible rules. The browser receives no bytes from the private archive, evidence paths or register. Never accept a household-supplied catalogue as authority.
-
-## Shared rules
-
-[compareHome](compare.ts) checks the decision instant, postcode, two ownership answers and optional example settings. Positive sizes up to 100 in steps of 0.01 kW or kWh are supported here. Grid charging defaults to a conditional example. A veto stops free and paid refills. Unknown permissions, retailer access, fees and meter checks remain explicit. [Import and circuit filters](#import-and-circuit-filters) narrow Free 4 suggestions while keeping every in-date version inspectable. Compare annual amounts first and fall back to winter general use within the same circuit type. Return all exact ties. Review means no supported choice.
-
-[Monthly days](day.ts) use the [Adelaide assumptions](../../design/README.md#suggested-days), local all-week hours, 6 kW import limit, 10 kW inverter and export limit, and a protected 2 kWh up to capacity. The optional `home.inverterKW` is the nameplate rating, defaulting to 10. The pilot operates at up to 10 kW even with a larger unit. The response reports this separately as `inverterOperatingKW`. A smaller inverter limits generation, grid charging, evening and overnight discharge and simultaneous sales on every plan.
-
-For Free 4 the 24 kWh shared threshold is an explicit example. Its source zero tier has no volume. Free 4 uses 11 am–3 pm, with possible refills at 10–11 am, 3–4 pm and 4–6 am. Preserve the household load and replace only dearer later purchases after losses. No stored sales on flat credits, so Balanced and Maximise earnings coincide. This is a repeating energy balance with advance knowledge of the day. It cannot verify chronological dispatch.
-
-Seasonal flows are daily AC kWh means. Costs are AUD per day or per 365-day example. The illustrative 10% uplift applies only to archived purchases and supply. The AGL quote already includes GST. Export credits receive no uplift. Integer ratios preserve energy, efficiency and price precision through aggregation and ranking. Return decimal strings to 12 places at most. Zero direct sales need no credit. An unavailable input holds dependent amounts. Separate controlled-load circuits stay unpriced. Future X assumes the missing purchase unit is kWh and uses its undated 3¢ credit conditionally. The example withholds its annual amount because the listed end falls inside the next 365 days.
-
-**Intentional difference from the prototype** · Without a correction the four stale Free 4 listings support no solar-only suggestion. The page separately assumes 1¢ on 704475. Applying the test fact to all four makes 704473 cheaper by $281.2106 in purchases. No household access, battery export permission or real settlement follows. Keep the [isolated experiment](../../audit/p8b.md#reproduce-the-experiment) separate.
-
-### Independent June charging evidence
-
-The [June quantity check](midday.ts) uses the same household, reserve, solar, inverter and [house-first tier allocation](day.ts) for the [SA winter study](../../audit/sapn/charging.md#winter-charging-after-heating). A 6 kW site with 4.7 kW of heating can put 3.9 kWh into storage over three hours. Both weekend versions have six hours, yet heating alone can exhaust their 15 kWh tier. [Quantity tests](midday.test.ts) protect the crossover and vetoes. [Study tests](../../test/integration/audit/midday.test.ts) check missing evidence and clock joins. The study still runs independently. [Radian](#radian-weekends) and the [daily standing revisions](#daily-24-kwh-windows) also use this calculation through the catalogue. Its inputs are local half-hour boundaries and an explicit daily hypothesis. A null hypothesis preserves physical quantities only. No new family, price or permission is inferred.
-
-The [seasonal check](../../audit/sapn/charging.md#seasonal-aest-charging) reuses this calculation through `middayCharging`. Supply a local month from 1 to 12 for the solar profile. An optional charging timer must fit within the local tariff window. It narrows useful grid input while preserving the full physical ceiling and the household's entire share of the tier. The [seasonal tests](midday.test.ts) compare following the four-hour window against keeping one three-hour timer year-round. With solar the shorter timer suffices in June but misses 3 kWh in August.
-
-The [two-day check](../../audit/sapn/solar-sharer.md#consecutive-winter-days-on-agl) uses `junePair` for two identical June days. `dailyKWh` renews the balance before the second window. A null allowance withholds both splits. The household uses its share first, then the battery takes only what it can use later. [Synthetic tests](midday.test.ts) still exercise `sharedOpeningKWh` and unrounded carry between windows. This alternative is absent from the AGL comparison.
-
-### Regulated Solar Sharer
-
-The [private study](../../audit/sapn/solar-sharer.ts) checks membership against the reviewed revision before supplying the network and verified retailer quantity to [solarSharerWindow](solar-sharer.ts). Keep these facts out of household inputs. The [2026–27 determination](../../audit/sapn/solar-sharer.md#regulated-solar-sharer-evidence) uses the customer's local calendar date and local hours. For confirmed membership, `retailerDailyKWh: null` means the daily calculation uses the 24 kWh minimum. Check `billingPeriodAverageKWhPerDay` separately for a verified benefit across the bill. A larger verified daily quantity takes precedence. No excess rate or upper limit follows from the minimum. Null membership, an unsupported network or an out-of-period day yields no regulated window. [Boundary tests](../../src/home/solar-sharer.test.ts) exercise all five regions and both clock changes.
-
-The three verified AGL standing revisions each provide 24 kWh per day for general use. Their structured P1Y values stay in the private evidence. This resolves the reset only. Keep separate controlled loads, eligibility, charging rights, export terms and amounts independent. The [dated comparison](#reviewed-daily-allowances) includes them separately from the frozen recurring selection.
+| Decision | Exception to check | Evidence | Independent check |
+| --- | --- | --- | --- |
+| [Pay for a refill](#origin-battery-earner) | Only purchases displaced after losses count | [Origin](../ingest/origin.ts) and [quote](#agl-battery-rewards) | [Peak hours](../../test/integration/home/origin.test.ts) |
+| [Sell stored solar](#flow-power) | Adjusted purchases prevent a net bill | [Flow](../ingest/adjusted.ts) | [Credits](../../test/integration/home/flow.test.ts) |
+| [Accept a reward](#standard-zerohero) or [pay on time](#four4free) | Participation and payment conditions differ | [GloBird](../../audit/sapn/README.md#zerohero) | [Payment reversal](../../test/integration/home/four4free.test.ts) |
+| [Move a timer](#solarmax) | AEST moves the heating overlap | [SolarMax](../../audit/sapn/README.md#solarmax) | [Clock reversal](../../test/integration/home/solarmax.test.ts) |
+| [Start heating at 11](#dodo-solar-sharer) | Noon protection leaves an earlier paid hour | [Dodo](../../audit/sapn/solar-sharer.md#worked-dodo-solar-sharer-revisions) | [Circuit split](../../test/integration/home/dodo.test.ts) |
+| [Stay on flat rates](#agl-standing-offer) | Equal blocks remove the need for prior usage | [AGL](../ingest/agl-standing.ts) | [Future X comparison](../../test/integration/home/agl-standing.test.ts) |
 
 ## Flow Power
 
-**Can I use a fixed-price noon timer?** [Solar Sharer Offer FY27](../../audit/sapn/daily.md#flow-power-standing-offer) lists published prices. FP11199353SRE1@EME gives a conditional 3.9 kWh refill after heating from noon to 3 pm Adelaide time. Flow explicitly includes battery charging in the daily 24 kWh. Confirm Type 4 smart metering, network tariff, opt-in, direct debit and site permission. No export credit is listed. Check the 30 June 2027 expiry. A changed review holds both the split and the retailer statement. The following market comparisons keep their adjusted import holds.
-
-The [portable fixtures](../../test/fixtures/offers/flow.ts) pair 4Free with both Happy Hour versions. A household with solar and a battery can compare a capped refill with a higher evening credit. Neither the headline import estimate nor the export credit establishes which plan has the lower bill.
+[Standing FP11199353SRE1@EME](../../audit/sapn/daily.md#flow-power-standing-offer) explicitly includes charging in the daily 24 kWh. A changed review removes that statement and holds the split. The [market fixtures](../../test/fixtures/offers/flow.ts) below leave adjusted purchases unresolved.
 
 | Daily example at 10 kW solar, 32 kWh usable | 4Free | Happy Hour, time of use or single rate |
 | --- | ---: | ---: |
@@ -223,13 +200,10 @@ The [portable fixtures](../../test/fixtures/offers/flow.ts) pair 4Free with both
 | Winter, free house use and battery input | 0.80 and 3.06 kWh | Neither |
 | Seasonal net and annual cost | Held | Held |
 
-**Do I need an EV?** The three recurring examples have no reviewed EV requirement. In the [separate access probes](../../audit/sapn/revisions.md#flow-access-review), `facts.requires` includes `ev` and `checks` includes `requires-ev`. Both Happy Hour EV revisions also require an `existing-customer` and show `closed-to-new-customers`. The first visit asks neither question. The household can see those conditions even when missing solar or a battery already excludes the offer. Otherwise access still needs confirmation.
-
-**Possible credits only.** The [private projection](../ingest/adjusted.ts) checks daily Adelaide intervals, including the overnight 0¢ band. The listed 5:30–9:30 pm bands overlap. The exact selection supplies a conditional volume-first interpretation. Each example day uses 20¢ then 5¢ on 4Free or 35¢ then 10¢ on Happy Hour, changing after 15 kWh. Without that interpretation, retain the bands and hold the dependent sale. A missing second price affects only days that reach it. Adjusted imports never enter fixed purchases, paid refill decisions or a net amount. The supply example remains available.
-
-**What the battery could do.** The [shared rules](adjusted.ts) use only surplus solar after the home's 12 kWh evening and overnight needs, the 2 kWh reserve and 95% efficiency each way. A full battery can deliver (32 − 2) × 0.95 − 12 = 16.5 kWh extra. The 6–9 pm sale shares the inverter with two hours of home use. Subtract the charging input from direct exports. Never sell a grid refill. Balanced offers half the available energy. Set and forget or an independent `storedSales: 'decline'` offers none. Physical availability stays visible. Eligibility, the smart meter, fees, daily tier order and stored-solar rights still need checking. A home missing either system keeps the listing and exclusion reasons with no proposed flows.
-
-**What can recharge for free.** At 11 am–3 pm, house imports count against both 4Free limits. Apply the 8 kWh/hour wording assumption in each hour, then the 32 kWh structured daily tier across all four. No carry between hours. The example connection allows only 6 kW. [Charging tests](adjusted.test.ts) concentrate demand in one hour and relax the hourly limit in a separate synthetic case so each cap can fail independently. Missing evidence holds a used window. `none` means a checked schedule without free hours. A charging veto still allows free house use.
+- **Access.** No reviewed EV requirement on these three rows. [Separate probes](../../audit/sapn/revisions.md#flow-access-review) add `ev` and `requires-ev`. Happy Hour EV also needs an `existing-customer` and flags `closed-to-new-customers`. Missing equipment keeps exclusion reasons without flows.
+- **Sales.** [Assume](../ingest/adjusted.ts) volume order in the overlapping 17:30–21:30 bands. After 15 kWh daily, 4Free drops from 20¢ to 5¢ and Happy Hour from 35¢ to 10¢. The overnight band pays zero. Hold dependent credits without an order or a needed tail. Supply remains visible. Adjusted import estimates cannot justify a paid refill.
+- **Capacity.** [After reserve and home use](adjusted.ts), (32 − 2) × 0.95 − 12 = 16.5 kWh remains. The 18–21 sale shares two inverter hours with the house. Deduct diverted solar from direct exports. Never sell a grid refill. Balanced offers half. Set and forget or `storedSales: 'decline'` leaves physical room only.
+- **Free imports.** Count house use first against both 4Free limits at 11–15. Apply 8 kWh each hour without carry and 32 kWh daily. [Tests](adjusted.test.ts) vary each cap beyond the normal 6 kW connection. Missing evidence holds a used window. `none` records verified absence.
 
 ### Flow sale comparisons
 
@@ -243,19 +217,11 @@ The [portable fixtures](../../test/fixtures/offers/flow.ts) pair 4Free with both
 
 Read `datedExamples.january.cases` and `.june.cases` for the [eight exact references](../../audit/sapn/sales.md#flow-sale-reviews). Each `remainingWh` describes one possible daily balance across all qualifying exports. Never add the cases. A storage veto preserves only the independent direct sale. A missing second price holds a sale crossing the tier. Neither free charging nor a bill follows.
 
-**Can I join?** All eight have `comparisonOnly: true`. Check the applicable meter, current terms, direct debit, network tariff and export rights. The [P7 screen](flow-sale.ts) records a meter exclusion on five Type 0 listings and a market exposure veto on three adjusted EV versions. Keep `pilotScreen` separate from the household’s `eligibility` and `exclusions`. Missing solar or a battery excludes a home from the EV variants. An unanswered EV condition stays visible.
-
-- Happy Hour and its EV variant are closed to new customers. Both Plus examples assume prior enrolment by 31 December 2026. Confirm the two-way tariff, possible network charges and your battery schedule.
-- The two 4Free listings retain separate 8 kWh hourly and 32 kWh total limits. Nothing carries between hours. Verify the credit and enrolment. Neither limit funds a sale here.
-- The [private review](../ingest/flow-sale.ts) requires an explicit tier order, full detail match and separate EV access review where applicable. The [tests](../../test/integration/home/flow-sale.test.ts) keep adjusted or unresolved imports out of the result and protect the listed periods, sale veto and expiry.
+All eight are `comparisonOnly`. Keep the [P7 screen](flow-sale.ts) (five Type 0 and three market exposure exclusions) separate from household eligibility. Happy Hour and EV are closed. Plus assumes enrolment by 31 December 2026. The 4Free limits fund no sale. Check two-way tariffs, direct debit, EV access and export rights. [Full review](../ingest/flow-sale.ts) and [tests](../../test/integration/home/flow-sale.test.ts) cover tier order, veto and expiry.
 
 ## Standard ZEROHERO
 
-**Can I keep control of my battery?** The [two Adelaide revisions](../../test/fixtures/offers/zerohero.ts) require existing solar, a battery and a smart meter. A missing system excludes the offer even if a size remains in the request. Keep both versions and the reasons visible, without any proposed flows or prices for the home. With both systems, access still needs confirmation. The meter, network tariff, fees, new-customer conditions and charging pauses are among the checks.
-
-The [confirmed membership fact](../../audit/sapn/README.md#zerohero) applies to both circuits. The sign-up checkbox is required. Connection needs separate inverter details. A household can decline VPP participation and retailer control and still compare self-scheduling. The two preferences default to `ask`. Even `allow` supplies no consent or contractual permission. The example always excludes the VPP event payment.
-
-The [private builder](../ingest/zerohero.ts) checks the selected revision, equipment codes, circuit, local hours and structured prices. The [shared rules](compare.ts) keep three assumptions editable under `zerohero` in the request.
+[Both circuits](../ingest/zerohero.ts) require solar, a battery and a smart meter. Missing equipment excludes flows and prices. The [sign-up checkbox](../../audit/sapn/README.md#zerohero) still allows self-scheduling. VPP connection needs separate inverter details. `vpp` and `retailerControl` default to `ask`. Even `allow` grants no permission. Exclude event payments. Set these assumptions under `zerohero`.
 
 | Setting | Default and effect |
 | --- | --- |
@@ -394,17 +360,23 @@ JS
 
 ## ENGIE Battery Set & Forget Extra
 
-**Can I keep my battery on my own timer?** These two [SA market revisions](../../audit/sapn/revisions.md#managed-subscription-review) require virtual power plant (VPP) registration and retailer control. ENGIE can charge the battery from the grid, pause it or export stored energy. If you want to keep control, both versions conflict with that choice. The [standard ZEROHERO versions](#standard-zerohero) still allow independent scheduling. Choosing Enket’s **Set and forget** preset leaves your VPP and control answers unchanged.
+[Both subscriptions](../../audit/sapn/revisions.md#managed-subscription-review) require VPP registration and retailer control. ENG1230061MRE1@EME adds timed controlled load. ENG1230062MRE1@EME covers general use only. Zero general rates throughout the AEST day sit inside a weekly subscription. VPP grid charging uses the monthly allowance. Check usage, carry to anniversary, 20% fair-use buffer and actual backup reserve.
 
-**What do the three zero rates buy me?** They cover every hour of the general-use AEST day. The plan charges a weekly subscription. Grid charging by the VPP counts towards your monthly allowance. Ask which subscription applies, how much you have already used and what carried forward. Unused allowance expires at the anniversary. The 20% fair-use buffer affects breach checks. Enket supplies no daily allowance, timer, refill estimate or cost from those rates.
+[subscriptionResult](subscription.ts) returns `unsupported` with `monthly-allowance-and-retailer-control` inside pilot coverage. Retain facts but withhold costs, timers and independent actions. Missing solar or battery excludes the home. `ownerQuestions` keeps unanswered choices. `ownerConflicts` includes refusals of grid charging and stored sales as the retailer can charge, pause or export. The preset cannot answer these questions. See [subscription tests](../../test/integration/home/subscription.test.ts).
 
-**What would I have left for backup?** Confirm the reserve for your battery before relying on it through a winter evening. The pilot’s 2 kWh reserve and the product page’s percentage cannot settle that question. Confirm the inverter range, battery compatibility, smart meter, internet and export capability too. Only ENG1230061MRE1@EME lists a separate timed controlled load. ENG1230062MRE1@EME has general use only.
+## Dated charging and sales
 
-The [result](subscription.ts) has `status: 'unsupported'` and reason `monthly-allowance-and-retailer-control` within `coverage: 'pilot'`. It holds both seasonal nets and the annual amount. The supply and retailer rates in `facts` are listing evidence only. Keep these rows outside independent charging and sales examples, including the global strategy assumptions and suggestions. An invalid catalogue instead fails validation before comparison, even for a different household postcode.
+### Independent June charging evidence
 
-- Missing solar or a battery gives `eligibility: 'excluded'`. Otherwise access needs confirmation.
-- `ownerQuestions` lists unanswered choices. `ownerConflicts` flags declined VPP participation or control. It also flags declined grid charging or stored sales because the retailer can charge and export. This treats a stored sales veto conservatively as an objection to retailer exports. It implies no sale or reward.
-- Even allowing all four leaves registration, permissions and retailer dispatch unknown. Run `mise exec -- node --test test/integration/home/subscription.test.ts` for the [portable cases](../../test/integration/home/subscription.test.ts).
+The [June quantity check](midday.ts) uses the same household, reserve, solar, inverter and [house-first tier allocation](day.ts) for the [SA winter study](../../audit/sapn/charging.md#winter-charging-after-heating). A 6 kW site with 4.7 kW of heating can put 3.9 kWh into storage over three hours. Both weekend versions have six hours, yet heating alone can exhaust their 15 kWh tier. [Quantity tests](midday.test.ts) protect the crossover and vetoes. [Study tests](../../test/integration/audit/midday.test.ts) check missing evidence and clock joins. The study still runs independently. [Radian](#radian-weekends) and the [daily standing revisions](#daily-24-kwh-windows) also use this calculation through the catalogue. Its inputs are local half-hour boundaries and an explicit daily hypothesis. A null hypothesis preserves physical quantities only. No new family, price or permission is inferred.
+
+The [seasonal check](../../audit/sapn/charging.md#seasonal-aest-charging) reuses this calculation through `middayCharging`. Supply a local month from 1 to 12 for the solar profile. An optional charging timer must fit within the local tariff window. It narrows useful grid input while preserving the full physical ceiling and the household's entire share of the tier. The [seasonal tests](midday.test.ts) compare following the four-hour window against keeping one three-hour timer year-round. With solar the shorter timer suffices in June but misses 3 kWh in August.
+
+The [two-day check](../../audit/sapn/solar-sharer.md#consecutive-winter-days-on-agl) uses `junePair` for two identical June days. `dailyKWh` renews the balance before the second window. A null allowance withholds both splits. The household uses its share first, then the battery takes only what it can use later. [Synthetic tests](midday.test.ts) still exercise `sharedOpeningKWh` and unrounded carry between windows. This alternative is absent from the AGL comparison.
+
+### Regulated Solar Sharer
+
+The [private study](../../audit/sapn/solar-sharer.ts) checks membership against the reviewed revision before supplying the network and verified retailer quantity to [solarSharerWindow](solar-sharer.ts). Keep these facts out of household inputs. The [2026–27 determination](../../audit/sapn/solar-sharer.md#regulated-solar-sharer-evidence) uses the customer's local calendar date and local hours. For confirmed membership, `retailerDailyKWh: null` means the daily calculation uses the 24 kWh minimum. Check `billingPeriodAverageKWhPerDay` separately for a verified benefit across the bill. A larger verified daily quantity takes precedence. No excess rate or upper limit follows from the minimum. Null membership, an unsupported network or an out-of-period day yields no regulated window. [Boundary tests](../../src/home/solar-sharer.test.ts) exercise all five regions and both clock changes.
 
 ## ENGIE seasonal timers
 
@@ -433,42 +405,25 @@ Read `versions[key].datedExamples` for [these results](dated.ts). Each example n
 
 Use the local hours in each [indicative example](dated.ts). The standing offers in this group list noon through 14:59 on the contract clock, including the [six discovery revisions](../../audit/sapn/coverage.md#nine-exact-matches-to-the-26-december-study). The June standing examples use noon–3 pm in Adelaide. `assumptions.localHours` remains false when a listing uses AEST, even if a reviewed window resolves to local time. Separate controlled loads never enter the split.
 
-**Does a smart meter put me on Tango Solar Sharer?** You still need to opt in and confirm residential eligibility in the distribution area. Both [Tango revisions](../../audit/sapn/daily.md#tango-standing-access-and-clock) use **noon–3 pm Adelaide time** for the protected 24 kWh daily through 30 June 2027. The feed lists AEST with a possible local adjustment. Confirm that adjustment and the timer setting. Without an exact clock review the June example shows only physical limits at 11:30–14:30. Changed OTHER eligibility requires a fresh access review.
+### Trace the CovaU timer
 
-TAN1128312SRE2@EME covers general use. TAN1128313SRE2@EME adds a single controlled-load rate ending in December 2026. Check its replacement and simultaneous demand. Both flag `rate-units` because the published dollar headings conflict with figures that appear to be cents. Check battery charging rights and any loss of the legacy 44¢ feed-in tariff before installing storage. The examples leave exports and separate consumption unpriced.
+1. Match [the reviewed pair](../../audit/sapn/daily.md#covau-standing-clock). `COV1117999SRE1@EME` is general use. `COV1165753SRE1@EME` adds three timed blocks that end in December 2026. The June 2027 general-use example survives. Only the latter needs `controlled-load-dates`.
+2. After [listing agreement](#private-build), the [daily adapter](../ingest/daily.ts) checks the weekly schedule, eligibility, block types and dates. [Pilot validation](catalogue.ts) checks the [exact revision](pilot-daily.ts), meter order, circuit, dates, clock and prices. A private projection alone cannot add a new pilot member.
+3. [chargingWindow](dated.ts) keeps `facts.freeWindow.clock` at AEST. With the exact review, use noon–15:00 Adelaide time. Without it, 11:30–14:30 gives physical bounds only, `unverified-hours` and no `firstChargeKWh`. A half-hour error could put 0.65 kWh outside the window. The SolarMax switch has no effect.
+4. Follow the [CovaU standing clock tests](../../test/integration/home/daily.test.ts) through a borrowed review and a changed circuit. Confirm opt-in, smart metering, timer settings and grid charging rights before acting.
 
-**Can I leave Sumo on a fixed AEST timer?** The [Sumo standing pair](../../audit/sapn/daily.md#sumo-standing-clock) uses **noon–3 pm Adelaide time** for general use through 30 June 2027. Noon AEST starts half an hour late in January and half an hour early in June. The June example retains the listed AEST clock in `freeWindow.clock`. Without the exact review, only the 11:30–14:30 physical example remains and the split is held for `unverified-hours`. Confirm opt-in, smart metering, tariff, meter clock and battery access.
+### Other standing revisions
 
-SUM1125533SRE3@EME covers general use. SUM1125536SRE4@EME adds a separate timed circuit. Both give the same conditional 3.9 kWh battery input after heating if the circuit is idle. Both flag `feed-in-dates` because the listed zero credit ends in December 2026. Only the second flags `controlled-load-dates` for the three blocks ending then. Check replacement prices before comparing hot water or exports.
+Use the [daily cases](../../test/integration/home/daily.test.ts) for these same June loads. Check the exact revision and its separate circuit in the linked evidence. A positive rate on a separate circuit still applies during free general use. Assume it draws no power while charging.
 
-**Should I start at 11 am or noon on Diamond?** The [standing offer review](../../audit/sapn/daily.md#diamond-standing-pair) supports **noon–3 pm Adelaide time** for the first 24 kWh of daily general use in June 2027. Confirm the hours because the standing rate sheet prints 11 am–2 pm. DIA1122061SRE2@EME covers general use. Only DIA1122062SRE2@EME adds a separately metered circuit. If that circuit draws nothing during the window, the same 3.9 kWh refill fits after heating. Check interval metering, network tariff, opt-in, fees and charging rights. Both listings end at 00:00 UTC on 1 July 2027.
+| Household decision | Exception and evidence |
+| --- | --- |
+| Leave a fixed AEST timer running? | [Sumo](../../audit/sapn/daily.md#sumo-standing-clock) and [Tango](../../audit/sapn/daily.md#tango-standing-access-and-clock) need the same local clock review. Check Sumo credit dates, Tango access, units and legacy feed-in rights. |
+| Start at 11? | [Diamond](../../audit/sapn/daily.md#diamond-standing-pair) prints conflicting hours. Only local noon–15:00 is supported here. |
+| Rely on last year’s hot water price? | [1st Energy](../../audit/sapn/daily.md#1st-energy-standing-pair) has separate dates on the controlled version. [GloBird, Powershop and Alinta](../../audit/sapn/daily.md#review-effort-for-daily-additions) illustrate different block counts and expiry. Check the exclusive ends on GloBird and Future X separately from their recurring products. |
+| Select a Lumo reference? | [TU and SR](../../audit/sapn/daily.md#review-effort-for-daily-additions) have general use only, SRCL adds one rate and [TUCL](../../audit/sapn/daily.md#timed-lumo-controlled-load) adds three. A changed [incentive](../../audit/sapn/revisions.md#lumo-incentive-review) holds the split while preserving the 24 kWh listing and physical room. |
 
-**When should I start charging on CovaU Solar Sharer?** The [standing pair](../../audit/sapn/daily.md#covau-standing-clock) uses **noon–3 pm Adelaide time** in June 2027. Confirm the meter clock, smart meter, opt-in and charging rights. The source still says AEST. A missing or stale review leaves only a physical example from 11:30 am to 2:30 pm with `unverified-hours`. That earlier start could put half an hour of charging outside the free period. The SolarMax clock setting has no effect here.
-
-**Does that include hot water?** COV1117999SRE1@EME lists general use only. COV1165753SRE1@EME adds three timed blocks for a separate circuit. Controlled-load charges continue during the free window. All three blocks end on 31 December 2026, so only this version flags `controlled-load` and `controlled-load-dates` for June 2027. Check replacement rates and appliance timing. With no simultaneous circuit draw, both versions leave the same 3.9 kWh for battery input after heating. Separate usage and exports stay unpriced.
-
-**Does my 1st Energy hot water rate apply next winter?** The [standing pair](../../audit/sapn/daily.md#1st-energy-standing-pair) lists Type 4 or 4a meters. 1ST1123336SRE1@EME covers general use. Only 1ST1166240SRE1@EME adds a separately metered rate of $0.20227/kWh, with dates ending on 31 December 2026. Its `controlled-load-dates` check asks you to confirm the rate for June 2027. Neither offer lists an end for general use. Both give the same conditional 3.9 kWh refill from noon to 3 pm if the first 24 kWh resets daily, the house takes its share first and the separate circuit draws no power then. Check grid charging rights and any simultaneous hot water demand.
-
-**Which Powershop Solar Sharer Standing Offer matches my circuit?** The [two listings](../../audit/sapn/daily.md#review-effort-for-daily-additions) share a name. PSH1221614SRE1@EME covers general use only. PSH1221650SRE1@EME adds one controlled-load circuit at $0.20227/kWh. Only that version needs the controlled-load check. The separate circuit adds no free charging and its usage stays unpriced. Both list the first 24 kWh of general use free from noon to 3 pm daily, then $0.178756/kWh. Either leaves the same conditional 3.9 kWh refill in the heating example. Check the smart meter, network tariff, Powershop’s responsibility for supply at the address, fees and permission to charge from the grid.
-
-**Does Alinta’s controlled load give me more free charging?** Both [Alinta revisions](../../audit/sapn/daily.md#review-effort-for-daily-additions) list the same daily 24 kWh of free general use from noon to 3 pm local time, then $0.17876/kWh. ALI1138360SRE2@EME covers general use only. ALI1138361SRE2@EME adds three timed controlled-load blocks. Its separate circuit has a positive rate even at noon. Only this version needs the controlled-load check. The battery-only heating example leaves that usage unpriced and gives the same conditional 3.9 kWh refill on either plan. Confirm a compatible smart meter, network tariff, contract qualifications, fees and battery charging rights on both.
-
-**Do I need a controlled-load check for GloBird?** GLO1128316SRE2@EME lists general use only. GLO1128317SRE2@EME also lists a separate single-rate circuit. Only that version carries `controlled-load`. Both need a Type 4 meter check and both leave the comparison at 00:00 UTC on 30 June 2027. The same local noon timer and conditional 3.9 kWh refill apply to general use on either version. The separate circuit contributes no charging allowance and its usage stays unpriced.
-
-**Which Lumo reference is mine?** If your hot water runs on a separate controlled-load circuit, Lumo still charges for it during the free window. Check the exact reference on your plan and when the distributor switches that circuit on.
-
-| Flexible reference | Archived revision | Separate controlled load |
-| --- | --- | --- |
-| TU | LUM1116702SRE3@EME | None listed |
-| SR | LUM1116704SRE3@EME | None listed |
-| SRCL | LUM1116703SRE3@EME | One rate of $0.20227/kWh |
-| TUCL | LUM1116705SRE3@EME | [Three timed blocks](../../audit/sapn/daily.md#timed-lumo-controlled-load), including $0.12679/kWh from 9:30 am to 4:30 pm |
-
-Enket shows the controlled-load check only on SRCL and TUCL. It leaves that usage unpriced. All four list the same daily 24 kWh primary-load allowance from noon to 3 pm, then $0.17875/kWh. The June heating example leaves the same conditional 3.9 kWh refill. Match the exact ID and update. Confirm the network tariff, Type 4 or 4a metering, reasonable use and whether battery charging qualifies. Check the clock before setting a summer timer. Lumo specifies ACST with daylight saving for interval meters.
-
-**What if Lumo changes the incentive?** Each reference needs a [private review of the full incentive](../../audit/sapn/revisions.md#lumo-incentive-review). If it changes, the battery-only Monday still shows noon–3 pm, 14.1 kWh of house use and 3.9 kWh of physical charging room. The listed 24 kWh remains visible. The split stays held pending review, so the example omits `firstChargeKWh`. A charging veto on a reviewed example instead gives zero and keeps the house share.
-
-After [listing agreement](#private-build), the [daily adapter](../ingest/daily.ts) checks eligibility and the weekly general-use schedule. For a reviewed revision it checks each separate rate block’s type and date bounds against [the exact endpoint, ID and update](pilot-daily.ts). The [catalogue](catalogue.ts) rechecks circuit presence, block count, any common `controlledLoadDates`, meter list, clock, season, offer dates and excess price. If the separate dates miss an example day, check that circuit before relying on its rate. General use keeps its own schedule. An unselected revision can be inspected privately but cannot pass catalogue validation. For standing offers relying on listed tiers alone, a missing volume, missing tail or unsupported incentive holds the split while preserving the physical example. The shared daily reset and house-first allocation are hypotheses. No regulated benefit, eligibility, charging permission or net price follows. The [portable tests](../../test/integration/home/daily.test.ts) also cover the exclusive end of the Future X and GloBird offers. Keep their results separate from Future X Anytime and ZEROHERO.
+A listed tier alone needs a quantity, tail and supporting terms. A shared daily reset and house-first allocation remain assumptions unless independently reviewed. A charging veto gives zero while preserving house use. A hold omits the quantity.
 
 ### Reviewed daily allowances
 
@@ -489,19 +444,11 @@ Missing, borrowed or stale reviews leave the physical bounds. Check `solar-share
 
 ### Red Energy Standing Solar Sharer
 
-**Can I put the battery on the same timer with or without controlled load?** Yes, for the [four reviewed references](../../audit/sapn/daily.md#red-energy-standing-references) use noon–3 pm Adelaide local time, including during daylight saving. Red explicitly includes home battery charging in the first 24 kWh of primary load each day. In the June battery-only example, heating takes 14.1 kWh and the connection leaves 3.9 kWh for charging.
-
-SR and TU cover general use. SRCL adds one distributor-timed rate and TUCL adds three timed rates. Controlled load remains chargeable. Simultaneous hot water demand can reduce charging room. Confirm an eligible smart meter, timer clock, tariff, opt-in, fees and benefits lost on switching.
-
-**Reading the result** · `solarSharer.retailerBatteryCharging: 'included-in-primary-load'` records the retailer’s answer for the window. Absence means the answer is unverified. The household’s `gridPermission`, example `permission` and stored export rights remain unknown. A charging veto keeps the retailer statement and house share while reducing the refill to zero. A stale review removes the statement and holds the split. Lumo’s similar terms cannot supply this evidence.
+[All four references](../../audit/sapn/daily.md#red-energy-standing-references) explicitly include charging in primary load. `solarSharer.retailerBatteryCharging: 'included-in-primary-load'` survives a veto but disappears on stale review. Neither `gridPermission` nor the example’s `permission` follows from it. Lumo cannot borrow it.
 
 ### EnergyAustralia Standing Solar Sharer
 
-**Can I keep control of my battery?** [Both standing offers](../../audit/sapn/daily.md#energyaustralia-standing-pair) give the same noon–3 pm Adelaide example when you decline a VPP and retailer control. The `power-response-events` check concerns voluntary events. Eligible customers may be enrolled automatically. Check how to opt out, any existing battery agreement and permission to charge from the grid. The comparison assumes no event payment or battery dispatch.
-
-**Does unused energy help tomorrow?** EnergyAustralia averages 24 kWh per day over the bill. Low-use days can cover higher-use days. The June examples use the protected 24 kWh daily minimum. The 6 kW connection can draw only 18 kWh in three hours. After heating, the battery can take 3.9 kWh and 6 kWh of the daily minimum goes unused. Read `solarSharer.billingPeriodAverageKWhPerDay` separately from `dailyKWh`. The example’s `unusedKWh` tells you nothing about the remaining bill balance. A stale review withholds both the split and the average.
-
-ENE1147744SRE3@EME covers general use. ENE1147745SRE3@EME adds three separately charged controlled-load blocks. Check simultaneous demand, smart meter, network tariff, opt-in, GreenPower, fees and feed-in eligibility. Neither a PowerResponse rebate nor a legacy feed-in payment enters the example.
+[Both revisions](../../audit/sapn/daily.md#energyaustralia-standing-pair) average 24 kWh per day over the bill. Read `billingPeriodAverageKWhPerDay` separately from `dailyKWh`. The 6 kWh unused in this example cannot establish the bill balance. A stale review withholds the average and split. Check voluntary `power-response-events` and opt-out separately. No dispatch, event payment or legacy credit enters either example.
 
 ### Amber fixed standing
 
@@ -544,6 +491,8 @@ Read `offerType: 'MARKET'` and `freeWindow.reviewedMarketTerms` for these exampl
 | `held / missing-volume` or `missing-excess-price` | Check the allowance or the price above it. Both questions can also appear in `checks` during an hours dispute. |
 | `held / shared-daily-tier` | Check whether the house and battery can share the tier under the remaining terms. |
 | `indicative` with `firstChargeKWh: "0"` | The example allocates zero to charging, for instance after a veto or when the house uses up the allowance. |
+
+## Dated sale options
 
 ### CovaU EVMax
 
@@ -600,7 +549,7 @@ Resolve again after changes. An absent postcode yields `unsupported`. For `choos
 - **Files** · Match schema, rules, generation, distributor and UTF-8 text digest. Reject earlier schemas in either position and keep the previous compatible pair. SA carries the Adelaide projection in `pilot` with matching observation and recomputed catalogue ID. See [Adelaide evidence](#adelaide-evidence). Dated files contain nonempty `reviews` with [strict facts](regional-review.ts) and postcode keys. Each key binds endpoint, full ID, update, distributor, postcode and original source digest. One revision carries all its scopes. Reject competing source bytes for that revision. Removing a scope withdraws that exact example. Removing the last review withdraws the file while preserving network choices.
 - **Dates** · Check the update against observation and the UTC review day. Observation and the review day must be no later than generation. Evaluate the inclusive effective start and exclusive end separately. Require a complete, nonoverlapping season calendar. Never extend an entitlement because a file is fresh.
 - **Result** · Always partial coverage. Show observation and generation dates. Use `sources[key]` for each exact capture’s time, elapsed milliseconds, known collection failure and seven-day stale flag. A newer neighbour can leave an older key stale. The network observation bounds all its source times. Supply explicit `observations` for all keys in mixed runs, including quotes. Omitting the map asserts that all captures share their file’s observation and none failed. `freshness.stale` begins at `reviewAfter` and `beforeObservation` flags an earlier decision. Neither changes effective dates. Sample dates exercise behaviour only. Reuse the closure for offline edits. A different network requires its own file.
-- **Comparison** · The inner SA result is unchanged. For `comparison.coverage === 'dated'` inspect `versions` even with an empty recurring shortlist. Check `emptyReason`, exact reference, checks, permissions, city and source facts. January and June show the [reviewed choices](../../audit/discovery/regional.md). Display `listedLocal` separately from the applicable window. For `indicative` show the conditional house and refill quantities, plus the shorter timer starting at noon. For `physical-only` the conflicting price leaves the split null. Keep the advertised incentive separate from the listed price. A `listedExportUnitPrice` with null `exportAUDPerKWh` lacks a supported unit. For dated credits show `exportDates`. Neither field grants sale rights. For `held` explain the reason. Never add a dated comparison to annual picks. Retention and filter results apply only to recurring suggestions.
+- **Comparison** · The inner SA result uses the pilot response shape. For `comparison.coverage === 'dated'` inspect `versions` even with an empty recurring shortlist. Check `emptyReason`, exact reference, checks, permissions, city and source facts. January and June show the [reviewed choices](../../audit/discovery/regional.md). Display `listedLocal` separately from the applicable window. For `indicative` show the conditional house and refill quantities, plus the shorter timer starting at noon. For `physical-only` the conflicting price leaves the split null. Keep the advertised incentive separate from the listed price. A `listedExportUnitPrice` with null `exportAUDPerKWh` lacks a supported unit. For dated credits show `exportDates`. Neither field grants sale rights. For `held` explain the reason. Never add a dated comparison to annual picks. Retention and filter results apply only to recurring suggestions.
 
 ### Static updates in a worker
 
@@ -612,10 +561,7 @@ const route = await catalogue.refresh(input.home.postcode, choice)
 const { sequence, snapshot, attribution, coverage, freshness, result } = catalogue.compare(input, choice)
 ```
 
-- Start with no choice. For a shared network show all choices and repeat `refresh` with the confirmed distributor name. If the prompt includes `confirmArea`, show that condition too. Only after explicit confirmation pass `{ distributor, confirmArea }` with the exact text to both calls. A distributor name alone or an earlier condition cannot confirm town supply. Handle a fresh prompt if the area changes during download. Recheck after moving home. Pass a current application instant on every `compare`. If `result` is null, show the returned route. An available but unloaded file needs a refresh. Never turn a missing result into a zero amount.
-- Show attribution, partial coverage and catalogue freshness even on a gap or prompt. Use the release actually returned. Read individual source ages from a non-null result. Only `refresh` makes requests. It revalidates the pointer then checks the snapshot and selected file on the same origin. The host can infer the file requested. No household query, referrer, cookies or retailer request. A new refresh supersedes an unfinished request. Check the shared [limits and clock warning](../national/README.md#what-happens-if-an-update-stalls).
-- On rejection, explain the failed update and call `compare` on the same instance. Before any successful load report no verified release. After a second area prompt, fallback requires the same distributor and area condition and a matching route in both releases. It returns the entire older pair with its own sequence. A valid withdrawal removes the exact key or network, even if older data remain cached. Preserve the missing pin and star as unavailable. Keep the original deadlines on rollback.
-- Offline edits use memory for the loaded network. Closing the worker loses that state. Rechecking the decision date handles known expiry. New withdrawals need a successful refresh. See [the browser exercise](../../test/static-refresh.mjs).
+Start without a distributor. Pass the same confirmed choice to both calls, including exact town wording where required. Use the [shared refresh and fallback rules](../national/README.md#what-happens-if-an-update-stalls). Here the caller invokes `compare` directly after a rejection. Keep the original dates and sequence on fallback, the original deadlines on rollback and a missing pin or star as unavailable after withdrawal. See the [browser exercise](../../test/static-refresh.mjs).
 
 ### National strategy examples
 
@@ -652,7 +598,6 @@ The [private preview](../ingest/managed.ts) supplies `releaseEvidence` for inspe
 Use `assembleAdelaide(observedAt, rows, quote)` for familiar additions, revisions and withdrawals. Supply a fresh ordered array of `{ version, sourceSha256, daily? }` after checking the exact public projection. Omit withdrawn rows. Change the full key on a new scope or source. The returned object plus the separately reviewed `termsSha256` can be spread into the [regional builder](../ingest/regional-release.ts). Omit all SA inputs after withdrawing the last item. The `pilot` field retains the original catalogue shape and content identity for comparisons. Its extended membership is valid only inside the new envelope. Do not feed it to the direct pilot.
 
 The [shared schemas](terms.ts) describe supported combinations. The original full Battery Rewards quote keeps its existing alias. For a revised or incomplete supplementary quote use SHA-256 of canonical JSON for its public terms excluding `key`. There is no source array entry or invented regulatory ID. [Worked revision](../../test/integration/home/adelaide.test.ts) · another 20¢ a day including GST adds $73 over 365 days. A saved original quote becomes unavailable.
-
 
 A daily endpoint may be new. Supply an exact review even for familiar hours. The [daily checks](daily.ts) match the full revision before checking meters, dates, circuit count, charge window and excess. The [regional evidence schema](adelaide.ts) separates standing terms from market hypotheses, requires an explicit local clock review for fixed AEST and confines the Type 0 pricing exception to the supported Amber shape. Preserve conflicts even when an incentive disappears. The [frozen pilot](catalogue.ts) additionally checks its historic endpoint list.
 

@@ -1,6 +1,43 @@
 # National household comparison
 
-[Contract](../../ARCHITECTURE.md#national-household-contract) · [Decisions](../../DECISIONS.md#regional-evidence-and-rollout)
+Use this guide to call the **`regional-6` worker** and explain its reply. The [reviewed national sample](../../audit/national/editions.md#regional-measures) supports conditional actions and no yearly totals. The prices in the [runnable walkthrough](../../ARCHITECTURE.md#trace-a-comparison) and tests below use synthetic offers. For older results use the [Adelaide and regional-5 guide](../home/README.md).
+
+[First visit](#make-a-first-visit) · [Recovery](#what-happens-if-an-update-stalls) · [Energy limits](#can-i-refill-or-export) · [Local times](#which-clock-should-i-use) · [Access](#can-i-inspect-this-option-or-switch) · [Timeline](#when-can-i-act) · [Savings](#is-it-worth-switching)
+
+## Make a first visit
+
+Send the [worker](worker.ts) a message like this [fixture visit](../../test/helpers/australian-journeys.ts). In the application supply the current instant on every edit. Ask the household only for postcode and ownership to begin.
+
+```js
+const query = {
+  at: '2026-12-29T04:00:00Z',
+  home: { postcode: '5000', solar: true, battery: true },
+}
+worker.postMessage({ staticVisit: { query, refresh: true } })
+```
+
+1. **Resolve the route.** Handle [failure](#what-happens-if-an-update-stalls) first. Otherwise read `route`, `freshness`, `attribution` and `coverage` even if `result` is null. For `choose-network` show every candidate and repeat the refresh with the household’s exact `choice`. A town condition needs explicit confirmation, even for a single distributor. Clear a mismatched choice. A gap in the catalogue says nothing about how many plans the retailer sells.
+2. **Find the offer.** For a loaded result let `c = result.comparison`. Follow `c.comparison.displayKeys` into `c.versions[key]`. Read `result.sources[key]` for that revision’s age. Use `query.lookup` with the full `planId` and optional `endpoint` to get active keys in `c.lookup`. Resend the exact `current`, `starredKeys` and `keptKeys` on edits. A name cannot restore a missing key.
+3. **Explain the action.** Read the row’s `kind`, `status` and [timeline](#when-can-i-act) alongside [access checks](access.ts). Inspect `annualAUD.status` before showing money. For `held` explain `reasons` and show any independent quantities. Only `indicative` supplies a `value`. A zero flow or price is a result in its own right.
+4. **Recalculate locally.** Keep the same worker and confirmed choice. Send the complete [query](request.ts) with `refresh: false`. A change of postcode may require another network file. Only a refresh may download it.
+
+### Why can I see a timer or daily price but no yearly saving?
+
+| Example | What survives | Why the year is held |
+| --- | --- | --- |
+| [3062, AusNet, battery only](../../test/helpers/australian-journeys.ts) | The June [timer](timer.ts) gives 3.9 kWh of useful input at 11–14 local. | `conflicting-price` leaves `charging.conditional` null. The day is `physical-only`. Even a priced timer would still be a `dated-example`. |
+| [SHORT](compare.test.ts) | A supported winter day sorts first. | The offer ends on 1 January 2027. [Recurring costs](recurring.ts) return `offer-end`. The plan cannot win even the winter pick because picks require a comparable year. |
+| [Expired review](compare.ts) | The active revision and its checks remain visible. | `review-inactive` removes the timeline and the example. A new download alone cannot renew a review. |
+
+## What happens if an update stalls?
+
+Use a boolean for `refresh` and either a distributor name or an exact `{ distributor, confirmArea }` answer for `choice`. The worker validates the entire message before downloading. Invalid edits fail even on an unavailable route or a clock behind generation. A valid visit can still return a route or clock warning with a null result.
+
+Use one active visit per worker. A newer visit cancels an unfinished refresh, including when an offline edit arrives. Superseded visits have no reply. The only failure reply is `{ failed: true }`. It can indicate invalid input, a download failure or a comparison error. After a failed visit, submit a valid request with `refresh: false` to inspect the last compatible pair. It exists only in that worker's memory. If no compatible file has loaded, show the gap or initial failure. After a new prompt the [session](snapshot.ts) can fall back to the whole previous pair only when both routes agree on the distributor and town condition. A verified loss of coverage clears that fallback. The [saved-plan replay](../../test/helpers/portability.ts) checks a failed refresh, offline edit and subsequent withdrawal.
+
+The [static session](../static.ts) allows 15 seconds for the whole refresh, 4 KiB for the pointer and 4 MiB per snapshot or regional file. It checks declared lengths and counts streamed bytes after HTTP decoding, including when a length is absent. These provisional limits allow headroom above [measured samples](../../audit/regional/browser.md#bytes). They are local safeguards pending hosted tests.
+
+Supply the current instant on each edit. Show the actual snapshot, `freshness.ageMs`, review deadline and each source's own age and failure flag. The catalogue is stale after a week or at an earlier deadline. If the clock is behind generation the age and comparison are null and `clockBehind` is true. Check the device clock. A fast clock can age or expire evidence early. Offline there is no independent wall clock or way to learn of a later withdrawal.
 
 ## Can I refill or export?
 
@@ -8,17 +45,25 @@
 
 The default reserve is the smaller of 2 kWh and usable capacity. [Access](access.ts) and energy balance use the same resolved settings. A fully reserved battery or zero inverter rules out compulsory grid charging and stored sales. Zero imports rule out charging from the grid and zero exports rule out selling. Only an explicit solar requirement excludes a battery-only home on that ground. The illustration can have no spare solar to sell even when equipment fits. Willingness leaves contractual permissions unknown.
 
+### Recurring purchases and sales
+
 The [repeating day](day.ts) assigns 60% of summer production and 80% in April–September to 11–15. Shoulder hours take 10% each. Clip at the inverter before meeting 1 kW of summer demand or winter heating (4.7 kW initially). Store enough for up to 8 kWh from 16–20 and 4 kWh from midnight, subject to inverter, capacity and 95% efficiency each way. Count otherwise curtailed AC input first. Report inverter clipping separately. [Sales](sales.ts) from 18–21 share inverter power with the first two hours of evening use. Balanced offers half the available output. Maximising offers all. Set and forget or a stored sale veto offers none. A zero export connection also stops direct exports. A [crossover](crossover.ts) varies that share across the same days, repricing each monthly volume tier and the start of displaced direct sales.
+
+[Buying](purchases.ts) gives the house priority for the whole window. An unknown allowance holds dependent imports. Use a known excess rate only beyond the tier. A noon window leaves the 11–12 house load at the shoulder price. Allow two hours at the night price after the overnight load for a paid refill when both losses still leave a strict gain against peak purchases. Set and forget suppresses paid refills. Declining free charging alone leaves paid refills available. Declining grid charging stops both. Hold an infeasible import balance. A repeating day is not chronological dispatch. [Seasonal means](recurring.ts) use actual month lengths in a 365-day illustration with fixed prices. Status and reasons travel with held totals.
+
+### How much would change the leader?
 
 Use the curve’s `ties` for all equalities in mean daily kWh offered. Each has inclusive `fromKWh` and `throughKWh`, the cheaper key on either side (`leaderBefore`, `leaderAfter`) and `reversal`. A null leader means the range ends there. `crossingsKWh` lists isolated reversals only. In the [two-tier example](crossover.test.ts), A costs $1 a day and B $1.10 before sales. B catches up at 1 kWh by paying 20¢ against 10¢. Both pay 10¢ on the next kWh. B then pays 10¢ against 5¢, leading by 72.5¢ at 16.5 kWh. A tie at the limit alone cannot show a change of leader.
 
-[Buying](purchases.ts) gives the house priority for the whole window. An unknown allowance holds dependent imports. Use a known excess rate only beyond the tier. A noon window leaves the 11–12 house load at the shoulder price. Allow two hours at the night price after the overnight load for a paid refill when both losses still leave a strict gain against peak purchases. Set and forget suppresses paid refills. Declining free charging alone leaves paid refills available. Declining grid charging stops both. Hold an infeasible import balance. A repeating day is not chronological dispatch. [Seasonal means](recurring.ts) use actual month lengths in a 365-day illustration with fixed prices. Status and reasons travel with held totals.
+### Charging on a specific date
 
 [Timers](timer.ts) isolate the same heating load in January and June. Only 10:00–16:00 local is modelled. Count grid demand over the entire window, then compare charging from the opening with charging from noon or the opening, whichever comes later. The later start never releases the house share. A disputed price supports physical room alone. A missing allowance leaves the split unknown.
 
 In the [Eucla example](timer.test.ts), noon–15:00 AEST becomes 10:45–13:45 local. On a 6 kW connection, heating at 3 kW from 11:00 uses 8.25 kWh. Starting at 10:45 leaves 1.5 + 8.25 = 9.75 kWh for charging, compared with 5.25 kWh from noon. A 12 kWh tier leaves only 3.75 kWh for either timer.
 
 There is no modelled house load from 10:00–11:00 or 15:00–16:00. Even 10 W of solar is surplus there and precludes a simultaneous grid refill. In the 10:00–14:00 small-panel example this leaves 3 × 3.015 = 9.045 kWh of room. Zero yield restores the morning hour. April–September generation ends at 15:00. On 1 April in Sydney, a 12:00–15:00 AEST listing still reaches 16:00 local. The last hour can then contribute 6 kWh even with morning surplus. An individual inverter may behave differently.
+
+### Comparing fixed routines
 
 [Strategy examples](strategy.ts) use residual imports of 2, 8 and 4 kWh over 09–15, 15–21 and 21–09. Keep three midday hours for the house and three for shifting appliances or a 2 kW refill. The 6 kWh refill needs 5.70 kWh above reserve and replaces 5.415 kWh in the evening. A smaller load can still move directly. Spare solar assumes six additional kWh otherwise curtailed. These mutually exclusive alternatives are hypothetical. They do not predict available production, authorise a timer or establish a yearly bill.
 
@@ -35,9 +80,9 @@ Both use the higher of 24 kWh and a separately verified daily allowance. Neither
 
 ## Can I inspect this option or switch?
 
-The [worker](worker.ts) receives a local request, a network or exact town confirmation where necessary and a refresh flag. Load through the [session](snapshot.ts). A failed update preserves the last compatible pair and its age. Only refresh makes requests. The [local comparison](compare.ts) returns each active version with its label, source key, checks, action, owner questions, conflicts, review status and held amounts. Use the row's own source age. A marked review expiry preserves identity but removes the example.
+The [comparison](compare.ts) evaluates each active revision before filtering. Inspect `checks`, `exclusions`, `ownerQuestions`, `ownerConflicts` and `blocks` separately. A household can decline a requirement even with compatible equipment. `ask` and `allow` both leave permissions unknown.
 
-- Render `comparison.displayKeys` in order, looking up each row in `versions`. Search name, endpoint and plan ID. The exact current pin stays first, even outside the filters. Use `filters.retained` for a separate inspection list of filtered stars and kept keys. Skip the pin there. Neither saved flag restores a filtered alternative or overrides a veto. Shortlist-only matches stars. Require an explicit reviewed notice for withdrawal or replacement.
+- Render `comparison.displayKeys` in order, looking up each row in `versions`. Search name, endpoint and plan ID. An active current pin stays first, even outside the filters. Use `filters.retained` for a separate inspection list of filtered stars and kept keys. Skip the pin there. Neither saved flag restores a filtered alternative or overrides a veto. Shortlist-only matches stars. Require an explicit reviewed notice for withdrawal or replacement.
 - [Equipment exclusions](access.ts) hold annual and seasonal nets together, including their exact values. Components and actions remain inspectable with the other hold reasons. An annual-only hold such as a known offer end leaves supported seasonal examples in their own price sorts. Sort by retailer then plan name, by name then retailer, or by exact cost with missing values last. Resolve equal costs by retailer, name and exact key.
 - Annual and seasonal picks and the default chart pair use matching, unblocked recurring rows with annual estimates, including an eligible current pin. A display sort never decides a tie. Daily examples and dated actions stay separate. [Switching](compare.ts) still needs confirmation. A pin, refusal, closed offer or disputed enrolment cannot be a switch suggestion.
 - Positive pin savings favour a matching alternative. A closed or disputed **current** revision with supported costs may supply savings and an explicit `exportPair` for inspection only. It cannot enter the default pair or picks. Refusing a requirement, incompatible equipment, a missing or expired version and unsupported controlled load still block comparison. A sale veto also blocks the stored-sale curve, even when the annual comparison can use direct exports alone.
@@ -45,16 +90,6 @@ The [worker](worker.ts) receives a local request, a network or exact town confir
 The daily orders compare identical general-use loads before and after shifting. Each order omits only the prices held for that routine among the matching, unblocked examples. No ranking crosses the boundary between a recurring bill, an example day and [isolated hours](shift.ts). An hourly comparison moves up to 6 kWh, limited by residual evening demand and the import connection. A missing unit permits only a conditional comparison of listed numbers. A demand charge can reverse an energy saving. Neither the house nor the battery gets an unlimited free allowance.
 
 [Reviewed terms](terms.ts) must state whether an export price covers the revision or has local dates. A null applicability holds a positive sale. Without exports the credit is zero. Known offer and review ends can stop an annual comparison. Use the current timer separately from January and June examples after a regulatory cutoff. Reject an unrecognised release or changed scope and keep the last compatible comparison.
-
-## What happens if an update stalls?
-
-Send `{ staticVisit: { query, refresh, choice? } }` to the [worker](worker.ts). Use a boolean for `refresh` and either a distributor name or an exact `{ distributor, confirmArea }` answer for `choice`. The worker validates the entire message before downloading. Invalid edits fail even on an unavailable route or a clock behind generation. A valid visit can still return a route or clock warning with a null result.
-
-Use one active visit per worker. A newer visit cancels an unfinished refresh, including when an offline edit arrives. Superseded visits have no reply. The only failure reply is `{ failed: true }`. It can indicate invalid input, a download failure or a comparison error. After a failed visit, submit a valid request with `refresh: false` to inspect the last compatible pair. It exists only in that worker's memory. If no compatible file has loaded, show the gap or initial failure. Keep the prompt's exact town condition. A verified loss of coverage cannot borrow an old comparison.
-
-The [static session](../static.ts) allows 15 seconds for the whole refresh, 4 KiB for the pointer and 4 MiB per snapshot or regional file. It checks declared lengths and counts streamed bytes after HTTP decoding, including when a length is absent. These provisional limits allow headroom above [measured samples](../../audit/regional/browser.md#bytes). They are local safeguards pending hosted tests.
-
-Supply the current instant on each edit. Show the actual snapshot, `freshness.ageMs`, review deadline and each source's own age and failure flag. The catalogue is stale after a week or at an earlier deadline. If the clock is behind generation the age and comparison are null and `clockBehind` is true. Check the device clock. A fast clock can age or expire evidence early. Offline there is no independent wall clock or way to learn of a later withdrawal.
 
 ## When can I act?
 

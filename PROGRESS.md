@@ -15,7 +15,11 @@ Clean `08b1e89` passed 1,803 tests. On `9590849` plus acceptance checks, Node 26
 
 Both private national builds and [all 18 network measures](audit/national/editions.md#regional-measures) matched. Twelve actions in nine files, zero complete seasonal pairs and zero annual amounts. Historical evidence stays separate. No live renewal, physical phone or hosted performance test, frontend work, deployment or push.
 
-The [audit guide](audit/README.md) was consolidated in `7ef90c5`. [Architecture](ARCHITECTURE.md) was rewritten in `c1bec70` with a runnable zero-export trace. That commit also corrected the [release checklist](review/README.md#monthly-catalogue-pass) and documented the [VPP wording gap](audit/findings.md#r-05-regression-inputs). Its 248 focused tests are earlier evidence. This handover only reviewed the tree, document scope and links. No implementation, test suite or private replay was run for the plan.
+The [audit guide](audit/README.md) separates historical evidence. [Architecture](ARCHITECTURE.md) traces the national worker.
+
+**Documentation pass from `c2f88cb`** · No implementation changes or private replays.
+
+1. Separated national requests and held results from the pilot and regional-5. Both pilot snippets, 1,268 focused Node 26 tests and repository links passed.
 
 ## Next steps
 
@@ -23,13 +27,10 @@ The [audit guide](audit/README.md) was consolidated in `7ef90c5`. [Architecture]
 
 ### Start here
 
-Start from `c1bec70` plus this handover. Check the working tree and read the [architecture walkthrough](ARCHITECTURE.md#trace-a-comparison) for the intended level of detail. Follow [document ownership](AGENTS.md#where-to-read-and-what-to-maintain). Give each fact one home. Explain the decision and trade-off there, with direct links to the implementation and independent check. Elsewhere use a short link.
+Start with [first visit](design/README.md#first-visit) and the [journey inventory](test/plan-comparison.md). Keep the [architecture walkthrough](ARCHITECTURE.md#trace-a-comparison) as the style reference and follow [document ownership](AGENTS.md#where-to-read-and-what-to-maintain).
 
-Begin with [the pilot’s daily windows](src/home/README.md#daily-24-kwh-windows). Compare one [CovaU clock decision](audit/sapn/daily.md#covau-standing-clock) with the [daily tests](test/integration/home/daily.test.ts). Identify what the caller needs, what belongs in the audit and what is unique before cutting prose. Inventory incoming links, including source comments, before moving a heading. Record starting word counts with `git ls-files -z '*.md' | xargs -0 wc -w`. Use counts to find repetition. There is no reduction quota.
+### Remaining milestones
 
-### Milestones in order
-
-1. **Where does this result come from?** Make [the national guide](src/national/README.md) the entry for current requests, responses, held values and recovery. Condense [the historical household guide](src/home/README.md) around the direct pilot and `regional-5` contracts. Replace repeated retailer narratives with a table of decision, exception, evidence and test. Preserve unique examples, the supplementary quote, exact keys and compatibility rules. Check that a reader can trace the CovaU timer, a withheld annual bill and the Free 4 correction without confusing any of them with national coverage.
 2. **What should each household see?** Keep [design](design/README.md) focused on owner choices, rationale, first visit, presets, controls, uncertainty, accessibility and solar assumptions with provenance. Put repeated walkthroughs in one [journey inventory](test/plan-comparison.md). For each of the four ownership combinations and remaining scenario groups, map the action, independent expectation, existing check, intentional difference and outstanding P12b work. Preserve the 10 kW and 32 kWh example, winter strategy reversal, solar-only credit discrepancy and close seasonal comparison. Keep prototype, corrected pilot and national results clearly labelled.
 3. **How do I verify a change?** Keep [TESTING.md](TESTING.md#running-the-checks) as the index of required checks by change. Group specialist archive, phone, isolation and recovery instructions by purpose. Check commands against [package scripts](package.json), [CI](.github/workflows/check.yml) and actual entry points. In [review](review/README.md), share collection steps once and keep approval, evidence and rollback instructions specific to each store. A fresh checkout must show what runs offline, what requires private inputs and which operator verifies each format. Preserve the national `update.ts` and historical `publish.ts` distinction.
 4. **What ships, what was decided and what remains?** Keep [README](README.md) focused on purpose, setup, current status and one reproducible first comparison. Route detailed benchmarks and dispatch examples to their existing guides. Condense completed [roadmap](ROADMAP.md#completed-work) phases into linked outcomes, preserving acceptance references and all unfinished criteria. In [decisions](DECISIONS.md), retain owner commitments, rationale, superseded choices and their replacements. Check the remaining module and component guides for overlap as you follow links. Keep distinct worked calculations and independent evidence intact.
@@ -41,4 +42,4 @@ At each milestone check claims against code and test expectations, resolve repos
 
 Keep edits to documentation. Treat the consolidated audit and architecture as references, repairing links where necessary. Preserve [open findings](audit/findings.md), source identities, review dates, original study populations and both [yearly cost decisions](DECISIONS.md#approximate-yearly-costs). Leave code, executable tests, CI, generated files, reviewer prompt and schema, prototype assets and private archives untouched. Preserve any anchors these files reference. No archive is required for this pass. Do not collect, approve, publish, change owner commitments or phase scope, implement P12b, deploy or push.
 
-> Complete the documentation consolidation in PROGRESS.md through all five milestones. Start with the historical daily-window guide and CovaU example. Keep current and historical paths distinct, preserve evidence and owner decisions, verify each milestone and commit it locally with an updated checkpoint. Finish with a fresh P12b handover and stop before implementation. No deployment or push.
+> Complete the remaining documentation milestones in PROGRESS.md. Verify and commit each with its checkpoint. Restore the P12b handover and stop before implementation. No deployment or push.
