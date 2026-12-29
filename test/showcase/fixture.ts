@@ -56,3 +56,12 @@ export async function accessible(page: Page) {
   })
   expect(violations).toEqual([])
 }
+
+// Read native fields without submitting any data or needing a page story.
+export function fields(page: Page) {
+  return page.locator('#storybook-root').evaluate((root) => {
+    const form = document.createElement('form')
+    form.append(root.cloneNode(true))
+    return { valid: form.checkValidity(), values: Object.fromEntries(new FormData(form)) }
+  })
+}

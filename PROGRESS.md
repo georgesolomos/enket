@@ -6,6 +6,15 @@
 
 The [prototype is the UX baseline](DECISIONS.md#frontend-and-identity). Keep its layout and interactions familiar as Eucalyptus is applied. Use Storybook for components and their states. Review whole-page changes in the site alongside the prototype. The owner wants [consistent, useful expanded plan details](design/README.md#expanded-plan-details). Content and order are deferred.
 
+## Comparison controls
+
+Can a household narrow the list without losing saved plans? Open [segmented selectors](http://127.0.0.1:6006/?path=/story/components-segmented-selectors--defaults) or [combined filters](http://127.0.0.1:6006/?path=/story/components-plan-filters--combined) after running `mise exec -- npm run storybook`. The [component guide](design/eucalyptus.md#comparison-controls) covers 17 new isolated stories. Keep the prototype order and use Any, Unsure and optional filters off for [the national first visit](design/README.md#why-these-plans-appear-by-default). The original prototype started on Time of use.
+
+- Segmented radio groups accept one choice each. The pills combine. No required VPP keeps optional membership visible. Clear leaves the stars in place. A phone can show the pills in two columns with 44 px targets.
+- The existing comparison examples now use the shared star and shortlist filter. Each star belongs to one version. The count and the filter's pressed state are independent. Removing a filtered row returns focus to the shortlist. The other filters are isolated controls. The [national site](site/README.md), worker and original prototype are unchanged.
+
+**Verified on the changes from `afa7c96`** · Node 26.15.1, `check`, readability, coverage (1,879 passed, 99.55% lines and 96.82% branches in `src/`), four-asset production build, bundle checks, 64 showcase and 52 national site checks passed locally. The [filter tests](test/showcase/filters.spec.ts) cover radio values, four equipment combinations, keyboard, touch, feedback, focus, axe and doubled and fallback type. The [comparison tests](test/showcase/comparison.spec.ts) cover shortlist changes across rows, including removing the last star. These are rendered browser interactions. The worker still owns matching and eligibility. Compared phone and desktop controls with the prototype and inspected the existing examples. No physical phone, participant testing, private replays, hosted CI or deployment.
+
 ## Household entry components
 
 Can a household start with just a postcode and two ownership answers? After setup run `mise exec -- npm run storybook` and open the [equipment question](http://127.0.0.1:6006/?path=/story/components-equipment-question--battery). The [component guide](design/eucalyptus.md#household-entry-controls) covers five controls and 18 isolated stories. Components come first in the sidebar. The previous comparisons are under Examples with their original links.
@@ -48,10 +57,10 @@ Run `mise exec -- npm run preview` and open [the loopback site](http://127.0.0.1
 
 ## Next steps
 
-**[Eucalyptus component library](ROADMAP.md#eucalyptus-before-private-preview)** · The next proposed group is the comparison filters. Can a household distinguish choosing one usage rate type from combining several filters without losing sight of uncertain offers?
+**[Eucalyptus component library](ROADMAP.md#eucalyptus-before-private-preview)** · The next proposed group is plan search and sorting. Can a household find a familiar plan and change the order while keeping its saved choices?
 
-1. Check the owner’s latest feedback first. Compare the controls in [the prototype](design/household.html) with the [national filter behaviour](design/README.md#why-these-plans-appear-by-default). Preserve Any, Unsure and unselected optional filters on first visit.
-2. Reuse the [shared styles and controls](design/eucalyptus.md#household-entry-controls). Isolate single-choice and toggle states in Storybook. Verify keyboard and touch operation, visible selection, narrow and enlarged layouts, fallback fonts, offline interaction and production isolation per [Testing](TESTING.md#running-the-checks). No private files needed.
-3. Keep whole-page work and the [expanded panel review](design/README.md#expanded-plan-details) separate. Preserve the prototype. No tariff, eligibility or selection changes, production migration, P12c, deployment or push.
+1. Check the latest owner feedback. Compare [the prototype](design/household.html) and [national controls](site/app.ts) against the [selection guide](design/README.md#why-these-plans-appear-by-default). Preserve empty search and retailer A–Z by default. Leave matching and ordering to the worker.
+2. Build reusable Svelte controls and isolated states alongside [the comparison controls](design/eucalyptus.md#comparison-controls). Check keyboard and touch, clearing search, focus, narrow and enlarged layouts, fallback fonts, offline edits, accessibility and production isolation per [Testing](TESTING.md#running-the-checks). No private files needed.
+3. Preserve the original prototype. Keep page work and the [expanded plan panel](design/README.md#expanded-plan-details) separate. No changes to tariff rules, eligibility, selection or the production site. Stop before P12c, deployment or push.
 
-> Continue the Eucalyptus component library with reusable comparison filter controls based on design/household.html and the national defaults. Show individual states in Storybook, verify accessibility and production isolation, and commit each completed milestone locally with the handover. Stop before whole-page work, expanded plan details or P12c. No deployment or push.
+> Continue the Eucalyptus component library with reusable search and sort controls based on the prototype and national behaviour. Show individual states in Storybook, verify accessibility and production isolation, and commit locally with the handover. Stop before whole-page work, expanded plan details or P12c. No deployment or push.

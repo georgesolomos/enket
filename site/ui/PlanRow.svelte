@@ -3,6 +3,7 @@
   import { amount, type Row } from '../html.ts'
   import { daily } from '../words.ts'
   import type { PriceBand } from './prices.ts'
+  import ShortlistStar from './ShortlistStar.svelte'
   import Timeline from './Timeline.svelte'
   let {
     row,
@@ -27,23 +28,7 @@
 
 <article aria-label={row.label}>
   <div class="identity">
-    <button
-      class="star"
-      type="button"
-      aria-pressed={starred}
-      aria-label={'Shortlist ' + row.label}
-      onclick={onstar}
-    >
-      <svg
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-        stroke-width="1.8"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <path d="m12 2 3.1 6.4 7 1-5 5 1.1 7-6.2-3.3L5.8 21.4l1.1-7-5-5 7-1z" />
-      </svg>
-    </button>
+    <ShortlistStar plan={row.label} bind:starred={() => starred, onstar} />
     <h3>
       <button
         class="name"
@@ -117,18 +102,6 @@
   }
   button:hover {
     background: var(--tint);
-  }
-  .star {
-    min-width: 2.75rem;
-    color: var(--secondary);
-  }
-  .star svg {
-    width: 1.35rem;
-    fill: none;
-  }
-  .star[aria-pressed='true'] svg {
-    fill: var(--sun);
-    color: var(--check);
   }
   h3 {
     font-size: 1.125rem;

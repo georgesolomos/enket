@@ -10,7 +10,18 @@ export default {
     {
       order: [
         'Components',
-        ['Equipment question', 'Postcode', 'Yes or no', 'Capacity', 'Action button'],
+        [
+          'Equipment question',
+          'Postcode',
+          'Yes or no',
+          'Capacity',
+          'Action button',
+          'Segmented selectors',
+          'Filter toggle',
+          'Plan filters',
+          'Shortlist star',
+          'Shortlist filter',
+        ],
         'Examples',
       ],
     },

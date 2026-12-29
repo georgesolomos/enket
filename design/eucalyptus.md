@@ -76,7 +76,7 @@ Use comfortable space between decisions and tighter alignment within each one. P
 
 ## Component showcase
 
-Use Storybook to show reusable components and their states. Start with the [household entry controls](#household-entry-controls), [routine switch](http://127.0.0.1:6006/?path=/story/components-routine-choice--balanced) or [timeline](http://127.0.0.1:6006/?path=/story/components-timeline--across-midnight). The existing comparison stories show how components work together with synthetic data. Keep page design in the site and compare its behaviour with the [original prototype](README.md#historical-prototype).
+Use Storybook to show reusable components and their states. Start with the [household entry controls](#household-entry-controls), [comparison controls](#comparison-controls), [routine switch](http://127.0.0.1:6006/?path=/story/components-routine-choice--balanced) or [timeline](http://127.0.0.1:6006/?path=/story/components-timeline--across-midnight). The existing comparison stories show how components work together with synthetic data. Keep page design in the site and compare its behaviour with the [original prototype](README.md#historical-prototype).
 
 After [setup](../README.md#setup-and-checks), run `mise exec -- npm run storybook`. Open [Storybook](http://127.0.0.1:6006/) or the full-width examples below. It builds once and serves only generated files on loopback. Stop with Ctrl+C and rerun after edits. The [national preview](../site/README.md) remains at port 4173.
 
@@ -93,6 +93,22 @@ Open **Components** in Storybook. Use the controls in the canvas with synthetic 
 | [ActionButton](../site/ui/ActionButton.svelte) | [Primary](http://127.0.0.1:6006/?path=/story/components-action-button--primary), [secondary](http://127.0.0.1:6006/?path=/story/components-action-button--secondary) or [disabled](http://127.0.0.1:6006/?path=/story/components-action-button--disabled) | Set `type="submit"` explicitly for a form action. Other actions default to `button`. The arrow is decorative. |
 
 Use `bind:owned` and `bind:size` on an equipment question. Treat the size as a draft. Omit it from the request when ownership is No or the input is blank. Leave an unanswered question unresolved. Keep the [shared field styles](../site/ui/eucalyptus.css) inside an `.enket` container. The controls stack when space is tight. The isolated stories have no submit destination.
+
+### Comparison controls
+
+A household can choose one rate type, combine filters and save individual plans. Keep the prototype’s order and [national defaults](README.md#why-these-plans-appear-by-default). **Any** keeps plans with incomplete usage rates in view. **Unsure** leaves the controlled load question open. All four optional filters start off.
+
+| Component | Try in Storybook | Behaviour |
+| --- | --- | --- |
+| [SegmentedSelector](../site/ui/SegmentedSelector.svelte) and [TariffSelectors](../site/ui/TariffSelectors.svelte) | [Defaults](http://127.0.0.1:6006/?path=/story/components-segmented-selectors--defaults) or [controlled load](http://127.0.0.1:6006/?path=/story/components-segmented-selectors--controlled-load) | Tab between named radio groups. Arrow keys move the tick within one group. Yes explains why we can’t compare whole-home costs. |
+| [FilterToggle](../site/ui/FilterToggle.svelte) | [Off](http://127.0.0.1:6006/?path=/story/components-filter-toggle--off) or [on](http://127.0.0.1:6006/?path=/story/components-filter-toggle--on) | Each pill has an independent pressed state. Its tick leaves neighbouring buttons in place. |
+| [PlanFilters](../site/ui/PlanFilters.svelte) | [Both](http://127.0.0.1:6006/?path=/story/components-plan-filters--solar-and-battery), [battery](http://127.0.0.1:6006/?path=/story/components-plan-filters--battery-only), [solar](http://127.0.0.1:6006/?path=/story/components-plan-filters--solar-only), [neither](http://127.0.0.1:6006/?path=/story/components-plan-filters--neither) or [combined](http://127.0.0.1:6006/?path=/story/components-plan-filters--combined) | Show Free window and Shortlist for everyone. A battery adds [No required VPP](http://127.0.0.1:6006/?path=/story/components-plan-filters--no-required-vpp). Optional membership can still appear. Both systems add Evening boost. Clear turns off the pills, preserves stars and returns focus to Free window. |
+| [ShortlistStar](../site/ui/ShortlistStar.svelte) | [Unstarred](http://127.0.0.1:6006/?path=/story/components-shortlist-star--unstarred) or [starred](http://127.0.0.1:6006/?path=/story/components-shortlist-star--starred) | An outline becomes a filled gold star. Name the exact version. Keep the star separate from expanding, keeping or pinning a plan. |
+| [ShortlistFilter](../site/ui/ShortlistFilter.svelte) | [Empty shortlist](http://127.0.0.1:6006/?path=/story/components-plan-filters--empty-shortlist), [with stars](http://127.0.0.1:6006/?path=/story/components-shortlist-filter--with-stars) or [shortlist only](http://127.0.0.1:6006/?path=/story/components-shortlist-filter--shortlist-only) | The count covers all starred versions. A tick means the filter is on. If removing a star hides its row, return focus to this button. |
+
+Bind `usage` and `circuit` on the selector pair. Bind `noVppOnly`, `freeHoursOnly`, `eveningBoostOnly` and `shortlistOnly` on the filter group. Pass the star count separately. The caller owns the exact keys and [resets inapplicable filters when equipment changes](../site/form.ts). Leave [matching and permission checks](../src/national/access.ts) to the worker. The isolated stories show the controls without querying a catalogue. Try starring and filtering together in [Winter](http://127.0.0.1:6006/?path=/story/plan-comparison--winter).
+
+On phones, keep legends beside the choices where they fit. Let the pills wrap into two columns to keep the full labels and 44 px touch targets. With enlarged text, stack the controls.
 
 ### Review the three picks
 

@@ -1,14 +1,5 @@
-import { test, expect, type Page } from '@playwright/test'
-import { open, accessible } from './fixture.ts'
-
-// Read native fields without submitting any data or needing a page story.
-function fields(page: Page) {
-  return page.locator('#storybook-root').evaluate((root) => {
-    const form = document.createElement('form')
-    form.append(root.cloneNode(true))
-    return { valid: form.checkValidity(), values: Object.fromEntries(new FormData(form)) }
-  })
-}
+import { test, expect } from '@playwright/test'
+import { open, accessible, fields } from './fixture.ts'
 
 test('Postcode · require four digits, keep a leading zero and reject a fifth digit', async ({
   page,

@@ -7,7 +7,8 @@ export default {
     canvasElement.classList.add('enket')
     if (parameters['layout'] === 'centered') {
       // Inline size containment needs an explicit width in Storybook's centred canvas.
-      canvasElement.style.width = 'min(28rem, 100vw)'
+      const width = parameters['wide'] ? '44rem' : '28rem'
+      canvasElement.style.width = `min(${width}, 100vw)`
       canvasElement.style.background = 'transparent'
       return () => {
         canvasElement.style.removeProperty('width')

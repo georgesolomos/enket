@@ -185,3 +185,39 @@ test('The routine control has a visible keyboard selection', async ({ page }) =>
   await expect(page.locator('label:has(input:checked)')).toHaveCSS('outline-style', 'solid')
   offline()
 })
+
+test('Shortlist · keep stars independent from filtering and expanding a plan', async ({
+  page,
+}, info) => {
+  const offline = await open(page, 'plan-comparison--winter')
+  const timed = page.getByRole('article', { name: 'Timed' })
+  const steady = page.getByRole('article', { name: 'Steady' })
+  const star = timed.getByRole('button', { name: 'Shortlist Timed' })
+  if (info.project.use.hasTouch) await star.tap()
+  else await star.click()
+  await expect(star).toHaveAttribute('aria-pressed', 'true')
+  await expect(timed.getByRole('button', { name: 'Timed', exact: true })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  )
+  await expect(steady.getByRole('button', { name: 'Shortlist Steady' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  )
+  const filter = page.getByRole('button', { name: 'Shortlist · 1' })
+  await expect(filter).toHaveAttribute('aria-pressed', 'false')
+  await filter.press('Enter')
+  await expect(steady).toHaveCount(0)
+  await expect(star).toBeVisible()
+  await filter.press('Space')
+  await expect(steady).toBeVisible()
+  await expect(star).toHaveAttribute('aria-pressed', 'true')
+  await steady.getByRole('button', { name: 'Shortlist Steady' }).press('Space')
+  await page.getByRole('button', { name: 'Shortlist · 2' }).press('Space')
+  await star.press('Space')
+  await expect(filter).toBeFocused()
+  await expect(filter).toHaveAttribute('aria-pressed', 'true')
+  await expect(timed).toHaveCount(0)
+  await expect(steady).toBeVisible()
+  offline()
+})

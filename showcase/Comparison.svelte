@@ -5,6 +5,7 @@
   import { amount, energy, type Row } from '../site/html.ts'
   import { daily } from '../site/words.ts'
   import type { Query } from '../src/national/request.ts'
+  import ShortlistFilter from '../site/ui/ShortlistFilter.svelte'
   import PlanTable from '../site/ui/PlanTable.svelte'
   import RoutineChoice from '../site/ui/RoutineChoice.svelte'
   import RoutineSummary from '../site/ui/RoutineSummary.svelte'
@@ -25,14 +26,14 @@
   let timer = $derived(rows[0]?.datedExamples?.june)
   let charge = $derived(timer?.status === 'physical-only' ? timer.charging : null)
   let starred = $state<string[]>([])
-  let filter: HTMLButtonElement
+  let filter = $state<HTMLButtonElement>()
   let shortlist = $state(false)
   let shown = $derived(shortlist ? rows.filter((r) => starred.includes(r.facts.key)) : rows)
   function plan(key: string | null) {
     return key ? model.versions[key] : undefined
   }
   function toggleStar(key: string) {
-    if (shortlist && starred.includes(key)) filter.focus()
+    if (shortlist && starred.includes(key)) filter?.focus()
     starred = starred.includes(key) ? starred.filter((k) => k !== key) : [...starred, key]
   }
   function winterNote() {
@@ -161,14 +162,7 @@
             {#if solar}<span><i class="boost"></i>Export boost*</span>{/if}
           </div>
         {/if}
-        <button
-          bind:this={filter}
-          type="button"
-          aria-pressed={shortlist}
-          onclick={() => (shortlist = !shortlist)}
-        >
-          {shortlist ? '✓ ' : ''}Shortlist · {starred.length}
-        </button>
+        <ShortlistFilter count={starred.length} bind:pressed={shortlist} bind:button={filter} />
       </div>
       <p class="caption">
         {#if disputed}
@@ -195,7 +189,7 @@
             type="button"
             onclick={() => {
               shortlist = false
-              filter.focus()
+              filter?.focus()
             }}
           >
             Show all plans
@@ -404,7 +398,6 @@
   .caption {
     padding: 0 1.25rem 0.85rem;
   }
-  .tools button,
   .empty button {
     font-weight: 700;
     font-size: 0.875rem;
@@ -413,8 +406,7 @@
     border: 1px solid var(--green);
     border-radius: 2rem;
   }
-  .tools button[aria-pressed='true'],
-  button:hover {
+  .empty button:hover {
     background: var(--green);
     color: var(--surface);
   }
