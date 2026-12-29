@@ -4,6 +4,7 @@ import {
   at,
   coast,
   dates,
+  identity,
   mixed,
   network,
   recurring,
@@ -72,6 +73,12 @@ it('reverses both picks and exact pin differences at zero export', async () => {
     current: base.key,
     home: { ...home, solar: true, battery: false, solarYieldKWhPerKW: 6 },
   }
+  // 1 kW for eight summer hours and six winter hours. Six cents extra
+  // per kWh on 2,554 kWh beats 365 days of 11 cents extra supply.
+  const exporting = compare({ ...q, home: { ...q.home, exportLimitKW: 1 } }).comparison
+  assert.equal(exporting.comparison.annualPick, premium.key)
+  assert.equal(exporting.reference?.status, 'indicative')
+  assert.equal(exporting.reference.savingsAUD[premium.key], '113.09')
   assert.equal(compare(q).comparison.comparison.annualPick, premium.key)
   const limited = compare({ ...q, home: { ...q.home, exportLimitKW: 0 } }).comparison
   assert.equal(limited.comparison.annualPick, base.key)
@@ -128,4 +135,201 @@ it('chooses the same plan with the default and an identical explicit reserve', a
     assert.equal(row.summer?.storedSolarKWh, '0')
     assert.equal(row.storedExportPermission, 'unknown')
   }
+})
+
+const sunny = { ...home, solar: true, solarYieldKWhPerKW: 6 }
+const sorts = ['annual', 'summer', 'winter', 'retailer', 'name'] as const
+const incomparable = { status: 'held', reason: 'incomparable' }
+
+it('keeps an impossible bargain inspectable without using a hidden price', async () => {
+  const cheap = recurring(coast, 'A')
+  cheap.requires = ['solar']
+  cheap.supplyAUD = '0.01'
+  const valid = { ...recurring(), supplyAUD: '2' }
+  const missing = { ...recurring(coast, 'B'), supplyAUD: null }
+  const compare = await open([cheap, missing, valid])
+  for (const sort of ['annual', 'summer', 'winter'] as const) {
+    const c = compare({ at, home, sort }).comparison
+    assert.deepEqual(c.comparison.displayKeys, [valid.key, cheap.key, missing.key])
+    assert.deepEqual(c.comparison.comparableKeys, [valid.key])
+    assert.equal(c.comparison.summerPick, valid.key)
+    assert.equal(c.comparison.winterPick, valid.key)
+    const row = c.versions[cheap.key]!
+    const hold = { status: 'held', reasons: ['equipment'] }
+    assert.deepEqual(row.annualAUD, hold)
+    assert.deepEqual(row.summer?.netAUD, hold)
+    assert.deepEqual(row.winter?.netAUD, hold)
+    assert.equal(row.action, 'check-free-window')
+    assert.equal(row.summer?.freeHouseKWh, '4')
+  }
+  const c = compare({ at, home, current: valid.key, exportPair: [valid.key, cheap.key] }).comparison
+  assert.equal(c.reference?.status, 'indicative')
+  assert.deepEqual(c.reference.savingsAUD, {})
+  assert.deepEqual(c.crossovers, incomparable)
+})
+
+it('uses retailer, name and exact key for equal prices regardless of display or source order', async () => {
+  const plan = (id: string, endpoint: string, name: string) => ({
+    ...recurring(),
+    ...identity(coast, id, endpoint),
+    name,
+  })
+  const z = plan('Z', 'second', 'Alpha')
+  const a = plan('A', 'first', 'Delta')
+  const b = plan('B', 'first', 'Bravo')
+  const other = plan('C', 'first', 'Bravo')
+  const ties = [b.key, other.key].sort()
+  const expected = [...ties, a.key, z.key]
+  const input = [z, a, b, other]
+  for (const rows of [input, input.toReversed()]) {
+    const compare = await open(rows)
+    for (const sort of sorts) {
+      const c = compare({ at, home: sunny, sort, current: a.key }).comparison
+      const rest = sort === 'name' ? [z.key, ...ties] : [...ties, z.key]
+      assert.deepEqual(c.comparison.displayKeys, [a.key, ...rest], sort)
+      assert.deepEqual(c.comparison.comparableKeys, expected, sort)
+      assert.equal(c.comparison.annualPick, ties[0])
+      assert.equal(c.comparison.summerPick, ties[0])
+      assert.equal(c.comparison.winterPick, ties[0])
+      assert.ok('summer' in c.crossovers && c.crossovers.summer.status === 'indicative')
+      assert.deepEqual(c.crossovers.summer.keys, ties)
+    }
+  }
+})
+
+it('orders exact costs even when the displayed prices tie', async () => {
+  const a = { ...recurring(coast, 'A'), supplyAUD: '1.000000000000000001' }
+  const b = recurring(coast, 'B')
+  const compare = await open([a, b])
+  for (const sort of ['annual', 'summer', 'winter'] as const) {
+    const c = compare({ at, home, sort }).comparison
+    assert.deepEqual(c.versions[a.key]?.annualAUD, c.versions[b.key]?.annualAUD)
+    assert.deepEqual(c.comparison.displayKeys, [b.key, a.key])
+    assert.equal(c.comparison.annualPick, b.key)
+  }
+})
+
+it('keeps annual-only holds out of picks while sorting supported seasonal days', async () => {
+  const current = recurring()
+  const short = {
+    ...recurring(coast, 'SHORT'),
+    supplyAUD: '0',
+    effectiveTo: '2027-01-01T00:00:00Z',
+  }
+  const compare = await open([short, current])
+  const c = compare({ at, home, sort: 'winter' }).comparison
+  assert.deepEqual(c.comparison.displayKeys, [short.key, current.key])
+  assert.equal(c.comparison.winterPick, current.key)
+  assert.deepEqual(c.versions[short.key]?.annualAUD, { status: 'held', reasons: ['offer-end'] })
+  assert.equal(c.versions[short.key]?.winter?.netAUD.status, 'indicative')
+  assert.deepEqual(compare({ at, home, sort: 'annual' }).comparison.comparison.displayKeys, [
+    current.key,
+    short.key,
+  ])
+})
+
+it('retains both kinds of filtered keys without restoring a filtered or refused alternative', async () => {
+  const base = recurring()
+  const star = recurring(coast, 'STAR')
+  const kept = recurring(coast, 'KEEP')
+  kept.vpp = 'required'
+  const compare = await open([star, kept, base])
+  const q = {
+    at,
+    home: sunny,
+    starredKeys: [star.key],
+    keptKeys: [kept.key],
+    vpp: 'decline' as const,
+  }
+  const c = compare({ ...q, search: 'BUY', exportPair: [base.key, star.key] }).comparison
+  assert.deepEqual(c.filters.retained, [
+    { key: star.key, status: 'filtered', starred: true, kept: false },
+    { key: kept.key, status: 'filtered', starred: false, kept: true },
+  ])
+  assert.deepEqual(c.comparison.displayKeys, [base.key])
+  assert.deepEqual(c.recommendations.suggestedKeys, [base.key])
+  assert.equal(c.versions[kept.key]?.saved.kept, true)
+  assert.equal(c.versions[star.key]?.saved.starred, true)
+  assert.deepEqual(c.crossovers, incomparable)
+  const pinned = compare({ ...q, current: base.key, search: 'BUY' }).comparison
+  assert.equal(pinned.reference?.status, 'indicative')
+  assert.deepEqual(pinned.reference.savingsAUD, {})
+  const shown = compare({ ...q, exportPair: [base.key, kept.key] }).comparison
+  assert.equal(shown.versions[kept.key]?.switching, 'inspect-only')
+  assert.deepEqual(shown.crossovers, incomparable)
+  assert.ok(!shown.recommendations.suggestedKeys.includes(kept.key))
+  assert.deepEqual(compare({ ...q, shortlistOnly: true }).comparison.comparison.displayKeys, [
+    star.key,
+  ])
+})
+
+for (const enrolment of ['closed', 'disputed'] as const) {
+  it('allows an explicit ' + enrolment + ' reference only for inspection', async () => {
+    const pin = { ...recurring(), enrolment }
+    const alt = { ...recurring(coast, 'ALT'), supplyAUD: '1.10' }
+    const compare = await open([alt, pin])
+    const q = { at, home: sunny, current: pin.key, search: 'alt' }
+    const c = compare({ ...q, exportPair: [alt.key, pin.key] }).comparison
+    assert.deepEqual(c.comparison.displayKeys, [pin.key, alt.key])
+    assert.deepEqual(c.comparison.comparableKeys, [alt.key])
+    assert.deepEqual(c.recommendations.suggestedKeys, [alt.key])
+    assert.equal(c.versions[pin.key]?.switching, 'inspect-only')
+    assert.equal(c.reference?.status, 'indicative')
+    assert.equal(c.reference.savingsAUD[alt.key], '-40.15')
+    assert.ok('summer' in c.crossovers && c.crossovers.summer.status === 'indicative')
+    assert.deepEqual(c.crossovers.summer.keys, [alt.key, pin.key])
+    assert.deepEqual(compare(q).comparison.crossovers, incomparable)
+    const reverse = compare({
+      at,
+      home: sunny,
+      current: alt.key,
+      exportPair: [alt.key, pin.key],
+    }).comparison
+    assert.deepEqual(reverse.crossovers, incomparable)
+    assert.equal(reverse.reference?.status, 'indicative')
+    assert.deepEqual(reverse.reference.savingsAUD, {})
+  })
+}
+
+for (const [reason, change] of [
+  ['retailerControl', { retailerControl: 'required' }],
+  ['controlled-load', { controlledLoad: true }],
+  ['review-inactive', { expiresAt: at }],
+  ['outside-effective-dates', { effectiveTo: at }],
+  ['equipment', { requires: ['no-solar' as const] }],
+  ['missing-supply', { supplyAUD: null }],
+] as const) {
+  it('holds both savings and the explicit reference curve for ' + reason, async () => {
+    const pin = recurring()
+    Object.assign(pin, change, { enrolment: 'closed' })
+    const alt = recurring(coast, 'ALT')
+    const compare = await open([pin, alt])
+    const c = compare({
+      at,
+      home: sunny,
+      current: pin.key,
+      retailerControl: 'decline',
+      exportPair: [pin.key, alt.key],
+    }).comparison
+    assert.deepEqual(c.reference, { key: pin.key, status: 'held', reasons: [reason] })
+    assert.deepEqual(c.crossovers, incomparable)
+    assert.equal(c.comparison.annualPick, alt.key)
+  })
+}
+
+it('keeps general supply out of comparisons when the home needs controlled load', async () => {
+  const pin = recurring()
+  const alt = recurring(coast, 'ALT')
+  const compare = await open([pin, alt])
+  const c = compare({
+    at,
+    home: sunny,
+    current: pin.key,
+    circuit: 'yes',
+    exportPair: [pin.key, alt.key],
+  }).comparison
+  assert.deepEqual(c.reference, { key: pin.key, status: 'held', reasons: ['controlled-load'] })
+  assert.deepEqual(c.crossovers, incomparable)
+  assert.deepEqual(c.comparison.comparableKeys, [])
+  assert.deepEqual(c.recommendations.suggestedKeys, [])
 })

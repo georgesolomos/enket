@@ -38,3 +38,21 @@ it('requires an applicable credit only for a home selling solar', () => {
   r.expiresAt = '2027-01-01T00:00:00Z'
   assert.ok(cost(0).holds.has('review-end'))
 })
+
+it('retains every applicable hold and the house action when equipment is absent', () => {
+  const r = recurring()
+  r.requires = ['solar']
+  r.supplyAUD = null
+  r.controlledLoad = true
+  const costs = recurringCosts(r, settings({ solar: false }), '2026-12-29', Date.parse(at))
+  assert.equal(costs.annual, null)
+  assert.deepEqual(costs.holds, new Set(['equipment', 'missing-supply', 'controlled-load']))
+  for (const season of [costs.summer, costs.winter]) {
+    assert.equal(season.net, null)
+    assert.deepEqual(season.result.netAUD, {
+      status: 'held',
+      reasons: ['equipment', 'missing-supply'],
+    })
+  }
+  assert.equal(costs.summer.result.freeHouseKWh, '4')
+})

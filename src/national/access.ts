@@ -17,6 +17,11 @@ function impossibleRequirement(item: Revision['requires'][number], home: Setting
   return home.exportLimitKW === 0
 }
 
+/** Required actions the resolved equipment cannot support, independent of consent. */
+export function equipmentExclusions(r: Revision, home: Settings) {
+  return r.requires.filter((item) => impossibleRequirement(item, home))
+}
+
 /** Distinguish a refusal from an unanswered question or a missing permission. */
 export function access(r: Revision, home: Settings, circuit: Query['circuit']) {
   const checks = [...r.checks]
@@ -33,7 +38,7 @@ export function access(r: Revision, home: Settings, circuit: Query['circuit']) {
     if (home[field] === 'ask') ownerQuestions.push(field)
     if (home[field] === 'decline') ownerConflicts.push(field)
   }
-  const exclusions = r.requires.filter((item) => impossibleRequirement(item, home))
+  const exclusions = equipmentExclusions(r, home)
   if (r.enrolment === 'closed') checks.push('closed-to-new-customers')
   if (r.enrolment === 'disputed') checks.push('enrolment-disputed')
   if (r.controlledLoad) checks.push('controlled-load')

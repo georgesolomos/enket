@@ -75,10 +75,6 @@ function evaluate(r: Revision, q: Query, s: Settings, date: string, at: number) 
   const blocked = permissions.blocks.length > 0
   const pin = r.key === q.current
   const shown = visible(r, q)
-  const annualAUD =
-    permissions.exclusions.length && result.annualAUD.status === 'indicative'
-      ? held('equipment')
-      : result.annualAUD
   const saved = { starred: q.starredKeys.includes(r.key), kept: q.keptKeys.includes(r.key), pin }
   const timing = r.kind === 'strategy' ? r.timing : null
   return {
@@ -92,7 +88,6 @@ function evaluate(r: Revision, q: Query, s: Settings, date: string, at: number) 
     result: {
       ...result,
       ...permissions,
-      annualAUD,
       facts: r,
       label: r.name,
       kind: r.kind,
@@ -112,6 +107,9 @@ function reference(q: Query, rows: Row[], missing: (key: string) => string) {
   if (!pin) return { key, ...held(missing(key)) }
   if (pin.result.annualAUD.status === 'held') return { key, ...pin.result.annualAUD }
   if (q.circuit === 'yes') return { key, ...held('controlled-load') }
+  // A closed or disputed plan can still be the household's current tariff.
+  const conflicts = pin.result.blocks.filter((b) => b !== 'closed' && b !== 'disputed')
+  if (conflicts.length) return { key, ...held(...conflicts) }
   const savingsAUD: Record<string, string> = {}
   for (const row of rows)
     if (!row.pin && !row.blocked && row.annual !== null)
@@ -122,21 +120,29 @@ function amount(r: Row, sort: Query['sort']) {
   if (sort === 'summer' || sort === 'winter') return r.plan?.costs[sort].net ?? null
   return r.annual
 }
+function identityOrder(a: Row, b: Row, sort: Query['sort']) {
+  const x = a.result.facts
+  const y = b.result.facts
+  const retailer = x.endpoint.localeCompare(y.endpoint, 'en-AU')
+  const name = x.name.localeCompare(y.name, 'en-AU')
+  const labels = sort === 'name' ? name || retailer : retailer || name
+  return labels || a.key.localeCompare(b.key, 'en-AU')
+}
 function order(a: Row, b: Row, sort: Query['sort']) {
-  if (sort === 'name' || sort === 'retailer') {
-    const field = sort === 'name' ? 'name' : 'endpoint'
-    return a.result.facts[field].localeCompare(b.result.facts[field], 'en-AU')
-  }
+  if (sort === 'name' || sort === 'retailer') return identityOrder(a, b, sort)
   const x = amount(a, sort),
     y = amount(b, sort)
-  if (x === y) return 0
+  if (x === y) return identityOrder(a, b, sort)
   if (x === null) return 1
   if (y === null) return -1
   return x < y ? -1 : 1
 }
-function curves(q: Query, ranked: Row[], s: Settings, date: string) {
+function curves(q: Query, ranked: Row[], referencePlan: Row['plan'], s: Settings, date: string) {
   const pair = q.exportPair ?? ranked.slice(0, 2).map((r) => r.key)
-  const [a, b] = pair.map((k) => ranked.find((r) => r.key === k)?.plan)
+  const [a, b] = pair.map((key) => {
+    if (q.exportPair && key === q.current) return referencePlan
+    return ranked.find((r) => r.key === key)?.plan
+  })
   if (!a || !b) return { status: 'held', reason: 'incomparable' }
   return {
     summer: exportCurve([a, b], 'summer', s, date),
@@ -150,14 +156,16 @@ function selection(
   date: string,
   missing: (key: string) => string,
 ) {
-  const display = rows
-    .filter((r) => r.pin || r.shown)
-    .sort((a, b) => Number(b.pin) - Number(a.pin) || order(a, b, q.sort))
-  const eligible = display.filter((r) => !r.blocked && !r.pin)
+  const matches = rows.filter((r) => r.pin || r.shown).sort((a, b) => order(a, b, 'retailer'))
+  const display = matches.toSorted((a, b) => Number(b.pin) - Number(a.pin) || order(a, b, q.sort))
+  const eligible = matches.filter((r) => !r.blocked && !r.pin)
   const comparable =
-    q.circuit === 'yes' ? [] : display.filter((r) => r.annual !== null && !r.blocked)
+    q.circuit === 'yes' ? [] : matches.filter((r) => r.annual !== null && !r.blocked)
   const keys = (list: Row[]) => list.map((r) => r.key)
   const ranked = comparable.toSorted((a, b) => order(a, b, 'annual'))
+  const current = reference(q, matches, missing)
+  const referencePlan =
+    current?.status === 'indicative' ? matches.find((r) => r.pin)?.plan : undefined
   const retained = [...new Set([...q.starredKeys, ...q.keptKeys])].map((key) => {
     const row = rows.find((r) => r.key === key)
     let status = missing(key)
@@ -166,7 +174,7 @@ function selection(
     return { key, status, starred: q.starredKeys.includes(key), kept: q.keptKeys.includes(key) }
   })
   return {
-    reference: reference(q, rows, missing),
+    reference: current,
     filters: {
       retained,
       byKey: Object.fromEntries(
@@ -177,7 +185,7 @@ function selection(
     comparison: {
       displayKeys: keys(display),
       dailyOrder: dailyOrder(
-        display.flatMap(({ key, result, exact }) => {
+        matches.flatMap(({ key, result, exact }) => {
           if (!exact || result.blocks.some((b) => b !== 'example-only')) return []
           return [{ key, exact }]
         }),
@@ -188,7 +196,7 @@ function selection(
       winterPick: comparable.toSorted((a, b) => order(a, b, 'winter'))[0]?.key ?? null,
     },
     explanations: { tracks: q.home.solar ? ['buy', 'sell'] : ['buy'] },
-    crossovers: curves(q, ranked, s, date),
+    crossovers: curves(q, ranked, referencePlan, s, date),
   }
 }
 function local(p: Projection, q: Query) {

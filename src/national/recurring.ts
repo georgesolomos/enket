@@ -1,3 +1,4 @@
+import { equipmentExclusions } from './access.ts'
 import { aud, balance, kWh, rate } from './day.ts'
 import { offered, sales } from './sales.ts'
 import { purchases } from './purchases.ts'
@@ -22,6 +23,7 @@ type Sample = NonNullable<ReturnType<typeof sample>>
 function season(r: Recurring, s: Settings, months: number[], date: string) {
   const samples = months.map((m) => sample(r, s, m, date)).filter((x) => x !== null)
   const holds = new Set<string>()
+  if (equipmentExclusions(r, s).length) holds.add('equipment')
   if (!samples.length) holds.add('missing-solar-yield')
   if (r.supplyAUD === null) holds.add('missing-supply')
   for (const { buys, exports } of samples) {
@@ -55,7 +57,8 @@ function season(r: Recurring, s: Settings, months: number[], date: string) {
   const credit = total((x) => x.exports.credit)
   const beforeExports =
     gross === null || discount === null || reward === null ? null : gross - discount - reward
-  const net = beforeExports === null || credit === null ? null : beforeExports - credit
+  const net =
+    holds.size || beforeExports === null || credit === null ? null : beforeExports - credit
   const result = {
     freeHouseKWh: flow((x) => x.buys.freeHouse ?? null),
     freeChargeKWh: flow((x) => x.buys.freeCharge ?? null),
@@ -80,7 +83,8 @@ function season(r: Recurring, s: Settings, months: number[], date: string) {
 }
 
 /** Weight the same calendar months for every tariff. Keep exact totals
- * internal for differences, ordering and crossovers. */
+ * internal for differences, ordering and crossovers. Equipment exclusions
+ * hold both seasonal nets while retaining individual actions and components. */
 export function recurringCosts(r: Recurring, s: Settings, date: string, at: number) {
   const summer = season(r, s, [9, 10, 11, 0, 1, 2], date)
   const winter = season(r, s, [3, 4, 5, 6, 7, 8], date)
