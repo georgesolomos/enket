@@ -58,4 +58,11 @@ export async function nationwide(entries) {
     measures.forEach((value, i) => (totals[i] += value))
   }
   assert.deepEqual(totals, [109, 107, 10, 4])
+  if (process.argv.includes('--stage')) {
+    await import('./strategies.mjs')
+    const { stageCandidate, reviewedSnapshots } = await import('../../src/ingest/candidate.ts')
+    const snapshot = await stageCandidate('.enket/publication', { manifest, files })
+    assert.equal(snapshot, reviewedSnapshots.joined)
+    console.log('Private snapshot', snapshot)
+  }
 }
