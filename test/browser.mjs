@@ -1,3 +1,4 @@
+import { adelaideCases, checkAdelaide } from './adelaide-refresh.mjs'
 import { regionalReviews } from '../src/ingest/regional-reviews.ts'
 import { request, example as settingsFor } from '../src/home/day.ts'
 import { regionalDay } from '../src/home/regional-day.ts'
@@ -669,6 +670,8 @@ const expectedRegions = await Promise.all(
   }),
 )
 const refresh = await refreshCases()
+const adelaide = await adelaideCases()
+const regionalWorker = await browserBundle('test/region-worker.mjs')
 const worker = await browserBundle('test/worker.mjs')
 const browser = await launchTestBrowser()
 try {
@@ -681,9 +684,29 @@ try {
   )
   await page.goto('https://enket.invalid/')
   await page.context().setOffline(true)
+  const runWorker = (payload) =>
+    page.evaluate(
+      ({ source, ...cases }) =>
+        new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
+          const worker = new Worker(url)
+          worker.onmessage = (e) => resolve(e.data)
+          worker.onerror = (e) => reject(Error(e.message + ' at worker line ' + e.lineno))
+          worker.postMessage(cases)
+          setTimeout(() => reject(Error('Worker timed out')), 15000)
+        }),
+      payload,
+    )
+  const { refreshResults, regionalResults, adelaideResults } = await runWorker({
+    source: regionalWorker.text,
+    adelaide,
+    refresh,
+    routing: { postcode: '2250', choice: 'Ausgrid', neighbour: 'Endeavour', extra: '9999' },
+    regional,
+    visits,
+  })
+  await checkAdelaide(adelaide, adelaideResults)
   const {
-    refreshResults,
-    regionalResults,
     results,
     windows,
     blocks,
@@ -696,37 +719,22 @@ try {
     timers,
     diversions,
     surplus,
-  } = await page.evaluate(
-    ({ source, ...cases }) =>
-      new Promise((resolve, reject) => {
-        const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }))
-        const worker = new Worker(url)
-        worker.onmessage = (e) => resolve(e.data)
-        worker.onerror = (e) => reject(Error(e.message + ' at worker line ' + e.lineno))
-        worker.postMessage(cases)
-        setTimeout(() => reject(Error('Worker timed out')), 15000)
-      }),
-    {
-      source: worker.text,
-      refresh,
-      routing: { postcode: '2250', choice: 'Ausgrid', neighbour: 'Endeavour', extra: '9999' },
-      regional,
-      visits,
-      regionalDays,
-      fixtures,
-      generatedAt,
-      windowCases,
-      blockCases,
-      dispatchCases,
-      homeCases,
-      invalidCases,
-      middayCases,
-      pairCases,
-      solarSharerCases,
-      diversionCases,
-      surplusCases,
-    },
-  )
+  } = await runWorker({
+    source: worker.text,
+    regionalDays,
+    fixtures,
+    generatedAt,
+    windowCases,
+    blockCases,
+    dispatchCases,
+    homeCases,
+    invalidCases,
+    middayCases,
+    pairCases,
+    solarSharerCases,
+    diversionCases,
+    surplusCases,
+  })
   await checkRefresh(refresh, refreshResults)
   assert.deepEqual(regionalResults, {
     visits: expectedRegions,
@@ -785,7 +793,7 @@ try {
     assert.deepEqual(replay, snapshot)
   }
   console.log(
-    `Node and Chromium worker matched ${homeCases.length} household comparisons, ${visits.length} regional visits, ${refresh.length} offline refresh steps, ${regionalDays.length} regional timers, ${middayCases.length} midday charging examples, ${pairCases.length} June pairs, ${solarSharerCases.length} Solar Sharer checks, ${surplusCases.length} surplus comparisons, ${diversionCases.length} solar diversions,` +
+    `Node and Chromium worker matched ${homeCases.length} household comparisons, ${visits.length} regional visits, ${refresh.length} dated and ${adelaide.length} Adelaide offline refresh steps, ${regionalDays.length} regional timers, ${middayCases.length} midday charging examples, ${pairCases.length} June pairs, ${solarSharerCases.length} Solar Sharer checks, ${surplusCases.length} surplus comparisons, ${diversionCases.length} solar diversions,` +
       ' daily block dispatch and settlement, conditional windows, report replay, CSV, both Adelaide DST transitions and ±0.5 cent ties.',
   )
 } finally {

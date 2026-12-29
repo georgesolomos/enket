@@ -3,7 +3,7 @@ import { build } from 'esbuild'
 
 // Check the whole runtime graph before tree shaking. Type-only imports are erased.
 export async function browserBundle(
-  entry: 'src/engine.ts' | 'src/home/regions.ts' | 'test/worker.mjs',
+  entry: 'src/engine.ts' | 'src/home/regions.ts' | 'test/worker.mjs' | 'test/region-worker.mjs',
 ) {
   const { metafile, outputFiles } = await build({
     entryPoints: [entry],
@@ -16,7 +16,7 @@ export async function browserBundle(
   })
   for (const file of Object.keys(metafile.inputs)) {
     if (file === entry || file.startsWith('node_modules/zod/')) continue
-    if (entry === 'src/home/regions.ts')
+    if (entry === 'src/home/regions.ts' || entry === 'test/region-worker.mjs')
       assert.doesNotMatch(file, /^src\/(home\/(catalogue|compare|pilot-.*)|eligibility)\.ts$/)
     assert.match(file, /^src\/.+\.ts$/, 'Unexpected browser dependency ' + file)
     assert.doesNotMatch(file, /\.(test|spec)\.ts$/)

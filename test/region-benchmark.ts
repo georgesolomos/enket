@@ -63,8 +63,15 @@ try {
     })
   }
   console.log('request round trip ms', await median(() => roundTrip(createRequest())))
-  const { contents } = await browserBundle('src/engine.ts')
-  console.log('engine bytes', contents.length, 'gzip', gzipSync(contents).length)
+  for (const entry of [
+    'src/home/regions.ts',
+    'test/region-worker.mjs',
+    'src/engine.ts',
+    'test/worker.mjs',
+  ] as const) {
+    const { contents } = await browserBundle(entry)
+    console.log(entry, 'bytes', contents.length, 'gzip', gzipSync(contents).length)
+  }
 } finally {
   await echo.terminate()
 }
