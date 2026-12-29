@@ -4,7 +4,9 @@
 
 ## Next steps
 
-**P11a · Data-driven regional catalogues.** Start with [reviewedKeys](src/home/regions.ts) and the [regional pins](src/home/regional-reviews.ts). Write a failing test in [regions.test.ts](src/home/regions.test.ts) for adding and withdrawing a familiar Ausgrid reference without rebuilding the worker. Preserve independent validation, immutable references, shared postcode choices and offline edits. Follow the [P11 sequence](ROADMAP.md#p11-publish-the-catalogue-and-comparison-api). Keep monthly manual release approval available. No scheduled automation, publication or deployment.
+**P11a · Complete the [dated regional release workflow](ROADMAP.md#p11a-implementation-sequence).** Start by extending the last-good-file and withdrawal test in [regions.test.ts](src/home/regions.test.ts) with a synthetic Ausgrid revision unknown to the worker. Then work through the whole sequence, including the local builder, validation, migration of all five dated revisions, an offline refresh in one worker and before/after measurements. Verify and commit each milestone locally. Stop before P11b. No push or deployment.
+
+At `0d8b92e`, [sampleRelease](test/fixtures/regions.ts) writes only keys for dated regions. [regions.ts](src/home/regions.ts) checks the manifest against its own location inventory and resolves those keys from [regional-reviews.ts](src/home/regional-reviews.ts). [RegionalReview](src/home/regional-reviews.ts) is inferred from those five records. The [private preview](src/ingest/regional.ts) and archive replays also use the pins. Preserve their evidence checks when separating data from worker rules. The trust boundary for new files is the first design decision. Keep SA results unchanged and record any remaining P11a work explicitly.
 
 ## Private review
 
@@ -46,8 +48,10 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Verification
 
-P10 implementation through `47e8f2a` plus the workload replay passed Node 26.15.1 check, coverage (1,234 tests, 98.95% lines and 97.28% branches) and readability. The 878 household and ingestion tests passed with seed 47 in UTC, Adelaide, Brisbane, Melbourne and Sydney. Chromium matched 169 household comparisons, 24 regional visits and 15 regional days offline. Phone and desktop prototype journeys and the separate credit experiment passed with browser sandboxing enabled.
+P11a planning after `0d8b92e` changed documentation only. Checked the loader, fixtures, worker harness, review dependencies, local links and diff. No P11a code or baseline runs yet.
+
+P10 through `0d8b92e` passed Node 26.15.1 check, coverage (1,234 tests, 98.95% lines and 97.28% branches) and readability. The 878 household and ingestion tests passed with seed 47 in UTC, Adelaide, Brisbane, Melbourne and Sydney. Chromium matched 169 household comparisons, 24 regional visits and 15 regional days offline. Phone and desktop prototype journeys and the separate credit experiment passed with browser sandboxing enabled.
 
 All [private replays](TESTING.md#private-replays) passed, including the [regional journal workflow](audit/discovery/managed.mjs) which requires the original pinned bytes. [Snapshot and catalogue integration](test/integration/ingest/managed.test.ts) covers failure, withdrawal, expiry, privacy and reference stability. The collector verified 358 stored details independently. Original P8a.3 verification, report diff and expanded check passed. Three current regional listing and detail pairs matched discovery. ENGIE describes four hours in October–April without identifying the tariff clock. Retain the verified three-hour overlap until the extra hour is located. See [P10 evidence](audit/p10.md#evidence-and-household-outcomes).
 
-> Continue Enket P11a. Read AGENTS.md and PROGRESS.md, then test adding and withdrawing a familiar Ausgrid tariff without rebuilding the worker.
+> Continue Enket P11a. Read AGENTS.md and PROGRESS.md. Start with the failing Ausgrid addition test, then complete the dated regional release workflow in ROADMAP.md. Verify and commit each milestone locally. Stop before P11b. Do not push or deploy.
