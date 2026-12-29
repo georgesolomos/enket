@@ -609,11 +609,11 @@ Use [createStaticCatalogue](snapshot.ts) in a secure same-origin worker served o
 ```ts
 const catalogue = createStaticCatalogue()
 const route = await catalogue.refresh(input.home.postcode, choice)
-const { sequence, snapshot, attribution, result } = catalogue.compare(input, choice)
+const { sequence, snapshot, attribution, coverage, freshness, result } = catalogue.compare(input, choice)
 ```
 
-- Start with no choice. For a shared network or town condition, show all choices and the condition and repeat `refresh` with the confirmed distributor. Recheck after moving home. Pass a current application instant on every `compare`. If `result` is null, show the returned route. An available but unloaded file needs a refresh. Never turn a missing result into a zero amount.
-- Show the attribution, partial coverage, source ages and deadline from the release actually used. Only `refresh` makes requests. It revalidates the pointer then checks the snapshot and selected file on the same origin. The host can infer the file requested. No household query, referrer, cookies or retailer request. Run refreshes one at a time.
+- Start with no choice. For a shared network show all choices and repeat `refresh` with the confirmed distributor name. If the prompt includes `confirmArea`, show that condition too. Only after explicit confirmation pass `{ distributor, confirmArea }` with the exact text to both calls. A distributor name alone or an earlier condition cannot confirm town supply. Handle a fresh prompt if the area changes during download. Recheck after moving home. Pass a current application instant on every `compare`. If `result` is null, show the returned route. An available but unloaded file needs a refresh. Never turn a missing result into a zero amount.
+- Show attribution, partial coverage and catalogue freshness even on a gap or prompt. Use the release actually returned. Read individual source ages from a non-null result. Only `refresh` makes requests. It revalidates the pointer then checks the snapshot and selected file on the same origin. The host can infer the file requested. No household query, referrer, cookies or retailer request. Run refreshes one at a time.
 - On rejection, explain the failed update and call `compare` on the same instance. Before any successful load report no verified release. After a second area prompt, fallback requires the same distributor and area condition and a matching route in both releases. It returns the entire older pair with its own sequence. A valid withdrawal removes the exact key or network, even if older data remain cached. Preserve the missing pin and star as unavailable. Keep the original deadlines on rollback.
 - Offline edits use memory for the loaded network. Closing the worker loses that state. Rechecking the decision date handles known expiry. New withdrawals need a successful refresh. See [the browser exercise](../../test/static-refresh.mjs).
 

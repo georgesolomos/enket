@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { digest } from './regional-review.ts'
 import { canonical, sha256Of } from '../canonical.ts'
+import { instant } from './terms.ts'
 import type { HomeRequest } from './day.ts'
 import { manifest, openRegion, resolveRegion } from './regions.ts'
 
@@ -21,6 +22,7 @@ export const snapshot = z.strictObject({
   manifest,
 })
 
+type Choice = string | { distributor: string; confirmArea: string }
 type Reader = (path: string) => Promise<string>
 type Edition = z.infer<typeof pointer>
 type Loaded = {
@@ -55,14 +57,32 @@ function checkOrder(previous: Edition | undefined, next: Edition) {
     throw Error('Broken publication link')
 }
 
-async function download(read: Reader, current: Loaded | undefined, code: string, choice?: string) {
+function locationFor(content: Loaded['content'], code: string) {
+  return content.manifest.locations.find((row) => row.postcode === code)
+}
+
+function resolveChoice(content: Loaded['content'], code: string, choice?: Choice) {
+  const distributor = typeof choice === 'string' ? choice : choice?.distributor
+  const location = locationFor(content, code)
+  // The release may have changed between showing the prompt and fetching the file.
+  if (
+    location?.confirmArea &&
+    distributor &&
+    location.networks.includes(distributor) &&
+    (typeof choice === 'string' || choice?.confirmArea !== location.confirmArea)
+  )
+    return resolveRegion(content.manifest, code)
+  return resolveRegion(content.manifest, code, distributor)
+}
+
+async function download(read: Reader, current: Loaded | undefined, code: string, choice?: Choice) {
   const edition = pointer.parse(JSON.parse(await read(latest)))
   checkOrder(current?.edition, edition)
   const raw = await read(object(edition.snapshot))
   if ((await sha256Of(raw)) !== edition.snapshot) throw Error('Snapshot digest mismatch')
   const content = snapshot.parse(JSON.parse(raw))
   if (canonical(content) !== raw) throw Error('Noncanonical snapshot')
-  const route = resolveRegion(content.manifest, code, choice)
+  const route = resolveChoice(content, code, choice)
   const next: Loaded = { edition, content }
   if (route.status === 'available') {
     const file = await read(object(route.sha256))
@@ -78,7 +98,8 @@ async function download(read: Reader, current: Loaded | undefined, code: string,
 /**
  * Keep one verified comparison in memory. Only refresh contacts the trusted
  * static origin. A failed refresh rejects without replacing the previous pair.
- * Confirm a shared network or town before retrying with a choice. A successful
+ * Pass a distributor for shared networks. For a town include the exact
+ * confirmArea the household accepted on both refresh and compare. A successful
  * coverage withdrawal clears the former comparison. Supply a fresh instant on
  * every offline edit. A null result needs a route choice, coverage or a file.
  */
@@ -86,7 +107,7 @@ export function createStaticCatalogue(read: Reader = readStatic) {
   let current: Loaded | undefined
   let fallback: Loaded | undefined
   let pending = false
-  async function refresh(postcode: string, choice?: string) {
+  async function refresh(postcode: string, choice?: Choice) {
     if (pending) throw Error('Refresh in progress')
     pending = true
     try {
@@ -102,23 +123,22 @@ export function createStaticCatalogue(read: Reader = readStatic) {
       pending = false
     }
   }
-  function compare(input: HomeRequest, choice?: string) {
+  function compare(input: HomeRequest, choice?: Choice) {
     if (!current) throw Error('No verified release')
     const code = input.home.postcode
-    const route = resolveRegion(current.content.manifest, code, choice)
+    const route = resolveChoice(current.content, code, choice)
     if (route.status === 'available' && !current.file && fallback?.file) {
-      const old = resolveRegion(fallback.content.manifest, code, choice)
-      const area = (release: Loaded) =>
-        release.content.manifest.locations.find((row) => row.postcode === code)?.confirmArea
+      const old = resolveChoice(fallback.content, code, choice)
       if (
         old.status === 'available' &&
         old.sha256 === fallback.file.sha256 &&
         old.distributor === route.distributor &&
-        area(current) === area(fallback)
+        locationFor(current.content, code)?.confirmArea ===
+          locationFor(fallback.content, code)?.confirmArea
       )
-        return comparison(fallback, old, input, choice)
+        return comparison(fallback, old, input)
     }
-    return comparison(current, route, input, choice)
+    return comparison(current, route, input)
   }
   return { refresh, compare }
 }
@@ -127,13 +147,19 @@ function comparison(
   { edition, content, file }: Loaded,
   route: ReturnType<typeof resolveRegion>,
   input: HomeRequest,
-  choice?: string,
 ) {
-  const available = route.status === 'available' && file?.sha256 === route.sha256
+  const { generatedAt, reviewAfter } = content.manifest
+  const at = Date.parse(instant.parse(input.at))
+  const result =
+    route.status === 'available' && file?.sha256 === route.sha256
+      ? file.compare(input, route.distributor)
+      : null
   return {
     ...edition,
     attribution: [...content.attribution],
     route,
-    result: available ? file.compare(input, choice) : null,
+    coverage: content.coverage,
+    freshness: { generatedAt, reviewAfter, stale: at >= Date.parse(reviewAfter) },
+    result,
   }
 }
