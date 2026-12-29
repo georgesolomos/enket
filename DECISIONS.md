@@ -67,7 +67,9 @@ The owner paused retailer-specific settlement after the [P7g exercise](review/ex
 
 ## Regional evidence and rollout
 
-**Use SA Power Networks as the development pilot and launch the beta nationwide.** The owner wants a polished private preview before inviting geographically dispersed groups. One network cannot resolve [shared postcodes or missing regional sources](audit/discovery/national.md).
+**Develop and test for Australia as a whole.** The owner wants one production engine and a polished private preview before a nationwide beta. Select [representative cases](ROADMAP.md#p11f-representative-australian-tests) by household decision, tariff structure and supply conditions. Apply genuine geographic and offer restrictions from reviewed evidence. Keep prototype code, location shortcuts and named product exceptions out of the production path. Preserve exact identities for evidence and saved choices.
+
+**Superseded for new work** · The SA Power Networks pilot let us study complex choices on one network. In the [national review](audit/pre-p12.md#2-make-every-result-discoverable) every other sampled route had examples outside the ranked list. Replacing pilot-based acceptance adds regional review work before the website. Keep frozen comparisons for compatibility and move the [four journeys](test/plan-comparison.md#four-household-acceptance-cases) to independent national tests. An old winner or quote carries no authority into a new comparison.
 
 Include WA and NT through [supplementary tariff sources](ROADMAP.md#p11c-nationwide-tariff-coverage). A region with limited switching can qualify through useful comparisons of available tariffs or battery strategies on the existing tariff. Identify unsupported service areas explicitly. Measure household usefulness separately from retailer counts and annual price coverage.
 
