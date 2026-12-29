@@ -109,6 +109,7 @@ export function staticSession<HomeRequest extends Input, Result>(
     source: unknown,
     raw: string,
   ) => Promise<(input: HomeRequest, choice?: string) => Result>,
+  request?: { parse: (input: unknown) => NoInfer<HomeRequest> },
 ) {
   type Loaded = {
     edition: Edition
@@ -232,6 +233,8 @@ export function staticSession<HomeRequest extends Input, Result>(
       ageMs !== null && route.status === 'available' && file?.sha256 === route.sha256
         ? file.compare(input, route.distributor)
         : null
+    // The file normally validates the household. A route or clock hold skips it.
+    if (result === null) request?.parse(input)
     return {
       ...edition,
       attribution: [...content.attribution],

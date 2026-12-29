@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { staticSession } from '../static.ts'
 export { pointer } from '../static.ts'
 import { manifest, resolveRegion } from './regions.ts'
+import { request } from './request.ts'
 import { openRegion } from './compare.ts'
 export const snapshot = z.strictObject({
   schema: z.literal('static-1'),
@@ -11,4 +12,4 @@ export const snapshot = z.strictObject({
 })
 
 /** Start a local session. Only refresh contacts the static origin. */
-export const createStaticCatalogue = staticSession(snapshot, resolveRegion, openRegion)
+export const createStaticCatalogue = staticSession(snapshot, resolveRegion, openRegion, request)

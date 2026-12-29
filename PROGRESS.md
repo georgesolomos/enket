@@ -1,6 +1,6 @@
 # Enket checkpoint · 29 December 2026
 
-**[P11h rehearsed locally](audit/p11h.md#acceptance-review). [Pre-P12 remediation](audit/pre-p12-remediation.md) proposed.** The planning review found that a plan requiring battery use can win when the entire battery is reserved. Sorting tied costs can change the pick and chart pair. The [other findings](audit/pre-p12-remediation.md#what-i-checked) include timer errors and editions that fail to reopen. No fixes implemented yet.
+**[Pre-P12 milestone 1](audit/pre-p12-remediation.md#1-prove-recovery-in-both-runtimes) in progress.** The national worker now validates a whole message before a download and rejects bad edits even on unavailable routes and slow clocks. The [audit](audit/pre-p12-remediation.md#what-i-checked) findings on recommendations, timers and editions remain open.
 
 ## Current implementation
 
@@ -10,19 +10,12 @@
 
 ### Verification
 
-At `15fb21b`, 96 focused Node 26.15.1 tests passed alongside separate [synthetic probes](audit/pre-p12-remediation.md#what-i-checked) that exposed missing cases. This was a documentation review. The supplied `audit/20261229-neon-codebase-review.md` remains untracked. The plan includes the findings needed to start without it.
+On `10b293a` the original 96 focused tests and browser suite passed. Probes showed that the browser harness skipped a deliberately accepting Node refresh and could not load an ESM export. The string `"false"` triggered a download. Two invalid reserve edits returned null results instead of failing.
 
-At `3872f2a` plus the final audit changes, Node 26.15.1 check and coverage passed 1,574 tests, 98.96% lines and 96.49% branches. Readability clean. Eight seeded zones, Chromium, clean production-only builds and [private replays](TESTING.md#national-updates) passed. See [acceptance](audit/p11h.md#acceptance-review) for timing, test boundaries, source limits and skipped checks. No annual accuracy claim.
+With the [worker input fixes](src/national/worker.test.ts), Node 26.15.1 check and coverage passed 1,596 tests, 99.03% lines and 96.55% branches. Readability and the existing Chromium suite passed. [Static tests](src/static.test.ts) protect invalid held edits. [Regional tests](src/national/regions.test.ts) check specific errors after digest replacement. The frozen draw matched. The original supplied review remains untracked.
 
 ## Next steps
 
-**Recommended next assignment · [Pre-P12 milestones 1–4](audit/pre-p12-remediation.md#before-p12a).** Can a household rely on its shortlist and charging time after an edit or interrupted update?
+Complete only [milestone 1](audit/pre-p12-remediation.md#1-prove-recovery-in-both-runtimes). Start with [static visits](test/static-refresh.mjs). Run Node independently and match the failed operation, load ESM correctly, close workers and demonstrate one-sided detection. Verify malformed inputs, cancellation, retention, all four homes, withdrawal and recovery in Chromium. Repeat [checks and national replays](TESTING.md#national-comparison-and-validation), clean production builds and seeded zones. Preserve private archives. Stop before milestone 2. No tariff, frontend, publication or deployment work.
 
-1. Start with [failed refresh parity](test/static-refresh.mjs). Prove rejection, recovery, cancellation and privacy in Node and Chromium.
-2. Reproduce the [selection failures](src/national/compare.ts), then fix reserve handling, cost ordering, tie intervals and per-routine holds. Check all four first visits.
-3. Verify [timers](src/national/timer.ts) against minute arithmetic. Keep seasonal listings separate from reviewed entitlements. Resolve compulsory VPP wording and make [edition staging](src/ingest/edition.ts) agree with reopening.
-4. Run the [planned checks](audit/pre-p12-remediation.md#verification-and-handover) including [national replays](TESTING.md#national-comparison-and-validation) using `audit/raw/discovery/`, `.enket/p8a3/`, `.enket/p10-workload/`, `.enket/p11c/`, `.enket/p11f/` and `.enket/p11g/`. Preserve the [independent sample](audit/p11f.md#frozen-design). Identify which [later fixes](audit/pre-p12-remediation.md#before-relying-on-the-affected-path) are needed for the [two $50 checks](DECISIONS.md#approximate-yearly-costs).
-
-Stop before [P12a](ROADMAP.md#p12a-visual-comparison-and-approximate-costs). No prototype changes, broad historical refactor, settlement expansion, real approvals, deployment, scheduling or push.
-
-> Complete milestones 1–4 of audit/pre-p12-remediation.md. Read AGENTS.md, PROGRESS.md and ROADMAP.md. Verify and commit each milestone locally, update the handover with remaining dependencies and stop before P12a.
+> Finish pre-P12 milestone 1 from PROGRESS.md and audit/pre-p12-remediation.md. Verify and commit each completed change locally, update the handover and stop before milestone 2. Do not push.

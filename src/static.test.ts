@@ -102,3 +102,51 @@ describe('Refresh lifetime', () => {
     assert.deepEqual(late.result?.comparison.comparison.dailyOrder.shifted, [])
   })
 })
+
+describe('National inputs without a result', () => {
+  for (const [name, input] of [
+    ['an unavailable route', { ...query, home: { ...home, postcode: '9999' } }],
+    ['a clock behind generation', { ...query, at: '2026-12-28T23:59:59Z' }],
+  ] as const) {
+    it('rejects invalid edits despite ' + name, async () => {
+      const catalogue = createStaticCatalogue(async (p) => first.get(p)!)
+      await catalogue.refresh(home.postcode)
+      assert.equal(catalogue.compare(input).result, null)
+      assert.throws(
+        () => catalogue.compare({ ...input, home: { ...input.home, reserveKWh: 33 } }),
+        { name: 'ZodError' },
+      )
+      assert.ok(catalogue.compare(query).result)
+    })
+  }
+})
+
+describe('Rejected static downloads', () => {
+  for (const [name, response, error] of [
+    [
+      'partial HTTP response',
+      () => new Response(first.get(latest), { status: 206 }),
+      /Static download failed/,
+    ],
+    ['malformed JSON', () => new Response('{'), SyntaxError],
+    ['truncated UTF-8', () => new Response(new Uint8Array([0xc3])), TypeError],
+    [
+      'unexpected pointer key',
+      () => new Response(first.get(latest)!.replace('{', '{"__proto__":{},')),
+      { name: 'ZodError', message: /__proto__/ },
+    ],
+  ] as const) {
+    it('keeps the previous comparison after ' + name, async (t) => {
+      let fail = false
+      t.mock.method(globalThis, 'fetch', async (path: string) =>
+        fail ? response() : new Response(first.get(path)),
+      )
+      const catalogue = createStaticCatalogue()
+      await catalogue.refresh(home.postcode)
+      const loaded = catalogue.compare(query)
+      fail = true
+      await assert.rejects(catalogue.refresh(home.postcode), error)
+      assert.deepEqual(catalogue.compare(query), loaded)
+    })
+  }
+})

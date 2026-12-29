@@ -28,7 +28,9 @@ The daily orders compare identical general-use loads before and after shifting. 
 
 ## What happens if an update stalls?
 
-Use one active visit per [worker](worker.ts). A newer visit cancels an unfinished refresh, including when an offline edit arrives. Superseded visits have no reply. On `{ failed: true }`, show the failed refresh and submit the current request with `refresh: false` to inspect the last compatible pair. It exists only in that worker's memory. If no compatible file has loaded, show the gap or initial failure. Keep the prompt's exact town condition. A verified loss of coverage cannot borrow an old comparison.
+Send `{ staticVisit: { query, refresh, choice? } }` to the [worker](worker.ts). Use a boolean for `refresh` and either a distributor name or an exact `{ distributor, confirmArea }` answer for `choice`. The worker validates the entire message before downloading. Invalid edits fail even on an unavailable route or a clock behind generation. A valid visit can still return a route or clock warning with a null result.
+
+Use one active visit per worker. A newer visit cancels an unfinished refresh, including when an offline edit arrives. Superseded visits have no reply. The only failure reply is `{ failed: true }`. It can indicate invalid input, a download failure or a comparison error. After a failed visit, submit a valid request with `refresh: false` to inspect the last compatible pair. It exists only in that worker's memory. If no compatible file has loaded, show the gap or initial failure. Keep the prompt's exact town condition. A verified loss of coverage cannot borrow an old comparison.
 
 The [static session](../static.ts) allows 15 seconds for the whole refresh, 4 KiB for the pointer and 4 MiB per snapshot or regional file. It checks declared lengths and counts streamed bytes after HTTP decoding, including when a length is absent. These provisional limits allow headroom above [measured samples](../../audit/p11e.md#bytes). They are local safeguards pending hosted tests.
 
