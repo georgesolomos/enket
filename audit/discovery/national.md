@@ -43,11 +43,11 @@ WA and NT have no source in this archive. Neither receives a zero-offer claim. R
 
 ## Next comparison decision
 
-The [shape check](population.ts) finds **seven** daily 24 kWh noon records and **two** weekend 15 kWh records across the 981 captures. All nine are in the [historical SA replay](../sapn/coverage.md). The separate [winter charging study](../sapn/study.md#winter-charging-after-heating) examines 38 and two respectively in its own population. Keep the denominators separate.
+The [shape check](population.ts) finds **seven** daily 24 kWh noon records and **two** weekend 15 kWh records across the 981 captures. All nine are in the [historical SA replay](../sapn/coverage.md). The separate [winter charging study](../sapn/charging.md#winter-charging-after-heating) examines 38 and two respectively in its own population. Keep the denominators separate.
 
 The JSON field `midday` also counts **93** captures with at least one timed zero tier listing volume 24 and period P1D. **36** lack an explicit unit on such a tier and **16** show multiple zero tiers. Those groups overlap. Other networks include 11:00–13:59, repeated seasonal entries and VEC records ending at 14:00. A common volume cannot supply a unit, clock, reset, end-minute convention or a second allowance. Check the active season and competing windows before extending the Adelaide calculation.
 
-The `repeated` check finds that all 16 have one all-week window per tier with volume 24 and P1D. Fourteen repeat the same source hours across seasons, thirteen on Ausgrid and one on Endeavour. The other two, on AusNet Services and Powercor, shift from a 10:00 start to 11:00 in May–September, end at 14:00 and omit the unit. None has the [SA seasonal pair](../sapn/study.md#seasonal-aest-charging). Repeated source hours can still shift on a local clock when the contract uses fixed AEST.
+The `repeated` check finds that all 16 have one all-week window per tier with volume 24 and P1D. Fourteen repeat the same source hours across seasons, thirteen on Ausgrid and one on Endeavour. The other two, on AusNet Services and Powercor, shift from a 10:00 start to 11:00 in May–September, end at 14:00 and omit the unit. None has the [SA seasonal pair](../sapn/charging.md#seasonal-aest-charging). Repeated source hours can still shift on a local clock when the contract uses fixed AEST.
 
 In the original inventory only the SA replays measured independent hardware bounds, conditional amounts, exact household examples, permissions and priced bills. Keep the [subsequent regional examples](#subsequent-regional-checks) separate from those measures. The [AGL Battery Rewards quote](../../src/home/README.md#agl-battery-rewards) contributes to none of the archive counts.
 

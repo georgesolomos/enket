@@ -1,4 +1,4 @@
-// Private scope of the evidence reviewed in study.md. Classification is
+// Private scope of the evidence reviewed in solar-sharer.md. Classification is
 // specific to each captured revision. The regional rule lives in src/home.
 import type { SolarSharerTerms } from '../../src/home/solar-sharer.ts'
 import type { DiscoveryCapture } from '../discovery/population.ts'

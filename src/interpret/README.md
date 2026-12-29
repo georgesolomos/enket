@@ -19,7 +19,7 @@ The [example household](../../examples/home.json) accepts scheduled charging and
 | Revision | What the household can investigate | What still needs checking |
 | --- | --- | --- |
 | Alinta HomeDeal Extra · ALI1164926MRE1 | One import block. No timing action detected. | Solar payment group and network eligibility. |
-| AGL Three for Free · AGL1175228MRE2 | Two schedules for free imports and evening exports. The import tier has a 24 kWh allowance. | [P0](../../audit/README.md) found conflicting advertised hours. Confirm the local window and battery rights. |
+| AGL Three for Free · AGL1175228MRE2 | Two schedules for free imports and evening exports. The import tier has a 24 kWh allowance. | [P0](../../audit/sample.md) found conflicting advertised hours. Confirm the local window and battery rights. |
 | GloBird ZEROHERO · GLO1127666MRE2 | The standard export schedule, evening incentive and low-import reward are separate pieces of evidence. | Monitor short bursts of grid demand. GloBird confirms that [VPP participation is optional](../../audit/sapn/README.md#zerohero) across standard ZEROHERO. Check events before relying on a reward. |
 | Flow Happy Hour · FP11199050MRE2 | The adjusted import price conflicts with the example preference. Keep the evening export schedule visible. | Two entries share the same export window. Confirm tier order before combining them. |
 | Flow 4Free · FLO806147MR | The timed export schedule remains visible. The zero import tier has a 32 kWh volume, alongside an 8 kWh/hour text condition. | Verify both constraints and how the monthly adjustment applies before using the window. |

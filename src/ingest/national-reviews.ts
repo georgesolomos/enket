@@ -1,4 +1,4 @@
-// Local research only. Review scope, source bundle order and rights in audit/p11c.md.
+// Local research only. Review scope, source bundle order and rights in audit/regional/tariffs.md.
 // These commitments stay independent of the release builder.
 export const strategies = [
   {

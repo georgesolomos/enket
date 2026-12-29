@@ -6,7 +6,7 @@
 
 ## How far the archived offers get
 
-Run `mise exec -- node audit/readiness.mjs` with the ignored discovery archive. The [replay](readiness.mjs) checks each detail against its listing and counts offers once per row. The 981 include pilots beyond the [920 family and variant sample](discovery/README.md). These counts measure the current code on a selected sample. They cannot estimate market share or customer eligibility.
+Run `mise exec -- node audit/readiness.mjs` with the ignored discovery archive. The [replay](readiness.mjs) checks each detail against its listing and counts offers once per row. The 981 include pilots beyond the [920 family and variant sample](discovery/README.md). These counts apply the P2 checks to the archived sample. They cannot estimate market share or customer eligibility.
 
 | P2 observation | All captures | Adelaide 5000, SA Power Networks | Pass [Type 4 example](eligibility.md) checks |
 | --- | ---: | ---: | ---: |
@@ -54,4 +54,4 @@ The private collector, review notes, P2 evidence, exact P3 settlement and P5 flo
 
 At review the provisional report types lost policy parameters, result states, terminal valuation and evidence. [P6c](../src/report/README.md) replaced those sketches with validated private files and checks their round trip across all 981 archived captures. A dispatch result embeds terms and eligibility statements. Project only approved fields and reason codes. Treat imported results as private snapshots. An import must never grant permissions, clear a blocker or become an executable schedule. Keep profile, engine, adapter and evidence versions independent.
 
-At review, Node 26.15.1 passed source type-checking and 101 runtime tests. All three examples reproduced. The P0 projection, discovery summary, coverage register and proposal schema matched their checked-in files. Offline verification passed for 358 cached details and eligibility replay matched the 981 counts. An additional strict compile of tests and examples exposed diagnostics in audit, discovery, ingest and interpretation tests, outside the configured source check. Track this separately from calculation defects. No live refresh, browser parity check or production authorisation was performed.
+For current compiler, worker and replay checks see [Testing](../TESTING.md#running-the-checks).

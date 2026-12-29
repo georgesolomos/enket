@@ -1,7 +1,7 @@
 // Internal catalogue facts only. The private adapter verifies membership
 // of the regulated standing offer before passing these to the worker.
 // Electricity Retail Code ss 11A and 18, DMO 2026–27 table 10.1.
-// See audit/sapn/study.md for the source links and reviewed scope.
+// See audit/sapn/solar-sharer.md for the source links and reviewed scope.
 import { z } from 'zod'
 
 const terms = z.strictObject({

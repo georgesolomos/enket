@@ -1,4 +1,4 @@
-// Independent of the listed-volume studies. See study.md for the evidence
+// Independent of the listed-volume studies. See solar-sharer.md for the evidence
 // behind the two market products and the standing-offer reviews.
 import { z } from 'zod'
 import { priceUnits } from '../../src/billing/money.ts'

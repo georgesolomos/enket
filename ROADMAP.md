@@ -6,15 +6,15 @@
 
 ## Phases and completion criteria
 
-The [pre-website review](audit/pre-p12.md) found that the engine could load examples around Australia while the ranked list stayed empty on 16 of 17 routes. The [national tests](audit/p11f.md#acceptance-review) now measure this gap. Close it before building the site. [P0–P11e](#completed-work) remain local evidence.
+The [pre-website review](audit/regional/comparison.md) found that the engine could load examples around Australia while the ranked list stayed empty on 16 of 17 routes. The [national tests](audit/national/draw.md#acceptance-review) measured this gap. The [national worker](audit/national/validation.md#acceptance-review) now shows useful examples without requiring a yearly price. [P0–P11e](#completed-work) remain local evidence.
 
 | Order | What a household should be able to trust |
 | --- | --- |
-| [P11f · Measured locally](audit/p11f.md#acceptance-review) | We tested situations like mine across Australia. |
-| [P11g · Verified locally](audit/p11g.md#acceptance-review) | My location, equipment and choices determine what I can do. |
-| [P11h · Rehearsed locally](audit/p11h.md#acceptance-review) | I can tell how current the information is and recover from a failed update. |
-| [Pre-P12 review fixes](audit/pre-p12-remediation.md#review-reconciliation) · Milestones 1–6 verified locally | My reserve, local timer and refusals matter. I can keep using the last verified comparison after a failed update. In detailed checks, I can see the whole charge available and which prices depend on uncertain evidence. |
-| **[P12a · Verified locally](audit/p12a.md#acceptance-review)** | I can compare local hours and see which assumptions reverse a close choice. Annual accuracy was tested on matched examples. Reviewed yearly prices remain held. |
+| [P11f · Measured locally](audit/national/draw.md#acceptance-review) | We tested situations like mine across Australia. |
+| [P11g · Verified locally](audit/national/validation.md#acceptance-review) | My location, equipment and choices determine what I can do. |
+| [P11h · Rehearsed locally](audit/national/editions.md#acceptance-review) | I can tell how current the information is and recover from a failed update. |
+| [Pre-P12 review fixes](audit/findings.md#review-reconciliation) · Milestones 1–6 verified locally | My reserve, local timer and refusals matter. I can keep using the last verified comparison after a failed update. In detailed checks, I can see the whole charge available and which prices depend on uncertain evidence. |
+| **[P12a · Verified locally](audit/national/annual.md#acceptance-review)** | I can compare local hours and see which assumptions reverse a close choice. Annual accuracy was tested on matched examples. Reviewed yearly prices remain held. |
 | [P12b](#p12b-production-frontend) then [P12c](#p12c-private-preview-and-usability) | I can compare routines, understand estimates and use the site privately on my phone. |
 | [P13](#p13-harden-and-run-a-public-beta) | Coverage is measurable, limitations are visible and the service can recover. |
 
@@ -35,13 +35,13 @@ The [pre-website review](audit/pre-p12.md) found that the engine could load exam
 | Time and change | Local and fixed clocks, half-hour offsets, daylight saving, midnight, weekends, winter and summer, expiry, changed versions and withdrawal. |
 
 3. **Establish independent answers.** Check exact sources, dates and eligibility privately. Work out energy, costs, reversals and reasons to withhold amounts independently of the engine. Use portable, unbranded cases for public tests and synthetic edge cases for boundaries. Neither counts towards real coverage. Keep private replays separate.
-4. **Measure today's failures.** Compare Node and the browser worker with those answers. Reproduce the [household gaps](audit/pre-p12.md#decisions-in-priority-order) including zero exports, a saved unranked example, disputed enrolment and refusal of mandatory control. Record unsupported behaviour explicitly without blessing it as correct or leaving CI broken.
+4. **Measure today's failures.** Compare Node and the browser worker with those answers. Reproduce the [household gaps](audit/regional/comparison.md#household-gaps-at-the-regional-baseline) including zero exports, a saved unranked example, disputed enrolment and refusal of mandatory control. Record unsupported behaviour explicitly without blessing it as correct or leaving CI broken.
 
 **Exit** · A clean checkout can replay the portable cases. A coverage table shows expected versus actual choices, missing cases and outstanding defects by region and tariff type. Each jurisdiction has a verified positive case alongside negative tests. Demonstrate that a wrong expected result is detected. Save the independent validation set for P11g and P12a. This sample tests behaviours and cannot estimate the share of Australians served.
 
 ### P11g. One national comparison engine
 
-**What can I actually do at my address?** Work through the [failures from P11f](audit/p11f.md#open-household-discrepancies) in separate milestones.
+**What can I actually do at my address?** Work through the [failures from P11f](audit/national/draw.md#household-discrepancies-at-p11f) in separate milestones.
 
 1. **Remove geographic and product shortcuts.** Replace [network-specific file types](src/home/regions.ts), [pilot assembly](src/ingest/regional-release.ts), [named request fields and default solar profile](src/home/day.ts) with reviewed, versioned location and tariff facts and shared calculation rules. Allow recurring offers, dated actions and strategy examples together on any network. Use explicit local assumptions or hold dependent amounts. Move [product exceptions](src/interpret/vpp.ts) to scoped evidence and flag contradictory changes. Keep independent validation, exact scope, dates, permissions and verified benefits above regulated minimums.
 2. **Respect physical limits.** Apply import, export, inverter, reserve and charging choices to direct solar, stored energy, refills, costs, rankings and crossovers. Account for curtailed energy. Test zero export separately from declining stored sales, and free charging separately from all grid charging. Show a choice reversal with independent arithmetic.
@@ -57,7 +57,7 @@ The [pre-website review](audit/pre-p12.md) found that the engine could load exam
 - Build a fresh, changed edition from independently reviewed inputs. Remove reliance on [pinned sample commands](src/ingest/publish.ts) and test fixtures. Compare with the last activated edition, or an explicit starting edition for rehearsal. Preserve withdrawal notices across partial retries. Check the operator commands in isolated directories, including invalid inputs and private diagnostics.
 - Rehearse change, withdrawal, failed collection, expiry, monthly fallback and signed rollback locally with test authority. Check earlier deadlines and weekly changes during active use. Measure human review effort separately from engineering at a price reset. Keep [manual approval](DECISIONS.md#manual-static-publication).
 - Bound downloads and body reads. Supersede stalled requests, ignore late replies and preserve the last compatible comparison with its age. Test rapid moves, future device dates, clocks behind the build, stale data, offline edits and independent evidence cutoffs.
-- Report [regional measures](audit/p11c.md#regional-measures) for each network with denominators. Separate mapped locations, collected listings, reviewed terms, useful actions, seasonal costs and yearly costs. Record unresolved rights, attribution, missing sources and the next review dates.
+- Report [regional measures](audit/regional/tariffs.md#regional-measures) for each network with denominators. Separate mapped locations, collected listings, reviewed terms, useful actions, seasonal costs and yearly costs. Record unresolved rights, attribution, missing sources and the next review dates.
 
 **Exit** · Rebuild and verify identical files from identical inputs. Explain what changed for all four homes across two editions and recover from an interrupted refresh. Propose minimum useful coverage per network for owner agreement before beta. Keep release holds in place.
 
@@ -109,11 +109,11 @@ Historical checks protect the reasoning behind a decision. Old products, quotes,
 
 #### P9 delivery order
 
-[Classification](audit/p9-classification.md) through household comparisons and a regional sample. Follow the [current sequence](#phases-and-completion-criteria) for new work.
+[Classification](audit/sapn/revisions.md) through household comparisons and a regional sample. Follow the [current sequence](#phases-and-completion-criteria) for new work.
 
 #### P9 engineering quality
 
-[Readability review](audit/p9-readability.md) and [ongoing guidance](AGENTS.md#readability).
+[Readability review](audit/sapn/baselines.md#production-survey) and [ongoing guidance](AGENTS.md#readability).
 
 #### P9 household engine refactor
 
@@ -121,32 +121,32 @@ Historical checks protect the reasoning behind a decision. Old products, quotes,
 
 #### Evidence and exit criteria
 
-[Local acceptance at `84b563a`](audit/p9-acceptance.md) covered regional outcomes, household decisions, verification, the consumer API and national gaps.
+[Local acceptance at `84b563a`](audit/sapn/study.md#regional-outcomes) covered regional outcomes, household decisions, verification, the consumer API and national gaps.
 
 ### P10. Make private review manageable
 
 #### P10 implementation sequence
 
-[Scoped corrections, refresh and workload](audit/p10.md) with [private review history](review/README.md). Human throughput remains unmeasured.
+[Scoped corrections, refresh and workload](audit/regional/refresh.md) with [private review history](review/README.md). Human throughput remains unmeasured.
 
 ### P11. Publish the catalogue and comparison API
 
 #### P11a. Data-driven regional catalogues
 
-[Local files and worker validation](audit/p11a.md) demonstrated additions and withdrawals.
+[Local files and worker validation](audit/regional/catalogues.md) demonstrated additions and withdrawals.
 
 #### P11b. Reliable collection and refresh
 
-[Recovery and expiry](audit/p11b.md) tested separate evidence clocks.
+[Recovery and expiry](audit/regional/refresh.md#collection-and-manual-review) tested separate evidence clocks.
 
 #### P11c. Nationwide tariff coverage
 
-[Regional examples](audit/p11c.md) included all eight jurisdictions with narrow coverage.
+[Regional examples](audit/regional/tariffs.md) included all eight jurisdictions with narrow coverage.
 
 #### P11d. Static publication
 
-[Local release rehearsal](audit/p11d.md) exercised manual approval and rollback with test keys.
+[Local release rehearsal](audit/regional/publication.md) exercised manual approval and rollback with test keys.
 
 #### P11e. Performance and national acceptance
 
-[Desktop and physical phone checks](audit/p11e.md) covered the staged sample and monthly fallback. Real hosting, distribution and national readiness remain open.
+[Desktop and physical phone checks](audit/regional/browser.md) covered the staged sample and monthly fallback. Real hosting, distribution and national readiness remain open.

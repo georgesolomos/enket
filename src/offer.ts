@@ -26,7 +26,7 @@ export type Blocker = Issue & {
   affects: 'imports' | 'exports' | 'supply' | 'benefits' | 'total'
 }
 
-// Research holds from audit/README.md. These only add restrictions, never approve a rate.
+// Research holds from audit/sample.md. These only add restrictions, never approve a rate.
 function auditHolds(d: Detail, block: (item: Blocker) => void) {
   const key = [d.brand, d.planId, d.lastUpdated].join('/')
   switch (key) {

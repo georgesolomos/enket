@@ -1,4 +1,4 @@
-// Private 27 December checks against the exact EME listings in study.md.
+// Private 27 December checks against the exact EME listings in sales.md.
 // Each permits a one-kWh sensitivity only, including for excluded records.
 import { price } from '../../src/home/catalogue.ts'
 import { surplusKWh } from '../../src/home/surplus.ts'

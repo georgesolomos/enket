@@ -1,7 +1,7 @@
 import type { Detail } from '../ingest/source.ts'
 
 // Private interpretation of the original residential market records only.
-// Owner confirmation and retailer guidance checked 2026-12-29, audit/pre-p12.md.
+// Owner confirmation and retailer guidance checked 2026-12-29, audit/regional/comparison.md#vpp-refusal.
 // A refreshed listing must be matched to new evidence before projection.
 const reviews = [
   [

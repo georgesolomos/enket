@@ -34,13 +34,13 @@ If mise is installed but inactive, prefix each npm or Node command with `mise ex
 node_modules/.bin/playwright-core install chromium --only-shell
 ```
 
-For the [national comparison](src/national/README.md), package reviewed inputs with [buildRegionalRelease](src/national/build.ts). Use [createStaticCatalogue](src/national/snapshot.ts) in Node or the [dedicated worker](src/national/worker.ts) in a browser. [Local acceptance](audit/p11g.md#acceptance-review) includes conditional day comparisons and held prices. There is no public catalogue. The [regional-5 replay](src/home/regions.ts), [pilot and research APIs](src/engine.ts) and Adelaide prototype remain separate historical exercises.
+For the [national comparison](src/national/README.md), package reviewed inputs with [buildRegionalRelease](src/national/build.ts). Use [createStaticCatalogue](src/national/snapshot.ts) in Node or the [dedicated worker](src/national/worker.ts) in a browser. [Local acceptance](audit/national/validation.md#acceptance-review) includes conditional day comparisons and held prices. There is no public catalogue. The [regional-5 replay](src/home/regions.ts), [pilot and research APIs](src/engine.ts) and Adelaide prototype remain separate historical exercises.
 
 ### Performance baseline
 
 Run `npm run bench` in a fresh process. The [benchmark](test/benchmark.ts) measures [three offers, three policies and three two-day cases](examples/scenarios.ts) together, including 18 modelled and nine unresolved results. It times the first Node call after imports, warms up five times and reports nearest-rank percentiles over 30 more calls. Memory covers the entire Node process through the comparison loop. Bundling runs afterwards.
 
-At P8c on an Apple M1 Pro with Node 26.15.1, one run took 38.53 ms on the first call, 9.83 ms at p50 and 11.49 ms at p95. Resident memory was 103.2 MiB before the first call and peaked at 169.8 MiB. The minified engine was 510,043 bytes (112,610 gzip). The classic parity worker including research code was 523,908 bytes (117,749 gzip). These are local reference measurements. See [browser measurements](audit/p11e.md#local-performance) for static loading, worker heap and offline edits on desktop, emulated phone and a [physical Android phone](audit/p11e.md#physical-phone). Time to a first shortlist remains a separate usability check. Timing is outside the CI pass criteria.
+At P8c on an Apple M1 Pro with Node 26.15.1, one run took 38.53 ms on the first call, 9.83 ms at p50 and 11.49 ms at p95. Resident memory was 103.2 MiB before the first call and peaked at 169.8 MiB. The minified engine was 510,043 bytes (112,610 gzip). The classic parity worker including research code was 523,908 bytes (117,749 gzip). These are local reference measurements. See [browser measurements](audit/regional/browser.md#local-performance) for static loading, worker heap and offline edits on desktop, emulated phone and a [physical Android phone](audit/regional/browser.md#physical-phone). Time to a first shortlist remains a separate usability check. Timing is outside the CI pass criteria.
 
 ## First comparison
 
@@ -67,13 +67,13 @@ Add `--json` to the comparison, scenarios or block examples for details. Use `--
 
 ### Catalogue discovery
 
-[Initial evidence](audit/README.md) · [National sample](audit/discovery/README.md) · [Retailer gaps](audit/coverage/README.md) · [Interpretation](src/interpret/README.md) · [Eligibility](audit/eligibility.md)
+[Audit guide](audit/README.md) · [Initial evidence](audit/sample.md) · [National sample](audit/discovery/README.md) · [Retailer gaps](audit/coverage/README.md) · [Interpretation](src/interpret/README.md) · [Eligibility](audit/eligibility.md)
 
 The [local collector](review/README.md) can refresh selected retailers and prepare a private review queue. Refresh uses the network. Local checks and [historical replays](TESTING.md#private-replays) run independently. An archive records what was published at capture time. It cannot confirm current availability, household eligibility or rights to charge or sell.
 
 | Private input | What to reproduce |
 | --- | --- |
-| `audit/raw/` | [Seven original offers](audit/README.md#reproduce). With discovery captures, also run `node audit/interpret.mjs` and `node audit/eligibility.mjs`. |
+| `audit/raw/` | [Seven original offers](audit/sample.md#reproduce). With discovery captures, also run `node audit/interpret.mjs` and `node audit/eligibility.mjs`. |
 | `audit/raw/discovery/` | [Discovery counts](audit/discovery/README.md#replay-with-node-26), [retailer register](audit/coverage/README.md#method-and-replay), [national inventory](audit/discovery/national.md), [regional pilot](audit/sapn/README.md#reproduction-and-limits) and [Adelaide coverage](audit/sapn/coverage.md). See [readiness](audit/readiness.md) for `node audit/readiness.mjs`. |
 | `.enket/p8a3/` | [SA study and expanded dated replay](audit/sapn/study.md#reproduce-the-study). The [historical match](audit/sapn/coverage.md#reproduce-the-match) also needs discovery. |
 | `.enket/` collector snapshot or `ENKET_HOME` | [Offline verification and review](review/README.md#cache-and-replay). Keep review files private. |
