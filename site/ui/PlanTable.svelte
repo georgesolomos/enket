@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { PriceBand } from './prices.ts'
+  import TimeAxis from './TimeAxis.svelte'
   import PlanRow from './PlanRow.svelte'
   import type { Row } from '../html.ts'
   import type { Snippet } from 'svelte'
@@ -25,11 +26,7 @@
 <div class="plans">
   <div class="head" aria-hidden="true">
     <span>Plan</span>
-    <div class="axis">
-      {#each ['00:00', '03:00', '06:00', '09:00', 'Noon', '15:00', '18:00', '21:00', '24:00'] as label, i}
-        <span style:left={i * 12.5 + '%'}>{label}</span>
-      {/each}
-    </div>
+    <TimeAxis />
     {#if period === 'winter'}
       <span>Summer<br />$/day</span><span>Winter<br />$/day</span><span>Cost<br />per year</span>
     {:else}
@@ -71,46 +68,8 @@
   .head > span:first-child {
     text-align: left;
   }
-  .axis {
-    position: relative;
-    margin-left: var(--track-label);
-    height: 1.5em;
-    container-type: inline-size;
-  }
-  .axis span {
-    position: absolute;
-    white-space: nowrap;
-    transform: translateX(-50%);
-  }
-  .axis span:first-child {
-    transform: none;
-  }
-  .axis span:last-child {
-    transform: translateX(-100%);
-  }
   .held {
     grid-column: 3/-1;
-  }
-  @container (max-width: 30rem) {
-    .axis span:nth-child(even) {
-      display: none;
-    }
-  }
-  @container (max-width: 15rem) {
-    .axis span:nth-child(3),
-    .axis span:nth-child(7) {
-      display: none;
-    }
-  }
-  @container (max-width: 8rem) {
-    .axis span:nth-child(5) {
-      display: none;
-    }
-  }
-  @container (max-width: 6rem) {
-    .axis span {
-      display: none;
-    }
   }
   @container (max-width: 55rem) {
     .plans {

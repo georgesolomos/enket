@@ -1,55 +1,42 @@
 <script lang="ts">
+  import { priceTracks, segments } from './clock.ts'
   import { cents, describePrice, priceStyle, type PriceBand } from './prices.ts'
   let { bands }: { bands: PriceBand[] } = $props()
-  function minute(time: string) {
-    return Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
-  }
-  function segments(band: PriceBand): [number, number][] {
-    const start = minute(band.from),
-      end = minute(band.until)
-    return start < end
-      ? [[start, end]]
-      : [
-          [0, end],
-          [start, 1440],
-        ]
-  }
-  let lines = $derived(
-    ['buy', 'sell'].map((track) => ({
-      label: track === 'buy' ? 'Buy' : 'Sell',
-      periods: bands.filter((b) => b.track === track),
-    })),
-  )
+  let lines = $derived(priceTracks(bands))
 </script>
 
-{#each lines as { label, periods }}
-  {#if periods.length}
-    <div class="track">
-      <strong>{label}</strong>
-      <div class="rail" aria-hidden="true">
-        {#each periods as band}
-          {#each segments(band) as [left, right]}
-            <div
-              class={['band', priceStyle(band)]}
-              title={describePrice(band)}
-              style:left={(left / 1440) * 100 + '%'}
-              style:width={((right - left) / 1440) * 100 + '%'}
-            >
-              {#if priceStyle(band) === 'free' && band.tier?.firstKWh}
-                <span class="allowance">Free <span>{band.tier.firstKWh} kWh</span></span>
-              {:else}
-                <span class="exact">{cents(band.priceAUDPerKWh)}{band.boost ? '*' : ''}</span>
-                <span class="compact">
-                  {cents(band.priceAUDPerKWh, true)}{band.boost ? '*' : ''}
-                </span>
-              {/if}
-            </div>
-          {/each}
+{#each lines as { label, periods, gaps }}
+  <div class="track">
+    <strong>{label}</strong>
+    <div class="rail gap" aria-hidden="true">
+      {#each periods as band}
+        {#each segments(band) as [left, right]}
+          <div
+            class={['band', priceStyle(band)]}
+            title={describePrice(band)}
+            style:left={(left / 1440) * 100 + '%'}
+            style:width={((right - left) / 1440) * 100 + '%'}
+          >
+            {#if band.priceAUDPerKWh === null}
+              <span class="question">?</span>
+            {:else if priceStyle(band) === 'free' && band.tier?.firstKWh}
+              <span class="allowance">Free <span>{band.tier.firstKWh} kWh</span></span>
+            {:else}
+              <span class="exact">{cents(band.priceAUDPerKWh)}{band.boost ? '*' : ''}</span>
+              <span class="compact">
+                {cents(band.priceAUDPerKWh, true)}{band.boost ? '*' : ''}
+              </span>
+            {/if}
+          </div>
         {/each}
-      </div>
-      <span class="visually-hidden">{periods.map(describePrice).join('. ')}</span>
+      {/each}
     </div>
-  {/if}
+    <span class="visually-hidden">
+      {periods.map(describePrice).join('. ')}{#if gaps.length}. No rate shown for {gaps.join(
+          ', ',
+        )}.{/if}
+    </span>
+  </div>
 {/each}
 
 <style>
@@ -69,7 +56,6 @@
   .rail {
     height: 1.65rem;
     position: relative;
-    background: repeating-linear-gradient(130deg, var(--surface) 0 4px, var(--tint) 4px 8px);
     border-radius: 0.32rem;
     overflow: hidden;
   }
@@ -132,7 +118,12 @@
     }
   }
   @container (max-width:1.8rem) {
-    .band > span {
+    .band > span:not(.question) {
+      display: none;
+    }
+  }
+  @container (max-width: 0.65rem) {
+    .question {
       display: none;
     }
   }

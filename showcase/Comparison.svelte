@@ -6,6 +6,7 @@
   import { daily } from '../site/words.ts'
   import type { Query } from '../src/national/request.ts'
   import ShortlistFilter from '../site/ui/ShortlistFilter.svelte'
+  import PriceLegend from '../site/ui/PriceLegend.svelte'
   import PlanTable from '../site/ui/PlanTable.svelte'
   import RoutineChoice from '../site/ui/RoutineChoice.svelte'
   import RoutineSummary from '../site/ui/RoutineSummary.svelte'
@@ -29,6 +30,8 @@
   let filter = $state<HTMLButtonElement>()
   let shortlist = $state(false)
   let shown = $derived(shortlist ? rows.filter((r) => starred.includes(r.facts.key)) : rows)
+  let schedules = $derived(shown.map(prices))
+  let hasBoost = $derived(schedules.some((bands) => bands.some((band) => band.boost)))
   function plan(key: string | null) {
     return key ? model.versions[key] : undefined
   }
@@ -153,14 +156,8 @@
     <section aria-label="Plan comparison">
       <div class="tools">
         <h2>{disputed ? 'Listed window' : 'Plan rates'}</h2>
-        {#if !disputed}
-          <div class="legend">
-            <b>¢/kWh</b>
-            <span><i class="free"></i>Free</span>
-            <span><i class="low"></i>Low</span>
-            <span><i class="peak"></i>Peak</span>
-            {#if solar}<span><i class="boost"></i>Export boost*</span>{/if}
-          </div>
+        {#if shown.length}
+          <div class="key"><PriceLegend {schedules} /></div>
         {/if}
         <ShortlistFilter count={starred.length} bind:pressed={shortlist} bind:button={filter} />
       </div>
@@ -168,7 +165,8 @@
         {#if disputed}
           The dashed window shows possible hours only. The listing gives no price unit.
         {:else if solar}
-          * Check permission to sell stored solar. Rates include GST. Negative totals are credits.
+          {hasBoost ? '* ' : ''}Check permission to sell stored solar. Rates include GST. Negative
+          totals are credits.
         {:else}
           Listed rates before GST. Totals include GST. Stripes mark hours outside the example.
         {/if}
@@ -367,32 +365,10 @@
   h3 {
     font-size: 1rem;
   }
-  .legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.3rem 1rem;
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: var(--secondary);
-    align-items: center;
-  }
-  .legend span {
-    display: flex;
-    align-items: center;
-    gap: 0.3rem;
-  }
-  i {
-    display: inline-block;
-    width: 0.9rem;
-    height: 0.75rem;
-    border-radius: 0.2rem;
-  }
   @container (max-width:40rem) {
-    .legend {
+    .key {
       order: 1;
       width: 100%;
-      gap: 0.3rem 0.7rem;
-      font-size: 0.8rem;
     }
   }
   .caption {

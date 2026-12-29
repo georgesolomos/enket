@@ -49,7 +49,8 @@ Read the [clock](../site/ui/Timeline.svelte) as prices at local times. **Buy** a
 | Grey · Ordinary | Other purchase rates and base export credits, including a known 0¢ credit. |
 | Coral · Peak | Purchase price of 50¢/kWh or more. |
 | Gold · Export boost | Higher export price for a specified window. Name limits, subsequent price and permission to check. |
-| Stripes | No price supplied for those hours. A dashed outline and question mark flag a disputed listing. |
+| Stripes · No rate shown | The schedule leaves these hours blank. |
+| Dashed outline · Price unconfirmed | The listing specifies a window but its price is unconfirmed. Show a question mark when it fits. |
 
 These [visual thresholds](../site/ui/prices.ts) follow the original guide before rounding. They make no claim about a tariff’s contractual peak designation. Preserve the listed GST basis. Show exact rates, hours and tier limits in the text alternative and expanded details. A narrow band may show rounded cents or omit its label. Never turn a small positive rate into zero. Omit Sell without solar.
 
@@ -76,7 +77,7 @@ Use comfortable space between decisions and tighter alignment within each one. P
 
 ## Component showcase
 
-Use Storybook to show reusable components and their states. Start with the [household entry controls](#household-entry-controls), [comparison controls](#comparison-controls), [search and sorting](#search-and-sorting), [costs and plan status](#costs-and-plan-status), [routine switch](http://127.0.0.1:6006/?path=/story/components-routine-choice--balanced) or [timeline](http://127.0.0.1:6006/?path=/story/components-timeline--across-midnight). The existing comparison stories show how components work together with synthetic data. Keep page design in the site and compare its behaviour with the [original prototype](README.md#historical-prototype).
+Use Storybook to show reusable components and their states. Start with the [household entry controls](#household-entry-controls), [comparison controls](#comparison-controls), [search and sorting](#search-and-sorting), [costs and plan status](#costs-and-plan-status), [routine switch](http://127.0.0.1:6006/?path=/story/components-routine-choice--balanced) or [price legend and time axis](#price-legend-and-time-axis). The existing comparison stories show how components work together with synthetic data. Keep page design in the site and compare its behaviour with the [original prototype](README.md#historical-prototype).
 
 After [setup](../README.md#setup-and-checks), run `mise exec -- npm run storybook`. Open [Storybook](http://127.0.0.1:6006/) or the full-width examples below. It builds once and serves only generated files on loopback. Stop with Ctrl+C and rerun after edits. The [national preview](../site/README.md) remains at port 4173.
 
@@ -136,6 +137,18 @@ A summer credit can sit beside a winter cost. A household can still compare thos
 Pass `netAUD` for a seasonal day and `annualAUD` for the year. The [display helper](../site/ui/costs.ts) uses the existing [AUD formatting](../site/html.ts) and [reason text](../site/words.ts). A held amount shows its reasons. A [missing estimate](http://127.0.0.1:6006/?path=/story/components-cost-display--no-estimate) without a reason simply says “Unavailable”. Leave all comparisons and rounding for decisions to the [worker](../src/national/compare.ts).
 
 [PlanRow](../site/ui/PlanRow.svelte) takes `saved`, `visible`, `switching` and `status` from the same version. The showcase substitutes its local star state so the label follows the button. The status labels are read-only.
+
+### Price legend and time axis
+
+Open [Buy and Sell](http://127.0.0.1:6006/?path=/story/components-timeline--buy-and-sell) to compare the green midday purchase window with the gold evening export boost. The clock uses local time. A price alone cannot confirm permission to charge or sell.
+
+| Component | Try in Storybook | Behaviour |
+| --- | --- | --- |
+| [PriceLegend](../site/ui/PriceLegend.svelte) | [Buy](http://127.0.0.1:6006/?path=/story/components-price-legend--buy), [Buy and Sell](http://127.0.0.1:6006/?path=/story/components-price-legend--buy-and-sell) or [multiple plans](http://127.0.0.1:6006/?path=/story/components-price-legend--multiple-plans) | Pass one array of bands per visible plan in `schedules`. Show only the [indicators](#price-bands) in use. Omit ¢/kWh when no rate is confirmed. An empty shortlist has no key. |
+| [TimeAxis](../site/ui/TimeAxis.svelte) | [Full day](http://127.0.0.1:6006/?path=/story/components-time-axis--full-day) or [compact](http://127.0.0.1:6006/?path=/story/components-time-axis--compact) | Align one axis above all rows. Give the axis and tracks the same available width and `--track-label` inset. Omit intermediate ticks as space tightens. Keep the local day on the same scale. |
+| [Timeline](../site/ui/Timeline.svelte) | [Buy only](http://127.0.0.1:6006/?path=/story/components-timeline--buy), [gaps](http://127.0.0.1:6006/?path=/story/components-timeline--gaps), [disputed hours](http://127.0.0.1:6006/?path=/story/components-timeline--disputed-hours) or [overnight](http://127.0.0.1:6006/?path=/story/components-timeline--across-midnight) | Give each track its own prices and gaps. The text alternative preserves the hours, rates and tier limits. An overnight price appears at both ends of the clock and reads as one period. |
+
+The [clock helper](../site/ui/clock.ts) checks coverage separately for each plan and direction. A listed window with an unknown price still occupies its stated hours. An export credit cannot fill a gap in purchases. In [Solar and battery](http://127.0.0.1:6006/?path=/story/plan-comparison--solar-and-battery), star only Sun Saver and select Shortlist. Peak and Export boost disappear from the key until Evening Boost is visible again.
 
 ### Review the three picks
 
