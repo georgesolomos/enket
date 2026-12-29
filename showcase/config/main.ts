@@ -21,6 +21,8 @@ export default {
           'Plan filters',
           'Shortlist star',
           'Shortlist filter',
+          'Plan search',
+          'Plan sort',
         ],
         'Examples',
       ],

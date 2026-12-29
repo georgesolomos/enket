@@ -76,7 +76,7 @@ Use comfortable space between decisions and tighter alignment within each one. P
 
 ## Component showcase
 
-Use Storybook to show reusable components and their states. Start with the [household entry controls](#household-entry-controls), [comparison controls](#comparison-controls), [routine switch](http://127.0.0.1:6006/?path=/story/components-routine-choice--balanced) or [timeline](http://127.0.0.1:6006/?path=/story/components-timeline--across-midnight). The existing comparison stories show how components work together with synthetic data. Keep page design in the site and compare its behaviour with the [original prototype](README.md#historical-prototype).
+Use Storybook to show reusable components and their states. Start with the [household entry controls](#household-entry-controls), [comparison controls](#comparison-controls), [search and sorting](#search-and-sorting), [routine switch](http://127.0.0.1:6006/?path=/story/components-routine-choice--balanced) or [timeline](http://127.0.0.1:6006/?path=/story/components-timeline--across-midnight). The existing comparison stories show how components work together with synthetic data. Keep page design in the site and compare its behaviour with the [original prototype](README.md#historical-prototype).
 
 After [setup](../README.md#setup-and-checks), run `mise exec -- npm run storybook`. Open [Storybook](http://127.0.0.1:6006/) or the full-width examples below. It builds once and serves only generated files on loopback. Stop with Ctrl+C and rerun after edits. The [national preview](../site/README.md) remains at port 4173.
 
@@ -109,6 +109,19 @@ A household can choose one rate type, combine filters and save individual plans.
 Bind `usage` and `circuit` on the selector pair. Bind `noVppOnly`, `freeHoursOnly`, `eveningBoostOnly` and `shortlistOnly` on the filter group. Pass the star count separately. The caller owns the exact keys and [resets inapplicable filters when equipment changes](../site/form.ts). Leave [matching and permission checks](../src/national/access.ts) to the worker. The isolated stories show the controls without querying a catalogue. Try starring and filtering together in [Winter](http://127.0.0.1:6006/?path=/story/plan-comparison--winter).
 
 On phones, keep legends beside the choices where they fit. Let the pills wrap into two columns to keep the full labels and 44 px touch targets. With enlarged text, stack the controls.
+
+### Search and sorting
+
+Use these controls to find a familiar offer in the comparison list. The [current-plan lookup](../site/reference.ts) has a different job. It can find an exact version outside the filters to use as a reference.
+
+| Component | Try in Storybook | Behaviour |
+| --- | --- | --- |
+| [PlanSearch](../site/ui/PlanSearch.svelte) | [Empty](http://127.0.0.1:6006/?path=/story/components-plan-search--empty), [name](http://127.0.0.1:6006/?path=/story/components-plan-search--plan-name), [retailer](http://127.0.0.1:6006/?path=/story/components-plan-search--retailer), [ID](http://127.0.0.1:6006/?path=/story/components-plan-search--plan-id) or [no matches](http://127.0.0.1:6006/?path=/story/components-plan-search--no-matches) | Start empty. Preserve leading zeroes and suffixes. Escape or Clear search clears just this field and keeps focus there. When the text changes, hide feedback for the previous search. |
+| [PlanSort](../site/ui/PlanSort.svelte) | [Retailer](http://127.0.0.1:6006/?path=/story/components-plan-sort--retailer), [plan name](http://127.0.0.1:6006/?path=/story/components-plan-sort--plan-name), [annual](http://127.0.0.1:6006/?path=/story/components-plan-sort--annual-cost), [summer](http://127.0.0.1:6006/?path=/story/components-plan-sort--summer-cost) or [winter](http://127.0.0.1:6006/?path=/story/components-plan-sort--winter-cost) | Keep the prototype’s native menu and Retailer A–Z default. Explain cost order below the menu so the selected period fits on a phone. The pin stays first. Alternatives with missing estimates come last. |
+
+Use `bind:value` with the [national request](../src/national/request.ts) fields `search` and `sort` respectively. The [worker matches](../src/national/access.ts) the search text against name, retailer and plan ID. It [orders results](../src/national/compare.ts) independently of the picks and chart pair. Keep edits in memory.
+
+The isolated stories use synthetic feedback. In the site, pass `result` with the original search string and the number of matching alternatives from the latest confirmed reply. Omit it while a changed request is pending. A missing result leaves the status blank. Only a confirmed zero shows the recovery hint.
 
 ### Review the three picks
 

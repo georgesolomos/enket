@@ -6,6 +6,14 @@
 
 The [prototype is the UX baseline](DECISIONS.md#frontend-and-identity). Keep its layout and interactions familiar as Eucalyptus is applied. Use Storybook for components and their states. Review whole-page changes in the site alongside the prototype. The owner wants [consistent, useful expanded plan details](design/README.md#expanded-plan-details). Content and order are deferred.
 
+## Search and sorting
+
+Can a household find a familiar plan and put the cheapest winter options first? Run `mise exec -- npm run storybook` and try [plan search](http://127.0.0.1:6006/?path=/story/components-plan-search--no-matches) and [plan sort](http://127.0.0.1:6006/?path=/story/components-plan-sort--winter-cost). The [component guide](design/eucalyptus.md#search-and-sorting) covers ten new states. Start with empty search and Retailer A–Z. Escape and Clear search return focus to the field. Editing hides feedback that belongs to another query.
+
+The isolated controls take synthetic values. The worker owns matching and ordering. Current-plan lookup, saved versions, production and the original prototype are unchanged.
+
+**Verified on the changes from `014a7ec`** · Node 26.15.1, `check`, readability, coverage (1,879 passed, 99.55% lines and 96.83% branches in `src/`), production build, bundle checks, 78 showcase and 52 national site checks passed locally. The 14 new [browser checks](test/showcase/search.spec.ts) exercise native focus, field values, feedback and layout. Reproduced a clipped Plan name A–Z option at 320 px with doubled text and verified the fix with both fonts. Reviewed desktop and phone renders against the prototype and tried both controls in Storybook. No physical device, participant testing, private replays, hosted CI or deployment.
+
 ## Comparison controls
 
 Can a household narrow the list without losing saved plans? Open [segmented selectors](http://127.0.0.1:6006/?path=/story/components-segmented-selectors--defaults) or [combined filters](http://127.0.0.1:6006/?path=/story/components-plan-filters--combined) after running `mise exec -- npm run storybook`. The [component guide](design/eucalyptus.md#comparison-controls) covers 17 new isolated stories. Keep the prototype order and use Any, Unsure and optional filters off for [the national first visit](design/README.md#why-these-plans-appear-by-default). The original prototype started on Time of use.
@@ -57,10 +65,10 @@ Run `mise exec -- npm run preview` and open [the loopback site](http://127.0.0.1
 
 ## Next steps
 
-**[Eucalyptus component library](ROADMAP.md#eucalyptus-before-private-preview)** · The next proposed group is plan search and sorting. Can a household find a familiar plan and change the order while keeping its saved choices?
+**[Eucalyptus component library](ROADMAP.md#eucalyptus-before-private-preview)** · The next proposed group is cost displays and plan status labels. Can a household tell whether a figure is a cost, a credit, a known zero or an estimate we can’t provide?
 
-1. Check the latest owner feedback. Compare [the prototype](design/household.html) and [national controls](site/app.ts) against the [selection guide](design/README.md#why-these-plans-appear-by-default). Preserve empty search and retailer A–Z by default. Leave matching and ordering to the worker.
-2. Build reusable Svelte controls and isolated states alongside [the comparison controls](design/eucalyptus.md#comparison-controls). Check keyboard and touch, clearing search, focus, narrow and enlarged layouts, fallback fonts, offline edits, accessibility and production isolation per [Testing](TESTING.md#running-the-checks). No private files needed.
-3. Preserve the original prototype. Keep page work and the [expanded plan panel](design/README.md#expanded-plan-details) separate. No changes to tariff rules, eligibility, selection or the production site. Stop before P12c, deployment or push.
+1. Check owner feedback first. Compare [prototype rows](design/household.html) with [national amounts](site/html.ts), [plan states](site/rows.ts) and [Svelte rows](site/ui/PlanRow.svelte). Reuse existing formatting. Keep units and periods explicit. Preserve uncertainty and the distinction between a star, a retained version and a pin.
+2. Show isolated states in Storybook alongside the [comparison controls](design/eucalyptus.md#comparison-controls). Check narrow and enlarged layouts, fallback fonts, accessible text, existing comparison examples and production isolation per [Testing](TESTING.md#running-the-checks). No private files needed.
+3. Preserve the prototype. Keep whole-page design and the [expanded plan panel](design/README.md#expanded-plan-details) separate. Leave the production site, worker, tariff rules and selection unchanged. Stop before P12c, deployment or push.
 
-> Continue the Eucalyptus component library with reusable search and sort controls based on the prototype and national behaviour. Show individual states in Storybook, verify accessibility and production isolation, and commit locally with the handover. Stop before whole-page work, expanded plan details or P12c. No deployment or push.
+> Continue the Eucalyptus component library with reusable cost displays and plan status labels based on the prototype and national behaviour. Show individual states in Storybook, verify accessibility and production isolation, and commit locally with the handover. Stop before whole-page work, expanded plan details or P12c. No deployment or push.
