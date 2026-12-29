@@ -46,7 +46,29 @@ export async function portability(files: Map<string, string>, visit: Visit) {
     right = projection(east)
   const base = left.rows[0]!,
     other = right.rows[0]!
-  const next = { ...recurring(west, 'NEW'), supplyAUD: '0.90' }
+  const next = {
+    ...recurring(west, 'NEW'),
+    supplyAUD: '0.90',
+    imports: null,
+    directAUDPerKWh: null,
+    schedule: {
+      clock: 'LOCAL' as const,
+      buy: {
+        default: '0.20',
+        periods: [
+          {
+            days: 'daily' as const,
+            from: '11:00',
+            until: '15:00',
+            price: '0',
+            allowance: { firstKWh: 24, excess: null },
+          },
+          { days: 'daily' as const, from: '16:00', until: '20:00', price: '0.40' },
+        ],
+      },
+      sell: { default: '0.04', periods: [] },
+    },
+  }
   let previous: string | undefined
   let sequence = 1
   async function install(invalid = false) {
@@ -91,6 +113,20 @@ export async function portability(files: Map<string, string>, visit: Visit) {
   assert.equal(added.reference?.status, 'indicative')
   assert.equal(added.reference.savingsAUD[next.key], '40.15')
   assert.equal(added.comparison.annualPick, next.key)
+  const manual = {
+    ...west,
+    name: 'private-marker',
+    supplyAUD: '1',
+    usageAUDPerKWh: '0.30',
+    directAUDPerKWh: '0',
+    periods: {
+      buy: [{ days: 'weekdays' as const, from: '19:00', until: '23:00', price: '0.50' }],
+      sell: [{ days: 'daily' as const, from: '11:15', until: '13:45', price: '0.25' }],
+    },
+  }
+  const bill = await read({ ...q, manual }, false)
+  assert.equal(bill.reference?.status, 'indicative')
+  assert.equal(bill.comparison.annualPick, next.key)
   await install(true)
   assert.deepEqual(await visit(q, true, { refresh: /Unreviewed projection/ }), { failed: true })
   const saved = { ...q, current: next.key, starredKeys: [next.key] }

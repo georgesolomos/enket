@@ -1,5 +1,11 @@
 import { manualCosts } from './manual.ts'
-import { recurringTimeline, timerPeriod, shiftPeriod, strategyPeriod } from './timeline.ts'
+import {
+  scheduleTimeline,
+  recurringTimeline,
+  timerPeriod,
+  shiftPeriod,
+  strategyPeriod,
+} from './timeline.ts'
 import { shiftDay } from './shift.ts'
 import { sourceAge } from '../freshness.ts'
 import { decisionDate } from '../calendar.ts'
@@ -69,8 +75,12 @@ function evaluation(r: Revision, s: Settings, date: string, at: number) {
       ? held(...costs.holds)
       : { status: 'indicative' as const, value: aud(costs.annual) }
   let action = 'compare-purchases'
-  if (r.imports?.window) action = 'check-free-window'
-  if (r.sale) action = 'compare-solar-sales'
+  if (
+    r.imports?.window ||
+    r.schedule?.buy.periods.some((p) => p.price !== null && Number(p.price) === 0)
+  )
+    action = 'check-free-window'
+  if (r.sale || r.schedule?.stored) action = 'compare-solar-sales'
   if (r.importHold === 'subscription') action = 'check-control'
   return {
     status: 'conditional' as const,
@@ -195,7 +205,11 @@ function householdPin(q: Query, distributor: string, rows: Row[], s: Settings, d
   const key = 'household'
   const costs = manualCosts(q.manual!, distributor, s, date, Date.parse(q.at))
   if (!costs) return { key, ...held('network-mismatch') }
-  const days = { summer: costs.summer.result, winter: costs.winter.result }
+  const days = {
+    summer: costs.summer.result,
+    winter: costs.winter.result,
+    timeline: scheduleTimeline(costs, s, 'revision'),
+  }
   if (q.circuit === 'yes') return { key, ...days, ...held('controlled-load') }
   if (costs.annual === null) return { key, ...days, ...held(...costs.holds) }
   return { ...days, ...differencesFrom(key, { facts: { key }, costs }, aud(costs.annual), q, rows) }

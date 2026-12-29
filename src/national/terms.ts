@@ -1,3 +1,4 @@
+import { schedule } from './schedule.ts'
 import { z } from 'zod'
 import { inSeason } from '../rates.ts'
 import { priceUnits } from '../billing/money.ts'
@@ -62,7 +63,8 @@ const recurring = z
   .strictObject({
     ...identity,
     kind: z.literal('recurring'),
-    clock: z.literal('LOCAL'),
+    clock: z.enum(['LOCAL', 'AEST']),
+    schedule: schedule.optional(),
     supplyAUD: price.nullable(),
     purchaseGST: z.enum(['included', 'add-10-percent']),
     imports: imports.nullable(),
@@ -89,7 +91,16 @@ const recurring = z
       .refine((p) => p.onTime + p.debit <= 100)
       .nullable(),
   })
-  .refine((r) => (r.imports === null) === (r.importHold !== null))
+  .refine((r) => {
+    if (!r.schedule) return r.clock === 'LOCAL' && (r.imports === null) === (r.importHold !== null)
+    return (
+      r.clock === r.schedule.clock &&
+      r.imports === null &&
+      r.importHold === null &&
+      r.directAUDPerKWh === null &&
+      r.sale === null
+    )
+  })
 const strategy = z
   .strictObject({
     ...identity,

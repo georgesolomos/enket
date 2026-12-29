@@ -4,7 +4,10 @@ import type { Row } from '../html.ts'
 export type HouseholdRates = NonNullable<Query['manual']>
 export type Supply = Pick<HouseholdRates, 'postcode' | 'distributor'> & { solar: boolean }
 export type Reference = string | HouseholdRates | null
-export type Draft = Record<Exclude<keyof HouseholdRates, 'postcode' | 'distributor'>, string>
+export type Draft = Record<
+  Exclude<keyof HouseholdRates, 'postcode' | 'distributor' | 'periods'>,
+  string
+>
 type CataloguePlan = Pick<Row, 'label' | 'status' | 'facts'>
 const manual = request.shape.manual.unwrap()
 

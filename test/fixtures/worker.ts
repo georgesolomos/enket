@@ -7,7 +7,20 @@ const visit = { query, refresh: false }
 const invalid = { ...home, reserveKWh: 33 }
 
 // Each case must fail even with a compatible file in memory.
+const overlapping = { from: '20:00', until: '06:00', days: 'daily', price: '0.12' }
+const conflict = {
+  name: 'private-marker',
+  postcode: home.postcode,
+  distributor: 'Example network',
+  supplyAUD: '1',
+  usageAUDPerKWh: '0.3',
+  periods: { buy: [overlapping, overlapping], sell: [] },
+}
 export const malformed = [
+  [
+    'conflicting bill periods',
+    { staticVisit: { refresh: true, query: { ...query, manual: conflict } } },
+  ],
   ['null message', null],
   ['absent visit', {}],
   ['unexpected envelope field', { staticVisit: visit, note: 'private-marker' }],

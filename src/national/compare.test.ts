@@ -511,3 +511,39 @@ it('uses household prices only for savings against comparable local offers', asy
   assert.equal(c.reference.savingsAUD[r.key], '922.02')
   assert.equal(compare({ ...q, circuit: 'yes' }).comparison.reference?.status, 'held')
 })
+it('ranks reviewed schedules, maps dates and retains the same bill outside the ranking', async () => {
+  const make = (id: string, price: string, from = '16:00', until = '20:00') => ({
+    ...recurring(coast, id),
+    purchaseGST: 'included' as const,
+    imports: null,
+    directAUDPerKWh: null,
+    schedule: {
+      clock: 'LOCAL' as const,
+      buy: { default: '0.30', periods: [{ from, until, days: 'daily' as const, price }] },
+      sell: { default: null, periods: [] },
+    },
+  })
+  const b = make('B', '0.40')
+  const q = { at, home: { ...home, battery: false }, usage: 'timed' as const }
+  const early = await open([make('A', '0.60'), b])
+  assert.equal(early(q).comparison.comparison.annualPick, b.key)
+  const a = make('A', '0.60', '19:00', '23:00')
+  const late = await open([a, b])
+  const manual = {
+    ...coast,
+    name: 'My bill',
+    supplyAUD: '1',
+    usageAUDPerKWh: '0.30',
+    periods: { buy: a.schedule.buy.periods, sell: [] },
+  }
+  const result = late({ ...q, manual }).comparison
+  assert.deepEqual(result.comparison.comparableKeys, [a.key, b.key])
+  assert.equal(result.reference?.status, 'indicative')
+  assert.equal(result.reference.differences[a.key]?.tie, true)
+  assert.equal(result.reference.differences[b.key]?.differenceAUD, '-73')
+  assert.deepEqual(result.crossovers.summer, { status: 'held', reason: 'scheduled-curve' })
+  const preview = result.versions[a.key]!.timeline[0]!
+  assert.ok(preview.date)
+  assert.equal(preview.bands.find((x) => x.from === '19:00')?.priceAUDPerKWh, '0.60')
+  assert.equal(late({ ...q, usage: 'single' }).comparison.comparison.annualPick, null)
+})

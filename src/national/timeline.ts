@@ -1,3 +1,6 @@
+import { civilDay } from '../billing/clock.ts'
+import { quantity, rate } from './day.ts'
+import type { Flow } from './activity.ts'
 import type { Settings } from './request.ts'
 import type { Dated, Recurring, Shift, Strategy } from './terms.ts'
 import type { recurringCosts } from './recurring.ts'
@@ -77,6 +80,7 @@ function imports(r: NonNullable<Recurring['imports']>, m: Means, s: Settings) {
  * the production example, not an interval dispatch or a sale guarantee.
  * Keep listed buy rates on their original GST basis. */
 export function recurringTimeline(r: Recurring, costs: Costs, s: Settings, date: string): Period[] {
+  if (r.schedule) return scheduleTimeline(costs, s, r.creditDates)
   const priced = creditApplies(r, date)
   return (['summer', 'winter'] as const).map((period) => {
     const { result: m, holds } = costs[period]
@@ -255,4 +259,67 @@ export function shiftPeriod(r: Shift, day: ReturnType<typeof shiftDay>): Period 
       })
     }
   return { period: 'example', date: r.date, bands, gaps: day.holds }
+}
+
+function wall(minute: number) {
+  return (
+    String(Math.floor(minute / 60)).padStart(2, '0') + ':' + String(minute % 60).padStart(2, '0')
+  )
+}
+function datedBands(row: Flow, s: Settings, current: boolean) {
+  const bands: Band[] = []
+  function add(track: Band['track'], action: string, energy: bigint, rule: Flow['buy']) {
+    const cap = rule.source?.allowance
+    const priced = track !== 'sell' || current
+    const band: Band = {
+      track,
+      action,
+      from: wall(row.from),
+      until: wall(row.until),
+      basis: 'routine',
+      priceAUDPerKWh: priced ? rule.price : null,
+      kWh: quantity(energy),
+    }
+    if (cap !== 'uncapped' && cap !== undefined)
+      band.tier = {
+        firstKWh: cap?.firstKWh ?? null,
+        excessAUDPerKWh: priced ? (cap?.excess ?? null) : null,
+        shared: track !== 'sell',
+      }
+    if (row.excess && track === 'buy') band.excessKWh = quantity(row.excess)
+    bands.push(band)
+  }
+  add('buy', 'house', row.house, row.buy)
+  if (row.charge)
+    add('charge', rate(row.buy.price!) === 0n ? 'free-refill' : 'paid-refill', row.charge, row.buy)
+  if (s.solar) add('sell', 'direct', row.direct, row.sell)
+  if (s.battery && row.stored.price !== null) add('sell', 'stored-sale', row.sold, row.stored)
+  return bands
+}
+/** Actual dated weekday and weekend examples from the priced ledger.
+ * Mean costs cover every date, including other seasonal exceptions. */
+export function scheduleTimeline(
+  costs: Costs,
+  s: Settings,
+  credits: Recurring['creditDates'],
+): Period[] {
+  const periods: Period[] = []
+  for (const period of ['summer', 'winter'] as const) {
+    const { samples, holds } = costs[period]
+    for (const weekend of [false, true]) {
+      const found = samples.find(
+        (x) => 'activity' in x && civilDay(x.activity.date).day > 5 === weekend,
+      )
+      if (!found || !('activity' in found)) continue
+      const { date, rows } = found.activity
+      const active = creditApplies({ creditDates: credits }, date)
+      periods.push({
+        period,
+        date,
+        gaps: [...holds],
+        bands: rows.flatMap((x) => datedBands(x, s, active)),
+      })
+    }
+  }
+  return periods
 }

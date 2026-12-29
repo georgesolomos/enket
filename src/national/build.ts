@@ -1,5 +1,5 @@
 import { canonical, sha256Of } from '../canonical.ts'
-import { format, manifest, verifiedRegion, type Projection } from './regions.ts'
+import { format, timedFormat, manifest, verifiedRegion, type Projection } from './regions.ts'
 
 type Inputs = {
   generatedAt: string
@@ -20,15 +20,20 @@ export async function buildRegionalRelease({
   networks,
 }: Inputs) {
   const files: Record<string, string> = Object.create(null)
+  const edition = networks.some((n) =>
+    n.projection.rows.some((r) => r.kind === 'recurring' && r.schedule),
+  )
+    ? timedFormat
+    : format
   const descriptors = []
   for (const { projection, termsSha256 } of networks) {
     const { distributor } = projection
-    const raw = canonical({ ...format, generatedAt, projection })
+    const raw = canonical({ ...edition, generatedAt, projection })
     descriptors.push({ distributor, termsSha256, sha256: await sha256Of(raw) })
     files[distributor] = raw
   }
   const index = manifest.parse({
-    ...format,
+    ...edition,
     generatedAt,
     reviewAfter,
     locations,

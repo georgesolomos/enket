@@ -1,3 +1,4 @@
+import { schedule, type Schedule } from './schedule.ts'
 import { z } from 'zod'
 import { digest, instant, label, postcode } from './terms.ts'
 import type { Site } from './regions.ts'
@@ -26,15 +27,75 @@ const home = z
 const dollars = z.string().regex(/^\d{1,4}(?:\.\d{1,8})?$/)
 const purchase = dollars.regex(/[1-9]/)
 const percent = z.int().min(0).max(100)
-const manual = z.strictObject({
-  name: label,
-  postcode,
-  distributor: label,
-  supplyAUD: dollars,
-  usageAUDPerKWh: purchase,
-  peakAUDPerKWh: purchase.optional(),
-  directAUDPerKWh: dollars.optional(),
+const periods = z.strictObject({
+  buy: schedule.shape.buy.shape.periods,
+  sell: schedule.shape.sell.shape.periods,
 })
+type Overrides = z.infer<typeof periods>
+/** Upgrade the original daily evening exception without inferring an export credit. */
+export function householdPeriods(m: {
+  periods?: Overrides | undefined
+  peakAUDPerKWh?: string | undefined
+}): Overrides {
+  if (m.periods) return m.periods
+  return {
+    buy: m.peakAUDPerKWh
+      ? [{ days: 'daily', from: '16:00', until: '20:00', price: m.peakAUDPerKWh }]
+      : [],
+    sell: [],
+  }
+}
+/** A bill describes direct solar only. It grants no stored export permission. */
+export function householdSchedule(m: NonNullable<Query['manual']>): Schedule {
+  const { buy, sell } = householdPeriods(m)
+  return {
+    clock: 'LOCAL',
+    buy: { default: m.usageAUDPerKWh, periods: buy },
+    sell: { default: m.directAUDPerKWh ?? null, periods: sell },
+  }
+}
+const manual = z
+  .strictObject({
+    periods: periods.optional(),
+    name: label,
+    postcode,
+    distributor: label,
+    supplyAUD: dollars,
+    usageAUDPerKWh: purchase,
+    peakAUDPerKWh: purchase.optional(),
+    directAUDPerKWh: dollars.optional(),
+  })
+  .superRefine((m, ctx) => {
+    if (!m.periods) return
+    if (m.peakAUDPerKWh !== undefined)
+      ctx.addIssue({ code: 'custom', path: ['peakAUDPerKWh'], message: 'Use only one schedule' })
+    const { buy, sell } = m.periods
+    const parsed = schedule.safeParse({
+      clock: 'LOCAL',
+      buy: { default: m.usageAUDPerKWh, periods: buy },
+      sell: { default: m.directAUDPerKWh ?? null, periods: sell },
+    })
+    if (!parsed.success)
+      for (const issue of parsed.error.issues) {
+        const [side, , ...path] = issue.path
+        ctx.addIssue({ code: 'custom', path: ['periods', side!, ...path], message: issue.message })
+      }
+    for (const side of ['buy', 'sell'] as const)
+      for (const [i, row] of m.periods[side].entries()) {
+        const cap = row.allowance
+        if (
+          row.season ||
+          !dollars.safeParse(row.price).success ||
+          cap === null ||
+          (cap && cap !== 'uncapped' && !dollars.safeParse(cap.excess).success)
+        )
+          ctx.addIssue({
+            code: 'custom',
+            path: ['periods', side, i],
+            message: 'Enter a complete bill period',
+          })
+      }
+  })
 export const request = z
   .strictObject({
     at: instant,

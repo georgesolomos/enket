@@ -1,3 +1,4 @@
+import { householdSchedule } from './request.ts'
 import type { Query, Settings } from './request.ts'
 import { recurringCosts } from './recurring.ts'
 
@@ -11,27 +12,20 @@ export function manualCosts(
   at: number,
 ) {
   if (input.postcode !== s.postcode || input.distributor !== distributor) return null
-  const ordinary = input.usageAUDPerKWh
   return recurringCosts(
     {
       key: 'household',
       requires: [],
       supplyAUD: input.supplyAUD,
       purchaseGST: 'included',
-      imports: {
-        unit: 'KWH',
-        midday: ordinary,
-        peak: input.peakAUDPerKWh ?? ordinary,
-        night: ordinary,
-        shoulder: ordinary,
-        window: null,
-      },
+      schedule: householdSchedule(input),
+      imports: null,
       importHold: null,
       controlledLoad: false,
       payment: null,
       reward: null,
       sale: null,
-      directAUDPerKWh: input.directAUDPerKWh ?? null,
+      directAUDPerKWh: null,
       creditDates: 'revision',
       expiresAt: null,
       effectiveTo: null,

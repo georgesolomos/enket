@@ -68,18 +68,52 @@ export function visible(r: Revision, q: Query) {
   if (q.usage !== 'any' && usage(r) !== q.usage) return false
   if (q.shortlistOnly && !q.starredKeys.includes(r.key)) return false
   if (q.noVppOnly && compulsory(r.vpp)) return false
-  if (q.eveningBoostOnly && !(r.kind === 'recurring' && r.sale)) return false
+  if (q.eveningBoostOnly && !eveningBoost(r)) return false
   if (q.freeHoursOnly && !freeHours(r)) return false
   const name = [r.name, r.planId, r.endpoint].join(' ').toLowerCase()
   return name.includes(q.search.trim().toLowerCase())
 }
 function usage(r: Revision) {
   if (r.kind === 'strategy' && r.rates) return r.timing === 'time-of-use' ? 'timed' : 'single'
-  if (r.kind !== 'recurring' || !r.imports) return null
+  if (r.kind !== 'recurring') return null
+  if (r.schedule) {
+    const { periods, default: ordinary } = r.schedule.buy
+    if (
+      periods.some(
+        (p) =>
+          p.price !== null &&
+          (ordinary === null ||
+            rate(p.price) !== rate(ordinary) ||
+            (p.allowance && p.allowance !== 'uncapped')),
+      )
+    )
+      return 'timed'
+    return ordinary === null || periods.some((p) => p.price === null) ? null : 'single'
+  }
+  if (!r.imports) return null
   const { midday, peak, night } = r.imports
   return rate(midday) === rate(peak) && rate(night) === rate(peak) ? 'single' : 'timed'
 }
 function freeHours(r: Revision) {
   if (r.kind === 'dated') return r.basis !== 'disputed'
-  return r.kind === 'recurring' && !!r.imports?.window
+  if (r.kind !== 'recurring') return false
+  return (
+    !!r.imports?.window ||
+    !!r.schedule?.buy.periods.some((p) => p.price !== null && rate(p.price) === 0n)
+  )
+}
+function eveningBoost(r: Revision) {
+  if (r.kind !== 'recurring') return false
+  if (r.sale) return true
+  if (!r.schedule) return false
+  const { stored, sell } = r.schedule
+  return [stored, sell].some((t) =>
+    t?.periods.some(
+      (p) =>
+        p.price !== null &&
+        sell.default !== null &&
+        rate(p.price) > rate(sell.default) &&
+        (p.until > '16:00' || p.until < p.from),
+    ),
+  )
 }

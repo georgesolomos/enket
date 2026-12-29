@@ -143,3 +143,35 @@ describe('Standing review scope', () => {
     }
   })
 })
+it('binds new schedules to new review digests and matching version pairs', async () => {
+  const legacy = mixed([recurring()])
+  const p = mixed([
+    {
+      ...recurring(),
+      imports: null,
+      directAUDPerKWh: null,
+      schedule: {
+        clock: 'LOCAL',
+        buy: { default: '0.3', periods: [] },
+        sell: { default: null, periods: [] },
+      },
+    },
+  ])
+  await assert.rejects(
+    buildRegionalRelease({
+      ...dates,
+      locations,
+      networks: [{ ...network(legacy), projection: p }],
+    }),
+    /Unreviewed/,
+  )
+  const { manifest, files } = await build(p)
+  assert.equal(manifest.schema, 'regional-7')
+  assert.equal(manifest.rulesId, 'household-2')
+  const raw = files[coast.distributor]!
+  await assert.rejects(verifiedRegion({ ...manifest, rulesId: 'household-1' }, raw))
+  const old = { schema: 'regional-6', rulesId: 'household-1' }
+  const body = canonical({ ...JSON.parse(raw), ...old })
+  manifest.files[0]!.sha256 = hash(body)
+  await assert.rejects(verifiedRegion({ ...manifest, ...old }, body), /Incompatible/)
+})

@@ -1,6 +1,8 @@
 import { amount, energy, html, type Row, type Day, type Model } from './html.ts'
 
 const reasons: Record<string, string> = {
+  'scheduled-curve':
+    'Break-even unavailable for variable schedules. Compare the yearly costs separately.',
   'adjusted-imports': 'Variable import price unresolved',
   'monthly-allowance-and-retailer-control': 'Confirm monthly allowance and retailer control',
   'controlled-load': 'Separate circuit price missing',
