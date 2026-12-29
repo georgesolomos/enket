@@ -3,16 +3,20 @@ import { createStaticCatalogue } from '../src/national/snapshot.ts'
 import type { Query } from '../src/national/request.ts'
 import { at } from '../test/fixtures/national.ts'
 import { australianEdition } from '../test/fixtures/australia.ts'
+import { solarEdition } from './solar.ts'
 import { winter } from '../test/site/catalogue.ts'
 
 // Run the worker's comparison once per synthetic input. No catalogue, network
 // or second calculator is needed in the component preview.
-async function batteryHome(files: Map<string, string>, postcode: string, network?: string) {
+async function batteryHome(
+  files: Map<string, string>,
+  { postcode, solar = false, network }: { postcode: string; solar?: boolean; network?: string },
+) {
   const catalogue = createStaticCatalogue(async (path) => files.get(path)!)
   await catalogue.refresh(postcode, network)
   return (strategy: Query['strategy']) => {
     const { result } = catalogue.compare(
-      { at, home: { postcode, solar: false, battery: true }, strategy },
+      { at, home: { postcode, solar, battery: true }, strategy },
       network,
     )
     if (!result) throw Error('Missing synthetic comparison')
@@ -21,16 +25,20 @@ async function batteryHome(files: Map<string, string>, postcode: string, network
   }
 }
 
-const priced = await batteryHome(await winter(), '5000')
-const disputed = await batteryHome(
-  await australianEdition(),
-  '3062',
-  'AusNet Services (electricity)',
-)
+function routines(compare: Awaited<ReturnType<typeof batteryHome>>) {
+  return {
+    balanced: compare('balanced'),
+    'set-and-forget': compare('set-and-forget'),
+    'maximise-earnings': compare('maximise-earnings'),
+  }
+}
+const disputed = await batteryHome(await australianEdition(), {
+  postcode: '3062',
+  network: 'AusNet Services (electricity)',
+})
 const cases = {
-  balanced: priced('balanced'),
-  'set-and-forget': priced('set-and-forget'),
-  'maximise-earnings': priced('maximise-earnings'),
+  winter: routines(await batteryHome(await winter(), { postcode: '5000' })),
+  solar: routines(await batteryHome(await solarEdition(), { postcode: '5000', solar: true })),
   disputed: disputed('balanced'),
 }
 
@@ -42,6 +50,8 @@ writeFileSync(
   out + '/cases.ts',
   `import type { Model } from '../../site/html.ts'
 import type { Query } from '../../src/national/request.ts'
-export const examples: Record<Query['strategy'] | 'disputed', Pick<Model,'comparison' | 'versions'>> = ${JSON.stringify(cases, null, 2)}
+type Example=Pick<Model,'comparison' | 'versions'>
+type Routines=Record<Query['strategy'], Example>
+export const examples: {winter:Routines, solar:Routines, disputed:Example} = ${JSON.stringify(cases, null, 2)}
 `,
 )

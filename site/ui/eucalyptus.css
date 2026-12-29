@@ -13,6 +13,8 @@
   --ink: #123d38;
   --secondary: #425c52;
   --green: #0a5147;
+  --annual: #a9ebd4;
+  --winter: #afe0ff;
   --sun: #ffcc62;
   --check: #80420a;
   --check-bg: #fff0d5;
@@ -24,7 +26,7 @@
   --rule: #cedbd2;
   --tint: #edf3ee;
   --radius: 0.875rem;
-  --track-label: 3.5rem;
+  --track-label: 2.25rem;
   --gutter: clamp(0.625rem, 3vw, 2rem);
   background: var(--page);
   color: var(--ink);
@@ -68,4 +70,22 @@
   clip-path: inset(50%);
   overflow: hidden;
   white-space: nowrap;
+}
+
+/* The legend and the clock use the same price scale. */
+.enket .free {
+  background: #007c68;
+  color: var(--surface);
+}
+.enket .low {
+  background: #c6dafa;
+}
+.enket .ordinary {
+  background: #e8eef0;
+}
+.enket .peak {
+  background: #ffbfb5;
+}
+.enket .boost {
+  background: #ffda80;
 }

@@ -38,16 +38,22 @@ Use named roles from [eucalyptus.css](../site/ui/eucalyptus.css) inside an `.enk
 | Check text / background | `#80420A` / `#FFF0D5` | State a specific question the household can resolve. Include the word “Check”. |
 | Error | `#982F26` | Invalid input or failed operation. Name the field and the recovery action. |
 
-**Energy has a separate meaning.** Keep the same colour and verb across the timeline, legend and expanded explanation. Show times and quantities in text. Separate adjacent bands with space or a contrasting boundary. Include a text alternative for every chart. Never use green to declare a winner or red to mean a high price.
+### Price bands
 
-| Flow | Working colour on ivory | Written cue |
-| --- | --- | --- |
-| Grid purchase | Blue `#3268B2` | Buy from grid |
-| Battery input | Violet `#7654B5` | Charge from grid or solar |
-| Generation | Deep ochre `#885800` | Generate from solar |
-| Export | Deep teal `#106C61` | Sell direct solar or stored solar |
+Read the [clock](../site/ui/Timeline.svelte) as prices at local times. **Buy** and **Sell** share an axis down the table. Colour helps people find cheap purchases and valuable exports across different plans. A change to how the battery runs can change costs while these rates stay fixed. Show charging times under the picks and quantities in the expanded row.
 
-The original ochre `#D99A18` and teal `#168477` give 2.28:1 and 4.25:1 on ivory. The darker variants above give 5.68:1 and 5.85:1. Gold on green gives 6.17:1, gold on ivory just 1.39:1. Use gold on ivory only as decoration. Check the actual adjacent colours, focus and selected states in rendered components. Target at least [4.5:1 for normal text](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) and [3:1 for essential visual cues](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html). Passing these pairs alone cannot establish accessibility.
+| Indicator | Meaning |
+| --- | --- |
+| Green · Free | Published zero purchase rate. Show the shared limit alongside it where space permits. |
+| Pale blue · Low | Positive purchase price below 25¢/kWh. |
+| Grey · Ordinary | Other purchase rates and base export credits, including a known 0¢ credit. |
+| Coral · Peak | Purchase price of 50¢/kWh or more. |
+| Gold · Export boost | Higher export price for a specified window. Name limits, subsequent price and permission to check. |
+| Stripes | No price supplied for those hours. A dashed outline and question mark flag a disputed listing. |
+
+These [visual thresholds](../site/ui/prices.ts) follow the original guide before rounding. They make no claim about a tariff’s contractual peak designation. Preserve the listed GST basis. Show exact rates, hours and tier limits in the text alternative and expanded details. A narrow band may show rounded cents or omit its label. Never turn a small positive rate into zero. Omit Sell without solar.
+
+Reserve blue, violet, ochre and teal **flow** colours for explanations of where energy went. Keep this separate from the price legend. Gold on green gives 6.17:1, gold on ivory just 1.39:1. Use gold on ivory only as decoration. Check the actual adjacent colours, focus and selected states in rendered components. Target at least [4.5:1 for normal text](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) and [3:1 for essential visual cues](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html). Passing these pairs alone cannot establish accessibility.
 
 ## Reusable decisions
 
@@ -72,14 +78,24 @@ Use comfortable space between decisions and tighter alignment within each one. P
 
 After [setup](../README.md#setup-and-checks), run `mise exec -- npm run storybook`. Open [Storybook](http://127.0.0.1:6006/) or the full-width examples below. It builds once and serves only generated files on loopback. Stop with Ctrl+C and rerun after edits. The [national preview](../site/README.md) remains at port 4173.
 
+### Review the three picks
+
+Open [Solar and battery](http://127.0.0.1:6006/iframe.html?viewMode=story&id=plan-comparison--solar-and-battery) alongside the [Adelaide prototype](household.html). The owner is trying the prototype’s annual, summer and winter picks with charging advice directly underneath. In the example, 10 kW of solar and 32 kWh of usable storage make the evening export price worth exploring.
+
+- **Balanced** gives Sun Saver the lowest annual and winter cost. Evening Boost leads in summer if the household can sell 8.25 kWh of spare stored solar in the gold band.
+- **Set and forget** leaves the boost visible. Skipping scheduled evening sales makes Sun Saver cheaper in summer too.
+- **Maximise earnings** makes Evening Boost cheaper for the year. Sun Saver still leads in winter. Negative amounts are example credits. A preset never grants access.
+
+The [two fictional plans](../showcase/solar.ts) have [complete illustrative price schedules](../showcase/rates.ts). The national engine computes the costs for its own demand windows. The additional hours exist only to exercise a full price clock. Never fill gaps in real tariff evidence with these examples.
+
 ### Review the winter choice
 
 1. Open [Winter](http://127.0.0.1:6006/iframe.html?viewMode=story&id=plan-comparison--winter) beside the [Adelaide prototype](household.html). The example home has a 32 kWh battery and no solar. With **Balanced**, Timed costs $4.57 per winter day. It uses the 5.2 kWh available at midday and buys another 3.66 kWh before dawn. Confirm grid charging and the shared allowance first.
-2. Expand **Timed**, star it and select **Set and forget**. The early charge disappears. Timed rises to $5.23 and Steady leads at $5.13. The details stay open. **Maximise earnings** matches Balanced because there is no solar to sell. The shortlist narrows the rows while the summary still compares both examples.
+2. Expand **Timed**, star it and select **Set and forget**. The early charge disappears from the instructions and its listed rate stays visible. Timed rises to $5.23 and Steady leads at $5.13. The details stay open. **Maximise earnings** matches Balanced because there is no solar to sell. The shortlist narrows the rows while the summary still compares both examples.
 3. Open [Disputed timer](http://127.0.0.1:6006/iframe.html?viewMode=story&id=plan-comparison--disputed-timer). On 12 June the battery has room for 3.9 kWh between 11:00 and 14:00. The listing lacks a unit and conflicts with the free claim. Keep the hours and question visible. Withhold a price, saving and pick.
 4. Repeat at phone width. Read the hours and retailer check before opening a row. Switch routines with the arrow keys. Try the [routine switch](http://127.0.0.1:6006/?path=/story/components-routine-choice--balanced) and [overnight timeline](http://127.0.0.1:6006/?path=/story/components-timeline--across-midnight) separately.
 
-**First review decision** · Does the dark strip help more when it shows the winter choice and its timers, or should it lead with annual, summer and winter picks as in the prototype? Both plans tie in summer here. The rows keep all three amounts aligned so the household can check the trade-off.
+Show the summer tie explicitly using the exact comparison. With disputed hours alone, use the strip to explain the evidence gap and physical opportunity. Omit the picks.
 
 ### From prototype to components
 
@@ -87,11 +103,11 @@ After [setup](../README.md#setup-and-checks), run `mise exec -- npm run storyboo
 | --- | --- | --- |
 | Switch strategy in place | [RoutineChoice](../site/ui/RoutineChoice.svelte) | One native radio group, selected mark and visible focus. A preset never grants permission. |
 | Scan the dark summary | [RoutineSummary](../site/ui/RoutineSummary.svelte) | Keep the action, alternative and retailer question together. Announce changes without moving focus. |
-| Compare plans against one clock | [PlanTable](../site/ui/PlanTable.svelte) and [Timeline](../site/ui/Timeline.svelte) | Use the same scale for each row. Label purchases and charging separately. Show only modelled bands. A gap says nothing about the price. Short bands can omit labels when space runs out. Keep exact hours and rates in text. |
+| Compare plans against one clock | [PlanTable](../site/ui/PlanTable.svelte) and [Timeline](../site/ui/Timeline.svelte) | Use the same scale for each row. Align Buy and Sell, using the [price legend](#price-bands). A gap says nothing about the price. Short bands can omit labels when space runs out. Keep exact hours and rates in text. |
 | Star or expand a plan | [PlanRow](../site/ui/PlanRow.svelte) | Key by exact revision. Keep prices beside the plan on phones. Reveal the calculations in place. |
 
-The [story page](../showcase/Comparison.svelte) owns example copy, the home header and temporary selection state. [Preparation](../showcase/prepare.ts) uses the [winter](../test/site/catalogue.ts) and [disputed](../test/fixtures/australia.ts) synthetic cases. It runs the national comparison before the stories load. Keep the [production worker contract](../ARCHITECTURE.md#national-household-contract) during migration. No prototype scripts or archived offers enter either build.
+The [story page](../showcase/Comparison.svelte) owns example copy, the home header and temporary selection state. [Preparation](../showcase/prepare.ts) uses the [solar](../showcase/solar.ts), [winter](../test/site/catalogue.ts) and [disputed](../test/fixtures/australia.ts) synthetic cases. It runs the national comparison before the stories load. Keep the [production worker contract](../ARCHITECTURE.md#national-household-contract) during migration. No prototype scripts or archived offers enter either build.
 
-**Next design passes** · Review the three-question entry and roof illustration, then compare a solar-and-battery example with buy, charge and sell bands. Bring back the prototype’s filter controls, independent reference, assumptions and charts as their national behaviours are connected. Exercise a long name, exact tie, small credit, filtered pin, withdrawal and invalid input with the [four homes](../test/plan-comparison.md#four-household-acceptance-cases). Keep the original available throughout.
+**Next design passes** · Review the three-question entry and roof illustration. Bring back the prototype’s filter controls, independent reference, assumptions and charts as their national behaviours are connected. Exercise a long name, exact tie, small credit, filtered pin, withdrawal and invalid input with the [four homes](../test/plan-comparison.md#four-household-acceptance-cases). Keep the original available throughout.
 
 Record owner choices in [Decisions](../DECISIONS.md#frontend-and-identity), reusable guidance here and household flows in the [interaction guide](README.md). Link to live stories for component states. The [type comparison](typography.md) remains a dated decision aid.

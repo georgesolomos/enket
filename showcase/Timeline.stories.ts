@@ -8,21 +8,9 @@ export const AcrossMidnight: StoryObj<typeof meta> = {
     bands: [
       {
         track: 'buy',
-        action: 'overnight',
-        basis: 'routine',
         from: '21:00',
         until: '05:00',
         priceAUDPerKWh: '0.22',
-        kWh: '4',
-      },
-      {
-        track: 'charge',
-        action: 'paid-refill',
-        basis: 'routine',
-        from: '04:00',
-        until: '05:00',
-        priceAUDPerKWh: '0.22',
-        kWh: '1',
       },
     ],
   },

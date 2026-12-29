@@ -15,7 +15,7 @@ Follow [setup](README.md#setup-and-checks) first. From the root use `mise exec -
 | Source or tests | Also run `test:coverage`. Review uncovered behaviour by risk. |
 | Shared engine | Run `test:browser` for [Node and Chromium worker parity](test/browser.mjs), including rejection of invalid inputs. |
 | Time-sensitive rules | Exercise real clock boundaries and [vary host time zones](#time). |
-| Eucalyptus components or showcase | Run `test:showcase` and compare [both views](design/eucalyptus.md#component-showcase) with the original on desktop and phone. Run `build` and the bundle test for production isolation. |
+| Eucalyptus components or showcase | Run `test:showcase` and compare [the three examples](design/eucalyptus.md#component-showcase) with the original on desktop and phone. Run `build` and the bundle test for production isolation. |
 | Production comparison | Run `build` and `test:site` for the [static site](site/README.md), including isolated desktop and phone checks. |
 | Hypothetical credit correction | Run the [pilot expectations](test/integration/home/free4.test.ts) and [scoped probe](audit/p8b.md#reproduce-the-experiment). |
 | Research or catalogue coverage | Use portable expectations and the relevant [private replays](#private-replays) when available. Identify skipped checks and missing inputs. |
@@ -35,7 +35,7 @@ Prettier and Oxlint cover standalone JS and TS including the site. Prettier also
 
 `check:ui` prepares the synthetic inputs, then checks the Svelte files and stories using the [TypeScript 7 content mapper](showcase/tsconfig.json). Svelte diagnostics fail on warnings. The mapper support is experimental. Only this project skips checking dependency declarations. Storybook’s declarations assume React types and conflict with exact optional properties. Strict checks on our code remain enabled. Prettier uses the Svelte plugin.
 
-`test:showcase` builds Storybook then runs the [component cases](test/showcase/comparison.spec.ts) under the [desktop and phone settings](test/showcase/playwright.config.ts). Only local build files can fulfil requests. Check the routine reversal, missing price, clock alignment, text alternatives, focus and axe results. Try 320 px and 200% text with the chosen and fallback fonts. These examples exercise rendering and interaction. Keep the [site checks](#how-the-plan-comparison-check-works) for the live worker and full journeys.
+`test:showcase` builds Storybook then runs the [component cases](test/showcase/comparison.spec.ts) under the [desktop and phone settings](test/showcase/playwright.config.ts). Only local build files can fulfil requests. Check the annual and seasonal picks, routine reversal, missing price, fixed price bands, clock alignment, text alternatives, focus and axe results. The [price tests](test/showcase/prices.test.ts) check the visual thresholds, rounding and tier text separately. Try 320 px and 200% text with the chosen and fallback fonts. These examples exercise rendering and interaction. Keep the [site checks](#how-the-plan-comparison-check-works) for the live worker and full journeys.
 
 On GitHub open **Actions → Check Enket → portable** and find the first failed step or npm script. CI uses only portable data. Keep household data and private evidence out of screenshots, traces and reports.
 

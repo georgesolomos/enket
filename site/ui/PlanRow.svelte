@@ -2,9 +2,11 @@
   import type { Snippet } from 'svelte'
   import { amount, type Row } from '../html.ts'
   import { daily } from '../words.ts'
+  import type { PriceBand } from './prices.ts'
   import Timeline from './Timeline.svelte'
   let {
     row,
+    bands,
     period,
     starred,
     onstar,
@@ -12,6 +14,7 @@
     details,
   }: {
     row: Row
+    bands: PriceBand[]
     period: 'winter' | 'june'
     starred: boolean
     onstar: () => void
@@ -20,11 +23,6 @@
   } = $props()
   const id = $props.id()
   let expanded = $state(false)
-  let bands = $derived(
-    row.timeline
-      .find((t) => t.period === period)
-      ?.bands.filter((b) => b.track !== 'charge' || b.kWh !== '0') ?? [],
-  )
 </script>
 
 <article aria-label={row.label}>
@@ -100,8 +98,8 @@
     grid-template-columns: subgrid;
     grid-column: 1/-1;
     align-items: center;
-    row-gap: 0.75rem;
-    padding: 1rem var(--inset);
+    row-gap: 0.6rem;
+    padding: 0.8rem var(--inset);
     border-top: 1px solid var(--rule);
   }
   .identity {
@@ -194,8 +192,8 @@
       display: flex;
       flex-wrap: wrap;
       column-gap: 0.5rem;
-      row-gap: 0.5rem;
-      padding: 0.625rem var(--inset) 0.875rem;
+      row-gap: 0.3rem;
+      padding: 0.45rem var(--inset) 0.65rem;
     }
     .identity {
       margin-right: auto;
@@ -218,12 +216,27 @@
       font-size: 0.9375rem;
     }
   }
+  @container (23.5rem <= width <= 55rem) {
+    article {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      row-gap: 0.35rem;
+    }
+    dl,
+    .held {
+      grid-column: 2;
+    }
+    .hours {
+      grid-column: 1/-1;
+    }
+  }
   @container (max-width:25rem) {
     .hours p {
       margin-left: 0;
     }
     h3 {
-      font-size: 1rem;
+      font-size: 0.9375rem;
+      line-height: 1.2;
     }
     dl {
       gap: 0.4rem;

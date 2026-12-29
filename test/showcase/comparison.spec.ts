@@ -93,19 +93,61 @@ async function layout(page: Page) {
   expect(issues).toEqual([])
 }
 
+test('Solar · annual and seasonal picks follow the routine while buy and sell rates stay fixed', async ({
+  page,
+}) => {
+  const offline = await open(page, 'plan-comparison--solar-and-battery')
+  const summary = page.getByRole('region', { name: 'Plan picks and charging' })
+  const picks = summary.locator('dd')
+  await expect(picks).toHaveCount(3)
+  await expect(picks.nth(0)).toContainText('Sun Saver −$142.54 per year')
+  await expect(picks.nth(1)).toContainText('Evening Boost −$1.99/day')
+  await expect(picks.nth(2)).toContainText('Sun Saver $1.10/day')
+  await expect(summary.getByLabel('Charging instructions')).toContainText(
+    'Charge 9.9 kWh at 11:00–15:00',
+  )
+  const plan = page.getByRole('article', { name: 'Evening Boost' })
+  await expect(plan.locator('.track strong')).toHaveText(['Buy', 'Sell'])
+  await expect(plan.locator('.free')).toContainText('Free 24 kWh')
+  await expect(plan.locator('.low')).toHaveAttribute('title', /00:00–06:00 · 22¢/)
+  await expect(plan.locator('.peak')).toHaveAttribute('title', /16:00–20:00 · 54¢/)
+  await expect(plan.locator('.boost')).toHaveAttribute(
+    'title',
+    /18:00–21:00 · 26¢.*15 kWh, then 4¢/,
+  )
+  const colours = await plan
+    .locator('.band')
+    .evaluateAll((bands) => new Set(bands.map((b) => getComputedStyle(b).backgroundColor)).size)
+  expect(colours).toBe(5)
+  await layout(page)
+  await accessible(page)
+  await page.getByRole('radio', { name: 'Balanced' }).press('ArrowRight')
+  await expect(picks.first()).toContainText('Evening Boost −$352.18 per year')
+  await expect(picks.nth(2)).toContainText('Sun Saver $1.10/day')
+  await page.getByRole('radio', { name: 'Maximise earnings' }).press('ArrowLeft')
+  await page.keyboard.press('ArrowLeft')
+  await expect(picks.nth(1)).toContainText('Sun Saver −$1.89/day')
+  await expect(plan.locator('.boost')).toBeVisible()
+  await expect(plan).toContainText('Evening sales are off.')
+  offline()
+})
+
 test('Winter · changing the routine updates the pick, costs and early charge together', async ({
   page,
 }) => {
   const offline = await open(page, 'plan-comparison--winter')
-  const summary = page.getByRole('region', { name: 'Winter routine' })
+  const summary = page.getByRole('region', { name: 'Plan picks and charging' })
   const timed = page.getByRole('article', { name: 'Timed' })
-  await expect(summary).toContainText('Timed · $4.57/day')
+  await expect(summary).toContainText('Timed $4.57/day')
   await expect(summary).toContainText('Midday only? Steady costs less.')
   await expect(summary).toContainText('5.2 kWh')
   await expect(summary).toContainText('Ask your retailer')
   await expect(summary).toContainText('18.8 kWh of the shared 24 kWh')
+  await expect(summary).toContainText('Tie $2.07/day')
+  await expect(summary).toContainText('3.66 kWh')
+  await expect(timed.locator('.track')).toHaveCount(1)
   await expect(timed).toMatchAriaSnapshot(`- article "Timed":
-    - text: /04:00–06:00.*29.59¢.*3.66 kWh/`)
+    - text: /04:00–06:00.*29.59¢/`)
   await layout(page)
   const expand = timed.getByRole('button', { name: 'Timed', exact: true })
   await expand.press('Enter')
@@ -114,19 +156,21 @@ test('Winter · changing the routine updates the pick, costs and early charge to
   const balanced = page.getByRole('radio', { name: 'Balanced' })
   await balanced.press('ArrowLeft')
   await expect(page.getByRole('radio', { name: 'Set and forget' })).toBeFocused()
-  await expect(summary).toContainText('Steady · $5.13/day')
+  await expect(summary).toContainText('Steady $5.13/day')
   await expect(summary).toContainText('A second timer puts Timed ahead.')
   await expect(summary).not.toContainText('04:00')
   await expect(timed).toContainText('$5.23')
   await expect(expand).toHaveAttribute('aria-expanded', 'true')
-  await expect(timed.locator('.track').last()).not.toContainText('04:00')
+  // The timer is off. The listed price is unchanged.
+  await expect(timed.locator('.track')).toContainText('04:00–06:00')
+  await expect(timed.getByText(/Paid top-up/)).toHaveCount(0)
   await accessible(page)
   await page.keyboard.press('ArrowRight')
   await expect(balanced).toBeFocused()
   await expect(summary).toContainText('04:00–06:00')
   await page.keyboard.press('ArrowRight')
   await expect(page.getByText(/Without solar to sell/)).toBeVisible()
-  await expect(summary).toContainText('Timed · $4.57/day')
+  await expect(summary).toContainText('Timed $4.57/day')
   offline()
 })
 
@@ -151,7 +195,7 @@ test('Disputed · keep useful hours and withhold prices, even when starred', asy
   offline()
 })
 
-for (const story of ['winter', 'disputed-timer']) {
+for (const story of ['solar-and-battery', 'winter', 'disputed-timer']) {
   test(story + ' · narrow and double-size type', async ({ page }, info) => {
     const offline = await open(page, 'plan-comparison--' + story, info.project.name === 'phone')
     await page.getByRole('article').first().getByRole('button', { expanded: false }).click()
@@ -173,7 +217,7 @@ test('An overnight purchase spans both ends of the day and reads as one period',
 }) => {
   const offline = await open(page, 'components-timeline--across-midnight')
   const track = page.locator('.track').first()
-  await expect(track).toMatchAriaSnapshot('- text: /21:00–05:00.*22¢.*4 kWh/')
+  await expect(track).toMatchAriaSnapshot('- text: /21:00–05:00.*22¢/')
   const segments = await track.locator('.band').evaluateAll((bands) =>
     bands.map((b) => {
       const rail = b.parentElement!.getBoundingClientRect()

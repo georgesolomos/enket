@@ -1,9 +1,11 @@
 <script lang="ts">
+  import type { PriceBand } from './prices.ts'
   import PlanRow from './PlanRow.svelte'
   import type { Row } from '../html.ts'
   import type { Snippet } from 'svelte'
   let {
     rows,
+    prices,
     period,
     starred,
     toggleStar,
@@ -11,6 +13,7 @@
     details,
   }: {
     rows: Row[]
+    prices: (row: Row) => PriceBand[]
     period: 'winter' | 'june'
     starred: string[]
     toggleStar: (key: string) => void
@@ -36,6 +39,7 @@
   {#each rows as row (row.facts.key)}
     <PlanRow
       {row}
+      bands={prices(row)}
       {period}
       starred={starred.includes(row.facts.key)}
       onstar={() => toggleStar(row.facts.key)}

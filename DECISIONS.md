@@ -69,6 +69,8 @@ See [the changed credit procedure](review/README.md#when-a-credit-changes) for t
 
 **Use Eucalyptus for a friendly household tool.** Green and gold evoke Australia, trees and the sun. Make the useful action and any condition that could rule it out easy to see together. Offer detailed calculations on demand. Use a development-only component showcase to review how the same patterns handle different homes and incomplete evidence. See [Eucalyptus](design/eucalyptus.md) for the working palette. The [local Storybook](design/eucalyptus.md#component-showcase) builds separately so the development tools and synthetic examples stay out of production. Follow the prototype’s layout and interaction patterns where they help a household compare plans. The owner welcomes improvements to the details.
 
+**Compare prices on the shared clock.** The first Svelte version coloured purchases and charging by activity. The owner found the prototype’s [price colours](design/eucalyptus.md#price-bands) easier to scan. Restore Buy and Sell with the price legend. Keep charging in the instructions. The owner is trying [annual and seasonal picks with the routine underneath](design/eucalyptus.md#review-the-three-picks). The layout remains under review.
+
 **Use [Nunito Sans](design/typography.md) for the redesign.** The owner preferred its warm, rounded shapes in the winter example. Its tested figures align across regular, semibold and bold weights. Use one locally served family with a system fallback. Preserve the font’s copyright and SIL Open Font License alongside the MIT application.
 
 ## Modelling scope
