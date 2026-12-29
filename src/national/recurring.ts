@@ -1,3 +1,5 @@
+import { dispatch } from './dispatch.ts'
+import type { Schedule } from './schedule.ts'
 import { equipmentExclusions } from './access.ts'
 import { aud, balance, kWh, rate } from './day.ts'
 import { offered, sales } from './sales.ts'
@@ -38,7 +40,7 @@ type Tariff = Pick<
   | 'expiresAt'
   | 'effectiveTo'
   | 'payment'
->
+> & { schedule?: Schedule | undefined }
 type Year = ReturnType<typeof illustration>
 function discountPercent(r: Tariff, s: Settings) {
   if (!s.payment.payOnTime || !r.payment) return 0
@@ -52,7 +54,7 @@ function sample(r: Tariff, s: Settings, month: number, year: Year) {
   const weight = BigInt(year.days[month]!)
   return { day, buys, exports, weight }
 }
-type Sample = NonNullable<ReturnType<typeof sample>>
+type Sample = NonNullable<ReturnType<typeof sample>> | ReturnType<typeof dispatch>[number]
 // A timer may be needed on only a few days. Inspect exact flows before
 // averaging, independently of eligibility and the owner's permissions.
 function routineRequirements(samples: Sample[]) {
@@ -64,16 +66,17 @@ function routineRequirements(samples: Sample[]) {
   return actions
 }
 
-function season(r: Tariff, s: Settings, months: number[], year: Year) {
-  const samples = months.map((m) => sample(r, s, m, year)).filter((x) => x !== null)
-  const holds = new Set<string>()
-  if (equipmentExclusions(r, s).length) holds.add('equipment')
-  if (!samples.length) holds.add('missing-solar-yield')
-  if (r.supplyAUD === null) holds.add('missing-supply')
-  for (const { buys, exports } of samples) {
-    if ('hold' in buys) holds.add(buys.hold)
-    if (exports.credit === null) holds.add('export-price')
-  }
+function season(
+  r: Tariff,
+  s: Settings,
+  months: number[],
+  year: Year,
+  days: ReturnType<typeof dispatch> | undefined,
+) {
+  const samples: Sample[] =
+    days?.filter((x) => months.includes(x.activity.month)) ??
+    months.map((m) => sample(r, s, m, year)).filter((x) => x !== null)
+  const holds = seasonHolds(r, s, samples)
   const count = samples.reduce((n, row) => n + row.weight, 0n)
   const total = (get: (x: Sample) => bigint | null) => {
     if (!count) return null
@@ -139,8 +142,9 @@ function season(r: Tariff, s: Settings, months: number[], year: Year) {
  * hold both seasonal nets while retaining individual actions and components. */
 export function recurringCosts(r: Tariff, s: Settings, date: string, at: number) {
   const year = illustration(date)
-  const summer = season(r, s, [9, 10, 11, 0, 1, 2], year)
-  const winter = season(r, s, [3, 4, 5, 6, 7, 8], year)
+  const days = r.schedule ? dispatch(s, r.schedule, date, r) : undefined
+  const summer = season(r, s, [9, 10, 11, 0, 1, 2], year, days)
+  const winter = season(r, s, [3, 4, 5, 6, 7, 8], year, days)
   const holds = new Set([...summer.holds, ...winter.holds])
   if (r.controlledLoad) holds.add('controlled-load')
   if (r.expiresAt && Date.parse(r.expiresAt) < at + 365 * 86400000) holds.add('review-end')
@@ -155,4 +159,17 @@ export function recurringCosts(r: Tariff, s: Settings, date: string, at: number)
   const annual =
     holds.size || summer.net === null || winter.net === null ? null : summer.net + winter.net
   return { summer, winter, annual, holds, period: { from: date, through: year.through } }
+}
+
+function seasonHolds(r: Tariff, s: Settings, samples: Sample[]) {
+  const holds = new Set<string>()
+  if (equipmentExclusions(r, s).length) holds.add('equipment')
+  if (!samples.length) holds.add('missing-solar-yield')
+  if (r.supplyAUD === null) holds.add('missing-supply')
+  for (const { buys, exports } of samples) {
+    if ('hold' in buys) holds.add(buys.hold)
+    if ('holds' in buys) for (const reason of buys.holds) holds.add(reason)
+    if (exports.credit === null) holds.add('export-price')
+  }
+  return holds
 }

@@ -23,7 +23,7 @@ export async function assets() {
     const client =
       /^(site\/(app|form|files|rows|charts|html|reference|words)|src\/(national\/(request|terms)|rates|billing\/money))\.ts$/
     const worker =
-      /^src\/(national\/(worker|snapshot|regions|request|compare|access|terms|day|manual|strategy|crossover|difference|purchases|timeline|recurring|sales|shift|timer)|billing\/(clock|money)|canonical|freshness|static|calendar|home\/solar-sharer|opportunities\/window|rates)\.ts$/
+      /^src\/(national\/(activity|schedule|dispatch|worker|snapshot|regions|request|compare|access|terms|day|manual|strategy|crossover|difference|purchases|timeline|recurring|sales|shift|timer)|billing\/(clock|money)|canonical|freshness|static|calendar|home\/solar-sharer|opportunities\/window|rates)\.ts$/
     for (const path of Object.keys(built.metafile.inputs)) {
       if (!path.startsWith('node_modules/zod/') && !(target === 'app' ? client : worker).test(path))
         throw Error('Unexpected browser input ' + path)

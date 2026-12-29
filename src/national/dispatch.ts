@@ -1,0 +1,252 @@
+import { activities, serve, type Activity, type Flow } from './activity.ts'
+import { capacity, energy, input, kWh, min, output, positive, rate } from './day.ts'
+import type { Settings } from './request.ts'
+import type { Period, Schedule } from './schedule.ts'
+import type { Recurring } from './terms.ts'
+import { creditApplies, offered } from './sales.ts'
+
+type Conditions = Pick<Recurring, 'creditDates' | 'purchaseGST' | 'key' | 'reward'>
+type Pool = { remaining: bigint; excess: string | null }
+type Pools = Map<Period, Map<string, Pool>>
+function pool(pools: Pools, { source, reset }: Flow['buy']) {
+  const tier = source?.allowance
+  if (!source || !tier || tier === 'uncapped') return
+  let dates = pools.get(source)
+  if (!dates) {
+    dates = new Map()
+    pools.set(source, dates)
+  }
+  let bucket = dates.get(reset!)
+  if (!bucket) {
+    bucket = { remaining: energy(tier.firstKWh), excess: tier.excess }
+    dates.set(reset!, bucket)
+  }
+  return bucket
+}
+function price(x: Flow) {
+  return x.buy.price === null ? 0n : rate(x.buy.price)
+}
+function order(a: bigint, b: bigint) {
+  if (a === b) return 0
+  return a < b ? -1 : 1
+}
+function ranked(rows: Flow[]) {
+  return rows
+    .filter(
+      (x) =>
+        x.from >= 240 &&
+        x.from < 960 &&
+        x.room &&
+        x.buy.price !== null &&
+        (x.from < 360 || x.buy.source || !price(x)),
+    )
+    .sort((a, b) => order(price(a), price(b)))
+}
+function worthwhile(a: Activity, cost: bigint, charged: bigint) {
+  // Uniform evening discharge replaces the time-weighted price. Decline
+  // optional paid arbitrage when a tier makes marginal value uncertain.
+  if (
+    a.evening.some(
+      (x) =>
+        x.buy.price === null ||
+        (x.buy.source?.allowance !== undefined && x.buy.source.allowance !== 'uncapped'),
+    )
+  )
+    return 0n
+  const avoided = a.evening.reduce((n, x) => n + price(x) * BigInt(x.until - x.from), 0n)
+  if (avoided * 361n <= cost * 400n * 240n) return 0n
+  return positive(input(a.day.peakTarget) - charged)
+}
+function refill(a: Activity, s: Settings, pools: Pools) {
+  let needed = a.day.needed
+  for (const x of ranked(a.rows)) {
+    if (!needed) break
+    const free = price(x) === 0n
+    if (free ? s.freeCharging === 'decline' : s.strategy === 'set-and-forget') continue
+    if (x.buy.source?.allowance === null) continue
+    const limit = pool(pools, x.buy)
+    const available = min(x.room, limit?.remaining ?? x.room)
+    const charged = a.day.solarCharge + a.day.needed - needed
+    const useful = free ? needed : worthwhile(a, price(x), charged)
+    x.charge = min(needed, min(available, useful))
+    needed -= x.charge
+    if (limit) limit.remaining -= x.charge
+  }
+}
+function buy(x: Flow, pools: Pools) {
+  const kw = x.house + x.charge
+  if (!kw) return { cost: 0n }
+  if (kw > x.connection) return { hold: 'import-limit' }
+  if (x.buy.price === null) return { hold: 'import-terms' }
+  if (x.buy.source?.allowance === null) return { hold: 'missing-fair-use' }
+  const tier = pool(pools, x.buy)
+  const first = min(kw, tier?.remaining ?? kw)
+  if (tier) tier.remaining -= first
+  x.excess = kw - first
+  if (!price(x)) x.free = min(first, x.house)
+  if (x.excess && tier?.excess == null) return { hold: 'unknown-excess' }
+  return { cost: first * price(x) + x.excess * rate(tier?.excess ?? '0') }
+}
+function reward(r: Conditions, s: Settings, peak: bigint) {
+  if (peak || !r.reward) return 0n
+  return (
+    (rate(r.reward.noEveningImportsAUD) *
+      kWh *
+      10n *
+      BigInt(s.rewardPercent[r.key] ?? r.reward.examplePercent)) /
+    100n
+  )
+}
+function purchases(a: Activity, s: Settings, r: Conditions, pools: Pools) {
+  const holds = new Set<string>()
+  let usage = 0n
+  for (const x of a.rows) {
+    const item = buy(x, pools)
+    if (item.hold) holds.add(item.hold)
+    usage += item.cost ?? 0n
+  }
+  const sum = (read: (x: Flow) => bigint) => a.rows.reduce((n, x) => n + read(x), 0n)
+  const peak = sum((x) => (x.from >= 960 ? x.house : 0n))
+  const night = sum((x) => (x.from < 240 ? x.house : 0n))
+  const cost = holds.size ? undefined : usage * (r.purchaseGST === 'included' ? 10n : 11n)
+  return {
+    holds,
+    cost,
+    peak,
+    night,
+    reward: reward(r, s, peak),
+    delivered: sum((x) => x.served),
+    freeHouse: sum((x) => x.free),
+    excess: sum((x) => x.excess),
+    shoulder: sum((x) => (x.from >= 660 && x.from < 720 && price(x) ? x.house : 0n)),
+    freeCharge: sum((x) => (price(x) ? 0n : x.charge)),
+    paidCharge: sum((x) => (price(x) ? x.charge : 0n)),
+  }
+}
+function solarSources(a: Activity) {
+  // Prefer otherwise curtailed solar, then displace the cheapest known
+  // direct exports. Unknown credits remain a hold wherever exports remain.
+  const sources = a.rows.filter((x) => x.direct || x.curtailed)
+  const priced = sources.toSorted((a, b) => {
+    const cost = (x: Flow) => rate(x.sell.price ?? '9999999999999')
+    return order(cost(a), cost(b))
+  })
+  return [
+    ...sources.map((x) => ({ x, kind: 'curtailed' as const, cost: 0n })),
+    ...priced.map((x) => ({
+      x,
+      kind: 'direct' as const,
+      cost: x.sell.price === null ? null : rate(x.sell.price),
+    })),
+  ]
+}
+function store(a: Activity) {
+  const sources = solarSources(a)
+  let target = a.day.solarCharge
+  for (const { x, kind } of sources) {
+    const take = min(target, x[kind])
+    x.solar += take
+    x[kind] -= take
+    target -= take
+  }
+  return sources
+}
+function sellStored(a: Activity, s: Settings, pools: Pools, sources: ReturnType<typeof store>) {
+  const rows = a.rows.filter((x) => x.from >= 960 && x.stored.price !== null)
+  const room = rows.reduce((n, x) => n + x.saleRoom, 0n)
+  const available = min(
+    room,
+    output(
+      min(
+        positive(a.day.sun.surplus - a.day.solarCharge),
+        positive(capacity(s) - a.day.solarCharge),
+      ),
+    ),
+  )
+  let remaining = offered({ ...a.day, available }, s)
+  let credit = 0n
+  for (const row of rows) {
+    const tier = pool(pools, row.stored)
+    const first = min(row.saleRoom, tier?.remaining ?? row.saleRoom)
+    const steps = [
+      { limit: first, price: row.stored.price },
+      { limit: row.saleRoom - first, price: tier?.excess },
+    ]
+    for (const step of steps) {
+      if (!remaining || step.price == null || row.stored.source?.allowance === null) break
+      const value = rate(step.price)
+      let left = min(step.limit, remaining)
+      for (const { x, kind, cost } of sources) {
+        if (!left || cost === null || value * 361n <= cost * 400n) break
+        const sale = min(left, output(x[kind]))
+        x[kind] -= input(sale)
+        x.solar += input(sale)
+        row.sold += sale
+        remaining -= sale
+        left -= sale
+        credit += sale * value
+      }
+      if (tier) tier.remaining = positive(tier.remaining - row.sold)
+      if (left) break
+    }
+  }
+  return credit
+}
+function directCredit(x: Flow, pools: Pools) {
+  if (!x.direct) return 0n
+  if (x.sell.price === null || x.sell.source?.allowance === null) return null
+  const tier = pool(pools, x.sell)
+  const first = min(x.direct, tier?.remaining ?? x.direct)
+  if (tier) tier.remaining -= first
+  if (first < x.direct && tier?.excess == null) return null
+  return first * rate(x.sell.price) + (x.direct - first) * rate(tier?.excess ?? '0')
+}
+function exportsFor(a: Activity, s: Settings, r: Conditions, pools: Pools) {
+  const sources = store(a)
+  const active = creditApplies(r, a.date)
+  let credit = active ? sellStored(a, s, pools, sources) : 0n
+  let direct = 0n,
+    sold = 0n,
+    curtailed = 0n,
+    unknown = false
+  for (const x of a.rows) {
+    const amount = directCredit(x, pools)
+    if (amount === null || (!active && x.direct)) unknown = true
+    credit += amount ?? 0n
+    direct += x.direct
+    sold += x.sold
+    curtailed += x.curtailed
+  }
+  const storedInput = input(sold)
+  return {
+    direct,
+    sold,
+    curtailed,
+    storedInput,
+    displaced: positive(storedInput - a.day.curtailed),
+    credit: unknown ? null : credit * 10n,
+  }
+}
+/** Price the same local loads and PV in chronological intervals. Reserve
+ * shared caps for household demand before offering any surplus to storage. */
+export function dispatch(s: Settings, schedule: Schedule, date: string, r: Conditions) {
+  const days = activities(s, schedule, date)
+  const reserved: Pools = new Map()
+  for (const a of days)
+    for (const row of a.rows) {
+      const bucket = pool(reserved, row.buy)
+      if (bucket) bucket.remaining = positive(bucket.remaining - row.house)
+    }
+  for (const [i, a] of days.entries()) {
+    refill(a, s, reserved)
+    serve(a, days[(i + 1) % days.length]!)
+  }
+  const pools: Pools = new Map()
+  return days.map((a) => ({
+    activity: a,
+    day: a.day,
+    weight: 1n,
+    buys: purchases(a, s, r, pools),
+    exports: exportsFor(a, s, r, pools),
+  }))
+}

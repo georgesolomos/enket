@@ -2,7 +2,8 @@ import { displayAUD, priceUnits, scale } from '../billing/money.ts'
 import type { Settings } from './request.ts'
 
 // Preserve hundredths of kW, kWh and yield, both losses and percentage discounts.
-export const kWh = 1_000_000n * 361n * 400n * 100n
+// Include whole-minute fractions of 3, 3½, 4, 4½ and 5 hours and a second conversion.
+export const kWh = 1_000_000n * 361n * 400n * 100n * 75_600n * 400n * 75_600n
 /** Convert a validated quantity in hundredths to the common integer scale. */
 export const energy = (value: number) => (BigInt(Math.round(value * 100)) * kWh) / 100n
 /** Format scaled energy in kWh. */
