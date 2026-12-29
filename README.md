@@ -43,7 +43,7 @@ mise exec -- npm run test:showcase
 mise exec -- node --test --test-name-pattern='Zero export' test/integration/home/australia.test.ts
 ```
 
-The [test](test/helpers/australian-gaps.ts) checks a solar-only home in 5000. With direct exports, switching saves $637.82 a year. Set the export limit to zero and the extra 11¢ daily supply charge makes switching cost $40.15 more. [Trace the comparison](ARCHITECTURE.md#trace-a-comparison) from postcode to signed saving.
+The [test](test/helpers/australian-gaps.ts) checks a solar-only home in 5000. With direct exports, switching saves $586.09 a year. Set the export limit to zero and the extra 11¢ daily supply charge makes switching cost $40.15 more. [Trace the comparison](ARCHITECTURE.md#trace-a-comparison) from postcode to signed saving.
 
 ## Where to look next
 

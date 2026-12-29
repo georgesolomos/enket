@@ -1,3 +1,4 @@
+import { sunlight } from '../../src/national/sunlight.ts'
 import { buildRegionalRelease } from '../../src/national/build.ts'
 import type { Projection, Site } from '../../src/national/regions.ts'
 import type { Revision, Recurring, Strategy, Dated } from '../../src/national/terms.ts'
@@ -163,15 +164,24 @@ const zones: Record<string, Site['zone']> = {
   '0800': 'Australia/Darwin',
   '6725': 'Australia/Perth',
 }
-const yields: Record<string, number[]> = {
-  '5000': [6.31, 5.8, 4.66, 3.37, 2.4, 1.95, 2.15, 2.85, 3.93, 4.95, 5.69, 6.41],
-  '4005': [5.5, 5.06, 4.06, 3.65, 2.87, 2.59, 2.83, 3.57, 4.36, 4.89, 5.42, 5.63],
-  '2113': [5.36, 5.04, 3.92, 3.35, 2.54, 2.08, 2.41, 3.09, 4.16, 4.81, 5.53, 5.77],
-  '3062': [5.68, 5.16, 4.01, 2.74, 1.94, 1.49, 1.67, 2.14, 3.11, 4.28, 5.15, 5.76],
+// Select a representative city explicitly. A shared clock or network
+// does not establish that a regional postcode has the capital's sunlight.
+const cities: Record<string, keyof typeof sunlight> = {
+  '2601': 'Canberra',
+  '2113': 'Sydney',
+  '4005': 'Brisbane',
+  '7004': 'Hobart',
+  '3002': 'Melbourne',
+  '3040': 'Melbourne',
+  '3150': 'Melbourne',
+  '3062': 'Melbourne',
+  '5000': 'Adelaide',
+  '6000': 'Perth',
+  '0800': 'Darwin',
 }
 export async function australianEdition(previous?: string) {
   const entries: Revision[] = [
-    ...offers(),
+    ...offers().map((row) => ({ ...row, directAllDay: true as const })),
     dated('2113', 'Ausgrid'),
     dated('4005', 'Energex'),
     dated('3062', vic),
@@ -188,7 +198,9 @@ export async function australianEdition(previous?: string) {
       postcode,
       zone: zones[postcode]!,
       ...(postcode === '6725' && { confirmArea: town.confirmArea }),
-      solarYield: yields[postcode] ?? null,
+      ...(cities[postcode]
+        ? { solarCity: cities[postcode], solarYield: sunlight[cities[postcode]].daily }
+        : { solarYield: null }),
     }))
     const notices: Projection['notices'] = []
     if (previous && distributor === west)

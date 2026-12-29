@@ -1,7 +1,7 @@
 import type { Period, Schedule } from './schedule.ts'
 import type { Recurring } from './terms.ts'
 
-type Terms = Pick<Recurring, 'imports' | 'directAUDPerKWh' | 'sale' | 'schedule'>
+type Terms = Pick<Recurring, 'imports' | 'directAUDPerKWh' | 'directAllDay' | 'sale' | 'schedule'>
 function daily(from: string, until: string, price: string | null): Period {
   return { from, until, days: 'daily', price }
 }
@@ -23,7 +23,9 @@ export function pricesFor(r: Terms): Schedule {
   const schedule: Schedule = {
     clock: 'LOCAL',
     buy: { default: null, periods: buy },
-    sell: { default: null, periods: [daily('08:00', '16:00', r.directAUDPerKWh)] },
+    sell: r.directAllDay
+      ? { default: r.directAUDPerKWh, periods: [] }
+      : { default: null, periods: [daily('08:00', '16:00', r.directAUDPerKWh)] },
   }
   if (r.sale) {
     const { from, until, first, firstKWh, tail } = r.sale

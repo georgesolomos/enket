@@ -160,6 +160,14 @@ Use [Energy.gov.au's typical daily output by city](https://www.energy.gov.au/sol
 
 Solar exposure comes from the [NASA POWER Project](https://power.larc.nasa.gov/docs/acknowledgements/) at NASA Langley Research Center. The [hourly point API](https://power.larc.nasa.gov/docs/services/api/temporal/hourly/) supplied all-sky horizontal radiation (`ALLSKY_SFC_SW_DWN`, Wh/m², UTC). Group hour midpoints by local standard month, 2016–2025 inclusive. Average over all calendar days, including leap days, and round the final factors to two decimals. The eight points (latitude, longitude) are Adelaide (-34.93, 138.60), Brisbane (-27.47, 153.03), Canberra (-35.28, 149.13), Darwin (-12.46, 130.84), Hobart (-42.88, 147.33), Melbourne (-37.81, 144.96), Perth (-31.95, 115.86), Sydney (-33.87, 151.21).
 
+### Hourly solar guide
+
+The [offline profiles](../src/national/sunlight.ts) use the hourly sunlight from those same eight points. Each of the twelve local months has 24 shares. Multiply the daily panel estimate by each share divided by 10,000, then apply the inverter limit. The profile approximates typical timing for a city. It does not forecast individual weather, panel orientation or shade.
+
+The [generator](../audit/national/sunlight.mjs) reads NASA POWER UTC hours covering 31 December 2015 through 31 December 2025. Run `mise exec -- node audit/national/sunlight.mjs DIRECTORY` with the original Adelaide response as `hourly.json` and the others named by city, e.g. `Sydney.json`. Check coordinates, units and continuous coverage. Place each half of the observed hour in its local clock hour to handle the half-hour offsets. Use local daylight saving as observed from 2016 through 2025, including all 3,653 days. Transition months average the two clock settings. Round cumulative shares so each day sums to one. No raw files or external calls are needed to run the app.
+
+For 10 kW in Adelaide, January averages 63.1 kWh before clipping. About 2.56 kWh arrives from 18–19. With a 2 kW load, 2 kWh goes to the home and 0.56 kWh remains for direct export. June has about 0.54 kWh from 16–17. Other cities can have quite different shoulders. A [site](../src/national/regions.ts) names its representative city explicitly. Sharing a time zone alone tells us little about local generation.
+
 ### Expanded Adelaide selection
 
 **Coverage** · The local comparison contains 19 archived revisions and one AGL quote across eight retailers. The 26 December 2026 SA Power Networks study found 624 in-date records at 5000. These eleven plans are worked cases from that larger set and the supplementary quote. None has confirmed household eligibility or an approved bill.

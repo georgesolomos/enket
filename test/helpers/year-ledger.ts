@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 
 // Independent 2027 instructions, with no imports from the worker or its fixtures.
 // Keep exact fractions for 95% losses in each direction and half the spare output.
-const unit = 722_000_000n
+const unit = 28_880_000_000n
 const full = (12n * unit * 400n) / 361n
 const peak = (8n * unit * 400n) / 361n
 const min = (a: bigint, b: bigint) => (a < b ? a : b)
@@ -10,26 +10,39 @@ export const dollar = unit * 10_000n
 export type Tariff = 'BASE' | 'FREE' | 'EXPORT' | 'DISCOUNT' | 'REWARD' | 'Flat' | 'Timed'
 export type Household = { solar: boolean; battery: boolean }
 
-// AC kWh in tenths after the house, before charging. Imports
-// and positive surplus can occur at different hours of the same day.
-const surplus = [591, 540, 426, 149, 52, 39, 43, 97, 205, 455, 529, 601]
-const shortfall = [0, 0, 0, 0, 0, 32, 16, 0, 0, 0, 0, 0]
+// Independent Adelaide sums in hundred-thousandths of a kWh. Multiply
+// each local exposure share by 10 kW and the monthly daily yield. Subtract
+// 1 or 4.7 kW at 11–15 and 2 kW at 16–20 before summing positive and
+// negative hours separately. Only the first surplus is available by 16:00.
+const early = [
+  4563446, 4169820, 3424462, 1336772, 941040, 726180, 797005, 1112640, 1832643, 3807995, 4315303,
+  4745948,
+]
+const late = [639284, 553040, 286418, 0, 0, 0, 0, 0, 0, 219740, 360184, 570466]
+const peakDemand = [
+  92730, 122860, 250880, 565785, 711200, 739550, 714430, 646385, 541799, 277735, 185487, 106414,
+]
+const shortage = [0, 0, 0, 80987, 509840, 716630, 612575, 296255, 40844, 0, 0, 0]
+const beforeNoon = [0, 0, 0, 0, 98240, 151955, 127935, 44780, 0, 0, 0, 0]
 function schedule(month: number, home: Household, plan: Tariff) {
   const winter = month >= 3 && month <= 8
   const supplement = plan === 'Flat' || plan === 'Timed'
   // Winter panels produce 12 kW at midday. Four hours lose 2 kW
   // each at the 10 kW inverter before meeting 18.8 kWh of heating.
   const clipped = supplement && winter && home.solar ? 8n * unit : 0n
-  const spare = supplement ? (winter ? 332 : 560) : surplus[month]!
-  const grid = supplement ? 0 : shortfall[month]!
-  const house = home.solar ? grid : winter ? 188 : 40
-  const available = home.solar ? (BigInt(spare) * unit) / 10n : 0n
-  const houseInput = home.battery ? min(available, full) : 0n
+  const local = home.solar && !supplement
+  const amount = (series: number[]) => (BigInt(series[month]!) * unit) / 100000n
+  const evening = local ? amount(peakDemand) : 8n * unit
+  const target = ((evening + 4n * unit) * 400n) / 361n
+  const modelled = home.solar ? 0n : winter ? (188n * unit) / 10n : 4n * unit
+  const midday = local ? amount(shortage) : modelled
+  const fixed = home.solar ? ((winter ? 332n : 560n) * unit) / 10n : 0n
+  const available = local ? amount(early) : fixed
+  const houseInput = home.battery ? min(available, target) : 0n
   const excess = available - houseInput
   const tiered = plan === 'DISCOUNT' || plan === 'REWARD'
-  // Only these two accept stored exports. Offer half of 15.36 kWh
-  // or half the output left in the smaller April and September surpluses.
-  const forSale = tiered && home.battery ? min(excess / 2n, (768n * unit * 4n) / 361n) : 0n
+  const room = (2736n * unit) / 100n - evening - 4n * unit
+  const forSale = tiered && home.battery ? min(excess / 2n, (room * 200n) / 361n) : 0n
   let cheap = 0n
   let free = 0n,
     paid = 0n
@@ -41,10 +54,9 @@ function schedule(month: number, home: Household, plan: Tariff) {
   }
   if (home.battery && !supplement) {
     if (home.solar) {
-      // May and August have midday surplus throughout. Only May needs
-      // a paid top-up. June and July leave room throughout the free window.
-      if (month === 4) paid = peak - houseInput
-      if (month === 5 || month === 6) free = full - houseInput
+      // May–August need a refill. Each has enough physical and free
+      // allowance room even at the later noon start.
+      free = target - houseInput
     } else if (!winter) free = plan === 'DISCOUNT' ? 12n * unit : full
     else {
       free = plan === 'DISCOUNT' ? 0n : (52n * unit) / 10n
@@ -54,9 +66,11 @@ function schedule(month: number, home: Household, plan: Tariff) {
   return {
     clipped,
     cheap,
-    midday: (BigInt(house) * unit) / 10n,
+    midday,
+    evening,
+    shoulder: local ? amount(beforeNoon) : midday / 4n,
     pv: houseInput + forSale,
-    direct: excess - forSale,
+    direct: excess - forSale + (local ? amount(late) : 0n),
     paid,
     free,
     sale: (forSale * 361n) / 400n,
@@ -77,7 +91,7 @@ function invoice(plan: Tariff, night: bigint, evening: bigint, flow: ReturnType<
       direct * 400n
     )
   const supply = plan === 'EXPORT' ? 12100n : 11000n
-  const shoulder = plan === 'REWARD' ? midday / 4n : 0n
+  const shoulder = plan === 'REWARD' ? flow.shoulder : 0n
   const excess = plan === 'DISCOUNT' && midday > 16n * unit ? midday - 16n * unit : 0n
   const gross = supply * unit + (night + paid + shoulder + excess) * 2200n + evening * 4400n
   const first = min(sale, 2n * unit)
@@ -112,12 +126,12 @@ export function detailedYear(plan: Tariff, home: Household) {
     assert.ok(night >= 0n)
     inventory = ((flow.paid + flow.pv + flow.free) * 361n) / 400n
     assert.ok(inventory <= (home.battery ? (2736n * unit) / 100n : 0n))
-    const served = min(8n * unit, inventory)
+    const served = min(flow.evening, inventory)
     inventory -= served + flow.sale
     assert.ok(inventory >= 0n)
-    eveningImports += 8n * unit - served
+    eveningImports += flow.evening - served
     overnightImports += night
-    cost += invoice(plan, night, 8n * unit - served, flow)
+    cost += invoice(plan, night, flow.evening - served, flow)
   }
   assert.equal(inventory, start)
   return { cost, totals: { ...totals, eveningImports, overnightImports }, unit, start }

@@ -7,7 +7,7 @@ test('File exchange · ignore saved prices and recover after bad units offline',
 }) => {
   await home.visit(true, false)
   await home.pin('BASE1@EME')
-  await expect(home.plan('EXPORT1@EME')).toContainText('Save $637.82')
+  await expect(home.plan('EXPORT1@EME')).toContainText('Save $586.09')
   expect(net.paths.slice(0, 4).sort()).toEqual(['/', '/app.js', '/style.css', '/worker.js'])
   expect(net.paths.slice(4)).toEqual([
     '/v1/latest.json',
@@ -25,12 +25,12 @@ test('File exchange · ignore saved prices and recover after bad units offline',
   await expect(page.getByRole('alert')).toContainText('Check version')
   await expect(home.plan('EXPORT1@EME')).toContainText('Pay $40.15')
   await home.load(JSON.stringify(results))
-  await expect(home.plan('EXPORT1@EME')).toContainText('Save $637.82')
-  await expect(home.plan('BASE1@EME')).toContainText('$1,555.52')
+  await expect(home.plan('EXPORT1@EME')).toContainText('Save $586.09')
+  await expect(home.plan('BASE1@EME')).toContainText('$970.54')
   await home.button('Remove current').click()
   await expect(home.button('Add my current plan')).toBeVisible()
   await home.load(profile)
-  await expect(home.plan('EXPORT1@EME')).toContainText('Save $637.82')
+  await expect(home.plan('EXPORT1@EME')).toContainText('Save $586.09')
 })
 test('Redirect · reject before following and keep the local comparison', async ({
   net,

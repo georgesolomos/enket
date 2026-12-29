@@ -126,7 +126,7 @@ function checkTimer(c: Comparison, postcode: string, home: HomeRequest['home']) 
     assert.equal(june.noonTimer.conditional?.firstChargeKWh, home.battery ? '2.6' : '0')
   } else {
     assert.equal(january.charging.houseKWh, '0')
-    assert.equal(june.charging.houseKWh, postcode === '2113' ? '1.62' : '0')
+    assert.equal(june.charging.houseKWh, postcode === '2113' ? '4.08688' : '2.3155')
   }
 }
 
@@ -312,9 +312,9 @@ test('Optional control, inclusive reward and marginal export tier stay distinct'
   const day = season(c, 'REWARD')
   assert.ok('lowImportRewardAUD' in day)
   assert.equal(day.lowImportRewardAUD, '0.68')
-  assert.equal(day.storedSolarKWh, '7.68')
-  assert.equal(day.creditAUD, '0.584')
-  assert.equal(season(c, 'DISCOUNT').creditAUD, '1.168')
+  assert.equal(day.storedSolarKWh, '10.812823653846')
+  assert.equal(day.creditAUD, '0.740641182692')
+  assert.equal(season(c, 'DISCOUNT').creditAUD, '1.481282365385')
   const veto = await loaded(visit, { ...ask('5000'), storedSales: 'decline' })
   assert.equal(season(veto, 'REWARD').storedSolarKWh, '0')
   assert.equal(season(veto, 'REWARD').creditAUD, '0')
@@ -409,7 +409,7 @@ test('An adjusted purchase leaves a timed sale to inspect without authority to s
   const summer = row.timeline.find((p) => p.period === 'summer')!
   assert.ok(summer.gaps.includes('adjusted-imports'))
   const sale = summer.bands.find((b) => b.action === 'stored-sale')!
-  assert.equal(sale.kWh, '7.68')
+  assert.equal(sale.kWh, '10.812823653846')
   assert.equal(row.storedExportPermission, 'unknown')
 })
 test('A close selected comparison stays distinct from tied leaders and a pinned saving', async (visit) => {

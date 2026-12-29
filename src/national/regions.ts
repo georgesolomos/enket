@@ -1,4 +1,5 @@
 import { routeFor as resolve } from '../static.ts'
+import { sunlight } from './sunlight.ts'
 import { z } from 'zod'
 import { canonical, sha256Of } from '../canonical.ts'
 import { decisionDate } from '../calendar.ts'
@@ -42,23 +43,26 @@ export const manifest = z
       unique(m.files.map((r) => r.sha256)) &&
       m.files.every((f) => m.locations.some((l) => l.networks.includes(f.distributor))),
   )
-const site = z.strictObject({
-  postcode,
-  confirmArea: label.optional(),
-  zone: z.enum([
-    'Australia/Sydney',
-    'Australia/Brisbane',
-    'Australia/Perth',
-    'Australia/Adelaide',
-    'Australia/Darwin',
-    'Australia/Melbourne',
-    'Australia/Hobart',
-    'Australia/Broken_Hill',
-    'Australia/Eucla',
-    'Australia/Lord_Howe',
-  ]),
-  solarYield: z.array(z.number().min(0).max(24).multipleOf(0.01)).length(12).nullable(),
-})
+const site = z
+  .strictObject({
+    postcode,
+    confirmArea: label.optional(),
+    zone: z.enum([
+      'Australia/Sydney',
+      'Australia/Brisbane',
+      'Australia/Perth',
+      'Australia/Adelaide',
+      'Australia/Darwin',
+      'Australia/Melbourne',
+      'Australia/Hobart',
+      'Australia/Broken_Hill',
+      'Australia/Eucla',
+      'Australia/Lord_Howe',
+    ]),
+    solarCity: z.enum(Object.keys(sunlight) as (keyof typeof sunlight)[]).optional(),
+    solarYield: z.array(z.number().min(0).max(24).multipleOf(0.01)).length(12).nullable(),
+  })
+  .refine((s) => !s.solarCity || sunlight[s.solarCity].zone === s.zone, 'Solar clock mismatch')
 export const projection = z.strictObject({
   distributor: label,
   sites: z.array(site).min(1),

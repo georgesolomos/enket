@@ -19,7 +19,7 @@ it('takes solar from otherwise curtailed hours first and leaves no negative impo
   const d = balance(settings({ solarYieldKWhPerKW: 6, exportLimitKW: 1 }), 0)!
   assert.equal(d.direct, 8n * kWh)
   assert.equal(d.available, 3n * kWh)
-  assert.equal(balance(settings({ solar: false, importLimitKW: 0 }), 6)?.room, 0n)
+  assert.equal(balance(settings({ solar: false, importLimitKW: 0 }), 6)?.sun.hours[11]?.room, 0n)
 })
 
 it('conserves both shoulder bands when April removes afternoon generation', () => {
@@ -27,11 +27,11 @@ it('conserves both shoulder bands when April removes afternoon generation', () =
   const march = balance(s, 2, 3)!
   const april = balance(s, 3, 3)!
   for (const day of [march, april]) {
-    assert.equal(day.sun.morning, kWh)
-    assert.equal(day.sun.surplus + day.sun.pv * 4n, 10n * kWh)
+    assert.equal(day.sun.hours[9]?.pv, kWh)
+    assert.equal(day.sun.surplus + day.sun.hours[11]!.pv * 4n, 10n * kWh)
   }
-  assert.equal(march.sun.afternoon, kWh)
-  assert.equal(april.sun.afternoon, 0n)
+  assert.equal(march.sun.hours[15]?.pv, kWh)
+  assert.equal(april.sun.hours[15]?.pv, 0n)
   assert.equal(march.solarCharge, 4n * kWh)
   assert.equal(april.solarCharge, 2n * kWh)
 })

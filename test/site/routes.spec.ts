@@ -36,7 +36,7 @@ test('Move · withhold the old pin and recover it on return', async ({ home, pag
   await home.button('Change home').click()
   await expect(page.getByLabel('Postcode')).toHaveValue('0800')
   await home.visit(true, false)
-  await expect(home.plan('EXPORT1@EME')).toContainText('Save $637.82')
+  await expect(home.plan('EXPORT1@EME')).toContainText('Save $586.09')
 })
 test('Withdrawal · remove a saved version without substituting a sibling', async ({
   home,

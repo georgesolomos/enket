@@ -1,7 +1,7 @@
 import { minuteOfDay } from '../billing/clock.ts'
 import { localWindow } from '../calendar.ts'
 import { solarSharerWindow } from '../home/solar-sharer.ts'
-import { allocate, balance, energy, min, output, quantity, type Day } from './day.ts'
+import { allocate, balance, min, output, quantity, type Day } from './day.ts'
 import type { Settings } from './request.ts'
 import { listedStart, middayPowerSaverPeriod, type Dated } from './terms.ts'
 
@@ -26,6 +26,13 @@ function overlap(from: number, until: number, bandStart: number, bandEnd: number
   return BigInt(Math.max(0, Math.min(until, bandEnd) - Math.max(from, bandStart)))
 }
 
+function total(d: Day, from: number, until: number, field: 'imports' | 'room') {
+  return (
+    d.sun.hours.reduce((n, h, i) => n + h[field] * overlap(from, until, i * 60, i * 60 + 60), 0n) /
+    60n
+  )
+}
+
 function charging(
   d: Day,
   s: Settings,
@@ -36,11 +43,7 @@ function charging(
   const { from, until, dailyKWh } = window
   const first = minuteOfDay(start)
   const end = minuteOfDay(until)
-  // Surplus solar precludes simultaneous grid refill only in its own band.
-  const morning = d.sun.morning ? 0n : overlap(first, end, 600, 660)
-  const afternoon = d.sun.afternoon ? 0n : overlap(first, end, 900, 960)
-  const clearPower = min(d.connection, energy(s.inverterKW))
-  const room = (clearPower * (morning + afternoon) + d.room * overlap(first, end, 660, 900)) / 60n
+  const room = total(d, first, end, 'room')
   const useful = s.freeCharging === 'decline' ? 0n : min(d.needed, room)
   const split = dailyKWh === null ? null : allocate(house, useful, dailyKWh)
   return {
@@ -94,9 +97,9 @@ export function timerDay(r: Dated, s: Settings, date: string) {
   const { listedLocal, window } = local
   const d = balance(s, Number(date.slice(5, 7)) - 1, s.heatingKW)
   if (!d) return { ...hold('missing-solar-yield'), ...local }
-  if (d.sun.imports > d.connection) return { ...hold('import-limit'), ...local }
-  const houseMinutes = overlap(minuteOfDay(window.from), minuteOfDay(window.until), 660, 900)
-  const house = (d.sun.imports * houseMinutes) / 60n
+  if (d.sun.hours.slice(11, 15).some((h) => h.imports > d.connection))
+    return { ...hold('import-limit'), ...local }
+  const house = total(d, minuteOfDay(window.from), minuteOfDay(window.until), 'imports')
   const full = charging(d, s, window, window.from, house)
   if (r.basis === 'disputed')
     return {

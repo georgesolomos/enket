@@ -158,6 +158,7 @@ export function assumptions(q: Query, site: Site | undefined) {
     solarKW,
     reserveKWh: home.reserveKWh ?? reserveFor(usableKWh),
     solarYield,
+    solarCity: solarKW ? site?.solarCity : undefined,
     zone: site?.zone ?? null,
     efficiencyEachWay: 0.95,
     saleSharePercent: q.saleSharePercent,

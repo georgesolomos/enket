@@ -277,6 +277,14 @@ function view(result: Result) {
         'Unknown here. Enter a solar yield under assumptions.'}.
         Your yield edit replaces all twelve months. Output is limited by the shared inverter.
       </p>
+      <p>
+        ${c.assumptions.solarCity
+          ? c.assumptions.solarCity +
+            ' timing uses average hourly sunlight from NASA POWER for each month, 2016–2025.'
+          : 'Without a local hourly profile, a supplied yield uses example daytime hours.'}
+        Solar covers use in the same hour. From 4 pm, spare solar goes to direct export within your
+        limit. Your roof and weather can change the result.
+      </p>
     </details>`}
     ${q.circuit === 'yes' &&
     html`<p class="warning">

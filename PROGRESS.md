@@ -10,16 +10,20 @@ The owner is open to rewriting files under `site/` as needed. The [national clie
 
 ## Household assumptions
 
-The reserve now tracks 10% of usable storage unless the household specifies a floor. The 32 kWh example protects 3.2 kWh. After discharge losses and 12 kWh of household use, 15.36 kWh remains for a sale in the fixed sunny example. Balanced offers half. The 81-case replay changed two annual amounts and no annual winner. The separate Storybook example changed its Balanced summer pick. The local check passed 1,920 tests plus 56 site and 204 component browser checks.
+`de79af1` changed the default reserve. It now tracks 10% of usable storage unless the household specifies a floor. The 32 kWh example protects 3.2 kWh. After discharge losses and 12 kWh of household use, 15.36 kWh remains for a sale in the fixed sunny example. Balanced offers half. The 81-case replay changed two annual amounts and no annual winner. The separate Storybook example changed its Balanced summer pick. The local check passed 1,920 tests plus 56 site and 204 component browser checks.
+
+The [offline city profiles](design/README.md#hourly-solar-guide) now distribute the same daily yield across local hours using 2016–2025 NASA POWER observations. Mapped homes use solar during evening demand. At 5000, a 10 kW example now covers 7.07 of 8 kWh from 16–20 in January. The 81-case replay changes nine annual estimates and one order, with no change of winner. The Adelaide solar-only export saving falls from $637.82 to $586.09. Historical research and deliberately fixed test days keep their own scope.
+
+Rebuilt the profiles twice from local captures with identical bytes. Node 26 checks and coverage passed 1,924 tests, 99.57% lines and 96.61% branches. All 341 targeted checks passed in eight host zones with seed 47. The static build, bundle boundaries, readability, browser worker parity, 56 site and 204 component checks passed. No live quotes or deployment.
 
 Keep the same household needs across plans. Let the tariff shape the routine within the same limits. Annual comparisons already adapt charging. Review flexible appliances separately with the owner. Savings components remain paused.
 
 ## Time-of-use schedule handoff
 
-**Schedules complete locally. Stop before the savings components.** The owner wants [a practical guide](DECISIONS.md#tariff-schedules) that helps people shortlist plans. Keep the prototype familiar and use the same example activity across plans. One development format, regional-7 / household-2, replaces the earlier dual reader. Rebuild development catalogues. No live plan migration, publication or renewal of review.
+**Schedules complete locally. Stop before the savings components.** The owner wants [a practical guide](DECISIONS.md#tariff-schedules) that helps people shortlist plans. Keep the prototype familiar and give each plan the same household needs and flexibility. One development format, regional-7 / household-2, replaces the earlier dual reader. Rebuild development catalogues. No live plan migration, publication or renewal of review.
 
 - `ec771a7` resolves defaults, unknowns, local and AEST minutes, weekdays, seasons, overnight carry and tiers. `ba4b872` adds a common [activity profile](src/national/README.md#dated-tariff-schedules). `6352d35` connects worker selection and v2 files, including v1 household restoration. `5b517b0` consolidates the catalogue. `b5ab274` applies the same cheaper charging rule to every plan.
-- [Worked comparisons](design/tariff-schedules.md#implementation-and-evidence) explain the $4.80 to $3.00 change against $3.20 and the eight $256.49 reductions. All 81 matched annual estimates agree exactly with the independent ledger. No annual order, winner, tie or hold changed from `ee1fe50`. Summer solar moves one hour to 08–09. Seasonal days group overnight use with the preceding evening, preserving the summer tie and winter reversal. Actual prices follow the contract clock.
+- [Worked comparisons](design/tariff-schedules.md#implementation-and-evidence) explain the $4.80 to $3.00 change against $3.20 and the eight $256.49 reductions. All 81 matched annual estimates agree exactly with the independent ledger. No annual order, winner, tie or hold changed from `ee1fe50`. That milestone moved one summer hour to 08–09 in the fixed example. The city profiles above supersede this for mapped homes. Seasonal days group overnight use with the preceding evening, preserving the summer tie and winter reversal. Actual prices follow the contract clock.
 - Seasonal controls and stored sales are excluded from bill entry. The current editor supports one cap and an explicit excess price per period. Pairs involving a full schedule withhold the unsupported export curve separately. Existing fixed-tier curves remain available. There are no verified real annual prices in the private sample.
 
 ## Household rate entry
@@ -111,7 +115,7 @@ Restoration from `6e3e425` matched the page, two scripts, illustration and exist
 - `e4d50ff` built the [site](site/README.md) and isolated desktop and phone checks. The four first visits use only postcode and ownership. Start on Any to retain uncertain imports and local timers. Stars, kept keys and the pin are independent. Missing credits, disputed hours and withdrawals stay visible. File imports validate version and units and recalculate against the worker’s catalogue.
 - `680a6b8` retired the old page and ordered script from the production workflow. [CI](.github/workflows/check.yml) builds the site and runs the new projects. The [journey inventory](test/plan-comparison.md) explains the winter price difference and other intentional changes. Preserve frozen pilot tests, private provenance and the separate historical release store.
 
-Run `mise exec -- npm run preview` and open [the loopback site](http://127.0.0.1:4173). The synthetic 5000 solar-only example saves $637.82 on EXPORT compared with BASE. A zero export limit changes that to $40.15 more. At 3062 on AusNet a battery-only winter example has 3.9 kWh of room with a disputed price. These examples establish neither a bill nor eligibility.
+Run `mise exec -- npm run preview` and open [the loopback site](http://127.0.0.1:4173). The synthetic 5000 solar-only example saves $586.09 on EXPORT compared with BASE. A zero export limit changes that to $40.15 more. At 3062 on AusNet a battery-only winter example has 3.9 kWh of room with a disputed price. These examples establish neither a bill nor eligibility.
 
 ## Verification and limits
 

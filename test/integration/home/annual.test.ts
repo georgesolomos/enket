@@ -36,7 +36,7 @@ function matchedSchedule(r: Recurring): Schedule {
   const schedule: Schedule = {
     clock: 'LOCAL',
     buy: { default: null, periods },
-    sell: { default: null, periods: [rule('08:00', '16:00', r.directAUDPerKWh!)] },
+    sell: { default: r.directAUDPerKWh, periods: [] },
   }
   if (r.sale) {
     const sale = r.sale
@@ -66,8 +66,7 @@ function verifyFlows(
     365n,
   )
   const december = year.summer.samples.at(-1)!
-  const delivered = december.buys.delivered!
-  assert.equal((delivered > 8n * kWh ? delivered - 8n * kWh : 0n) * unit, start * kWh)
+  assert.equal(december.activity.closing * unit, start * kWh)
   const actual = {
     eveningImports: sum((x) => x.buys.peak!),
     overnightImports: sum((x) => x.buys.night!),

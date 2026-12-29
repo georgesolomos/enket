@@ -19,7 +19,7 @@ test('Entry · require all answers, validate sizes and ignore hidden values', as
   expect(net.paths).toHaveLength(3)
   await home.answer('a battery', false)
   await home.button('Compare plans').click()
-  await expect(home.plan('EXPORT1@EME')).toContainText('$917.70')
+  await expect(home.plan('EXPORT1@EME')).toContainText('$384.45')
   await home.button('Change home').click()
   await home.answer('a battery', true)
   await expect(page.getByLabel('Usable battery (kWh)')).toHaveValue('')
@@ -65,7 +65,7 @@ test('Household rates · literal name, missing export credit, then confirmed zer
   await page.getByText('Enter or edit rates').click()
   await page.getByLabel('Direct credit ($/kWh)').fill('0')
   await home.button('Use household rates').click()
-  await expect(page.getByText(/Summer \$4.60/)).toBeVisible()
+  await expect(page.getByText(/Summer \$2.72/)).toBeVisible()
   await expect(home.plan('EXPORT1@EME')).toContainText('Save $')
 })
 test('Sort and shortlist · keep exact choices outside intersecting filters', async ({
@@ -96,7 +96,7 @@ test('Routine · vetoes survive resets of the proposed share', async ({ page, ho
   await home.visit(true, true)
   await home.button('Edit assumptions').click()
   await home.edit('Spare solar offered (%)', '40')
-  await expect(home.plan('DISCOUNT1@EME')).toContainText('6.14 kWh')
+  await expect(home.plan('DISCOUNT1@EME')).toContainText('8.65 kWh')
   await home.button('Edit assumptions').click()
   await home.choose('Sell stored solar', 'decline')
   await home.choose('Retailer control', 'decline')
@@ -106,7 +106,7 @@ test('Routine · vetoes survive resets of the proposed share', async ({ page, ho
   await expect(page.locator('.routine')).toContainText('Offer 0%')
   await expect(page.getByLabel('Spare solar offered (%)')).toBeDisabled()
   await expect(home.plan('MANAGED1@EME')).toContainText('Declined · retailer control')
-  await expect(home.plan('EXPORT1@EME')).toContainText('39.04 kWh direct solar')
+  await expect(home.plan('EXPORT1@EME')).toContainText('39.72 kWh direct solar')
 })
 test('Discount · test payment and reward assumptions without changing listed prices', async ({
   home,
@@ -114,7 +114,7 @@ test('Discount · test payment and reward assumptions without changing listed pr
 }) => {
   await home.visit(true, true)
   const discount = home.plan('DISCOUNT1@EME')
-  await expect(discount).toContainText('$187.48')
+  await expect(discount).toContainText('$58.24')
   await home.button('Discounts').click()
   await page.getByLabel('Pay on time').uncheck()
   await home.button('Apply changes').click()

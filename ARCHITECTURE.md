@@ -36,7 +36,9 @@ The [reviewed national sample](audit/national/editions.md#regional-measures) sup
 mise exec -- node --test --test-name-pattern='Zero export' test/integration/home/australia.test.ts
 ```
 
-The [case](test/helpers/australian-gaps.ts) sets `BASE` as the current plan for a solar-only home at 5000. With direct exports, `EXPORT` saves $637.82 a year. At a zero export limit it costs $40.15 more. The credit disappears and the extra 11¢ daily supply charge remains. Declining sales from a battery would still allow direct solar exports.
+A regional site can bind a specific `solarCity` to its monthly yields. The worker checks its clock and uses [local hourly shares](design/README.md#hourly-solar-guide) packaged with the static build. No postcode lookup leaves the device. Sampled terms may mark a confirmed uniform direct credit with `directAllDay`. Otherwise extra daylight outside the sampled times can leave exports unpriced. A full schedule continues to specify its own terms.
+
+The [case](test/helpers/australian-gaps.ts) sets `BASE` as the current plan for a solar-only home at 5000. With direct exports, `EXPORT` saves $586.09 a year. At a zero export limit it costs $40.15 more. The credit disappears and the extra 11¢ daily supply charge remains. Declining sales from a battery would still allow direct solar exports.
 
 Follow the same input through these functions. The [test harness](test/integration/home/australia.test.ts) substitutes a map of [example files](test/fixtures/australia.ts) for the static host.
 

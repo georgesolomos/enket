@@ -70,6 +70,7 @@ const recurring = z
     imports: imports.nullable(),
     importHold: z.enum(['adjusted-imports', 'import-terms', 'subscription']).nullable(),
     directAUDPerKWh: price.nullable(),
+    directAllDay: z.literal(true).optional(),
     creditDates: z
       .strictObject({ from: z.iso.date(), through: z.iso.date() })
       .refine((d) => d.from <= d.through)
@@ -97,6 +98,7 @@ const recurring = z
       r.clock === r.schedule.clock &&
       r.imports === null &&
       r.importHold === null &&
+      !r.directAllDay &&
       r.directAUDPerKWh === null &&
       r.sale === null
     )

@@ -82,7 +82,8 @@ function imports(r: NonNullable<Recurring['imports']>, m: Means, s: Settings) {
  * the production example, not an interval dispatch or a sale guarantee.
  * Keep listed buy rates on their original GST basis. */
 export function recurringTimeline(r: Recurring, costs: Costs, s: Settings, date: string): Period[] {
-  if (r.schedule) return scheduleTimeline(costs, s, r.creditDates, r.schedule)
+  if (r.schedule || (s.solarCity && !r.directAllDay))
+    return scheduleTimeline(costs, s, r.creditDates, pricesFor(r))
   if (
     costs.winter.samples
       .concat(costs.summer.samples)
@@ -99,14 +100,16 @@ export function recurringTimeline(r: Recurring, costs: Costs, s: Settings, date:
     const { result: m, holds } = costs[period]
     const bands = r.imports ? imports(r.imports, m, s) : []
     if (s.solar) {
+      const lit = costs[period].samples.flatMap((x) => x.activity.rows.filter((row) => row.pv))
       const daylight = {
-        from: period === 'summer' ? '08:00' : '09:00',
-        until: period === 'summer' ? '16:00' : '15:00',
+        from: lit.length ? wall(Math.min(...lit.map((row) => row.from))) : '08:00',
+        until: lit.length ? wall(Math.max(...lit.map((row) => row.until))) : '16:00',
         basis: 'routine' as const,
       }
       if (s.battery)
         bands.push({
           ...daylight,
+          until: daylight.until > '16:00' ? '16:00' : daylight.until,
           track: 'charge',
           action: 'solar-for-house',
           kWh: m.solarChargeKWh,

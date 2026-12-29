@@ -10,6 +10,7 @@ test('Break-even · keyboard and pointer reach both sides of the full tied range
   await home.choose('First plan', 'Day A')
   await home.choose('Second plan', 'Day B')
   await home.button('Compare pair').click()
+  await expect(page.locator('#comparison')).toBeFocused()
   const chart = page.locator('.chart')
   await expect(chart.getByText('Tie at 1–2 kWh').first()).toContainText('Day A leads below')
   const slider = page.getByRole('slider', { name: 'summer offer per day (kWh)' })

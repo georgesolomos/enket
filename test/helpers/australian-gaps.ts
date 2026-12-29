@@ -31,7 +31,7 @@ test('Zero export reverses the annual choice', '-40.15', async (visit) => {
   const alternative = offer(original, 'EXPORT').facts.key
   const allowed = await loaded(visit, { ...q, current, storedSales: 'decline' })
   assert.equal(allowed.reference?.status, 'indicative')
-  assert.equal(allowed.reference.savingsAUD[alternative], '637.82')
+  assert.equal(allowed.reference.savingsAUD[alternative], '586.0905824')
   const home = { ...q.home, exportLimitKW: 0 }
   const limited = await visit({ ...q, home, current })
   if ('failed' in limited) return rejected
@@ -128,7 +128,7 @@ test('Disputed enrolment permits inspection only', 'inspect only', async (visit)
   const key = row.facts.key
   const pin = await loaded(visit, { ...q, current: key })
   assert.deepEqual(pin.reference, { key, status: 'held', reasons: ['adjusted-imports'] })
-  assert.equal(season(pin, 'DISPUTED').creditAUD, '1.168')
+  assert.equal(season(pin, 'DISPUTED').creditAUD, '1.481282365385')
   return c.recommendations.suggestedKeys.includes(key) ? 'suggested' : 'inspect only'
 })
 for (const noVppOnly of [true, false])

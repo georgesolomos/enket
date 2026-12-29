@@ -1,3 +1,4 @@
+import { sunlight } from './sunlight.ts'
 import { displayAUD, priceUnits, scale } from '../billing/money.ts'
 import type { Settings } from './request.ts'
 
@@ -24,69 +25,82 @@ export const input = (v: bigint) => (v * 400n) / 361n
 export const capacity = (s: Settings) =>
   ((energy(s.usableKWh) - (BigInt(Math.round(s.reserveKWh * 1000)) * kWh) / 1000n) * 20n) / 19n
 
+// A supplied daily estimate without local observations uses the illustrative
+// shoulder bands. A mapped site keeps its local shape even with a yield edit.
+function exampleShare(hour: number, winter: boolean) {
+  if (hour >= 11 && hour < 15) return winter ? 2000 : 1500
+  if (hour >= (winter ? 9 : 8) && hour < (winter ? 15 : 16)) return 1000
+  return 0
+}
+function demand(hour: number, midday: bigint, evening: bigint) {
+  if (hour >= 11 && hour < 15) return midday
+  if (hour >= 16 && hour < 20) return evening / 4n
+  return 0n
+}
 function solar(s: Settings, month: number, yieldPerKW: number, heatingKW?: number) {
   const winter = month >= 3 && month <= 8
   const production = (energy(s.solarKW) * energy(yieldPerKW)) / kWh
-  const load = energy(heatingKW ?? (winter ? s.heatingKW : 1))
+  const midday = energy(heatingKW ?? (winter ? s.heatingKW : 1))
+  const evening = energy(s.eveningKWh)
   const inverter = energy(s.inverterKW)
+  const connection = energy(s.importLimitKW)
   const limit = energy(s.exportLimitKW)
-  const pv = min(inverter, (production * (winter ? 20n : 15n)) / 100n)
-  // No modelled load on either shoulder. Winter generation ends at 15:00.
-  const morning = min(inverter, production / 10n)
-  const afternoon = winter ? 0n : morning
-  const extra = positive(pv - load)
-  const shoulders = 2n * (morning + afternoon)
-  const surplus = extra * 4n + shoulders
-  const exportable = min(limit, extra) * 4n + 2n * (min(limit, morning) + min(limit, afternoon))
-  const clipped = production - 4n * pv - shoulders
+  const shares = s.solarCity ? sunlight[s.solarCity].hours[month] : undefined
+  const hours = Array.from({ length: 24 }, (_, hour) => {
+    const share = shares?.[hour] ?? exampleShare(hour, winter)
+    const pv = min(inverter, (production * BigInt(share)) / 10000n)
+    const load = demand(hour, midday, evening)
+    const imports = positive(load - pv)
+    const surplus = positive(pv - load)
+    const direct = min(limit, surplus)
+    const room = surplus ? 0n : min(inverter - pv, positive(connection - imports))
+    const deliverable = min(inverter - pv, imports)
+    const saleRoom = min(limit - direct, inverter - pv - deliverable)
+    return { pv, load, imports, surplus, direct, room, deliverable, saleRoom }
+  })
+  const sum = (from: number, until: number, field: keyof (typeof hours)[number]) =>
+    hours.slice(from, until).reduce((v, h) => v + h[field], 0n)
   return {
-    pv,
-    morning,
-    afternoon,
-    load,
-    surplus,
-    exportable,
-    clipped,
+    hours,
     production,
-    imports: positive(load - pv),
+    clipped: production - sum(0, 24, 'pv'),
+    surplus: sum(0, 16, 'surplus'),
+    exportable: sum(0, 16, 'direct'),
+    late: sum(16, 24, 'direct'),
+    peakTarget: sum(16, 20, 'deliverable'),
+    midday: sum(11, 15, 'imports'),
+    salePower: sum(18, 21, 'saleRoom'),
+    connection,
+    evening,
+    inverter,
   }
 }
 
-/** One local repeating day (January = 0). Reserve home use first, charging
- * from otherwise curtailed energy before displacing a direct export. */
+/** Plan a refill before 16:00. Later solar serves contemporaneous demand
+ * and exports directly. Never draw on that surplus to meet an earlier load. */
 export function balance(s: Settings, month: number, heatingKW?: number) {
   const yieldPerKW = s.solarYield?.[month]
   if (yieldPerKW === undefined) return null
   const sun = solar(s, month, yieldPerKW, heatingKW)
-  const { surplus, pv, imports, load } = sun
-  const inverter = energy(s.inverterKW)
-  const connection = energy(s.importLimitKW)
-  const limit = energy(s.exportLimitKW)
-  const evening = energy(s.eveningKWh)
+  const { surplus, peakTarget, inverter, connection, evening } = sun
   const night = 4n * kWh
-  const peakTarget = min(evening, 4n * inverter)
   const target = min(capacity(s), input(peakTarget + min(night, 4n * inverter)))
   const solarCharge = min(surplus, target)
   const spare = surplus - solarCharge
   const direct = min(sun.exportable, spare)
-  // Two hours of the 18–21 sale share the inverter with the evening load.
-  const salePower = min(limit, positive(inverter - evening / 4n)) * 2n + min(limit, inverter)
-  const available = min(salePower, output(min(spare, capacity(s) - solarCharge)))
-  const room = pv > load ? 0n : min(inverter - pv, positive(connection - imports))
+  const available = min(sun.salePower, output(min(spare, capacity(s) - solarCharge)))
   return {
     sun,
     evening,
     night,
     peakTarget,
     solarCharge,
-    direct,
+    direct: direct + sun.late,
     curtailed: spare - direct,
     available,
-    room,
     needed: s.gridCharging === 'decline' ? 0n : target - solarCharge,
     connection,
-    midday: imports * 4n,
-    nightRoom: min(inverter, connection) * 2n,
+    midday: sun.midday,
   }
 }
 export type Day = NonNullable<ReturnType<typeof balance>>

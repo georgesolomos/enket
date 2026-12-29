@@ -39,18 +39,20 @@ function ranked(rows: Flow[]) {
     .sort((a, b) => order(price(a), price(b)))
 }
 function worthwhile(a: Activity, cost: bigint, charged: bigint) {
-  // Uniform evening discharge replaces the time-weighted price. Decline
+  // Discharge displaces purchases only where solar leaves residual demand. Decline
   // optional paid arbitrage when a tier makes marginal value uncertain.
   if (
-    a.evening.some(
-      (x) =>
-        x.buy.price === null ||
-        (x.buy.source?.allowance !== undefined && x.buy.source.allowance !== 'uncapped'),
-    )
+    a.evening
+      .filter((x) => x.deliverable)
+      .some(
+        (x) =>
+          x.buy.price === null ||
+          (x.buy.source?.allowance !== undefined && x.buy.source.allowance !== 'uncapped'),
+      )
   )
     return 0n
-  const avoided = a.evening.reduce((n, x) => n + price(x) * BigInt(x.until - x.from), 0n)
-  if (avoided * 361n <= cost * 400n * 240n) return 0n
+  const avoided = a.evening.reduce((n, x) => n + price(x) * x.deliverable, 0n)
+  if (avoided * 361n <= cost * 400n * a.day.peakTarget) return 0n
   return positive(input(a.day.peakTarget) - charged)
 }
 function refill(a: Activity, s: Settings, pools: Pools) {
@@ -134,7 +136,7 @@ function purchases(a: Activity, s: Settings, r: Conditions, items: Priced[]) {
 function solarSources(a: Activity) {
   // Prefer otherwise curtailed solar, then displace the cheapest known
   // direct exports. Unknown credits remain a hold wherever exports remain.
-  const sources = a.rows.filter((x) => x.direct || x.curtailed)
+  const sources = a.rows.filter((x) => x.from < 960 && (x.direct || x.curtailed))
   const priced = sources.toSorted((a, b) => {
     const cost = (x: Flow) => rate(x.sell.price ?? '9999999999999')
     return order(cost(a), cost(b))

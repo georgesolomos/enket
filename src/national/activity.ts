@@ -1,12 +1,13 @@
-import { balance, energy, input, min, positive, capacity, output, type Day } from './day.ts'
+import { balance, input, min, capacity, output, type Day } from './day.ts'
 import type { Interval, Schedule } from './schedule.ts'
 import { resolveDays } from './schedule.ts'
 import type { Settings } from './request.ts'
 
 // Local activity boundaries are fixed before inspecting prices. Both sides of
 // each midnight remain on their own calendar date, even on a transition.
-const boundaries = [240, 360, 480, 540, 660, 720, 900, 960, 1200]
-function split(period: Interval) {
+const hourly = Array.from({ length: 20 }, (_, i) => (i + 4) * 60)
+const bands = [240, 360, 480, 540, 660, 720, 900, 960, 1200]
+function split(period: Interval, boundaries: number[]) {
   const points = [
     period.from,
     ...boundaries.filter((t) => period.from < t && t < period.until),
@@ -19,57 +20,45 @@ function split(period: Interval) {
     instant: period.instant + points[i]! - period.from,
   }))
 }
-function power(d: Day, minute: number, winter: boolean) {
-  if (minute < 240) return { load: 0n, pv: 0n }
-  if (minute >= 960 && minute < 1200) return { load: d.evening / 4n, pv: 0n }
-  if (minute >= 660 && minute < 900) return { load: d.sun.load, pv: d.sun.pv }
-  if (minute >= (winter ? 540 : 480) && minute < 660) return { load: 0n, pv: d.sun.morning }
-  return { load: 0n, pv: minute >= 900 && minute < 960 ? d.sun.afternoon : 0n }
-}
-function flows(d: Day, s: Settings, month: number, intervals: Interval[]) {
+function flows(d: Day, s: Settings, intervals: Interval[]) {
   const nightMinutes = intervals.reduce(
     (n, x) => n + Math.max(0, Math.min(x.until, 240) - x.from),
     0,
   )
-  return intervals.flatMap(split).map((x) => {
-    const minutes = BigInt(x.until - x.from)
-    const hours = (kw: bigint) => (kw * minutes) / 60n
-    const block = power(d, x.from, month >= 3 && month <= 8)
-    const load = x.from < 240 ? (d.night * minutes) / BigInt(nightMinutes) : hours(block.load)
-    const pv = hours(block.pv)
-    const house = positive(load - pv)
-    const spare = positive(pv - load)
-    const inverter = hours(energy(s.inverterKW))
-    const connection = hours(d.connection)
-    const limit = hours(energy(s.exportLimitKW))
-    const direct = min(spare, limit)
-    const room = spare ? 0n : min(inverter - pv, positive(connection - house))
-    return {
-      ...x,
-      load,
-      pv,
-      house,
-      direct,
-      curtailed: spare - direct,
-      connection,
-      room,
-      deliverable: min(inverter, house),
-      saleRoom: min(limit, positive(inverter - load)),
-      solar: 0n,
-      charge: 0n,
-      served: 0n,
-      sold: 0n,
-      free: 0n,
-      excess: 0n,
-    }
-  })
+  return intervals
+    .flatMap((x) => split(x, s.solarCity ? hourly : bands))
+    .map((x) => {
+      const minutes = BigInt(x.until - x.from)
+      const hours = (kw: bigint) => (kw * minutes) / 60n
+      const block = d.sun.hours[Math.floor(x.from / 60)]!
+      const overnight = x.from < 240
+      const load = overnight ? (d.night * minutes) / BigInt(nightMinutes) : hours(block.load)
+      return {
+        ...x,
+        load,
+        pv: hours(block.pv),
+        house: overnight ? load : hours(block.imports),
+        direct: hours(block.direct),
+        curtailed: hours(block.surplus - block.direct),
+        connection: hours(d.connection),
+        room: overnight ? 0n : hours(block.room),
+        deliverable: overnight ? min(hours(d.sun.inverter), load) : hours(block.deliverable),
+        saleRoom: hours(block.saleRoom),
+        solar: 0n,
+        charge: 0n,
+        served: 0n,
+        sold: 0n,
+        free: 0n,
+        excess: 0n,
+      }
+    })
 }
 export type Flow = ReturnType<typeof flows>[number]
 function activity(s: Settings, date: string, intervals: Interval[]) {
   const month = Number(date.slice(5, 7)) - 1
   const day = balance(s, month)
   if (!day) return null
-  const rows = flows(day, s, month, intervals)
+  const rows = flows(day, s, intervals)
   const night = rows.filter((x) => x.from < 240)
   const evening = rows.filter((x) => x.from >= 960 && x.from < 1200)
   return {
@@ -114,8 +103,13 @@ function deliver(rows: Flow[], available: bigint) {
   const total = rows.reduce((n, x) => n + x.deliverable, 0n)
   if (!total) return available
   const used = min(total, available)
+  let demand = 0n,
+    delivered = 0n
   for (const row of rows) {
-    row.served = (used * row.deliverable) / total
+    demand += row.deliverable
+    const cumulative = (used * demand) / total
+    row.served = cumulative - delivered
+    delivered = cumulative
     row.house -= row.served
   }
   return available - used

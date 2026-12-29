@@ -8,9 +8,9 @@ Use the [national site](../site/README.md) and [independent checks](../TESTING.m
 
 | Household | Synthetic national decision |
 | --- | --- |
-| Both | EXPORT leads the year. REWARD costs $124.27 less in winter. Star both and pin MANAGED. Control needs confirmation and savings are unavailable. Maximise raises the REWARD summer sale from 7.68 to 15.36 kWh. Set and forget removes it. |
+| Both | EXPORT leads the year. REWARD costs $101.15 less in winter. Star both and pin MANAGED. Control needs confirmation and savings are unavailable. Maximise raises the REWARD summer sale from 10.81 to 21.63 kWh. Set and forget removes it. |
 | Battery only | FREE leaves 5.2 kWh for charging after 18.8 kWh of house use at 11–15. Decline charging and keep the household allocation. |
-| Solar only | EXPORT saves $637.82 against BASE. At zero export it costs $40.15 more. Direct sales remain inspectable without storage controls. |
+| Solar only | EXPORT saves $586.09 against BASE. At zero export it costs $40.15 more. Direct sales remain inspectable without storage controls. |
 | Neither | FREE covers 4 kWh in summer and 18.8 in winter. Inspect the $1 supply and 40¢ peak rate before GST. Only purchases appear. |
 
 [Worker parity](australia.mjs) exercises the full replies separately from these interactions.

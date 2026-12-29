@@ -18,6 +18,7 @@ type Tariff = Pick<
   | 'sale'
   | 'creditDates'
   | 'directAUDPerKWh'
+  | 'directAllDay'
   | 'supplyAUD'
   | 'controlledLoad'
   | 'expiresAt'
