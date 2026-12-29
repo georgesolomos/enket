@@ -62,7 +62,7 @@ function setup(t: TestContext) {
     t.mock.timers.setTime(Date.parse(after.generatedAt))
     return active
   }
-  return { root, site, run, start, build, review, decide }
+  return { root, site, input, auth, run, start, build, review, decide }
 }
 
 describe('National operator', () => {
@@ -97,6 +97,77 @@ describe('National operator', () => {
     assert.doesNotMatch(failed.stderr, /confidential|sensitive/)
     assert.match(readFileSync(join(cwd, '.enket/national/diagnostic.json'), 'utf8'), /confidential/)
   })
+  it('holds malformed and oversized builds without changing the active comparison or authority', async (t) => {
+    const { run, start, input, site, auth, build } = setup(t)
+    const active = await start()
+    const pointer = join(site, 'latest.json')
+    const authority = () =>
+      ['reviewed.json', 'decision.json', 'decision.sig'].map((name) =>
+        readFileSync(join(auth, name)),
+      )
+    const original = readFileSync(pointer)
+    const approvals = authority()
+
+    const bytes = Buffer.from(JSON.stringify(after))
+    const offset = bytes.indexOf('Invented')
+    assert.ok(offset > 0)
+    bytes[offset] = 0xff
+    writeFileSync(join(input, 'bad.json'), bytes)
+    await assert.rejects(run('build', 'bad'), /encoded data/)
+    const oversized = { ...after, attribution: Array<string>(5000).fill('電'.repeat(300)) }
+    await assert.rejects(build('large', oversized), /Static file too large/)
+    assert.deepEqual(readFileSync(pointer), original)
+    assert.deepEqual(authority(), approvals)
+    assert.deepEqual(await run('verify'), active)
+  })
+
+  it('accepts a private selection larger than the static limit when its outputs fit', async (t) => {
+    const { run, input } = setup(t)
+    const raw = JSON.stringify(after).padEnd(4 * 1024 * 1024 + 1)
+    writeFileSync(join(input, 'padded.json'), raw)
+    assert.equal(await run('build', 'padded'), second)
+    assert.partialDeepStrictEqual(await run('validate', second), {
+      snapshot: second,
+      failed: false,
+      deadline: '2027-01-11T00:00:00.000Z',
+    })
+  })
+
+  it('verifies only pointers the worker can read, with strictly decoded review pins', async (t) => {
+    const { run, start, site, auth } = setup(t)
+    const active = await start()
+    const path = join(site, 'latest.json')
+    const pointer = JSON.stringify(active).padEnd(4096)
+    writeFileSync(path, pointer + ' ')
+    await assert.rejects(run('verify'), /Static file too large/)
+    writeFileSync(path, pointer)
+    assert.deepEqual(await run('verify'), active)
+    writeFileSync(join(auth, 'reviewed.json'), Buffer.from([0xff]))
+    await assert.rejects(run('verify'), /encoded data/)
+  })
+
+  it('refuses a stale predecessor even with fresh rollback approval and no withdrawals', async (t) => {
+    const { run, build, review, decide } = setup(t)
+    const initial = structuredClone(before)
+    initial.reviewAfter = after.reviewAfter
+    const network = initial.networks[0]!
+    network.projection.rows[0]!.observedAt = '2026-12-28T00:00:00Z'
+    network.termsSha256 = hash(canonical(network.projection))
+    const prior = await build('prior', initial)
+    const next = await build('next', { ...before, generatedAt: '2027-01-03T00:00:00Z' })
+    review(prior, next)
+    await decide(prior)
+    await run('publish', prior)
+    t.mock.timers.setTime(Date.parse('2027-01-03T00:00:00Z'))
+    await decide(next)
+    const active = await run('publish', next)
+
+    t.mock.timers.setTime(Date.parse('2027-01-04T00:00:00Z'))
+    await decide(prior, 'rollback')
+    await assert.rejects(run('rollback', prior), /collection and evidence deadlines/)
+    assert.deepEqual(await run('verify'), active)
+  })
+
   it('compares with the active pointer, checks independent pins and requires a fresh signed rollback', async (t) => {
     const { run, start, site, root, review, decide, build } = setup(t)
     const active = await start()
@@ -110,13 +181,14 @@ describe('National operator', () => {
     review(first)
     await assert.rejects(run('publish', second), /Unreviewed national/)
     review(first, second)
-    await run('publish', second)
+    const reset = await run('publish', second)
     assert.deepEqual(readdirSync(site).sort(), ['latest.json', 'objects'])
     await assert.rejects(run('rollback', first), /Wrong release/)
     await decide(first, 'rollback', active)
     await assert.rejects(run('rollback', first), /changed since approval/)
     await decide(first, 'rollback')
     await assert.rejects(run('rollback', first), /Lost removal/)
+    assert.deepEqual(await run('verify'), reset)
     const generatedAt = '2027-01-04T01:00:00Z'
     t.mock.timers.setTime(Date.parse(generatedAt))
     const third = await build('revision', {

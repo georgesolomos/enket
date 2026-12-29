@@ -82,3 +82,85 @@ describe('National edition changes', () => {
     assert.throws(() => editionChanges(reset, stale), /Regressed/)
   })
 })
+
+describe('Limits on each static object', () => {
+  const limit = 4 * 1024 * 1024
+
+  // Each appended label uses three JSON bytes for the comma and quotes.
+  function pad(items: string[], extra: number) {
+    const label = '電'.repeat(49)
+    const bytes = Buffer.byteLength(label) + 3
+    while (extra > 150 + 3) {
+      items.push(label)
+      extra -= bytes
+    }
+    items.push('x'.repeat(extra - 3))
+  }
+
+  for (const part of ['snapshot', 'network'] as const) {
+    it(
+      'reopens exactly 4 MiB of multibyte ' + part + ' text and rejects one more byte',
+      async (t) => {
+        const root = createTempDirectory(t)
+        const input = structuredClone(after)
+        const network = input.networks[0]!
+        const items = part === 'snapshot' ? input.attribution : network.projection.rows[0]!.checks
+        function stage(dir: string) {
+          network.termsSha256 = hash(canonical(network.projection))
+          return stageEdition(dir, input)
+        }
+        async function build(dir: string) {
+          const id = await stage(dir)
+          const edition = await openEdition(dir, id)
+          const file = edition.manifest.files[0]!.sha256
+          return { snapshot: read(dir, id), network: read(dir, file) }
+        }
+        const original = await build(root)
+        pad(items, limit - original[part].length)
+        assert.ok(Buffer.byteLength(JSON.stringify(input)) > limit)
+        const exact = await build(root)
+        assert.equal(exact[part].length, limit)
+        assert.deepEqual(await build(createTempDirectory(t)), exact)
+
+        items[0] += '!'
+        await assert.rejects(stage(root), /Static file too large/)
+      },
+    )
+  }
+})
+
+for (const kind of ['row', 'notice'] as const) {
+  it(
+    'rejects a second network withdrawing the first network’s ' + kind + ' at build time',
+    async (t) => {
+      const input = structuredClone(after)
+      const { projection } = input.networks[0]!
+      const distributor = 'Neighbour'
+      const source = kind === 'row' ? projection.rows[0]! : projection.notices[0]!
+      const notices = [{ key: source.key, postcode: source.postcode, reason: 'withdrawn' as const }]
+      const neighbour = { distributor, sites: projection.sites, rows: [], notices }
+      input.locations[0]!.networks.push(distributor)
+      input.networks.push({ projection: neighbour, termsSha256: hash(canonical(neighbour)) })
+      await assert.rejects(
+        stageEdition(createTempDirectory(t), input),
+        /Ambiguous regional history/,
+      )
+    },
+  )
+}
+
+it('rejects malformed network text even with matching file and snapshot digests', async (t) => {
+  const root = createTempDirectory(t)
+  const id = await stageEdition(root, after)
+  const content = JSON.parse(read(root, id).toString())
+  const file = content.manifest.files[0]
+  const bytes = read(root, file.sha256)
+  const i = bytes.indexOf('Timed')
+  assert.ok(i > 0)
+  bytes[i] = 0xff
+  file.sha256 = put(root, bytes)
+  await assert.rejects(
+    openEdition(root, put(root, Buffer.from(canonical(content)))),
+    /encoded data/,
+  )
+})

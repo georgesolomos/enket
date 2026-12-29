@@ -5,12 +5,12 @@ import { ageLimit } from '../freshness.ts'
 import { digest } from '../national/terms.ts'
 import { editionChanges, preserveNotices, openEdition, stageEdition } from './edition.ts'
 import { publisher } from './release.ts'
-import { atomic, canonical, put } from './store.ts'
+import { atomic, canonical, decodeText, put } from './store.ts'
 
 type Edition = Awaited<ReturnType<typeof openEdition>>
-const json = (path: string): unknown => JSON.parse(readFileSync(path, 'utf8'))
+const json = (path: string): unknown => JSON.parse(decodeText(readFileSync(path)))
 
-/** First mandatory recheck for a new activation. An existing offline copy
+/** First mandatory UTC recheck for activation or rollback. An existing offline copy
  * still applies each row's own review and offer periods separately. */
 export function recheck(edition: Edition) {
   let deadline = Math.min(

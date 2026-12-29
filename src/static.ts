@@ -42,8 +42,9 @@ type Edition = z.infer<typeof pointer>
 const latest = '/v1/latest.json'
 const object = (id: string) => '/v1/objects/' + id
 
+export const pointerLimit = 4096
 export const objectLimit = 4 * 1024 * 1024
-const limitFor = (path: string) => (path === latest ? 4096 : objectLimit)
+const limitFor = (path: string) => (path === latest ? pointerLimit : objectLimit)
 
 async function readStatic(path: string, signal: AbortSignal) {
   const response = await fetch(path, {

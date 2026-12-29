@@ -4,7 +4,7 @@ import { buildRegionalRelease } from '../national/build.ts'
 import { manifest, projection, verifiedRegion, type Projection } from '../national/regions.ts'
 import { snapshot } from '../national/snapshot.ts'
 import { digest, instant } from '../national/terms.ts'
-import { canonical, put, read } from './store.ts'
+import { canonical, decodeText, put, read } from './store.ts'
 
 const inputs = z.strictObject({
   generatedAt: instant,
@@ -15,9 +15,7 @@ const inputs = z.strictObject({
 })
 
 function readObject(root: string, id: string) {
-  const bytes = read(root, id)
-  if (bytes.length > objectLimit) throw Error('Static file too large')
-  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)
+  return decodeText(read(root, id, objectLimit))
 }
 /** Recheck every object, including the independent projection digest and exact scope keys. */
 export async function openEdition(root: string, id: string) {
@@ -35,19 +33,21 @@ export async function openEdition(root: string, id: string) {
 }
 type Edition = Awaited<ReturnType<typeof openEdition>>
 
-/** Stage a complete reviewed selection privately. Rebuilding never restamps the evidence. */
+/** Return a private review target only after reopening every bounded object and checking history keys. */
 export async function stageEdition(root: string, value: unknown) {
   const { attribution, ...data } = inputs.parse(value)
   const { manifest, files } = await buildRegionalRelease(data)
-  for (const raw of Object.values(files)) put(root, Buffer.from(raw))
   const content = snapshot.parse({ schema: 'static-1', coverage: 'partial', attribution, manifest })
-  return put(root, Buffer.from(canonical(content)))
+  for (const raw of Object.values(files)) put(root, Buffer.from(raw), objectLimit)
+  const id = put(root, Buffer.from(canonical(content)), objectLimit)
+  await openEdition(root, id)
+  return id
 }
 
 function history(p: Projection) {
   return p.notices.map((n) => ({ ...n, distributor: p.distributor }))
 }
-/** A signed rollback may reverse a replacement, but cannot restore a confirmed withdrawal. */
+/** Throw on lost or altered notices. Only a signed rollback may undo a replacement. */
 export function preserveNotices(previous: Edition, next: Edition, action: 'publish' | 'rollback') {
   const notices = new Map(next.networks.flatMap(history).map((n) => [n.key, n]))
   for (const n of previous.networks.flatMap(history)) {

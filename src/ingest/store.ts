@@ -1,9 +1,13 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { hostname } from 'node:os'
 import {
+  closeSync,
   existsSync,
+  fstatSync,
   mkdirSync,
+  openSync,
   readFileSync,
+  readSync,
   readdirSync,
   renameSync,
   rmdirSync,
@@ -33,26 +37,58 @@ export function atomic(path: string, value: unknown) {
   replace(path, JSON.stringify(value, null, 2) + '\n')
 }
 
+const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
+
+/** Reject malformed UTF-8 before JSON parsing. Keep any BOM visible to the parser. */
+export function decodeText(bytes: Buffer) {
+  return decoder.decode(bytes)
+}
+
+/** Read a static file within its byte budget, even if replaced or extended during the read. */
+export function readBounded(path: string, maxBytes: number) {
+  const fd = openSync(path, 'r')
+  try {
+    const { size } = fstatSync(fd)
+    if (size > maxBytes) throw Error('Static file too large')
+    // One extra byte detects growth without an unbounded read after the size check.
+    const bytes = Buffer.alloc(size + 1)
+    let offset = 0
+    while (offset <= size) {
+      const count = readSync(fd, bytes, offset, bytes.length - offset, null)
+      if (!count) break
+      offset += count
+    }
+    if (offset !== size) throw Error('Static file changed during read')
+    return bytes.subarray(0, size)
+  } finally {
+    closeSync(fd)
+  }
+}
+
 /**
  * Store the original bytes under their digest. Verify an existing object before reusing it
- * so a damaged archive cannot silently pass as a cache hit.
+ * so a damaged archive cannot silently pass as a cache hit. Apply any static
+ * byte limit to both new objects and existing copies.
  */
-export function put(root: string, raw: Buffer) {
+export function put(root: string, raw: Buffer, maxBytes?: number) {
+  if (maxBytes !== undefined && raw.length > maxBytes) throw Error('Static file too large')
   const digest = hash(raw)
   const path = join(root, 'objects', digest)
   if (!existsSync(path)) replace(path, raw)
-  else read(root, digest)
+  else read(root, digest, maxBytes)
   return digest
 }
 
 /**
  * Return archived bytes only after verifying the requested digest. Reject invalid
- * references before using them as filenames.
+ * references before using them as filenames. Supply the reader's byte limit
+ * for static objects. Private archival inputs have no static delivery limit.
  */
-export function read(root: string, digest: string) {
+export function read(root: string, digest: string, maxBytes?: number) {
   if (typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest))
     throw Error('Invalid object reference')
-  const raw = readFileSync(join(root, 'objects', digest))
+  const path = join(root, 'objects', digest)
+  const raw = maxBytes === undefined ? readFileSync(path) : readBounded(path, maxBytes)
   if (hash(raw) !== digest) throw Error('Corrupt object ' + digest)
   return raw
 }

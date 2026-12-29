@@ -2,8 +2,8 @@ import { createPublicKey, verify } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { pointer } from '../static.ts'
-import { atomic, canonical, exclusive, hash, put, read } from './store.ts'
+import { objectLimit, pointer, pointerLimit } from '../static.ts'
+import { atomic, canonical, decodeText, exclusive, hash, put, read, readBounded } from './store.ts'
 const instant = z.iso.datetime({ offset: true })
 const digest = z.string().regex(/^[0-9a-f]{64}$/)
 
@@ -39,9 +39,9 @@ function signedDecision(authority: string) {
   const signature = readFileSync(join(authority, 'decision.sig'))
   if (key.asymmetricKeyType !== 'ed25519' || !verify(null, bytes, key, signature))
     throw Error('Invalid release signature')
-  const approved = decision.parse(JSON.parse(bytes.toString()))
-  if (bytes.toString() !== JSON.stringify(approved, null, 2) + '\n')
-    throw Error('Ambiguous decision encoding')
+  const raw = decodeText(bytes)
+  const approved = decision.parse(JSON.parse(raw))
+  if (raw !== JSON.stringify(approved, null, 2) + '\n') throw Error('Ambiguous decision encoding')
   return { approved, signature: signature.toString('base64') }
 }
 
@@ -72,7 +72,7 @@ function checkTime({ approvedAt, until }: Decision, { manifest }: Candidate) {
 function latest(site: string) {
   const file = join(site, 'latest.json')
   if (!existsSync(file)) return null
-  return pointer.parse(JSON.parse(readFileSync(file, 'utf8')))
+  return pointer.parse(JSON.parse(decodeText(readBounded(file, pointerLimit))))
 }
 
 function nextPointer(site: string, approved: Decision) {
@@ -134,7 +134,7 @@ export function publisher<T extends Candidate>({
       checkRights(authority, approved.rights, outputs)
       await checkTransition?.(site, next.previous, candidate, action)
       if (action === 'publish') {
-        for (const digest of outputs) put(site, read(root, digest))
+        for (const digest of outputs) put(site, read(root, digest, objectLimit), objectLimit)
         await validateCandidate(site, id)
       }
       // Keep the signed intent privately even if the pointer rename subsequently fails.

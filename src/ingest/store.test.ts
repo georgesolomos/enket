@@ -12,7 +12,7 @@ import {
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { createTempDirectory } from '../../test/helpers/temp-directory.ts'
-import { atomic, exclusive, put, read, recoverWriter, retention } from './store.ts'
+import { atomic, decodeText, exclusive, put, read, recoverWriter, retention } from './store.ts'
 
 describe('interrupted local writers', () => {
   it('refuses a live or unidentified writer', async (t) => {
@@ -83,4 +83,22 @@ it('retains all evidence and only cleans week-old staging on request', async (t)
   assert.deepEqual(read(root, id), evidence)
   assert.ok(existsSync(unrelated) && existsSync(recent))
   assert.equal((await retention(root)).abandoned, 0)
+})
+
+it('bounds requested bytes before hashing, including when reusing an existing object', (t) => {
+  const root = createTempDirectory(t)
+  const raw = Buffer.from('é')
+  const id = put(root, raw)
+  assert.deepEqual(read(root, id, 2), raw)
+  assert.throws(() => read(root, id, 1), /Static file too large/)
+  writeFileSync(join(root, 'objects', id), 'bad')
+  assert.throws(() => read(root, id, 2), /Static file too large/)
+  assert.throws(() => put(root, raw, 2), /Static file too large/)
+  assert.throws(() => read(root, id), /Corrupt object/)
+})
+
+it('preserves valid replacement characters and rejects malformed UTF-8 without swallowing a BOM', () => {
+  assert.equal(decodeText(Buffer.from('\uFFFD')), '\uFFFD')
+  assert.throws(() => decodeText(Buffer.from([0xc3])), /encoded data/)
+  assert.equal(decodeText(Buffer.from('\uFEFF{}')), '\uFEFF{}')
 })
