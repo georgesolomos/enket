@@ -8,11 +8,13 @@ At 6725 require confirmation of the exact Broome town condition. Coverage gaps i
 
 [Regional measures](audit/p11c.md#regional-measures) · 13 of 2,221 feed postcodes plus three supplementary localities. 10,845 of 11,674 feed listings were in date. The private exercise reviewed 104 of those plus five manual tariffs. 107 of 109 support an example. Only ten have both seasonal net amounts and four have yearly estimates, all in Adelaide. No public reuse approval.
 
+**[Pre-website review at `a215f07`](audit/pre-p12.md)** · Findings only. Zero export reversed the SolarMax versus ZEROHERO pair in the prototype. The shared request still lacks that limit. All 16 supported routes outside Adelaide returned active examples with no recurring display list. Check [switching access](audit/pre-p12.md#3-separate-switching-from-inspecting) before relying on suggestions. The [verified $3.79 pair](audit/pre-p12.md#4-explain-the-selected-action-and-uncertainty) can test close comparisons without the supplementary quote. No corrections or release changes made.
+
 ## Next steps
 
 **Complete [P12a · Visual comparison and approximate costs](ROADMAP.md#p12a-visual-comparison-and-approximate-costs) in a fresh session.** Can a household see when to buy, charge or sell, and tell when a seasonal advantage matters more than a small annual difference?
 
-1. Start with the [visual comparison](ARCHITECTURE.md#visual-comparison), [two $50 decisions](DECISIONS.md#approximate-yearly-costs), [four journeys](test/plan-comparison.md#four-household-acceptance-cases) and [verified worker](src/home/README.md#static-updates-in-a-worker). Recheck the baseline, including the [uncorrected SA outcomes](audit/p11e.md#adelaide-journeys). Preserve partial results and explicit permissions.
+1. Review [the findings and proposed checks](audit/pre-p12.md#decisions-in-priority-order) alongside the [visual comparison](ARCHITECTURE.md#visual-comparison), [two $50 decisions](DECISIONS.md#approximate-yearly-costs), [four journeys](test/plan-comparison.md#four-household-acceptance-cases) and [verified worker](src/home/README.md#static-updates-in-a-worker). Recheck the baseline, including the [uncorrected SA outcomes](audit/p11e.md#adelaide-journeys). Preserve partial results and explicit permissions.
 2. Deliver the local-time timeline and editable demand and solar assumptions. Show caps, excess, control, eligibility, missing facts and what reverses a choice. Keep useful actions visible with held prices.
 3. Test the modelling error target independently against matched detailed examples. Investigate annual errors outside ±$50 and changed choices. Verify the separate configurable close comparison on both sides of $50, exact equality, ties, holds, ordering, crossovers and seasonal trade-offs before rounding.
 4. Review all P12a criteria and run [applicable checks and replays](TESTING.md#running-the-checks). Commit each milestone locally. Stop before P12b production frontend work. No prototype dependencies in production, settlement expansion, external publication, approvals, scheduling or push.
@@ -59,6 +61,8 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Verification
 
-[Acceptance evidence](audit/p11e.md#acceptance-review) · On the USB replay change over `1315268`, Node 26.15.1 check, coverage (1,405 tests, 98.91% lines and 97.02% branches), readability, worker parity, private and portable national checks, benchmarks, prototype journeys, correction and private replays passed. Both historical diffs and 119 historical results matched. The last eight-zone run at `8bcbc74` passed 1,047 cases per zone. No production rule changed since. The real pointer remained null. No live release, operator timing or hosting evidence.
+[Pre-website review checks](audit/pre-p12.md#verification-and-limits) at `a215f07` · Node 26.15.1 check, readability, 1,405 tests, 98.91% lines and 97.04% branches, 1,047 cases per host zone in eight zones, Chromium, prototype, private replays and repeated builds passed. Additional household and access probes are audit evidence. The phone results below remain from P11e.
+
+[P11e acceptance evidence](audit/p11e.md#acceptance-review) · Device timing used regular Chrome on the Galaxy Z Fold8 over USB. No live release, measured human operator time or hosting evidence.
 
 > Complete Enket P12a. Read AGENTS.md and PROGRESS.md. Start with the four household journeys and the two independent $50 decisions. Complete visual comparison and approximate costs, verify and commit each milestone locally. Follow the exclusions in Next steps and stop before P12b.
