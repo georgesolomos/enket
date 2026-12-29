@@ -6,7 +6,7 @@
 
 ## Phases and completion criteria
 
-**Next is [P12c](#p12c-private-preview-and-usability).** [P12b](#p12b-production-frontend) passed locally with synthetic offers. Check whether people can choose a routine unaided before considering [public beta](#p13-harden-and-run-a-public-beta). The [reviewed sample](audit/national/editions.md#regional-measures) has no supported annual prices and remains on distribution hold.
+**Current focus · [Eucalyptus](#eucalyptus-before-private-preview).** [P12b](#p12b-production-frontend) passed locally with synthetic offers. Prepare the household interface before [P12c](#p12c-private-preview-and-usability). The [reviewed sample](audit/national/editions.md#regional-measures) has no supported annual prices and remains on distribution hold.
 
 **Production rule.** Use one [national comparison path](DECISIONS.md#regional-evidence-and-rollout) from reviewed evidence to the browser. No prototype code, pilot-only catalogue, Adelaide fallback or special treatment for a remembered plan. Keep genuine differences in local law, supply, clocks and tariff terms. Identify exact versions for evidence, updates and saved choices. A name or ID alone cannot select a calculation, grant access or establish a price.
 
@@ -23,6 +23,12 @@ Build a separate, accessible website around the verified worker. Begin with post
 - Replace [historical journey checks](test/plan-comparison.md) with equivalent national engine or UI tests, recording intentional differences. Remove the prototype page, duplicate pricing, embedded data, curation and superseded checks as replacements land. Update entry points, CI and guides.
 
 **Exit** · All four journeys work on desktop and mobile using the national engine. No runnable prototype remains. Test the production bundle for forbidden dependencies and household data leakage.
+
+#### Eucalyptus before private preview
+
+**Can I spot the timer and its conditions at a glance?** Start with the [type specimens](design/typography.md). Review one design choice at a time using the [Eucalyptus guide](design/eucalyptus.md). Svelte and the green and gold identity are [decided](DECISIONS.md#frontend-and-identity).
+
+For the subsequent frontend work, demonstrate a priced winter routine and a disputed timer in the local component showcase. Carry the same patterns into the four journeys. Preserve the [P12b acceptance criteria](#p12b-production-frontend), including private offline recalculation. Keep visual changes separate from tariff rules. The design documentation alone does not complete the migration.
 
 #### P12c. Private preview and usability
 

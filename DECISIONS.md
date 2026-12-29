@@ -61,6 +61,12 @@ See [the changed credit procedure](review/README.md#when-a-credit-changes) for t
 
 **Build a separate production frontend.** Promoting the prototype directly would carry its DOM, embedded catalogue, pricing and curation shortcuts into production. Preserve the household decisions and interactions instead. [National checks and documented changes](test/plan-comparison.md#other-scenario-groups) replace those interactions. Start with Any so a location with only unpriced timers or isolated hours has something to inspect. Preserve each exact revision separately. A local household price may supply a reference but never enter the catalogue.
 
+### Frontend and identity
+
+**Use Svelte with strict TypeScript for the next interface.** The [P12b page](site/app.ts) rebuilds the main view on each reply and restores focus and open details by hand. The owner chose Svelte for reusable, reactive components. Accept the additional compiler and component checks. Preserve static hosting, offline edits and the national worker as the calculation authority. The current site remains the working baseline.
+
+**Use Eucalyptus for a friendly household tool.** Green and gold evoke Australia, trees and the sun. Make the useful action and any condition that could rule it out easy to see together. Offer detailed calculations on demand. Use a development-only component showcase to review how the same patterns handle different homes and incomplete evidence. See [Eucalyptus](design/eucalyptus.md) for the working palette and [type specimens](design/typography.md) for the open font choice. Storybook is proposed for the showcase.
+
 ## Modelling scope
 
 **Start with editable monthly examples.** Historical NEM12 flows reflect the old controller. They cannot uniquely recover gross demand, solar production and battery behaviour under a different plan. Keep [trace simulation](src/comparison/README.md) optional. Compare ending charge as well as cash flows. In the [winter example](src/dispatch/blocks.md), selling 6 kWh earns 90¢ but saves only about 8¢ on net energy and leaves 3.6 kWh less stored.

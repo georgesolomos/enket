@@ -1,6 +1,12 @@
-# Enket checkpoint · P12b complete
+# Enket checkpoint · Eucalyptus design
 
-**[National plan comparison](site/README.md) verified locally. Stopped before [P12c](ROADMAP.md#p12c-private-preview-and-usability).** Can I choose a useful timer, see which assumptions change the cost and recognise when I still need permission or a price?
+**[P12b](ROADMAP.md#p12b-production-frontend) passed locally. [Eucalyptus](ROADMAP.md#eucalyptus-before-private-preview) is the current focus.** Can I spot a useful timer and understand the conditions before I act?
+
+## Design direction
+
+The owner chose [Svelte and Eucalyptus](DECISIONS.md#frontend-and-identity) for a friendly household tool. Green and gold represent Australia, trees and sunlight. Keep the action and its conditions visible together. Let households expand the detail. A local component showcase is agreed. Storybook is proposed. The [design system](design/eucalyptus.md) distinguishes the direction from provisional values. The active choice is [typography](design/typography.md).
+
+This documentation pass from `680a6b8` changes no site code or dependencies. Verified the candidate licences, rendered actual Latin variable files in Chromium, checked digit widths at three weights, calculated contrast pairs and replayed the synthetic winter reversal. No font files added. P12b runs below are historical. No repeat of the full suites, private replays or participant testing for this documentation change.
 
 ## Current implementation
 
@@ -20,10 +26,10 @@ Run `mise exec -- npm run preview` and open [the loopback site](http://127.0.0.1
 
 ## Next steps
 
-**[P12c only · Private preview and usability](ROADMAP.md#p12c-private-preview-and-usability).** Can households in different regions, including limited-choice areas, explain a close seasonal decision unaided?
+**[Eucalyptus · typography first](design/typography.md).** Start with the owner’s response to the three specimens. If no choice has been recorded, keep it open. Ask for one design decision at a time.
 
-1. Start with the [local examples](site/README.md#try-a-decision), [four cases](test/plan-comparison.md#four-household-acceptance-cases) and [design](design/README.md#first-visit). Prepare a repeatable private observation procedure and suitable synthetic choices for the timer, restriction, edit and close seasonal trade-off. Confirm the fixture dates and device clock before each session.
-2. Arrange authorised household observation with the owner. Measure time to a useful shortlist against 15 seconds and record misunderstandings without collecting household profiles or traces. Separate observation from automated checks. If participants are unavailable, record that blocker and the exact unverified criteria.
-3. Resolve material misunderstandings, repeat affected checks and retest with people before claiming acceptance. No real activation, retailer-specific settlement, public recruitment, telemetry, deployment, push or P13 work.
+1. Record the selected typeface, why it suits households and how its licence travels with the site. Keep the selection separate from installing or migrating the frontend. Check the style guide against the decision, verify links and commit the documentation locally.
+2. For the subsequent implementation assignment, start with the [showcase cases](design/eucalyptus.md#component-showcase). Show the useful winter timer and the disputed price using the same Svelte components. Review remaining design choices in context. Preserve static delivery, [worker boundaries](ARCHITECTURE.md#national-household-contract), [four household journeys](test/plan-comparison.md#four-household-acceptance-cases) and [verification](TESTING.md#how-the-plan-comparison-check-works).
+3. Keep [P12c](ROADMAP.md#p12c-private-preview-and-usability) separate. Household observation, the 15-second shortlist measure and retesting misunderstandings remain outstanding. No tariff changes, new real selections, distribution, deployment or push.
 
-> Complete Enket P12c through ROADMAP.md using the synthetic local site. Prepare and conduct authorised private observation across regions, measure the shortlist goal, fix and retest misunderstandings and record evidence and limits. Verify and commit each milestone locally with its handover. Preserve privacy, review dates, remediation triggers and distribution holds. Stop before P13. No deployment or push.
+> Continue Enket’s Eucalyptus typography review. Use the owner’s feedback on design/typography.md to settle the font for a friendly household tool. Keep Svelte and the green and gold direction. Verify and commit the design decision locally with its handover. Stop before the showcase build, frontend migration or P12c.
