@@ -1,8 +1,18 @@
 import { routeFor as resolve } from '../static.ts'
 import { z } from 'zod'
 import { canonical, sha256Of } from '../canonical.ts'
-import { solarSharerReference } from '../home/solar-sharer.ts'
-import { digest, instant, label, postcode, revision, type Revision } from './terms.ts'
+import { decisionDate } from '../calendar.ts'
+import { solarSharerPeriod, solarSharerReference } from '../home/solar-sharer.ts'
+import {
+  digest,
+  instant,
+  label,
+  middayPowerSaverPeriod,
+  postcode,
+  revision,
+  type Dated,
+  type Revision,
+} from './terms.ts'
 
 const unique = (items: string[]) => new Set(items).size === items.length
 export const format = { schema: 'regional-6', rulesId: 'household-1' } as const
@@ -78,19 +88,23 @@ export function scopeOf(
 }
 function checkRegulation(r: Revision, site: Site) {
   if (r.kind !== 'dated') return
-  if (
-    r.basis === 'midday-power-saver' &&
-    (site.zone !== 'Australia/Melbourne' ||
-      ![
-        'United Energy',
-        'Powercor',
-        'Jemena',
-        'Citipower',
-        'AusNet Services (electricity)',
-      ].includes(r.distributor))
-  )
-    throw Error('Outside Victorian review')
-  if (r.basis !== 'solar-sharer') return
+  if (r.basis !== 'midday-power-saver' && r.basis !== 'solar-sharer') return
+  // Require an intersection with this determination. The timer separately
+  // requires both complete contract days before allocating a single minute.
+  const period = r.basis === 'solar-sharer' ? solarSharerPeriod : middayPowerSaverPeriod
+  const first = decisionDate(Date.parse(r.effectiveFrom), site.zone)
+  const last = r.effectiveTo && decisionDate(Date.parse(r.effectiveTo) - 1, site.zone)
+  if (first > period.through || (last && last < period.from))
+    throw Error('Outside regulated period')
+  if (r.basis === 'midday-power-saver') {
+    if (site.zone !== 'Australia/Melbourne' || r.distributor !== 'AusNet Services (electricity)')
+      throw Error('Outside Victorian review')
+    return
+  }
+  checkSolarSharer(r, site, first < period.from ? period.from : first)
+}
+
+function checkSolarSharer(r: Dated, site: Site, date: string) {
   const zones: Record<string, string[]> = {
     Ausgrid: ['Australia/Sydney'],
     'Endeavour Energy': ['Australia/Sydney'],
@@ -98,10 +112,11 @@ function checkRegulation(r: Revision, site: Site) {
     Energex: ['Australia/Brisbane'],
     'SA Power Networks': ['Australia/Adelaide'],
   }
-  if (!zones[r.distributor]?.includes(site.zone)) throw Error('Outside regulated clock scope')
+  if (!Object.hasOwn(zones, r.distributor) || !zones[r.distributor]?.includes(site.zone))
+    throw Error('Outside regulated clock scope')
   const reference = solarSharerReference(
     r.distributor as Parameters<typeof solarSharerReference>[0],
-    '2027-01-01',
+    date,
   )
   if (!reference || r.from !== reference.from || r.until !== reference.until)
     throw Error('Outside standing review')

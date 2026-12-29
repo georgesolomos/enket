@@ -354,3 +354,15 @@ it('keeps tied daily orders in retailer order when names and the pin disagree', 
     assert.deepEqual(comparison.dailyOrder, { unchanged: [b.key, a.key], shifted: [b.key, a.key] })
   }
 })
+
+it('ends a reviewed timer at expiry even while the listed revision remains effective', async () => {
+  const expiresAt = '2027-01-01T00:00:00Z'
+  const r = { ...timer(), expiresAt }
+  const compare = await open([r])
+  const read = (instant: string) => compare({ at: instant, home }).comparison.versions[r.key]!
+  assert.equal(read('2026-12-31T23:59:59.999Z').currentTimer?.status, 'indicative')
+  const expired = read(expiresAt)
+  assert.equal(expired.status, 'review-inactive')
+  assert.equal(expired.currentTimer, undefined)
+  assert.equal(expired.datedExamples, undefined)
+})

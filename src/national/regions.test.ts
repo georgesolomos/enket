@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 import { canonical, hash } from '../ingest/store.ts'
 import {
   coast,
+  identity,
+  seasonalTimer,
   dates,
   mixed,
   network,
@@ -12,7 +14,8 @@ import {
   timer,
 } from '../../test/fixtures/national.ts'
 import { buildRegionalRelease } from './build.ts'
-import { resolveRegion, verifiedRegion, type Projection } from './regions.ts'
+import { resolveRegion, verifiedRegion, type Projection, type Site } from './regions.ts'
+import type { Dated } from './terms.ts'
 const locations = [{ postcode: coast.postcode, networks: [coast.distributor, 'Neighbour'] }]
 const build = (p: Projection) =>
   buildRegionalRelease({ ...dates, locations, networks: [network(p)] })
@@ -64,12 +67,6 @@ describe('Independent review and transport', () => {
     ['scope', /Outside review/, () => mixed([{ ...recurring(), postcode: '2000' }])],
     ['missing unit', invalidRow, () => mixed([{ ...strategy(), checks: ['meter'] }])],
     ['standing class', invalidRow, () => mixed([{ ...timer(), basis: 'solar-sharer' }])],
-    [
-      'unknown zone',
-      /Outside Victorian review/,
-      () =>
-        mixed([{ ...timer(), basis: 'midday-power-saver', offerType: 'STANDING', clock: 'AEST' }]),
-    ],
     ['source', /Invalid revision/, () => mixed([{ ...recurring(), sha256: '0'.repeat(64) }])],
     ['duplicate', /Invalid notice or duplicate key/, () => mixed([recurring(), recurring()])],
     [
@@ -90,4 +87,59 @@ describe('Independent review and transport', () => {
       'rejects ' + name + ' even with fresh digests',
       async () => await assert.rejects(build(change()), error),
     )
+})
+
+describe('Standing review scope', () => {
+  function release(r: Dated, zone: Site['zone']) {
+    const { distributor, postcode } = r
+    const sites = [{ postcode, zone, solarYield: null }]
+    return buildRegionalRelease({
+      ...dates,
+      locations: [{ postcode, networks: [distributor] }],
+      networks: [network({ distributor, rows: [r], sites, notices: [] })],
+    })
+  }
+  const solar: Dated = {
+    ...timer({ postcode: '2113', distributor: 'Ausgrid' }),
+    basis: 'solar-sharer',
+    offerType: 'STANDING',
+  }
+  it('requires the site and network of the reviewed seasonal schedule', async () => {
+    const r = seasonalTimer()
+    await release(r, 'Australia/Melbourne')
+    await assert.rejects(release(r, 'Australia/Sydney'), /Outside Victorian review/)
+    const other = {
+      ...r,
+      ...identity({ postcode: '3040', distributor: 'Jemena' }, 'OTHER'),
+      offerType: 'STANDING' as const,
+    }
+    await assert.rejects(release(other, 'Australia/Melbourne'), /Outside Victorian review/)
+  })
+  it('checks the local period, hours and clock scope of Solar Sharer independently', async () => {
+    await release(solar, 'Australia/Sydney')
+    await assert.rejects(release(solar, 'Australia/Brisbane'), /Outside regulated clock scope/)
+    await assert.rejects(
+      release({ ...solar, from: '10:00' }, 'Australia/Sydney'),
+      /Outside standing review/,
+    )
+    await assert.rejects(
+      release({ ...solar, until: '15:00' }, 'Australia/Sydney'),
+      /Outside standing review/,
+    )
+  })
+  it('rejects a successor and an old revision with no day in the reviewed period', async () => {
+    for (const row of [solar, seasonalTimer()]) {
+      const vic = row.basis === 'midday-power-saver'
+      const zone = vic ? 'Australia/Melbourne' : 'Australia/Sydney'
+      await assert.rejects(
+        release({ ...row, effectiveFrom: '2027-06-30T14:00:00Z' }, zone),
+        /Outside regulated period/,
+      )
+      const effectiveTo = vic ? '2026-09-30T14:00:00Z' : '2026-06-30T14:00:00Z'
+      await assert.rejects(
+        release({ ...row, effectiveFrom: '2026-01-01T00:00:00Z', effectiveTo }, zone),
+        /Outside regulated period/,
+      )
+    }
+  })
 })

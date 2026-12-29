@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { inSeason } from '../rates.ts'
 import { priceUnits } from '../billing/money.ts'
 
 export const instant = z.iso.datetime({ offset: true })
@@ -113,19 +114,35 @@ const strategy = z
       priceUnits(eveningAUDPerKWh) === priceUnits(nightAUDPerKWh)
     return r.clock === 'LOCAL' && flat === (r.timing === 'no-time-discount')
   })
+// The reviewed AEST listing changes by calendar month, independently of
+// daylight saving and the local benefit. See audit/discovery/regional.md.
+export const middayPowerSaverPeriod = Object.freeze({ from: '2026-10-01', through: '2027-06-30' })
+function listedSeason(from: string, through: string, start: '10:00' | '11:00') {
+  return z.strictObject({
+    from: z.literal(from),
+    through: z.literal(through),
+    start: z.literal(start),
+  })
+}
+const seasonalStarts = z.tuple([
+  listedSeason('01-01', '04-30', '10:00'),
+  listedSeason('05-01', '09-30', '11:00'),
+  listedSeason('10-01', '12-31', '10:00'),
+])
 const dated = z
   .strictObject({
     ...identity,
     kind: z.literal('dated'),
     basis: z.enum(['solar-sharer', 'midday-power-saver', 'disputed', 'listed']),
     clock: z.enum(['LOCAL', 'AEST']),
-    from: z.enum(['10:00', '11:00', '12:00']),
+    from: z.enum(['10:00', '11:00', '12:00']).or(seasonalStarts),
     until: z.enum(['14:00', '15:00']),
     retailerDailyKWh: daily.nullable(),
     unit: z.enum(['KWH', 'missing']),
     listedPrice: price,
   })
   .refine((r) => {
+    if (Array.isArray(r.from) !== (r.basis === 'midday-power-saver')) return false
     if (r.basis === 'disputed') return r.retailerDailyKWh === null
     if (priceUnits(r.listedPrice) !== 0n) return false
     if (r.basis === 'listed') return r.unit === 'KWH'
@@ -161,3 +178,11 @@ export type Revision = z.infer<typeof revision>
 export type Recurring = z.infer<typeof recurring>
 export type Strategy = z.infer<typeof strategy>
 export type Dated = z.infer<typeof dated>
+
+/** Listed wall time on the contract date, before any conversion or local
+ * guarantee. An unsupported Victorian calendar cannot supply a start. */
+export function listedStart(r: Dated, date: string) {
+  if (r.basis !== 'midday-power-saver') return typeof r.from === 'string' ? r.from : null
+  const seasons = seasonalStarts.safeParse(r.from).data
+  return seasons?.find((season) => inSeason(season, date.slice(5)))?.start ?? null
+}

@@ -23,6 +23,9 @@ const terms = z.strictObject({
 })
 export type SolarSharerTerms = z.infer<typeof terms>
 
+// Inclusive local dates of the reviewed determination, shared with edition validation.
+export const solarSharerPeriod = Object.freeze({ from: '2026-07-01', through: '2027-06-30' })
+
 /**
  * Return the regional minimum and local hours for a covered date in 2026–27. The reference
  * can explain a clock discrepancy without proving that an offer qualifies.
@@ -34,8 +37,8 @@ export function solarSharerReference(
   if (
     !terms.shape.distributor.safeParse(distributor).success ||
     !z.iso.date().safeParse(localDate).success ||
-    localDate < '2026-07-01' ||
-    localDate > '2027-06-30'
+    localDate < solarSharerPeriod.from ||
+    localDate > solarSharerPeriod.through
   )
     return null
   const minimumDailyKWh = 24

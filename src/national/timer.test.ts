@@ -1,6 +1,6 @@
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
-import { timer, settings } from '../../test/fixtures/national.ts'
+import { seasonalTimer, timer, settings } from '../../test/fixtures/national.ts'
 import { timerDay } from './timer.ts'
 it('uses local standing hours, preserves a larger retailer benefit and stops at the cutoff', () => {
   const r = {
@@ -21,23 +21,6 @@ it('uses local standing hours, preserves a larger retailer benefit and stops at 
   assert.equal(jan.charging.houseKWh, '9')
   assert.equal(timerDay(r, s, '2027-07-01').status, 'held')
 })
-it('compares the local Victorian benefit while showing fixed-clock listing hours separately', () => {
-  const r = {
-    ...timer(),
-    distributor: 'Jemena',
-    offerType: 'STANDING' as const,
-    basis: 'midday-power-saver' as const,
-    clock: 'AEST' as const,
-    unit: 'missing' as const,
-  }
-  const s = { ...settings({ solar: false }), zone: 'Australia/Melbourne' as const }
-  const jan = timerDay(r, s, '2027-01-12')
-  assert.equal(jan.status, 'indicative')
-  assert.equal(jan.charging.from, '11:00')
-  assert.equal(jan.listedLocal.from, '12:00')
-  assert.equal(timerDay(r, s, '2027-07-01').status, 'held')
-})
-
 const january = '2027-01-12'
 const june = '2027-06-12'
 const fixed = { ...timer(), clock: 'AEST', from: '12:00', until: '15:00' } as const
@@ -154,3 +137,96 @@ for (const [reason, s] of [
     assert.deepEqual(timerDay(r, s, june), { status: 'held', date: june, reason })
   })
 }
+
+for (const [date, from, until] of [
+  ['2026-10-01', '10:00', '14:00'],
+  ['2026-10-04', '11:00', '15:00'],
+  [january, '11:00', '15:00'],
+  ['2027-04-04', '10:00', '14:00'],
+  ['2027-04-30', '10:00', '14:00'],
+  ['2027-05-01', '11:00', '14:00'],
+  ['2027-06-30', '11:00', '14:00'],
+] as const) {
+  it('keeps the Victorian benefit at three hours despite the AEST listing on ' + date, () => {
+    const s = { ...battery, zone: 'Australia/Melbourne' as const }
+    const day = timerDay(seasonalTimer(), s, date)
+    assert.equal(day.status, 'indicative')
+    assert.deepEqual(day.listedLocal, { from, until })
+    assert.equal(day.charging.from, '11:00')
+    assert.equal(day.charging.until, '14:00')
+    assert.equal(day.charging.dailyKWh, 24)
+    assert.equal(day.charging.houseKWh, '9')
+    assert.equal(day.charging.conditional?.firstChargeKWh, '9')
+    assert.equal(day.noonTimer.conditional?.firstChargeKWh, '6')
+  })
+}
+
+it('preserves a verified larger daily allowance without extending either determination', () => {
+  const vic = { ...seasonalTimer(), effectiveFrom: '2026-06-01T00:00:00Z' }
+  const sa = {
+    ...fixed,
+    distributor: 'SA Power Networks',
+    basis: 'solar-sharer' as const,
+    offerType: 'STANDING' as const,
+    effectiveFrom: vic.effectiveFrom,
+  }
+  for (const [r, zone, first, before] of [
+    [vic, 'Australia/Melbourne', '2026-10-01', '2026-09-30'],
+    [sa, 'Australia/Adelaide', '2026-07-01', '2026-06-30'],
+  ] as const) {
+    const s = { ...battery, heatingKW: 6, importLimitKW: 10, zone }
+    for (const date of [first, '2027-06-30']) {
+      // 18 kWh house load leaves 6 of 24 or 12 of 30. Connection room is 12.
+      for (const [retailerDailyKWh, charge] of [
+        [null, '6'],
+        [20, '6'],
+        [30, '12'],
+      ] as const) {
+        const day = timerDay({ ...r, retailerDailyKWh }, s, date)
+        assert.equal(day.status, 'indicative')
+        assert.equal(day.charging.conditional?.firstChargeKWh, charge)
+        assert.equal(day.charging.from, r === sa ? '12:00' : '11:00')
+      }
+    }
+    for (const date of [before, '2027-07-01']) {
+      assert.deepEqual(timerDay({ ...r, retailerDailyKWh: 30 }, s, date), {
+        status: 'held',
+        date,
+        reason: 'unreviewed-window',
+      })
+    }
+  }
+})
+
+it('requires complete days on both clocks even if all the midday hours fit', () => {
+  // Sydney local midnight is 13:00 UTC, fixed AEST midnight is 14:00 UTC.
+  const r = {
+    ...timer(),
+    distributor: 'Ausgrid',
+    basis: 'solar-sharer' as const,
+    offerType: 'STANDING' as const,
+    clock: 'AEST' as const,
+    effectiveFrom: '2027-01-11T13:00:00Z',
+    effectiveTo: '2027-01-12T14:00:00Z',
+  }
+  assert.equal(timerDay(r, battery, january).status, 'indicative')
+  for (const revision of [
+    { ...r, effectiveFrom: '2027-01-11T13:00:00.001Z' },
+    { ...r, effectiveTo: '2027-01-12T13:59:59.999Z' },
+  ])
+    assert.deepEqual(timerDay(revision, battery, january), {
+      status: 'held',
+      date: january,
+      reason: 'revision',
+    })
+})
+
+it('withholds the local entitlement when the seasonal listing is reduced to one start', () => {
+  const s = { ...battery, zone: 'Australia/Melbourne' as const }
+  const r = { ...seasonalTimer(), from: '11:00' as const }
+  assert.deepEqual(timerDay(r, s, january), {
+    status: 'held',
+    date: january,
+    reason: 'unreviewed-window',
+  })
+})

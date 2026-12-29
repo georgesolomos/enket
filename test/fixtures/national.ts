@@ -109,3 +109,21 @@ export function settings(
     mixed().sites[0],
   )
 }
+
+// Synthetic identity with the three listed AEST seasons from the AusNet review.
+export function seasonalTimer(): Dated {
+  return {
+    ...timer({ postcode: '3075', distributor: 'AusNet Services (electricity)' }),
+    offerType: 'STANDING',
+    basis: 'midday-power-saver',
+    effectiveFrom: '2026-09-30T14:00:00Z',
+    clock: 'AEST',
+    unit: 'missing',
+    retailerDailyKWh: null,
+    from: [
+      { from: '01-01', through: '04-30', start: '10:00' },
+      { from: '05-01', through: '09-30', start: '11:00' },
+      { from: '10-01', through: '12-31', start: '10:00' },
+    ],
+  }
+}

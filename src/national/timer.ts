@@ -3,7 +3,7 @@ import { localWindow } from '../calendar.ts'
 import { solarSharerWindow } from '../home/solar-sharer.ts'
 import { allocate, balance, energy, min, output, quantity, type Day } from './day.ts'
 import type { Settings } from './request.ts'
-import type { Dated } from './terms.ts'
+import { listedStart, middayPowerSaverPeriod, type Dated } from './terms.ts'
 
 function entitlement(r: Dated, date: string, listed: { from: string; until: string }) {
   if (r.basis === 'solar-sharer')
@@ -14,7 +14,7 @@ function entitlement(r: Dated, date: string, listed: { from: string; until: stri
       date,
     )
   if (r.basis === 'midday-power-saver') {
-    if (date < '2026-10-01' || date > '2027-06-30') return null
+    if (date < middayPowerSaverPeriod.from || date > middayPowerSaverPeriod.through) return null
     return { from: '11:00', until: '14:00', dailyKWh: Math.max(24, r.retailerDailyKWh ?? 0) }
   }
   return { ...listed, dailyKWh: r.retailerDailyKWh }
@@ -62,22 +62,32 @@ function charging(
   }
 }
 
-/** Price no bill. Compare the local access window and a later timer on
- * a complete contract date, preserving the whole household allocation. */
-export function timerDay(r: Dated, s: Settings, date: string) {
-  const hold = (reason: string) => ({ status: 'held' as const, date, reason })
-  if (!s.zone) return hold('missing-clock')
-  const listedLocal = localWindow(r, date, r, s.zone)
-  if (!listedLocal) return hold('revision')
+function hours(r: Dated, date: string, zone: string) {
+  const from = listedStart(r, date)
+  if (!from) return { reason: 'unreviewed-window' } as const
+  const listedLocal = localWindow(r, date, { from, until: r.until, clock: r.clock }, zone)
+  if (!listedLocal) return { reason: 'revision' } as const
   const window = entitlement(r, date, listedLocal)
-  if (!window) return hold('unreviewed-window')
+  if (!window) return { reason: 'unreviewed-window' } as const
   if (
     r.basis !== 'listed' &&
     r.basis !== 'disputed' &&
-    !localWindow(r, date, { ...window, clock: 'LOCAL' }, s.zone)
+    !localWindow(r, date, { ...window, clock: 'LOCAL' }, zone)
   )
-    return hold('revision')
-  if (window.from < '10:00' || window.until > '16:00') return hold('unsupported-hours')
+    return { reason: 'revision' } as const
+  if (window.from < '10:00' || window.until > '16:00')
+    return { reason: 'unsupported-hours' } as const
+  return { listedLocal, window }
+}
+
+/** Compare starts for a validated revision and site on a complete contract
+ * date. Preserve the whole house allocation and infer no bill or consent. */
+export function timerDay(r: Dated, s: Settings, date: string) {
+  const hold = (reason: string) => ({ status: 'held' as const, date, reason })
+  if (!s.zone) return hold('missing-clock')
+  const local = hours(r, date, s.zone)
+  if ('reason' in local) return hold(local.reason)
+  const { listedLocal, window } = local
   const d = balance(s, Number(date.slice(5, 7)) - 1, s.heatingKW)
   if (!d) return hold('missing-solar-yield')
   if (d.sun.imports > d.connection) return hold('import-limit')
