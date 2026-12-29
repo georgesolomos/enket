@@ -32,6 +32,8 @@ async function exercise(visit) {
       const c = response.result.comparison
       assert.equal(c.comparison.displayKeys.length, rows.length)
       assert.deepEqual(c.comparison.comparableKeys, [])
+      assert.equal(c.comparison.leadingPair.status, 'held')
+      assert.equal(c.comparison.selectedPair.status, 'held')
       if (postcode === '6000' || postcode === '0800') {
         const ids = (keys) => keys.map((k) => c.versions[k].facts.planId)
         const order =
@@ -59,6 +61,16 @@ async function exercise(visit) {
         if (source.kind === 'shift') {
           const target = expected.find((t) => t.network === distributor)
           const { comparison, holds } = result.shift
+          const [period] = result.timeline
+          assert.equal(period.date, '2027-01-12')
+          assert.ok(period.gaps.includes(target.hold))
+          assert.deepEqual(
+            period.bands.map((b) => [b.from, b.until, b.priceAUDPerKWh]),
+            [
+              ['12:00', '13:00', target.noonAUD == null ? null : target.noon],
+              ['18:00', '19:00', target.eveningAUD == null ? null : target.evening],
+            ],
+          )
           assert.ok(holds.includes(target.hold))
           assert.equal(comparison.signal, target.signal)
           assert.equal(comparison.kWh, '6')
@@ -70,6 +82,19 @@ async function exercise(visit) {
           assert.ok(target.checks.every((term) => result.checks.includes(term)))
         } else if (source.kind === 'strategy') {
           const [unchanged, moved, condition] = manual.get(source.planId)
+          const bands = result.timeline[0].bands
+          assert.deepEqual(
+            bands.filter((b) => b.basis === 'component').map((b) => [b.from, b.until, b.kWh]),
+            [
+              ['09:00', '15:00', '2'],
+              ['15:00', '21:00', '8'],
+              ['21:00', '09:00', '4'],
+            ],
+          )
+          assert.equal(
+            bands.some((b) => b.action === 'grid-refill' && b.basis === 'alternative'),
+            battery,
+          )
           assert.equal(result.day.unchangedAUD, unchanged)
           assert.equal(result.day.moveAppliances.purchasesAUD, moved)
           assert.ok(result.checks.includes(condition))
@@ -77,7 +102,14 @@ async function exercise(visit) {
         } else {
           assert.ok(result.checks.includes('enrolment-disputed'))
           assert.ok(result.annualAUD.reasons.includes('adjusted-imports'))
-          if (solar && battery) assert.equal(result.summer.creditAUD, '2.8875')
+          if (solar && battery) {
+            assert.equal(result.summer.creditAUD, '2.8875')
+            const summer = result.timeline.find((p) => p.period === 'summer')
+            assert.ok(summer.gaps.includes('adjusted-imports'))
+            const sale = summer.bands.find((b) => b.action === 'stored-sale')
+            assert.deepEqual([sale.from, sale.until, sale.kWh], ['18:00', '21:00', '8.25'])
+            assert.equal(result.storedExportPermission, 'unknown')
+          }
         }
       }
     }

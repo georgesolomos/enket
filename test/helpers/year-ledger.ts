@@ -87,6 +87,8 @@ export function detailedYear(plan: Tariff, home: Household) {
   if (home.battery && !home.solar && plan === 'DISCOUNT') start = (283n * unit) / 100n
   let inventory = start,
     cost = 0n
+  let eveningImports = 0n,
+    overnightImports = 0n
   const totals = { clipped: 0n, paid: 0n, free: 0n, pv: 0n, direct: 0n, sale: 0n, midday: 0n }
   // UTC enumerates civil labels only. The overnight 4 kWh spans the
   // whole local block even on a 23 or 25 hour date.
@@ -100,8 +102,10 @@ export function detailedYear(plan: Tariff, home: Household) {
     const served = min(8n * unit, inventory)
     inventory -= served + flow.sale
     assert.ok(inventory >= 0n)
+    eveningImports += 8n * unit - served
+    overnightImports += night
     cost += invoice(plan, night, 8n * unit - served, flow)
   }
   assert.equal(inventory, start)
-  return { cost, totals, unit, start }
+  return { cost, totals: { ...totals, eveningImports, overnightImports }, unit, start }
 }

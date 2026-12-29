@@ -230,7 +230,13 @@ Run `mise exec -- node --test test/integration/home/australia.test.ts` and `mise
 
 For [regional-6](src/national/README.md), include `"src/national/*.test.ts"` with the eight seeded zone checks. The [portable workflow](test/helpers/portability.ts) runs in Node and Chromium. Exercise the same worker through addition, invalid replacement, offline editing and confirmed removal. [Bundle tests](test/integration/engine/boundary.test.ts) check both national entry points. To repeat the isolation test, copy the locked package files, non-test `src/national/*.ts` and only the shared source files allowed in [bundle.ts](test/bundle.ts) to an empty directory. Install with Node 26 and `npm ci`, then bundle both entry points with esbuild, browser platform and ESM output. No historical samples, prototype or archive are needed.
 
-After the [private draw](#p11f-private-draw) and strategy replay, run `mise exec -- node audit/national/validation.mjs --browser`. This also requires the ignored [original targets](audit/p11g.md#reserved-answers) in `.enket/p11g/`. Preserve the captures and answer file for P12a. Only the reduced projection enters local intercepted Chromium. A pass does not renew any review.
+After the [private draw](#p11f-private-draw) and strategy replay, run `mise exec -- node audit/national/validation.mjs --browser`. This also requires the ignored [original targets](audit/p11g.md#reserved-answers) in `.enket/p11g/`. Preserve the captures and answer file for repeat validation. Only the reduced projection enters local intercepted Chromium. A pass does not renew any review.
+
+### Annual prices and local bands
+
+With Node 26 run `mise exec -- node --test "src/national/*.test.ts" test/integration/home/annual.test.ts test/integration/home/australia.test.ts`. Include these in the seeded zone checks. The [independent ledger](test/helpers/year-ledger.ts) prices a dated sequence using explicit flows and closing charge. Check the [worked cases](audit/p12a.md#independent-annual-answers) before comparing. Preserve the independent inputs. Compare exact amounts and all orders, including ties. Investigate differences beyond ±$50 and all changed choices. Test the separate strict [financial threshold](src/national/difference.test.ts) before rounding.
+
+Run `test:browser` to compare the complete [annual replies](test/australia.mjs), request paths and offline pins in both runtimes. The [private validation](audit/national/validation.mjs) checks the original reserved hours and units, residual days and conditional sales with no annual pairs. Keep it separate from the synthetic prices. A new real estimate requires independent matching evidence for its own terms and period.
 
 ### National updates
 

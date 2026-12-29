@@ -34,6 +34,8 @@ function verifyFlows(
   const delivered = december.buys.delivered!
   assert.equal((delivered > 8n * kWh ? delivered - 8n * kWh : 0n) * unit, start * kWh)
   const actual = {
+    eveningImports: sum((x) => x.buys.peak!),
+    overnightImports: sum((x) => x.buys.night!),
     clipped: sum((x) => x.day.sun.clipped),
     paid: sum((x) => x.buys.paidCharge!),
     free: sum((x) => x.buys.freeCharge!),
