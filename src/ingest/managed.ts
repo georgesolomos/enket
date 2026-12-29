@@ -1,3 +1,4 @@
+import { regionalOutcome, regionalPin } from './regional.ts'
 import { z } from 'zod'
 import { instant } from '../home/catalogue.ts'
 import { buildCatalogue } from './catalogue.ts'
@@ -93,4 +94,46 @@ export function receipt(root: string, id: string) {
   const result = JSON.parse(read(root, id).toString())
   if (result.format !== 'enket.managed.1') throw Error('Wrong receipt')
   return result
+}
+
+/** Inspect one exact regional target and one local example date against the current
+ * collection. No active finding means no managed entitlement. Keep the receipt private.
+ */
+export function managedRegion(root: string, input: unknown, at: string) {
+  const { scope, date } = z.strictObject({ scope: decisionScope, date: z.iso.date() }).parse(input)
+  return exclusive(root, async () => {
+    const { snapshot } = await verify(root)
+    const { data } = load(root, snapshot)!
+    if (Date.parse(instant.parse(at)) < Date.parse(data.createdAt))
+      throw Error('Build before snapshot')
+    const { active, revision } = replay(root, at)
+    const { capture, ...collection } = lookup(root, data, scope)
+    const approval = active.find((a) => a.field !== 'retailer' && sameScope(a.scope, scope))
+    const info = {
+      format: 'enket.managed.1',
+      snapshot,
+      revision,
+      at,
+      date,
+      scope,
+      ...collection,
+      approval,
+    }
+    const save = (report: unknown) => ({
+      receipt: put(root, Buffer.from(canonical(report))),
+      report,
+    })
+    if (!capture) return save(info)
+    const current = preserve(root, capture, scope)
+    const source = observe(capture, scope)
+    const row = { ...info, current, listed: source.detail.electricityContract }
+    if (!sameScope(source.scope, scope)) return save({ ...row, status: 'new-revision' })
+    if (!approval || approval.field === 'retailer') return save({ ...row, status: 'unreviewed' })
+    const original = evidence(root, approval)
+    return save({
+      ...row,
+      original: original.detail.electricityContract,
+      ...regionalOutcome(original, source, regionalPin(scope, approval.sha256, approval), date),
+    })
+  })
 }

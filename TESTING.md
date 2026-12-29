@@ -152,6 +152,7 @@ Run from the repository root. Keep detailed JSON local. A fresh checkout lacks b
 ```sh
 # audit/raw/discovery/
 mise exec -- node audit/discovery/regional.mjs
+mise exec -- node audit/discovery/managed.mjs
 mise exec -- node audit/sapn/coverage.mjs --json
 mise exec -- node audit/discovery/national.mjs | diff - audit/discovery/national-counts.md
 mise exec -- node audit/sapn/report.mjs | diff - audit/sapn/matrix.json

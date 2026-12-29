@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { refresh, load, verify } from './snapshot.ts'
 import { queue, task, proposal, check, approve } from './review.ts'
 import { decision, record, history } from './history.ts'
-import { managedBuild, receipt } from './managed.ts'
+import { managedBuild, managedRegion, receipt } from './managed.ts'
 import { put } from './store.ts'
 import { httpReader } from './source.ts'
 import { inspectOffer, assessOffer } from '../interpret/inspect.ts'
@@ -67,6 +67,8 @@ async function managedCommand() {
       return { revision: await record(root, input()) }
     case 'history':
       return history(root, args[0])
+    case 'regional':
+      return managedRegion(root, input(), new Date().toISOString())
     case 'managed':
       return managedBuild(root, input(), new Date().toISOString())
     case 'receipt':

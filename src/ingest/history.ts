@@ -12,6 +12,7 @@ import {
   type Scope,
 } from './credits.ts'
 import { atomic, canonical, exclusive, put, read } from './store.ts'
+import { regionalFinding, regionalPin } from './regional.ts'
 import { page } from './source.ts'
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/)
@@ -57,7 +58,8 @@ const credit = z.strictObject({
     applies: z.literal('revision'),
   }),
 })
-export const decision = z.discriminatedUnion('action', [
+export const decision = z.union([
+  ...regionalFinding.options.map((option) => option.extend(approval)),
   credit,
   z.strictObject({ ...review, action: z.literal('reject') }),
   z.strictObject({ ...identity, action: z.literal('revoke'), decision: text }),
@@ -98,7 +100,10 @@ export function evidence(
   return source
 }
 
-function correction(root: string, event: Approval): CreditCorrection {
+function correction(
+  root: string,
+  event: Extract<Approval, { field: 'retailer' }>,
+): CreditCorrection {
   const source = evidence(root, event)
   return { id: event.id, targets: [creditTarget(source)], value: event.value }
 }
@@ -110,8 +115,10 @@ function validate(root: string, events: Decision[]) {
       if (!read(root, ref.sha256).toString().includes(ref.quote))
         throw Error('Missing citation quote')
     }
-    if (item.action === 'approve') correction(root, item)
-    else evidence(root, item)
+    const source = evidence(root, item)
+    if (item.action === 'reject') continue
+    if (item.field === 'retailer') creditTarget(source)
+    else regionalPin(item.scope, item.sha256, item)
   }
   const end = events.at(-1)
   if (end) activeAt(events, end.at)
@@ -146,5 +153,11 @@ export function record(root: string, input: unknown) {
 export function replay(root: string, at: string, revision?: string) {
   const saved = history(root, revision)
   const active = activeAt(saved.events, at)
-  return { ...saved, active, credits: active.map((event) => correction(root, event)) }
+  return {
+    ...saved,
+    active,
+    credits: active.flatMap((event) =>
+      event.field === 'retailer' ? [correction(root, event)] : [],
+    ),
+  }
 }

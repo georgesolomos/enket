@@ -190,7 +190,8 @@ export function creditTarget(o: Observation) {
   }
 }
 
-function normalPrice(value: unknown) {
+/** Compare listed decimals without rounding or equating missing values with zero. */
+export function normalPrice(value: unknown) {
   const amount = price.safeParse(value).data
   if (!amount) return value
   const [whole, fraction = ''] = amount.split('.')

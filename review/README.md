@@ -85,3 +85,15 @@ mise exec -- node src/ingest/cli.ts receipt "$EARLIER_RECEIPT"
 Copy the exact `current` binding from the report. Use the generated schema and the [test proposal and correction](../test/fixtures/decision.ts) for the decision shape. Cite the digest returned by `cite` alongside the actual source URL, location and excerpt. Choose the decision instant and exclusive expiry explicitly. Only the human runs `decide`. Re-run `managed` after each collection or decision. Keep its receipt ID for replay.
 
 Inspect `approval.original`, the proposal, cited evidence and approved value alongside the latest `listed` slots and `effective` result. A conflict retains authority pending investigation. A hold withholds the affected credit. A new update needs fresh selection and approval. Check `error`, `lastSuccess` and `fetchedAt` even for retained rows. Failed collection can leave older data in use. Withdrawal removes the offer and an empty result gives a null catalogue. Only the nested catalogue uses the consumer schema. This workflow never publishes it.
+
+### Regional findings
+
+Run `mise exec -- node src/ingest/cli.ts regional "$archive/region.json"` after collection. Supply an object with `scope` in the same format as above and a local example `date` such as `2027-01-12`. Use the [exact pins](../src/home/regional-reviews.ts) and check the [underlying primary evidence](../audit/discovery/regional.md). The journal accepts only these three findings against their independently pinned original detail. The private preview runs the existing battery-only example. Moving authority out of the public worker belongs to P11a.
+
+| Finding | What can be used | What remains open |
+| --- | --- | --- |
+| CovaU Ausgrid clock | Start at 11 am local. In January a noon timer fits 2.6 instead of 3.9 kWh. | Confirm the AEST discrepancy and opt-in. |
+| ENGIE AusNet allowance | One 24 kWh allowance per connection for the regulated three hours. | No reliance on the fourth listed hour, excess price or missing units. |
+| GloBird AusNet claim | Display the dispute. Calculate only room in the listed window. | No free price, daily split, export value or standing protection. |
+
+All require separate eligibility and battery checks. Check the dated outcome even on retained findings. Review expiry and the regulatory period are independent. The [isolated replay](../audit/discovery/managed.mjs) uses temporary hypothetical approvals and the original discovery details. It exercises reordered schedules, changed supply prices, contradictory tiers, units and expiry. Its listing excerpts identify the source under test. They cannot substantiate a regulatory entitlement alone.
