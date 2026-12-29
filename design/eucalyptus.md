@@ -27,7 +27,7 @@ Keep the action, time and condition together. Follow with the cost of a typical 
 
 ## Colour roles
 
-Use named roles in components. Reserve raw values for the palette. When the Svelte work starts, put the values in one shared CSS file consumed by the site and showcase. Keep component-specific layout in the component. The tables are a design reference until that file exists.
+Use named roles from [eucalyptus.css](../site/ui/eucalyptus.css) inside an `.enket` container. That file owns the exact palette, typography, focus ring and shared spacing. Keep layout in the components. The following pairs explain the choices.
 
 | Role | Working value | Use |
 | --- | --- | --- |
@@ -70,10 +70,28 @@ Use comfortable space between decisions and tighter alignment within each one. P
 
 ## Component showcase
 
-**Proposed** · Use local [Storybook for Svelte](https://storybook.js.org/docs/get-started/frameworks/svelte-vite) with synthetic data. Confirm build integration when implementation begins. Keep Storybook, its fixtures and development dependencies out of shipped assets. The production site stays static and account-free.
+After [setup](../README.md#setup-and-checks), run `mise exec -- npm run storybook`. Open [Storybook](http://127.0.0.1:6006/) or the full-width examples below. It builds once and serves only generated files on loopback. Stop with Ctrl+C and rerun after edits. The [national preview](../site/README.md) remains at port 4173.
 
-Start with a routine and its price. Use the [winter switch](../test/site/choices.spec.ts) to show how changing effort changes the answer. Pair it with the [disputed timer](../test/site/routes.spec.ts) where a physical opportunity has no supported price. Then add the long plan name, exact tie, small credit, filtered pin, withdrawn version and invalid input as those components arrive.
+### Review the winter choice
 
-Use the same Svelte components and CSS in the showcase and site. Exercise the narrowest phone width, enlarged text, fallback font, keyboard and focus states. The [browser journeys](../TESTING.md#how-the-plan-comparison-check-works) still verify worker answers, privacy and recovery.
+1. Open [Winter](http://127.0.0.1:6006/iframe.html?viewMode=story&id=plan-comparison--winter) beside the [Adelaide prototype](household.html). The example home has a 32 kWh battery and no solar. With **Balanced**, Timed costs $4.57 per winter day. It uses the 5.2 kWh available at midday and buys another 3.66 kWh before dawn. Confirm grid charging and the shared allowance first.
+2. Expand **Timed**, star it and select **Set and forget**. The early charge disappears. Timed rises to $5.23 and Steady leads at $5.13. The details stay open. **Maximise earnings** matches Balanced because there is no solar to sell. The shortlist narrows the rows while the summary still compares both examples.
+3. Open [Disputed timer](http://127.0.0.1:6006/iframe.html?viewMode=story&id=plan-comparison--disputed-timer). On 12 June the battery has room for 3.9 kWh between 11:00 and 14:00. The listing lacks a unit and conflicts with the free claim. Keep the hours and question visible. Withhold a price, saving and pick.
+4. Repeat at phone width. Read the hours and retailer check before opening a row. Switch routines with the arrow keys. Try the [routine switch](http://127.0.0.1:6006/?path=/story/components-routine-choice--balanced) and [overnight timeline](http://127.0.0.1:6006/?path=/story/components-timeline--across-midnight) separately.
 
-**Where changes belong** · Record owner choices and rationale in [Decisions](../DECISIONS.md#frontend-and-identity). Keep reusable guidance here and household flows in the [interaction guide](README.md). Once built, let CSS own the exact values and stories show actual component states. Link to them here instead of maintaining a second gallery of screenshots. The [type comparison](typography.md) is a dated decision aid.
+**First review decision** · Does the dark strip help more when it shows the winter choice and its timers, or should it lead with annual, summer and winter picks as in the prototype? Both plans tie in summer here. The rows keep all three amounts aligned so the household can check the trade-off.
+
+### From prototype to components
+
+| Prototype interaction | Svelte component | What to preserve |
+| --- | --- | --- |
+| Switch strategy in place | [RoutineChoice](../site/ui/RoutineChoice.svelte) | One native radio group, selected mark and visible focus. A preset never grants permission. |
+| Scan the dark summary | [RoutineSummary](../site/ui/RoutineSummary.svelte) | Keep the action, alternative and retailer question together. Announce changes without moving focus. |
+| Compare plans against one clock | [PlanTable](../site/ui/PlanTable.svelte) and [Timeline](../site/ui/Timeline.svelte) | Use the same scale for each row. Label purchases and charging separately. Show only modelled bands. A gap says nothing about the price. Short bands can omit labels when space runs out. Keep exact hours and rates in text. |
+| Star or expand a plan | [PlanRow](../site/ui/PlanRow.svelte) | Key by exact revision. Keep prices beside the plan on phones. Reveal the calculations in place. |
+
+The [story page](../showcase/Comparison.svelte) owns example copy, the home header and temporary selection state. [Preparation](../showcase/prepare.ts) uses the [winter](../test/site/catalogue.ts) and [disputed](../test/fixtures/australia.ts) synthetic cases. It runs the national comparison before the stories load. Keep the [production worker contract](../ARCHITECTURE.md#national-household-contract) during migration. No prototype scripts or archived offers enter either build.
+
+**Next design passes** · Review the three-question entry and roof illustration, then compare a solar-and-battery example with buy, charge and sell bands. Bring back the prototype’s filter controls, independent reference, assumptions and charts as their national behaviours are connected. Exercise a long name, exact tie, small credit, filtered pin, withdrawal and invalid input with the [four homes](../test/plan-comparison.md#four-household-acceptance-cases). Keep the original available throughout.
+
+Record owner choices in [Decisions](../DECISIONS.md#frontend-and-identity), reusable guidance here and household flows in the [interaction guide](README.md). Link to live stories for component states. The [type comparison](typography.md) remains a dated decision aid.

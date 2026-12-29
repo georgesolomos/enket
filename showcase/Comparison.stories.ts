@@ -1,0 +1,13 @@
+import type { Meta, StoryObj } from '@storybook/svelte-vite'
+import Comparison from './Comparison.svelte'
+
+const meta = {
+  title: 'Plan comparison',
+  parameters: { layout: 'fullscreen' },
+  component: Comparison,
+  argTypes: { disputed: { control: false } },
+} satisfies Meta<typeof Comparison>
+export default meta
+type Story = StoryObj<typeof meta>
+export const Winter: Story = { args: { disputed: false } }
+export const DisputedTimer: Story = { args: { disputed: true } }

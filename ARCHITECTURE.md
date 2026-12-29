@@ -47,6 +47,12 @@ Follow the same input through these functions. The [test harness](test/integrati
 
 ## National household contract
 
+### Component review
+
+The [Svelte components](design/eucalyptus.md#component-showcase) under `site/ui/` consume presentation values and typed rows. The [showcase preparation script](showcase/prepare.ts) runs the same static catalogue in Node against synthetic editions and writes only the comparison and version data needed for the stories. The [example page](showcase/Comparison.svelte) switches between these prepared answers in memory. The shortlist there filters the displayed rows only. A site migration must send edits to the worker and render its latest matching answer.
+
+Storybook and Vite build the review files in `.enket/storybook/`. The [national build](site/build.ts) retains its separate input allowlist and four static assets. The original Adelaide files remain a [design reference](design/README.md#historical-prototype).
+
 ### Why the comparison runs in a worker
 
 The worker keeps calculation off the page’s main thread. It calls the same local comparison as Node, so a test can exercise the pricing rules without a browser.

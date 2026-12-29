@@ -1,0 +1,14 @@
+import { svelte } from '@sveltejs/vite-plugin-svelte'
+import type { StorybookConfig } from '@storybook/svelte-vite'
+
+export default {
+  framework: { name: '@storybook/svelte-vite', options: { docgen: false } },
+  features: { docgenServer: false },
+  staticDirs: ['../generated/fonts'],
+  stories: ['../*.stories.ts'],
+  core: { disableTelemetry: true, disableWhatsNewNotifications: true },
+  viteFinal(config) {
+    config.plugins = [...(config.plugins ?? []), svelte({ configFile: false })]
+    return config
+  },
+} satisfies StorybookConfig

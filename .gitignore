@@ -2,3 +2,4 @@ node_modules/
 /audit/raw/
 /.enket/
 /dist/
+/showcase/generated/

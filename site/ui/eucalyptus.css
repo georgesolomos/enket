@@ -1,0 +1,71 @@
+@font-face {
+  font-family: 'Enket Nunito Sans';
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url('@fontsource-variable/nunito-sans/files/nunito-sans-latin-wght-normal.woff2')
+    format('woff2');
+}
+
+.enket {
+  --page: #f8f7ef;
+  --surface: #fffefa;
+  --ink: #123d38;
+  --secondary: #425c52;
+  --green: #0a5147;
+  --sun: #ffcc62;
+  --check: #80420a;
+  --check-bg: #fff0d5;
+  --error: #982f26;
+  --buy: #3268b2;
+  --charge: #7654b5;
+  --solar: #885800;
+  --sell: #106c61;
+  --rule: #cedbd2;
+  --tint: #edf3ee;
+  --radius: 0.875rem;
+  --track-label: 3.5rem;
+  --gutter: clamp(0.625rem, 3vw, 2rem);
+  background: var(--page);
+  color: var(--ink);
+  font:
+    400 1rem/1.5 'Enket Nunito Sans',
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.enket *,
+.enket *::before,
+.enket *::after {
+  box-sizing: border-box;
+}
+.enket :where(h1, h2, h3, p, dl, dd, fieldset) {
+  margin: 0;
+}
+.enket :where(button, summary, label) {
+  cursor: pointer;
+}
+.enket button {
+  color: inherit;
+  font: inherit;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.enket :focus-visible,
+.enket label:has(input:focus-visible) {
+  outline: 3px solid var(--buy);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--surface);
+}
+.enket .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}

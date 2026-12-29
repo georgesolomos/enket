@@ -3,7 +3,7 @@
 A household should be able to choose a routine, see what might reverse that choice and know which terms still need checking.
 
 - [Open the original Adelaide prototype](household.html) in a browser to review the [layout and interactions](#historical-prototype).
-- [Eucalyptus](eucalyptus.md) defines the voice, colour roles and reusable patterns for the Svelte redesign. See [Nunito Sans](typography.md) in a winter example.
+- [Eucalyptus](eucalyptus.md) defines the voice, colour roles and reusable patterns for the Svelte redesign. Try the [Svelte components](eucalyptus.md#component-showcase) or review the [Nunito Sans specimens](typography.md).
 - This guide covers [the first visit](#first-visit), [the shortlist](#why-these-plans-appear-by-default) and [the controls](#explaining-the-battery-assumptions).
 
 The current [site](../site/README.md) implements the P12b journeys with the [national worker](../src/national/README.md). The [journey inventory](../test/plan-comparison.md) records changes from the original Adelaide page at `e4d50ff`. Its archived calculations below explain design choices only.

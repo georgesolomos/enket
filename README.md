@@ -12,6 +12,8 @@ Household answers and calculations stay on the device. The national worker reque
 
 After [setup](#setup-and-checks), run `mise exec -- npm run preview` and open [the local comparison](http://127.0.0.1:4173). Enter **5000** and answer the two questions. Try [a winter timer, a managed plan or an export limit](site/README.md#try-a-decision). These files are synthetic. Stop with Ctrl+C.
 
+For the **Svelte design review**, run `mise exec -- npm run storybook` and open [Winter](http://127.0.0.1:6006/?path=/story/plan-comparison--winter). Try **Set and forget**, then open **Disputed Timer**. The [component guide](design/eucalyptus.md#component-showcase) explains the examples and their limits.
+
 For the **original design reference**, open [design/household.html](design/household.html) directly in a browser and choose **Try the Adelaide example**. It runs offline with the [original interactions and archived examples](design/README.md#historical-prototype). The preview command above serves the separate national site.
 
 ## Setup and checks
@@ -30,6 +32,7 @@ With a compatible Node and npm on your path you can omit mise. If mise selects a
 mise exec -- node_modules/.bin/playwright-core install chromium --only-shell
 mise exec -- npm run build
 mise exec -- npm run test:site
+mise exec -- npm run test:showcase
 ```
 
 ## First comparison
