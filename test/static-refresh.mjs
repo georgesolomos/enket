@@ -25,16 +25,13 @@ async function objects() {
   }
 }
 
-// An actual same-origin worker and fetch, with every URL intercepted in memory.
-export async function checkStatic(browser, source) {
-  const page = await browser.newPage()
-  const { first, second, responses } = await objects()
+export const latest = '/v1/latest.json'
+
+// Use the exact staged bytes on an intercepted secure origin. No site or operator decision.
+export async function staticPage(browser, source, responses, options) {
+  const page = await browser.newPage(options)
   const origin = 'https://enket.invalid'
-  const latest = '/v1/latest.json'
   const calls = []
-  const setPointer = (sequence, snapshot, previous) =>
-    responses.set(latest, JSON.stringify({ schema: 'static-1', sequence, snapshot, previous }))
-  setPointer(1, first.id, null)
   await page.route('**/*', (route) => {
     const request = route.request()
     const url = request.url()
@@ -54,19 +51,26 @@ export async function checkStatic(browser, source) {
     return route.fulfill({ contentType: 'application/json', body: responses.get(path) })
   })
   await page.goto(origin + '/')
+  return { page, calls }
+}
+
+export async function staticVisits(page, responses) {
   await page.evaluate(() => {
     window.worker = new Worker('/worker.js')
   })
   const local = createStaticCatalogue(async (path) => responses.get(path))
-  const visit = async (query, refresh, choice = 'Ausgrid') => {
+  const visit = async (query, refresh, choice) => {
     const result = await page.evaluate(
       (staticVisit) =>
         new Promise((resolve, reject) => {
           const worker = window.worker
-          worker.onmessage = (e) => resolve(e.data)
+          const timer = setTimeout(() => reject(Error('Static visit timeout')), 10000)
+          worker.onmessage = (e) => {
+            clearTimeout(timer)
+            resolve(e.data)
+          }
           worker.onerror = () => reject(Error('Static worker failed'))
           worker.postMessage({ staticVisit })
-          setTimeout(() => reject(Error('Static visit timeout')), 10000)
         }),
       { query, refresh, choice },
     )
@@ -74,6 +78,17 @@ export async function checkStatic(browser, source) {
     if (!result.failed) assert.deepEqual(result, local.compare(query, choice))
     return result
   }
+  return visit
+}
+
+export async function checkStatic(browser, source) {
+  const { first, second, responses } = await objects()
+  const setPointer = (sequence, snapshot, previous) =>
+    responses.set(latest, JSON.stringify({ schema: 'static-1', sequence, snapshot, previous }))
+  setPointer(1, first.id, null)
+  const { page, calls } = await staticPage(browser, source, responses)
+  const compare = await staticVisits(page, responses)
+  const visit = (query, refresh) => compare(query, refresh, 'Ausgrid')
   const at = '2026-12-29T04:00:00Z'
   const home = { postcode: '2250', solar: false, battery: true }
   const key = ausgrid[0].keys['2250']

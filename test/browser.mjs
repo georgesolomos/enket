@@ -7,6 +7,7 @@ import { regionalDay } from '../src/home/regional-day.ts'
 // Integration check for the shared engine and separate research exercises.
 import assert from 'node:assert/strict'
 import { launchTestBrowser } from './chromium.mjs'
+import { checkNational } from './static-national.mjs'
 import { checkStatic } from './static-refresh.mjs'
 import { refreshCases, checkRefresh } from './regional-refresh.mjs'
 import { browserBundle } from './bundle.ts'
@@ -703,6 +704,7 @@ const worker = await browserBundle('test/worker.mjs')
 const browser = await launchTestBrowser()
 try {
   await checkStatic(browser, regionalWorker.text)
+  await checkNational(browser, regionalWorker.text)
   const page = await browser.newPage()
   // Supply a secure origin for Web Crypto entirely offline.
   await page.route('**/*', (route) =>
