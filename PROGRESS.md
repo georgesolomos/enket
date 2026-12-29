@@ -15,7 +15,7 @@ Clean `08b1e89` passed 1,803 tests. On `9590849` plus acceptance checks, Node 26
 
 Both private national builds and [all 18 network measures](audit/national/editions.md#regional-measures) matched. Twelve actions in nine files, zero complete seasonal pairs and zero annual amounts. Historical evidence stays separate. No live renewal, physical phone or hosted performance test, frontend work, deployment or push.
 
-The [audit guide](audit/README.md) separates the historical regional worker from national results. The documentation pass on `89edd43` consolidated evidence and review findings without changing calculations or selections. Node 26 checks and coverage passed all 1,865 tests. Readability and local links passed. Five generated files matched byte for byte, the SA replays retained 17 recurring, 71 dated and two managed outcomes, and both national edition digests and all 18 network rows matched. No new browser run or live source review.
+[Architecture](ARCHITECTURE.md) traces the national worker and the release process. The [audit guide](audit/README.md) separates the historical studies. On `7ef90c5` with documentation edits, the zero-export walkthrough, 248 focused Node tests and local link checks passed. The [monthly checklist](review/README.md#monthly-catalogue-pass) distinguishes the two release stores. The [VPP wording gap](audit/findings.md#r-05-regression-inputs) remains open. No code changes, browser run or live review in this pass.
 
 ## Next steps
 

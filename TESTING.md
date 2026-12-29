@@ -220,7 +220,7 @@ Run `mise exec -- node audit/national/draw.mjs` with the 29 December listing pag
 
 After the historical private replays, stage the joined edition as above and run `mise exec -- node audit/national/replay.mjs` with the additional private `.enket/p11f/` captures. It checks exact source agreement, the [worked components](audit/national/draw.md#independent-source-checks), five manual schedules and the separate enrolment conflict. Repeat `mise exec -- node test/static-national.mjs` for browser parity. No live fetch during replay.
 
-The [portable national suite](test/integration/home/australia.test.ts) runs in `npm test`. Use `npm run test:browser` to repeat its [worked decisions](audit/national/draw.md#portable-comparisons) through the intercepted regional worker. Neither needs the listing pages.
+The [portable national suite](test/integration/home/australia.test.ts) runs in `npm test`. Use `npm run test:browser` to repeat its [worked decisions](audit/national/draw.md#portable-comparisons) through the [national worker](src/national/worker.ts) with intercepted requests. Neither needs the listing pages.
 
 ### P11f discrepancies
 
