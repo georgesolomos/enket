@@ -193,8 +193,8 @@
       )} including GST. Total {daily(row.winter)} per winter day.
     </p>
     <p>
-      Year from {row.period?.from} to {row.period?.through}. Both plans assume a 6 kW import limit
-      and no separate hot water circuit.
+      Year from {row.period?.from} to {row.period?.through}. Both plans assume no separate hot water
+      circuit. No whole-home import limit is set.
     </p>
   {:else if row.facts.kind === 'dated'}
     <p>
@@ -202,8 +202,8 @@
       a cost.
     </p>
     <p>
-      At a 6 kW import limit, three hours allow 18 kWh. Household use leaves room for the battery.
-      The retailer still needs to confirm access.
+      No whole-home import limit is set. The inverter and battery still limit charging. The retailer
+      still needs to confirm access.
     </p>
   {/if}
   <p>

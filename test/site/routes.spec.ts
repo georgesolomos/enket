@@ -8,7 +8,7 @@ test('Shared network · distinguish price dispute, no file and no coverage', asy
   await home.button('AusNet Services (electricity)').click()
   await home.expand('TIMER')
   const timer = home.plan('TIMER')
-  await expect(timer).toContainText('3.9 kWh useful input')
+  await expect(timer).toContainText('13.3 kWh useful input')
   await expect(timer).toContainText('Price disputed')
   await expect(timer).toContainText('Listing unit missing')
   await home.button('Change network').click()
@@ -64,4 +64,24 @@ test('Clock · prevent premature prices and expose stale reviews on edits', asyn
   await home.button('Refresh catalogue').click()
   await expect(page.getByText(/Stale catalogue/)).toBeVisible()
   await expect(home.plan('Day saver')).toContainText('Review needs renewal')
+})
+test('An optional import limit constrains charging until cleared offline', async ({
+  page,
+  net,
+  home,
+}) => {
+  await home.visit(false, true, '3062')
+  await home.button('AusNet Services (electricity)').click()
+  await home.expand('TIMER')
+  const plan = home.plan('TIMER')
+  const label = 'Import limit (kW)'
+  await expect(plan).toContainText('13.3 kWh useful input')
+  net.offline = true
+  await home.button('Edit assumptions').click()
+  await expect(page.getByLabel(label)).toHaveValue('')
+  await home.edit(label, '6')
+  await expect(plan).toContainText('3.9 kWh useful input')
+  await home.button('Edit assumptions').click()
+  await home.edit(label, '')
+  await expect(plan).toContainText('13.3 kWh useful input')
 })

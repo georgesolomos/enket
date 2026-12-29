@@ -44,3 +44,11 @@ it('protects 10% of usable capacity, including batteries smaller than 2 kWh', ()
       expected,
     )
 })
+it('preserves optional, zero and explicit whole-home import limits through JSON', () => {
+  for (const importLimitKW of [undefined, 0, 6, 12.5]) {
+    const original = request.parse({ at, home: { ...home, importLimitKW } })
+    const restored = request.parse(JSON.parse(JSON.stringify(original)))
+    assert.equal(restored.home.importLimitKW, importLimitKW)
+    assert.equal(assumptions(restored, undefined).importLimitKW, importLimitKW)
+  }
+})

@@ -25,7 +25,7 @@ worker.postMessage({ id: crypto.randomUUID(), staticVisit: { query, refresh: tru
 
 | Example | What survives | Why the year is held |
 | --- | --- | --- |
-| [3062, AusNet, battery only](../../test/helpers/australian-journeys.ts) | After network confirmation, `datedExamples.june` gives 3.9 kWh of useful input at 11:00–14:00 local. | [timerDay](timer.ts) returns `physical-only` with `conflicting-price` and a null `charging.conditional`. Even a priced timer would still be a `dated-example`. |
+| [3062, AusNet, battery only](../../test/helpers/australian-journeys.ts) | After network confirmation, `datedExamples.june` gives 13.3 kWh of useful input at 11:00–14:00 local. | [timerDay](timer.ts) returns `physical-only` with `conflicting-price` and a null `charging.conditional`. Even a priced timer would still be a `dated-example`. |
 | [SHORT](compare.test.ts) | A supported winter day sorts first. | The offer ends on 1 January 2027. [Recurring costs](recurring.ts) return `offer-end`. The plan cannot win even the winter pick because picks require a comparable year. |
 | [Expired review](compare.ts) | The active revision and its checks remain visible. | `review-inactive` removes the timeline and the example. A new download alone cannot renew a review. |
 
@@ -47,7 +47,7 @@ Supply the current instant on each edit. Show the actual snapshot, `freshness.ag
 
 ## Can I refill or export?
 
-[Start](request.ts) with a postcode and two ownership answers. Balanced, 10 kW of panels and 32 kWh usable apply where installed. Import, export and shared inverter examples are 6, 10 and 10 kW. Missing site yield holds solar-dependent amounts until supplied. An edit in kWh/kW/day replaces all twelve daily means.
+[Start](request.ts) with a postcode and two ownership answers. Balanced, 10 kW of panels and 32 kWh usable apply where installed. The export limit and shared inverter each default to 10 kW. Leave the whole-home import limit blank unless known. An explicit limit, including zero, covers the house and battery together. Inverter power, usable storage and tariff allowances still apply when it is blank. Missing site yield holds solar-dependent amounts until supplied. An edit in kWh/kW/day replaces all twelve daily means.
 
 The default reserve tracks 10% of usable capacity. A 32 kWh battery protects 3.2 kWh, leaving 28.8 kWh in storage or 27.36 kWh delivered after discharge losses. A household can enter a different floor in kWh, including zero. [Access](access.ts) and energy balance use the same resolved settings. A fully reserved battery or zero inverter rules out compulsory grid charging and stored sales. Zero imports rule out charging from the grid and zero exports rule out selling. Only an explicit solar requirement excludes a battery-only home on that ground. The illustration can have no spare solar to sell even when equipment fits. Willingness leaves contractual permissions unknown.
 

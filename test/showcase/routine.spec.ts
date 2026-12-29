@@ -32,7 +32,7 @@ test('Disputed timer · show physical room and a question without a pick or char
   await expect(summary).toContainText('12 June 2027')
   await expect(summary).toContainText('Wait before setting a timer.')
   await expect(summary).toContainText('11:00–14:00')
-  await expect(summary).toContainText('3.9 kWh')
+  await expect(summary).toContainText('13.3 kWh')
   await expect(summary).toContainText('No confirmed free allowance.')
   await expect(summary).not.toContainText(/pick|\$|¢/i)
   await expect(page.getByLabel('Charging instructions')).toHaveCount(0)

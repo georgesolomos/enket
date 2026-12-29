@@ -113,7 +113,7 @@ function checkTimer(c: Comparison, postcode: string, home: HomeRequest['home']) 
     assert.equal(june.status, 'physical-only')
     assert.equal(june.reason, 'conflicting-price')
     assert.equal(june.charging.conditional, null)
-    if (!home.solar && home.battery) assert.equal(june.charging.usefulInputKWh, '3.9')
+    if (!home.solar && home.battery) assert.equal(june.charging.usefulInputKWh, '13.296398891967')
     return
   }
   assert.equal(january.status, 'indicative')
@@ -121,9 +121,9 @@ function checkTimer(c: Comparison, postcode: string, home: HomeRequest['home']) 
   assert.equal(january.charging.from, '11:00')
   if (!home.solar) {
     assert.equal(june.charging.conditional?.firstHouseKWh, '14.1')
-    assert.equal(june.charging.conditional.firstChargeKWh, home.battery ? '3.9' : '0')
-    assert.equal(june.charging.conditional.deliveredFromChargeKWh, home.battery ? '3.51975' : '0')
-    assert.equal(june.noonTimer.conditional?.firstChargeKWh, home.battery ? '2.6' : '0')
+    assert.equal(june.charging.conditional.firstChargeKWh, home.battery ? '9.9' : '0')
+    assert.equal(june.charging.conditional.deliveredFromChargeKWh, home.battery ? '8.93475' : '0')
+    assert.equal(june.noonTimer.conditional?.firstChargeKWh, home.battery ? '9.9' : '0')
   } else {
     assert.equal(january.charging.houseKWh, '0')
     assert.equal(june.charging.houseKWh, postcode === '2113' ? '4.08688' : '2.3155')

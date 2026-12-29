@@ -77,7 +77,7 @@ function refill(a: Activity, s: Settings, pools: Pools) {
 function buy(x: Flow, pools: Pools) {
   const purchased = x.house + x.charge
   if (!purchased) return { cost: 0n }
-  if (purchased > x.connection) return { hold: 'import-limit' }
+  if (x.connection !== null && purchased > x.connection) return { hold: 'import-limit' }
   if (x.buy.price === null) return { hold: 'import-terms' }
   if (x.buy.source?.allowance === null) return { hold: 'missing-fair-use' }
   const tier = pool(pools, x.buy)

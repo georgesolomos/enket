@@ -16,7 +16,7 @@ export function shiftDay(r: Shift, s: Settings) {
     evening = local('18:00', '19:00')
   if (!noon || !evening) return { holds: [...holds, 'revision'], comparison: null }
   const load = energy(Math.min(s.eveningKWh, 6))
-  const moved = min(load, energy(s.importLimitKW))
+  const moved = s.importLimitKW === undefined ? load : min(load, energy(s.importLimitKW))
   if (!moved) return { holds: [...holds, 'no-movable-load'], comparison: null }
   const difference = rate(r.noon) - rate(r.evening)
   let signal = 'same-price'

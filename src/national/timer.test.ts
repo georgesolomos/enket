@@ -24,7 +24,7 @@ it('uses local standing hours, preserves a larger retailer benefit and stops at 
 const january = '2027-01-12'
 const june = '2027-06-12'
 const fixed = { ...timer(), clock: 'AEST', from: '12:00', until: '15:00' } as const
-const battery = settings({ solar: false, heatingKW: 3 })
+const battery = settings({ solar: false, heatingKW: 3, importLimitKW: 6 })
 
 it('counts both partial hours in Eucla and charges only after reserving the full house share', () => {
   const s = { ...battery, zone: 'Australia/Eucla' as const }
@@ -64,14 +64,17 @@ for (const [date, from, until, house, full, noon] of [
 
 it('excludes a sunny morning shoulder even with a small panel, but uses a dark one', () => {
   const r = { ...timer(), from: '10:00' } as const
-  const s = settings({ solarKW: 0.1, heatingKW: 3, solarYieldKWhPerKW: 1 })
+  const s = settings({ solarKW: 0.1, importLimitKW: 6, heatingKW: 3, solarYieldKWhPerKW: 1 })
   const sun = timerDay(r, s, january)
   assert.equal(sun.status, 'indicative')
   // No morning demand. Even 10 W is surplus. From 11, 15 W offsets heating.
   assert.equal(sun.charging.houseKWh, '8.955')
   assert.equal(sun.charging.usefulInputKWh, '9.045')
   assert.equal(sun.noonTimer.usefulInputKWh, '6.03')
-  for (const dark of [battery, settings({ heatingKW: 3, solarYieldKWhPerKW: 0 })]) {
+  for (const dark of [
+    battery,
+    settings({ heatingKW: 3, solarYieldKWhPerKW: 0, importLimitKW: 6 }),
+  ]) {
     const day = timerDay(r, dark, january)
     assert.equal(day.status, 'indicative')
     assert.equal(day.charging.usefulInputKWh, '13.296398891967')
@@ -80,7 +83,7 @@ it('excludes a sunny morning shoulder even with a small panel, but uses a dark o
 })
 
 it('restores the hour after generation ends even while Sydney still observes daylight saving', () => {
-  const s = settings({ solarKW: 0.1, solarYieldKWhPerKW: 1 })
+  const s = settings({ solarKW: 0.1, importLimitKW: 6, solarYieldKWhPerKW: 1 })
   // Both 12–15 AEST windows are 13–16 local. The first two hours have
   // 1.315 or 1.32 kW spare. April has no generation in the final hour.
   for (const [date, room] of [

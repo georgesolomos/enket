@@ -139,7 +139,7 @@ test('Disputed · keep useful hours and withhold prices, even when starred', asy
   const offline = await open(page, 'plan-comparison--disputed-timer')
   const main = page.getByRole('main')
   await expect(main).toContainText('11:00–14:00')
-  await expect(main).toContainText('3.9 kWh')
+  await expect(main).toContainText('13.3 kWh')
   await expect(main).toContainText('Price disputed')
   await expect(main).toContainText('No confirmed free allowance')
   await page.getByRole('button', { name: 'Shortlist TIMER' }).press('Space')

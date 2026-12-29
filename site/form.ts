@@ -227,8 +227,9 @@ export function settings(q: Query) {
       <p>
         Example demand · 1 kW at midday in summer, winter heating from 11–15, evening use from 16–20
         and 4 kWh overnight. Seasonal examples count use before 4 am with the previous evening.
-        Standalone timers use your heating load in both examples. Check your connection and inverter
-        limits. ${h.battery && 'Leave the reserve blank to protect 10% of usable capacity.'}
+        Standalone timers use your heating load in both examples. Enter a whole-home import limit
+        only if you know it. Leave it blank to apply no connection cap. Inverter and plan limits
+        still apply. ${h.battery && 'Leave the reserve blank to protect 10% of usable capacity.'}
       </p>
       <p>
         Changes to example quantities · ${edits.join(', ') || 'None'}. Clear a quantity to restore
@@ -238,7 +239,7 @@ export function settings(q: Query) {
         ${metric('heatingKW', h.heatingKW, 4.7)}${metric('eveningKWh', h.eveningKWh, 8)}${metric(
           'importLimitKW',
           h.importLimitKW,
-          6,
+          'Optional',
         )}
         ${(h.solar || h.battery) && metric('inverterKW', h.inverterKW, 10)}
         ${h.solar && [

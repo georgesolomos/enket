@@ -97,7 +97,7 @@ export function timerDay(r: Dated, s: Settings, date: string) {
   const { listedLocal, window } = local
   const d = balance(s, Number(date.slice(5, 7)) - 1, s.heatingKW)
   if (!d) return { ...hold('missing-solar-yield'), ...local }
-  if (d.sun.hours.slice(11, 15).some((h) => h.imports > d.connection))
+  if (d.sun.hours.slice(11, 15).some((h) => d.connection !== null && h.imports > d.connection))
     return { ...hold('import-limit'), ...local }
   const house = total(d, minuteOfDay(window.from), minuteOfDay(window.until), 'imports')
   const full = charging(d, s, window, window.from, house)

@@ -87,6 +87,8 @@ See [the changed credit procedure](review/README.md#when-a-credit-changes) for t
 
 **Use [city and month](design/README.md#hourly-solar-guide) to estimate when panels produce.** The earlier decision to move one summer hour to 08–09 avoided double counting in a coarse example. It also missed evening self-use. Use the original local hourly sunlight where a city is assigned, keeping the daily totals and the 16–20 load. Meet demand within the hour before costing the residual. Keep the simple pre-16:00 charging routine. Later surplus can export directly. This avoids relying on future generation to fund an earlier sale. Unmapped sites with a supplied yield and fixed synthetic examples retain the coarse bands.
 
+**Ask for a whole-home import limit only if known.** The prototype's 6 kW assumption could force charging into dearer hours and overstate bills. Keep an optional, editable connection cap shared by appliances and battery. Explicit zero prevents imports. A blank field removes that constraint only. It cannot establish a free allowance, authorise charging or change equipment limits.
+
 **Protect 10% of usable capacity by default.** A fixed 2 kWh treated small batteries very differently from large ones. Recalculate the default on resize and preserve explicit household floors, including zero. Apply losses only to energy actually moved.
 
 ## Modelling scope

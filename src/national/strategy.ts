@@ -14,11 +14,14 @@ function held(priceBasis: 'held-missing-unit' | 'held-import-limit') {
 export function evaluateStrategy(s: Settings, rates: Strategy['rates']) {
   const base = 2n * kWh
   const evening = energy(s.eveningKWh)
-  const limit = energy(s.importLimitKW)
-  const move = min(evening, min(6n * kWh, limit * 3n))
+  const limit = s.importLimitKW === undefined ? null : energy(s.importLimitKW)
+  const move = min(evening, limit === null ? 6n * kWh : min(6n * kWh, limit * 3n))
   function cost(change: bigint, avoided: bigint) {
     if (!rates) return held('held-missing-unit')
-    if (base > 3n * limit || evening - avoided > 6n * limit || 4n * kWh > 12n * limit)
+    if (
+      limit !== null &&
+      (base > 3n * limit || evening - avoided > 6n * limit || 4n * kWh > 12n * limit)
+    )
       return held('held-import-limit')
     const gross =
       rate(rates.dailyAUD) * kWh +
@@ -35,7 +38,7 @@ export function evaluateStrategy(s: Settings, rates: Strategy['rates']) {
   const input = 6n * kWh
   const delivered = output(input)
   const canStore = capacity(s) >= input && s.inverterKW >= 2 && evening >= delivered
-  const grid = canStore && s.gridCharging !== 'decline' && limit * 3n >= input
+  const grid = canStore && s.gridCharging !== 'decline' && (limit === null || limit * 3n >= input)
   const spare =
     canStore &&
     s.solarKW >= 2 &&

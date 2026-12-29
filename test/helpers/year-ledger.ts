@@ -47,10 +47,10 @@ function schedule(month: number, home: Household, plan: Tariff) {
   let free = 0n,
     paid = 0n
   if (home.battery && plan === 'Timed' && !home.solar) {
-    // A noon refill at 10 cents has 5 kW of room in summer and
-    // 1.3 kW in winter. The 20-cent morning timer covers the shortfall.
+    // With no connection limit, the 10 kW inverter can cover the entire
+    // evening top-up during the four cheaper hours in both seasons.
     paid = peak
-    cheap = min(peak, winter ? (52n * unit) / 10n : 20n * unit)
+    cheap = peak
   }
   if (home.battery && !supplement) {
     if (home.solar) {

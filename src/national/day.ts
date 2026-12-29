@@ -43,7 +43,7 @@ function solar(s: Settings, month: number, yieldPerKW: number, heatingKW?: numbe
   const midday = energy(heatingKW ?? (winter ? s.heatingKW : 1))
   const evening = energy(s.eveningKWh)
   const inverter = energy(s.inverterKW)
-  const connection = energy(s.importLimitKW)
+  const connection = s.importLimitKW === undefined ? null : energy(s.importLimitKW)
   const limit = energy(s.exportLimitKW)
   const shares = s.solarCity ? sunlight[s.solarCity].hours[month] : undefined
   const hours = Array.from({ length: 24 }, (_, hour) => {
@@ -53,7 +53,9 @@ function solar(s: Settings, month: number, yieldPerKW: number, heatingKW?: numbe
     const imports = positive(load - pv)
     const surplus = positive(pv - load)
     const direct = min(limit, surplus)
-    const room = surplus ? 0n : min(inverter - pv, positive(connection - imports))
+    const headroom =
+      connection === null ? inverter - pv : min(inverter - pv, positive(connection - imports))
+    const room = surplus ? 0n : headroom
     const deliverable = min(inverter - pv, imports)
     const saleRoom = min(limit - direct, inverter - pv - deliverable)
     return { pv, load, imports, surplus, direct, room, deliverable, saleRoom }

@@ -40,7 +40,7 @@ function flows(d: Day, s: Settings, intervals: Interval[]) {
         house: overnight ? load : hours(block.imports),
         direct: hours(block.direct),
         curtailed: hours(block.surplus - block.direct),
-        connection: hours(d.connection),
+        connection: d.connection === null ? null : hours(d.connection),
         room: overnight ? 0n : hours(block.room),
         deliverable: overnight ? min(hours(d.sun.inverter), load) : hours(block.deliverable),
         saleRoom: hours(block.saleRoom),

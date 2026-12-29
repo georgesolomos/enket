@@ -10,6 +10,8 @@ The owner is open to rewriting files under `site/` as needed. The [national clie
 
 ## Household assumptions
 
+The whole-home import limit is optional. Blank leaves the inverter, battery and plan limits in force. A known 6 kW supply leaves 3.9 kWh to charge over three hours with 4.7 kW heating. Without that cap a confirmed 24 kWh shared allowance leaves 9.9 kWh. The separate disputed example has 13.3 kWh of useful room and no confirmed free price. Removing the cap cuts eight synthetic battery-only annual estimates by $67.06 with no winner change. Node passed 1,925 tests. Desktop and phone checked setting and clearing the value offline.
+
 `de79af1` changed the default reserve. It now tracks 10% of usable storage unless the household specifies a floor. The 32 kWh example protects 3.2 kWh. After discharge losses and 12 kWh of household use, 15.36 kWh remains for a sale in the fixed sunny example. Balanced offers half. The 81-case replay changed two annual amounts and no annual winner. The separate Storybook example changed its Balanced summer pick. The local check passed 1,920 tests plus 56 site and 204 component browser checks.
 
 The [offline city profiles](design/README.md#hourly-solar-guide) now distribute the same daily yield across local hours using 2016–2025 NASA POWER observations. Mapped homes use solar during evening demand. At 5000, a 10 kW example now covers 7.07 of 8 kWh from 16–20 in January. The 81-case replay changes nine annual estimates and one order, with no change of winner. The Adelaide solar-only export saving falls from $637.82 to $586.09. Historical research and deliberately fixed test days keep their own scope.
@@ -48,7 +50,7 @@ Can a household tell which plan the winter timer belongs to and when a second ti
 
 **[Owner direction](DECISIONS.md#frontend-and-identity)** · Show battery charging during ordinary free hours without asking everyone to confirm it with their retailer. Put the shared allowance in the charging instructions. Reserve “Check first” for a specific issue, such as the missing price unit or whether Evening Boost pays the higher rate for stored solar. The worker’s permission status is unchanged.
 
-The [showcase](showcase/routines.ts) reads the exact picks, ties, times and quantities from the prepared synthetic results. The winter plan is named beside its timers even when a different plan wins for the year. The disputed 3.9 kWh remains physical room only. The prototype, production site, tariffs, colours and expanded details are unchanged.
+The [showcase](showcase/routines.ts) reads the exact picks, ties, times and quantities from the prepared synthetic results. The winter plan is named beside its timers even when a different plan wins for the year. The disputed 13.3 kWh remains physical room only. The prototype, production site, tariffs, colours and expanded details are unchanged.
 
 **Verified on the changes from `b0c1d0d`** · Node 26.15.1, `check`, readability, coverage (1,886 passed, 99.55% lines and 96.81% branches in `src/`), production build, bundle checks, 158 showcase and 52 national site checks passed locally. The [charging tests](test/showcase/charging.test.ts) cover selected grid windows independently. [Routine browser checks](test/showcase/routine.spec.ts) cover the rendered mapping, live region, conditional warnings, axe, offline use, narrow layouts, doubled and fallback text. [Comparison checks](test/showcase/comparison.spec.ts) exercise the summer tie, winter reversal and focus while changing routines. Inspected desktop and phone renders. No physical phone, human screen reader session, participant testing, private replay, hosted CI or deployment.
 
@@ -115,7 +117,7 @@ Restoration from `6e3e425` matched the page, two scripts, illustration and exist
 - `e4d50ff` built the [site](site/README.md) and isolated desktop and phone checks. The four first visits use only postcode and ownership. Start on Any to retain uncertain imports and local timers. Stars, kept keys and the pin are independent. Missing credits, disputed hours and withdrawals stay visible. File imports validate version and units and recalculate against the worker’s catalogue.
 - `680a6b8` retired the old page and ordered script from the production workflow. [CI](.github/workflows/check.yml) builds the site and runs the new projects. The [journey inventory](test/plan-comparison.md) explains the winter price difference and other intentional changes. Preserve frozen pilot tests, private provenance and the separate historical release store.
 
-Run `mise exec -- npm run preview` and open [the loopback site](http://127.0.0.1:4173). The synthetic 5000 solar-only example saves $586.09 on EXPORT compared with BASE. A zero export limit changes that to $40.15 more. At 3062 on AusNet a battery-only winter example has 3.9 kWh of room with a disputed price. These examples establish neither a bill nor eligibility.
+Run `mise exec -- npm run preview` and open [the loopback site](http://127.0.0.1:4173). The synthetic 5000 solar-only example saves $586.09 on EXPORT compared with BASE. A zero export limit changes that to $40.15 more. At 3062 on AusNet a battery-only winter example has 13.3 kWh of room with a disputed price. These examples establish neither a bill nor eligibility.
 
 ## Verification and limits
 

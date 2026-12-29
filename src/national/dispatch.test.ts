@@ -50,7 +50,9 @@ it('takes 4.7 kWh per hour first, then the smaller of room and remaining allowan
   const read = (p: Period) => year(plan(p), s).winter.result
   assert.equal(read(free).freeChargeKWh, '5.2')
   const later = read({ ...free, from: '12:00' })
-  assert.equal(later.freeChargeKWh, '3.9')
+  assert.equal(later.freeChargeKWh, '9.9')
+  const limited = year(plan({ ...free, from: '12:00' }), { ...s, importLimitKW: 6 })
+  assert.equal(limited.winter.result.freeChargeKWh, '3.9')
   assert.equal(later.shoulderKWh, '4.7')
   assert.equal(read({ ...free, allowance: { firstKWh: 20, excess: null } }).freeChargeKWh, '1.2')
   assert.equal(read({ ...free, allowance: null }).netAUD.status, 'held')
@@ -70,7 +72,7 @@ it('distinguishes two unpriced exported kWh from zero and ten cents', () => {
   assert.equal(year(plan()).summer.result.creditAUD, '0')
 })
 it('opens and closes with the same inventory and conserves flows through DST and weekday changes', () => {
-  const s = settings({ solar: false })
+  const s = settings({ solar: false, importLimitKW: 6 })
   const days = dispatch(s, plan({ ...free, days: 'weekdays' }, peak), date, conditions)
   assert.equal(days.length, 365)
   let inventory = days.at(-1)!.activity.closing
@@ -80,7 +82,7 @@ it('opens and closes with the same inventory and conserves flows through DST and
     for (const row of a.rows) {
       inventory += output(row.charge) - row.served
       assert.ok(inventory >= 0n)
-      assert.ok(row.house + row.charge <= row.connection)
+      assert.ok(row.connection !== null && row.house + row.charge <= row.connection)
       load += row.house + row.served
     }
     assert.equal(inventory, a.closing)
@@ -127,7 +129,8 @@ it('uses a quarter-hour refill only at its actual power and enforces vetoes', ()
   const s = settings({ solar: false })
   const tariff = plan({ ...peak, from: '07:15', until: '07:30', price: '0.10' })
   const read = (home: typeof s) => year(tariff, home).summer.result
-  assert.equal(read(s).paidChargeKWh, '1.5')
+  assert.equal(read(s).paidChargeKWh, '2.5')
+  assert.equal(read({ ...s, importLimitKW: 6 }).paidChargeKWh, '1.5')
   assert.equal(read({ ...s, gridCharging: 'decline' }).paidChargeKWh, '0')
   assert.equal(read({ ...s, reserveKWh: 32 }).paidChargeKWh, '0')
   assert.equal(read({ ...s, importLimitKW: 1 }).netAUD.status, 'held')
@@ -149,7 +152,7 @@ it('retains a single shared tier across midnight and other price cuts', () => {
 it('separates a general-use midday price from a cheaper eligible refill', () => {
   const early = { ...peak, from: '04:00', until: '06:00', price: '0.20' }
   const midday = { ...peak, from: '11:00', until: '15:00', price: '0.10' }
-  const s = settings({ solar: false })
+  const s = settings({ solar: false, importLimitKW: 6 })
   const bill = (houseOnly: boolean) =>
     year(plan(early, { ...midday, ...(houseOnly ? { houseOnly: true as const } : {}) }, peak), s)
       .annual!

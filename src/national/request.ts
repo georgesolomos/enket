@@ -14,7 +14,7 @@ const home = z
     usableKWh: quantity.positive().optional(),
     inverterKW: quantity.default(10),
     reserveKWh: z.number().min(0).max(100).multipleOf(0.001).optional(),
-    importLimitKW: quantity.default(6),
+    importLimitKW: quantity.optional(),
     exportLimitKW: quantity.default(10),
     heatingKW: quantity.default(4.7),
     eveningKWh: quantity.default(8),
