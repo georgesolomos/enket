@@ -17,6 +17,8 @@ Both private national builds and [all 18 network measures](audit/national/editio
 
 The [audit guide](audit/README.md) separates historical evidence. [Architecture](ARCHITECTURE.md) traces the national worker.
 
+**Editor fix from `caa90ac`** · The [root TypeScript project](tsconfig.json) includes tests so Node assertions narrow held and indicative results correctly. Both compiler projects retain the same options and file lists. TypeScript 7.1.2 reproduced the crossover diagnostics before the fix and reported no errors or warnings across all 365 tracked TypeScript files afterwards. Node 26 check and coverage passed all 1,865 tests. No calculation changes.
+
 **Documentation pass from `c2f88cb`** · No implementation changes or private replays.
 
 1. Separated national requests and held results from the pilot and regional-5. Both pilot snippets, 1,268 focused Node 26 tests and repository links passed.

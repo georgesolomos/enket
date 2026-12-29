@@ -162,7 +162,8 @@ For a refactor, compare the same inputs on both revisions. Check whole outputs, 
 
 ### Coverage and CI
 
-- `npm test` and `npm run test:coverage` discover `*.test.ts` recursively under `src/` and `test/`. The full TypeScript project checks both trees. The source project excludes test and spec files.
+- `npm test` and `npm run test:coverage` discover `*.test.ts` recursively under `src/` and `test/`.
+- Editors and `npm run typecheck:all` use the [root project](tsconfig.json) so tests, examples and audits share the Node types and strict settings used by production code. `npm run typecheck` checks the [source project](tsconfig.src.json), which excludes test and spec files.
 - [CI](.github/workflows/check.yml) runs coverage separately. It fails if **either** aggregate metric falls below 90% or a test is marked exclusive. Function coverage is informational. There are no per-file thresholds or requirements to maintain a previous high score.
 - Measure TypeScript under `src/`, including files the tests never load. Exclude `*.test.ts` and `*.spec.ts`. Shared fixtures and helpers live outside `src/`. Keep code coverage separate from the number of electricity plans Enket can compare.
 
