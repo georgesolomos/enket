@@ -17,7 +17,7 @@ const inputs = z.strictObject({
 function readObject(root: string, id: string) {
   const bytes = read(root, id)
   if (bytes.length > objectLimit) throw Error('Static file too large')
-  return bytes.toString()
+  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes)
 }
 /** Recheck every object, including the independent projection digest and exact scope keys. */
 export async function openEdition(root: string, id: string) {
@@ -94,7 +94,9 @@ const order = (e: Edition) =>
 /** Compare full review facts privately. A partial collection is never proof of withdrawal. */
 export function editionChanges(previous: Edition | null, next: Edition) {
   if (previous) {
-    if (Date.parse(next.manifest.generatedAt) <= Date.parse(previous.manifest.generatedAt))
+    const elapsed =
+      Date.parse(next.manifest.generatedAt) - Date.parse(previous.manifest.generatedAt)
+    if (elapsed < 0 || (elapsed === 0 && canonical(previous) !== canonical(next)))
       throw Error('Require a newer edition')
     checkHistory(previous, next)
   }

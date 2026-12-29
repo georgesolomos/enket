@@ -3,7 +3,7 @@ import { describe, it } from 'node:test'
 import { before, after } from '../../examples/reset.ts'
 import { createTempDirectory } from '../../test/helpers/temp-directory.ts'
 import { stageEdition, openEdition, editionChanges } from './edition.ts'
-import { canonical, hash } from './store.ts'
+import { canonical, hash, put, read } from './store.ts'
 
 describe('National edition changes', () => {
   it('rebuilds identical objects independently and isolates observations, prices and exact notices', async (t) => {
@@ -33,6 +33,23 @@ describe('National edition changes', () => {
     )
     assert.equal(diff.revisions[0]?.to?.observedAt, after.generatedAt)
     assert.throws(() => editionChanges(reset, original), /newer/)
+  })
+  it('reports an unchanged rebuild without accepting different terms at the same instant', async (t) => {
+    const store = createTempDirectory(t)
+    const id = await stageEdition(store, after)
+    const active = await openEdition(store, id)
+    const same = await openEdition(store, await stageEdition(store, after))
+    assert.deepEqual(editionChanges(active, same).revisions, [])
+    same.attribution = ['Changed']
+    assert.throws(() => editionChanges(active, same), /newer/)
+  })
+  it('rejects malformed UTF-8 that the worker would refuse even with a matching digest', async (t) => {
+    const store = createTempDirectory(t)
+    const bytes = read(store, await stageEdition(store, after))
+    const index = bytes.indexOf('Invented')
+    assert.ok(index > 0)
+    bytes[index] = 255
+    await assert.rejects(openEdition(store, put(store, bytes)), /encoded data/)
   })
   it('holds an unreviewed price even when the new source keeps its name', async (t) => {
     const input = structuredClone(after)

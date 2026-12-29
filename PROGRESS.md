@@ -4,6 +4,8 @@
 
 At `4c1b18f` plus the [recovery changes](audit/p11h.md#recovery-and-household-outcomes), Node check and coverage passed (1,572 tests, 98.96% lines, 96.49% branches), readability clean. Seed 47 passed in eight zones. Chromium matched all four homes across the interrupted reset. A minimal offline locked install with only the required production files reproduced both builds and the diff. [Operator](src/ingest/update.test.ts) and [worker](test/reset.mjs) tests cover interactions across signed transitions and browser messages respectively.
 
+After `30ae632`, [staging checks](src/ingest/edition.test.ts) accept a quiet rebuild as an empty change set and reject malformed UTF-8 at the same boundary as the worker. Node check and coverage passed (1,574 tests, 98.96% lines and 96.49% branches), readability clean. Full Chromium and eight seeded time zones passed. Per-network audit in progress.
+
 ## Current implementation
 
 - `09e2e4a` introduced [reviewed mixed files](src/national/build.ts) and [scoped participation](src/interpret/participation-reviews.ts). `4ff6da1` added [physical limits, purchases and sales](src/national/README.md). `d1ff67f` connected the [national worker](src/national/worker.ts), [inspection and ranking](src/national/compare.ts) and [static transport](src/static.ts). The final P11g changes cover portability, exact daily order, current timers, isolated hourly components and [reserved validation](audit/p11g.md#reserved-answers).
