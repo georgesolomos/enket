@@ -1,6 +1,6 @@
 # Enket checkpoint · 29 December 2026
 
-**Next is [P11f · Representative Australian tests](ROADMAP.md#p11f-representative-australian-tests).** P11e passed locally. Enket is not production-ready. The [national plan](ROADMAP.md#phases-and-completion-criteria) adds three steps before the website. Test representative Australian households, remove pilot assumptions from the comparison engine and prove we can keep the catalogue current.
+**In progress · [P11f · Representative Australian tests](ROADMAP.md#p11f-representative-australian-tests).** P11e passed locally. Enket is not production-ready. The [national plan](ROADMAP.md#phases-and-completion-criteria) adds three steps before the website. Test representative Australian households, remove pilot assumptions from the comparison engine and prove we can keep the catalogue current.
 
 ## Current implementation
 
@@ -27,7 +27,7 @@ The current page is a separate design exercise. Freeze it. Build the [production
 
 **Complete P11f only.** Can an Australian household tell when a tariff would help, when a condition rules it out and when the evidence is insufficient?
 
-1. Start at the [regional inventory](audit/p11c.md#regional-measures), [review findings](audit/pre-p12.md#decisions-in-priority-order) and [current worker](src/home/snapshot.ts). Record the starting revision. Select the [national sample and independent validation cases](ROADMAP.md#p11f-representative-australian-tests) before seeing outcomes.
+1. The [P11f draw](audit/p11f.md#frozen-design) from c410188 is frozen before comparisons. Node 26.15.1 npm run check passed (1,405 tests). Replayed 10,845 listings, drew 41 and reserved five other endpoints. Fresh v3 bytes in ignored .enket/p11f/. Next verify exact sources for the regression draw and eight manual decisions. Leave the validation terms sealed.
 2. Build independent worked expectations and portable tests for the four ownership journeys, local boundaries, tariff structures, refusal, physical limits and missing evidence. Check real revisions against current primary sources privately. Report uncovered situations and discrepancies separately from passing cases.
 3. Run the [required checks](TESTING.md#running-the-checks), browser comparisons and [available private replays](TESTING.md#private-replays). Historical inputs are in `audit/raw/discovery/`, `.enket/p8a3/`, `.enket/p10-workload/` and `.enket/p11c/`. Keep captures private and record skipped checks. Review every P11f exit criterion and commit each milestone with its handover.
 

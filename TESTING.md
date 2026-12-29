@@ -213,3 +213,7 @@ mise exec -- node audit/sapn/study.mjs --dated --national
 The [strategy replay](audit/discovery/strategies.mjs) includes the current listing check. It verifies document fingerprints, not PDF interpretation. Inspect the [manual sources](audit/p11c.md#wa-review) independently. The [joined replay](audit/discovery/nationwide.mjs) checks one example per network, counts each selected revision once and pins the Adelaide terms separately. Keep the original discovery, study and workload checks intact.
 
 The original local P8a.3 scripts are also private. Before changing the prototype’s structure, run `mise exec -- node .enket/p8a3/collect.mjs --verify`, `mise exec -- node .enket/p8a3/report.mjs | diff - .enket/p8a3/report.json` and `mise exec -- node .enket/p8a3/check-expanded.mjs` where available. The report reads the page and guide directly. [Other historical replays](README.md#catalogue-discovery) have separate inputs.
+
+### P11f private draw
+
+Run `mise exec -- node audit/national/draw.mjs` with the 29 December listing pages. Check the [selection commitments](audit/p11f.md#frozen-design) before opening any details. Preserve reserved families for P11g and P12a.
