@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { httpReader } from './source.ts'
+import { checkBlocks, httpReader } from './source.ts'
 
 describe('AER request retries', () => {
   it('honours Retry-After in seconds and stops after three attempts', async () => {
@@ -60,5 +60,79 @@ describe('AER response integrity', () => {
       async () => assert.fail('Incompatible API responses cannot be retried'),
     )
     await assert.rejects(reader({ url: 'example', version: 3 }), /Unexpected API version 1/)
+  })
+})
+
+describe('per-request budget', () => {
+  it('shares three attempts across transport, body and server failures', async () => {
+    const delays: number[] = []
+    let tries = 0
+    const read = httpReader(
+      async () => {
+        tries++
+        if (tries === 1) throw new DOMException('Timeout', 'TimeoutError')
+        if (tries === 2)
+          return new Response(
+            new ReadableStream({
+              start(c) {
+                c.error(new TypeError('interrupted'))
+              },
+            }),
+          )
+        return new Response(null, { status: 503 })
+      },
+      async (ms) => delays.push(ms),
+    )
+    await assert.rejects(read({ url: 'example', version: 1 }), /HTTP 503/)
+    assert.deepEqual(delays, [1000, 2000])
+    assert.equal(tries, 3)
+  })
+  it('defers when a second wait would exceed one minute in total', async () => {
+    const delays: number[] = []
+    const read = httpReader(
+      async () => new Response(null, { status: 429, headers: { 'Retry-After': '31' } }),
+      async (ms) => delays.push(ms),
+    )
+    await assert.rejects(read({ url: 'example', version: 1 }), /Retry deferred/)
+    assert.deepEqual(delays, [31000])
+  })
+  it('never accepts partial content as a complete listing', async () => {
+    const read = httpReader(
+      async () => new Response('{}', { status: 206 }),
+      async () => assert.fail(),
+    )
+    await assert.rejects(read({ url: 'example', version: 1 }), /HTTP 206/)
+  })
+})
+
+describe('replacement detail integrity', () => {
+  const listing = {
+    brand: 'grid',
+    planId: 'one',
+    lastUpdated: '2026-12-01T00:00:00Z',
+    displayName: 'Home',
+    customerType: 'RESIDENTIAL',
+    fuelType: 'ELECTRICITY',
+  }
+  const capture = (block: unknown) =>
+    Buffer.from(
+      JSON.stringify({
+        data: {
+          ...listing,
+          electricityContract: {
+            tariffPeriod: [{ rateBlockUType: 'singleRate', singleRate: block }],
+          },
+        },
+      }),
+    )
+  it('distinguishes an unpriced rate from an absent import block', () => {
+    checkBlocks(capture({ rates: [{ measureUnit: 'KWH' }] }), listing)
+    assert.throws(() => checkBlocks(capture(undefined), listing), /import block/)
+    assert.throws(() => checkBlocks(capture({ rates: [null] }), listing), /import block/)
+  })
+  it('rejects damaged UTF-8 inside otherwise valid JSON', () => {
+    const raw = capture({ rates: [{ unitPrice: '0.25' }] })
+    raw[raw.indexOf('0.25')] = 255
+    assert.throws(() => checkBlocks(raw, listing), /utf-8/i)
   })
 })

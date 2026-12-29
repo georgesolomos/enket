@@ -3,9 +3,9 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, it, type TestContext } from 'node:test'
 import { refresh, verify, load, type Snapshot } from '../../../src/ingest/snapshot.ts'
-import type { Reader } from '../../../src/ingest/source.ts'
+import { httpReader, type Reader } from '../../../src/ingest/source.ts'
 import { task, queue } from '../../../src/ingest/review.ts'
-import { exclusive } from '../../../src/ingest/store.ts'
+import { exclusive, read } from '../../../src/ingest/store.ts'
 import { capturedAt, createRetailer } from '../../fixtures/retailer.ts'
 import { createTempDirectory } from '../../helpers/temp-directory.ts'
 
@@ -146,5 +146,76 @@ describe('archive integrity', () => {
     writeFileSync(join(options.root, 'objects', ref.sha256), 'corrupt')
 
     await assert.rejects(verify(options.root), /Corrupt/)
+  })
+})
+
+describe('private attempt history', () => {
+  it('retains the old observation through exhausted retries and replays smaller pages', async (t) => {
+    const { reader } = createRetailer()
+    const options = captureOptions(t, reader)
+    const good = retailer(await refresh(options))
+    const pauses: number[] = []
+    const failed = await refresh({
+      ...options,
+      now: () => new Date('2026-12-03T00:00:00Z'),
+      reader: httpReader(
+        async () => new Response(null, { status: 503 }),
+        async (ms) => pauses.push(ms),
+      ),
+    })
+    const saved = retailer(failed)
+    assert.match(saved.error ?? '', /HTTP 503/)
+    assert.deepEqual(pauses, [1000, 2000])
+    assert.equal(saved.lastSuccess, good.lastSuccess)
+    assert.deepEqual(saved.pages, good.pages)
+    assert.deepEqual(
+      saved.rejected?.[0]?.attempts?.map((a) => a.status),
+      [503, 503, 503],
+    )
+    assert.deepEqual(saved.withdrawn, [])
+    const recovered = await refresh({
+      ...options,
+      pageSize: 950,
+      now: () => new Date('2026-12-04T00:00:00Z'),
+      reader: httpReader(async (url) => {
+        assert.match(String(url), /page-size=950/)
+        return new Response(new Uint8Array(await reader({ url: String(url), version: 1 })), {
+          headers: { 'x-v': '1', etag: '"abc"', 'Set-Cookie': 'private-token' },
+        })
+      }),
+    })
+    const current = retailer(recovered)
+    assert.equal(current.error, null)
+    assert.equal(current.rejected, undefined)
+    assert.equal(current.pages[0]?.attempts?.[0]?.status, 200)
+    assert.match(JSON.stringify(current.pages), /abc/)
+    assert.doesNotMatch(JSON.stringify(current.pages), /private-token/)
+    assert.deepEqual(current.plans, good.plans)
+    assert.equal((await verify(options.root)).verified, 1)
+    assert.equal((await verify(options.root, failed.id)).verified, 1)
+  })
+  it('quarantines a malformed replacement without claiming the previous ID disappeared', async (t) => {
+    const { reader, listing, contract } = createRetailer()
+    const options = captureOptions(t, reader)
+    const good = retailer(await refresh(options))
+    listing.planId = 'replacement'
+    contract.tariffPeriod[0]!.timeOfUseRates = []
+    const bad = retailer(await refresh(options))
+    assert.match(bad.error ?? '', /Invalid or unsupported import block/)
+    assert.deepEqual(bad.plans, good.plans)
+    assert.deepEqual(bad.withdrawn, [])
+    const rejected = bad.rejected?.find((r) => r.version === 3)
+    assert.ok(rejected?.sha256)
+    assert.match(read(options.root, rejected.sha256).toString(), /"timeOfUseRates":\[\]/)
+    assert.equal((await verify(options.root)).verified, 1)
+  })
+  it('does not treat a misspelt customer class as withdrawal', async (t) => {
+    const { reader, listing } = createRetailer()
+    const options = captureOptions(t, reader)
+    await refresh(options)
+    listing.customerType = 'RESIDENTAL'
+    const bad = retailer(await refresh(options))
+    assert.match(bad.error ?? '', /Invalid electricity listing/)
+    assert.deepEqual(bad.withdrawn, [])
   })
 })

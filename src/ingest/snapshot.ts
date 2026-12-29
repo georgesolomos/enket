@@ -3,6 +3,9 @@ import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
 import {
   page,
+  checkBlocks,
+  decodeResponse,
+  type Attempt,
   parseDetail,
   deferred,
   listRequest,
@@ -14,9 +17,12 @@ import {
 } from './source.ts'
 import { atomic, canonical, exclusive, hash, put, read } from './store.ts'
 
-type Ref = RequestSpec & { sha256: string; fetchedAt: string }
+type Observation = RequestSpec & { fetchedAt: string; attempts?: Attempt[] }
+type Ref = Observation & { sha256: string }
 type Entry = { id: string; listingHash: string; detail: Ref }
 type Retailer = {
+  rejected?: (Observation & { sha256: string | null })[]
+  collection?: { version: 2; pageSize: 950 | 1000 }
   selectionVersion?: 1 | 2
   lastSuccess: string | null
   error: string | null
@@ -39,6 +45,7 @@ type Options = {
   now?: () => Date
   delayMs?: number
   force?: boolean
+  pageSize?: 950 | 1000
 }
 
 /**
@@ -54,21 +61,43 @@ export function load(root: string, id?: string) {
   return { id: digest, data }
 }
 
-async function listings(endpoint: string, fetchPage: (spec: RequestSpec) => Promise<Buffer>) {
+// An unknown class must not filter a previous residential plan out as withdrawn.
+function electricityListing(p: Listing) {
+  return (
+    p.planId.trim() !== '' &&
+    p.planId.trim() === p.planId &&
+    p.fuelType === 'ELECTRICITY' &&
+    ['RESIDENTIAL', 'BUSINESS'].includes(p.customerType)
+  )
+}
+
+function checkPage({ data, meta }: ReturnType<typeof page.parse>, size?: number) {
+  const { totalRecords: total, totalPages: pages } = meta
+  if ((total > 0 && (!pages || pages > total)) || (!total && pages > 1))
+    throw Error('Invalid page count')
+  if (size && (data.plans.length > size || total > pages * size)) throw Error('Invalid page size')
+  if (total && !data.plans.length) throw Error('Incomplete listing')
+}
+
+async function listings(
+  endpoint: string,
+  fetchPage: (spec: RequestSpec) => Promise<Buffer>,
+  collection?: Retailer['collection'],
+) {
   const rows = new Map<string, Listing>()
   let total = 0,
     pages = 1
   for (let n = 1; n <= pages; n++) {
-    const result = page.parse(JSON.parse((await fetchPage(listRequest(endpoint, n))).toString()))
-    const { totalRecords, totalPages } = result.meta
-    if (n === 1) {
-      total = totalRecords
-      pages = totalPages
-      if ((total > 0 && (!pages || pages > total)) || (!total && pages > 1))
-        throw Error('Invalid page count')
-    }
-    if (totalRecords !== total || totalPages !== pages) throw Error('Pagination changed')
+    const result = page.parse(
+      decodeResponse(await fetchPage(listRequest(endpoint, n, collection?.pageSize))),
+    )
+    checkPage(result, collection?.pageSize)
+    if (n > 1 && (result.meta.totalRecords !== total || result.meta.totalPages !== pages))
+      throw Error('Pagination changed')
+    total = result.meta.totalRecords
+    pages = result.meta.totalPages
     for (const p of result.data.plans) {
+      if (collection && !electricityListing(p)) throw Error('Invalid electricity listing')
       if (rows.has(p.planId)) throw Error('Duplicate plan ' + p.planId)
       rows.set(p.planId, p)
     }
@@ -80,23 +109,113 @@ async function listings(endpoint: string, fetchPage: (spec: RequestSpec) => Prom
 }
 const fingerprint = (p: Listing) => hash(canonical(p))
 
+type FetchRef = (spec: RequestSpec) => Promise<{ raw: Buffer; ref: Ref }>
+type Clock = () => Date
+
+async function details(
+  root: string,
+  endpoint: string,
+  known: Map<string, Entry>,
+  queue: Listing[],
+  fetchRef: FetchRef,
+  now: Clock,
+  force = false,
+) {
+  const plans: Entry[] = []
+  const worker = async () => {
+    try {
+      while (queue.length) {
+        const p = queue.shift()!
+        const cached = known.get(p.planId)
+        const listingHash = fingerprint(p)
+        if (!force && cached?.listingHash === listingHash) {
+          const age = now().getTime() - Date.parse(cached.detail.fetchedAt)
+          if (age >= 0 && age < 7 * 86400000) {
+            checkBlocks(read(root, cached.detail.sha256), p)
+            plans.push(cached)
+            continue
+          }
+        }
+        const { raw, ref } = await fetchRef(detailRequest(endpoint, p.planId))
+        checkBlocks(raw, p)
+        plans.push({ id: p.planId, listingHash, detail: ref })
+      }
+    } catch (error) {
+      queue.length = 0
+      throw error
+    }
+  }
+  // Let in-flight writes finish before releasing the archive lock on failure.
+  const jobs = await Promise.allSettled([worker(), worker(), worker()])
+  for (const job of jobs) if (job.status === 'rejected') throw job.reason
+  return plans.sort((a, b) => a.id.localeCompare(b.id))
+}
+
+async function collect(options: Options, endpoint: string, previous: Retailer): Promise<Retailer> {
+  const {
+    root,
+    reader = httpReader(),
+    now = () => new Date(),
+    delayMs = 250,
+    pageSize = 1000,
+  } = options
+  const rejected: NonNullable<Retailer['rejected']> = []
+  const fetchRef: FetchRef = async (spec) => {
+    if (delayMs) await wait(delayMs)
+    const attempts: Attempt[] = []
+    try {
+      const raw = await reader(spec, (info) => attempts.push(info))
+      const ref = { ...spec, attempts, sha256: put(root, raw), fetchedAt: now().toISOString() }
+      rejected.push(ref)
+      return { raw, ref }
+    } catch (error) {
+      rejected.push({ ...spec, attempts, sha256: null, fetchedAt: now().toISOString() })
+      throw error
+    }
+  }
+  try {
+    const collection = { version: 2, pageSize } as const
+    const pages: Ref[] = []
+    const list = await listings(
+      endpoint,
+      async (spec) => {
+        const { raw, ref } = await fetchRef(spec)
+        pages.push(ref)
+        return raw
+      },
+      collection,
+    )
+    const known = new Map(previous.plans.map((p) => [p.id, p]))
+    const queue = list.filter((p) => !deferred(endpoint, p, 2))
+    const plans = await details(root, endpoint, known, queue, fetchRef, now, options.force)
+    const active = new Set(list.map((p) => p.planId))
+    return {
+      selectionVersion: 2,
+      collection,
+      lastSuccess: now().toISOString(),
+      error: null,
+      pages,
+      plans,
+      deferred: list.filter((p) => deferred(endpoint, p, 2)).map((p) => p.planId),
+      withdrawn: [...known.keys(), ...previous.deferred].filter((id) => !active.has(id)),
+    }
+  } catch (e) {
+    return { ...previous, error: String(e).slice(0, 600), withdrawn: [], rejected }
+  }
+}
+
 /**
  * Collect complete listings before treating missing IDs as withdrawals. Reuse unchanged
- * details for up to seven days unless forced. A failed retailer keeps its previous
- * evidence and records the error so callers can flag stale results.
+ * details for up to seven days unless forced. Failed runs keep their attempted captures
+ * separate from the last successful evidence.
  */
 export function refresh(options: Options) {
-  const { root, endpoints, reader = httpReader(), now = () => new Date(), delayMs = 250 } = options
+  const { root, endpoints, now = () => new Date() } = options
   return exclusive(root, async () => {
     const old = load(root)
-    const retailers: Snapshot['retailers'] = {}
+    const retailers: Snapshot['retailers'] = Object.create(null)
     for (const [k, r] of Object.entries(old?.data.retailers ?? {}))
       retailers[k] = { ...r, withdrawn: [] }
-    const fetchRef = async (spec: RequestSpec) => {
-      if (delayMs) await wait(delayMs)
-      const raw = await reader(spec)
-      return { raw, ref: { ...spec, sha256: put(root, raw), fetchedAt: now().toISOString() } }
-    }
     if (!endpoints.length) throw Error('Specify retailers')
     for (const endpoint of new Set(endpoints)) {
       if (!/^[a-z0-9][a-z0-9-]*$/.test(endpoint)) throw Error('Invalid endpoint')
@@ -108,56 +227,7 @@ export function refresh(options: Options) {
         withdrawn: [],
         error: null,
       }
-      const pages: Ref[] = []
-      try {
-        const list = await listings(endpoint, async (spec) => {
-          const { raw, ref } = await fetchRef(spec)
-          pages.push(ref)
-          return raw
-        })
-        const known = new Map(previous.plans.map((p) => [p.id, p]))
-        const queue = list.filter((p) => !deferred(endpoint, p, 2))
-        const plans: Entry[] = []
-        const worker = async () => {
-          try {
-            while (queue.length) {
-              const p = queue.shift()!
-              const cached = known.get(p.planId)
-              const listingHash = fingerprint(p)
-              if (
-                !options.force &&
-                cached?.listingHash === listingHash &&
-                now().getTime() - Date.parse(cached.detail.fetchedAt) < 7 * 86400000
-              ) {
-                parseDetail(read(root, cached.detail.sha256), p)
-                plans.push(cached)
-              } else {
-                const { raw, ref } = await fetchRef(detailRequest(endpoint, p.planId))
-                parseDetail(raw, p)
-                plans.push({ id: p.planId, listingHash, detail: ref })
-              }
-            }
-          } catch (error) {
-            queue.length = 0
-            throw error
-          }
-        }
-        // Let in-flight writes finish before releasing the archive lock on failure.
-        const jobs = await Promise.allSettled([worker(), worker(), worker()])
-        for (const job of jobs) if (job.status === 'rejected') throw job.reason
-        const active = new Set(list.map((p) => p.planId))
-        retailers[endpoint] = {
-          selectionVersion: 2,
-          lastSuccess: now().toISOString(),
-          error: null,
-          pages,
-          plans: plans.sort((a, b) => a.id.localeCompare(b.id)),
-          deferred: list.filter((p) => deferred(endpoint, p, 2)).map((p) => p.planId),
-          withdrawn: [...known.keys(), ...previous.deferred].filter((id) => !active.has(id)),
-        }
-      } catch (e) {
-        retailers[endpoint] = { ...previous, error: String(e).slice(0, 600), withdrawn: [] }
-      }
+      retailers[endpoint] = await collect(options, endpoint, previous)
     }
     const data: Snapshot = {
       format: 'enket.snapshot',
@@ -182,14 +252,19 @@ export async function verify(root: string, id?: string) {
   if (!snapshot) throw Error('No snapshot')
   let count = 0
   for (const [endpoint, r] of Object.entries(snapshot.data.retailers)) {
+    for (const ref of r.rejected ?? []) if (ref.sha256 !== null) read(root, ref.sha256)
     if (!r.lastSuccess) continue
     let n = 0
-    const list = await listings(endpoint, (spec) => {
-      const ref = r.pages[n++]
-      if (!ref || ref.url !== spec.url || ref.version !== spec.version)
-        throw Error('Mismatched page')
-      return Promise.resolve(read(root, ref.sha256))
-    })
+    const list = await listings(
+      endpoint,
+      (spec) => {
+        const ref = r.pages[n++]
+        if (!ref || ref.url !== spec.url || ref.version !== spec.version)
+          throw Error('Mismatched page')
+        return Promise.resolve(read(root, ref.sha256))
+      },
+      r.collection,
+    )
     const expected = new Map(list.map((p) => [p.planId, p]))
     for (const entry of r.plans) {
       const p = expected.get(entry.id)
@@ -201,7 +276,8 @@ export async function verify(root: string, id?: string) {
         entry.detail.version !== 3
       )
         throw Error('Mismatched entry ' + entry.id)
-      parseDetail(read(root, entry.detail.sha256), p)
+      const validate = r.collection ? checkBlocks : parseDetail
+      validate(read(root, entry.detail.sha256), p)
       expected.delete(entry.id)
       count++
     }

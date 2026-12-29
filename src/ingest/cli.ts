@@ -18,7 +18,7 @@ async function refreshDirectory() {
   )
     .trim()
     .split('\n')
-  const chosen = args.filter((x) => x !== '--force')
+  const chosen = args.filter((x) => x !== '--force' && x !== '--smaller-pages')
   const endpoints = chosen.length === 1 && chosen[0] === '--all' ? directory : chosen
   if (!endpoints.length || endpoints.some((k) => !directory.includes(k)))
     throw Error('Specify directory endpoints or --all')
@@ -29,10 +29,11 @@ async function refreshDirectory() {
     root,
     endpoints,
     force: args.includes('--force'),
-    reader: (spec) => {
+    pageSize: args.includes('--smaller-pages') ? 950 : 1000,
+    reader: (spec, report) => {
       if (spec.version === 1) lists++
       else details++
-      return request(spec)
+      return request(spec, report)
     },
   })
   const results = endpoints.map((endpoint) => {
