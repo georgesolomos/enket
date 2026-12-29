@@ -13,6 +13,7 @@ it('requires 1.1 kWh of stored sales at 10 cents to offset 11 cents daily and lo
   assert.equal(narrow.status, 'indicative')
   assert.deepEqual(wide.crossingsKWh, ['1.1'])
   assert.deepEqual(narrow.crossingsKWh, [])
+  assert.equal(narrow.leaderAtZero, base.key)
   assert.deepEqual(summer(base, premium, 0), { status: 'held', reason: 'insufficient-surplus' })
 })
 

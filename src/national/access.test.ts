@@ -73,3 +73,13 @@ it('distinguishes an explicit solar requirement and a free-only refusal', () => 
     'battery',
   ])
 })
+it('filters general purchases independently of timed sales and missing units', () => {
+  const q = request.parse({ at, home, usage: 'single' })
+  const r = recurring()
+  r.sale = { from: '18:00', until: '21:00', firstKWh: 1, first: '0.1', tail: '0' }
+  assert.equal(visible(r, q), false)
+  Object.assign(r.imports!, { midday: '0.4', night: '0.400', window: null })
+  assert.equal(visible(r, q), true)
+  assert.equal(visible(r, { ...q, usage: 'timed' }), false)
+  assert.equal(visible({ ...r, imports: null, importHold: 'subscription' }, q), false)
+})

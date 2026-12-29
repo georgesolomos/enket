@@ -1,3 +1,4 @@
+import { rate } from './day.ts'
 import type { Query, Settings } from './request.ts'
 import type { Revision } from './terms.ts'
 
@@ -18,7 +19,7 @@ function impossibleRequirement(item: Revision['requires'][number], home: Setting
 }
 
 /** Required actions the resolved equipment cannot support, independent of consent. */
-export function equipmentExclusions(r: Revision, home: Settings) {
+export function equipmentExclusions(r: Pick<Revision, 'requires'>, home: Settings) {
   return r.requires.filter((item) => impossibleRequirement(item, home))
 }
 
@@ -64,12 +65,19 @@ export function access(r: Revision, home: Settings, circuit: Query['circuit']) {
 
 /** Display filters do not determine eligibility, vetoes or the reference. */
 export function visible(r: Revision, q: Query) {
+  if (q.usage !== 'any' && usage(r) !== q.usage) return false
   if (q.shortlistOnly && !q.starredKeys.includes(r.key)) return false
   if (q.noVppOnly && compulsory(r.vpp)) return false
   if (q.eveningBoostOnly && !(r.kind === 'recurring' && r.sale)) return false
   if (q.freeHoursOnly && !freeHours(r)) return false
   const name = [r.name, r.planId, r.endpoint].join(' ').toLowerCase()
   return name.includes(q.search.trim().toLowerCase())
+}
+function usage(r: Revision) {
+  if (r.kind === 'strategy' && r.rates) return r.timing === 'time-of-use' ? 'timed' : 'single'
+  if (r.kind !== 'recurring' || !r.imports) return null
+  const { midday, peak, night } = r.imports
+  return rate(midday) === rate(peak) && rate(night) === rate(peak) ? 'single' : 'timed'
 }
 function freeHours(r: Revision) {
   if (r.kind === 'dated') return r.basis !== 'disputed'

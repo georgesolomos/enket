@@ -73,7 +73,8 @@ function crossingPoints(points: Point[], pair: Pair, range: bigint, denominator:
       ties.push(tie(a, b, crossing, crossing))
     }
   }
-  return { crossingsKWh, ties }
+  const first = points[0]!
+  return { leaderAtZero: first.gap === 0n ? null : leader(first), crossingsKWh, ties }
 }
 
 /** Vary only the share of available stored solar offered for sale.

@@ -1,3 +1,4 @@
+import { manualCosts } from './manual.ts'
 import { recurringTimeline, timerPeriod, shiftPeriod, strategyPeriod } from './timeline.ts'
 import { shiftDay } from './shift.ts'
 import { sourceAge } from '../freshness.ts'
@@ -126,6 +127,15 @@ function reference(q: Query, rows: Row[], missing: (key: string) => string) {
   // A closed or disputed plan can still be the household's current tariff.
   const conflicts = pin.result.blocks.filter((b) => b !== 'closed' && b !== 'disputed')
   if (conflicts.length) return { key, ...held(...conflicts) }
+  return differencesFrom(key, pin.plan!, pin.result.annualAUD.value, q, rows)
+}
+function differencesFrom(
+  key: string,
+  plan: NonNullable<Parameters<typeof annualGap>[0]>,
+  annualAUD: string,
+  q: Query,
+  rows: Row[],
+) {
   const savingsAUD: Record<string, string> = {}
   const differences: Record<
     string,
@@ -133,7 +143,7 @@ function reference(q: Query, rows: Row[], missing: (key: string) => string) {
   > = {}
   for (const row of rows) {
     if (row.pin || row.blocked) continue
-    const gap = annualGap(pin.plan, row.plan, q.closeThresholdAUD)
+    const gap = annualGap(plan, row.plan, q.closeThresholdAUD)
     if (gap.status === 'held') continue
     savingsAUD[row.key] = gap.differenceAUD
     differences[row.key] = gap
@@ -141,7 +151,7 @@ function reference(q: Query, rows: Row[], missing: (key: string) => string) {
   return {
     key,
     status: 'indicative' as const,
-    annualAUD: pin.result.annualAUD.value,
+    annualAUD,
     savingsAUD,
     differences,
   }
@@ -181,7 +191,17 @@ function curves([a, b]: Row['plan'][], s: Settings, date: string) {
     winter: exportCurve([a, b], 'winter', s, date),
   }
 }
+function householdPin(q: Query, distributor: string, rows: Row[], s: Settings, date: string) {
+  const key = 'household'
+  const costs = manualCosts(q.manual!, distributor, s, date, Date.parse(q.at))
+  if (!costs) return { key, ...held('network-mismatch') }
+  const days = { summer: costs.summer.result, winter: costs.winter.result }
+  if (q.circuit === 'yes') return { key, ...days, ...held('controlled-load') }
+  if (costs.annual === null) return { key, ...days, ...held(...costs.holds) }
+  return { ...days, ...differencesFrom(key, { facts: { key }, costs }, aud(costs.annual), q, rows) }
+}
 function selection(
+  distributor: string,
   q: Query,
   rows: Row[],
   s: Settings,
@@ -195,7 +215,9 @@ function selection(
     q.circuit === 'yes' ? [] : matches.filter((r) => r.annual !== null && !r.blocked)
   const keys = (list: Row[]) => list.map((r) => r.key)
   const ranked = comparable.toSorted((a, b) => order(a, b, 'annual'))
-  const current = reference(q, matches, missing)
+  const current = q.manual
+    ? householdPin(q, distributor, matches, s, date)
+    : reference(q, matches, missing)
   const referencePlan =
     current?.status === 'indicative' ? matches.find((r) => r.pin)?.plan : undefined
   const selected = selectedPlans(q, ranked, referencePlan)
@@ -268,7 +290,7 @@ function local(p: Projection, q: Query) {
           )
           .map((r) => r.key)
       : null,
-    ...selection(q, rows, settings, date, missing),
+    ...selection(p.distributor, q, rows, settings, date, missing),
   }
 }
 

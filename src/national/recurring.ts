@@ -22,12 +22,29 @@ function illustration(from: string) {
   const through = new Date(end - 86400000).toISOString().slice(0, 10)
   return { days, from, through }
 }
+type Tariff = Pick<
+  Recurring,
+  | 'key'
+  | 'imports'
+  | 'importHold'
+  | 'purchaseGST'
+  | 'reward'
+  | 'requires'
+  | 'sale'
+  | 'creditDates'
+  | 'directAUDPerKWh'
+  | 'supplyAUD'
+  | 'controlledLoad'
+  | 'expiresAt'
+  | 'effectiveTo'
+  | 'payment'
+>
 type Year = ReturnType<typeof illustration>
-function discountPercent(r: Recurring, s: Settings) {
+function discountPercent(r: Tariff, s: Settings) {
   if (!s.payment.payOnTime || !r.payment) return 0
   return r.payment.onTime + (s.payment.directDebit ? r.payment.debit : 0)
 }
-function sample(r: Recurring, s: Settings, month: number, year: Year) {
+function sample(r: Tariff, s: Settings, month: number, year: Year) {
   const day = balance(s, month)
   if (!day) return null
   const buys = purchases(r, day, s)
@@ -47,7 +64,7 @@ function routineRequirements(samples: Sample[]) {
   return actions
 }
 
-function season(r: Recurring, s: Settings, months: number[], year: Year) {
+function season(r: Tariff, s: Settings, months: number[], year: Year) {
   const samples = months.map((m) => sample(r, s, m, year)).filter((x) => x !== null)
   const holds = new Set<string>()
   if (equipmentExclusions(r, s).length) holds.add('equipment')
@@ -120,7 +137,7 @@ function season(r: Recurring, s: Settings, months: number[], year: Year) {
  * Keep exact totals
  * internal for differences, ordering and crossovers. Equipment exclusions
  * hold both seasonal nets while retaining individual actions and components. */
-export function recurringCosts(r: Recurring, s: Settings, date: string, at: number) {
+export function recurringCosts(r: Tariff, s: Settings, date: string, at: number) {
   const year = illustration(date)
   const summer = season(r, s, [9, 10, 11, 0, 1, 2], year)
   const winter = season(r, s, [3, 4, 5, 6, 7, 8], year)

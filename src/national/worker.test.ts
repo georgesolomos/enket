@@ -48,6 +48,16 @@ it('keeps a single private worker session across failed, cancelled and successfu
     return new Response(files.get(path))
   })
   const local = createStaticCatalogue(async (path) => files.get(path)!)
+  const id = '64968455-2cbd-43ef-86f7-88912d4338ff'
+  const tagged = { id, staticVisit: { refresh: false, query } }
+  await send(tagged)
+  await send({ ...tagged, staticVisit: { refresh: true, query: null } })
+  await send({ ...tagged, id: 'private-marker' })
+  assert.deepEqual(replies.splice(0), [
+    { id, error: 'comparison' },
+    { id, error: 'input' },
+    { failed: true },
+  ])
   await visit(false)
   assert.deepEqual(replies.splice(0), [{ failed: true }])
   assert.deepEqual(calls, [])
@@ -55,6 +65,9 @@ it('keeps a single private worker session across failed, cancelled and successfu
   await local.refresh(home.postcode)
   assert.deepEqual(replies.splice(0), [local.compare(query)])
   assert.deepEqual(calls.splice(0), [...first.keys()])
+
+  await send(tagged)
+  assert.deepEqual(replies.splice(0), [{ id, response: local.compare(query) }])
 
   for (const [name, message] of malformed) {
     await t.test('rejects ' + name + ' without a request or diagnostic', async () => {
@@ -73,6 +86,9 @@ it('keeps a single private worker session across failed, cancelled and successfu
   assert.deepEqual(replies.splice(0), [{ failed: true }])
   assert.deepEqual(calls.splice(0), [latest])
 
+  await send({ ...tagged, staticVisit: { refresh: true, query } })
+  assert.deepEqual(replies.splice(0), [{ id, error: 'download' }])
+  assert.deepEqual(calls.splice(0), [latest])
   files = second
   const edit = { ...query, home: { ...home, eveningKWh: 5 } }
   for (const refresh of [false, true]) {

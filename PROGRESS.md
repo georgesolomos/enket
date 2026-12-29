@@ -1,6 +1,6 @@
-# Enket checkpoint · P12a complete
+# Enket checkpoint · P12b in progress
 
-**[Visual comparison and approximate costs](audit/national/annual.md#acceptance-review) verified locally. Stopped before P12b.** When is it worth charging or selling, and could winter or less sunshine change my choice?
+**[Visual comparison and approximate costs](audit/national/annual.md#acceptance-review) verified locally. P12b started.** When is it worth charging or selling, and could winter or less sunshine change my choice?
 
 ## Current implementation
 
@@ -23,13 +23,19 @@ The [audit guide](audit/README.md) separates historical evidence. [Architecture]
 
 - Clean `3661320` passed offline install and `npm run check`. With the same source at `fef0373`, 327 focused tests and all 1,865 coverage tests passed on Node 26.15.1 (99.54% lines, 96.86% branches). The earlier P12a figures above belong to their own run.
 - During this pass Chromium matched the worker and both prototype scripts passed. Both pilot snippets, eight portable examples, the benchmark, the historical 119-result checksum and repeated synthetic builds passed. No private replay, physical phone, live review or release in this pass.
-- An unrelated unstaged `package.json` change to `allowScripts` remains outside these commits.
+- The separate esbuild approval landed in `079a366`.
+
+## P12b worker milestone
+
+From `079a366`, the [worker](src/national/README.md#what-happens-if-an-update-stalls) identifies replies and reports safe stages. It now supplies the leader without a crossing and supports [local edits and household prices](src/national/README.md#local-edits-and-household-prices). A simple local pin cannot join the catalogue or follow a move. No release or change to review authority.
+
+The baseline passed 1,865 tests, private P8a.3 verify (681, no requests), report diff and expanded checks, prototype journeys, correction and Chromium parity. New focused tests first reproduced the absent ID and leader. Node 26.15.1 check and coverage passed 1,872 (99.55% lines, 96.82% branches), readability clean, national, annual and recovery tests passed eight zones at seed 47. Full Chromium parity passed. Frontend and private national replays remain. Playwright dependencies prepared for the next commit.
 
 ## Next steps
 
-**[P12b only · Production frontend](ROADMAP.md#p12b-production-frontend), in a fresh assignment.** Can I privately choose a routine on my phone, see what would change it and recognise a price or action I still need to confirm?
+**[P12b only · Production frontend](ROADMAP.md#p12b-production-frontend), continue here.** Can I privately choose a routine on my phone, see what would change it and recognise a price or action I still need to confirm?
 
-1. Start with [the worker contract](src/national/README.md#make-a-first-visit), [first visit](design/README.md#first-visit), [four journeys](test/plan-comparison.md#four-household-acceptance-cases) and [remaining frontend findings](audit/findings.md#remaining-work-for-p12b). Map [the other scenarios](test/plan-comparison.md#other-scenario-groups) to national checks or intentional changes before retiring prototype behaviour. Start strict TypeScript and isolated desktop and phone Playwright checks with the first journey. Handle correlation, safe errors and [recovery](TESTING.md#worker-recovery) before concurrent use.
+1. Start with [the worker contract](src/national/README.md#make-a-first-visit), [first visit](design/README.md#first-visit), [four journeys](test/plan-comparison.md#four-household-acceptance-cases) and [remaining frontend findings](audit/findings.md#remaining-work-for-p12b). Map [the other scenarios](test/plan-comparison.md#other-scenario-groups) to national checks or intentional changes before retiring prototype behaviour. Start strict TypeScript and isolated desktop and phone Playwright checks with the first journey. Use correlated responses, safe errors and [recovery](TESTING.md#worker-recovery) before concurrent use.
 2. Build the accessible separate site around the national worker. Cover the three answers, routing, side-by-side routines, settings and edits, permissions, uncertain prices, close comparisons, search, pins, shortlists, filters, discounts and versioned local files. Recalculate locally. Test privacy from first load through failures, redirects, offline edits and imports.
 3. Replace historical checks with independent national expectations. Remove the runnable prototype, duplicate calculations, curation and superseded checks. Update CI, entry points and guides. Demonstrate an isolated deliberate failure and clean independent, parallel and CI runs. Verify all four journeys, accessibility, privacy, bundle boundaries and [required replays](TESTING.md#running-the-checks).
 4. Keep raw evidence private. Preserve ignored `audit/raw/discovery/`, `.enket/p8a3/`, `.enket/p10-workload/`, `.enket/p11c/`, `.enket/p11f/` and `.enket/p11g/targets.json` for [private checks](TESTING.md#private-replays). Keep [retailer settlement paused](DECISIONS.md#modelling-scope) and exclude new real selections, P12c, deployment and push.

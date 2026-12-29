@@ -71,3 +71,14 @@ it('keeps the house allocation and the paid refill when only the excess price is
   assert.equal(result.delivered, 8n * kWh)
   assert.equal(result.cost, undefined)
 })
+it('tests reward frequency for one revision without changing access', () => {
+  const r = recurring()
+  r.reward = { noEveningImportsAUD: '0.80', examplePercent: 85 }
+  const s = settings({ solar: false }, { rewardPercent: { [r.key]: 0 } })
+  const d = balance(s, 0)!
+  assert.equal(purchases(r, d, s).reward, 0n)
+  assert.equal(
+    aud(purchases({ ...r, key: recurring(undefined, 'next').key }, d, s).reward!),
+    '0.68',
+  )
+})

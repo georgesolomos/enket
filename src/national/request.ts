@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { digest, instant, postcode } from './terms.ts'
+import { digest, instant, label, postcode } from './terms.ts'
 import type { Site } from './regions.ts'
 
 const quantity = z.number().min(0).max(100).multipleOf(0.01)
@@ -23,39 +23,57 @@ const home = z
   .refine(
     (h) => h.reserveKWh === undefined || h.reserveKWh <= (h.battery ? (h.usableKWh ?? 32) : 0),
   )
-export const request = z.strictObject({
-  at: instant,
-  home,
-  gridCharging: willingness,
-  storedSales: willingness,
-  vpp: willingness,
-  retailerControl: willingness,
-  strategy: z.enum(['balanced', 'set-and-forget', 'maximise-earnings']).default('balanced'),
-  payment: z
-    .strictObject({ payOnTime: z.boolean(), directDebit: z.boolean() })
-    .default({ payOnTime: true, directDebit: true }),
-  circuit: z.enum(['yes', 'no', 'unsure']).default('unsure'),
-  closeThresholdAUD: z
-    .number()
-    .nonnegative()
-    .max(Number.MAX_SAFE_INTEGER / 100)
-    .refine((amount) => /^\d+(?:\.\d{1,2})?$/.test(String(amount)))
-    .default(50),
-  current: digest.optional(),
-  starredKeys: z.array(digest).default([]),
-  keptKeys: z.array(digest).default([]),
-  lookup: z.strictObject({ endpoint: z.string().optional(), planId: z.string() }).optional(),
-  search: z.string().default(''),
-  shortlistOnly: z.boolean().default(false),
-  noVppOnly: z.boolean().default(false),
-  freeHoursOnly: z.boolean().default(false),
-  eveningBoostOnly: z.boolean().default(false),
-  sort: z.enum(['name', 'retailer', 'annual', 'summer', 'winter']).default('retailer'),
-  exportPair: z
-    .tuple([digest, digest])
-    .refine(([a, b]) => a !== b)
-    .optional(),
+const dollars = z.string().regex(/^\d{1,4}(?:\.\d{1,8})?$/)
+const purchase = dollars.regex(/[1-9]/)
+const percent = z.int().min(0).max(100)
+const manual = z.strictObject({
+  name: label,
+  postcode,
+  distributor: label,
+  supplyAUD: dollars,
+  usageAUDPerKWh: purchase,
+  peakAUDPerKWh: purchase.optional(),
+  directAUDPerKWh: dollars.optional(),
 })
+export const request = z
+  .strictObject({
+    at: instant,
+    home,
+    gridCharging: willingness,
+    storedSales: willingness,
+    vpp: willingness,
+    retailerControl: willingness,
+    strategy: z.enum(['balanced', 'set-and-forget', 'maximise-earnings']).default('balanced'),
+    payment: z
+      .strictObject({ payOnTime: z.boolean(), directDebit: z.boolean() })
+      .default({ payOnTime: true, directDebit: true }),
+    circuit: z.enum(['yes', 'no', 'unsure']).default('unsure'),
+    closeThresholdAUD: z
+      .number()
+      .nonnegative()
+      .max(Number.MAX_SAFE_INTEGER / 100)
+      .refine((amount) => /^\d+(?:\.\d{1,2})?$/.test(String(amount)))
+      .default(50),
+    manual: manual.optional(),
+    usage: z.enum(['any', 'single', 'timed']).default('any'),
+    saleSharePercent: percent.optional(),
+    rewardPercent: z.record(digest, percent).default({}),
+    current: digest.optional(),
+    starredKeys: z.array(digest).default([]),
+    keptKeys: z.array(digest).default([]),
+    lookup: z.strictObject({ endpoint: z.string().optional(), planId: z.string() }).optional(),
+    search: z.string().default(''),
+    shortlistOnly: z.boolean().default(false),
+    noVppOnly: z.boolean().default(false),
+    freeHoursOnly: z.boolean().default(false),
+    eveningBoostOnly: z.boolean().default(false),
+    sort: z.enum(['name', 'retailer', 'annual', 'summer', 'winter']).default('retailer'),
+    exportPair: z
+      .tuple([digest, digest])
+      .refine(([a, b]) => a !== b)
+      .optional(),
+  })
+  .refine((q) => !(q.manual && q.current))
 export type HomeRequest = z.input<typeof request>
 export type Query = z.output<typeof request>
 /** Apply sizes only to installed equipment. Missing site yield holds solar-dependent examples. */
@@ -75,6 +93,8 @@ export function assumptions(q: Query, site: Site | undefined) {
     solarYield,
     zone: site?.zone ?? null,
     efficiencyEachWay: 0.95,
+    saleSharePercent: q.saleSharePercent,
+    rewardPercent: q.rewardPercent,
     strategy: home.battery ? strategy : null,
     gridCharging,
     storedSales,

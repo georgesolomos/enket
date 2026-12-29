@@ -57,7 +57,11 @@ type Purchases =
 
 /** Price a repeating day without assuming an unserved load disappears.
  * Only a strictly cheaper refill after both losses displaces a peak purchase. */
-export function purchases(r: Recurring, d: Day, s: Settings): Purchases {
+export function purchases(
+  r: Pick<Recurring, 'imports' | 'importHold' | 'purchaseGST' | 'reward' | 'key'>,
+  d: Day,
+  s: Settings,
+): Purchases {
   if (!r.imports)
     return {
       hold:
@@ -77,7 +81,11 @@ export function purchases(r: Recurring, d: Day, s: Settings): Purchases {
   const factor = r.purchaseGST === 'included' ? 10n : 11n
   const reward =
     peak === 0n && r.reward
-      ? (rate(r.reward.noEveningImportsAUD) * kWh * 10n * BigInt(r.reward.examplePercent)) / 100n
+      ? (rate(r.reward.noEveningImportsAUD) *
+          kWh *
+          10n *
+          BigInt(s.rewardPercent[r.key] ?? r.reward.examplePercent)) /
+        100n
       : 0n
   const flows = {
     freeHouse,

@@ -5,18 +5,25 @@ import type { Recurring } from './terms.ts'
 /** Offer only spare stored solar. A veto leaves direct exports available. */
 export function offered(d: Day, s: Settings) {
   if (s.storedSales === 'decline' || s.strategy === 'set-and-forget') return 0n
+  if (s.saleSharePercent !== undefined) return (d.available * BigInt(s.saleSharePercent)) / 100n
   return s.strategy === 'maximise-earnings' ? d.available : d.available / 2n
 }
 
 /** Whether the reviewed export prices cover this local example date. */
-export function creditApplies(r: Recurring, date: string) {
+export function creditApplies(r: Pick<Recurring, 'creditDates'>, date: string) {
   const dates = r.creditDates
   return dates === 'revision' || (dates !== null && dates.from <= date && date <= dates.through)
 }
 
 /** Price declining tiers in order. An otherwise curtailed input has no
  * displaced credit. Beyond it a sale must beat the full lost AC input. */
-export function sales(r: Recurring, d: Day, offer: bigint, date: string, multiple = 1n) {
+export function sales(
+  r: Pick<Recurring, 'creditDates' | 'directAUDPerKWh' | 'sale'>,
+  d: Day,
+  offer: bigint,
+  date: string,
+  multiple = 1n,
+) {
   const current = creditApplies(r, date)
   const directRate = current && r.directAUDPerKWh !== null ? rate(r.directAUDPerKWh) : null
   const curtailed = d.curtailed * multiple

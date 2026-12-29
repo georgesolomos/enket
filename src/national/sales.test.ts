@@ -2,7 +2,7 @@ import { it } from 'node:test'
 import assert from 'node:assert/strict'
 import { recurring, settings } from '../../test/fixtures/national.ts'
 import { balance, kWh, quantity, aud } from './day.ts'
-import { sales } from './sales.ts'
+import { offered, sales } from './sales.ts'
 it('a 1 cent stored sale pays only up to the curtailed input when it displaces a 4 cent sale', () => {
   const r = recurring()
   r.sale = { from: '18:00', until: '21:00', firstKWh: 2, first: '0.01', tail: '0.01' }
@@ -29,4 +29,11 @@ it('sells beyond the first tier only above the price of displaced direct solar a
     r.sale = { from: '18:00', until: '21:00', firstKWh: 1, first: '0.10', tail }
     assert.equal(sales(r, day, 2n * kWh, '2026-12-29').sold, sold * kWh, tail)
   }
+})
+it('offers the edited share only when scheduled sales are possible', () => {
+  const s = settings({ solarYieldKWhPerKW: 6 }, { saleSharePercent: 40 })
+  const d = balance(s, 0)!
+  assert.equal(quantity(offered(d, s)), '6.6')
+  assert.equal(offered(d, { ...s, strategy: 'set-and-forget' }), 0n)
+  assert.equal(offered(d, { ...s, storedSales: 'decline' }), 0n)
 })

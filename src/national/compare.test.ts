@@ -493,3 +493,21 @@ it('does not change a crossover or its tied range when only the financial thresh
     assert.deepEqual(c.crossovers, first.crossovers)
   }
 })
+it('uses household prices only for savings against comparable local offers', async () => {
+  const r = recurring()
+  const compare = await open([r])
+  const manual = {
+    postcode: home.postcode,
+    distributor: coast.distributor,
+    name: 'Local bill',
+    supplyAUD: '1',
+    usageAUDPerKWh: '0.30',
+  }
+  const q = { at, home: { ...home, battery: false }, manual }
+  const c = compare(q).comparison
+  assert.deepEqual(c.comparison.comparableKeys, [r.key])
+  assert.equal(c.reference?.status, 'indicative')
+  // 182 summer days at $5.80, 183 winter at $10.24 vs $5.50 daily.
+  assert.equal(c.reference.savingsAUD[r.key], '922.02')
+  assert.equal(compare({ ...q, circuit: 'yes' }).comparison.reference?.status, 'held')
+})

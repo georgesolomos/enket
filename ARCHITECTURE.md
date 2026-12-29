@@ -51,7 +51,7 @@ Follow the same input through these functions. The [test harness](test/integrati
 
 The worker keeps calculation off the page’s main thread. It calls the same local comparison as Node, so a test can exercise the pricing rules without a browser.
 
-The [ES module worker](src/national/worker.ts) receives a `staticVisit` with a query, a refresh flag and an optional network choice. The caller supplies the decision instant. The household starts with a postcode and two ownership answers. The worker validates the message before fetching anything.
+The [ES module worker](src/national/worker.ts) receives a `staticVisit` with a query, a refresh flag and an optional network choice. The site supplies an opaque UUIDv4 per edit and the decision instant. Only the latest matching reply may update the view. Household rates use the same recurring calculation in a separate reference, outside the catalogue and rankings. The household starts with a postcode and two ownership answers. The worker validates the message before fetching anything.
 
 Only refresh contacts the static host. It reads `/v1/latest.json` and the snapshot it names. The snapshot’s manifest lists candidate distributors separately from available files. If two distributors share a postcode and only one has reviewed offers, [`routeFor`](src/static.ts) still asks which one supplies the home.
 

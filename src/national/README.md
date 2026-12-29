@@ -13,7 +13,7 @@ const query = {
   at: '2026-12-29T04:00:00Z',
   home: { postcode: '5000', solar: true, battery: true },
 }
-worker.postMessage({ staticVisit: { query, refresh: true } })
+worker.postMessage({ id: crypto.randomUUID(), staticVisit: { query, refresh: true } })
 ```
 
 1. **Resolve the route.** Handle [failure](#what-happens-if-an-update-stalls) first. Otherwise read `route`, `freshness`, `attribution` and `coverage` even if `result` is null. For `choose-network` show every candidate and repeat the refresh with the household’s exact `choice`. A town condition needs explicit confirmation, even for a single distributor. Clear a mismatched choice. A gap in the catalogue says nothing about how many plans the retailer sells.
@@ -33,7 +33,7 @@ worker.postMessage({ staticVisit: { query, refresh: true } })
 
 Use a boolean for `refresh` and either a distributor name or an exact `{ distributor, confirmArea }` answer for `choice`. The worker validates the entire message before downloading. Invalid edits fail even on an unavailable route or a clock behind generation. A valid visit can still return a route or clock warning with a null result.
 
-Use one active visit per worker. A newer visit cancels an unfinished refresh, including when an offline edit arrives. Superseded visits have no reply. The only failure reply is `{ failed: true }`. It can indicate invalid input, a download failure or a comparison error. After a failed visit, submit a valid request with `refresh: false` to inspect the last compatible pair. It exists only in that worker's memory. If no compatible file has loaded, show the gap or initial failure. After a new prompt the [session](snapshot.ts) can fall back to the whole previous pair only when both routes agree on the distributor and town condition. A verified loss of coverage clears that fallback.
+Use one active visit per worker. A newer visit cancels an unfinished refresh, including when an offline edit arrives. Superseded visits have no reply. Generate a new UUIDv4 per visit and accept only the latest matching `{ id, response }` or `{ id, error }`. The safe categories are `input`, `download` and `comparison`. A download failure includes verification failures. Neither URLs nor validation details are returned. Untagged callers retain the original response and `{ failed: true }` contract. After a failed visit, submit a valid request with `refresh: false` to inspect the last compatible pair. It exists only in that worker's memory. If no compatible file has loaded, show the gap or initial failure. After a new prompt the [session](snapshot.ts) can fall back to the whole previous pair only when both routes agree on the distributor and town condition. A verified loss of coverage clears that fallback.
 
 **Trace a saved plan.** The [portability test](../../test/integration/home/portability.test.ts) runs [this sequence](../../test/helpers/portability.ts) through the same session as the worker.
 
@@ -59,7 +59,7 @@ The [repeating day](day.ts) assigns 60% of summer production and 80% in April–
 
 ### How much would change the leader?
 
-Use the curve’s `ties` for all equalities in mean daily kWh offered. Each has inclusive `fromKWh` and `throughKWh`, the cheaper key on either side (`leaderBefore`, `leaderAfter`) and `reversal`. A null leader means the range ends there. `crossingsKWh` lists isolated reversals only. In the [two-tier example](crossover.test.ts), A costs $1 a day and B $1.10 before sales. B catches up at 1 kWh by paying 20¢ against 10¢. Both pay 10¢ on the next kWh. B then pays 10¢ against 5¢, leading by 72.5¢ at 16.5 kWh. A tie at the limit alone cannot show a change of leader.
+Use `leaderAtZero` even for a range with no crossing. Use the curve’s `ties` for all equalities in mean daily kWh offered. Each has inclusive `fromKWh` and `throughKWh`, the cheaper key on either side (`leaderBefore`, `leaderAfter`) and `reversal`. A null leader means the range ends there. `crossingsKWh` lists isolated reversals only. In the [two-tier example](crossover.test.ts), A costs $1 a day and B $1.10 before sales. B catches up at 1 kWh by paying 20¢ against 10¢. Both pay 10¢ on the next kWh. B then pays 10¢ against 5¢, leading by 72.5¢ at 16.5 kWh. A tie at the limit alone cannot show a change of leader.
 
 ### Charging on a specific date
 
@@ -121,3 +121,10 @@ Use [annual gaps](difference.ts) for three separate questions.
 In each case `differenceAUD` subtracts the second cost from the first. Summer and winter differences use **totals** for the months in that period. Use `cheaperKey`, `tie` and `seasonalTradeOff` even if two amounts round alike. A change of seasonal leader assumes no right to switch midyear. Use `crossovers` to see what an achievable change in daily stored sales could do. Keep the full tied interval.
 
 `closeThresholdAUD` accepts nonnegative dollars to cents, default 50. The absolute annual difference must be **strictly below** that threshold before rounding. Zero disables the label, preserving exact ties. Never use the threshold to rank, establish eligibility or infer confidence. See [matched errors and boundary examples](../../audit/national/annual.md).
+
+
+## Local edits and household prices
+
+A whole `saleSharePercent` overrides the 50% or 100% example until cleared. Set and forget and a sale veto still offer nothing. `rewardPercent` tests the frequency of an existing no-import reward by exact key, including zero. Neither grants permission. The optional `usage` filter compares reviewed general purchases only. Unknown units stay in Any. Circuit conflicts remain inspectable.
+
+Use either an exact `current` or a `manual` household reference. The latter needs the local postcode and distributor, GST-inclusive daily supply in AUD and a positive ordinary import rate in AUD/kWh. Optional 16–20 purchases otherwise use the ordinary rate. A missing direct credit holds exporting days. Explicit zero prices them. See [manual checks](manual.test.ts). This cannot reproduce special windows, caps, demand fees, controlled load or incentives. The [worker](compare.ts) computes seasonal means and differences against comparable offers, keeping the household out of the catalogue, picks and stored-sale pairs. Moving supply holds this reference.
