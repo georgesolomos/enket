@@ -12,8 +12,8 @@ The [pre-website review](audit/pre-p12.md) found that the engine could load exam
 | --- | --- |
 | [P11f · Measured locally](audit/p11f.md#acceptance-review) | We tested situations like mine across Australia. |
 | [P11g · Verified locally](audit/p11g.md#acceptance-review) | My location, equipment and choices determine what I can do. |
-| **Next · [P11h](#p11h-repeatable-catalogue-updates)** | I can tell how current the information is and recover from a failed update. |
-| [P12a–c](#p12-build-the-website) | I can compare routines, understand estimates and use the site privately on my phone. |
+| [P11h · Rehearsed locally](audit/p11h.md#acceptance-review) | I can tell how current the information is and recover from a failed update. |
+| **Next · [P12a](#p12a-visual-comparison-and-approximate-costs)** then [P12b–c](#p12-build-the-website) | I can compare routines, understand estimates and use the site privately on my phone. |
 | [P13](#p13-harden-and-run-a-public-beta) | Coverage is measurable, limitations are visible and the service can recover. |
 
 **Production rule.** Use one [national comparison path](DECISIONS.md#regional-evidence-and-rollout) from reviewed evidence to the browser. No prototype code, pilot-only catalogue, Adelaide fallback or special treatment for a remembered plan. Keep genuine differences in local law, supply, clocks and tariff terms. Identify exact versions for evidence, updates and saved choices. A name or ID alone cannot select a calculation, grant access or establish a price.
