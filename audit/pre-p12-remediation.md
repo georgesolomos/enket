@@ -126,7 +126,7 @@ At the P12a baseline, list the inputs and calculations used for each independent
 
 ## Review reconciliation
 
-The [original review](20261229-neon-codebase-review.md) describes `15fb21b`. The table records implemented behaviour, including decisions where a suggested remedy would have changed the evidence standard. Milestones 1–4 were in place at `3516c09`. Milestone 5 is `c6edfd1`. Milestone 6 is the commit adding this reconciliation. No historical example establishes national annual accuracy.
+The [original review](20261229-neon-codebase-review.md) describes `15fb21b`. The table records implemented behaviour, including decisions where a suggested remedy would have changed the evidence standard. Milestones 1–4 were in place at `3516c09`. Milestone 5 is `c6edfd1` and milestone 6 is `ebfe20a`. See the [open follow-ups](#remediation-review-follow-ups) for the limits of these fixes. No historical example establishes national annual accuracy.
 
 | Review | Disposition and evidence |
 | --- | --- |
@@ -143,6 +143,26 @@ The [original review](20261229-neon-codebase-review.md) describes `15fb21b`. The
 | R-16, R-25, Low 8 | [Historical boundaries](../src/home/README.md#historical-allowance-boundaries) distinguish missing tiers and unknown excess. [Regional ingestion](../test/integration/home/regions.test.ts) proves the smaller Dodo tier can reach annual comparison despite frozen adapter limits. [Circuit-specific successors](../src/home/rollover.test.ts) affect dated regulation only. Strategy names reject whitespace changes and line breaks. Observations require own keys. Direct calls respect zero caps and [truncated curves](../src/home/crossover.test.ts). |
 | R-19, Low 4 | [Collection](../review/README.md#collection-and-retained-changes) bounds bytes, pages and retries, sorts by code unit and preserves last changes separately from new removals. [Writer tests](../src/ingest/store.test.ts) cover lock loss and read-only inventory additions. [CLI tests](../src/ingest/cli.test.ts) use isolated synthetic stores, including withdrawal, receipt replay and held publication. |
 | R-21, rest of R-22, R-23, Low 6–7 | [Flat component checks](../test/integration/components/flat.test.ts) hold invalid traces, instants and registers. [Schedules](../src/billing/schedule.test.ts) clear blocked sides and split inclusive full-day wraps. [Opportunity comparison](../src/opportunities/compare.test.ts) distinguishes zero from unknown. Benefit exclusions include exact and descendant paths. Empty metering stays held without evidence of free service. [Havana](../src/billing/clock.test.ts) covers 23 and 25 hours and rejects a partial day. [Terminal prices](../src/comparison/scenarios.test.ts) and [private files](../src/report/files.test.ts) reject unsupported precision, width and text. |
+
+### Remediation review follow-ups
+
+The [independent review](20261229-neon-codebase-remediation-review.md) of `ebfe20a` (sections 3 and 7) found no [P12a](../ROADMAP.md#p12a-visual-comparison-and-approximate-costs) blocker. I reproduced all five cases on that revision using synthetic inputs and temporary stores. These actions remain **open**. Schedule them when the affected path is next used or changed. Keep the existing P12b scope below.
+
+**Before the next collection that carries forward legacy records**
+
+1. **R-19 · Defect 1 · Can I still verify what the retailer removed?** A legacy retailer without `collection` can list a business ID in `withdrawn`. One residential detail verified before refreshing another retailer. Afterwards [verification](../src/ingest/snapshot.ts) rejected the retained change. Apply the original retailer’s removal rules to both current and retained changes. The snapshot envelope stays at version 1 even for v2 collections. In the [archive tests](../test/integration/ingest/snapshot.test.ts), verify the original, an unrelated refresh and a failed retry. Preserve the original confirmation time and empty new deltas. Reject mismatched confirmation times for both formats and invalid v2 withdrawals and reclassifications. Check that the next successful listing replaces the retained state. Never rewrite the old evidence.
+
+**Before relying on newly interpreted offers**
+
+2. **R-05 · Defect 2 · Can I decline VPP membership?** A scoped optional review survived four new obligations to remain enrolled, connect a battery to the VPP, stay a member or refrain from opting out. Add all four to the [VPP tests](../src/interpret/vpp.test.ts). Require `assumed-required` with and without a review and `review-contradicted` for the reviewed conflict. Keep genuine opt-outs, unrelated equipment requirements and the exact review scope intact. Verify the [control conflict](../test/integration/ingest/interpret.test.ts) for a household that refuses participation.
+3. **R-20 · Defect 3 · Is my purchase rate fixed?** “Electricity rates follow wholesale spot prices” and “Electricity rates are estimates” left both prices published in either `terms` or `variation`. Test both fields in [interpretation](../src/interpret/rules.test.ts) and the [catalogue](../test/integration/ingest/catalogue.test.ts). Withhold affected imports as `wholesale` or `unresolved` with the source path. Retain independently supported feed-in rates. Check export-only language, both directions together and unrelated estimates such as annual consumption. Review any real changes against [primary evidence](../DECISIONS.md#evidence-and-corrections).
+
+**At the next maintenance pass on each path**
+
+4. **R-17 · Defect 4 · Rejected editions.** A duplicate notice left three unreferenced objects. Check cross-network row and notice keys before the first write in [staging](../src/ingest/edition.ts). Keep independent validation on reopen. Extend the [collision tests](../src/ingest/edition.test.ts) to compare the object inventory, pointer and review state before and after rejection in empty and populated stores. Preserve valid digests and existing evidence. No automatic cleanup.
+5. **R-25 · Defect 5 · Does the free window last all year?** A direct [seasonal calculation](../src/home/season.ts) with no annual holds returned a 2027 total for controlled-load Dodo with no listed tier. The [household path](../src/home/recurring.ts) already withholds it. Add [boundary tests](../src/home/season.test.ts) for years ending on 30 June and 1 July 2027. Require `solar-sharer-end` when post-expiry free use depends on the missing tier. Preserve unused-window and sufficient-tier cases, seasonal examples and the existing household `controlled-load` hold.
+
+For each change, turn the probe into a failing test first. Follow [verification and handover](#verification-and-handover), including the relevant private replay and independent expected results. Compare the historical outputs for 1–3 and 5 and both national edition digests for 4. Expand process-level [CLI checks](../src/ingest/cli.test.ts) when changing the affected commands.
 
 ### Remaining work for P12b
 
