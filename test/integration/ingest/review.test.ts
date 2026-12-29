@@ -63,8 +63,11 @@ describe('review approval', () => {
   })
 
   it('removes the notes from the cached offer at the exact expiry instant', async (t) => {
-    const { root, proposal } = await captureForReview(t)
+    const { root, proposal, options } = await captureForReview(t)
     await approve(root, proposal, expiresAt)
+    // Separate expiry from the original detail's seven-day freshness boundary.
+    t.mock.timers.setTime(Date.parse('2026-12-02T00:00:00Z'))
+    await refresh({ ...options, force: true })
     const read = () => inspectOffer(root, 'grid', 'one@EME').review
 
     t.mock.timers.setTime(Date.parse('2026-12-07T23:59:59.999Z'))
@@ -155,4 +158,50 @@ describe('review after refresh', () => {
     assert.notEqual(fresh.reviewId, proposal.reviewId)
     assert.equal(fresh.state, 'pending')
   })
+})
+
+it('blocks approval for a silently ageing cache through a neighbour refresh, then recovers and withdraws', async (t) => {
+  const { root, proposal, options, retailer } = await captureForReview(t)
+  const expiry = '2027-01-01T00:00:00Z'
+  await approve(root, proposal, expiry)
+  t.mock.timers.setTime(Date.parse('2026-12-06T00:00:00Z'))
+  await refresh(options)
+  t.mock.timers.setTime(Date.parse('2026-12-08T00:00:00Z'))
+  await refresh({ ...options, endpoints: ['second'] })
+  const report = queue(root)
+  assert.deepEqual(queue(root), report)
+  const grid = report.retailers.find((r) => r.endpoint === 'grid')!
+  assert.equal(grid.failed, false)
+  assert.equal(grid.ageMs, 172800000)
+  assert.equal(grid.staleDetails, 1)
+  assert.equal(report.jobs.find((j) => j.endpoint === 'grid')?.state, 'stale')
+  assert.equal(report.jobs.find((j) => j.endpoint === 'second')?.state, 'pending')
+  const cached = inspectOffer(root, 'grid', retailer.listing.planId)
+  assert.equal(cached.source.fetchedAt, '2026-12-01T00:00:00.000Z')
+  assert.equal(cached.review.state, 'stale')
+  assert.equal(cached.review.notes, undefined)
+  await assert.rejects(approve(root, proposal, expiry), /stale/)
+  await refresh(options)
+  assert.equal(inspectOffer(root, 'grid', retailer.listing.planId).review.state, 'approved')
+  retailer.rows.length = 0
+  await refresh(options)
+  assert.deepEqual(queue(root).retailers.find((r) => r.endpoint === 'grid')?.withdrawn, ['one@EME'])
+  assert.throws(() => check(root, proposal), /absent/)
+  t.mock.timers.setTime(Date.parse('2026-12-15T00:00:00Z'))
+  assert.ok(queue(root).retailers.every((r) => r.stale && !r.failed))
+})
+
+it('flags changed listing evidence even when the detail bytes did not change', async (t) => {
+  const { options, root, retailer } = await captureForReview(t)
+  await refresh({
+    ...options,
+    reader: async (spec) => {
+      const raw = await retailer.reader(spec)
+      if (spec.version === 3) return raw
+      const page = JSON.parse(raw.toString())
+      page.data.plans[0].geography = { includedPostcodes: ['5000'] }
+      return Buffer.from(JSON.stringify(page))
+    },
+  })
+  assert.deepEqual(onlyJob(root).plans[0]?.changes, ['listing'])
 })

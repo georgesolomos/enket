@@ -1,3 +1,4 @@
+import { sourceAge } from '../freshness.ts'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -129,8 +130,7 @@ async function details(
         const cached = known.get(p.planId)
         const listingHash = fingerprint(p)
         if (!force && cached?.listingHash === listingHash) {
-          const age = now().getTime() - Date.parse(cached.detail.fetchedAt)
-          if (age >= 0 && age < 7 * 86400000) {
+          if (!sourceAge(cached.detail.fetchedAt, now().getTime()).stale) {
             checkBlocks(read(root, cached.detail.sha256), p)
             plans.push(cached)
             continue
@@ -293,4 +293,19 @@ export async function verify(root: string, id?: string) {
       throw Error('Missing entries')
   }
   return { snapshot: snapshot.id, verified: count }
+}
+
+/** Show the last complete collection and flag even an omitted or empty retailer.
+ * An older detail or page needs attention independently of the listing refresh. */
+export function retailerStatus(r: Retailer, at: number) {
+  const age = sourceAge(r.lastSuccess, at, r.error !== null)
+  const staleDetails = r.plans.filter((p) => sourceAge(p.detail.fetchedAt, at).stale).length
+  const stalePages = r.pages.some((p) => sourceAge(p.fetchedAt, at).stale)
+  return {
+    ...age,
+    staleDetails,
+    stalePages,
+    stale: age.stale || stalePages || staleDetails > 0,
+    withdrawn: r.withdrawn,
+  }
 }

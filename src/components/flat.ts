@@ -1,3 +1,4 @@
+import { sourceAge } from '../freshness.ts'
 // Private Node adapter. Only the local archive can supply human approvals.
 // Neither entry point produces executable terms, a tariff or a total.
 import { existsSync, readFileSync } from 'node:fs'
@@ -16,7 +17,6 @@ import { normalise, type Blocker, type NormalisedOffer } from '../offer.ts'
 import { profile } from '../profile.ts'
 import {
   archiveContext,
-  ageLimit,
   type Archive,
   register,
   review,
@@ -284,10 +284,7 @@ export async function checkCachedFlat(
   const now = Date.now()
   const stale =
     retailer.error !== null ||
-    [fetchedAt, retailer.lastSuccess].some(
-      (t) =>
-        !instant.safeParse(t).success || now < Date.parse(t!) || now - Date.parse(t!) >= ageLimit,
-    )
+    [fetchedAt, retailer.lastSuccess].some((t) => sourceAge(t, now).stale)
   return evaluate(
     'human',
     { endpoint, planId, lastUpdated: listing.lastUpdated, sha256 },

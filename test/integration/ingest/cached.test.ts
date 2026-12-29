@@ -13,6 +13,7 @@ import { createTempDirectory } from '../../helpers/temp-directory.ts'
 describe('cached evidence', () => {
   it('offline assessment keeps the cached revision and review separate from profile data', async (t) => {
     const root = createTempDirectory(t)
+    t.mock.timers.enable({ apis: ['Date'], now: Date.parse(capturedAt) })
     const { reader, listing: row } = createRetailer()
     const { id } = await refresh({
       root,

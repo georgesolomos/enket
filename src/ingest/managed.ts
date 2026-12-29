@@ -4,7 +4,7 @@ import { instant } from '../home/catalogue.ts'
 import { buildCatalogue } from './catalogue.ts'
 import { inspectCredit, observe, sameScope, type Capture, type Scope } from './credits.ts'
 import { decisionScope, evidence, preserve, replay } from './history.ts'
-import { load, verify, type Snapshot } from './snapshot.ts'
+import { load, retailerStatus, verify, type Snapshot } from './snapshot.ts'
 import { page } from './source.ts'
 import { canonical, exclusive, put, read } from './store.ts'
 
@@ -20,14 +20,15 @@ const selection = z.strictObject({
 })
 type Decisions = ReturnType<typeof replay>
 
-function lookup(root: string, data: Snapshot, { endpoint, planId }: Scope) {
+function lookup(root: string, data: Snapshot, { endpoint, planId }: Scope, at: string) {
   const retailer = data.retailers[endpoint]
   if (!retailer?.lastSuccess) throw Error('No successful collection for ' + endpoint)
   const { lastSuccess, error } = retailer
+  const freshness = retailerStatus(retailer, Date.parse(at))
   const entry = retailer.plans.find((p) => p.id === planId)
   if (!entry) {
     const status = retailer.deferred.includes(planId) ? 'deferred' : 'withdrawn'
-    return { lastSuccess, error, status, capture: null }
+    return { freshness, lastSuccess, error, status, capture: null }
   }
   const listing = retailer.pages
     .flatMap((ref) => page.parse(JSON.parse(read(root, ref.sha256).toString())).data.plans)
@@ -35,11 +36,11 @@ function lookup(root: string, data: Snapshot, { endpoint, planId }: Scope) {
   if (!listing) throw Error('No listing for ' + planId)
   const { sha256, fetchedAt, url } = entry.detail
   const capture: Capture = { endpoint, listing, raw: read(root, sha256), sha256 }
-  return { lastSuccess, error, fetchedAt, url, capture }
+  return { freshness, lastSuccess, error, fetchedAt, url, capture }
 }
 
-function inspect(root: string, scope: Scope, data: Snapshot, decisions: Decisions) {
-  const { capture, ...collection } = lookup(root, data, scope)
+function inspect(root: string, scope: Scope, data: Snapshot, decisions: Decisions, at: string) {
+  const { capture, ...collection } = lookup(root, data, scope, at)
   const event = decisions.active.find((a) => a.field === 'retailer' && sameScope(a.scope, scope))
   const approval = event ? { ...event, original: evidence(root, event).credits } : null
   const info = { scope, ...collection, approval }
@@ -68,7 +69,7 @@ export function managedBuild(root: string, input: unknown, at: string) {
     const decisions = replay(root, at)
     const rows = selections.map((selection) => ({
       selection,
-      ...inspect(root, selection.scope, data, decisions),
+      ...inspect(root, selection.scope, data, decisions, at),
     }))
     const inputs = rows.flatMap(({ selection, capture }) =>
       capture ? [{ selection, capture }] : [],
@@ -107,7 +108,7 @@ export function managedRegion(root: string, input: unknown, at: string) {
     if (Date.parse(instant.parse(at)) < Date.parse(data.createdAt))
       throw Error('Build before snapshot')
     const { active, revision } = replay(root, at)
-    const { capture, ...collection } = lookup(root, data, scope)
+    const { capture, ...collection } = lookup(root, data, scope, at)
     const approval = active.find((a) => a.field !== 'retailer' && sameScope(a.scope, scope))
     const info = {
       format: 'enket.managed.1',

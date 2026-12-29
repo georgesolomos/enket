@@ -1,5 +1,5 @@
 import { analyse, reviewStatus } from '../ingest/review.ts'
-import { load } from '../ingest/snapshot.ts'
+import { load, retailerStatus } from '../ingest/snapshot.ts'
 import { detail } from '../ingest/source.ts'
 import { read } from '../ingest/store.ts'
 import { preferences } from '../preferences.ts'
@@ -19,6 +19,8 @@ function cachedOffer(root: string, endpoint: string, id: string) {
     )
   const d = detail.parse(JSON.parse(read(root, entry.detail.sha256).toString()).data)
   const scope = analyse(endpoint, d)
+  const now = new Date()
+  const freshness = retailerStatus(retailer, now.getTime())
   return {
     d,
     source: {
@@ -27,8 +29,9 @@ function cachedOffer(root: string, endpoint: string, id: string) {
       ...entry.detail,
       lastSuccess: retailer.lastSuccess,
       error: retailer.error,
+      freshness,
     },
-    review: { reviewId: scope.reviewId, ...reviewStatus(root, scope, !!retailer.error) },
+    review: { reviewId: scope.reviewId, ...reviewStatus(root, scope, freshness.stale, now) },
   }
 }
 

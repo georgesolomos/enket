@@ -1,3 +1,4 @@
+import { ageLimit } from '../freshness.ts'
 import { z } from 'zod'
 import type { Listing } from '../ingest/source.ts'
 import { canonical, hash } from '../ingest/store.ts'
@@ -100,7 +101,6 @@ type Context = {
 }
 
 export type Archive = { listing: Listing & { endpoint: string }; raw: Buffer; archiveDate: string }
-export const ageLimit = 7 * 86400000
 
 /**
  * Bind the review to exact bytes. Count age from UTC midnight because the archive has no

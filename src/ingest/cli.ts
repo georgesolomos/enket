@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { z } from 'zod'
-import { refresh, load, verify } from './snapshot.ts'
+import { retailerStatus, refresh, load, verify } from './snapshot.ts'
 import { queue, task, proposal, check, approve } from './review.ts'
 import { decision, record, history } from './history.ts'
 import { managedBuild, managedRegion, receipt } from './managed.ts'
@@ -38,14 +38,15 @@ async function refreshDirectory() {
   })
   const results = endpoints.map((endpoint) => {
     const r = data.retailers[endpoint]!
-    if (r.error) process.exitCode = 1
+    const freshness = retailerStatus(r, Date.now())
+    if (freshness.stale) process.exitCode = 1
     return {
       endpoint,
+      ...freshness,
       lastSuccess: r.lastSuccess,
       error: r.error,
       plans: r.plans.length,
       deferred: r.deferred.length,
-      withdrawn: r.withdrawn,
     }
   })
   return { snapshot: id, lists, details, results }

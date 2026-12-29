@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { canonical, hash, read, atomic, exclusive } from './store.ts'
-import { load } from './snapshot.ts'
+import { load, retailerStatus, type Snapshot } from './snapshot.ts'
 import { detail, type Detail } from './source.ts'
 
 const nonempty = z.string().trim().min(1).max(1000)
@@ -92,7 +92,7 @@ function groupWording(d: Detail) {
   return hash(canonical({ incentives, eligibility, discounts, terms, variation }))
 }
 type Scope = ReturnType<typeof analyse>
-type Member = { planId: string; url: string; sha256: string; changes: string[] }
+type Member = { fetchedAt: string; planId: string; url: string; sha256: string; changes: string[] }
 type Job = {
   reviewId: string
   wordingGroup: string
@@ -144,15 +144,45 @@ export function reviewStatus(root: string, scope: Scope, stale: boolean, now = n
   }
 }
 
+type Entry = Snapshot['retailers'][string]['plans'][number]
+
+function changesSince(
+  root: string,
+  endpoint: string,
+  prev: Entry | undefined,
+  current: Entry,
+  scope: Scope,
+) {
+  if (!prev) return ['new']
+  if (prev.detail.sha256 === current.detail.sha256)
+    return prev.listingHash === current.listingHash ? [] : ['listing']
+  const before = analyse(
+    endpoint,
+    detail.parse(JSON.parse(read(root, prev.detail.sha256).toString()).data),
+  )
+  const changes: string[] = []
+  for (const field of ['prices', 'schedule', 'wording'] as const)
+    if (before[field] !== scope[field]) changes.push(field)
+  if (
+    before.reviewId !== scope.reviewId &&
+    !changes.some((c) => c === 'schedule' || c === 'wording')
+  )
+    changes.push('context')
+  return changes.length ? changes : ['metadata']
+}
+
 function index(root: string, now: Date, requested?: string) {
   const current = load(root)
   if (!current) throw Error('No snapshot')
   const parent = current.data.parent ? load(root, current.data.parent)?.data : null
   const jobs = new Map<string, Job>()
   let evidence: unknown
-  const scopeOf = (endpoint: string, digest: string) =>
-    analyse(endpoint, detail.parse(JSON.parse(read(root, digest).toString()).data))
-  for (const [endpoint, r] of Object.entries(current.data.retailers)) {
+  const retailers = Object.entries(current.data.retailers).map(([endpoint, r]) => ({
+    endpoint,
+    ...retailerStatus(r, now.getTime()),
+  }))
+  for (const { endpoint, stale } of retailers) {
+    const r = current.data.retailers[endpoint]!
     const old = new Map(parent?.retailers[endpoint]?.plans.map((p) => [p.id, p]))
     for (const p of r.plans) {
       const d = detail.parse(JSON.parse(read(root, p.detail.sha256).toString()).data)
@@ -162,7 +192,7 @@ function index(root: string, now: Date, requested?: string) {
       if (requested) evidence = scope.evidence
       let job = jobs.get(reviewId)
       if (!job) {
-        const { state } = reviewStatus(root, scope, !!r.error, now)
+        const { state } = reviewStatus(root, scope, stale, now)
         job = {
           reviewId,
           wordingGroup: groupWording(d),
@@ -173,24 +203,17 @@ function index(root: string, now: Date, requested?: string) {
         }
         jobs.set(reviewId, job)
       }
-      const prev = old.get(p.id)
-      const changes: string[] = []
-      if (!prev) changes.push('new')
-      else if (prev.detail.sha256 !== p.detail.sha256) {
-        const before = scopeOf(endpoint, prev.detail.sha256)
-        for (const field of ['prices', 'schedule', 'wording'] as const)
-          if (before[field] !== scope[field]) changes.push(field)
-        if (
-          before.reviewId !== reviewId &&
-          !changes.some((c) => c === 'schedule' || c === 'wording')
-        )
-          changes.push('context')
-        if (!changes.length) changes.push('metadata')
-      }
-      job.plans.push({ planId: p.id, url: p.detail.url, sha256: p.detail.sha256, changes })
+      const changes = changesSince(root, endpoint, old.get(p.id), p, scope)
+      job.plans.push({
+        fetchedAt: p.detail.fetchedAt,
+        planId: p.id,
+        url: p.detail.url,
+        sha256: p.detail.sha256,
+        changes,
+      })
     }
   }
-  return { snapshot: current.id, jobs: [...jobs.values()], evidence }
+  return { snapshot: current.id, retailers, jobs: [...jobs.values()], evidence }
 }
 
 /**
@@ -198,8 +221,8 @@ function index(root: string, now: Date, requested?: string) {
  * reviewers can distinguish changed rates from changed conditions.
  */
 export function queue(root: string, now = new Date()) {
-  const { snapshot, jobs } = index(root, now)
-  return { format: 'enket.queue', version: 1, snapshot, jobs }
+  const { snapshot, jobs, retailers } = index(root, now)
+  return { format: 'enket.queue', version: 1, snapshot, retailers, jobs }
 }
 
 /**
@@ -210,7 +233,8 @@ export function task(root: string, id: string) {
   if (!/^[a-f0-9]{64}$/.test(id)) throw Error('Invalid review ID')
   const { snapshot, jobs, evidence } = index(root, new Date(), id)
   const job = jobs[0]
-  if (!job || job.state === 'stale') throw Error('Review is absent or retailer refresh failed')
+  if (!job || job.state === 'stale')
+    throw Error('Review is absent or retailer refresh failed or went stale')
   return { format: 'enket.task', version: 1, snapshot, ...job, evidence }
 }
 

@@ -10,7 +10,7 @@ From the repository root, use a [cached snapshot](../../review/README.md) and a 
 node src/ingest/cli.ts inspect globird 'GLO1127666MRE2@EME' examples/home.json
 ```
 
-The output is local research data. It can include source text. Read source.error and lastSuccess before using a cached result. A stale retailer keeps its previous facts but cannot supply approved notes.
+The output is local research data. It can include source text. Read source.freshness, source.error, fetchedAt and lastSuccess before using a cached result. A stale retailer keeps its previous facts but cannot supply approved notes.
 
 ## Five examples from the December 2026 archive
 
