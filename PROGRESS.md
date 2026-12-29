@@ -14,8 +14,9 @@ The [manual rehearsal](review/README.md#rehearse-without-network-access) after `
 
 The [offline contract](DECISIONS.md#offline-evidence) after `7edd542` now carries source ages and exact credit expiry. Failed collection retained an original pin. The hypothetical credit expired while battery-only purchases remained comparable. A full withdrawal removed the pin. Check, coverage and readability passed, then the focused cases and Chromium (26 regional visits) passed with the final fallback handling. All 119 baseline comparisons matched.
 
-1. Rehearse the June–July 2027 rollover with and without a reviewed successor. Distinguish current entitlements from historical examples and test offer ends, review expiry, source age and build deadlines independently.
-2. **Review acceptance.** Follow the [assignment workflow](AGENTS.md#scope-of-an-assignment), check every P11b criterion, run [applicable checks and replays](TESTING.md#running-the-checks) and update the handover. Stop before P11c. Keep live collection, scheduling, tariff admission, settlement expansion, push and deployment outside this local exercise.
+After `577bb9f` the [rollover](src/home/README.md#regulatory-rollover) holds July terms separately from June history. Only the synthetic continuing revision has a hypothetical successor in tests. Node check, coverage, readability and sandboxed Chromium passed, including eight dated steps. No live successor or permission.
+
+**Review acceptance.** Follow the [assignment workflow](AGENTS.md#scope-of-an-assignment), check every P11b criterion, run [applicable checks and replays](TESTING.md#running-the-checks) and update the handover. Stop before P11c. Keep live collection, scheduling, tariff admission, settlement expansion, push and deployment outside this local exercise.
 
 Use [regional-4](src/home/README.md#adelaide-evidence) with a trusted manifest. Recheck postcode candidates, exact sources and expected terms before release. Changing both trusted inputs can authorise different facts. Failed refreshes retain the previous comparison with its own age. A withdrawn key reports `missing-revision` even when lookup finds a successor. The [direct pilot](DECISIONS.md#adelaide-compatibility) stays frozen. Scenario eligibility is separate.
 
@@ -65,4 +66,4 @@ Node 26.15.1 passed check, coverage (1,324 tests, 99.00% lines, 97.33% branches)
 
 All [private replay commands](TESTING.md#private-replays) passed, including discovery, managed previews, SA study, historical join and workload. An additional in-memory comparison matched four visits across 92 original projections. The earlier [live workload](audit/p10.md) remains historical. The [terms](src/home/terms.test.ts) and [daily evidence](src/home/adelaide.test.ts) have focused tests. Assembly, comparison wiring and retaining the last good file are integration cases because they depend on the builder, loader and caller working together.
 
-> Complete Enket P11b. Read AGENTS.md and PROGRESS.md. Start with regulatory rollover, then work autonomously through all remaining milestones and the final acceptance review. Verify and commit each milestone locally. Follow the exclusions in Next steps and stop before P11c.
+> Complete Enket P11b. Read AGENTS.md and PROGRESS.md. Start with final acceptance review, then work autonomously through all remaining milestones and the final acceptance review. Verify and commit each milestone locally. Follow the exclusions in Next steps and stop before P11c.

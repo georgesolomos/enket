@@ -51,3 +51,9 @@ it('converts a fixed summer timer at the premises independently of the host', ()
     null,
   )
 })
+
+it('uses the site date for the half hour between Sydney and Adelaide rollover', () => {
+  const at = Date.parse('2027-06-30T14:00:00Z')
+  assert.equal(decisionDate(at, 'Australia/Sydney'), '2027-07-01')
+  assert.equal(decisionDate(at, 'Australia/Adelaide'), '2027-06-30')
+})

@@ -4,10 +4,10 @@ import type { DatedVersion } from './terms.ts'
 
 export const zone = 'Australia/Adelaide'
 
-/** Adelaide calendar date for checking recurring credits at a Unix instant in ms. */
-export function decisionDate(at: number) {
+/** Site calendar date at a Unix instant in ms. Adelaide by default. */
+export function decisionDate(at: number, siteZone: string = zone) {
   const parts = new Intl.DateTimeFormat('en-AU', {
-    timeZone: zone,
+    timeZone: siteZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

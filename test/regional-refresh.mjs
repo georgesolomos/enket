@@ -5,7 +5,7 @@ import { openRegion } from '../src/engine.ts'
 import { buildRegionalRelease } from '../src/ingest/regional-release.ts'
 import { regionalSample } from '../src/ingest/regional-reviews.ts'
 import { hash } from '../src/ingest/store.ts'
-import { synthetic } from './fixtures/regions.ts'
+import { renewal, continuing, synthetic } from './fixtures/regions.ts'
 
 const key = synthetic.keys['2250']
 const successor = {
@@ -58,11 +58,32 @@ export async function refreshCases() {
   const locations = [...next.locations, { postcode: '9999', networks: ['Example network'] }]
   const mapped = await step({ ...next, locations }, later)
   assert.equal(mapped.raw, withdrawn.raw)
-  return [await step(regionalSample, visit), added, bad, withdrawn, mapped]
+  const june = await step(
+    {
+      ...regionalSample,
+      reviews: [continuing],
+      generatedAt: '2027-06-25T00:00:00Z',
+      reviewAfter: '2027-07-25T00:00:00Z',
+    },
+    { ...saved, current: renewal.key, at: '2027-06-30T13:59:59.999Z' },
+  )
+  const july = { ...saved, current: renewal.key, at: '2027-06-30T14:00:00Z' }
+  const failed = { ...june, raw: june.raw + ' ', query: july }
+  const renewed = await step(
+    {
+      ...regionalSample,
+      reviews: [continuing],
+      generatedAt: '2027-07-02T00:00:00Z',
+      reviewAfter: '2027-08-02T00:00:00Z',
+      successors: [renewal],
+    },
+    { ...saved, current: renewal.key, at: '2027-07-02T01:00:00Z' },
+  )
+  return [await step(regionalSample, visit), added, bad, withdrawn, mapped, june, failed, renewed]
 }
 
 export async function checkRefresh(cases, results) {
-  const [initial, added, bad, withdrawn, mapped] = cases
+  const [initial, added, bad, withdrawn, mapped, june, failed, renewed] = cases
   const compare = async ({ manifest, raw }, query) => {
     const local = await openRegion(manifest, raw)
     return local(query, 'Ausgrid')
@@ -74,6 +95,9 @@ export async function checkRefresh(cases, results) {
     await compare(added, bad.query),
     await compare(withdrawn, later),
     await compare(mapped, later),
+    await compare(june, june.query),
+    await compare(june, failed.query),
+    await compare(renewed, renewed.query),
   ]
   assert.deepEqual(
     results.map((r) => r.result),
@@ -81,7 +105,7 @@ export async function checkRefresh(cases, results) {
   )
   assert.deepEqual(
     results.map((r) => r.error),
-    [null, null, 'ZodError', null, null],
+    [null, null, 'ZodError', null, null, null, 'Error', null],
   )
   for (const row of results) {
     assert.deepEqual(row.split, { status: 'choose-network', networks: ['Ausgrid', 'Endeavour'] })
@@ -94,6 +118,19 @@ export async function checkRefresh(cases, results) {
   })
   assert.deepEqual(results[3].result, results[4].result)
 
+  const [lastDay, held, covered] = results.slice(5).map((r) => r.result)
+  assert.equal(lastDay.regulation[renewal.key].window.dailyKWh, 24)
+  assert.equal(held.regulation[renewal.key].window, null)
+  assert.equal(held.regulation[renewal.key].historicalExamples, true)
+  assert.equal(held.freshness.stale, false)
+  assert.equal(held.sources[renewal.key].stale, true)
+  assert.deepEqual(held.sources[renewal.key].observedAt, covered.sources[renewal.key].observedAt)
+  assert.equal(covered.regulation[renewal.key].window.dailyKWh, 30)
+  assert.deepEqual(
+    covered.comparison.versions[renewal.key].datedExamples,
+    lastDay.comparison.versions[renewal.key].datedExamples,
+  )
+  assert.equal(covered.comparison.versions[renewal.key].gridPermission, 'unknown')
   const [before, active, retained, after] = results.map((r) => r.result)
   assert.deepEqual(before.comparison.lookup, [])
   assert.deepEqual(active.comparison.lookup, [key])

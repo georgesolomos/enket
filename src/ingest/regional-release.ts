@@ -1,3 +1,4 @@
+import type { Successor } from '../home/rollover.ts'
 import type { Observations, CreditReview } from '../home/validity.ts'
 import { join } from 'node:path'
 import type { DailyRevision } from '../home/daily.ts'
@@ -38,6 +39,7 @@ export function assembleAdelaide(
 }
 
 type Inputs = {
+  successors?: readonly Successor[]
   observations?: Observations
   generatedAt: string
   reviewAfter: string
@@ -72,6 +74,7 @@ export async function buildRegionalRelease({
   termsSha256,
   observations,
   creditReviews = [],
+  successors = [],
 }: Inputs) {
   const header = { ...regionalFormat, generatedAt }
   // A shared capture instant is an explicit assertion for uniform historical samples.
@@ -85,6 +88,12 @@ export async function buildRegionalRelease({
       }),
     )
   }
+  const unmatched = new Set(successors)
+  function renewals(keys: string[]) {
+    const selected = successors.filter((r) => keys.includes(r.key))
+    for (const row of selected) unmatched.delete(row)
+    return selected
+  }
   const files: Record<string, string> = Object.create(null)
   for (const [distributor, rows] of Map.groupBy(reviews, (r) => r.distributor)) {
     const keys = rows.flatMap((row) => Object.values(row.keys))
@@ -93,6 +102,7 @@ export async function buildRegionalRelease({
       distributor,
       observedAt,
       observations: captures(keys, observedAt),
+      successors: renewals(keys),
       reviews: rows,
     })
   }
@@ -106,10 +116,12 @@ export async function buildRegionalRelease({
         pilot.observedAt,
       ),
       creditReviews,
+      successors: renewals(pilot.versions.map((v) => v.key)),
       pilot,
       sources,
       daily,
     })
+  if (unmatched.size) throw Error('Unmatched successor')
   if (pending.size) throw Error('Unexpected source observation')
   const index = manifest.parse({
     ...header,

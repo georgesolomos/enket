@@ -56,3 +56,27 @@ it('withdraws the final network file without losing a shared postcode choice', a
   assert.equal(resolveRegion(manifest, '2250').status, 'choose-network')
   assert.equal(resolveRegion(manifest, '2250', 'Ausgrid').status, 'no-reviewed-plans')
 })
+
+it('requires complete observations for a mixed collection and preserves a failed neighbour’s earlier age', async () => {
+  const old = ausgrid[0].keys['2000']
+  const other = ausgrid[0].keys['2250']
+  const fresh = ausgrid[1].keys['2000']
+  const shared = ausgrid[1].keys['2250']
+  const stale = { observedAt: '2026-12-19T00:00:00Z', failed: true }
+  const recent = { observedAt: regionalSample.observedAt, failed: false }
+  const inputs = { ...regionalSample, reviews: ausgrid }
+  const partial = { [old]: stale, [other]: stale, [fresh]: recent }
+  await assert.rejects(buildRegionalRelease({ ...inputs, observations: partial }), /Source count/)
+  const observations = { ...partial, [shared]: recent }
+  const { manifest, files } = await buildRegionalRelease({ ...inputs, observations })
+  const compare = await openRegion(manifest, files['Ausgrid']!)
+  const result = compare({
+    at: '2026-12-29T00:00:00Z',
+    home: { postcode: '2000', solar: false, battery: true },
+  })
+  assert.equal(result.freshness.stale, false)
+  assert.equal(result.sources[old]?.ageMs, 864000000)
+  assert.equal(result.sources[old]?.failed, true)
+  assert.equal(result.sources[fresh]?.ageMs, 7200000)
+  assert.equal(result.sources[fresh]?.stale, false)
+})

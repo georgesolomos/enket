@@ -11,7 +11,7 @@ import {
 import { at, createRequest } from '../../fixtures/home.ts'
 import { createCorrection } from '../../fixtures/pilot.ts'
 import { aglRewards } from '../../fixtures/offers/agl-rewards.ts'
-import { sampleRelease } from '../../fixtures/regions.ts'
+import { sampleRelease, renewal } from '../../fixtures/regions.ts'
 import { decimalNumber } from '../../helpers/assertions.ts'
 
 const pilot = buildCatalogue(
@@ -257,4 +257,30 @@ describe('Adelaide refresh with recomputed transport and catalogue hashes', () =
       index.files.find((f) => f.distributor === 'SA Power Networks')!.sha256 = hash(raw)
       await assert.rejects(openRegion(index, raw), reason)
     })
+})
+
+it('ends the regulated Adelaide day half an hour after Sydney and rejects an unapproved extension', async () => {
+  const current = adelaide(createRequest({ lookup: { planId: 'COV1117999SRE1@EME' } })).comparison
+    .lookup?.[0]
+  assert.ok(current)
+  const june = adelaide(createRequest({ at: '2027-06-30T14:29:59.999Z' }))
+  assert.deepEqual(june.regulation[current]?.window, {
+    clock: 'LOCAL',
+    from: '12:00',
+    until: '15:00',
+    dailyKWh: 24,
+  })
+  const july = adelaide(createRequest({ at: '2027-06-30T14:30:00Z' }))
+  assert.equal(july.regulation[current]?.window, null)
+  assert.equal(july.regulation[current]?.historicalExamples, true)
+  assert.deepEqual(july.comparison.versions[current], june.comparison.versions[current])
+  const network = 'SA Power Networks'
+  const data = JSON.parse(files[network]!)
+  data.successors = [
+    { ...renewal, key: current, reviewedAt: manifest.generatedAt, from: '12:00', until: '15:00' },
+  ]
+  const changed = structuredClone(manifest)
+  const raw = JSON.stringify(data)
+  changed.files.find((f) => f.distributor === network)!.sha256 = hash(raw)
+  await assert.rejects(openRegion(changed, raw), /Unreviewed Adelaide terms/)
 })

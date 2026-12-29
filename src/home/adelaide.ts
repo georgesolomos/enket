@@ -1,3 +1,4 @@
+import type { Successor } from './rollover.ts'
 import { creditResolver, creditReview } from './validity.ts'
 import { z } from 'zod'
 import { canonical, sha256Of } from '../canonical.ts'
@@ -207,7 +208,11 @@ async function checkSources({ pilot, sources }: Adelaide) {
 }
 
 /** Bind a validated Adelaide projection to its own evidence. A caller receives a fresh copy on every edit. */
-export async function openAdelaide(data: Adelaide, termsSha256: string) {
+export async function openAdelaide(
+  data: Adelaide,
+  termsSha256: string,
+  successors: readonly Successor[] = [],
+) {
   const { pilot, daily } = data
   const { catalogueId, ...content } = pilot
   if ((await sha256Of(canonical(content))) !== catalogueId) throw Error('Pilot catalogue mismatch')
@@ -217,7 +222,9 @@ export async function openAdelaide(data: Adelaide, termsSha256: string) {
   if (tiers.length !== daily.length || !tiers.every((v) => lookup(v)))
     throw Error('Daily evidence mismatch')
   const { creditReviews } = data
-  const terms = creditReviews.length ? [catalogueId, daily, creditReviews] : [catalogueId, daily]
+  const terms: unknown[] = [catalogueId, daily]
+  if (creditReviews.length || successors.length) terms.push(creditReviews)
+  if (successors.length) terms.push(successors)
   if ((await sha256Of(canonical(terms))) !== termsSha256) throw Error('Unreviewed Adelaide terms')
   const resolve = creditResolver(pilot, creditReviews)
   return (query: ReturnType<typeof request.parse>) =>

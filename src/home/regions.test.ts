@@ -153,3 +153,30 @@ describe('identity inside a rehashed file', () => {
       await assert.rejects(openRegion(manifest, raw), error)
     })
 })
+
+it('keeps June history through a failed July refresh without renewing the allowance or a closed offer', async () => {
+  const { manifest, files } = await sampleRelease()
+  const raw = files['Ausgrid']!
+  const compare = await openRegion(manifest, raw)
+  const [open, closing] = JSON.parse(raw).reviews.map(
+    (r: { keys: Record<string, string> }) => r.keys['2000'],
+  )
+  const at = '2027-06-30T00:00:00Z'
+  const query = createRequest({ home: { postcode: '2000', solar: false }, current: closing, at })
+  assert.ok(compare({ ...query, at: '2027-06-29T23:59:59.999Z' }).comparison.versions[closing])
+  const expired = compare(query)
+  assert.equal(expired.comparison.versions[closing], undefined)
+  assert.deepEqual(expired.comparison.reference, {
+    key: closing,
+    status: 'held',
+    reasons: ['outside-effective-dates'],
+  })
+  assert.equal(expired.regulation[open]?.window?.dailyKWh, 24)
+  await assert.rejects(openRegion(manifest, raw + ' '), /digest/)
+  const july = compare({ ...query, at: '2027-06-30T14:00:00Z' })
+  assert.equal(july.freshness.stale, true)
+  assert.equal(july.regulation[open]?.historicalExamples, true)
+  assert.equal(july.regulation[open]?.window, null)
+  assert.equal(july.comparison.coverage, 'dated')
+  assert.equal(july.comparison.versions[open]!.datedExamples.june.status, 'indicative')
+})

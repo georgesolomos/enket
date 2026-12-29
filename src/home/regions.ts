@@ -1,3 +1,4 @@
+import { regulation, standingTargets, successor } from './rollover.ts'
 import { observation, sourceAges, validateObservations } from './validity.ts'
 import { z } from 'zod'
 import { instant, release } from './terms.ts'
@@ -44,7 +45,11 @@ export const manifest = z
   .refine(({ files, locations }) =>
     files.every((f) => locations.some((l) => l.networks.includes(f.distributor))),
   )
-const captures = { observedAt: instant, observations: z.record(z.string(), observation) }
+const captures = {
+  successors: z.array(successor),
+  observedAt: instant,
+  observations: z.record(z.string(), observation),
+}
 const file = z
   .discriminatedUnion('distributor', [
     z.strictObject({ ...header, ...captures, distributor: sa, ...adelaide }),
@@ -116,7 +121,9 @@ async function validatePilot(
   if (content.observedAt !== data.observedAt) throw Error('Observation mismatch')
   if (resolve(index, content.postcode, data.distributor).status !== 'available')
     throw Error('Outside pilot network')
-  return openAdelaide(data, termsSha256)
+  if (data.creditReviews.some((r) => Date.parse(r.from) > Date.parse(data.generatedAt)))
+    throw Error('Credit review after generation')
+  return openAdelaide(data, termsSha256, data.successors)
 }
 
 /**
@@ -145,6 +152,11 @@ export async function openRegion(source: unknown, raw: string) {
       : versions.map(({ key, review }) => ({ key, lastUpdated: review.lastUpdated }))
   if ('pilot' in data && data.pilot.quote) rows.push({ key: data.pilot.quote.key })
   validateObservations(data.observations, rows, observedAt)
+  const windows = regulation(
+    standingTargets(versions, 'pilot' in data ? data : undefined),
+    data.successors,
+    generatedAt,
+  )
   return (input: HomeRequest, choice?: string) => {
     const query = request.parse(input)
     const route = resolve(index, query.home.postcode, choice)
@@ -159,6 +171,7 @@ export async function openRegion(source: unknown, raw: string) {
       sha256,
       distributor,
       coverage: 'partial' as const,
+      regulation: windows(at, query.home.postcode),
       sources: sourceAges(data.observations, at),
       creditReviews:
         'pilot' in data

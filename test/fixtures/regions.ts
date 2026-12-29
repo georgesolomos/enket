@@ -47,3 +47,23 @@ export function sampleRelease(pilot?: Catalogue) {
     termsSha256,
   })
 }
+
+// Rehearsal only. This is not evidence for any actual 2027–28 offer.
+export const continuing = {
+  ...synthetic,
+  effectiveTo: null,
+  sha256: '04c0daf6dca64c72757f5da7ba979d61c4fb2cbc4114112f1d306720d470747a',
+  keys: { '2250': 'b5e859ce856a9c20abd67f408952c10f63b0fa0da407c1e522ea611b5e27e328' },
+} as const
+export const renewal = {
+  key: continuing.keys['2250'],
+  basis: 'solar-sharer',
+  reviewedAt: '2027-06-24T00:00:00Z',
+  expiresAt: '2027-07-15T00:00:00Z',
+  firstDay: '2027-07-01',
+  lastDay: '2028-06-30',
+  clock: 'LOCAL',
+  from: '11:00',
+  until: '14:00',
+  dailyKWh: 30,
+} as const

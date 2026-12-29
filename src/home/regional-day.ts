@@ -7,7 +7,8 @@ import type { RegionalReview } from './regional-review.ts'
 
 type Season = { from: string; through: string; start?: string }
 
-function entitlement(review: RegionalReview, date: string) {
+/** Reviewed standing hours for one local date. Excludes disputed market claims. */
+export function entitlement(review: RegionalReview, date: string) {
   if (review.basis === 'solar-sharer')
     return solarSharerWindow(
       { distributor: review.distributor, retailerDailyKWh: review.window.volume },
