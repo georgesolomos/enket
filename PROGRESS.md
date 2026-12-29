@@ -1,8 +1,6 @@
 # Enket checkpoint · 29 December 2026
 
-**P11e in progress from `37fcb08`.** All four [pinned builds](audit/p11d.md#build-and-validate) repeated and validated, including the 16-file private join. The real pointer was null. The [static API](src/home/README.md#static-updates-in-a-worker) now asks again if the town condition changes and dates coverage gaps. Both regressions failed at baseline. Node 26.15.1 check, coverage (1,404 tests, 98.91% lines and 97.02% branches), readability and Chromium parity passed on this change. The 119 historical results matched before the change. The [national browser replay](audit/p11e.md) passed in both sizes for the 15-file sample and private 16-file join with the `4ee3c92` consumer. Repeated check, coverage, readability and Chromium parity passed. Seed 47 passed 1,046 cases per zone in eight zones. The [local benchmark](audit/p11e.md#local-performance) used the same M1 Pro for desktop and phone emulation. SA desktop cold median was 122.2 ms and offline median 42.5 ms. No physical phone measurement. Monthly rehearsal and final review remain open.
-
-**P11d complete locally through `9a8df29`.** The [acceptance review](audit/p11d.md#acceptance) covers the criteria from `405226a`. At 2250 a failed download leaves the last Ausgrid comparison usable. A household can still decline grid charging and see the original data age. A verified removal holds the exact saved version. The coverage exercise leaves GloBird available and retains Endeavour as a network choice. No claim of a market withdrawal.
+**P11e in progress from `37fcb08`. Physical phone measurement remains open.** [Browser acceptance](audit/p11e.md) covers 17 routes across 16 privately staged files. At 6725 a saved network name cannot confirm Broome town supply. A coverage gap still shows the review date. The [monthly fallback](audit/p11e.md#monthly-fallback) keeps the last verified Perth result with its original age and holds the day at review expiry. The [local benchmark](audit/p11e.md#local-performance) used one M1 Pro for desktop and phone emulation. No attached phone or mobile debugging connection found.
 
 [Manual publication](audit/p11d.md#manual-release-procedure) requires a reviewed snapshot, private rights evidence and a separate signed human decision for each activation or rollback. [All four candidates remain held](audit/p11d.md#source-and-rights-review). No real operator key, approval or local activation. No public deployment or jobs.
 
@@ -10,11 +8,7 @@
 
 ## Next steps
 
-**Complete [P11e · Performance and national acceptance](ROADMAP.md#p11e-performance-and-national-acceptance) locally.** Can a household load the right local comparison, see coverage limits and change its battery choices promptly on a phone or desktop?
-
-1. Reuse [the static worker](src/home/README.md#static-updates-in-a-worker), [private build and manual fallback](audit/p11d.md#build-and-validate) and [national gaps](audit/p11c.md#regional-measures). Use the pinned builds, including the 16-file private join via `audit/sapn/study.mjs --dated --national --stage`. See private dependencies below. Run `mise exec -- node test/static-national.mjs` after staging to repeat the private journeys.
-2. Repeat [the measurements](audit/p11e.md#local-performance) on a physical phone if available. Keep the joined bytes private.
-3. Test the monthly manual fallback. Use actual refresh and review evidence to recommend a sustainable cadence and automation priorities. Separate engineering from operator time. Review every exit criterion, run [applicable checks and private replays](TESTING.md#running-the-checks), update the handover and commit milestones locally. Do not self-approve, publish externally, push, schedule jobs, expand settlement or begin P12.
+**Finish [P11e · Performance and national acceptance](ROADMAP.md#p11e-performance-and-national-acceptance).** On a dedicated physical phone, can an owner change battery settings promptly on the largest reviewed network? Keep the joined files private. Rebuild with `mise exec -- node audit/sapn/study.mjs --dated --national --stage`. Use the [benchmark](test/static-benchmark.mjs) with an isolated local test device and the intercepted origin. Measure cold load, validation, heap, echo and repeated comparisons alongside the [existing baselines](audit/p11e.md#comparison-with-earlier-work). Record hardware and limitations. Verify household parity, run [applicable checks](TESTING.md#running-the-checks), review every criterion and commit locally. No external publication, real approvals, jobs, push, settlement expansion or P12.
 
 ## Private review
 
@@ -58,6 +52,6 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Verification
 
-[Checks through `9a8df29`](audit/p11d.md#acceptance) · Node 26.15.1 check, coverage (1,402 tests, 98.90% lines, 97.00% branches), readability and 1,044 cases per host zone in eight zones passed. All 119 historical results matched. Repeated builds, Chromium worker parity including static fetch and failure, phone and desktop prototype journeys, correction and private replays passed. Operator transitions used only isolated temporary stores. Live hosting, national device performance and measured human workload remain open.
+On the `5000793` engine and benchmark plus the monthly rehearsal, Node 26.15.1 check, coverage (1,405 tests, 98.91% lines, 97.02% branches), readability and 1,047 tests per zone in eight host zones passed. Both national Chromium runs, worker parity, prototype journeys and correction passed. Private replays through `5000793` matched including both report diffs and the 119 historical results. Dated builds reproduced the manifest and three digests. The local site pointer remains null. No real phone, operator timing or hosting evidence.
 
-> Complete Enket P11e. Read AGENTS.md and PROGRESS.md. Start with the verified static worker and private national join. Complete performance and national acceptance, verify and commit each milestone locally. Follow the exclusions in Next steps and stop before P12.
+> Finish Enket P11e. Read AGENTS.md and PROGRESS.md. Complete the physical phone measurements and national acceptance review, verify and commit each milestone locally. Follow the exclusions in Next steps and stop before P12.

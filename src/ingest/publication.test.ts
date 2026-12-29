@@ -212,3 +212,50 @@ it('uses the operator commands for a reviewed withdrawal and an explicitly autho
   })
   assert.deepEqual(await compare(), before)
 })
+
+it('keeps the national comparison at the next monthly review without renewing stale evidence', async (t) => {
+  const { run, decide, site } = await rehearsal(t)
+  decide(ausgrid)
+  const first = await run('publish', ausgrid)
+  decide(national, { from: first })
+  const active = await run('publish', national)
+  const nextMonth = '2027-01-29T04:00:00Z'
+  t.mock.timers.setTime(Date.parse(nextMonth))
+
+  // Neither a fresh signature nor a repeatable build can update the evidence.
+  assert.equal(await run('build', 'national'), national)
+  const narrower = reviewedSnapshots.limited
+  assert.equal(await run('build', 'limited'), narrower)
+  await run('validate', narrower)
+  const authority = { from: active, approvedAt: nextMonth, until: '2027-01-30T04:00:00Z' }
+  decide(narrower, authority)
+  await assert.rejects(run('publish', narrower), /outside review period/)
+  decide(ausgrid, { ...authority, action: 'rollback' })
+  await assert.rejects(run('rollback', ausgrid), /outside review period/)
+  assert.deepEqual(await run('verify'), active)
+
+  const session = createStaticCatalogue(async (path) =>
+    readFileSync(join(site, '..', path), 'utf8'),
+  )
+  const home = { postcode: '6000', solar: true, battery: true }
+  await session.refresh(home.postcode)
+  const retained = session.compare({ at: nextMonth, home })
+  assert.equal(retained.snapshot, national)
+  assert.equal(retained.freshness.stale, true)
+  assert.equal(retained.freshness.reviewAfter, '2027-01-05T00:00:00Z')
+  const comparison = retained.result?.comparison
+  assert.equal(comparison?.coverage, 'strategy')
+  const saver = Object.values(comparison.versions).find(
+    (row) => row.facts.planId === 'midday-2026-07',
+  )
+  assert.ok(saver?.day?.gridRefill)
+  const source = retained.result?.sources[saver.facts.key]
+  assert.equal(source?.stale, true)
+  assert.equal(source?.observedAt, '2026-12-29T03:20:31Z')
+
+  const expired = session.compare({ at: '2027-02-01T00:00:00Z', home, current: saver.facts.key })
+  const later = expired.result?.comparison
+  assert.equal(later?.coverage, 'strategy')
+  assert.equal(later.versions[saver.facts.key]?.day, null)
+  assert.equal(later.reference?.status, 'held')
+})
