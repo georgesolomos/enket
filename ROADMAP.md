@@ -6,13 +6,15 @@
 
 ## Phases and completion criteria
 
-**Next is [P12b](#p12b-production-frontend).** The [worker](src/national/README.md) returns local actions even where annual costs are held. [P12a](#p12a-visual-comparison-and-approximate-costs) passed locally. Build and verify the interface before [private observation](#p12c-private-preview-and-usability) and [public beta](#p13-harden-and-run-a-public-beta). [Completed work](#completed-work) records the evidence for each stage.
+**Next is [P12c](#p12c-private-preview-and-usability).** [P12b](#p12b-production-frontend) passed locally with synthetic offers. Check whether people can choose a routine unaided before considering [public beta](#p13-harden-and-run-a-public-beta). The [reviewed sample](audit/national/editions.md#regional-measures) has no supported annual prices and remains on distribution hold.
 
 **Production rule.** Use one [national comparison path](DECISIONS.md#regional-evidence-and-rollout) from reviewed evidence to the browser. No prototype code, pilot-only catalogue, Adelaide fallback or special treatment for a remembered plan. Keep genuine differences in local law, supply, clocks and tariff terms. Identify exact versions for evidence, updates and saved choices. A name or ID alone cannot select a calculation, grant access or establish a price.
 
 ### P12. Build the website
 
 #### P12b. Production frontend
+
+**Complete locally.** See the [site](site/README.md), [replacement decisions](test/plan-comparison.md#other-scenario-groups), [frontend review](audit/findings.md#p12b-frontend-review) and [check procedure](TESTING.md#how-the-plan-comparison-check-works). Original acceptance criteria follow.
 
 Build a separate, accessible website around the verified worker. Begin with postcode and two ownership answers. Explain additional network questions only where needed. Support side-by-side comparison, exact references, search, shortlist, sorting, filters, discounts and local profile and result files. Show [what each preset changes](design/README.md#explaining-the-battery-assumptions), what the household edited and what requires retailer consent. Version the file format, check units and disclose unsupported settings. Recalculate against trusted offers.
 
@@ -40,7 +42,7 @@ Check every jurisdiction and boundary again on the hosted build. After private p
 
 Choose hosting, coverage thresholds, performance budgets and update cadence from measured results. No launch date or automatic publication. Keep [retailer-specific settlement paused](DECISIONS.md#modelling-scope). Defer wholesale and subscription pricing, detailed weather, broader questionnaires and additional discounts. Accounts, automated battery control, personalised AI advice, integrations and exact bill reconciliation remain outside the first release.
 
-Open items from earlier phases still apply. Follow the [five remediation triggers](audit/findings.md#remediation-review-follow-ups) and [frontend findings](audit/findings.md#remaining-work-for-p12b). Measure human review separately at a price reset. Agree [minimum coverage](audit/national/editions.md#proposed-minimum-for-owner-agreement) per network before beta. Preserve [rights holds](audit/regional/publication.md#source-and-rights-review), [review deadlines](audit/national/editions.md#sources-and-dates) and [manual approval](DECISIONS.md#manual-static-publication).
+Open items from earlier phases still apply. Follow the [five remediation triggers](audit/findings.md#remediation-review-follow-ups). Measure human review separately at a price reset. Agree [minimum coverage](audit/national/editions.md#proposed-minimum-for-owner-agreement) per network before beta. Preserve [rights holds](audit/regional/publication.md#source-and-rights-review), [review deadlines](audit/national/editions.md#sources-and-dates) and [manual approval](DECISIONS.md#manual-static-publication).
 
 ## Completed work
 

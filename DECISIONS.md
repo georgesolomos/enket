@@ -59,7 +59,7 @@ See [the changed credit procedure](review/README.md#when-a-credit-changes) for t
 
 **Own calculations in the shared TypeScript engine.** Node can verify the same rules used in the browser. A narrow catalogue projection keeps raw terms private. The [regional contract](#regional-sample-compatibility) separates release authority from worker rules. The direct Adelaide pilot stays frozen for compatibility.
 
-**Build a separate production frontend.** Promoting the prototype directly would carry its DOM, embedded catalogue, pricing and curation shortcuts into production. Preserve the household decisions and interactions instead. Accept overlapping checks until [each journey has a replacement or a documented change](test/plan-comparison.md#coverage-gaps-and-separate-checks).
+**Build a separate production frontend.** Promoting the prototype directly would carry its DOM, embedded catalogue, pricing and curation shortcuts into production. Preserve the household decisions and interactions instead. [National checks and documented changes](test/plan-comparison.md#other-scenario-groups) replace those interactions. Start with Any so a location with only unpriced timers or isolated hours has something to inspect. Preserve each exact revision separately. A local household price may supply a reference but never enter the catalogue.
 
 ## Modelling scope
 

@@ -23,12 +23,5 @@ jobs:
       - run: npm run test:coverage
       - run: node_modules/.bin/playwright-core install --with-deps --only-shell chromium
       - run: npm run test:browser
-      - id: comparison
-        run: npm run test:plan-comparison
-      - uses: actions/upload-artifact@v6
-        if: failure() && steps.comparison.outcome == 'failure'
-        with:
-          name: plan-comparison-failure
-          path: test-results/plan-comparison.png
-          retention-days: 7
-      - run: npm run test:prototype
+      - run: npm run build
+      - run: npm run test:site

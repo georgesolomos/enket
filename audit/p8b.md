@@ -44,9 +44,8 @@ The prototype hard-coded 1¢ for 704475 alone and styled the other revisions as 
 
 ```sh
 mise exec -- node audit/p8b.mjs
-mise exec -- node audit/p8b.mjs --prototype
 # Optional historical check with .enket/p8a3/capture.json and its objects
-mise exec -- node audit/p8b.mjs --regional --prototype
+mise exec -- node audit/p8b.mjs --regional
 ```
 
-The first command uses reduced facts and synthetic changes, including an unrelated ID, changed scope, conflicting refresh, duplicate decision, ambiguous slot, removal and replay. The second adds [offline Chromium](../src/report/README.md#scope-and-limits). It supplies only the four illustrative rates to an isolated page, exercises the real guide and selector and checks both controlled-load annual holds. The third checks [extraction](../src/interpret/bands.ts) on archived bytes first. The probe models one active set at one instant.
+The first command uses reduced facts and synthetic changes, including an unrelated ID, changed scope, conflicting refresh, duplicate decision, ambiguous slot, removal and replay. The second checks [extraction](../src/interpret/bands.ts) on archived bytes first. The probe models one active set at one instant. The historical browser experiment at `e4d50ff` is retired. [Pilot expectations](../test/integration/home/free4.test.ts) retain the four exact corrections and winter decision. The [national winter case](../test/plan-comparison.md#why-the-winter-choice-changes) uses a different overnight price.

@@ -10,12 +10,12 @@ At `a215f07` on 29 December 2026 the regional worker loaded useful examples on 1
 | [Active plans appeared unavailable](#2-make-every-result-discoverable) | [Saved plans and coverage](../national/validation.md#acceptance-review) |
 | [Enrolment was disputed or refused](#3-separate-switching-from-inspecting) | [Inspection and switching](../../src/national/README.md#can-i-inspect-this-option-or-switch) |
 | [A small gap hid seasonal reversals](#4-explain-the-selected-action-and-uncertainty) | [Exact gaps and annual accuracy](../national/annual.md#financial-comparisons) |
-| [A stalled request prevented recovery](#recovery-and-local-data) | [Worker recovery](../../TESTING.md#worker-recovery) and [remaining UI checks](../findings.md#remaining-work-for-p12b) |
+| [A stalled request prevented recovery](#recovery-and-local-data) | [Worker recovery](../../TESTING.md#worker-recovery) and [frontend checks](../findings.md#p12b-frontend-review) |
 | [Coverage was narrow and time-limited](#coverage-and-release-readiness) | [National update evidence](../national/editions.md#regional-measures) |
 
 ## 1. Respect household limits
 
-**Observed choice reversal.** In the [prototype](../../design/guide.js), use the Adelaide example, 10 kW solar, 32 kWh usable, Balanced, the default 2 kWh reserve and the general-use versions. Change only the export limit. The two annual examples move as follows.
+**Observed choice reversal.** In the prototype at `e4d50ff`, use the Adelaide example, 10 kW solar, 32 kWh usable, Balanced, the default 2 kWh reserve and the general-use versions. Change only the export limit. The two annual examples move as follows.
 
 | Export limit | SolarMax | ZEROHERO | Lower illustrative cost of this pair |
 | --- | ---: | ---: | --- |
@@ -91,7 +91,7 @@ This is a deliberately selected pair. SolarMax leads the broader default compari
 | The [private profile](../../src/profile.ts) has watt and Wh limits, power, reserve, efficiencies, permissions and priorities. [The example](../../examples/home.json) has a 5 kW export limit and a 5 kW battery charge limit. The household request uses kW and kWh and cannot represent all those fields. | Define a separate versioned household state format or an explicit mapping with unsupported fields disclosed. Test zero versus unknown, both unit conversions, disabled hardware, changed network, stale pins and untrusted files. Keep saved studies inspectable. Recalculate with trusted offers before relying on any imported result. |
 | The [transport](../../src/home/snapshot.ts) requests opaque objects without a referrer or credentials. The host can infer the network and sometimes a very small coverage area. Closing the worker loses its in-memory pair. | Retain the local-only design. Test production requests, redirects, failures, analytics absence and error paths from the first visit through offline edits and file imports. Keep the postcode, bills, inputs and results off the wire. State the limits of offline use and unseen withdrawals. |
 
-For the [production frontend](../findings.md#remaining-work-for-p12b), preserve these protocol requirements. Give each request an identity and distinguish invalid input, unsupported area, confirmation needed, file not loaded, failed update with an older result and incompatible release. Keep error messages free of household input. The [test worker](../../test/region-worker.mjs) deliberately collapses exceptions to a failure flag. It is a poor production entry point.
+For the [production frontend](../findings.md#p12b-frontend-review), preserve these protocol requirements. Give each request an identity and distinguish invalid input, unsupported area, confirmation needed, file not loaded, failed update with an older result and incompatible release. Keep error messages free of household input. The [test worker](../../test/region-worker.mjs) deliberately collapses exceptions to a failure flag. It is a poor production entry point.
 
 ## Coverage and release readiness
 

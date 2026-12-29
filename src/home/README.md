@@ -149,7 +149,7 @@ Read `filters.groups` in catalogue order. Only groups with matches appear. [Revi
 - Read `filters.groupedAlternativeKeys` for one key per matching plan after removing the exact pin. If the selected version is current, no sibling automatically takes its place. `filters.alternativeKeys` still includes every matching alternative.
 - `filters.retained` lists each kept or starred key once, including choices without a matching group. Check `matching`, `outside-filters` with reasons in `byKey`, or `unavailable` when the key is absent from active recurring results. A [changed capture](../../test/integration/home/reference.test.ts) needs a new choice.
 
-The caller holds both lists locally and sends their current state on each comparison. In the [prototype](../../design/household.html), starring a non-current variant also keeps it. To reproduce that click, include the key in both lists. When removing a star, release only a choice made by that star. Choosing automatic can leave a star in place. The engine receives no click history.
+The caller holds both lists locally and sends their current state on each comparison. In the retired prototype at `e4d50ff`, starring a non-current variant also keeps it. To reproduce that click, include the key in both lists. When removing a star, release only a choice made by that star. Choosing automatic can leave a star in place. The engine receives no click history.
 
 ## Suggested actions
 

@@ -6,11 +6,11 @@
 
 ## What works today
 
-The [national comparison engine](src/national/README.md) runs locally in Node and a browser worker. The [reviewed national sample](audit/national/editions.md#regional-measures) supports conditional actions but no yearly bills. The [production website](ROADMAP.md#p12b-production-frontend) is still to be built and [catalogue distribution](audit/regional/publication.md#source-and-rights-review) remains on hold.
+The [national comparison engine](src/national/README.md) runs locally in Node and a browser worker. The [reviewed national sample](audit/national/editions.md#regional-measures) supports conditional actions but no yearly bills. The [static site](site/README.md) is ready for local testing with synthetic examples and [catalogue distribution](audit/regional/publication.md#source-and-rights-review) remains on hold.
 
 Household answers and calculations stay on the device. The national worker requests catalogue data only on refresh. The host can infer the selected region from the file requested. Once loaded, the worker can recalculate offline. See [privacy commitments](DECISIONS.md#privacy-and-transparency) and the [MIT licence](LICENSE).
 
-To explore the older interface, open the local [Adelaide prototype](design/household.html) in a browser and enter **5000**. It has its own calculations for [eleven illustrative plans](design/README.md#expanded-adelaide-selection). Keep its prices separate from national results.
+After [setup](#setup-and-checks), run `mise exec -- npm run preview` and open [the local comparison](http://127.0.0.1:4173). Enter **5000** and answer the two questions. Try [a winter timer, a managed plan or an export limit](site/README.md#try-a-decision). These files are synthetic. Stop with Ctrl+C.
 
 ## Setup and checks
 
@@ -26,6 +26,8 @@ With a compatible Node and npm on your path you can omit mise. If mise selects a
 
 ```sh
 mise exec -- node_modules/.bin/playwright-core install chromium --only-shell
+mise exec -- npm run build
+mise exec -- npm run test:site
 ```
 
 ## First comparison

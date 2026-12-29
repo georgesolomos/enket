@@ -2,7 +2,7 @@
 
 A household should be able to choose a routine, see what might reverse that choice and know which terms still need checking. Start with [the first visit](#first-visit), then [the shortlist](#why-these-plans-appear-by-default) and [the controls](#explaining-the-battery-assumptions).
 
-These are design decisions for [P12b](../ROADMAP.md#p12b-production-frontend). The [Adelaide prototype](household.html) illustrates them with its own prices and suggestions. Use the [national worker](../src/national/README.md) for production calculations. The [journey inventory](../test/plan-comparison.md) distinguishes existing checks and outstanding work.
+The [site](../site/README.md) implements these decisions with the [national worker](../src/national/README.md). The [journey inventory](../test/plan-comparison.md) records changes from the retired Adelaide page at `e4d50ff`. Its archived calculations below explain design choices only.
 
 ## Owner feedback and design decisions
 
@@ -28,7 +28,7 @@ Battery households are the priority. Reusing storage assumptions for the other t
 
 ### Accessible interaction
 
-Keep units and labels visible on narrow screens. Make each choice reachable by keyboard, return focus after removal and respect reduced motion. Explain changed results concisely for screen readers. Give a text equivalent for each graph, including when a lead changes and when the range is unpriced. A colour or a pointer position alone cannot carry the answer. The [frontend findings](../audit/findings.md#remaining-work-for-p12b) still need independent desktop and phone checks. The owner wants a polished private preview before inviting households. The [15-second shortlist goal](../ROADMAP.md#p12c-private-preview-and-usability) remains unmeasured.
+Keep units and labels visible on narrow screens. Make each choice reachable by keyboard, return focus after removal and respect reduced motion. Explain changed results concisely for screen readers. Give a text equivalent for each graph, including when a lead changes and when the range is unpriced. A colour or a pointer position alone cannot carry the answer. The [desktop and phone checks](../test/site/layout.spec.ts) exercise keyboard focus, accessibility and width. Household observation remains open. The owner wants a polished private preview before inviting households. The [15-second shortlist goal](../ROADMAP.md#p12c-private-preview-and-usability) remains unmeasured.
 
 ### Current plan lookup
 
@@ -40,7 +40,7 @@ Use local data. Let the household skip, cancel or clear its reference.
 
 Pin the chosen plan when filtering. Clearly mark an old or closed plan used for comparison and keep it out of offers to join. Do not let catalogue refreshes or switching presets silently change the reference. If a reference amount is unsupported, preserve comparisons that still work and explain the missing saving. Building a comprehensive archive of discontinued plans can wait.
 
-The [prototype editor](household.html) uses flat or representative daytime and evening prices. Blank evening fields inherit daytime rates. It cannot reproduce special windows, caps, fees or rewards. A failed search supplies no rates. Keep unknown exports blank and enter zero only for a confirmed zero. The [national query](../src/national/request.ts) accepts exact keys. Manual rates and file interactions still need an explicit treatment in P12b.
+The [household editor](../site/reference.ts) uses flat or representative daytime and evening prices. Blank evening fields inherit daytime rates. It cannot reproduce special windows, caps, fees or rewards. A failed search supplies no rates. Keep unknown exports blank and enter zero only for a confirmed zero. The [national query](../src/national/request.ts) accepts exact keys. The [file contract](../site/README.md#what-stays-local) restores exact choices and recalculates.
 
 ### Battery presets
 
@@ -85,12 +85,12 @@ For example, keep OVO’s listed 1¢ visible with the conflicting dates. A label
 
 ### Why these plans appear by default
 
-The owner wants a short list of distinct actions. Check each revision before grouping. Keep at most two suggestions per retailer, with different reasons to investigate each. The prototype also limits the total to twelve. Aim to cover free refills, cheaper paid charging, evening sales, weekends, VPP events and low fixed costs where supported. Leave gaps visible. The [national selection](../src/national/compare.ts) exposes individual rows. The prototype’s grouping and caps belong to the design exercise.
+The original shortlist aimed to cover distinct actions and capped the number per retailer. The [national selection](../src/national/compare.ts) keeps individual revisions and incomplete examples inspectable. A limited-choice area may have only a daily example. No version inherits a sibling’s rates.
 
 | Control | Default and rationale |
 | --- | --- |
-| Usage rates | **Time of use** reflects the owner’s address quotes even though Type 4 listings include both models. Offer Single rate and Any alongside it. Filter general imports. Timed exports alone cannot qualify. |
-| Controlled load | **Unsure** prefers general supply and keeps both circuit types inspectable. Explain separately billed hot water. Never assign that circuit to a battery. Separate demand charges and market exposure. |
+| Usage rates | **Any** preserves daily examples and uncertain imports on first visit. Time of use and Single rate require supported general purchase terms. Timed exports alone cannot qualify. |
+| Controlled load | **Unsure** keeps both circuit types inspectable. A conflict blocks comparison. Yes holds whole-home prices. Never assign a separate hot water circuit to battery charging. |
 | Other filters | Shortlist, free hours, evening boost and No VPP start off. Intersect them on exact versions. Lookup still searches all local revisions. Explain restrictions beside each result. |
 | Order | Default to retailer A–Z then name. Automatic action grouping made presets hard to compare. Offer name and unrounded annual or seasonal sorts, missing prices last and retailer order for ties. Keep the pin first, outside-filter choices last and bars aligned. Sorting leaves versions, picks and chart pair unchanged. |
 
@@ -98,9 +98,9 @@ Defer a broader eligibility questionnaire. Revisit rewards membership and senior
 
 ### P8a.3 shortlist and variants
 
-Show one suggested version with its reason. In **Compare versions**, lead with the difference in price, hours or access. Show matches and total versions. When only one matches, keep the control inside the plan name. Keep conflicts visible even when collapsed. No sibling inherits another’s terms.
+The old **Compare versions** grouping was retired with the page. Inspect exact revisions separately. Current lookup covers all active local versions, including filtered rows.
 
-A pin is the independent reference. A star adds an exact revision to the shortlist and can also keep it through strategy changes. **Use automatic suggestion** releases the manual choice without clearing stars. Restore a filtered choice when it matches again. Include matching kept rows beyond suggestion limits and offer **All matches**. Only comparable priced rows can enter picks. Explain any hold on an otherwise useful action.
+A pin is the independent reference. A star adds one version to the shortlist. Keep version retains it separately outside filters. Releasing that choice preserves the star. Only comparable priced rows enter yearly picks. **Use automatic pair** releases a selected comparison.
 
 ### Payment discounts
 
@@ -109,13 +109,13 @@ Choose **Discounts** above the table or open **Comparison assumptions**. Direct 
 - Both FOUR4FREE revisions list 2% for paying on time. The extra 1% explicitly requires paying on time by direct debit. Assume the two percentages add on the same usage and supply charges, including paid refills. Assume 2% with on-time payment alone and 0% whenever on-time payment is off. Check that both discounts can apply together.
 - Supply and timeline prices stay as listed in the example. The breakdown deducts the discount before export credits, with no intermediate rounding. On the 10 kW Maximise earnings summer day, $1.98 supply × 0.97 − $1.65 evening credit gives $0.2706. Against ZEROHERO the annual difference falls from $206 more to $180 more. ZEROHERO’s separate $1 reward is counted only once.
 
-One-off sign-up credits belong on the exact plan as a note only. They do not enter the controls, prices, savings, charts or picks. None is documented in this selection. The plan comparison check injects a temporary note on one version to test its scope. See the [4.4 kW reversal](../src/home/README.md#four4free). Defer other discount types and flag omissions that could change the winner.
+One-off credits are excluded. The retired page tested a temporary note on one version. The current catalogue carries no such field. See the [historical 4.4 kW reversal](../src/home/README.md#four4free).
 
-## Existing prototype
+## Historical prototype
 
 ### First comparison
 
-[Open the page](household.html) and use the [worked Adelaide comparison](../test/plan-comparison.md#first-comparison) to explore the annual and summer reversals. The old fixed-flow comparison at `5d40d1a` assumed unchanged daytime exports and crossed at 4.86 kWh. To replay it, extract `git archive 5d40d1a design | tar -x -C "$temporary_directory"` into an empty temporary directory.
+The [worked Adelaide comparison](../test/plan-comparison.md#first-comparison) records the annual and summer reversals at `e4d50ff`. The older fixed-flow comparison at `5d40d1a` assumed unchanged daytime exports and crossed at 4.86 kWh.
 
 ### P8a.3d worked journeys
 
@@ -123,7 +123,7 @@ The [four household cases](../test/plan-comparison.md#four-household-acceptance-
 
 ### Suggested days
 
-These assumptions describe [guide.js](guide.js). For the current model see [national energy flows](../src/national/README.md#can-i-refill-or-export).
+These assumptions describe the retired guide at `e4d50ff`. For the current model see [national energy flows](../src/national/README.md#can-i-refill-or-export).
 
 - **Demand** · Every plan serves 4 kWh from midnight to 4 am, 4 kWh from 11 am to 3 pm and 8 kWh from 4 to 8 pm. Winter adds 3.7 kW of heating from 11 am to 3 pm. The heating and evening load are editable. The import limit is 6 kW.
 - **Solar** · Use a repeated day for each month, weighted by calendar days. Summer covers October through March (182 days) and winter April through September (183 days). Spread 60% of summer generation and 80% of winter generation evenly over 11 am to 3 pm. Split the rest equally over 8–11 am and 3–4 pm in summer, or 9–11 am in winter. This rough timing shapes the free charging opportunity. The city data only provides daily totals.
@@ -136,7 +136,7 @@ These assumptions describe [guide.js](guide.js). For the current model see [nati
 
 The [eight capital city estimates](solar-kwh-per-kw-day.csv) give average daily generation in kWh per kW of panels for each month. Multiply by panel capacity once. For Adelaide with 10 kW, that gives roughly 63 kWh/day in January and 20 in June. Use the same generation for every plan and strategy. These are illustrative city estimates. They cannot tell us how much solar arrives during a particular free hour or what a roof will produce on a cloudy day.
 
-Use [Energy.gov.au's typical daily output by city](https://www.energy.gov.au/solar/get-know-solar-technology/solar-panels) as the annual baseline. Scale it by each month's average daily horizontal solar exposure divided by the full period's daily average. This assumes generation varies in proportion to available sunlight. Roof direction, shading, inverter clipping and local weather can change the result. Only Adelaide is in the prototype. The browser check compares its offline values in [guide.js](guide.js) against the CSV.
+Use [Energy.gov.au's typical daily output by city](https://www.energy.gov.au/solar/get-know-solar-technology/solar-panels) as the annual baseline. Scale it by each month's average daily horizontal solar exposure divided by the full period's daily average. This assumes generation varies in proportion to available sunlight. Roof direction, shading, inverter clipping and local weather can change the result. The old page embedded only Adelaide. Current files carry local monthly values or an explicit gap.
 
 Solar exposure comes from the [NASA POWER Project](https://power.larc.nasa.gov/docs/acknowledgements/) at NASA Langley Research Center. The [hourly point API](https://power.larc.nasa.gov/docs/services/api/temporal/hourly/) supplied all-sky horizontal radiation (`ALLSKY_SFC_SW_DWN`, Wh/m², UTC). Group hour midpoints by local standard month, 2016–2025 inclusive. Average over all calendar days, including leap days, and round the final factors to two decimals. The eight points (latitude, longitude) are Adelaide (-34.93, 138.60), Brisbane (-27.47, 153.03), Canberra (-35.28, 149.13), Darwin (-12.46, 130.84), Hobart (-42.88, 147.33), Melbourne (-37.81, 144.96), Perth (-31.95, 115.86), Sydney (-33.87, 151.21).
 
@@ -146,7 +146,7 @@ Solar exposure comes from the [NASA POWER Project](https://power.larc.nasa.gov/d
 
 #### P8a.3c household action review
 
-The review at `ca793ea` compared both import filters across strategies. [Curation](curation.js) keeps Happy Hour only with an evening sale and 4Free with a sale or useful free imports. For a battery alone, retain AGL and Origin when their paid refills help. With solar, their peak periods also distinguish them. When both flat plans match without exports, show Future X first. With exports, contrast 3¢ and 0¢. Keep AGL Standing accessible. No weekend routine, VPP event or genuinely low fixed charge fills the remaining gaps. See [counts by strategy](../test/plan-comparison.md#suggestions-by-strategy).
+The review at `ca793ea` compared both import filters across strategies. The retired curation kept Happy Hour only with an evening sale and 4Free with a sale or useful free imports. For a battery alone, retain AGL and Origin when their paid refills help. With solar, their peak periods also distinguish them. When both flat plans match without exports, show Future X first. With exports, contrast 3¢ and 0¢. Keep AGL Standing accessible. No weekend routine, VPP event or genuinely low fixed charge fills the remaining gaps. See [counts by strategy](../test/plan-comparison.md#suggestions-by-strategy).
 
 #### Evidence and assumptions
 

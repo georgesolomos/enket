@@ -108,7 +108,7 @@ The [bundle checks](test/bundle.ts) inspect imports before tree shaking. The nat
 | --- | --- |
 | Adelaide pilot | [buildCatalogue](src/ingest/catalogue.ts) → [compareHome](src/home/compare.ts) → [household guide](src/home/README.md). The direct pilot embeds [frozen revision tables](src/home/pilot-daily.ts). |
 | Historical `regional-5` | [publish.ts](src/ingest/publish.ts) → [historical session](src/home/snapshot.ts) → [regional loader](src/home/regions.ts). Reads [reviewed facts](src/home/README.md#adelaide-evidence) from files. It shares transport with `regional-6` but uses a separate release store and approvals. |
-| Prototype | [household.html](design/household.html) uses [guide.js](design/guide.js) for pricing and [curation.js](design/curation.js) for suggestions. Preserve the [four journeys](test/plan-comparison.md#four-household-acceptance-cases) during replacement. |
+| Static site | [Build](site/build.ts) → [page](site/app.ts) → [national worker](src/national/worker.ts). [The four journeys](test/plan-comparison.md#four-household-acceptance-cases) use separate browser contexts. |
 
 For historical credit corrections, follow the [private review history](src/ingest/history.ts) through [managed builds](src/ingest/managed.ts) to [credit resolution](src/ingest/credits.ts). Resolve an approved fact before deriving prices or explanations so both use the same value. A correction can change a catalogue while the underlying capture stays the same. Its [scope](DECISIONS.md#evidence-and-corrections) cannot authorise another revision.
 

@@ -92,7 +92,7 @@ function regionalObservations(key) {
 
 const active = [correction]
 const withdrawn = active.filter((d) => d.id !== correction.id)
-const corrected = revisions.map((key) => {
+for (const key of revisions) {
   const raw = regional ? regionalObservations(key) : structuredClone(observations)
   assert.deepEqual(raw, observations)
   assert.equal(exampleRate(raw), null)
@@ -111,8 +111,7 @@ const corrected = revisions.map((key) => {
   assert.deepEqual(resolve(key, raw, withdrawn), observations)
   assert.equal(exampleRate(resolve(key, raw, withdrawn)), null)
   assert.deepEqual(resolve(key, raw, active), facts)
-  return { planId: key.planId, updated: key.lastUpdated, rate: exampleRate(facts) }
-})
+}
 
 const key = revisions[0]
 for (const changed of [
@@ -133,55 +132,3 @@ assert.throws(() => resolve(key, [government], active), /changed structure/)
 console.log(
   'Four scoped examples passed, including refresh, drift, overlap, withdrawal and replay.',
 )
-
-// Optional check against the unchanged P8a calculation and version selector.
-// Pass only the four reduced facts into an isolated offline page.
-if (process.argv.includes('--prototype')) {
-  const { launchTestBrowser } = await import('../test/chromium.mjs')
-  const browser = await launchTestBrowser()
-  try {
-    const page = await browser.newPage()
-    await page.route(/^https?:/, (route) => route.abort())
-    await page.goto(new URL('../design/household.html', import.meta.url).href)
-    const result = await page.evaluate((credits) => {
-      start(true, false, networksFor('5000'))
-      const pick = () => selection(settings()).rows.find((r) => r.p.family === 'free4').p.planId
-      const before = pick()
-      const versions = home.area.offers.filter((p) => p.family === 'free4')
-      for (const p of versions) {
-        const fact = credits.find((c) => c.planId === p.planId && c.updated === p.updated)
-        if (!fact?.rate) throw Error('Expected an exact revision and retailer rate')
-        p.sell = [[0, Number(fact.rate) * 100]]
-      }
-      const after = pick()
-      const annual = Object.fromEntries(
-        versions.map((p) => {
-          const { summer, winter, year } = estimate(p, settings())
-          if (![summer.net, winter.net].every(Number.isFinite))
-            throw Error('Missing general-use day')
-          return [p.planId, year === null ? null : Math.round(year)]
-        }),
-      )
-      start(false, true, networksFor('5000'))
-      const winter = () => {
-        const id = pick()
-        const p = versions.find((v) => v.planId === id)
-        return [id, Math.round(estimate(p, settings()).winter.net)]
-      }
-      const balanced = winter()
-      selectStrategy('simple')
-      return { before, after, annual, balanced, simple: winter() }
-    }, corrected)
-    const [one, oneCL, shoulder, shoulderCL] = revisions.map((r) => r.planId)
-    assert.deepEqual(result, {
-      before: shoulder,
-      after: one,
-      annual: { [one]: 247841, [oneCL]: null, [shoulder]: 275962, [shoulderCL]: null },
-      balanced: [shoulder, 345],
-      simple: [one, 513],
-    })
-    console.log('Solar only changes from 704475 to 704473. Battery-only reversal preserved.')
-  } finally {
-    await browser.close()
-  }
-}
