@@ -54,11 +54,11 @@ export async function staticPage(browser, source, responses, options) {
   return { page, calls, setOffline: (offline) => page.context().setOffline(offline) }
 }
 
-export async function staticVisits(page, responses) {
+export async function staticVisits(page, responses, createSession = createStaticCatalogue) {
   await page.evaluate(() => {
     window.worker = new Worker('/worker.js')
   })
-  const local = createStaticCatalogue(async (path) => responses.get(path))
+  const local = createSession(async (path) => responses.get(path))
   const visit = async (query, refresh, choice) => {
     const result = await page.evaluate(
       (staticVisit) =>

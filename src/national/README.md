@@ -13,3 +13,11 @@ The [repeating day](day.ts) assigns 60% of summer production and 80% in April–
 [Timers](timer.ts) isolate the same heating load in January and June. Use the reviewed contract clock and site zone. The later timer changes only charging room. A standing minimum never erases a verified larger allowance. A disputed price supports physical room alone.
 
 [Strategy examples](strategy.ts) use residual imports of 2, 8 and 4 kWh over 09–15, 15–21 and 21–09. Keep three midday hours for the house and three for shifting appliances or a 2 kW refill. The 6 kWh refill needs 5.70 kWh above reserve and replaces 5.415 kWh in the evening. A smaller load can still move directly. Spare solar assumes six additional kWh otherwise curtailed. These mutually exclusive alternatives are hypothetical. They do not predict available production, authorise a timer or establish a yearly bill.
+
+## Can I inspect this option or switch?
+
+The [worker](worker.ts) receives a local request, a network or exact town confirmation where necessary and a refresh flag. Load through the [session](snapshot.ts). A failed update preserves the last compatible pair and its age. Only refresh makes requests. The [local comparison](compare.ts) returns each active version with its label, source key, checks, action, owner questions, conflicts, review status and held amounts. Use the row's own source age. A marked review expiry preserves identity but removes the example.
+
+- Search name, endpoint and plan ID. Exact lookup, pin, kept and starred keys survive filters. A pin stays at the front. An absent exact key needs an explicit reviewed notice to distinguish withdrawal or replacement. A missing revision alone proves neither.
+- Use display order to inspect. [Refusals and access](access.ts) independently block switch suggestions. Conditional switches still need confirmation. A strategy comparison, disputed enrolment or closed offer is for inspection only.
+- Annual and seasonal picks use unrounded comparable recurring totals. Seasonal examples on other rows remain inspectable. Positive pin savings favour the alternative. Only the selected comparable pair can supply a crossover. Dated actions and fixed residual days remain outside those rankings.

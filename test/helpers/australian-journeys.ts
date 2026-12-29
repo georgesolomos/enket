@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import type { HomeRequest } from '../../src/home/day.ts'
-import type { createStaticCatalogue } from '../../src/home/snapshot.ts'
+import type { HomeRequest } from '../../src/national/request.ts'
+import type { createStaticCatalogue } from '../../src/national/snapshot.ts'
 import { town } from '../fixtures/australia.ts'
 
 type Session = ReturnType<typeof createStaticCatalogue>
@@ -27,7 +27,7 @@ export async function loaded(visit: Visit, q: HomeRequest, choice?: Choice) {
   return reply.result.comparison
 }
 export function offer(c: Comparison, id: string) {
-  assert.equal(c.coverage, 'pilot')
+  assert.equal(c.coverage, 'partial')
   const rows = Object.values(c.versions).filter((v) => v.facts.planId === id + '1@EME')
   assert.equal(rows.length, 1)
   return rows[0]!
@@ -38,7 +38,7 @@ export function season(c: Comparison, id: string) {
   return row.summer
 }
 export function timed(c: Comparison) {
-  assert.equal(c.coverage, 'strategy')
+  assert.equal(c.coverage, 'partial')
   const rows = Object.values(c.versions).filter((v) => v.timing === 'time-of-use')
   assert.equal(rows.length, 1)
   return rows[0]!
@@ -64,7 +64,7 @@ const routes: [string, string, Choice?][] = [
   ['0800', 'Power and Water'],
 ]
 function checkDay(c: Comparison, postcode: string, home: HomeRequest['home']) {
-  assert.equal(c.coverage, 'strategy')
+  assert.equal(c.coverage, 'partial')
   const pair = postcode === '6000' || postcode === '0800'
   const rows = Object.values(c.versions)
   assert.equal(rows.length, pair ? 2 : 1)
@@ -97,10 +97,12 @@ function checkDay(c: Comparison, postcode: string, home: HomeRequest['home']) {
 }
 
 function checkTimer(c: Comparison, postcode: string, home: HomeRequest['home']) {
-  assert.equal(c.coverage, 'dated')
+  assert.equal(c.coverage, 'partial')
   const rows = Object.values(c.versions)
   assert.equal(rows.length, 1)
-  const { january, june } = rows[0]!.datedExamples
+  const examples = rows[0]!.datedExamples
+  assert.ok(examples)
+  const { january, june } = examples
   if (january.status === 'held' || june.status === 'held') assert.fail('Missing timer')
   assert.deepEqual(june.listedLocal, { from: '11:00', until: '14:00' })
   assert.deepEqual(
@@ -129,7 +131,7 @@ function checkTimer(c: Comparison, postcode: string, home: HomeRequest['home']) 
 }
 
 function checkRecurring(c: Comparison, home: HomeRequest['home']) {
-  assert.equal(c.coverage, 'pilot')
+  assert.equal(c.coverage, 'partial')
   assert.equal(Object.keys(c.versions).length, 9)
   assert.deepEqual(c.explanations.tracks, home.solar ? ['buy', 'sell'] : ['buy'])
   const managed = offer(c, 'MANAGED')
@@ -312,7 +314,7 @@ test('Changing network at a shared postcode cannot keep the old timer active', a
   const [key] = Object.keys(first.versions)
   assert.ok(key)
   const moved = await loaded(visit, { ...q, current: key }, 'Endeavour')
-  assert.equal(moved.coverage, 'strategy')
+  assert.equal(moved.coverage, 'partial')
   assert.equal(moved.versions[key], undefined)
   assert.equal(moved.reference?.status, 'held')
 })
@@ -345,12 +347,12 @@ test('Replacing a revision and withdrawing a tariff never transfer a pin', async
   assert.equal(updated.sequence, 2)
   assert.equal(c.versions[key], undefined)
   assert.equal(Object.keys(c.versions).length, 1)
-  assert.deepEqual(c.reference, { key, status: 'held', reasons: ['missing-revision'] })
+  assert.deepEqual(c.reference, { key, status: 'held', reasons: ['replaced'] })
   const remaining = await loaded(visit, { ...wa, current: removed })
   assert.deepEqual(remaining.reference, {
     key: removed,
     status: 'held',
-    reasons: ['missing-revision'],
+    reasons: ['withdrawn'],
   })
   assert.equal(Object.keys(remaining.versions).length, 1)
   assert.equal(remaining.versions[removed], undefined)

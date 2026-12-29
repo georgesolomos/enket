@@ -1,13 +1,14 @@
+import { createStaticCatalogue } from '../src/national/snapshot.ts'
 import assert from 'node:assert/strict'
 import { australianEdition } from './fixtures/australia.ts'
 import { journeys, ask } from './helpers/australian-journeys.ts'
-import { gaps } from './helpers/australian-gaps.ts'
+import { resolved } from './helpers/australian-gaps.ts'
 import { staticPage, staticVisits, latest } from './static-refresh.mjs'
 
 export async function checkAustralia(browser, source) {
   const files = await australianEdition()
   const { page, calls, setOffline } = await staticPage(browser, source, files)
-  const visit = await staticVisits(page, files)
+  const visit = await staticVisits(page, files, createStaticCatalogue)
   let last
   async function compare(q, choice, replace) {
     const route = JSON.stringify([q.home.postcode, choice])
@@ -31,7 +32,7 @@ export async function checkAustralia(browser, source) {
     return reply
   }
   try {
-    for (const journey of [...gaps, ...journeys]) {
+    for (const journey of [...resolved, ...journeys]) {
       await journey.run(compare).catch((cause) => {
         throw Error(journey.name, { cause })
       })
@@ -42,7 +43,7 @@ export async function checkAustralia(browser, source) {
   console.log(
     journeys.length,
     'Australian journeys matched;',
-    gaps.length,
-    'open discrepancies reproduced.',
+    resolved.length,
+    'P11f gaps resolved.',
   )
 }

@@ -5,6 +5,8 @@ import { build } from 'esbuild'
 export async function browserBundle(
   entry:
     | 'src/engine.ts'
+    | 'src/national/worker.ts'
+    | 'src/national/build.ts'
     | 'src/home/regions.ts'
     | 'test/worker.mjs'
     | 'test/region-worker.mjs'
@@ -21,6 +23,14 @@ export async function browserBundle(
   })
   for (const file of Object.keys(metafile.inputs)) {
     if (file === entry || file.startsWith('node_modules/zod/')) continue
+    if (entry.startsWith('src/national/')) {
+      assert.match(
+        file,
+        /^src\/(national\/[a-z-]+|billing\/(clock|money)|canonical|freshness|static|home\/(calendar|solar-sharer)|opportunities\/window|rates)\.ts$/,
+        'Unexpected national dependency ' + file,
+      )
+      if (entry.endsWith('worker.ts')) assert.notEqual(file, 'src/national/build.ts')
+    }
     if (
       entry === 'src/home/regions.ts' ||
       entry === 'test/region-worker.mjs' ||

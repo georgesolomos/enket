@@ -1,3 +1,4 @@
+import { routeFor as resolve } from '../static.ts'
 import { z } from 'zod'
 import { canonical, sha256Of } from '../canonical.ts'
 import { solarSharerReference } from '../home/solar-sharer.ts'
@@ -59,22 +60,6 @@ const file = z.strictObject({ ...header, projection })
 export type Projection = z.infer<typeof projection>
 export type Site = z.infer<typeof site>
 type Manifest = z.infer<typeof manifest>
-function resolve(index: Manifest, code: string, choice?: string) {
-  const location = index.locations.find((row) => row.postcode === code)
-  if (!location) return { status: 'unsupported' as const }
-  const { networks, confirmArea } = location
-  if (confirmArea && choice === undefined)
-    return { status: 'choose-network' as const, networks, confirmArea }
-  if (confirmArea && !networks.includes(choice ?? '')) return { status: 'unsupported' as const }
-  if (choice === undefined && networks.length > 1)
-    return { status: 'choose-network' as const, networks }
-  const distributor = choice ?? networks[0]!
-  if (!networks.includes(distributor)) return { status: 'network-mismatch' as const, networks }
-  const selected = index.files.find((f) => f.distributor === distributor)
-  if (!selected) return { status: 'no-reviewed-plans' as const, distributor }
-  return { status: 'available' as const, distributor, sha256: selected.sha256 }
-}
-
 /**
  * Resolve an exact postcode in a trusted application manifest locally.
  * Ask for a distributor on ambiguous coverage. Only the returned digest

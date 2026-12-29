@@ -707,7 +707,7 @@ const browser = await launchTestBrowser()
 try {
   await checkStatic(browser, regionalWorker.text)
   await checkNational(browser, regionalWorker.text)
-  await checkAustralia(browser, regionalWorker.text)
+  await checkAustralia(browser, (await browserBundle('src/national/worker.ts')).text)
   const page = await browser.newPage()
   // Supply a secure origin for Web Crypto entirely offline.
   await page.route('**/*', (route) =>

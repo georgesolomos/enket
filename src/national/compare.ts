@@ -1,0 +1,227 @@
+import { sourceAge } from '../freshness.ts'
+import { decisionDate } from '../home/calendar.ts'
+import { access, visible } from './access.ts'
+import { exportCurve } from './crossover.ts'
+import { aud } from './day.ts'
+import { recurringCosts } from './recurring.ts'
+import { resolveRegion, verifiedRegion, type Projection } from './regions.ts'
+import { request, assumptions, type HomeRequest, type Query, type Settings } from './request.ts'
+import { strategyDay } from './strategy.ts'
+import { timerDay } from './timer.ts'
+import type { Revision } from './terms.ts'
+
+const held = (...reasons: string[]) => ({ status: 'held' as const, reasons })
+function evaluation(r: Revision, s: Settings, date: string, at: number) {
+  const inactive = at < Date.parse(r.reviewedAt) || (!!r.expiresAt && at >= Date.parse(r.expiresAt))
+  if (inactive)
+    return {
+      status: 'review-inactive' as const,
+      action: 'check-review',
+      annualAUD: held('review-inactive'),
+      day: null,
+    }
+  if (r.kind === 'strategy')
+    return {
+      status: 'conditional' as const,
+      action: 'compare-routines',
+      annualAUD: held('strategy-example'),
+      day: strategyDay(s, r.rates),
+    }
+  if (r.kind === 'dated')
+    return {
+      status: 'conditional' as const,
+      action: 'compare-timers',
+      annualAUD: held('dated-example'),
+      datedExamples: { january: timerDay(r, s, '2027-01-12'), june: timerDay(r, s, '2027-06-12') },
+    }
+  const costs = recurringCosts(r, s, date, at)
+  const annualAUD =
+    costs.annual === null
+      ? held(...costs.holds)
+      : { status: 'indicative' as const, value: aud(costs.annual) }
+  let action = 'compare-purchases'
+  if (r.imports?.window) action = 'check-free-window'
+  if (r.sale) action = 'compare-solar-sales'
+  if (r.importHold === 'subscription') action = 'check-control'
+  return {
+    status: 'conditional' as const,
+    action,
+    annualAUD,
+    summer: costs.summer.result,
+    winter: costs.winter.result,
+    plan: { facts: r, costs },
+  }
+}
+
+function evaluate(r: Revision, q: Query, s: Settings, date: string, at: number) {
+  const permissions = access(r, q)
+  const { plan, ...result } = evaluation(r, s, date, at)
+  if (result.status === 'review-inactive') permissions.blocks.push('review-inactive')
+  const blocked = permissions.blocks.length > 0
+  const pin = r.key === q.current
+  const shown = visible(r, q)
+  const saved = { starred: q.starredKeys.includes(r.key), kept: q.keptKeys.includes(r.key), pin }
+  const timing = r.kind === 'strategy' ? r.timing : null
+  return {
+    key: r.key,
+    plan,
+    shown,
+    blocked,
+    pin,
+    annual: plan?.costs.annual ?? null,
+    result: {
+      ...result,
+      ...permissions,
+      facts: r,
+      label: r.name,
+      kind: r.kind,
+      timing,
+      saved,
+      visible: shown,
+      switching: blocked || pin ? 'inspect-only' : 'check-eligibility',
+    },
+  }
+}
+type Row = ReturnType<typeof evaluate>
+
+function reference(q: Query, rows: Row[], missing: (key: string) => string) {
+  const key = q.current
+  if (!key) return null
+  const pin = rows.find((r) => r.pin)
+  if (!pin) return { key, ...held(missing(key)) }
+  if (pin.result.annualAUD.status === 'held') return { key, ...pin.result.annualAUD }
+  if (pin.result.exclusions.length) return { key, ...held('equipment') }
+  if (q.circuit === 'yes') return { key, ...held('controlled-load') }
+  const savingsAUD: Record<string, string> = {}
+  for (const row of rows)
+    if (!row.pin && !row.blocked && row.annual !== null)
+      savingsAUD[row.key] = aud(pin.annual! - row.annual)
+  return { key, status: 'indicative' as const, annualAUD: pin.result.annualAUD.value, savingsAUD }
+}
+function amount(r: Row, sort: Query['sort']) {
+  if (sort === 'summer' || sort === 'winter') return r.plan?.costs[sort].net ?? null
+  return r.annual
+}
+function order(a: Row, b: Row, sort: Query['sort']) {
+  if (sort === 'name' || sort === 'retailer') {
+    const field = sort === 'name' ? 'name' : 'endpoint'
+    return a.result.facts[field].localeCompare(b.result.facts[field], 'en-AU')
+  }
+  const x = amount(a, sort),
+    y = amount(b, sort)
+  if (x === y) return 0
+  if (x === null) return 1
+  if (y === null) return -1
+  return x < y ? -1 : 1
+}
+function curves(q: Query, ranked: Row[], s: Settings, date: string) {
+  const pair = q.exportPair ?? ranked.slice(0, 2).map((r) => r.key)
+  const [a, b] = pair.map((k) => ranked.find((r) => r.key === k)?.plan)
+  if (!a || !b) return { status: 'held', reason: 'incomparable' }
+  return {
+    summer: exportCurve([a, b], 'summer', s, date),
+    winter: exportCurve([a, b], 'winter', s, date),
+  }
+}
+function selection(
+  q: Query,
+  rows: Row[],
+  s: Settings,
+  date: string,
+  missing: (key: string) => string,
+) {
+  const display = rows
+    .filter((r) => r.pin || r.shown)
+    .sort((a, b) => Number(b.pin) - Number(a.pin) || order(a, b, q.sort))
+  const eligible = display.filter(
+    (r) => !r.blocked && !r.pin && !r.plan?.costs.holds.has('import-limit'),
+  )
+  const comparable =
+    q.circuit === 'yes' ? [] : display.filter((r) => r.annual !== null && !r.blocked)
+  const keys = (list: Row[]) => list.map((r) => r.key)
+  const ranked = comparable.toSorted((a, b) => order(a, b, 'annual'))
+  const retained = [...new Set([...q.starredKeys, ...q.keptKeys])].map((key) => {
+    const row = rows.find((r) => r.key === key)
+    let status = missing(key)
+    if (row) status = row.shown ? 'active' : 'filtered'
+    if (row?.result.status === 'review-inactive') status = 'review-inactive'
+    return { key, status, starred: q.starredKeys.includes(key), kept: q.keptKeys.includes(key) }
+  })
+  return {
+    reference: reference(q, rows, missing),
+    filters: {
+      retained,
+      byKey: Object.fromEntries(
+        rows.map((r) => [r.key, { vppParticipation: r.result.facts.vpp, visible: r.shown }]),
+      ),
+    },
+    recommendations: { suggestedKeys: keys(eligible) },
+    comparison: {
+      displayKeys: keys(display),
+      comparableKeys: keys(ranked),
+      annualPick: ranked[0]?.key ?? null,
+      summerPick: comparable.toSorted((a, b) => order(a, b, 'summer'))[0]?.key ?? null,
+      winterPick: comparable.toSorted((a, b) => order(a, b, 'winter'))[0]?.key ?? null,
+    },
+    explanations: { tracks: q.home.solar ? ['buy', 'sell'] : ['buy'] },
+    crossovers: curves(q, ranked, s, date),
+  }
+}
+function local(p: Projection, q: Query) {
+  const at = Date.parse(q.at)
+  const code = q.home.postcode
+  const site = p.sites.find((s) => s.postcode === code)
+  const settings = assumptions(q, site)
+  const date = site ? decisionDate(at, site.zone) : ''
+  const revisions = p.rows.filter((r) => r.postcode === code)
+  const active = revisions.filter(
+    (r) => Date.parse(r.effectiveFrom) <= at && (!r.effectiveTo || at < Date.parse(r.effectiveTo)),
+  )
+  const rows = active.map((r) => evaluate(r, q, settings, date, at))
+  function missing(key: string) {
+    if (revisions.some((r) => r.key === key)) return 'outside-effective-dates'
+    const notice = p.notices.find((n) => n.postcode === code && n.key === key)
+    if (notice) return notice.reason
+    return revisions.length ? 'missing-revision' : 'no-reviewed-plans'
+  }
+  const lookup = q.lookup
+  const versions = Object.fromEntries(rows.map((r) => [r.key, r.result]))
+  return {
+    coverage: revisions.length ? 'partial' : 'no-reviewed-plans',
+    assumptions: settings,
+    versions,
+    lookup: lookup
+      ? active
+          .filter(
+            (r) =>
+              r.planId === lookup.planId && (!lookup.endpoint || lookup.endpoint === r.endpoint),
+          )
+          .map((r) => r.key)
+      : null,
+    ...selection(q, rows, settings, date, missing),
+  }
+}
+
+/** Install only validated bytes and rerun the local comparison on every edit.
+ * Results cannot mutate subsequent calls or reveal other postcodes' source ages. */
+export async function openRegion(source: unknown, raw: string) {
+  const { index, projection, sha256 } = await verifiedRegion(source, raw)
+  return (input: HomeRequest, choice?: string) => {
+    const q = request.parse(input)
+    const route = resolveRegion(index, q.home.postcode, choice)
+    if (route.status !== 'available' || route.sha256 !== sha256)
+      throw Error('Choose the matching network file')
+    const at = Date.parse(q.at)
+    const sources = Object.fromEntries(
+      projection.rows
+        .filter((r) => r.postcode === q.home.postcode)
+        .map((r) => [r.key, sourceAge(r.observedAt, at, r.failed)]),
+    )
+    return {
+      sha256,
+      distributor: route.distributor,
+      sources,
+      comparison: local(structuredClone(projection), q),
+    }
+  }
+}

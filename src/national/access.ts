@@ -1,0 +1,65 @@
+import type { Query } from './request.ts'
+import type { Revision } from './terms.ts'
+
+/** A required action remains compulsory even if the filter isn't displayed. */
+export function compulsory(term: Revision['vpp']) {
+  return term === 'required' || term === 'assumed-required'
+}
+
+/** Distinguish a refusal from an unanswered question or a missing permission. */
+export function access(r: Revision, q: Query) {
+  const checks = [...r.checks]
+  const ownerQuestions: string[] = []
+  const ownerConflicts: string[] = []
+  for (const item of ['vpp', 'retailerControl'] as const) {
+    if (!compulsory(r[item])) continue
+    if (q[item] === 'ask') ownerQuestions.push(item)
+    if (q[item] === 'decline') ownerConflicts.push(item)
+  }
+  for (const field of ['gridCharging', 'storedSales'] as const) {
+    const action = field === 'gridCharging' ? 'grid-charging' : 'stored-sales'
+    if (!r.requires.includes(action)) continue
+    if (q[field] === 'ask') ownerQuestions.push(field)
+    if (q[field] === 'decline') ownerConflicts.push(field)
+  }
+  const exclusions = r.requires.filter((item) => {
+    if (item === 'solar') return !q.home.solar
+    if (item === 'battery') return !q.home.battery
+    return item === 'no-solar' && q.home.solar
+  })
+  if (r.enrolment === 'closed') checks.push('closed-to-new-customers')
+  if (r.enrolment === 'disputed') checks.push('enrolment-disputed')
+  if (r.controlledLoad) checks.push('controlled-load')
+  const blocks = [...ownerConflicts, ...exclusions]
+  if (r.enrolment !== 'conditional') blocks.push(r.enrolment)
+  if (q.circuit !== 'unsure' && (q.circuit === 'yes') !== r.controlledLoad)
+    blocks.push('circuit-mismatch')
+  if (r.kind !== 'recurring' || r.importHold === 'subscription') blocks.push('example-only')
+  return {
+    checks,
+    ownerQuestions,
+    ownerConflicts,
+    exclusions,
+    blocks,
+    eligibility: exclusions.length ? 'excluded' : 'needs-confirmation',
+    gridPermission: 'unknown',
+    storedExportPermission: 'unknown',
+    directExportPermission: 'unknown',
+    retailerControlPermission: 'unknown',
+    rewardEligibility: 'unknown',
+  }
+}
+
+/** Display filters do not determine eligibility, vetoes or the reference. */
+export function visible(r: Revision, q: Query) {
+  if (q.shortlistOnly && !q.starredKeys.includes(r.key)) return false
+  if (q.noVppOnly && compulsory(r.vpp)) return false
+  if (q.eveningBoostOnly && !(r.kind === 'recurring' && r.sale)) return false
+  if (q.freeHoursOnly && !freeHours(r)) return false
+  const name = [r.name, r.planId, r.endpoint].join(' ').toLowerCase()
+  return name.includes(q.search.trim().toLowerCase())
+}
+function freeHours(r: Revision) {
+  if (r.kind === 'dated') return r.basis !== 'disputed'
+  return r.kind === 'recurring' && !!r.imports?.window
+}

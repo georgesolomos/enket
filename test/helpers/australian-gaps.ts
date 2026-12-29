@@ -10,23 +10,13 @@ import {
   type Visit,
 } from './australian-journeys.ts'
 
-// A known discrepancy is never an accepted answer. Require an exact known
-// observation in CI, fail on a new outcome (including a fix), and expose the
-// unsatisfied household expectations directly in the strict replay.
-export const gaps: Journey[] = []
-function gap(
-  name: string,
-  expected: string,
-  known: string,
-  observe: (visit: Visit) => Promise<string>,
-) {
-  assert.notEqual(expected, known)
-  gaps.push({
+// P11f targets run unconditionally in both runtimes.
+export const resolved: Journey[] = []
+function test(name: string, expected: string, observe: (visit: Visit) => Promise<string>) {
+  resolved.push({
     name,
     async run(visit) {
-      const actual = await observe(visit)
-      if (process.env['ENKET_STRICT_ACCEPTANCE'] === '1') assert.equal(actual, expected, name)
-      else assert.equal(actual, known, 'Reconcile changed result against ' + expected)
+      assert.equal(await observe(visit), expected, name)
     },
   })
 }
@@ -34,7 +24,7 @@ function gap(
 const store = { solar: false, battery: true }
 const solar = { solar: true, battery: false }
 const rejected = 'unsupported input'
-gap('Zero export reverses the annual choice', '-40.15', rejected, async (visit) => {
+test('Zero export reverses the annual choice', '-40.15', async (visit) => {
   const q = ask('5000', solar)
   const original = await loaded(visit, q)
   const current = offer(original, 'BASE').facts.key
@@ -62,7 +52,7 @@ for (const [field, value, expected] of [
   ['reserveKWh', 26.31, 'no full refill'],
   ['reserveKWh', 32, 'no full refill'],
 ] as const)
-  gap(field + ' ' + value, expected, rejected, async (visit) => {
+  test(field + ' ' + value, expected, async (visit) => {
     const q = ask('0800', store)
     const home = { ...q.home, [field]: value }
     const reply = await visit({ ...q, home })
@@ -78,7 +68,7 @@ for (const [field, value, expected] of [
   ['eveningKWh', 2, 'at most 2 kWh displaced'],
   ['solarYieldKWhPerKW', 0, 'no solar charge'],
 ] as const)
-  gap(field + ' ' + value, expected, rejected, async (visit) => {
+  test(field + ' ' + value, expected, async (visit) => {
     const q =
       field === 'eveningKWh'
         ? ask('0800', store)
@@ -94,8 +84,9 @@ for (const [field, value, expected] of [
       assert.equal(day.generalUseKWh.evening, 2)
       if (day.gridRefill) assert.ok(decimalNumber(day.gridRefill.deliveredKWh) <= 2)
     } else {
-      assert.equal(c.coverage, 'dated')
-      const june = Object.values(c.versions)[0]!.datedExamples.june
+      assert.equal(c.coverage, 'partial')
+      const june = Object.values(c.versions)[0]!.datedExamples?.june
+      assert.ok(june)
       assert.equal(june.status, 'indicative')
       if (field === 'heatingKW') assert.equal(june.charging.houseKWh, '9')
       else assert.equal(june.charging.solarChargeKWh, '0')
@@ -103,9 +94,9 @@ for (const [field, value, expected] of [
     return expected
   })
 
-gap('Free-only refusal keeps a paid top-up', 'paid only', rejected, async (visit) => {
+test('Free-only refusal keeps a paid top-up', 'paid only', async (visit) => {
   const q = ask('5000', store)
-  const home = { ...q.home, freeCharging: 'decline' }
+  const home = { ...q.home, freeCharging: 'decline' as const }
   const reply = await visit({ ...q, home })
   if ('failed' in reply) return rejected
   assert.ok(reply.result)
@@ -114,7 +105,7 @@ gap('Free-only refusal keeps a paid top-up', 'paid only', rejected, async (visit
   return decimalNumber(day.paidChargeKWh) > 0 ? 'paid only' : 'no paid refill'
 })
 
-gap('Inspect a saved unranked timed example', 'active', 'unavailable', async (visit) => {
+test('Inspect a saved unranked timed example', 'active', async (visit) => {
   const q = ask('6000')
   const key = timed(await loaded(visit, q)).facts.key
   const c = await loaded(visit, { ...q, current: key, starredKeys: [key], shortlistOnly: true })
@@ -124,13 +115,13 @@ gap('Inspect a saved unranked timed example', 'active', 'unavailable', async (vi
   assert.ok(retained?.starred)
   return retained.status
 })
-gap('A useful ACT example needs an inspection list', 'visible', 'hidden', async (visit) => {
+test('A useful ACT example needs an inspection list', 'visible', async (visit) => {
   const c = await loaded(visit, ask('2601'))
   assert.equal(Object.keys(c.versions).length, 1)
   assert.deepEqual(c.comparison.comparableKeys, [])
   return c.comparison.displayKeys.length ? 'visible' : 'hidden'
 })
-gap('Disputed enrolment permits inspection only', 'inspect only', 'suggested', async (visit) => {
+test('Disputed enrolment permits inspection only', 'inspect only', async (visit) => {
   const q = ask('5000')
   const c = await loaded(visit, q)
   const row = offer(c, 'DISPUTED')
@@ -141,68 +132,44 @@ gap('Disputed enrolment permits inspection only', 'inspect only', 'suggested', a
   return c.recommendations.suggestedKeys.includes(key) ? 'suggested' : 'inspect only'
 })
 for (const noVppOnly of [true, false])
-  gap(
-    'Required participation refused, filter ' + noVppOnly,
-    'inspect only',
-    'suggested',
-    async (visit) => {
-      const q = ask('5000', store)
-      const key = offer(await loaded(visit, q), 'FREE').facts.key
-      const c = await loaded(visit, {
-        ...q,
-        starredKeys: [key],
-        shortlistOnly: true,
-        vpp: 'decline',
-        noVppOnly,
-      })
-      assert.equal(c.filters.byKey[key]?.vppParticipation, 'assumed-required')
-      assert.ok(c.versions[key])
-      return c.recommendations.suggestedKeys.includes(key) ? 'suggested' : 'inspect only'
-    },
-  )
-gap(
-  'Known excess should preserve winter gross purchases',
-  '5.016',
-  'daily-tier-unconfirmed',
-  async (visit) => {
-    const row = offer(
-      await loaded(visit, ask('5000', { solar: false, battery: false })),
-      'DISCOUNT',
-    )
-    assert.ok('winter' in row && 'purchasesAUD' in row.winter)
-    if (row.winter.netAUD.status === 'held') return row.winter.netAUD.reasons.join(',')
-    // (8 × .40 + 4 × .20 + 2.8 × .20) × 1.1
-    assert.ok(row.winter.purchasesAUD)
-    return row.winter.purchasesAUD
-  },
-)
-gap(
-  'Set and forget must distinguish paid hypotheticals',
-  'labelled',
-  'unlabelled',
-  async (visit) => {
-    const c = await loaded(visit, { ...ask('6000'), strategy: 'set-and-forget' })
-    const refill = timed(c).day?.gridRefill
-    assert.equal(refill?.purchasesAUD, '3.7808')
-    return 'selected' in refill && refill.selected === false ? 'labelled' : 'unlabelled'
-  },
-)
-gap(
-  'A second SA postcode needs its own coverage status',
-  'no-reviewed-plans',
-  'unsupported',
-  async (visit) => {
-    const reply = await visit(ask('5006'))
-    assert.ok('route' in reply && reply.result)
-    assert.equal(Object.keys(reply.result.comparison.versions).length, 0)
-    return reply.result.comparison.coverage
-  },
-)
+  test('Required participation refused, filter ' + noVppOnly, 'inspect only', async (visit) => {
+    const q = ask('5000', store)
+    const key = offer(await loaded(visit, q), 'FREE').facts.key
+    const c = await loaded(visit, {
+      ...q,
+      starredKeys: [key],
+      shortlistOnly: true,
+      vpp: 'decline',
+      noVppOnly,
+    })
+    assert.equal(c.filters.byKey[key]?.vppParticipation, 'assumed-required')
+    assert.ok(c.versions[key])
+    return c.recommendations.suggestedKeys.includes(key) ? 'suggested' : 'inspect only'
+  })
+test('Known excess should preserve winter gross purchases', '5.016', async (visit) => {
+  const row = offer(await loaded(visit, ask('5000', { solar: false, battery: false })), 'DISCOUNT')
+  assert.ok('winter' in row && 'purchasesAUD' in row.winter)
+  if (row.winter.netAUD.status === 'held') return row.winter.netAUD.reasons.join(',')
+  // (8 × .40 + 4 × .20 + 2.8 × .20) × 1.1
+  assert.ok(row.winter.purchasesAUD)
+  return row.winter.purchasesAUD
+})
+test('Set and forget must distinguish paid hypotheticals', 'labelled', async (visit) => {
+  const c = await loaded(visit, { ...ask('6000'), strategy: 'set-and-forget' })
+  const refill = timed(c).day?.gridRefill
+  assert.equal(refill?.purchasesAUD, '3.7808')
+  return 'selected' in refill && refill.selected === false ? 'labelled' : 'unlabelled'
+})
+test('A second SA postcode needs its own coverage status', 'no-reviewed-plans', async (visit) => {
+  const reply = await visit(ask('5006'))
+  assert.ok('route' in reply && reply.result)
+  assert.equal(Object.keys(reply.result.comparison.versions).length, 0)
+  return reply.result.comparison.coverage
+})
 
-gap(
+test(
   'Closed to new customers still allows a current-plan lookup',
   'inspect only',
-  'suggested',
   async (visit) => {
     const q = ask('5000')
     const c = await loaded(visit, q)
