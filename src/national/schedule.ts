@@ -1,0 +1,190 @@
+import { z } from 'zod'
+import { civilDay, clockSpans, iso, minuteMs, minuteOfDay } from '../billing/clock.ts'
+import { inSeason } from '../rates.ts'
+
+const money = z.string().regex(/^\d{1,12}(?:\.\d{1,18})?$/)
+const time = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/)
+const monthDay = z.string().refine((v) => z.iso.date().safeParse('2000-' + v).success)
+const period = z
+  .strictObject({
+    from: time,
+    until: time.or(z.literal('24:00')),
+    days: z.enum(['daily', 'weekdays', 'weekends']),
+    season: z.strictObject({ from: monthDay, through: monthDay }).optional(),
+    price: money.nullable(),
+    // One pool per occurrence, resetting at the period's opening minute.
+    allowance: z
+      .union([
+        z.literal('uncapped'),
+        z.null(),
+        z.strictObject({
+          firstKWh: z.number().positive().max(10000).multipleOf(0.01),
+          excess: money.nullable(),
+        }),
+      ])
+      .optional(),
+  })
+  .refine((p) => p.from !== p.until, 'Choose two different times')
+export type Period = z.infer<typeof period>
+function matchesDay(p: Period, weekday: number) {
+  if (p.days === 'daily') return true
+  return p.days === 'weekdays' ? weekday <= 5 : weekday > 5
+}
+function applies(p: Period, weekday: number, monthDay: string) {
+  return matchesDay(p, weekday) && (!p.season || inSeason(p.season, monthDay))
+}
+function pieces(p: Period) {
+  const from = minuteOfDay(p.from),
+    until = minuteOfDay(p.until)
+  if (from < until) return [{ from, until, carry: false }]
+  return [
+    { from, until: 1440, carry: false },
+    { from: 0, until, carry: true },
+  ].filter((x) => x.from < x.until)
+}
+// Every month/day can land on every weekday. Check both possible
+// predecessors of March 1, including a February 29 carry.
+const calendar = Array.from({ length: 366 }, (_, i) =>
+  iso(Date.UTC(2000, 0, 1) / minuteMs + i * 1440).slice(5, 10),
+)
+function intersects(a: Period, b: Period, carryA: boolean, carryB: boolean) {
+  const weekdays = [1, 2, 3, 4, 5, 6, 7].some(
+    (d) =>
+      matchesDay(a, carryA ? ((d + 5) % 7) + 1 : d) &&
+      matchesDay(b, carryB ? ((d + 5) % 7) + 1 : d),
+  )
+  if (!weekdays) return false
+  const overlaps = (today: string, previous: string) =>
+    (!a.season || inSeason(a.season, carryA ? previous : today)) &&
+    (!b.season || inSeason(b.season, carryB ? previous : today))
+  return overlaps('03-01', '02-28') || calendar.some((d, i) => overlaps(d, calendar.at(i - 1)!))
+}
+function conflict(a: Period, b: Period) {
+  return pieces(a).some((x) =>
+    pieces(b).some(
+      (y) => x.from < y.until && y.from < x.until && intersects(a, b, x.carry, y.carry),
+    ),
+  )
+}
+export const track = z
+  .strictObject({ default: money.nullable(), periods: z.array(period).max(64) })
+  .superRefine(({ periods }, ctx) => {
+    if (periods.length > 64) return
+    for (const [i, p] of periods.entries()) {
+      if (periods.slice(0, i).some((q) => conflict(q, p)))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['periods', i],
+          message: 'Overlapping periods on this track',
+        })
+    }
+  })
+export const schedule = z
+  .strictObject({
+    clock: z.enum(['LOCAL', 'AEST']),
+    buy: track,
+    sell: track,
+    stored: track.optional(),
+  })
+  .superRefine(({ buy }, ctx) => {
+    for (const [i, p] of buy.periods.entries())
+      if (p.price !== null && !/[1-9]/.test(p.price) && p.allowance === undefined)
+        ctx.addIssue({
+          code: 'custom',
+          path: ['buy', 'periods', i, 'allowance'],
+          message: 'Specify the free allowance',
+        })
+  })
+export type Schedule = z.infer<typeof schedule>
+type Span = ReturnType<typeof clockSpans> extends Generator<infer S> ? S : never
+function active(track: Schedule['buy'] | undefined, span: Span) {
+  const today = civilDay(span.date),
+    previous = civilDay(span.previousDate)
+  return (
+    track?.periods.flatMap((source) =>
+      pieces(source).flatMap((piece) => {
+        const d = piece.carry ? previous : today
+        return applies(source, d.day, d.monthDay)
+          ? [{ ...piece, source, reset: piece.carry ? span.previousDate : span.date }]
+          : []
+      }),
+    ) ?? []
+  )
+}
+function resolve(
+  track: Schedule['buy'] | undefined,
+  rows: ReturnType<typeof active>,
+  minute: number,
+) {
+  const row = rows.find((x) => x.from <= minute && minute < x.until)
+  const price = row ? row.source.price : (track?.default ?? null)
+  return {
+    price,
+    reason: price === null ? 'missing-price' : null,
+    source: row?.source ?? null,
+    reset: row?.reset ?? null,
+  }
+}
+function split(s: Schedule, local: Span, contract: Span, start: number, end: number) {
+  const buy = active(s.buy, contract),
+    sell = active(s.sell, contract),
+    stored = active(s.stored, contract)
+  const cuts = new Set([start, end])
+  for (const row of [...buy, ...sell, ...stored]) {
+    for (const t of [row.from, row.until]) {
+      const instant = contract.midnight + t
+      if (start < instant && instant < end) cuts.add(instant)
+    }
+  }
+  const points = [...cuts].sort((a, b) => a - b)
+  return points.slice(1).map((stop, i) => {
+    const instant = points[i]!,
+      minute = instant - contract.midnight
+    return {
+      instant,
+      from: instant - local.midnight,
+      until: stop - local.midnight,
+      contractDate: contract.date,
+      buy: resolve(s.buy, buy, minute),
+      sell: resolve(s.sell, sell, minute),
+      stored: resolve(s.stored, stored, minute),
+    }
+  })
+}
+export type Interval = ReturnType<typeof split>[number]
+function spans(date: string, count: number, zone: string) {
+  const start = Date.parse(date) / minuteMs
+  const end = iso(start + count * 1440).slice(0, 10)
+  return [...clockSpans(start - 1440, start + count * 1440, 'LOCAL', zone)].filter(
+    (x) => x.date >= date && x.date < end,
+  )
+}
+// A comparison repeats the same supply calendar across offers and edits.
+// Cache only one calendar, never rates, household activity or actions.
+let previous: { key: string; local: Span[] } | undefined
+/** Resolve validated prices over complete supply dates. Local wall minutes
+ * may repeat. Unix minutes identify real elapsed time on either clock. */
+export function resolveDays(s: Schedule, date: string, count: number, zone: string) {
+  const key = [zone, date, count].join('/')
+  if (previous?.key !== key) previous = { key, local: spans(date, count, zone) }
+  const days = new Map<string, Interval[]>()
+  for (const local of previous.local) {
+    const intervals = days.get(local.date) ?? []
+    const first = local.midnight + local.startMinute,
+      last = local.midnight + local.endMinute
+    const contracts = s.clock === 'LOCAL' ? [local] : clockSpans(first, last, s.clock, zone)
+    for (const contract of contracts) {
+      intervals.push(
+        ...split(
+          s,
+          local,
+          contract,
+          contract.midnight + contract.startMinute,
+          contract.midnight + contract.endMinute,
+        ),
+      )
+    }
+    days.set(local.date, intervals)
+  }
+  return Array.from(days, ([date, intervals]) => ({ date, intervals }))
+}
