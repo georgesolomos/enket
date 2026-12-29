@@ -11,8 +11,8 @@ The [pre-website review](audit/pre-p12.md) found that the engine could load exam
 | Order | What a household should be able to trust |
 | --- | --- |
 | [P11f · Measured locally](audit/p11f.md#acceptance-review) | We tested situations like mine across Australia. |
-| **Next · [P11g](#p11g-one-national-comparison-engine)** | My location, equipment and choices determine what I can do. |
-| [P11h](#p11h-repeatable-catalogue-updates) | I can tell how current the information is and recover from a failed update. |
+| [P11g · Verified locally](audit/p11g.md#acceptance-review) | My location, equipment and choices determine what I can do. |
+| **Next · [P11h](#p11h-repeatable-catalogue-updates)** | I can tell how current the information is and recover from a failed update. |
 | [P12a–c](#p12-build-the-website) | I can compare routines, understand estimates and use the site privately on my phone. |
 | [P13](#p13-harden-and-run-a-public-beta) | Coverage is measurable, limitations are visible and the service can recover. |
 

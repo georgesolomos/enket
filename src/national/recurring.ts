@@ -86,10 +86,12 @@ export function recurringCosts(r: Recurring, s: Settings, date: string, at: numb
   const winter = season(r, s, [3, 4, 5, 6, 7, 8], date)
   const holds = new Set([...summer.holds, ...winter.holds])
   if (r.controlledLoad) holds.add('controlled-load')
+  if (r.expiresAt && Date.parse(r.expiresAt) < at + 365 * 86400000) holds.add('review-end')
   if (r.effectiveTo && Date.parse(r.effectiveTo) < at + 365 * 86400000) holds.add('offer-end')
   const last = new Date(Date.parse(date) + 364 * 86400000).toISOString().slice(0, 10)
   if (
     r.creditDates &&
+    r.creditDates !== 'revision' &&
     r.creditDates.through < last &&
     [...summer.samples, ...winter.samples].some((x) => x.exports.direct || x.exports.sold)
   )

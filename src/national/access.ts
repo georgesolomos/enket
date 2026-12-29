@@ -6,6 +6,16 @@ export function compulsory(term: Revision['vpp']) {
   return term === 'required' || term === 'assumed-required'
 }
 
+function impossibleRequirement(item: Revision['requires'][number], home: Query['home']) {
+  if (item === 'solar') return !home.solar
+  if (item === 'battery') return !home.battery
+  if (item === 'no-solar') return home.solar
+  const protectedCapacity = home.reserveKWh === (home.usableKWh ?? 32)
+  if (!home.battery || home.inverterKW === 0 || protectedCapacity) return true
+  if (item === 'grid-charging') return home.importLimitKW === 0
+  return home.exportLimitKW === 0
+}
+
 /** Distinguish a refusal from an unanswered question or a missing permission. */
 export function access(r: Revision, q: Query) {
   const checks = [...r.checks]
@@ -22,11 +32,7 @@ export function access(r: Revision, q: Query) {
     if (q[field] === 'ask') ownerQuestions.push(field)
     if (q[field] === 'decline') ownerConflicts.push(field)
   }
-  const exclusions = r.requires.filter((item) => {
-    if (item === 'solar') return !q.home.solar
-    if (item === 'battery') return !q.home.battery
-    return item === 'no-solar' && q.home.solar
-  })
+  const exclusions = r.requires.filter((item) => impossibleRequirement(item, q.home))
   if (r.enrolment === 'closed') checks.push('closed-to-new-customers')
   if (r.enrolment === 'disputed') checks.push('enrolment-disputed')
   if (r.controlledLoad) checks.push('controlled-load')

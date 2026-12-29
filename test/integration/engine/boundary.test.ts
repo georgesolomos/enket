@@ -39,6 +39,13 @@ async function checkBundle(entry: Parameters<typeof browserBundle>[0]) {
 }
 
 describe('Browser entry points', () => {
+  it('builds the national builder and worker without historical or research inputs', async () => {
+    for (const entry of ['src/national/build.ts', 'src/national/worker.ts'] as const) {
+      await checkBundle(entry)
+      const { text } = await browserBundle(entry)
+      assert.doesNotMatch(text, /@EME|@VEC|zerohero|solarmax|free4|regional-5|home-39/i)
+    }
+  })
   it('the regional entry excludes pilot tables, quote prices and scenario eligibility', async () => {
     await checkBundle('src/home/regions.ts')
     await checkBundle('test/region-worker.mjs')

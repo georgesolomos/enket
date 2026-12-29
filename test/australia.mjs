@@ -1,3 +1,4 @@
+import { portability } from './helpers/portability.ts'
 import { createStaticCatalogue } from '../src/national/snapshot.ts'
 import assert from 'node:assert/strict'
 import { australianEdition } from './fixtures/australia.ts'
@@ -6,6 +7,7 @@ import { resolved } from './helpers/australian-gaps.ts'
 import { staticPage, staticVisits, latest } from './static-refresh.mjs'
 
 export async function checkAustralia(browser, source) {
+  await mixedUpdates(browser, source)
   const files = await australianEdition()
   const { page, calls, setOffline } = await staticPage(browser, source, files)
   const visit = await staticVisits(page, files, createStaticCatalogue)
@@ -46,4 +48,26 @@ export async function checkAustralia(browser, source) {
     resolved.length,
     'P11f gaps resolved.',
   )
+}
+
+async function mixedUpdates(browser, source) {
+  const files = new Map()
+  const { page, calls, setOffline } = await staticPage(browser, source, files)
+  const visit = await staticVisits(page, files, createStaticCatalogue)
+  try {
+    await portability(files, async (q, refresh) => {
+      await setOffline(!refresh)
+      const reply = await visit(q, refresh)
+      const paths = calls.splice(0)
+      if (!refresh) assert.deepEqual(paths, [])
+      else {
+        assert.equal(paths.length, 3)
+        assert.equal(paths[0], latest)
+        for (const path of paths.slice(1)) assert.match(path, /^\/v1\/objects\/[0-9a-f]{64}$/)
+      }
+      return reply
+    })
+  } finally {
+    await page.close()
+  }
 }

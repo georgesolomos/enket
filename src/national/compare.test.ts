@@ -78,3 +78,31 @@ it('reverses both picks and exact pin differences at zero export', async () => {
   assert.equal(limited.reference?.status, 'indicative')
   assert.equal(limited.reference.savingsAUD[premium.key], '-40.15')
 })
+it('keeps a conditional shift separate from a free window, annual cost and active pin', async () => {
+  const component = {
+    ...strategy(),
+    kind: 'shift' as const,
+    clock: 'LOCAL' as const,
+    date: '2027-01-12',
+    unit: 'missing' as const,
+    noon: '0.00',
+    evening: '0.1',
+    demandCharge: false,
+  }
+  const { rates: _, timing: _timing, ...terms } = component
+  const compare = await open([terms, timer()])
+  const c = compare({ at, home, freeHoursOnly: true, starredKeys: [terms.key] }).comparison
+  assert.equal(c.versions[terms.key]?.shift?.comparison?.noonAUD, null)
+  assert.deepEqual(c.comparison.displayKeys, [timer().key])
+  assert.equal(c.filters.retained[0]?.status, 'filtered')
+  assert.deepEqual(c.comparison.dailyOrder.unchanged, [])
+})
+it('keeps inspection but withholds a pin saving for a physically impossible requirement', async () => {
+  const r = recurring()
+  r.requires = ['grid-charging']
+  const compare = await open([r])
+  const c = compare({ at, home: { ...home, reserveKWh: 32 }, current: r.key }).comparison
+  assert.deepEqual(c.reference, { key: r.key, status: 'held', reasons: ['equipment'] })
+  assert.equal(c.versions[r.key]?.switching, 'inspect-only')
+  assert.equal(c.comparison.annualPick, null)
+})

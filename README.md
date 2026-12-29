@@ -4,7 +4,7 @@
 
 **Which electricity plans could make my battery more valuable?** Enket helps Australian households compare free charging, evening export income, winter costs and the work involved in changing how they run a battery. A household can adapt its routine to a new plan. Last year's meter readings reflect the old one.
 
-**Your household data stays on your device.** Enket calculates comparisons in your browser. You can inspect the [open-source code](src/engine.ts), [worked examples](src/home/README.md) and [tests](test/integration/home/free4.test.ts) to see how the numbers are calculated. The [MIT licence](LICENSE) covers the codebase.
+**Your household data stays on your device.** Enket calculates comparisons in your browser. You can inspect the [national engine](src/national/compare.ts), [worked examples](src/national/README.md) and [tests](test/integration/home/australia.test.ts) to see how the numbers are calculated. The [MIT licence](LICENSE) covers the codebase.
 
 **Try the [one-page plan comparison](design/household.html)** in a local browser. It compares [eleven Adelaide plans from eight retailers](design/README.md#expanded-adelaide-selection) using suggested summer and winter days. Explore free refills and evening credits even where net costs remain unknown. Change the current plan or tap the export chart to see when the choice changes. No account, server, private archive or meter file required. The figures are illustrative.
 
@@ -34,7 +34,7 @@ If mise is installed but inactive, prefix each npm or Node command with `mise ex
 node_modules/.bin/playwright-core install chromium --only-shell
 ```
 
-For a regional worker import `resolveRegion` and `openRegion` from [src/home/regions.ts](src/home/regions.ts). Familiar reviewed additions use [regional releases](src/home/README.md#static-regional-sample) without rebuilding that worker. [src/engine.ts](src/engine.ts) also exposes the frozen Adelaide pilot, trace and report APIs. See the [local comparison](audit/p11a.md#local-measurements). The prototype page stays scoped to 5000. The [architecture guide](ARCHITECTURE.md) maps the private builder, household comparison, trace simulation and file boundaries.
+For the [national comparison](src/national/README.md), package reviewed inputs with [buildRegionalRelease](src/national/build.ts). Use [createStaticCatalogue](src/national/snapshot.ts) in Node or the [dedicated worker](src/national/worker.ts) in a browser. [Local acceptance](audit/p11g.md#acceptance-review) includes conditional day comparisons and held prices. There is no public catalogue. The [regional-5 replay](src/home/regions.ts), [pilot and research APIs](src/engine.ts) and Adelaide prototype remain separate historical exercises.
 
 ### Performance baseline
 

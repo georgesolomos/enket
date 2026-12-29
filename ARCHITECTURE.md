@@ -4,6 +4,10 @@
 
 ## What runs today
 
+Use the [national household contract](#national-household-contract) for new comparisons. From independently reviewed inputs, [buildRegionalRelease](src/national/build.ts) prepares a manifest and mixed regional files. [createStaticCatalogue](src/national/snapshot.ts) loads them through the [shared transport](src/static.ts). The [worker](src/national/worker.ts) calls [the same local evaluation as Node](src/national/compare.ts). Keep the regional-5 publisher separate until [P11h](ROADMAP.md#p11h-repeatable-catalogue-updates).
+
+### Historical comparisons
+
 The Adelaide pilot has two independent ways to explore a household choice. The [one-page prototype](design/README.md) uses its own embedded data, [pricing](design/guide.js) and [curation](design/curation.js). The [shared engine](src/engine.ts) runs locally in Node and in a Chromium test worker. The prototype does **not** call the engine.
 
 ```text
@@ -40,6 +44,8 @@ Dodo and the dated noon offers share [four-band schedule validation](src/ingest/
 The [daily lookup](src/home/daily.ts) admits multiple reviewed revisions per endpoint. The earlier singleton could lose a circuit variant. The regional loader supplies the reviewed profiles. The direct pilot keeps its fixed snapshot. See [compatibility](src/home/README.md#compatibility) and the [original migration risk](audit/p9-review.md#daily-revision-migration).
 
 ## Household comparison
+
+This section describes the frozen pilot. See the [national guide](src/national/README.md) for current calculations.
 
 [compareHome](src/home/compare.ts) takes a catalogue and [local request](src/home/day.ts). The decision instant filters offers using an inclusive start and exclusive end. A postcode outside the pilot returns unsupported coverage. The [pilot calendar](src/home/calendar.ts) uses the local decision date for recurring credits. A dated action needs a complete day inside the revision on the applicable clock. An [exact standing review](audit/sapn/study.md#covau-standing-clock) can resolve a regulated window to local time while retaining the listed clock. Keep fixed AEST, Adelaide civil time and seasonal tariff changes distinct.
 
@@ -106,7 +112,7 @@ Each strategy key binds one postcode, network, endpoint, ID, source hash and, fo
 
 ### Remaining worker dependencies
 
-Use [regions.ts](src/home/regions.ts) as the regional entry point. Its [bundle boundary](test/integration/engine/boundary.test.ts) excludes every full plan ID in the [baseline inventory](audit/p11a.md#before-migration). The combined [engine](src/engine.ts) still serves synchronous pilot and trace callers. It includes [frozen membership](src/home/catalogue.ts), [daily profiles](src/home/pilot-daily.ts), [Flow reviews](src/home/pilot-access.ts) and [Solar Savers scenario eligibility](src/eligibility.ts). Trace checks depend on exact wording and site evidence outside the household projection. Never pass household release authority into a trace.
+Use [regions.ts](src/home/regions.ts) only for regional-5 compatibility. Its [bundle boundary](test/integration/engine/boundary.test.ts) excludes every full plan ID in the [baseline inventory](audit/p11a.md#before-migration). The combined [engine](src/engine.ts) still serves synchronous pilot and trace callers. It includes [frozen membership](src/home/catalogue.ts), [daily profiles](src/home/pilot-daily.ts), [Flow reviews](src/home/pilot-access.ts) and [Solar Savers scenario eligibility](src/eligibility.ts). Trace checks depend on exact wording and site evidence outside the household projection. Never pass household release authority into a trace.
 
 The Adelaide release supplies prices, revision and circuit membership, equipment, daily and dated restrictions, conflict flags and exact source keys. [Supported terms](src/home/terms.ts) validate combinations without a list of IDs. [Release validation](src/home/adelaide.ts) checks source keys and joins the independent noon evidence before [comparison](src/home/household.ts). Recompute only the household comparison on edits. Clone the validated projection for each call so a returned result cannot edit the cached tariff.
 
@@ -163,3 +169,7 @@ For [P12a](ROADMAP.md#p12a-visual-comparison-and-approximate-costs), the worker 
 ## National household contract
 
 P11g introduces [regional-6](src/national/regions.ts) alongside the frozen regional-5 replay. A [private builder](src/national/build.ts) consumes an independent commitment per network covering site clocks, monthly yields, ordered mixed rows and exact removal notices. It reopens every file. The trusted manifest still supplies candidate sets and exact area prompts. Site assumptions may be missing. A postcode, retailer, product title or revision key cannot supply missing terms. A source-bound key identifies a specific revision at one local scope. A refreshed source never inherits the old star or pin. [Participation evidence](src/interpret/participation-reviews.ts) used in historical interpretation now requires a reviewed market revision. New mandatory language blocks the optional finding. No historical membership, archive or release authorisation enters this builder.
+
+The [national terms](src/national/terms.ts) distinguish repeating local costs, dated windows, fixed residual days and a pair of inspected hourly components. Contract hours use an [explicit site zone](src/calendar.ts). Regulated access needs reviewed class, network, clock and period. A listed credit needs verified applicability for the revision or a bounded local interval. A held import need not suppress an independent sale. Apply [physical limits](src/national/README.md#can-i-refill-or-export) before pricing and use unrounded values for both daily and annual order. [Inspection, participation and switching](src/national/README.md#can-i-inspect-this-option-or-switch) have different scopes.
+
+The manifest and file must agree about any town condition. The release commitment binds this condition alongside each postcode's zone and profile. The [runtime dependency checks](test/bundle.ts) restrict both national entries before tree shaking. Historical adapters have no place in these bundles. Only explicitly re-reviewed terms can cross from the old sample. [P11g evidence](audit/p11g.md) is a private local rehearsal.

@@ -1,12 +1,13 @@
+import { shiftDay } from './shift.ts'
 import { sourceAge } from '../freshness.ts'
-import { decisionDate } from '../home/calendar.ts'
+import { decisionDate } from '../calendar.ts'
 import { access, visible } from './access.ts'
 import { exportCurve } from './crossover.ts'
 import { aud } from './day.ts'
 import { recurringCosts } from './recurring.ts'
 import { resolveRegion, verifiedRegion, type Projection } from './regions.ts'
 import { request, assumptions, type HomeRequest, type Query, type Settings } from './request.ts'
-import { strategyDay } from './strategy.ts'
+import { evaluateStrategy, dailyOrder } from './strategy.ts'
 import { timerDay } from './timer.ts'
 import type { Revision } from './terms.ts'
 
@@ -20,18 +21,31 @@ function evaluation(r: Revision, s: Settings, date: string, at: number) {
       annualAUD: held('review-inactive'),
       day: null,
     }
-  if (r.kind === 'strategy')
+  if (r.kind === 'shift') {
+    const shift = shiftDay(r, s)
+    return {
+      status: 'conditional' as const,
+      action: 'compare-general-use-hours',
+      annualAUD: held(...shift.holds),
+      shift,
+    }
+  }
+  if (r.kind === 'strategy') {
+    const { exact, day } = evaluateStrategy(s, r.rates)
     return {
       status: 'conditional' as const,
       action: 'compare-routines',
       annualAUD: held('strategy-example'),
-      day: strategyDay(s, r.rates),
+      exact,
+      day,
     }
+  }
   if (r.kind === 'dated')
     return {
       status: 'conditional' as const,
       action: 'compare-timers',
       annualAUD: held('dated-example'),
+      currentTimer: timerDay(r, s, date),
       datedExamples: { january: timerDay(r, s, '2027-01-12'), june: timerDay(r, s, '2027-06-12') },
     }
   const costs = recurringCosts(r, s, date, at)
@@ -55,16 +69,22 @@ function evaluation(r: Revision, s: Settings, date: string, at: number) {
 
 function evaluate(r: Revision, q: Query, s: Settings, date: string, at: number) {
   const permissions = access(r, q)
-  const { plan, ...result } = evaluation(r, s, date, at)
+  const { plan, exact, ...result } = evaluation(r, s, date, at)
   if (result.status === 'review-inactive') permissions.blocks.push('review-inactive')
+  if (plan?.costs.holds.has('import-limit')) permissions.blocks.push('import-limit')
   const blocked = permissions.blocks.length > 0
   const pin = r.key === q.current
   const shown = visible(r, q)
+  const annualAUD =
+    permissions.exclusions.length && result.annualAUD.status === 'indicative'
+      ? held('equipment')
+      : result.annualAUD
   const saved = { starred: q.starredKeys.includes(r.key), kept: q.keptKeys.includes(r.key), pin }
   const timing = r.kind === 'strategy' ? r.timing : null
   return {
     key: r.key,
     plan,
+    exact,
     shown,
     blocked,
     pin,
@@ -72,6 +92,7 @@ function evaluate(r: Revision, q: Query, s: Settings, date: string, at: number) 
     result: {
       ...result,
       ...permissions,
+      annualAUD,
       facts: r,
       label: r.name,
       kind: r.kind,
@@ -90,7 +111,6 @@ function reference(q: Query, rows: Row[], missing: (key: string) => string) {
   const pin = rows.find((r) => r.pin)
   if (!pin) return { key, ...held(missing(key)) }
   if (pin.result.annualAUD.status === 'held') return { key, ...pin.result.annualAUD }
-  if (pin.result.exclusions.length) return { key, ...held('equipment') }
   if (q.circuit === 'yes') return { key, ...held('controlled-load') }
   const savingsAUD: Record<string, string> = {}
   for (const row of rows)
@@ -133,9 +153,7 @@ function selection(
   const display = rows
     .filter((r) => r.pin || r.shown)
     .sort((a, b) => Number(b.pin) - Number(a.pin) || order(a, b, q.sort))
-  const eligible = display.filter(
-    (r) => !r.blocked && !r.pin && !r.plan?.costs.holds.has('import-limit'),
-  )
+  const eligible = display.filter((r) => !r.blocked && !r.pin)
   const comparable =
     q.circuit === 'yes' ? [] : display.filter((r) => r.annual !== null && !r.blocked)
   const keys = (list: Row[]) => list.map((r) => r.key)
@@ -158,6 +176,12 @@ function selection(
     recommendations: { suggestedKeys: keys(eligible) },
     comparison: {
       displayKeys: keys(display),
+      dailyOrder: dailyOrder(
+        display.flatMap(({ key, result, exact }) => {
+          if (!exact || result.blocks.some((b) => b !== 'example-only')) return []
+          return [{ key, exact }]
+        }),
+      ),
       comparableKeys: keys(ranked),
       annualPick: ranked[0]?.key ?? null,
       summerPick: comparable.toSorted((a, b) => order(a, b, 'summer'))[0]?.key ?? null,

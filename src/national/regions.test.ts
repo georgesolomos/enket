@@ -29,6 +29,14 @@ describe('Independent review and transport', () => {
     await assert.rejects(verifiedRegion(manifest, edited), /Unreviewed/)
   })
   for (const [name, change] of [
+    [
+      'missing town confirmation',
+      () => {
+        const p = mixed()
+        p.sites[0]!.confirmArea = 'Town only'
+        return p
+      },
+    ],
     ['scope', () => mixed([{ ...recurring(), postcode: '2000' }])],
     ['missing unit', () => mixed([{ ...strategy(), checks: ['meter'] }])],
     ['standing class', () => mixed([{ ...timer(), basis: 'solar-sharer' }])],

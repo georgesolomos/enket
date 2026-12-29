@@ -20,3 +20,21 @@ it('holds solar-dependent figures without site evidence', () => {
   assert.equal(costs.annual, null)
   assert.deepEqual(costs.summer.result.netAUD, { status: 'held', reasons: ['missing-solar-yield'] })
 })
+it('requires an applicable credit only for a home selling solar', () => {
+  const r = recurring()
+  const cost = (exportLimitKW: number) =>
+    recurringCosts(
+      r,
+      settings({ solarYieldKWhPerKW: 6, exportLimitKW }),
+      '2026-12-29',
+      Date.parse(at),
+    )
+  r.creditDates = null
+  assert.ok(cost(10).holds.has('export-price'))
+  assert.equal(cost(0).summer.result.creditAUD, '0')
+  r.creditDates = { from: '2026-12-29', through: '2026-12-29' }
+  assert.ok(cost(10).holds.has('retailer-end'))
+  assert.equal(cost(0).holds.size, 0)
+  r.expiresAt = '2027-01-01T00:00:00Z'
+  assert.ok(cost(0).holds.has('review-end'))
+})

@@ -225,3 +225,9 @@ The [portable national suite](test/integration/home/australia.test.ts) runs in `
 ### P11f discrepancies
 
 Run `mise exec -- node --test test/integration/home/australia.test.ts` and `mise exec -- npm run test:browser`. All [twenty former discrepancies](test/helpers/australian-gaps.ts) now assert the household targets unconditionally through the [national worker](src/national/worker.ts). No environment switch. Keep replacement last in the shared browser session. Run `mise exec -- node audit/national/replay.mjs --browser` for the independent private billing components. Keep the [reserved validation procedure](audit/p11f.md#acceptance-review) separate.
+
+### National comparison and validation
+
+For [regional-6](src/national/README.md), include `"src/national/*.test.ts"` with the eight seeded zone checks. The [portable workflow](test/helpers/portability.ts) runs in Node and Chromium. Exercise the same worker through addition, invalid replacement, offline editing and confirmed removal. [Bundle tests](test/integration/engine/boundary.test.ts) check both national entry points. To repeat the isolation test, copy the locked package files, non-test `src/national/*.ts` and only the shared source files allowed in [bundle.ts](test/bundle.ts) to an empty directory. Install with Node 26 and `npm ci`, then bundle both entry points with esbuild, browser platform and ESM output. No historical samples, prototype or archive are needed.
+
+After the [private draw](#p11f-private-draw) and strategy replay, run `mise exec -- node audit/national/validation.mjs --browser`. This also requires the ignored [original targets](audit/p11g.md#reserved-answers) in `.enket/p11g/`. Preserve the captures and answer file for P12a. Only the reduced projection enters local intercepted Chromium. A pass does not renew any review.

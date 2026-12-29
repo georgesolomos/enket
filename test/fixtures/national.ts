@@ -1,6 +1,7 @@
 import { canonical, hash } from '../../src/ingest/store.ts'
 import type { Projection } from '../../src/national/regions.ts'
 import type { Revision, Recurring, Strategy, Dated } from '../../src/national/terms.ts'
+import { assumptions, request, type HomeRequest } from '../../src/national/request.ts'
 
 export const observedAt = '2026-12-28T00:00:00Z'
 export const dates = { generatedAt: observedAt, reviewAfter: '2027-01-04T00:00:00Z' }
@@ -94,7 +95,6 @@ export function mixed(rows: Revision[] = [recurring(), timer(), strategy()]): Pr
   }
 }
 
-import { assumptions, request, type HomeRequest } from '../../src/national/request.ts'
 export const at = '2026-12-29T04:00:00Z'
 export function settings(
   home: Partial<HomeRequest['home']> = {},

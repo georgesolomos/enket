@@ -22,3 +22,16 @@ it('does not infer consent to compulsory grid charging from a preset', () => {
   assert.deepEqual(access(r, q).ownerQuestions, ['gridCharging'])
   assert.deepEqual(access(r, { ...q, gridCharging: 'decline' }).ownerConflicts, ['gridCharging'])
 })
+it('willingness cannot enable required sales when the site cannot discharge or export', () => {
+  const r = recurring()
+  r.requires = ['stored-sales']
+  for (const limit of [
+    { battery: false },
+    { inverterKW: 0 },
+    { reserveKWh: 32 },
+    { exportLimitKW: 0 },
+  ]) {
+    const q = request.parse({ at, home: { ...home, ...limit }, storedSales: 'allow' })
+    assert.deepEqual(access(r, q).exclusions, ['stored-sales'])
+  }
+})

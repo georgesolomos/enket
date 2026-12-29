@@ -26,7 +26,7 @@ export async function browserBundle(
     if (entry.startsWith('src/national/')) {
       assert.match(
         file,
-        /^src\/(national\/[a-z-]+|billing\/(clock|money)|canonical|freshness|static|home\/(calendar|solar-sharer)|opportunities\/window|rates)\.ts$/,
+        /^src\/(national\/[a-z-]+|billing\/(clock|money)|canonical|freshness|static|calendar|home\/solar-sharer|opportunities\/window|rates)\.ts$/,
         'Unexpected national dependency ' + file,
       )
       if (entry.endsWith('worker.ts')) assert.notEqual(file, 'src/national/build.ts')

@@ -12,7 +12,8 @@ export function offered(d: Day, s: Settings) {
  * displaced credit. Beyond it a sale must beat the full lost AC input. */
 export function sales(r: Recurring, d: Day, offer: bigint, date: string, multiple = 1n) {
   const dates = r.creditDates
-  const current = !dates || (dates.from <= date && date <= dates.through)
+  const current =
+    dates === 'revision' || (dates !== null && dates.from <= date && date <= dates.through)
   const directRate = current && r.directAUDPerKWh !== null ? rate(r.directAUDPerKWh) : null
   const curtailed = d.curtailed * multiple
   const unpriced = d.direct > 0n && directRate === null

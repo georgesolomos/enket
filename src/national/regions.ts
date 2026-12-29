@@ -34,6 +34,7 @@ export const manifest = z
   )
 const site = z.strictObject({
   postcode,
+  confirmArea: label.optional(),
   zone: z.enum([
     'Australia/Sydney',
     'Australia/Brisbane',
@@ -77,9 +78,27 @@ export function scopeOf(
 }
 function checkRegulation(r: Revision, site: Site) {
   if (r.kind !== 'dated') return
-  if (r.basis === 'midday-power-saver' && site.zone !== 'Australia/Melbourne')
+  if (
+    r.basis === 'midday-power-saver' &&
+    (site.zone !== 'Australia/Melbourne' ||
+      ![
+        'United Energy',
+        'Powercor',
+        'Jemena',
+        'Citipower',
+        'AusNet Services (electricity)',
+      ].includes(r.distributor))
+  )
     throw Error('Outside Victorian review')
   if (r.basis !== 'solar-sharer') return
+  const zones: Record<string, string[]> = {
+    Ausgrid: ['Australia/Sydney'],
+    'Endeavour Energy': ['Australia/Sydney'],
+    'Essential Energy': ['Australia/Sydney', 'Australia/Broken_Hill'],
+    Energex: ['Australia/Brisbane'],
+    'SA Power Networks': ['Australia/Adelaide'],
+  }
+  if (!zones[r.distributor]?.includes(site.zone)) throw Error('Outside regulated clock scope')
   const reference = solarSharerReference(
     r.distributor as Parameters<typeof solarSharerReference>[0],
     '2027-01-01',
@@ -90,9 +109,12 @@ function checkRegulation(r: Revision, site: Site) {
 async function checkRows(index: Manifest, p: Projection) {
   const sites = new Map(p.sites.map((s) => [s.postcode, s]))
   if (sites.size !== p.sites.length) throw Error('Repeated postcode')
-  for (const s of p.sites)
+  for (const s of p.sites) {
+    const area = index.locations.find((l) => l.postcode === s.postcode)?.confirmArea
+    if (s.confirmArea !== area) throw Error('Area confirmation mismatch')
     if (resolve(index, s.postcode, p.distributor).status !== 'available')
       throw Error('Outside routing')
+  }
   if (
     !unique([...p.rows, ...p.notices].map((r) => r.key)) ||
     p.notices.some((n) => !sites.has(n.postcode))

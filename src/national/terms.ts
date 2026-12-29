@@ -69,6 +69,7 @@ const recurring = z
     creditDates: z
       .strictObject({ from: z.iso.date(), through: z.iso.date() })
       .refine((d) => d.from <= d.through)
+      .or(z.literal('revision'))
       .nullable(),
     sale: z
       .strictObject({
@@ -131,8 +132,21 @@ const dated = z
     if (r.basis === 'midday-power-saver') return r.until === '14:00' && r.clock === 'AEST'
     return r.unit === 'KWH'
   })
+// One inspected pair of hourly general-use components. No inference
+// about the rest of the day, controlled circuit, demand charges or tax.
+const shift = z.strictObject({
+  ...identity,
+  kind: z.literal('shift'),
+  date: z.iso.date(),
+  clock: z.enum(['LOCAL', 'AEST']),
+  unit: z.enum(['missing', 'KWH']),
+  noon: price,
+  evening: price,
+  demandCharge: z.boolean(),
+})
+export type Shift = z.infer<typeof shift>
 export const revision = z
-  .discriminatedUnion('kind', [recurring, dated, strategy])
+  .discriminatedUnion('kind', [recurring, dated, strategy, shift])
   .refine(
     (r) =>
       (r.lastUpdated === null) === (r.offerType === 'manual') &&

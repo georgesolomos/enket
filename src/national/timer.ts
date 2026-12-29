@@ -1,5 +1,5 @@
 import { minuteOfDay } from '../billing/clock.ts'
-import { localWindow } from '../home/calendar.ts'
+import { localWindow } from '../calendar.ts'
 import { solarSharerWindow } from '../home/solar-sharer.ts'
 import { allocate, balance, energy, min, output, quantity, type Day } from './day.ts'
 import type { Settings } from './request.ts'

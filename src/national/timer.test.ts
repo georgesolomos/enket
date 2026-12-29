@@ -21,3 +21,19 @@ it('uses local standing hours, preserves a larger retailer benefit and stops at 
   assert.equal(jan.charging.houseKWh, '9')
   assert.equal(timerDay(r, s, '2027-07-01').status, 'held')
 })
+it('compares the local Victorian benefit while showing fixed-clock listing hours separately', () => {
+  const r = {
+    ...timer(),
+    distributor: 'Jemena',
+    offerType: 'STANDING' as const,
+    basis: 'midday-power-saver' as const,
+    clock: 'AEST' as const,
+    unit: 'missing' as const,
+  }
+  const s = { ...settings({ solar: false }), zone: 'Australia/Melbourne' as const }
+  const jan = timerDay(r, s, '2027-01-12')
+  assert.equal(jan.status, 'indicative')
+  assert.equal(jan.charging.from, '11:00')
+  assert.equal(jan.listedLocal.from, '12:00')
+  assert.equal(timerDay(r, s, '2027-07-01').status, 'held')
+})

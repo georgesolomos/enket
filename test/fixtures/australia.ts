@@ -1,7 +1,7 @@
 import { buildRegionalRelease } from '../../src/national/build.ts'
 import type { Projection, Site } from '../../src/national/regions.ts'
 import type { Revision, Recurring, Strategy, Dated } from '../../src/national/terms.ts'
-import { canonical, hash } from '../../src/ingest/store.ts'
+import { edition } from '../helpers/edition.ts'
 import { dates, identity, network, recurring, strategy, timer } from './national.ts'
 
 // Portable examples only. No source captures, pilot selections or authority.
@@ -187,6 +187,7 @@ export async function australianEdition(previous?: string) {
     const sites = [...new Set(rows.map((r) => r.postcode))].map((postcode) => ({
       postcode,
       zone: zones[postcode]!,
+      ...(postcode === '6725' && { confirmArea: town.confirmArea }),
       solarYield: yields[postcode] ?? null,
     }))
     const notices: Projection['notices'] = []
@@ -197,24 +198,5 @@ export async function australianEdition(previous?: string) {
     return network({ distributor, sites, rows, notices })
   })
   const { files, manifest } = await buildRegionalRelease({ ...dates, locations, networks })
-  const raw = canonical({
-    manifest,
-    schema: 'static-1',
-    coverage: 'partial',
-    attribution: ['Synthetic tests'],
-  })
-  const responses = new Map([
-    [
-      '/v1/latest.json',
-      canonical({
-        schema: 'static-1',
-        sequence: previous ? 2 : 1,
-        previous: previous ?? null,
-        snapshot: hash(raw),
-      }),
-    ],
-  ])
-  for (const body of [raw, ...Object.values(files)])
-    responses.set('/v1/objects/' + hash(body), body)
-  return responses
+  return edition({ files, manifest }, previous)
 }

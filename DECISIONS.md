@@ -117,3 +117,9 @@ P11b uses [regional-4](src/home/README.md#adelaide-evidence) with timers-2 and u
 ### Comparing timing without a yearly bill
 
 P11c uses `regional-5` for the [local exercise](src/home/README.md#national-strategy-examples). The previous format lacked an area confirmation within a postcode and could not express manual schedules. [Broome and Darwin](audit/p11c.md#household-choices) show why both matter. Bind a small comparison to its own original evidence, timing and review period. Keep missing-unit feed examples useful through energy differences alone. This costs a new compatible worker and leaves annual coverage unchanged. Preserve the previous compatible pair on failure. The frozen pilot, owner commitments and requirement for separate publication approval remain unchanged.
+
+### One national household comparison
+
+The [P11f failures](audit/p11f.md#open-household-discrepancies) supersede regional-5 as the basis for new comparisons. Choosing a file type by network hid useful examples and tied recurring rules to one postcode. Use [regional-6](ARCHITECTURE.md#national-household-contract) for reviewed mixed terms. Keep old callers and signed publication rehearsals isolated to preserve their evidence. This requires fresh projections and review before moving any held catalogue. No automatic migration of prices, enrolment, quotes or approvals.
+
+The standard optional VPP decision still stands. An ID or name cannot establish that a new capture is still the reviewed product. Scope private findings to the reviewed revision and flag compulsory language for another check. The national worker consumes scoped participation data. A refusal or disputed entry blocks a switch even when the household can inspect an action. Keep price comparisons for one example day separate from annual rankings. [Verification and trade-offs](audit/p11g.md#acceptance-review) include unchanged historical discrepancies.
