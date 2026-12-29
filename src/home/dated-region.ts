@@ -1,6 +1,6 @@
 import { example, type request } from './day.ts'
 import { regionalDay } from './regional-day.ts'
-import type { RegionalReview } from './regional-reviews.ts'
+import type { RegionalReview } from './regional-review.ts'
 import { reference } from './reference.ts'
 import { activeAt, lookupKeys, selectionSummary } from './selection.ts'
 

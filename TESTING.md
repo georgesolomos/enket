@@ -117,7 +117,7 @@ Follow [setup](README.md#setup-and-checks) first. From the root use `mise exec -
 
 For a quick diagnosis run the relevant group with `mise exec -- node --test "src/**/*.test.ts"` or `mise exec -- node --test "test/integration/**/*.test.ts"`. The separate helper suite lives under `test/helpers/`. Run an individual suite with `mise exec -- node --test src/rates.test.ts`. For pilot changes see [household tests](src/home/README.md#compatibility).
 
-For the [regional contract](src/home/README.md#static-regional-sample), include `test/integration/ingest/catalogue.test.ts`, `"src/home/*.test.ts"` and `"test/integration/home/*.test.ts"` in the seeded zone checks. The browser harness serves a synthetic secure origin from memory and goes offline before comparing. Run `mise exec -- node test/region-benchmark.ts` separately for [local timings](audit/discovery/regional.md#local-performance). Timing is advisory.
+For the [regional contract](src/home/README.md#static-regional-sample), run `mise exec -- node audit/discovery/build-regions.mjs` twice and verify the same manifest and content hashes. The [builder tests](src/ingest/regional-release.test.ts) exercise replacement and retention. The [loader tests](src/home/regions.test.ts) also tamper with files after recomputing their hashes. Include `test/integration/ingest/catalogue.test.ts`, `"src/home/*.test.ts"` and `"test/integration/home/*.test.ts"` in the seeded zone checks. The browser harness serves a synthetic secure origin from memory and goes offline before comparing. Run `mise exec -- node test/region-benchmark.ts` separately for [local timings](audit/discovery/regional.md#local-performance). Timing is advisory.
 
 ### Readability review
 

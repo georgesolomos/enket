@@ -3,7 +3,7 @@ import { localWindow } from './calendar.ts'
 import type { Settings } from './day.ts'
 import { chargingDay } from './midday.ts'
 import { solarSharerWindow } from './solar-sharer.ts'
-import type { RegionalReview } from './regional-reviews.ts'
+import type { RegionalReview } from './regional-review.ts'
 
 type Season = { from: string; through: string; start?: string }
 

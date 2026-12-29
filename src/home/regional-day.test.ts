@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { createRequest } from '../../test/fixtures/home.ts'
 import { example, request } from './day.ts'
-import { ausgrid, ausnet, energex } from './regional-reviews.ts'
+import { ausgrid, ausnet, energex } from '../ingest/regional-reviews.ts'
 import { regionalDay } from './regional-day.ts'
 
 const settings = example(request.parse(createRequest({ home: { postcode: '2000', solar: false } })))

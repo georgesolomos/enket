@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { ausgrid, ausnet } from '../home/regional-reviews.ts'
+import { ausgrid, ausnet } from './regional-reviews.ts'
 import { regionalFinding, regionalOutcome, regionalPin } from './regional.ts'
 import { observe, type Observation } from './credits.ts'
 import { hash } from './store.ts'

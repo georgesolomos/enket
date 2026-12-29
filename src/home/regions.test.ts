@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { sampleRelease } from '../../test/fixtures/regions.ts'
+import { sampleRelease, synthetic } from '../../test/fixtures/regions.ts'
 import { createRequest } from '../../test/fixtures/home.ts'
 import { hash } from '../ingest/store.ts'
 import { resolveRegion, openRegion } from './regions.ts'
 
-describe('local network choice', () => {
-  const { manifest } = sampleRelease()
+describe('local network choice', async () => {
+  const { manifest } = await sampleRelease()
   it('requires a choice even when only one file exists', () => {
     assert.deepEqual(resolveRegion(manifest, '2250'), {
       status: 'choose-network',
@@ -33,13 +33,18 @@ describe('local network choice', () => {
     assert.deepEqual(route, resolveRegion(manifest, '2250', 'Ausgrid'))
   })
   for (const [label, change] of [
-    ['unknown schema', { schema: 'regional-2' }],
+    ['unknown schema', { schema: 'regional-1' }],
     ['wrong rules', { rulesId: 'new' }],
-    ['suppressed network', { locations: manifest.locations.filter((l) => l.postcode !== '2250') }],
     [
-      'invented territory',
-      { locations: [...manifest.locations, { postcode: '0800', networks: ['Ausgrid'] }] },
+      'empty candidates',
+      { locations: [...manifest.locations, { postcode: '0800', networks: [] }] },
     ],
+    ['duplicate postcode', { locations: [...manifest.locations, ...manifest.locations] }],
+    [
+      'duplicate network',
+      { locations: [...manifest.locations, { postcode: '0800', networks: ['Ergon', 'Ergon'] }] },
+    ],
+    ['unreachable file', { locations: manifest.locations.filter((l) => l.postcode !== '3075') }],
     ['duplicate file', { files: [...manifest.files, ...manifest.files] }],
     ['bad chronology', { reviewAfter: manifest.generatedAt }],
     ['private fields', { notes: 'hold' }],
@@ -50,26 +55,27 @@ describe('local network choice', () => {
 })
 describe('opening an immutable regional file', () => {
   it('rejects altered bytes even with a well-formed unchanged revision', async () => {
-    const { manifest, files } = sampleRelease()
+    const { manifest, files } = await sampleRelease()
     await assert.rejects(openRegion(manifest, files['Ausgrid'] + ' '), /digest/i)
   })
   for (const [label, patch] of [
+    ['previous format', { schema: 'regional-1' }],
     ['wrong network', { distributor: 'Energex' }],
     ['different generation', { generatedAt: '2026-12-27T23:00:00Z' }],
     ['later observation', { observedAt: '2026-12-29T00:00:00Z' }],
     ['new rules', { rulesId: 'future' }],
-    ['missing records', { keys: [] }],
-    ['unreviewed revision', { keys: ['0'.repeat(64)] }],
+    ['missing records', { reviews: [] }],
+    ['old key list', { keys: ['0'.repeat(64)] }],
     ['private material', { terms: 'text' }],
   ] as const)
     it('rejects a matching digest with ' + label, async () => {
-      const { manifest, files } = sampleRelease()
+      const { manifest, files } = await sampleRelease()
       const raw = JSON.stringify({ ...JSON.parse(files['Ausgrid']!), ...patch })
       manifest.files.find((f) => f.distributor === 'Ausgrid')!.sha256 = hash(raw)
       await assert.rejects(openRegion(manifest, raw))
     })
   it('keeps a stale sample offline and refuses to reuse it on a network change', async () => {
-    const { manifest, files } = sampleRelease()
+    const { manifest, files } = await sampleRelease()
     const compare = await openRegion(manifest, files['Ausgrid']!)
     const visit = createRequest({ home: { postcode: '2000' }, at: '2027-01-04T23:59:59.999Z' })
     assert.equal(compare(visit).freshness.stale, false)
@@ -83,39 +89,64 @@ describe('opening an immutable regional file', () => {
 })
 
 it('keeps the last good file usable after failed refresh and never lends a withdrawn key its replacement', async () => {
-  const { manifest, files } = sampleRelease()
+  const { manifest, files } = await sampleRelease()
   const raw = files['Ausgrid']!
   const old = await openRegion(manifest, raw)
   const query = createRequest({
-    home: { postcode: '2000' },
-    lookup: { planId: 'COV1117995SRE2@EME' },
+    home: { postcode: '2250', solar: false },
+    lookup: { planId: synthetic.planId },
+    at: '2026-12-29T00:00:00Z',
   })
-  const current = old(query).comparison.lookup?.[0]
-  assert.ok(current)
+  assert.deepEqual(old(query, 'Ausgrid').comparison.lookup, [])
+  const current = synthetic.keys['2250']
   const data = JSON.parse(raw)
-  data.keys = [current, current]
   const entry = manifest.files.find((f) => f.distributor === 'Ausgrid')!
+  data.reviews.push(synthetic)
   entry.sha256 = hash(JSON.stringify(data))
-  await assert.rejects(openRegion(manifest, JSON.stringify(data)))
-  assert.deepEqual(old(query).comparison.lookup, [current])
-  data.keys = JSON.parse(raw).keys.filter((key: string) => key !== current)
-  const replaced = JSON.stringify(data)
-  entry.sha256 = hash(replaced)
-  const refreshed = await openRegion(manifest, replaced)
-  assert.deepEqual(refreshed({ ...query, current }).comparison.reference, {
+  const added = await openRegion(manifest, JSON.stringify(data))
+  assert.deepEqual(added(query, 'Ausgrid').comparison.lookup, [current])
+  data.reviews.push(synthetic)
+  entry.sha256 = hash(JSON.stringify(data))
+  await assert.rejects(openRegion(manifest, JSON.stringify(data)), /Duplicate regional revision/)
+  assert.deepEqual(added(query, 'Ausgrid').comparison.lookup, [current])
+  entry.sha256 = hash(raw)
+  const refreshed = await openRegion(manifest, raw)
+  assert.deepEqual(refreshed({ ...query, current }, 'Ausgrid').comparison.reference, {
     key: current,
     status: 'held',
     reasons: ['missing-revision'],
   })
-  assert.deepEqual(old(query).comparison.lookup, [current])
 })
 
 it('does not accept a release whose source observation predates the selected update', async () => {
-  const { manifest, files } = sampleRelease()
+  const { manifest, files } = await sampleRelease()
   const raw = JSON.stringify({
     ...JSON.parse(files['Energex']!),
     observedAt: '2026-09-08T14:05:20.774Z',
   })
   manifest.files.find((f) => f.distributor === 'Energex')!.sha256 = hash(raw)
   await assert.rejects(openRegion(manifest, raw), /after observation/)
+})
+
+describe('identity inside a rehashed file', () => {
+  for (const [label, change, error] of [
+    ['unknown source digest', { sha256: 'b'.repeat(64) }, /key mismatch/],
+    ['different endpoint', { endpoint: 'example' }, /key mismatch/],
+    ['other full plan ID', { planId: synthetic.planId }, /key mismatch/],
+    ['different update', { lastUpdated: '2026-09-08T14:05:20.762Z' }, /key mismatch/],
+    ['review after generation', { reviewedOn: '2026-12-29' }, /after generation/],
+    ['wrong postcode key', { keys: { '2250': synthetic.keys['2250'] } }, /key mismatch/],
+    ['unrouted scope', { keys: { '4000': 'a'.repeat(64) } }, /Outside reviewed network/],
+    ['missing scope', { keys: {} }, /keys/],
+    ['private notes', { notes: 'approval' }, /notes/],
+    ['reclassified tariff', { offerType: 'MARKET' }, /offerType/],
+  ] as const)
+    it('rejects ' + label, async () => {
+      const { manifest, files } = await sampleRelease()
+      const data = JSON.parse(files['Ausgrid']!)
+      Object.assign(data.reviews[0], change)
+      const raw = JSON.stringify(data)
+      manifest.files.find((f) => f.distributor === 'Ausgrid')!.sha256 = hash(raw)
+      await assert.rejects(openRegion(manifest, raw), error)
+    })
 })

@@ -189,4 +189,24 @@ export const ausnet = [
 ] as const
 
 export const regionalReviews = [...ausgrid, energex, ...ausnet] as const
-export type RegionalReview = (typeof regionalReviews)[number]
+
+// Candidate sets include networks without a reviewed file. Check the entire
+// list against discovery before accepting any change to the local release.
+export const regionalLocations = [
+  { postcode: '5000', networks: ['SA Power Networks'] },
+  { postcode: '2000', networks: ['Ausgrid'] },
+  { postcode: '2250', networks: ['Ausgrid', 'Endeavour'] },
+  { postcode: '3075', networks: ['AusNet Services (electricity)'] },
+  { postcode: '4000', networks: ['Energex'] },
+  { postcode: '7000', networks: ['TasNetworks'] },
+  { postcode: '4870', networks: ['Ergon'] },
+] as const
+
+// Dates exercise freshness only.
+export const regionalSample = {
+  generatedAt: '2026-12-28T23:00:00Z',
+  observedAt: '2026-12-28T22:00:00Z',
+  reviewAfter: '2027-01-05T00:00:00Z',
+  locations: regionalLocations,
+  reviews: regionalReviews,
+}

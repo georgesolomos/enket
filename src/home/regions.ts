@@ -2,52 +2,47 @@ import { z } from 'zod'
 import { catalogue, instant, release } from './catalogue.ts'
 import { compareHome } from './compare.ts'
 import { request, type HomeRequest } from './day.ts'
-import { regionalReviews } from './regional-reviews.ts'
+import { canonical } from '../canonical.ts'
+import { regionalReview, digest, postcode } from './regional-review.ts'
 import { compareDatedRegion } from './dated-region.ts'
 
-// The discovery replay checks these exact candidate sets. Omitting an
-// unreviewed neighbour must not turn a split postcode into a unique match.
-export const regionalLocations: Readonly<Record<string, readonly string[]>> = {
-  '2000': ['Ausgrid'],
-  '2250': ['Ausgrid', 'Endeavour'],
-  '3075': ['AusNet Services (electricity)'],
-  '4000': ['Energex'],
-  '5000': ['SA Power Networks'],
-  '7000': ['TasNetworks'],
-  '4870': ['Ergon'],
-}
-const postcode = z.string().regex(/^\d{4}$/)
+const unique = (values: string[]) => new Set(values).size === values.length
+const networkName = z
+  .string()
+  .regex(/^[A-Za-z0-9][A-Za-z0-9 ()&.'-]*$/)
+  .refine((n) => n.trim() === n)
 const locations = z
-  .array(z.strictObject({ postcode, networks: z.array(z.string()) }))
-  .refine((rows) => {
-    const codes = new Set(rows.map((row) => row.postcode))
-    if (codes.size !== rows.length || codes.size !== Object.keys(regionalLocations).length)
-      return false
-    return rows.every((row) => {
-      const expected = regionalLocations[row.postcode]
-      return (
-        expected &&
-        expected.length === row.networks.length &&
-        expected.every((n) => row.networks.includes(n))
-      )
-    })
-  })
+  .array(
+    z.strictObject({
+      postcode,
+      networks: z.array(networkName).min(1).refine(unique),
+    }),
+  )
+  .min(1)
+  .refine((rows) => unique(rows.map((r) => r.postcode)))
+
+export const regionalFormat = {
+  schema: 'regional-2',
+  rulesId: 'timers-1+' + release.rulesId,
+} as const
 const header = {
-  schema: z.literal('regional-1'),
-  rulesId: z.literal('timers-1+' + release.rulesId),
+  schema: z.literal(regionalFormat.schema),
+  rulesId: z.literal(regionalFormat.rulesId),
   generatedAt: instant,
 }
 const sa = z.literal('SA Power Networks')
 const network = z.enum(['Ausgrid', 'AusNet Services (electricity)', 'Energex'])
 const descriptor = z.strictObject({
   distributor: z.union([network, sa]),
-  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+  sha256: digest,
 })
-const unique = (values: string[]) => new Set(values).size === values.length
-const manifest = z
+export const manifest = z
   .strictObject({ ...header, reviewAfter: instant, locations, files: z.array(descriptor) })
   .refine((m) => Date.parse(m.generatedAt) < Date.parse(m.reviewAfter))
   .refine((m) => unique(m.files.map((f) => f.distributor)) && unique(m.files.map((f) => f.sha256)))
+  .refine(({ files, locations }) =>
+    files.every((f) => locations.some((l) => l.networks.includes(f.distributor))),
+  )
 const file = z
   .discriminatedUnion('distributor', [
     z.strictObject({ ...header, observedAt: instant, distributor: sa, pilot: catalogue }),
@@ -55,7 +50,7 @@ const file = z
       ...header,
       observedAt: instant,
       distributor: network,
-      keys: z.array(z.string()).min(1).refine(unique),
+      reviews: z.array(regionalReview).min(1),
     }),
   ])
   .refine((f) => Date.parse(f.observedAt) <= Date.parse(f.generatedAt))
@@ -82,24 +77,49 @@ export function resolveRegion(source: unknown, code: string, distributor?: strin
   return resolve(manifest.parse(source), postcode.parse(code), distributor)
 }
 
-async function digest(raw: string) {
+async function sha256Of(raw: string) {
   const bytes = new TextEncoder().encode(raw)
   const hash = await crypto.subtle.digest('SHA-256', bytes)
   return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
-function reviewedKeys(distributor: string, keys: string[], observedAt: string) {
-  return keys.map((key) => {
-    for (const review of regionalReviews) {
-      if (review.distributor !== distributor) continue
-      const match = Object.entries(review.keys).find(([, id]) => key === id)
-      if (!match) continue
-      if (Date.parse(review.lastUpdated) > Date.parse(observedAt))
-        throw Error('Revision after observation')
-      return { key, postcode: match[0], review }
-    }
-    throw Error('Unreviewed regional key')
+type DatedFile = Extract<z.infer<typeof file>, { reviews: unknown }>
+async function datedEntries(index: Manifest, data: DatedFile) {
+  const { distributor, observedAt, generatedAt } = data
+  const seen = new Set<string>()
+  const entries = data.reviews.flatMap((review) => {
+    if (review.distributor !== distributor) throw Error('Wrong review network')
+    if (Date.parse(review.lastUpdated) > Date.parse(observedAt))
+      throw Error('Revision after observation')
+    if (Date.parse(review.reviewedOn) > Date.parse(generatedAt))
+      throw Error('Review after generation')
+    const { endpoint, planId, lastUpdated } = review
+    const revision = canonical([endpoint, planId, lastUpdated])
+    if (seen.has(revision)) throw Error('Duplicate regional revision')
+    seen.add(revision)
+    return Object.entries(review.keys).map(([postcode, key]) => ({ postcode, key, review }))
   })
+  await Promise.all(
+    entries.map(async ({ review, postcode, key }) => {
+      if (resolve(index, postcode, distributor).status !== 'available')
+        throw Error('Outside reviewed network')
+      const { endpoint, planId, lastUpdated, sha256 } = review
+      const scope = { endpoint, planId, lastUpdated, distributor, postcode }
+      if ((await sha256Of(canonical([scope, sha256]))) !== key) throw Error('Regional key mismatch')
+    }),
+  )
+  return entries
+}
+
+async function validatePilot(
+  index: Manifest,
+  data: Extract<z.infer<typeof file>, { pilot: unknown }>,
+) {
+  const { catalogueId, ...content } = data.pilot
+  if (content.observedAt !== data.observedAt) throw Error('Observation mismatch')
+  if (resolve(index, content.postcode, data.distributor).status !== 'available')
+    throw Error('Outside pilot network')
+  if ((await sha256Of(canonical(content))) !== catalogueId) throw Error('Pilot catalogue mismatch')
 }
 
 /**
@@ -110,15 +130,15 @@ function reviewedKeys(distributor: string, keys: string[], observedAt: string) {
  */
 export async function openRegion(source: unknown, raw: string) {
   const index = manifest.parse(source)
-  const sha256 = await digest(raw)
+  const sha256 = await sha256Of(raw)
   const descriptor = index.files.find((f) => f.sha256 === sha256)
   if (!descriptor) throw Error('Unknown catalogue digest')
   const data = file.parse(JSON.parse(raw))
   const { distributor, generatedAt, observedAt } = data
   if (descriptor.distributor !== distributor || generatedAt !== index.generatedAt)
     throw Error('Regional release mismatch')
-  if ('pilot' in data && data.pilot.observedAt !== observedAt) throw Error('Observation mismatch')
-  const versions = 'keys' in data ? reviewedKeys(distributor, data.keys, observedAt) : []
+  if ('pilot' in data) await validatePilot(index, data)
+  const versions = 'reviews' in data ? await datedEntries(index, data) : []
   return (input: HomeRequest, choice?: string) => {
     const query = request.parse(input)
     const route = resolve(index, query.home.postcode, choice)

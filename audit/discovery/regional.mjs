@@ -3,18 +3,17 @@
 import assert from 'node:assert/strict'
 import { observe } from '../../src/ingest/credits.ts'
 import { hash, canonical } from '../../src/ingest/store.ts'
-import { regionalReviews } from '../../src/home/regional-reviews.ts'
+import { regionalLocations, regionalReviews } from '../../src/ingest/regional-reviews.ts'
 import { discoveryCaptures } from './captures.mjs'
 
-import { regionalLocations } from '../../src/home/regions.ts'
 import { catalogue } from './catalogue.mjs'
 const { offers } = catalogue()
-for (const [postcode, expected] of Object.entries(regionalLocations)) {
+for (const { postcode, networks } of regionalLocations) {
   const candidates = offers.filter(
     ({ geography: g }) =>
       g.includedPostcodes.includes(postcode) && !g.excludedPostcodes?.includes(postcode),
   )
-  assert.deepEqual(new Set(candidates.flatMap((p) => p.geography.distributors)), new Set(expected))
+  assert.deepEqual(new Set(candidates.flatMap((p) => p.geography.distributors)), new Set(networks))
 }
 const rows = discoveryCaptures(offers)
 for (const review of regionalReviews) {

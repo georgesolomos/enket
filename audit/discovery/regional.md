@@ -1,6 +1,6 @@
 # Regional decisions · 28 December 2026
 
-These are exact dated examples from [discovery](national.md), separate from both Adelaide studies. [Review pins](../../src/home/regional-reviews.ts) preserve the full update, source SHA-256, bounds and location keys. Run `mise exec -- node audit/discovery/regional.mjs` with the ignored archive to reconcile listing, detail, geography, keys and terms. The current Energy Made Easy electricity v1 lists matched after removing the replay's endpoint annotation. The v3 responses matched the archived bytes. No live responses were saved to Git.
+These are exact dated examples from [discovery](national.md), separate from both Adelaide studies. [Review pins](../../src/ingest/regional-reviews.ts) preserve the full update, source SHA-256, bounds and location keys. Run `mise exec -- node audit/discovery/regional.mjs` with the ignored archive to reconcile listing, detail, geography, keys and terms. The current Energy Made Easy electricity v1 lists matched after removing the replay's endpoint annotation. The v3 responses matched the archived bytes. No live responses were saved to Git.
 
 ## Ausgrid
 
@@ -30,7 +30,7 @@ All prices above are source decimals. Neither zero credit confirms the solar agr
 
 ## Local performance
 
-Run `mise exec -- node test/region-benchmark.ts` in a fresh process. One Apple M1 Pro run with Node 26.15.1 used the 92 portable Adelaide revisions without a correction or quote. Other rows use the [dated selections](../../src/home/regional-reviews.ts). A 941-byte test manifest selects the files. The minified shared engine including its review data measured 613,348 bytes (142,905 gzip).
+Run `mise exec -- node test/region-benchmark.ts` in a fresh process. One Apple M1 Pro run with Node 26.15.1 used the 92 portable Adelaide revisions without a correction or quote. Other rows use the [dated selections](../../src/ingest/regional-reviews.ts). A 941-byte test manifest selects the files. The minified shared engine including its review data measured 613,348 bytes (142,905 gzip).
 
 | File | Bytes / gzip | Result bytes | Parse ms | Open ms | Compare ms | Result echo ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

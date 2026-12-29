@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { example, request } from '../home/day.ts'
 import { regionalDay } from '../home/regional-day.ts'
-import { ausgrid, ausnet } from '../home/regional-reviews.ts'
+import { ausgrid, ausnet } from './regional-reviews.ts'
 import { canonical } from './store.ts'
 import { normalPrice, sameScope, type Observation, type Scope } from './credits.ts'
 
@@ -27,7 +27,8 @@ export const regionalFinding = z.discriminatedUnion('field', [
   }),
 ])
 type Finding = z.infer<typeof regionalFinding>
-const pins = [ausgrid[0], ...ausnet] as const
+// A release addition does not extend the three private preview targets.
+const pins = [ausgrid[0], ausnet[0], ausnet[1]] as const
 
 /** Bind each kind of review to its independently verified revision and location. */
 export function regionalPin(scope: Scope, sha256: string, finding: Finding) {

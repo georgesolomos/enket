@@ -1,4 +1,4 @@
-import { regionalReviews } from '../src/home/regional-reviews.ts'
+import { regionalReviews } from '../src/ingest/regional-reviews.ts'
 import { request, example as settingsFor } from '../src/home/day.ts'
 import { regionalDay } from '../src/home/regional-day.ts'
 // Integration check for the shared engine and separate research exercises.
@@ -630,7 +630,7 @@ const regionalDays = regionalReviews.flatMap((review) =>
     ),
   ]),
 )
-const regional = sampleRelease(mixed)
+const regional = await sampleRelease(mixed)
 const visits = ['5000', '2000', '4000', '3075', '2250'].flatMap((postcode) =>
   [true, false].flatMap((solar) =>
     [true, false].map((battery) => ({

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
 import { createRequest } from '../../test/fixtures/home.ts'
-import { ausgrid } from './regional-reviews.ts'
+import { ausgrid } from '../ingest/regional-reviews.ts'
 import { request } from './day.ts'
 import { compareDatedRegion } from './dated-region.ts'
 

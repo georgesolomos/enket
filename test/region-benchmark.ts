@@ -15,7 +15,7 @@ const pilot = buildCatalogue(
   [...archivedInputs(), ...studyDatedInputs(), ...studySubscriptionInputs()],
   [],
 )
-const { manifest, files } = sampleRelease(pilot)
+const { manifest, files } = await sampleRelease(pilot)
 
 async function median(run: () => unknown) {
   const samples = []

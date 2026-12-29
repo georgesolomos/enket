@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { hash } from '../../../src/ingest/store.ts'
 import { compareHome, openRegion, resolveRegion } from '../../../src/engine.ts'
 import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
 import {
@@ -19,7 +20,7 @@ const pilot = buildCatalogue(
   [createCorrection()],
   aglRewards(),
 )
-const { manifest, files } = sampleRelease(pilot)
+const { manifest, files } = await sampleRelease(pilot)
 const adelaide = await openRegion(manifest, files['SA Power Networks']!)
 const sydney = await openRegion(manifest, files['Ausgrid']!)
 const visit = '2026-12-29T00:00:00Z'
@@ -175,4 +176,19 @@ it('explains the original export dates and keeps missing Victorian credit units 
   assert.equal(engie.facts.exportAUDPerKWh, null)
   assert.equal(engie.facts.listedExportUnitPrice, '0.01')
   assert.ok(engie.checks.includes('remotely-read-meter'))
+})
+
+it('rejects a rehashed SA file with a stale pilot ID or mismatched observation', async () => {
+  const distributor = 'SA Power Networks'
+  await assert.rejects(
+    sampleRelease({ ...pilot, catalogueId: 'f'.repeat(64) }),
+    /Pilot catalogue mismatch/,
+  )
+  const raw = JSON.stringify({
+    ...JSON.parse(files[distributor]!),
+    observedAt: manifest.generatedAt,
+  })
+  const changed = structuredClone(manifest)
+  changed.files.find((f) => f.distributor === distributor)!.sha256 = hash(raw)
+  await assert.rejects(openRegion(changed, raw), /Observation mismatch/)
 })
