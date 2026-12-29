@@ -1,6 +1,8 @@
 # Enket checkpoint · 29 December 2026
 
-**[P11h in progress](audit/p11h.md).** From `31e724b`, [private staging and changes](src/ingest/edition.ts) now rebuild two independently committed example projections and reject missing withdrawals. Node 26 check and coverage passed (98.91% lines, 96.54% branches), readability clean. No activation. Human review duration unavailable.
+**[P11h in progress](audit/p11h.md).** From `31e724b`, [private staging and changes](src/ingest/edition.ts) now rebuild two independently committed example projections and reject missing withdrawals. Node 26 check and coverage passed (98.91% lines, 96.54% branches), readability clean. No activation. Owner estimates about a minute for an LLM-assisted arithmetic check. Source review time remains unmeasured.
+
+After `db2db3a`, the [shared signed writer](src/ingest/release.ts) is isolated from historical pins. The historical wrapper retains the same commitments. Verified the extraction with the existing [publication workflow](src/ingest/publication.test.ts) covering signature, clock, rights, interrupted copying and rollback together. Full check, coverage (1,561 tests), readability and Chromium passed. Connect national review in the next milestone.
 
 ## Current implementation
 
