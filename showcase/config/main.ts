@@ -33,6 +33,8 @@ export default {
           'Routine summary',
           'Charging instructions',
           'Retailer check',
+          'Current plan',
+          'Plan identity',
         ],
         'Examples',
       ],

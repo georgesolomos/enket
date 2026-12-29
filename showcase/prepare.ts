@@ -3,6 +3,7 @@ import { createStaticCatalogue } from '../src/national/snapshot.ts'
 import type { Query } from '../src/national/request.ts'
 import { at } from '../test/fixtures/national.ts'
 import { australianEdition } from '../test/fixtures/australia.ts'
+import { lookupExample } from './lookup.ts'
 import { solarEdition } from './solar.ts'
 import { winter } from '../test/site/catalogue.ts'
 
@@ -36,6 +37,7 @@ const disputed = await batteryHome(await australianEdition(), {
   postcode: '3062',
   network: 'AusNet Services (electricity)',
 })
+const lookup = await lookupExample()
 const cases = {
   winter: routines(await batteryHome(await winter(), { postcode: '5000' })),
   solar: routines(await batteryHome(await solarEdition(), { postcode: '5000', solar: true })),
@@ -52,6 +54,7 @@ writeFileSync(
 import type { Query } from '../../src/national/request.ts'
 type Example=Pick<Model,'comparison' | 'versions'>
 type Routines=Record<Query['strategy'], Example>
+export const lookup: {versions: Model['versions'], zone: string, recent: string, old: string, other: string} = ${JSON.stringify(lookup, null, 2)}
 export const examples: {winter:Routines, solar:Routines, disputed:Example} = ${JSON.stringify(cases, null, 2)}
 `,
 )

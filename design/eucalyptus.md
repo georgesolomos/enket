@@ -77,7 +77,7 @@ Use comfortable space between decisions and tighter alignment within each one. P
 
 ## Component showcase
 
-Use Storybook to show reusable components and their states. Start with the [household entry controls](#household-entry-controls), [comparison controls](#comparison-controls), [search and sorting](#search-and-sorting), [costs and plan status](#costs-and-plan-status), [routine guidance](#routine-guidance) or [price legend and time axis](#price-legend-and-time-axis). The existing comparison stories show how components work together with synthetic data. Keep page design in the site and compare its behaviour with the [original prototype](README.md#historical-prototype).
+Use Storybook to show reusable components and their states. Start with the [household entry controls](#household-entry-controls), [comparison controls](#comparison-controls), [search and sorting](#search-and-sorting), [current plan](#current-plan), [costs and plan status](#costs-and-plan-status), [routine guidance](#routine-guidance) or [price legend and time axis](#price-legend-and-time-axis). The existing comparison stories show how components work together with synthetic data. Keep page design in the site and compare its behaviour with the [original prototype](README.md#historical-prototype).
 
 After [setup](../README.md#setup-and-checks), run `mise exec -- npm run storybook`. Open [Storybook](http://127.0.0.1:6006/) or the full-width examples below. It builds once and serves only generated files on loopback. Stop with Ctrl+C and rerun after edits. The [national preview](../site/README.md) remains at port 4173.
 
@@ -123,6 +123,20 @@ Use these controls to find a familiar offer in the comparison list. The [current
 Use `bind:value` with the [national request](../src/national/request.ts) fields `search` and `sort` respectively. The [worker matches](../src/national/access.ts) the search text against name, retailer and plan ID. It [orders results](../src/national/compare.ts) independently of the picks and chart pair. Keep edits in memory.
 
 The isolated stories use synthetic feedback. In the site, pass `result` with the original search string and the number of matching alternatives from the latest confirmed reply. Omit it while a changed request is pending. A missing result leaves the status blank. Only a confirmed zero shows the recovery hint.
+
+### Current plan
+
+Use the [prototype lookup flow](README.md#current-plan-lookup). A bill is optional. Keep every local version searchable, even when the comparison hides it. Selecting a plan supplies its exact key for comparison. It never signs the household up.
+
+| Component | Try in Storybook | Behaviour |
+| --- | --- | --- |
+| [CurrentPlan](../site/ui/CurrentPlan.svelte) | [Add](http://127.0.0.1:6006/?path=/story/components-current-plan--add), [change](http://127.0.0.1:6006/?path=/story/components-current-plan--change), [outside filters](http://127.0.0.1:6006/?path=/story/components-current-plan--outside-filters) or [unavailable version](http://127.0.0.1:6006/?path=/story/components-current-plan--unavailable) | Open a native dialog. Cancel or Escape discards the search and returns focus to the opener. Only an explicit choice replaces or clears the reference. A missing version keeps its place without a saving. |
+| [PlanLookup](../site/ui/PlanLookup.svelte) | [Choose retailer](http://127.0.0.1:6006/?path=/story/components-current-plan--choose-retailer), [by name](http://127.0.0.1:6006/?path=/story/components-current-plan--by-name), [same ID](http://127.0.0.1:6006/?path=/story/components-current-plan--same-plan-id), [no match](http://127.0.0.1:6006/?path=/story/components-current-plan--no-match) or [no local plans](http://127.0.0.1:6006/?path=/story/components-current-plan--no-local-plans) | Start with a retailer. Keep separate drafts for a partial name and an exact, case-sensitive ID with its suffix. Switching retailer resets both. Announce the number of matches and let the household pick. |
+| [PlanIdentity](../site/ui/PlanIdentity.svelte) | [Current](http://127.0.0.1:6006/?path=/story/components-plan-identity--current), [closed](http://127.0.0.1:6006/?path=/story/components-plan-identity--closed) or [missing charge](http://127.0.0.1:6006/?path=/story/components-plan-identity--missing-charge) | Repeat the ID, start date, network, supply type and listed daily charge with its GST basis. Label closed plans and keep unknown charges explicit. The [date labels](../site/ui/lookup.ts) use the supply zone and distinguish same-day versions by source update. |
+
+Try Wattle and `00124@EME` in the [synthetic catalogue](../showcase/lookup.ts). Both versions are Sun Saver. The July version costs $1.25/day for supply and is closed to new customers. Its December counterpart charges $1.10/day. The free-hours filter hides July from the comparison. Choose July and reopen the dialog to check which version is marked current.
+
+The [story](../showcase/CurrentPlanExample.svelte) keeps only the choice in memory. **Enter or edit rates** signals a request and passes no prices. The separate rate editor and live recalculation belong to later work.
 
 ### Costs and plan status
 

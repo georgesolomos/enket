@@ -1,0 +1,49 @@
+<script lang="ts">
+  import type { Row } from '../html.ts'
+  import { supplyLabel } from './lookup.ts'
+
+  let { row, date, choose = false }: { row: Row; date: string; choose?: boolean } = $props()
+  let facts = $derived(row.facts)
+</script>
+
+<span class="identity">
+  <strong>
+    {#if choose}Use {row.label} <span aria-hidden="true">→</span>
+    {:else}{facts.endpoint} · {row.label}{/if}
+  </strong>
+  <span>{facts.planId} · From {date}</span>
+  <span>{facts.distributor} · {facts.controlledLoad ? 'Controlled load' : 'General supply'}</span>
+  <span>{supplyLabel(facts)}</span>
+  {#if facts.enrolment === 'closed'}
+    <span class="notice">Closed to new customers</span>
+  {:else if facts.enrolment === 'disputed'}
+    <span class="notice">Enrolment disputed</span>
+  {/if}
+  {#if choose && row.status === 'review-inactive'}
+    <span class="notice">Review needs renewal</span>
+  {/if}
+  {#if choose && !row.visible}
+    <span class="notice">Outside filters</span>
+  {/if}
+</span>
+
+<style>
+  .identity {
+    display: grid;
+    gap: 0.1rem;
+    color: var(--secondary);
+    font-size: 0.875rem;
+    line-height: 1.35;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  strong {
+    color: var(--green);
+    font-size: 1rem;
+    font-weight: 800;
+  }
+  .notice {
+    color: var(--check);
+    font-weight: 700;
+  }
+</style>

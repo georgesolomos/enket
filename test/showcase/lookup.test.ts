@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict'
+import { it } from 'node:test'
+import { matches, supplyLabel, versionDates } from '../../site/ui/lookup.ts'
+import { recurring, strategy, timer } from '../fixtures/national.ts'
+
+const first = { label: 'Sunny Day', facts: { endpoint: 'A', planId: '001@EX' }, visible: true }
+const closed = { ...first, visible: false, enrolment: 'closed' }
+const similar = { label: 'Sunny Day Plus', facts: { endpoint: 'A', planId: '001@OTHER' } }
+const other = { ...first, facts: { endpoint: 'B', planId: '001@EX' } }
+const versions = [first, closed, similar, other]
+
+it('keeps all local versions for the chosen retailer and searches only plan names', () => {
+  assert.deepEqual(matches(versions, '', 'name', ''), [])
+  assert.deepEqual(matches(versions, 'A', 'name', ''), [first, closed, similar])
+  assert.deepEqual(matches(versions, 'A', 'name', ' DAY p '), [similar])
+  assert.deepEqual(matches(versions, 'A', 'name', '001@EX'), [])
+})
+
+it('matches the exact retailer and ID without choosing among revisions', () => {
+  assert.deepEqual(matches(versions, 'A', 'id', ' 001@EX '), [first, closed])
+  assert.deepEqual(matches(versions, 'B', 'id', '001@EX'), [other])
+  for (const id of ['', '001', '001@ex', '1@EX', 'Sunny Day'])
+    assert.deepEqual(matches(versions, 'A', 'id', id), [])
+})
+
+it('keeps missing supply distinct from zero and preserves GST and bill precision', () => {
+  const plan = recurring()
+  assert.equal(supplyLabel({ ...plan, supplyAUD: '1.8823' }), '$1.8823/day plus GST')
+  assert.equal(
+    supplyLabel({ ...plan, supplyAUD: '0', purchaseGST: 'included' }),
+    '$0/day incl. GST',
+  )
+  for (const row of [{ ...plan, supplyAUD: null }, timer(), strategy()])
+    assert.equal(supplyLabel(row), 'Daily charge unknown')
+  const rates = {
+    dailyAUD: '1.21',
+    middayAUDPerKWh: '0.30',
+    eveningAUDPerKWh: '0.30',
+    nightAUDPerKWh: '0.30',
+  }
+  assert.equal(supplyLabel({ ...strategy(), rates }), '$1.21/day incl. GST')
+})
+
+it('distinguishes same-day revisions in the supply zone without involving another retailer', () => {
+  const start = '2026-06-30T14:30:00Z'
+  const update = '2026-07-01T01:00:00Z'
+  const facts = { ...first.facts, key: 'a', effectiveFrom: start, lastUpdated: start }
+  const rows = [
+    { facts },
+    { facts: { ...facts, key: 'b', lastUpdated: update } },
+    { facts: { ...facts, key: 'c', endpoint: 'B' } },
+  ]
+  const dates = versionDates(rows, 'Australia/Adelaide')
+  assert.equal(dates.get('a'), '1 July 2026 · Updated 2026-06-30T14:30:00Z')
+  assert.equal(dates.get('b'), '1 July 2026 · Updated 2026-07-01T01:00:00Z')
+  assert.equal(dates.get('c'), '1 July 2026')
+  assert.equal(versionDates([{ facts }], null).get('a'), '30 June 2026 UTC')
+})

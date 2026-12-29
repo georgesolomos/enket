@@ -1,12 +1,20 @@
 # Enket checkpoint · Eucalyptus design
 
-**[P12b](ROADMAP.md#p12b-production-frontend) passed locally. [Eucalyptus](ROADMAP.md#eucalyptus-before-private-preview) is the current focus.** Can I spot a useful timer and understand the conditions before I act?
+**[P12b](ROADMAP.md#p12b-production-frontend) passed locally. [Eucalyptus](ROADMAP.md#eucalyptus-before-private-preview) is the current focus.** Can I compare against the exact plan on my bill, even when it falls outside the filters?
 
 ## Design direction
 
 The [prototype is the UX baseline](DECISIONS.md#frontend-and-identity). Keep its layout and interactions familiar as Eucalyptus is applied. Use Storybook for components and their states. Review whole-page changes in the site alongside the prototype. The owner wants [consistent, useful expanded plan details](design/README.md#expanded-plan-details). Content and order are deferred.
 
 The owner is open to rewriting files under `site/` as needed. Continue the component library first. The [national client](site/app.ts) still powers `npm run preview`. The Svelte components reuse the worker types and formatters in [html.ts](site/html.ts) and reason text in [words.ts](site/words.ts). When migrating, separate those helpers from the HTML renderer and retain the [worker contract](ARCHITECTURE.md#national-household-contract). No production rewrite has started.
+
+## Current plan lookup and selection
+
+After setup run `mise exec -- npm run storybook`. Open [Same plan ID](http://127.0.0.1:6006/?path=/story/components-current-plan--same-plan-id) and pick the July version. Wattle’s two Sun Saver plans share `00124@EME`. July is closed to new customers, costs $1.25/day for supply and sits outside the free-hours filter. December charges $1.10/day. Reopen the dialog and check the current label before switching. See the [12 component states](design/eucalyptus.md#current-plan).
+
+The [dialog](site/ui/CurrentPlan.svelte) uses the [prototype](design/household.html) retailer-first flow. Search all local versions in the [prepared example](showcase/lookup.ts). Keep the exact key even when a plan is [unavailable](http://127.0.0.1:6006/?path=/story/components-current-plan--unavailable). Cancel and Escape discard the draft. **Enter or edit rates** currently signals the request without supplying any rates. This group covers selection only. The prototype, national site, worker and tariffs are unchanged.
+
+**Verified on the changes from `ba9f223`** · Node 26.15.1, `check`, readability, coverage (1,890 passed, 99.55% lines and 96.81% branches in `src/`), production build, bundle checks, 176 showcase and 52 national site checks passed locally. [Lookup tests](test/showcase/lookup.test.ts) cover retailer and ID boundaries, date collisions and daily charges. [Dialog checks](test/showcase/lookup.spec.ts) cover selection, cancellation, clearing, focus, offline use, axe, 320 px, doubled and fallback text. Fixed a delayed close event that could empty a reopened dialog and clipped retailer prompts with enlarged text. Compared desktop and phone renders with the prototype. No physical device, human screen reader session, participant testing, private replay, hosted CI or deployment.
 
 ## Routine guidance
 
@@ -93,10 +101,10 @@ Run `mise exec -- npm run preview` and open [the loopback site](http://127.0.0.1
 
 ## Next steps
 
-**[Eucalyptus component library](ROADMAP.md#eucalyptus-before-private-preview)** · The next proposed group is current-plan lookup and selection. Can a household find the exact plan on its bill, distinguish similar revisions and keep a reference even when it falls outside the comparison filters?
+**[Eucalyptus component library](ROADMAP.md#eucalyptus-before-private-preview)** · The next proposed group is household rate entry. Can someone whose plan is missing use simple rates from their bill without inventing a credit or losing the original plan on cancellation?
 
-1. Check the latest owner feedback. Review [current plan lookup](design/README.md#current-plan-lookup), the [prototype](design/household.html) and [national reference controls](site/reference.ts). Keep reference lookup separate from comparison search. Reuse [existing controls](design/eucalyptus.md#comparison-controls) and keep exact IDs, source suffixes and version identity.
-2. Build reusable Svelte components and isolated Storybook examples for retailer and name or ID search, ambiguous and missing matches, selection, cancellation and clearing. Offer the manual-entry action on no match. Leave the rate editor for a separate group. Verify keyboard, focus, narrow and enlarged text, offline use, accessible feedback and production isolation per [Testing](TESTING.md#running-the-checks). No private files needed.
-3. Preserve the original prototype, production site, tariff rules and worker. Keep whole-page design and [expanded plan details](design/README.md#expanded-plan-details) separate. Stop before P12c, deployment or push.
+1. Check the latest owner feedback. Start with [current plan lookup](design/eucalyptus.md#current-plan), the [prototype editor](design/household.html), [national reference controls](site/reference.ts) and [request contract](src/national/request.ts). Preserve the national price units, GST basis, evening window and validation. Make the units clear beside the inputs.
+2. Build reusable Svelte fields and a household rate editor with isolated Storybook states. Connect the [rate entry action](showcase/CurrentPlanExample.svelte) in the component example. Cover compatible prefill, failed lookup, unsupported schedules, invalid input, blank versus confirmed zero export credit, cancellation, editing and clearing. Keep a household estimate distinct from catalogue versions. Verify offline use, keyboard and touch, focus, narrow and enlarged text, accessibility and production isolation per [Testing](TESTING.md#running-the-checks). No private files needed.
+3. Preserve the original prototype, production site, worker and tariffs. Keep whole-page design and [expanded plan details](design/README.md#expanded-plan-details) separate. Stop before P12c, deployment or push.
 
-> Continue the Eucalyptus component library with current-plan lookup and selection. Show individual Storybook states, keep exact revisions distinct, verify accessibility and production isolation, and commit locally with the handover. Stop before manual rate entry, whole-page work, expanded plan details or P12c. No deployment or push.
+> Continue the Eucalyptus component library with household rate entry and editing. Show individual Storybook states, keep unknown rates distinct from zero, verify accessibility and production isolation, and commit locally with the handover. Stop before whole-page work, expanded plan details or P12c. No deployment or push.
