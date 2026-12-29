@@ -52,3 +52,36 @@ Each member lists the source URL, digest and changes from the immediate parent s
 Record one decision per exact offer, postcode, network and field. Preserve the reviewed listing and detail, cited document digest, HTTPS source, locator and verbatim excerpt. Quote matching checks presence in the archived UTF-8 text. A human still checks the document, context, dates and support for the value. Preserve a proposal as text even when correcting it. Rejection keeps the suggestion and reason without granting authority. An advisory wording approval cannot write the register.
 
 An approval runs from its recorded instant to exclusive expiry. To replace a live approval name its ID in `supersedes`. Other scopes survive untouched. Revocation names the live decision and records who withdrew it, when and why. Neither expiry nor revocation revives a predecessor. Rebuild from the current source. The [hypothetical Free 4 example](../audit/p8b.md#proposed-correction-boundary) owns only the single flat RETAILER/OTHER amount in AUD per kWh excluding GST and applicability to that revision. Neither battery rights nor government benefits follow.
+
+### Inspecting a refresh
+
+The private `managed` command accepts a JSON array of [Free 4 selections](../test/fixtures/pilot.ts) against the latest verified collector snapshot. For example, the following selects one historical reference. Confirm the exact ID, update and circuit before selecting it. The optional 24 kWh fair-use example conveys no contractual right.
+
+```json
+[{
+  "scope": {
+    "endpoint": "ovo-energy", "planId": "OVO704473MRE26@EME",
+    "lastUpdated": "2026-09-30T14:07:51.065Z",
+    "distributor": "SA Power Networks", "postcode": "5000"
+  },
+  "family": "free4", "controlledLoad": false, "fairUseExampleKWh": 24
+}]
+```
+
+With an existing successful collection, run locally under Node 26. Store files in the private archive. Keep the entire report private.
+
+```sh
+archive="${ENKET_HOME:-.enket}"
+mise exec -- node src/ingest/cli.ts managed "$archive/selection.json"
+mise exec -- node src/ingest/cli.ts decision-schema
+mise exec -- node src/ingest/cli.ts cite "$archive/terms.txt"
+# After human review only
+mise exec -- node src/ingest/cli.ts decide "$archive/decision.json"
+mise exec -- node src/ingest/cli.ts history
+mise exec -- node src/ingest/cli.ts managed "$archive/selection.json"
+mise exec -- node src/ingest/cli.ts receipt "$EARLIER_RECEIPT"
+```
+
+Copy the exact `current` binding from the report. Use the generated schema and the [test proposal and correction](../test/fixtures/decision.ts) for the decision shape. Cite the digest returned by `cite` alongside the actual source URL, location and excerpt. Choose the decision instant and exclusive expiry explicitly. Only the human runs `decide`. Re-run `managed` after each collection or decision. Keep its receipt ID for replay.
+
+Inspect `approval.original`, the proposal, cited evidence and approved value alongside the latest `listed` slots and `effective` result. A conflict retains authority pending investigation. A hold withholds the affected credit. A new update needs fresh selection and approval. Check `error`, `lastSuccess` and `fetchedAt` even for retained rows. Failed collection can leave older data in use. Withdrawal removes the offer and an empty result gives a null catalogue. Only the nested catalogue uses the consumer schema. This workflow never publishes it.

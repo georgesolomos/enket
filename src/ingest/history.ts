@@ -16,7 +16,7 @@ import { page } from './source.ts'
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/)
 const text = z.string().trim().min(1).max(4000)
-const scope = z.strictObject({
+export const decisionScope = z.strictObject({
   endpoint: z.string().regex(/^[a-z0-9][a-z0-9-]*$/),
   planId: z.string().regex(/^[A-Z0-9]+@(EME|VEC)$/),
   lastUpdated: instant,
@@ -32,7 +32,7 @@ const citation = z.strictObject({
 const identity = { id: text, at: instant, actor: text, reason: text }
 const review = {
   ...identity,
-  scope,
+  scope: decisionScope,
   sha256: digest,
   listingSha256: digest,
   proposal: text,

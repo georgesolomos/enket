@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs'
 import { z } from 'zod'
 import { refresh, load, verify } from './snapshot.ts'
 import { queue, task, proposal, check, approve } from './review.ts'
+import { decision, record, history } from './history.ts'
+import { managedBuild, receipt } from './managed.ts'
+import { put } from './store.ts'
 import { httpReader } from './source.ts'
 import { inspectOffer, assessOffer } from '../interpret/inspect.ts'
 
@@ -54,7 +57,26 @@ function assessProfile() {
   return assessOffer(root, endpoint, planId, JSON.parse(readFileSync(path, 'utf8')), at)
 }
 
-async function main() {
+async function managedCommand() {
+  switch (command) {
+    case 'decision-schema':
+      return z.toJSONSchema(decision)
+    case 'cite':
+      return { sha256: put(root, readFileSync(args[0] ?? 0)) }
+    case 'decide':
+      return { revision: await record(root, input()) }
+    case 'history':
+      return history(root, args[0])
+    case 'managed':
+      return managedBuild(root, input(), new Date().toISOString())
+    case 'receipt':
+      return receipt(root, args[0] ?? '')
+    default:
+      throw Error('Unknown ingestion command')
+  }
+}
+
+function main() {
   switch (command) {
     case 'refresh':
       return refreshDirectory()
@@ -88,9 +110,7 @@ async function main() {
       return approve(root, input(), args[1]!)
     }
     default:
-      throw Error(
-        'Expected refresh, inspect, assess, verify, snapshot, queue, task, schema, check or approve',
-      )
+      return managedCommand()
   }
 }
 try {
