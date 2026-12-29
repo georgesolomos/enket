@@ -1,0 +1,100 @@
+import { aud, balance, kWh, rate } from './day.ts'
+import { offered, sales } from './sales.ts'
+import { purchases } from './purchases.ts'
+import type { Settings } from './request.ts'
+import type { Recurring } from './terms.ts'
+import { displayAUD } from '../billing/money.ts'
+
+const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+function discountPercent(r: Recurring, s: Settings) {
+  if (!s.payment.payOnTime || !r.payment) return 0
+  return r.payment.onTime + (s.payment.directDebit ? r.payment.debit : 0)
+}
+function sample(r: Recurring, s: Settings, month: number, date: string) {
+  const day = balance(s, month)
+  if (!day) return null
+  const buys = purchases(r, day, s)
+  const exports = sales(r, day, offered(day, s), date)
+  const weight = BigInt(days[month]!)
+  return { day, buys, exports, weight }
+}
+type Sample = NonNullable<ReturnType<typeof sample>>
+function season(r: Recurring, s: Settings, months: number[], date: string) {
+  const samples = months.map((m) => sample(r, s, m, date)).filter((x) => x !== null)
+  const holds = new Set<string>()
+  if (!samples.length) holds.add('missing-solar-yield')
+  if (r.supplyAUD === null) holds.add('missing-supply')
+  for (const { buys, exports } of samples) {
+    if ('hold' in buys) holds.add(buys.hold)
+    if (exports.credit === null) holds.add('export-price')
+  }
+  const count = samples.reduce((n, row) => n + row.weight, 0n)
+  const total = (get: (x: Sample) => bigint | null) => {
+    if (!count) return null
+    let sum = 0n
+    for (const row of samples) {
+      const value = get(row)
+      if (value === null) return null
+      sum += value * row.weight
+    }
+    return sum
+  }
+  const mean = (v: bigint | null) => (v === null ? null : aud(v, count))
+  const flow = (get: (x: Sample) => bigint | null) => {
+    const v = total(get)
+    return v === null ? null : displayAUD(v, count * kWh, 12)
+  }
+  const grossUsage = total((x) => x.buys.cost ?? null)
+  const supply =
+    r.supplyAUD === null
+      ? null
+      : rate(r.supplyAUD) * kWh * count * (r.purchaseGST === 'included' ? 10n : 11n)
+  const gross = grossUsage === null || supply === null ? null : grossUsage + supply
+  const discount = gross === null ? null : (gross * BigInt(discountPercent(r, s))) / 100n
+  const reward = total((x) => x.buys.reward ?? null)
+  const credit = total((x) => x.exports.credit)
+  const beforeExports =
+    gross === null || discount === null || reward === null ? null : gross - discount - reward
+  const net = beforeExports === null || credit === null ? null : beforeExports - credit
+  const result = {
+    freeHouseKWh: flow((x) => x.buys.freeHouse ?? null),
+    freeChargeKWh: flow((x) => x.buys.freeCharge ?? null),
+    paidChargeKWh: flow((x) => x.buys.paidCharge ?? null),
+    deliveredKWh: flow((x) => x.buys.delivered ?? null),
+    solarChargeKWh: flow((x) => x.day.solarCharge),
+    directSolarKWh: flow((x) => x.exports.direct),
+    storedSolarKWh: flow((x) => x.exports.sold),
+    storedSaleInputKWh: flow((x) => x.exports.storedInput),
+    clippedKWh: flow((x) => x.day.sun.clipped),
+    curtailedKWh: flow((x) => x.exports.curtailed),
+    purchasesAUD: mean(grossUsage),
+    lowImportRewardAUD: mean(reward),
+    paymentDiscountAUD: mean(discount),
+    creditAUD: mean(credit),
+    netAUD:
+      net === null
+        ? { status: 'held' as const, reasons: [...holds] }
+        : { status: 'indicative' as const, value: aud(net, count) },
+  }
+  return { net, beforeExports, result, samples, holds }
+}
+
+/** Weight the same calendar months for every tariff. Keep exact totals
+ * internal for differences, ordering and crossovers. */
+export function recurringCosts(r: Recurring, s: Settings, date: string, at: number) {
+  const summer = season(r, s, [9, 10, 11, 0, 1, 2], date)
+  const winter = season(r, s, [3, 4, 5, 6, 7, 8], date)
+  const holds = new Set([...summer.holds, ...winter.holds])
+  if (r.controlledLoad) holds.add('controlled-load')
+  if (r.effectiveTo && Date.parse(r.effectiveTo) < at + 365 * 86400000) holds.add('offer-end')
+  const last = new Date(Date.parse(date) + 364 * 86400000).toISOString().slice(0, 10)
+  if (
+    r.creditDates &&
+    r.creditDates.through < last &&
+    [...summer.samples, ...winter.samples].some((x) => x.exports.direct || x.exports.sold)
+  )
+    holds.add('retailer-end')
+  const annual =
+    holds.size || summer.net === null || winter.net === null ? null : summer.net + winter.net
+  return { summer, winter, annual, holds }
+}

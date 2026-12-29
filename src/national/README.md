@@ -1,0 +1,15 @@
+# National household comparison
+
+[Contract](../../ARCHITECTURE.md#national-household-contract) · [Decisions](../../DECISIONS.md#regional-evidence-and-rollout)
+
+## Can I refill or export?
+
+[Start](request.ts) with a postcode and two ownership answers. Balanced, 10 kW of panels and 32 kWh usable apply where installed. The 2 kWh reserve is inside usable capacity. Import, export and shared inverter examples are 6, 10 and 10 kW. These are editable examples. They confer no permission. Missing site yield holds solar-dependent amounts until supplied. An edit in kWh/kW/day replaces all twelve daily means.
+
+The [repeating day](day.ts) assigns 60% of summer production and 80% in April–September to 11–15. Shoulder hours take 10% each. Clip at the inverter before meeting 1 kW of summer demand or winter heating (4.7 kW initially). Store enough for up to 8 kWh from 16–20 and 4 kWh from midnight, subject to inverter, capacity and 95% efficiency each way. Count otherwise curtailed AC input first. Report inverter clipping separately. [Sales](sales.ts) from 18–21 share inverter power with the first two hours of evening use. Balanced offers half the available output. Maximising offers all. Set and forget or a stored sale veto offers none. A zero export connection also stops direct exports. A [crossover](crossover.ts) varies that share across the same days, repricing each monthly volume tier and the start of displaced direct sales.
+
+[Buying](purchases.ts) gives the house priority for the whole window. An unknown allowance holds dependent imports. Use a known excess rate only beyond the tier. Allow two hours after the overnight load for a paid refill when both losses still leave a strict gain against peak purchases. Set and forget suppresses paid refills. Declining free charging alone leaves paid refills available. Declining grid charging stops both. Hold an infeasible import balance. A repeating day is not chronological dispatch. [Seasonal means](recurring.ts) use actual month lengths in a 365-day illustration with fixed prices. Status and reasons travel with held totals.
+
+[Timers](timer.ts) isolate the same heating load in January and June. Use the reviewed contract clock and site zone. The later timer changes only charging room. A standing minimum never erases a verified larger allowance. A disputed price supports physical room alone.
+
+[Strategy examples](strategy.ts) use residual imports of 2, 8 and 4 kWh over 09–15, 15–21 and 21–09. Keep three midday hours for the house and three for shifting appliances or a 2 kW refill. The 6 kWh refill needs 5.70 kWh above reserve and replaces 5.415 kWh in the evening. A smaller load can still move directly. Spare solar assumes six additional kWh otherwise curtailed. These mutually exclusive alternatives are hypothetical. They do not predict available production, authorise a timer or establish a yearly bill.

@@ -44,7 +44,7 @@ const imports = z
     unit: z.literal('KWH'),
     midday: price,
     peak: price,
-    night: price,
+    night: positive,
     shoulder: price,
     window: z
       .strictObject({
@@ -78,6 +78,7 @@ const recurring = z
         first: price,
         tail: price,
       })
+      .refine((t) => priceUnits(t.first)! >= priceUnits(t.tail)!)
       .nullable(),
     reward: z.strictObject({ noEveningImportsAUD: positive, examplePercent: percent }).nullable(),
     payment: z

@@ -93,3 +93,19 @@ export function mixed(rows: Revision[] = [recurring(), timer(), strategy()]): Pr
     notices: [],
   }
 }
+
+import { assumptions, request, type HomeRequest } from '../../src/national/request.ts'
+export const at = '2026-12-29T04:00:00Z'
+export function settings(
+  home: Partial<HomeRequest['home']> = {},
+  changes: Omit<HomeRequest, 'home' | 'at'> = {},
+) {
+  return assumptions(
+    request.parse({
+      at,
+      home: { postcode: '2113', solar: true, battery: true, ...home },
+      ...changes,
+    }),
+    mixed().sites[0],
+  )
+}
