@@ -77,7 +77,7 @@ Use comfortable space between decisions and tighter alignment within each one. P
 
 ## Component showcase
 
-Use Storybook to show reusable components and their states. Start with the [household entry controls](#household-entry-controls), [comparison controls](#comparison-controls), [search and sorting](#search-and-sorting), [current plan](#current-plan), [costs and plan status](#costs-and-plan-status), [routine guidance](#routine-guidance) or [price legend and time axis](#price-legend-and-time-axis). The existing comparison stories show how components work together with synthetic data. Keep page design in the site and compare its behaviour with the [original prototype](README.md#historical-prototype).
+Use Storybook to show reusable components and their states. Start with the [household entry controls](#household-entry-controls), [comparison controls](#comparison-controls), [search and sorting](#search-and-sorting), [current plan](#current-plan), [household rates](#household-rates), [costs and plan status](#costs-and-plan-status), [routine guidance](#routine-guidance) or [price legend and time axis](#price-legend-and-time-axis). The existing comparison stories show how components work together with synthetic data. Keep page design in the site and compare its behaviour with the [original prototype](README.md#historical-prototype).
 
 After [setup](../README.md#setup-and-checks), run `mise exec -- npm run storybook`. Open [Storybook](http://127.0.0.1:6006/) or the full-width examples below. It builds once and serves only generated files on loopback. Stop with Ctrl+C and rerun after edits. The [national preview](../site/README.md) remains at port 4173.
 
@@ -136,7 +136,21 @@ Use the [prototype lookup flow](README.md#current-plan-lookup). A bill is option
 
 Try Wattle and `00124@EME` in the [synthetic catalogue](../showcase/lookup.ts). Both versions are Sun Saver. The July version costs $1.25/day for supply and is closed to new customers. Its December counterpart charges $1.10/day. The free-hours filter hides July from the comparison. Choose July and reopen the dialog to check which version is marked current.
 
-The [story](../showcase/CurrentPlanExample.svelte) keeps only the choice in memory. **Enter or edit rates** signals a request and passes no prices. The separate rate editor and live recalculation belong to later work.
+The [story](../showcase/CurrentPlanExample.svelte) keeps the choice in memory. **Enter or edit rates** opens the [household editor](#household-rates) in the same dialog. The national site still owns live recalculation.
+
+### Household rates
+
+If the plan is missing, let the household use a simple bill as its reference. Keep the [prototype](household.html) name field, two-column layout and way back to plan search. Stack the fields below 20 rem of available width. Use the [national calculation’s](../src/national/README.md#local-edits-and-household-prices) GST-inclusive dollars and 4–8 pm evening period. The historical prototype used cents, a 4–11 pm period and a second export rate.
+
+| Component | Try in Storybook | Behaviour |
+| --- | --- | --- |
+| [RateField](../site/ui/RateField.svelte) | [Daily supply](http://127.0.0.1:6006/?path=/story/components-rate-field--daily-supply), [ordinary](http://127.0.0.1:6006/?path=/story/components-rate-field--ordinary), [evening](http://127.0.0.1:6006/?path=/story/components-rate-field--evening), [solar credit](http://127.0.0.1:6006/?path=/story/components-rate-field--solar-credit) or [invalid purchase](http://127.0.0.1:6006/?path=/story/components-rate-field--invalid-purchase) | Show $/day or $/kWh with each label. Keep the exact decimal text. An ordinary rate is required. A blank evening rate inherits it. Both purchase rates must be positive. |
+| [HouseholdRateEditor](../site/ui/HouseholdRateEditor.svelte) | [From a bill](http://127.0.0.1:6006/?path=/story/components-household-rates--from-bill), [without solar](http://127.0.0.1:6006/?path=/story/components-household-rates--without-solar), [compatible plan](http://127.0.0.1:6006/?path=/story/components-household-rates--compatible-plan), [free hours](http://127.0.0.1:6006/?path=/story/components-household-rates--free-hours), [invalid](http://127.0.0.1:6006/?path=/story/components-household-rates--invalid) or [edit](http://127.0.0.1:6006/?path=/story/components-household-rates--edit) | Focus the name on entry and the first error on submission. **Back to plan search** discards the rate draft and restores the lookup. Cancel and Escape keep the saved choice. A separate clear action removes it. |
+| [HouseholdRateSummary](../site/ui/HouseholdRateSummary.svelte) | [Unknown credit](http://127.0.0.1:6006/?path=/story/components-household-rates--unknown-credit), [confirmed zero](http://127.0.0.1:6006/?path=/story/components-household-rates--zero-credit) or [other supply](http://127.0.0.1:6006/?path=/story/components-household-rates--other-supply) | Identify household rates and show the prices that apply. A missing solar credit leaves exporting days unpriced. Hide export fields without solar. Keep any credit already entered for that home. |
+
+Try $1.25/day and $0.30/kWh. Leave both optional prices blank and choose **Use household rates**. Reopen the editor and enter `0` for a confirmed zero feed-in credit. The summary now shows $0/kWh. The story demonstrates the inputs and saved reference only.
+
+[Prefill and validation](../site/ui/household.ts) use the [worker’s manual rate schema](../src/national/request.ts). Searches and retailer changes start a fresh estimate. Only copy compatible ordinary and evening rates from the exact selection. Leave unsupported precision and separately dated credits blank. Keep complex schedules intact by choosing the catalogue version directly. A household reference belongs to its postcode and distributor and stays out of the catalogue.
 
 ### Costs and plan status
 

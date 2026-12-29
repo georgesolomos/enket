@@ -35,6 +35,8 @@ export default {
           'Retailer check',
           'Current plan',
           'Plan identity',
+          'Household rates',
+          'Rate field',
         ],
         'Examples',
       ],

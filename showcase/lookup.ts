@@ -59,6 +59,7 @@ export async function lookupExample() {
   const { result } = catalogue.compare({ at, home, freeHoursOnly: true })
   if (!result) throw Error('Missing synthetic versions')
   return {
+    area,
     versions: result.comparison.versions,
     zone,
     recent: recent.key,

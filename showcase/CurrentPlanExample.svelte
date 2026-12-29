@@ -1,22 +1,23 @@
 <script lang="ts">
   import CurrentPlan from '../site/ui/CurrentPlan.svelte'
-  import { lookup } from './generated/cases.ts'
+  import type { Reference } from '../site/ui/household.ts'
+  import { simpleVersions, lookup } from './generated/cases.ts'
 
-  let { initial = null, empty = false }: { initial?: string | null; empty?: boolean } = $props()
+  let {
+    initial = null,
+    empty = false,
+    simple = false,
+  }: { initial?: Reference; empty?: boolean; simple?: boolean } = $props()
   let current = $derived(initial)
-  let requested = $state(false)
+  const solarSupply = { postcode: '5000', distributor: 'Local', solar: true }
+  const batterySupply = { ...lookup.area, solar: false }
+  let versions = $derived(simple ? simpleVersions : lookup.versions)
 </script>
 
 <CurrentPlan
-  versions={empty ? {} : lookup.versions}
+  versions={empty ? {} : versions}
   zone={lookup.zone}
+  supply={simple ? solarSupply : batterySupply}
   {current}
-  onchange={(key) => {
-    current = key
-    requested = false
-  }}
-  onmanual={() => (requested = true)}
+  onchange={(choice) => (current = choice)}
 />
-{#if requested}
-  <p role="status">Rate entry requested. This example keeps your current plan unchanged.</p>
-{/if}

@@ -1,6 +1,9 @@
 <script lang="ts">
   import { tick } from 'svelte'
   import type { Model } from '../html.ts'
+  import HouseholdRateEditor from './HouseholdRateEditor.svelte'
+  import HouseholdRateSummary from './HouseholdRateSummary.svelte'
+  import { rateDraft, sameSupply, type Draft, type Reference, type Supply } from './household.ts'
   import { versionDates } from './lookup.ts'
   import ActionButton from './ActionButton.svelte'
   import PlanIdentity from './PlanIdentity.svelte'
@@ -13,49 +16,65 @@
     zone,
     current = null,
     onchange,
-    onmanual,
+    supply,
   }: {
     versions: Model['versions']
     zone: string | null
-    current?: string | null
-    onchange: (key: string | null) => void
-    onmanual: () => void
+    current?: Reference
+    onchange: (choice: Reference) => void
+    supply: Supply
   } = $props()
 
   let rows = $derived(Object.values(versions))
   let dates = $derived(versionDates(rows, zone))
-  let selected = $derived(current ? versions[current] : undefined)
+  let selected = $derived(typeof current === 'string' ? versions[current] : undefined)
+  let household = $derived(
+    current && typeof current === 'object' && sameSupply(current, supply) ? current : undefined,
+  )
+  let lookup = $state<PlanLookup>()
+  let draft = $state<Draft | null>(null)
   let dialog: HTMLDialogElement
   let searching = $state(false)
 
   async function open(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
     // Give the native dialog a return target even when a tap doesn't focus the button.
     event.currentTarget.focus()
+    draft = household ? rateDraft(supply, household) : null
     searching = true
     await tick()
     dialog.showModal()
+    focusPanel()
+  }
+
+  function focusPanel() {
     // A scrollable result area can otherwise take initial focus.
-    dialog.querySelector('select')?.focus()
+    const selector = draft ? 'input[name="name"]' : 'select, button.manual'
+    dialog.querySelector<HTMLElement>(selector)?.focus()
     dialog.scrollTop = 0
+  }
+
+  async function switchPanel() {
+    const source = lookup?.canReuseCurrent() ? (household ?? selected) : undefined
+    draft = draft ? null : rateDraft(supply, source)
+    await tick()
+    focusPanel()
   }
   // A queued close event can arrive after the household has already reopened the dialog.
   function close() {
     dialog.close()
     searching = false
   }
-  function choose(key: string | null) {
+  function choose(choice: Reference) {
     close()
-    onchange(key)
-  }
-  function manual() {
-    close()
-    onmanual()
+    onchange(choice)
   }
 </script>
 
 <div class="reference">
   <div role="status">
-    {#if selected}
+    {#if household}
+      <HouseholdRateSummary rates={household} solar={supply.solar} />
+    {:else if selected}
       <PlanStatus
         saved={{ ...selected.saved, pin: true }}
         visible={selected.visible}
@@ -64,7 +83,11 @@
       />
       <PlanIdentity row={selected} date={dates.get(selected.facts.key)!} />
     {:else if current}
-      <p>Current plan unavailable here. We can’t estimate savings against this version.</p>
+      {#if typeof current === 'string'}
+        <p>Current plan unavailable here. We can’t estimate savings against this version.</p>
+      {:else}
+        <p>These household rates are for another home. Savings are unavailable here.</p>
+      {/if}
     {/if}
   </div>
   <ActionButton
@@ -74,21 +97,37 @@
   />
 </div>
 
-<dialog bind:this={dialog} aria-labelledby={id} oncancel={() => (searching = false)}>
+<dialog
+  bind:this={dialog}
+  aria-labelledby={id + (draft ? '-edit' : '-search')}
+  oncancel={() => (searching = false)}
+>
   {#if searching}
-    <div class="search">
-      <h2 {id}>My current plan</h2>
+    <div class="search" hidden={!!draft}>
+      <h2 id={id + '-search'}>My current plan</h2>
       <p>Choose your plan to use its known rates and time windows.</p>
-      <PlanLookup versions={rows} {selected} {dates} onchoose={choose} />
+      <PlanLookup bind:this={lookup} versions={rows} {selected} {dates} onchoose={choose} />
+    </div>
+    {#if draft}
+      <div class="editor">
+        <h2 id={id + '-edit'}>My household rates</h2>
+        <button type="button" class="link" onclick={switchPanel}>Back to plan search</button>
+        <HouseholdRateEditor {id} initial={draft} {supply} onapply={choose} />
+      </div>
+    {/if}
+    <div class="actions">
+      {#if !draft}
+        <button type="button" class="link manual" onclick={switchPanel}>Enter or edit rates</button>
+      {/if}
+      {#if current}
+        <button class="link" type="button" onclick={() => choose(null)}>Clear current plan</button>
+      {/if}
+      <ActionButton label="Cancel" variant="secondary" onclick={close} />
+      {#if draft}
+        <ActionButton label="Use household rates" type="submit" form={id} />
+      {/if}
     </div>
   {/if}
-  <div class="actions">
-    <button type="button" class="link manual" onclick={manual}>Enter or edit rates</button>
-    {#if current}
-      <button class="link" type="button" onclick={() => choose(null)}>Clear current plan</button>
-    {/if}
-    <ActionButton label="Cancel" variant="secondary" onclick={close} />
-  </div>
 </dialog>
 
 <style>
@@ -126,7 +165,8 @@
       display: flex;
       flex-direction: column;
     }
-    .search {
+    .search,
+    .editor {
       overflow: auto;
       margin: -0.5rem;
       padding: 0.5rem;
@@ -134,6 +174,12 @@
     }
     .actions {
       flex: none;
+    }
+  }
+  @container (width < 16rem) {
+    .editor {
+      flex: none;
+      overflow: visible;
     }
   }
   dialog::backdrop {
@@ -161,7 +207,8 @@
     margin-top: 0.5rem;
     padding-top: 0.875rem;
   }
-  .manual {
+  .manual,
+  .editor + .actions .link {
     margin-right: auto;
   }
   .link {

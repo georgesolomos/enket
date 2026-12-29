@@ -162,7 +162,12 @@ for (const [state, message] of [
       await expect(dialog.getByRole('button', { name: /^Use/ })).toHaveCount(0)
       await accessible(page)
       await dialog.getByRole('button', { name: manual }).click()
-      await expect(page.getByText(/Rate entry requested/)).toBeVisible()
+      await expect(dialog.getByRole('textbox', { name: 'Daily supply ($/day)' })).toHaveValue('')
+      await dialog.getByText('Back to plan search').click()
+      if (state === 'no-local-plans')
+        await expect(dialog.getByRole('button', { name: manual })).toBeFocused()
+      else await expect(dialog.getByRole('combobox')).toBeFocused()
+      await dialog.getByText('Cancel').click()
       await expect(page.getByRole('button', { name: add })).toBeFocused()
       offline()
     },

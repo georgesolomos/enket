@@ -25,6 +25,10 @@
   let input = $state<HTMLInputElement>()
   let found = $derived(matches(versions, retailer ?? '', method, draft[method]))
 
+  // A failed search in either mode must never seed rates from the old pin.
+  export function canReuseCurrent() {
+    return retailer === (selected?.facts.endpoint ?? '') && !draft.name.trim() && !draft.id.trim()
+  }
   function reset() {
     draft = { name: '', id: '' }
     method = 'name'
