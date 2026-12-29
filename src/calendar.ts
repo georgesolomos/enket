@@ -15,6 +15,8 @@ export function decisionDate(at: number, siteZone: string) {
 /**
  * Convert the contract timer to site time. Return null unless the full
  * contract day lies within this revision, including on daylight saving dates.
+ * Each local HH:mm belongs to the supplied date unless its own ISO date
+ * is returned. A midnight end therefore retains the following day.
  */
 export function localWindow(
   revision: { effectiveFrom: string; effectiveTo: string | null },
@@ -32,5 +34,12 @@ export function localWindow(
     (revision.effectiveTo && Date.parse(timing.nextDayStart) > Date.parse(revision.effectiveTo))
   )
     return null
-  return { from: timing.localStart.slice(11), until: timing.localEnd.slice(11) }
+  const fromDate = timing.localStart.slice(0, 10)
+  const untilDate = timing.localEnd.slice(0, 10)
+  return {
+    from: timing.localStart.slice(11),
+    until: timing.localEnd.slice(11),
+    ...(fromDate !== date && { fromDate }),
+    ...(untilDate !== date && { untilDate }),
+  }
 }
