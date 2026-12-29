@@ -29,13 +29,25 @@ function solar(s: Settings, month: number, yieldPerKW: number, heatingKW?: numbe
   const inverter = energy(s.inverterKW)
   const limit = energy(s.exportLimitKW)
   const pv = min(inverter, (production * (winter ? 20n : 15n)) / 100n)
-  const side = min(inverter, production / 10n)
-  const sideHours = winter ? 2n : 4n
+  // No modelled load on either shoulder. Winter generation ends at 15:00.
+  const morning = min(inverter, production / 10n)
+  const afternoon = winter ? 0n : morning
   const extra = positive(pv - load)
-  const surplus = extra * 4n + side * sideHours
-  const exportable = min(limit, extra) * 4n + min(limit, side) * sideHours
-  const clipped = production - 4n * pv - sideHours * side
-  return { pv, side, load, surplus, exportable, clipped, production, imports: positive(load - pv) }
+  const shoulders = 2n * (morning + afternoon)
+  const surplus = extra * 4n + shoulders
+  const exportable = min(limit, extra) * 4n + 2n * (min(limit, morning) + min(limit, afternoon))
+  const clipped = production - 4n * pv - shoulders
+  return {
+    pv,
+    morning,
+    afternoon,
+    load,
+    surplus,
+    exportable,
+    clipped,
+    production,
+    imports: positive(load - pv),
+  }
 }
 
 /** One local repeating day (January = 0). Reserve home use first, charging
