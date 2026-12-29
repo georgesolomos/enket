@@ -1,6 +1,6 @@
 # Enket checkpoint · 29 December 2026
 
-**[P11h rehearsed locally](audit/p11h.md#acceptance-review). Next is [P12a](ROADMAP.md#p12a-visual-comparison-and-approximate-costs).** After an interrupted refresh a household can still edit the last compatible comparison and see its age. In the invented reset the shifted day on Timed rises from $4.00 to $6.40 while Flat stays $5.20. The prior pin is marked replaced. A withdrawn star cannot return on a partial retry.
+**[P11h rehearsed locally](audit/p11h.md#acceptance-review). [Pre-P12 remediation](audit/pre-p12-remediation.md) proposed.** The planning review found that a plan requiring battery use can win when the entire battery is reserved. Sorting tied costs can change the pick and chart pair. The [other findings](audit/pre-p12-remediation.md#what-i-checked) include timer errors and editions that fail to reopen. No fixes implemented yet.
 
 ## Current implementation
 
@@ -10,17 +10,19 @@
 
 ### Verification
 
+At `15fb21b`, 96 focused Node 26.15.1 tests passed alongside separate [synthetic probes](audit/pre-p12-remediation.md#what-i-checked) that exposed missing cases. This was a documentation review. The supplied `audit/20261229-neon-codebase-review.md` remains untracked. The plan includes the findings needed to start without it.
+
 At `3872f2a` plus the final audit changes, Node 26.15.1 check and coverage passed 1,574 tests, 98.96% lines and 96.49% branches. Readability clean. Eight seeded zones, Chromium, clean production-only builds and [private replays](TESTING.md#national-updates) passed. See [acceptance](audit/p11h.md#acceptance-review) for timing, test boundaries, source limits and skipped checks. No annual accuracy claim.
 
 ## Next steps
 
-**Complete P12a only.** When should a household buy, charge or sell, and how much confidence can it place in a small yearly difference?
+**Recommended next assignment · [Pre-P12 milestones 1–4](audit/pre-p12-remediation.md#before-p12a).** Can a household rely on its shortlist and charging time after an edit or interrupted update?
 
-1. Read the [exit criteria](ROADMAP.md#p12a-visual-comparison-and-approximate-costs) and [two separate $50 decisions](DECISIONS.md#approximate-yearly-costs). Baseline [national results](src/national/compare.ts), [recurring costs](src/national/recurring.ts), the four visits and independent [sample](audit/p11f.md#frozen-design). Identify gaps by group. Preserve exact access and evidence holds.
-2. Return local time bands, seasonal changes, limits, excess, conditions and evidence gaps from the worker. Show how editing demand and solar assumptions reverses a choice. Keep useful actions visible when a yearly amount is held.
-3. Compare simplified yearly costs with independently calculated detailed costs on matched dates, rates, flows, initial and final charge and eligibility. Report errors by group, investigate every choice reversal or error outside ±$50 and withhold unsupported estimates. Separately check configurable financial closeness on unrounded absolute differences strictly below $50 by default. Test both signs, equality, ties, held amounts, ordering, seasonal trade-offs and crossovers.
-4. Recheck Node and Chromium, [required checks](TESTING.md#running-the-checks) and private evidence using `audit/raw/discovery/`, `.enket/p8a3/`, `.enket/p10-workload/`, `.enket/p11c/`, `.enket/p11f/` and `.enket/p11g/`. Record limits and hand over at P12a acceptance.
+1. Start with [failed refresh parity](test/static-refresh.mjs). Prove rejection, recovery, cancellation and privacy in Node and Chromium.
+2. Reproduce the [selection failures](src/national/compare.ts), then fix reserve handling, cost ordering, tie intervals and per-routine holds. Check all four first visits.
+3. Verify [timers](src/national/timer.ts) against minute arithmetic. Keep seasonal listings separate from reviewed entitlements. Resolve compulsory VPP wording and make [edition staging](src/ingest/edition.ts) agree with reopening.
+4. Run the [planned checks](audit/pre-p12-remediation.md#verification-and-handover) including [national replays](TESTING.md#national-comparison-and-validation) using `audit/raw/discovery/`, `.enket/p8a3/`, `.enket/p10-workload/`, `.enket/p11c/`, `.enket/p11f/` and `.enket/p11g/`. Preserve the [independent sample](audit/p11f.md#frozen-design). Identify which [later fixes](audit/pre-p12-remediation.md#before-relying-on-the-affected-path) are needed for the [two $50 checks](DECISIONS.md#approximate-yearly-costs).
 
-Stop before P12b. No frontend, prototype changes, retailer settlement expansion, real approvals, deployment, scheduling or push.
+Stop before [P12a](ROADMAP.md#p12a-visual-comparison-and-approximate-costs). No prototype changes, broad historical refactor, settlement expansion, real approvals, deployment, scheduling or push.
 
-> Complete Enket P12a. Read AGENTS.md, PROGRESS.md and ROADMAP.md. Verify household actions, approximate annual costs and close comparisons against independent evidence. Verify and commit each milestone locally, update the handover and stop before P12b.
+> Complete milestones 1–4 of audit/pre-p12-remediation.md. Read AGENTS.md, PROGRESS.md and ROADMAP.md. Verify and commit each milestone locally, update the handover with remaining dependencies and stop before P12a.
