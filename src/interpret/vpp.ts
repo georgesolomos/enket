@@ -7,30 +7,29 @@ function wording({ statement }: { statement: string }) {
     .replace(/\s+/g, ' ')
     .replace(/\bvirtual power plant\b(?: \(vpp\))?/g, 'vpp')
     .replace(/\badd on\b/g, 'add-on')
+    .replace(/\b(?:do not|don't) (?:have|need) to\b/g, 'not required to')
     .replace(
-      /\b(?:not required to|do not have to|don't have to) (?:join|enrol in|participate in) (?:the |our |a )?vpp\b/g,
-      'optional vpp',
+      /\bnot required to (?:join|enrol in|participate in) (?:the |our |a |this )?vpp(?: add-on)?\b/g,
+      'vpp is optional',
     )
     .replace(/\bnot (?:required|mandatory|compulsory)\b/g, 'optional')
     .replace(
-      /\b(?:non[- ]?optional|not optional|not voluntary|compulsory|mandatory)\b/g,
+      /\b(?:non[- ]?optional|(?:not|no longer) (?:optional|voluntary)|compulsory|mandatory)\b/g,
       'required',
     )
 }
 
 function compulsory(text: string) {
-  const obligation =
-    /\b(?:must|have to|need to|required to) (?:also )?(?:join|enrol in|participate in|sign up for|be enrolled in|be a member of) (?:(?:a|the|our|optional) )*(?:vpp|it)\b/
+  const duties = text.replace(/\b(?:required to|have to|need to)\b/g, 'must')
+  const explicit =
+    /\bmust (?:also )?(?:join|enrol in|participate in|sign up for|be enrolled in|be a member of) (?:a |the |our |this )?(?:optional )?(?:vpp|it)\b/
+  // A follow-up can omit the VPP. Stop if it names another program.
+  const implied = /\bmust (?:participate|enrol|join)(?=$|[.,;!]| (?:to|for)\b)/
   const before =
-    /\brequired (?:participation in |membership of |enrolment in )?(?:the |our |a )?vpp\b/
+    /\brequired (?:participation in |membership (?:of|in) |enrolment in )?(?:the |our |a )?vpp\b/
   const after =
-    /\b(?:vpp(?: add-on)?|participation|enrolment|membership|joining|it) (?:is |remains |will be )?(?:now |also )?required\b/
-  return (
-    obligation.test(text) ||
-    before.test(text) ||
-    after.test(text) ||
-    /\b(?:but|and) (?:is )?required\b/.test(text)
-  )
+    /\b(?:vpp(?: add-on)?|participation|enrolment|membership|joining|it(?! is required to )|but|and) (?:is |remains |will be )?(?:now |also |a )?required\b/
+  return explicit.test(duties) || implied.test(duties) || before.test(text) || after.test(text)
 }
 
 // Account for each reference. Availability of an add-on can establish a
