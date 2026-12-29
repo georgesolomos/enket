@@ -197,12 +197,12 @@ async function checkRoute(visit, [code, network, count, choice]) {
 export async function checkNational(
   browser,
   source,
-  { joined = false, profiles = [desktop, phone] } = {},
+  { joined = false, profiles = [desktop, phone], open = staticPage } = {},
 ) {
   const { responses, snapshot, files } = await nationalObjects(joined)
   const selected = joined ? [...routes, ['5000', 'SA Power Networks', 90]] : routes
   for (const options of profiles) {
-    const { page, calls } = await staticPage(browser, source, responses, options)
+    const { page, calls, setOffline } = await open(browser, source, responses, options)
     const visit = await staticVisits(page, responses)
     const load = async (code, choice, network) => {
       const response = await visit(request(code), true, choice)
@@ -221,10 +221,10 @@ export async function checkNational(
     for (const route of selected) {
       const [code, network, , choice] = route
       await load(code, choice, network)
-      await page.context().setOffline(true)
+      await setOffline(true)
       await checkRoute(visit, route)
       assert.deepEqual(calls, [])
-      await page.context().setOffline(false)
+      await setOffline(false)
     }
     await page.close()
   }

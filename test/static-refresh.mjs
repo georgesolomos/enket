@@ -51,7 +51,7 @@ export async function staticPage(browser, source, responses, options) {
     return route.fulfill({ contentType: 'application/json', body: responses.get(path) })
   })
   await page.goto(origin + '/')
-  return { page, calls }
+  return { page, calls, setOffline: (offline) => page.context().setOffline(offline) }
 }
 
 export async function staticVisits(page, responses) {

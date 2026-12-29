@@ -1,6 +1,8 @@
 # Enket checkpoint · 29 December 2026
 
-**P11e in progress from `37fcb08`. Physical phone measurement remains open.** [Acceptance review](audit/p11e.md#acceptance-review) covers 17 routes across 16 privately staged files. At 6725 a saved network name cannot confirm Broome town supply. A coverage gap still shows the review date. The [monthly fallback](audit/p11e.md#monthly-fallback) keeps the last verified Perth result with its original age and holds the day at review expiry. The [local benchmark](audit/p11e.md#local-performance) used one M1 Pro for desktop and phone emulation. No attached phone or mobile debugging connection found.
+**P11e complete locally from `37fcb08`. P12a has not started.** The [acceptance review](audit/p11e.md#acceptance-review) covers 17 routes across 16 privately staged files. All four homes matched Node on both screens of a [physical Galaxy Z Fold8](audit/p11e.md#physical-phone). Changing solar size with 32 kWh usable took about 33 ms for an Adelaide comparison offline. The 181–197 ms cold medians include USB delivery. Real hosting and time for a person to choose remain unmeasured.
+
+At 6725 require confirmation of the exact Broome town condition. Coverage gaps include the review date. The [monthly fallback](audit/p11e.md#monthly-fallback) preserves the last verified Perth example with its age until review expiry. Check changes at least weekly during active use and before known deadlines. No automatic approvals.
 
 [Manual publication](audit/p11d.md#manual-release-procedure) requires a reviewed snapshot, private rights evidence and a separate signed human decision for each activation or rollback. [All four candidates remain held](audit/p11d.md#source-and-rights-review). No real operator key, approval or local activation. No public deployment or jobs.
 
@@ -8,7 +10,12 @@
 
 ## Next steps
 
-**Finish [P11e · Performance and national acceptance](ROADMAP.md#p11e-performance-and-national-acceptance).** On a dedicated physical phone, can an owner change battery settings promptly on the largest reviewed network? Keep the joined files private. Rebuild with `mise exec -- node audit/sapn/study.mjs --dated --national --stage`. Validate the printed digest privately. Use [checkDevice](TESTING.md#physical-phone-replay) with a trusted local Chromium handset, a clean, empty context and the intercepted origin. Measure cold load, validation, heap, echo and repeated comparisons alongside the [existing baselines](audit/p11e.md#comparison-with-earlier-work). Record hardware and limitations. Verify household parity, run [applicable checks](TESTING.md#running-the-checks), review every criterion and commit locally. No external publication, real approvals, jobs, push, settlement expansion or P12.
+**Complete [P12a · Visual comparison and approximate costs](ROADMAP.md#p12a-visual-comparison-and-approximate-costs) in a fresh session.** Can a household see when to buy, charge or sell, and tell when a seasonal advantage matters more than a small annual difference?
+
+1. Start with the [visual comparison](ARCHITECTURE.md#visual-comparison), [two $50 decisions](DECISIONS.md#approximate-yearly-costs), [four journeys](test/plan-comparison.md#four-household-acceptance-cases) and [verified worker](src/home/README.md#static-updates-in-a-worker). Recheck the baseline, including the [uncorrected SA outcomes](audit/p11e.md#adelaide-journeys). Preserve partial results and explicit permissions.
+2. Deliver the local-time timeline and editable demand and solar assumptions. Show caps, excess, control, eligibility, missing facts and what reverses a choice. Keep useful actions visible with held prices.
+3. Test the modelling error target independently against matched detailed examples. Investigate annual errors outside ±$50 and changed choices. Verify the separate configurable close comparison on both sides of $50, exact equality, ties, holds, ordering, crossovers and seasonal trade-offs before rounding.
+4. Review all P12a criteria and run [applicable checks and replays](TESTING.md#running-the-checks). Commit each milestone locally. Stop before P12b production frontend work. No prototype dependencies in production, settlement expansion, external publication, approvals, scheduling or push.
 
 ## Private review
 
@@ -52,6 +59,6 @@ All [38 matching noon schedules](audit/sapn/study.md#market-noon-offers) have ho
 
 ## Verification
 
-Through `8bcbc74`, Node 26.15.1 check, coverage (1,405 tests, 98.91% lines, 97.02% branches), readability and 1,047 tests per zone in eight host zones passed. Both national Chromium runs, worker parity, prototype journeys and correction passed. The device adapter in this handover passed the same joined journeys and three benchmarks in a dedicated desktop context and rejected an in-use one. The default benchmark and both Chromium suites passed again. Private replays through `5000793` matched including both report diffs and the 119 historical results. Dated builds reproduced the manifest and three digests. The local site pointer remains null. No real phone, operator timing or hosting evidence.
+[Acceptance evidence](audit/p11e.md#acceptance-review) · On the USB replay change over `1315268`, Node 26.15.1 check, coverage (1,405 tests, 98.91% lines and 97.02% branches), readability, worker parity, private and portable national checks, benchmarks, prototype journeys, correction and private replays passed. Both historical diffs and 119 historical results matched. The last eight-zone run at `8bcbc74` passed 1,047 cases per zone. No production rule changed since. The real pointer remained null. No live release, operator timing or hosting evidence.
 
-> Finish Enket P11e. Read AGENTS.md and PROGRESS.md. Complete the physical phone measurements and national acceptance review, verify and commit each milestone locally. Follow the exclusions in Next steps and stop before P12.
+> Complete Enket P12a. Read AGENTS.md and PROGRESS.md. Start with the four household journeys and the two independent $50 decisions. Complete visual comparison and approximate costs, verify and commit each milestone locally. Follow the exclusions in Next steps and stop before P12b.

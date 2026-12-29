@@ -41,6 +41,10 @@ async function heapReader(page) {
       cdp.send('Target.sendMessageToTarget', { sessionId, message }).catch(reject)
     })
   }
+  return heapSamples(page, cdp, send)
+}
+
+export function heapSamples(page, cdp, send) {
   const retained = async () => {
     await send('HeapProfiler.collectGarbage')
     await cdp.send('HeapProfiler.collectGarbage')
@@ -135,7 +139,7 @@ async function overhead({ query, objects }) {
   return { echo, request, validate }
 }
 
-async function measure(browser, source, release, options, code, network) {
+async function measure(browser, source, release, options, code, network, open) {
   const { responses, files, snapshot } = release
   const query = { at: '2026-12-29T04:00:00Z', home: { postcode: code, solar: true, battery: true } }
   const file = files.find((f) => f.distributor === network)
@@ -143,21 +147,26 @@ async function measure(browser, source, release, options, code, network) {
   const objects = Object.fromEntries(paths.map((p) => [p, responses.get(p)]))
   const runs = []
   for (let i = 0; i < 5; i++) {
-    const { page, calls } = await staticPage(browser, source, responses, options)
+    const {
+      page,
+      calls,
+      setOffline,
+      readHeap = heapReader,
+    } = await open(browser, source, responses, options)
     const first = await page.evaluate(start, query)
     assert.equal(first.distributor, network)
     assert.deepEqual(calls.splice(0), paths)
     runs.push(first)
     if (i === 4) {
-      await page.context().setOffline(true)
-      const heap = await heapReader(page)
+      await setOffline(true)
+      const heap = await readHeap(page)
       const initial = await heap.retained()
       const { compute, elapsed } = await page.evaluate(edits, query)
       const after = await heap.retained()
       const sampled = await heap.highWater(query)
       const { echo, request, validate } = await page.evaluate(overhead, { query, objects })
       assert.deepEqual(calls, [])
-      await page.context().setOffline(false)
+      await setOffline(false)
       const median = (key) => rank(runs.map((r) => r[key]))
       console.log(
         network,
@@ -182,7 +191,7 @@ async function measure(browser, source, release, options, code, network) {
   }
 }
 
-async function benchmark(browser, profiles) {
+export async function benchmark(browser, profiles, open = staticPage) {
   const release = await nationalObjects(true)
   const { text } = await browserBundle('test/static-timing-worker.mjs')
   console.log('Worker', ...bytes(text))
@@ -197,7 +206,7 @@ async function benchmark(browser, profiles) {
       ['6000', 'Western Power'],
       ['5000', 'SA Power Networks'],
     ])
-      await measure(browser, text, release, options, code, network)
+      await measure(browser, text, release, options, code, network, open)
   }
 }
 

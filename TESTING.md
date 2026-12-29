@@ -127,7 +127,20 @@ For [browser measurements](audit/p11e.md#local-performance) use `mise exec -- no
 
 ### Physical phone replay
 
-Use a trusted local test handset and a clean disposable Chromium profile with a dedicated Playwright context. Keep private files off remote device farms and public servers. After staging the join, supply the connected context without viewport overrides. The caller owns the context and its cleanup.
+For regular Chrome on an authorised Android handset use the [USB replay](test/static-android.mjs). Stage and validate the joined edition first. Keep the phone awake with Chrome in front. Use a data cable and [authorise USB debugging](https://developer.chrome.com/docs/devtools/remote-debugging/) for this Mac. Run this from the repository root in a subshell with Android platform tools on PATH.
+
+```sh
+(
+  set -eu
+  port=$(adb -d forward tcp:0 localabstract:chrome_devtools_remote)
+  trap 'adb -d forward --remove "tcp:$port"' EXIT
+  mise exec -- node test/static-android.mjs "$port"
+)
+```
+
+Use only the new local forward to the trusted device. The command opens a test tab, attaches to that tab and its workers and closes the tab on exit. It serves the synthetic origin from memory with no-store responses. Chrome may retain the test URL in history. For offline edits the tab rejects requests and the runner checks that none were attempted. No browser restart, tab inventory or profile-wide offline switch. Do not navigate the test tab. Repeat separately after changing screens. Remove the forward on interruption and switch off USB debugging when finished. Keep output private.
+
+For a separate Playwright run use a trusted local test handset and a clean disposable Chromium profile with a dedicated Playwright context. Keep private files off remote device farms and public servers. After staging the join, supply the connected context without viewport overrides. The caller owns the context and its cleanup.
 
 ```js
 import { checkDevice } from './test/static-benchmark.mjs'
