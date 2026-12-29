@@ -6,9 +6,18 @@ Enket helps Australian battery owners decide which electricity plans make their 
 
 1. Read this file and [PROGRESS.md](PROGRESS.md). The current request takes precedence over the checkpoint.
 2. Run `git status --short --untracked-files=all` and `git log -3 --oneline`. Reconcile the checkpoint with recent commits, staged and unstaged diffs and relevant untracked files. Preserve existing work. Check the implementation before relying on a progress claim.
-3. Identify the household question, existing behaviour, missing evidence and acceptance criteria. Read only the relevant sections below. For phase work follow the [delivery order and exit criteria](ROADMAP.md#phases-and-completion-criteria).
+3. Identify the household question, existing behaviour, missing evidence and acceptance criteria. For phase work read the [delivery order and exit criteria](ROADMAP.md#phases-and-completion-criteria) and relevant sections of [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md) and [TESTING.md](TESTING.md).
 
-After interruption or compaction, recover the active request and inspect the current diff before continuing. Distinguish checks already run on this work from earlier results. Treat the repository as project memory. Prefer a fresh chat at major phase boundaries and a fresh perspective for architectural reviews.
+After interruption or compaction, recover the full assignment, remaining milestones and stopping point. Inspect the current diff before continuing. Distinguish checks already run on this work from earlier results. Treat the repository as project memory.
+
+## Scope of an assignment
+
+**Treat a request to start or continue a roadmap phase as an assignment to complete its remaining milestones through final acceptance.** For a general “continue Enket”, use the active subphase, such as P11b, or the whole phase if it has no subphases. If the checkpoint records completion, take the next unfinished one in delivery order. Respect explicit stopping points and keep focused fixes, questions, reviews and handover-only requests within their stated scope.
+
+1. **Establish the baseline.** Check the starting revision and map every exit criterion to existing evidence or a gap. Identify affected interfaces, dependencies and household journeys. Capture comparable outputs, rejection cases and measurements where relevant.
+2. **Work through the milestones autonomously.** Start at the checkpoint's first action. Follow the decision across all affected paths. Reproduce gaps with focused failing cases where practical, implement the changes and verify each milestone. After each local commit, continue to the next outstanding criterion in the same session.
+3. **Resolve blockers.** Investigate discrepancies and preserve independent expectations. If one path needs evidence, access or an owner decision, continue the independent work. Stop early only when the user asks or no authorised work can advance the assignment. Name the specific blocker and the criteria still open.
+4. **Review the complete result.** Revisit the architecture and every exit criterion against the final implementation. Compare with the baseline, run the required checks and relevant replays, and close gaps found in review. Record trade-offs, limitations and verification before claiming completion. Stop at the agreed boundary. Prefer a fresh chat for the next subphase.
 
 ## Where to read and what to maintain
 
@@ -54,4 +63,4 @@ Use a short imperative subject, a blank line and concise bullets covering outcom
 
 At significant milestones and before planned or requested handovers, replace superseded text in [PROGRESS.md](PROGRESS.md). Distinguish audit findings from implemented behaviour. Tie verification to the revision and checks actually run. Claim acceptance only against the phase criteria. Record partial work, open questions, blockers, skipped checks and the exact next action with relevant paths and private dependencies. Keep worked evidence in its guide and earlier run logs in Git history.
 
-Check the handover against the working tree. Flag only work that will remain uncommitted. End with a short, copyable prompt naming the phase and first action. For a handover-only request, stop before further implementation.
+Check the handover against the working tree. Flag only work that will remain uncommitted. In [Next steps](PROGRESS.md#next-steps), give the next agent a complete assignment with the household objective, starting point, remaining milestones, acceptance evidence and explicit exclusions. Link to the roadmap for detailed criteria. End with a copyable prompt to complete that scope, verify and commit each milestone locally, and stop at the named boundary. For a handover-only request, stop before further implementation.
