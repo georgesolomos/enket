@@ -2,7 +2,7 @@
 
 **[P11h in progress](audit/p11h.md).** `db2db3a` introduced repeatable national staging, `4042120` isolated the signed writer. The [national commands](review/README.md#national-edition-pass) now verify active changes, retain withdrawals through retries, reject failed or expired updates and exercise signed recovery with temporary authority. No real activation. The owner estimates about a minute for an LLM-assisted arithmetic check. Human evidence review duration remains unmeasured.
 
-At `4042120` plus operator changes Node check and coverage passed (1,568 tests, 98.91% lines, 96.54% branches), readability clean. Seed 47 passed in eight zones. Chromium passed on the writer extraction. The [operator tests](src/ingest/update.test.ts) cover signed transitions at the command boundary where writer, clocks, review pins and stored bytes interact.
+At `4c1b18f` plus the [recovery changes](audit/p11h.md#recovery-and-household-outcomes), Node check and coverage passed (1,572 tests, 98.96% lines, 96.49% branches), readability clean. Seed 47 passed in eight zones. Chromium matched all four homes across the interrupted reset. A minimal offline locked install with only the required production files reproduced both builds and the diff. [Operator](src/ingest/update.test.ts) and [worker](test/reset.mjs) tests cover interactions across signed transitions and browser messages respectively.
 
 ## Current implementation
 
@@ -18,8 +18,7 @@ At `d1ff67f` plus the final P11g changes, Node 26.15.1 check and coverage passed
 
 **Complete P11h only.** Can a household trust the age of a comparison after a price change or failed refresh?
 
-1. Bound downloads, supersede stalls and test late replies, clock anomalies, rapid moves, active updates and stale offline edits. Recover the last compatible pair with its age. Show what changed across editions for all four households.
-2. Report per-network denominators, unresolved sources, rights, attribution and next review dates. Propose minimum useful coverage for owner agreement. Run [required checks](TESTING.md#running-the-checks) and private replays with `audit/raw/discovery/`, `.enket/p8a3/`, `.enket/p10-workload/`, `.enket/p11c/`, `.enket/p11f/` and `.enket/p11g/`. Update the handover and commit verified milestones locally.
+Report per-network denominators, unresolved sources, rights, attribution and next review dates. Propose minimum useful coverage for owner agreement. Run [required checks](TESTING.md#running-the-checks) and private replays with `audit/raw/discovery/`, `.enket/p8a3/`, `.enket/p10-workload/`, `.enket/p11c/`, `.enket/p11f/` and `.enket/p11g/`. Update the handover and commit verified milestones locally.
 
 Stop before P12a. No website, prototype development, settlement expansion, real approvals, publication, scheduling or push.
 

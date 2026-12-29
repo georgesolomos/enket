@@ -91,11 +91,12 @@ it('keeps the previous comparison on a missing, substituted or incompatible down
   assert.deepEqual(catalogue.compare(query, confirmed), before)
 })
 
-it('rejects stale or conflicting pointers and overlapping refreshes while accepting a verified coverage loss', async () => {
+it('supersedes overlaps and rejects stale or conflicting pointers while accepting a verified coverage loss', async () => {
   const { catalogue, responses, edition, index } = service()
-  const first = catalogue.refresh('6725', confirmed)
-  await assert.rejects(catalogue.refresh('6000'), /in progress/)
-  await first
+  const first = catalogue.refresh('6000')
+  const second = catalogue.refresh('6725', confirmed)
+  await assert.rejects(first, /Superseded/)
+  await second
   const removed = canonical({
     ...index,
     manifest: { ...manifest, files: manifest.files.filter((f) => f.distributor !== town) },
@@ -187,6 +188,8 @@ it('shows when to recheck even a postcode without a comparison', async () => {
   assert.deepEqual(gap.freshness, {
     generatedAt: manifest.generatedAt,
     reviewAfter: manifest.reviewAfter,
+    ageMs: Date.parse(manifest.reviewAfter) - Date.parse(manifest.generatedAt),
+    clockBehind: false,
     stale: true,
   })
 })

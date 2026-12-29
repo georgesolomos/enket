@@ -1,3 +1,4 @@
+import { objectLimit } from '../static.ts'
 import { z } from 'zod'
 import { buildRegionalRelease } from '../national/build.ts'
 import { manifest, projection, verifiedRegion, type Projection } from '../national/regions.ts'
@@ -13,14 +14,19 @@ const inputs = z.strictObject({
   networks: z.array(z.strictObject({ projection, termsSha256: digest })).min(1),
 })
 
+function readObject(root: string, id: string) {
+  const bytes = read(root, id)
+  if (bytes.length > objectLimit) throw Error('Static file too large')
+  return bytes.toString()
+}
 /** Recheck every object, including the independent projection digest and exact scope keys. */
 export async function openEdition(root: string, id: string) {
-  const raw = read(root, id).toString()
+  const raw = readObject(root, id)
   const content = snapshot.parse(JSON.parse(raw))
   if (canonical(content) !== raw) throw Error('Noncanonical snapshot')
   const networks: Projection[] = []
   for (const file of content.manifest.files) {
-    const verified = await verifiedRegion(content.manifest, read(root, file.sha256).toString())
+    const verified = await verifiedRegion(content.manifest, readObject(root, file.sha256))
     networks.push(verified.projection)
   }
   const keys = networks.flatMap((p) => [...p.rows, ...p.notices].map((r) => r.key))

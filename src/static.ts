@@ -1,3 +1,4 @@
+import { sourceAge } from './freshness.ts'
 import { z } from 'zod'
 import { canonical, sha256Of } from './canonical.ts'
 const digest = z.string().regex(/^[0-9a-f]{64}$/)
@@ -36,25 +37,53 @@ export const pointer = z
   .refine((p) => (p.sequence === 1) === (p.previous === null) && p.previous !== p.snapshot)
 
 type Choice = string | { distributor: string; confirmArea: string }
-type Reader = (path: string) => Promise<string>
+type Reader = (path: string, signal: AbortSignal) => Promise<string>
 type Edition = z.infer<typeof pointer>
 const latest = '/v1/latest.json'
 const object = (id: string) => '/v1/objects/' + id
 
-async function readStatic(path: string) {
+export const objectLimit = 4 * 1024 * 1024
+const limitFor = (path: string) => (path === latest ? 4096 : objectLimit)
+
+async function readStatic(path: string, signal: AbortSignal) {
   const response = await fetch(path, {
+    signal,
     cache: path === latest ? 'no-cache' : 'default',
     mode: 'same-origin',
     credentials: 'omit',
     redirect: 'error',
     referrerPolicy: 'no-referrer',
   })
-  if (response.status !== 200) throw Error('Static download failed')
-  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
-    await response.arrayBuffer(),
-  )
+  const limit = limitFor(path)
+  if (response.status !== 200 || !response.body) throw Error('Static download failed')
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
+  let bytes = 0,
+    text = ''
+  try {
+    if (Number(response.headers.get('content-length')) > limit) throw Error('Static file too large')
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) return text + decoder.decode()
+      bytes += value.byteLength
+      if (bytes > limit) throw Error('Static file too large')
+      text += decoder.decode(value, { stream: true })
+    }
+  } finally {
+    // Cancel without waiting on a potentially unresponsive body.
+    void reader.cancel().catch(() => {})
+  }
 }
 
+function limited(read: Reader, signal: AbortSignal) {
+  return async (path: string) => {
+    signal.throwIfAborted()
+    const text = await read(path, signal)
+    signal.throwIfAborted()
+    if (new TextEncoder().encode(text).length > limitFor(path)) throw Error('Static file too large')
+    return text
+  }
+}
 function checkOrder(previous: Edition | undefined, next: Edition) {
   if (!previous) return
   if (next.sequence < previous.sequence) throw Error('Older publication')
@@ -105,7 +134,7 @@ export function staticSession<HomeRequest extends Input, Result>(
   }
 
   async function download(
-    read: Reader,
+    read: (path: string) => Promise<string>,
     current: Loaded | undefined,
     code: string,
     choice?: Choice,
@@ -140,12 +169,24 @@ export function staticSession<HomeRequest extends Input, Result>(
   function createStaticCatalogue(read: Reader = readStatic) {
     let current: Loaded | undefined
     let fallback: Loaded | undefined
-    let pending = false
+    let pending: AbortController | undefined
+    function cancel() {
+      pending?.abort(Error('Superseded refresh'))
+    }
     async function refresh(postcode: string, choice?: Choice) {
-      if (pending) throw Error('Refresh in progress')
-      pending = true
+      cancel()
+      const controller = new AbortController()
+      pending = controller
+      const { signal } = controller
+      const timer = setTimeout(() => controller.abort(Error('Refresh timeout')), 15000)
+      // Also release the caller if an injected reader ignores cancellation.
+      const stopped = new Promise<never>((_, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+      })
       try {
-        const { next, route } = await download(read, current, postcode, choice)
+        const request = download(limited(read, signal), current, postcode, choice)
+        const { next, route } = await Promise.race([request, stopped])
+        signal.throwIfAborted()
         // A prompt is only a routing decision. Keep the whole last pair in
         // reserve until the household confirms a network and its file opens.
         if (route.status === 'choose-network' || route.status === 'network-mismatch') {
@@ -154,7 +195,9 @@ export function staticSession<HomeRequest extends Input, Result>(
         current = next
         return route
       } finally {
-        pending = false
+        clearTimeout(timer)
+        if (pending === controller) pending = undefined
+        controller.abort()
       }
     }
     function compare(input: HomeRequest, choice?: Choice) {
@@ -174,7 +217,7 @@ export function staticSession<HomeRequest extends Input, Result>(
       }
       return comparison(current, route, input)
     }
-    return { refresh, compare }
+    return { refresh, compare, cancel }
   }
 
   function comparison(
@@ -184,8 +227,9 @@ export function staticSession<HomeRequest extends Input, Result>(
   ) {
     const { generatedAt, reviewAfter } = content.manifest
     const at = Date.parse(instant.parse(input.at))
+    const { ageMs, stale } = sourceAge(generatedAt, at)
     const result =
-      route.status === 'available' && file?.sha256 === route.sha256
+      ageMs !== null && route.status === 'available' && file?.sha256 === route.sha256
         ? file.compare(input, route.distributor)
         : null
     return {
@@ -193,7 +237,13 @@ export function staticSession<HomeRequest extends Input, Result>(
       attribution: [...content.attribution],
       route,
       coverage: content.coverage,
-      freshness: { generatedAt, reviewAfter, stale: at >= Date.parse(reviewAfter) },
+      freshness: {
+        generatedAt,
+        reviewAfter,
+        ageMs,
+        clockBehind: ageMs === null,
+        stale: stale || at >= Date.parse(reviewAfter),
+      },
       result,
     }
   }

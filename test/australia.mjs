@@ -1,3 +1,4 @@
+import { checkReset } from './reset.mjs'
 import { portability } from './helpers/portability.ts'
 import { createStaticCatalogue } from '../src/national/snapshot.ts'
 import assert from 'node:assert/strict'
@@ -7,6 +8,7 @@ import { resolved } from './helpers/australian-gaps.ts'
 import { staticPage, staticVisits, latest } from './static-refresh.mjs'
 
 export async function checkAustralia(browser, source) {
+  await checkReset(browser, source)
   await mixedUpdates(browser, source)
   const files = await australianEdition()
   const { page, calls, setOffline } = await staticPage(browser, source, files)

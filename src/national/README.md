@@ -25,3 +25,11 @@ The [worker](worker.ts) receives a local request, a network or exact town confir
 The daily orders compare identical general-use loads before and after shifting. No ranking crosses the boundary between a recurring bill, an example day and [isolated hours](shift.ts). An hourly comparison moves up to 6 kWh, limited by residual evening demand and the import connection. A missing unit permits only a conditional comparison of listed numbers. A demand charge can reverse an energy saving. Neither the house nor the battery gets an unlimited free allowance.
 
 [Reviewed terms](terms.ts) must state whether an export price covers the revision or has local dates. A null applicability holds a positive sale. Without exports the credit is zero. Known offer and review ends can stop an annual comparison. Use the current timer separately from January and June examples after a regulatory cutoff. Reject an unrecognised release or changed scope and keep the last compatible comparison.
+
+## What happens if an update stalls?
+
+Use one active visit per [worker](worker.ts). A newer visit cancels an unfinished refresh, including when an offline edit arrives. Superseded visits have no reply. On `{ failed: true }`, show the failed refresh and submit the current request with `refresh: false` to inspect the last compatible pair. It exists only in that worker's memory. If no compatible file has loaded, show the gap or initial failure. Keep the prompt's exact town condition. A verified loss of coverage cannot borrow an old comparison.
+
+The [static session](../static.ts) allows 15 seconds for the whole refresh, 4 KiB for the pointer and 4 MiB per snapshot or regional file. It checks declared lengths and counts streamed bytes after HTTP decoding, including when a length is absent. These provisional limits allow headroom above [measured samples](../../audit/p11e.md#bytes). They are local safeguards pending hosted tests.
+
+Supply the current instant on each edit. Show the actual snapshot, `freshness.ageMs`, review deadline and each source's own age and failure flag. The catalogue is stale after a week or at an earlier deadline. If the clock is behind generation the age and comparison are null and `clockBehind` is true. Check the device clock. A fast clock can age or expire evidence early. Offline there is no independent wall clock or way to learn of a later withdrawal.
