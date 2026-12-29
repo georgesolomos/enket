@@ -14,3 +14,19 @@ it('a 1 cent stored sale pays only up to the curtailed input when it displaces a
   assert.equal(sale.curtailed, 0n)
   assert.equal(aud(sale.credit!), '0.409025')
 })
+
+it('sells beyond the first tier only above the price of displaced direct solar after losses', () => {
+  const day = balance(settings({ solarYieldKWhPerKW: 6 }), 0)!
+  assert.equal(day.curtailed, 0n)
+  const r = recurring()
+  r.directAUDPerKWh = '0.0361'
+  // 4 cents for each 0.9025 kWh delivered exactly replaces 3.61 cents.
+  for (const [tail, sold] of [
+    ['0.039999999999999999', 1n],
+    ['0.04', 1n],
+    ['0.040000000000000001', 2n],
+  ] as const) {
+    r.sale = { from: '18:00', until: '21:00', firstKWh: 1, first: '0.10', tail }
+    assert.equal(sales(r, day, 2n * kWh, '2026-12-29').sold, sold * kWh, tail)
+  }
+})

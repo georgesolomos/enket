@@ -28,3 +28,33 @@ it('does not rank an infeasible load as a cheap import', () => {
   const s = settings({ solar: false, importLimitKW: 4.69 })
   assert.equal(purchases(recurring(), balance(s, 5)!, s).hold, 'import-limit')
 })
+
+it('refills overnight only below 36.1 cents for a 40 cent peak purchase', () => {
+  const s = settings({ solar: false, freeCharging: 'decline' })
+  const d = balance(s, 0)!
+  const r = recurring()
+  for (const [night, delivered] of [
+    ['0.360999999999999999', 8n],
+    ['0.361', 0n],
+    ['0.361000000000000001', 0n],
+  ] as const) {
+    r.imports!.night = night
+    const result = purchases(r, d, s)
+    assert.equal(result.delivered, delivered * kWh, night)
+    assert.equal(result.freeCharge, 0n)
+  }
+})
+
+it('uses shoulder for the house before noon and night for paid charging', () => {
+  const r = recurring()
+  r.imports!.window!.from = '12:00'
+  r.imports!.shoulder = '0.50'
+  r.imports!.night = '0.1805'
+  r.purchaseGST = 'included'
+  const s = settings({ solar: false, freeCharging: 'decline' })
+  const result = purchases(r, balance(s, 0)!, s)
+  // 1 kWh shoulder, 4 overnight, 8 delivered at 20 cents after both losses.
+  assert.equal(result.freeHouse, 3n * kWh)
+  assert.equal(result.delivered, 8n * kWh)
+  assert.equal(aud(result.cost!), '2.822')
+})

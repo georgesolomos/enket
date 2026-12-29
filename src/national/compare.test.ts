@@ -333,3 +333,24 @@ it('keeps general supply out of comparisons when the home needs controlled load'
   assert.deepEqual(c.comparison.comparableKeys, [])
   assert.deepEqual(c.recommendations.suggestedKeys, [])
 })
+
+it('keeps tied daily orders in retailer order when names and the pin disagree', async () => {
+  const flat = (id: string, retailer: string) => ({
+    ...strategy(coast, id),
+    ...identity(coast, id, retailer),
+    rates: {
+      dailyAUD: '1',
+      middayAUDPerKWh: '0.20',
+      eveningAUDPerKWh: '0.20',
+      nightAUDPerKWh: '0.20',
+    },
+  })
+  const a = flat('A', 'second')
+  const b = flat('B', 'first')
+  const compare = await open([a, b])
+  for (const sort of sorts) {
+    const { comparison } = compare({ at, home, current: a.key, sort }).comparison
+    assert.deepEqual(comparison.displayKeys, [a.key, b.key])
+    assert.deepEqual(comparison.dailyOrder, { unchanged: [b.key, a.key], shifted: [b.key, a.key] })
+  }
+})

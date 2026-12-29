@@ -222,6 +222,34 @@ for (const [usableKWh, inverterKW, solarKW, grid, spare] of [
     assert.equal(day.gridRefill !== null, grid)
     assert.equal(day.spareSolar !== null, spare)
   })
+for (const ownership of [both, storage, { solar: true, battery: false }, neither]) {
+  test(
+    'Perth · 1 kW edit with solar ' + ownership.solar + ', battery ' + ownership.battery,
+    async (visit) => {
+      const q = ask('6000', ownership)
+      const first = await loaded(visit, q)
+      const flat = Object.values(first.versions).find((v) => v.timing === 'no-time-discount')
+      assert.ok(flat)
+      const keys = [timed(first).facts.key, flat.facts.key]
+      assert.deepEqual(first.comparison.dailyOrder.unchanged, keys.toReversed())
+      const c = await loaded(visit, { ...q, home: { ...q.home, importLimitKW: 1 } })
+      const day = timed(c).day
+      assert.ok(day)
+      assert.equal(day.unchangedPriceBasis, 'held-import-limit')
+      assert.equal(day.unchangedAUD, null)
+      assert.equal(day.moveAppliances.priceBasis, 'indicative-including-supply-and-gst')
+      // $1.10 + 5 × 8c + 5 × 48c + 4 × 20c beats the flat $4.98.
+      assert.equal(day.moveAppliances.purchasesAUD, '4.7')
+      assert.equal(c.versions[flat.facts.key]?.day?.moveAppliances.purchasesAUD, '4.98')
+      assert.deepEqual(c.comparison.dailyOrder, { unchanged: [], shifted: keys })
+      assert.equal(day.gridRefill, null)
+      assert.equal(
+        day.spareSolar?.purchasesAUD,
+        ownership.solar && ownership.battery ? '3.3008' : undefined,
+      )
+    },
+  )
+}
 test('A grid veto leaves shifting and spare solar available', async (visit) => {
   const c = await loaded(visit, {
     ...ask('6000'),

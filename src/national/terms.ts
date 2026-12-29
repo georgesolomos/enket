@@ -38,7 +38,8 @@ const identity = {
   controlledLoad: z.boolean(),
 }
 // Repeating local example. Midday covers 11–15, evening 16–20,
-// overnight 00–04. A separate shoulder price covers optional top-ups.
+// overnight 00–04. Shoulder covers 11–12 before a noon window.
+// Optional paid refills use the night price for two hours after the overnight load.
 const imports = z
   .strictObject({
     unit: z.literal('KWH'),

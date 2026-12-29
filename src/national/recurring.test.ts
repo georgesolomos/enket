@@ -56,3 +56,55 @@ it('retains every applicable hold and the house action when equipment is absent'
   }
   assert.equal(costs.summer.result.freeHouseKWh, '4')
 })
+
+it('preserves usage and exports but withholds the discount and net without supply', () => {
+  const r = recurring()
+  r.supplyAUD = null
+  r.payment = { onTime: 5, debit: 5 }
+  const costs = recurringCosts(
+    r,
+    settings({ solar: false, battery: false }),
+    '2026-12-29',
+    Date.parse(at),
+  )
+  assert.deepEqual(costs.holds, new Set(['missing-supply']))
+  const day = costs.summer.result
+  assert.equal(day.purchasesAUD, '4.4')
+  assert.equal(day.paymentDiscountAUD, null)
+  assert.equal(day.creditAUD, '0')
+  assert.equal(costs.annual, null)
+})
+
+it('discounts both supply and usage only when the payment conditions are met', () => {
+  const r = recurring()
+  r.payment = { onTime: 5, debit: 10 }
+  // $1 supply and $4 usage plus 10% GST. Debit requires on-time payment.
+  for (const [payOnTime, directDebit, discount, net] of [
+    [true, true, '0.825', '4.675'],
+    [true, false, '0.275', '5.225'],
+    [false, true, '0', '5.5'],
+    [false, false, '0', '5.5'],
+  ] as const) {
+    const s = settings({ solar: false, battery: false }, { payment: { payOnTime, directDebit } })
+    const day = recurringCosts(r, s, '2026-12-29', Date.parse(at)).summer.result
+    assert.equal(day.paymentDiscountAUD, discount)
+    assert.deepEqual(day.netAUD, { status: 'indicative', value: net })
+  }
+})
+
+it('requires the full year of general supply but keeps both example days', () => {
+  const r = recurring()
+  const s = settings({ solar: false, battery: false })
+  const costs = () => recurringCosts(r, s, '2026-12-29', Date.parse(at))
+  r.effectiveTo = '2027-12-29T04:00:00Z'
+  assert.equal(aud(costs().annual!), '2007.5')
+  r.effectiveTo = '2027-12-29T03:59:59.999Z'
+  assert.deepEqual(costs().holds, new Set(['offer-end']))
+  r.controlledLoad = true
+  const held = costs()
+  assert.deepEqual(held.holds, new Set(['controlled-load', 'offer-end']))
+  assert.equal(held.annual, null)
+  for (const season of [held.summer, held.winter]) {
+    assert.deepEqual(season.result.netAUD, { status: 'indicative', value: '5.5' })
+  }
+})
