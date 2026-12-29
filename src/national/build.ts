@@ -4,7 +4,11 @@ import { format, manifest, verifiedRegion, type Projection } from './regions.ts'
 type Inputs = {
   generatedAt: string
   reviewAfter: string
-  locations: readonly { postcode: string; networks: readonly string[]; confirmArea?: string }[]
+  locations: readonly {
+    postcode: string
+    networks: readonly string[]
+    confirmArea?: string | undefined
+  }[]
   networks: readonly { projection: Projection; termsSha256: string }[]
 }
 /** Package one mixed file per network. Supply independent review commitments.

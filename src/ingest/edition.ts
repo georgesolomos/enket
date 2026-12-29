@@ -1,0 +1,110 @@
+import { z } from 'zod'
+import { buildRegionalRelease } from '../national/build.ts'
+import { manifest, projection, verifiedRegion, type Projection } from '../national/regions.ts'
+import { snapshot } from '../national/snapshot.ts'
+import { digest, instant } from '../national/terms.ts'
+import { canonical, put, read } from './store.ts'
+
+const inputs = z.strictObject({
+  generatedAt: instant,
+  reviewAfter: instant,
+  attribution: snapshot.shape.attribution,
+  locations: manifest.shape.locations,
+  networks: z.array(z.strictObject({ projection, termsSha256: digest })).min(1),
+})
+
+/** Recheck every object, including the independent projection digest and exact scope keys. */
+export async function openEdition(root: string, id: string) {
+  const raw = read(root, id).toString()
+  const content = snapshot.parse(JSON.parse(raw))
+  if (canonical(content) !== raw) throw Error('Noncanonical snapshot')
+  const networks: Projection[] = []
+  for (const file of content.manifest.files) {
+    const verified = await verifiedRegion(content.manifest, read(root, file.sha256).toString())
+    networks.push(verified.projection)
+  }
+  const keys = networks.flatMap((p) => [...p.rows, ...p.notices].map((r) => r.key))
+  if (new Set(keys).size !== keys.length) throw Error('Ambiguous regional history')
+  return { ...content, networks }
+}
+type Edition = Awaited<ReturnType<typeof openEdition>>
+
+/** Stage a complete reviewed selection privately. Rebuilding never restamps the evidence. */
+export async function stageEdition(root: string, value: unknown) {
+  const { attribution, ...data } = inputs.parse(value)
+  const { manifest, files } = await buildRegionalRelease(data)
+  for (const raw of Object.values(files)) put(root, Buffer.from(raw))
+  const content = snapshot.parse({ schema: 'static-1', coverage: 'partial', attribution, manifest })
+  return put(root, Buffer.from(canonical(content)))
+}
+
+function history(p: Projection) {
+  return p.notices.map((n) => ({ ...n, distributor: p.distributor }))
+}
+function checkHistory(previous: Edition, next: Edition) {
+  const notices = new Map(next.networks.flatMap(history).map((n) => [n.key, n]))
+  for (const n of previous.networks.flatMap(history)) {
+    if (canonical(notices.get(n.key)) !== canonical(n)) throw Error('Lost removal notice')
+  }
+  const rows = new Map(next.networks.flatMap((p) => p.rows).map((r) => [r.key, r]))
+  for (const p of previous.networks) {
+    for (const old of p.rows) {
+      const current = rows.get(old.key)
+      if (current) {
+        if (
+          Date.parse(current.observedAt) < Date.parse(old.observedAt) ||
+          Date.parse(current.reviewedAt) < Date.parse(old.reviewedAt)
+        )
+          throw Error('Regressed evidence')
+        continue
+      }
+      const notice = notices.get(old.key)
+      if (notice?.postcode !== old.postcode || notice.distributor !== old.distributor)
+        throw Error('Missing exact removal notice')
+    }
+  }
+}
+
+function changes<T>(before: T[], after: T[], key: (r: T) => string) {
+  const a = new Map(before.map((r) => [key(r), r]))
+  const b = new Map(after.map((r) => [key(r), r]))
+  return [...new Set([...a.keys(), ...b.keys()])].flatMap((id) => {
+    const from = a.get(id) ?? null,
+      to = b.get(id) ?? null
+    return canonical(from) === canonical(to) ? [] : [{ id, from, to }]
+  })
+}
+const sites = (e: Edition) =>
+  e.networks.flatMap((p) => p.sites.map((s) => ({ ...s, distributor: p.distributor })))
+const rows = (e: Edition) => e.networks.flatMap((p) => p.rows)
+const order = (e: Edition) =>
+  e.networks.map((p) => ({ distributor: p.distributor, keys: p.rows.map((r) => r.key) }))
+/** Compare full review facts privately. A partial collection is never proof of withdrawal. */
+export function editionChanges(previous: Edition | null, next: Edition) {
+  if (previous) {
+    if (Date.parse(next.manifest.generatedAt) <= Date.parse(previous.manifest.generatedAt))
+      throw Error('Require a newer edition')
+    checkHistory(previous, next)
+  }
+  return {
+    generatedAt: next.manifest.generatedAt,
+    reviewAfter: next.manifest.reviewAfter,
+    previousReviewAfter: previous?.manifest.reviewAfter ?? null,
+    attribution: { from: previous?.attribution ?? null, to: next.attribution },
+    locations: changes(
+      previous?.manifest.locations ?? [],
+      next.manifest.locations,
+      (r) => r.postcode,
+    ),
+    sites: changes(previous ? sites(previous) : [], sites(next), (s) =>
+      canonical([s.distributor, s.postcode]),
+    ),
+    revisions: changes(previous ? rows(previous) : [], rows(next), (r) => r.key),
+    notices: changes(
+      previous?.networks.flatMap(history) ?? [],
+      next.networks.flatMap(history),
+      (n) => n.key,
+    ),
+    order: changes(previous ? order(previous) : [], order(next), (p) => p.distributor),
+  }
+}

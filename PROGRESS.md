@@ -1,6 +1,6 @@
 # Enket checkpoint · 29 December 2026
 
-**[P11g verified locally](audit/p11g.md#acceptance-review). Next is [P11h · Repeatable catalogue updates](ROADMAP.md#p11h-repeatable-catalogue-updates).** A household can inspect an unpriced action, keep its exact current version and see whether a limit or refusal changes a comparison. In the portable solar example, zero export changes a $637.82 annual advantage into a $40.15 disadvantage. In Perth and Darwin, shifting a 6 kWh load reverses a conditional day comparison. No national coverage or annual accuracy claim.
+**[P11h in progress](audit/p11h.md).** From `31e724b`, [private staging and changes](src/ingest/edition.ts) now rebuild two independently committed example projections and reject missing withdrawals. Node 26 check and coverage passed (98.91% lines, 96.54% branches), readability clean. No activation. Human review duration unavailable.
 
 ## Current implementation
 
@@ -16,7 +16,7 @@ At `d1ff67f` plus the final P11g changes, Node 26.15.1 check and coverage passed
 
 **Complete P11h only.** Can a household trust the age of a comparison after a price change or failed refresh?
 
-1. Start with [exit criteria](ROADMAP.md#p11h-repeatable-catalogue-updates), the [national contract](ARCHITECTURE.md#national-household-contract), [builder](src/national/build.ts), [static session](src/static.ts) and [historical commands](src/ingest/publish.ts). Baseline all four homes and release holds. Build two independently reviewed regional-6 editions without pinned sample or test dependencies. Require deterministic outputs, precise changes and durable withdrawal notices through partial retries.
+1. Staging and diff verified. Recheck [exit criteria](ROADMAP.md#p11h-repeatable-catalogue-updates), the [national contract](ARCHITECTURE.md#national-household-contract), [builder](src/national/build.ts), [static session](src/static.ts) and [historical commands](src/ingest/publish.ts). Connect the new stages to an independent snapshot review and signed transitions. Preserve notices at activation too.
 2. Exercise operator commands and private diagnostics in isolated directories. Rehearse failed collection, expiry, monthly fallback and signed rollback with test authority. Measure review separately from engineering. Preserve manual approval and independent evidence deadlines.
 3. Bound downloads, supersede stalls and test late replies, clock anomalies, rapid moves, active updates and stale offline edits. Recover the last compatible pair with its age. Show what changed across editions for all four households.
 4. Report per-network denominators, unresolved sources, rights, attribution and next review dates. Propose minimum useful coverage for owner agreement. Run [required checks](TESTING.md#running-the-checks) and private replays with `audit/raw/discovery/`, `.enket/p8a3/`, `.enket/p10-workload/`, `.enket/p11c/`, `.enket/p11f/` and `.enket/p11g/`. Update the handover and commit verified milestones locally.
