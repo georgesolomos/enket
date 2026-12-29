@@ -38,7 +38,7 @@ Call [compareScenarios](scenarios.ts) with one decision instant, household, list
 - Evening samples measure stored Wh above reserve at 20:00 in the site's time zone on each day, rounded down to whole Wh. This is an illustrative checkpoint after evening demand begins. It cannot establish outage support or deliverable AC energy. Missing battery or an interval straddling the checkpoint leaves the aggregate unknown. Prices can still be calculated.
 - `focus` follows the owner's priority order, with duplicate priorities shown once. Lower downside shows the highest tested adjusted cost. Higher surplus shows the lowest, which can still be a cost. Reserve coverage shows the least evening headroom. Stable rates shows the contractual fixed flag, presence of variation wording and the two pricing bases. Simpler operation highlights the required modes and actions. Changing the order leaves the calculations and offer order intact. There is no weighted score.
 
-Use `--json` to inspect the projection locally. For a [portable report](../report/README.md) including the original inputs, run `node examples/report.ts`. See [matched scenario tests](../../test/integration/comparison/scenarios.test.ts).
+Use `--json` to inspect the projection locally. For a [portable report](../report/README.md) including the original inputs, run `mise exec -- node examples/report.ts`. See [matched scenario tests](../../test/integration/comparison/scenarios.test.ts).
 
 ## Evidence and one scenario
 
@@ -85,3 +85,9 @@ At 20:00, use the [whole Wh](../dispatch/storage.ts) from the interval ending at
 A late gap or overlap invalidates the affected direction throughout the range. Only a confirmed schedule with no free minutes establishes zero direct saving. Complete days follow changes of civil date, including skipped and repeated midnight. A declared empty metering list still leaves the total unresolved without evidence of applicability.
 
 Match the exact period, rate revision, eligibility, physical flows and opening and closing charge before using a run for validation. The [v1 scenario difference](scenarios.ts) subtracts rounded amounts for display. Neither it nor the rounded bill can establish either [yearly threshold](../../DECISIONS.md#approximate-yearly-costs).
+
+### Performance baseline
+
+Run `mise exec -- npm run bench` in a fresh process. The [benchmark](../../test/benchmark.ts) measures [three offers, three policies and three two-day cases](../../examples/scenarios.ts) together, including 18 modelled and nine unresolved results. It times the first Node call after imports, warms up five times and reports nearest-rank percentiles over 30 more calls. Memory covers the entire Node process through the comparison loop. Bundling runs afterwards.
+
+At P8c on an Apple M1 Pro with Node 26.15.1, one run took 38.53 ms on the first call, 9.83 ms at p50 and 11.49 ms at p95. Resident memory was 103.2 MiB before the first call and peaked at 169.8 MiB. The minified engine was 510,043 bytes (112,610 gzip). The classic parity worker including research code was 523,908 bytes (117,749 gzip). These are local reference measurements. See [browser measurements](../../audit/regional/browser.md#local-performance) for static loading, worker heap and offline edits on desktop, emulated phone and a [physical Android phone](../../audit/regional/browser.md#physical-phone). Time to a first shortlist remains a separate usability check. Timing is outside the CI pass criteria.

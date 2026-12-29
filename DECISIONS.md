@@ -2,6 +2,8 @@
 
 The choices below are **accepted**. Some constrain future work. See the [checkpoint](PROGRESS.md) for implementation and the [roadmap](ROADMAP.md) for release criteria. Mark alternatives under consideration **proposed**. When a decision changes, mark the old choice **superseded** and link to the replacement and its rationale.
 
+[Household privacy](#privacy-and-transparency) · [Yearly estimates](#approximate-yearly-costs) · [Evidence](#evidence-and-corrections) · [Rollout](#regional-evidence-and-rollout) · [Publication](#manual-static-publication) · [Format history](#regional-sample-compatibility)
+
 ## Privacy and transparency
 
 **Keep the core comparison open source, static and account-free.** Resolve postcodes and calculate in the browser. Once the app and relevant public catalogue load, households must be able to change assumptions or import readings and recalculate offline. Keep profiles, bills, traces, preferences, results and file exchange on the device.
@@ -12,11 +14,9 @@ Publish the collection and calculation code. Make assumptions inspectable throug
 
 ## First comparison
 
-**Make the plan visually understandable first.** Lead with a local-time view of buying, charging and selling across the day. Show seasonal changes, limits, control requirements and unresolved terms. Help the household see what to do differently and compare that choice across plans. Approximate yearly costs and optional detailed analysis come after that explanation. A useful timeline can stand on its own when a price is held.
+**Show the action first.** Local buy, charge and sell times, seasonal differences, limits and conditions can guide a household even when a yearly price is held. Show estimates and optional analysis after the routine. [Owner feedback](design/README.md#owner-feedback-and-design-decisions) explains why dense cards and fixed purchases failed.
 
-**Ask only for postcode and whether the home has solar and a battery.** The owner wants a useful shortlist before a household has to find a bill, identify its meter or upload a file. Make sizes editable examples, the current plan optional and historical data a refinement. [First visit](design/README.md#first-visit) and [owner feedback](design/README.md#owner-feedback-and-design-decisions) explain why the earlier dense cards and fixed purchase examples fell short.
-
-Start battery homes on **Balanced**. Let them try **Set and forget** and **Maximise earnings** without re-entry. Explain effort through actual timers, settings and control arrangements. Two identical systems can have different shortlists. Respect hard vetoes and show what changes with winter reserve, surplus income, stability and willingness to automate. Avoid a universal winner, score or annual prediction.
+Require only [postcode and two ownership answers](design/README.md#first-visit). Keep example sizes editable and the reference, meter details, historical readings and file uploads optional. Start battery homes on Balanced. Offer Set and forget and Maximise earnings without re-entry. Show how timers, automation, winter reserve, stability and income affect effort and trade-offs. Respect vetoes. Households with identical equipment can prefer different routines. Avoid universal winners, scores and predictions of actual bills.
 
 ## Approximate yearly costs
 
@@ -51,7 +51,9 @@ The [AER plan data guide](https://www.aer.gov.au/energy-product-reference-data) 
 | Withdrawal or expiry of a correction | Recompute from current evidence. Retain the history. |
 | Complete listing confirms the plan disappeared | Remove it from current offers. Preserve the historical reference and explain its unavailability. |
 
-Prefer deterministic extraction. AI may suggest cited interpretations privately. A [wording review](review/README.md) can cover several IDs and prices, so even human approval of that note grants no pricing or dispatch authority. Keep household rate edits local and separate from catalogue corrections.
+Prefer deterministic extraction. AI may suggest cited interpretations privately. A [wording review](review/README.md#what-survives-a-rate-change) can cover several IDs and prices, so even human approval of that note grants no pricing or dispatch authority. Keep household rate edits local and separate from catalogue corrections.
+
+See [the changed credit procedure](review/README.md#when-a-credit-changes) for the journal and [the open interpretation defects](audit/findings.md#before-relying-on-newly-interpreted-offers) before relying on new evidence.
 
 ## Shared engine and production frontend
 
@@ -67,13 +69,11 @@ The owner paused retailer-specific settlement after the [P7g exercise](review/ex
 
 ## Regional evidence and rollout
 
-**Develop and test for Australia as a whole.** The owner wants one production engine and a polished private preview before a nationwide beta. Select [representative cases](ROADMAP.md#p11f-representative-australian-tests) by household decision, tariff structure and supply conditions. Apply genuine geographic and offer restrictions from reviewed evidence. Keep prototype code, location shortcuts and named product exceptions out of the production path. Preserve exact identities for evidence and saved choices.
+**One production engine for Australia.** The owner wants a polished private preview before nationwide beta. Select [cases](ROADMAP.md#p11f-representative-australian-tests) by household decision, tariff structure and supply conditions. Apply geographic restrictions from evidence. Keep names and IDs for provenance and saved choices. A name alone cannot select a calculation.
 
-**Superseded for new work** · The SA Power Networks pilot let us study complex choices on one network. In the [national review](audit/regional/comparison.md#2-make-every-result-discoverable) every other sampled route had examples outside the ranked list. Replacing pilot-based acceptance adds regional review work before the website. Keep frozen comparisons for compatibility and move the [four journeys](test/plan-comparison.md#four-household-acceptance-cases) to independent national tests. An old winner or quote carries no authority into a new comparison.
+**Superseded for new work.** The SA pilot let us examine complex choices on one network. On [16 other routes](audit/regional/comparison.md#2-make-every-result-discoverable), useful examples disappeared from rankings. Accept extra regional review work and move the [four journeys](test/plan-comparison.md#four-household-acceptance-cases) to independent national tests. Freeze earlier study populations to expose regressions. Report expanded outcomes alongside them and separate review time from engineering.
 
 Include WA and NT through [supplementary tariff sources](ROADMAP.md#p11c-nationwide-tariff-coverage). A region with limited switching can qualify through useful comparisons of available tariffs or battery strategies on the existing tariff. Identify unsupported service areas explicitly. Measure household usefulness separately from retailer counts and annual price coverage.
-
-Keep original study populations fixed. Reclassifying an old sample after each addition would hide regressions and confuse new exact references with new household actions. Measure expanded outcomes beside the frozen results and record review effort separately from engineering.
 
 ## Catalogue maintenance
 
@@ -83,7 +83,7 @@ Keep original study populations fixed. Reclassifying an old sample after each ad
 
 ### Manual static publication
 
-Use [two separate checks](audit/regional/publication.md#manual-release-procedure) for local releases. A code-reviewed snapshot fixes the exact public projection, including routes and attribution. A human signs the change from the observed pointer with references to private reuse evidence. This prevents a new digest, test decision or collection run alone from changing the catalogue. The cost is key custody, a fresh decision even on rollback and an explicit update of the reviewed pins when coverage changes.
+Use [two separate checks](review/README.md#monthly-catalogue-pass) for local releases. A code-reviewed snapshot fixes the exact public projection, including routes and attribution. A human signs the change from the observed pointer with references to private reuse evidence. This prevents a new digest, test decision or collection run alone from changing the catalogue. The cost is key custody, a fresh decision even on rollback and an explicit update of the reviewed pins when coverage changes.
 
 Trust the controlled static origin for the pointer. The browser checks compatibility and integrity, with no signing key or private approval in the worker. Reuse clearance remains outstanding. Local tests do not establish a hosting provider, public key infrastructure, schedule or public launch.
 
@@ -95,31 +95,23 @@ We chose [Oxlint](.oxlintrc.json) for fast local feedback, built-in TypeScript r
 
 ## Regional sample compatibility
 
-**Trust the locally reviewed release for dated membership and routing.** A household at 2250 must still see Endeavour when only Ausgrid has reviewed examples. Use explicit, code-reviewed candidate sets (including networks without files) and exact reviewed projections for each source revision and postcode. Check both against [discovery](audit/discovery/regional.mjs) before accepting the local sample. Keep original bytes, citations and journal decisions private. A capture, a journal preview or a test approval cannot add a plan.
+**Current path.** Use [`regional-6`](ARCHITECTURE.md#national-household-contract) for new comparisons. Trust reviewed membership and routing. In the [historical 2250 case](src/home/regions.test.ts) a household must see Endeavour even when only Ausgrid has examples. A worker can verify structure, scope, dates and file integrity. It cannot prove all neighbours were included or a rate was transcribed correctly. Check exact projections and candidate sets against original evidence. A supplied manifest and recomputed digest cannot authorise a tariff.
 
-Supply the resulting manifest through the trusted application boundary. Its distributor and SHA-256 bind the immutable file text. The worker must independently validate strict shapes, dates, unique scopes, source-bound keys, routing consistency and the supported class, clock, season, unit and entitlement combinations. It cannot verify that a well-formed projection matches the original source or that a candidate set is complete. Changing both inputs can produce another valid release. Never treat an arbitrary manifest or a recomputed digest as proof of review. Public distribution and approval remain [P11d](ROADMAP.md#p11d-static-publication).
+**Superseded regional formats.** Only matching loaders and files can work together. Reject mixed generations and incompatible replacements. Keep the last compatible pair and its own age on failure.
 
-**Previous dated exercise** · Use `regional-2` with `timers-1+adelaide-39`. Only the outer data contract changes. Incompatible manifests or files fail closed and callers retain the earlier comparison with its own age. Leave the pilot protections and the calculation rules intact.
-
-**Superseded for dated regions** · P9 embedded the [five revisions](audit/discovery/regional.md) and postcode inventory to reject unknown keys and suppressed neighbours independently. At `77b5572` even a new synthetic standing revision at 2250 failed in `reviewedKeys` after rebinding the file digest. Retaining that lookup would require shipping worker code for each addition. Move completeness checks to release review and exercise the new boundary in the [loader tests](src/home/regions.test.ts) and [offline worker](test/worker.mjs). No change to privacy, settlement or rollout commitments.
+| Change | Why the previous approach fell short | Replacement and cost |
+| --- | --- | --- |
+| P9 embedded tables → `regional-2` | At `77b5572` even a synthetic new standing revision failed `reviewedKeys` after rebinding its digest. Each addition needed a new worker. | Move completeness checks to [release review](audit/discovery/regional.md) with `timers-1+adelaide-39`. Keep [loader checks](src/home/regions.test.ts) for the data boundary. |
+| P11a → `regional-3` | Adelaide needed source bindings and daily reviews. | Bind reviewed terms including holds separately from transport bytes. [Review both inputs](src/home/README.md#adelaide-evidence) and preserve the inner result. |
+| P11b → `regional-4` | A file date hid older details and could outlive a correction. | Store per-key observations, credit bounds and fallbacks with `timers-2` and unchanged `adelaide-39`. Extra bytes let [offline edits](test/integration/ingest/managed.test.ts) warn on age, enforce cutoff and retain a pin until removal. |
+| P11c → `regional-5` | [Broome and Darwin](audit/regional/tariffs.md#household-choices) needed town confirmation and manual schedules. | A new loader supports [small timing comparisons](src/home/README.md#national-strategy-examples) under their own evidence and deadlines. Missing units permit energy differences only. Annual coverage stayed unchanged. |
 
 ### Adelaide compatibility
 
-The synchronous two-argument `compareHome` API receives no independent membership input. Dropping its frozen guards would let a new revision borrow the pilot's review. Preserve those guards for direct callers. Separate the regional browser graph so refreshes do not depend on that snapshot or the unrelated scenario API.
-
-P11a superseded `regional-2` for the local sample with `regional-3`. Its SA file must carry source bindings and daily evidence that the old envelope lacks. Use a separate trusted commitment to reviewed terms, including holds, alongside the transport digest. Retain independent semantic checks. Recomputing file and catalogue hashes cannot authorise an altered amount. Review the exact projection against source before changing both. No authenticity or completeness guarantee follows from self-supplied inputs. Reject mixed generations and incompatible pairs. Retain the previous working pair on failure. Preserve the inner result, `home-39` direct contract and scenario behaviour.
-
-
-### Offline evidence
-
-P11b uses [regional-4](src/home/README.md#adelaide-evidence) with timers-2 and unchanged adelaide-39. The previous file could bind reviewed prices but could neither distinguish differently aged details nor stop a correction at its own expiry offline. Require per-key observations and commit to bounded credits and their listed fallbacks. This costs extra file space and requires a compatible loader. The [expiry and withdrawal exercise](test/integration/ingest/managed.test.ts) keeps the exact pin until removal. A stale source is a warning. A known cutoff changes the comparison. No change to direct pilot authority or privacy.
-
-### Comparing timing without a yearly bill
-
-P11c uses `regional-5` for the [local exercise](src/home/README.md#national-strategy-examples). The previous format lacked an area confirmation within a postcode and could not express manual schedules. [Broome and Darwin](audit/regional/tariffs.md#household-choices) show why both matter. Bind a small comparison to its own original evidence, timing and review period. Keep missing-unit feed examples useful through energy differences alone. This costs a new compatible worker and leaves annual coverage unchanged. Preserve the previous compatible pair on failure. The frozen pilot, owner commitments and requirement for separate publication approval remain unchanged.
+The two-argument `compareHome` has no independent membership input. Removing frozen `home-39` guards would let new revisions borrow the pilot review. Keep the [direct pilot](src/home/README.md#compatibility), scenario API and historical signed releases separate from the national worker.
 
 ### One national household comparison
 
-The [P11f failures](audit/national/draw.md#household-discrepancies-at-p11f) supersede regional-5 as the basis for new comparisons. Choosing a file type by network hid useful examples and tied recurring rules to one postcode. Use [regional-6](ARCHITECTURE.md#national-household-contract) for reviewed mixed terms. Keep old callers and signed publication rehearsals isolated to preserve their evidence. This requires fresh projections and review before moving any held catalogue. No automatic migration of prices, enrolment, quotes or approvals.
+The [P11f failures](audit/national/draw.md#household-discrepancies-at-p11f) superseded `regional-5` for new comparisons. One file type per network tied recurring offers to a postcode and hid other useful examples. Mixed terms require fresh projection and review. No prices, enrolment, quotes or approvals transfer automatically.
 
-The standard optional VPP decision still stands. An ID or name cannot establish that a new capture is still the reviewed product. Scope private findings to the reviewed revision and flag compulsory language for another check. The national worker consumes scoped participation data. A refusal or disputed entry blocks a switch even when the household can inspect an action. Keep price comparisons for one example day separate from annual rankings. [Verification and trade-offs](audit/national/validation.md#acceptance-review) include unchanged historical discrepancies.
+Keep [scoped VPP evidence](#uncertain-offers-and-control) and flag contradictory compulsory wording. Refusal or disputed enrolment blocks switching while preserving inspection. Rank examples for one day separately from years. [Validation](audit/national/validation.md#acceptance-review) retains historical differences.

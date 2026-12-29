@@ -7,10 +7,16 @@ An owner who accepts a daily timer might decline market exposure or retailer dis
 From the repository root, use a [cached snapshot](../../review/README.md) and a plan ID from that snapshot. The profile argument is optional. Only operating preferences and priorities are read at this stage.
 
 ```sh
-node src/ingest/cli.ts inspect globird 'GLO1127666MRE2@EME' examples/home.json
+mise exec -- node src/ingest/cli.ts inspect globird 'GLO1127666MRE2@EME' examples/home.json
 ```
 
 The output is local research data. It can include source text. Read source.freshness, source.error, fetchedAt and lastSuccess before using a cached result. A stale retailer keeps its previous facts but cannot supply approved notes.
+
+## Source evidence
+
+The [AER product reference guide](https://www.aer.gov.au/energy-product-reference-data) describes public access, per-retailer pagination, current offers and coverage (ACT, NSW, Qld, SA, Tas and Vic). Use the [CDR Energy APIs](https://consumerdatastandardsaustralia.github.io/standards/index.html#energy-apis) for wire schemas. Keep endpoint versions independent.
+
+A historical probe of the AGL list (x-v 1) and detail (x-v 3) for AGL1067312MRE5@EME returned a July–June period, LOCAL clock, a 09:59 end followed by a 10:00 start, and separate retailer and government feed-in entries. Verify inclusive minute conventions against descriptions before converting to half-open windows. This sample establishes a parsing case only. It says nothing about a particular household's entitlement.
 
 ## Five examples from the December 2026 archive
 
@@ -24,7 +30,7 @@ The [example household](../../examples/home.json) accepts scheduled charging and
 | Flow Happy Hour · FP11199050MRE2 | The adjusted import price conflicts with the example preference. Keep the evening export schedule visible. | Two entries share the same export window. Confirm tier order before combining them. |
 | Flow 4Free · FLO806147MR | The timed export schedule remains visible. The zero import tier has a 32 kWh volume, alongside an 8 kWh/hour text condition. | Verify both constraints and how the monthly adjustment applies before using the window. |
 
-Run `node audit/interpret.mjs` with the local P0 and discovery archives to print the examples and counts. The original run included 981 discovery details, including pilot downloads beyond P1a's selected 920. Of 15 records with explicit price adjustments, 10 also showed timed exports. This is an extraction check, not a measure of market prevalence.
+Run `mise exec -- node audit/interpret.mjs` with the local P0 and discovery archives to print the examples and counts. The original run included 981 discovery details, including pilot downloads beyond P1a's selected 920. Of 15 records with explicit price adjustments, 10 also showed timed exports. This is an extraction check, not a measure of market prevalence.
 
 ## Interpretation contract
 

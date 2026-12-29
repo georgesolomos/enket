@@ -27,17 +27,18 @@ The [audit guide](audit/README.md) separates historical evidence. [Architecture]
 
 3. Organised portable and private checks by purpose. Preserved the editor guidance from `8d2b2ce`. On `caa90ac` the 1,865 portable Node tests, Chromium worker parity and 119 historical outputs passed. Both synthetic reset digests and the historical sample manifest repeated in temporary storage. No real approval, activation or archive work.
 
+4. Shortened the README, moved benchmark, dispatch and source examples to their guides and retained unfinished criteria and both $50 decisions. Clean `3661320` passed offline install and npm run check. The walkthrough, eight portable examples, bench and link checks passed.
+
 ## Next steps
 
 **Documentation consolidation only. Stop before [P12b](ROADMAP.md#p12b-production-frontend).** A contributor should be able to trace why a household would change a charging routine, why a saving is withheld and which test protects that decision. Make the current national path easy to find without losing the evidence behind earlier behaviour.
 
 ### Start here
 
-Start with [README](README.md) and [roadmap](ROADMAP.md). Keep the [architecture walkthrough](ARCHITECTURE.md#trace-a-comparison) as the style reference and follow [document ownership](AGENTS.md#where-to-read-and-what-to-maintain).
+Start at [README](README.md) and verify all four paths before restoring the handover. Keep the [architecture walkthrough](ARCHITECTURE.md#trace-a-comparison) as the style reference and follow [document ownership](AGENTS.md#where-to-read-and-what-to-maintain).
 
 ### Remaining milestones
 
-4. **What ships, what was decided and what remains?** Keep [README](README.md) focused on purpose, setup, current status and one reproducible first comparison. Route detailed benchmarks and dispatch examples to their existing guides. Condense completed [roadmap](ROADMAP.md#completed-work) phases into linked outcomes, preserving acceptance references and all unfinished criteria. In [decisions](DECISIONS.md), retain owner commitments, rationale, superseded choices and their replacements. Check the remaining module and component guides for overlap as you follow links. Keep distinct worked calculations and independent evidence intact.
 5. **Read it as a new contributor.** Start at README and trace an export-limit reversal, an unpriced timer, a saved plan after failed refresh and a changed offer awaiting review. Check the path from question to code, test and remaining uncertainty in each case. Report the before and after size, material moves, unresolved conflicts and checks actually run. Replace this temporary plan with the next P12b handover using `git show c1bec70:PROGRESS.md` for the original assignment. Update its links and retain the [four journeys](test/plan-comparison.md#four-household-acceptance-cases), [frontend findings](audit/findings.md#remaining-work-for-p12b), release holds, remediation schedule and [private dependencies](TESTING.md#private-replays). Stop there.
 
 ### Verification and limits

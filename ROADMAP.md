@@ -6,68 +6,11 @@
 
 ## Phases and completion criteria
 
-The [pre-website review](audit/regional/comparison.md) found that the engine could load examples around Australia while the ranked list stayed empty on 16 of 17 routes. The [national tests](audit/national/draw.md#acceptance-review) measured this gap. The [national worker](audit/national/validation.md#acceptance-review) now shows useful examples without requiring a yearly price. [P0–P11e](#completed-work) remain local evidence.
-
-| Order | What a household should be able to trust |
-| --- | --- |
-| [P11f · Measured locally](audit/national/draw.md#acceptance-review) | We tested situations like mine across Australia. |
-| [P11g · Verified locally](audit/national/validation.md#acceptance-review) | My location, equipment and choices determine what I can do. |
-| [P11h · Rehearsed locally](audit/national/editions.md#acceptance-review) | I can tell how current the information is and recover from a failed update. |
-| [Pre-P12 review fixes](audit/findings.md#review-reconciliation) · Milestones 1–6 verified locally | My reserve, local timer and refusals matter. I can keep using the last verified comparison after a failed update. In detailed checks, I can see the whole charge available and which prices depend on uncertain evidence. |
-| **[P12a · Verified locally](audit/national/annual.md#acceptance-review)** | I can compare local hours and see which assumptions reverse a close choice. Annual accuracy was tested on matched examples. Reviewed yearly prices remain held. |
-| [P12b](#p12b-production-frontend) then [P12c](#p12c-private-preview-and-usability) | I can compare routines, understand estimates and use the site privately on my phone. |
-| [P13](#p13-harden-and-run-a-public-beta) | Coverage is measurable, limitations are visible and the service can recover. |
+**Next is [P12b](#p12b-production-frontend).** The [worker](src/national/README.md) returns local actions even where annual costs are held. [P12a](#p12a-visual-comparison-and-approximate-costs) passed locally. Build and verify the interface before [private observation](#p12c-private-preview-and-usability) and [public beta](#p13-harden-and-run-a-public-beta). [Completed work](#completed-work) records the evidence for each stage.
 
 **Production rule.** Use one [national comparison path](DECISIONS.md#regional-evidence-and-rollout) from reviewed evidence to the browser. No prototype code, pilot-only catalogue, Adelaide fallback or special treatment for a remembered plan. Keep genuine differences in local law, supply, clocks and tariff terms. Identify exact versions for evidence, updates and saved choices. A name or ID alone cannot select a calculation, grant access or establish a price.
 
-### P11f. Representative Australian tests
-
-**Can we detect a bad answer before a household relies on it?** Build the acceptance suite first. Select by the decisions a tariff requires, independently of earlier favourites or which results the engine can already price.
-
-1. **Define the sample before running comparisons.** Record the dated source inventory, eligible population, grouping, selection method and seed, exclusions and missing evidence. Draw from each network and tariff type, including separately sourced WA and NT tariffs. Compare the sample mix with the inventory and explain any overrepresentation of rare cases. Count a revision once across repeated postcode keys. Keep a stable regression set, reserve unseen families or networks for validation and rotate a portion on refresh.
-2. **Cover the following situations.** Record which cases exercise each row. Include ordinary tariffs as well as battery offers. Check intersections where the answer could change.
-
-| Dimension | Required cases |
-| --- | --- |
-| Location | ACT, NSW, NT, QLD, SA, TAS, VIC and WA. Every network proposed for release. Metro, regional and remote supply, shared postcodes, town confirmation, competing retailers, limited choice and unsupported areas. |
-| Household | [Four first visits](test/plan-comparison.md#four-household-acceptance-cases) per route using postcode and ownership alone. Test solar with battery, battery only, solar only and neither. Start both systems at 10 kW solar and 32 kWh usable. Vary size, reserve, inverter, heating, evening use, solar yield, import and export limits and willingness to automate. |
-| Tariff | Flat and time-of-use prices, free or cheap windows, controlled loads, caps, excess, discounts, export tiers, rewards and retailer control. Include unknown units, conflicts, closed offers and structures we cannot price. |
-| Time and change | Local and fixed clocks, half-hour offsets, daylight saving, midnight, weekends, winter and summer, expiry, changed versions and withdrawal. |
-
-3. **Establish independent answers.** Check exact sources, dates and eligibility privately. Work out energy, costs, reversals and reasons to withhold amounts independently of the engine. Use portable, unbranded cases for public tests and synthetic edge cases for boundaries. Neither counts towards real coverage. Keep private replays separate.
-4. **Measure today's failures.** Compare Node and the browser worker with those answers. Reproduce the [household gaps](audit/regional/comparison.md#household-gaps-at-the-regional-baseline) including zero exports, a saved unranked example, disputed enrolment and refusal of mandatory control. Record unsupported behaviour explicitly without blessing it as correct or leaving CI broken.
-
-**Exit** · A clean checkout can replay the portable cases. A coverage table shows expected versus actual choices, missing cases and outstanding defects by region and tariff type. Each jurisdiction has a verified positive case alongside negative tests. Demonstrate that a wrong expected result is detected. Save the independent validation set for P11g and P12a. This sample tests behaviours and cannot estimate the share of Australians served.
-
-### P11g. One national comparison engine
-
-**What can I actually do at my address?** Work through the [failures from P11f](audit/national/draw.md#household-discrepancies-at-p11f) in separate milestones.
-
-1. **Remove geographic and product shortcuts.** Replace [network-specific file types](src/home/regions.ts), [pilot assembly](src/ingest/regional-release.ts), [named request fields and default solar profile](src/home/day.ts) with reviewed, versioned location and tariff facts and shared calculation rules. Allow recurring offers, dated actions and strategy examples together on any network. Use explicit local assumptions or hold dependent amounts. Move [product exceptions](src/interpret/vpp.ts) to scoped evidence and flag contradictory changes. Keep independent validation, exact scope, dates, permissions and verified benefits above regulated minimums.
-2. **Respect physical limits.** Apply import, export, inverter, reserve and charging choices to direct solar, stored energy, refills, costs, rankings and crossovers. Account for curtailed energy. Test zero export separately from declining stored sales, and free charging separately from all grid charging. Show a choice reversal with independent arithmetic.
-3. **Separate inspection, switching and ranking.** Give every local result a label, action, conditions, saved status and reason for any missing amount. Preserve search, stars and exact pins through filters. Distinguish an unranked example, unavailable area, expired version and withdrawal. Only compare like costs. A refusal of required participation or control blocks a recommendation even when its filter is hidden. Withhold switching prompts on disputed enrolment. Label hypothetical actions separately from the selected routine.
-4. **Prove portability.** Run the same terms under new identities and on different networks with equivalent conditions. Then vary one relevant fact and check the expected change. Add and withdraw a familiar tariff without changing worker code. Check mixed files, invalid replacements and the last compatible release. Isolate historical callers and research tools from production builds.
-
-**Exit** · Pass the P11f journeys and unseen cases in Node and Chromium, including a real comparable pair outside the original pilot and a useful limited-choice example. Reconcile every difference against independent expectations. Enforce dependency checks on the production builder and worker. A build with the prototype, pilot tables and historical test selections absent must work. Record remaining evidence gaps as explicit partial results or unsupported areas.
-
-### P11h. Repeatable catalogue updates
-
-**Can I rely on this comparison after prices change?**
-
-- Build a fresh, changed edition from independently reviewed inputs. Remove reliance on [pinned sample commands](src/ingest/publish.ts) and test fixtures. Compare with the last activated edition, or an explicit starting edition for rehearsal. Preserve withdrawal notices across partial retries. Check the operator commands in isolated directories, including invalid inputs and private diagnostics.
-- Rehearse change, withdrawal, failed collection, expiry, monthly fallback and signed rollback locally with test authority. Check earlier deadlines and weekly changes during active use. Measure human review effort separately from engineering at a price reset. Keep [manual approval](DECISIONS.md#manual-static-publication).
-- Bound downloads and body reads. Supersede stalled requests, ignore late replies and preserve the last compatible comparison with its age. Test rapid moves, future device dates, clocks behind the build, stale data, offline edits and independent evidence cutoffs.
-- Report [regional measures](audit/regional/tariffs.md#regional-measures) for each network with denominators. Separate mapped locations, collected listings, reviewed terms, useful actions, seasonal costs and yearly costs. Record unresolved rights, attribution, missing sources and the next review dates.
-
-**Exit** · Rebuild and verify identical files from identical inputs. Explain what changed for all four homes across two editions and recover from an interrupted refresh. Propose minimum useful coverage per network for owner agreement before beta. Keep release holds in place.
-
 ### P12. Build the website
-
-#### P12a. Visual comparison and approximate costs
-
-**When should I buy, charge or sell?** Return local time bands, changes by season, limits, excess rates, permissions and gaps from the worker. Show how editable demand and solar assumptions reverse a choice. Preserve useful actions without a yearly cost.
-
-**Exit** · Verify the [two independent $50 decisions](DECISIONS.md#approximate-yearly-costs) across the national sample. Compare simplified yearly costs with matched detailed calculations covering the same dates, rates, flows, initial and final charge and eligibility. Report errors by group, investigate every error outside ±$50 and every changed choice. Withhold unsupported estimates. Separately test configurable closeness on unrounded absolute differences strictly below $50 by default, both signs, exact equality, ties, held values, ordering, seasonal trade-offs and crossovers.
 
 #### P12b. Production frontend
 
@@ -97,6 +40,8 @@ Check every jurisdiction and boundary again on the hosted build. After private p
 
 Choose hosting, coverage thresholds, performance budgets and update cadence from measured results. No launch date or automatic publication. Keep [retailer-specific settlement paused](DECISIONS.md#modelling-scope). Defer wholesale and subscription pricing, detailed weather, broader questionnaires and additional discounts. Accounts, automated battery control, personalised AI advice, integrations and exact bill reconciliation remain outside the first release.
 
+Open items from earlier phases still apply. Follow the [five remediation triggers](audit/findings.md#remediation-review-follow-ups) and [frontend findings](audit/findings.md#remaining-work-for-p12b). Measure human review separately at a price reset. Agree [minimum coverage](audit/national/editions.md#proposed-minimum-for-owner-agreement) per network before beta. Preserve [rights holds](audit/regional/publication.md#source-and-rights-review), [review deadlines](audit/national/editions.md#sources-and-dates) and [manual approval](DECISIONS.md#manual-static-publication).
+
 ## Completed work
 
 Historical checks protect the reasoning behind a decision. Old products, quotes, prices and local counts have no privileged place in national acceptance. Keep [study populations](ARCHITECTURE.md#regional-evidence), independent billing, dispatch and private file replay available for investigation.
@@ -107,13 +52,7 @@ Historical checks protect the reasoning behind a decision. Old products, quotes,
 
 ### P9. Generalise comparison across real plans
 
-#### P9 delivery order
-
-[Classification](audit/sapn/revisions.md) through household comparisons and a regional sample. Follow the [current sequence](#phases-and-completion-criteria) for new work.
-
-#### P9 engineering quality
-
-[Readability review](audit/sapn/baselines.md#production-survey) and [ongoing guidance](AGENTS.md#readability).
+[Classification](audit/sapn/revisions.md) linked exact offers to household actions. The [readability survey](audit/sapn/baselines.md#production-survey) informed [current guidance](AGENTS.md#readability).
 
 #### P9 household engine refactor
 
@@ -124,8 +63,6 @@ Historical checks protect the reasoning behind a decision. Old products, quotes,
 [Local acceptance at `84b563a`](audit/sapn/study.md#regional-outcomes) covered regional outcomes, household decisions, verification, the consumer API and national gaps.
 
 ### P10. Make private review manageable
-
-#### P10 implementation sequence
 
 [Scoped corrections, refresh and workload](audit/regional/refresh.md) with [private review history](review/README.md). Human throughput remains unmeasured.
 
@@ -150,3 +87,36 @@ Historical checks protect the reasoning behind a decision. Old products, quotes,
 #### P11e. Performance and national acceptance
 
 [Desktop and physical phone checks](audit/regional/browser.md) covered the staged sample and monthly fallback. Real hosting, distribution and national readiness remain open.
+
+### P11f. Representative Australian tests
+
+The [pre-website review](audit/regional/comparison.md#household-gaps-at-the-regional-baseline) found an empty ranked list on 16 of 17 routes. The [frozen draw](audit/national/draw.md#frozen-design) separated portable cases, independent private answers and unseen validation. [Acceptance](audit/national/draw.md#acceptance-review) demonstrated a positive case and a rejection or hold in each jurisdiction and recorded [20 discrepancies](audit/national/draw.md#household-discrepancies-at-p11f).
+
+Keep this matrix for future samples. Before comparison, record the dated inventory, eligible population, grouping, method, seed, exclusions and missing evidence. Compare the mix to the inventory and explain deliberate oversampling. Count revisions once across postcode keys. Keep a stable regression set, rotate a portion on refresh and reserve unseen families or networks. Include separate WA and NT sources. Test intersections that could change a choice.
+
+| Dimension | Required cases |
+| --- | --- |
+| Location | ACT, NSW, NT, QLD, SA, TAS, VIC and WA. Every network proposed for release. Metro, regional and remote supply, shared postcodes, town confirmation, competing retailers, limited choice and unsupported areas. |
+| Household | [Four first visits](test/plan-comparison.md#four-household-acceptance-cases) per route using postcode and ownership alone. Test solar with battery, battery only, solar only and neither. Start both systems at 10 kW solar and 32 kWh usable. Vary size, reserve, inverter, heating, evening use, solar yield, import and export limits and willingness to automate. |
+| Tariff | Flat and time-of-use prices, free or cheap windows, controlled loads, caps, excess, discounts, export tiers, rewards and retailer control. Include unknown units, conflicts, closed offers and structures we cannot price. |
+| Time and change | Local and fixed clocks, half-hour offsets, daylight saving, midnight, weekends, winter and summer, expiry, changed versions and withdrawal. |
+
+Derive expected energy, costs, reversals and holds independently. Compare Node and Chromium against those answers and demonstrate detection of an incorrect answer. Record expected and actual outcomes, gaps and defects by region and tariff. Keep portable unbranded examples, synthetic boundaries and private [source checks](audit/national/draw.md#independent-source-checks) separate. Behaviour tests cannot measure population coverage.
+
+### P11g. One national comparison engine
+
+[Local acceptance](audit/national/validation.md#acceptance-review) resolved all twenty discrepancies and checked [reserved answers](audit/national/validation.md#reserved-answers) and [real alternatives](audit/national/validation.md#real-alternatives). One worker reads mixed terms, distinguishes inspection from switching and honours equipment limits, control refusals and saved choices. [Portability checks](test/helpers/portability.ts) move the same terms across networks and change membership without a worker change. Keep the [builder and worker isolated](TESTING.md#national-comparison-and-validation).
+
+### P11h. Repeatable catalogue updates
+
+The [local rehearsal](audit/national/editions.md#acceptance-review) reproduced two pairs of editions, compared exact changes and exercised interrupted refresh, withdrawal, expiry, monthly fallback and signed rollback. [Four homes](audit/national/editions.md#recovery-and-household-outcomes) retained the last compatible comparison and its age. Report [network measures](audit/national/editions.md#regional-measures) with separate denominators for mapping, collection, review, actions, seasonal and yearly prices.
+
+### Pre-P12 review
+
+[Six local milestones](audit/findings.md#review-reconciliation) checked reserve, timers, refusals, recovery, available charge and price uncertainty. The [remaining work](#effort-and-open-decisions) has separate triggers.
+
+### P12a. Visual comparison and approximate costs
+
+[Local acceptance](audit/national/annual.md#acceptance-review) covered seasonal bands, limits, excess prices, permissions and [demand and solar reversals](audit/national/annual.md#local-actions). The [independent ledger](audit/national/annual.md#independent-annual-answers) agreed on 81 synthetic estimates and 36 orders. The reviewed national selection still has no supported annual amounts.
+
+Retain the [two $50 decisions](DECISIONS.md#approximate-yearly-costs). Match dates, rates, flows, initial and final charge and eligibility. Report errors by group and investigate every error outside ±$50 and every changed choice. Separately test configurable closeness on exact differences, both signs, equality, ties, held values, order, seasonal trade-offs and crossovers.
