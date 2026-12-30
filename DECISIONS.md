@@ -87,6 +87,12 @@ See [the changed credit procedure](review/README.md#when-a-credit-changes) for t
 
 **Start with the cheapest annual cost.** This supersedes retailer-first ordering and the separate sort menu. Sort directly from the headings so a household can compare seasons quickly. Drop general results search. Show the current plan in its normal sorted position. Keep its selector and supported differences available outside the filters. Retain exact [current-plan lookup](design/eucalyptus.md#current-plan) and manual rates for comparison with a bill.
 
+### Expanded plan summaries
+
+**Pair the benefit with the condition that could change the choice.** During production integration, derive **Main offer** and **Key condition** from reviewed, structured terms for the exact plan version. Use a consistent priority to select the benefit most relevant to the household and the condition that affects it. Omit either field if the evidence does not support it. Keep eligibility warnings and unresolved terms visible separately.
+
+The owner agreed to refine the priority when connecting the [national worker](ARCHITECTURE.md#national-household-contract) to the [expanded view](design/eucalyptus.md#expanded-plan-details). The [Storybook descriptions](showcase/plan-guide.ts) apply only to fictional examples.
+
 ## Tariff schedules
 
 **Help a household choose a shortlist.** The owner wants a guide using explainable example days. Give each plan the same underlying household needs, solar and flexibility. A plan can change when electricity is bought, stored or sold. Charging already responds to prices. Keep ordinary appliance timing fixed in annual estimates until we can explain how much a household can reasonably move and when. A flat bill needs no timer. A blank Sell default means unknown, while an explicit zero prices that use.

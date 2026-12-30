@@ -89,6 +89,8 @@ On the scope changes based on `fec5357`, Node 26 `check` and `test:coverage` pas
 
 ## Next steps
 
+The owner agreed to refine [Main offer and Key condition](DECISIONS.md#expanded-plan-summaries) during production integration. Carry this into the integration assignment. The priority among competing benefits remains open. The Storybook examples are unchanged.
+
 Get the owner’s decision on the [P12 Storybook experience](design/eucalyptus.md#comparison-review-checks) before production integration. Start with [First visit](showcase/LandingPage.svelte), the [four homes](test/plan-comparison.md#four-household-acceptance-cases), and the two reviewed changes above. No private inputs are required.
 
 Confirm that the household can choose a season, understand its timers, and identify what could reverse the choice. Address only further owner-approved changes, verify the affected journeys on desktop and phone, and record the decision. Once approved, prepare a separate assignment for the [production integration and built-site checks](ROADMAP.md#p12-build-the-website).

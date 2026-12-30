@@ -191,6 +191,8 @@ Use [exact differences](../site/ui/savings.ts) for the same household and revisi
 
 ### Expanded plan details
 
+Storybook uses [example descriptions](../showcase/plan-guide.ts). When integrating the worker, follow the [plan summary decision](../DECISIONS.md#expanded-plan-summaries). For example, if the main offer is a free midday window, the key condition might be that the home and battery share a 24 kWh daily allowance. If the same plan also offers an evening export boost, check which benefit matters for a home that cannot export.
+
 Keep Plan features and For this home beside the rates. Put version dates and exact identity in Plan info and numerical assumptions, discounts, losses, and credits in Calculations. Keep the plan open through changes to the routine. Use a specific retailer question only when the answer can change the choice. In particular, distinguish a shared free allowance from permission to store or sell.
 
 Open Reward from **Winter** in the [shortlist example](#compare-shortlisted-plans). The charging instruction covers winter. The [sale note](../site/ui/details.ts) names the season for each supported stored sale. Check both daily averages against **Calculations**. Choose **Set and forget** to remove the sale instructions while keeping the listed rate visible.
