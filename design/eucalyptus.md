@@ -45,7 +45,24 @@ The [landing story](../showcase/LandingPage.svelte) covers three fictional examp
 - [Choose network](http://127.0.0.1:6006/?path=/story/examples-landing-page--choose-network) · **2113** has two distributors. Start with neither selected. The bill can help identify the distributor. Choose Ausgrid for TIMER, then use **Change home** and choose Endeavour for the same household. The first example distinguishes the January listing of 12:00–15:00 local from the conditional 11:00–14:00 window. The second shows Ordinary supply with no price because the listing lacks a unit.
 - [Confirm town](http://127.0.0.1:6006/?path=/story/examples-landing-page--confirm-town) · **6725** lists only Horizon Power. Show the exact condition, **Town supply only**. Require the household to confirm it. Anyone unsure can check with the distributor or return to the form. In the confirmed example, moving 6 kWh to midday leaves the cost of the example day at $4.98 including supply and GST.
 
-Both [limited examples](../showcase/SupplyExample.svelte) withhold yearly costs. Show the postcode and distributor in the comparison header. **Change home** restores the equipment draft and clears the supply answer. Returning to **5000** restores its own reference and shortlist. Check the [supply journeys](../test/showcase/supply.spec.ts) offline. Unsupported areas and networks without reviewed plans still need separate design review.
+Both [limited examples](../showcase/SupplyExample.svelte) withhold yearly costs. Show the postcode and distributor in the comparison header. **Change home** restores the equipment draft and clears the supply answer. Returning to **5000** restores its own reference and shortlist. Check the [supply journeys](../test/showcase/supply.spec.ts) offline.
+
+### Proposed coverage panel
+
+**Should I correct my details or ask my retailer?** This proposal awaits owner review. Keep the [entry panel](../site/ui/HouseholdEntry.svelte) and privacy header. Show the postcode and **Fictional example** above a focused heading, one explanation, a gold-edged **What to check** box, and one **Change home** button. Keep the introduction and rooftop on the left at desktop width. On a phone, lead with the panel and put the rooftop below the button.
+
+| Fictional supply | Heading and explanation | What to check |
+| --- | --- | --- |
+| 0872 · `unsupported` | **Enket doesn’t cover this postcode**. Retailers may still offer plans at your address. | Check the postcode for the supply address on your bill. If it’s 0872, ask your retailer about plans and rates for your home. |
+| 2648 · `no-reviewed-plans` | **No reviewed plans for this network**. Enket lists **Essential Energy Standard** for 2648. Your retailer may have plans that aren’t in our catalogue. | Check the distributor on your bill. If the network is right, ask your retailer which plans and rates apply to your home. |
+
+**Keep the home fixed.** Try 2648 with 10 kW solar and 32 kWh usable storage. The [fictional catalogue](../test/fixtures/australia.ts) asks for a network. Essential Energy Standard and Essential Energy each give the second message with their own exact name. Essential Energy Far West gives **Ordinary supply**, just like Endeavour in 2113. Keep that offer visible and explain the missing price unit. A household can check the rate with its retailer. Never suggest choosing a different network to see a price.
+
+**After approval**
+
+1. Extend the [landing story](../showcase/LandingPage.svelte) to admit 0872 and 2648. Keep malformed input, examples outside the preview such as 0800, and load failures separate. Follow the [route](../src/national/README.md#make-a-first-visit) before testing for a missing result. Only the two statuses above open the proposed panel. Use the returned distributor. Keep all three network choices unselected initially.
+2. Reuse the entry follow-up for both messages. Hide previous offers, picks, and savings. **Change home** focuses the postcode, keeps the equipment draft including blank sizes, and clears the network. Correcting a network takes one extra **Compare plans** step but follows the existing supply flow.
+3. Add a [story](../showcase/LandingPage.stories.ts) for each message. Check the [offline journey](../test/showcase/supply.spec.ts) across networks and back to Adelaide’s own shortlist, reference, and seasonal comparison. Keep the [preview boundary](../test/showcase/landing.spec.ts) and the [independent route expectations](../test/helpers/australian-journeys.ts). Verify keyboard and touch, focus, doubled text, fallback fonts, an unchanged URL, and no further requests.
 
 ### Household settings
 
