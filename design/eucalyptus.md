@@ -115,11 +115,13 @@ The sliders explore 0–32 kWh per period in 0.2 kWh steps and 0–150% solar in
 
 | Where | What the household needs to know |
 | --- | --- |
-| System settings | **Minimum battery charge** is the floor the comparison always protects, even overnight. Show the percentage alongside the energy. On a 32 kWh battery the default is 10% or 3.2 kWh. Keep this independent of the routine. |
+| System settings | **Minimum battery charge** is the floor the comparison always protects, even overnight. Adjust the percentage and show the corresponding kWh. On a 32 kWh battery the default is 10% or 3.2 kWh. Keep this independent of the routine. |
 | Household usage | **Overnight use** is the whole home's typical consumption before battery supply. Include occasional heating or cooling in one year-round estimate. A high-use night is useful to try, but the comparison repeats that setting every night. |
 | Routine guidance | **How much to leave after selling** depends on the minimum and the remaining household need. Give a rounded estimate only when the plan and available charge support it. Explain any shortfall. Keep this out of the settings. |
 
 For example, delivering 8 kWh overnight at [95% discharge efficiency](../src/national/README.md#can-i-refill-or-export) needs about 8.42 kWh in storage above the 3.2 kWh floor. That comes to just over 36% of a 32 kWh battery. With sufficient charge and inverter power, a rounded suggestion could read “Leave about 40% after evening use and sales.” Setting the minimum to 40% would keep that energy out of reach all night.
+
+**Resize check for the proposed panel.** Choose 20% on 32 kWh, then try 13.5 kWh and return to 32 kWh. The minimum stays at 20% while the protected energy changes from 6.4 to 2.7 and back to 6.4 kWh. A deliberate 0% stays zero. Reset settings restores 10% and the example power limits without changing household use or the routine. See the [resize decision](../DECISIONS.md#tariff-schedules).
 
 **Check the plan choice.** In [Against current](http://127.0.0.1:6006/?path=/story/plan-comparison--against-current), keep 10 kW solar, 32 kWh usable and the 10% minimum. Try 2, 4, 6 and 8 kWh overnight. At each tested value Sun Saver leads for the year on Balanced and Evening Boost leads on Maximise earnings, conditional on the stored sale qualifying. At 12 kWh Sun Saver leads on both routines. The $41.86 gap on Maximise earnings is [financially close](../DECISIONS.md#approximate-yearly-costs). These fictional plans illustrate [how to test an assumption](../DECISIONS.md#modelling-scope).
 
