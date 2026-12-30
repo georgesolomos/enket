@@ -71,7 +71,7 @@ See [the changed credit procedure](review/README.md#when-a-credit-changes) for t
 
 **Keep household choices in memory for this visit.** A postcode and two ownership answers are enough to start again. The owner chose to keep the first release simple. Revisit this choice if households struggle to re-enter detailed settings.
 
-**Build from reviewed components.** Use Svelte, strict TypeScript, the green and gold Eucalyptus identity, and locally bundled Nunito Sans. Review [the comparison](design/eucalyptus.md#comparison-layout) with the owner before implementation. Preserve the sliders and validation from reviewed controls. Use Storybook for development and the [Adelaide prototype](design/README.md#historical-prototype) for interaction comparisons. Neither ships with the website.
+**Build from reviewed components.** The owner approved the [Storybook experience](design/eucalyptus.md#comparison-layout) for [P12 production integration](ROADMAP.md#p12-build-the-website). Private preview still requires verification in the built site. Use Svelte, strict TypeScript, the green and gold Eucalyptus identity, and locally bundled Nunito Sans. Preserve the sliders and validation from reviewed controls. Use Storybook for development and the [Adelaide prototype](design/README.md#historical-prototype) for interaction comparisons. Neither ships with the website.
 
 **Use the Balanced version of [Day shift](design/eucalyptus.md#day-shift).** The owner chose the stepped sun and custom lowercase lettering. The steps echo changes in electricity prices through the day. Keep the same mark from first visit through comparison, whatever battery routine the household chooses.
 
