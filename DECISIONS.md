@@ -22,6 +22,8 @@ Give households one entry action, **Compare plans**. With so little to enter and
 
 **Explain what Enket covers.** The owner approved [one panel](design/eucalyptus.md#coverage-panel) for two gaps. Ask households to check the supply postcode for an unsupported area or the distributor for a listed network without reviewed plans. Keep **Change home** as the single action. A missing price unit leaves the offer visible so the household can check the rate.
 
+**Keep comparing when an update fails.** The owner approved [two recovery states](design/eucalyptus.md#update-recovery). If the same session can still calculate for the submitted supply, keep the catalogue age visible and let the household edit offline. Otherwise, preserve the answers and let the household retry. A failed download cannot establish a coverage gap.
+
 ## Approximate yearly costs
 
 Keep precise arithmetic in the shared engine and show rounded, indicative costs under stated assumptions. Two separate decisions use $50 a year.

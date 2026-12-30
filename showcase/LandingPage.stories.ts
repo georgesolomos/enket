@@ -28,3 +28,24 @@ export const ChooseNetwork: Story = { play: visit('2113') }
 export const ConfirmTown: Story = { play: visit('6725') }
 export const UnsupportedPostcode: Story = { play: visit('0872') }
 export const NoReviewedPlans: Story = { play: visit('2648', 'Essential Energy Standard') }
+
+export const FirstLoadFailure: Story = { args: { failures: [1] }, play: visit('5000') }
+export const CheckClock: Story = {
+  args: { decisionTime: '2026-12-27T23:59:59Z' },
+  play: visit('5000'),
+}
+export const MissingSupplyFile: Story = {
+  args: { failures: [3] },
+  async play(context) {
+    await visit('5000')(context)
+    const { canvas, userEvent } = context
+    await userEvent.click(canvas.getByRole('button', { name: 'Change home' }))
+    const code = canvas.getByRole('textbox', { name: 'Postcode' })
+    await userEvent.clear(code)
+    await userEvent.type(code, '2113')
+    await userEvent.click(canvas.getByRole('button', { name: 'Compare plans' }))
+    await userEvent.click(await canvas.findByRole('radio', { name: 'Ausgrid' }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Compare plans' }))
+    await canvas.findByRole('button', { name: 'Try again' })
+  },
+}

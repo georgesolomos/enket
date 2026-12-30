@@ -29,7 +29,13 @@ const catalogues = {
   payment: await load('payment'),
   filters: await load('filters'),
 }
+export type LocalEdition = {
+  at: string
+  compare: ReturnType<typeof createStaticCatalogue>['compare']
+}
+
 type Edits = {
+  edition?: LocalEdition | undefined
   home: EntryHome
   rates: Query['usage']
   circuit: Query['circuit']
@@ -60,8 +66,8 @@ export function compare(
     starredKeys = [],
     exportPair,
   } = edits
-  const { result } = catalogues[scenario].compare({
-    at,
+  const { result } = (edits.edition ?? catalogues[scenario]).compare({
+    at: edits.edition?.at ?? at,
     ...comparisonChoices(
       withSystem(withUsage(home, usage), system),
       typeof routine === 'string' ? preset(routine) : routine,

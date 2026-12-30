@@ -1,47 +1,58 @@
 <script lang="ts">
-  import { tick } from 'svelte'
-  import { createStaticCatalogue } from '../src/national/snapshot.ts'
+  import { onDestroy, tick } from 'svelte'
   import HouseholdEntry from '../site/ui/HouseholdEntry.svelte'
   import CoveragePanel from '../site/ui/CoveragePanel.svelte'
+  import RecoveryPanel from '../site/ui/RecoveryPanel.svelte'
   import SupplyChoice from '../site/ui/SupplyChoice.svelte'
-  import {
-    isSupplyFollowUp,
-    type CoverageGap,
-    type SupplyAnswer,
-    type SupplyPrompt,
-  } from '../site/ui/supply.ts'
-  import type { EntryHome, Model } from '../site/model.ts'
+  import type { CoverageGap, SupplyAnswer, SupplyPrompt } from '../site/ui/supply.ts'
+  import type { EntryHome } from '../site/model.ts'
   import rooftop from '../design/rooftop.svg'
-  import { at, supplyFiles } from './generated/editions.ts'
+  import { at, editions } from './generated/editions.ts'
+  import { createVisits, type Problem, type Loaded } from './visits.ts'
+  import type { LocalEdition } from './savings.ts'
   import Comparison from './Comparison.svelte'
   import SupplyExample from './SupplyExample.svelte'
 
-  const files = new Map(supplyFiles)
-  const catalogue = createStaticCatalogue(async (path) => files.get(path)!)
+  let { failures = [], decisionTime = at }: { failures?: number[]; decisionTime?: string } =
+    $props()
+  const files = new Map(editions.filters)
+  let attempt = 0
+  // Fail only the specified downloads. Local edits never consult the reader.
+  const visits = createVisits(async (path) => {
+    if (path === '/v1/latest.json' && failures.includes(++attempt)) throw Error('Interrupted')
+    const body = files.get(path)
+    if (!body) throw Error('Missing example file')
+    return body
+  })
+  onDestroy(visits.cancel)
+
+  type Submission = { home: EntryHome; choice: SupplyAnswer | undefined }
   let entry: HouseholdEntry
-  let panel = $state<SupplyChoice | CoveragePanel>()
+  let panel = $state<SupplyChoice | CoveragePanel | RecoveryPanel>()
   let results = $state<Comparison>()
   let example = $state<SupplyExample>()
-  let pending = $state.raw<{ home: EntryHome; route: SupplyPrompt | CoverageGap }>()
-  let adelaide = $state.raw<EntryHome>()
-  let limited = $state.raw<{
-    postcode: string
-    distributor: string
-    comparison: Model
-    area?: string
-  }>()
-  let editing = $state(true)
+  let pending = $state.raw<
+    Submission & ({ route: SupplyPrompt | CoverageGap } | { problem: Problem })
+  >()
+  let adelaide = $state.raw<{ home: EntryHome; edition: LocalEdition }>()
+  let active = $state.raw<Submission & Loaded>()
   let busy = $state(false)
-  let failed = $state(false)
+  let status = $state('')
 
-  async function showView(view: 'entry' | 'supply' | 'comparison') {
-    editing = view !== 'comparison'
-    if (view !== 'supply') pending = undefined
+  async function showView() {
     await tick()
     window.scrollTo(0, 0)
-    if (view === 'entry') entry.focusPostcode()
-    else if (view === 'supply') panel?.focusHeading()
-    else (example ?? results)?.focusHeading()
+    if (pending) panel?.focusHeading()
+    else if (active) (example ?? results)?.focusHeading()
+    else entry.focusPostcode()
+  }
+
+  function onchangehome() {
+    visits.cancel()
+    busy = false
+    status = ''
+    active = pending = undefined
+    void showView()
   }
 
   // Other fixture postcodes may have offers without a presentation in this story.
@@ -52,49 +63,47 @@
     return undefined
   }
 
-  async function visit(submitted: EntryHome, choice?: SupplyAnswer) {
+  async function visit(home: EntryHome, choice?: SupplyAnswer) {
     if (busy) return
     busy = true
-    failed = false
-    try {
-      // Adelaide keeps the editable nine-plan edition.
-      if (submitted.postcode === '5000') {
-        adelaide = submitted
-        limited = undefined
-      } else {
-        await catalogue.refresh(submitted.postcode, choice)
-        const { route, result } = catalogue.compare({ at, home: submitted }, choice)
-        if (isSupplyFollowUp(route)) {
-          pending = { home: submitted, route }
-          return showView('supply')
-        }
-        if (!result) throw Error('Missing supply example')
-        limited = {
-          postcode: submitted.postcode,
-          distributor: result.distributor,
-          comparison: result.comparison,
-          ...(typeof choice === 'object' && { area: choice.confirmArea }),
-        }
+    status = 'Checking for plans…'
+    const outcome = await visits.load({ at: decisionTime, home }, choice)
+    if (!outcome) return
+    busy = false
+    status = ''
+    if ('result' in outcome) {
+      if (home.postcode === '5000') {
+        adelaide = { home, edition: { at: decisionTime, compare: visits.compare } }
       }
-      return showView('comparison')
-    } catch {
-      failed = true
-      return showView('entry')
-    } finally {
-      busy = false
+      active = { home, choice, ...outcome }
+      pending = undefined
+    } else {
+      active = undefined
+      pending = { home, choice, ...outcome }
     }
+    await showView()
   }
 </script>
 
 {#snippet followUp()}
   {#if pending}
     {#key pending}
-      {#if pending.route.status === 'choose-network'}
+      {#if 'problem' in pending}
+        <RecoveryPanel
+          bind:this={panel}
+          postcode={pending.home.postcode}
+          choice={pending.choice}
+          problem={pending.problem}
+          {busy}
+          {onchangehome}
+          onretry={() => pending && visit(pending.home, pending.choice)}
+        />
+      {:else if pending.route.status === 'choose-network'}
         <SupplyChoice
           bind:this={panel}
           postcode={pending.home.postcode}
           prompt={pending.route}
-          onchangehome={() => showView('entry')}
+          {onchangehome}
           onchoose={(choice) => pending && visit(pending.home, choice)}
         />
       {:else}
@@ -103,16 +112,16 @@
           postcode={pending.home.postcode}
           gap={pending.route}
           caption="Fictional example"
-          onchangehome={() => showView('entry')}
+          {onchangehome}
         />
       {/if}
     {/key}
   {/if}
 {/snippet}
 
+<p class="visually-hidden" role="status">{status}</p>
 <!-- Keep the entry draft separate from the last submitted home, including blank sizes. -->
-<div class="entry" hidden={!editing} inert={busy}>
-  {#if failed}<p role="alert">We couldn’t open this example. Try comparing again.</p>{/if}
+<div class="entry" hidden={!!active} inert={busy && !pending}>
   <HouseholdEntry
     bind:this={entry}
     illustration={rooftop}
@@ -120,19 +129,27 @@
     followUp={pending ? followUp : undefined}
   />
 </div>
-{#if limited}
-  <div class="example" hidden={editing}>
-    <SupplyExample bind:this={example} {...limited} onchangehome={() => showView('entry')} />
+{#if active && active.home.postcode !== '5000'}
+  <div class="example">
+    <SupplyExample
+      bind:this={example}
+      postcode={active.home.postcode}
+      distributor={active.result.distributor}
+      comparison={active.result.comparison}
+      {...typeof active.choice === 'object' && { area: active.choice.confirmArea }}
+      {onchangehome}
+    />
   </div>
 {/if}
 <!-- Keep the Adelaide shortlist and reference scoped to that supply. -->
 {#if adelaide}
-  <div hidden={editing || !!limited}>
+  <div hidden={active?.home.postcode !== '5000'}>
     <Comparison
       bind:this={results}
       scenario="filters"
-      home={adelaide}
-      onchangehome={() => showView('entry')}
+      home={adelaide.home}
+      edition={adelaide.edition}
+      {onchangehome}
     />
   </div>
 {/if}

@@ -3,7 +3,7 @@ import { createStaticCatalogue } from '../src/national/snapshot.ts'
 import type { Query } from '../src/national/request.ts'
 import type { DetailHome } from '../site/ui/details.ts'
 import { at } from '../test/fixtures/national.ts'
-import { australianEdition, adelaideEdition } from '../test/fixtures/australia.ts'
+import { australianEdition, showcaseEdition } from '../test/fixtures/australia.ts'
 import { lookupExample } from './lookup.ts'
 import { solarEdition } from './solar.ts'
 import { tiers, winter } from '../test/fixtures/comparison.ts'
@@ -74,8 +74,8 @@ const simple = (await batteryHome(await tiers(), { postcode: '5000', solar: true
 const editions = {
   winter: await winter(),
   solar: await solarEdition(),
-  payment: await adelaideEdition('payment'),
-  filters: await adelaideEdition('filters'),
+  payment: await showcaseEdition('payment'),
+  filters: await showcaseEdition('filters'),
 }
 const cases = {
   winter: routines(await batteryHome(editions.winter, { postcode: '5000' })),
@@ -90,7 +90,6 @@ mkdirSync(out + '/fonts', { recursive: true })
 writeFileSync(
   out + '/editions.ts',
   `export const at = ${JSON.stringify(at)}
-export const supplyFiles: [string,string][] = ${JSON.stringify([...national])}
 export const editions: Record<'winter'|'solar'|'payment'|'filters',[string,string][]> = ${JSON.stringify(Object.fromEntries(Object.entries(editions).map(([key, files]) => [key, [...files]])))}
 `,
 )

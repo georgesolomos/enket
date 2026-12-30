@@ -180,8 +180,12 @@ const cities: Record<string, keyof typeof sunlight> = {
   '0800': 'Darwin',
 }
 export async function australianEdition(previous?: string) {
+  return nationalEdition(offers(), previous)
+}
+
+async function nationalEdition(adelaide: Recurring[], previous?: string) {
   const entries: Revision[] = [
-    ...offers().map((row) => ({ ...row, directAllDay: true as const })),
+    ...adelaide.map((row) => ({ ...row, directAllDay: true as const })),
     dated('2113', 'Ausgrid'),
     dated('4005', 'Energex'),
     dated('3062', vic),
@@ -215,7 +219,7 @@ export async function australianEdition(previous?: string) {
 
 // Use either the pair for payment edits or all nine Adelaide offers to exercise filters.
 // Use short display names while keeping the exact plan IDs and price terms.
-export async function adelaideEdition(scope: 'payment' | 'filters') {
+export async function showcaseEdition(scope: 'payment' | 'filters') {
   const postcode = '5000'
   const rows = offers()
     .filter((r) => scope === 'filters' || r.planId === 'BASE1@EME' || r.planId === 'DISCOUNT1@EME')
@@ -224,6 +228,8 @@ export async function adelaideEdition(scope: 'payment' | 'filters') {
       name: r.planId.charAt(0) + r.planId.slice(1).replace('1@EME', '').toLowerCase(),
       directAllDay: true as const,
     }))
+  // A move away from Adelaide must still resolve against all fictional supplies.
+  if (scope === 'filters') return nationalEdition(rows)
   return edition(
     await buildRegionalRelease({
       ...dates,

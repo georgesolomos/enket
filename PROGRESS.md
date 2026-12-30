@@ -4,6 +4,12 @@
 
 After [setup](README.md#setup-and-checks), run `mise exec -- npm run storybook` and open [First visit](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit). Enter **5000** and answer both ownership questions. The [story](showcase/LandingPage.svelte) also covers **2113**, **6725**, **0872**, and **2648**. All plans are fictional. Other postcodes get a preview message.
 
+## Update recovery · Storybook
+
+The owner approved [both states](design/eucalyptus.md#update-recovery). [First load failure](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-load-failure) keeps the draft. In [Missing supply file](http://127.0.0.1:6006/?path=/story/examples-landing-page--missing-supply-file) retry opens Ausgrid in 2113 without exposing Adelaide. The [landing story](showcase/LandingPage.svelte) now uses one fictional national edition with Adelaide’s nine short names. The [session checks](test/showcase/visits.test.ts) cover first load, fallback, rejected inputs, clock warnings, and superseded visits. Focus and reference restoration rely on [navigation between components](test/showcase/recovery.spec.ts).
+
+On the first milestone based on `994c011`, Node 26 `check` and `test:coverage` passed (1,997 tests). The first browser run exposed a cleared current plan on return. Passing the home and edition separately fixed it. The 50 entry, supply, and recovery cases plus setup passed after the fix. Compared static desktop and phone views to the panel proposal. Full verification follows the offline notice.
+
 ## Day shift · Storybook
 
 The owner chose [Balanced](design/eucalyptus.md#day-shift) for the [shared header](site/ui/EnketHeader.svelte). The [artwork](site/ui/enket.svg) keeps the same lettering with fallback fonts. [Entry journeys](test/showcase/landing.spec.ts) check the accessible name and image decoding before and after comparing offline. This needs the built asset and both views. The phone check failed against the previous header.
@@ -58,14 +64,8 @@ The [reviewed sample](audit/national/editions.md#regional-measures) has no suppo
 
 ## Next steps
 
-Review [proposed update recovery](design/eucalyptus.md#proposed-update-recovery) with the owner for [P12](ROADMAP.md#p12-build-the-website). Desktop and phone mockups show a retry panel when plans cannot load and a dated notice when the household can keep comparing offline. Approval is pending. The [landing story](showcase/LandingPage.svelte) still has a generic error. Adelaide skips its refresh and uses [preloaded examples](showcase/savings.ts).
+Complete approved [P12 recovery](design/eucalyptus.md#update-recovery) in Storybook. Start with [LandingPage](showcase/LandingPage.svelte) and [the session](showcase/visits.ts). When a failed update still leaves a matching result, show its age, review deadline, and source checks. Preserve edits, reference, and shortlist on retry. Check stale evidence and repeated failures. No private files are needed.
 
-At `076e68d`, the 48 [Node recovery tests](TESTING.md#worker-recovery) passed on Node 26. Replayed a failed first load, successful retry, and failed refresh with both [fictional editions](test/fixtures/australia.ts). All four Adelaide homes retained a comparison offline at 28 hours. The solar-only export reversal required no reads. For 2113 with Ausgrid, the Adelaide-only catalogue returned unsupported while the national catalogue returned an available route without a loaded file. Neither returned a comparison. Inspected static proposals at 1200 and 390 px and checked horizontal overflow at 320 px with doubled text and fallback fonts. No new interactions, full suites, or physical phone checks for this planning change.
+Verify the [four households](test/plan-comparison.md#four-household-acceptance-cases), [supply journeys](test/showcase/supply.spec.ts), [shortlist](test/showcase/shortlist.spec.ts), and [seasonal comparison](test/showcase/seasonal.spec.ts). Compare live and static Storybook on desktop and phone. Check focus, touch, enlarged text, accessibility, offline recalculation, and request privacy. Run the [required checks](TESTING.md#running-the-checks) and [recovery checks](TESTING.md#worker-recovery).
 
-After approval, use fictional examples only. No private files are needed.
-
-1. Start in [LandingPage](showcase/LandingPage.svelte) and [its stories](showcase/LandingPage.stories.ts). Exercise a failed first download and retry with an isolated session. Preserve the draft and exact supply answer. Test recovery decisions against the [worker contract](src/national/README.md#what-happens-if-an-update-stalls).
-2. Exercise a failed refresh after a successful load. Derive age and editable results from the same verified edition. Keep Adelaide’s nine offers and use the national fixture for moves. Check stale evidence, clock warnings, repeated retry, superseded replies, and a changed supply without a matching file.
-3. Verify the [four households](test/plan-comparison.md#four-household-acceptance-cases), [supply journeys](test/showcase/supply.spec.ts), [shortlist](test/showcase/shortlist.spec.ts), and [seasonal comparison](test/showcase/seasonal.spec.ts). Compare live and static Storybook on desktop and phone. Check focus, touch, enlarged text, accessibility, offline recalculation, and request privacy. Run the [required checks](TESTING.md#running-the-checks) and [recovery checks](TESTING.md#worker-recovery).
-
-> Read AGENTS.md and PROGRESS.md. Review the proposed P12 update recovery with the owner. After approval, complete both Storybook recovery journeys, verify each milestone, update the handover, and commit locally. Stop before household files, production integration, calculation changes, publication, push, or deployment.
+> Read AGENTS.md and PROGRESS.md. Complete the approved P12 offline comparison notice and final recovery checks, update the handover, and commit each milestone locally. Stop before household files, production integration, calculation changes, publication, push, or deployment.

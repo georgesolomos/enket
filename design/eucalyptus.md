@@ -66,11 +66,13 @@ Both [limited examples](../showcase/SupplyExample.svelte) withhold yearly costs.
 
 **Change home** focuses the postcode, keeps the equipment draft including blank sizes, and clears the network. Use **Compare plans** again to correct a network. On a phone the action comes before the rooftop. On desktop the introduction stays beside the panel. The [offline journey](../test/showcase/supply.spec.ts) returns to Adelaide’s own shortlist, reference, and seasonal comparison.
 
-### Proposed update recovery
+### Update recovery
 
-**Can I still compare plans, and how old are the rates?** Pending owner review. Keep the same home in **5000** with 10 kW solar and 32 kWh usable storage. Simulate the same failed download in two stories. Change only whether this visit already has a verified catalogue for that supply.
+**Can I still compare plans, and how old are the rates?** The owner approved two states for the same **5000** home with 10 kW solar and 32 kWh usable storage. Only the second home has already loaded a verified catalogue for that supply.
 
-| What can the household do? | Desktop and phone proposal |
+Open [First load failure](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-load-failure). Retry opens the nine Adelaide offers. In [Missing supply file](http://127.0.0.1:6006/?path=/story/examples-landing-page--missing-supply-file), the same household moves to 2113 and confirms Ausgrid. Retry goes straight to TIMER. [Check clock](http://127.0.0.1:6006/?path=/story/examples-landing-page--check-clock) holds the comparison at a fixed instant before the catalogue was generated.
+
+| What can the household do? | Desktop and phone behaviour |
 | --- | --- |
 | **Try again before comparing.** No compatible plans have loaded. | Replace the entry form with a panel headed **We couldn’t load the plans**. Show the postcode and any confirmed supply. “We’ve kept your answers on this page. Check your connection and try again.” Put **Try again** above **Change home**. Keep both before the rooftop on a phone. Show no picks or invented age. |
 | **Keep comparing offline.** A fresh local calculation succeeds for this supply. | Above the home settings, show **We couldn’t update the plans** and **Catalogue is 1 day and 4 hours old**. “You can still compare offline. Check rates and availability with the retailer before switching.” Include **Catalogue details**. Put **Try again** on the right on desktop and below the message on a phone. Keep the controls and picks usable. |

@@ -8,7 +8,7 @@
   import SavingsSummary from '../site/ui/SavingsSummary.svelte'
   import { savingsSummary } from '../site/ui/savings.ts'
   import type { Reference } from '../site/ui/household.ts'
-  import { compare } from './savings.ts'
+  import { compare, type LocalEdition } from './savings.ts'
   import { examples } from './generated/cases.ts'
   import type { Query } from '../src/national/request.ts'
   import ComparisonSettings from '../site/ui/ComparisonSettings.svelte'
@@ -43,11 +43,13 @@
     scenario,
     initial = null,
     home: submitted,
+    edition,
     onchangehome,
   }: {
     scenario: keyof typeof examples
     initial?: Reference
     home?: EntryHome
+    edition?: LocalEdition
     onchangehome?: () => void
   } = $props()
   let heading: HTMLHeadingElement
@@ -90,6 +92,7 @@
       ? null
       : compare(scenario, choices, current, {
           home,
+          edition,
           rates,
           circuit,
           order,
