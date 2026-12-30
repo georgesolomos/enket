@@ -12,3 +12,4 @@ type Story = StoryObj<typeof meta>
 export const Balanced: Story = { args: { value: 'balanced' } }
 export const SetAndForget: Story = { args: { value: 'set-and-forget' } }
 export const MaximiseEarnings: Story = { args: { value: 'maximise-earnings' } }
+export const Custom: Story = { args: { value: 'custom' } }

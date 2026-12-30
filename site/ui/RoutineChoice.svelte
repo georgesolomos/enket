@@ -1,11 +1,12 @@
 <script lang="ts">
-  import type { Query } from '../../src/national/request.ts'
+  import type { Routine } from './preferences.ts'
   const id = $props.id()
-  let { value = $bindable() }: { value: Query['strategy'] } = $props()
+  let { value = $bindable() }: { value: Routine } = $props()
   const choices = [
     ['set-and-forget', 'Set and forget'],
     ['balanced', 'Balanced'],
     ['maximise-earnings', 'Maximise earnings'],
+    ['custom', 'Custom'],
   ] as const
 </script>
 
@@ -66,8 +67,10 @@
     flex: none;
     color: var(--sun);
   }
-  @container (max-width: 31rem) {
+  @container (max-width: 38rem) {
     fieldset {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       width: 100%;
     }
     label {
@@ -77,9 +80,9 @@
       gap: 0.15rem;
     }
   }
-  @container (max-width: 19rem) {
+  @container (max-width: 18rem) {
     fieldset {
-      flex-direction: column;
+      grid-template-columns: 1fr;
     }
   }
 </style>

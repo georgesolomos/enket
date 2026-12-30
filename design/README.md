@@ -54,7 +54,7 @@ Both editors accept a daily supply charge, default rates and local Buy and Sell 
 
 ### Battery presets
 
-**Balanced** is the starting point for battery households. Describe the action and trade-off first. Let the household change the strategy and then adjust the suggested values. The percentages are editable examples. Changing strategy resets the proposed shares and preserves the remaining settings.
+**Balanced** is the starting point for battery households. Describe the action and trade-off first. Let the household change the strategy and then adjust the suggested values. The percentages are editable examples. The [Eucalyptus presets](eucalyptus.md#battery-preferences) populate grid charging and the sale share together. Editing either selects Custom. Choosing Custom again after trying a preset restores the draft. Keep the remote control answer when switching routines.
 
 | Preset | What the household does | Why choose it |
 | --- | --- | --- |
@@ -62,7 +62,7 @@ Both editors accept a daily supply charge, default rates and local Buy and Sell 
 | Balanced | Schedule useful refills and sell a moderate surplus after allowing for evening and overnight needs. | Manage the bill without relying on every earning opportunity. |
 | Maximise earnings | Use more active scheduling or automation and sell more spare energy within the household’s limits. | Seek income while exposing the household to more refill risk and effort. |
 
-Hold the equipment, weather and useful household demand fixed across offers. A preset may propose a larger buffer above a user's reserve floor but must respect the floor. Keep VPP membership, retailer control, grid charging, stored-energy sales and reward access separate. Changing a preset grants no rights or consent. Update the table, seasonal chart, current-plan difference and break-even together. Explain why a choice changed. If no crossover is reachable, say which plan leads over the tested range.
+Hold the equipment, weather and useful household demand fixed across offers. A preset may propose a larger buffer above a user's reserve floor but must respect the floor. Ask once about remote control, including VPPs. Keep evidence for membership, control, charging, sales and rewards separate on each plan. Changing a preset grants no rights or consent. Update the table, seasonal chart, current-plan difference and break-even together. Explain why a choice changed. If no crossover is reachable, say which plan leads over the tested range.
 
 ### Explaining the battery assumptions
 

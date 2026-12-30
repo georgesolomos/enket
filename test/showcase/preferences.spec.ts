@@ -2,15 +2,18 @@ import { expect, test } from '@playwright/test'
 import { accessible, open } from './fixture.ts'
 
 const component = 'components-battery-preferences--'
-test('Customise a routine, keep membership and control separate, then reset', async ({
+test('Edit a preset and use one answer about remote control, including VPPs', async ({
   page,
 }, info) => {
   const offline = await open(page, component + 'collapsed')
   const toggle = page.getByRole('button', { name: /Customise preferences/ })
   const grid = page.getByRole('group', { name: 'Grid charging' })
-  const sales = page.getByRole('switch', { name: 'Sell spare stored solar' })
-  const programme = page.getByRole('combobox', { name: /virtual power plant/ })
-  const control = page.getByRole('combobox', { name: /retailer control/ })
+  const sales = page.getByRole('slider', { name: 'Spare stored solar to sell' })
+  const control = page.getByRole('group', { name: 'Let a provider control my battery' })
+  const no = control.getByRole('radio', { name: 'No', exact: true })
+  const unsure = control.getByRole('radio', { name: 'Unsure' })
+  const balanced = page.getByRole('radio', { name: 'Balanced' })
+  const custom = page.getByRole('radio', { name: 'Custom' })
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   await expect(grid).toBeHidden()
   if (info.project.use.hasTouch) await toggle.tap()
@@ -20,42 +23,69 @@ test('Customise a routine, keep membership and control separate, then reset', as
   await expect(page.getByRole('button', { name: 'Reset to defaults' })).toHaveText(
     'Reset to defaults',
   )
+  await expect(sales).toHaveValue('50')
+  await expect(unsure).toBeChecked()
+  await expect(control).toHaveAccessibleDescription(/virtual power plant/)
+  await control.getByRole('radio', { name: 'Willing' }).check()
+  await expect(page.getByRole('status')).toContainText('with and without remote control')
+  await no.check()
+  await expect(page.getByRole('status')).toContainText('control or VPP membership')
+  await expect(balanced).toBeChecked()
   await normal.press('ArrowLeft')
   await expect(grid.getByRole('radio', { name: 'Free hours only' })).toBeFocused()
   await expect(grid).toHaveAccessibleDescription(/Skip paid top-ups/)
   await expect(grid.locator('label:has(:focus-visible)')).toHaveCSS('outline-style', 'solid')
-  await expect(sales).toBeChecked()
-  await sales.press('Space')
+  await expect(custom).toBeChecked()
+  await sales.press('Home')
   await expect(sales).toHaveAccessibleDescription(/export directly/)
-  await programme.selectOption('allow')
-  await expect(control).toHaveValue('ask')
-  await control.selectOption('decline')
-  const feedback = page.getByRole('status')
-  await expect(feedback).toContainText('require retailer control')
-  await programme.selectOption('decline')
-  await expect(feedback).toContainText('either commitment')
-  await control.selectOption('ask')
-  await expect(feedback).toContainText('join a VPP')
-  await programme.selectOption('allow')
-  await control.selectOption('decline')
+  await sales.press('ArrowRight')
+  await expect(sales).toHaveValue('1')
   await toggle.press('Space')
   await expect(toggle).toContainText('Edited')
-  await toggle.press('Space')
-  await expect(programme).toHaveValue('allow')
-  await expect(control).toHaveValue('decline')
-  await expect(sales).not.toBeChecked()
+  await balanced.press('Space')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await custom.press('Space')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await expect(sales).toHaveValue('1')
+  await expect(no).toBeChecked()
   await accessible(page)
   await page.getByRole('button', { name: 'Reset to defaults' }).click()
   await expect(normal).toBeChecked()
-  await expect(sales).toBeChecked()
-  await expect(programme).toHaveValue('ask')
-  await expect(control).toHaveValue('ask')
+  await expect(balanced).toBeChecked()
+  await expect(sales).toHaveValue('50')
+  await expect(unsure).toBeChecked()
   await toggle.press('Space')
   await expect(toggle).not.toContainText('Edited')
+  await custom.press('Space')
+  await expect(sales).toHaveValue('50')
   offline()
 })
 
-test('Winter · skip paid charging on Balanced without losing the current plan or free house use', async ({
+test('Edit Set and forget directly without inheriting a hidden sales veto', async ({ page }) => {
+  const offline = await open(page, 'plan-comparison--against-current')
+  await page.getByRole('radio', { name: 'Set and forget' }).press('Space')
+  await page.getByRole('button', { name: 'Customise preferences' }).click()
+  const sales = page.getByRole('slider')
+  await expect(sales).toHaveValue('0')
+  await expect(page.getByRole('radio', { name: 'Free hours only' })).toBeChecked()
+  await sales.press('End')
+  await expect(sales).toBeFocused()
+  await expect(page.getByRole('radio', { name: 'Custom' })).toBeChecked()
+  await expect(page.getByRole('region', { name: 'Estimated savings' })).toContainText(
+    '$209.64 less',
+  )
+  await page.getByRole('button', { name: 'Evening Boost', exact: true }).click()
+  await sales.press('Home')
+  // 25% of the 15.36 kWh of spare solar gives 3.84 kWh.
+  for (let i = 0; i < 25; i++) await sales.press('ArrowRight')
+  await expect(sales).toHaveValue('25')
+  await expect(page.getByRole('article', { name: 'Evening Boost' })).toContainText(
+    '3.84 kWh/day from battery',
+  )
+  offline()
+})
+
+test('Winter · switch from Balanced to Custom without losing the current plan or free house use', async ({
   page,
 }, info) => {
   const offline = await open(page, 'plan-comparison--winter')
@@ -70,11 +100,11 @@ test('Winter · skip paid charging on Balanced without losing the current plan o
   await panel.getByRole('button', { name: 'Calculations' }).click()
   await expect(panel).toContainText('Two timers')
   await page.getByRole('button', { name: 'Customise preferences' }).click()
-  await expect(page.getByRole('switch')).toHaveCount(0)
+  await expect(page.getByRole('slider')).toHaveCount(0)
   const free = page.getByRole('radio', { name: 'Free hours only' })
   if (info.project.use.hasTouch) await free.tap()
   else await free.press('Space')
-  await expect(page.getByRole('radio', { name: 'Balanced' })).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'Custom' })).toBeChecked()
   await expect(summary).toContainText('Steady $5.13/day')
   await expect(summary).toContainText('5.2 kWh')
   await expect(summary).not.toContainText(/second timer|Paid top-up/)
@@ -103,7 +133,7 @@ test('Solar · preserve stored sales across changes to grid charging and reprice
   await boost.getByRole('button', { name: 'Evening Boost', exact: true }).click()
   await boost.getByRole('button', { name: 'Calculations' }).click()
   const annual = boost.getByLabel('Yearly estimates', { exact: true })
-  const sales = page.getByRole('switch')
+  const sales = page.getByRole('slider')
   const active = page.getByRole('radio', { name: 'Maximise earnings' })
   await active.press('Space')
   await page.getByRole('button', { name: 'Customise preferences' }).click()
@@ -115,30 +145,36 @@ test('Solar · preserve stored sales across changes to grid charging and reprice
   await never.check()
   await expect(annual.getByRole('definition')).toHaveText(['$296.19 cost', '$884.99 cost'])
   await expect(boost).toContainText('$17.92 less')
-  await sales.press('Space')
+  await sales.press('Home')
   await expect(annual).toHaveCount(0)
   await expect(boost).toContainText('Evening sales are off')
   await expect(boost).toContainText('Direct solar exports')
   await expect(page.getByRole('note')).toHaveCount(0)
   await page.getByRole('radio', { name: 'Set and forget' }).press('Space')
-  await expect(sales).toHaveCount(0)
-  await expect(page.getByText(/Set and forget skips battery sales/)).toBeVisible()
+  await expect(sales).toHaveValue('0')
+  await expect(page.getByRole('radio', { name: 'Free hours only' })).toBeChecked()
   await active.press('Space')
+  await expect(page.getByRole('radio', { name: 'When worthwhile' })).toBeChecked()
+  await expect(sales).toHaveValue('100')
+  await expect(boost).toContainText('$209.64 less')
+  await page.getByRole('radio', { name: 'Custom' }).press('Space')
   await expect(never).toBeChecked()
-  await expect(sales).not.toBeChecked()
+  await expect(sales).toHaveValue('0')
+  await expect(boost).toContainText('Evening sales are off')
   await page.getByRole('button', { name: 'Reset to defaults' }).click()
-  await expect(active).toBeChecked()
+  await expect(page.getByRole('radio', { name: 'Balanced' })).toBeChecked()
   await expect(boost.getByRole('button', { name: 'Shortlist Evening Boost' })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
-  await expect(boost).toContainText('$209.64 less')
+  await expect(boost).toContainText('$77.69 more')
   await accessible(page)
   offline()
 })
 
 for (const story of [
   'solar-and-battery',
+  'custom',
   'set-and-forget',
   'free-hours-only',
   'direct-exports-only',

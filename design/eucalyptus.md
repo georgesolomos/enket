@@ -198,7 +198,7 @@ Use the worker’s annual total, daily nets and quantities. Display supply inclu
 | What would I need to agree to? | Compare [retailer control](http://127.0.0.1:6006/?path=/story/components-plan-details--retailer-control) with optional membership and an [evening reward](http://127.0.0.1:6006/?path=/story/components-plan-details--evening-reward). Check how a late payment affects the [two discounts](http://127.0.0.1:6006/?path=/story/components-plan-details--payment-discount). |
 | What is missing? | Keep the known purchases beside a [missing credit](http://127.0.0.1:6006/?path=/story/components-plan-details--missing-credit). For [disputed hours](http://127.0.0.1:6006/?path=/story/components-plan-details--disputed-hours), explain what the house could fit without promising free charging. |
 
-The [plan explanations](../showcase/plan-guide.ts) are written for these synthetic versions. The isolated stories use fixed homes. The editable comparisons recalculate both routines for the same preferences. Omit the extra comparison when both routines take the same actions in these examples. For real offers, review the claims and questions against the exact revision and its evidence. Never copy this sample language onto a similarly named plan.
+The [plan explanations](../showcase/plan-guide.ts) are written for these synthetic versions. The isolated stories use fixed homes. The editable comparisons recalculate the named presets for the same home. In Custom, compare sales on and off with the chosen grid setting. Omit the extra comparison when both routines take the same actions in these examples. For real offers, review the claims and questions against the exact revision and its evidence. Never copy this sample language onto a similarly named plan.
 
 ### Costs and plan status
 
@@ -228,9 +228,18 @@ The [clock helper](../site/ui/clock.ts) checks coverage separately for each plan
 
 ### Battery preferences
 
-**Can I skip paid charging and still sell spare solar?** In [Against current](http://127.0.0.1:6006/?path=/story/plan-comparison--against-current), choose **Maximise earnings**, then **Customise preferences → Free hours only**. Evening Boost still offers a conditional sale of 15 kWh per summer day. Turn off **Sell spare stored solar** to keep direct exports and remove the scheduled sale. Switch routines and come back. Reset changes only the preferences.
+**Can I skip paid charging and still sell spare solar?** In [Against current](http://127.0.0.1:6006/?path=/story/plan-comparison--against-current), select **Maximise earnings**, then **Customise preferences → Free hours only**. The selection changes to **Custom**. The sale share stays at 100%. Evening Boost still models a conditional 15 kWh sale per summer day. Set the share to 25% for 3.84 kWh, or 0% to stop scheduled sales while retaining direct exports.
 
-| Grid charging | Effect in [Winter](http://127.0.0.1:6006/?path=/story/plan-comparison--winter) with Balanced and Steady as current |
+| Routine | Grid charging | Share of spare stored solar offered |
+| --- | --- | --- |
+| Set and forget | Free hours only | 0% |
+| Balanced · default | When worthwhile | 50% |
+| Maximise earnings | When worthwhile | 100% |
+| [Custom](http://127.0.0.1:6006/?path=/story/components-battery-preferences--custom) | Household choice | 0–100% after household needs and reserve |
+
+Choosing Custom opens the editor. Start with the current settings or return to the last custom draft after trying a preset. Keep the household’s answer about remote control throughout. Reset to defaults restores Balanced and Unsure and clears the draft. Without solar omit the sale share.
+
+| Grid charging | Effect in [Winter](http://127.0.0.1:6006/?path=/story/plan-comparison--winter) starting on Balanced with Steady as current |
 | --- | --- |
 | When worthwhile · default | Timed saves $103.89 a year. It adds a paid 3.66 kWh before dawn when the free refill falls short. |
 | Free hours only | The home uses 18.8 kWh of the shared 24 kWh first. Both plans charge 5.2 kWh at midday. Steady’s lower evening price puts it $18.08 ahead for the year. |
@@ -238,7 +247,7 @@ The [clock helper](../site/ui/clock.ts) checks coverage separately for each plan
 
 [BatteryPreferences](../site/ui/BatteryPreferences.svelte) starts [collapsed](http://127.0.0.1:6006/?path=/story/components-battery-preferences--collapsed) beneath the routine. Hide it without a battery. Try [solar and battery](http://127.0.0.1:6006/?path=/story/components-battery-preferences--solar-and-battery), [battery only](http://127.0.0.1:6006/?path=/story/components-battery-preferences--battery-only), [no charging source](http://127.0.0.1:6006/?path=/story/components-battery-preferences--no-charging-source), [free hours only](http://127.0.0.1:6006/?path=/story/components-battery-preferences--free-hours-only) or [direct exports only](http://127.0.0.1:6006/?path=/story/components-battery-preferences--direct-exports-only). [Set and forget](http://127.0.0.1:6006/?path=/story/components-battery-preferences--set-and-forget) skips paid top-ups and scheduled sales even if the household would consider them.
 
-[Keep control](http://127.0.0.1:6006/?path=/story/components-battery-preferences--keep-control) shows a home willing to join a virtual power plant while declining retailer control. A refusal rules out recommendations with that requirement. Optional programmes remain possible. Neither fictional pair requires participation, so changing these answers leaves their prices alone. The [worker](../src/national/access.ts) keeps permission and eligibility unconfirmed.
+[Keep control](http://127.0.0.1:6006/?path=/story/components-battery-preferences--keep-control) shows the single household choice about remote control. No excludes plans requiring VPP membership or retailer control from recommendations while keeping them available to inspect. Optional membership is fine. Unsure leaves required terms for the household to consider. Willing includes both ordinary and managed plans. Neither fictional pair requires participation, so changing this answer leaves their prices alone. The [worker](../src/national/access.ts) keeps permission and eligibility unconfirmed.
 
 ### Routine guidance
 
@@ -246,7 +255,7 @@ Name the plan beside the charging times. A household might choose the lowest yea
 
 | Component | Try in Storybook | Behaviour |
 | --- | --- | --- |
-| [RoutineChoice](../site/ui/RoutineChoice.svelte) | [Balanced](http://127.0.0.1:6006/?path=/story/components-routine-choice--balanced), [Set and forget](http://127.0.0.1:6006/?path=/story/components-routine-choice--set-and-forget) or [Maximise earnings](http://127.0.0.1:6006/?path=/story/components-routine-choice--maximise-earnings) | The native radio group keeps focus while the guidance changes. |
+| [RoutineChoice](../site/ui/RoutineChoice.svelte) | [Balanced](http://127.0.0.1:6006/?path=/story/components-routine-choice--balanced), [Set and forget](http://127.0.0.1:6006/?path=/story/components-routine-choice--set-and-forget), [Maximise earnings](http://127.0.0.1:6006/?path=/story/components-routine-choice--maximise-earnings) or [Custom](http://127.0.0.1:6006/?path=/story/components-routine-choice--custom) | The native radio group keeps focus while the guidance changes. |
 | [RoutineSummary](../site/ui/RoutineSummary.svelte) | [Different winter pick](http://127.0.0.1:6006/?path=/story/components-routine-summary--different-winter-pick), [summer tie](http://127.0.0.1:6006/?path=/story/components-routine-summary--winter-timers), [shortlist](http://127.0.0.1:6006/?path=/story/components-routine-summary--shortlist) or [disputed timer](http://127.0.0.1:6006/?path=/story/components-routine-summary--disputed-timer) | Present three facts and optional guidance in one polite live region. Use the worker’s picks and exact ties. For disputed hours, show the date, listed hours and physical room only. |
 | [ChargingInstructions](../site/ui/ChargingInstructions.svelte) | [Paid top-up](http://127.0.0.1:6006/?path=/story/components-charging-instructions--paid-top-up), [midday only](http://127.0.0.1:6006/?path=/story/components-charging-instructions--midday-only) or [solar first](http://127.0.0.1:6006/?path=/story/components-charging-instructions--solar-first) | Use the [chosen grid refills](../site/ui/charging.ts) from the winter plan’s timeline. Show the free window first and identify paid charging explicitly. Leave out unused windows and physical openings. |
 | [RetailerCheck](../site/ui/RetailerCheck.svelte) | [Stored solar](http://127.0.0.1:6006/?path=/story/components-retailer-check--stored-solar) or [disputed price](http://127.0.0.1:6006/?path=/story/components-retailer-check--disputed-price) | Name the rate or limit in doubt. Omit the note when there is no specific issue, as in [no scheduled sale](http://127.0.0.1:6006/?path=/story/components-routine-summary--no-scheduled-sale). |

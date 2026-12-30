@@ -23,6 +23,7 @@ function winterNote(winter: Row, solar: boolean, alternative: Comparison) {
   const paid = winter.winter.effort.includes('paid-refill')
   const key = alternative.comparison.winterPick
   const other = key && alternative.versions[key]
+  if (key === winter.facts.key && paid) return 'Use the cheaper early top-up.'
   if (key === winter.facts.key) return 'The lower evening rate saves money after the free refill.'
   if (!other) return 'Compare both winter days below.'
   return paid

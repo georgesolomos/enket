@@ -1,62 +1,71 @@
 <script lang="ts">
-  import type { Query } from '../../src/national/request.ts'
-  import { defaults, gridOptions, type Preferences } from './preferences.ts'
+  import {
+    defaults,
+    gridOptions,
+    preset,
+    type Actions,
+    type Preferences,
+    type Routine,
+  } from './preferences.ts'
   import SegmentedSelector from './SegmentedSelector.svelte'
+  import RoutineChoice from './RoutineChoice.svelte'
 
   const id = $props.id()
   let {
     solar,
     battery,
-    strategy,
+    hint,
     open = $bindable(false),
-    grid = $bindable(defaults.grid),
-    sell = $bindable(defaults.sell),
-    vpp = $bindable(defaults.vpp),
-    retailerControl = $bindable(defaults.retailerControl),
+    value = $bindable(defaults),
   }: {
     solar: boolean
     battery: boolean
-    strategy: Query['strategy']
+    hint?: string
     open?: boolean
-  } & Partial<Preferences> = $props()
+    value?: Preferences
+  } = $props()
 
-  let simple = $derived(strategy === 'set-and-forget')
-  let changed = $derived(
-    grid !== defaults.grid || (solar && !sell) || vpp !== 'ask' || retailerControl !== 'ask',
-  )
-  let hint = $derived.by(() => {
+  let saved = $state<Actions>()
+  function choose(routine: Routine) {
+    if (routine === 'custom') {
+      value = { ...value, ...saved, routine }
+      open = true
+      return
+    }
+    if (value.routine === 'custom') saved = { grid: value.grid, share: value.share }
+    value = preset(routine, value.control)
+  }
+  function customise(actions: Partial<Actions>) {
+    value = { ...value, ...actions, routine: 'custom' }
+  }
+  let { grid, share, control } = $derived(value)
+  let changed = $derived(value.routine === 'custom' || control !== 'ask')
+  let gridHint = $derived.by(() => {
     if (grid === 'never')
       return solar
         ? 'Use solar to charge. Your home can still use free power.'
         : 'The battery stays idle. Your home can still use free power.'
-    if (simple && grid === 'worthwhile') return 'Set and forget only uses free hours.'
     if (grid === 'free') return 'Skip paid top-ups, even at off-peak rates.'
     return 'Use free hours first. Pay only if it saves money.'
   })
-  let participation = $derived.by(() => {
-    if (vpp === 'decline' && retailerControl === 'decline')
-      return 'We won’t recommend plans requiring either commitment.'
-    if (vpp === 'decline') return 'We won’t recommend plans that require you to join a VPP.'
-    if (retailerControl === 'decline')
-      return 'We won’t recommend plans that require retailer control.'
-    return 'Choosing “Willing” doesn’t sign you up or confirm eligibility.'
-  })
+  const participation = {
+    ask: 'Compare all plans and decide later.',
+    decline:
+      'We won’t recommend plans requiring control or VPP membership. Optional VPPs can still appear.',
+    allow: 'We’ll compare plans with and without remote control. This doesn’t sign you up.',
+  }
   function reset() {
-    grid = defaults.grid
-    sell = defaults.sell
-    vpp = defaults.vpp
-    retailerControl = defaults.retailerControl
+    saved = undefined
+    value = defaults
   }
 </script>
 
-{#snippet answers()}
-  <option value="ask">Unsure</option>
-  <option value="allow">Willing</option>
-  <option value="decline">No</option>
-{/snippet}
-
 {#if battery}
   <div class="preferences">
+    <div class="routine">
+      <RoutineChoice bind:value={() => value.routine, choose} />
+      {#if hint}<p>{hint}</p>{/if}
+    </div>
     <div class="tools">
       <button
         type="button"
@@ -98,45 +107,48 @@
             name={id + '-grid'}
             label="Grid charging"
             options={gridOptions}
-            bind:value={grid}
-            {hint}
+            bind:value={() => grid, (grid) => customise({ grid })}
+            hint={gridHint}
             stacked
           />
           {#if solar}
-            {#if simple}
-              <p class="inactive">
-                Set and forget skips battery sales. You can still export directly from your panels.
-              </p>
-            {:else}
-              <label class="sale">
-                Sell spare stored solar
-                <input
-                  type="checkbox"
-                  role="switch"
-                  aria-describedby={id + '-sales'}
-                  bind:checked={sell}
-                />
-                <span aria-hidden="true">{sell ? 'On' : 'Off'}</span>
-              </label>
-              <p id={id + '-sales'}>
-                {sell
-                  ? 'Only after household needs and reserve are covered.'
-                  : 'You can still export directly from your panels.'}
-              </p>
-            {/if}
+            <div class="sale">
+              <label for={id + '-share'}>Spare stored solar to sell</label>
+              <strong>{share === 0 ? 'Off · 0%' : share + '%'}</strong>
+              <input
+                id={id + '-share'}
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value={share}
+                aria-valuetext={share === 0 ? 'Off, 0%' : share + '%'}
+                aria-describedby={id + '-sales'}
+                oninput={(event) => customise({ share: event.currentTarget.valueAsNumber })}
+              />
+            </div>
+            <p id={id + '-sales'}>
+              {share
+                ? 'Only after household needs and reserve are covered.'
+                : 'You can still export directly from your panels.'}
+            </p>
           {/if}
         </div>
         <div class="requirements">
           <h3>Plan requirements</h3>
-          <label class="entry-row">
-            Join a virtual power plant (VPP)
-            <select class="entry-input" bind:value={vpp}>{@render answers()}</select>
-          </label>
-          <label class="entry-row">
-            Let the retailer control my battery
-            <select class="entry-input" bind:value={retailerControl}>{@render answers()}</select>
-          </label>
-          <p role="status">{participation}</p>
+          <SegmentedSelector
+            name={id + '-control'}
+            label="Let a provider control my battery"
+            options={[
+              ['ask', 'Unsure'],
+              ['allow', 'Willing'],
+              ['decline', 'No'],
+            ]}
+            bind:value={() => control, (control) => (value = { ...value, control })}
+            hint="A provider could charge or discharge your battery remotely, including as part of a virtual power plant (VPP)."
+            stacked
+          />
+          <p role="status">{participation[control]}</p>
         </div>
       </div>
     </div>
@@ -147,6 +159,24 @@
   .preferences {
     container-type: inline-size;
     font-size: 0.9rem;
+  }
+  .routine {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    flex-wrap: wrap;
+  }
+  .routine p {
+    font-size: 0.9375rem;
+  }
+  @container (max-width:35rem) {
+    .routine p {
+      font-size: 0.85rem;
+    }
+  }
+  [role='status'] {
+    margin-top: 0.5rem;
+    font-weight: 700;
   }
   .tools {
     display: flex;
@@ -216,58 +246,31 @@
     font-weight: 850;
     margin-bottom: 0.55rem;
   }
-  .entry-row {
-    margin-bottom: 0.5rem;
-    font-size: 0.9rem;
-    grid-template-columns: minmax(0, 1fr) 7.5rem;
-  }
-  select {
-    cursor: pointer;
-  }
   p {
     font-size: 0.825rem;
     color: var(--secondary);
     text-wrap: pretty;
   }
   .sale {
-    font-weight: 800;
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr auto;
     align-items: center;
-    gap: 0.4rem;
-    min-height: 2.75rem;
-    margin-top: 0.35rem;
+    gap: 0 0.65rem;
+    margin-top: 0.7rem;
+    font-weight: 800;
   }
-  .sale span {
-    font-size: 0.85rem;
-    min-width: 1.6rem;
+  .sale strong {
+    color: var(--green);
+    font-weight: 850;
   }
   .sale input {
-    appearance: none;
-    flex: none;
+    grid-column: 1/-1;
+    margin: 0;
+    min-width: 0;
+    width: 100%;
+    height: 2.75rem;
+    accent-color: var(--green);
     cursor: pointer;
-    margin: 0 0 0 auto;
-    width: 2.75rem;
-    height: 1.6rem;
-    padding: 0.2rem;
-    border-radius: 2rem;
-    background: var(--secondary);
-  }
-  .sale input::before {
-    content: '';
-    display: block;
-    width: 1.2rem;
-    height: 1.2rem;
-    border-radius: 50%;
-    background: var(--surface);
-  }
-  .sale input:checked {
-    background: var(--green);
-  }
-  .sale input:checked::before {
-    margin-left: auto;
-  }
-  .inactive {
-    margin-top: 0.75rem;
   }
   .reset {
     display: block;
@@ -292,21 +295,8 @@
     }
   }
   @container (max-width: 17rem) {
-    .entry-row {
-      grid-template-columns: 1fr;
-      gap: 0.2rem;
-    }
-    .sale,
     .disclosure {
       flex-wrap: wrap;
-    }
-  }
-  @media (forced-colors: active) {
-    .sale input {
-      appearance: auto;
-    }
-    .sale input::before {
-      display: none;
     }
   }
 </style>

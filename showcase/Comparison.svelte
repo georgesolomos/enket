@@ -7,18 +7,16 @@
   import { examples } from './generated/cases.ts'
   import { chargingSteps } from '../site/ui/charging.ts'
   import BatteryPreferences from '../site/ui/BatteryPreferences.svelte'
-  import { defaults } from '../site/ui/preferences.ts'
+  import { defaults, preset, type Preferences } from '../site/ui/preferences.ts'
   import { planPicks, otherRoutine, disputedTimer } from './routines.ts'
   import { solarRates, batteryRates } from './rates.ts'
   import PlanDetails from '../site/ui/PlanDetails.svelte'
   import { guideFor } from './plan-guide.ts'
   import { cents } from '../site/ui/prices.ts'
   import { energy, type Row } from '../site/html.ts'
-  import type { Query } from '../src/national/request.ts'
   import ShortlistFilter from '../site/ui/ShortlistFilter.svelte'
   import PriceLegend from '../site/ui/PriceLegend.svelte'
   import PlanTable from '../site/ui/PlanTable.svelte'
-  import RoutineChoice from '../site/ui/RoutineChoice.svelte'
   import RoutineSummary from '../site/ui/RoutineSummary.svelte'
 
   function winterSteps(row: Row) {
@@ -30,16 +28,21 @@
   let disputed = $derived(scenario === 'disputed')
   let solar = $derived(scenario === 'solar')
   let prices = $derived(solar ? solarRates : batteryRates)
-  let strategy = $state<Query['strategy']>('balanced')
-  let preferences = $state({ ...defaults })
-  let editable = $derived(
-    scenario === 'disputed' ? null : compare(scenario, strategy, current, preferences),
-  )
-  let alternative = $derived(
-    scenario === 'disputed'
-      ? null
-      : compare(scenario, otherRoutine(strategy), current, preferences),
-  )
+  let preferences = $state<Preferences>(defaults)
+  let editable = $derived(scenario === 'disputed' ? null : compare(scenario, preferences, current))
+  let alternative = $derived.by(() => {
+    if (scenario === 'disputed') return null
+    // In Custom isolate sales without quietly restoring a grid timer.
+    if (preferences.routine === 'custom') {
+      if (!solar || !preferences.share) return editable
+      return compare(scenario, { ...preferences, share: 0 }, current)
+    }
+    return compare(
+      scenario,
+      preset(otherRoutine(preferences.routine), preferences.control),
+      current,
+    )
+  })
   let model = $derived(editable ?? examples.disputed)
   let reference = $derived(editable?.reference ?? null)
   let supply = $derived({
@@ -82,29 +85,30 @@
     disputed: 'Midday charging',
   }
   let routineHint = $derived.by(() => {
+    const { grid, share, routine } = preferences
     if (!solar) {
-      if (preferences.grid === 'never')
-        return 'With no solar or grid top-ups, the battery stays idle.'
-      if (preferences.grid === 'free') return hints['set-and-forget']
-      return hints[strategy]
+      if (grid === 'never') return 'With no solar or grid top-ups, the battery stays idle.'
+      if (grid === 'free') return 'Use the midday timer only. Buy any extra power in the evening.'
+      if (routine === 'maximise-earnings')
+        return 'Without solar to sell, this works like Balanced for this home.'
+      return 'Add an early top-up when it cuts your evening costs.'
     }
-    if (!preferences.sell || strategy === 'set-and-forget') {
-      if (preferences.grid === 'never')
-        return 'Charge from solar and keep stored energy for home use.'
+    if (routine === 'custom') {
+      const charging = {
+        never: 'Solar charging only',
+        free: 'Free grid top-ups only',
+        worthwhile: 'Top up when worthwhile',
+      }
+      const sale = share
+        ? 'Offer ' + share + '% of spare solar for sale.'
+        : 'Keep stored energy for home use.'
+      return charging[grid] + ' · ' + sale
+    }
+    if (routine === 'set-and-forget')
       return 'Use solar and midday top-ups. Skip scheduled evening sales.'
-    }
-    return solarHints[strategy]
+    if (routine === 'balanced') return 'Offer half your spare solar for evening sales.'
+    return 'Offer all spare solar for sale when the evening price makes it worthwhile.'
   })
-  const hints = {
-    balanced: 'Add an early top-up when it cuts your evening costs.',
-    'set-and-forget': 'Use the midday timer only. Buy any extra power in the evening.',
-    'maximise-earnings': 'Without solar to sell, this works like Balanced for this home.',
-  }
-  const solarHints = {
-    balanced: 'Offer half your spare solar for evening sales.',
-    'maximise-earnings':
-      'Offer all spare solar for sale when the evening price makes it worthwhile.',
-  }
 </script>
 
 <div class="enket">
@@ -128,19 +132,7 @@
     <h1>{headings[scenario]}</h1>
     <p class="home">{solar ? '10 kW solar' : 'No solar'} · 32 kWh usable battery · Local time</p>
     {#if !disputed}
-      <div class="routine">
-        <RoutineChoice bind:value={strategy} />
-        <p>{routineHint}</p>
-      </div>
-      <BatteryPreferences
-        {solar}
-        battery
-        {strategy}
-        bind:grid={preferences.grid}
-        bind:sell={preferences.sell}
-        bind:vpp={preferences.vpp}
-        bind:retailerControl={preferences.retailerControl}
-      />
+      <BatteryPreferences {solar} battery hint={routineHint} bind:value={preferences} />
     {/if}
     <RoutineSummary {...summary} />
 
@@ -238,7 +230,7 @@
     {onclose}
     home={model.assumptions}
     bands={prices(row)}
-    guide={guideFor(row, strategy, alternative?.versions[row.facts.key])}
+    guide={guideFor(row, preferences.routine, alternative?.versions[row.facts.key])}
   />
 {/snippet}
 
@@ -259,7 +251,6 @@
     color: var(--surface);
   }
   header .wrap,
-  .routine,
   .tools {
     display: flex;
     align-items: center;
@@ -296,7 +287,6 @@
     font-weight: 800;
   }
   .home,
-  .routine p,
   .caption,
   .footer {
     color: var(--secondary);
@@ -373,16 +363,12 @@
       padding-block: 1rem;
     }
     .home,
-    .routine p,
     .caption,
     .footer {
       font-size: 0.85rem;
     }
     .home {
       margin-bottom: 0.6rem;
-    }
-    .routine {
-      gap: 0.45rem;
     }
     .tools {
       padding: 0.65rem 0.75rem 0.25rem;

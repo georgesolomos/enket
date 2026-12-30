@@ -1,7 +1,7 @@
 import { energy, type Row } from '../site/html.ts'
 import { describeCost } from '../site/ui/costs.ts'
 import type { PlanGuide } from '../site/ui/details.ts'
-import type { Query } from '../src/national/request.ts'
+import type { Routine } from '../site/ui/preferences.ts'
 import { otherRoutine } from './routines.ts'
 import { examples, features, simpleVersions } from './generated/cases.ts'
 
@@ -10,12 +10,13 @@ import { examples, features, simpleVersions } from './generated/cases.ts'
 function routineCosts(
   row: Row,
   scenario: 'solar' | 'winter',
-  strategy: Query['strategy'],
+  strategy: Routine,
   alternative: Row | undefined,
 ): PlanGuide['routines'] {
-  const other = otherRoutine(strategy)
+  const other = strategy === 'custom' ? 'custom' : otherRoutine(strategy)
   const labels = {
     balanced: 'Balanced',
+    custom: 'Custom',
     'set-and-forget': 'Set and forget',
     'maximise-earnings': 'Maximise earnings',
   }
@@ -42,11 +43,7 @@ function routineCosts(
   ]
 }
 
-function winterGuide(
-  row: Row,
-  strategy: Query['strategy'],
-  alternative: Row | undefined,
-): PlanGuide {
+function winterGuide(row: Row, strategy: Routine, alternative: Row | undefined): PlanGuide {
   const day = row.winter!
   const tier = row.timeline
     .find((t) => t.period === 'winter')
@@ -67,11 +64,7 @@ function winterGuide(
   }
 }
 
-function solarGuide(
-  row: Row,
-  strategy: Query['strategy'],
-  alternative: Row | undefined,
-): PlanGuide {
+function solarGuide(row: Row, strategy: Routine, alternative: Row | undefined): PlanGuide {
   const summer = row.summer!
   if (row.facts.planId === 'Sun Saver')
     return {
@@ -121,11 +114,7 @@ const additional: Record<string, PlanGuide> = {
   },
 }
 
-export function guideFor(
-  row: Row,
-  strategy: Query['strategy'],
-  alternative: Row | undefined,
-): PlanGuide {
+export function guideFor(row: Row, strategy: Routine, alternative: Row | undefined): PlanGuide {
   const key = row.facts.key
   if (examples.winter.balanced.versions[key]) return winterGuide(row, strategy, alternative)
   if (examples.solar.balanced.versions[key]) return solarGuide(row, strategy, alternative)
