@@ -175,7 +175,7 @@ test('Validation focuses the first error and never substitutes Adelaide for a di
   await size.press('Enter')
   await expect(postcode(page)).toBeFocused()
   await expect(postcode(page)).toHaveValue('0800')
-  await expect(postcode(page)).toHaveAccessibleDescription(/5000, 2113, or 6725/)
+  await expect(postcode(page)).toHaveAccessibleDescription(/5000, 2113, 6725, 0872, or 2648/)
   await expect(picks(page)).toHaveCount(0)
   await accessible(page)
   await postcode(page).fill('5000')

@@ -7,6 +7,8 @@ const change = (page: Page) => page.getByRole('button', { name: 'Change home' })
 const header = (page: Page) => page.getByRole('banner')
 const network = (page: Page) => page.getByRole('heading', { name: /Which electricity network/ })
 const town = (page: Page) => page.getByRole('checkbox', { name: 'My home is on the town supply' })
+const unsupported = 'Enket doesn’t cover this postcode'
+const missingPlans = 'No reviewed plans for this network'
 
 async function start(page: Page, code: string) {
   const offline = await open(page, 'examples-landing-page--first-visit')
@@ -24,6 +26,72 @@ async function start(page: Page, code: string) {
     offline()
   }
 }
+
+async function expectGap(page: Page, heading: string, code: string) {
+  await expect(page.getByRole('heading', { name: heading })).toBeFocused()
+  const main = page.getByRole('main')
+  await expect(main).toContainText('Postcode ' + code)
+  await expect(main).toContainText('Fictional example')
+  await expect(main).toContainText('What to check')
+  await expect(main).toContainText('ask your retailer')
+  await expect(main).not.toContainText(/Shortlist|Base|Export|Reward|\$/)
+  await expect(page.getByRole('article')).toHaveCount(0)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(page.getByRole('button')).toHaveCount(1)
+  await expect(change(page)).toBeVisible()
+}
+
+test('A valid unsupported postcode keeps its leading zero and the home draft', async ({ page }) => {
+  const done = await start(page, '0872')
+  await expectGap(page, unsupported, '0872')
+  await expect(page.getByRole('main')).toContainText('supply address on your bill')
+  await accessible(page)
+  await page.keyboard.press('Tab')
+  await expect(change(page)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(postcode(page)).toBeFocused()
+  await expect(postcode(page)).toHaveValue('0872')
+  await expect(postcode(page)).toHaveAttribute('aria-invalid', 'false')
+  await expect(page.getByRole('radio', { checked: true, name: 'Yes' })).toHaveCount(2)
+  const sizes = page.getByRole('spinbutton')
+  await expect(sizes).toHaveCount(2)
+  await expect(sizes.first()).toHaveValue('')
+  await expect(sizes.last()).toHaveValue('')
+  done()
+})
+
+test('A listed network without reviews differs from an offer missing its price unit', async ({
+  page,
+}) => {
+  const done = await start(page, '2648')
+  const farWest = 'Essential Energy Far West'
+  const standard = 'Essential Energy Standard'
+  const other = 'Essential Energy'
+  for (const name of [standard, other, farWest]) {
+    await expect(network(page)).toBeFocused()
+    await expect(page.getByRole('radio')).toHaveCount(3)
+    await expect(page.getByRole('radio', { checked: true })).toHaveCount(0)
+    await page.getByRole('radio', { name, exact: true }).check()
+    await compare(page).click()
+    if (name === farWest) break
+    await expectGap(page, missingPlans, '2648')
+    await expect(page.getByRole('main')).toContainText('Enket lists ' + name + ' for 2648')
+    await expect(page.getByRole('main')).toContainText('distributor on your bill')
+    if (test.info().project.use.hasTouch) await change(page).tap()
+    else await change(page).click()
+    await expect(postcode(page)).toBeFocused()
+    const solar = page.getByRole('spinbutton').first()
+    if (name === standard) await solar.fill('6.65')
+    else await expect(solar).toHaveValue('6.65')
+    await compare(page).click()
+  }
+  await expect(header(page)).toContainText('2648 · ' + farWest)
+  await expect(page.getByRole('main')).toContainText('6.65 kW solar · 32 kWh usable battery')
+  await expect(page.getByRole('article')).toContainText('Ordinary supply')
+  await expect(page.getByRole('article')).toContainText(/price unit/i)
+  await expect(page.getByRole('main')).not.toContainText(/No reviewed plans|\$/)
+  done()
+})
 
 test('One postcode leads to different offers only after an explicit network choice', async ({
   page,
@@ -148,6 +216,10 @@ test('Returning to Adelaide restores the exact reference and stars only on that 
   await expect(header(page)).toContainText('Endeavour')
   await expect(page.getByRole('main')).not.toContainText(/Shortlist|Base|Export|Reward|\$/)
   await change(page).click()
+  await postcode(page).fill('0872')
+  await compare(page).click()
+  await expectGap(page, unsupported, '0872')
+  await change(page).click()
   await postcode(page).fill('5000')
   await compare(page).click()
   await expect(page.getByRole('heading', { name: 'Compare plans' })).toBeFocused()
@@ -159,20 +231,27 @@ test('Returning to Adelaide restores the exact reference and stars only on that 
   done()
 })
 
-for (const story of ['choose-network', 'confirm-town']) {
+for (const [story, control, action] of [
+  ['choose-network', (page: Page) => page.getByRole('radio', { name: 'Ausgrid' }), compare],
+  ['confirm-town', town, compare],
+  [
+    'unsupported-postcode',
+    (page: Page) => page.getByRole('heading', { name: unsupported }),
+    change,
+  ],
+  ['no-reviewed-plans', (page: Page) => page.getByRole('heading', { name: missingPlans }), change],
+] as const) {
   test(story + ' fits a narrow phone with enlarged text', async ({ page }, info) => {
     const phone = !!info.project.use.hasTouch
     const offline = await open(page, 'examples-landing-page--' + story, phone)
-    const control =
-      story === 'choose-network' ? page.getByRole('radio', { name: 'Ausgrid' }) : town(page)
-    await expect(control).toBeVisible()
-    await expect(compare(page)).toBeInViewport({ ratio: 1 })
+    await expect(control(page)).toBeVisible()
+    await expect(action(page)).toBeInViewport({ ratio: 1 })
     await page.setViewportSize({ width: 320, height: 844 })
     for (const size of textSizes(phone)) {
       const issues = await page.evaluate(({ px, family }) => {
         document.documentElement.style.fontSize = px + 'px'
         document.querySelector<HTMLElement>('.enket')!.style.fontFamily = family
-        return [...document.querySelectorAll('html,header,main,h1,fieldset,label,button')]
+        return [...document.querySelectorAll('html,header,main,h1,h2,p,fieldset,label,button')]
           .filter(
             (el) =>
               el.clientWidth &&

@@ -1,7 +1,20 @@
 import type { Response, Visit } from '../../src/national/worker.ts'
 
 export type SupplyPrompt = Extract<Response['route'], { status: 'choose-network' }>
+export type CoverageGap = Extract<
+  Response['route'],
+  { status: 'unsupported' | 'no-reviewed-plans' }
+>
 export type SupplyAnswer = NonNullable<Visit['staticVisit']['choice']>
+
+/** A missing result alone cannot tell the household whether its supply is covered. */
+export function isSupplyFollowUp(route: Response['route']): route is SupplyPrompt | CoverageGap {
+  return (
+    route.status === 'choose-network' ||
+    route.status === 'unsupported' ||
+    route.status === 'no-reviewed-plans'
+  )
+}
 
 /** Only the displayed distributor and the exact area the household confirmed can be submitted. */
 export function supplyAnswer(

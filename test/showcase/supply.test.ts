@@ -1,11 +1,25 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { supplyAnswer, type SupplyPrompt } from '../../site/ui/supply.ts'
+import { isSupplyFollowUp, supplyAnswer, type SupplyPrompt } from '../../site/ui/supply.ts'
 
 const shared: SupplyPrompt = { status: 'choose-network', networks: ['East', 'West'] }
 const town = { ...shared, networks: ['North'], confirmArea: 'Town supply only' }
 
 describe('Confirming the supply before showing offers', () => {
+  it('keeps known coverage gaps and unanswered questions in the entry panel', () => {
+    assert.ok(isSupplyFollowUp(shared))
+    assert.ok(isSupplyFollowUp({ status: 'unsupported' }))
+    assert.ok(isSupplyFollowUp({ status: 'no-reviewed-plans', distributor: 'East' }))
+  })
+
+  it('does not infer a coverage gap from a mismatched answer or a missing file', () => {
+    assert.equal(isSupplyFollowUp({ status: 'network-mismatch', networks: ['West'] }), false)
+    assert.equal(
+      isSupplyFollowUp({ status: 'available', distributor: 'East', sha256: 'a'.repeat(64) }),
+      false,
+    )
+  })
+
   it('accepts only a listed choice for a shared postcode', () => {
     assert.equal(supplyAnswer(shared, undefined, false), undefined)
     assert.equal(supplyAnswer(shared, 'North', false), undefined)

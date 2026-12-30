@@ -20,6 +20,8 @@ Give households one entry action, **Compare plans**. With so little to enter and
 
 **Ask about supply only when the postcode is ambiguous.** The owner approved a [follow-up in the entry panel](design/eucalyptus.md#network-and-town-confirmation) after **Compare plans**. A shared postcode can lead to different offers. A single distributor can still require confirmation of town supply. Show every candidate, leave choices blank, and let the household correct the postcode without re-entering equipment.
 
+**Explain what Enket covers.** The owner approved [one panel](design/eucalyptus.md#coverage-panel) for two gaps. Ask households to check the supply postcode for an unsupported area or the distributor for a listed network without reviewed plans. Keep **Change home** as the single action. A missing price unit leaves the offer visible so the household can check the rate.
+
 ## Approximate yearly costs
 
 Keep precise arithmetic in the shared engine and show rounded, indicative costs under stated assumptions. Two separate decisions use $50 a year.

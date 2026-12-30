@@ -2,7 +2,15 @@
 
 **The approved [landing page](design/eucalyptus.md#first-visit) leads into the [comparison](design/eucalyptus.md#comparison-layout) in Storybook.** [P12](ROADMAP.md#p12-build-the-website) remains open. The original production page is retired. Keep production integration on hold until the remaining designs and overall experience are agreed.
 
-After [setup](README.md#setup-and-checks), run `mise exec -- npm run storybook` and open [First visit](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit). Enter **5000** and answer both ownership questions. The [story](showcase/LandingPage.svelte) also covers **2113** and **6725**. All plans are fictional. Other postcodes get a preview coverage message.
+After [setup](README.md#setup-and-checks), run `mise exec -- npm run storybook` and open [First visit](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit). Enter **5000** and answer both ownership questions. The [story](showcase/LandingPage.svelte) also covers **2113**, **6725**, **0872**, and **2648**. All plans are fictional. Other postcodes get a preview message.
+
+## Coverage gaps · Storybook
+
+The owner approved the [coverage panel](design/eucalyptus.md#coverage-panel). Open [Unsupported postcode](http://127.0.0.1:6006/?path=/story/examples-landing-page--unsupported-postcode) to check the supply address or [No reviewed plans](http://127.0.0.1:6006/?path=/story/examples-landing-page--no-reviewed-plans) to check the distributor. In 2648, **Change home** followed by **Compare plans** reopens all three choices. Far West keeps Ordinary supply visible with a missing price unit. No changes to the engine or catalogue.
+
+The [route checks](test/showcase/supply.test.ts) separate follow-ups from available and mismatched routes. The [browser journeys](test/showcase/supply.spec.ts) exercise the heading, equipment draft, and restored Adelaide comparison together because they depend on navigation between views. Both new journeys failed on the old preview warning.
+
+On the coverage changes based on `5e41269`, Node 26 `check`, `test:coverage` (1,993 tests), `test:browser`, and all 450 Playwright cases plus Storybook setup passed. Compared live and static Storybook with the approved designs at 1200 and 390 px. Replayed 0872, 2648, and 5000 against the historical prototype at both widths. Checked both panels offline with axe, doubled text, and fallback fonts at 320 px. No physical phone, private replay, or production verification. Date rules were unchanged, so the eight host zones were not repeated.
 
 ## Network and town confirmation · Storybook
 
@@ -44,10 +52,8 @@ The [reviewed sample](audit/national/editions.md#regional-measures) has no suppo
 
 ## Next steps
 
-Review the [proposed coverage panel](design/eucalyptus.md#proposed-coverage-panel) with the owner for [P12](ROADMAP.md#p12-build-the-website). Should the household correct its details or ask the retailer? Desktop and phone mockups use the existing entry panel and one **Change home** action. Approval is pending. Storybook still shows its preview message for both 0872 and 2648.
+Review **recovery after a failed update** with the owner for [P12](ROADMAP.md#p12-build-the-website). Can the household still compare plans with the last verified catalogue, and how old is it? Start with the [worker contract](src/national/README.md#what-happens-if-an-update-stalls), [recovery checks](TESTING.md#worker-recovery), and [landing story](showcase/LandingPage.svelte). Use fictional examples. No private files are needed.
 
-At `f89fc16`, a Node 26 replay of the [fictional catalogue](test/fixtures/australia.ts) across all four ownership combinations confirmed the two gaps and the visible offers with missing price units in Far West and Endeavour. Checked static mockups at 1200 and 390 px and checked for horizontal overflow at 320 px with doubled text. No interaction tests or full suites for this planning change.
+Show desktop and phone proposals before implementation. Contrast a first load failure with a failed refresh that leaves a compatible comparison usable offline. Keep the catalogue age visible, distinguish [coverage gaps](design/eucalyptus.md#coverage-panel), and avoid showing a previous supply’s results after a postcode change. Verify retry, the [four households](test/plan-comparison.md#four-household-acceptance-cases), [supply journeys](test/showcase/supply.spec.ts), [shortlist](test/showcase/shortlist.spec.ts), seasonal comparison, accessibility, privacy, and the [required checks](TESTING.md#running-the-checks).
 
-After approval, start in [LandingPage](showcase/LandingPage.svelte). Follow the [routing contract](src/national/README.md#make-a-first-visit), add both stories, and test all three 2648 choices. Preserve the [four households](test/plan-comparison.md#four-household-acceptance-cases), [supply journeys](test/showcase/supply.spec.ts), [shortlist](test/showcase/shortlist.spec.ts), and [seasonal comparison](design/eucalyptus.md#cost-by-season). Verify offline edits, accessibility, privacy, and the [required checks](TESTING.md#running-the-checks). No private files are needed.
-
-> Read AGENTS.md and PROGRESS.md. Review the proposed P12 coverage panel with the owner. After approval, implement the two Storybook states, verify the household journeys, update the handover, and commit each milestone locally. Stop before recovery, household files, production integration, calculation changes, publication, push, or deployment.
+> Read AGENTS.md and PROGRESS.md. Review P12 update recovery with the owner. Show desktop and phone proposals, implement only approved Storybook changes, verify each milestone, update the handover, and commit locally. Stop before household files, production integration, calculation changes, publication, push, or deployment.
