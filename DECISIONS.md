@@ -67,7 +67,9 @@ See [the changed credit procedure](review/README.md#when-a-credit-changes) for t
 
 **Retire the first production page.** The TypeScript page proved the four household journeys, but building it before settling the layout left two interfaces to maintain. The owner chose to retire it now, accepting a gap in end-to-end website coverage. This supersedes keeping that page as a working baseline. The former implementation and page tests are in Git at `6d7708f`. Preserve the [worker checks](TESTING.md#national-comparison-and-validation), file formats and [household acceptance cases](test/plan-comparison.md#four-household-acceptance-cases).
 
-**Build from reviewed components.** Use Svelte, strict TypeScript, the green and gold Eucalyptus identity and locally bundled Nunito Sans. Review [the comparison](design/eucalyptus.md#comparison-layout) with the owner before implementation. Preserve the sliders and validation from reviewed controls. Use Storybook for development and the [Adelaide prototype](design/README.md#historical-prototype) for interaction comparisons. Neither ships with the website.
+**Build from reviewed components.** Use Svelte, strict TypeScript, the green and gold Eucalyptus identity, and locally bundled Nunito Sans. Review [the comparison](design/eucalyptus.md#comparison-layout) with the owner before implementation. Preserve the sliders and validation from reviewed controls. Use Storybook for development and the [Adelaide prototype](design/README.md#historical-prototype) for interaction comparisons. Neither ships with the website.
+
+**Use the Balanced version of [Day shift](design/eucalyptus.md#day-shift).** The owner chose the stepped sun and custom lowercase lettering. The steps echo changes in electricity prices through the day. Keep the same mark from first visit through comparison, whatever battery routine the household chooses.
 
 ### Comparison layout and sorting
 

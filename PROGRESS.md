@@ -4,6 +4,12 @@
 
 After [setup](README.md#setup-and-checks), run `mise exec -- npm run storybook` and open [First visit](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit). Enter **5000** and answer both ownership questions. The [story](showcase/LandingPage.svelte) also covers **2113**, **6725**, **0872**, and **2648**. All plans are fictional. Other postcodes get a preview message.
 
+## Day shift · Storybook
+
+The owner chose [Balanced](design/eucalyptus.md#day-shift) for the [shared header](site/ui/EnketHeader.svelte). The [artwork](site/ui/enket.svg) keeps the same lettering with fallback fonts. [Entry journeys](test/showcase/landing.spec.ts) check the accessible name and image decoding before and after comparing offline. This needs the built asset and both views. The phone check failed against the previous header.
+
+On the logo changes based on `9a8d143`, Node 26 `check`, `test:coverage` (1,993 tests), and all 450 Playwright cases plus Storybook setup passed. Compared with the historical header on desktop and phone. Live and static header captures matched at 1200, 390, and 320 px. As before, **Change home** wraps at 320 px. The Adelaide picks were unchanged. No physical phone or production verification. The engine, dates, and catalogue were untouched, so worker parity, host zones, and private replays were not repeated.
+
 ## Coverage gaps · Storybook
 
 The owner approved the [coverage panel](design/eucalyptus.md#coverage-panel). Open [Unsupported postcode](http://127.0.0.1:6006/?path=/story/examples-landing-page--unsupported-postcode) to check the supply address or [No reviewed plans](http://127.0.0.1:6006/?path=/story/examples-landing-page--no-reviewed-plans) to check the distributor. In 2648, **Change home** followed by **Compare plans** reopens all three choices. Far West keeps Ordinary supply visible with a missing price unit. No changes to the engine or catalogue.

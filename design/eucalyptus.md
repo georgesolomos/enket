@@ -4,6 +4,14 @@
 
 [Working examples](#component-showcase) · [Household journeys](../test/plan-comparison.md#four-household-acceptance-cases) · [Decisions](../DECISIONS.md#comparison-layout-and-sorting) · [Adelaide reference](README.md#historical-prototype)
 
+## Day shift
+
+Enket takes **en** from *energy* and **ket** from *market*, inspired by Japanese shortenings. The diagonal of the **k** echoes the two steps across the sun.
+
+Use the [approved artwork](../site/ui/enket.svg) in the [shared header](../site/ui/EnketHeader.svelte). The gold sun and cream lettering sit on Eucalyptus ink. Keep the 404 × 100 proportions and the gap of 19 units between the sun and the lettering. The letterforms are drawn paths. Nunito Sans remains the interface typeface.
+
+For a small icon, use the sun alone on ink. For one colour on a light background, use ink for both the sun and the lettering. Preserve the gaps through the sun. Give the complete logo one accessible name, **Enket**.
+
 ## Comparison layout
 
 The approved comparison runs in [Storybook](#component-showcase). The [settings row](../site/ui/ComparisonSettings.svelte) opens one panel at a time. Each panel keeps its inputs, validation and independent reset when another opens. On a phone the routines occupy two rows, the current plan spans the next row and all three picks remain side by side at ordinary text size.

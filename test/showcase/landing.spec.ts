@@ -9,6 +9,12 @@ const picks = (page: Page) => page.getByRole('region', { name: 'Plan picks' })
 const seasons = (page: Page) => page.getByRole('region', { name: 'Cost by season' })
 const plan = (page: Page, name: string) => page.getByRole('article', { name, exact: true })
 
+async function expectEnketHeader(page: Page) {
+  const logo = page.getByRole('banner').getByRole('img', { name: 'Enket', exact: true })
+  await expect(logo).toBeVisible()
+  await logo.evaluate((image: HTMLImageElement) => image.decode())
+}
+
 function ownership(page: Page, equipment: 'solar' | 'battery', owned: boolean) {
   const group = page.getByRole('group', {
     name: equipment === 'solar' ? 'Do you have solar?' : 'Do you have a battery?',
@@ -19,6 +25,7 @@ function ownership(page: Page, equipment: 'solar' | 'battery', owned: boolean) {
 async function start(page: Page, solar: boolean, battery: boolean) {
   const offline = await open(page, story)
   const url = page.url()
+  await expectEnketHeader(page)
   await expect(postcode(page)).toHaveValue('')
   await expect(page.getByRole('radio', { checked: true })).toHaveCount(0)
   await expect(page.getByRole('button')).toHaveCount(1)
@@ -37,6 +44,7 @@ async function start(page: Page, solar: boolean, battery: boolean) {
   if (test.info().project.use.hasTouch) await compare(page).tap()
   else await compare(page).press('Enter')
   await expect(page.getByRole('heading', { name: 'Compare plans' })).toBeFocused()
+  await expectEnketHeader(page)
   await expect(page.getByRole('banner')).toContainText('5000 · SA Power Networks')
   await expect(page.locator('.home')).toHaveText(
     (solar ? '10 kW solar' : 'No solar') +

@@ -1,16 +1,13 @@
 <script lang="ts">
+  const logo = new URL('./enket.svg', import.meta.url).href
+
   let { location, onchangehome }: { location?: string; onchangehome?: (() => void) | undefined } =
     $props()
 </script>
 
 <header>
   <div>
-    <strong>
-      <svg viewBox="0 0 30 30" aria-hidden="true">
-        <circle cx="15" cy="14" r="12" fill="var(--sun)" />
-        <path d="M1 19h12l4-5h12M3 24h14l4-5h8" fill="none" stroke="var(--ink)" stroke-width="3" />
-      </svg>enket
-    </strong>
+    <img src={logo} alt="Enket" width="404" height="100" />
     {#if location}
       <span>{location}</span>
       {#if onchangehome}
@@ -53,16 +50,10 @@
     font-size: 0.875rem;
     font-weight: 650;
   }
-  strong {
-    font-size: 1.6rem;
-    font-weight: 900;
-    letter-spacing: -0.055em;
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-  }
-  strong svg {
-    width: 1.875rem;
+  img {
+    height: 1.6875rem;
+    width: auto;
+    margin-block: 0.25rem;
   }
   .privacy {
     display: flex;
@@ -89,11 +80,8 @@
       font-size: 0.75rem;
       min-height: 2.75rem;
     }
-    strong {
-      font-size: 1.25rem;
-    }
-    strong svg {
-      width: 1.5rem;
+    img {
+      height: 1.35rem;
     }
   }
 </style>
