@@ -12,35 +12,20 @@ async function dailyPair(panel: Locator, name: string, summer: string, winter: s
   await expect(row.getByRole('cell')).toHaveText([summer, winter], { useInnerText: true })
 }
 for (const [story, feature, fit, question] of [
-  ['evening-boost', '26¢/kWh for the first 15 kWh', '7.68 kWh', 'who controls the sale'],
-  ['direct-exports', 'steady credit', 'export 42.7', 'system size and export limit'],
-  ['no-evening-sales', 'Direct exports earn 4¢/kWh', 'Evening sales are off', 'higher rate'],
-  [
-    'second-timer',
-    'low overnight rate',
-    '18.8 kWh of the shared 24 kWh',
-    'daily allowance runs out',
-  ],
-  ['midday-only', 'early top-up', '3.31 kWh at the evening rate', 'daily allowance runs out'],
-  [
-    'steady',
-    'Evening and overnight purchases cost the same',
-    '3.31 kWh in the evening',
-    'daily allowance runs out',
-  ],
+  ['evening-boost', '26¢/kWh for the first 15 kWh', '7.68 kWh', null],
+  ['direct-exports', 'steady credit', 'export 42.7', null],
+  ['no-evening-sales', 'Direct exports earn 4¢/kWh', 'Evening sales are off', null],
+  ['second-timer', 'low overnight rate', '18.8 kWh of the shared 24 kWh', null],
+  ['midday-only', 'early top-up', '3.31 kWh at the evening rate', null],
+  ['steady', 'Evening and overnight purchases cost the same', '3.31 kWh in the evening', null],
   [
     'retailer-control',
     'control of your battery',
     'monthly allowance is unclear',
-    'what reserve can I keep',
+    'monthly allowance',
   ],
-  [
-    'evening-reward',
-    'reward for avoiding evening purchases',
-    'Keeping energy for the house',
-    'small grid purchase',
-  ],
-  ['payment-discount', 'Paying on time earns', 'includes both discounts', 'direct debit fails'],
+  ['evening-reward', 'reward for avoiding evening purchases', 'Keeping energy for the house', null],
+  ['payment-discount', 'Paying on time earns', 'includes both discounts', null],
   ['missing-credit', 'no solar feed-in price', 'cannot estimate the bill', 'when does it end'],
   ['disputed-hours', '0.12 without a unit', 'physical capacity only', 'price per kWh'],
 ] as const) {
@@ -52,13 +37,16 @@ for (const [story, feature, fit, question] of [
       feature,
       'For this home',
       fit,
-      'Ask the retailer',
-      question,
+      ...(question ? ['Ask the retailer', question] : []),
       'Hours and rates',
       'Eligibility and battery control',
       'Plan ID',
       'Reviewed',
     ]
+    await expect(panel.getByRole('heading', { name: 'Ask the retailer' })).toHaveCount(
+      question ? 1 : 0,
+    )
+    if (!question) await expect(panel).not.toContainText(/with the retailer|\?/)
     let offset = 0
     for (const text of order) {
       const next = copy.indexOf(text, offset)
@@ -73,9 +61,15 @@ for (const [story, feature, fit, question] of [
       await expect(panel).not.toContainText(/\$|¢|Free refill|How we worked/)
     } else {
       await panel.locator('summary').press('Enter')
-      await expect(
-        panel.getByRole('table', { name: 'Average daily costs including GST' }),
-      ).toBeVisible()
+      await expect(panel.getByRole('table', { name: 'Average daily costs' })).toBeVisible()
+      if (
+        ['evening-boost', 'direct-exports', 'no-evening-sales', 'missing-credit'].includes(story)
+      ) {
+        await expect(panel).not.toContainText('GST')
+      } else {
+        await expect(panel).toContainText('plus GST')
+        await expect(panel).not.toContainText(/incl(?:udes?|\.)? GST/i)
+      }
       await accessible(page)
     }
     offline()
@@ -142,6 +136,7 @@ test('Two expanded plans keep their own routines, star and current-plan savings'
   if (info.project.use.hasTouch) await trigger.tap()
   else await trigger.press('Space')
   await expect(panel).toHaveAttribute('aria-label', 'Details for Evening Boost')
+  await expect(page.getByRole('main')).not.toContainText('GST')
   await expect(panel).toContainText('Direct solar · 4¢/kWh all day')
   await expect(panel).toContainText('18:00–21:00 · 26¢/kWh for the first 15 kWh, then 4¢/kWh')
   await expect(panel.getByRole('term')).toHaveText([
@@ -181,6 +176,9 @@ test('The winter breakdown separates listed prices from chosen charging and incl
   await page.getByRole('button', { name: 'Timed', exact: true }).click()
   const panel = page.getByRole('region', { name: 'Details for Timed' })
   await expect(panel).toContainText('$1.8823/day plus GST')
+  await expect(panel).toContainText('Buy · before GST')
+  await expect(panel).toContainText('excess price unknown')
+  await expect(page.getByRole('main')).not.toContainText('Totals include GST')
   await expect(panel).toContainText('Free refill · 5.2 kWh at 11:00–15:00')
   await expect(panel).toContainText('Paid top-up · 3.66 kWh at 04:00–06:00')
   await expect(panel).toContainText('No rate shown for 06:00–11:00')

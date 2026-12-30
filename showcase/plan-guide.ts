@@ -53,14 +53,12 @@ function winterGuide(row: Row, strategy: Query['strategy']): PlanGuide {
     ' kWh on a winter day. That leaves ' +
     energy(day.freeChargeKWh) +
     ' for the battery.'
-  const question = 'What do I pay after the shared daily allowance runs out?'
   if (row.facts.planId === 'Steady')
     return {
       headline: 'One midday timer and a steady evening rate',
       offer:
         'Evening and overnight purchases cost the same. Charging early at the overnight price would cost extra because the battery loses some energy.',
       fit: allowance + ' You still buy ' + energy(day.peakKWh) + ' in the evening.',
-      question,
     }
   const evening = day.effort.includes('paid-refill')
     ? ' The early top-up covers the rest of your evening needs.'
@@ -71,7 +69,6 @@ function winterGuide(row: Row, strategy: Query['strategy']): PlanGuide {
       'The low overnight rate continues until 06:00. A second battery timer can cover what the free midday hours miss in winter.',
     fit: allowance + evening,
     routines: routineCosts(row, 'winter', strategy),
-    question,
   }
 }
 
@@ -88,7 +85,6 @@ function solarGuide(row: Row, strategy: Query['strategy']): PlanGuide {
         ' directly. In winter the battery takes ' +
         energy(row.winter!.freeChargeKWh) +
         ' from the grid during free hours.',
-      question: 'Does the feed-in rate apply to my system size and export limit?',
     }
   const schedule = row.facts.kind === 'recurring' ? row.facts.schedule : undefined
   const band = schedule?.stored?.periods[0]
@@ -104,8 +100,6 @@ function solarGuide(row: Row, strategy: Query['strategy']): PlanGuide {
     offer: `If you can schedule battery exports, you could earn ${cents(band.price)}/kWh for the first ${band.allowance.firstKWh} kWh of stored solar each evening. After that you get ${cents(band.allowance.excess ?? null)}/kWh. Direct exports earn ${cents(schedule.sell.default)}/kWh even during the boost.`,
     fit: sale,
     routines: routineCosts(row, 'solar', strategy),
-    question:
-      'Can I earn the higher rate with my battery and export agreement, and who controls the sale?',
   }
 }
 
@@ -121,22 +115,19 @@ const additional: Record<string, PlanGuide> = {
     offer:
       'Joining the virtual power plant is compulsory. The retailer can manage your battery as part of a group of connected homes.',
     fit: 'The monthly allowance is unclear. We can’t tell how much of your usage it would cover or estimate a yearly cost.',
-    question:
-      'How often can you draw from my battery, what reserve can I keep and what happens if I leave?',
+    question: 'How many kWh does the monthly allowance cover and what do I pay above it?',
   },
   'REWARD1@EME': {
     headline: 'A reward for avoiding evening purchases',
     offer:
       'You need both solar and a battery. You can choose whether to join the virtual power plant.',
     fit: 'Even a brief grid purchase in the evening could cost you the reward for that day. Keeping energy for the house may matter more than selling it.',
-    question: 'Which hours count, and does even a small grid purchase cancel the reward?',
   },
   'DISCOUNT1@EME': {
     headline: 'A discount that depends on how you pay',
     offer:
       'Paying on time earns the first discount. You need direct debit as well to get the second.',
     fit: 'This estimate includes both discounts. A late payment could remove both even if your usage stays the same.',
-    question: 'What happens to my discount if a direct debit fails?',
   },
 }
 

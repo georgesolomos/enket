@@ -136,10 +136,10 @@
         {#if disputed}
           The dashed window shows possible hours only. The listing gives no price unit.
         {:else if solar}
-          {hasBoost ? '* ' : ''}Check permission to sell stored solar. Rates include GST. Negative
-          totals are credits.
+          {hasBoost ? '* Higher rate for eligible stored solar only. ' : ''}Negative totals are
+          credits.
         {:else}
-          Listed rates before GST. Totals include GST. Stripes mark hours outside the example.
+          Listed buy rates are before GST. Stripes mark hours outside the example.
         {/if}
       </p>
       {#if shown.length}

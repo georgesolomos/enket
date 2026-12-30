@@ -44,7 +44,8 @@ export type PlanGuide = {
   headline: string
   offer: string
   fit: string
-  question: string
+  /** Only when the retailer can resolve a specific gap that affects this home. */
+  question?: string
   routines?:
     | { routine: string; value: string; kind: 'credit' | 'cost'; action: string }[]
     | undefined

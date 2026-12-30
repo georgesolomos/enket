@@ -25,9 +25,9 @@
   {/if}
   {#if buy}
     <h5>
-      Buy{#if facts.kind === 'recurring'}{' '}· {facts.purchaseGST === 'included'
-          ? 'includes GST'
-          : 'before GST'}{/if}
+      {facts.kind === 'recurring' && facts.purchaseGST === 'add-10-percent'
+        ? 'Buy · before GST'
+        : 'Buy'}
     </h5>
     <ul>
       {#each buy.periods as band}{@render rate(band)}{/each}

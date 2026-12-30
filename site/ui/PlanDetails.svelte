@@ -60,10 +60,12 @@
       {:else if row.annualAUD.status === 'held'}
         <p class="held">Yearly cost unavailable · {words(row.annualAUD.reasons)}</p>
       {/if}
-      <div class="ask">
-        <h5>Ask the retailer</h5>
-        <p>{guide.question}</p>
-      </div>
+      {#if guide.question}
+        <div class="ask">
+          <h5>Ask the retailer</h5>
+          <p>{guide.question}</p>
+        </div>
+      {/if}
     </div>
     <PlanRates {row} {bands} {home} />
   </div>
@@ -77,7 +79,7 @@
       </p>{/if}
     {#if facts.requires.length}<p>Required equipment or actions · {words(facts.requires)}</p>{/if}
     <p>
-      Check your meter and network tariff with the retailer. {facts.controlledLoad
+      Eligibility depends on your meter and network tariff. {facts.controlledLoad
         ? 'A separate circuit is excluded from this estimate.'
         : 'General supply only.'}
     </p>

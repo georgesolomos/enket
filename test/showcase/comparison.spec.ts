@@ -79,10 +79,15 @@ test('Solar · annual and seasonal picks follow the routine while buy and sell r
   await expect(plan).toContainText('Evening sales are off.')
   const key = page.getByRole('group', { name: 'Price legend' })
   await expect(key).toContainText('Export boost')
+  const caption = page.getByText('Negative totals are credits.')
+  await expect(caption).toHaveText(
+    '* Higher rate for eligible stored solar only. Negative totals are credits.',
+  )
   await page.getByRole('button', { name: 'Shortlist Sun Saver' }).click()
   const filter = page.getByRole('button', { name: 'Shortlist · 1' })
   await filter.click()
   await expect(key).not.toContainText(/Peak|Export boost/)
+  await expect(caption).toHaveText('Negative totals are credits.')
   await expect(key).toContainText('Free')
   await filter.click()
   await expect(key).toContainText('Export boost')

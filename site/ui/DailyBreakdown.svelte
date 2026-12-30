@@ -46,7 +46,7 @@
 
 <div class="tables">
   <div>
-    <table aria-label="Average daily costs including GST">
+    <table aria-label="Average daily costs">
       {@render headings('Cost per day')}
       <tbody>
         {@render line('Supply', [supply, supply])}
@@ -75,7 +75,7 @@
         {@render line('Net per day', days.map(dayTotal), true)}
       </tbody>
     </table>
-    <p>Daily averages include GST. We round each figure separately.</p>
+    <p>We round each daily average separately.</p>
   </div>
   {#if activity.length}
     <div>

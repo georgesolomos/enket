@@ -12,7 +12,7 @@
   <Timeline {bands} />
 </div>
 {#if bands.some((band) => band.boost)}
-  <small>* Check permission to sell stored solar.</small>
+  <small>* Higher rate for eligible stored solar only.</small>
 {/if}
 
 <style>

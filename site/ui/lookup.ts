@@ -18,13 +18,13 @@ export function matches<T extends Searchable>(
   )
 }
 
-/** Show the listed supply price at its original precision and tax basis. */
+/** Keep bill precision and call out only a listed charge before GST. */
 export function supplyLabel(plan: Row['facts']) {
   if (plan.kind === 'recurring' && plan.supplyAUD !== null) {
-    const tax = plan.purchaseGST === 'included' ? 'incl. GST' : 'plus GST'
-    return `$${plan.supplyAUD}/day ${tax}`
+    const tax = plan.purchaseGST === 'add-10-percent' ? ' plus GST' : ''
+    return `$${plan.supplyAUD}/day${tax}`
   }
-  if (plan.kind === 'strategy' && plan.rates) return `$${plan.rates.dailyAUD}/day incl. GST`
+  if (plan.kind === 'strategy' && plan.rates) return `$${plan.rates.dailyAUD}/day`
   return 'Daily charge unknown'
 }
 
