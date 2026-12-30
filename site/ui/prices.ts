@@ -3,6 +3,7 @@ import type { Band } from '../html.ts'
 export type PriceBand = Pick<Band, 'from' | 'until' | 'priceAUDPerKWh' | 'tier'> & {
   track: 'buy' | 'sell'
   boost?: boolean
+  stored?: boolean
 }
 
 /** Prototype guide colours compare listed cents per kWh, before rounding. */

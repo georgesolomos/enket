@@ -8,9 +8,10 @@
   import { chargingSteps } from '../site/ui/charging.ts'
   import { picks, disputedTimer } from './routines.ts'
   import { solarRates, batteryRates } from './rates.ts'
-  import { cents, describePrice } from '../site/ui/prices.ts'
-  import { amount, energy, type Row } from '../site/html.ts'
-  import { daily } from '../site/words.ts'
+  import PlanDetails from '../site/ui/PlanDetails.svelte'
+  import { guideFor } from './plan-guide.ts'
+  import { cents } from '../site/ui/prices.ts'
+  import { energy, type Row } from '../site/html.ts'
   import type { Query } from '../src/national/request.ts'
   import ShortlistFilter from '../site/ui/ShortlistFilter.svelte'
   import PriceLegend from '../site/ui/PriceLegend.svelte'
@@ -198,62 +199,7 @@
 {/snippet}
 
 {#snippet details(row: Row)}
-  <h3>How we worked this out</h3>
-  {#if row.winter && row.facts.kind === 'recurring'}
-    <p>
-      Winter covers April to September. The house uses {energy(row.winter.freeHouseKWh)} of the shared
-      24 kWh first. The price above that limit is unknown.
-    </p>
-    <ul>
-      {#each prices(row) as band}
-        <li>{band.track === 'buy' ? 'Buy' : 'Sell'} · {describePrice(band)}</li>
-      {/each}
-    </ul>
-    {#if solar && row.summer}
-      <p>
-        In summer the home exports {energy(row.summer.directSolarKWh)} directly and {energy(
-          row.summer.storedSolarKWh,
-        )} from the battery per day. Check export rights and limits. In winter solar supplies {energy(
-          row.winter.solarChargeKWh,
-        )} to the battery before grid charging.
-      </p>
-    {/if}
-    <p>
-      Winter charging from the grid
-      {#each winterSteps(row) as step}
-        {step.action === 'paid-refill' ? 'Paid top-up' : 'Free refill'} · {energy(step.kWh)} at {step.from}–{step.until}.
-      {/each}
-    </p>
-    <p>
-      The battery delivers {energy(row.winter.deliveredKWh)} after 5% loss each way. We keep 3.2 kWh in
-      reserve.
-    </p>
-    <p>
-      Daily supply ${row.facts.supplyAUD}
-      {row.facts.purchaseGST === 'included' ? 'including' : 'before'} GST. Purchases {amount(
-        row.winter.purchasesAUD,
-      )} including GST. Total {daily(row.winter)} per winter day.
-    </p>
-    <p>
-      Year from {row.period?.from} to {row.period?.through}. Both plans assume no separate hot water
-      circuit. No whole-home import limit is set.
-    </p>
-  {:else if row.facts.kind === 'dated'}
-    <p>
-      The listing says {row.facts.listedPrice} without a unit. We can’t verify a free allocation or estimate
-      a cost.
-    </p>
-    <p>
-      No whole-home import limit is set. The inverter and battery still limit charging. The retailer
-      still needs to confirm access.
-    </p>
-  {/if}
-  <p>
-    Plan ID {row.facts.planId} · {row.facts.distributor} · Reviewed {row.facts.reviewedAt.slice(
-      0,
-      10,
-    )}. Check your meter and network tariff.
-  </p>
+  <PlanDetails {row} home={model.assumptions} bands={prices(row)} guide={guideFor(row, strategy)} />
 {/snippet}
 
 <style>
@@ -347,9 +293,6 @@
     font-size: 1.25rem;
     letter-spacing: -0.025em;
   }
-  h3 {
-    font-size: 1rem;
-  }
   @container (max-width:40rem) {
     .key {
       order: 1;
@@ -376,13 +319,6 @@
   }
   .footer {
     margin-top: 1rem;
-  }
-  ul {
-    padding-left: 1.25rem;
-  }
-  h3 + p,
-  p + p {
-    margin-top: 0.5rem;
   }
   @container (max-width: 35rem) {
     header .wrap {

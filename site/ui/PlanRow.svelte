@@ -28,6 +28,11 @@
   } = $props()
   const id = $props.id()
   let expanded = $state(false)
+  let trigger: HTMLButtonElement
+  function closeDetails() {
+    expanded = false
+    trigger.focus()
+  }
 </script>
 
 <article aria-label={row.label}>
@@ -37,6 +42,7 @@
       <h3>
         <button
           class="name"
+          bind:this={trigger}
           type="button"
           aria-expanded={expanded}
           aria-controls={id}
@@ -77,7 +83,19 @@
   {:else}
     <strong class="held">Price disputed</strong>
   {/if}
-  <div class="detail" {id} hidden={!expanded}>{@render details(row)}</div>
+  <div class="detail" {id} hidden={!expanded}>
+    {#if expanded}
+      {@render details(row)}
+      <button
+        type="button"
+        class="close"
+        aria-label={'Close details for ' + row.label}
+        onclick={closeDetails}
+      >
+        Close details <span aria-hidden="true">↑</span>
+      </button>
+    {/if}
+  </div>
 </article>
 
 <style>
@@ -136,10 +154,21 @@
   }
   .detail {
     grid-column: 1/-1;
-    padding: 1rem;
+    min-width: 0;
     background: var(--tint);
     border-radius: 0.6rem;
     font-size: 0.9375rem;
+  }
+  .close {
+    margin: 0 0.85rem 0 auto;
+    padding-inline: 0.5rem;
+    gap: 0.5rem;
+    color: var(--green);
+    font-size: 0.875rem;
+    font-weight: 800;
+  }
+  .close:hover {
+    text-decoration: underline;
   }
   @container (max-width:55rem) {
     article {

@@ -39,6 +39,7 @@ export default {
           'Rate field',
           'Annual saving',
           'Savings summary',
+          'Plan details',
         ],
         'Examples',
       ],

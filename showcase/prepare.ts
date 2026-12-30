@@ -1,6 +1,7 @@
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { createStaticCatalogue } from '../src/national/snapshot.ts'
 import type { Query } from '../src/national/request.ts'
+import type { DetailHome } from '../site/ui/details.ts'
 import { at } from '../test/fixtures/national.ts'
 import { australianEdition } from '../test/fixtures/australia.ts'
 import { lookupExample } from './lookup.ts'
@@ -21,8 +22,17 @@ async function batteryHome(
       network,
     )
     if (!result) throw Error('Missing synthetic comparison')
-    const { comparison, versions } = result.comparison
-    return { comparison, versions }
+    const { comparison, versions, assumptions } = result.comparison
+    const { reserveKWh, efficiencyEachWay, importLimitKW, zone, rewardPercent } = assumptions
+    const home: DetailHome = {
+      solar,
+      reserveKWh,
+      efficiencyEachWay,
+      importLimitKW,
+      zone,
+      rewardPercent,
+    }
+    return { comparison, versions, assumptions: home }
   }
 }
 
@@ -33,7 +43,12 @@ function routines(compare: Awaited<ReturnType<typeof batteryHome>>) {
     'maximise-earnings': compare('maximise-earnings'),
   }
 }
-const disputed = await batteryHome(await australianEdition(), {
+const national = await australianEdition()
+const offers = (await batteryHome(national, { postcode: '5000', solar: true }))('balanced')
+const features = Object.values(offers.versions).filter((row) =>
+  ['REWARD1@EME', 'MANAGED1@EME', 'DISCOUNT1@EME'].includes(row.facts.planId),
+)
+const disputed = await batteryHome(national, {
   postcode: '3062',
   network: 'AusNet Services (electricity)',
 })
@@ -60,10 +75,13 @@ writeFileSync(
   out + '/cases.ts',
   `import type { Model } from '../../site/html.ts'
 import type { Query } from '../../src/national/request.ts'
-type Example=Pick<Model,'comparison' | 'versions'>
+import type { DetailHome } from '../../site/ui/details.ts'
+type Example=Pick<Model,'comparison' | 'versions'> & { assumptions:DetailHome }
 type Routines=Record<Query['strategy'], Example>
 type Summary=NonNullable<ReturnType<typeof import('../../site/ui/savings.ts').savingsSummary>>
 export const lookup: {earlier:Summary,closed:Summary,area: {postcode: string, distributor: string}, versions: Model['versions'], zone: string, recent: string, old: string, other: string} = ${JSON.stringify(lookup, null, 2)}
+export const features: { rows:Model['versions'][string][], assumptions: DetailHome } = ${JSON.stringify({ rows: features, assumptions: offers.assumptions })}
+export const simpleHome: DetailHome = ${JSON.stringify(simple.assumptions)}
 export const simpleVersions: Model['versions'] = ${JSON.stringify(simple.versions, null, 2)}
 export const examples: {winter:Routines, solar:Routines, disputed:Example} = ${JSON.stringify(cases, null, 2)}
 `,

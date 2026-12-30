@@ -77,7 +77,7 @@ Use comfortable space between decisions and tighter alignment within each one. P
 
 ## Component showcase
 
-Use Storybook to show reusable components and their states. Start with the [household entry controls](#household-entry-controls), [comparison controls](#comparison-controls), [search and sorting](#search-and-sorting), [current plan](#current-plan), [household rates](#household-rates), [savings](#savings-against-the-current-plan), [costs and plan status](#costs-and-plan-status), [routine guidance](#routine-guidance) or [price legend and time axis](#price-legend-and-time-axis). The existing comparison stories show how components work together with synthetic data. Keep page design in the site and compare its behaviour with the [original prototype](README.md#historical-prototype).
+Use Storybook to show reusable components and their states. Start with the [household entry controls](#household-entry-controls), [comparison controls](#comparison-controls), [search and sorting](#search-and-sorting), [current plan](#current-plan), [household rates](#household-rates), [savings](#savings-against-the-current-plan), [expanded plan details](#expanded-plan-details), [costs and plan status](#costs-and-plan-status), [routine guidance](#routine-guidance) or [price legend and time axis](#price-legend-and-time-axis). The existing comparison stories show how components work together with synthetic data. Keep page design in the site and compare its behaviour with the [original prototype](README.md#historical-prototype).
 
 After [setup](../README.md#setup-and-checks), run `mise exec -- npm run storybook`. Open [Storybook](http://127.0.0.1:6006/) or the full-width examples below. It builds once and serves only generated files on loopback. Stop with Ctrl+C and rerun after edits. The [national preview](../site/README.md) remains at port 4173.
 
@@ -173,6 +173,28 @@ In [Against current](http://127.0.0.1:6006/?path=/story/plan-comparison--against
 
 Choose **Change current plan** and enter example household rates. Try $1.25 per day and 30¢/kWh. A blank solar feed-in rate holds the comparison when this home exports. A confirmed 0¢ enables it. Set 7¢ to see how the difference changes. Clear the reference to restore annual costs. These fictional examples run locally and establish neither a quote nor eligibility.
 
+### Expanded plan details
+
+**Would this plan suit the way I want to use my battery?** Open Evening Boost and Sun Saver together in [Against current](http://127.0.0.1:6006/?path=/story/plan-comparison--against-current). In both panels look for the export terms and the question to ask before joining. Change the routine and check what actually changes. Close either panel at the bottom to return focus to its name.
+
+Keep the prototype’s inline interaction. The owner found both earlier panels short on useful information about the plan. The [prototype](household.html) led with bill arithmetic and the [national preview](../site/rows.ts) lists individual bands. Try this order in [PlanDetails](../site/ui/PlanDetails.svelte). It remains open to iteration in the full comparison.
+
+1. **What stands out?** Explain the feature, who could use it and where it stops. Keep the limit or disputed price visible in the closed row too.
+2. **For this home** connects the offer to an action. When a second timer or a scheduled sale changes the cost, compare annual estimates for two routines on this exact version. Keep the separate difference against the current plan in the row.
+3. **Ask the retailer** gives a question someone could actually take to the retailer. Focus on the uncertainty that could change the decision.
+4. **[Hours and rates](../site/ui/PlanRates.svelte)** covers supply, listed GST basis, exact local hours, shared caps, excess prices and any reward or discount conditions. Separate direct exports from stored sales. Keep gaps explicit.
+5. **Eligibility and battery control** identifies participation, who can operate the battery and any equipment requirements. An unmentioned term stays unknown. Match the plan ID, network, start and review dates to the version being considered.
+6. **How we worked this out** opens a [daily breakdown](../site/ui/DailyBreakdown.svelte) for recurring plans. The two seasons share the same row labels. Keep the annual total, daily nets and underlying quantities from the worker. Display supply including any listed GST uplift alongside GST-inclusive purchases. Rounded rows can differ by a cent from the net. A disputed window alone cannot supply a bill.
+
+| Decision | Try in Storybook |
+| --- | --- |
+| Is a scheduled sale worthwhile? | [Evening Boost](http://127.0.0.1:6006/?path=/story/components-plan-details--evening-boost) pays 26¢/kWh on the first 15 kWh of eligible stored solar in the window, then 4¢. Direct exports earn 4¢ even in the window. Compare [sales off](http://127.0.0.1:6006/?path=/story/components-plan-details--no-evening-sales) with [direct exports](http://127.0.0.1:6006/?path=/story/components-plan-details--direct-exports). |
+| Is a second timer practical? | On Timed, the [early top-up](http://127.0.0.1:6006/?path=/story/components-plan-details--second-timer) gives $1,212.26 a year. [Midday alone](http://127.0.0.1:6006/?path=/story/components-plan-details--midday-only) gives $1,334.24. On [Steady](http://127.0.0.1:6006/?path=/story/components-plan-details--steady) the early price equals the evening price. |
+| What would I need to agree to? | Compare [retailer control](http://127.0.0.1:6006/?path=/story/components-plan-details--retailer-control) with optional membership and an [evening reward](http://127.0.0.1:6006/?path=/story/components-plan-details--evening-reward). Check how a late payment affects the [two discounts](http://127.0.0.1:6006/?path=/story/components-plan-details--payment-discount). |
+| What is missing? | Keep the known purchases beside a [missing credit](http://127.0.0.1:6006/?path=/story/components-plan-details--missing-credit). For [disputed hours](http://127.0.0.1:6006/?path=/story/components-plan-details--disputed-hours), explain what the house could fit without promising free charging. |
+
+The [plan explanations](../showcase/plan-guide.ts) are written for these synthetic versions. The routine examples use the same fixed home. If the household can edit its assumptions, recalculate both routines before comparing them. For real offers, review the claims and questions against the exact revision and its evidence. Never copy this sample language onto a similarly named plan.
+
 ### Costs and plan status
 
 A summer credit can sit beside a winter cost. A household can still compare those days when an offer ends too soon to estimate a full year. Keep each period visible and explain any missing amount where the number would go.
@@ -224,7 +246,7 @@ The [two fictional plans](../showcase/solar.ts) have [complete illustrative pric
 
 ### Review the winter choice
 
-1. Open [Winter](http://127.0.0.1:6006/iframe.html?viewMode=story&id=plan-comparison--winter) beside the [Adelaide prototype](household.html). The example home has a 32 kWh battery and no solar. With **Balanced**, Timed costs $4.57 per winter day. It uses the 5.2 kWh available at midday and buys another 3.66 kWh before dawn. Confirm grid charging and the shared allowance first.
+1. Open [Winter](http://127.0.0.1:6006/iframe.html?viewMode=story&id=plan-comparison--winter) beside the [Adelaide prototype](household.html). The example home has a 32 kWh battery and no solar. With **Balanced**, Timed costs $4.57 per winter day. It uses the 5.2 kWh available at midday and buys another 3.66 kWh before dawn. The home takes its share of the free allowance first.
 2. Expand **Timed**, star it and select **Set and forget**. The early charge disappears from the instructions and its listed rate stays visible. Timed rises to $5.23 and Steady leads at $5.13. The details stay open. **Maximise earnings** matches Balanced because there is no solar to sell. The shortlist narrows the rows while the summary still compares both examples.
 3. Open [Disputed timer](http://127.0.0.1:6006/iframe.html?viewMode=story&id=plan-comparison--disputed-timer). On 12 June the battery has room for 13.3 kWh between 11:00 and 14:00. The listing lacks a unit and conflicts with the free claim. Keep the hours and question visible. Withhold a price, saving and pick.
 4. Repeat at phone width. Read the hours and retailer check before opening a row. Switch routines with the arrow keys. Try the [routine switch](http://127.0.0.1:6006/?path=/story/components-routine-choice--balanced) and [overnight timeline](http://127.0.0.1:6006/?path=/story/components-timeline--across-midnight) separately.
@@ -238,7 +260,7 @@ Show the summer tie explicitly using the exact comparison. With disputed hours a
 | Switch strategy in place | [RoutineChoice](../site/ui/RoutineChoice.svelte) | One native radio group, selected mark and visible focus. A preset never grants permission. |
 | Scan the dark summary | [RoutineSummary](../site/ui/RoutineSummary.svelte) | Keep the action, alternative and any specific retailer question together. Announce changes without moving focus. |
 | Compare plans against one clock | [PlanTable](../site/ui/PlanTable.svelte) and [Timeline](../site/ui/Timeline.svelte) | Use the same scale for each row. Align Buy and Sell, using the [price legend](#price-bands). A gap says nothing about the price. Short bands can omit labels when space runs out. Keep exact hours and rates in text. |
-| Star or expand a plan | [PlanRow](../site/ui/PlanRow.svelte) | Key by exact revision. Keep prices beside the plan on phones. Reveal the calculations in place. |
+| Star or expand a plan | [PlanRow](../site/ui/PlanRow.svelte) | Key by exact revision. Keep prices beside the plan on phones. Open the [plan guide](#expanded-plan-details) inline. Keep the calculations available on demand. |
 
 The [story page](../showcase/Comparison.svelte) owns example copy, the home header and temporary selection state. [Preparation](../showcase/prepare.ts) uses the [solar](../showcase/solar.ts), [winter](../test/site/catalogue.ts) and [disputed](../test/fixtures/australia.ts) synthetic cases. It prepares the fixed results before the stories load. [Editable examples](../showcase/savings.ts) also run the national comparison locally for changes to the current plan or routine. Keep the [production worker contract](../ARCHITECTURE.md#national-household-contract) during migration. No prototype scripts or archived offers enter either build.
 

@@ -18,7 +18,7 @@ Keep **Enket** and **plan comparison** as the product language. Use one page. Le
 
 Keep the prototype’s inline expansion so a household can inspect a plan without losing its place in the comparison. Use a consistent structure across plans. Someone who opens a second plan should know where to find the same information and what could change their choice. Keep important restrictions visible even with the row closed.
 
-Review the content and order separately in the comparison page. The [current site details](../site/rows.ts) and [Storybook example text](../showcase/Comparison.svelte) are references. The shared panel design is still open.
+The owner wants more useful information about the plan than either earlier panel provided. The [Storybook design](eucalyptus.md#expanded-plan-details) starts with what makes the offer distinctive, how it might suit the home and what to ask the retailer. Keep the bill calculation available on demand. Review this order again in the full comparison. The [current national site](../site/rows.ts) remains unchanged in appearance.
 
 ### First visit
 

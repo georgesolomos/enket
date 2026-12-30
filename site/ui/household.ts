@@ -187,6 +187,7 @@ export function priceBands(s: Schedule, solar: boolean, date: string, zone: stri
         s.sell.default !== null &&
         Number(price) > Number(s.sell.default)
       const band: PriceBand = { track, from: time(row.from), until, priceAUDPerKWh: price, boost }
+      if (track === 'sell' && row.stored.source) band.stored = true
       if (tier && tier !== 'uncapped')
         band.tier = {
           firstKWh: tier.firstKWh,
