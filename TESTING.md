@@ -25,11 +25,15 @@ For a quick diagnosis run the relevant group with `mise exec -- node --test "src
 
 ### Coverage and CI
 
-- `npm test` and `npm run test:coverage` discover `*.test.ts` recursively under `src/` and `test/`.
+- `npm test` and `npm run test:coverage` discover `*.test.ts` recursively under `src/` and `test/`. Both reject exclusive tests such as `test.only()`.
 - [CI](.github/workflows/check.yml) runs the Node suites once, under coverage. It fails if **either** aggregate line or branch coverage falls below 90% or a test is marked exclusive. Function coverage is informational. There are no per-file thresholds or requirements to maintain a previous high score.
 - Measure TypeScript under `src/`, including files the tests never load. Exclude `*.test.ts` and `*.spec.ts`. Shared fixtures and helpers live outside `src/`. Keep code coverage separate from the number of electricity plans Enket can compare.
 
-Prettier and Oxlint cover standalone JS and TS. Prettier also checks the Svelte components and their CSS. Use `npm run format` to apply formatting. Oxlint fails on warnings.
+Use `npm run format` to apply formatting. The [Prettier config](.prettierrc.json) loads the Svelte plugin for editors, individual files, and the full check. `npm run lint` runs Oxlint and fails on warnings.
+
+### Type-aware lint review
+
+Run `mise exec -- npm run review:types` for an advisory check of unhandled promises in non-test TypeScript under `src/`. For example, dropping `await` from the [worker refresh](src/national/worker.ts) could let a comparison run before the catalogue is ready. Review how the caller handles rejection before discarding a result. See the [trial findings](DECISIONS.md#static-checks) for scope and exclusions.
 
 ### TypeScript and Svelte
 
@@ -54,6 +58,8 @@ Run `mise exec -- npx playwright test` from the root. The [configuration](playwr
 - Reproduce a CI shard using `mise exec -- npx playwright test --shard=2/4`. Compare the combined desktop and phone listings against the full list after changing the matrix. Include project names and duplicates. Expect one setup case on each shard.
 
 Use Playwright’s isolated page per case, role and label locators for controls, and retrying assertions for changing UI state. Use DOM measurements for geometry and font checks. Keep interactions offline and exercise the public component behaviour.
+
+The [accessibility helper](test/showcase/fixture.ts) runs axe’s WCAG A and AA checks through 2.2 and explicitly enables `target-size`. Keep the independent 44 px control checks. When changing the helper, verify that two adjacent 14 px buttons fail and that enlarging both to 44 px passes. Continue keyboard, focus, and zoom checks alongside axe.
 
 The suite runs the [entry controls](test/showcase/entry.spec.ts), [comparison controls](test/showcase/filters.spec.ts), [current plan](test/showcase/lookup.spec.ts), [household rates](test/showcase/household.spec.ts), [savings](test/showcase/savings.spec.ts), [expanded plan details](test/showcase/details.spec.ts), [costs and plan status](test/showcase/costs.spec.ts), [price legend and time axis](test/showcase/clock.spec.ts), [routine summaries](test/showcase/routine.spec.ts), and [comparison examples](test/showcase/comparison.spec.ts) under the [desktop and phone settings](playwright.config.ts). The [shared fixture](test/showcase/fixture.ts) fulfils requests from local build files and checks for further requests after going offline. The entry checks exercise the isolated controls, including the four ownership combinations, leading zeroes, invalid and restored drafts, and native form values. The [landing checks](test/showcase/landing.spec.ts) start each household from a blank form, compare the fictional Adelaide offers offline, and exercise validation, focus, and returning to change equipment. Check that hidden equipment cannot leave a filter or error active. Check Any and Unsure, equipment-specific options, independent toggles, clearing filters, touch targets, and focus after removing a shortlisted row. Check the annual, summer, and winter picks, routine reversal, missing price, fixed price bands, clock alignment, text alternatives, focus and axe results.
 
@@ -203,6 +209,12 @@ Use exact equality wherever the domain permits it. Apply numerical tolerances on
 For [`regional-7`](src/national/README.md) repeat the relevant suites below in the [eight host zones](#time). Run `mise exec -- npm run test:browser` for intercepted requests, complete replies and offline edits. [Portability](test/helpers/portability.ts) adds an offer, rejects an invalid replacement, edits offline and confirms removal in both runtimes.
 
 **Isolation.** [Bundle checks](test/integration/engine/boundary.test.ts) cover the worker and builder. To reproduce a clean build, copy locked package files, non-test `src/national/*.ts` and only the shared modules allowed in [bundle.ts](test/bundle.ts) into an empty directory. Install with Node 26 and `npm ci`. Bundle `src/national/worker.ts` and `src/national/build.ts` with esbuild for browser ESM. Keep pilot fixtures, prototype and archives out.
+
+### Local benchmarks
+
+Run `mise exec -- npm run bench` (or `bench:national`) in a fresh process on an idle machine. The [national benchmark](test/national-benchmark.ts) times an in-memory refresh and first comparison separately. It then pins Base and alternates the export limit for the [solar-only home in 5000](ARCHITECTURE.md#trace-a-comparison). It checks both annual differences and verifies that edits read no more catalogue files. After five warm-ups, it reports p50 and p95 over 30 edits, then bundles the national worker to measure its size.
+
+These are advisory Node timings. They exclude fixture generation, network latency, worker messaging, and rendering. Use `mise exec -- npm run bench:scenarios` for the [original two-day comparison](src/comparison/README.md#performance-baseline). Compare like workloads on the same machine.
 
 ### Annual prices and local bands
 

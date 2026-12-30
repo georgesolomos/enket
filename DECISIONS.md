@@ -127,7 +127,9 @@ Trust the controlled static origin for the pointer. The browser checks compatibi
 
 We chose [Oxlint](.oxlintrc.json) for fast local feedback, built-in TypeScript rules and a small configuration. No ESLint-specific plugins are required. Its current parser and scope checks can miss a discarded refresh promise that strict TypeScript also accepts.
 
-**Proposed.** Trial [type-aware linting](https://oxc.rs/docs/guide/usage/linter/type-aware) with `oxlint-tsgolint` alongside both compiler checks. Start with unhandled promises, missing cases and boolean tests that confuse zero with absent rates. Measure runtime, scope and false positives before changing CI.
+**Keep [type-aware linting](TESTING.md#type-aware-lint-review) advisory.** In the trial based on `87852c3`, Oxlint 1.99.0 with `oxlint-tsgolint` 7.1.2000 caught a deliberately unawaited catalogue refresh. The promise rule was clean on 145 non-test files in `src/`. Median wall time over five local runs was 299 ms for this rule alone and 51 ms for ordinary lint on the same files.
+
+The wider trial flagged 1,450 Node test registrations. The companion could not load the Svelte content mapper. Across non-test `src/` files the switch rule flagged six switches with default branches, and strict boolean checks produced 207 findings. Some checks deliberately group zero and absent flows when deciding whether a [routine needs an action](src/national/recurring.ts). Keep normal lint, compiler checks, and Svelte diagnostics in CI. Revisit broader enforcement when the mapper works and the rules distinguish these cases.
 
 ## Regional sample compatibility
 

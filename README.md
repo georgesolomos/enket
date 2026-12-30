@@ -32,6 +32,8 @@ mise exec -- npx playwright test
 
 From the repository root, `npx playwright test` builds Storybook once and checks the components on desktop and emulated phone. To try just the four household journeys and related entry checks on a phone, run `mise exec -- npx playwright test landing.spec.ts --project=phone`. The separate `test:browser` command compares calculations and offline worker behaviour with Node.
 
+For a quick [performance comparison](TESTING.md#local-benchmarks), run `mise exec -- npm run bench` for the national engine or `mise exec -- npm run bench:scenarios` for the original two-day scenarios. The optional [type-aware review](TESTING.md#type-aware-lint-review) runs with `mise exec -- npm run review:types`.
+
 ### Working on the interface
 
 - Run `mise exec -- npm run storybook` for live editing. Open [First visit](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit) and save a Svelte or CSS change to see Vite update the page. Restart the command after changing how [the examples](showcase/prepare.ts) are generated.

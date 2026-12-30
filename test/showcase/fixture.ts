@@ -78,7 +78,12 @@ export async function accessible(page: Page) {
   await page.evaluate(axe.source)
   const violations = await page.evaluate(async () => {
     const result = await axe.run(document.querySelector('.enket')!, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+      runOnly: {
+        type: 'tag',
+        values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'],
+      },
+      // axe disables the WCAG 2.2 target size rule by default.
+      rules: { 'target-size': { enabled: true } },
     })
     return result.violations.map((v) => [v.id, v.nodes.map((n) => n.target)])
   })
