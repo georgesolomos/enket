@@ -204,3 +204,32 @@ test('A blank reserve scales with the battery and an explicit zero stays zero', 
   await home.edit('Reserve floor (kWh)', '0')
   await expect(page.getByText(/0 kWh reserve/)).toBeVisible()
 })
+
+test('Usage · keep seasonal adjustments and a genuine zero on an offline round trip', async ({
+  home,
+  page,
+  net,
+}) => {
+  await home.visit(true, true)
+  await home.button('Edit assumptions').click()
+  net.offline = true
+  const midday = page.getByLabel('Summer midday use (kWh)')
+  const night = page.getByLabel('Overnight use (kWh)')
+  const summer = page.getByLabel('Summer solar (%)')
+  const winter = page.getByLabel('Winter solar (%)')
+  await midday.fill('6')
+  await night.fill('0')
+  await summer.fill('50')
+  await winter.fill('125')
+  await home.button('Apply changes').click()
+  await page.getByText('Solar generation assumptions').click()
+  await expect(page.locator('#yield')).toContainText('3.16, 2.9, 2.33, 4.21')
+  const saved = await home.save('profile')
+  await home.button('Reset example values').click()
+  await expect(night).toHaveValue('4')
+  await home.load(saved)
+  await expect(night).toHaveValue('0')
+  await expect(midday).toHaveValue('6')
+  await expect(summer).toHaveValue('50')
+  await expect(winter).toHaveValue('125')
+})

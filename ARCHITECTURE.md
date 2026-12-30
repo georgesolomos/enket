@@ -55,6 +55,8 @@ The [Svelte components](design/eucalyptus.md#component-showcase) under `site/ui/
 
 Storybook and Vite build the review files in `.enket/storybook/`. The [national build](site/build.ts) retains its separate input allowlist and four static assets. The original Adelaide files remain a [design reference](design/README.md#historical-prototype).
 
+[Household use](src/national/README.md#recurring-purchases-and-sales) travels in the existing home query. Missing summer midday and overnight totals default to 4 kWh each. Summer and winter production percentages default to 100. The worker resolves the monthly yield before comparing all offers and the household reference. Standalone timer and fixed residual examples retain their own demand assumptions.
+
 ### Why the comparison runs in a worker
 
 The worker keeps calculation off the page’s main thread. It calls the same local comparison as Node, so a test can exercise the pricing rules without a browser.

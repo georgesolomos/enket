@@ -1,12 +1,18 @@
 # Enket checkpoint · Eucalyptus design
 
-**[P12b](ROADMAP.md#p12b-production-frontend) passed locally. [Eucalyptus](ROADMAP.md#eucalyptus-before-private-preview) is the current focus.** Can I avoid paid charging while still selling spare solar?
+**[P12b](ROADMAP.md#p12b-production-frontend) passed locally. [Eucalyptus](ROADMAP.md#eucalyptus-before-private-preview) is the current focus.** Would my electricity use or solar output change the plan I pick?
 
 ## Design direction
 
 The [prototype is the UX baseline](DECISIONS.md#frontend-and-identity). Keep its layout and interactions familiar as Eucalyptus is applied. Use Storybook for components and their states. Review whole-page changes in the site alongside the prototype. The owner likes the component direction. Review the pieces together before finalising the layout. Keep the [expanded panel focused on the plan](design/README.md#expanded-plan-details).
 
 The owner is open to rewriting files under `site/` as needed. The [national client](site/app.ts) still powers `npm run preview`. The Svelte components reuse the worker types and formatters in [html.ts](site/html.ts) and reason text in [words.ts](site/words.ts). When migrating, separate those helpers from the HTML renderer and retain the [worker contract](ARCHITECTURE.md#national-household-contract). No production rewrite has started.
+
+## Household usage
+
+**[Calculation and national inputs](src/national/README.md#recurring-purchases-and-sales) ready.** Four editable demand quantities cover the same home across all recurring plans. The new summer midday and overnight totals start at 4 kWh each. Summer and winter solar percentages scale local months independently. Existing defaults remain unchanged. At 10 kW solar and 32 kWh storage in the fictional Against current catalogue, increasing overnight use from 4 to 12 kWh changes Evening Boost on Maximise earnings from $209.64 cheaper to $41.86 dearer per year than Sun Saver, assuming the stored sale qualifies. These are calculator results. The Storybook editor is next.
+
+**Verified from `8ac71b7`** · Node 26.15.1 check and coverage (1,952 passed, 99.57% lines and 96.61% branches in `src/`), readability, four-asset build, seven boundary and bundle checks, 353 national and annual tests in each of eight host time zones with seed 47, worker parity including 81 annual cases and 62 site checks passed locally. [Usage](src/national/usage.test.ts), [request](src/national/request.test.ts), [day](src/national/day.test.ts) and [site](test/site/choices.spec.ts) checks cover seasonal scaling, limits, overnight storage and local file restoration. No private replay, hosted CI, push or deployment.
 
 ## Battery preferences
 
@@ -169,8 +175,6 @@ Run `mise exec -- npm run preview` and open [the loopback site](http://127.0.0.1
 
 ## Next steps
 
-**Review before implementing.** The next suggested Eucalyptus component covers battery reserve and equipment limits. Help a household understand how much energy to keep for later and when an inverter or connection limit would change the suggested timer. Start with [the battery preferences](design/eucalyptus.md#battery-preferences), [strategy assumptions](design/README.md#strategy-assumptions), [the national form](site/form.ts) and [the worker defaults](src/national/request.ts). Check the prototype alongside the current controls.
+Build [Household usage](src/national/README.md#recurring-purchases-and-sales) in Eucalyptus. The owner has reviewed the concept and wants the design guided by useful choices. Use kWh in the panel. Reprice both routines, current plan and details in [Comparison](showcase/Comparison.svelte). Check the worked reversal above, winter heating, unknown excess, solar and no panels, reset and offline accessibility. Follow [Testing](TESTING.md#running-the-checks). No private files needed. Leave system limits and discounts for separate review.
 
-Propose a compact interaction with the minimum visible inputs. Show what a blank limit means, distinguish an explicit zero and preserve the 10% reserve default. Include one worked choice and how the design fits the four homes. Leave flexible appliances, tariff changes, migration, P12c and publication separate. No private inputs needed. Stop at the owner review.
-
-> Review the next Eucalyptus Storybook component for household reserve and equipment limits. Read AGENTS.md and PROGRESS.md first. Verify the existing behaviour and show me a proposed design before implementing. Stop for review without code changes. After approval, verify and commit each agreed milestone locally. No push or deployment.
+> Complete the Household usage Storybook component, check it on desktop and phone, document and commit locally. Stop before system settings or whole-page migration. No push or deployment.

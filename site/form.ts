@@ -29,17 +29,22 @@ const labels = {
   inverterKW: 'Shared inverter (kW)',
   heatingKW: 'Winter midday load (kW)',
   eveningKWh: 'Evening demand (kWh)',
+  overnightKWh: 'Overnight use (kWh)',
+  summerMiddayKWh: 'Summer midday use (kWh)',
+  summerSolarPercent: 'Summer solar (%)',
+  winterSolarPercent: 'Winter solar (%)',
   solarYieldKWhPerKW: 'Solar yield (kWh/kW/day)',
 }
 type Metric = keyof typeof labels
 function metric(id: Metric, value: number | undefined, hint: string | number, min = 0, max = 100) {
+  const step = id === 'reserveKWh' ? '0.001' : '0.01'
   return html`<label id="box-${id}"
     >${labels[id]}<input
       type="number"
       inputmode="decimal"
       min="${min}"
       max="${max}"
-      step="${id === 'reserveKWh' ? '0.001' : '0.01'}"
+      step="${id.endsWith('Percent') ? '1' : step}"
       id="${id}"
       value="${value}"
       placeholder="${hint}"
@@ -140,6 +145,8 @@ export function first(q?: Query) {
   }
   if (!solar) {
     home.solarYieldKWhPerKW = undefined
+    home.summerSolarPercent = 100
+    home.winterSolarPercent = 100
     home.exportLimitKW = 10
   }
   if (!battery) {
@@ -227,8 +234,8 @@ export function settings(q: Query) {
     </summary>
     <form id="adjust" autocomplete="off">
       <p>
-        Example demand · 1 kW at midday in summer, winter heating from 11–15, evening use from 16–20
-        and 4 kWh overnight. Seasonal examples count use before 4 am with the previous evening.
+        Example demand · Midday use from 11–15, evening use from 16–20 and overnight use from
+        midnight to 4 am. Seasonal examples count use before 4 am with the previous evening.
         Standalone timers use your heating load in both examples. Enter a whole-home import limit
         only if you know it. Leave it blank to apply no connection cap. Inverter and plan limits
         still apply. ${h.battery && 'Leave the reserve blank to protect 10% of usable capacity.'}
@@ -238,15 +245,18 @@ export function settings(q: Query) {
         its example.
       </p>
       <div class="grid">
-        ${metric('heatingKW', h.heatingKW, 4.7)}${metric('eveningKWh', h.eveningKWh, 8)}${metric(
-          'importLimitKW',
-          h.importLimitKW,
-          'Optional',
-        )}
+        ${metric('heatingKW', h.heatingKW, 4.7)} ${metric('summerMiddayKWh', h.summerMiddayKWh, 4)}
+        ${metric('overnightKWh', h.overnightKWh, 4)}${metric(
+          'eveningKWh',
+          h.eveningKWh,
+          8,
+        )}${metric('importLimitKW', h.importLimitKW, 'Optional')}
         ${(h.solar || h.battery) && metric('inverterKW', h.inverterKW, 10)}
         ${h.solar && [
           metric('exportLimitKW', h.exportLimitKW, 10),
           metric('solarYieldKWhPerKW', h.solarYieldKWhPerKW, 'Local monthly means', 0, 24),
+          metric('summerSolarPercent', h.summerSolarPercent, 100, 0, 150),
+          metric('winterSolarPercent', h.winterSolarPercent, 100, 0, 150),
         ]}
         ${h.battery &&
         metric('reserveKWh', h.reserveKWh, reserveFor(h.usableKWh ?? 32), 0, h.usableKWh ?? 32)}
@@ -322,6 +332,10 @@ export function adjusted(q: Query) {
     'inverterKW',
     'heatingKW',
     'eveningKWh',
+    'overnightKWh',
+    'summerMiddayKWh',
+    'summerSolarPercent',
+    'winterSolarPercent',
     'reserveKWh',
     'solarYieldKWhPerKW',
   ] as const)

@@ -21,9 +21,9 @@ export async function assets() {
       metafile: true,
     })
     const client =
-      /^(site\/(app|bill|ui\/(household|prices|charging)|form|files|rows|charts|html|reference|words)|src\/(national\/(request|terms|schedule)|rates|billing\/(clock|money)))\.ts$/
+      /^(site\/(app|bill|ui\/(household|prices|charging)|form|files|rows|charts|html|reference|words)|src\/(national\/(request|usage|terms|schedule)|rates|billing\/(clock|money)))\.ts$/
     const worker =
-      /^src\/(national\/(sunlight|activity|schedule|dispatch|worker|snapshot|regions|request|compare|access|terms|day|manual|strategy|crossover|difference|purchases|timeline|recurring|sales|shift|timer)|billing\/(clock|money)|canonical|freshness|static|calendar|home\/solar-sharer|opportunities\/window|rates)\.ts$/
+      /^src\/(national\/(sunlight|usage|activity|schedule|dispatch|worker|snapshot|regions|request|compare|access|terms|day|manual|strategy|crossover|difference|purchases|timeline|recurring|sales|shift|timer)|billing\/(clock|money)|canonical|freshness|static|calendar|home\/solar-sharer|opportunities\/window|rates)\.ts$/
     for (const path of Object.keys(built.metafile.inputs)) {
       if (!path.startsWith('node_modules/zod/') && !(target === 'app' ? client : worker).test(path))
         throw Error('Unexpected browser input ' + path)

@@ -275,7 +275,8 @@ function view(result: Result) {
         January to December, in kWh per installed kW per day ·
         ${c.assumptions.solarYield?.join(', ') ??
         'Unknown here. Enter a solar yield under assumptions.'}.
-        Your yield edit replaces all twelve months. Output is limited by the shared inverter.
+        Seasonal percentages adjust the local monthly means or your entered yield (up to 24
+        kWh/kW/day). The shared inverter limits output.
       </p>
       <p>
         ${c.assumptions.solarCity

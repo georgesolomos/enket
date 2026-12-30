@@ -35,3 +35,20 @@ it('conserves both shoulder bands when April removes afternoon generation', () =
   assert.equal(march.solarCharge, 4n * kWh)
   assert.equal(april.solarCharge, 2n * kWh)
 })
+
+it('spreads summer midday demand over four hours and preserves the winter load', () => {
+  const home = settings({ solar: false, summerMiddayKWh: 6.25, overnightKWh: 0 })
+  const march = balance(home, 2)!
+  assert.equal(march.sun.hours[11]!.load, (625n * kWh) / 400n)
+  assert.equal(march.midday, (625n * kWh) / 100n)
+  assert.equal(march.night, 0n)
+  assert.equal(balance(home, 3)!.midday, (188n * kWh) / 10n)
+})
+
+it('keeps energy for an edited overnight load before offering spare solar', () => {
+  const home = settings({ solarYieldKWhPerKW: 6, overnightKWh: 7 })
+  const d = balance(home, 0)!
+  assert.equal(d.night, 7n * kWh)
+  // 28.8 kWh above reserve delivers 27.36 kWh, less 8 evening and 7 overnight.
+  assert.equal(d.available, (1236n * kWh) / 100n)
+})

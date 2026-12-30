@@ -52,3 +52,43 @@ it('preserves optional, zero and explicit whole-home import limits through JSON'
     assert.equal(assumptions(restored, undefined).importLimitKW, importLimitKW)
   }
 })
+
+it('scales each local month within its season without replacing the hourly profile', () => {
+  const site = {
+    postcode: home.postcode,
+    zone: 'Australia/Hobart' as const,
+    solarCity: 'Hobart' as const,
+    solarYield: [6, 5, 4, 3, 2, 1, 1.01, 2, 3, 4, 5, 6],
+  }
+  const query = request.parse({
+    at,
+    home: { ...home, summerSolarPercent: 125, winterSolarPercent: 50 },
+  })
+  const adjusted = assumptions(query, site)
+  assert.deepEqual(adjusted.solarYield, [7.5, 6.25, 5, 1.5, 1, 0.5, 0.51, 1, 1.5, 5, 6.25, 7.5])
+  assert.equal(adjusted.solarCity, 'Hobart')
+  assert.deepEqual(assumptions(request.parse({ at, home }), site).solarYield, site.solarYield)
+  assert.equal(assumptions(query, undefined).solarYield, null)
+  const manual = { ...query, home: { ...query.home, solarYieldKWhPerKW: 4, winterSolarPercent: 0 } }
+  assert.deepEqual(assumptions(manual, undefined).solarYield, [5, 5, 5, 0, 0, 0, 0, 0, 0, 5, 5, 5])
+  assert.deepEqual(
+    assumptions({ ...manual, home: { ...manual.home, solar: false } }, site).solarYield,
+    Array(12).fill(0),
+  )
+})
+it('accepts zero use or generation but rejects invalid magnitudes and precision', () => {
+  for (const field of [
+    'overnightKWh',
+    'summerMiddayKWh',
+    'summerSolarPercent',
+    'winterSolarPercent',
+  ]) {
+    const parse = (value: number) => request.parse({ at, home: { ...home, [field]: value } })
+    assert.doesNotThrow(() => parse(0))
+    assert.throws(() => parse(-1))
+    assert.throws(() => parse(0.001))
+    const limit = field.endsWith('Percent') ? 150 : 100
+    assert.doesNotThrow(() => parse(limit))
+    assert.throws(() => parse(limit + 1))
+  }
+})

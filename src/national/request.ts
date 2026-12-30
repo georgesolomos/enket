@@ -1,9 +1,11 @@
 import { schedule, type Schedule } from './schedule.ts'
 import { z } from 'zod'
 import { digest, instant, label, postcode } from './terms.ts'
+import { adjustedYield, exampleUse } from './usage.ts'
 import type { Site } from './regions.ts'
 
 const quantity = z.number().min(0).max(100).multipleOf(0.01)
+const solarPercent = z.int().min(0).max(150).default(100)
 const willingness = z.enum(['ask', 'allow', 'decline']).default('ask')
 const home = z
   .strictObject({
@@ -16,8 +18,12 @@ const home = z
     reserveKWh: z.number().min(0).max(100).multipleOf(0.001).optional(),
     importLimitKW: quantity.optional(),
     exportLimitKW: quantity.default(10),
-    heatingKW: quantity.default(4.7),
-    eveningKWh: quantity.default(8),
+    heatingKW: quantity.default(exampleUse.heatingKW),
+    summerMiddayKWh: quantity.default(exampleUse.summerMiddayKWh),
+    eveningKWh: quantity.default(exampleUse.eveningKWh),
+    overnightKWh: quantity.default(exampleUse.overnightKWh),
+    summerSolarPercent: solarPercent,
+    winterSolarPercent: solarPercent,
     solarYieldKWhPerKW: quantity.max(24).optional(),
     // 'only' excludes paid refills without changing the household's sale strategy.
     freeCharging: willingness.unwrap().or(z.literal('only')).default('ask'),
@@ -158,7 +164,7 @@ export function assumptions(q: Query, site: Site | undefined) {
     usableKWh,
     solarKW,
     reserveKWh: home.reserveKWh ?? reserveFor(usableKWh),
-    solarYield,
+    solarYield: adjustedYield(solarYield, home),
     solarCity: solarKW ? site?.solarCity : undefined,
     zone: site?.zone ?? null,
     efficiencyEachWay: 0.95,

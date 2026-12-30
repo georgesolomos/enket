@@ -40,7 +40,9 @@ function demand(hour: number, midday: bigint, evening: bigint) {
 function solar(s: Settings, month: number, yieldPerKW: number, heatingKW?: number) {
   const winter = month >= 3 && month <= 8
   const production = (energy(s.solarKW) * energy(yieldPerKW)) / kWh
-  const midday = energy(heatingKW ?? (winter ? s.heatingKW : 1))
+  // Standalone timer comparisons deliberately use one load for both dates.
+  const middayKW = heatingKW ?? (winter ? s.heatingKW : undefined)
+  const midday = middayKW === undefined ? energy(s.summerMiddayKWh) / 4n : energy(middayKW)
   const evening = energy(s.eveningKWh)
   const inverter = energy(s.inverterKW)
   const connection = s.importLimitKW === undefined ? null : energy(s.importLimitKW)
@@ -111,7 +113,7 @@ export function balance(s: Settings, month: number, heatingKW?: number) {
   if (yieldPerKW === undefined) return null
   const sun = solar(s, month, yieldPerKW, heatingKW)
   const { peakTarget, inverter, connection, evening, midday } = sun
-  const night = 4n * kWh
+  const night = energy(s.overnightKWh)
   return {
     sun,
     evening,
