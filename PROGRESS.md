@@ -4,7 +4,15 @@
 
 After [setup](README.md#setup-and-checks), run `mise exec -- npm run storybook` and open [First visit](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit). Enter **5000** and answer both ownership questions. The [story](showcase/LandingPage.svelte) has fictional Adelaide plans only. Other postcodes get a preview coverage message.
 
-## What changed
+## Side-by-side review
+
+The [Compare two proposal](design/eucalyptus.md#compare-two--proposal-for-review) awaits owner feedback. It would let a household choose two exact versions without changing its current plan. Export leads Reward by $343.13 a year in the fictional Adelaide example. Setting only grid export to zero puts Reward $259.84 ahead. Managed has no supported yearly cost.
+
+At `26790ed`, [Storybook](showcase/Comparison.svelte) can expand two rows but cannot choose a pair. The [national engine](src/national/README.md#is-it-worth-switching) already supplies the differences. Local Node 26 checks with the fictional catalogue confirmed the reversal, swapped order, a tie, duplicate rejection, and unavailable differences. A held Managed reference left the Export and Reward comparison intact.
+
+All 402 existing Playwright cases and Storybook setup passed. Compared the [original interaction](design/README.md#historical-prototype) and First visit at 1434 × 844 and 390 × 844. Static proposals use the actual settings and routine controls. On this checkout, see `.enket/pair-review/` for `list`, `pair`, `zero`, and `held` followed by `1434.png` or `390.png`. These local pictures show proposed layouts only. No interface changes, physical phone checks, private replays, or production verification.
+
+## Current implementation
 
 The [entry form](site/ui/HouseholdEntry.svelte) preserves unanswered choices, optional sizes, and validation. Blank or cleared sizes use 10 kW solar and 32 kWh usable storage where owned. **Change home** restores the draft. Try solar alone with Base as the reference. [Setting export to zero](design/eucalyptus.md#first-visit) reverses the choice. Only applicable filters and controls affect the comparison. No changes to pricing, dispatch, or consent.
 
@@ -28,6 +36,6 @@ The [reviewed sample](audit/national/editions.md#regional-measures) has no suppo
 
 ## Next steps
 
-Review **side-by-side plan comparison** with the owner. Can a household choose two exact plans, see what it would do differently on each, and understand which amounts are unavailable? Start with [First visit](design/eucalyptus.md#first-visit), [Comparison.svelte](showcase/Comparison.svelte), and the [original Adelaide interaction](design/README.md#historical-prototype). Use the existing controls and fictional data. Show desktop and phone proposals before implementation. Preserve the [comparison checks](design/eucalyptus.md#comparison-review-checks) and the [four journeys](test/plan-comparison.md#four-household-acceptance-cases). No private data is needed. Seasonal trade-offs, network selection, unavailable plans, recovery, and household files still need review.
+Resolve the owner’s feedback on [Compare two](design/eucalyptus.md#compare-two--proposal-for-review) before implementation, as required by [P12](ROADMAP.md#p12-build-the-website). After approval, start in [Comparison.svelte](showcase/Comparison.svelte) and [savings.ts](showcase/savings.ts). Pass two distinct version keys as `exportPair` and use `comparison.selectedPair`. Keep the current reference independent. Verify selection, actions, held amounts, the zero-export reversal, and returning to the list. Cover keyboard, touch, focus, enlarged text, and offline edits alongside the [comparison checks](design/eucalyptus.md#comparison-review-checks) and [four journeys](test/plan-comparison.md#four-household-acceptance-cases). Run the [required checks](TESTING.md#running-the-checks). No private data is needed.
 
-> Read AGENTS.md and PROGRESS.md. Review the side-by-side plan choice in Enket and show desktop and phone proposals using the actual controls. Implement only approved Storybook changes, verify the affected journeys, and commit locally. Stop before the other design reviews, production integration, calculation changes, publication, push, or deployment.
+> Read AGENTS.md and PROGRESS.md. Complete the P12 side-by-side review with the owner. Implement only the approved Storybook design, verify the exact pairs and all four journeys on desktop and phone, and commit each milestone locally. Stop before the other design reviews, production integration, calculation changes, publication, push, or deployment.

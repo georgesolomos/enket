@@ -82,6 +82,26 @@ Start all four quick filters off. Intersect active choices on exact plan version
 
 Clear restores the list without clearing stars, open rows, settings or the reference. If no plans match, remove picks and savings and offer a way back. Preserve missing prices and show why. A single priced offer among multiple matches cannot establish which is cheapest. A disputed timer alone cannot support a price or charging instruction.
 
+### Compare two · proposal for review
+
+**Would I set an evening sale timer for Reward or sell directly on Export?** Today a household can star both plans and expand each row in [First visit](#first-visit). The [Adelaide prototype](README.md#historical-prototype) has two selectors inside the export chart. Its chart can silently replace a filtered plan. The proposed view would let a household compare routines even when a price or export curve is missing. It awaits owner approval.
+
+- Put **Compare two** beside **Add my current plan**. Keep the home, settings, and routine available. Replace the list and its three picks while comparing the pair. **Back to list** would restore the filters, order, stars, open rows, and focus. Each details link would open that exact row.
+- Start with two starred matches if available. Otherwise use the two leading comparable plans, with unpriced matches available to fill empty places. Offer two distinct versions from the matches. Show the ID and local start date, and distinguish [same-day revisions](../site/ui/lookup.ts). Neither choice changes the current plan, entered rates, or shortlist.
+- Keep the chosen versions in place through edits and sorting. If a version leaves the matches, identify it and offer to change the selection or return to the filters. Withhold the comparison until both versions are available again. Keep the current plan as a separate reference.
+- On desktop, put shared labels to the left of two aligned columns. On a phone, move each label above the two values. At large text sizes, stack by question and repeat the plan names. Show the yearly estimates, summer costs and sales, winter costs and charging, and what to check. Omit actions the household cannot take.
+
+**Try one change.** Start at 5000 with solar and a battery, the example sizes, and Balanced. Compare EXPORT1@EME and REWARD1@EME from 1 December 2026. Use the [worker’s selected pair](../src/national/README.md#is-it-worth-switching) for every difference. The displayed credit of $312.88 and cost of $30.26 would give a gap one cent too large if added after rounding.
+
+| Grid export | One plan all year | October–March | April–September |
+| --- | --- | --- | --- |
+| Default 10 kW | Export costs $343.13 less | Export costs $444.28 less | Reward costs $101.15 less |
+| 0 kW | Reward costs $259.84 less | Reward costs $143.78 less | Reward costs $116.06 less |
+
+With exports enabled, Export credits 39.72 kWh per summer day directly from the panels. Reward models a 10.81 kWh stored sale at 18:00–21:00 if eligible. At zero export both sales disappear. Reward still assumes an 80¢ reward on 85% of qualifying days without evening grid purchases. In both cases the winter refill is 2.19 kWh after household use, if permitted. Export’s window starts at 11:00 and Reward’s at noon. Both end at 15:00.
+
+**Reset grid export and replace Reward with Managed.** Keep Export’s supported costs visible. Managed requires a virtual power plant and remote control. Its monthly allowance is unknown. Show the listed 4¢/kWh direct solar credit and ask what usage the allowance covers. Withhold Managed’s costs, a timer, and all pair differences. Conversely, choosing Managed as the current plan should withhold switch savings while leaving Export and Reward comparable to each other.
+
 ### Current plan
 
 The selector opens [lookup by retailer, plan name or exact ID](../site/ui/PlanLookup.svelte), including suffixes, dates and versions outside filters. There is no general search box in the comparison list. Keep the current reference, retained versions and shortlist independent. Only explicit selection or removal changes the reference. Cancel returns focus to the opener.
