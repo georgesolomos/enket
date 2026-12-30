@@ -16,6 +16,7 @@ The approved comparison runs in [Storybook](#component-showcase). The [settings 
 | Quick filters | [PlanFilters](../site/ui/PlanFilters.svelte) | Put No required VPP, Free charging, Evening boost and Shortlist immediately above the table. Keep Clear and the count compact. No help text, settings, recommendations or warnings between the controls and the table. |
 | Comparable rows | [PlanTable](../site/ui/PlanTable.svelte), [PlanRow](../site/ui/PlanRow.svelte), [PlanCosts](../site/ui/PlanCosts.svelte), [Timeline](../site/ui/Timeline.svelte) | Use sortable headings, one shared time axis, aligned Buy and Sell bands and the price key. Keep daily seasonal costs, annual total and the annual difference underneath that total. |
 | Expanded plan | [PlanDetails](../site/ui/PlanDetails.svelte), [ChargingInstructions](../site/ui/ChargingInstructions.svelte), [RetailerCheck](../site/ui/RetailerCheck.svelte) | Let each pick open its matching plan. Put the timer, shared allowance, paid top-ups and specific retailer questions there. Keep disqualifying conditions visible on the row. Preserve Plan info and Calculations. |
+| Below the table | [Cost by season](#cost-by-season) | Compare daily costs on one scale, then weigh a whole season’s price difference against switching twice. |
 
 **Sorting.** Open on **Total cost**, cheapest annual estimate first. Select **Summer** or **Winter** for the lowest daily cost that season, or **Plan name** for A–Z. Select the same heading again to reverse direction. Use unrounded amounts, consistent ties and missing estimates last in either direction. Keep the chosen order across filters and household edits. Sorting leaves the picks, savings and selected pair unchanged. Keep previously saved files usable and prevent an old search from silently filtering results. Provide keyboard and touch targets and announce the active order.
 
@@ -81,6 +82,20 @@ Choose **Never** to disable grid top-ups while retaining household use of free p
 Start all four quick filters off. Intersect active choices on exact plan versions. **No required VPP** excludes compulsory or assumed compulsory VPP membership and retailer control. Optional participation stays visible. **Free charging** finds listed windows independently of the routine. **Evening boost** finds listed export opportunities independently of whether the household sells. Offer **Shortlist** for starred versions. Omit inapplicable controls.
 
 Clear restores the list without clearing stars, open rows, settings or the reference. If no plans match, remove picks and savings and offer a way back. Preserve missing prices and show why. A single priced offer among multiple matches cannot establish which is cheapest. A disputed timer alone cannot support a price or charging instruction.
+
+### Cost by season
+
+**Would I change plans for winter?** Open [Cost by season](http://127.0.0.1:6006/?path=/story/plan-comparison--cost-by-season) or scroll below the plan list after [First visit](#first-visit). Summer (October–March) sits above winter (April–September). Credits extend left of zero. Read the daily amounts beside the bars or by season with a screen reader.
+
+The [chart](../site/ui/SeasonalCosts.svelte) follows the filters and table order. It needs at least two matching plans with comparable yearly estimates. The table keeps the remaining plans, any supported daily amounts, and the reasons for missing prices. A current plan outside the filters remains a reference in the comparison above.
+
+In the fictional Adelaide home with 10 kW solar, 32 kWh usable storage, and Balanced, Export pays 10¢/kWh for direct solar. Its summer credits put it $343.13 ahead of Reward over the year. Reward costs $101.15 less than Export for April–September. That assumes the full winter at those rates. Can you qualify for Reward, avoid evening imports, and return to Export at the same rates in October? Weigh the fees and effort of both changes against the winter difference.
+
+- **Change only grid export** in System settings from 10 kW to 1 kW. Reward now costs $75.04 less for the year. Export’s advantage for October–March is $23.32. At a zero limit, Reward leads both seasons.
+- **Change only the sale share.** Start again on Balanced with Free charging and Evening boost selected. Reward and Discount are close at $27.99 apart for the year. Discount costs $31.06 less over summer. In Battery preferences, lower the share from 50% to 25%. Reward now leads both seasons. Check the stored sale and discount conditions separately.
+- **Try a tie.** In [Winter](#review-the-winter-choice), Steady and Timed cost the same in summer. Switching away from Timed for that season adds no benefit. Skipping the paid top-up changes the winter and yearly choice.
+
+The [note](../site/ui/seasonal.ts) compares the lowest yearly estimate with the next lowest, then each cheaper seasonal choice with the year-round plan. Those can be different pairs. Use the [exact differences](../src/national/README.md#is-it-worth-switching) even when daily amounts look identical. Keep savings against the current plan separate.
 
 ### Compare shortlisted plans
 

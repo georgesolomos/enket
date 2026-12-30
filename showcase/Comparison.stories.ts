@@ -33,6 +33,13 @@ export const PaymentDiscounts: Story = {
 }
 
 export const WithoutCurrentPlan: Story = { args: { scenario: 'filters' } }
+export const CostBySeason: Story = {
+  args: { scenario: 'filters' },
+  async play({ canvas }) {
+    const chart = await canvas.findByRole('region', { name: 'Cost by season' })
+    chart.scrollIntoView({ block: 'center' })
+  },
+}
 export const QuickFilters: Story = {
   args: {
     scenario: 'filters',

@@ -69,6 +69,8 @@ See [the changed credit procedure](review/README.md#when-a-credit-changes) for t
 
 **Keep three equally visible choices.** A household may switch seasonally. Summer export credits and winter purchases can favour different plans. The annual estimate assumes one plan all year. Two seasonal picks cannot establish that switching twice is possible or what it would save.
 
+**Keep one full-width [seasonal chart](design/eucalyptus.md#cost-by-season) below the table.** The owner preferred the Adelaide daily bars and a short switching comparison. Reading the export crossover curves required interpreting both the price scale and the amount of spare solar offered. A second sale control duplicated Battery preferences. Leave the curves out of the interface and preserve the engine’s crossover results and tests.
+
 **Put quick filters beside the results.** In the owner’s recording, Free charging took nine rows to six with all three picks unchanged. The rows were out of view. Keep filters directly above the timelines. One matching set drives picks, savings, timers and rows. A filtered current plan remains the reference. Filtering grants no consent.
 
 **Compare from the [shortlist](design/eucalyptus.md#compare-shortlisted-plans).** The owner chose to keep the main comparison compact. Reserve the action for at least two matching stars. Keep the shortlist uncapped and compare two to four exact versions at a time. Give two plans precise differences and larger selections a lowest estimate for each period. Choosing a subset must preserve the stars, reference, and household settings.

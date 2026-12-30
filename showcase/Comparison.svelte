@@ -33,6 +33,7 @@
   import PriceLegend from '../site/ui/PriceLegend.svelte'
   import PlanTable from '../site/ui/PlanTable.svelte'
   import RoutineSummary from '../site/ui/RoutineSummary.svelte'
+  import SeasonalCosts from '../site/ui/SeasonalCosts.svelte'
 
   let table = $state<PlanTable>()
   let order = $state<TableOrder>({ sort: 'annual', descending: false })
@@ -444,6 +445,12 @@
           </p>
         {/if}
       </section>
+      {#if editable && editable.comparison.comparableKeys.length >= 2}
+        <SeasonalCosts
+          model={editable}
+          pairFor={(keys) => estimate(preferences, starred, keys)!.comparison.selectedPair}
+        />
+      {/if}
       <p class="footer">
         Synthetic examples only · Eligibility unconfirmed · Expand a plan for its hours and rates.
       </p>

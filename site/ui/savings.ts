@@ -57,9 +57,8 @@ function routine(row: Row) {
   }
 }
 
-// A single bill ID can cover several revisions. Match the dates in the
-// current-plan dialog when a plan name alone would be ambiguous.
-function planName(model: Model, row: Row) {
+/** Distinguish duplicate plan names with the same revision dates as the current-plan dialog. */
+export function planName(model: Model, row: Row) {
   const matches = Object.values(model.versions).filter((other) => other.label === row.label)
   if (matches.length === 1) return row.label
   const dates = versionDates(matches, model.assumptions.zone)

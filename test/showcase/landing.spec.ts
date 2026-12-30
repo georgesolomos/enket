@@ -6,6 +6,7 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 const postcode = (page: Page) => page.getByRole('textbox', { name: 'Postcode' })
 const compare = (page: Page) => button(page, 'Compare plans')
 const picks = (page: Page) => page.getByRole('region', { name: 'Plan picks' })
+const seasons = (page: Page) => page.getByRole('region', { name: 'Cost by season' })
 const plan = (page: Page, name: string) => page.getByRole('article', { name, exact: true })
 
 function ownership(page: Page, equipment: 'solar' | 'battery', owned: boolean) {
@@ -74,6 +75,8 @@ test('Both · the seasonal picks and a conditional reference follow the submitte
   await button(page, 'Shortlist Reward').click()
   await pin(page, 'Managed')
   await expect(picks(page)).toContainText('Yearly saving unavailable')
+  await expect(seasons(page)).toContainText('Reward costs $101.15 less than Export over winter')
+  await expect(seasons(page)).not.toContainText('Managed')
   await expect(plan(page, 'Managed')).toContainText('remote control')
   await button(page, 'Reward').click()
   await button(page, 'Calculations').click()
@@ -95,6 +98,7 @@ test('Both · the seasonal picks and a conditional reference follow the submitte
 
 test('Battery only · decline a refill and keep the household share', async ({ page }) => {
   const done = await start(page, false, true)
+  await expect(seasons(page)).toContainText('Base and Free tie for the lowest yearly cost.')
   await button(page, 'Free').click()
   const free = plan(page, 'Free')
   await expect(free.getByLabel('Charging instructions')).toContainText('5.2 kWh')
@@ -111,11 +115,13 @@ test('Solar only · direct export can reverse the choice without storage', async
   await expect(page.locator('.boost')).toHaveCount(0)
   await pin(page, 'Base')
   const row = plan(page, 'Export')
+  await expect(seasons(page)).toContainText('Export costs $586.09 less than Base over the year.')
   await expect(row).toContainText('$586.09 less')
   await button(page, 'System settings').click()
   await expect(page.getByRole('slider', { name: 'Minimum battery charge' })).toHaveCount(0)
   await page.getByRole('spinbutton', { name: 'Grid export in kW' }).fill('0')
   await expect(row).toContainText('$40.15 more')
+  await expect(seasons(page)).toContainText('Discount costs $138.80 less than Base over the year.')
   await expect(picks(page)).toContainText('Base')
   await button(page, 'Export').click()
   await expect(row).toContainText('Direct solar')
@@ -126,6 +132,8 @@ test('Solar only · direct export can reverse the choice without storage', async
 
 test('Neither · inspect free house use, supply, and the peak purchase price', async ({ page }) => {
   const done = await start(page, false, false)
+  // $5.5044 and $5.50 look equal per day. The extra 0.44¢ matters over 183 days.
+  await expect(seasons(page)).toContainText('Base costs $0.81 less than Discount over winter')
   await button(page, 'Free window').click()
   await button(page, 'Free').click()
   const free = plan(page, 'Free')
