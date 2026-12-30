@@ -20,3 +20,13 @@ The reusable [Svelte components](ui/) are the active interface. [Comparison.svel
 After [setup](../README.md#setup-and-checks), run `mise exec -- npm run preview:site`. Open [the local site](http://127.0.0.1:4174/) and stop with Ctrl+C. The [loopback harness](../test/site/server.ts) rebuilds the site and serves a [fictional national catalogue](../test/fixtures/australia.ts) separately. Normal `preview` serves only the site, so without catalogue files a comparison reaches recovery. No real data or approval is involved.
 
 The site uses the device clock. Examples generated on 28 December 2026 age and expire. The [browser tests](../test/site/fixture.ts) fix 29 December 2026 at 04:00 UTC for reproducible prices. Try **2113** for two different networks, **6725** for town confirmation, **0872** for unsupported supply, and **2648** for two coverage gaps and an offer with a missing unit. **0800** works beyond the landing story’s list.
+
+## Main offer and Key condition
+
+[The offer guide](offers.ts) describes the exact row. It ignores names, retailer identities, and neighbouring versions. Its priority is the action the household may need to arrange. It does not estimate which feature is worth the most.
+
+1. Start with a stored sale used on a priced day, with its daily tier, local hours, and subsequent rate. Otherwise show a positive direct credit used by this home and the hours it covers. Both need solar, export capacity, and reviewed credit dates.
+2. Next show a reward reflected in the day’s estimate, with the evening purchase condition, then a payment discount reflected in that estimate, with the payment terms.
+3. Otherwise show reviewed free hours with their shared allowance and excess rate. State which limit or rate is unknown. Leave unsupported summaries out. A blocked or inactive version gets no promoted benefit. Keep restrictions, eligibility checks, and unresolved prices separate.
+
+In the [fictional examples](../test/site/offers.test.ts), the Reward tier pays 15¢ for the first 2 kWh daily and Discount pays 30¢. Limiting export to 1 kW leaves Reward’s stored sale useful. At zero, its daily reward for avoiding evening purchases becomes the relevant condition. Export falls back to its free window. No household preference establishes permission. [Dated examples](LimitedPlans.svelte) distinguish listed hours from conditional ones. The disputed 3062 opening has 13.3 kWh of room in June with storage alone, without a usable tariff or instruction to charge.

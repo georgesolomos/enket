@@ -1,0 +1,45 @@
+import { describe, it } from 'node:test'
+import assert from 'node:assert/strict'
+import { createStaticCatalogue } from '../../src/national/snapshot.ts'
+import { showcaseEdition } from '../fixtures/australia.ts'
+import { at } from '../fixtures/national.ts'
+import { mainOffer, offerGuide, listedPrices } from '../../site/offers.ts'
+
+const files = await showcaseEdition('filters')
+const catalogue = createStaticCatalogue(async (path) => files.get(path)!)
+await catalogue.refresh('5000')
+function example(exportLimitKW: number, solar = true, battery = true) {
+  const { versions, assumptions } = catalogue.compare({
+    at,
+    home: { postcode: '5000', solar, battery, exportLimitKW },
+  }).result!.comparison
+  const find = (label: string) => Object.values(versions).find((row) => row.label === label)!
+  return { home: assumptions, find, guide: (label: string) => offerGuide(find(label), assumptions) }
+}
+describe('Offer and deciding condition', () => {
+  it('keeps the exact stored tier and falls back to the evening reward when export stops', () => {
+    const normal = example(10)
+    const reward = normal.find('Reward')
+    assert.equal(normal.guide('Reward').feature, 'Stored solar · 15¢/kWh')
+    assert.match(normal.guide('Reward').condition!, /First 2 kWh daily at 18:00–21:00, then 5¢/)
+    assert.equal(normal.guide('Discount').feature, 'Stored solar · 30¢/kWh')
+    assert.equal(example(1).guide('Reward').feature, 'Stored solar · 15¢/kWh')
+    const limited = example(0)
+    assert.equal(limited.guide('Reward').feature, '$0.80 daily reward')
+    assert.match(limited.guide('Reward').condition!, /No evening grid purchases/)
+    assert.equal(limited.guide('Discount').feature, 'Payment discount')
+    assert.equal(limited.guide('Export').feature, 'Free hours · 11:00–15:00')
+    assert.equal(normal.guide('Export').feature, 'Direct solar · 10¢/kWh')
+    assert.deepEqual(mainOffer({ ...reward, status: 'review-inactive' }, normal.home), {})
+    assert.deepEqual(listedPrices({ ...reward, status: 'review-inactive' }, normal.home), [])
+  })
+  it('omits blocked sales and keeps unknown allowances distinct from free unlimited use', () => {
+    const { guide, home, find } = example(10, false, false)
+    assert.equal(guide('Reward').feature, undefined)
+    assert.equal(guide('Managed').condition, undefined)
+    assert.equal(guide('Circuit').condition, 'Daily allowance unknown')
+    assert.match(guide('Free').condition!, /24 kWh shared daily · excess price unknown/)
+    assert.equal(guide('Free').household[0]?.value, '4 kWh in summer · 18.8 kWh in winter')
+    assert.ok(listedPrices(find('Free'), home).every((b) => b.track === 'buy'))
+  })
+})

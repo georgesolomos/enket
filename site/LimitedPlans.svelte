@@ -2,9 +2,11 @@
   import type { Snippet } from 'svelte'
   import EnketHeader from './ui/EnketHeader.svelte'
   import type { Model } from './model.ts'
-  import { amount, words } from './format.ts'
+  import { amount, words, energy } from './format.ts'
   import { planDate } from './ui/details.ts'
 
+  import PlanDetails from './ui/PlanDetails.svelte'
+  import { offerGuide, listedPrices, restrictions } from './offers.ts'
   let {
     postcode,
     distributor,
@@ -44,25 +46,53 @@
         {distributor}{area ? ' · ' + area : ''}
       </p>
       <h2>{row.label}</h2>
-      {#if row.datedExamples}
+      {#if row.facts.kind === 'recurring'}
+        <p>{restrictions(row)}</p>
+        {#if row.status !== 'review-inactive'}
+          <details>
+            <summary>{row.label} details</summary>
+            <PlanDetails
+              {row}
+              {home}
+              guide={offerGuide(row, home)}
+              bands={listedPrices(row, home)}
+            />
+          </details>
+        {/if}
+      {:else if row.datedExamples}
         <p>Local hours for this offer</p>
         <dl>
           {#each [row.datedExamples.january, row.datedExamples.june] as day}
-            {#if day.status !== 'held'}
+            {#if day.status === 'held'}
+              <dt>{planDate(day.date, home.zone)}</dt>
+              <dd>{words([day.reason])}</dd>
+            {:else}
               <dt>{planDate(day.date, home.zone)}</dt>
               <dd>
                 <span>{day.listedLocal.from}–{day.listedLocal.until} listed</span>
-                {#if day.status === 'indicative'}
+                {#if day.status === 'physical-only'}
+                  <span>{energy(day.charging.usefulInputKWh)} physical room only</span>
+                {:else if day.charging.conditional}
                   <span>{day.charging.from}–{day.charging.until} conditional</span>
+                {:else}
+                  <span>Daily allowance unknown</span>
                 {/if}
               </dd>
             {/if}
           {/each}
         </dl>
-        <p>
-          The listed hours can shift with daylight saving. Check whether you qualify for the
-          conditional hours before setting a timer.
-        </p>
+        {#if row.datedExamples.june.status === 'physical-only' || row.datedExamples.january.status === 'physical-only'}
+          <p>
+            Price disputed. The listing conflicts with the free claim and lacks a price unit. Wait
+            before setting a timer. Ask the retailer for the price per kWh and the shared daily
+            limit.
+          </p>
+        {:else}
+          <p>
+            The listed hours can shift with daylight saving. Check whether you qualify for the
+            conditional hours before setting a timer.
+          </p>
+        {/if}
       {:else if row.day}
         {#if row.day.unchangedPriceBasis === 'held-missing-unit'}
           <p>The listing is missing a price unit. Check the rate before comparing costs.</p>
@@ -80,6 +110,16 @@
           </dl>
           <p>These estimates include supply and GST.</p>
         {/if}
+      {/if}
+      {#if row.shift?.comparison}
+        {let shift = $derived(row.shift.comparison)}
+        <p>Moving {shift.kWh} kWh · Energy component only</p>
+        <dl>
+          <dt>{shift.noon.from}–{shift.noon.until}</dt>
+          <dd>{amount(shift.noonAUD)}</dd>
+          <dt>{shift.evening.from}–{shift.evening.until}</dt>
+          <dd>{amount(shift.eveningAUD)}</dd>
+        </dl>
       {/if}
       {#if row.annualAUD.status === 'indicative'}
         <p>Estimated yearly cost · {amount(row.annualAUD.value)}</p>

@@ -33,6 +33,13 @@
   const id = $props.id()
   let more = $state<'plan' | 'costs' | null>(null)
   let facts = $derived(row.facts)
+  let checks = $derived(
+    row.checks.filter(
+      (check) =>
+        (home.battery || check !== 'battery-access') &&
+        (home.solar || check !== 'export-agreement'),
+    ),
+  )
   let charging = $derived(!controlled && winterCharging(row, home))
   let canCalculate = $derived(
     !controlled && facts.kind === 'recurring' && !!row.summer && !!row.winter,
@@ -72,8 +79,8 @@
     <div class="guide">
       <h4>Plan features</h4>
       <dl aria-label="Plan features">
-        {@render entry('Main offer', guide.feature)}
-        {@render entry('Key condition', guide.condition)}
+        {#if guide.feature}{@render entry('Main offer', guide.feature)}{/if}
+        {#if guide.condition}{@render entry('Key condition', guide.condition)}{/if}
         {#if facts.requires.length}{@render entry('Requires', words(facts.requires))}{/if}
         {@render entry('Virtual power plant', participation(facts.vpp))}
         {@render entry('Retailer control', participation(facts.retailerControl))}
@@ -146,6 +153,7 @@
       {@render entry('From', planDate(facts.effectiveFrom, home.zone))}
       {#if facts.effectiveTo}{@render entry('Until', planDate(facts.effectiveTo, home.zone))}{/if}
       {@render entry('Reviewed', planDate(facts.reviewedAt, home.zone))}
+      {#if checks.length}{@render entry('Check', words(checks))}{/if}
     </dl>
   </div>
   {#if !controlled && facts.kind === 'recurring' && row.summer && row.winter}

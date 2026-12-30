@@ -75,8 +75,8 @@ export function storedSaleNote(
 }
 
 export type PlanGuide = {
-  feature: string
-  condition: string
+  feature?: string
+  condition?: string
   household: { label: string; value: string }[]
   /** Only when the retailer can resolve a specific gap that affects this home. */
   question?: string
