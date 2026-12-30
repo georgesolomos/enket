@@ -2,7 +2,11 @@
   "extends": "../tsconfig.json",
   "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
   "compilerOptions": {
-    "types": ["node", "svelte"]
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "allowJs": true,
+    "checkJs": true,
+    "types": ["node", "svelte", "vite/client"]
   },
-  "include": ["**/*.ts", "**/*.svelte"]
+  "include": ["main.js", "**/*.ts", "**/*.svelte"]
 }

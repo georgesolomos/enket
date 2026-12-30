@@ -2,7 +2,7 @@
   "extends": "../site/tsconfig.json",
   "compilerOptions": {
     "skipLibCheck": true,
-    "types": ["node", "svelte", "vite/client"]
+    "checkJs": false
   },
   "include": ["../vite.config.ts", "**/*.ts", "**/*.svelte"]
 }
