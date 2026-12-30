@@ -187,7 +187,7 @@
   }
   @container (max-width:35rem) {
     dl {
-      padding: 0.7rem 0;
+      padding: 0.5rem 0;
     }
     div {
       padding: 0 0.35rem;

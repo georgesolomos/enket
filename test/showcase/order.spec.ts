@@ -196,10 +196,10 @@ test('Open settings fit beside edited badges at phone width with doubled text', 
   await button(page, 'Household settings').click()
   await page.getByRole('slider', { name: /Overnight/ }).fill('12')
   await page.getByRole('radio', { name: 'Custom' }).press('Space')
-  await expect(button(page, 'Battery preferences')).toHaveAttribute('aria-expanded', 'true')
+  await expect(button(page, 'Close preferences')).toHaveAttribute('aria-expanded', 'true')
   await expect(button(page, 'Household settings Edited')).toBeVisible()
   await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
-  for (const panel of ['System settings', 'Household settings', 'Battery preferences']) {
+  for (const panel of ['System settings', 'Household settings', 'Adjust preferences']) {
     await page.getByRole('button', { name: new RegExp('^' + panel) }).click()
     const issues = await page.evaluate(() =>
       [

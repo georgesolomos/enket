@@ -125,6 +125,11 @@
       grid-column: 1/-1;
     }
   }
+  @container (max-width: 20rem) {
+    .stacked .segments {
+      flex-direction: column;
+    }
+  }
   @container (max-width: 17rem) {
     fieldset:not(.compact) .segments {
       flex-direction: column;

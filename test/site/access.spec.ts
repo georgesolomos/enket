@@ -9,7 +9,7 @@ async function fits(page: Page) {
         'html,main,header,article,button,summary,label,dt,dd,h1,h2,h3,p,dialog',
       ),
     ]
-      // The compact heading and routine hint are deliberately screen-reader only.
+      // The compact heading is deliberately screen-reader only.
       .filter((el) => !(el.clientWidth === 1 && getComputedStyle(el).clipPath === 'inset(50%)'))
       .filter((el) => el.clientWidth && el.scrollWidth > el.clientWidth + 1)
       .map((el) => el.tagName + '.' + el.className),
@@ -50,6 +50,7 @@ test('Entry validation, pick focus, announcements, and controls remain usable of
     'Free charging',
     'Evening boost',
     'System settings',
+    'Adjust preferences',
   ]) {
     const box = await button(page, name).boundingBox()
     expect(box?.height, name).toBeGreaterThanOrEqual(44)

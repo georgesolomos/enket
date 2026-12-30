@@ -161,16 +161,8 @@
       shortlistButton?.focus()
     }
   }
-  let important = $derived(
-    !model.comparison.annualPick ||
-      system.inverterKW === 0 ||
-      system.minimumPercent === 100 ||
-      system.exportLimitKW === 0 ||
-      preferences.routine === 'custom' ||
-      !solar,
-  )
   let routineHint = $derived.by(() => {
-    const { grid, share, routine } = preferences
+    const { grid, routine } = preferences
     if (!battery || !editable || !shown.length || circuit === 'yes') return ''
     const { inverterKW, reserveKWh, usableKWh, exportLimitKW } = editable.assumptions
     if (!editable.comparison.annualPick && shown.some((row) => row.blocks.includes('import-limit')))
@@ -187,21 +179,7 @@
         return 'Without solar to sell, this works like Balanced for this home.'
       return 'Add an early top-up when it cuts your evening costs.'
     }
-    if (routine === 'custom') {
-      const charging = {
-        never: 'Solar charging only',
-        free: 'Free grid top-ups only',
-        worthwhile: 'Top up when worthwhile',
-      }
-      const sale = share
-        ? 'Offer ' + share + '% of spare solar for sale.'
-        : 'Keep stored energy for home use.'
-      return charging[grid] + ' · ' + sale
-    }
-    if (routine === 'set-and-forget')
-      return 'Use solar and free hours when available. Skip scheduled sales.'
-    if (routine === 'balanced') return 'Offer half your spare solar for evening sales.'
-    return 'Offer all spare solar for sale when the evening price makes it worthwhile.'
+    return ''
   })
 </script>
 
@@ -233,7 +211,6 @@
         bind:rates
         bind:circuit
         hint={routineHint}
-        {important}
       >
         {#snippet reference()}
           <CurrentPlan
@@ -510,7 +487,7 @@
   }
   @container (max-width:40rem) {
     .filters {
-      padding: 0 0.6rem 0.55rem;
+      padding: 0 0.6rem 0.3rem;
       gap: 0;
     }
     .matches {
@@ -530,12 +507,12 @@
       justify-self: stretch;
     }
     .buttons {
-      margin-top: 0.4rem;
+      margin-top: 0.3rem;
     }
   }
   @container (max-width:35rem) {
     main {
-      padding-top: 0.6rem;
+      padding-top: 0.3rem;
     }
     h1 {
       position: absolute;
@@ -549,7 +526,7 @@
       margin: 0;
     }
     .summary {
-      margin-block: 0.5rem;
+      margin-block: 0.375rem;
     }
   }
   @container (max-width:17rem) {

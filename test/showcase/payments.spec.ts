@@ -63,7 +63,7 @@ test('Direct debit reverses a close comparison without changing the listed price
   await page.getByRole('radio', { name: 'Maximise earnings' }).press('Space')
   await expect(discount).toContainText('Sell 16.63 kWh')
   await expect(discount).toContainText('30¢/kWh for the first 2 kWh')
-  await page.getByRole('button', { name: 'Battery preferences' }).click()
+  await page.getByRole('button', { name: 'Adjust preferences' }).click()
   await page.getByRole('button', { name: 'Reset to defaults' }).click()
   await toggle(page).click()
   await expect(payment(page)).not.toBeChecked()

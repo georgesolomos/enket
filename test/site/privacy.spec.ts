@@ -40,7 +40,7 @@ test('A bill, postcode, and results stay out of requests, URLs, storage, and err
   await expect(page.locator('.reference')).toContainText(marker)
   await expect(page.locator('img[src="private-marker"]')).toHaveCount(0)
   await button(page, 'Shortlist Reward').click()
-  await button(page, 'Battery preferences').click()
+  await button(page, 'Adjust preferences').click()
   await page.getByRole('radio', { name: 'Never' }).check()
   await expect(page.locator('.example')).toHaveAttribute('aria-busy', 'false')
   const files = site.requests.filter((r) => r.path.startsWith('/v1/'))

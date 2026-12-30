@@ -56,7 +56,16 @@ async function start(page: Page, solar: boolean, battery: boolean, offline?: () 
   const balanced = page.getByRole('radio', { name: 'Balanced' })
   if (battery) await expect(balanced).toBeChecked()
   else await expect(balanced).toHaveCount(0)
-  await expect(button(page, 'Battery preferences')).toHaveCount(Number(battery))
+  await expect(button(page, 'Adjust preferences')).toHaveCount(Number(battery))
+  await expect(
+    page.getByRole('heading', { name: 'How do you want to use your battery?' }),
+  ).toHaveCount(Number(battery))
+  if (battery) {
+    const settings = page.getByRole('group', { name: 'Battery preferences' })
+    await expect(settings.getByText('When worthwhile', { exact: true })).toBeInViewport()
+    await expect(settings).toHaveAttribute('aria-live', 'polite')
+    await expect(settings.getByText('Sell spare stored solar')).toHaveCount(Number(solar))
+  }
   await expect(button(page, 'Evening boost')).toHaveCount(Number(solar && battery))
   await expect(plan(page, 'Base').locator('.track strong')).toHaveText(
     solar ? ['Buy', 'Sell'] : ['Buy'],
@@ -75,6 +84,41 @@ export async function pin(page: Page, name: string) {
 }
 
 export function householdJourneys(open?: (page: Page) => Promise<() => void>) {
+  test('Each routine shows its preferences and changes the annual pick on the same shortlist', async ({
+    page,
+  }) => {
+    const done = await start(page, true, true, await open?.(page))
+    for (const name of ['Base', 'Reward', 'Discount'])
+      await button(page, 'Shortlist ' + name).click()
+    await button(page, 'Shortlist · 3').click()
+    const settings = page.getByRole('group', { name: 'Battery preferences' })
+    const annual = picks(page).getByRole('definition').first()
+    const toggle = button(page, 'Adjust preferences')
+    for (const [routine, charging, selling, leader] of [
+      ['Balanced', 'When worthwhile', 'Up to 50%', 'Reward $30.26/year'],
+      ['Set and forget', 'Free hours only', 'Off', 'Base $99.69/year'],
+      ['Maximise earnings', 'When worthwhile', 'Up to 100%', 'Discount −$157.62/year'],
+    ] as const) {
+      const choice = page.getByRole('radio', { name: routine })
+      await choice.press('Space')
+      await expect(choice).toBeChecked()
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+      await expect(settings.getByText(charging, { exact: true })).toBeVisible()
+      await expect(settings.getByText(selling, { exact: true })).toBeVisible()
+      await expect(annual).toContainText(leader)
+    }
+    await toggle.click()
+    const share = page.getByRole('slider', { name: 'Spare stored solar to sell' })
+    await expect(share).toHaveValue('100')
+    await share.fill('50')
+    await expect(page.getByRole('radio', { name: 'Custom' })).toBeChecked()
+    await expect(annual).toContainText('Reward $30.26/year')
+    await button(page, 'Close preferences').click()
+    await expect(settings).toContainText('Up to 50%')
+    await expect(share).toBeHidden()
+    done()
+  })
+
   test('Both · the seasonal picks and a conditional reference follow the submitted home', async ({
     page,
   }) => {
@@ -119,7 +163,7 @@ export function householdJourneys(open?: (page: Page) => Promise<() => void>) {
     await button(page, 'Free').click()
     const free = plan(page, 'Free')
     await expect(free.getByLabel('Charging instructions')).toContainText('5.2 kWh')
-    await button(page, 'Battery preferences').click()
+    await button(page, 'Adjust preferences').click()
     await page.getByRole('radio', { name: 'Never' }).check()
     await expect(free.getByLabel('Charging instructions')).toHaveCount(0)
     await expect(free.getByLabel('For this home')).toContainText('18.8 kWh in winter')
@@ -237,7 +281,7 @@ export function householdJourneys(open?: (page: Page) => Promise<() => void>) {
         await expect(table).not.toContainText(/Direct solar|Export credits|Stored solar sold/)
         if (battery) {
           await expect(table).toContainText('5.2 kWh')
-          await button(page, 'Battery preferences').click()
+          await button(page, 'Adjust preferences').click()
           await page.getByRole('radio', { name: 'Never' }).check()
           await expect(table).not.toContainText('5.2 kWh')
           await expect(table).toContainText('18.8 kWh')

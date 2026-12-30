@@ -168,11 +168,11 @@
     color: var(--secondary);
     font-size: 0.9rem;
     font-weight: 700;
-    min-height: 3.25rem;
-    padding: 0.45rem 1rem;
+    min-height: 2.8rem;
+    padding: 0.3rem 0.8rem;
     border: 1px solid var(--rule);
     border-radius: 0.75rem;
-    min-width: min(14rem, 100%);
+    min-width: 0;
     max-width: 100%;
     text-align: left;
   }
@@ -181,7 +181,7 @@
   }
   .selector strong {
     color: var(--ink);
-    font-size: 1rem;
+    font-size: 0.9rem;
     font-weight: 800;
   }
   .selector small {
@@ -198,15 +198,28 @@
     border: solid currentColor;
     border-width: 0 2px 2px 0;
   }
-  @container (max-width:56rem) {
-    .selector {
+  @container (max-width:43rem) {
+    .reference .selector {
       width: 100%;
+      height: 100%;
       min-height: 2.75rem;
-      font-size: 0.85rem;
-      padding: 0.3rem 0.75rem;
+      justify-content: center;
+      padding: 0.25rem;
+      gap: 0 0.25rem;
+      font-size: 0.8125rem;
+      text-align: center;
+      line-height: 1.25;
     }
     .selector strong {
-      font-size: 0.94rem;
+      font-size: inherit;
+    }
+    .selector i {
+      display: none;
+    }
+  }
+  @container (max-width:22rem) {
+    .reference .selector {
+      font-size: 0.75rem;
     }
   }
 

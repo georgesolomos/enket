@@ -96,7 +96,7 @@ test('A filtered-out current plan can cost less than the sole match', async ({ p
   await expect(picks(page)).toContainText('Only match')
   await expect(savings(page)).toContainText('$77.69 more over the year')
   await expect(page.getByRole('article')).toHaveCount(1)
-  await button(page, 'Battery preferences').click()
+  await button(page, 'Adjust preferences').click()
   await page.getByRole('radio', { name: 'Never' }).check()
   await button(page, 'Free charging').click()
   await expect(page.getByRole('radio', { name: 'Never' })).toBeChecked()

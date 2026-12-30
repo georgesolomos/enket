@@ -25,6 +25,8 @@ The site uses the device clock. Examples generated on 28 December 2026 age and e
 
 Enter **5000** with both systems and leave both sizes blank. Compare Export with Reward, open the winter pick, and inspect Calculations. The two displayed sale quantities belong to different seasons. Change **System settings** to 1 kW grid export and then zero. The [four journeys](../test/helpers/households.ts) check the independent worked expectations in both the site and Storybook.
 
+To try the [battery routines example](../design/eucalyptus.md#battery-preferences), start with the same home at its default limits. Star Base, Reward, and Discount, then choose **Shortlist · 3**. Switch presets and watch the charging preference, stored solar sale limit, and annual pick change together. Open **Adjust preferences** to vary one setting at a time.
+
 Use **Add my current plan** to find an exact ID or enter prices including GST. A filtered reference still supports differences. An unsupported reference cannot supply a saving. Star plans and open **Shortlist** to compare two to four. The [built checks](../test/site/choices.spec.ts) cover the sixteen filter combinations, a seasonal winner outside the annual pair, joint leaders, the paid winter timer, and changing supply.
 
 ### Updates and privacy

@@ -70,7 +70,7 @@ test('Filter to a close pair and offer less stored solar without changing the re
     'Reward costs $27.99 less than Discount over the year. Close estimate.',
   )
   await expect(graph).toContainText('Discount costs $31.06 less than Reward over summer (Oct–Mar).')
-  await button(page, 'Battery preferences').click()
+  await button(page, 'Adjust preferences').click()
   await page.getByRole('slider', { name: 'Spare stored solar to sell' }).fill('25')
   await expect(graph).toContainText('Reward matches the lowest cost in both seasons.')
   await expect(graph).not.toContainText('switching twice')

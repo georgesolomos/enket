@@ -25,7 +25,6 @@
     circuit = $bindable('unsure'),
     discounts,
     hint,
-    important,
   }: {
     active?: Panel | null
     home: Snippet
@@ -42,17 +41,13 @@
     circuit?: Query['circuit']
     discounts: boolean
     hint: string
-    important: boolean
   } = $props()
   const labels = {
     household: 'Household settings',
     system: 'System settings',
-    battery: 'Battery preferences',
   }
-  type Panel = keyof typeof labels
-  const panels = $derived<Panel[]>(
-    battery ? ['household', 'system', 'battery'] : ['household', 'system'],
-  )
+  type Panel = keyof typeof labels | 'battery'
+  const panels = ['household', 'system'] as const
   let invalid = $state<Partial<Record<Limit, boolean>>>({})
   let changed = $derived({
     household:
@@ -67,7 +62,6 @@
       (!!(solar || battery) && system.inverterKW !== undefined) ||
       system.importLimitKW !== undefined ||
       (!!solar && system.exportLimitKW !== undefined),
-    battery: preferences.routine === 'custom',
   })
   function toggle(panel: Panel) {
     active = active === panel ? null : panel
@@ -76,7 +70,7 @@
 
 <div class="line">
   <div>{@render home()}</div>
-  <div class={['settings', { pair: !battery }]} role="group" aria-label="Comparison settings">
+  <div class="settings" role="group" aria-label="Comparison settings">
     {#each panels as panel}
       <button
         type="button"
@@ -96,7 +90,7 @@
             stroke-linejoin="round"
           >
             <path d="M3 20h18M5 16v-5m7 5V4m7 12V8" />
-          </svg>{:else if panel === 'system'}<svg
+          </svg>{:else}<svg
             width="18"
             height="18"
             viewBox="0 0 24 24"
@@ -108,21 +102,6 @@
             stroke-linecap="round"
           >
             <path d="M3 10 12 3l9 7v11H3Z" /><path d="m13 9-4 5h5l-3 4" />
-          </svg>{:else}<svg
-            aria-hidden="true"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-          >
-            <path d="M3 7h3m5 0h10M3 17h10m5 0h5" /><circle cx="8.5" cy="7" r="2.5" /><circle
-              cx="15.5"
-              cy="17"
-              r="2.5"
-            />
           </svg>{/if}
         <span>
           {labels[panel]}
@@ -133,6 +112,7 @@
         </span>
       </button>
     {/each}
+    {@render reference()}
   </div>
 </div>
 <HouseholdSettings
@@ -156,16 +136,12 @@
   bind:invalid
 />
 <BatteryPreferences
-  panelId={id + 'battery'}
   bind:open={() => active === 'battery', (open) => (active = open ? 'battery' : null)}
   solar={!!solar}
   {battery}
   {hint}
-  {important}
   bind:value={preferences}
-  {reference}
 />
-{#if !battery}{@render reference()}{/if}
 
 <style>
   .line,
@@ -224,14 +200,11 @@
     color: var(--error);
   }
   @container (max-width:43rem) {
-    .settings.pair {
-      grid-template-columns: 1fr 1fr;
-    }
     .line {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      margin-bottom: 0.55rem;
-      gap: 0.45rem;
+      margin-bottom: 0.375rem;
+      gap: 0.25rem;
     }
     .settings {
       display: grid;
@@ -244,7 +217,7 @@
     }
     button {
       font-size: 0.8125rem;
-      min-height: 2.875rem;
+      min-height: 2.75rem;
       padding: 0.28rem 0.33rem;
       gap: 0.15rem;
       justify-content: space-evenly;
@@ -256,9 +229,8 @@
       padding-inline: 0.1rem;
     }
   }
-  @container (max-width:19rem) {
-    .settings,
-    .settings.pair {
+  @container (max-width:17rem) {
+    .settings {
       grid-template-columns: 1fr;
     }
   }

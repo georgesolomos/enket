@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Routine } from './preferences.ts'
   const id = $props.id()
-  let { value = $bindable() }: { value: Routine } = $props()
+  let { value = $bindable(), onedit }: { value: Routine; onedit?: () => void } = $props()
   const choices = [
     ['set-and-forget', 'Set and forget'],
     ['balanced', 'Balanced'],
@@ -10,11 +10,23 @@
   ] as const
 </script>
 
-<fieldset>
+<fieldset class="choices">
   <legend class="visually-hidden">Battery routine</legend>
   {#each choices as [key, label]}
+    {let editing = $derived(key === 'custom' && value === key)}
     <label>
-      <input type="radio" class="visually-hidden" name={id} value={key} bind:group={value} />
+      <!-- Space on a checked radio can skip both click and change. Reopen without restoring an older draft. -->
+      <input
+        type="radio"
+        class="visually-hidden"
+        name={id}
+        value={key}
+        bind:group={value}
+        onclick={editing ? onedit : undefined}
+        onkeydown={(event) => {
+          if (editing && event.key === ' ') onedit?.()
+        }}
+      />
       {#if key === value}<svg viewBox="0 0 16 16" aria-hidden="true">
           <path
             d="m2 8 4 4 8-9"
@@ -32,7 +44,8 @@
 
 <style>
   fieldset {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     min-width: 0;
     background: var(--surface);
     border: 1px solid var(--rule);
@@ -46,7 +59,6 @@
     align-items: center;
     text-align: center;
     overflow-wrap: normal;
-    flex: 1 1 auto;
     gap: 0.35rem;
     min-height: 2.75rem;
     font-size: 0.9375rem;
@@ -67,9 +79,8 @@
     flex: none;
     color: var(--sun);
   }
-  @container (max-width: 38rem) {
+  @container (max-width: 44rem) {
     fieldset {
-      display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       width: 100%;
     }
@@ -80,7 +91,7 @@
       gap: 0.15rem;
     }
   }
-  @container (max-width: 18rem) {
+  @container (max-width: 16rem) {
     fieldset {
       grid-template-columns: 1fr;
     }

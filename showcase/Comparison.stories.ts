@@ -48,7 +48,10 @@ export const QuickFilters: Story = {
 }
 
 // Open review examples through the same shortlist controls as a first visit.
-function shortlist(names: string[]): NonNullable<Story['play']> {
+function shortlist(
+  names: string[],
+  view: 'list' | 'comparison' = 'comparison',
+): NonNullable<Story['play']> {
   return async ({ canvasElement }) => {
     for (const name of names) {
       canvasElement
@@ -61,9 +64,18 @@ function shortlist(names: string[]): NonNullable<Story['play']> {
       .find((button) => button.textContent.includes('Shortlist ·'))!
       .click()
     await tick()
+    if (view === 'list') {
+      canvasElement.scrollIntoView()
+      return
+    }
     canvasElement.querySelector<HTMLButtonElement>('button.compare')!.click()
     await tick()
   }
+}
+
+export const BatteryRoutines: Story = {
+  args: { scenario: 'filters' },
+  play: shortlist(['Base', 'Reward', 'Discount'], 'list'),
 }
 
 export const HeadToHead: Story = {
