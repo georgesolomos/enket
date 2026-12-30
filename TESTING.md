@@ -27,7 +27,7 @@ For a quick diagnosis run the relevant group with `mise exec -- node --test "src
 
 - `npm test` and `npm run test:coverage` discover `*.test.ts` recursively under `src/` and `test/`.
 - Editors and `npm run typecheck:all` use the [root project](tsconfig.json) so tests, examples and audits share the Node types and strict settings used by production code. `npm run typecheck` checks the [source project](tsconfig.src.json), which excludes test and spec files.
-- [CI](.github/workflows/check.yml) runs coverage separately. It fails if **either** aggregate metric falls below 90% or a test is marked exclusive. Function coverage is informational. There are no per-file thresholds or requirements to maintain a previous high score.
+- [CI](.github/workflows/check.yml) runs the Node suites once, under coverage. It fails if **either** aggregate line or branch coverage falls below 90% or a test is marked exclusive. Function coverage is informational. There are no per-file thresholds or requirements to maintain a previous high score.
 - Measure TypeScript under `src/`, including files the tests never load. Exclude `*.test.ts` and `*.spec.ts`. Shared fixtures and helpers live outside `src/`. Keep code coverage separate from the number of electricity plans Enket can compare.
 
 Prettier and Oxlint cover standalone JS and TS. Prettier also checks the Svelte components and their CSS. Use `npm run format` to apply formatting. Oxlint fails on warnings. Both strict compiler projects include the UI helpers.
@@ -60,7 +60,13 @@ The [charging tests](test/showcase/charging.test.ts) check which prepared bands 
 
 The [cost tests](test/showcase/costs.test.ts) distinguish sub-cent charges and credits from zero and missing estimates. In the browser, check the period, credit label, reasons, saved versions and current plan outside filters. The [price tests](test/showcase/prices.test.ts) check the visual thresholds, rounding and tier text separately. The [clock tests](test/showcase/clock.test.ts) check midnight, gaps and disputed hours per plan and direction. Verify tick positions against both tracks and filter to one plan to check the visible key. Try 320 px and 200% text with the chosen and fallback fonts. These examples exercise rendering and interaction. See [worker coverage and remaining page checks](#how-the-plan-comparison-check-works).
 
-On GitHub open **Actions → Check Enket → portable** and find the first failed step or npm script. CI uses only portable data. Keep household data and private evidence out of screenshots, traces and reports.
+On GitHub open **Actions → Check Enket** and inspect the failing job. All seven checks must pass. If enabling branch protection, require `checks`, `coverage`, `browser`, and all four `showcase` jobs. The former `portable` job is retired.
+
+- `checks` runs `check:static` and `test:probe`. Locally, `check` also runs `npm test`. In CI the `coverage` job runs the same tests with the thresholds above.
+- `browser` runs `test:browser`. Keep the ordered refresh, offline, and recovery steps together.
+- Each `showcase` job runs `build:storybook`, then one Playwright shard. Reproduce the second shard locally with `mise exec -- npm run test:showcase -- --shard=2/4`. Use `test:showcase:built` only with a current build. After changing the matrix, compare the combined `--list` output from all shards with the full list, including project names and duplicates.
+
+See the [hosted timings and runner choices](test/ci.md). CI uses only portable data. Keep household data and private evidence out of screenshots, traces, and reports.
 
 The [Chromium launcher](test/chromium.mjs) disables sandboxing only for offline fixtures on a GitHub-hosted runner with the explicit workflow opt-out. Local and self-hosted runs keep it enabled. Revisit before loading external content or private data in CI.
 

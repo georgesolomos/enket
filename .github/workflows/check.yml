@@ -6,21 +6,58 @@ permissions:
   contents: read
 
 jobs:
-  portable:
-    runs-on: ubuntu-24.04
+  checks:
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
-    env:
-      ENKET_DISABLE_CHROMIUM_SANDBOX: 'true'
     steps:
-      - uses: actions/checkout@v6
+      - &checkout
+        uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - &node
+        uses: actions/setup-node@v6
         with:
           node-version-file: package.json
+          cache: npm
       - run: npm ci
-      - run: npm run check
+      - run: npm run check:static
+      - run: npm run test:probe
+
+  coverage:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *node
+      - run: npm ci
       - run: npm run test:coverage
-      - run: node_modules/.bin/playwright-core install --with-deps --only-shell chromium
+
+  browser:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *node
+      - run: npm ci
+      - &chromium
+        run: node_modules/.bin/playwright-core install --with-deps --only-shell chromium
       - run: npm run test:browser
-      - run: npm run test:showcase
+        env:
+          ENKET_DISABLE_CHROMIUM_SANDBOX: 'true'
+
+  showcase:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - *checkout
+      - *node
+      - run: npm ci
+      - *chromium
+      - run: npm run build:storybook
+      - run: npm run test:showcase:built -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        env:
+          ENKET_DISABLE_CHROMIUM_SANDBOX: 'true'
