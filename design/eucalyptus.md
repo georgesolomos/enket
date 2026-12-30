@@ -6,26 +6,26 @@
 
 ## Comparison layout
 
-This is the design for review. Use the real [Svelte controls](../site/ui/) and preserve their input ranges, validation and reset behaviour. Check the combined layout on desktop and phone with the owner before implementation.
+The approved comparison runs in [Storybook](#component-showcase). The [settings row](../site/ui/ComparisonSettings.svelte) opens one panel at a time. Each panel keeps its inputs, validation and independent reset when another opens. On a phone the routines occupy two rows, the current plan spans the next row and all three picks remain side by side at ordinary text size.
 
 | From top to bottom | Reuse | What the household sees |
 | --- | --- | --- |
 | Home and settings | [HouseholdSettings](../site/ui/HouseholdSettings.svelte), [SystemSettings](../site/ui/SystemSettings.svelte), [BatteryPreferences](../site/ui/BatteryPreferences.svelte) | Keep the home summary. Put the three expandable settings together in a compact row. Preserve the edited state and the full contents of each panel. |
 | Routine and reference | [RoutineChoice](../site/ui/RoutineChoice.svelte), [CurrentPlan](../site/ui/CurrentPlan.svelte) | Keep Set and forget, Balanced, Maximise earnings and Custom readily accessible. Put a compact current-plan control alongside them. Open the existing lookup or bill editor from there. |
-| Three picks | [RoutineSummary](../site/ui/RoutineSummary.svelte), [SavingsSummary](../site/ui/SavingsSummary.svelte), [saving calculations](../site/ui/savings.ts) | Give Annual, Summer and Winter equal space in one compact green strip. Name each plan, cost and period. Show its own difference from the reference when supported. Remove the separate savings box. |
+| Three picks | [RoutineSummary](../site/ui/RoutineSummary.svelte), [SavingsSummary](../site/ui/SavingsSummary.svelte), [saving calculations](../site/ui/savings.ts) | Give Annual, Summer and Winter equal space in one compact green strip. Name each plan, cost and period. Show its own difference from the reference when supported. Open Calculations to see all three differences for one alternative. |
 | Quick filters | [PlanFilters](../site/ui/PlanFilters.svelte) | Put No required VPP, Free charging, Evening boost and Shortlist immediately above the table. Keep Clear and the count compact. No help text, settings, recommendations or warnings between the controls and the table. |
 | Comparable rows | [PlanTable](../site/ui/PlanTable.svelte), [PlanRow](../site/ui/PlanRow.svelte), [PlanCosts](../site/ui/PlanCosts.svelte), [Timeline](../site/ui/Timeline.svelte) | Use sortable headings, one shared time axis, aligned Buy and Sell bands and the price key. Keep daily seasonal costs, annual total and the annual difference underneath that total. |
 | Expanded plan | [PlanDetails](../site/ui/PlanDetails.svelte), [ChargingInstructions](../site/ui/ChargingInstructions.svelte), [RetailerCheck](../site/ui/RetailerCheck.svelte) | Let each pick open its matching plan. Put the timer, shared allowance, paid top-ups and specific retailer questions there. Keep disqualifying conditions visible on the row. Preserve Plan info and Calculations. |
 
 **Sorting.** Open on **Total cost**, cheapest annual estimate first. Select **Summer** or **Winter** for the lowest daily cost that season, or **Plan name** for A–Z. Select the same heading again to reverse direction. Use unrounded amounts, consistent ties and missing estimates last in either direction. Keep the chosen order across filters and household edits. Sorting leaves the picks, savings and selected pair unchanged. Keep previously saved files usable and prevent an old search from silently filtering results. Provide keyboard and touch targets and announce the active order.
 
-**Open design question.** The [worker](../src/national/compare.ts) puts a current plan first. For review, show how it would look labelled in its normal sorted position while still accessible above the table. Check that a reference outside the filters remains usable and clearly identified.
+**Current plan position.** The table follows the [worker’s matching order](../src/national/README.md#can-i-inspect-this-option-or-switch). Highlight the exact current revision in its sorted position. When filters exclude it, the compact selector shows Outside filters and keeps the reference available.
 
 **Compare like periods.** In the table, Summer and Winter are typical daily costs. The [worker’s reference differences](../src/national/difference.ts) cover a season or the full year. Label those periods explicitly in the picks. Never subtract rounded daily figures or present a seasonal saving as a daily amount. Keep the annual choice independent of the two seasonal choices. Preserve close results, exact ties, reasons for missing prices and the advice to stay when the reference is cheaper.
 
 ## Component showcase
 
-After [setup](../README.md#setup-and-checks), run `mise exec -- npm run storybook` and open [Quick filters](http://127.0.0.1:6006/?path=/story/plan-comparison--quick-filters). The [comparison story](../showcase/Comparison.svelte) uses fictional catalogues and the national calculation at a fixed instant. It still stacks settings, shows filters above the picks and separates the savings summary. The tariff selectors are isolated. Sortable headings and a full production page remain to be built.
+After [setup](../README.md#setup-and-checks), run `mise exec -- npm run storybook` and open [Quick filters](http://127.0.0.1:6006/?path=/story/plan-comparison--quick-filters). The [comparison story](../showcase/Comparison.svelte) uses fictional catalogues and the national calculation at a fixed instant. Start [without a current plan](http://127.0.0.1:6006/?path=/story/plan-comparison--without-current-plan) to compare costs alone. Select **Add my current plan**, choose **example**, then **Use Base**. The table keeps annual costs visible and adds the difference underneath. The production website remains separate.
 
 ### First visit
 
@@ -35,7 +35,7 @@ Ask for postcode and two ownership answers. Preserve leading zeroes, leave both 
 
 Keep the four daily energy sliders in kWh and both seasonal solar adjustments. Only midday consumption varies by season. Count one overnight total, currently 4 kWh from midnight to 4 am. Review any change to the hours separately from changing the amount. Reset usage affects only usage and generation.
 
-Include [Usage rates and Controlled load](../site/ui/TariffSelectors.svelte) here. **Any** preserves incomplete offers. Time of use and Single rate refer to purchases. **Unsure** keeps both circuit types visible. **Yes** withholds whole-home comparisons. Never use a separate hot water circuit for battery charging.
+[Usage rates and Controlled load](../site/ui/TariffSelectors.svelte) sit below the sliders. **Any** preserves incomplete offers. Time of use and Single rate refer to purchases. **Unsure** keeps both circuit types visible. **Yes** withholds whole-home comparisons. Never use a separate hot water circuit for battery charging.
 
 **How much of the free window is left for my battery?** In [Winter](http://127.0.0.1:6006/?path=/story/plan-comparison--winter), choose Set and forget and add Steady as the current plan. Open **Household settings**. At 18.8 kWh from 11 am to 3 pm, the 24 kWh allowance leaves 5.2 kWh for charging. Steady leads by $18.08 a year. Lower midday use to 14.8 kWh. The 9.2 kWh refill covers the evening and Timed’s lower overnight price puts it $63.33 ahead. Above 24 kWh the fictional plans lack an excess price. Keep the affected quantity and supported daily costs visible and withhold the yearly comparison.
 
@@ -78,7 +78,7 @@ Clear restores the list without clearing stars, open rows, settings or the refer
 
 ### Current plan
 
-Retain [lookup by retailer, plan name or exact ID](../site/ui/PlanLookup.svelte), including suffixes, dates and versions outside filters. There is no general search box in the comparison list. Keep the current reference, retained versions and shortlist independent. Only explicit selection or removal changes the reference. Cancel returns focus to the opener.
+The selector opens [lookup by retailer, plan name or exact ID](../site/ui/PlanLookup.svelte), including suffixes, dates and versions outside filters. There is no general search box in the comparison list. Keep the current reference, retained versions and shortlist independent. Only explicit selection or removal changes the reference. Cancel returns focus to the opener.
 
 ### Household rates
 
@@ -87,6 +87,8 @@ The [bill editor](../site/ui/HouseholdRateEditor.svelte) accepts cents/kWh and d
 ### Savings against the current plan
 
 **Would switching save enough to justify a second timer?** In [Winter](http://127.0.0.1:6006/?path=/story/plan-comparison--winter), choose **Add my current plan**, retailer **example**, then **Use Steady**. With **Balanced**, Timed saves $103.89 for the year. Summer costs are identical. All the saving comes from winter. Choose **Set and forget** to skip the paid top-up. Timed now costs $18.08 more for the year.
+
+In [Quick filters](http://127.0.0.1:6006/?path=/story/plan-comparison--quick-filters), Export saves $412.57 for the year and $413.69 over October–March against Base. Its winter costs are $1.13 higher. Reward saves $100.02 over April–September. Open the winter pick to see Reward’s timer and conditions. These differences do not establish the cost or availability of switching twice.
 
 Use [exact differences](../site/ui/savings.ts) for the same household and revision. Only an exact tie means Same cost. Show the direction of a close result. Explicitly say when staying costs less. Without a supported reference difference show available costs and withhold the saving.
 
@@ -124,7 +126,7 @@ These [visual thresholds](../site/ui/prices.ts) follow the original guide before
 ### Review the winter choice
 
 1. Open [Winter](http://127.0.0.1:6006/iframe.html?viewMode=story&id=plan-comparison--winter) beside the [Adelaide prototype](household.html). The example home has a 32 kWh battery and no solar. With **Balanced**, Timed costs $4.57 per winter day. It uses the 5.2 kWh available at midday and buys another 3.66 kWh before dawn. The home takes its share of the free allowance first.
-2. Expand **Timed**, star it and select **Set and forget**. The early charge disappears from the instructions and its listed rate stays visible. Timed rises to $5.23 and Steady leads at $5.13. The details stay open. **Maximise earnings** matches Balanced because there is no solar to sell. Turn on Shortlist and the summary shows only Timed. Clear filters to compare both again.
+2. Open the **Winter** pick to expand **Timed**, star it and select **Set and forget**. The early charge disappears from the instructions and its listed rate stays visible. Timed rises to $5.23 and Steady leads at $5.13. The details stay open. **Maximise earnings** matches Balanced because there is no solar to sell. Turn on Shortlist and the summary shows only Timed. Clear filters to compare both again.
 3. Open [Disputed timer](http://127.0.0.1:6006/iframe.html?viewMode=story&id=plan-comparison--disputed-timer). On 12 June the battery has room for 13.3 kWh between 11:00 and 14:00. The listing lacks a unit and conflicts with the free claim. Keep the hours and question visible. Withhold a price, saving and pick.
 4. Repeat at phone width. Verify that a restriction is visible before opening the row, then check the timer and its conditions together. Switch routines with the arrow keys. Try the [routine switch](http://127.0.0.1:6006/?path=/story/components-routine-choice--balanced) and [overnight timeline](http://127.0.0.1:6006/?path=/story/components-timeline--across-midnight) separately.
 

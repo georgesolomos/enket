@@ -10,7 +10,15 @@
   <div class="legend" role="group" aria-label="Price legend">
     {#if legend.priced}<b>¢/kWh</b>{/if}
     {#each legend.items as [style, label] (style)}
-      <span><i class={style} aria-hidden="true"></i>{label}</span>
+      <span>
+        <i class={style} aria-hidden="true"></i>{#if style === 'boost' || style === 'gap'}<span
+            class="wide"
+          >
+            {label}
+          </span><span class="brief" aria-hidden="true">
+            {style === 'boost' ? 'Boost' : 'Unlisted'}
+          </span>{:else}{label}{/if}
+      </span>
     {/each}
   </div>
 {/if}
@@ -54,8 +62,8 @@
   }
   @container (max-width:40rem) {
     .legend {
-      gap: 0.3rem 0.5rem;
-      font-size: 0.75rem;
+      gap: 0.25rem 0.4rem;
+      font-size: 0.72rem;
     }
     span {
       gap: 0.2rem;
@@ -63,6 +71,35 @@
     i:not(.missing) {
       width: 0.7rem;
       height: 0.625rem;
+    }
+  }
+
+  .brief {
+    display: none;
+  }
+  @container (max-width:27rem) {
+    .wide {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+    .brief {
+      display: inline;
+    }
+    .legend {
+      gap: 0.2rem 0.3rem;
+      justify-content: space-between;
+    }
+    span {
+      gap: 0.14rem;
+    }
+  }
+  @container (max-width:22rem) {
+    .legend {
+      font-size: 0.66rem;
+      gap: 0.15rem;
     }
   }
 </style>

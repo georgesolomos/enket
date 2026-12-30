@@ -206,6 +206,14 @@ it('uses retailer, name and exact key for equal prices regardless of display or 
   const input = [z, a, b, other]
   for (const rows of [input, input.toReversed()]) {
     const compare = await open(rows)
+    const reversed = compare({
+      at,
+      home: sunny,
+      sort: 'name',
+      descending: true,
+      current: b.key,
+    }).comparison
+    assert.deepEqual(reversed.comparison.matchingKeys, [a.key, ...ties, z.key])
     for (const sort of sorts) {
       const c = compare({ at, home: sunny, sort, current: a.key }).comparison
       const rest = sort === 'name' ? [z.key, ...ties] : [...ties, z.key]
@@ -222,6 +230,26 @@ it('uses retailer, name and exact key for equal prices regardless of display or 
   }
 })
 
+it('orders matching rows independently of the pin, keeping exact ties and missing costs last on reversal', async () => {
+  const base = recurring(coast, 'A')
+  const tied = recurring(coast, 'B')
+  const lower = { ...recurring(coast, 'C'), supplyAUD: '0' }
+  const held = { ...recurring(coast, 'D'), supplyAUD: null }
+  const compare = await open([held, tied, lower, base])
+  for (const sort of ['annual', 'summer', 'winter'] as const) {
+    const query = { at, home, current: base.key, sort }
+    const asc = compare(query).comparison
+    const desc = compare({ ...query, descending: true }).comparison
+    assert.deepEqual(asc.comparison.matchingKeys, [lower.key, base.key, tied.key, held.key])
+    assert.deepEqual(desc.comparison.matchingKeys, [base.key, tied.key, lower.key, held.key])
+    assert.deepEqual(desc.comparison.selectedPair, asc.comparison.selectedPair)
+    assert.deepEqual(desc.reference, asc.reference)
+    const filtered = compare({ ...query, shortlistOnly: true, starredKeys: [lower.key] }).comparison
+    assert.deepEqual(filtered.comparison.matchingKeys, [lower.key])
+    assert.deepEqual(filtered.comparison.displayKeys, [base.key, lower.key])
+  }
+})
+
 it('orders exact costs even when the displayed prices tie', async () => {
   const a = { ...recurring(coast, 'A'), supplyAUD: '1.000000000000000001' }
   const b = recurring(coast, 'B')
@@ -229,6 +257,15 @@ it('orders exact costs even when the displayed prices tie', async () => {
   for (const sort of ['annual', 'summer', 'winter'] as const) {
     const c = compare({ at, home, sort }).comparison
     assert.deepEqual(c.versions[a.key]?.annualAUD, c.versions[b.key]?.annualAUD)
+    assert.deepEqual(
+      compare({ at, home, sort, current: a.key }).comparison.comparison.matchingKeys,
+      [b.key, a.key],
+    )
+    assert.deepEqual(
+      compare({ at, home, sort, current: b.key, descending: true }).comparison.comparison
+        .matchingKeys,
+      [a.key, b.key],
+    )
     assert.deepEqual(c.comparison.displayKeys, [b.key, a.key])
     assert.equal(c.comparison.annualPick, b.key)
     assert.equal(c.comparison.summerTie, false)

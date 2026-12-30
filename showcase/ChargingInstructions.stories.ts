@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/svelte-vite'
 import ChargingInstructions from '../site/ui/ChargingInstructions.svelte'
-import { picks } from './routines.ts'
+import { winterExample } from './routines.ts'
 
 const meta = {
   title: 'Components/Charging instructions',
@@ -10,6 +10,6 @@ const meta = {
 } satisfies Meta<typeof ChargingInstructions>
 export default meta
 type Story = StoryObj<typeof meta>
-export const PaidTopUp: Story = { args: picks('winter', 'balanced').charging }
-export const MiddayOnly: Story = { args: picks('winter', 'set-and-forget').charging }
-export const SolarFirst: Story = { args: picks('solar', 'balanced').charging }
+export const PaidTopUp: Story = { args: winterExample('winter', 'balanced') }
+export const MiddayOnly: Story = { args: winterExample('winter', 'set-and-forget') }
+export const SolarFirst: Story = { args: winterExample('solar', 'balanced') }

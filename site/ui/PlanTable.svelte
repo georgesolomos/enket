@@ -2,9 +2,10 @@
   import type { PriceBand } from './prices.ts'
   import TimeAxis from './TimeAxis.svelte'
   import PlanRow from './PlanRow.svelte'
-  import type { Model, Row } from '../model.ts'
-  import type { Snippet } from 'svelte'
+  import type { Model, Row, TableOrder } from '../model.ts'
+  import { tick, type Snippet } from 'svelte'
   let {
+    order = $bindable({ sort: 'annual', descending: false }),
     rows,
     expanded = $bindable({}),
     prices,
@@ -15,28 +16,58 @@
     description,
     details,
   }: {
+    order?: TableOrder
     rows: Row[]
     expanded?: Record<string, boolean>
     prices: (row: Row) => PriceBand[]
-    period: 'winter' | 'june'
+    period: 'winter' | 'june' | 'controlled'
     reference: Model['reference']
     starred: string[]
     toggleStar: (key: string) => void
     description: Snippet<[Row]>
     details: Snippet<[Row, () => void]>
   } = $props()
+
+  let list: HTMLElement
+  export async function openPlan(key: string) {
+    expanded[key] = true
+    await tick()
+    const button = list.querySelector<HTMLButtonElement>(
+      'article[data-plan="' + CSS.escape(key) + '"] button.name',
+    )
+    button?.focus({ preventScroll: true })
+    button?.scrollIntoView({ block: 'start' })
+  }
+  const labels = { name: 'Plan name', summer: 'Summer', winter: 'Winter', annual: 'Total cost' }
+  function sortBy(sort: TableOrder['sort']) {
+    order = { sort, descending: sort === order.sort && !order.descending }
+  }
 </script>
 
-<div class={['plans', { savings: reference?.status === 'indicative' }]}>
-  <div class="head" aria-hidden="true">
-    <span>Plan</span>
-    <TimeAxis />
+{#snippet heading(column: TableOrder['sort'])}
+  {let active = $derived(column === order.sort)}
+  <button type="button" class={{ active }} aria-pressed={active} onclick={() => sortBy(column)}>
+    <span>
+      {labels[column]}<i aria-hidden="true">{active ? (order.descending ? '↓' : '↑') : '↕'}</i>
+    </span>
+    {#if column !== 'name'}<small>{column === 'annual' ? '$/year' : '$/day'}</small>{/if}
+  </button>
+{/snippet}
+<div class="plans" bind:this={list}>
+  <div class="head" role="group" aria-label="Sort plans">
     {#if period === 'winter'}
-      <span>Summer<br />$/day</span><span>Winter<br />$/day</span><span>
-        {reference?.status === 'indicative' ? 'vs current' : 'Cost'}<br />per year
+      {@render heading('name')}
+      <TimeAxis />
+      {@render heading('summer')}
+      {@render heading('winter')}
+      {@render heading('annual')}
+      <span class="visually-hidden" aria-live="polite" aria-atomic="true">
+        Sorted by {labels[order.sort]}, {order.descending ? 'descending' : 'ascending'}
       </span>
     {:else}
-      <span class="held">Price</span>
+      <span>Plan</span><TimeAxis /><span class="held">
+        {period === 'controlled' ? 'Whole-home costs unavailable' : 'Price'}
+      </span>
     {/if}
   </div>
   {#each rows as row (row.facts.key)}
@@ -58,40 +89,95 @@
   .plans {
     --inset: 1.25rem;
     display: grid;
-    grid-template-columns: minmax(10rem, 0.38fr) minmax(0, 1fr) 6rem 6rem var(--year-width, 7rem);
+    grid-template-columns: minmax(10rem, 0.38fr) minmax(0, 1fr) 6rem 6rem 9rem;
     border-top: 1px solid var(--rule);
-  }
-  .savings {
-    --year-width: 9rem;
   }
   .head {
     grid-column: 1/-1;
     display: grid;
     grid-template-columns: subgrid;
     align-items: center;
-    padding: 0.8rem var(--inset);
+    padding: 0.35rem var(--inset);
     background: var(--tint);
     color: var(--secondary);
-    font-size: 0.8125rem;
-    font-weight: 700;
-    text-align: right;
-  }
-  .head > span:first-child {
-    text-align: left;
+    font-size: 0.9rem;
+    font-weight: 800;
   }
   .held {
     grid-column: 3/-1;
+    text-align: right;
   }
-  @container (max-width: 55rem) {
+  button {
+    display: grid;
+    align-content: center;
+    justify-items: end;
+    min-height: 2.75rem;
+    border-radius: 0.3rem;
+    line-height: 1.25;
+  }
+  button:first-child {
+    justify-items: start;
+  }
+  button:hover,
+  button.active {
+    color: var(--green);
+  }
+  .active span,
+  button:hover span {
+    text-decoration: underline;
+    text-underline-offset: 0.18rem;
+    text-decoration-thickness: 2px;
+  }
+  i {
+    font-style: normal;
+    margin-left: 0.2rem;
+  }
+  small {
+    font-weight: 600;
+    font-size: 0.78rem;
+    margin-top: 0.2rem;
+  }
+  @container (max-width:55rem) {
     .plans {
-      --inset: 0.75rem;
-      grid-template-columns: 1fr;
-    }
-    .head > span {
-      display: none;
+      --inset: 0.55rem;
+      grid-template-columns: minmax(0, 1fr);
     }
     .head {
-      padding: 0.6rem var(--inset);
+      grid-template-columns: 1.15fr 1fr 1fr 1.15fr;
+      padding: 0 var(--inset) 0.28rem;
+    }
+    .head :global(.axis) {
+      grid-column: 1/-1;
+      grid-row: 2;
+      font-size: 0.75rem;
+    }
+    .head > span:not(.visually-hidden),
+    small {
+      display: none;
+    }
+    .head button {
+      grid-row: 1;
+      justify-items: center;
+      font-size: 0.8rem;
+    }
+    i {
+      margin-left: 0.1rem;
+    }
+  }
+  @container (max-width:22rem) {
+    .head button {
+      font-size: 0.71rem;
+    }
+  }
+  @container (max-width:19rem) {
+    .head {
+      grid-template-columns: 1fr 1fr;
+    }
+    .head button {
+      grid-row: auto;
+    }
+    .head :global(.axis) {
+      grid-row: 3;
     }
   }
 </style>

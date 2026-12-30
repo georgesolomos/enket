@@ -5,12 +5,10 @@
   import type { Reference } from '../site/ui/household.ts'
   import { compare } from './savings.ts'
   import { examples } from './generated/cases.ts'
-  import { chargingSteps } from '../site/ui/charging.ts'
-  import SystemSettings from '../site/ui/SystemSettings.svelte'
+  import type { Query } from '../src/national/request.ts'
+  import ComparisonSettings from '../site/ui/ComparisonSettings.svelte'
   import { defaultSystem } from '../site/ui/system.ts'
-  import HouseholdSettings from '../site/ui/HouseholdSettings.svelte'
   import { defaultUsage } from '../site/ui/usage.ts'
-  import BatteryPreferences from '../site/ui/BatteryPreferences.svelte'
   import PlanFilters from '../site/ui/PlanFilters.svelte'
   import {
     defaultPayment,
@@ -19,21 +17,22 @@
     preset,
     type Preferences,
   } from '../site/ui/preferences.ts'
-  import { planPicks, otherRoutine, disputedTimer } from './routines.ts'
-  import { solarRates, batteryRates } from './rates.ts'
+  import { planPicks, planAdvice, otherRoutine, disputedTimer } from './routines.ts'
+  import { solarRates, batteryRates, adelaideRates } from './rates.ts'
   import PlanDetails from '../site/ui/PlanDetails.svelte'
   import { guideFor, discountGuide } from './plan-guide.ts'
   import { cents } from '../site/ui/prices.ts'
-  import type { Row } from '../site/model.ts'
+  import type { Row, TableOrder } from '../site/model.ts'
   import { energy } from '../site/format.ts'
   import ShortlistFilter from '../site/ui/ShortlistFilter.svelte'
   import PriceLegend from '../site/ui/PriceLegend.svelte'
   import PlanTable from '../site/ui/PlanTable.svelte'
   import RoutineSummary from '../site/ui/RoutineSummary.svelte'
 
-  function winterSteps(row: Row) {
-    return chargingSteps(row.timeline.find((t) => t.period === 'winter')?.bands ?? [])
-  }
+  let table = $state<PlanTable>()
+  let order = $state<TableOrder>({ sort: 'annual', descending: false })
+  let rates = $state<Query['usage']>('any')
+  let circuit = $state<Query['circuit']>('unsure')
   let { scenario, initial = null }: { scenario: keyof typeof examples; initial?: Reference } =
     $props()
   let current = $derived(initial)
@@ -41,7 +40,10 @@
   let paymentExample = $derived(scenario === 'payment')
   let adelaide = $derived(paymentExample || scenario === 'filters')
   let solar = $derived(scenario === 'solar' || adelaide)
-  let prices = $derived(scenario === 'solar' ? solarRates : batteryRates)
+  let prices = $derived.by(() => {
+    if (adelaide) return adelaideRates
+    return solar ? solarRates : batteryRates
+  })
   let example = $derived(paymentExample ? { ...defaultUsage, overnightKWh: 9 } : defaultUsage)
   let usage = $derived(example)
   let payment = $state(defaultPayment)
@@ -59,6 +61,9 @@
     return scenario === 'disputed'
       ? null
       : compare(scenario, choices, current, {
+          rates,
+          circuit,
+          order,
           usage,
           system,
           payment,
@@ -84,34 +89,46 @@
     solar,
     distributor: Object.values(model.versions)[0]!.facts.distributor,
   })
-  let rows = $derived(model.comparison.displayKeys.map((key) => model.versions[key]!))
-  // The worker keeps the reference in displayKeys for inspection. Only
-  // matching rows belong in this table. CurrentPlan shows the pin separately.
   let shown = $derived(
-    rows.filter(
-      (row) =>
-        row.visible && (!disputed || !filters.shortlistOnly || starred.includes(row.facts.key)),
-    ),
+    model.comparison.matchingKeys
+      .filter((key) => !disputed || !filters.shortlistOnly || starred.includes(key))
+      .map((key) => model.versions[key]!),
   )
-  let discounts = $derived(rows.some((r) => r.facts.kind === 'recurring' && r.facts.payment))
+  let discounts = $derived(
+    model.comparison.displayKeys.some((key) => {
+      const facts = model.versions[key]?.facts
+      return facts?.kind === 'recurring' && facts.payment
+    }),
+  )
+  let activeFilters = $derived(Object.values(filters).some(Boolean))
+  let period = $derived.by<'winter' | 'controlled' | 'june'>(() => {
+    if (disputed) return 'june'
+    if (circuit === 'yes') return 'controlled'
+    return 'winter'
+  })
   let total = $derived(Object.keys(model.versions).length)
   let priced = $derived(editable?.comparison.comparableKeys.length)
   let summary = $derived.by(() => {
-    if (!shown.length) return null
-    if (!editable || !alternative) return { ...disputedTimer(), checkedSaleKey: undefined }
-    return planPicks(editable, alternative)
+    if (!shown.length || circuit === 'yes') return null
+    if (!editable) return disputedTimer()
+    return planPicks(editable)
   })
-  let bestAlternative = $derived.by(() => {
+  let comparison = $derived.by(() => {
     if (!editable || !reference) return null
-    // Keep the worker's exact order even if the current plan is cheapest.
     const key = editable.comparison.comparableKeys.find((key) => key !== reference.key)
-    return key ? editable.versions[key] : shown.find((row) => row.facts.key !== reference.key)
+    const other = key
+      ? editable.versions[key]
+      : shown.find((row) => row.facts.key !== reference.key)
+    return other ? savingsSummary(editable, other) : null
   })
-  let savings = $derived(
-    editable && bestAlternative
-      ? savingsSummary(editable, bestAlternative, summary?.checkedSaleKey)
-      : null,
-  )
+  let notice = $derived.by(() => {
+    if (!comparison) return
+    const { saving, source } = comparison
+    if (saving.kind === 'held') return 'Yearly saving unavailable · ' + saving.text
+    if (saving.kind === 'more')
+      return 'Staying on ' + source + ' costs less than every priced alternative shown this year.'
+    return undefined
+  })
   let schedules = $derived(shown.map(prices))
   let hasBoost = $derived(schedules.some((bands) => bands.some((band) => band.boost)))
   function toggleStar(key: string) {
@@ -119,22 +136,24 @@
     starred = starred.includes(key) ? starred.filter((k) => k !== key) : [...starred, key]
   }
   function showAll() {
+    if (!activeFilters) rates = 'any'
     if (controls) controls.clear()
     else {
       filters.shortlistOnly = false
       shortlistButton?.focus()
     }
   }
-  const headings = {
-    solar: 'Adelaide example',
-    payment: 'Adelaide payment example',
-    filters: 'Adelaide example',
-    winter: 'Winter plan comparison',
-    disputed: 'Midday charging',
-  }
+  let important = $derived(
+    !model.comparison.annualPick ||
+      system.inverterKW === 0 ||
+      system.minimumPercent === 100 ||
+      system.exportLimitKW === 0 ||
+      preferences.routine === 'custom' ||
+      !solar,
+  )
   let routineHint = $derived.by(() => {
     const { grid, share, routine } = preferences
-    if (!editable || !shown.length) return ''
+    if (!editable || !shown.length || circuit === 'yes') return ''
     const { inverterKW, reserveKWh, usableKWh, exportLimitKW } = editable.assumptions
     if (!editable.comparison.annualPick && shown.some((row) => row.blocks.includes('import-limit')))
       return 'Check grid import in System settings and the amounts in Household settings.'
@@ -186,97 +205,126 @@
     </div>
   </header>
   <main class="wrap">
-    <h1>{headings[scenario]}</h1>
-    <p class="home">{solar ? '10 kW solar' : 'No solar'} · 32 kWh usable battery · Local time</p>
-    {#if !disputed}
-      <HouseholdSettings {example} solar={profile} bind:value={usage} {discounts} bind:payment />
-      <SystemSettings {solar} battery bind:value={system} />
-      <BatteryPreferences {solar} battery hint={routineHint} bind:value={preferences} />
-    {/if}
-    <div class="filters">
-      <div>
-        {#if disputed}
-          <ShortlistFilter
-            count={starred.length}
-            bind:pressed={filters.shortlistOnly}
-            bind:button={shortlistButton}
-          />
-        {:else}
-          <PlanFilters
-            bind:this={controls}
-            {solar}
-            battery
-            count={starred.length}
-            bind:shortlistButton
-            bind:noVppOnly={filters.noVppOnly}
-            bind:freeHoursOnly={filters.freeHoursOnly}
-            bind:eveningBoostOnly={filters.eveningBoostOnly}
-            bind:shortlistOnly={filters.shortlistOnly}
-          />
-        {/if}
-      </div>
-      <p class="matches" aria-live="polite">
-        {shown.length} of {total} plans match{#if priced !== undefined && priced < shown.length}{' · '}{priced}
-          with yearly estimates{/if}
-      </p>
-    </div>
-    {#if summary}
-      <RoutineSummary
-        {...summary}
-        stay={savings?.saving.kind === 'more' ? savings.source : undefined}
-      />
-    {:else}
-      <p class="empty" role="status">
-        {#if filters.shortlistOnly && !starred.length}No plans starred.
-        {:else if filters.shortlistOnly}No starred plans match these filters.
-        {:else}No plans match these filters.{/if}
-        <button type="button" onclick={showAll}>Show all plans</button>
-      </p>
-    {/if}
-
+    {#snippet home()}
+      <h1>{disputed ? 'Midday charging' : 'Compare plans'}</h1>
+      <p class="home">{solar ? '10 kW solar' : 'No solar'} · 32 kWh usable battery · Local time</p>
+    {/snippet}
     {#if editable}
-      <div class={['current', { paired: !!savings }]}>
-        <CurrentPlan
-          versions={editable.versions}
-          zone="Australia/Adelaide"
-          {supply}
-          {current}
-          onchange={(choice) => (current = choice)}
-        />
-        {#if savings}<SavingsSummary summary={savings} />{/if}
-      </div>
+      <ComparisonSettings
+        {home}
+        {example}
+        solar={profile}
+        bind:usage
+        {discounts}
+        bind:payment
+        bind:system
+        bind:preferences
+        bind:rates
+        bind:circuit
+        hint={routineHint}
+        {important}
+      >
+        {#snippet reference()}
+          <CurrentPlan
+            compact
+            versions={model.versions}
+            zone="Australia/Adelaide"
+            {supply}
+            {current}
+            onchange={(choice) => (current = choice)}
+          />
+        {/snippet}
+      </ComparisonSettings>
+    {:else}
+      {@render home()}
     {/if}
-    {#if shown.length}
-      <section aria-label="Plan comparison">
-        <div class="tools">
-          <h2>{disputed ? 'Listed window' : 'Plan rates'}</h2>
-          <div class="key"><PriceLegend {schedules} /></div>
-        </div>
-        <p class="caption">
-          {#if disputed}
-            The dashed window shows possible hours only. The listing gives no price unit.
-          {:else if adelaide}
-            Listed buy rates are before GST and payment discounts. Negative totals are credits.
-          {:else if solar}
-            {hasBoost ? '* Higher rate for eligible stored solar only. ' : ''}Negative totals are
-            credits.
-          {:else}
-            Listed buy rates are before GST. Stripes mark hours outside the example.
-          {/if}
+    <div class="summary">
+      {#if summary}
+        <RoutineSummary
+          {...summary}
+          {notice}
+          source={comparison?.source}
+          onopen={(key) => table?.openPlan(key)}
+        />
+      {:else if !shown.length}
+        <p class="empty" role="status">
+          {#if filters.shortlistOnly && !starred.length}No plans starred.
+          {:else if filters.shortlistOnly}No starred plans match these filters.
+          {:else if rates !== 'any' && !activeFilters}No plans match these usage rates.
+          {:else}No plans match these filters.{/if}
+          <button type="button" onclick={showAll}>
+            {activeFilters && rates !== 'any' ? 'Clear quick filters' : 'Show all plans'}
+          </button>
         </p>
+      {:else}
+        <p class="empty" role="status">
+          We can’t compare whole-home costs with a controlled load. Check the separate circuit in
+          Household settings.
+        </p>
+      {/if}
+    </div>
+    <section aria-label="Plan comparison">
+      <div class="filters">
+        <p
+          class={['matches', { active: activeFilters || rates !== 'any' }]}
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <b>{shown.length} of {total} plans</b>{' '}{#if priced !== undefined && circuit !== 'yes'}
+            <span>{priced} yearly {priced === 1 ? 'estimate' : 'estimates'}</span>{/if}
+        </p>
+        {#if shown.length}<div class="key"><PriceLegend {schedules} /></div>{/if}
+        <div class="buttons">
+          {#if disputed}
+            <ShortlistFilter
+              count={starred.length}
+              bind:pressed={filters.shortlistOnly}
+              bind:button={shortlistButton}
+            />
+          {:else}
+            <PlanFilters
+              inline
+              bind:this={controls}
+              {solar}
+              battery
+              count={starred.length}
+              bind:shortlistButton
+              bind:noVppOnly={filters.noVppOnly}
+              bind:freeHoursOnly={filters.freeHoursOnly}
+              bind:eveningBoostOnly={filters.eveningBoostOnly}
+              bind:shortlistOnly={filters.shortlistOnly}
+            />
+          {/if}
+        </div>
+      </div>
+      {#if shown.length}
         <PlanTable
+          bind:this={table}
+          bind:order
           bind:expanded
           rows={shown}
           {reference}
           {prices}
-          period={disputed ? 'june' : 'winter'}
+          {period}
           {starred}
           {toggleStar}
           {description}
           {details}
         />
-      </section>
-    {/if}
+      {/if}
+      {#if shown.length}
+        <p class="caption">
+          {#if disputed}The dashed window shows possible hours only. The listing gives no price
+            unit.
+          {:else if adelaide}Buy rates before GST and payment discounts.{#if hasBoost}{' '}*Stored
+              solar only, limits apply.{/if}
+          {:else if solar}{hasBoost ? '* Higher rate for eligible stored solar only. ' : ''}Negative
+            totals are credits.
+          {:else}Listed buy rates are before GST. Stripes mark hours outside the example.
+          {/if}
+        </p>
+      {/if}
+    </section>
     <p class="footer">
       Synthetic examples only · Eligibility unconfirmed · Expand a plan for its hours and rates.
     </p>
@@ -285,15 +333,20 @@
 
 {#snippet description(row: Row)}
   {#if adelaide && row.facts.kind === 'recurring' && row.facts.payment}
-    {discountGuide(payment).condition}
+    {#if payment.payOnTime && payment.directDebit}10% off if both discounts apply.{:else}{discountGuide(
+        payment,
+      ).condition}{/if}
   {/if}
+  {#if row.blocks.includes('circuit-mismatch')}This plan does not match your controlled load
+    setting.{/if}
   {#if row.blocks.includes('import-limit')}
     This routine needs more than the {system.importLimitKW} kW grid import limit.
   {:else if solar && system.exportLimitKW === 0}
     Grid export is zero. No solar sales in this comparison.
   {:else if solar && system.inverterKW === 0}
     The inverter is off. No solar generation or battery use.
-  {:else if adelaide && row.facts.kind === 'recurring'}
+  {/if}
+  {#if adelaide && row.facts.kind === 'recurring'}
     {#if row.facts.enrolment === 'closed'}Closed to new customers.
     {:else if row.facts.enrolment === 'disputed'}Enrolment disputed. Check availability first.
     {:else if row.facts.controlledLoad}Separate circuit. Free allowance unknown.
@@ -304,10 +357,8 @@
       eligibility for stored solar sales.
     {:else if row.facts.payment}
       {#if row.summer?.effort.includes('stored-sale') || row.winter?.effort.includes('stored-sale')}
-        Evening sales require eligible stored solar.
+        Stored solar must qualify.
       {/if}
-    {:else}
-      Sell spare solar directly for {cents(row.facts.directAUDPerKWh)}/kWh.
     {/if}
   {:else if solar && row.summer}
     {#each prices(row).filter((b) => b.boost) as sale}
@@ -324,16 +375,10 @@
       {/if}
     {/each}
   {:else if row.winter}
-    {#if row.winter.netAUD.status === 'held'}
+    {#if row.winter.netAUD.status === 'held' && row.winter.netAUD.reasons.includes('unknown-excess')}
       The price above the shared allowance is unknown.
-    {:else if row.winter.effort.includes('paid-refill')}
-      Top up at {winterSteps(row).find((step) => step.action === 'paid-refill')?.from} instead of buying
-      power at the evening rate.
-    {:else if row.winter.effort.includes('free-refill')}
-      Charge at midday. {#if row.winter.peakKWh !== '0'}Buy {energy(row.winter.peakKWh)} in the evening.{/if}
-    {:else}
-      No winter grid top-ups. {#if row.winter.peakKWh !== '0'}Buy {energy(row.winter.peakKWh)} in the
-        evening.{/if}
+    {:else if circuit !== 'yes' && row.winter.netAUD.status === 'indicative' && row.winter.peakKWh !== '0'}Buy
+      {energy(row.winter.peakKWh)} in the evening.
     {/if}
   {:else}
     The retailer advertises free hours, but the listing shows a price.
@@ -341,7 +386,21 @@
 {/snippet}
 
 {#snippet details(row: Row, onclose: () => void)}
+  {let advice = $derived(
+    alternative && !row.blocks.length && circuit !== 'yes'
+      ? planAdvice(
+          row,
+          model.assumptions,
+          model.comparison.winterPick === row.facts.key ? alternative : undefined,
+        )
+      : undefined,
+  )}
+  {let saving = $derived(
+    editable && savingsSummary(editable, row, advice?.check ? row.facts.key : undefined),
+  )}
   <PlanDetails
+    {advice}
+    controlled={circuit === 'yes'}
     {row}
     {onclose}
     home={model.assumptions}
@@ -353,7 +412,11 @@
       preferences.share === 0,
       payment,
     )}
-  />
+  >
+    {#snippet comparison()}
+      {#if saving}<SavingsSummary summary={saving} />{/if}
+    {/snippet}
+  </PlanDetails>
 {/snippet}
 
 <style>
@@ -372,21 +435,16 @@
     background: var(--ink);
     color: var(--surface);
   }
-  header .wrap,
-  .tools {
+
+  header .wrap {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 0.65rem 1rem;
-  }
-  header .wrap,
-  .tools {
     justify-content: space-between;
-  }
-  header .wrap {
-    min-height: 3.5rem;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    min-height: 3.1rem;
     font-size: 0.875rem;
-    font-weight: 600;
+    font-weight: 650;
   }
   header strong {
     font-size: 1.6rem;
@@ -400,82 +458,151 @@
     width: 1.875rem;
   }
   main {
-    padding-block: 1.5rem 3rem;
+    padding-block: 1.05rem 1.5rem;
   }
   h1 {
-    font-size: clamp(1.5rem, 3vw, 2.25rem);
-    letter-spacing: -0.04em;
-    line-height: 1.18;
+    font-size: 1.7rem;
     font-weight: 800;
+    letter-spacing: -0.042em;
+    line-height: 1.18;
   }
   .home,
   .caption,
   .footer {
     color: var(--secondary);
-    font-size: 0.9375rem;
+    font-size: 0.84rem;
   }
   .home {
-    margin: 0.3rem 0 0.25rem;
+    margin-top: 0.12rem;
+    font-size: 0.91rem;
   }
-  .current {
-    display: grid;
-    gap: 1rem;
-    margin-block: 1rem;
+  .footer {
+    margin-top: 0.45rem;
   }
-  @container (min-width:59rem) {
-    .paired {
-      grid-template-columns: minmax(15rem, 1fr) 2.6fr;
-      align-items: center;
-    }
+  .summary {
+    margin-block: 0.85rem;
   }
   section {
-    margin-top: 1.25rem;
+    position: relative;
     border: 1px solid var(--rule);
     border-radius: var(--radius);
     background: var(--surface);
     overflow: clip;
   }
-  .tools {
-    padding: 0.9rem 1.25rem 0.25rem;
+  .filters {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.6rem 0.4rem;
+    padding: 0.65rem 1.2rem 0.75rem;
   }
-  h2 {
-    font-size: 1.25rem;
-    letter-spacing: -0.025em;
+  .buttons {
+    grid-column: 1;
   }
-  @container (max-width:40rem) {
-    .key {
-      order: 1;
-      width: 100%;
-    }
+  .caption,
+  .key {
+    justify-self: end;
   }
   .caption {
-    padding: 0 1.25rem 0.85rem;
-  }
-  .filters {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
-    gap: 0 1rem;
-    margin: 0.4rem 0 0.85rem;
+    position: absolute;
+    top: 3.45rem;
+    right: 1.2rem;
+    font-size: 0.8rem;
   }
   .matches {
-    font-weight: 750;
+    font-size: 0.9rem;
+    display: flex;
+    gap: 0.3rem 0.75rem;
+    align-items: baseline;
+    flex-wrap: wrap;
     color: var(--secondary);
-    font-size: 0.875rem;
-    padding-block: 0.7rem;
+    font-weight: 600;
   }
-  @container (max-width:63rem) {
+  .matches b {
+    color: var(--ink);
+    font-weight: 850;
+    font-size: 1.05rem;
+  }
+  .active b {
+    background: var(--annual);
+    padding: 0 0.3rem;
+    border-radius: 0.35rem;
+  }
+  @container (max-width:76rem) {
+    .caption {
+      position: static;
+      padding: 0.5rem 0.6rem;
+      justify-self: stretch;
+    }
     .filters {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: 1fr;
+    }
+    .caption,
+    .key {
+      justify-self: start;
+    }
+    .buttons {
+      grid-row: 3;
+    }
+  }
+  @container (max-width:40rem) {
+    .filters {
+      padding: 0 0.6rem 0.55rem;
+      gap: 0;
     }
     .matches {
+      min-height: 2.75rem;
+      align-items: center;
+      font-size: 0.78rem;
+      gap: 0.2rem 0.5rem;
+      padding-right: 3.5rem;
+    }
+    .matches b {
+      font-size: 0.9rem;
+    }
+    .caption {
+      font-size: 0.75rem;
+    }
+    .key {
+      justify-self: stretch;
+    }
+    .buttons {
+      margin-top: 0.4rem;
+    }
+  }
+  @container (max-width:35rem) {
+    header .wrap {
+      font-size: 0.75rem;
+      min-height: 2.75rem;
+    }
+    header strong {
+      font-size: 1.25rem;
+    }
+    header svg {
+      width: 1.5rem;
+    }
+    main {
+      padding-top: 0.6rem;
+    }
+    h1 {
       position: absolute;
+      clip-path: inset(50%);
       width: 1px;
       height: 1px;
-      padding: 0;
-      clip-path: inset(50%);
       overflow: hidden;
-      white-space: nowrap;
+    }
+    .home {
+      font-size: 0.84rem;
+      margin: 0;
+    }
+    .summary {
+      margin-block: 0.5rem;
+    }
+  }
+  @container (max-width:17rem) {
+    .matches {
+      padding: 0;
     }
   }
   .empty button {
@@ -499,42 +626,5 @@
     background: var(--tint);
     border-radius: var(--radius);
     padding: 1rem;
-  }
-  .footer {
-    margin-top: 1rem;
-  }
-  @container (max-width: 35rem) {
-    header .wrap {
-      gap: 0.4rem;
-      font-size: 0.75rem;
-      min-height: 2.875rem;
-    }
-    header strong {
-      font-size: 1.25rem;
-    }
-    header svg {
-      width: 1.5rem;
-    }
-    main {
-      padding-block: 1rem;
-    }
-    .home,
-    .caption,
-    .footer {
-      font-size: 0.85rem;
-    }
-
-    .tools {
-      padding: 0.65rem 0.75rem 0.25rem;
-    }
-    .caption {
-      padding: 0 0.75rem 0.65rem;
-    }
-    section {
-      margin-top: 0.75rem;
-    }
-    h2 {
-      font-size: 1.0625rem;
-    }
   }
 </style>

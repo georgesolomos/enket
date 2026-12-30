@@ -5,12 +5,16 @@
     solar,
     battery,
     usableKWh = 32,
+    invalid = $bindable({}),
+    panelId,
     open = $bindable(false),
     value = $bindable(defaultSystem),
   }: {
     solar: boolean
     battery: boolean
     usableKWh?: number
+    invalid?: Partial<Record<Limit, boolean>>
+    panelId?: string
     open?: boolean
     value?: SystemSettings
   } = $props()
@@ -30,7 +34,7 @@
     if (solar) keys.push('exportLimitKW')
     return keys
   })
-  let invalid = $state<Partial<Record<Limit, boolean>>>({})
+
   let resetCount = $state(0)
   function reset() {
     value = defaultSystem
@@ -63,24 +67,29 @@
   }
 </script>
 
-<div class="system">
+<div class="system" hidden={!!panelId && !open}>
   <div class="header">
-    <button type="button" aria-expanded={open} aria-controls={id} onclick={() => (open = !open)}>
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linejoin="round"
-        stroke-linecap="round"
+    {#if !panelId}<button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onclick={() => (open = !open)}
       >
-        <path d="M3 10 12 3l9 7v11H3Z" /><path d="m13 9-4 5h5l-3 4" />
-      </svg>
-      System settings
-    </button>
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        >
+          <path d="M3 10 12 3l9 7v11H3Z" /><path d="m13 9-4 5h5l-3 4" />
+        </svg>
+        System settings
+      </button>{:else if open}<strong>System settings</strong>{/if}
     {#if open}
       <button class="reset" type="button" onclick={reset}>Reset settings</button>
     {:else}
@@ -93,7 +102,7 @@
       </div>
     {/if}
   </div>
-  <div {id} hidden={!open}>
+  <div id={panelId ?? id} hidden={!open}>
     <div class={['panel', { battery }]}>
       {#if battery}
         <div class="minimum">

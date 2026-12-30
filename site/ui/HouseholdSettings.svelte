@@ -1,4 +1,6 @@
 <script lang="ts">
+  import TariffSelectors from './TariffSelectors.svelte'
+  import type { Query } from '../../src/national/request.ts'
   import { dailySolar, dailyUse, defaultUsage, type SolarProfile, type Usage } from './usage.ts'
   import { defaultPayment, type Payment } from './preferences.ts'
 
@@ -8,6 +10,9 @@
     example = defaultUsage,
     value = $bindable(example),
     solar,
+    rates = $bindable('any'),
+    circuit = $bindable('unsure'),
+    panelId,
     open = $bindable(false),
   }: {
     discounts?: boolean
@@ -15,6 +20,9 @@
     example?: Usage
     value?: Usage
     solar?: SolarProfile | undefined
+    rates?: Query['usage']
+    circuit?: Query['circuit']
+    panelId?: string
     open?: boolean
   } = $props()
   const id = $props.id()
@@ -53,24 +61,29 @@
   </div>
 {/snippet}
 
-<div class="usage">
+<div class="usage" hidden={!!panelId && !open}>
   <div class="header">
-    <button type="button" aria-expanded={open} aria-controls={id} onclick={() => (open = !open)}>
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        width="18"
-        height="18"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
+    {#if !panelId}<button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onclick={() => (open = !open)}
       >
-        <path d="M3 20h18M5 16v-5m7 5V4m7 12V8" />
-      </svg>
-      Household settings
-    </button>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M3 20h18M5 16v-5m7 5V4m7 12V8" />
+        </svg>
+        Household settings
+      </button>{/if}
     <div class="totals" aria-live="polite" aria-atomic="true">
       <span>Summer <b>{totals.summer} kWh/day</b></span>
       <span>Winter <b>{totals.winter} kWh/day</b></span>
@@ -81,11 +94,11 @@
     </div>
     {#if open}
       <button class="reset" type="button" onclick={() => (value = example)}> Reset usage </button>
-    {:else if changed || paymentChanged}
+    {:else if changed || paymentChanged || rates !== 'any' || circuit !== 'unsure'}
       <span class="badge">Edited</span>
     {/if}
   </div>
-  <div {id} hidden={!open}>
+  <div id={panelId ?? id} hidden={!open}>
     <div class="panel">
       <div class={['fields', { panels: !!solar }]}>
         <div class="group">
@@ -124,6 +137,7 @@
         Daily use counts the three periods shown, before solar and battery use.
         {#if generation}Solar shows estimated generation before inverter limits.{/if}
       </p>
+      <div class="tariff-options"><TariffSelectors bind:usage={rates} bind:circuit /></div>
       {#if discounts}
         <fieldset aria-describedby={id + '-discounts'}>
           <legend>Payment discounts</legend>
@@ -156,6 +170,21 @@
 </div>
 
 <style>
+  .tariff-options {
+    container-type: inline-size;
+    border-top: 1px solid var(--rule);
+    margin-top: 0.65rem;
+    padding-top: 0.75rem;
+  }
+  @container (22rem <= width <= 42rem) {
+    .header .totals {
+      order: 0;
+      flex-basis: auto;
+      gap: 0.45rem;
+      font-size: 0.77rem;
+      margin-bottom: 0;
+    }
+  }
   .usage {
     container-type: inline-size;
     font-size: 0.9rem;

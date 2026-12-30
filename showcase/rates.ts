@@ -17,3 +17,33 @@ export function batteryRates(row: Row): PriceBand[] {
     .filter((b) => b.track === 'buy' || b.action === 'paid-refill')
     .map((b) => ({ ...b, track: 'buy' }))
 }
+
+// These fictional Adelaide offers list an all-day direct credit and at most
+// one evening stored-sale tier. Show listed prices even when sales are off.
+export function adelaideRates(row: Row): PriceBand[] {
+  const buy = batteryRates(row)
+  const facts = row.facts
+  if (facts.kind !== 'recurring' || !facts.directAllDay) return buy
+  const direct = (from: string, until: string): PriceBand => ({
+    track: 'sell',
+    from,
+    until,
+    priceAUDPerKWh: facts.directAUDPerKWh,
+  })
+  const sale = facts.sale
+  if (!sale) return [...buy, direct('00:00', '24:00')]
+  return [
+    ...buy,
+    direct('00:00', sale.from),
+    {
+      track: 'sell',
+      from: sale.from,
+      until: sale.until,
+      priceAUDPerKWh: sale.first,
+      boost: true,
+      stored: true,
+      tier: { firstKWh: sale.firstKWh, excessAUDPerKWh: sale.tail, shared: false },
+    },
+    direct(sale.until, '24:00'),
+  ]
+}

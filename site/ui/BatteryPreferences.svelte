@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte'
   import {
     defaults,
     gridOptions,
@@ -14,13 +15,19 @@
   let {
     solar,
     battery,
+    important = false,
     hint,
+    reference,
+    panelId,
     open = $bindable(false),
     value = $bindable(defaults),
   }: {
     solar: boolean
     battery: boolean
+    important?: boolean
     hint?: string
+    reference?: Snippet
+    panelId?: string
     open?: boolean
     value?: Preferences
   } = $props()
@@ -55,45 +62,51 @@
 </script>
 
 {#if battery}
-  <div class="preferences">
-    <div class="routine">
-      <RoutineChoice bind:value={() => value.routine, choose} />
-      {#if hint}<p>{hint}</p>{/if}
-    </div>
-    <div class="tools">
-      <button
-        type="button"
-        class="disclosure"
-        aria-expanded={open}
-        aria-controls={id}
-        onclick={() => (open = !open)}
-      >
-        <svg
-          aria-hidden="true"
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
+  <div class={['preferences', { joined: !!panelId }]}>
+    {#snippet routine()}
+      <div class="routine">
+        <div class="choices">
+          <RoutineChoice bind:value={() => value.routine, choose} />
+          {#if hint}<p class={{ important }}>{hint}</p>{/if}
+        </div>
+        {@render reference?.()}
+      </div>
+    {/snippet}
+    {#if !panelId}{@render routine()}{/if}
+    <div class="tools" hidden={!!panelId && !open}>
+      {#if !panelId}<button
+          type="button"
+          class="disclosure"
+          aria-expanded={open}
+          aria-controls={id}
+          onclick={() => (open = !open)}
         >
-          <path d="M3 7h3m5 0h10M3 17h10m5 0h5" /><circle cx="8.5" cy="7" r="2.5" /><circle
-            cx="15.5"
-            cy="17"
-            r="2.5"
-          />
-        </svg>
-        Battery preferences
-        {#if changed && !open}<span class="badge">Edited</span>{/if}
-      </button>
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <path d="M3 7h3m5 0h10M3 17h10m5 0h5" /><circle cx="8.5" cy="7" r="2.5" /><circle
+              cx="15.5"
+              cy="17"
+              r="2.5"
+            />
+          </svg>
+          Battery preferences
+          {#if changed && !open}<span class="badge">Edited</span>{/if}
+        </button>{:else if open}<strong>Battery preferences</strong>{/if}
       {#if open}
         <button type="button" class="reset" aria-label="Reset to defaults" onclick={reset}>
           Reset<span>{' '}to defaults</span>
         </button>
       {/if}
     </div>
-    <div {id} hidden={!open}>
+    <div id={panelId ?? id} hidden={!open}>
       <div class="panel">
         <div class="actions">
           <h3>{solar ? 'Charging and selling' : 'Battery charging'}</h3>
@@ -130,15 +143,67 @@
         </div>
       </div>
     </div>
+    {#if panelId}{@render routine()}{/if}
   </div>
 {/if}
 
 <style>
+  .joined .tools[hidden] {
+    display: none;
+  }
+  .joined .tools,
+  .joined .panel {
+    max-width: none;
+  }
+  .joined .choices {
+    flex: 1;
+  }
+  .joined .choices p {
+    font-size: 0.875rem;
+    color: var(--secondary);
+  }
+  @container (min-width: 53rem) {
+    .joined .actions:has(.sale) {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 2rem;
+    }
+    .joined .actions .sale {
+      grid-area: 1/2/3/3;
+      margin: 0;
+      align-self: start;
+    }
+    .joined .actions > p {
+      grid-area: 2/2;
+      align-self: end;
+    }
+  }
+  @container (max-width: 56rem) {
+    .joined .routine {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .joined .choices {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @container (max-width: 32rem) {
+    .joined .choices p:not(.important) {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+  }
+
   .preferences {
     container-type: inline-size;
     font-size: 0.9rem;
   }
-  .routine {
+  .routine,
+  .choices {
     display: flex;
     align-items: center;
     gap: 0.5rem 1rem;

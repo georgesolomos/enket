@@ -43,7 +43,7 @@
     color: var(--check);
   }
   .column strong {
-    font-size: 1rem;
+    font-size: 0.87rem;
   }
   .column dt,
   .column small {
@@ -52,18 +52,17 @@
   .held strong {
     font-size: 0.875rem;
   }
-  @container (min-width:55.001rem) {
-    .column dt {
-      position: absolute;
-      clip-path: inset(50%);
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-    }
+
+  .column dt {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
   }
   @container (max-width:55rem) {
     .column strong {
-      font-size: 0.9375rem;
+      font-size: 0.78rem;
     }
     .column {
       max-width: min(100%, 9rem);

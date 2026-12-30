@@ -6,3 +6,5 @@ export type Row = Model['versions'][string]
 export type Band = Row['timeline'][number]['bands'][number]
 export type Day = NonNullable<Row['summer']>
 export type Season = 'summer' | 'winter'
+
+export type TableOrder = { sort: 'name' | Season | 'annual'; descending: boolean }

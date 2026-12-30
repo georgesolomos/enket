@@ -71,7 +71,7 @@ See [the changed credit procedure](review/README.md#when-a-credit-changes) for t
 
 **Put quick filters beside the results.** In the owner’s recording, Free charging took nine rows to six with all three picks unchanged. The rows were out of view. Keep filters directly above the timelines. One matching set drives picks, savings, timers and rows. A filtered current plan remains the reference. Filtering grants no consent.
 
-**Start with the cheapest annual cost.** This supersedes retailer-first ordering and the separate sort menu. Sort directly from the headings so a household can compare seasons quickly. Drop general results search. Retain exact [current-plan lookup](design/eucalyptus.md#current-plan) and manual rates for comparison with a bill.
+**Start with the cheapest annual cost.** This supersedes retailer-first ordering and the separate sort menu. Sort directly from the headings so a household can compare seasons quickly. Drop general results search. Show the current plan in its normal sorted position. Keep its selector and supported differences available outside the filters. Retain exact [current-plan lookup](design/eucalyptus.md#current-plan) and manual rates for comparison with a bill.
 
 ## Tariff schedules
 

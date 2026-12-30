@@ -1,30 +1,23 @@
 import { expect, test } from '@playwright/test'
 import { accessible, open } from './fixture.ts'
 
-test('Different picks · name the winter plan beside its timer and the summer plan beside its condition', async ({
-  page,
-}) => {
+test('Different picks · give each period the matching plan and cost', async ({ page }) => {
   const offline = await open(page, 'components-routine-summary--different-winter-pick')
-  const region = page.getByRole('region', { name: 'Plan picks and charging' })
+  const region = page.getByRole('region', { name: 'Plan picks' })
   await expect(region).toHaveAttribute('aria-live', 'polite')
   await expect(region).toHaveAttribute('aria-atomic', 'true')
-  await expect(region.getByRole('term')).toHaveText(['Annual pick', 'Summer pick', 'Winter pick'])
+  await expect(region.getByRole('term')).toHaveText(['Annual', 'Summer', 'Winter'])
   const picks = region.getByRole('definition')
-  await expect(picks.nth(0)).toContainText('Evening Boost −$352.18 per year')
+  await expect(picks.nth(0)).toContainText('Evening Boost −$352.18/year')
   await expect(picks.nth(1)).toContainText('Evening Boost −$3.44/day')
-  await expect(picks.nth(1)).toContainText('Sell 15 kWh')
   await expect(picks.nth(2)).toContainText('Sun Saver $1.10/day')
-  await expect(region.getByLabel('Charging instructions')).toContainText(
-    'Winter charging with Sun Saver · Charge 9.9 kWh at 11:00–15:00',
-  )
-  await expect(region.getByRole('note')).toContainText(
-    'Does Evening Boost pay 26¢/kWh for the first 15 kWh of stored solar?',
-  )
+  await expect(region.getByLabel('Charging instructions')).toHaveCount(0)
+  await expect(region.getByRole('note')).toHaveCount(0)
   await accessible(page)
   offline()
 })
 
-test('Disputed timer · show physical room and a question without a pick or charging instruction', async ({
+test('Disputed timer · show physical room without a pick or charging instruction', async ({
   page,
 }) => {
   const offline = await open(page, 'components-routine-summary--disputed-timer')
@@ -36,25 +29,21 @@ test('Disputed timer · show physical room and a question without a pick or char
   await expect(summary).toContainText('No confirmed free allowance.')
   await expect(summary).not.toContainText(/pick|\$|¢/i)
   await expect(page.getByLabel('Charging instructions')).toHaveCount(0)
-  await expect(summary.getByRole('note')).toContainText('price per kWh')
+  await expect(summary.getByRole('note')).toHaveCount(0)
   await accessible(page)
   offline()
 })
 
 for (const story of ['winter-timers', 'midday-only', 'no-scheduled-sale']) {
-  test(
-    story + ' · shared allowance stays with charging without a generic warning',
-    async ({ page }) => {
-      const offline = await open(page, 'components-routine-summary--' + story)
-      const summary = page.getByRole('region', { name: 'Plan picks and charging' })
-      await expect(summary.getByLabel('Charging instructions')).toContainText(
-        'of the shared 24 kWh',
-      )
-      await expect(summary).not.toContainText(/check first|ask your retailer/i)
-      await expect(summary.getByRole('note')).toHaveCount(0)
-      offline()
-    },
-  )
+  test(story + ' · keep timer specifics out of the compact summary', async ({ page }) => {
+    const offline = await open(page, 'components-routine-summary--' + story)
+    const summary = page.getByRole('region', { name: 'Plan picks' })
+    await expect(summary.getByLabel('Charging instructions')).toHaveCount(0)
+    await expect(summary.getByRole('definition')).toHaveCount(3)
+    await expect(summary).not.toContainText(/check first|ask your retailer/i)
+    await expect(summary.getByRole('note')).toHaveCount(0)
+    offline()
+  })
 }
 
 for (const [story, text] of [

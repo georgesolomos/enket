@@ -137,6 +137,7 @@ export const request = z
     noVppOnly: z.boolean().default(false),
     freeHoursOnly: z.boolean().default(false),
     eveningBoostOnly: z.boolean().default(false),
+    descending: z.boolean().optional(),
     sort: z.enum(['name', 'retailer', 'annual', 'summer', 'winter']).default('retailer'),
     exportPair: z
       .tuple([digest, digest])

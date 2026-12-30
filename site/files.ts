@@ -20,6 +20,8 @@ const report = profile.extend({
   ),
 })
 function upgrade(query: Query) {
+  // Retired results search must never hide plans after loading an older file.
+  query = { ...query, search: '' }
   const m = query.manual
   if (!m) return query
   const { peakAUDPerKWh, ...fields } = m

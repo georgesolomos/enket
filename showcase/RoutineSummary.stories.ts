@@ -7,8 +7,7 @@ const meta = {
   component: RoutineSummary,
   argTypes: {
     facts: { control: false },
-    charging: { control: false },
-    check: { control: false },
+    onopen: { control: false },
     title: { control: false },
   },
 } satisfies Meta<typeof RoutineSummary>

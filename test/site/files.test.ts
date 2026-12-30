@@ -85,3 +85,10 @@ it('upgrades both v1 bill files and keeps the direct zero separate from an unkno
     }
   }
 })
+
+it('drops retired search terms from restored files while retaining exact reference and order', () => {
+  const saved = { ...query, sort: 'winter' as const, current: 'a'.repeat(64), descending: true }
+  const old = { ...JSON.parse(text), query: { ...saved, search: 'retired plan' } }
+  assert.deepEqual(restore(JSON.stringify(old)).query, saved)
+  assert.deepEqual(restore(save({ ...saved, search: 'old' }, undefined)).query, saved)
+})

@@ -185,14 +185,18 @@ function identityOrder(a: Row, b: Row, sort: Query['sort']) {
   const labels = sort === 'name' ? name || retailer : retailer || name
   return labels || a.key.localeCompare(b.key, 'en-AU')
 }
-function order(a: Row, b: Row, sort: Query['sort']) {
+function order(a: Row, b: Row, sort: Query['sort'], descending = false) {
+  if (sort === 'name' && descending) {
+    const byName = b.result.facts.name.localeCompare(a.result.facts.name, 'en-AU')
+    return byName || identityOrder(a, b, sort)
+  }
   if (sort === 'name' || sort === 'retailer') return identityOrder(a, b, sort)
   const x = amount(a, sort),
     y = amount(b, sort)
   if (x === y) return identityOrder(a, b, sort)
   if (x === null) return 1
   if (y === null) return -1
-  return x < y ? -1 : 1
+  return (x < y ? -1 : 1) * (descending ? -1 : 1)
 }
 // The cheapest two for the year need not be the cheapest two in a season.
 function seasonLeaders(rows: Row[], period: 'summer' | 'winter') {
@@ -240,9 +244,11 @@ function selection(
   // Keep the pin for inspection and exact differences even outside the results.
   const retainedRows = rows.filter((r) => r.pin || r.shown).sort((a, b) => order(a, b, 'retailer'))
   const matches = retainedRows.filter((r) => r.shown)
-  const display = retainedRows.toSorted(
-    (a, b) => Number(b.pin) - Number(a.pin) || order(a, b, q.sort),
-  )
+  // Use exact costs before serialisation. The inspection list keeps its pin,
+  // while the table shows only matches, including the pin at its sorted position.
+  const ordered = matches.toSorted((a, b) => order(a, b, q.sort, q.descending))
+  const pin = retainedRows.find((row) => row.pin)
+  const display = pin ? [pin, ...ordered.filter((row) => !row.pin)] : ordered
   const eligible = matches.filter((r) => !r.blocked && !r.pin)
   const comparable =
     q.circuit === 'yes' ? [] : matches.filter((r) => r.annual !== null && !r.blocked)
@@ -274,6 +280,7 @@ function selection(
     recommendations: { suggestedKeys: keys(eligible) },
     comparison: {
       displayKeys: keys(display),
+      matchingKeys: keys(ordered),
       dailyOrder: dailyOrder(
         matches.flatMap(({ key, result, exact }) => {
           if (!exact || result.blocks.some((b) => b !== 'example-only')) return []

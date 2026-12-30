@@ -21,7 +21,7 @@
     row: Row
     expanded?: boolean | undefined
     bands: PriceBand[]
-    period: 'winter' | 'june'
+    period: 'winter' | 'june' | 'controlled'
     reference: Model['reference']
     starred: boolean
     onstar: () => void
@@ -36,7 +36,7 @@
   }
 </script>
 
-<article aria-label={row.label}>
+<article aria-label={row.label} class={{ current: row.saved.pin }} data-plan={row.facts.key}>
   <div class="identity">
     <ShortlistStar plan={row.label} bind:starred={() => starred, onstar} />
     <div class="title">
@@ -70,7 +70,7 @@
     </div>
   </div>
   <div class="hours">
-    <Timeline {bands} />
+    <Timeline {bands} showBuyGap />
     <p>{@render description(row)}</p>
   </div>
   {#if period === 'winter'}
@@ -82,7 +82,9 @@
       inTable
     />
   {:else}
-    <strong class="held">Price disputed</strong>
+    <strong class="held">
+      {period === 'controlled' ? 'Controlled load · whole-home cost unavailable' : 'Price disputed'}
+    </strong>
   {/if}
   <div class="detail" {id} hidden={!expanded}>
     {#if expanded}
@@ -135,6 +137,13 @@
   .name[aria-expanded='true'] svg {
     transform: rotate(90deg);
   }
+  .current {
+    background: #eff7f1;
+    box-shadow: inset 3px 0 var(--green);
+  }
+  .hours p:empty {
+    display: none;
+  }
   .hours p {
     font-size: 0.875rem;
     color: var(--secondary);
@@ -152,49 +161,37 @@
     border-radius: 0.6rem;
     font-size: 0.9375rem;
   }
+
   @container (max-width:55rem) {
     article {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.3rem;
+      padding: 0.16rem var(--inset) 0.62rem;
+    }
+    .identity,
+    .title {
       display: flex;
+      align-items: center;
       flex-wrap: wrap;
-      column-gap: 0.5rem;
-      row-gap: 0.3rem;
-      padding: 0.45rem var(--inset) 0.65rem;
     }
     .identity {
-      margin-right: auto;
+      margin-left: -0.42rem;
     }
-    .hours {
-      order: 1;
-      width: 100%;
-    }
-    .detail {
-      order: 2;
-      width: 100%;
-    }
-  }
-  @container (23.5rem <= width <= 55rem) {
-    article {
-      display: grid;
-      grid-template-columns: minmax(8rem, 1fr) auto;
-      row-gap: 0.35rem;
+    .title {
+      flex: 1;
+      justify-content: space-between;
+      gap: 0.4rem;
     }
     .held {
-      grid-column: 2;
-    }
-    .hours {
-      grid-column: 1/-1;
-    }
-  }
-  @container (max-width:25rem) {
-    .hours p {
-      margin-left: 0;
+      grid-column: 1;
+      text-align: left;
     }
     h3 {
-      font-size: 0.9375rem;
-      line-height: 1.2;
+      font-size: 1.03rem;
     }
-    .identity {
-      gap: 0;
+    .hours p {
+      margin-left: 0;
+      font-size: 0.8rem;
     }
   }
 </style>

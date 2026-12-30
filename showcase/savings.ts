@@ -1,4 +1,5 @@
 import { createStaticCatalogue } from '../src/national/snapshot.ts'
+import type { TableOrder } from '../site/model.ts'
 import type { Query } from '../src/national/request.ts'
 import type { Reference } from '../site/ui/household.ts'
 import {
@@ -29,6 +30,9 @@ const catalogues = {
   filters: await load('filters'),
 }
 type Edits = {
+  rates: Query['usage']
+  circuit: Query['circuit']
+  order: TableOrder
   usage: typeof defaultUsage
   system: typeof defaultSystem
   payment: typeof defaultPayment
@@ -43,6 +47,9 @@ export function compare(
   edits: Partial<Edits> = {},
 ) {
   const {
+    rates = 'any',
+    circuit = 'unsure',
+    order = { sort: 'annual', descending: false },
     usage = defaultUsage,
     system = defaultSystem,
     payment = defaultPayment,
@@ -59,6 +66,9 @@ export function compare(
       typeof routine === 'string' ? preset(routine) : routine,
       payment,
     ),
+    usage: rates,
+    circuit,
+    ...order,
     ...filters,
     starredKeys,
     current: typeof current === 'string' ? current : undefined,

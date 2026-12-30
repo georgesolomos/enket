@@ -94,3 +94,19 @@ export function savingsSummary(model: Model, row: Row, checkedSaleKey?: string) 
     saleCheck: saleChecks.join(' and '),
   }
 }
+
+/** Use the exact winner's difference for a whole period, even if the daily display ties. */
+export function pickSaving(
+  reference: Model['reference'],
+  key: string,
+  period: 'annual' | 'summer' | 'winter',
+) {
+  if (reference?.status !== 'indicative') return
+  if (key === reference.key) return 'Current plan'
+  const year = reference.differences[key]
+  if (!year) return
+  const gap = period === 'annual' ? year : year[period]
+  const text = describeDifference(gap, key)
+  if (gap.tie || gap.cheaperKey !== key) return text
+  return 'Save ' + text.replace(/ less$/, '')
+}

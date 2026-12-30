@@ -1,76 +1,103 @@
 <script lang="ts">
-  import type { ComponentProps } from 'svelte'
-  import ChargingInstructions from './ChargingInstructions.svelte'
-  import RetailerCheck from './RetailerCheck.svelte'
-
-  type Fact = { label: string; value: string; cost?: string; note: string }
+  type Fact = {
+    label: string
+    value: string
+    cost?: string
+    note?: string
+    key?: string
+    saving?: string | undefined
+    close?: boolean
+  }
   let {
     title,
-    stay,
     facts,
-    check,
-    charging,
+    notice,
+    onopen,
+    source,
   }: {
     title: string
-    stay?: string | undefined
     facts: [Fact, Fact, Fact]
-    check?: string | undefined
-    charging?: ComponentProps<typeof ChargingInstructions>
+    notice?: string | undefined
+    source?: string | undefined
+    onopen?: (key: string) => void
   } = $props()
+  const periods = ['over the year', 'over Oct–Mar', 'over Apr–Sep']
 </script>
 
 <section aria-label={title} aria-live="polite" aria-atomic="true">
-  {#if stay}
-    <p class="stay">Staying on {stay} costs less than every priced alternative shown.</p>
-  {/if}
+  {#if notice}<p class="notice">{notice}</p>{/if}
   <dl>
-    {#each facts as fact}
+    {#each facts as fact, i}
       <div>
         <dt>{fact.label}</dt>
         <dd>
+          {let key = $derived(fact.key)}
           <strong>
-            {fact.value}{#if fact.cost}{' '}
-              <span class="cost">{fact.cost}</span>{/if}
-          </strong> <span class="note">{fact.note}</span>
+            {#if key && onopen}
+              <button
+                type="button"
+                aria-label={'Open ' + fact.value + ' details · ' + fact.label}
+                onclick={() => onopen?.(key)}
+              >
+                {fact.value}<svg
+                  viewBox="0 0 16 16"
+                  aria-hidden="true"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path d="M5 2l6 6-6 6" />
+                </svg>
+              </button>
+            {:else}<b>{fact.value}</b>{/if}
+            {#if fact.cost}
+              {' '}<span class="cost">{fact.cost}</span>{/if}
+          </strong>
+          {#if fact.saving}
+            <span class="saving">
+              <b>{fact.saving}</b>{#if fact.saving !== 'Current plan'}
+                <span>
+                  {' '}{periods[i]}{#if source}<span class="source">{' '}vs {source}</span>{/if}
+                </span>{/if}
+            </span>
+          {/if}
+          {#if fact.close}<span class="note">Close estimate</span>{/if}
+          {#if fact.note}<span class="note">{fact.note}</span>{/if}
         </dd>
       </div>
     {/each}
   </dl>
-  {#if charging}<ChargingInstructions {...charging} />{/if}
-  {#if check}<RetailerCheck message={check} />{/if}
 </section>
 
 <style>
-  section {
-    --routine-radius: 0px;
-    border-radius: var(--radius);
-    overflow: hidden;
-  }
-  .stay {
-    background: var(--green);
-    color: var(--surface);
-    font-weight: 800;
-    padding: 0.85rem 1.25rem;
-    border-bottom: 1px solid color-mix(in srgb, var(--surface) 30%, transparent);
+  .notice {
+    font-weight: 750;
+    color: var(--check);
+    font-size: 0.94rem;
+    margin-bottom: 0.5rem;
   }
   dl {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     background: var(--green);
     color: var(--surface);
-    display: grid;
-    grid-template-columns: 1fr 1.1fr 1fr;
-    padding: 1rem 0;
+    border-radius: var(--radius);
+    padding: 0.95rem 0;
+    line-height: 1.3;
   }
   div {
     padding: 0 1.5rem;
+    position: relative;
+    min-height: 2.75rem;
   }
   div + div {
-    border-left: 1px solid color-mix(in srgb, var(--surface) 30%, transparent);
+    border-left: 1px solid #ffffff50;
   }
   dt {
     font-size: 0.8rem;
-    letter-spacing: 0.075em;
     text-transform: uppercase;
-    font-weight: 800;
+    letter-spacing: 0.075em;
+    font-weight: 850;
     color: var(--sun);
   }
   div:first-child dt {
@@ -79,97 +106,134 @@
   div:last-child dt {
     color: var(--winter);
   }
-  .cost {
-    display: inline-block;
-    white-space: nowrap;
+  strong,
+  button {
+    display: flex;
+    align-items: center;
   }
-  .cost::before {
-    content: '· ';
-  }
-  dd strong {
-    display: block;
+  strong {
+    margin: 0.2rem 0;
+    gap: 0.12rem 0.6rem;
+    justify-content: space-between;
+    flex-wrap: wrap;
     font-size: 1.45rem;
     letter-spacing: -0.025em;
-    line-height: 1.3;
-    margin: 0.2rem 0;
+    font-weight: 820;
   }
-  dd .note {
-    font-size: 0.9375rem;
+  button {
+    gap: 0.2rem;
+    min-width: 0;
+    text-align: left;
+    letter-spacing: inherit;
   }
-  @container (max-width: 55rem) {
-    dl {
-      grid-template-columns: 1fr 1fr;
-      padding: 0.9rem 0;
-    }
+  button::after {
+    content: '';
+    position: absolute;
+    inset: -0.25rem 0;
+  }
+  button:hover {
+    text-decoration: underline;
+  }
+  button:focus-visible {
+    outline-color: var(--sun);
+    box-shadow: none;
+  }
+  svg {
+    width: 0.65em;
+    flex: none;
+  }
+  .cost {
+    font-size: 1.12rem;
+    font-weight: 750;
+    letter-spacing: 0;
+  }
+  .note,
+  .saving {
+    display: block;
+    font-size: 0.935rem;
+  }
+  .saving > span {
+    color: #d4eae2;
+  }
+  @container (max-width:62rem) {
     div {
-      padding: 0 0.85rem;
+      padding: 0 0.65rem;
     }
-    div:first-child {
-      grid-column: 1/-1;
-      margin-bottom: 0.65rem;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      flex-wrap: wrap;
+    strong {
+      flex-direction: column;
+      gap: 0.15rem;
+      font-size: 1.14rem;
     }
-    div:first-child dd {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0.3rem;
+    dl {
+      text-align: center;
     }
-    div:first-child dd strong {
-      margin: 0;
-    }
-    dd {
-      line-height: 1.3;
-    }
-    div:nth-child(2) {
-      border: 0;
-    }
-    div:first-child strong {
-      display: inline-block;
-      margin-right: 0.4rem;
-    }
-    dd strong {
-      font-size: 1.125rem;
-    }
-    dd .note {
-      font-size: 0.875rem;
-      display: inline-block;
-    }
-    dt {
-      font-size: 0.7rem;
-    }
-  }
-  @container (max-width: 35rem) {
     .cost {
+      font-size: 0.98rem;
+    }
+    .saving > span {
       display: block;
     }
-    .cost::before {
-      content: none;
+    .saving,
+    .note {
+      font-size: 0.84rem;
     }
+    .source {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+  }
+  @container (max-width:35rem) {
     dl {
       padding: 0.7rem 0;
     }
-    dd strong {
-      font-size: 1.025rem;
+    div {
+      padding: 0 0.35rem;
     }
-    div:first-child {
-      margin-bottom: 0.45rem;
+    dt {
+      font-size: 0.71rem;
     }
-    dd .note {
-      font-size: 0.825rem;
-      line-height: 1.35;
+    strong {
+      font-size: 1.045rem;
+      margin: 0.16rem 0 0.27rem;
+    }
+    button {
+      gap: 0.05rem;
+      text-align: center;
+    }
+    .cost {
+      font-size: 0.83rem;
+    }
+    .saving,
+    .note {
+      font-size: 0.78rem;
+    }
+    .saving > span {
+      font-size: 0.735rem;
     }
   }
-  @container (max-width: 19rem) {
+  @container (max-width:22rem) {
+    div {
+      padding: 0 0.15rem;
+    }
+    .cost,
+    .saving {
+      font-size: 0.74rem;
+    }
+  }
+  @container (max-width:19rem) {
     dl {
       display: block;
+      padding: 0.2rem 0.6rem;
+    }
+    div {
+      padding: 0.55rem 0;
     }
     div + div {
       border: 0;
-      margin-top: 0.75rem;
+      border-top: 1px solid #ffffff50;
     }
   }
 </style>

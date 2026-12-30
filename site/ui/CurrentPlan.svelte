@@ -12,12 +12,14 @@
 
   const id = $props.id()
   let {
+    compact = false,
     versions,
     zone,
     current = null,
     onchange,
     supply,
   }: {
+    compact?: boolean
     versions: Model['versions']
     zone: string | null
     current?: Reference
@@ -71,30 +73,53 @@
 </script>
 
 <div class="reference">
-  <div role="status">
-    {#if household}
-      <HouseholdRateSummary rates={household} solar={supply.solar} />
-    {:else if selected}
-      <PlanStatus
-        saved={{ ...selected.saved, pin: true }}
-        visible={selected.visible}
-        switching={selected.switching}
-        status={selected.status}
-      />
-      <PlanIdentity row={selected} date={dates.get(selected.facts.key)!} />
-    {:else if current}
-      {#if typeof current === 'string'}
-        <p>Current plan unavailable here. We can’t estimate savings against this version.</p>
+  {#if compact}
+    <button class="selector" aria-haspopup="dialog" type="button" onclick={open}>
+      {#if current}
+        <span><span class="visually-hidden">Change{' '}</span>Current plan</span>
+        {#if selected}
+          <strong>
+            {selected.label}
+            {#if rows.filter((row) => row.label === selected?.label).length > 1}
+              · {selected.facts.endpoint} · {selected.facts.planId} · {dates.get(
+                selected.facts.key,
+              )}
+            {/if}
+          </strong>
+          {#if !selected.visible}<small>Outside filters</small>{/if}
+        {:else if household}<strong>{household.name}</strong>
+        {:else}<small>Unavailable here</small>{/if}
+        <i aria-hidden="true"></i>
       {:else}
-        <p>These household rates are for another home. Savings are unavailable here.</p>
+        <strong><span aria-hidden="true">+</span>{' '}Add my current plan</strong>
       {/if}
-    {/if}
-  </div>
-  <ActionButton
-    label={current ? 'Change current plan' : 'Add my current plan'}
-    aria-haspopup="dialog"
-    onclick={open}
-  />
+    </button>
+  {:else}
+    <div role="status">
+      {#if household}
+        <HouseholdRateSummary rates={household} solar={supply.solar} />
+      {:else if selected}
+        <PlanStatus
+          saved={{ ...selected.saved, pin: true }}
+          visible={selected.visible}
+          switching={selected.switching}
+          status={selected.status}
+        />
+        <PlanIdentity row={selected} date={dates.get(selected.facts.key)!} />
+      {:else if current}
+        {#if typeof current === 'string'}
+          <p>Current plan unavailable here. We can’t estimate savings against this version.</p>
+        {:else}
+          <p>These household rates are for another home. Savings are unavailable here.</p>
+        {/if}
+      {/if}
+    </div>
+    <ActionButton
+      label={current ? 'Change current plan' : 'Add my current plan'}
+      aria-haspopup="dialog"
+      onclick={open}
+    />
+  {/if}
 </div>
 
 <dialog
@@ -134,6 +159,57 @@
 </dialog>
 
 <style>
+  .selector {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem 0.7rem;
+    background: var(--surface);
+    color: var(--secondary);
+    font-size: 0.9rem;
+    font-weight: 700;
+    min-height: 3.25rem;
+    padding: 0.45rem 1rem;
+    border: 1px solid var(--rule);
+    border-radius: 0.75rem;
+    min-width: min(14rem, 100%);
+    max-width: 100%;
+    text-align: left;
+  }
+  .selector:hover {
+    border-color: var(--green);
+  }
+  .selector strong {
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 800;
+  }
+  .selector small {
+    background: var(--check-bg);
+    color: var(--check);
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.3rem;
+  }
+  .selector i {
+    margin: -0.22rem 0 0 auto;
+    width: 0.48rem;
+    height: 0.48rem;
+    transform: rotate(45deg);
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+  }
+  @container (max-width:56rem) {
+    .selector {
+      width: 100%;
+      min-height: 2.75rem;
+      font-size: 0.85rem;
+      padding: 0.3rem 0.75rem;
+    }
+    .selector strong {
+      font-size: 0.94rem;
+    }
+  }
+
   .reference {
     display: flex;
     align-items: center;

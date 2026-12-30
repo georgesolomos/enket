@@ -6,6 +6,7 @@
     solar,
     battery,
     count,
+    inline = false,
     shortlistButton = $bindable(),
     noVppOnly = $bindable(false),
     freeHoursOnly = $bindable(false),
@@ -15,6 +16,7 @@
     solar: boolean
     battery: boolean
     count: number
+    inline?: boolean
     shortlistButton?: HTMLButtonElement | undefined
     noVppOnly?: boolean
     freeHoursOnly?: boolean
@@ -48,7 +50,9 @@
   {/if}
   <ShortlistFilter {count} bind:button={shortlistButton} bind:pressed={shortlistOnly} />
   {#if excludeRequiredVpp || freeHoursOnly || filterEvening || shortlistOnly}
-    <button class="clear" type="button" aria-label="Clear filters" onclick={clear}>Clear</button>
+    <button class={['clear', { inline }]} type="button" aria-label="Clear filters" onclick={clear}>
+      Clear
+    </button>
   {/if}
 </div>
 
@@ -66,6 +70,14 @@
     [role='group'] {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.32rem;
+    }
+  }
+  @container (17rem <= width <= 40rem) {
+    .clear.inline {
+      position: absolute;
+      top: 0;
+      right: 0.5rem;
     }
   }
   .clear {

@@ -48,7 +48,7 @@
           ? 'Credit unknown'
           : cents(facts.schedule.sell.default) + '/kWh all day'}
       </p>
-    {:else if sell}
+    {:else if facts.schedule && sell}
       <p>Direct solar</p>
       <ul>
         {#each sell.periods.filter((b) => !b.stored) as band}{@render rate(band)}{/each}
@@ -67,7 +67,7 @@
         </p>
       {/if}
     {/if}
-    {#if stored.length}
+    {#if facts.schedule && stored.length}
       <p>Stored solar only</p>
       <ul>
         {#each stored as band}{@render rate(band)}{/each}

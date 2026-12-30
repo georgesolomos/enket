@@ -1,6 +1,6 @@
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
-import { describeDifference, savingFor } from '../../site/ui/savings.ts'
+import { describeDifference, savingFor, pickSaving } from '../../site/ui/savings.ts'
 
 it('uses the exact winner even when the displayed gap rounds to zero', () => {
   const gap = { cheaperKey: 'new', differenceAUD: '0', tie: false }
@@ -68,4 +68,24 @@ it('never subtracts a priced alternative without its exact reference difference'
   )
   const missing = { key: 'household', status: 'held' as const, reasons: ['export-price'] }
   assert.equal(savingFor(missing, alternative).text, 'Confirm export credit and dates')
+})
+
+it('compares each pick for its own period and only against a known reference', () => {
+  assert.equal(pickSaving(reference, 'new', 'annual'), 'Save $50.00')
+  assert.equal(pickSaving(reference, 'new', 'summer'), 'Save $70.00')
+  assert.equal(pickSaving(reference, 'new', 'winter'), '$20.00 more')
+  assert.equal(pickSaving(reference, 'old', 'winter'), 'Current plan')
+  assert.equal(pickSaving(reference, 'absent', 'annual'), undefined)
+  assert.equal(pickSaving(null, 'new', 'annual'), undefined)
+  assert.equal(
+    pickSaving(
+      {
+        ...reference,
+        differences: { new: { ...gap, summer: { ...summer, tie: true, cheaperKey: null } } },
+      },
+      'new',
+      'summer',
+    ),
+    'Same cost',
+  )
 })

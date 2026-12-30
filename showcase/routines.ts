@@ -5,10 +5,11 @@ import type { Row, Model } from '../site/model.ts'
 import { amount, energy, daily } from '../site/format.ts'
 import { partialSummary } from './partial.ts'
 import { cents } from '../site/ui/prices.ts'
-import { chargingSteps } from '../site/ui/charging.ts'
+import { winterCharging } from '../site/ui/charging.ts'
+import { pickSaving } from '../site/ui/savings.ts'
 import { examples } from './generated/cases.ts'
 
-type Summary = ComponentProps<typeof RoutineSummary> & { checkedSaleKey?: string | undefined }
+type Summary = ComponentProps<typeof RoutineSummary>
 type Strategy = Query['strategy']
 
 type Comparison = Pick<typeof examples.solar.balanced, 'assumptions' | 'comparison' | 'versions'> &
@@ -18,19 +19,17 @@ export function otherRoutine(strategy: Strategy) {
   return strategy === 'set-and-forget' ? 'balanced' : 'set-and-forget'
 }
 
-function winterNote(winter: Row, solar: boolean, alternative: Comparison) {
-  const day = winter.winter!
+function winterNote(winter: Row, alternative?: Comparison) {
+  const day = winter.winter
+  if (!day) return
   const paid = day.effort.includes('paid-refill')
   if (!day.effort.includes('free-refill') && !paid) {
     if (day.peakKWh === '0') return 'No evening grid purchases.'
     return 'Buy ' + energy(day.peakKWh) + ' in the evening.'
   }
   if (!day.effort.includes('free-refill')) return 'Only the paid top-up fits this routine.'
-  if (solar) {
-    if (paid) return 'Include a paid top-up.'
-    if (day.solarChargeKWh === '0') return 'Use the free hours to charge.'
-    return 'Use solar first, then top up.'
-  }
+  // Only compare winners across routines. Other rows still need their own instructions.
+  if (!alternative) return undefined
   const key = alternative.comparison.winterPick
   const other = key && alternative.versions[key]
   if (key === winter.facts.key && paid) return 'Use the cheaper early top-up.'
@@ -50,38 +49,6 @@ function hours({ from, until }: { from: string; until: string }) {
   return from + '\u2060–\u2060' + until
 }
 
-function winterCharging(winter: Row, { solar, importLimitKW }: Comparison['assumptions']) {
-  const bands = winter.timeline.find((t) => t.period === 'winter')?.bands ?? []
-  const steps = chargingSteps(bands)
-  const peak = bands.find((b) => b.action === 'peak')
-  let note = ''
-  if (solar && Number(winter.winter?.peakKWh) > 0)
-    note = 'Buy the remaining ' + energy(winter.winter!.peakKWh) + ' in the evening.'
-  else if (solar) note = 'Keep it for tonight.'
-  else if (peak?.kWh && Number(peak.kWh) > 0)
-    note = 'Buy the remaining ' + energy(peak.kWh) + ' at ' + hours(peak) + '.'
-  return {
-    title: 'Winter charging with ' + winter.label,
-    steps,
-    note,
-    allowance: sharedAllowance(winter, importLimitKW),
-  }
-}
-
-function sharedAllowance(winter: Row, importLimitKW: number | undefined) {
-  const window = winter.timeline
-    .find((t) => t.period === 'winter')
-    ?.bands.find((b) => b.action === 'free-refill')?.tier
-  const house = winter.winter?.freeHouseKWh
-  if (!window || window.firstKWh == null || house == null) return undefined
-  const used = energy(house).replace(' ', ' ')
-  const allowance = 'Your home uses ' + used + ' of the shared ' + window.firstKWh + ' kWh.'
-  if (importLimitKW === undefined) return allowance
-  return (
-    allowance + ' The ' + importLimitKW + ' kW import limit covers home use and charging together.'
-  )
-}
-
 function storedWindow({ facts }: Row) {
   if (facts.kind !== 'recurring') return
   if (facts.sale) return facts.sale
@@ -90,13 +57,8 @@ function storedWindow({ facts }: Row) {
   return { ...period, first: period.price, firstKWh: period.allowance.firstKWh }
 }
 
-function summerAdvice(
-  summer: Row,
-  tie: boolean,
-  { solar, exportLimitKW }: Comparison['assumptions'],
-) {
-  if (tie) return { note: 'More than one plan shares the lowest cost.' }
-  if (!solar) return { note: 'See the summer costs below.' }
+function summerAdvice(summer: Row, { solar, exportLimitKW }: Comparison['assumptions']) {
+  if (!solar || summer.summer?.netAUD.status !== 'indicative') return {}
   if (exportLimitKW === 0) return { note: 'Grid export is set to zero.' }
   const sale = storedWindow(summer)
   const day = summer.summer
@@ -113,26 +75,49 @@ function summerAdvice(
   }
 }
 
-// Use the worker’s exact ranking and ties within each period.
-export function picks(scenario: 'solar' | 'winter', strategy: Strategy) {
-  const prepared = examples[scenario]
-  const summary = planPicks(prepared[strategy], prepared[otherRoutine(strategy)])
-  if (!summary.charging) throw Error('Missing prepared charging instructions')
-  return { ...summary, charging: summary.charging }
+export function planAdvice(row: Row, home: Comparison['assumptions'], alternative?: Comparison) {
+  const day = row.winter
+  if (!day || row.facts.kind !== 'recurring') return
+  if (day.netAUD.status === 'held') {
+    if (day.netAUD.reasons.includes('unknown-excess'))
+      return { check: 'What rate applies above the shared daily allowance?' }
+    return
+  }
+  const summer = summerAdvice(row, home)
+  const winterSale = day.effort.includes('stored-sale')
+  const check =
+    summer.check ??
+    (winterSale
+      ? 'Does ' + row.label + ' pay the higher rate for stored solar in winter?'
+      : undefined)
+  const note = home.solar ? summer.note : winterNote(row, alternative)
+  return { check, note }
 }
 
-export function planPicks(
-  { comparison, versions, assumptions, reference }: Comparison,
-  alternative: Comparison,
-): Summary {
+export function picks(scenario: 'solar' | 'winter', strategy: Strategy) {
+  return planPicks(examples[scenario][strategy])
+}
+
+export function winterExample(scenario: 'solar' | 'winter', strategy: Strategy) {
+  const model = examples[scenario][strategy]
+  const key = model.comparison.winterPick
+  const winter = key && model.versions[key]
+  if (!winter) throw Error('Missing prepared charging instructions')
+  const charging = winterCharging(winter, model.assumptions)
+  if (!charging) throw Error('Missing winter steps')
+  return charging
+}
+
+export function planPicks({
+  comparison,
+  versions,
+  assumptions,
+  reference = null,
+}: Comparison): Summary {
   const { annualPick, summerPick, winterPick, leadingPair: pair } = comparison
   const matches = Object.values(versions).filter((row) => row.visible)
-  if (!annualPick || (pair.status !== 'indicative' && matches.length > 1)) {
-    const summary = partialSummary(matches, assumptions.importLimitKW)
-    const only = annualPick ? versions[annualPick] : undefined
-    if (only?.winter) return { ...summary, charging: winterCharging(only, assumptions) }
-    return summary
-  }
+  if (!annualPick || (pair.status !== 'indicative' && matches.length > 1))
+    return partialSummary(matches, assumptions.importLimitKW)
   const annual = versions[annualPick]
   const summer = summerPick && versions[summerPick]
   const winter = winterPick && versions[winterPick]
@@ -145,47 +130,41 @@ export function planPicks(
     !winter.winter
   )
     throw Error('Missing example picks')
-  let annualLabel = 'Annual pick'
-  if (
-    reference?.status === 'indicative' &&
-    reference.differences[annualPick]?.cheaperKey === reference.key
-  )
-    annualLabel = 'Lowest matching cost'
-  if (matches.length === 1) annualLabel = 'Only match'
-  const solar = assumptions.solar
-  const advice = summerAdvice(summer, comparison.summerTie, assumptions)
-  const winterSale = winter.winter.effort.includes('stored-sale')
-  let checkedSaleKey = winterSale ? winter.facts.key : undefined
-  if (advice.check) checkedSaleKey = summer.facts.key
+  const gap = reference?.status === 'indicative' ? reference.differences[annualPick] : undefined
+  function pick(
+    row: Row,
+    period: 'annual' | 'summer' | 'winter',
+    label: string,
+    cost: string,
+    tie: boolean,
+  ) {
+    const key = row.facts.key
+    return {
+      label,
+      value: row.label,
+      key,
+      cost,
+      saving: pickSaving(reference, key, period),
+      ...(tie && { note: 'Equal lowest cost' }),
+    }
+  }
   return {
-    title: 'Plan picks and charging',
+    title: 'Plan picks',
     facts: [
       {
-        label: annualLabel,
-        value: pair.status === 'indicative' && pair.tie ? 'Tie' : annual.label,
-        note: amount(annual.annualAUD.value) + ' per year',
+        ...pick(
+          annual,
+          'annual',
+          matches.length === 1 ? 'Only match' : 'Annual',
+          amount(annual.annualAUD.value) + '/year',
+          pair.status === 'indicative' && pair.tie,
+        ),
+        close: !!gap?.close && !gap.tie,
       },
-      {
-        label: matches.length === 1 ? 'Summer' : 'Summer pick',
-        value: comparison.summerTie ? 'Tie' : summer.label,
-        cost: daily(summer.summer) + '/day',
-        note: advice.note,
-      },
-      {
-        label: matches.length === 1 ? 'Winter' : 'Winter pick',
-        value: comparison.winterTie ? 'Tie' : winter.label,
-        cost: daily(winter.winter) + '/day',
-        note: winterNote(winter, solar, alternative),
-      },
+      pick(summer, 'summer', 'Summer', daily(summer.summer) + '/day', comparison.summerTie),
+      pick(winter, 'winter', 'Winter', daily(winter.winter) + '/day', comparison.winterTie),
     ],
-    charging: winterCharging(winter, assumptions),
-    checkedSaleKey,
-    check:
-      advice.check ??
-      (winterSale
-        ? 'Does ' + winter.label + ' pay the higher rate for stored solar in winter?'
-        : undefined),
-  } satisfies Summary
+  }
 }
 
 export function disputedTimer() {
@@ -212,7 +191,5 @@ export function disputedTimer() {
         note: 'No confirmed free allowance.',
       },
     ],
-    check:
-      'The listing gives no price unit. Ask the retailer for the price per kWh and the daily limit.',
   } satisfies Summary
 }

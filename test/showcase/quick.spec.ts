@@ -3,8 +3,9 @@ import { accessible, open } from './fixture.ts'
 
 const story = 'plan-comparison--quick-filters'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
-const picks = (page: Page) => page.getByRole('region', { name: 'Plan picks and charging' })
-const savings = (page: Page) => page.getByRole('region', { name: 'Estimated savings' })
+const picks = (page: Page) => page.getByRole('region', { name: 'Plan picks' })
+const savings = (page: Page) => picks(page).locator('.saving').first()
+const periodSavings = (page: Page) => picks(page).locator('.saving')
 const plan = (page: Page, name: string) => page.getByRole('article', { name, exact: true })
 
 test('All sixteen filter combinations keep the rows, annual pick and savings together', async ({
@@ -14,7 +15,7 @@ test('All sixteen filter combinations keep the rows, annual pick and savings tog
   const url = page.url()
   const group = page.getByRole('group', { name: 'Combine filters' })
   await expect(group.getByRole('button', { pressed: false })).toHaveCount(4)
-  await expect(page.locator('.matches')).toHaveText('9 of 9 plans match · 5 with yearly estimates')
+  await expect(page.locator('.matches')).toHaveText('9 of 9 plans 5 yearly estimates')
   await expect(page.getByRole('button', { name: 'Plan preferences' })).toHaveCount(0)
   await button(page, 'Shortlist Discount').click()
   await button(page, 'Shortlist Free').click()
@@ -23,15 +24,15 @@ test('All sixteen filter combinations keep the rows, annual pick and savings tog
   const boost = button(page, 'Evening boost')
   const shortlist = button(page, 'Shortlist · 2')
   // Each row changes one selection. Free requires a VPP check. Reward is optional.
-  const all = 'Base Circuit Closed Discount Disputed Export Free Managed Reward'
-  const daytime = 'Base Circuit Discount Export Free Reward'
-  const evening = 'Closed Discount Disputed Reward'
-  const both = 'Discount Reward'
+  const all = 'Export Reward Discount Base Free Circuit Closed Disputed Managed'
+  const daytime = 'Export Reward Discount Base Free Circuit'
+  const evening = 'Reward Discount Closed Disputed'
+  const both = 'Reward Discount'
   const annual = picks(page).getByRole('definition').first()
   for (const [change, names, winner, gap] of [
     [null, all, 'Export', '$412.57'],
-    [vpp, 'Base Circuit Closed Discount Disputed Export Reward', 'Export', '$412.57'],
-    [free, 'Base Circuit Discount Export Reward', 'Export', '$412.57'],
+    [vpp, 'Export Reward Discount Base Circuit Closed Disputed', 'Export', '$412.57'],
+    [free, 'Export Reward Discount Base Circuit', 'Export', '$412.57'],
     [vpp, daytime, 'Export', '$412.57'],
     [boost, both, 'Reward', '$69.43'],
     [vpp, both, 'Reward', '$69.43'],
@@ -54,8 +55,8 @@ test('All sixteen filter combinations keep the rows, annual pick and savings tog
     await expect(page.getByRole('article').getByRole('heading', { level: 3 })).toHaveText(expected)
     await expect(page.locator('.matches')).toContainText(expected.length + ' of 9')
     await expect(annual).toContainText(winner)
-    await expect(savings(page)).toContainText(winner + ' vs Base')
-    await expect(savings(page)).toContainText(gap + ' less a year')
+    await expect(savings(page)).toContainText('vs Base')
+    await expect(savings(page)).toContainText('Save ' + gap + ' over the year')
     await expect(page.locator('.reference')).toContainText('Base')
     await expect(page.locator('.reference').getByText('Outside filters')).toHaveCount(
       Number(!expected.includes('Base')),
@@ -82,9 +83,14 @@ test('Evening boost changes both seasonal advice and the yearly choice while pre
   await expect(plan(page, 'Export')).toHaveCount(0)
   await expect(periods.nth(1)).toContainText('Discount')
   await expect(periods.nth(2)).toContainText('Reward')
-  await expect(picks(page)).toContainText('Winter charging with Reward')
-  await expect(picks(page).getByRole('note')).toContainText('Does Discount pay')
-  await expect(savings(page).getByRole('note')).toContainText('rate on Reward')
+  await expect(picks(page).getByRole('note')).toHaveCount(0)
+  await button(page, 'Open Discount details · Summer').click()
+  await expect(button(page, 'Discount')).toBeFocused()
+  await expect(plan(page, 'Discount').getByRole('note')).toContainText('Does Discount pay')
+  await button(page, 'Open Reward details · Winter').click()
+  await expect(button(page, 'Reward')).toBeFocused()
+  await expect(plan(page, 'Reward')).toContainText('Winter charging with Reward')
+  await expect(plan(page, 'Reward').getByRole('note')).toContainText('Does Reward pay')
   await expect(plan(page, 'Closed')).toContainText('Closed to new customers')
   await expect(plan(page, 'Disputed')).toContainText('Enrolment disputed')
   await button(page, 'Free charging').click()
@@ -92,9 +98,11 @@ test('Evening boost changes both seasonal advice and the yearly choice while pre
   await button(page, 'No required VPP').click()
   await expect(plan(page, 'Reward')).toContainText('Optional VPP')
   const filters = page.locator('.filters')
-  await expect(filters.locator('[aria-live="polite"]')).toHaveText('2 of 9 plans match')
+  await expect(filters.locator('[aria-live="polite"]')).toHaveText(
+    '2 of 9 plans 2 yearly estimates',
+  )
   const group = filters.getByRole('group', { name: 'Combine filters' })
-  expect(await filters.evaluate((el) => el.clientHeight)).toBe(
+  expect(await filters.locator('.buttons').evaluate((el) => el.clientHeight)).toBe(
     await group.evaluate((el) => el.clientHeight),
   )
   await button(page, 'Clear filters').click()
@@ -138,13 +146,14 @@ test('A filtered-out current plan can cost less than the sole match', async ({ p
   await button(page, 'Evening boost').click()
   await expect(picks(page)).toContainText('Staying on Sun Saver costs less')
   await expect(picks(page)).toContainText('Only match')
-  await expect(savings(page)).toContainText('$77.69 more a year')
+  await expect(savings(page)).toContainText('$77.69 more over the year')
   await expect(page.getByRole('article')).toHaveCount(1)
   await button(page, 'Battery preferences').click()
   await page.getByRole('radio', { name: 'Never' }).check()
   await button(page, 'Free charging').click()
   await expect(page.getByRole('radio', { name: 'Never' })).toBeChecked()
-  await expect(picks(page).getByLabel('Charging instructions')).toHaveCount(0)
+  await button(page, 'Evening Boost').click()
+  await expect(plan(page, 'Evening Boost').getByLabel('Charging instructions')).toHaveCount(0)
   await button(page, 'Clear filters').click()
   await expect(page.getByRole('radio', { name: 'Never' })).toBeChecked()
   offline()
@@ -156,30 +165,34 @@ test('Unpriced matches and a current plan alone never create a switch saving', a
   await button(page, 'Shortlist · 1').click()
   await expect(picks(page)).toContainText('Unavailable')
   await expect(picks(page)).not.toContainText(/Annual pick|Winter pick|Summer pick/)
-  await expect(savings(page)).toContainText('Yearly saving unavailable')
+  await expect(picks(page)).toContainText('Yearly saving unavailable')
   await expect(plan(page, 'Managed')).toContainText('Monthly allowance unknown')
   await button(page, 'Clear filters').click()
   await button(page, 'Shortlist Managed').click()
   await button(page, 'Shortlist Base').click()
   await button(page, 'Shortlist · 1').click()
   await expect(picks(page)).toContainText('Only match')
-  await expect(savings(page)).toHaveCount(0)
+  await expect(savings(page)).toHaveText('Current plan')
   await expect(plan(page, 'Base')).toHaveCount(1)
   offline()
 })
 
 test('A better outside benchmark is distinct from the lowest matching cost', async ({ page }) => {
   const offline = await open(page, story)
-  await button(page, 'Change current plan').click()
+  await page.getByRole('button', { name: 'Change current plan' }).click()
   await page.getByRole('button', { name: /Use Export/ }).click()
   await button(page, 'Evening boost').click()
   await expect(picks(page)).toContainText('Staying on Export costs less')
-  await expect(picks(page)).toContainText('Lowest matching cost')
+  await expect(periodSavings(page)).toContainText([
+    '$343.13 more over the year',
+    '$413.22 more over Oct–Mar',
+    'Save $101.15 over Apr–Sep',
+  ])
   await expect(picks(page).getByRole('definition').first()).toContainText('Reward')
-  await expect(savings(page)).toContainText('$343.13 more a year')
+  await expect(savings(page)).toContainText('$343.13 more over the year')
   await expect(plan(page, 'Export')).toHaveCount(0)
   await button(page, 'Clear filters').click()
-  await expect(picks(page)).toContainText('Annual pick')
+  await expect(picks(page)).toContainText('Annual')
   await expect(picks(page).getByRole('definition').first()).toContainText('Export')
   offline()
 })

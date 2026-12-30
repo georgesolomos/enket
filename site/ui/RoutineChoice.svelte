@@ -48,7 +48,7 @@
     overflow-wrap: normal;
     flex: 1 1 auto;
     gap: 0.35rem;
-    min-height: 2.5rem;
+    min-height: 2.75rem;
     font-size: 0.9375rem;
     line-height: 1.2;
     font-weight: 700;

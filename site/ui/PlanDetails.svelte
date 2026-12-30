@@ -1,8 +1,11 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte'
   import type { Row } from '../model.ts'
-  import { energy, words } from '../format.ts'
+  import { words } from '../format.ts'
   import type { PriceBand } from './prices.ts'
-  import { chargingSteps } from './charging.ts'
+  import ChargingInstructions from './ChargingInstructions.svelte'
+  import RetailerCheck from './RetailerCheck.svelte'
+  import { winterCharging } from './charging.ts'
   import { participation, planDate, type DetailHome, type PlanGuide } from './details.ts'
   import CostDisplay from './CostDisplay.svelte'
   import DailyBreakdown from './DailyBreakdown.svelte'
@@ -13,23 +16,28 @@
     bands,
     guide,
     home,
+    controlled = false,
     onclose,
+    advice,
+    comparison,
   }: {
     row: Row
     bands: PriceBand[]
     guide: PlanGuide
     home: DetailHome
+    controlled?: boolean
     onclose?: () => void
+    advice?: { check?: string | undefined; note?: string | undefined } | undefined
+    comparison?: Snippet
   } = $props()
   const id = $props.id()
   let more = $state<'plan' | 'costs' | null>(null)
   let facts = $derived(row.facts)
-  let winter = $derived(row.timeline.find((t) => t.period === 'winter'))
-  let steps = $derived(
-    row.winter?.netAUD.status === 'held' && row.winter.netAUD.reasons.includes('import-limit')
-      ? []
-      : chargingSteps(winter?.bands ?? []),
+  let charging = $derived(!controlled && winterCharging(row, home))
+  let canCalculate = $derived(
+    !controlled && facts.kind === 'recurring' && !!row.summer && !!row.winter,
   )
+  let showingMore = $derived(more === 'plan' || (more === 'costs' && canCalculate))
 </script>
 
 {#snippet entry(label: string, value: string)}
@@ -53,6 +61,13 @@
 {/snippet}
 
 <section aria-label={'Details for ' + row.label}>
+  {#if charging || advice}
+    <div class="guidance">
+      {#if charging}<ChargingInstructions {...charging} />{/if}
+      {#if advice?.check}<RetailerCheck message={advice.check} />{/if}
+      {#if advice?.note}<p>{advice.note}</p>{/if}
+    </div>
+  {/if}
   <div class="columns">
     <div class="guide">
       <h4>Plan features</h4>
@@ -73,39 +88,21 @@
       </dl>
 
       <h4>For this home</h4>
-      <dl aria-label="For this home">
-        {#each guide.household as item}
-          {@render entry(item.label, item.value)}
-        {/each}
-        {#if steps.length}
-          <div>
-            <dt>
-              Winter charging
-              {#if winter?.date}<small>
-                  {new Date(winter.date).toLocaleDateString('en-AU', {
-                    dateStyle: 'medium',
-                    timeZone: 'UTC',
-                  })}
-                </small>{/if}
-            </dt>
-            {#each steps as step}
-              <dd>
-                <span>
-                  {step.action === 'paid-refill' ? 'Paid top-up' : 'Free refill'} · {energy(
-                    step.kWh,
-                  )}
-                </span> <span>at {step.from}–{step.until}</span>
-              </dd>
-            {/each}
-          </div>
-        {/if}
-        {#if row.annualAUD.status === 'held'}
-          <div class="held">
-            <dt>Yearly cost</dt>
-            <dd>Unavailable · {words(row.annualAUD.reasons)}</dd>
-          </div>
-        {/if}
-      </dl>
+      {#if controlled}
+        <p>Whole-home estimates are unavailable with a controlled load.</p>
+      {:else}
+        <dl aria-label="For this home">
+          {#each guide.household as item}
+            {@render entry(item.label, item.value)}
+          {/each}
+          {#if row.annualAUD.status === 'held'}
+            <div class="held">
+              <dt>Yearly cost</dt>
+              <dd>Unavailable · {words(row.annualAUD.reasons)}</dd>
+            </div>
+          {/if}
+        </dl>
+      {/if}
       {#if guide.question}
         <div class="ask">
           <h5>Ask the retailer</h5>
@@ -124,7 +121,7 @@
     >
       Plan info
     </button>
-    {#if facts.kind === 'recurring' && row.summer && row.winter}
+    {#if canCalculate}
       <button
         type="button"
         aria-expanded={more === 'costs'}
@@ -134,7 +131,7 @@
         Calculations
       </button>
     {/if}
-    {#if !more}{@render close()}{/if}
+    {#if !showingMore}{@render close()}{/if}
   </div>
   <div id={id + '-plan'} hidden={more !== 'plan'} class="identity">
     <dl aria-label="Plan information">
@@ -151,7 +148,7 @@
       {@render entry('Reviewed', planDate(facts.reviewedAt, home.zone))}
     </dl>
   </div>
-  {#if facts.kind === 'recurring' && row.summer && row.winter}
+  {#if !controlled && facts.kind === 'recurring' && row.summer && row.winter}
     <div id={id + '-costs'} hidden={more !== 'costs'} class="calculation">
       {#if guide.routines}
         <h4>Yearly estimates on {row.label}</h4>
@@ -166,6 +163,7 @@
           {/each}
         </dl>
       {/if}
+      {#if more === 'costs'}{@render comparison?.()}{/if}
       <DailyBreakdown {facts} summer={row.summer} winter={row.winter} {home} />
       <div class="basis">
         {#if !guide.routines}<CostDisplay estimate={row.annualAUD} period="annual" />{/if}
@@ -190,7 +188,7 @@
       </div>
     </div>
   {/if}
-  {#if more}{@render close()}{/if}
+  {#if showingMore}{@render close()}{/if}
 </section>
 
 <style>
@@ -201,6 +199,16 @@
     container-type: inline-size;
     font-size: 0.9rem;
     line-height: 1.4;
+  }
+  .guidance p {
+    padding: 0.45rem 1rem;
+    font-weight: 650;
+  }
+  .guidance {
+    --routine-radius: 0px;
+    margin-inline: -1.15rem;
+    border-radius: 0.625rem 0.625rem 0 0;
+    overflow: clip;
   }
   .columns {
     display: grid;
@@ -238,16 +246,6 @@
   dt {
     font-weight: 600;
     color: var(--secondary);
-  }
-  dt small {
-    display: block;
-  }
-  dd span {
-    display: inline-block;
-    max-width: 100%;
-  }
-  dd + dd {
-    margin-top: 0.25rem;
   }
   dd {
     grid-column: 2;
@@ -349,6 +347,19 @@
     }
   }
   @container (max-width:35rem) {
+    .columns {
+      padding-block: 0.65rem;
+      gap: 0.5rem;
+    }
+    dl > div {
+      padding-block: 0.1rem;
+    }
+    .guide {
+      padding-bottom: 0.5rem;
+    }
+    .guidance {
+      margin-inline: -0.75rem;
+    }
     section {
       padding-inline: 0.75rem;
       font-size: 0.875rem;

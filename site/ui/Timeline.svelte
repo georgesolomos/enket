@@ -1,10 +1,16 @@
 <script lang="ts">
   import { priceTracks, segments } from './clock.ts'
   import { cents, describePrice, priceStyle, type PriceBand } from './prices.ts'
-  let { bands }: { bands: PriceBand[] } = $props()
+  let { bands, showBuyGap = false }: { bands: PriceBand[]; showBuyGap?: boolean } = $props()
   let lines = $derived(priceTracks(bands))
 </script>
 
+{#if showBuyGap && !lines.some((line) => line.label === 'Buy')}
+  <div class="track">
+    <strong>Buy</strong>
+    <div class="rail gap"><span class="visually-hidden">No purchase rates shown.</span></div>
+  </div>
+{/if}
 {#each lines as { label, periods, gaps }}
   <div class="track">
     <strong>{label}</strong>
@@ -109,7 +115,7 @@
       font-size: 0.75rem;
     }
   }
-  @container (max-width:2.5rem) {
+  @container (max-width:2.85rem) {
     .allowance span {
       display: none;
     }

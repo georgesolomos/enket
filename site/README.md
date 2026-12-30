@@ -4,8 +4,10 @@
 
 The reusable [Svelte components](ui/) are the active interface. [Comparison.svelte](../showcase/Comparison.svelte) combines them for review with fictional plans. The old TypeScript page and its development server were retired after `6d7708f`. There is no production entry point or deployment bundle.
 
+[Compare without a current plan](http://127.0.0.1:6006/?path=/story/plan-comparison--without-current-plan) or [start with Base](http://127.0.0.1:6006/?path=/story/plan-comparison--quick-filters). Change a heading to reorder matching rows. Open a pick to inspect the exact plan and check the timer before changing a routine.
+
 ## What stays local
 
 - [Model types](model.ts) follow the national worker response. [Formatting](format.ts) preserves the difference between a missing price, zero and a sub-cent amount.
 - [Editable examples](../showcase/savings.ts) compare the same household against an in-memory catalogue. [The worker](../src/national/worker.ts) remains the production calculation boundary. Keep examples, prototype data and Storybook out of the future build.
-- [Local files](files.ts) retain the validated profile and result formats. Both store a query, units and optional network choice. Results include the snapshot and estimates by exact version. Restore validates at most 1 MiB of UTF-8 JSON, upgrades version 1 rates and discards saved estimates. Recalculate against trusted offers. See [file checks](../test/site/files.test.ts). The component examples have no file controls.
+- [Local files](files.ts) retain the validated profile and result formats. Both store a query, units and optional network choice. Results include the snapshot and estimates by exact version. Restore validates at most 1 MiB of UTF-8 JSON, upgrades version 1 rates and discards saved estimates and retired results search text. The lookup and exact current key remain independent of the table filters. Recalculate against trusted offers. See [file checks](../test/site/files.test.ts). The component examples have no file controls.

@@ -27,7 +27,10 @@
   <CostDisplay period="summer" estimate={summer} {inTable} />
   <CostDisplay period="winter" estimate={winter} {inTable} />
   {#if saving}
-    <AnnualSaving {saving} {inTable} />
+    <div class="annual">
+      <CostDisplay period="annual" estimate={annual} {inTable} />
+      {#if annual?.status === 'indicative'}<AnnualSaving {saving} {inTable} />{/if}
+    </div>
   {:else}
     <CostDisplay period="annual" estimate={annual} {inTable} />
   {/if}
@@ -43,35 +46,48 @@
   .columns {
     grid-template-columns: subgrid;
     grid-column: 3/-1;
+    align-items: center;
     gap: 0;
   }
+
+  .annual {
+    display: flex;
+    flex-direction: column;
+    align-items: end;
+    gap: 0;
+  }
+  .annual :global(.credit small:not(.subcent)) {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .annual :global(.column dd) {
+    line-height: 1.3;
+  }
+
   @container (max-width:55rem) {
     .columns {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.6rem;
-      margin-left: auto;
-      justify-content: flex-end;
-    }
-  }
-  @container (23.5rem <= width <= 55rem) {
-    .columns {
-      grid-column: 2;
-    }
-  }
-  @container (23.5rem <= width <= 27rem) {
-    .columns.comparing {
       grid-column: 1/-1;
+      grid-template-columns: 1fr 1fr 1.3fr;
+      align-items: start;
+      gap: 0.15rem;
+    }
+    .columns > :global(dl:not(:last-child)) {
+      text-align: left;
     }
   }
-  @container (max-width:25rem) {
-    .columns {
-      gap: 0.4rem;
-    }
-  }
-  @container (max-width:22rem) {
+  @container (max-width:19rem) {
+    .columns,
     div:not(.columns) {
       grid-template-columns: 1fr;
+    }
+    .annual {
+      align-items: start;
+    }
+    .columns :global(dl) {
+      text-align: left;
     }
   }
 </style>

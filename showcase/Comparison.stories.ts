@@ -31,6 +31,7 @@ export const PaymentDiscounts: Story = {
   },
 }
 
+export const WithoutCurrentPlan: Story = { args: { scenario: 'filters' } }
 export const QuickFilters: Story = {
   args: {
     scenario: 'filters',

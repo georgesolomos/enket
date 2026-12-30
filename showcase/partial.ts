@@ -58,7 +58,7 @@ export function partialSummary(rows: Offer[], importLimitKW: number | undefined)
         }
       : { label: 'Yearly comparison', value: 'Unavailable', note }
   return {
-    title: 'Plan picks and charging',
+    title: 'Plan picks',
     facts: [annual, season(rows, 'summer'), season(rows, 'winter')] satisfies [Fact, Fact, Fact],
     check: excess ? 'What rate applies above the shared 24 kWh per day?' : undefined,
   }

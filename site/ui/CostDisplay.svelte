@@ -21,7 +21,7 @@
     {:else}
       <strong>{cost.text}</strong>
       {#if cost.kind === 'credit'}
-        <small>{inTable ? 'Credit' : 'Estimated credit'}</small>
+        <small class={{ subcent: cost.subCent }}>{inTable ? 'Credit' : 'Estimated credit'}</small>
       {:else if !inTable}
         <small>Estimated cost</small>
       {:else if cost.subCent}
@@ -87,6 +87,9 @@
     }
   }
   @container (max-width:25rem) {
+    .column .missing strong {
+      font-size: 0.78rem;
+    }
     .column dt,
     .column small {
       font-size: 0.7rem;
