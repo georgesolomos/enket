@@ -2,10 +2,12 @@
   import { dailySolar, dailyUse, defaultUsage, type SolarProfile, type Usage } from './usage.ts'
 
   let {
-    value = $bindable(defaultUsage),
+    example = defaultUsage,
+    value = $bindable(example),
     solar,
     open = $bindable(false),
   }: {
+    example?: Usage
     value?: Usage
     solar?: SolarProfile | undefined
     open?: boolean
@@ -14,7 +16,7 @@
   let totals = $derived(dailyUse(value))
   let generation = $derived(solar && dailySolar(solar, value))
   let changed = $derived(
-    (Object.keys(defaultUsage) as (keyof Usage)[]).some((key) => value[key] !== defaultUsage[key]),
+    (Object.keys(example) as (keyof Usage)[]).some((key) => value[key] !== example[key]),
   )
 </script>
 
@@ -65,9 +67,7 @@
       <span>Winter <b>{totals.winter} kWh/day</b></span>
     </div>
     {#if open}
-      <button class="reset" type="button" onclick={() => (value = defaultUsage)}>
-        Reset usage
-      </button>
+      <button class="reset" type="button" onclick={() => (value = example)}> Reset usage </button>
     {:else if changed}
       <span class="badge">Edited</span>
     {/if}

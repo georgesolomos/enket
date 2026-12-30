@@ -3,13 +3,13 @@ import { createStaticCatalogue } from '../src/national/snapshot.ts'
 import type { Query } from '../src/national/request.ts'
 import type { DetailHome } from '../site/ui/details.ts'
 import { at } from '../test/fixtures/national.ts'
-import { australianEdition } from '../test/fixtures/australia.ts'
+import { australianEdition, paymentEdition } from '../test/fixtures/australia.ts'
 import { lookupExample } from './lookup.ts'
 import { solarEdition } from './solar.ts'
 import { tiers, winter } from '../test/site/catalogue.ts'
 
 // Prepare the fixed examples once. Only the editable savings examples also
-// need the two synthetic editions to reprice a household's draft offline.
+// need the synthetic editions to reprice a household's draft offline.
 async function batteryHome(
   files: Map<string, string>,
   { postcode, solar = false, network }: { postcode: string; solar?: boolean; network?: string },
@@ -69,10 +69,15 @@ const disputed = await batteryHome(national, {
 })
 const lookup = await lookupExample()
 const simple = (await batteryHome(await tiers(), { postcode: '5000', solar: true }))('balanced')
-const editions = { winter: await winter(), solar: await solarEdition() }
+const editions = {
+  winter: await winter(),
+  solar: await solarEdition(),
+  payment: await paymentEdition(),
+}
 const cases = {
   winter: routines(await batteryHome(editions.winter, { postcode: '5000' })),
   solar: routines(await batteryHome(editions.solar, { postcode: '5000', solar: true })),
+  payment: (await batteryHome(editions.payment, { postcode: '5000', solar: true }))('balanced'),
   disputed: disputed('balanced'),
 }
 
@@ -81,7 +86,7 @@ mkdirSync(out + '/fonts', { recursive: true })
 writeFileSync(
   out + '/editions.ts',
   `export const at = ${JSON.stringify(at)}
-export const editions: Record<'winter'|'solar',[string,string][]> = ${JSON.stringify({ winter: [...editions.winter], solar: [...editions.solar] })}
+export const editions: Record<'winter'|'solar'|'payment',[string,string][]> = ${JSON.stringify({ winter: [...editions.winter], solar: [...editions.solar], payment: [...editions.payment] })}
 `,
 )
 const font = 'node_modules/@fontsource-variable/nunito-sans'
@@ -98,6 +103,6 @@ export const lookup: {earlier:Summary,closed:Summary,area: {postcode: string, di
 export const features: { rows:Model['versions'][string][], assumptions: DetailHome } = ${JSON.stringify({ rows: features, assumptions: offers.assumptions })}
 export const simpleHome: DetailHome = ${JSON.stringify(simple.assumptions)}
 export const simpleVersions: Model['versions'] = ${JSON.stringify(simple.versions, null, 2)}
-export const examples: {winter:Routines, solar:Routines, disputed:Example} = ${JSON.stringify(cases, null, 2)}
+export const examples: {winter:Routines, solar:Routines, payment:Example, disputed:Example} = ${JSON.stringify(cases, null, 2)}
 `,
 )

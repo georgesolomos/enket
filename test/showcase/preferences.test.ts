@@ -1,6 +1,12 @@
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
-import { batteryChoices, defaults, preset, type Preferences } from '../../site/ui/preferences.ts'
+import {
+  comparisonChoices,
+  defaultPlan,
+  defaults,
+  preset,
+  type Preferences,
+} from '../../site/ui/preferences.ts'
 import { access } from '../../src/national/access.ts'
 import { assumptions, request } from '../../src/national/request.ts'
 import { at, recurring } from '../fixtures/national.ts'
@@ -12,9 +18,9 @@ it('fills the action settings without changing a refusal of remote control', () 
     ['balanced', 'worthwhile', 50],
     ['maximise-earnings', 'worthwhile', 100],
   ] as const) {
-    const choice = preset(routine, 'decline')
-    assert.deepEqual(choice, { routine, grid, share, control: 'decline' })
-    const q = batteryChoices(both, choice)
+    const choice = preset(routine)
+    assert.deepEqual(choice, { routine, grid, share })
+    const q = comparisonChoices(both, choice, { ...defaultPlan, control: 'decline' })
     assert.equal(q.strategy, routine)
     assert.equal(q.saleSharePercent, share)
     assert.equal(q.storedSales, share === 0 ? 'decline' : 'ask')
@@ -28,21 +34,28 @@ it('applies custom top-ups and sale shares without volunteering for compulsory a
     ['free', 'ask', 'only'],
     ['never', 'decline', 'ask'],
   ] as const) {
-    assert.deepEqual(batteryChoices(both, { ...defaults, routine: 'custom', grid, share: 37 }), {
-      home: { ...both, freeCharging: free },
-      strategy: 'balanced',
-      gridCharging: charging,
-      storedSales: 'ask',
-      saleSharePercent: 37,
-      vpp: 'ask',
-      retailerControl: 'ask',
-    })
+    assert.deepEqual(
+      comparisonChoices(both, { ...defaults, routine: 'custom', grid, share: 37 }, defaultPlan),
+      {
+        home: { ...both, freeCharging: free },
+        strategy: 'balanced',
+        gridCharging: charging,
+        storedSales: 'ask',
+        saleSharePercent: 37,
+        payment: { payOnTime: true, directDebit: true },
+        vpp: 'ask',
+        retailerControl: 'ask',
+      },
+    )
   }
 })
 it('uses one answer for both compulsory terms, without filtering out ordinary or optional plans', () => {
   const r = recurring()
   for (const answer of ['ask', 'allow', 'decline'] as const) {
-    const q = request.parse({ at, ...batteryChoices(both, preset('balanced', answer)) })
+    const q = request.parse({
+      at,
+      ...comparisonChoices(both, defaults, { ...defaultPlan, control: answer }),
+    })
     const settings = assumptions(q, undefined)
     assert.deepEqual(access(r, settings, 'unsure').blocks, [])
     assert.deepEqual(access({ ...r, vpp: 'optional' }, settings, 'unsure').blocks, [])
@@ -55,13 +68,30 @@ it('uses one answer for both compulsory terms, without filtering out ordinary or
   }
 })
 it('keeps a zero share and skips inapplicable answers', () => {
-  const choices: Preferences = { routine: 'custom', grid: 'never', share: 0, control: 'decline' }
-  assert.equal(batteryChoices(both, choices).storedSales, 'decline')
-  const battery = batteryChoices({ ...both, solar: false }, choices)
+  const choices: Preferences = { routine: 'custom', grid: 'never', share: 0 }
+  assert.equal(comparisonChoices(both, choices, defaultPlan).storedSales, 'decline')
+  const battery = comparisonChoices({ ...both, solar: false }, choices, defaultPlan)
   assert.equal(battery.storedSales, 'ask')
   assert.equal(battery.saleSharePercent, undefined)
   for (const solar of [true, false]) {
     const home = { ...both, battery: false, solar }
-    assert.deepEqual(batteryChoices(home, choices), batteryChoices(home, defaults))
+    assert.deepEqual(
+      comparisonChoices(home, choices, defaultPlan),
+      comparisonChoices(home, defaults, defaultPlan),
+    )
   }
+})
+
+it('keeps payment choices for every household, omitting control without a battery', () => {
+  for (const solar of [true, false])
+    for (const battery of [true, false]) {
+      const home = { ...both, solar, battery }
+      const q = comparisonChoices(home, defaults, {
+        control: 'decline',
+        payment: { payOnTime: false, directDebit: true },
+      })
+      assert.deepEqual(q.payment, { payOnTime: false, directDebit: true })
+      assert.equal(q.vpp, battery ? 'decline' : 'ask')
+      assert.equal(q.retailerControl, q.vpp)
+    }
 })

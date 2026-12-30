@@ -77,7 +77,7 @@ Use comfortable space between decisions and tighter alignment within each one. P
 
 ## Component showcase
 
-Use Storybook to show reusable components and their states. Start with the [household entry controls](#household-entry-controls), [household usage](#household-usage), [comparison controls](#comparison-controls), [search and sorting](#search-and-sorting), [current plan](#current-plan), [household rates](#household-rates), [savings](#savings-against-the-current-plan), [expanded plan details](#expanded-plan-details), [costs and plan status](#costs-and-plan-status), [battery preferences](#battery-preferences), [routine guidance](#routine-guidance) or [price legend and time axis](#price-legend-and-time-axis). The existing comparison stories show how components work together with synthetic data. Keep page design in the site and compare its behaviour with the [original prototype](README.md#historical-prototype).
+Use Storybook to show reusable components and their states. Start with the [household entry controls](#household-entry-controls), [household usage](#household-usage), [comparison controls](#comparison-controls), [search and sorting](#search-and-sorting), [current plan](#current-plan), [household rates](#household-rates), [savings](#savings-against-the-current-plan), [expanded plan details](#expanded-plan-details), [costs and plan status](#costs-and-plan-status), [battery preferences](#battery-preferences), [plan preferences](#plan-preferences), [routine guidance](#routine-guidance) or [price legend and time axis](#price-legend-and-time-axis). The existing comparison stories show how components work together with synthetic data. Keep page design in the site and compare its behaviour with the [original prototype](README.md#historical-prototype).
 
 After [setup](../README.md#setup-and-checks), run `mise exec -- npm run storybook`. Open [Storybook](http://127.0.0.1:6006/) or the full-width examples below. It builds once and serves only generated files on loopback. Stop with Ctrl+C and rerun after edits. The [national preview](../site/README.md) remains at port 4173.
 
@@ -107,7 +107,7 @@ Use `bind:owned` and `bind:size` on an equipment question. Treat the size as a d
 | [Evening and overnight](http://127.0.0.1:6006/?path=/story/components-household-usage--higher-overnight-use) | Both seasons use the same 4–8 pm and midnight–4 am amounts. Try 12 kWh overnight in [Against current](http://127.0.0.1:6006/?path=/story/plan-comparison--against-current) on Maximise earnings. Evening Boost can offer 7.36 kWh per summer day instead of selling 15 kWh. Sun Saver becomes cheaper by $41.86 a year if the stored sale qualifies. |
 | [Solar generation](http://127.0.0.1:6006/?path=/story/components-household-usage--solar-and-battery) | Each percentage scales its season’s monthly output. The daily preview uses the days in a standard year before inverter limits. The fictional 10 kW system starts at 60 kWh/day in summer and 17 in winter. The [solar-only example](http://127.0.0.1:6006/?path=/story/components-household-usage--solar-only) reduces winter output to 60%, or 10.2 kWh/day. |
 
-The sliders explore 0–32 kWh per period in 0.2 kWh steps and 0–150% solar in 5-point steps. These are range choices for the component. [The calculator](../src/national/README.md#recurring-purchases-and-sales) also accepts finer changes. [No solar](http://127.0.0.1:6006/?path=/story/components-household-usage--neither) omits generation. [Unknown output](http://127.0.0.1:6006/?path=/story/components-household-usage--unknown-generation) leaves the source visibly missing. Only the two battery catalogues reprice plans in Storybook. The disputed timer remains a separate fixed example.
+The sliders explore 0–32 kWh per period in 0.2 kWh steps and 0–150% solar in 5-point steps. These are range choices for the component. [The calculator](../src/national/README.md#recurring-purchases-and-sales) also accepts finer changes. [No solar](http://127.0.0.1:6006/?path=/story/components-household-usage--neither) omits generation. [Unknown output](http://127.0.0.1:6006/?path=/story/components-household-usage--unknown-generation) leaves the source visibly missing. The three editable catalogues reprice plans in Storybook. The disputed timer remains a separate fixed example.
 
 ### Minimum battery charge
 
@@ -275,7 +275,7 @@ The [clock helper](../site/ui/clock.ts) checks coverage separately for each plan
 
 ### Battery preferences
 
-**Can I skip paid charging and still sell spare solar?** In [Against current](http://127.0.0.1:6006/?path=/story/plan-comparison--against-current), select **Maximise earnings**, then **Customise preferences → Free hours only**. The selection changes to **Custom**. The sale share stays at 100%. Evening Boost still models a conditional 15 kWh sale per summer day. Set the share to 25% for 3.84 kWh, or 0% to stop scheduled sales while retaining direct exports.
+**Can I skip paid charging and still sell spare solar?** In [Against current](http://127.0.0.1:6006/?path=/story/plan-comparison--against-current), select **Maximise earnings**, then **Battery preferences → Free hours only**. The selection changes to **Custom**. The sale share stays at 100%. Evening Boost still models a conditional 15 kWh sale per summer day. Set the share to 25% for 3.84 kWh, or 0% to stop scheduled sales while retaining direct exports.
 
 | Routine | Grid charging | Share of spare stored solar offered |
 | --- | --- | --- |
@@ -284,7 +284,7 @@ The [clock helper](../site/ui/clock.ts) checks coverage separately for each plan
 | Maximise earnings | When worthwhile | 100% |
 | [Custom](http://127.0.0.1:6006/?path=/story/components-battery-preferences--custom) | Household choice | 0–100% after household needs and reserve |
 
-Choosing Custom opens the editor. Start with the current settings or return to the last custom draft after trying a preset. Keep the household’s answer about remote control throughout. Reset to defaults restores Balanced and Unsure and clears the draft. Without solar omit the sale share.
+Choosing Custom opens the editor. Start with the current settings or return to the last custom draft after trying a preset. Reset to defaults restores Balanced and clears the draft. Both actions leave [Plan preferences](#plan-preferences) alone. Without solar omit the sale share.
 
 | Grid charging | Effect in [Winter](http://127.0.0.1:6006/?path=/story/plan-comparison--winter) starting on Balanced with Steady as current |
 | --- | --- |
@@ -294,7 +294,23 @@ Choosing Custom opens the editor. Start with the current settings or return to t
 
 [BatteryPreferences](../site/ui/BatteryPreferences.svelte) starts [collapsed](http://127.0.0.1:6006/?path=/story/components-battery-preferences--collapsed) beneath the routine. Hide it without a battery. Try [solar and battery](http://127.0.0.1:6006/?path=/story/components-battery-preferences--solar-and-battery), [battery only](http://127.0.0.1:6006/?path=/story/components-battery-preferences--battery-only), [no charging source](http://127.0.0.1:6006/?path=/story/components-battery-preferences--no-charging-source), [free hours only](http://127.0.0.1:6006/?path=/story/components-battery-preferences--free-hours-only) or [direct exports only](http://127.0.0.1:6006/?path=/story/components-battery-preferences--direct-exports-only). [Set and forget](http://127.0.0.1:6006/?path=/story/components-battery-preferences--set-and-forget) skips paid top-ups and scheduled sales even if the household would consider them.
 
-[Keep control](http://127.0.0.1:6006/?path=/story/components-battery-preferences--keep-control) shows the single household choice about remote control. No excludes plans requiring VPP membership or retailer control from recommendations while keeping them available to inspect. Optional membership is fine. Unsure leaves required terms for the household to consider. Willing includes both ordinary and managed plans. Neither fictional pair requires participation, so changing this answer leaves their prices alone. The [worker](../src/national/access.ts) keeps permission and eligibility unconfirmed.
+### Plan preferences
+
+**Would I still switch if I paid on time without direct debit?** Open [Payment discounts](http://127.0.0.1:6006/?path=/story/plan-comparison--payment-discounts). This example compares two [fictional Adelaide plans](../test/fixtures/australia.ts) with Base as current. Both see the same 10 kW of solar, 32 kWh usable battery, Balanced routine and 9 kWh overnight. Open **Plan preferences** below **Battery preferences**. Change one answer and watch the annual pick, saving and open calculations update together.
+
+| Pay on time | Use direct debit | Discount on purchases and supply | Discount plan per year | Compared with Base at $149.87 |
+| --- | --- | --- | --- | --- |
+| Yes | Yes | 10% if both 5% discounts apply | $139.06 | $10.81 less |
+| Yes | No | 5% | $159.76 | $9.89 more |
+| No | Either | None | $180.47 | $30.60 more |
+
+All three are [close](../DECISIONS.md#approximate-yearly-costs). Check whether the discounts combine and whether stored solar earns the evening rate. With only the on-time discount, reduce overnight use to 4 kWh and Discount costs $21.37 less than Base. Reset usage restores 9 kWh in this example alone.
+
+[PlanPreferences](../site/ui/PlanPreferences.svelte) starts [collapsed](http://127.0.0.1:6006/?path=/story/components-plan-preferences--collapsed). [Both payment choices](http://127.0.0.1:6006/?path=/story/components-plan-preferences--both) start checked, as in the [national request](../src/national/request.ts). The estimate applies only the listed discounts, before export credits. Keep listed prices unchanged and separate the deduction in Calculations. [Direct debit alone](http://127.0.0.1:6006/?path=/story/components-plan-preferences--direct-debit-alone) earns neither discount here. Editing an assumption authorises no payments and establishes no eligibility. Reset restores only the visible plan preferences.
+
+Show payment choices if the full comparison includes a payment discount, even if the shortlist hides it. [Without a battery](http://127.0.0.1:6006/?path=/story/components-plan-preferences--payments-only), omit remote control. Hide the whole panel when neither question applies.
+
+[Keep control](http://127.0.0.1:6006/?path=/story/components-plan-preferences--keep-control) shows the single household choice about remote control. No excludes plans requiring VPP membership or retailer control from recommendations while keeping them available to inspect. Optional membership is fine. Unsure leaves required terms for the household to consider. Willing includes both ordinary and managed plans. None of the three editable pairs requires participation, so changing this answer leaves their prices alone. The [worker](../src/national/access.ts) keeps permission and eligibility unconfirmed.
 
 ### Routine guidance
 
@@ -337,7 +353,7 @@ Show the summer tie explicitly using the exact comparison. With disputed hours a
 | Compare plans against one clock | [PlanTable](../site/ui/PlanTable.svelte) and [Timeline](../site/ui/Timeline.svelte) | Use the same scale for each row. Align Buy and Sell, using the [price legend](#price-bands). A gap says nothing about the price. Short bands can omit labels when space runs out. Keep exact hours and rates in text. |
 | Star or expand a plan | [PlanRow](../site/ui/PlanRow.svelte) | Key by exact revision. Keep prices beside the plan on phones. Open the [plan guide](#expanded-plan-details) inline. Keep the calculations available on demand. |
 
-The [story page](../showcase/Comparison.svelte) owns example copy, the home header and temporary selection state. [Preparation](../showcase/prepare.ts) uses the [solar](../showcase/solar.ts), [winter](../test/site/catalogue.ts) and [disputed](../test/fixtures/australia.ts) synthetic cases. It prepares the fixed results before the stories load. [Editable examples](../showcase/savings.ts) also run the national comparison locally for changes to household usage, the current plan, routine or battery preferences. Keep the [production worker contract](../ARCHITECTURE.md#national-household-contract) during migration. No prototype scripts or archived offers enter either build.
+The [story page](../showcase/Comparison.svelte) owns example copy, the home header and temporary selection state. [Preparation](../showcase/prepare.ts) uses synthetic cases for [solar](../showcase/solar.ts), [winter](../test/site/catalogue.ts), [payment discounts and disputed hours](../test/fixtures/australia.ts). It prepares the fixed results before the stories load. [Editable examples](../showcase/savings.ts) also run the national comparison locally for changes to household usage, the current plan, routine or plan preferences. Keep the [production worker contract](../ARCHITECTURE.md#national-household-contract) during migration. No prototype scripts or archived offers enter either build.
 
 **Component coverage** · Useful states include a long name, exact tie, small credit, filtered pin, withdrawal and invalid input. Check the [four homes](../test/plan-comparison.md#four-household-acceptance-cases) in the site. Review [expanded plan details](README.md#expanded-plan-details) there in context.
 

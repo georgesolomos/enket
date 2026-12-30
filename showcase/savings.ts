@@ -1,7 +1,7 @@
 import { createStaticCatalogue } from '../src/national/snapshot.ts'
 import type { Query } from '../src/national/request.ts'
 import type { Reference } from '../site/ui/household.ts'
-import { batteryChoices, preset, type Preferences } from '../site/ui/preferences.ts'
+import { comparisonChoices, defaultPlan, preset, type Preferences } from '../site/ui/preferences.ts'
 import { defaultSystem, withSystem } from '../site/ui/system.ts'
 import { defaultUsage, withUsage } from '../site/ui/usage.ts'
 import { at, editions } from './generated/editions.ts'
@@ -14,24 +14,30 @@ async function load(scenario: Scenario) {
   return catalogue
 }
 
-// The two tiny fictional catalogues travel with Storybook. Use the worker's
+// The small fictional catalogues travel with Storybook. Use the worker's
 // own validated comparison in memory, without a request or a second calculator.
-const catalogues = { winter: await load('winter'), solar: await load('solar') }
+const catalogues = {
+  winter: await load('winter'),
+  solar: await load('solar'),
+  payment: await load('payment'),
+}
 export function compare(
   scenario: Scenario,
   routine: Query['strategy'] | Preferences,
   current: Reference,
   usage = defaultUsage,
   system = defaultSystem,
+  plan = defaultPlan,
 ) {
   const { result } = catalogues[scenario].compare({
     at,
-    ...batteryChoices(
+    ...comparisonChoices(
       withSystem(
-        withUsage({ postcode: '5000', solar: scenario === 'solar', battery: true }, usage),
+        withUsage({ postcode: '5000', solar: scenario !== 'winter', battery: true }, usage),
         system,
       ),
       typeof routine === 'string' ? preset(routine) : routine,
+      plan,
     ),
     current: typeof current === 'string' ? current : undefined,
     manual: current && typeof current === 'object' ? current : undefined,

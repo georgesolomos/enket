@@ -212,3 +212,33 @@ export async function australianEdition(previous?: string) {
   const { files, manifest } = await buildRegionalRelease({ ...dates, locations, networks })
   return edition({ files, manifest }, previous)
 }
+
+// Isolate the same two Adelaide revisions as the national discount check.
+// Use short display names while keeping the exact plan IDs and price terms.
+export async function paymentEdition() {
+  const postcode = '5000'
+  const rows = offers()
+    .filter((r) => r.planId === 'BASE1@EME' || r.planId === 'DISCOUNT1@EME')
+    .map((r) => ({ ...r, name: r.payment ? 'Discount' : 'Base', directAllDay: true as const }))
+  return edition(
+    await buildRegionalRelease({
+      ...dates,
+      locations: [{ postcode, networks: [sa] }],
+      networks: [
+        network({
+          distributor: sa,
+          sites: [
+            {
+              postcode,
+              zone: 'Australia/Adelaide',
+              solarCity: 'Adelaide',
+              solarYield: sunlight.Adelaide.daily,
+            },
+          ],
+          rows,
+          notices: [],
+        }),
+      ],
+    }),
+  )
+}

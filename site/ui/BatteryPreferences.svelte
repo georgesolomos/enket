@@ -33,13 +33,13 @@
       return
     }
     if (value.routine === 'custom') saved = { grid: value.grid, share: value.share }
-    value = preset(routine, value.control)
+    value = preset(routine)
   }
   function customise(actions: Partial<Actions>) {
     value = { ...value, ...actions, routine: 'custom' }
   }
-  let { grid, share, control } = $derived(value)
-  let changed = $derived(value.routine === 'custom' || control !== 'ask')
+  let { grid, share } = $derived(value)
+  let changed = $derived(value.routine === 'custom')
   let gridHint = $derived.by(() => {
     if (grid === 'never')
       return solar
@@ -48,12 +48,6 @@
     if (grid === 'free') return 'Skip paid top-ups, even at off-peak rates.'
     return 'Use free hours first. Pay only if it saves money.'
   })
-  const participation = {
-    ask: 'Compare all plans and decide later.',
-    decline:
-      'We won’t recommend plans requiring control or VPP membership. Optional VPPs can still appear.',
-    allow: 'We’ll compare plans with and without remote control. This doesn’t sign you up.',
-  }
   function reset() {
     saved = undefined
     value = defaults
@@ -90,7 +84,7 @@
             r="2.5"
           />
         </svg>
-        Customise preferences
+        Battery preferences
         {#if changed && !open}<span class="badge">Edited</span>{/if}
       </button>
       {#if open}
@@ -134,22 +128,6 @@
             </p>
           {/if}
         </div>
-        <div class="requirements">
-          <h3>Plan requirements</h3>
-          <SegmentedSelector
-            name={id + '-control'}
-            label="Let a provider control my battery"
-            options={[
-              ['ask', 'Unsure'],
-              ['allow', 'Willing'],
-              ['decline', 'No'],
-            ]}
-            bind:value={() => control, (control) => (value = { ...value, control })}
-            hint="A provider could charge or discharge your battery remotely, including as part of a virtual power plant (VPP)."
-            stacked
-          />
-          <p role="status">{participation[control]}</p>
-        </div>
       </div>
     </div>
   </div>
@@ -174,11 +152,8 @@
       font-size: 0.85rem;
     }
   }
-  [role='status'] {
-    margin-top: 0.5rem;
-    font-weight: 700;
-  }
   .tools {
+    max-width: 38rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -223,22 +198,15 @@
     font-size: 0.8rem;
   }
   .panel {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    max-width: 38rem;
     padding: 0.95rem 1.25rem;
     background: var(--surface);
     border: 1px solid var(--rule);
     border-radius: var(--radius);
-    gap: 0.7rem 1.5rem;
     margin-bottom: 0.8rem;
   }
-  .actions,
-  .requirements {
+  .actions {
     container-type: inline-size;
-  }
-  .requirements {
-    border-left: 1px solid var(--rule);
-    padding-left: 1.5rem;
   }
   h3 {
     font-size: 1.025rem;
@@ -280,13 +248,7 @@
   }
   @container (max-width: 54rem) {
     .panel {
-      grid-template-columns: minmax(0, 1fr);
       padding: 0.8rem 0.9rem;
-    }
-    .requirements {
-      border: 0;
-      border-top: 1px solid var(--rule);
-      padding: 0.75rem 0 0;
     }
   }
   @container (max-width:22rem) {

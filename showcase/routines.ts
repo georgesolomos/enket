@@ -81,6 +81,14 @@ function sharedAllowance(winter: Row, importLimitKW: number | undefined) {
   )
 }
 
+function storedWindow({ facts }: Row) {
+  if (facts.kind !== 'recurring') return
+  if (facts.sale) return facts.sale
+  const period = facts.schedule?.stored?.periods[0]
+  if (!period?.allowance || period.allowance === 'uncapped') return
+  return { ...period, first: period.price, firstKWh: period.allowance.firstKWh }
+}
+
 function summerAdvice(
   summer: Row,
   tie: boolean,
@@ -89,14 +97,9 @@ function summerAdvice(
   if (tie) return { note: 'Both plans cost the same.' }
   if (!solar) return { note: 'Compare both summer days below.' }
   if (exportLimitKW === 0) return { note: 'Grid export is set to zero.' }
-  const sale = summer.facts.kind === 'recurring' && summer.facts.schedule?.stored?.periods[0]
+  const sale = storedWindow(summer)
   const day = summer.summer
-  if (
-    !sale ||
-    !sale.allowance ||
-    sale.allowance === 'uncapped' ||
-    !day?.effort.includes('stored-sale')
-  )
+  if (!sale || !day?.effort.includes('stored-sale'))
     return {
       note:
         day?.directSolarKWh === '0'
@@ -105,7 +108,7 @@ function summerAdvice(
     }
   return {
     note: 'Sell ' + energy(day.storedSolarKWh) + ' at ' + hours(sale) + ' if eligible.',
-    check: `Does ${summer.label} pay ${cents(sale.price)}/kWh for the first ${sale.allowance.firstKWh} kWh of stored solar?`,
+    check: `Does ${summer.label} pay ${cents(sale.first)}/kWh for the first ${sale.firstKWh} kWh of stored solar?`,
   }
 }
 

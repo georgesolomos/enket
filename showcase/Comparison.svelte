@@ -11,11 +11,12 @@
   import HouseholdUsage from '../site/ui/HouseholdUsage.svelte'
   import { defaultUsage } from '../site/ui/usage.ts'
   import BatteryPreferences from '../site/ui/BatteryPreferences.svelte'
-  import { defaults, preset, type Preferences } from '../site/ui/preferences.ts'
+  import PlanPreferences from '../site/ui/PlanPreferences.svelte'
+  import { defaultPlan, defaults, preset, type Preferences } from '../site/ui/preferences.ts'
   import { planPicks, otherRoutine, disputedTimer } from './routines.ts'
   import { solarRates, batteryRates } from './rates.ts'
   import PlanDetails from '../site/ui/PlanDetails.svelte'
-  import { guideFor } from './plan-guide.ts'
+  import { guideFor, discountGuide } from './plan-guide.ts'
   import { cents } from '../site/ui/prices.ts'
   import { energy, type Row } from '../site/html.ts'
   import ShortlistFilter from '../site/ui/ShortlistFilter.svelte'
@@ -30,12 +31,19 @@
     $props()
   let current = $derived(initial)
   let disputed = $derived(scenario === 'disputed')
-  let solar = $derived(scenario === 'solar')
-  let prices = $derived(solar ? solarRates : batteryRates)
-  let usage = $state(defaultUsage)
+  let paymentExample = $derived(scenario === 'payment')
+  let solar = $derived(scenario === 'solar' || paymentExample)
+  let prices = $derived(scenario === 'solar' ? solarRates : batteryRates)
+  let example = $derived(paymentExample ? { ...defaultUsage, overnightKWh: 9 } : defaultUsage)
+  let usage = $derived(example)
+  let plan = $state(defaultPlan)
+  let profile = $derived.by(() => {
+    if (paymentExample) return examples.payment.profile
+    return solar ? examples.solar.balanced.profile : undefined
+  })
   let system = $state(defaultSystem)
   function estimate(choices: Preferences) {
-    return scenario === 'disputed' ? null : compare(scenario, choices, current, usage, system)
+    return scenario === 'disputed' ? null : compare(scenario, choices, current, usage, system, plan)
   }
   let preferences = $state<Preferences>(defaults)
   let editable = $derived(estimate(preferences))
@@ -45,16 +53,19 @@
       if (!solar || !preferences.share) return editable
       return estimate({ ...preferences, share: 0 })
     }
-    return estimate(preset(otherRoutine(preferences.routine), preferences.control))
+    return estimate(preset(otherRoutine(preferences.routine)))
   })
   let model = $derived(editable ?? examples.disputed)
   let reference = $derived(editable?.reference ?? null)
+  // Each synthetic comparison covers one network with at least one named offer.
   let supply = $derived({
     postcode: '5000',
     solar,
-    distributor: solar ? 'Example network' : 'Local',
+    distributor: Object.values(model.versions)[0]!.facts.distributor,
   })
   let rows = $derived(model.comparison.displayKeys.map((key) => model.versions[key]!))
+  // Shortlisting never changes which preferences apply to the full comparison.
+  let discounts = $derived(rows.some((r) => r.facts.kind === 'recurring' && r.facts.payment))
   let starred = $state<string[]>([])
   let filter = $state<HTMLButtonElement>()
   let shortlist = $state(false)
@@ -69,9 +80,10 @@
     const row = key ? editable.versions[key] : alternatives[0]
     if (!row) return null
     const result = savingsSummary(editable, row)
-    // Evening Boost is the only stored-sale offer here. The routine already
-    // asks about the exact rate and cap when that plan wins summer.
-    if (result && summary.check) return { ...result, saleCheck: '' }
+    // Each example has at most one stored-sale offer. Avoid asking twice
+    // when the routine already flags its rate.
+    if (result && summary.check && editable.comparison.leadingPair.status === 'indicative')
+      return { ...result, saleCheck: '' }
     return result
   })
   let schedules = $derived(shown.map(prices))
@@ -85,6 +97,7 @@
   }
   const headings = {
     solar: 'Adelaide example',
+    payment: 'Adelaide payment example',
     winter: 'Winter plan comparison',
     disputed: 'Midday charging',
   }
@@ -144,12 +157,10 @@
     <h1>{headings[scenario]}</h1>
     <p class="home">{solar ? '10 kW solar' : 'No solar'} · 32 kWh usable battery · Local time</p>
     {#if !disputed}
-      <HouseholdUsage
-        solar={solar ? examples.solar.balanced.profile : undefined}
-        bind:value={usage}
-      />
+      <HouseholdUsage {example} solar={profile} bind:value={usage} />
       <SystemSettings {solar} battery bind:value={system} />
       <BatteryPreferences {solar} battery hint={routineHint} bind:value={preferences} />
+      <PlanPreferences battery {discounts} bind:value={plan} />
     {/if}
     <RoutineSummary {...summary} />
 
@@ -176,6 +187,8 @@
       <p class="caption">
         {#if disputed}
           The dashed window shows possible hours only. The listing gives no price unit.
+        {:else if paymentExample}
+          Listed buy rates are before GST and payment discounts. Negative totals are credits.
         {:else if solar}
           {hasBoost ? '* Higher rate for eligible stored solar only. ' : ''}Negative totals are
           credits.
@@ -215,12 +228,23 @@
 </div>
 
 {#snippet description(row: Row)}
+  {#if paymentExample && row.facts.kind === 'recurring' && row.facts.payment}
+    {discountGuide(plan.payment).condition}
+  {/if}
   {#if row.blocks.includes('import-limit')}
     This routine needs more than the {system.importLimitKW} kW grid import limit.
   {:else if solar && system.exportLimitKW === 0}
     Grid export is zero. No solar sales in this comparison.
   {:else if solar && system.inverterKW === 0}
     The inverter is off. No solar generation or battery use.
+  {:else if paymentExample && row.facts.kind === 'recurring'}
+    {#if row.facts.payment}
+      {#if row.summer?.effort.includes('stored-sale') || row.winter?.effort.includes('stored-sale')}
+        Evening sales require eligible stored solar.
+      {/if}
+    {:else}
+      Sell spare solar directly for {cents(row.facts.directAUDPerKWh)}/kWh.
+    {/if}
   {:else if solar && row.summer}
     {#each prices(row).filter((b) => b.boost) as sale}
       {cents(sale.priceAUDPerKWh)} for the first {sale.tier?.firstKWh} kWh of stored solar at
@@ -263,6 +287,7 @@
       preferences.routine,
       alternative?.versions[row.facts.key],
       preferences.share === 0,
+      plan.payment,
     )}
   />
 {/snippet}

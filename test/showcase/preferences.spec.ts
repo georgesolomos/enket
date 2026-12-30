@@ -2,16 +2,11 @@ import { expect, test } from '@playwright/test'
 import { accessible, open } from './fixture.ts'
 
 const component = 'components-battery-preferences--'
-test('Edit a preset and use one answer about remote control, including VPPs', async ({
-  page,
-}, info) => {
+test('Edit a preset and restore a custom routine', async ({ page }, info) => {
   const offline = await open(page, component + 'collapsed')
-  const toggle = page.getByRole('button', { name: /Customise preferences/ })
+  const toggle = page.getByRole('button', { name: /Battery preferences/ })
   const grid = page.getByRole('group', { name: 'Grid charging' })
   const sales = page.getByRole('slider', { name: 'Spare stored solar to sell' })
-  const control = page.getByRole('group', { name: 'Let a provider control my battery' })
-  const no = control.getByRole('radio', { name: 'No', exact: true })
-  const unsure = control.getByRole('radio', { name: 'Unsure' })
   const balanced = page.getByRole('radio', { name: 'Balanced' })
   const custom = page.getByRole('radio', { name: 'Custom' })
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
@@ -24,12 +19,6 @@ test('Edit a preset and use one answer about remote control, including VPPs', as
     'Reset to defaults',
   )
   await expect(sales).toHaveValue('50')
-  await expect(unsure).toBeChecked()
-  await expect(control).toHaveAccessibleDescription(/virtual power plant/)
-  await control.getByRole('radio', { name: 'Willing' }).check()
-  await expect(page.getByRole('status')).toContainText('with and without remote control')
-  await no.check()
-  await expect(page.getByRole('status')).toContainText('control or VPP membership')
   await expect(balanced).toBeChecked()
   await normal.press('ArrowLeft')
   await expect(grid.getByRole('radio', { name: 'Free hours only' })).toBeFocused()
@@ -47,13 +36,11 @@ test('Edit a preset and use one answer about remote control, including VPPs', as
   await custom.press('Space')
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
   await expect(sales).toHaveValue('1')
-  await expect(no).toBeChecked()
   await accessible(page)
   await page.getByRole('button', { name: 'Reset to defaults' }).click()
   await expect(normal).toBeChecked()
   await expect(balanced).toBeChecked()
   await expect(sales).toHaveValue('50')
-  await expect(unsure).toBeChecked()
   await toggle.press('Space')
   await expect(toggle).not.toContainText('Edited')
   await custom.press('Space')
@@ -64,7 +51,7 @@ test('Edit a preset and use one answer about remote control, including VPPs', as
 test('Edit Set and forget directly without inheriting a hidden sales veto', async ({ page }) => {
   const offline = await open(page, 'plan-comparison--against-current')
   await page.getByRole('radio', { name: 'Set and forget' }).press('Space')
-  await page.getByRole('button', { name: 'Customise preferences' }).click()
+  await page.getByRole('button', { name: 'Battery preferences' }).click()
   const sales = page.getByRole('slider')
   await expect(sales).toHaveValue('0')
   await expect(page.getByRole('radio', { name: 'Free hours only' })).toBeChecked()
@@ -99,7 +86,7 @@ test('Winter · switch from Balanced to Custom without losing the current plan o
   const panel = page.getByRole('region', { name: 'Details for Timed' })
   await panel.getByRole('button', { name: 'Calculations' }).click()
   await expect(panel).toContainText('Two timers')
-  await page.getByRole('button', { name: 'Customise preferences' }).click()
+  await page.getByRole('button', { name: 'Battery preferences' }).click()
   await expect(page.getByRole('slider')).toHaveCount(0)
   const free = page.getByRole('radio', { name: 'Free hours only' })
   if (info.project.use.hasTouch) await free.tap()
@@ -136,7 +123,7 @@ test('Solar · preserve stored sales across changes to grid charging and reprice
   const sales = page.getByRole('slider')
   const active = page.getByRole('radio', { name: 'Maximise earnings' })
   await active.press('Space')
-  await page.getByRole('button', { name: 'Customise preferences' }).click()
+  await page.getByRole('button', { name: 'Battery preferences' }).click()
   await page.getByRole('radio', { name: 'Free hours only' }).check()
   await expect(boost).toContainText('$209.64 less')
   await expect(boost).toContainText('15 kWh/day from battery')
@@ -178,7 +165,6 @@ for (const story of [
   'set-and-forget',
   'free-hours-only',
   'direct-exports-only',
-  'keep-control',
   'no-charging-source',
   'battery-only',
 ]) {

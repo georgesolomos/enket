@@ -23,7 +23,6 @@ export const DirectExportsOnly: Story = {
   args: { value: { ...defaults, routine: 'custom', share: 0 } },
 }
 export const SetAndForget: Story = { args: { value: preset('set-and-forget') } }
-export const KeepControl: Story = { args: { value: { ...defaults, control: 'decline' } } }
 export const Custom: Story = {
   args: { value: { ...defaults, routine: 'custom', grid: 'free', share: 25 } },
 }

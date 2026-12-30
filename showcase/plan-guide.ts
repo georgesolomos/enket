@@ -1,7 +1,7 @@
 import { energy, type Row } from '../site/html.ts'
 import { describeCost } from '../site/ui/costs.ts'
 import type { PlanGuide } from '../site/ui/details.ts'
-import type { Routine } from '../site/ui/preferences.ts'
+import { defaultPlan, type PlanPreferences, type Routine } from '../site/ui/preferences.ts'
 import { otherRoutine } from './routines.ts'
 import { examples, features, simpleVersions } from './generated/cases.ts'
 
@@ -79,7 +79,7 @@ function solarGuide(
 ): PlanGuide {
   const summer = row.summer!
   const noSale = salesOff ? 'Evening sales are off' : 'No stored solar sold'
-  if (row.facts.planId === 'Sun Saver')
+  if (row.facts.kind === 'recurring' && !row.facts.schedule?.stored && !row.facts.sale)
     return {
       feature: 'Credit for direct solar',
       condition: 'Same credit at all hours',
@@ -120,11 +120,31 @@ const additional: Record<string, PlanGuide> = {
     condition: 'No evening grid purchases',
     household: [{ label: 'Battery priority', value: 'Keep enough for evening use before selling' }],
   },
-  'DISCOUNT1@EME': {
-    feature: 'Two payment discounts',
-    condition: 'Pay on time for both discounts',
-    household: [{ label: 'Discounts applied', value: 'On-time payment and direct debit' }],
-  },
+}
+
+// Copy for the two 5% terms on the fictional DISCOUNT1 revision only.
+// Leave all money, including the daily deduction, to the national comparison.
+export function discountGuide(payment: PlanPreferences['payment']): PlanGuide {
+  const feature = 'Two payment discounts'
+  if (!payment.payOnTime)
+    return {
+      feature,
+      condition: 'No payment discount. Both discounts require on-time payment.',
+      household: [{ label: 'Payment assumption', value: 'No on-time discount' }],
+    }
+  if (!payment.directDebit)
+    return {
+      feature,
+      condition: '5% off purchases and supply for paying on time.',
+      household: [{ label: 'Payment assumption', value: 'On-time payment only' }],
+      question: 'Can I get the 5% on-time discount without direct debit?',
+    }
+  return {
+    feature,
+    condition: '10% off purchases and supply if both discounts apply.',
+    household: [{ label: 'Payment assumption', value: 'On-time payment and direct debit' }],
+    question: 'Can I get both discounts together?',
+  }
 }
 
 export function guideFor(
@@ -132,10 +152,19 @@ export function guideFor(
   strategy: Routine,
   alternative: Row | undefined,
   salesOff = strategy === 'set-and-forget',
+  payment = defaultPlan.payment,
 ): PlanGuide {
   const key = row.facts.key
   if (examples.winter.balanced.versions[key]) return winterGuide(row, strategy, alternative)
   if (examples.solar.balanced.versions[key]) return solarGuide(row, strategy, alternative, salesOff)
+  if (examples.payment.versions[key]) {
+    if (row.facts.kind === 'recurring' && row.facts.payment)
+      return {
+        ...discountGuide(payment),
+        routines: routineCosts(row, 'solar', strategy, alternative),
+      }
+    return solarGuide(row, strategy, alternative, salesOff)
+  }
   const timer = row.datedExamples?.june
   if (
     examples.disputed.versions[key] &&

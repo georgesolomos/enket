@@ -22,3 +22,11 @@ export const AgainstCurrent: Story = {
     )!.facts.key,
   },
 }
+
+export const PaymentDiscounts: Story = {
+  args: {
+    scenario: 'payment',
+    initial: Object.values(examples.payment.versions).find((row) => row.label === 'Base')!.facts
+      .key,
+  },
+}

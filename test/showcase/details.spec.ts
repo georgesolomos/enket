@@ -29,7 +29,12 @@ for (const [story, feature, fit, question] of [
   ['steady', 'Free midday charging', '3.31 kWh per winter day', null],
   ['retailer-control', 'Retailer-managed battery', 'Amount unknown', 'monthly allowance'],
   ['evening-reward', 'Daily reward', 'Keep enough for evening use', null],
-  ['payment-discount', 'Two payment discounts', 'On-time payment and direct debit', null],
+  [
+    'payment-discount',
+    'Two payment discounts',
+    'On-time payment and direct debit',
+    'both discounts together',
+  ],
   [
     'missing-credit',
     'Lower rates outside 16:00–20:00',
