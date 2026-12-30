@@ -10,9 +10,9 @@ export type Preset = Query['strategy']
 export type Routine = Preset | 'custom'
 export type Actions = { grid: (typeof gridOptions)[number][0]; share: number }
 export type Preferences = Actions & { routine: Routine }
-export type PlanPreferences = { control: Query['retailerControl']; payment: Query['payment'] }
+export type PlanPreferences = { control: 'include' | 'exclude'; payment: Query['payment'] }
 export const defaultPlan: PlanPreferences = {
-  control: 'ask',
+  control: 'include',
   payment: { payOnTime: true, directDebit: true },
 }
 
@@ -36,7 +36,8 @@ export function comparisonChoices(
   choices: Preferences,
   plan: PlanPreferences,
 ) {
-  const control = home.battery ? plan.control : 'ask'
+  // Including a plan leaves any compulsory agreement for the household to confirm.
+  const control = home.battery && plan.control === 'exclude' ? 'decline' : 'ask'
   const { routine, grid, share } = home.battery ? choices : defaults
   const sales = home.battery && home.solar
   return {

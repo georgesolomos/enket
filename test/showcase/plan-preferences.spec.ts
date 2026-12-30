@@ -1,27 +1,33 @@
 import { expect, test, type Page } from '@playwright/test'
-import { accessible, expectOptionsToFit, open, textSizes } from './fixture.ts'
+import { accessible, open, textSizes } from './fixture.ts'
 
 const component = 'components-plan-preferences--'
 const toggle = (page: Page) => page.getByRole('button', { name: 'Plan preferences', exact: true })
 const payment = (page: Page) => page.getByRole('checkbox', { name: 'Pay on time' })
 const debit = (page: Page) => page.getByRole('checkbox', { name: 'Use direct debit' })
-const control = (page: Page) => page.getByRole('combobox', { name: /Remote battery control/ })
+const control = (page: Page) =>
+  page.getByRole('group', { name: 'Include remote battery control e.g. VPPs', exact: true })
+const yes = (page: Page) => control(page).getByRole('radio', { name: 'Yes' })
+const no = (page: Page) => control(page).getByRole('radio', { name: 'No', exact: true })
 
 test('One plan preference covers remote control and VPP membership independently of payment', async ({
   page,
 }, info) => {
   const offline = await open(page, component + 'collapsed')
   await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false')
-  await expect(page.locator('.plan-preferences')).toContainText('Pay on time')
+  await expect(page.locator('.summary')).toContainText('Include remote control plans')
+  await expect(page.locator('.summary')).toContainText('Pay on time')
   if (info.project.use.hasTouch) await toggle(page).tap()
   else await toggle(page).press('Enter')
-  await expect(control(page)).toHaveValue('ask')
+  await expect(yes(page)).toBeChecked()
   await expect(control(page)).toHaveAccessibleDescription(/virtual power plant/)
   await expect(payment(page)).toBeChecked()
   await expect(debit(page)).toBeChecked()
-  await control(page).selectOption({ label: 'Willing' })
-  await expect(page.getByRole('status')).toContainText('with and without remote control')
-  await control(page).selectOption({ label: 'No' })
+  await expect(control(page).getByRole('radio')).toHaveCount(2)
+  await expect(page.getByRole('status')).toContainText('doesn’t give anyone control')
+  if (info.project.use.hasTouch) await no(page).tap()
+  else await yes(page).press('ArrowRight')
+  await expect(no(page)).toBeChecked()
   await expect(page.getByRole('status')).toContainText('control or VPP membership')
   await payment(page).press('Space')
   await expect(payment(page)).toBeFocused()
@@ -32,7 +38,7 @@ test('One plan preference covers remote control and VPP membership independently
   await toggle(page).press('Space')
   await expect(payment(page)).not.toBeChecked()
   await page.getByRole('button', { name: 'Reset plan preferences' }).click()
-  await expect(control(page)).toHaveValue('ask')
+  await expect(yes(page)).toBeChecked()
   await expect(payment(page)).toBeChecked()
   await accessible(page)
   offline()
@@ -49,7 +55,7 @@ test('Direct debit reverses a close comparison without changing the listed price
   await expect(saving).toContainText('$10.81 less a year')
   await expect(summary).toContainText('Discount $139.06 per year')
   await toggle(page).click()
-  await control(page).selectOption('decline')
+  await no(page).check()
   await discount.getByRole('button', { name: 'Discount', exact: true }).click()
   await discount.getByRole('button', { name: 'Calculations' }).click()
   const annual = discount.getByLabel('Yearly estimates', { exact: true })
@@ -79,7 +85,7 @@ test('Direct debit reverses a close comparison without changing the listed price
   await expect(summary).toContainText('30¢/kWh for the first 2 kWh')
   await page.getByRole('button', { name: 'Battery preferences' }).click()
   await page.getByRole('button', { name: 'Reset to defaults' }).click()
-  await expect(control(page)).toHaveValue('decline')
+  await expect(no(page)).toBeChecked()
   await expect(payment(page)).not.toBeChecked()
   await expect(saving).toContainText('$30.60 more a year')
   await payment(page).check()
@@ -153,21 +159,17 @@ for (const [story, battery, discounts] of [
           document.querySelector<HTMLElement>('.enket')!.style.fontFamily = family
           return [
             document.documentElement,
-            ...document.querySelectorAll(
-              '.plan-preferences :is(button,select,div,label,fieldset,p)',
-            ),
+            ...document.querySelectorAll('.plan-preferences :is(button,div,label,fieldset,p)'),
           ]
             .filter(
               (e) =>
                 e.clientWidth &&
                 (e.scrollWidth > e.clientWidth + 1 ||
-                  (e.matches('button,select,.choices label') &&
-                    e.getBoundingClientRect().height < 44)),
+                  (e.matches('button,label:has(input)') && e.getBoundingClientRect().height < 44)),
             )
             .map((e) => e.outerHTML.slice(0, 90))
         }, size)
         expect(issues).toEqual([])
-        await expectOptionsToFit(page)
       }
     }
     offline()

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SegmentedSelector from './SegmentedSelector.svelte'
   import { defaultPlan, type PlanPreferences } from './preferences.ts'
 
   const id = $props.id()
@@ -14,17 +15,6 @@
     value?: PlanPreferences
   } = $props()
 
-  const participation = {
-    ask: 'Compare all plans and decide later.',
-    decline:
-      'We won’t recommend plans requiring control or VPP membership. Optional VPPs can still appear.',
-    allow: 'We’ll compare plans with and without remote control. This doesn’t sign you up.',
-  }
-  const controlSummary = {
-    ask: 'Remote control undecided',
-    decline: 'No remote control',
-    allow: 'Open to remote control',
-  }
   let { control, payment } = $derived(value)
 
   function changePayment(choice: Partial<PlanPreferences['payment']>) {
@@ -63,7 +53,9 @@
         </button>
       {:else}
         <div class="summary">
-          {#if battery}<span>{controlSummary[control]}</span>{/if}
+          {#if battery}<span>
+              {control === 'include' ? 'Include remote control plans' : 'No remote control'}
+            </span>{/if}
           {#if discounts}
             {#if payment.payOnTime}
               <span>Pay on time</span><span>
@@ -80,21 +72,26 @@
       <div class="panel">
         {#if battery}
           <div class="control">
-            <label for={id + '-control'}>Remote battery control, including VPPs</label>
-            <select
-              id={id + '-control'}
-              aria-describedby={id + '-hint'}
+            <SegmentedSelector
+              name={id + '-control'}
+              label="Include remote battery control e.g. VPPs"
+              options={[
+                ['include', 'Yes'],
+                ['exclude', 'No'],
+              ]}
               bind:value={() => control, (control) => (value = { ...value, control })}
-            >
-              <option value="ask">Unsure</option>
-              <option value="allow">Willing</option>
-              <option value="decline">No</option>
-            </select>
-            <p id={id + '-hint'}>
-              A provider could charge or discharge your battery remotely, including through a
-              virtual power plant (VPP).
+              hint="A provider could charge or discharge your battery remotely, including through a virtual power plant (VPP)."
+              stacked
+            />
+            <p role="status">
+              {#if control === 'include'}
+                Compare plans with and without remote control. This doesn’t give anyone control of
+                your battery.
+              {:else}
+                We won’t recommend plans requiring remote control or VPP membership. Optional VPPs
+                can still appear.
+              {/if}
             </p>
-            <p role="status">{participation[control]}</p>
           </div>
         {/if}
         {#if discounts}
@@ -195,29 +192,14 @@
     border-radius: var(--radius);
   }
   .control {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 0.25rem 0.75rem;
-  }
-  .control label,
-  legend {
-    font-weight: 800;
+    container-type: inline-size;
+    max-width: 36rem;
   }
   .control p {
-    grid-column: 1/-1;
+    margin-top: 0.35rem;
   }
-  select {
-    font: inherit;
-    font-size: 1rem;
-    font-weight: 700;
-    min-height: 2.75rem;
-    color: var(--green);
-    border: 1px solid var(--field-border);
-    background: var(--surface);
-    padding: 0 0.45rem;
-    border-radius: var(--field-radius);
-    cursor: pointer;
+  legend {
+    font-weight: 800;
   }
   [role='status'],
   [aria-live] {
@@ -246,13 +228,6 @@
   @container (max-width: 30rem) {
     .panel {
       padding: 0.8rem;
-    }
-    .control {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0.45rem;
-    }
-    select {
-      width: 100%;
     }
     .control + fieldset {
       border-top: 1px solid var(--rule);

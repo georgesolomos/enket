@@ -20,7 +20,7 @@ it('fills the action settings without changing a refusal of remote control', () 
   ] as const) {
     const choice = preset(routine)
     assert.deepEqual(choice, { routine, grid, share })
-    const q = comparisonChoices(both, choice, { ...defaultPlan, control: 'decline' })
+    const q = comparisonChoices(both, choice, { ...defaultPlan, control: 'exclude' })
     assert.equal(q.strategy, routine)
     assert.equal(q.saleSharePercent, share)
     assert.equal(q.storedSales, share === 0 ? 'decline' : 'ask')
@@ -51,7 +51,7 @@ it('applies custom top-ups and sale shares without volunteering for compulsory a
 })
 it('uses one answer for both compulsory terms, without filtering out ordinary or optional plans', () => {
   const r = recurring()
-  for (const answer of ['ask', 'allow', 'decline'] as const) {
+  for (const answer of ['include', 'exclude'] as const) {
     const q = request.parse({
       at,
       ...comparisonChoices(both, defaults, { ...defaultPlan, control: answer }),
@@ -60,10 +60,12 @@ it('uses one answer for both compulsory terms, without filtering out ordinary or
     assert.deepEqual(access(r, settings, 'unsure').blocks, [])
     assert.deepEqual(access({ ...r, vpp: 'optional' }, settings, 'unsure').blocks, [])
     for (const term of ['vpp', 'retailerControl'] as const) {
-      const result = access({ ...r, [term]: 'required' }, settings, 'unsure')
-      assert.deepEqual(result.ownerQuestions, answer === 'ask' ? [term] : [])
-      assert.deepEqual(result.blocks, answer === 'decline' ? [term] : [])
-      assert.equal(result.retailerControlPermission, 'unknown')
+      for (const requirement of ['required', 'assumed-required'] as const) {
+        const result = access({ ...r, [term]: requirement }, settings, 'unsure')
+        assert.deepEqual(result.ownerQuestions, answer === 'include' ? [term] : [])
+        assert.deepEqual(result.blocks, answer === 'exclude' ? [term] : [])
+        assert.equal(result.retailerControlPermission, 'unknown')
+      }
     }
   }
 })
@@ -87,7 +89,7 @@ it('keeps payment choices for every household, omitting control without a batter
     for (const battery of [true, false]) {
       const home = { ...both, solar, battery }
       const q = comparisonChoices(home, defaults, {
-        control: 'decline',
+        control: 'exclude',
         payment: { payOnTime: false, directDebit: true },
       })
       assert.deepEqual(q.payment, { payOnTime: false, directDebit: true })

@@ -13,9 +13,9 @@ type Story = StoryObj<typeof meta>
 export const Both: Story = {}
 export const Collapsed: Story = { args: { open: false } }
 export const KeepControl: Story = {
-  args: { discounts: false, value: { ...defaultPlan, control: 'decline' } },
+  args: { discounts: false, value: { ...defaultPlan, control: 'exclude' } },
 }
 export const PaymentsOnly: Story = { args: { battery: false } }
 export const DirectDebitAlone: Story = {
-  args: { value: { control: 'ask', payment: { payOnTime: false, directDebit: true } } },
+  args: { value: { ...defaultPlan, payment: { payOnTime: false, directDebit: true } } },
 }

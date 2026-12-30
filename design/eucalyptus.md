@@ -154,6 +154,8 @@ Bind `usage` and `circuit` on the selector pair. Bind `noVppOnly`, `freeHoursOnl
 
 On phones, keep legends beside the choices where they fit. Let the pills wrap into two columns to keep the full labels and 44 px touch targets. With enlarged text, stack the controls.
 
+**For review.** The owner liked the prototype’s quick filters. Try the [standalone controls](http://127.0.0.1:6006/?path=/story/components-plan-filters--solar-and-battery) above the plan rows in the next design review. A temporary **No required VPP** filter can hide a row. The [plan preference](#plan-preferences) also covers required retailer control outside a VPP and affects recommendations. Clearing filters should preserve that preference. A free window can be used up by the home before the battery charges.
+
 ### Search and sorting
 
 Use these controls to find a familiar offer in the comparison list. The [current-plan lookup](../site/reference.ts) has a different job. It can find an exact version outside the filters to use as a reference.
@@ -310,7 +312,7 @@ All three are [close](../DECISIONS.md#approximate-yearly-costs). Check whether t
 
 Show payment choices if the full comparison includes a payment discount, even if the shortlist hides it. [Without a battery](http://127.0.0.1:6006/?path=/story/components-plan-preferences--payments-only), omit remote control. Hide the whole panel when neither question applies.
 
-[Keep control](http://127.0.0.1:6006/?path=/story/components-plan-preferences--keep-control) shows the single household choice about remote control. No excludes plans requiring VPP membership or retailer control from recommendations while keeping them available to inspect. Optional membership is fine. Unsure leaves required terms for the household to consider. Willing includes both ordinary and managed plans. None of the three editable pairs requires participation, so changing this answer leaves their prices alone. The [worker](../src/national/access.ts) keeps permission and eligibility unconfirmed.
+**Include remote battery control e.g. VPPs** uses a one-tap Yes or No choice. [Yes](http://127.0.0.1:6006/?path=/story/components-plan-preferences--both) is the default and reset value. Compare ordinary and managed plans while leaving any required agreement open. [No](http://127.0.0.1:6006/?path=/story/components-plan-preferences--keep-control) excludes plans requiring VPP membership or retailer control from recommendations while keeping them available to inspect. Optional membership is fine. None of the three editable pairs requires participation, so changing this answer leaves their prices alone. The [worker](../src/national/access.ts) keeps permission and eligibility unconfirmed.
 
 ### Routine guidance
 
