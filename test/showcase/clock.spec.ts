@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { accessible, open } from './fixture.ts'
+import { accessible, open, textSizes } from './fixture.ts'
 
 for (const [story, labels] of [
   ['buy', ['Free', 'Low', 'Ordinary', 'Peak']],
@@ -35,6 +35,38 @@ test('Buy and Sell share exact hours, prices and legend colours', async ({ page 
     await expect(page.locator('.band.' + style).first()).toHaveCSS('background-color', colour)
   }
   await accessible(page)
+  offline()
+})
+
+test('Free stays inside its hours and the full allowance remains available', async ({
+  page,
+}, info) => {
+  const phone = info.project.name === 'phone'
+  const offline = await open(page, 'components-timeline--buy', phone)
+  const band = page.locator('.band.free')
+  const label = band.locator('.allowance')
+  // A four-hour window takes one sixth of the rail. The two tight widths
+  // put the band just above the old cutoffs for one and two lines.
+  for (const size of textSizes(phone)) {
+    await page.locator('#storybook-root').evaluate((root, { px, family }) => {
+      document.documentElement.style.fontSize = px + 'px'
+      root.style.fontFamily = family
+    }, size)
+    for (const width of [312, 390, 576, 700]) {
+      await page.setViewportSize({ width: (width * size.px) / 16, height: 844 })
+      await expect(label).toBeVisible()
+      if (width >= 390) await expect(label.getByText('24 kWh')).toBeVisible()
+      const bounds = await band.boundingBox()
+      const text = await label.boundingBox()
+      if (!bounds || !text) throw Error('Missing free window or label')
+      expect(text.x).toBeGreaterThanOrEqual(bounds.x - 1)
+      expect(text.x + text.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1)
+    }
+  }
+  await expect(band).toHaveAttribute('title', /24 kWh shared daily/)
+  await expect(page.locator('.track')).toMatchAriaSnapshot(
+    '- text: /11:00–15:00.*24 kWh shared daily/',
+  )
   offline()
 })
 

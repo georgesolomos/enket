@@ -385,8 +385,8 @@
     {:else if row.facts.vpp === 'required'}Requires a VPP and remote control. Monthly allowance
       unknown.
     {:else if row.facts.vpp === 'assumed-required'}Check whether VPP membership is required.
-    {:else if row.facts.reward}Optional VPP. Avoid evening purchases for the reward.{#if battery && solar}
-        Check eligibility for stored solar sales.{/if}
+    {:else if row.facts.reward}Optional VPP. Avoid evening purchases for the reward.{#if battery && solar}{' '}Check
+        eligibility for stored solar sales.{/if}
     {:else if row.facts.payment}
       {#if row.summer?.effort.includes('stored-sale') || row.winter?.effort.includes('stored-sale')}
         Stored solar must qualify.

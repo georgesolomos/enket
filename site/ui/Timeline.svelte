@@ -97,7 +97,9 @@
   .compact {
     display: none;
   }
-  @container (max-width:5.5rem) {
+  /* Wider fallback fonts need more room for “Free 24 kWh”. Use the band's
+     digit width as well as the text size before stacking or dropping the cap. */
+  @container (max-width: max(5.5rem, 10.5ch)) {
     .allowance {
       text-align: center;
       font-size: 0.7rem;
@@ -115,10 +117,12 @@
       font-size: 0.75rem;
     }
   }
-  @container (max-width:2.85rem) {
+  @container (max-width: max(2.85rem, 5.5ch)) {
     .allowance span {
       display: none;
     }
+  }
+  @container (max-width:2.85rem) {
     .compact {
       font-size: 0.688rem;
     }

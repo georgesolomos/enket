@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { open, accessible } from './fixture.ts'
+import { open, accessible, textSizes } from './fixture.ts'
 
 async function layout(page: Page) {
   const issues = await page.evaluate(() => {
@@ -179,15 +179,19 @@ for (const story of [
   'payment-discounts',
 ]) {
   test(story + ' · narrow and double-size type', async ({ page }, info) => {
-    const offline = await open(page, 'plan-comparison--' + story, info.project.name === 'phone')
+    const phone = info.project.name === 'phone'
+    const offline = await open(page, 'plan-comparison--' + story, phone)
     await page.getByRole('article').first().getByRole('button', { expanded: false }).click()
     for (const width of [320, 390, 768, 900]) {
       await page.setViewportSize({ width, height: 844 })
-      for (const size of [16, 32]) {
-        await page.evaluate((px) => {
-          document.documentElement.style.fontSize = px + 'px'
-        }, size)
-        await layout(page)
+      for (const size of textSizes(phone)) {
+        await test.step(`${width}px at ${size.px}px with ${size.family || 'default font'}`, async () => {
+          await page.locator('#storybook-root > .enket').evaluate((root, { px, family }) => {
+            document.documentElement.style.fontSize = px + 'px'
+            root.style.fontFamily = family
+          }, size)
+          await layout(page)
+        })
       }
     }
     offline()
