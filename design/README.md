@@ -25,7 +25,7 @@ The owner wants more useful information about the plan than either earlier panel
 1. Ask for **postcode**, **Do you have solar?** and **Do you have a battery?** Preserve leading zeroes. Start both answers blank. Each Yes reveals an optional size. Label the owner’s examples of **10 kW solar and 32 kWh usable battery** wherever defaults apply. Ignore hidden values on No. A preview must identify the example home.
 2. Resolve location locally. Ask for the distributor or exact town confirmation only where needed. Distinguish an unsupported area, no reviewed offers and no filter matches. Offer Adelaide only as a labelled example.
 3. Show local options, aligned purchase and export periods, indicative seasonal costs, filters and a shortlist. Offer **Add my current plan** without requiring a bill. Reserve savings claims for a comparable reference. Include seasonal bars and break-even where informative.
-4. Keep the first view free of a time slider. Place **Comparison assumptions** between rows and charts. The whole summary toggles the panel and retains key values when closed. Provide a shortcut above the table. Update **Change home** from edits and reset suggested daily quantities on size changes.
+4. Keep the first view free of a time slider. The prototype grouped **Comparison assumptions** between rows and charts. The [editable Storybook examples](eucalyptus.md#household-usage) show daily totals and separate usage from battery preferences above the picks. Review placement and how to retain edits on resize when the page comes together.
 
 | Equipment | First useful comparison |
 | --- | --- |
@@ -82,7 +82,9 @@ The earlier controls below describe the **prototype**. Its second switch let a h
 
 Compare equivalent starting and finishing charge. Protect the owner’s reserve floor, evening and overnight needs first. Balanced offers half of each month’s spare solar to leave a buffer. Maximise earnings can offer all worthwhile surplus. Unused energy may still export directly. Keep a single share adjustment unless a worked case needs another buffer. Distinguish edits from preset values and disclose unsupported settings.
 
-Keep inverter and export limits independently editable. Both default to 10 kW and imports to 6 kW. [SA Power Networks](https://www.sapowernetworks.com.au/industry/flexible-exports/) can vary export limits. A sale has to cover displaced direct credits, losses, later purchases and forgone rewards. Even SolarMax’s illustrative 16.5¢ overnight purchase costs about 18.28¢ delivered against at most 15¢ earned. No example resells grid energy. Explain the household’s action without asking them to certify the contract.
+Keep inverter and export limits independently editable. [Both default to 10 kW](../src/national/README.md#can-i-refill-or-export). Leave the whole-home import limit blank unless known. Zero prevents imports. A blank reserve protects 10% of usable storage. On resize, recalculate the default and preserve explicit floors, including zero. The [historical prototype](#historical-prototype) assumed a 6 kW import limit and protected up to 2 kWh by default.
+
+[SA Power Networks](https://www.sapowernetworks.com.au/industry/flexible-exports/) can vary export limits. A sale has to cover displaced direct credits, losses, later purchases and forgone rewards. Even SolarMax’s illustrative 16.5¢ overnight purchase costs about 18.28¢ delivered against at most 15¢ earned. No example resells grid energy. Explain the household’s action without asking them to certify the contract.
 
 ### Comparing uncertain offers
 
