@@ -53,7 +53,7 @@ The [landing story](../showcase/LandingPage.svelte) covers five fictional postco
 - [Choose network](http://127.0.0.1:6006/?path=/story/examples-landing-page--choose-network) · **2113** has two distributors. Start with neither selected. The bill can help identify the distributor. Choose Ausgrid for TIMER, then use **Change home** and choose Endeavour for the same household. The first example distinguishes the January listing of 12:00–15:00 local from the conditional 11:00–14:00 window. The second shows Ordinary supply with no price because the listing lacks a unit.
 - [Confirm town](http://127.0.0.1:6006/?path=/story/examples-landing-page--confirm-town) · **6725** lists only Horizon Power. Show the exact condition, **Town supply only**. Require the household to confirm it. Anyone unsure can check with the distributor or return to the form. In the confirmed example, moving 6 kWh to midday leaves the cost of the example day at $4.98 including supply and GST.
 
-Both [limited examples](../showcase/SupplyExample.svelte) withhold yearly costs. Show the postcode and distributor in the comparison header. **Change home** restores the equipment draft and clears the supply answer. Returning to **5000** restores its own reference and shortlist. Check the [supply journeys](../test/showcase/supply.spec.ts) offline.
+Both [limited examples](../site/LimitedPlans.svelte) withhold yearly costs. Show the postcode and distributor in the comparison header. **Change home** restores the equipment draft and clears the supply answer. Returning to **5000** restores its own reference and shortlist. Check the [supply journeys](../test/showcase/supply.spec.ts) offline.
 
 ### Coverage panel
 

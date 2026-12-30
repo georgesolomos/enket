@@ -36,7 +36,7 @@ For a quick [performance comparison](TESTING.md#local-benchmarks), run `mise exe
 
 ### Working on the interface
 
-Run `mise exec -- npm run dev` for the website. Run `mise exec -- npm run build` and then `mise exec -- npm run preview` to serve [the static build](site/README.md). The build replaces `dist/` and contains no catalogue.
+Run `mise exec -- npm run dev` for the website. Run `mise exec -- npm run build` and then `mise exec -- npm run preview` to serve [the static build](site/README.md). The build replaces `dist/` and contains no catalogue. For [fictional offers in the built site](site/README.md#local-private-preview), use `mise exec -- npm run preview:site` instead.
 
 - Run `mise exec -- npm run storybook` for live editing. Open [First visit](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit) and save a Svelte or CSS change to see Vite update the page. Restart the command after changing how [the examples](showcase/prepare.ts) are generated.
 - Run `mise exec -- npm run preview:storybook` to rebuild and serve a fixed copy of the examples. Both commands use `127.0.0.1:6006`. Stop one with Ctrl+C before starting the other.

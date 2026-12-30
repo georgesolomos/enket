@@ -1,9 +1,9 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  import EnketHeader from '../site/ui/EnketHeader.svelte'
-  import type { Model } from '../site/model.ts'
-  import { amount, words } from '../site/format.ts'
-  import { planDate } from '../site/ui/details.ts'
+  import EnketHeader from './ui/EnketHeader.svelte'
+  import type { Model } from './model.ts'
+  import { amount, words } from './format.ts'
+  import { planDate } from './ui/details.ts'
 
   let {
     postcode,
@@ -81,7 +81,9 @@
           <p>These estimates include supply and GST.</p>
         {/if}
       {/if}
-      {#if row.annualAUD.status === 'held'}
+      {#if row.annualAUD.status === 'indicative'}
+        <p>Estimated yearly cost · {amount(row.annualAUD.value)}</p>
+      {:else if row.annualAUD.status === 'held'}
         <p class="held">Yearly estimate unavailable · {words(row.annualAUD.reasons)}</p>
       {/if}
     </article>

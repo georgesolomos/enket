@@ -356,3 +356,7 @@ try {
 ```
 
 The check requires an empty context without service workers. It intercepts the static origin, runs all joined journeys and takes fresh pages through the three [performance cases](audit/regional/browser.md#local-performance). A connected device reuses its browser context. Record the physical model, OS, Chromium version, connection and any unsupported heap probes. Compare results with the same staged bytes. A local desktop context can exercise the adapter without qualifying as a phone.
+
+## Built website
+
+Run `mise exec -- npm run test:site` for site changes. This builds the website and runs [Playwright](test/site/playwright.config.ts) independently of Storybook. Each test uses a fresh browser context and a [loopback server](test/site/server.ts) on a private port. The server holds fictional catalogue files separately from `dist/`. The browser runs the Vite module worker. Only the [test page](test/site/fixture.ts) fixes time. See [preview instructions](site/README.md#local-private-preview) to explore with the device clock. Keep [worker parity](#national-comparison-and-validation) and the esbuild dependency checks independent.

@@ -12,7 +12,7 @@
   import { createVisits, type Problem, type Loaded } from './visits.ts'
   import type { LocalEdition } from './savings.ts'
   import Comparison from './Comparison.svelte'
-  import SupplyExample from './SupplyExample.svelte'
+  import SupplyExample from '../site/LimitedPlans.svelte'
 
   let { failures = [], decisionTime = at }: { failures?: number[]; decisionTime?: string } =
     $props()
