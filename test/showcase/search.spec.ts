@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { accessible, fields, open } from './fixture.ts'
+import { accessible, expectOptionsToFit, fields, open, textSizes } from './fixture.ts'
 
 test('Plan search · preserve ID text and clear without leaving the field', async ({
   page,
@@ -89,9 +89,12 @@ test('Sort by · offer all five national choices and explain cost order', async 
 for (const story of ['plan-sort--plan-name', 'plan-search--no-matches']) {
   test(story + ' · fit the controls at 320 px with enlarged text', async ({ page }, info) => {
     const offline = await open(page, 'components-' + story, info.project.name === 'phone')
+    if (story === 'plan-sort--plan-name')
+      await expect(page.getByRole('combobox')).toHaveValue('name')
     await page.setViewportSize({ width: 320, height: 844 })
-    for (const size of [16, 32]) {
-      const issues = await page.locator('#storybook-root').evaluate((root, px) => {
+    for (const size of textSizes(info.project.name === 'phone')) {
+      const issues = await page.locator('#storybook-root').evaluate((root, { px, family }) => {
+        root.style.fontFamily = family
         document.documentElement.style.fontSize = px + 'px'
         const problems: string[] = []
         if (
@@ -103,18 +106,10 @@ for (const story of ['plan-sort--plan-name', 'plan-search--no-matches']) {
           const rect = field.getBoundingClientRect()
           if (rect.width < 44 || rect.height < 44) problems.push('small target')
         }
-        const select = root.querySelector('select')
-        if (select) {
-          // A native select can clip its label without reporting horizontal overflow.
-          const probe = select.cloneNode(true) as HTMLSelectElement
-          probe.style.cssText = 'position:absolute;visibility:hidden;width:max-content'
-          select.after(probe)
-          if (probe.offsetWidth > select.offsetWidth + 1) problems.push('clipped option')
-          probe.remove()
-        }
         return problems
       }, size)
-      expect(issues).toEqual([])
+      expect(issues, JSON.stringify(size)).toEqual([])
+      await expectOptionsToFit(page)
     }
     await accessible(page)
     offline()

@@ -101,7 +101,7 @@
     font-weight: 800;
   }
   select {
-    flex: 1;
+    flex: 1 1 max-content;
   }
   summary {
     min-height: 2.75rem;
@@ -159,7 +159,6 @@
     }
     select {
       padding-block: 0.2rem;
-      min-width: 7rem;
     }
     @media (max-height: 40rem) {
       aside {
@@ -170,6 +169,12 @@
   @container (width < 16rem) {
     aside {
       position: static;
+    }
+  }
+  @container (width < 10rem) {
+    aside,
+    select.entry-input {
+      padding-inline: 0.25rem;
     }
   }
 </style>

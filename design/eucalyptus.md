@@ -165,6 +165,8 @@ Use these controls to find a familiar offer in the comparison list. The [current
 
 Use `bind:value` with the [national request](../src/national/request.ts) fields `search` and `sort` respectively. The [worker matches](../src/national/access.ts) the search text against name, retailer and plan ID. It [orders results](../src/national/compare.ts) independently of the picks and chart pair. Keep edits in memory.
 
+At 320 px with doubled text, keep **Plan name A–Z** legible beside the native arrow. Trim horizontal padding in the narrowest menu. Keep the full control height.
+
 The isolated stories use synthetic feedback. In the site, pass `result` with the original search string and the number of matching alternatives from the latest confirmed reply. Omit it while a changed request is pending. A missing result leaves the status blank. Only a confirmed zero shows the recovery hint.
 
 ### Current plan
@@ -178,6 +180,8 @@ Use the [prototype lookup flow](README.md#current-plan-lookup). A bill is option
 | [PlanIdentity](../site/ui/PlanIdentity.svelte) | [Current](http://127.0.0.1:6006/?path=/story/components-plan-identity--current), [closed](http://127.0.0.1:6006/?path=/story/components-plan-identity--closed) or [missing charge](http://127.0.0.1:6006/?path=/story/components-plan-identity--missing-charge) | Repeat the ID, start date, network, supply type and listed daily charge. Add “plus GST” only when excluded. Label closed plans and keep unknown charges explicit. The [date labels](../site/ui/lookup.ts) use the supply zone and distinguish same-day versions by source update. |
 
 Try Wattle and `00124@EME` in the [synthetic catalogue](../showcase/lookup.ts). Both versions are Sun Saver. The July version costs $1.25/day for supply and is closed to new customers. Its December counterpart charges $1.10/day. The free-hours filter hides July from the comparison. Choose July and reopen the dialog to check which version is marked current.
+
+With enlarged text, narrow the dialog’s side padding so the example ID still shows its suffix. In the [rate preview](../site/ui/RatePreview.svelte), let the day menu move below its label when **Wednesday** needs the full row.
 
 The [story](../showcase/CurrentPlanExample.svelte) keeps the choice in memory. **Enter or edit rates** opens the [household editor](#household-rates) in the same dialog. The national site still owns live recalculation.
 

@@ -46,6 +46,32 @@ export async function open(page: Page, story: string, fallback = false) {
   }
 }
 
+// Keep the normal system fallback as well as a wider face on macOS and Linux.
+export function textSizes(phone: boolean) {
+  const sizes = [16, 32].map((px) => ({ px, family: '' }))
+  if (!phone) return sizes
+  const wide = sizes.map(({ px }) => ({
+    px,
+    family: 'Verdana, "DejaVu Sans", system-ui, sans-serif',
+  }))
+  return [...wide, ...sizes]
+}
+
+export async function expectOptionsToFit(page: Page) {
+  // A native select can clip its label without reporting horizontal overflow.
+  for (const select of await page.locator('#storybook-root select:visible').all()) {
+    const extra = await select.evaluate((field: HTMLSelectElement) => {
+      const probe = field.cloneNode(true) as HTMLSelectElement
+      probe.style.cssText = 'position:absolute;visibility:hidden;width:max-content;max-width:none'
+      field.after(probe)
+      const difference = probe.offsetWidth - field.offsetWidth
+      probe.remove()
+      return difference
+    })
+    expect(extra, 'clipped option').toBeLessThanOrEqual(1)
+  }
+}
+
 export async function accessible(page: Page) {
   await page.evaluate(axe.source)
   const violations = await page.evaluate(async () => {

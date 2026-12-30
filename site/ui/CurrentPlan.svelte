@@ -152,7 +152,8 @@
     width: min(32rem, 94vw);
     max-width: 94vw;
     max-height: 92dvh;
-    padding: clamp(0.875rem, 4vw, 1.4rem);
+    /* Keep room for the full plan ID and day menus when text doubles. */
+    padding: clamp(0.875rem, 4vw, 1.4rem) clamp(max(14px, 0.5rem), 4vw, 1.4rem);
     border: 1px solid var(--rule);
     border-radius: var(--radius);
     color: var(--ink);

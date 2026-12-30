@@ -66,4 +66,9 @@
       padding-inline: 0.25rem;
     }
   }
+  @container (max-width: 8.5rem) {
+    .sort select {
+      padding-inline: 0;
+    }
+  }
 </style>

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { accessible, open } from './fixture.ts'
+import { accessible, expectOptionsToFit, open, textSizes } from './fixture.ts'
 
 const story = 'components-household-rates--'
 const edit = 'Change current plan'
@@ -196,18 +196,21 @@ for (const state of [
   'zero-credit',
   'timed-bill',
   'free-allowance',
+  'overnight',
 ]) {
   test(
     'Household rates · ' + state + ' at narrow widths and doubled text',
     async ({ page }, info) => {
       const offline = await open(page, story + state, info.project.name === 'phone')
+      if (state === 'overnight') await expect(page.getByLabel('Preview local day')).toBeVisible()
       if (state === 'free-allowance')
         await expect(page.getByLabel('Then (¢/kWh)')).toHaveValue('30')
       if (state === 'invalid' || state === 'edit') await expect(editor(page).dialog).toBeVisible()
       for (const width of [390, 320]) {
         await page.setViewportSize({ width, height: 844 })
-        for (const size of [16, 32]) {
-          const issues = await page.locator('#storybook-root').evaluate((root, px) => {
+        for (const size of textSizes(info.project.name === 'phone')) {
+          const issues = await page.locator('#storybook-root').evaluate((root, { px, family }) => {
+            root.style.fontFamily = family
             document.documentElement.style.fontSize = px + 'px'
             const problems: string[] = []
             for (const e of [
@@ -223,7 +226,8 @@ for (const state of [
             }
             return problems
           }, size)
-          expect(issues).toEqual([])
+          expect(issues, JSON.stringify(size)).toEqual([])
+          await expectOptionsToFit(page)
         }
       }
       await accessible(page)

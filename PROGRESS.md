@@ -1,6 +1,6 @@
 # Enket checkpoint · Eucalyptus design
 
-**[System settings](design/eucalyptus.md#minimum-battery-charge) is complete locally in Storybook. Suggested next step is a [payment discounts design review](#next-steps).** [P12b](ROADMAP.md#p12b-production-frontend) passed locally with synthetic offers. [Eucalyptus](ROADMAP.md#eucalyptus-before-private-preview) is in component review. The whole-page Svelte migration and [P12c](ROADMAP.md#p12c-private-preview-and-usability) remain open.
+**The [narrow-screen CI fix](#verification-and-limits) is verified locally. Suggested next step is a [payment discounts design review](#next-steps).** [P12b](ROADMAP.md#p12b-production-frontend) passed locally with synthetic offers. [Eucalyptus](ROADMAP.md#eucalyptus-before-private-preview) is in component review. The whole-page Svelte migration and [P12c](ROADMAP.md#p12c-private-preview-and-usability) remain open.
 
 ## Start here
 
@@ -31,7 +31,11 @@ The owner liked the simpler Household usage panel. [Test whether a choice holds 
 
 ## Verification and limits
 
-**System settings integration on top of `fd5a675`.** Node 26.15.1 check and coverage passed 1,962 tests with 99.57% lines and 96.65% branches under `src/`. Readability, the four-asset build, seven bundle and boundary checks and 358 showcase checks passed. [Panel](test/showcase/system.spec.ts) and [comparison](test/showcase/limits.spec.ts) checks cover offline recovery, keyboard, touch, axe, 320 px and doubled and fallback text. Inspected desktop and phone renders against the prototype. A local replay across both fictional catalogues, three presets, four usage patterns and ten settings cases found 180 comparable pairs, two single estimates and 58 with neither annual estimate. Checked summaries and guides for each. No worker, national site or file changes. The earlier results below are separate.
+**Narrow-screen CI fix on top of `b3b1456`.** Reproduced both [reported failures](https://github.com/georgesolomos/enket/actions/runs/52680765312) in macOS Chromium. At 320 px with doubled text, Verdana and DejaVu Sans each overflowed `00124@EME` by 20 px. **Plan name A–Z** needed another 14 and 10 px respectively. The default macOS fallback passed. Reduced horizontal padding in [Current plan](site/ui/CurrentPlan.svelte) and [Sort by](site/ui/PlanSort.svelte). The same check caught clipped period and preview days. The [preview menu](site/ui/RatePreview.svelte) now wraps below its label as needed. Preserved text sizes, targets and calculator behaviour.
+
+Node 26.15.1 check and coverage passed 1,962 tests with 99.57% lines and 96.66% branches under `src/`. Readability, worker parity, four-asset build, seven bundle and boundary checks, 62 site checks and all 360 [showcase checks](TESTING.md#coverage-and-ci) passed. Inspected desktop and phone renders against the prototype and checked both wide fonts locally. No Linux runtime was available. The hosted Ubuntu result remains unverified.
+
+**System settings integration at `b3b1456`.** Node 26.15.1 check and coverage passed 1,962 tests with 99.57% lines and 96.65% branches under `src/`. Readability, the four-asset build, seven bundle and boundary checks and 358 showcase checks passed. [Panel](test/showcase/system.spec.ts) and [comparison](test/showcase/limits.spec.ts) checks cover offline recovery, keyboard, touch, axe, 320 px and doubled and fallback text. Inspected desktop and phone renders against the prototype. A local replay across both fictional catalogues, three presets, four usage patterns and ten settings cases found 180 comparable pairs, two single estimates and 58 with neither annual estimate. Checked summaries and guides for each. No worker, national site or file changes. The earlier results below are separate.
 
 | Revision | Local evidence on Node 26.15.1 |
 | --- | --- |

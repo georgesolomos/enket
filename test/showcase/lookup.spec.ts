@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { accessible, open } from './fixture.ts'
+import { accessible, expectOptionsToFit, open, textSizes } from './fixture.ts'
 
 const story = 'components-current-plan--'
 const add = 'Add my current plan'
@@ -180,10 +180,13 @@ for (const state of ['same-plan-id', 'change', 'outside-filters']) {
     'Current plan · ' + state + ' fits a narrow screen with doubled text',
     async ({ page }, info) => {
       const offline = await open(page, story + state, info.project.name === 'phone')
+      if (state === 'same-plan-id')
+        await expect(page.getByRole('textbox', { name: 'Exact plan ID' })).toHaveValue('00124@EME')
       if (state !== 'outside-filters') await expect(page.getByRole('dialog')).toBeVisible()
       await page.setViewportSize({ width: 320, height: 844 })
-      for (const size of [16, 32]) {
-        const problems = await page.locator('#storybook-root').evaluate((root, px) => {
+      for (const size of textSizes(info.project.name === 'phone')) {
+        const problems = await page.locator('#storybook-root').evaluate((root, { px, family }) => {
+          root.style.fontFamily = family
           document.documentElement.style.fontSize = px + 'px'
           const issues: string[] = []
           for (const element of [
@@ -200,17 +203,10 @@ for (const state of ['same-plan-id', 'change', 'outside-filters']) {
             )
               issues.push('small target ' + element.tagName)
           }
-          const select = root.querySelector('select')
-          if (select) {
-            const probe = select.cloneNode(true) as HTMLSelectElement
-            probe.style.cssText = 'position:absolute;visibility:hidden;width:max-content'
-            select.after(probe)
-            if (probe.offsetWidth > select.offsetWidth + 1) issues.push('clipped retailer')
-            probe.remove()
-          }
           return issues
         }, size)
-        expect(problems).toEqual([])
+        expect(problems, JSON.stringify(size)).toEqual([])
+        await expectOptionsToFit(page)
       }
       await accessible(page)
       offline()
