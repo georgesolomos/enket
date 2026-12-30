@@ -36,7 +36,7 @@ The initial [limits](files.ts) are local resource budgets. Check file size befor
 [Portable tests](../../test/integration/report/replay.test.ts) cover all six statuses, both unpriced outcomes, rate links, order, malicious text and work limits. The [archive audit](../../audit/readiness.mjs) round-trips selections without supplying permissions. To check [worker parity](../../test/browser.mjs), install the matching test browser once after `npm ci`, then run the separate integration test.
 
 ```sh
-node_modules/.bin/playwright-core install chromium --only-shell
+npx playwright install --only-shell chromium
 npm run test:browser
 ```
 

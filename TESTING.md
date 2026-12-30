@@ -15,7 +15,7 @@ Follow [setup](README.md#setup-and-checks) first. From the root use `mise exec -
 | Source or tests | Also run `test:coverage`. Review uncovered behaviour by risk. |
 | Shared engine | Run `test:browser` for [Node and Chromium worker parity](test/browser.mjs), including rejection of invalid inputs. |
 | Time-sensitive rules | Exercise real clock boundaries and [vary host time zones](#time). |
-| Eucalyptus components or showcase | Run `test:showcase` and compare affected [components and examples](design/eucalyptus.md#component-showcase) with the original on desktop and phone. |
+| Eucalyptus components or showcase | Run `mise exec -- npx playwright test` and compare affected [components and examples](design/eucalyptus.md#component-showcase) with the original on desktop and phone. |
 | Hypothetical credit correction | Run the [pilot expectations](test/integration/home/free4.test.ts) and [scoped probe](audit/p8b.md#reproduce-the-experiment). |
 | Research or catalogue coverage | Use portable expectations and the relevant [private replays](#private-replays) when available. Identify skipped checks and missing inputs. |
 | National results, files or worker | Include [annual checks](#annual-prices-and-local-bands), [isolation](#national-comparison-and-validation), [updates](#national-updates) and [recovery](#worker-recovery) for the affected paths. |
@@ -34,7 +34,17 @@ Prettier and Oxlint cover standalone JS and TS. Prettier also checks the Svelte 
 
 `check:ui` prepares the synthetic inputs, then checks the Svelte files and stories using the [TypeScript 7 content mapper](showcase/tsconfig.json). Svelte diagnostics fail on warnings. The mapper support is experimental. Only this project skips checking dependency declarations. Storybook’s declarations assume React types and conflict with exact optional properties. Strict checks on our code remain enabled. Prettier uses the Svelte plugin.
 
-`test:showcase` builds Storybook then runs the [entry controls](test/showcase/entry.spec.ts), [comparison controls](test/showcase/filters.spec.ts), [current plan](test/showcase/lookup.spec.ts), [household rates](test/showcase/household.spec.ts), [savings](test/showcase/savings.spec.ts), [expanded plan details](test/showcase/details.spec.ts), [costs and plan status](test/showcase/costs.spec.ts), [price legend and time axis](test/showcase/clock.spec.ts), [routine summaries](test/showcase/routine.spec.ts), and [comparison examples](test/showcase/comparison.spec.ts) under the [desktop and phone settings](test/showcase/playwright.config.ts). The [shared fixture](test/showcase/fixture.ts) fulfils requests from local build files and checks for further requests after going offline. The entry checks exercise the isolated controls, including the four ownership combinations, leading zeroes, invalid and restored drafts, and native form values. The [landing checks](test/showcase/landing.spec.ts) start each household from a blank form, compare the fictional Adelaide offers offline, and exercise validation, focus, and returning to change equipment. Check that hidden equipment cannot leave a filter or error active. Check Any and Unsure, equipment-specific options, independent toggles, clearing filters, touch targets, and focus after removing a shortlisted row. Check the annual, summer, and winter picks, routine reversal, missing price, fixed price bands, clock alignment, text alternatives, focus and axe results.
+### Playwright component checks
+
+Run `mise exec -- npx playwright test` from the root. The [configuration](playwright.config.ts) limits discovery to the showcase so Playwright cannot collect Node’s `*.test.ts` suites. The desktop and phone projects share a [Storybook setup project](test/showcase/storybook.setup.ts) that runs `build:storybook` once per invocation. Its setup case appears separately in the count and reports the build time. `npm run test:showcase` remains a shortcut.
+
+- List cases without a build using `mise exec -- npx playwright test --list`.
+- Run the phone entry journeys using `mise exec -- npx playwright test landing.spec.ts --project=phone`. Project and file filters still build fresh examples.
+- Reproduce a CI shard using `mise exec -- npx playwright test --shard=2/4`. Compare the combined desktop and phone listings against the full list after changing the matrix. Include project names and duplicates. Expect one setup case on each shard.
+
+Use Playwright’s isolated page per case, role and label locators for controls, and retrying assertions for changing UI state. Use DOM measurements for geometry and font checks. Keep interactions offline and exercise the public component behaviour.
+
+The suite runs the [entry controls](test/showcase/entry.spec.ts), [comparison controls](test/showcase/filters.spec.ts), [current plan](test/showcase/lookup.spec.ts), [household rates](test/showcase/household.spec.ts), [savings](test/showcase/savings.spec.ts), [expanded plan details](test/showcase/details.spec.ts), [costs and plan status](test/showcase/costs.spec.ts), [price legend and time axis](test/showcase/clock.spec.ts), [routine summaries](test/showcase/routine.spec.ts), and [comparison examples](test/showcase/comparison.spec.ts) under the [desktop and phone settings](playwright.config.ts). The [shared fixture](test/showcase/fixture.ts) fulfils requests from local build files and checks for further requests after going offline. The entry checks exercise the isolated controls, including the four ownership combinations, leading zeroes, invalid and restored drafts, and native form values. The [landing checks](test/showcase/landing.spec.ts) start each household from a blank form, compare the fictional Adelaide offers offline, and exercise validation, focus, and returning to change equipment. Check that hidden equipment cannot leave a filter or error active. Check Any and Unsure, equipment-specific options, independent toggles, clearing filters, touch targets, and focus after removing a shortlisted row. Check the annual, summer, and winter picks, routine reversal, missing price, fixed price bands, clock alignment, text alternatives, focus and axe results.
 
 The [combined comparison checks](test/showcase/order.spec.ts) exercise all four headings in both directions, exact references outside filters, three separate savings, panel changes and a controlled load. At 320, 390, 1280 and 1434 px verify that Free charging changes the count while the headings, first timeline and annual total stay in view. The [worker cases](src/national/compare.test.ts) include different exact costs that serialise to the same amount. [File cases](test/site/files.test.ts) cover retired search text.
 
@@ -60,15 +70,17 @@ The [charging tests](test/showcase/charging.test.ts) check which prepared bands 
 
 The [cost tests](test/showcase/costs.test.ts) distinguish sub-cent charges and credits from zero and missing estimates. In the browser, check the period, credit label, reasons, saved versions and current plan outside filters. The [price tests](test/showcase/prices.test.ts) check the visual thresholds, rounding and tier text separately. The [clock tests](test/showcase/clock.test.ts) check midnight, gaps and disputed hours per plan and direction. Verify tick positions against both tracks and filter to one plan to check the visible key. Try 320 px and 200% text with the chosen and fallback fonts. These examples exercise rendering and interaction. See [worker coverage and remaining page checks](#how-the-plan-comparison-check-works).
 
+### GitHub Actions
+
 On GitHub open **Actions → Check Enket** and inspect the failing job. All seven checks must pass. If enabling branch protection, require `checks`, `coverage`, `browser`, and all four `showcase` jobs. The former `portable` job is retired.
 
 - `checks` runs `check:static` and `test:probe`. Locally, `check` also runs `npm test`. In CI the `coverage` job runs the same tests with the thresholds above.
 - `browser` runs `test:browser`. Keep the ordered refresh, offline, and recovery steps together.
-- Each `showcase` job runs `build:storybook`, then one Playwright shard. Reproduce the second shard locally with `mise exec -- npm run test:showcase -- --shard=2/4`. Use `test:showcase:built` only with a current build. After changing the matrix, compare the combined `--list` output from all shards with the full list, including project names and duplicates.
+- Each `showcase` job runs one [Playwright shard](#playwright-component-checks) with its own build. CI uses `npx --no` to decline installing a missing command. Look for the `[storybook]` result in the Playwright log to separate build time from browser execution.
 
 See the [hosted timings and runner choices](test/ci.md). CI uses only portable data. Keep household data and private evidence out of screenshots, traces, and reports.
 
-The [Chromium launcher](test/chromium.mjs) disables sandboxing only for offline fixtures on a GitHub-hosted runner with the explicit workflow opt-out. Local and self-hosted runs keep it enabled. Revisit before loading external content or private data in CI.
+The [worker launcher](test/chromium.mjs) and [Playwright configuration](playwright.config.ts) disable sandboxing only for offline fixtures on a GitHub-hosted runner with the explicit workflow opt-out. Local and self-hosted runs keep it enabled. Revisit before loading external content or private data in CI.
 
 ### Readability review
 
@@ -220,7 +232,7 @@ Use [`regional-5`](src/home/README.md#static-regional-sample) fixtures and tempo
 
 The [four journeys](test/plan-comparison.md#four-household-acceptance-cases) are the acceptance target for the new page. The old TypeScript UI suite is available at `6d7708f`. Its results do not establish coverage of the Svelte page.
 
-- Run `mise exec -- npm run test:showcase` for [isolated desktop and phone projects](test/showcase/playwright.config.ts). Run one example with `mise exec -- npm run test:showcase -- --project=phone quick.spec.ts`. The fixture serves only the built stories and checks that edits stay offline.
+- Run the [desktop and phone component checks](#playwright-component-checks) or focus on the shortlist with `mise exec -- npx playwright test quick.spec.ts --project=phone`. The fixture serves only the built stories and checks that edits stay offline.
 - Run `mise exec -- npm run test:browser` for [worker parity](test/australia.mjs) across all four homes. The Node suite covers [file compatibility](test/site/files.test.ts) and [bundle boundaries](test/integration/engine/boundary.test.ts). Neither substitutes for a full page test.
 - When the static page returns, verify its build inputs and output separately from the worker. Reject embedded offers, private data, tracking, unsafe interpolation and unexpected storage or network access. Exercise navigation, keyboard, touch, focus, axe, enlarged text and untrusted files in independent contexts. Intercept requests before navigation, block the network after loading and test updates, failures and recovery. Restore these checks in CI before private preview.
 

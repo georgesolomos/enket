@@ -5,10 +5,11 @@ import axe from 'axe-core'
 
 const origin = 'https://showcase.test'
 const root = '.enket/storybook'
-const files = new Set(readdirSync(root, { recursive: true, encoding: 'utf8' }))
 const font = 'node_modules/@fontsource-variable/nunito-sans'
 
 export async function open(page: Page, story: string, fallback = false) {
+  // Discovery runs before the Storybook setup project, including on a clean checkout.
+  const files = new Set(readdirSync(root, { recursive: true, encoding: 'utf8' }))
   const requests: string[] = []
   const failures: string[] = []
   page.on('pageerror', (error) => failures.push(error.message))

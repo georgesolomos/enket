@@ -1,6 +1,6 @@
 # Hosted CI benchmark · 30 December 2026
 
-The [workflow](../.github/workflows/check.yml) checks the same offline household journeys, including cases where a change to the export limit reverses the choice of plan. The final workflow changes scheduling and setup only. See [Testing](../TESTING.md#coverage-and-ci) for reproduction and required checks.
+The workflow benchmarked for `78aa6fa` checks the same offline household journeys, including cases where a change to the export limit reverses the choice of plan. The final workflow changes scheduling and setup only. The [current workflow](../.github/workflows/check.yml) now reports Storybook timing inside Playwright. See [Testing](../TESTING.md#github-actions) for reproduction and required checks.
 
 ## Baseline
 
@@ -66,4 +66,4 @@ Three overlapping pushes with identical trees used the same workflow and npm scr
 
 The revised median wall time was 93 s against a 282 s baseline, saving **189 s (67%)**. The trade-off was 114 s more total runner time. Shard 2 had the longest job time in each run. Its Playwright step took 54–58 s, compared with 2–4 s per Storybook build across the matrix. Revisit the split if this imbalance grows. More shards would add browser installations and more checks to maintain.
 
-Main had no required checks or applicable branch rules at review. The [seven job names](../TESTING.md#coverage-and-ci) can be required directly. Keep push and pull request triggers, read-only contents access, checkout without persisted credentials, and a 15-minute limit per job. Only the two offline Chromium test steps receive the hosted-runner sandbox opt-out.
+Main had no required checks or applicable branch rules at review. The [seven job names](../TESTING.md#github-actions) can be required directly. Keep push and pull request triggers, read-only contents access, checkout without persisted credentials, and a 15-minute limit per job. Only the two offline Chromium test steps receive the hosted-runner sandbox opt-out.

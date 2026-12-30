@@ -40,7 +40,7 @@ jobs:
       - *node
       - run: npm ci
       - &chromium
-        run: node_modules/.bin/playwright-core install --with-deps --only-shell chromium
+        run: npx --no playwright install --with-deps --only-shell chromium
       - run: npm run test:browser
         env:
           ENKET_DISABLE_CHROMIUM_SANDBOX: 'true'
@@ -57,7 +57,6 @@ jobs:
       - *node
       - run: npm ci
       - *chromium
-      - run: npm run build:storybook
-      - run: npm run test:showcase:built -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      - run: npx --no playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         env:
           ENKET_DISABLE_CHROMIUM_SANDBOX: 'true'

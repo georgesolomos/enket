@@ -1,16 +1,18 @@
 import { defineConfig } from '@playwright/test'
+
 const disableSandbox =
   process.env['RUNNER_ENVIRONMENT'] === 'github-hosted' &&
   process.env['ENKET_DISABLE_CHROMIUM_SANDBOX'] === 'true'
+
 export default defineConfig({
-  testDir: '.',
+  testDir: './test/showcase',
   testMatch: '**/*.spec.ts',
   fullyParallel: true,
   forbidOnly: true,
   workers: 4,
   retries: 0,
   reporter: 'list',
-  outputDir: '../../.enket/showcase-results',
+  outputDir: '.enket/showcase-results',
   use: {
     browserName: 'chromium',
     launchOptions: { chromiumSandbox: !disableSandbox },
@@ -22,9 +24,15 @@ export default defineConfig({
     timezoneId: 'Australia/Adelaide',
   },
   projects: [
-    { name: 'desktop', use: { viewport: { width: 1434, height: 844 } } },
+    { name: 'storybook', testMatch: 'storybook.setup.ts' },
+    {
+      name: 'desktop',
+      dependencies: ['storybook'],
+      use: { viewport: { width: 1434, height: 844 } },
+    },
     {
       name: 'phone',
+      dependencies: ['storybook'],
       use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
     },
   ],
