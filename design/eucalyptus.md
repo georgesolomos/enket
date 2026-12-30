@@ -152,6 +152,8 @@ A household can choose one rate type, combine filters and save individual plans.
 
 Bind `usage` and `circuit` on the selector pair. Bind `noVppOnly`, `freeHoursOnly`, `eveningBoostOnly` and `shortlistOnly` on the filter group. Pass the star count separately. The caller owns the exact keys and [resets inapplicable filters when equipment changes](../site/form.ts). Leave [matching and permission checks](../src/national/access.ts) to the worker. The isolated stories show the controls without querying a catalogue. Try starring and filtering together in [Winter](http://127.0.0.1:6006/?path=/story/plan-comparison--winter).
 
+Keep the space below the quick filters free of help text so the timeline stays in reach. Show the match count beside the buttons on wide screens. On narrower screens keep the count available to screen readers without adding a line. If nothing matches, the empty result replaces the picks and offers **Show all plans**.
+
 On phones, keep legends beside the choices where they fit. Let the pills wrap into two columns to keep the full labels and 44 px touch targets. With enlarged text, stack the controls.
 
 **Which plans should I compare?** In [Quick filters](http://127.0.0.1:6006/?path=/story/plan-comparison--quick-filters) the four toggles sit above the recommendation. Start with the fictional Adelaide home on Balanced and Base as current. The [national comparison](../src/national/README.md#can-i-inspect-this-option-or-switch) uses one set of matches for the yearly, summer and winter picks, the timer, savings and the rows.

@@ -51,27 +51,8 @@
     <button class="clear" type="button" aria-label="Clear filters" onclick={clear}>Clear</button>
   {/if}
 </div>
-<div role="status">
-  {#if excludeRequiredVpp}
-    <p>
-      Plans requiring remote control are hidden. Plans where joining a virtual power plant (VPP) is
-      optional can still appear.
-    </p>
-  {/if}
-  {#if battery && freeHoursOnly}
-    <p>Free hours may have a shared limit. Household use comes first.</p>
-  {/if}
-  {#if shortlistOnly && count === 0}
-    <p>Turn off Shortlist and star a plan to add it here.</p>
-  {/if}
-</div>
 
 <style>
-  p {
-    margin-top: 0.35rem;
-    font-size: 0.875rem;
-    color: var(--secondary);
-  }
   [role='group'] {
     display: flex;
     align-items: center;

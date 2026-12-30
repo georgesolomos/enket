@@ -91,6 +91,12 @@ test('Evening boost changes both seasonal advice and the yearly choice while pre
   await expect(page.getByRole('article')).toHaveCount(2)
   await button(page, 'No required VPP').click()
   await expect(plan(page, 'Reward')).toContainText('Optional VPP')
+  const filters = page.locator('.filters')
+  await expect(filters.locator('[aria-live="polite"]')).toHaveText('2 of 9 plans match')
+  const group = filters.getByRole('group', { name: 'Combine filters' })
+  expect(await filters.evaluate((el) => el.clientHeight)).toBe(
+    await group.evaluate((el) => el.clientHeight),
+  )
   await button(page, 'Clear filters').click()
   await expect(button(page, 'Export')).toHaveAttribute('aria-expanded', 'true')
   await expect(periods.nth(1)).toContainText('Export')
@@ -123,6 +129,7 @@ test('No matches means no pick, no silent fallback and no lost household edits',
   await button(page, 'Shortlist Free').click()
   await expect(button(page, 'Shortlist · 0')).toBeFocused()
   await expect(picks(page)).toHaveCount(0)
+  await expect(page.getByText('No plans starred.')).toBeVisible()
   offline()
 })
 
