@@ -103,9 +103,13 @@ See [the changed credit procedure](review/README.md#when-a-credit-changes) for t
 
 **Ask for a whole-home import limit only if known.** The prototype's 6 kW assumption could force charging into dearer hours and overstate bills. Keep an optional, editable connection cap shared by appliances and battery. Explicit zero prevents imports. A blank field removes that constraint only. It cannot establish a free allowance, authorise charging or change equipment limits.
 
-**Protect 10% of usable capacity by default.** A fixed 2 kWh treated small batteries very differently from large ones. Recalculate the default on resize and preserve explicit household floors, including zero. Apply losses only to energy actually moved.
+**Protect the minimum battery charge at all times.** The comparison leaves this energy untouched even when the house needs power overnight. Protect 10% of usable capacity by default. A fixed 2 kWh treated small batteries very differently from large ones. Recalculate the default on resize and preserve explicit household floors in kWh, including zero. Apply losses only to energy actually moved.
 
 ## Modelling scope
+
+**Test whether the choice holds up.** A household may adapt its use to a plan or battery size. Compare the same needs and flexibility across offers and let prices and equipment change the routine. Vary one plausible assumption at a time. Explain which plan or timer still suits the home, what could change the answer and which terms remain uncertain. Add detail only when it changes a meaningful decision, such as whether an evening sale is worth the effort. Keep [exact comparisons and evidence checks](#approximate-yearly-costs) even when the advice is approximate.
+
+**Count overnight needs once.** Use one editable, year-round household total for a typical night. Allow for occasional heating or cooling in that estimate. Avoid appliance schedules, weather scenarios and questions about how many nights the air conditioner runs. Protect the minimum charge, then prioritise evening and overnight use before selling spare stored solar. Any suggestion for how much charge to leave after selling belongs in [routine guidance](design/eucalyptus.md#minimum-battery-charge). Asking for a second reserve could count the same overnight use twice.
 
 **Start with editable monthly examples.** Historical NEM12 flows reflect the old controller. They cannot uniquely recover gross demand, solar production and battery behaviour under a different plan. Keep [trace simulation](src/comparison/README.md) optional. Compare ending charge as well as cash flows. In the [winter example](src/dispatch/blocks.md), selling 6 kWh earns 90¢ but saves only about 8¢ on net energy and leaves 3.6 kWh less stored.
 

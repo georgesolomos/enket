@@ -62,7 +62,7 @@ Both editors accept a daily supply charge, default rates and local Buy and Sell 
 | Balanced | Schedule useful refills and sell a moderate surplus after allowing for evening and overnight needs. | Manage the bill without relying on every earning opportunity. |
 | Maximise earnings | Use more active scheduling or automation and sell more spare energy within the household’s limits. | Seek income while exposing the household to more refill risk and effort. |
 
-Hold the equipment, weather and useful household demand fixed across offers. A preset may propose a larger buffer above a user's reserve floor but must respect the floor. Ask once about remote control, including VPPs. Keep evidence for membership, control, charging, sales and rewards separate on each plan. Changing a preset grants no rights or consent. Update the table, seasonal chart, current-plan difference and break-even together. Explain why a choice changed. If no crossover is reachable, say which plan leads over the tested range.
+Hold the equipment, weather and useful household demand fixed across offers. Presets change charging and sales while keeping [minimum battery charge and overnight use](eucalyptus.md#minimum-battery-charge) fixed. Ask once about remote control, including VPPs. Keep evidence for membership, control, charging, sales and rewards separate on each plan. Changing a preset grants no rights or consent. Update the table, seasonal chart, current-plan difference and break-even together. Explain why a choice changed. If no crossover is reachable, say which plan leads over the tested range.
 
 ### Explaining the battery assumptions
 
@@ -80,7 +80,7 @@ The earlier controls below describe the **prototype**. Its second switch let a h
 
 ### Strategy assumptions
 
-Compare equivalent starting and finishing charge. Protect the owner’s reserve floor, evening and overnight needs first. Balanced offers half of each month’s spare solar to leave a buffer. Maximise earnings can offer all worthwhile surplus. Unused energy may still export directly. Keep a single share adjustment unless a worked case needs another buffer. Distinguish edits from preset values and disclose unsupported settings.
+Compare equivalent starting and finishing charge. Protect the owner’s minimum charge, evening and overnight needs first. Balanced offers half of the spare stored solar. Maximise earnings can offer all worthwhile surplus. Unused energy may still export directly. Reducing the share offered for sale does not guarantee a particular charge at bedtime. Distinguish edits from preset values and disclose unsupported settings.
 
 Keep inverter and export limits independently editable. [Both default to 10 kW](../src/national/README.md#can-i-refill-or-export). Leave the whole-home import limit blank unless known. Zero prevents imports. A blank reserve protects 10% of usable storage. On resize, recalculate the default and preserve explicit floors, including zero. The [historical prototype](#historical-prototype) assumed a 6 kW import limit and protected up to 2 kWh by default.
 

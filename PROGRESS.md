@@ -1,10 +1,10 @@
 # Enket checkpoint · Eucalyptus design
 
-**Household usage is complete locally. Next, [review System settings](#next-steps) with the owner before implementing.** The latest code is `d5b69c6`. [P12b](ROADMAP.md#p12b-production-frontend) passed locally with synthetic offers. [Eucalyptus](ROADMAP.md#eucalyptus-before-private-preview) is in component review. The whole-page Svelte migration and [P12c](ROADMAP.md#p12c-private-preview-and-usability) remain open.
+**The owner agreed what [minimum battery charge](design/eucalyptus.md#minimum-battery-charge) means. Finish the [System settings design review](#next-steps) before implementing.** The latest code is `d5b69c6`. [P12b](ROADMAP.md#p12b-production-frontend) passed locally with synthetic offers. [Eucalyptus](ROADMAP.md#eucalyptus-before-private-preview) is in component review. The whole-page Svelte migration and [P12c](ROADMAP.md#p12c-private-preview-and-usability) remain open.
 
 ## Start here
 
-The owner liked the simpler Household usage panel. Review one component at a time. Learn from the prototype and rethink controls when that makes a household choice clearer. Review the pieces together before settling the page layout. Keep the [design decisions](DECISIONS.md#frontend-and-identity) and [four household journeys](test/plan-comparison.md#four-household-acceptance-cases) in view.
+The owner liked the simpler Household usage panel. [Test whether a choice holds up](DECISIONS.md#modelling-scope) before adding detail. Keep one editable overnight total. The proposed 5 kWh from 8 pm to 6 am needs a separate comparison against today's 4 kWh from midnight to 4 am. Review one component at a time and revisit the layout when the pieces come together. Preserve the [four household journeys](test/plan-comparison.md#four-household-acceptance-cases).
 
 | Surface | How to inspect it | What works today |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ The owner liked the simpler Household usage panel. Review one component at a tim
 
 ## Verification and limits
 
-These results belong to the code milestones. The subsequent handover changed documentation only.
+**Design review at `f263558` · documentation only.** All 29 focused day, dispatch, request, sales and usage tests passed on Node 26.15.1. Replayed [ten overnight comparisons](design/eucalyptus.md#minimum-battery-charge) through the [showcase calculator](showcase/savings.ts) at the current hours. No component, new discharge advice or overnight timing change shipped. The broader checks below belong to earlier code milestones.
 
 | Revision | Local evidence on Node 26.15.1 |
 | --- | --- |
@@ -40,12 +40,12 @@ No physical device, human screen reader, participant testing, hosted CI, private
 
 ## Next steps
 
-**System settings review only.** How much energy should I keep in reserve, and could my equipment or connection change the timer or the plan I choose?
+**System settings review only.** What minimum charge will my battery keep even overnight, and could my equipment or connection change my timer or plan?
 
-1. Read [AGENTS.md](AGENTS.md), [Eucalyptus scope](ROADMAP.md#eucalyptus-before-private-preview), [strategy assumptions](design/README.md#strategy-assumptions) and [current inputs](site/form.ts). Compare the prototype with the latest usage and battery components. Check [defaults](src/national/request.ts), [physical limits](src/national/day.ts) and [eligibility exclusions](src/national/access.ts).
-2. Propose a compact interaction for the four homes. Explain reserve in kWh, inverter and connection limits in kW and when to omit a field. The reserve defaults to 10% of usable storage. Respect explicit zero and [protect an explicit floor on resize](test/site/choices.spec.ts). Inverter and export limits default to 10 kW each. A blank whole-home import limit leaves other constraints in force. Zero prevents imports.
-3. Verify one worked comparison with a single changed limit. For example, the [dispatch test](src/national/dispatch.test.ts) for a confirmed noon–3 pm window shows a 9.9 kWh refill falling to 3.9 kWh with a 6 kW connection. Keep this separate from the [disputed timer](test/site/routes.spec.ts), where the amount is physical room only. Show the owner the proposed layout, what changed and what remains uncertain. **Stop for feedback before any implementation.**
+1. Start with the [agreed distinction](design/eucalyptus.md#minimum-battery-charge) and [current inputs](site/form.ts). The owner reviewed paired number fields and a reserve slider. The layout and editing units remain open. Show a revised compact panel for all four homes using **Minimum battery charge**, with percentage and kWh together. Leave overnight demand in Household usage and any rounded evening guidance with the plan.
+2. Preserve the [automatic 10% floor](src/national/request.ts), explicit zero and [fixed kWh on resize](test/site/choices.spec.ts). Show the 10 kW inverter for either system, 10 kW export limit for solar and optional whole-home import limit for everyone. Blank leaves other limits in force. Zero prevents imports.
+3. Use the [verified noon–3 pm example](src/national/dispatch.test.ts) to explain how a 6 kW import limit cuts the free refill from 9.9 to 3.9 kWh. Keep this separate from the [disputed timer](test/site/routes.spec.ts), where the amount is physical room only. **Stop for feedback before implementation.**
 
 After approval, use [the required checks](TESTING.md#running-the-checks) for the agreed scope. Before wiring in limits, account for [summary logic](showcase/routines.ts) that currently handles an unknown excess rate but expects two comparable plans otherwise. An infeasible import limit can also withhold a pick. Keep discounts, plan-specific rewards, flexible appliances, the interactive cursor, whole-page migration, P12c and publication separate.
 
-> Read AGENTS.md and PROGRESS.md. Review System settings for Enket’s Eucalyptus Storybook components. Propose a compact design for reserve, inverter and connection limits across the four homes. Verify one household decision with the current calculator. Stop for my review without code changes. After approval, verify and commit each agreed milestone locally. No push or deployment.
+> Read AGENTS.md and PROGRESS.md. Finish the Eucalyptus System settings design review for all four homes. Show minimum battery charge separately from overnight use and explain the verified connection limit example. Stop for my review before implementation. Keep the overnight timing proposal separate. After approval, verify and commit each agreed milestone locally. No push or deployment.

@@ -109,6 +109,22 @@ Use `bind:owned` and `bind:size` on an equipment question. Treat the size as a d
 
 The sliders explore 0–32 kWh per period in 0.2 kWh steps and 0–150% solar in 5-point steps. These are range choices for the component. [The calculator](../src/national/README.md#recurring-purchases-and-sales) also accepts finer changes. [No solar](http://127.0.0.1:6006/?path=/story/components-household-usage--neither) omits generation. [Unknown output](http://127.0.0.1:6006/?path=/story/components-household-usage--unknown-generation) leaves the source visibly missing. Only the two battery catalogues reprice plans in Storybook. The disputed timer remains a separate fixed example.
 
+### Minimum battery charge
+
+**What can I sell and still run the air conditioner tonight?** Keep three decisions distinct when [planning a sale](README.md#strategy-assumptions).
+
+| Where | What the household needs to know |
+| --- | --- |
+| System settings | **Minimum battery charge** is the floor the comparison always protects, even overnight. Show the percentage alongside the energy. On a 32 kWh battery the default is 10% or 3.2 kWh. Keep this independent of the routine. |
+| Household usage | **Overnight use** is the whole home's typical consumption before battery supply. Include occasional heating or cooling in one year-round estimate. A high-use night is useful to try, but the comparison repeats that setting every night. |
+| Routine guidance | **How much to leave after selling** depends on the minimum and the remaining household need. Give a rounded estimate only when the plan and available charge support it. Explain any shortfall. Keep this out of the settings. |
+
+For example, delivering 8 kWh overnight at [95% discharge efficiency](../src/national/README.md#can-i-refill-or-export) needs about 8.42 kWh in storage above the 3.2 kWh floor. That comes to just over 36% of a 32 kWh battery. With sufficient charge and inverter power, a rounded suggestion could read “Leave about 40% after evening use and sales.” Setting the minimum to 40% would keep that energy out of reach all night.
+
+**Check the plan choice.** In [Against current](http://127.0.0.1:6006/?path=/story/plan-comparison--against-current), keep 10 kW solar, 32 kWh usable and the 10% minimum. Try 2, 4, 6 and 8 kWh overnight. At each tested value Sun Saver leads for the year on Balanced and Evening Boost leads on Maximise earnings, conditional on the stored sale qualifying. At 12 kWh Sun Saver leads on both routines. The $41.86 gap on Maximise earnings is [financially close](../DECISIONS.md#approximate-yearly-costs). These fictional plans illustrate [how to test an assumption](../DECISIONS.md#modelling-scope).
+
+**Overnight hours under review.** The [current comparison](../src/national/README.md#recurring-purchases-and-sales) uses 4 kWh from midnight to 4 am and counts no demand from 8 pm to midnight. The proposed example keeps 8 kWh from 4–8 pm and spreads 5 kWh from 8 pm to 6 am. [Endeavour Energy's residential profiles, figure 7-7](https://www.aer.gov.au/system/files/Endeavour%20Energy%20-%200_01%20Regulatory%20Proposal%20-%20January%202023%20-%20Public.pdf#page=101) show substantial use after 8 pm and lower demand after midnight. One network's profile cannot establish a national default. Test the hours and quantity separately before changing either. The wider period can overlap evening sales and early charging, so changing the label alone would misstate the comparison.
+
 ### Comparison controls
 
 A household can choose one rate type, combine filters and save individual plans. Keep the prototype’s order and [national defaults](README.md#why-these-plans-appear-by-default). **Any** keeps plans with incomplete usage rates in view. **Unsure** leaves the controlled load question open. All four optional filters start off.

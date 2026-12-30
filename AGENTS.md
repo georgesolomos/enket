@@ -2,7 +2,7 @@
 
 Enket helps Australian battery owners decide which electricity plans make their battery more useful. Explain each milestone through a choice a household can make, what could change it and what remains uncertain. Quality takes priority over speed.
 
-**Keep the comparison a practical guide.** The owner wants a household to see which plans might suit it and why. Prefer simple, explainable assumptions and the same household needs and flexibility across plans. Add simulation detail only when it changes a meaningful choice. During development, simplify or replace existing interfaces where useful. Keep one current catalogue format and preserve independent evidence checks.
+**Keep the comparison a practical guide.** Use simple, realistic examples and give every plan the same household needs and flexibility. Before asking for more household detail or refining the simulation, [vary one assumption](DECISIONS.md#modelling-scope) and show what changes for the household. If only the estimated dollars change, prefer explaining the uncertainty. During development, simplify or replace existing interfaces where useful. Keep one current catalogue format and preserve independent evidence checks.
 
 ## Resuming a session
 
