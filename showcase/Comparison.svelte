@@ -1,4 +1,9 @@
 <script lang="ts">
+  import CurrentPlan from '../site/ui/CurrentPlan.svelte'
+  import SavingsSummary from '../site/ui/SavingsSummary.svelte'
+  import { savingsSummary } from '../site/ui/savings.ts'
+  import type { Reference } from '../site/ui/household.ts'
+  import { compare } from './savings.ts'
   import { examples } from './generated/cases.ts'
   import { chargingSteps } from '../site/ui/charging.ts'
   import { picks, disputedTimer } from './routines.ts'
@@ -16,17 +21,41 @@
   function winterSteps(row: Row) {
     return chargingSteps(row.timeline.find((t) => t.period === 'winter')?.bands ?? [])
   }
-  let { scenario }: { scenario: keyof typeof examples } = $props()
+  let { scenario, initial = null }: { scenario: keyof typeof examples; initial?: Reference } =
+    $props()
+  let current = $derived(initial)
   let disputed = $derived(scenario === 'disputed')
   let solar = $derived(scenario === 'solar')
   let prices = $derived(solar ? solarRates : batteryRates)
   let strategy = $state<Query['strategy']>('balanced')
-  let model = $derived(scenario === 'disputed' ? examples.disputed : examples[scenario][strategy])
+  let editable = $derived(scenario === 'disputed' ? null : compare(scenario, strategy, current))
+  let model = $derived(editable ?? examples.disputed)
+  let reference = $derived(editable?.reference ?? null)
+  let supply = $derived({
+    postcode: '5000',
+    solar,
+    distributor: solar ? 'Example network' : 'Local',
+  })
   let rows = $derived(model.comparison.displayKeys.map((key) => model.versions[key]!))
   let starred = $state<string[]>([])
   let filter = $state<HTMLButtonElement>()
   let shortlist = $state(false)
   let shown = $derived(shortlist ? rows.filter((r) => starred.includes(r.facts.key)) : rows)
+  let savings = $derived.by(() => {
+    if (!editable || !reference) return null
+    // Keep the worker's exact order even if the current plan is cheapest.
+    const alternatives = shown.filter((row) => row.facts.key !== reference.key)
+    const key = editable.comparison.comparableKeys.find((key) =>
+      alternatives.some((row) => row.facts.key === key),
+    )
+    const row = key ? editable.versions[key] : alternatives[0]
+    if (!row) return null
+    const result = savingsSummary(editable, row)
+    // Evening Boost is the only stored-sale offer here. The routine already
+    // asks about the exact rate and cap when that plan wins summer.
+    if (result && summary.check) return { ...result, saleCheck: '' }
+    return result
+  })
   let schedules = $derived(shown.map(prices))
   let hasBoost = $derived(schedules.some((bands) => bands.some((band) => band.boost)))
   let summary = $derived(
@@ -82,6 +111,18 @@
     {/if}
     <RoutineSummary {...summary} />
 
+    {#if editable}
+      <div class={['current', { paired: !!savings }]}>
+        <CurrentPlan
+          versions={editable.versions}
+          zone="Australia/Adelaide"
+          {supply}
+          {current}
+          onchange={(choice) => (current = choice)}
+        />
+        {#if savings}<SavingsSummary summary={savings} />{/if}
+      </div>
+    {/if}
     <section aria-label="Plan comparison">
       <div class="tools">
         <h2>{disputed ? 'Listed window' : 'Plan rates'}</h2>
@@ -103,6 +144,7 @@
       {#if shown.length}
         <PlanTable
           rows={shown}
+          {reference}
           {prices}
           period={disputed ? 'june' : 'winter'}
           {starred}
@@ -276,6 +318,17 @@
   }
   .home {
     margin: 0.3rem 0 1.1rem;
+  }
+  .current {
+    display: grid;
+    gap: 1rem;
+    margin-block: 1rem;
+  }
+  @container (min-width:59rem) {
+    .paired {
+      grid-template-columns: minmax(15rem, 1fr) 2.6fr;
+      align-items: center;
+    }
   }
   .routine {
     margin-bottom: 1rem;

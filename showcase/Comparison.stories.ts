@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/svelte-vite'
+import { examples } from './generated/cases.ts'
 import Comparison from './Comparison.svelte'
 
 const meta = {
@@ -6,10 +7,18 @@ const meta = {
   title: 'Examples/Plan comparison',
   parameters: { layout: 'fullscreen' },
   component: Comparison,
-  argTypes: { scenario: { control: false } },
+  argTypes: { scenario: { control: false }, initial: { control: false } },
 } satisfies Meta<typeof Comparison>
 export default meta
 type Story = StoryObj<typeof meta>
 export const SolarAndBattery: Story = { args: { scenario: 'solar' } }
 export const Winter: Story = { args: { scenario: 'winter' } }
 export const DisputedTimer: Story = { args: { scenario: 'disputed' } }
+export const AgainstCurrent: Story = {
+  args: {
+    scenario: 'solar',
+    initial: Object.values(examples.solar.balanced.versions).find(
+      (row) => row.label === 'Sun Saver',
+    )!.facts.key,
+  },
+}

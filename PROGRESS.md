@@ -1,12 +1,20 @@
 # Enket checkpoint · Eucalyptus design
 
-**[P12b](ROADMAP.md#p12b-production-frontend) passed locally. [Eucalyptus](ROADMAP.md#eucalyptus-before-private-preview) is the current focus.** Can I check the hours and prices on my bill before comparing plans?
+**[P12b](ROADMAP.md#p12b-production-frontend) passed locally. [Eucalyptus](ROADMAP.md#eucalyptus-before-private-preview) is the current focus.** Would switching save enough to justify another timer?
 
 ## Design direction
 
 The [prototype is the UX baseline](DECISIONS.md#frontend-and-identity). Keep its layout and interactions familiar as Eucalyptus is applied. Use Storybook for components and their states. Review whole-page changes in the site alongside the prototype. The owner wants [consistent, useful expanded plan details](design/README.md#expanded-plan-details). Content and order are deferred.
 
 The owner is open to rewriting files under `site/` as needed. The [national client](site/app.ts) still powers `npm run preview`. The Svelte components reuse the worker types and formatters in [html.ts](site/html.ts) and reason text in [words.ts](site/words.ts). When migrating, separate those helpers from the HTML renderer and retain the [worker contract](ARCHITECTURE.md#national-household-contract). No production rewrite has started.
+
+## Savings against the current plan
+
+**[Savings components](design/eucalyptus.md#savings-against-the-current-plan) complete locally in Storybook.** Run `mise exec -- npm run storybook` and open [Against current](http://127.0.0.1:6006/?path=/story/plan-comparison--against-current). Switch from Balanced to Maximise earnings. Evening Boost changes from $77.69 more to $209.64 less than Sun Saver per year if the stored sale qualifies. Sun Saver still wins winter. In [Winter](http://127.0.0.1:6006/?path=/story/plan-comparison--winter), add Steady through retailer **example**. Timed saves $103.89 a year with the early top-up and costs $18.08 more on midday charging alone.
+
+The [annual column](site/ui/AnnualSaving.svelte) and [summary](site/ui/SavingsSummary.svelte) have 16 isolated stories. Keep close results distinct from exact ties. Use only [reference differences](src/national/README.md#is-it-worth-switching). Keep available annual costs when a missing credit blocks the comparison. The [editable examples](showcase/savings.ts) reprice local choices against two bundled fictional editions using the national catalogue code. The shortlist narrows the alternatives in the summary. Overall picks still cover both plans. No changes to the production site, worker, tariff rules, prototype or expanded panel.
+
+**Verified on the changes from `7d79b02`** · Node 26.15.1, `check`, readability, coverage (1,937 passed, 99.57% lines and 96.64% branches under `src/`), four-asset build, seven bundle and boundary checks, 254 showcase and 58 site browser checks passed locally. [Unit checks](test/showcase/savings.test.ts) cover exact direction, threshold rounding and absent comparisons. [Browser checks](test/showcase/savings.spec.ts) exercise both directions of a closed revision, changing the reference, household rates, a blank credit versus zero, cancelling and clearing, shortlist, offline edits, focus, keyboard, touch and axe. Inspected desktop and phone captures alongside the prototype. Checked 320 px, doubled and fallback type. No separate worker parity or private replay, physical device, human screen reader or participant test, hosted CI, deployment or push for this component work.
 
 ## Household assumptions
 
@@ -22,11 +30,11 @@ The [offline city profiles](design/README.md#hourly-solar-guide) now distribute 
 
 Rebuilt the profiles twice from local captures with identical bytes. Node 26 checks and coverage passed 1,924 tests, 99.57% lines and 96.61% branches. All 341 targeted checks passed in eight host zones with seed 47. The static build, bundle boundaries, readability, browser worker parity, 56 site and 204 component checks passed. No live quotes or deployment.
 
-Keep the same household needs across plans. Let the tariff shape the routine within the same limits. Annual comparisons already adapt charging. Review flexible appliances separately with the owner. Savings components remain paused.
+Keep the same household needs across plans. Let the tariff shape the routine within the same limits. Annual comparisons already adapt charging. Review flexible appliances separately with the owner.
 
 ## Time-of-use schedule handoff
 
-**Schedules complete locally. Stop before the savings components.** The owner wants [a practical guide](DECISIONS.md#tariff-schedules) that helps people shortlist plans. Keep the prototype familiar and give each plan the same household needs and flexibility. One development format, regional-7 / household-2, replaces the earlier dual reader. Rebuild development catalogues. No live plan migration, publication or renewal of review.
+**Schedules complete locally.** The owner wants [a practical guide](DECISIONS.md#tariff-schedules) that helps people shortlist plans. Keep the prototype familiar and give each plan the same household needs and flexibility. One development format, regional-7 / household-2, replaces the earlier dual reader. Rebuild development catalogues. No live plan migration, publication or renewal of review.
 
 - `ec771a7` resolves defaults, unknowns, local and AEST minutes, weekdays, seasons, overnight carry and tiers. `ba4b872` adds a common [activity profile](src/national/README.md#dated-tariff-schedules). `6352d35` connects worker selection and v2 files, including v1 household restoration. `5b517b0` consolidates the catalogue. `b5ab274` applies the same cheaper charging rule to every plan.
 - [Worked comparisons](design/tariff-schedules.md#implementation-and-evidence) explain the $4.80 to $3.00 change against $3.20 and the eight $256.49 reductions. All 81 matched annual estimates agree exactly with the independent ledger. No annual order, winner, tie or hold changed from `ee1fe50`. That milestone moved one summer hour to 08–09 in the fixed example. The city profiles above supersede this for mapped homes. Seasonal days group overnight use with the preceding evening, preserving the summer tie and winter reversal. Actual prices follow the contract clock.
@@ -109,7 +117,7 @@ Yes reveals an optional capacity. No excludes it from native validation and form
 
 - For the synthetic 10 kW solar and 32 kWh battery home, Balanced now favours Sun Saver annually and in both seasons with a 10% reserve. Maximise earnings changes the annual pick. Set and forget skips the sale. The price clock stays fixed. The [full fictional schedules](showcase/solar.ts) feed both the clock and worker.
 - In [Winter and Disputed Timer](design/eucalyptus.md#review-the-winter-choice) there is no solar to sell. The battery-only example ties in summer and switches winter leader when the early refill stops. Disputed prices still prevent a pick. Use only supported hours. Show any specific retailer check beside the action.
-- The [story page](showcase/Comparison.svelte) switches among [prepared national results](showcase/prepare.ts). The shortlist filters the rows and leaves the overall picks visible. The [national site](site/README.md) uses the live worker and remains unchanged.
+- The [story page](showcase/Comparison.svelte) uses [prepared picks](showcase/prepare.ts) and now recalculates [savings](#savings-against-the-current-plan) on edits. The shortlist filters the rows and leaves the overall picks visible. The [national site](site/README.md) uses the live worker and remains unchanged.
 
 **Verified at `e6919b9`** · Node 26.15.1, `check`, readability, coverage (1,879 tests, 99.55% lines and 96.82% branches under `src/`), production build, bundle checks, 52 site checks and 16 [showcase browser checks](test/showcase/comparison.spec.ts) passed locally. Inspected the running Storybook and all three full-width examples at 1366, 390 and 320 px. Checked offline interaction, doubled and fallback type, price bands, seasonal changes, keyboard and axe. [Price rules](test/showcase/prices.test.ts) have independent tests. The new solar fixture and display schedule are covered together at the rendered price and pick boundary. No private replays, hosted CI, physical device, participant observation, deployment or push.
 
@@ -137,6 +145,8 @@ Run `mise exec -- npm run preview` and open [the loopback site](http://127.0.0.1
 
 ## Next steps
 
-**Separate assignment only.** The next Eucalyptus group answers “Would switching save enough to be worth the effort?” Start with [annual differences and exact ties](src/national/README.md#is-it-worth-switching) and [component guidance](design/eucalyptus.md). Use the worker’s exact eligible reference and gap results, including household rates, held amounts, a close result and a seasonal reversal. Keep current lookup, cents entry and offline edits intact. Leave the interactive cursor for later. Follow the [roadmap](ROADMAP.md#eucalyptus-before-private-preview) and [checks](TESTING.md#running-the-checks). Synthetic examples need no private archive. Expanded details, whole-site migration, P12c and publication remain separate.
+**Separate Eucalyptus assignment** · Can I open a second plan and find the same costs, hours and conditions without losing my place? Start with the [owner’s guidance](design/README.md#expanded-plan-details), [prototype](design/household.html), [existing national details](site/rows.ts) and [example rows](showcase/Comparison.svelte). Review the content and order in context before settling on reusable components. Keep decision-changing restrictions visible when closed. Preserve exact versions, held prices, current-plan comparisons, stars and expansion across routine changes. Use synthetic offers. No private archive is needed.
 
-> Build only the Eucalyptus savings components against the current plan. Read AGENTS.md and PROGRESS.md first. Keep the comparison a simple guide, preserve the prototype’s UX, use worker results, test accessibility and offline use, document decisions and commit each milestone locally. Stop before expanded plan details or whole-page migration. No deployment or push.
+Follow the [roadmap](ROADMAP.md#eucalyptus-before-private-preview) and [checks](TESTING.md#running-the-checks). Compare desktop and phone with the prototype. Verify the winter reversal, stored solar conditions and disputed timer, keyboard and focus, offline use, axe, 320 px, doubled and fallback text and production isolation. Leave cursor work, tariff changes, flexible appliances, whole-site migration, P12c and publication separate.
+
+> Review and build the Eucalyptus expanded plan details as a separate component group. Read AGENTS.md and PROGRESS.md first. Compare the existing inline panels and keep the same questions in the same order across plans. Preserve the worker answers and current-plan savings. Verify accessibility, offline use and production isolation, document the decisions and commit each milestone locally. Stop before whole-page migration or P12c. No push or deployment.

@@ -157,7 +157,7 @@ test('Disputed · keep useful hours and withhold prices, even when starred', asy
   offline()
 })
 
-for (const story of ['solar-and-battery', 'winter', 'disputed-timer']) {
+for (const story of ['solar-and-battery', 'winter', 'disputed-timer', 'against-current']) {
   test(story + ' · narrow and double-size type', async ({ page }, info) => {
     const offline = await open(page, 'plan-comparison--' + story, info.project.name === 'phone')
     await page.getByRole('article').first().getByRole('button', { expanded: false }).click()

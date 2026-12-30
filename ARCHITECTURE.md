@@ -51,7 +51,7 @@ Follow the same input through these functions. The [test harness](test/integrati
 
 ### Component review
 
-The [Svelte components](design/eucalyptus.md#component-showcase) under `site/ui/` consume presentation values and typed rows. The [showcase preparation script](showcase/prepare.ts) runs the same static catalogue in Node against synthetic editions and writes only the comparison and version data needed for the stories. The [example page](showcase/Comparison.svelte) switches between these prepared answers in memory. The shortlist there filters the displayed rows only. A site migration must send edits to the worker and render its latest matching answer.
+The [Svelte components](design/eucalyptus.md#component-showcase) under `site/ui/` consume presentation values and typed rows. The [showcase preparation script](showcase/prepare.ts) computes fixed examples in Node and bundles two fictional editions for [editable savings examples](showcase/savings.ts). Those examples run the worker’s static catalogue comparison in memory with a fixed decision instant. The reader uses bundled strings only. Household edits stay inside the component. The shortlist in [Comparison](showcase/Comparison.svelte) filters the rows and the savings summary while keeping the overall picks visible. A site migration must send edits to the worker and render its latest matching answer.
 
 Storybook and Vite build the review files in `.enket/storybook/`. The [national build](site/build.ts) retains its separate input allowlist and four static assets. The original Adelaide files remain a [design reference](design/README.md#historical-prototype).
 

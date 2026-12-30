@@ -3,6 +3,7 @@ import { scopeOf } from '../src/national/regions.ts'
 import { buildRegionalRelease } from '../src/national/build.ts'
 import { createStaticCatalogue } from '../src/national/snapshot.ts'
 import { at, dates, identity, network, recurring } from '../test/fixtures/national.ts'
+import { savingsSummary } from '../site/ui/savings.ts'
 import { edition } from '../test/helpers/edition.ts'
 
 // Two versions share a bill ID. The older one falls outside the free-hours filter.
@@ -58,7 +59,14 @@ export async function lookupExample() {
   const home = { postcode: area.postcode, solar: false, battery: true }
   const { result } = catalogue.compare({ at, home, freeHoursOnly: true })
   if (!result) throw Error('Missing synthetic versions')
+  function switching(current: string, alternative: string, freeHoursOnly: boolean) {
+    const model = catalogue.compare({ at, home, current, freeHoursOnly }).result?.comparison
+    if (!model) throw Error('Missing version comparison')
+    return savingsSummary(model, model.versions[alternative]!)!
+  }
   return {
+    earlier: switching(old.key, recent.key, true),
+    closed: switching(recent.key, old.key, false),
     area,
     versions: result.comparison.versions,
     zone,

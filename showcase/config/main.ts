@@ -37,6 +37,8 @@ export default {
           'Plan identity',
           'Household rates',
           'Rate field',
+          'Annual saving',
+          'Savings summary',
         ],
         'Examples',
       ],

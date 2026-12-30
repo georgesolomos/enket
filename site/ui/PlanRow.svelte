@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  import type { Row } from '../html.ts'
+  import type { Model, Row } from '../html.ts'
+  import { savingFor } from './savings.ts'
   import PlanCosts from './PlanCosts.svelte'
   import PlanStatus from './PlanStatus.svelte'
   import type { PriceBand } from './prices.ts'
@@ -10,6 +11,7 @@
     row,
     bands,
     period,
+    reference,
     starred,
     onstar,
     description,
@@ -18,6 +20,7 @@
     row: Row
     bands: PriceBand[]
     period: 'winter' | 'june'
+    reference: Model['reference']
     starred: boolean
     onstar: () => void
     description: Snippet<[Row]>
@@ -68,6 +71,7 @@
       summer={row.summer?.netAUD ?? null}
       winter={row.winter?.netAUD ?? null}
       annual={row.annualAUD}
+      saving={reference?.status === 'indicative' ? savingFor(reference, row) : undefined}
       inTable
     />
   {:else}

@@ -7,8 +7,8 @@ import { lookupExample } from './lookup.ts'
 import { solarEdition } from './solar.ts'
 import { tiers, winter } from '../test/site/catalogue.ts'
 
-// Run the worker's comparison once per synthetic input. No catalogue, network
-// or second calculator is needed in the component preview.
+// Prepare the fixed examples once. Only the editable savings examples also
+// need the two synthetic editions to reprice a household's draft offline.
 async function batteryHome(
   files: Map<string, string>,
   { postcode, solar = false, network }: { postcode: string; solar?: boolean; network?: string },
@@ -39,14 +39,21 @@ const disputed = await batteryHome(await australianEdition(), {
 })
 const lookup = await lookupExample()
 const simple = (await batteryHome(await tiers(), { postcode: '5000', solar: true }))('balanced')
+const editions = { winter: await winter(), solar: await solarEdition() }
 const cases = {
-  winter: routines(await batteryHome(await winter(), { postcode: '5000' })),
-  solar: routines(await batteryHome(await solarEdition(), { postcode: '5000', solar: true })),
+  winter: routines(await batteryHome(editions.winter, { postcode: '5000' })),
+  solar: routines(await batteryHome(editions.solar, { postcode: '5000', solar: true })),
   disputed: disputed('balanced'),
 }
 
 const out = 'showcase/generated'
 mkdirSync(out + '/fonts', { recursive: true })
+writeFileSync(
+  out + '/editions.ts',
+  `export const at = ${JSON.stringify(at)}
+export const editions: Record<'winter'|'solar',[string,string][]> = ${JSON.stringify({ winter: [...editions.winter], solar: [...editions.solar] })}
+`,
+)
 const font = 'node_modules/@fontsource-variable/nunito-sans'
 copyFileSync(font + '/LICENSE', out + '/fonts/nunito-sans-OFL.txt')
 writeFileSync(
@@ -55,7 +62,8 @@ writeFileSync(
 import type { Query } from '../../src/national/request.ts'
 type Example=Pick<Model,'comparison' | 'versions'>
 type Routines=Record<Query['strategy'], Example>
-export const lookup: {area: {postcode: string, distributor: string}, versions: Model['versions'], zone: string, recent: string, old: string, other: string} = ${JSON.stringify(lookup, null, 2)}
+type Summary=NonNullable<ReturnType<typeof import('../../site/ui/savings.ts').savingsSummary>>
+export const lookup: {earlier:Summary,closed:Summary,area: {postcode: string, distributor: string}, versions: Model['versions'], zone: string, recent: string, old: string, other: string} = ${JSON.stringify(lookup, null, 2)}
 export const simpleVersions: Model['versions'] = ${JSON.stringify(simple.versions, null, 2)}
 export const examples: {winter:Routines, solar:Routines, disputed:Example} = ${JSON.stringify(cases, null, 2)}
 `,
