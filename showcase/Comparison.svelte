@@ -198,8 +198,14 @@
   {/if}
 {/snippet}
 
-{#snippet details(row: Row)}
-  <PlanDetails {row} home={model.assumptions} bands={prices(row)} guide={guideFor(row, strategy)} />
+{#snippet details(row: Row, onclose: () => void)}
+  <PlanDetails
+    {row}
+    {onclose}
+    home={model.assumptions}
+    bands={prices(row)}
+    guide={guideFor(row, strategy)}
+  />
 {/snippet}
 
 <style>

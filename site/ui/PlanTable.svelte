@@ -21,7 +21,7 @@
     starred: string[]
     toggleStar: (key: string) => void
     description: Snippet<[Row]>
-    details: Snippet<[Row]>
+    details: Snippet<[Row, () => void]>
   } = $props()
 </script>
 

@@ -24,7 +24,7 @@
     starred: boolean
     onstar: () => void
     description: Snippet<[Row]>
-    details: Snippet<[Row]>
+    details: Snippet<[Row, () => void]>
   } = $props()
   const id = $props.id()
   let expanded = $state(false)
@@ -85,15 +85,7 @@
   {/if}
   <div class="detail" {id} hidden={!expanded}>
     {#if expanded}
-      {@render details(row)}
-      <button
-        type="button"
-        class="close"
-        aria-label={'Close details for ' + row.label}
-        onclick={closeDetails}
-      >
-        Close details <span aria-hidden="true">↑</span>
-      </button>
+      {@render details(row, closeDetails)}
     {/if}
   </div>
 </article>
@@ -158,17 +150,6 @@
     background: var(--tint);
     border-radius: 0.6rem;
     font-size: 0.9375rem;
-  }
-  .close {
-    margin: 0 0.85rem 0 auto;
-    padding-inline: 0.5rem;
-    gap: 0.5rem;
-    color: var(--green);
-    font-size: 0.875rem;
-    font-weight: 800;
-  }
-  .close:hover {
-    text-decoration: underline;
   }
   @container (max-width:55rem) {
     article {

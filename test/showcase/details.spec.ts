@@ -11,37 +11,49 @@ async function dailyPair(panel: Locator, name: string, summer: string, winter: s
     .filter({ has: panel.page().getByRole('rowheader', { name, exact: true }) })
   await expect(row.getByRole('cell')).toHaveText([summer, winter], { useInnerText: true })
 }
+function entry(panel: Locator, label: string) {
+  return panel
+    .locator('dl > div')
+    .filter({ has: panel.page().getByRole('term').filter({ hasText: label }) })
+    .getByRole('definition')
+}
+function calculations(panel: Locator) {
+  return panel.getByRole('button', { name: 'Calculations' })
+}
 for (const [story, feature, fit, question] of [
-  ['evening-boost', '26¢/kWh for the first 15 kWh', '7.68 kWh', null],
-  ['direct-exports', 'steady credit', 'export 42.7', null],
-  ['no-evening-sales', 'Direct exports earn 4¢/kWh', 'Evening sales are off', null],
-  ['second-timer', 'low overnight rate', '18.8 kWh of the shared 24 kWh', null],
-  ['midday-only', 'early top-up', '3.31 kWh at the evening rate', null],
-  ['steady', 'Evening and overnight purchases cost the same', '3.31 kWh in the evening', null],
+  ['evening-boost', 'Evening export boost', '7.68 kWh/day from battery', null],
+  ['direct-exports', 'Credit for direct solar', '42.7 kWh/day from panels', null],
+  ['no-evening-sales', 'Evening export boost', 'Evening sales are off', null],
+  ['second-timer', 'Low rate until 06:00', '18.8 kWh of 24 kWh shared', null],
+  ['midday-only', 'Low rate until 06:00', '3.31 kWh per winter day', null],
+  ['steady', 'Free midday charging', '3.31 kWh per winter day', null],
+  ['retailer-control', 'Retailer-managed battery', 'Amount unknown', 'monthly allowance'],
+  ['evening-reward', 'Daily reward', 'Keep enough for evening use', null],
+  ['payment-discount', 'Two payment discounts', 'On-time payment and direct debit', null],
   [
-    'retailer-control',
-    'control of your battery',
-    'monthly allowance is unclear',
-    'monthly allowance',
+    'missing-credit',
+    'Lower rates outside 16:00–20:00',
+    'Credit unknown for spare solar',
+    'when does it end',
   ],
-  ['evening-reward', 'reward for avoiding evening purchases', 'Keeping energy for the house', null],
-  ['payment-discount', 'Paying on time earns', 'includes both discounts', null],
-  ['missing-credit', 'no solar feed-in price', 'cannot estimate the bill', 'when does it end'],
-  ['disputed-hours', '0.12 without a unit', 'physical capacity only', 'price per kWh'],
+  ['disputed-hours', 'Advertised free hours', 'physical room only', 'price per kWh'],
 ] as const) {
   test('Plan details · ' + story, async ({ page }) => {
     const offline = await open(page, prefix + story)
     const panel = page.getByRole('region', { name: /Details for/ })
     const copy = (await panel.innerText()).replace(/\s+/g, ' ')
     const order = [
+      'Plan features',
+      'Main offer',
       feature,
+      'Key condition',
+      'Virtual power plant',
+      'Retailer control',
       'For this home',
       fit,
       ...(question ? ['Ask the retailer', question] : []),
       'Hours and rates',
-      'Eligibility and battery control',
-      'Plan ID',
-      'Reviewed',
+      'Plan info',
     ]
     await expect(panel.getByRole('heading', { name: 'Ask the retailer' })).toHaveCount(
       question ? 1 : 0,
@@ -53,14 +65,28 @@ for (const [story, feature, fit, question] of [
       expect(next, text + ' in ' + copy).toBeGreaterThanOrEqual(offset)
       offset = next + text.length
     }
+    await expect(entry(panel, 'Main offer')).toHaveText(feature)
     await expect(panel.getByRole('table')).toHaveCount(0)
+    await expect(entry(panel, 'Plan ID')).toHaveCount(0)
+    await expect(panel.getByText(/Yearly estimates on/)).not.toBeVisible()
+    const info = panel.getByRole('button', { name: 'Plan info' })
+    await info.press('Enter')
+    await expect(info).toBeFocused()
+    await expect(info).toHaveAttribute('aria-expanded', 'true')
+    await expect(entry(panel, 'Plan ID')).toBeVisible()
+    await expect(entry(panel, 'Reviewed')).toHaveText('28 Dec 2026')
+    await expect(entry(panel, 'Eligibility')).toContainText('meter and network tariff')
     await accessible(page)
     if (story === 'disputed-hours') {
       await expect(panel).toContainText('13.3 kWh')
       await expect(panel).toContainText('11:00–14:00 · Price unconfirmed')
-      await expect(panel).not.toContainText(/\$|¢|Free refill|How we worked/)
+      await expect(panel).not.toContainText(/\$|¢|Free refill/)
+      await expect(calculations(panel)).toHaveCount(0)
     } else {
-      await panel.locator('summary').press('Enter')
+      await calculations(panel).press('Enter')
+      await expect(calculations(panel)).toBeFocused()
+      await expect(info).toHaveAttribute('aria-expanded', 'false')
+      await expect(entry(panel, 'Plan ID')).toHaveCount(0)
       await expect(panel.getByRole('table', { name: 'Average daily costs' })).toBeVisible()
       if (
         ['evening-boost', 'direct-exports', 'no-evening-sales', 'missing-credit'].includes(story)
@@ -81,11 +107,11 @@ test('An evening reward keeps its qualifying days separate from optional members
 }) => {
   const offline = await open(page, prefix + 'evening-reward')
   const panel = page.getByRole('region', { name: /Details for/ })
-  await expect(panel).toContainText('Virtual power plant · Optional')
+  await expect(entry(panel, 'Virtual power plant')).toHaveText('Optional')
   await expect(panel).toContainText('$0.80 per day without evening purchases')
   await expect(panel).toContainText('85% of qualifying days')
   await expect(panel).toContainText('first 24 kWh shared daily, then 20¢/kWh')
-  await panel.locator('summary').click()
+  await calculations(panel).click()
   await dailyPair(panel, 'Evening reward', '−$0.68', '−$0.68')
   offline()
 })
@@ -97,32 +123,69 @@ test('A payment discount reduces daily costs separately from export credits', as
     '5% off purchases and supply for paying on time, plus 5% with direct debit',
   )
   await expect(panel).toContainText('Direct solar · 0¢/kWh all day')
-  await panel.locator('summary').click()
+  await calculations(panel).click()
   await dailyPair(panel, 'Payment discount', '−$0.11', '−$0.11')
   await dailyPair(panel, 'Net per day', '−$0.49 credit', '$0.81')
   offline()
 })
 
 for (const [story, terms, component] of [
-  [
-    'retailer-control',
-    'Virtual power plant · Required Retailer control · Required',
-    'Electricity bought',
-  ],
+  ['retailer-control', null, 'Electricity bought'],
   ['missing-credit', 'Direct solar · Credit unknown', 'Export credit'],
 ] as const) {
   test(story + ' · missing prices stay unknown alongside known supply', async ({ page }) => {
     const offline = await open(page, prefix + story)
     const panel = page.getByRole('region', { name: /Details for/ })
-    await expect(panel).toContainText(terms)
-    await expect(panel).toContainText('Yearly cost unavailable')
+    if (terms) await expect(panel).toContainText(terms)
+    else {
+      await expect(entry(panel, 'Virtual power plant')).toHaveText('Required')
+      await expect(entry(panel, 'Retailer control')).toHaveText('Required')
+    }
+    await expect(entry(panel, 'Yearly cost')).toContainText('Unavailable')
     await expect(panel).toContainText('Supply $1/day')
-    await panel.locator('summary').click()
+    await calculations(panel).click()
     await dailyPair(panel, component, 'Unknown', 'Unknown')
     await dailyPair(panel, 'Net per day', 'Unavailable', 'Unavailable')
     offline()
   })
 }
+
+test('The first view keeps both sets of values aligned and leaves room for the next plan', async ({
+  page,
+}, info) => {
+  const offline = await open(page, 'plan-comparison--against-current')
+  const columns = []
+  for (const name of ['Sun Saver', 'Evening Boost']) {
+    const plan = page.getByRole('article', { name })
+    const trigger = plan.getByRole('button', { name, exact: true })
+    if (info.project.use.hasTouch) await trigger.tap()
+    else await trigger.press('Enter')
+    const panel = plan.getByRole('region', { name: 'Details for ' + name })
+    await expect(panel.getByRole('heading', { name: 'Plan features' })).toBeVisible()
+    await expect(panel.getByRole('heading', { name: 'For this home' })).toBeVisible()
+    const positions = await panel.evaluate((el) => ({
+      height: el.getBoundingClientRect().height,
+      viewport: innerHeight,
+      values: [...el.querySelectorAll('dd')]
+        .filter((d) => d.clientWidth)
+        .map((d) => Math.round(d.getBoundingClientRect().left)),
+    }))
+    expect(positions.height).toBeLessThan(positions.viewport)
+    columns.push(...positions.values)
+  }
+  expect(new Set(columns).size).toBe(1)
+  const panel = page.getByRole('region', { name: 'Details for Sun Saver' })
+  const toggle = panel.getByRole('button', { name: 'Plan info' })
+  await toggle.press('Enter')
+  await expect(entry(panel, 'Plan ID')).toHaveText('Sun Saver')
+  await expect(entry(panel, 'Network')).toHaveText('Example network')
+  await toggle.press('Space')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await expect(toggle).toBeFocused()
+  await expect(entry(panel, 'Plan ID')).toHaveCount(0)
+  await accessible(page)
+  offline()
+})
 
 test('Two expanded plans keep their own routines, star and current-plan savings', async ({
   page,
@@ -137,14 +200,16 @@ test('Two expanded plans keep their own routines, star and current-plan savings'
   else await trigger.press('Space')
   await expect(panel).toHaveAttribute('aria-label', 'Details for Evening Boost')
   await expect(page.getByRole('main')).not.toContainText('GST')
+  await expect(entry(panel, 'Key condition')).toHaveText('Stored solar only · daily cap')
   await expect(panel).toContainText('Direct solar · 4¢/kWh all day')
   await expect(panel).toContainText('18:00–21:00 · 26¢/kWh for the first 15 kWh, then 4¢/kWh')
-  await expect(panel.getByRole('term')).toHaveText([
-    /Balanced.*Evening sales/,
-    /Set and forget.*No evening sales/,
+  await calculations(panel).press('Enter')
+  const annual = panel.getByLabel('Yearly estimates', { exact: true })
+  await expect(annual.getByRole('term')).toHaveText([
+    'Balanced · selected · Evening sales',
+    'Set and forget · No evening sales',
   ])
-  await expect(panel.getByRole('definition')).toHaveText(['−$64.85 credit', '$236.62 cost'])
-  await panel.locator('summary').click()
+  await expect(annual.getByRole('definition')).toHaveText(['−$64.85 credit', '$236.62 cost'])
   await dailyPair(panel, 'Stored solar sold', '7.68 kWh', '0 kWh')
   const sun = page.getByRole('button', { name: 'Sun Saver', exact: true })
   await sun.press('Enter')
@@ -156,8 +221,10 @@ test('Two expanded plans keep their own routines, star and current-plan savings'
   await expect(page.getByRole('radio', { name: 'Maximise earnings' })).toBeFocused()
   await expect(star).toHaveAttribute('aria-pressed', 'true')
   await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  await expect(entry(panel, 'Summer exports')).toHaveText('15 kWh/day from battery')
+  await expect(calculations(panel)).toHaveAttribute('aria-expanded', 'true')
   await dailyPair(panel, 'Stored solar sold', '15 kWh', '0 kWh')
-  await expect(panel.getByRole('definition').first()).toHaveText('−$352.18 credit')
+  await expect(annual.getByRole('definition').first()).toHaveText('−$352.18 credit')
   await expect(boost).toContainText('$209.64 less')
   await accessible(page)
   await boost.getByRole('button', { name: 'Close details for Evening Boost' }).press('Enter')
@@ -182,12 +249,13 @@ test('The winter breakdown separates listed prices from chosen charging and incl
   await expect(panel).toContainText('Free refill · 5.2 kWh at 11:00–15:00')
   await expect(panel).toContainText('Paid top-up · 3.66 kWh at 04:00–06:00')
   await expect(panel).toContainText('No rate shown for 06:00–11:00')
-  await expect(panel.getByRole('term')).toHaveText([
-    /Balanced.*Two timers/,
-    /Set and forget.*Midday timer only/,
+  await calculations(panel).press('Enter')
+  const annual = panel.getByLabel('Yearly estimates', { exact: true })
+  await expect(annual.getByRole('term')).toHaveText([
+    'Balanced · selected · Two timers',
+    'Set and forget · Midday timer only',
   ])
-  await expect(panel.getByRole('definition')).toHaveText(['$1,212.26 cost', '$1,334.24 cost'])
-  await panel.locator('summary').press('Enter')
+  await expect(annual.getByRole('definition')).toHaveText(['$1,212.26 cost', '$1,334.24 cost'])
   await dailyPair(panel, 'Supply', '$2.07', '$2.07')
   await dailyPair(panel, 'Net per day', '$2.07', '$4.57')
   await page.getByRole('radio', { name: 'Balanced' }).press('ArrowLeft')
@@ -203,7 +271,7 @@ for (const story of ['evening-boost', 'retailer-control', 'second-timer']) {
     async ({ page }, info) => {
       const offline = await open(page, prefix + story, info.project.name === 'phone')
       const panel = page.getByRole('region', { name: /Details for/ })
-      await panel.locator('summary').click()
+      await calculations(panel).click()
       for (const width of [320, 390, 768]) {
         await page.setViewportSize({ width, height: 844 })
         for (const size of [16, 32]) {
@@ -212,7 +280,7 @@ for (const story of ['evening-boost', 'retailer-control', 'second-timer']) {
             return [
               document.documentElement,
               root,
-              ...root.querySelectorAll('div,table,tr,td,th,li,summary,p,dd'),
+              ...root.querySelectorAll('div,table,tr,td,th,li,button,p,dt,dd'),
             ]
               .filter(
                 (e) =>

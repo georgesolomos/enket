@@ -114,7 +114,7 @@ test('Winter · changing the routine updates the pick, costs and early charge to
   const expand = timed.getByRole('button', { name: 'Timed', exact: true })
   await expand.press('Enter')
   await expect(expand).toBeFocused()
-  await expect(timed.getByText('How we worked this out')).toBeVisible()
+  await expect(timed.getByRole('button', { name: 'Calculations' })).toBeVisible()
   const balanced = page.getByRole('radio', { name: 'Balanced' })
   await balanced.press('ArrowLeft')
   await expect(page.getByRole('radio', { name: 'Set and forget' })).toBeFocused()

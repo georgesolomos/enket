@@ -13,239 +13,311 @@
     bands,
     guide,
     home,
-  }: { row: Row; bands: PriceBand[]; guide: PlanGuide; home: DetailHome } = $props()
+    onclose,
+  }: {
+    row: Row
+    bands: PriceBand[]
+    guide: PlanGuide
+    home: DetailHome
+    onclose?: () => void
+  } = $props()
+  const id = $props.id()
+  let more = $state<'plan' | 'costs' | null>(null)
   let facts = $derived(row.facts)
   let winter = $derived(row.timeline.find((t) => t.period === 'winter'))
   let steps = $derived(chargingSteps(winter?.bands ?? []))
 </script>
 
+{#snippet entry(label: string, value: string)}
+  <div>
+    <dt>{label}</dt>
+    <dd>{value}</dd>
+  </div>
+{/snippet}
+
+{#snippet close()}
+  {#if onclose}
+    <button
+      class="close"
+      type="button"
+      aria-label={'Close details for ' + row.label}
+      onclick={onclose}
+    >
+      Close <span aria-hidden="true">↑</span>
+    </button>
+  {/if}
+{/snippet}
+
 <section aria-label={'Details for ' + row.label}>
   <div class="columns">
-    <div>
-      <h4>{guide.headline}</h4>
-      <p>{guide.offer}</p>
-      <h5>For this home</h5>
-      <p>{guide.fit}</p>
-      {#if steps.length}
-        <h5>
-          Winter charging{#if winter?.date}
-            · {new Date(winter.date).toLocaleDateString('en-AU', {
-              dateStyle: 'medium',
-              timeZone: 'UTC',
-            })}{/if}
-        </h5>
-        <ul aria-label="Winter charging">
-          {#each steps as step}
-            <li>
-              <strong>{step.action === 'paid-refill' ? 'Paid top-up' : 'Free refill'}</strong> · {energy(
-                step.kWh,
-              )} at {step.from}–{step.until}
-            </li>
-          {/each}
-        </ul>
-      {/if}
-      {#if guide.routines}
-        <h5>Yearly estimates on {row.label}</h5>
-        <dl>
-          {#each guide.routines as option, i}
-            <div>
-              <dt>
-                {option.routine}{#if i === 0}<span> · selected</span>{/if}
-                <small>{option.action}</small>
-              </dt>
-              <dd>{option.value} {option.kind}</dd>
-            </div>
-          {/each}
-        </dl>
-      {:else if row.annualAUD.status === 'held'}
-        <p class="held">Yearly cost unavailable · {words(row.annualAUD.reasons)}</p>
-      {/if}
+    <div class="guide">
+      <h4>Plan features</h4>
+      <dl aria-label="Plan features">
+        {@render entry('Main offer', guide.feature)}
+        {@render entry('Key condition', guide.condition)}
+        {#if facts.requires.length}{@render entry('Requires', words(facts.requires))}{/if}
+        {@render entry('Virtual power plant', participation(facts.vpp))}
+        {@render entry('Retailer control', participation(facts.retailerControl))}
+        {#if facts.controlledLoad}{@render entry('Separate circuit', 'Excluded from estimate')}{/if}
+        {#if facts.enrolment === 'closed'}{@render entry('Enrolment', 'Closed to new customers')}
+        {:else if facts.enrolment === 'disputed'}{@render entry('Enrolment', 'Unconfirmed')}{/if}
+        {#if row.ownerConflicts.length}{@render entry(
+            'You declined',
+            words(row.ownerConflicts),
+          )}{/if}
+        {#if row.exclusions.length}{@render entry('Equipment', 'Requirements not met')}{/if}
+      </dl>
+
+      <h4>For this home</h4>
+      <dl aria-label="For this home">
+        {#each guide.household as item}
+          {@render entry(item.label, item.value)}
+        {/each}
+        {#if steps.length}
+          <div>
+            <dt>
+              Winter charging
+              {#if winter?.date}<small>
+                  {new Date(winter.date).toLocaleDateString('en-AU', {
+                    dateStyle: 'medium',
+                    timeZone: 'UTC',
+                  })}
+                </small>{/if}
+            </dt>
+            {#each steps as step}
+              <dd>
+                <span>
+                  {step.action === 'paid-refill' ? 'Paid top-up' : 'Free refill'} · {energy(
+                    step.kWh,
+                  )}
+                </span> <span>at {step.from}–{step.until}</span>
+              </dd>
+            {/each}
+          </div>
+        {/if}
+        {#if row.annualAUD.status === 'held'}
+          <div class="held">
+            <dt>Yearly cost</dt>
+            <dd>Unavailable · {words(row.annualAUD.reasons)}</dd>
+          </div>
+        {/if}
+      </dl>
       {#if guide.question}
         <div class="ask">
           <h5>Ask the retailer</h5>
-          <p>{guide.question}</p>
+          {guide.question}
         </div>
       {/if}
     </div>
     <PlanRates {row} {bands} {home} />
   </div>
-  <div class="eligibility">
-    <h4>Eligibility and battery control</h4>
-    {#if facts.enrolment === 'closed'}<p>Closed to new customers.</p>
-    {:else if facts.enrolment === 'disputed'}<p>Enrolment is unconfirmed.</p>{/if}
-    {#if row.ownerConflicts.length}<p>You declined {words(row.ownerConflicts)}.</p>{/if}
-    {#if row.exclusions.length}<p>
-        Your equipment doesn’t meet the requirements for this plan.
-      </p>{/if}
-    {#if facts.requires.length}<p>Required equipment or actions · {words(facts.requires)}</p>{/if}
-    <p>
-      Eligibility depends on your meter and network tariff. {facts.controlledLoad
-        ? 'A separate circuit is excluded from this estimate.'
-        : 'General supply only.'}
-    </p>
-    <p>
-      Virtual power plant · <strong>{participation(facts.vpp)}</strong>
-      <span>Retailer control · <strong>{participation(facts.retailerControl)}</strong></span>
-    </p>
+  <div class="tools">
+    <button
+      type="button"
+      aria-expanded={more === 'plan'}
+      aria-controls={id + '-plan'}
+      onclick={() => (more = more === 'plan' ? null : 'plan')}
+    >
+      Plan info
+    </button>
+    {#if facts.kind === 'recurring' && row.summer && row.winter}
+      <button
+        type="button"
+        aria-expanded={more === 'costs'}
+        aria-controls={id + '-costs'}
+        onclick={() => (more = more === 'costs' ? null : 'costs')}
+      >
+        Calculations
+      </button>
+    {/if}
+    {#if !more}{@render close()}{/if}
   </div>
-  <div class="identity">
-    <strong>
-      {facts.endpoint}{#if facts.planId !== row.label}
-        · {row.label}{/if}
-    </strong>
-    · Plan ID {facts.planId} · {facts.distributor}
-    <p>
-      From {planDate(facts.effectiveFrom, home.zone)}{#if facts.effectiveTo}
-        to {planDate(facts.effectiveTo, home.zone)}{/if} · Reviewed {planDate(
-        facts.reviewedAt,
-        home.zone,
+  <div id={id + '-plan'} hidden={more !== 'plan'} class="identity">
+    <dl aria-label="Plan information">
+      {@render entry('Plan ID', facts.planId)}
+      {@render entry('Retailer', facts.endpoint)}
+      {@render entry('Network', facts.distributor)}
+      {@render entry(
+        'Supply',
+        facts.controlledLoad ? 'Separate controlled load' : 'General supply only',
       )}
-    </p>
+      {@render entry('Eligibility', 'Depends on your meter and network tariff')}
+      {@render entry('From', planDate(facts.effectiveFrom, home.zone))}
+      {#if facts.effectiveTo}{@render entry('Until', planDate(facts.effectiveTo, home.zone))}{/if}
+      {@render entry('Reviewed', planDate(facts.reviewedAt, home.zone))}
+    </dl>
   </div>
   {#if facts.kind === 'recurring' && row.summer && row.winter}
-    <details>
-      <summary>How we worked this out</summary>
-      <div class="calculation">
-        <DailyBreakdown {facts} summer={row.summer} winter={row.winter} {home} />
-        <div class="basis">
-          <CostDisplay estimate={row.annualAUD} period="annual" />
-          <div>
-            {#if row.period}<p>Year from {row.period.from} to {row.period.through}.</p>{/if}
+    <div id={id + '-costs'} hidden={more !== 'costs'} class="calculation">
+      {#if guide.routines}
+        <h4>Yearly estimates on {row.label}</h4>
+        <dl class="routines" aria-label="Yearly estimates">
+          {#each guide.routines as option, i}
+            <div>
+              <dt>
+                {option.routine}{i === 0 ? ' · selected' : ''} · {option.action}
+              </dt>
+              <dd>{option.value} {option.kind}</dd>
+            </div>
+          {/each}
+        </dl>
+      {/if}
+      <DailyBreakdown {facts} summer={row.summer} winter={row.winter} {home} />
+      <div class="basis">
+        {#if !guide.routines}<CostDisplay estimate={row.annualAUD} period="annual" />{/if}
+        <div>
+          {#if row.period}<p>Year from {row.period.from} to {row.period.through}.</p>{/if}
+          <p>
+            We keep {home.reserveKWh} kWh in reserve. Battery charging and discharge are each {home.efficiencyEachWay *
+              100}% efficient.
+          </p>
+          {#if home.importLimitKW === undefined}
             <p>
-              We keep {home.reserveKWh} kWh in reserve. Battery charging and discharge are each {home.efficiencyEachWay *
-                100}% efficient.
+              No whole-home import limit is set. The battery, inverter and plan limits still apply.
             </p>
-            {#if home.importLimitKW === undefined}
-              <p>
-                No whole-home import limit is set. The battery, inverter and plan limits still
-                apply.
-              </p>
-            {:else}
-              <p>Whole-home import limit · {home.importLimitKW} kW.</p>
-            {/if}
-          </div>
+          {:else}
+            <p>Whole-home import limit · {home.importLimitKW} kW.</p>
+          {/if}
         </div>
       </div>
-    </details>
+    </div>
   {/if}
+  {#if more}{@render close()}{/if}
 </section>
 
 <style>
   section {
     background: var(--tint);
     border-radius: 0.625rem;
-    padding: 1.15rem 1.35rem 0.25rem;
+    padding: 0 1.15rem;
     container-type: inline-size;
     font-size: 0.9rem;
-    line-height: 1.45;
-  }
-  h4,
-  h5,
-  p,
-  ul {
-    margin: 0;
-  }
-  h4 {
-    font-weight: 850;
-    font-size: 1rem;
-    line-height: 1.3;
-    color: var(--green);
-  }
-  h5 {
-    font-size: 0.9rem;
-    font-weight: 800;
-    margin-top: 0.9rem;
-  }
-  p {
-    margin-top: 0.25rem;
-  }
-  ul {
-    list-style: none;
-    padding: 0;
-    margin-top: 0.15rem;
+    line-height: 1.4;
   }
   .columns {
     display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    gap: 2rem;
-    padding-bottom: 1rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: 1.5rem;
+    padding-block: 0.95rem;
   }
-  .columns > div:first-child {
+  .guide {
     border-right: 1px solid var(--rule);
-    padding-right: 2rem;
+    padding-right: 1.5rem;
   }
-  .ask {
-    border-left: 3px solid var(--sun);
-    padding-left: 0.75rem;
-    margin-top: 0.9rem;
+  h4,
+  h5 {
+    margin: 0;
+    font-weight: 850;
   }
-  .ask h5 {
-    color: var(--check);
+  h4 {
+    font-size: 1rem;
+    color: var(--green);
   }
   dl {
-    display: flex;
-    gap: 0.65rem 2rem;
-    flex-wrap: wrap;
     margin-top: 0.3rem;
   }
+  dl + h4 {
+    border-top: 1px solid var(--rule);
+    padding-top: 0.65rem;
+    margin-top: 0.55rem;
+  }
+  dl > div {
+    display: grid;
+    grid-template-columns: min(36%, 9.25rem) 1fr;
+    column-gap: 0.65rem;
+    padding-block: 0.16rem;
+  }
   dt {
-    font-size: 0.8125rem;
+    font-weight: 600;
     color: var(--secondary);
   }
   dt small {
     display: block;
-    font-size: inherit;
+  }
+  dd span {
+    display: inline-block;
+    max-width: 100%;
+  }
+  dd + dd {
+    margin-top: 0.25rem;
   }
   dd {
-    font-weight: 800;
-  }
-  dl div:first-child,
-  dt span {
-    color: var(--green);
-  }
-  dt span {
-    font-weight: 750;
-  }
-  .eligibility,
-  .identity,
-  details {
-    border-top: 1px solid var(--rule);
-  }
-  .eligibility,
-  .identity {
-    padding-block: 0.8rem;
-  }
-  .eligibility span {
-    display: inline-block;
-    margin-left: 1rem;
-  }
-  .identity {
-    font-size: 0.8125rem;
-    color: var(--secondary);
-  }
-  .held {
-    margin-top: 0.8rem;
-    color: var(--check);
+    grid-column: 2;
     font-weight: 700;
   }
-  summary {
+  .held dd,
+  .ask h5 {
+    color: var(--check);
+  }
+  .ask {
+    margin-top: 0.75rem;
+    border-left: 3px solid var(--sun);
+    padding-left: 0.7rem;
+  }
+  h5 {
+    font-size: inherit;
+  }
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.35rem;
+    border-top: 1px solid var(--rule);
+  }
+  button {
+    display: flex;
+    align-items: center;
+    text-align: left;
+    gap: 0.45rem;
+    font-size: 0.875rem;
     font-weight: 800;
     color: var(--green);
-    padding-block: 0.75rem;
     min-height: 2.75rem;
+    border-radius: 0.25rem;
   }
-  summary:hover {
+  button:hover {
     text-decoration: underline;
   }
+  button[aria-expanded]::before {
+    content: '';
+    width: 0.4rem;
+    height: 0.4rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    margin: -0.15rem 0.2rem 0;
+    flex: none;
+  }
+  button[aria-expanded='true']::before {
+    transform: rotate(225deg);
+    margin-top: 0.25rem;
+  }
+  .close {
+    margin-left: auto;
+  }
+  .identity,
   .calculation {
-    padding-top: 0.5rem;
+    padding-block: 0.8rem;
+    border-top: 1px solid var(--rule);
+  }
+  .identity dl {
+    margin: 0;
+  }
+  .guide dd {
+    text-wrap: pretty;
+  }
+  .routines {
+    margin-bottom: 0.9rem;
+  }
+  .routines div {
+    grid-template-columns: minmax(0, 22rem) auto;
+    justify-content: start;
   }
   .basis {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 0.75rem 1.5rem;
-    padding: 1rem 0;
+    padding-top: 0.75rem;
     border-top: 1px solid var(--rule);
     margin-top: 0.8rem;
   }
@@ -256,29 +328,43 @@
     margin: 0;
     font-size: 0.84rem;
   }
-  .basis p + p {
-    margin-top: 0.15rem;
-  }
-  @container (max-width:44rem) {
+  @container (max-width:48rem) {
     .columns {
       grid-template-columns: minmax(0, 1fr);
-      gap: 1rem;
+      gap: 0.8rem;
     }
-    .columns > div:first-child {
-      border-right: none;
+    .guide {
+      border-right: 0;
       padding-right: 0;
       border-bottom: 1px solid var(--rule);
-      padding-bottom: 1rem;
-    }
-    .eligibility span {
-      display: block;
-      margin: 0.15rem 0 0;
+      padding-bottom: 0.75rem;
     }
   }
   @container (max-width:35rem) {
     section {
-      padding: 0.85rem 0.75rem 0.1rem;
+      padding-inline: 0.75rem;
       font-size: 0.875rem;
+    }
+    .tools {
+      gap: 0 0.7rem;
+    }
+    button {
+      font-size: 0.8125rem;
+      gap: 0.3rem;
+    }
+    .routines div {
+      grid-template-columns: 1fr;
+    }
+    .routines dd {
+      grid-column: 1;
+    }
+  }
+  @container (max-width:14rem) {
+    dl > div {
+      grid-template-columns: 1fr;
+    }
+    dd {
+      grid-column: 1;
     }
   }
 </style>

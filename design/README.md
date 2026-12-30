@@ -18,7 +18,7 @@ Keep **Enket** and **plan comparison** as the product language. Use one page. Le
 
 Keep the prototype’s inline expansion so a household can inspect a plan without losing its place in the comparison. Use a consistent structure across plans. Someone who opens a second plan should know where to find the same information and what could change their choice. Keep important restrictions visible even with the row closed.
 
-The owner wants more useful information about the plan than either earlier panel provided. The [Storybook design](eucalyptus.md#expanded-plan-details) starts with what makes the offer distinctive and how it might suit the home. Ask the retailer only about specific unresolved terms that matter to the decision. Keep the bill calculation available on demand. Review this order again in the full comparison. The [current national site](../site/rows.ts) remains unchanged in appearance.
+The owner wants more useful information about the plan than either earlier panel provided. The [Storybook design](eucalyptus.md#expanded-plan-details) uses aligned entries under **Plan features** and **For this home**. Keep the rates visible. Offer version information and calculations on demand. Ask the retailer only about specific unresolved terms that matter to the decision. Review this order again in the full comparison. The [current national site](../site/rows.ts) remains unchanged in appearance.
 
 ### First visit
 

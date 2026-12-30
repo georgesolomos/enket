@@ -18,7 +18,7 @@ For a battery-only household with a 32 kWh example battery, the [winter example]
 >
 > **Paid top-up** · An extra 3.66 kWh at 04:00–06:00 makes Timed cheaper in winter. With midday charging alone, Steady costs less.
 
-Keep the action, time and condition together. Reserve [Check first](../DECISIONS.md#frontend-and-identity) for a specific issue that could change the decision. Let the household change the routine where it can see both results. Expand **How we worked this out** for the assumptions, losses, tiers, source dates and exact plan version.
+Keep the action, time and condition together. Reserve [Check first](../DECISIONS.md#frontend-and-identity) for a specific issue that could change the decision. Let the household change the routine where it can see both results. Keep tiers beside the rates. Open **Plan info** for the exact version and dates or **Calculations** for the assumptions and losses.
 
 - Use everyday verbs such as **buy**, **charge**, **sell** and **keep**. Spell out specialist terms when someone first needs them. Ask one question at a time when location or access needs confirmation.
 - Keep comparisons aligned. On a phone, pair each amount with its unit and period. Keep the condition that could invalidate an action in view even when details are closed.
@@ -177,14 +177,19 @@ Choose **Change current plan** and enter example household rates. Try $1.25 per 
 
 **Would this plan suit the way I want to use my battery?** Open Evening Boost and Sun Saver together in [Against current](http://127.0.0.1:6006/?path=/story/plan-comparison--against-current). Compare the export terms in both panels. Neither needs a routine retailer question. Change the routine and check what actually changes. Close either panel at the bottom to return focus to its name.
 
-Keep the prototype’s inline interaction. The owner found both earlier panels short on useful information about the plan. The [prototype](household.html) led with bill arithmetic and the [national preview](../site/rows.ts) lists individual bands. Try this order in [PlanDetails](../site/ui/PlanDetails.svelte). It remains open to iteration in the full comparison.
+Keep the [prototype’s](household.html) inline interaction. The first Svelte guide used a different headline and several paragraphs for each plan. The owner found that too much to scan. [PlanDetails](../site/ui/PlanDetails.svelte) now aligns short entries under two consistent headings. The [rate list](../site/ui/PlanRates.svelte) stays beside them on desktop and below them on phones.
 
-1. **What stands out?** Explain the feature, who could use it and where it stops. Keep the limit or disputed price visible in the closed row too.
-2. **For this home** connects the offer to an action. When a second timer or a scheduled sale changes the cost, compare annual estimates for two routines on this exact version. Keep the separate difference against the current plan in the row.
-3. **Ask the retailer** appears only when the answer could change this household’s decision. The examples ask about a missing feed-in rate, a missing monthly allowance or a disputed free-hours price. An unused excess price stays marked unknown beside the allowance. It needs no separate question while the home stays within the cap.
-4. **[Hours and rates](../site/ui/PlanRates.svelte)** covers supply, exceptions to GST-inclusive pricing, exact local hours, shared caps, excess prices and any reward or discount conditions. Separate direct exports from stored sales. Keep gaps explicit.
-5. **Eligibility and battery control** identifies participation, who can operate the battery and any equipment requirements. An unmentioned term stays unknown. Match the plan ID, network, start and review dates to the version being considered.
-6. **How we worked this out** opens a [daily breakdown](../site/ui/DailyBreakdown.svelte) for recurring plans. The two seasons share the same row labels. Keep the annual total, daily nets and underlying quantities from the worker. Display supply including any listed GST uplift alongside GST-inclusive purchases. Rounded rows can differ by a cent from the net. A disputed window alone cannot supply a bill.
+| Always visible when expanded | What to look for |
+| --- | --- |
+| **Plan features** | Main offer, key condition, virtual power plant membership and retailer control in the same order. Keep equipment requirements, exclusions and conflicts visible. An unmentioned term stays unknown. |
+| **For this home** | The useful quantities and timing for this household. Keep winter charging separate from evening imports and direct exports separate from stored sales. Show why a yearly estimate is unavailable. |
+| **Hours and rates** | Supply, exceptions to GST-inclusive pricing, exact local hours, shared caps, excess prices and any reward or discount conditions. Keep gaps explicit. |
+
+**Ask the retailer** appears only when the answer could change this household’s decision. The examples ask about a missing feed-in rate, a missing monthly allowance or a disputed free-hours price. An unused excess price stays marked unknown beside the allowance. It needs no separate question while the home stays within the cap.
+
+Choose **Plan info** to match the ID, network, supply type, start and review dates to the bill. Choose **Calculations** to compare routines on the same plan and inspect the [daily breakdown](../site/ui/DailyBreakdown.svelte). The two controls share one space per plan. Select the open one again to hide it. The change against the current plan stays in the row.
+
+Use the worker’s annual total, daily nets and quantities. Display supply including any listed GST uplift alongside GST-inclusive purchases. Rounded rows can differ by a cent from the net. A disputed window alone cannot supply a bill, so it has no Calculations button.
 
 | Decision | Try in Storybook |
 | --- | --- |

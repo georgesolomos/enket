@@ -41,9 +41,9 @@ export function dayTotal(day: Day) {
 }
 
 export type PlanGuide = {
-  headline: string
-  offer: string
-  fit: string
+  feature: string
+  condition: string
+  household: { label: string; value: string }[]
   /** Only when the retailer can resolve a specific gap that affects this home. */
   question?: string
   routines?:
