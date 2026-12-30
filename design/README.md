@@ -12,7 +12,7 @@ The current [site](../site/README.md) implements the P12b journeys with the [nat
 
 The owner struggled to scan dense cards. Tabs separated choices that needed comparing, and fixed purchases hid the benefit of changing battery behaviour. The owner’s screenshots also showed nearly identical names across IDs and supply alone beside full annual prices. Similar labels cannot establish equivalent terms.
 
-Keep **Enket** and **plan comparison** as the product language. Use one page. Lead with a short action such as “Charge at midday and keep enough for tonight.” Keep comparable demand across plans, let the routine respond to prices, and expand a row for quantities and conditions. Historical readings reflect the previous controller. Keep uploads separate. The optional [household settings editor](eucalyptus.md#household-settings) uses daily totals in kWh for a few time periods. Show consumption before solar and battery flows and keep it unchanged when switching routines.
+Keep **Enket** and **plan comparison** as the product language. Use one page. Use the [comparison layout](eucalyptus.md#comparison-layout) for the next Svelte review. Keep the action and its conditions together on the relevant plan. Keep comparable demand across plans, let the routine respond to prices, and expand a row for quantities and conditions. Historical readings reflect the previous controller. Keep uploads separate. The optional [household settings editor](eucalyptus.md#household-settings) uses daily totals in kWh for a few time periods. Show consumption before solar and battery flows and keep it unchanged when switching routines.
 
 ### Expanded plan details
 
@@ -101,11 +101,13 @@ For example, keep OVO’s listed 1¢ visible with the conflicting dates. A label
 
 The original shortlist aimed to cover distinct actions and capped the number per retailer. The [national selection](../src/national/compare.ts) keeps individual revisions and incomplete examples inspectable. A limited-choice area may have only a daily example. No version inherits a sibling’s rates.
 
+The table records the current national defaults. The [planned Eucalyptus comparison](eucalyptus.md#comparison-layout) replaces the retailer-first menu with sortable headings and starts with the cheapest annual cost. It omits general list search and retains [current-plan lookup](#current-plan-lookup).
+
 | Control | Default and rationale |
 | --- | --- |
 | Usage rates | **Any** preserves daily examples and uncertain imports on first visit. Time of use and Single rate require supported general purchase terms. Timed exports alone cannot qualify. |
 | Controlled load | **Unsure** keeps both circuit types inspectable. A conflict blocks comparison. Yes holds whole-home prices. Never assign a separate hot water circuit to battery charging. |
-| Other filters | Shortlist, free hours, evening boost and No VPP start off. Intersect them on exact versions. Lookup still searches all local revisions. Explain restrictions beside each result. |
+| Other filters | Shortlist, free hours, evening boost and No required VPP start off. Intersect them on exact versions. Lookup still searches all local revisions. Explain restrictions beside each result. |
 | Order | Default to retailer A–Z then name. Automatic action grouping made presets hard to compare. Offer name and unrounded annual or seasonal sorts, missing prices last and retailer order for ties. Keep the pin first, outside-filter choices last and bars aligned. Sorting leaves versions, picks and chart pair unchanged. |
 
 Defer a broader eligibility questionnaire. Revisit rewards membership and seniors cards first. Check free text under OTHER. Distinguish required membership from a bonus condition.
