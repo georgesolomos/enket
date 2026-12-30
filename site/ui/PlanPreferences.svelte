@@ -85,8 +85,8 @@
             />
             <p role="status">
               {#if control === 'include'}
-                Compare plans with and without remote control. This doesn’t give anyone control of
-                your battery.
+                We’ll compare plans with and without remote control. You decide separately whether
+                to let a provider control your battery.
               {:else}
                 We won’t recommend plans requiring remote control or VPP membership. Optional VPPs
                 can still appear.

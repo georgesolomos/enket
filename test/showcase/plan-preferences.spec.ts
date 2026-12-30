@@ -24,7 +24,9 @@ test('One plan preference covers remote control and VPP membership independently
   await expect(payment(page)).toBeChecked()
   await expect(debit(page)).toBeChecked()
   await expect(control(page).getByRole('radio')).toHaveCount(2)
-  await expect(page.getByRole('status')).toContainText('doesn’t give anyone control')
+  await expect(page.getByRole('status')).toContainText(
+    'You decide separately whether to let a provider control your battery.',
+  )
   if (info.project.use.hasTouch) await no(page).tap()
   else await yes(page).press('ArrowRight')
   await expect(no(page)).toBeChecked()
