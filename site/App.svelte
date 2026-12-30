@@ -8,7 +8,13 @@
   import type { CoverageGap, SupplyAnswer, SupplyPrompt } from './ui/supply.ts'
   import type { EntryHome } from './model.ts'
   import { createSession, type Problem, type Loaded } from './session.ts'
-  import { calculate, initialSettings, type Settings, type Results } from './comparison.ts'
+  import {
+    calculate,
+    initialSettings,
+    type Settings,
+    type Results,
+    type Navigation,
+  } from './comparison.ts'
   import CurrentPlan from './ui/CurrentPlan.svelte'
   import ShortlistStar from './ui/ShortlistStar.svelte'
   import Plans from './Plans.svelte'
@@ -36,13 +42,15 @@
 
   let example = $state<LimitedPlans | Plans>()
   let saved = $state<Record<string, Settings>>({})
+  let screens = $state<Record<string, Navigation>>({})
+  let navigation = $state<Navigation>({ panel: null, expanded: {} })
   let draft = $state(initialSettings())
   let revision = 0
   let pending = $state.raw<
     Submission & ({ route: SupplyPrompt | CoverageGap } | { problem: Problem })
   >()
 
-  type Visit = Submission & Loaded & { scope: string; results: Results }
+  type Visit = Submission & Loaded & { results: Results }
   let active = $state.raw<Visit>()
   let calculating = $state(false)
   let failure = $state(false)
@@ -133,7 +141,10 @@
         if (!results || id !== revision) return
         saved[scope] = options
         draft = saved[scope]!
-        active = { home, choice, ...outcome, scope, results }
+        screens[scope] ??= { panel: null, expanded: {} }
+        navigation = screens[scope]!
+        if (!home.battery && navigation.panel === 'battery') navigation.panel = null
+        active = { home, choice, ...outcome, results }
         pending = undefined
       } catch {
         if (id !== revision) return
@@ -205,6 +216,10 @@
     oncompare={compare}
     followUp={pending ? followUp : undefined}
   />
+  <p class="privacy">
+    Private preview · Fictional plans only. Your postcode stays on this device. The host can see
+    which regional catalogue file you download.
+  </p>
 </div>
 {#if active}
   <div class="example" aria-busy={calculating}>
@@ -226,6 +241,7 @@
         bind:this={example}
         updating={calculating || busy || failure}
         bind:draft
+        bind:navigation
         {catalogueNotice}
         home={active.home}
         distributor={active.result.distributor}
@@ -278,6 +294,12 @@
 {/if}
 
 <style>
+  .privacy {
+    padding: 0 var(--gutter) 1rem;
+    font-size: 0.875rem;
+    text-align: center;
+    color: var(--secondary);
+  }
   .entry,
   .example {
     min-height: 100vh;

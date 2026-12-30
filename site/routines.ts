@@ -1,3 +1,4 @@
+import { storedWindow } from './offers.ts'
 import type { Query } from '../src/national/request.ts'
 import type { Row, Model } from './model.ts'
 import { amount, energy, daily } from './format.ts'
@@ -52,17 +53,9 @@ function winterNote(winter: Row, alternative?: Comparison) {
     : 'A second timer puts ' + other.label + ' ahead.'
 }
 
-function storedWindow({ facts }: Row) {
-  if (facts.kind !== 'recurring') return
-  if (facts.sale) return facts.sale
-  const period = facts.schedule?.stored?.periods[0]
-  if (!period?.allowance || period.allowance === 'uncapped') return
-  return { ...period, first: period.price, firstKWh: period.allowance.firstKWh }
-}
-
 function solarAdvice(row: Row, { exportLimitKW }: Comparison['assumptions']) {
   if (exportLimitKW === 0) return { note: 'Grid export is set to zero.' }
-  const sale = storedWindow(row)
+  const sale = row.facts.kind === 'recurring' ? storedWindow(row.facts) : undefined
   const note = sale && storedSaleNote(sale, row.summer, row.winter)
   if (sale && note)
     return {
@@ -97,6 +90,17 @@ export function planAdvice(
   return { note: winterNote(row, alternative) }
 }
 
+// A specific allowance only applies across rows if every listed limit agrees.
+function incompletePicks(matches: Row[], importLimitKW: number | undefined) {
+  const limits = new Set(
+    matches.map(({ facts }) =>
+      facts.kind === 'recurring' ? facts.imports?.window?.dailyKWh : null,
+    ),
+  )
+  const limit = limits.size === 1 ? ([...limits][0] ?? undefined) : undefined
+  return partialSummary(matches, importLimitKW, limit)
+}
+
 export function planPicks({
   comparison,
   versions,
@@ -105,14 +109,8 @@ export function planPicks({
 }: Comparison): Summary {
   const { annualPick, summerPick, winterPick, leadingPair: pair } = comparison
   const matches = Object.values(versions).filter((row) => row.visible)
-  const limits = new Set(
-    matches.map(({ facts }) =>
-      facts.kind === 'recurring' ? facts.imports?.window?.dailyKWh : null,
-    ),
-  )
-  const limit = limits.size === 1 ? ([...limits][0] ?? undefined) : undefined
   if (!annualPick || (pair.status !== 'indicative' && matches.length > 1))
-    return partialSummary(matches, assumptions.importLimitKW, limit)
+    return incompletePicks(matches, assumptions.importLimitKW)
   const annual = versions[annualPick]
   const summer = summerPick && versions[summerPick]
   const winter = winterPick && versions[winterPick]
@@ -124,7 +122,7 @@ export function planPicks({
     !winter ||
     !winter.winter
   )
-    return partialSummary(matches, assumptions.importLimitKW, limit)
+    return incompletePicks(matches, assumptions.importLimitKW)
   const gap = reference?.status === 'indicative' ? reference.differences[annualPick] : undefined
   function pick(
     row: Row,

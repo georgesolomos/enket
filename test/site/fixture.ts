@@ -5,20 +5,39 @@ import { preview } from './server.ts'
 type Site = Awaited<ReturnType<typeof preview>>
 export const test = base.extend<{ site: Site }>({
   site: async ({ page }, use) => {
-    const site = await preview()
-    const errors: string[] = []
-    page.on('pageerror', (e) => errors.push(e.message))
-    try {
-      await page.clock.setFixedTime(new Date(at))
-      await page.goto(site.url)
-      await use(site)
-      expect(errors).toEqual([])
-      expect(page.url()).toBe(site.url)
-    } finally {
-      site.close()
-    }
+    await withPreview(page, use)
   },
 })
+export async function withPreview(page: Page, use: (site: Site) => Promise<void>) {
+  const site = await preview()
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  try {
+    // Allow only this test's static origin, including worker fetches, from first navigation.
+    await page.context().route('**/*', (route) => {
+      const request = route.request()
+      const url = new URL(request.url())
+      if (
+        !request.url().startsWith(site.url) ||
+        url.search ||
+        request.method() !== 'GET' ||
+        request.postData() !== null
+      ) {
+        errors.push('Unexpected ' + request.resourceType() + ' request')
+        return route.abort()
+      }
+      return route.continue()
+    })
+    await page.clock.setFixedTime(new Date(at))
+    await page.goto(site.url)
+    await use(site)
+    expect(errors).toEqual([])
+    expect(page.url()).toBe(site.url)
+  } finally {
+    site.close()
+  }
+}
+
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 export async function enter(page: Page, postcode: string, solar = true, battery = true) {
   await page.getByRole('textbox', { name: 'Postcode' }).fill(postcode)

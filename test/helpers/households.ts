@@ -21,7 +21,7 @@ function ownership(page: Page, equipment: 'solar' | 'battery', owned: boolean) {
   return group.getByRole('radio', { name: owned ? 'Yes' : 'No' })
 }
 
-export async function start(page: Page, solar: boolean, battery: boolean, offline: () => void) {
+async function start(page: Page, solar: boolean, battery: boolean, offline?: () => void) {
   const url = page.url()
   await expectEnketHeader(page)
   await expect(postcode(page)).toHaveValue('')
@@ -42,6 +42,7 @@ export async function start(page: Page, solar: boolean, battery: boolean, offlin
   if (test.info().project.use.hasTouch) await compare(page).tap()
   else await compare(page).press('Enter')
   await expect(page.getByRole('heading', { name: 'Compare plans' })).toBeFocused()
+  await page.context().setOffline(true)
   await expectEnketHeader(page)
   await expect(page.getByRole('banner')).toContainText('5000 · SA Power Networks')
   await expect(page.locator('.home')).toHaveText(
@@ -63,7 +64,7 @@ export async function start(page: Page, solar: boolean, battery: boolean, offlin
   if (!solar) await expect(page.locator('.track strong').filter({ hasText: 'Sell' })).toHaveCount(0)
   return () => {
     expect(page.url()).toBe(url)
-    offline()
+    offline?.()
   }
 }
 
@@ -73,11 +74,11 @@ export async function pin(page: Page, name: string) {
   await page.getByRole('button', { name: new RegExp('Use ' + name) }).click()
 }
 
-export function householdJourneys(open: (page: Page) => Promise<() => void>) {
+export function householdJourneys(open?: (page: Page) => Promise<() => void>) {
   test('Both · the seasonal picks and a conditional reference follow the submitted home', async ({
     page,
   }) => {
-    const done = await start(page, true, true, await open(page))
+    const done = await start(page, true, true, await open?.(page))
     await expect(picks(page).locator('dd')).toHaveText([/Export.*312.88/, /Export/, /Reward/])
     await button(page, 'Shortlist Export').click()
     await button(page, 'Shortlist Reward').click()
@@ -113,7 +114,7 @@ export function householdJourneys(open: (page: Page) => Promise<() => void>) {
   })
 
   test('Battery only · decline a refill and keep the household share', async ({ page }) => {
-    const done = await start(page, false, true, await open(page))
+    const done = await start(page, false, true, await open?.(page))
     await expect(seasons(page)).toContainText('Base and Free tie for the lowest yearly cost.')
     await button(page, 'Free').click()
     const free = plan(page, 'Free')
@@ -127,7 +128,7 @@ export function householdJourneys(open: (page: Page) => Promise<() => void>) {
   })
 
   test('Solar only · direct export can reverse the choice without storage', async ({ page }) => {
-    const done = await start(page, true, false, await open(page))
+    const done = await start(page, true, false, await open?.(page))
     await expect(page.locator('.boost')).toHaveCount(0)
     await pin(page, 'Base')
     const row = plan(page, 'Export')
@@ -151,7 +152,7 @@ export function householdJourneys(open: (page: Page) => Promise<() => void>) {
   test('Neither · inspect free house use, supply, and the peak purchase price', async ({
     page,
   }) => {
-    const done = await start(page, false, false, await open(page))
+    const done = await start(page, false, false, await open?.(page))
     // $5.5044 and $5.50 look equal per day. The extra 0.44¢ matters over 183 days.
     await expect(seasons(page)).toContainText('Base costs $0.81 less than Discount over winter')
     await button(page, 'Free window').click()
@@ -172,7 +173,7 @@ export function householdJourneys(open: (page: Page) => Promise<() => void>) {
   })
 
   test('A held current plan leaves the two starred alternatives comparable', async ({ page }) => {
-    const done = await start(page, true, true, await open(page))
+    const done = await start(page, true, true, await open?.(page))
     await pin(page, 'Managed')
     await button(page, 'Shortlist Export').click()
     await button(page, 'Shortlist Reward').click()
@@ -192,7 +193,7 @@ export function householdJourneys(open: (page: Page) => Promise<() => void>) {
   })
 
   test('Solar alone compares direct exports against a starred current plan', async ({ page }) => {
-    const done = await start(page, true, false, await open(page))
+    const done = await start(page, true, false, await open?.(page))
     await pin(page, 'Base')
     await button(page, 'Shortlist Export').click()
     await button(page, 'Shortlist Base').click()
@@ -218,7 +219,7 @@ export function householdJourneys(open: (page: Page) => Promise<() => void>) {
       (battery ? 'Battery only' : 'Neither') +
         ' · the shortlist preserves household use in free hours',
       async ({ page }) => {
-        const done = await start(page, false, battery, await open(page))
+        const done = await start(page, false, battery, await open?.(page))
         await button(page, 'Shortlist Base').click()
         await button(page, 'Shortlist Free').click()
         await button(page, 'Shortlist · 2').click()
@@ -248,4 +249,57 @@ export function householdJourneys(open: (page: Page) => Promise<() => void>) {
       },
     )
   }
+  test('Change home retains drafts, resizes the reserve, and ignores hidden equipment and filters', async ({
+    page,
+  }) => {
+    const done = await start(page, true, true, await open?.(page))
+    await button(page, 'System settings').click()
+    await page.getByRole('slider', { name: 'Minimum battery charge' }).fill('20')
+    await button(page, 'Evening boost').click()
+    await button(page, 'Change home').click()
+    const solar = page.getByRole('spinbutton', { name: 'Solar capacity in kW' })
+    const battery = page.getByRole('spinbutton', { name: 'Usable battery capacity in kWh' })
+    await solar.fill('6.6')
+    await battery.fill('13.5')
+    await compare(page).click()
+    await expect(page.locator('.home')).toContainText('6.6 kW solar · 13.5 kWh usable battery')
+    await expect(page.getByRole('slider', { name: 'Minimum battery charge' })).toHaveAttribute(
+      'aria-valuetext',
+      '20%, 2.7 kWh of 13.5 kWh',
+    )
+    await page.getByRole('spinbutton', { name: 'Grid export in kW' }).fill('-1')
+    await expect(page.getByRole('button', { name: /System settings/ })).toContainText(
+      'Check limits',
+    )
+    await button(page, 'Household settings').click()
+    await expect(page.getByText('6.6 kW system')).toBeVisible()
+    await button(page, 'Change home').click()
+    await battery.fill('0')
+    await ownership(page, 'battery', false).check()
+    await ownership(page, 'solar', false).check()
+    await compare(page).click()
+    await expect(page.locator('.home')).toContainText('No solar · No battery')
+    await expect(button(page, 'System settings')).toBeVisible()
+    await expect(page.getByRole('article')).toHaveCount(9)
+    await expect(picks(page)).toContainText('$1,908.21/year')
+    await button(page, 'Change home').click()
+    await ownership(page, 'solar', true).check()
+    await ownership(page, 'battery', true).check()
+    await expect(solar).toHaveValue('6.6')
+    await expect(battery).toHaveAttribute('aria-invalid', 'true')
+    await solar.fill('')
+    await battery.fill('')
+    await compare(page).click()
+    await expect(page.locator('.home')).toContainText('10 kW solar · 32 kWh usable battery')
+    await page.getByRole('button', { name: /System settings/ }).click()
+    await expect(page.getByRole('spinbutton', { name: 'Grid export in kW' })).toHaveAttribute(
+      'aria-invalid',
+      'false',
+    )
+    await expect(page.getByRole('slider', { name: 'Minimum battery charge' })).toHaveAttribute(
+      'aria-valuetext',
+      '20%, 6.4 kWh of 32 kWh',
+    )
+    done()
+  })
 }

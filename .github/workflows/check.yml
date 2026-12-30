@@ -42,6 +42,7 @@ jobs:
       - &chromium
         run: npx --no playwright install --with-deps --only-shell chromium
       - run: npm run test:browser
+      - run: npm run test:site
 
   showcase:
     runs-on: ubuntu-26.04

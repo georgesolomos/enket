@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import type { EntryHome, Model, Row } from './model.ts'
-  import type { Results, Settings } from './comparison.ts'
+  import type { Results, Settings, Navigation } from './comparison.ts'
   import LimitedOffer from './LimitedOffer.svelte'
   import ComparisonView from './ComparisonView.svelte'
   import PlanDetails from './ui/PlanDetails.svelte'
@@ -12,6 +12,7 @@
   import { listedPrices, offerGuide, restrictions } from './offers.ts'
 
   let {
+    navigation = $bindable(),
     updating,
     home,
     distributor,
@@ -21,6 +22,7 @@
     catalogueNotice,
     onchangehome,
   }: {
+    navigation: Navigation
     updating: boolean
     home: EntryHome
     distributor: string
@@ -61,6 +63,7 @@
 
 <ComparisonView
   bind:this={view}
+  bind:navigation
   {updating}
   {home}
   {distributor}
@@ -87,8 +90,8 @@
   bind:comparing={draft.comparing}
 >
   {#snippet caption(boost: boolean)}
-    Check GST and discounts in each plan’s rates. Stripes mark hours outside the example.
-    {#if boost}*Check export limits and eligibility.{/if}
+    See rates for GST and discounts.
+    {#if boost}*Check export limits.{/if}
   {/snippet}
   {#snippet description(row: Row)}
     {restrictions(row)}

@@ -15,13 +15,14 @@
   import SeasonalCosts from './ui/SeasonalCosts.svelte'
 
   import type { ComponentProps } from 'svelte'
-  import type { Settings, Results } from './comparison.ts'
+  import type { Settings, Results, Navigation } from './comparison.ts'
   import type { Model, Row, EntryHome } from './model.ts'
   import type { DetailHome } from './ui/details.ts'
   import type { PriceBand } from './ui/prices.ts'
   import type { SolarProfile } from './ui/usage.ts'
   let table = $state<PlanTable>()
   let {
+    navigation = $bindable({ panel: null, expanded: {} }),
     updating = false,
     home,
     distributor,
@@ -51,6 +52,7 @@
     selected = $bindable(),
     comparing = $bindable(),
   }: Settings & {
+    navigation?: Navigation
     updating?: boolean
     home: EntryHome
     distributor: string
@@ -75,7 +77,6 @@
   export function focusHeading() {
     heading.focus({ preventScroll: true })
   }
-  let expanded = $state<Record<string, boolean>>({})
   let shortlistButton = $state<HTMLButtonElement>()
   let controls = $state<PlanFilters>()
   // Hidden filters must never restrict a different equipment combination.
@@ -218,6 +219,7 @@
     {/snippet}
     {#if editable}
       <ComparisonSettings
+        bind:active={navigation.panel}
         home={summaryHome}
         {battery}
         usableKWh={editable.assumptions.usableKWh}
@@ -347,7 +349,7 @@
           <PlanTable
             bind:this={table}
             bind:order
-            bind:expanded
+            bind:expanded={navigation.expanded}
             rows={shown}
             {reference}
             {prices}

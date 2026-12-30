@@ -7,6 +7,17 @@
   import type { DetailHome } from './details.ts'
   let { row, bands, home }: { row: Row; bands: PriceBand[]; home: DetailHome } = $props()
   let facts = $derived(row.facts)
+  let example = $derived(
+    row.timeline.find((t) => t.period === 'winter')?.date ?? row.timeline[0]?.date,
+  )
+  let varies = $derived(
+    facts.kind === 'recurring' &&
+      facts.schedule &&
+      (facts.schedule.clock !== 'LOCAL' ||
+        [facts.schedule.buy, facts.schedule.sell, facts.schedule.stored].some((track) =>
+          track?.periods.some((p) => p.days !== 'daily' || p.season),
+        )),
+  )
   let tracks = $derived(priceTracks(bands))
   let buy = $derived(tracks.find((t) => t.label === 'Buy'))
   let sell = $derived(tracks.find((t) => t.label === 'Sell'))
@@ -21,6 +32,9 @@
 
 <div class="rates">
   <h4>Hours and rates <span>Local time</span></h4>
+  {#if example && varies}
+    <p>Example hours for {example}. Check other days before setting a timer.</p>
+  {/if}
   {#if facts.kind === 'recurring'}
     <p>Supply <strong>{supplyLabel(facts)}</strong></p>
   {/if}

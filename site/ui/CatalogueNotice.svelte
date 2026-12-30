@@ -58,6 +58,7 @@
       <summary>Catalogue details</summary>
       <p>Edition {response.sequence} · Generated {catalogueTime(freshness.generatedAt)}</p>
       <p>Review due {catalogueTime(freshness.reviewAfter)}</p>
+      <p>Partial coverage · {response.attribution.join(' · ')}</p>
       <h2>Plan sources</h2>
       <dl>
         {#each rows as row (row.facts.key)}

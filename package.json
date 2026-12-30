@@ -14,7 +14,7 @@
     "typecheck": "tsc -p tsconfig.src.json",
     "typecheck:all": "npm run typecheck && tsc && npm run check:ui",
     "preview:site": "npm run build && node test/site/server.ts",
-    "test:site": "npm run build && playwright test --config test/site/playwright.config.ts",
+    "test:site": "npm run build && node test/site/release.mjs && playwright test --config test/site/playwright.config.ts",
     "test:showcase": "playwright test",
     "test:browser": "node test/browser.mjs",
     "format": "prettier --write playwright.config.ts vite.config.ts \"{src,test,examples,audit,site}/**/*.{ts,mjs,js}\" \"site/**/*.{svelte,css}\" \"showcase/{*.{ts,svelte},config/*.ts}\"",

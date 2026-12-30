@@ -1,23 +1,9 @@
 import { test } from '@playwright/test'
 import { householdJourneys } from '../helpers/households.ts'
-import { at } from '../fixtures/national.ts'
-import { preview } from './server.ts'
+import { withPreview } from './fixture.ts'
+
+// The shared journeys use Playwright's page fixture in both clients.
 test.use({
-  page: async ({ page }, use) => {
-    const site = await preview()
-    try {
-      await page.clock.setFixedTime(new Date(at))
-      await page.goto(site.url)
-      await use(page)
-    } finally {
-      site.close()
-    }
-  },
+  page: async ({ page }, use) => withPreview(page, () => use(page)),
 })
-householdJourneys(async (page) => {
-  const errors: string[] = []
-  page.on('pageerror', (error) => errors.push(error.message))
-  return () => {
-    if (errors.length) throw Error(errors.join(' '))
-  }
-})
+householdJourneys()

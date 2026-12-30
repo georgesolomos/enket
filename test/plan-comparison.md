@@ -1,6 +1,6 @@
 # Household journeys and regression checks
 
-Use the [comparison stories](../design/eucalyptus.md#component-showcase) and [independent checks](../TESTING.md#how-the-plan-comparison-check-works). The [original design reference](../design/household.html) from `e4d50ff` and the corrected pilot used different examples. Historical prices below explain those differences. The [reviewed national sample](../audit/national/editions.md#regional-measures) supports no yearly amounts.
+Run [the built website checks](../TESTING.md#built-website). Use the [comparison stories](../design/eucalyptus.md#component-showcase) and [independent checks](../TESTING.md#how-the-plan-comparison-check-works). The [original design reference](../design/household.html) from `e4d50ff` and the corrected pilot used different examples. Historical prices below explain those differences. The [reviewed national sample](../audit/national/editions.md#regional-measures) supports no yearly amounts.
 
 ## Four household acceptance cases
 

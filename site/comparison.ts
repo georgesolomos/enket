@@ -15,6 +15,12 @@ import { defaultUsage, withUsage } from './ui/usage.ts'
 import { shortlistLeaders } from './ui/shortlist.ts'
 import type { SupplyAnswer } from './ui/supply.ts'
 
+// Remember navigation separately so opening a panel never contacts the worker.
+export type Navigation = {
+  panel: 'household' | 'system' | 'battery' | null
+  expanded: Record<string, boolean>
+}
+
 export function initialSettings() {
   return {
     order: { sort: 'annual', descending: false } as TableOrder,

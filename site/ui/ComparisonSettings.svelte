@@ -10,6 +10,7 @@
 
   const id = $props.id()
   let {
+    active = $bindable(null),
     home,
     reference,
     solar,
@@ -26,6 +27,7 @@
     hint,
     important,
   }: {
+    active?: Panel | null
     home: Snippet
     reference: Snippet
     solar?: SolarProfile | undefined
@@ -51,7 +53,6 @@
   const panels = $derived<Panel[]>(
     battery ? ['household', 'system', 'battery'] : ['household', 'system'],
   )
-  let active = $state<Panel | null>(null)
   let invalid = $state<Partial<Record<Limit, boolean>>>({})
   let changed = $derived({
     household:

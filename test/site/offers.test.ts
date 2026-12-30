@@ -43,3 +43,20 @@ describe('Offer and deciding condition', () => {
     assert.ok(listedPrices(find('Free'), home).every((b) => b.track === 'buy'))
   })
 })
+
+it('summarises a single reviewed daily schedule without promoting a weekday rule to every day', async () => {
+  const { solarEdition } = await import('../../showcase/solar.ts')
+  const files = await solarEdition()
+  const local = createStaticCatalogue(async (path) => files.get(path)!)
+  await local.refresh('5000')
+  const { versions, assumptions } = local.compare({
+    at,
+    home: { postcode: '5000', solar: true, battery: true },
+  }).result!.comparison
+  const row = Object.values(versions).find((r) => r.label === 'Evening Boost')!
+  assert.equal(mainOffer(row, assumptions).feature, 'Stored solar · 26¢/kWh')
+  const f = row.facts
+  assert.ok(f.kind === 'recurring' && f.schedule?.stored)
+  f.schedule.stored.periods[0]!.days = 'weekdays'
+  assert.equal(mainOffer(row, assumptions).feature, 'Direct solar · 4¢/kWh')
+})

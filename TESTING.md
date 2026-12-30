@@ -16,6 +16,7 @@ Follow [setup](README.md#setup-and-checks) first. From the root use `mise exec -
 | Shared engine | Run `test:browser` for [Node and Chromium worker parity](test/browser.mjs), including rejection of invalid inputs. |
 | Time-sensitive rules | Exercise real clock boundaries and [vary host time zones](#time). |
 | Eucalyptus components or showcase | Run `mise exec -- npx playwright test` and compare affected [components and examples](design/eucalyptus.md#component-showcase) with the original on desktop and phone. |
+| Website, shared comparison UI, or release configuration | Run [`test:site`](#built-website) for release isolation and the built journeys. |
 | Hypothetical credit correction | Run the [pilot expectations](test/integration/home/free4.test.ts) and [scoped probe](audit/p8b.md#reproduce-the-experiment). |
 | Research or catalogue coverage | Use portable expectations and the relevant [private replays](#private-replays) when available. Identify skipped checks and missing inputs. |
 | National results, catalogue files, or worker | Include [annual checks](#annual-prices-and-local-bands), [isolation](#national-comparison-and-validation), [updates](#national-updates) and [recovery](#worker-recovery) for the affected paths. |
@@ -104,7 +105,7 @@ The [cost tests](test/showcase/costs.test.ts) distinguish sub-cent charges and c
 On GitHub open **Actions → Check Enket** and inspect the failing job. All seven checks must pass. If enabling branch protection, require `checks`, `coverage`, `browser`, and all four `showcase` jobs. The former `portable` job is retired.
 
 - `checks` runs `check:static` and `test:probe`. Locally, `check` also runs `npm test`. In CI the `coverage` job runs the same tests with the thresholds above.
-- `browser` runs `test:browser`. Keep the ordered refresh, offline, and recovery steps together.
+- `browser` runs `test:browser` and `test:site`. Keep the ordered refresh, offline, and recovery steps together.
 - Each `showcase` job runs one [Playwright shard](#playwright-component-checks) with its own build. CI uses `npx --no` to decline installing a missing command. Look for the `[storybook]` result in the Playwright log to separate build time from browser execution.
 
 See the [hosted timings and runner choices](test/ci.md). CI uses only portable data. Keep household data and private evidence out of screenshots, traces, and reports.
@@ -269,11 +270,11 @@ Use [`regional-5`](src/home/README.md#static-regional-sample) fixtures and tempo
 
 ### How the plan comparison check works
 
-The [four journeys](test/plan-comparison.md#four-household-acceptance-cases) are the acceptance target for the new page. The old TypeScript UI suite is available at `6d7708f`. Its results do not establish coverage of the Svelte page.
+The [four journeys](test/plan-comparison.md#four-household-acceptance-cases) use [shared assertions](test/helpers/households.ts) in the Svelte site and Storybook. The old TypeScript UI suite is available at `6d7708f`. Its results do not establish coverage of the Svelte page.
 
 - Run the [desktop and phone component checks](#playwright-component-checks) or focus on the shortlist with `mise exec -- npx playwright test quick.spec.ts --project=phone`. The fixture serves only the built stories and checks that edits stay offline.
 - Run `mise exec -- npm run test:browser` for [worker parity](test/australia.mjs) across all four homes. The Node suite covers [bundle boundaries](test/integration/engine/boundary.test.ts). Neither substitutes for a full page test.
-- When the static page returns, verify its build inputs and output separately from the worker. Reject embedded offers, private data, tracking, unsafe interpolation, and unexpected storage or network access. Exercise navigation, keyboard, touch, focus, axe, and enlarged text in independent contexts. Intercept requests before navigation, block the network after loading, and test updates, failures, and recovery. Restore these checks in CI before private preview.
+- Run `mise exec -- npm run test:site` for the [built website](#built-website). Use `mise exec -- npm run test:site -- landing.spec.ts --project=phone` for the phone journeys alone.
 
 ## Private replays
 
@@ -360,3 +361,8 @@ The check requires an empty context without service workers. It intercepts the s
 ## Built website
 
 Run `mise exec -- npm run test:site` for site changes. This builds the website and runs [Playwright](test/site/playwright.config.ts) independently of Storybook. Each test uses a fresh browser context and a [loopback server](test/site/server.ts) on a private port. The server holds fictional catalogue files separately from `dist/`. The browser runs the Vite module worker. Only the [test page](test/site/fixture.ts) fixes time. See [preview instructions](site/README.md#local-private-preview) to explore with the device clock. Keep [worker parity](#national-comparison-and-validation) and the esbuild dependency checks independent.
+
+- The [release check](test/site/release.mjs) inspects the Vite page and worker module graphs, compares rebuilt bytes with the served files, checks the font and licence, and rejects unexpected files. Keep [esbuild isolation](test/bundle.ts) separate.
+- [Supply](test/site/supply.spec.ts) and [offer](test/site/offers.spec.ts) cases distinguish a coverage gap, a missing unit, a disputed price, and a usable partial result. [Interaction checks](test/site/choices.spec.ts) include exact lookup, GST-inclusive bill entry, all sixteen filters, a seasonal leader outside the annual pair, and tie labels for a subset of the shortlist.
+- [Recovery](test/site/recovery.spec.ts) tests stalled and malformed refreshes, superseded visits, offline age, retry, missing files, clock warnings, and withdrawal. [Privacy](test/site/privacy.spec.ts) checks requests, storage, URLs, interpolation, and diagnostics. The test context restricts requests to its loopback origin before navigation. The [household journeys](test/helpers/households.ts) switch offline after initial results.
+- [Access checks](test/site/access.spec.ts) exercise validation, keyboard, touch, focus, live regions, target geometry, axe, and 320 px reflow at normal and doubled text sizes with local and fallback fonts. Use the [Storybook development checks](#storybook-development-checks) when changing the shared Vite setup. Emulation cannot establish physical device or screen-reader usability.

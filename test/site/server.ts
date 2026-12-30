@@ -22,18 +22,48 @@ export async function preview(port = 0) {
       assets.set(file === 'index.html' ? '/' : '/' + file, readFileSync('dist/' + file))
   }
   const catalogue = await showcaseEdition('filters')
+  const requests: {
+    path: string
+    method: string | undefined
+    cookie: string | undefined
+    referer: string | undefined
+  }[] = []
+  let gate: (() => Promise<void>) | undefined
+  function holdPointer() {
+    const request = Promise.withResolvers<void>()
+    const response = Promise.withResolvers<void>()
+    gate = () => {
+      request.resolve()
+      return response.promise
+    }
+    return { requested: request.promise, release: response.resolve }
+  }
   const server = createServer((req, res) => {
     const path = req.url ?? ''
+    // Request inspection is confined to isolated tests on ephemeral ports.
+    if (!port)
+      requests.push({
+        path,
+        method: req.method,
+        cookie: req.headers.cookie,
+        referer: req.headers.referer,
+      })
     const body = assets.get(path) ?? catalogue.get(path)
     if (req.method !== 'GET' || body === undefined) {
       res.writeHead(404).end()
       return
     }
-    res.writeHead(200, {
-      'Content-Type': types[extname(path)] ?? types['.html']!,
-      'Cache-Control': 'no-store',
-    })
-    res.end(body)
+    function reply() {
+      res.writeHead(200, {
+        'Content-Type': types[extname(path)] ?? types['.html']!,
+        'Cache-Control': 'no-store',
+      })
+      res.end(body)
+    }
+    if (gate && path === '/v1/latest.json') {
+      void gate().then(reply)
+      gate = undefined
+    } else reply()
   })
   server.listen(port, '127.0.0.1')
   await once(server, 'listening')
@@ -42,6 +72,8 @@ export async function preview(port = 0) {
   return {
     url: 'http://127.0.0.1:' + address.port + '/',
     catalogue,
+    requests,
+    holdPointer,
     close: () => {
       server.close()
       server.closeAllConnections()

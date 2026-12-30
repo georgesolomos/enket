@@ -50,9 +50,32 @@ export function listedPrices(
   ]
 }
 
+/** One repeating local tier can describe both seasons. Varying schedules need dated bands. */
+export function storedWindow(f: Facts) {
+  if (f.sale) return f.sale
+  const schedule = f.schedule
+  if (!schedule?.stored || schedule.clock !== 'LOCAL' || schedule.stored.periods.length !== 1)
+    return
+  const period = schedule.stored.periods[0]
+  if (
+    !period?.price ||
+    period.days !== 'daily' ||
+    period.season ||
+    !period.allowance ||
+    period.allowance === 'uncapped'
+  )
+    return
+  return {
+    ...period,
+    first: period.price,
+    firstKWh: period.allowance.firstKWh,
+    tail: period.allowance.excess,
+  }
+}
+
 function sales(f: Facts, days: Day[], home: DetailHome): Benefit | undefined {
   if (!home.solar || !home.exportLimitKW || !f.creditDates) return
-  const sale = f.sale
+  const sale = storedWindow(f)
   if (
     home.battery &&
     sale &&
@@ -68,22 +91,42 @@ function sales(f: Facts, days: Day[], home: DetailHome): Benefit | undefined {
         sale.from +
         '–' +
         sale.until +
-        ', then ' +
-        cents(sale.tail) +
-        '/kWh. Check eligibility.',
+        (sale.tail === null ? ', then credit unknown.' : ', then ' + cents(sale.tail) + '/kWh.') +
+        ' Check eligibility.',
     }
-  if (Number(f.directAUDPerKWh) > 0 && days.some((day) => Number(day.directSolarKWh) > 0))
+  const direct =
+    f.schedule && !f.schedule.sell.periods.length ? f.schedule.sell.default : f.directAUDPerKWh
+  if (Number(direct) > 0 && days.some((day) => Number(day.directSolarKWh) > 0))
     return {
-      feature: 'Direct solar · ' + cents(f.directAUDPerKWh) + '/kWh',
-      condition: f.directAllDay
-        ? 'All day, subject to export limits'
-        : '08:00–16:00, subject to export limits',
+      feature: 'Direct solar · ' + cents(direct) + '/kWh',
+      condition:
+        f.schedule || f.directAllDay
+          ? 'All day, subject to export limits'
+          : '08:00–16:00, subject to export limits',
     }
   return
 }
 
+function freeWindow(f: Facts) {
+  if (f.imports?.window) return f.imports.window
+  if (f.schedule?.clock !== 'LOCAL') return
+  const periods = f.schedule.buy.periods.filter((b) => b.price !== null && Number(b.price) === 0)
+  const [period] = periods
+  if (
+    periods.length !== 1 ||
+    !period ||
+    period.season ||
+    period.days !== 'daily' ||
+    period.houseOnly
+  )
+    return
+  const tier = period.allowance
+  if (!tier || tier === 'uncapped') return
+  return { ...period, dailyKWh: tier.firstKWh, excessAUDPerKWh: tier.excess }
+}
+
 function windowOffer(f: Facts): Benefit | undefined {
-  const window = f.imports?.window
+  const window = freeWindow(f)
   if (!window) return
   const limit = window.dailyKWh
   let condition = 'Daily allowance unknown'
