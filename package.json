@@ -21,8 +21,9 @@
     "check:static": "npm run format:check && npm run lint && npm run typecheck:all",
     "bench": "node test/benchmark.ts",
     "check:ui": "svelte-check --workspace site --fail-on-warnings && node showcase/prepare.ts && svelte-check --workspace showcase --fail-on-warnings",
+    "storybook": "node showcase/prepare.ts && STORYBOOK_DISABLE_TELEMETRY=1 storybook dev -c showcase/config --host 127.0.0.1 --port 6006 --exact-port --no-version-updates",
     "build:storybook": "node showcase/prepare.ts && STORYBOOK_DISABLE_TELEMETRY=1 storybook build -c showcase/config -o .enket/storybook",
-    "storybook": "npm run build:storybook && vite preview --outDir .enket/storybook --host 127.0.0.1 --port 6006 --strictPort"
+    "preview:storybook": "npm run build:storybook && vite preview --outDir .enket/storybook --host 127.0.0.1 --port 6006 --strictPort"
   },
   "devDependencies": {
     "@fontsource-variable/nunito-sans": "6.0.1",

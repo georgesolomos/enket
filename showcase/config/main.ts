@@ -48,6 +48,13 @@ export default {
   core: { disableTelemetry: true, disableWhatsNewNotifications: true },
   viteFinal(config) {
     config.plugins = [...(config.plugins ?? []), svelte({ configFile: false })]
+    if (config.server) {
+      // Vite roots Storybook at showcase/. Keep private archives and review files out.
+      config.server.fs = {
+        ...config.server.fs,
+        allow: ['.', '../site', '../src', '../node_modules'],
+      }
+    }
     return config
   },
 } satisfies StorybookConfig

@@ -41,6 +41,10 @@ Run `mise exec -- npm run typecheck:all` for all four projects. They inherit the
 
 For editor diagnostics, use the workspace TypeScript version. TypeScript 7’s experimental Svelte mapper needs an editor client that permits external code in the trusted workspace (`runExternalCode` in the language server’s initialisation options). If you see TS18068, check that setting. To check the site directly without Storybook, run `mise exec -- npx svelte-check --workspace site --fail-on-warnings`. For plain TypeScript diagnostics use `mise exec -- npx tsc -p site --runExternalCode`.
 
+### Storybook development checks
+
+When changing [Storybook configuration](showcase/config/main.ts), check both [local modes](README.md#working-on-the-interface). In live mode enter 5000 and choose Yes twice. Make and revert a small markup edit to [ActionButton](site/ui/ActionButton.svelte). Check that Vite updates the button without clearing the draft. Verify that a disposable text file in `.enket/` is outside Vite’s file allowlist. Use a synthetic file for this check. Compare the annual, summer, and winter picks with the static preview for the same home.
+
 ### Playwright component checks
 
 Run `mise exec -- npx playwright test` from the root. The [configuration](playwright.config.ts) limits discovery to the showcase so Playwright cannot collect Node’s `*.test.ts` suites. The desktop and phone projects share a [Storybook setup project](test/showcase/storybook.setup.ts) that runs `build:storybook` once per invocation. Its setup case appears separately in the count and reports the build time. `npm run test:showcase` remains a shortcut.

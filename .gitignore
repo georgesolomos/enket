@@ -3,3 +3,4 @@ node_modules/
 /.enket/
 /dist/
 /showcase/generated/
+/debug-storybook.log
