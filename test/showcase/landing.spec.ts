@@ -37,6 +37,7 @@ async function start(page: Page, solar: boolean, battery: boolean) {
   if (test.info().project.use.hasTouch) await compare(page).tap()
   else await compare(page).press('Enter')
   await expect(page.getByRole('heading', { name: 'Compare plans' })).toBeFocused()
+  await expect(page.getByRole('banner')).toContainText('5000 · SA Power Networks')
   await expect(page.locator('.home')).toHaveText(
     (solar ? '10 kW solar' : 'No solar') +
       ' · ' +
@@ -174,7 +175,7 @@ test('Validation focuses the first error and never substitutes Adelaide for a di
   await size.press('Enter')
   await expect(postcode(page)).toBeFocused()
   await expect(postcode(page)).toHaveValue('0800')
-  await expect(postcode(page)).toHaveAccessibleDescription(/only covers Adelaide/)
+  await expect(postcode(page)).toHaveAccessibleDescription(/5000, 2113, or 6725/)
   await expect(picks(page)).toHaveCount(0)
   await accessible(page)
   await postcode(page).fill('5000')

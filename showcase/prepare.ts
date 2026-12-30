@@ -90,6 +90,7 @@ mkdirSync(out + '/fonts', { recursive: true })
 writeFileSync(
   out + '/editions.ts',
   `export const at = ${JSON.stringify(at)}
+export const supplyFiles: [string,string][] = ${JSON.stringify([...national])}
 export const editions: Record<'winter'|'solar'|'payment'|'filters',[string,string][]> = ${JSON.stringify(Object.fromEntries(Object.entries(editions).map(([key, files]) => [key, [...files]])))}
 `,
 )

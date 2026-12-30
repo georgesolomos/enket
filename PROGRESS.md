@@ -2,7 +2,15 @@
 
 **The approved [landing page](design/eucalyptus.md#first-visit) leads into the [comparison](design/eucalyptus.md#comparison-layout) in Storybook.** [P12](ROADMAP.md#p12-build-the-website) remains open. The original production page is retired. Keep production integration on hold until the remaining designs and overall experience are agreed.
 
-After [setup](README.md#setup-and-checks), run `mise exec -- npm run storybook` and open [First visit](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit). Enter **5000** and answer both ownership questions. The [story](showcase/LandingPage.svelte) has fictional Adelaide plans only. Other postcodes get a preview coverage message.
+After [setup](README.md#setup-and-checks), run `mise exec -- npm run storybook` and open [First visit](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit). Enter **5000** and answer both ownership questions. The [story](showcase/LandingPage.svelte) also covers **2113** and **6725**. All plans are fictional. Other postcodes get a preview coverage message.
+
+## Network and town confirmation · Storybook
+
+The owner approved [one follow-up](DECISIONS.md#first-comparison) when the postcode leaves the supply uncertain. Open [Choose network](http://127.0.0.1:6006/?path=/story/examples-landing-page--choose-network) or [Confirm town](http://127.0.0.1:6006/?path=/story/examples-landing-page--confirm-town). Neither starts with an answer. In **2113**, Ausgrid gives dated hours while Endeavour lacks a price unit. In **6725**, the household must confirm town supply before seeing Horizon Power’s example day. Neither postcode supports yearly estimates. See the [worked examples](design/eucalyptus.md#network-and-town-confirmation).
+
+The [supply checks](test/showcase/supply.test.ts) cover the exact answer, including an area with multiple networks. The [browser journeys](test/showcase/supply.spec.ts) check focus, matching offers, and changed postcodes together because the draft, prompt, and catalogue result interact. Returning to **5000** restores its own stars, current plan, and $101.15 winter comparison. No engine changes.
+
+On the supply changes based on `e4c443d`, Node 26 `check`, `test:coverage` (1,991 tests), `test:browser`, and all 442 Playwright cases plus Storybook setup passed. Compared live and static Storybook against the proposals and replayed 5000 and 2113 against the Adelaide prototype at 1200 and 390 px. Checked both prompts at 320 px with doubled text and fallback fonts. No physical phone, private replay, or production verification. Date rules were unchanged, so the eight host zones were not repeated.
 
 ## Seasonal trade-offs · Storybook
 
@@ -36,8 +44,8 @@ The [reviewed sample](audit/national/editions.md#regional-measures) has no suppo
 
 ## Next steps
 
-Review **network and town selection** with the owner for [P12](ROADMAP.md#p12-build-the-website). How does a household know it is comparing the plans for its supply when the postcode alone is ambiguous? Start with the [first visit](design/eucalyptus.md#first-visit), [national routing contract](src/national/README.md#make-a-first-visit), and [fictional journeys](test/helpers/australian-journeys.ts). No private files are needed.
+Review **unsupported areas and missing plans** with the owner for [P12](ROADMAP.md#p12-build-the-website). How does a household tell whether Enket covers its supply and what it can still check? Start with [network and town confirmation](design/eucalyptus.md#network-and-town-confirmation), the [national routing contract](src/national/README.md#make-a-first-visit), and [fictional journeys](test/helpers/australian-journeys.ts). No private files are needed.
 
-Show desktop and phone proposals before implementation. Use fictional choices to verify a single unambiguous route, multiple networks, required town confirmation, and a changed postcode. Preserve the [four households](test/plan-comparison.md#four-household-acceptance-cases), [shortlist](test/showcase/shortlist.spec.ts), and [seasonal comparison](design/eucalyptus.md#cost-by-season). Run the [required checks](TESTING.md#running-the-checks). Unavailable plans, recovery, and household files remain separate reviews.
+Show desktop and phone proposals before implementation. Contrast an unsupported postcode such as 0872 with the listed Essential Energy Standard choice in 2648 that has no reviewed plans. Distinguish these gaps from a visible offer with a missing price in 2113. A catalogue gap says nothing about the number of plans a retailer sells. Preserve the [four households](test/plan-comparison.md#four-household-acceptance-cases), [supply journeys](test/showcase/supply.spec.ts), [shortlist](test/showcase/shortlist.spec.ts), and [seasonal comparison](design/eucalyptus.md#cost-by-season). Verify offline edits, accessibility, privacy, and the [required checks](TESTING.md#running-the-checks). Recovery and household files remain separate reviews.
 
-> Read AGENTS.md and PROGRESS.md. Complete the P12 network and town selection review with the owner. Show desktop and phone proposals, implement only approved Storybook changes, update the handover, verify each milestone, and commit locally. Stop before the remaining reviews, production integration, calculation changes, publication, push, or deployment.
+> Read AGENTS.md and PROGRESS.md. Complete the P12 unsupported areas and missing plans review with the owner. Show desktop and phone proposals, implement only approved Storybook changes, update the handover, verify each milestone, and commit locally. Stop before recovery, household files, production integration, calculation changes, publication, push, or deployment.

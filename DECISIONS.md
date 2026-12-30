@@ -18,6 +18,8 @@ Publish the collection and calculation code. Make assumptions inspectable throug
 
 Give households one entry action, **Compare plans**. With so little to enter and answers kept on the device, a separate example would add an unnecessary choice. Keep fictional scenarios in Storybook. Require only [postcode and two ownership answers](design/eucalyptus.md#first-visit). Keep example sizes editable and the reference, meter details, historical readings, and file uploads optional. Start battery homes on Balanced. Offer Set and forget and Maximise earnings without re-entry. Show how timers, automation, winter reserve, stability, and income affect effort and trade-offs. Respect vetoes. Households with identical equipment can prefer different routines. Avoid universal winners, scores, and predictions of actual bills.
 
+**Ask about supply only when the postcode is ambiguous.** The owner approved a [follow-up in the entry panel](design/eucalyptus.md#network-and-town-confirmation) after **Compare plans**. A shared postcode can lead to different offers. A single distributor can still require confirmation of town supply. Show every candidate, leave choices blank, and let the household correct the postcode without re-entering equipment.
+
 ## Approximate yearly costs
 
 Keep precise arithmetic in the shared engine and show rounded, indicative costs under stated assumptions. Two separate decisions use $50 a year.

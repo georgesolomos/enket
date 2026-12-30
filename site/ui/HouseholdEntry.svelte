@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte'
+  import { tick, type Snippet } from 'svelte'
   import type { EntryHome } from '../model.ts'
   import EnketHeader from './EnketHeader.svelte'
   import PostcodeField from './PostcodeField.svelte'
@@ -8,9 +8,11 @@
 
   let {
     illustration,
+    followUp,
     oncompare,
   }: {
     illustration: string
+    followUp?: Snippet | undefined
     oncompare: (home: EntryHome) => string | undefined
   } = $props()
 
@@ -52,15 +54,27 @@
 <EnketHeader />
 <main>
   <div class="spread">
-    <div class="welcome">
-      <h1>Which electricity plan suits your home?</h1>
+    <div class={['welcome', { secondary: !!followUp }]}>
+      <svelte:element this={followUp ? 'p' : 'h1'} class="title">
+        Which electricity plan suits your home?
+      </svelte:element>
       <p class="intro">
         Compare estimated costs for summer, winter, and the whole year. See when to buy power,
         charge a battery, or sell spare solar.
       </p>
     </div>
     <img src={illustration} alt="" width="500" height="255" />
-    <form bind:this={form} novalidate onsubmit={submit} autocomplete="off">
+    {#if followUp}
+      <div class="panel follow-up">{@render followUp()}</div>
+    {/if}
+    <form
+      class="panel"
+      hidden={!!followUp}
+      bind:this={form}
+      novalidate
+      onsubmit={submit}
+      autocomplete="off"
+    >
       <h2>About your home</h2>
       <div class="fields">
         <div class="row">
@@ -111,7 +125,7 @@
     padding: 2rem 2.5rem 2.35rem;
     color: var(--surface);
   }
-  h1 {
+  .title {
     font-size: clamp(2rem, 3.02vw, 2.45rem);
     font-weight: 850;
     letter-spacing: -0.045em;
@@ -130,7 +144,7 @@
     height: auto;
     display: block;
   }
-  form {
+  .panel {
     padding: clamp(2.65rem, 4.1vw, 3.6rem) clamp(1.75rem, 3.35vw, 3.125rem) 2.4rem;
     min-width: 0;
     grid-row: 1/3;
@@ -138,6 +152,13 @@
     background: var(--surface);
     display: flex;
     flex-direction: column;
+  }
+  .panel[hidden] {
+    display: none;
+  }
+  .follow-up {
+    padding-block: 1.65rem 2rem;
+    justify-content: center;
   }
   form h2 {
     font-size: 1.7rem;
@@ -180,8 +201,14 @@
     .intro {
       color: var(--secondary);
     }
-    form {
+    .panel {
       padding: 0 1.5rem 1.5rem;
+    }
+    .secondary {
+      display: none;
+    }
+    .panel.follow-up {
+      padding-block: 0.85rem 1.55rem;
     }
     form h2 {
       display: none;
@@ -199,10 +226,10 @@
     .welcome {
       padding: 1.35rem 1.1rem 1rem;
     }
-    form {
+    .panel {
       padding: 0 1.1rem 1.25rem;
     }
-    h1 {
+    .title {
       font-size: 1.9rem;
     }
     .intro {
@@ -230,10 +257,10 @@
     .welcome {
       padding: 1rem 0.75rem 0.9rem;
     }
-    form {
+    .panel {
       padding: 0 0.75rem 1rem;
     }
-    h1 {
+    .title {
       font-size: 1.7rem;
     }
   }

@@ -36,7 +36,16 @@ Enter **5000** and answer both ownership questions. Start with both unselected. 
 
 Try the [four household journeys](../test/plan-comparison.md#four-household-acceptance-cases). With solar alone, choose Base as the current plan. Export saves $586.09 a year. Set grid export to zero and Export costs $40.15 more. Without solar, inspect what the home uses in Free’s midday window. A battery can use the remaining allowance if the plan permits it.
 
-The [Storybook story](../showcase/LandingPage.svelte) covers fictional Adelaide plans only. It explains that limit for other postcodes. Network or town confirmation, unsupported areas, and missing offers still need separate review. See the [control checks](../test/showcase/entry.spec.ts) and [combined flow](../test/showcase/landing.spec.ts).
+The [landing story](../showcase/LandingPage.svelte) covers three fictional examples. Other postcodes get a preview coverage message. See the [control checks](../test/showcase/entry.spec.ts) and [combined flow](../test/showcase/landing.spec.ts).
+
+### Network and town confirmation
+
+**Which plans apply to my supply?** Keep the first visit short. **5000** goes straight to the comparison. Where the [catalogue asks for confirmation](../src/national/README.md#make-a-first-visit), replace the form with [one follow-up](../site/ui/SupplyChoice.svelte) and focus its heading. Keep the introduction beside it on desktop. On a phone, lead with the question and keep the illustration below the action.
+
+- [Choose network](http://127.0.0.1:6006/?path=/story/examples-landing-page--choose-network) · **2113** has two distributors. Start with neither selected. The bill can help identify the distributor. Choose Ausgrid for TIMER, then use **Change home** and choose Endeavour for the same household. The first example distinguishes the January listing of 12:00–15:00 local from the conditional 11:00–14:00 window. The second shows Ordinary supply with no price because the listing lacks a unit.
+- [Confirm town](http://127.0.0.1:6006/?path=/story/examples-landing-page--confirm-town) · **6725** lists only Horizon Power. Show the exact condition, **Town supply only**. Require the household to confirm it. Anyone unsure can check with the distributor or return to the form. In the confirmed example, moving 6 kWh to midday leaves the cost of the example day at $4.98 including supply and GST.
+
+Both [limited examples](../showcase/SupplyExample.svelte) withhold yearly costs. Show the postcode and distributor in the comparison header. **Change home** restores the equipment draft and clears the supply answer. Returning to **5000** restores its own reference and shortlist. Check the [supply journeys](../test/showcase/supply.spec.ts) offline. Unsupported areas and networks without reviewed plans still need separate design review.
 
 ### Household settings
 

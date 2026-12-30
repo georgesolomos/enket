@@ -277,10 +277,7 @@
 </script>
 
 <div class="enket">
-  <EnketHeader
-    location={disputed ? '3062 · AusNet' : home.postcode + ' · Adelaide'}
-    {onchangehome}
-  />
+  <EnketHeader location={home.postcode + ' · ' + supply.distributor} {onchangehome} />
   <main class="wrap">
     {#snippet summaryHome()}
       <h1 tabindex="-1" bind:this={heading}>{disputed ? 'Midday charging' : 'Compare plans'}</h1>
