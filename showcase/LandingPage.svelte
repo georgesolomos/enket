@@ -2,6 +2,7 @@
   import { onDestroy, tick } from 'svelte'
   import HouseholdEntry from '../site/ui/HouseholdEntry.svelte'
   import CoveragePanel from '../site/ui/CoveragePanel.svelte'
+  import CatalogueNotice from '../site/ui/CatalogueNotice.svelte'
   import RecoveryPanel from '../site/ui/RecoveryPanel.svelte'
   import SupplyChoice from '../site/ui/SupplyChoice.svelte'
   import type { CoverageGap, SupplyAnswer, SupplyPrompt } from '../site/ui/supply.ts'
@@ -29,6 +30,7 @@
   type Submission = { home: EntryHome; choice: SupplyAnswer | undefined }
   let entry: HouseholdEntry
   let panel = $state<SupplyChoice | CoveragePanel | RecoveryPanel>()
+  let notice = $state<CatalogueNotice>()
   let results = $state<Comparison>()
   let example = $state<SupplyExample>()
   let pending = $state.raw<
@@ -43,6 +45,7 @@
     await tick()
     window.scrollTo(0, 0)
     if (pending) panel?.focusHeading()
+    else if (active?.offline) notice?.focusNotice()
     else if (active) (example ?? results)?.focusHeading()
     else entry.focusPostcode()
   }
@@ -67,11 +70,19 @@
     if (busy) return
     busy = true
     status = 'Checking for plans…'
+    const previous = active
     const outcome = await visits.load({ at: decisionTime, home }, choice)
-    if (!outcome) return
+    if (!outcome) {
+      if (previous && previous === active) {
+        busy = false
+        status = 'Update cancelled. Using the loaded plans.'
+      }
+      return
+    }
     busy = false
     status = ''
     if ('result' in outcome) {
+      if (previous && !outcome.offline) status = 'Catalogue checked.'
       if (home.postcode === '5000') {
         adelaide = { home, edition: { at: decisionTime, compare: visits.compare } }
       }
@@ -84,6 +95,18 @@
     await showView()
   }
 </script>
+
+{#snippet catalogueNotice()}
+  {#if active}
+    <CatalogueNotice
+      bind:this={notice}
+      response={active.response}
+      offline={active.offline}
+      {busy}
+      onretry={() => active && visit(active.home, active.choice)}
+    />
+  {/if}
+{/snippet}
 
 {#snippet followUp()}
   {#if pending}
@@ -133,6 +156,7 @@
   <div class="example">
     <SupplyExample
       bind:this={example}
+      {catalogueNotice}
       postcode={active.home.postcode}
       distributor={active.result.distributor}
       comparison={active.result.comparison}
@@ -146,6 +170,7 @@
   <div hidden={active?.home.postcode !== '5000'}>
     <Comparison
       bind:this={results}
+      catalogueNotice={active?.home.postcode === '5000' ? catalogueNotice : undefined}
       scenario="filters"
       home={adelaide.home}
       edition={adelaide.edition}

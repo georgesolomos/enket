@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from 'svelte'
+  import { tick, type Snippet } from 'svelte'
   import ShortlistChoice from '../site/ui/ShortlistChoice.svelte'
   import ShortlistComparison from '../site/ui/ShortlistComparison.svelte'
   import { shortlistLeaders } from '../site/ui/shortlist.ts'
@@ -44,12 +44,14 @@
     initial = null,
     home: submitted,
     edition,
+    catalogueNotice,
     onchangehome,
   }: {
     scenario: keyof typeof examples
     initial?: Reference
     home?: EntryHome
     edition?: LocalEdition
+    catalogueNotice?: Snippet | undefined
     onchangehome?: () => void
   } = $props()
   let heading: HTMLHeadingElement
@@ -282,6 +284,7 @@
 <div class="enket">
   <EnketHeader location={home.postcode + ' · ' + supply.distributor} {onchangehome} />
   <main class="wrap">
+    {@render catalogueNotice?.()}
     {#snippet summaryHome()}
       <h1 tabindex="-1" bind:this={heading}>{disputed ? 'Midday charging' : 'Compare plans'}</h1>
       <p class="home">

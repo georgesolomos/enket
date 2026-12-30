@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte'
   import EnketHeader from '../site/ui/EnketHeader.svelte'
   import type { Model } from '../site/model.ts'
   import { amount, words } from '../site/format.ts'
@@ -9,12 +10,14 @@
     distributor,
     area,
     comparison,
+    catalogueNotice,
     onchangehome,
   }: {
     postcode: string
     distributor: string
     area?: string
     comparison: Model
+    catalogueNotice?: Snippet
     onchangehome: () => void
   } = $props()
   let heading: HTMLHeadingElement
@@ -27,6 +30,7 @@
 
 <EnketHeader location={postcode + ' · ' + distributor} {onchangehome} />
 <main>
+  {@render catalogueNotice?.()}
   <h1 tabindex="-1" bind:this={heading}>Compare plans</h1>
   <p>
     {home.solar ? home.solarKW + ' kW solar' : 'No solar'} · {home.battery

@@ -65,11 +65,26 @@ async function narrow(page: Page) {
     const overflow = await page.evaluate(({ px, family }) => {
       document.documentElement.style.fontSize = px + 'px'
       document.querySelector<HTMLElement>('.enket')!.style.fontFamily = family
-      return [...document.querySelectorAll('html,main,h1,p,aside,details,summary,button')]
-        .filter((el) => el.clientWidth && el.scrollWidth > el.clientWidth + 1)
-        .map((el) => el.tagName)
+      return (
+        [...document.querySelectorAll('html,main,h1,p,aside,details,summary,dt,dd,button')]
+          // The phone layout keeps the comparison heading and live announcements for screen readers.
+          .filter(
+            (el) =>
+              el.clientWidth &&
+              getComputedStyle(el).clipPath === 'none' &&
+              el.scrollWidth > el.clientWidth + 1,
+          )
+          .map((el) => el.tagName)
+      )
     }, size)
     expect(overflow).toEqual([])
+    for (const action of await page
+      .locator('aside summary:visible, aside button:visible, .entry button:visible')
+      .all()) {
+      expect(
+        await action.evaluate((el) => el.getBoundingClientRect().height),
+      ).toBeGreaterThanOrEqual(44)
+    }
   }
   await accessible(page)
 }
@@ -84,5 +99,107 @@ test('Both ways out of the retry panel fit enlarged text', async ({ page }, info
   await narrow(page)
   await button(page, 'Change home').click()
   await expect(page.getByRole('textbox')).toBeFocused()
+  offline()
+})
+
+const catalogue = (page: Page) => page.getByRole('complementary', { name: 'Plan catalogue' })
+const age = 'Catalogue is 1 day and 4 hours old'
+const failure = 'We couldn’t update the plans'
+
+test('A failed refresh keeps the exact picks, sources, shortlist, and reference editable', async ({
+  page,
+}) => {
+  const offline = await open(page, 'examples-landing-page--failed-refresh')
+  const url = page.url()
+  const notice = catalogue(page)
+  await expect(notice).toContainText(failure)
+  await expect(notice).toContainText(age)
+  await expect(notice).toContainText('You can still compare offline')
+  await expect(notice).toBeFocused()
+  await expect(notice).toHaveAccessibleDescription(/1 day and 4 hours old.*compare offline/)
+  await page.keyboard.press('Tab')
+  await expect(notice.getByText('Catalogue details')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(button(page, 'Try again')).toBeFocused()
+  await expect(button(page, 'Try again')).toBeInViewport({ ratio: 1 })
+  await expect(picks(page).locator('dd')).toHaveText([/Export.*312.88/, /Export/, /Reward/])
+  await notice.getByText('Catalogue details').press('Enter')
+  await expect(notice).toContainText('Edition 1 · Generated 28 Dec 2026, 00:00 UTC')
+  await expect(notice).toContainText('Review due 4 Jan 2027, 00:00 UTC')
+  await expect(notice.locator('dt')).toHaveCount(9)
+  await expect(notice.locator('dd')).toHaveText(Array(9).fill('1 day and 4 hours old'))
+  await accessible(page)
+  await notice.getByText('Catalogue details').click()
+  await button(page, 'Shortlist Export').click()
+  await button(page, 'Shortlist Reward').click()
+  await button(page, 'Add my current plan').click()
+  await page.getByRole('combobox').selectOption({ label: 'example' })
+  await page.getByRole('button', { name: /Use Base/ }).click()
+  await expect(page.getByRole('region', { name: 'Cost by season' })).toContainText(
+    'Reward costs $101.15 less than Export over winter',
+  )
+  await retry(page)
+  await expect(heading(page, 'Compare plans')).toBeFocused()
+  await expect(notice).not.toContainText(failure)
+  await expect(notice).toContainText(age)
+  await expect(button(page, 'Try again')).toHaveCount(0)
+  await expect(page.locator('.reference')).toContainText('Base')
+  await expect(button(page, 'Shortlist · 2')).toBeVisible()
+  await button(page, 'Shortlist · 2').click()
+  await button(page, 'Compare shortlisted plans').click()
+  await expect(page.getByRole('table', { name: 'Shortlisted plans' })).toContainText('Reward')
+  expect(page.url()).toBe(url)
+  offline()
+})
+
+test('Setting export to zero reverses the offline choice through two retries', async ({ page }) => {
+  const offline = await open(page, 'examples-landing-page--offline-solar')
+  const notice = catalogue(page)
+  await expect(notice).toContainText(failure)
+  await button(page, 'Add my current plan').click()
+  await page.getByRole('combobox').selectOption({ label: 'example' })
+  await page.getByRole('button', { name: /Use Base/ }).click()
+  const plan = page.getByRole('article', { name: 'Export', exact: true })
+  await expect(plan).toContainText('$586.09 less')
+  await button(page, 'System settings').click()
+  const limit = page.getByRole('spinbutton', { name: 'Grid export in kW' })
+  await limit.fill('0')
+  await expect(limit).toBeFocused()
+  await expect(plan).toContainText('$40.15 more')
+  await retry(page)
+  await expect(notice).toContainText(failure)
+  await expect(notice).toContainText(age)
+  await expect(limit).toHaveValue('0')
+  await expect(plan).toContainText('$40.15 more')
+  await retry(page)
+  await expect(notice).not.toContainText(failure)
+  await expect(notice).toContainText(age)
+  await expect(plan).toContainText('$40.15 more')
+  offline()
+})
+
+test('Reaching the review deadline warns even after a successful load', async ({ page }) => {
+  const offline = await open(page, 'examples-landing-page--review-due')
+  const notice = catalogue(page)
+  await expect(notice).toContainText('Catalogue is 7 days old')
+  await expect(notice).toContainText('due for review')
+  await expect(notice).not.toContainText(failure)
+  await expect(button(page, 'Try again')).toHaveCount(0)
+  await notice.getByText('Catalogue details').click()
+  await expect(notice.locator('dd').first()).toContainText('7 days old · Review needed')
+  offline()
+})
+
+test('Catalogue evidence fits enlarged text alongside the usable comparison', async ({
+  page,
+}, info) => {
+  const offline = await open(
+    page,
+    'examples-landing-page--failed-refresh',
+    !!info.project.use.hasTouch,
+  )
+  await expect(button(page, 'Try again')).toBeVisible()
+  await catalogue(page).getByText('Catalogue details').click()
+  await narrow(page)
   offline()
 })

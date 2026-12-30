@@ -68,3 +68,55 @@ describe('Recovering the submitted supply', () => {
     assert.deepEqual(current.route.networks, ['Horizon Power'])
   })
 })
+
+it('keeps an offline edit when an older retry finishes late', async () => {
+  const delayed = Promise.withResolvers<string>()
+  let pause = false
+  const visits = createVisits(async (path) => (pause ? delayed.promise : files.get(path)!))
+  await visits.load(home)
+  pause = true
+  const retry = visits.load(home)
+  const edit = visits.compare({ ...home, home: { ...home.home, exportLimitKW: 0 } })
+  delayed.resolve(files.get('/v1/latest.json')!)
+  assert.equal(await retry, undefined)
+  assert.equal(edit.result?.comparison.assumptions.exportLimitKW, 0)
+})
+
+it('recovers town supply only with the same confirmed condition', async () => {
+  let available = true
+  const visits = createVisits(async (path) => (available ? files.get(path)! : '{'))
+  const query = ask('6725')
+  await visits.load(query, town)
+  available = false
+  const wrong = await visits.load(query, { ...town, confirmArea: 'Another area' })
+  assert.ok(wrong && 'route' in wrong && wrong.route.status === 'choose-network')
+  const retained = await visits.load(query, town)
+  assert.ok(retained && 'result' in retained && retained.offline)
+  assert.equal(retained.result.distributor, 'Horizon Power')
+})
+
+it('applies a verified withdrawal even after recovering the earlier comparison', async () => {
+  let origin = files
+  const visits = createVisits(async (path) => origin.get(path) ?? '{')
+  const query = ask('6000')
+  const first = await visits.load(query)
+  assert.ok(first && 'result' in first)
+  const day = Object.values(first.result.comparison.versions).find(
+    (row) => row.label === 'Day saver',
+  )
+  assert.ok(day)
+  const current = day.facts.key
+  origin = new Map()
+  const retained = await visits.load({ ...query, current })
+  assert.ok(retained && 'result' in retained && retained.offline)
+  assert.ok(retained.result.comparison.versions[current])
+  origin = await australianEdition(first.response.snapshot)
+  const update = await visits.load({ ...query, current })
+  assert.ok(update && 'result' in update && !update.offline)
+  assert.deepEqual(update.result.comparison.reference, {
+    key: current,
+    status: 'held',
+    reasons: ['withdrawn'],
+  })
+  assert.equal(visits.compare(query).result?.comparison.versions[current], undefined)
+})

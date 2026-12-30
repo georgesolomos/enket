@@ -58,5 +58,10 @@ export function createVisits(read: NonNullable<Reader>) {
       return { problem: 'comparison' }
     }
   }
-  return { load, cancel, compare: catalogue.compare }
+  // An edit takes precedence over a pending retry, just as it does in the worker.
+  function compare(query: HomeRequest) {
+    cancel()
+    return catalogue.compare(query)
+  }
+  return { load, cancel, compare }
 }
