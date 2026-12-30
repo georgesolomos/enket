@@ -11,7 +11,7 @@ Follow [setup](README.md#setup-and-checks) first. From the root use `mise exec -
 | Change | Verification |
 | --- | --- |
 | Documentation only | Check claims against implementation and available results, resolve local links and anchors, review the diff. |
-| Code | `check` runs formatting, lint, both strict TypeScript projects, Svelte checks, portable Node tests and the reduced [Free 4 probe](audit/p8b.md#reproduce-the-experiment). No browser or archive required. |
+| Code | `check` runs formatting, lint, all TypeScript and Svelte checks, portable Node tests, and the reduced [Free 4 probe](audit/p8b.md#reproduce-the-experiment). No browser or archive required. |
 | Source or tests | Also run `test:coverage`. Review uncovered behaviour by risk. |
 | Shared engine | Run `test:browser` for [Node and Chromium worker parity](test/browser.mjs), including rejection of invalid inputs. |
 | Time-sensitive rules | Exercise real clock boundaries and [vary host time zones](#time). |
@@ -26,13 +26,20 @@ For a quick diagnosis run the relevant group with `mise exec -- node --test "src
 ### Coverage and CI
 
 - `npm test` and `npm run test:coverage` discover `*.test.ts` recursively under `src/` and `test/`.
-- Editors and `npm run typecheck:all` use the [root project](tsconfig.json) so tests, examples and audits share the Node types and strict settings used by production code. `npm run typecheck` checks the [source project](tsconfig.src.json), which excludes test and spec files.
 - [CI](.github/workflows/check.yml) runs the Node suites once, under coverage. It fails if **either** aggregate line or branch coverage falls below 90% or a test is marked exclusive. Function coverage is informational. There are no per-file thresholds or requirements to maintain a previous high score.
 - Measure TypeScript under `src/`, including files the tests never load. Exclude `*.test.ts` and `*.spec.ts`. Shared fixtures and helpers live outside `src/`. Keep code coverage separate from the number of electricity plans Enket can compare.
 
-Prettier and Oxlint cover standalone JS and TS. Prettier also checks the Svelte components and their CSS. Use `npm run format` to apply formatting. Oxlint fails on warnings. Both strict compiler projects include the UI helpers.
+Prettier and Oxlint cover standalone JS and TS. Prettier also checks the Svelte components and their CSS. Use `npm run format` to apply formatting. Oxlint fails on warnings.
 
-`check:ui` prepares the synthetic inputs, then checks the Svelte files and stories using the [TypeScript 7 content mapper](showcase/tsconfig.json). Svelte diagnostics fail on warnings. The mapper support is experimental. Only this project skips checking dependency declarations. Storybook’s declarations assume React types and conflict with exact optional properties. Strict checks on our code remain enabled. Prettier uses the Svelte plugin.
+### TypeScript and Svelte
+
+Run `mise exec -- npm run typecheck:all` for all four projects. They inherit the Node 26 and strictest presets through the [root config](tsconfig.json). Use explicit type-only imports for types so native Node and the UI build agree on which imports run.
+
+- `typecheck` checks the [source project](tsconfig.src.json), including the UI helpers, without test or spec files. Plain `tsc` checks the root project, adding tests, examples, audits, and Playwright configuration.
+- `check:ui` runs `svelte-check` from each UI workspace and fails on warnings. The [site project](site/tsconfig.json) checks every component independently of Storybook. The Svelte mapper brings in DOM types, so the site can inherit the preset’s library list.
+- After preparing the synthetic examples, the [showcase project](showcase/tsconfig.json) inherits the site's mapper and adds Vite client types. Only this project skips declaration checks because Storybook’s declarations assume React types and conflict with exact optional properties. Strict checks on our code remain enabled.
+
+For editor diagnostics, use the workspace TypeScript version. TypeScript 7’s experimental Svelte mapper needs an editor client that permits external code in the trusted workspace (`runExternalCode` in the language server’s initialisation options). If you see TS18068, check that setting. To check the site directly without Storybook, run `mise exec -- npx svelte-check --workspace site --fail-on-warnings`. For plain TypeScript diagnostics use `mise exec -- npx tsc -p site --runExternalCode`.
 
 ### Playwright component checks
 

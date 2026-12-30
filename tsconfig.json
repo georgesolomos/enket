@@ -3,8 +3,16 @@
   "compilerOptions": {
     "skipLibCheck": false,
     "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,
     "noEmit": true
   },
-  "include": ["playwright.config.ts", "site/**/*.ts", "src/**/*.ts", "test/**/*.ts", "examples/**/*.ts", "audit/**/*.ts"]
+  "include": [
+    "playwright.config.ts",
+    "audit/**/*.ts",
+    "examples/**/*.ts",
+    "site/**/*.ts",
+    "src/**/*.ts",
+    "test/**/*.ts"
+  ]
 }

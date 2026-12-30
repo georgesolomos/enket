@@ -1,11 +1,8 @@
 {
-  "extends": "../tsconfig.json",
-  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
+  "extends": "../site/tsconfig.json",
   "compilerOptions": {
     "skipLibCheck": true,
-    "lib": ["es2025", "DOM", "DOM.Iterable", "ESNext.Collection", "ESNext.Temporal"],
-    "types": ["node", "svelte", "vite/client"],
-    "verbatimModuleSyntax": true
+    "types": ["node", "svelte", "vite/client"]
   },
-  "include": ["**/*.ts", "**/*.svelte", "../site/ui/**/*.svelte"]
+  "include": ["**/*.ts", "**/*.svelte"]
 }
