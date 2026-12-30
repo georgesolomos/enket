@@ -10,13 +10,21 @@ import { examples } from './generated/cases.ts'
 type Summary = ComponentProps<typeof RoutineSummary>
 type Strategy = Query['strategy']
 
-function winterNote(winter: Row, solar: boolean) {
+type Comparison = typeof examples.solar.balanced
+
+export function otherRoutine(strategy: Strategy) {
+  return strategy === 'set-and-forget' ? 'balanced' : 'set-and-forget'
+}
+
+function winterNote(winter: Row, solar: boolean, alternative: Comparison) {
+  if (!winter.winter?.effort.includes('free-refill'))
+    return 'Buy ' + energy(winter.winter?.peakKWh ?? null) + ' in the evening.'
   if (solar) return 'Use solar first, then top up.'
-  const paid = winter.winter?.effort.includes('paid-refill')
-  const alternative = examples.winter[paid ? 'set-and-forget' : 'balanced']
+  const paid = winter.winter.effort.includes('paid-refill')
   const key = alternative.comparison.winterPick
   const other = key && alternative.versions[key]
-  if (!other || key === winter.facts.key) return 'Compare both winter days below.'
+  if (key === winter.facts.key) return 'The lower evening rate saves money after the free refill.'
+  if (!other) return 'Compare both winter days below.'
   return paid
     ? 'Midday only? ' + other.label + ' costs less.'
     : 'A second timer puts ' + other.label + ' ahead.'
@@ -74,7 +82,15 @@ function summerAdvice(summer: Row, tie: boolean, solar: boolean) {
 // The prepared cases have two plans each. Use the worker's exact ties before
 // filtering the rows instead of ranking rounded display prices in the showcase.
 export function picks(scenario: 'solar' | 'winter', strategy: Strategy, shortlist = false) {
-  const { comparison, versions } = examples[scenario][strategy]
+  const prepared = examples[scenario]
+  return planPicks(prepared[strategy], prepared[otherRoutine(strategy)], shortlist)
+}
+
+export function planPicks(
+  { comparison, versions, assumptions }: Comparison,
+  alternative: Comparison,
+  shortlist: boolean,
+) {
   const { annualPick, summerPick, winterPick, leadingPair: pair } = comparison
   const annual = annualPick && versions[annualPick]
   const summer = summerPick && versions[summerPick]
@@ -89,7 +105,7 @@ export function picks(scenario: 'solar' | 'winter', strategy: Strategy, shortlis
     pair.status !== 'indicative'
   )
     throw Error('Missing example picks')
-  const solar = scenario === 'solar'
+  const solar = assumptions.solar
   const advice = summerAdvice(summer, pair.summer.tie, solar)
   return {
     title: 'Plan picks and charging',
@@ -109,7 +125,7 @@ export function picks(scenario: 'solar' | 'winter', strategy: Strategy, shortlis
         label: 'Winter pick',
         value: pair.winter.tie ? 'Tie' : winter.label,
         cost: daily(winter.winter) + '/day',
-        note: winterNote(winter, solar),
+        note: winterNote(winter, solar, alternative),
       },
     ],
     charging: winterCharging(winter, solar),

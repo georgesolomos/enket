@@ -83,7 +83,7 @@ test('Sort and shortlist · keep exact choices outside intersecting filters', as
   await expect(page.locator('.bars').nth(1)).toContainText('EXPORT1@EME')
   await page.getByLabel('Shortlist only').check()
   await page.getByLabel('No required VPP').check()
-  await page.getByLabel('Free hours').check()
+  await page.getByRole('checkbox', { name: 'Free hours', exact: true }).check()
   await home.button('Apply filters').click()
   await expect(page.getByText('0 alternatives')).toBeVisible()
   await expect(home.plan('FREE1@EME')).toContainText('Outside filters')
@@ -172,6 +172,23 @@ test('Winter reversal · a paid timer changes the leading revision and the seaso
   await expect(page.locator('.lead')).toContainText('Steady')
   await expect(page.locator('.bars').first()).toContainText('winter · $5.13/day')
   await expect(home.plan('Timed')).toContainText('$5.23/day')
+})
+test('Free hours only skips the paid winter timer while keeping Balanced', async ({
+  net,
+  page,
+  home,
+}) => {
+  net.files = await winter()
+  await home.visit(false, true)
+  await expect(page.locator('.lead')).toContainText('Timed')
+  net.offline = true
+  await home.button('Edit assumptions').click()
+  await home.choose('Free grid charging', 'only')
+  await home.button('Apply changes').click()
+  await expect(page.locator('.lead')).toContainText('Steady')
+  await expect(home.plan('Timed')).toContainText('$5.23/day')
+  await expect(page.getByLabel('Battery routine')).toHaveValue('balanced')
+  await expect(page.getByLabel('Free grid charging')).toHaveValue('only')
 })
 test('A blank reserve scales with the battery and an explicit zero stays zero', async ({
   home,

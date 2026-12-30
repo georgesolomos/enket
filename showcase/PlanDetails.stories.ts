@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/svelte-vite'
 import PlanDetails from '../site/ui/PlanDetails.svelte'
 import { examples, features, simpleHome, simpleVersions } from './generated/cases.ts'
+import { otherRoutine } from './routines.ts'
 import { guideFor } from './plan-guide.ts'
 import { batteryRates, solarRates } from './rates.ts'
 import type { Row } from '../site/html.ts'
@@ -25,16 +26,25 @@ function details(
   id: string,
   home: DetailHome,
   strategy: Query['strategy'] = 'balanced',
+  alternatives?: Record<string, Row>,
 ): Story {
   const row = rows.find((r) => r.facts.planId === id)
   if (!row) throw Error('Missing plan details example')
   const bands =
     row.facts.kind === 'recurring' && row.facts.schedule ? solarRates(row) : batteryRates(row)
-  return { args: { row, bands, home, guide: guideFor(row, strategy) } }
+  return {
+    args: { row, bands, home, guide: guideFor(row, strategy, alternatives?.[row.facts.key]) },
+  }
 }
 function plan(scenario: 'solar' | 'winter', id: string, strategy: Query['strategy'] = 'balanced') {
   const model = examples[scenario][strategy]
-  return details(Object.values(model.versions), id, model.assumptions, strategy)
+  return details(
+    Object.values(model.versions),
+    id,
+    model.assumptions,
+    strategy,
+    examples[scenario][otherRoutine(strategy)].versions,
+  )
 }
 export const EveningBoost = plan('solar', 'Evening Boost')
 export const DirectExports = plan('solar', 'Sun Saver')

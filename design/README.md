@@ -66,7 +66,9 @@ Hold the equipment, weather and useful household demand fixed across offers. A p
 
 ### Explaining the battery assumptions
 
-The owner found the five checkboxes under the sliders hard to interpret. For the final product, separate what the household wants the battery to do from what the retailer allows or pays. Explain why a control is inactive and show the effect of a change on the affected plan. Keep the two ZEROHERO benefits with the plan, including the frequency setting. The last two examples are specific to the prototype.
+The owner found the five checkboxes under the sliders hard to interpret. [Battery preferences](eucalyptus.md#battery-preferences) combine the first two into one grid charging choice. Let the household rule out paid timers independently of selling solar. Keep retailer permissions and benefits with the plan. Explain why a control is inactive and show the effect on the affected plan.
+
+The earlier controls below describe the **prototype**. Its second switch let a household decline free charging while keeping paid refills. The new selector instead offers free charging without paid refills. Keep the two ZEROHERO benefits with the plan, including the frequency setting.
 
 | Household question | Effect in the example |
 | --- | --- |

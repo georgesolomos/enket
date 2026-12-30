@@ -79,3 +79,13 @@ it('labels each attempted routine with the missing unit or import constraint', (
     }
   }
 })
+
+it('omits the paid or unpriced refill for a home using only free hours', () => {
+  const s = settings({ freeCharging: 'only' })
+  for (const price of [rates, null]) {
+    const day = evaluateStrategy(s, price).day
+    assert.equal(day.gridRefill, null)
+    assert.ok(day.spareSolar)
+    assert.equal(day.moveAppliances.kWh, '6')
+  }
+})

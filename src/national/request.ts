@@ -19,7 +19,8 @@ const home = z
     heatingKW: quantity.default(4.7),
     eveningKWh: quantity.default(8),
     solarYieldKWhPerKW: quantity.max(24).optional(),
-    freeCharging: willingness,
+    // 'only' excludes paid refills without changing the household's sale strategy.
+    freeCharging: willingness.unwrap().or(z.literal('only')).default('ask'),
   })
   .refine(
     (h) => h.reserveKWh === undefined || h.reserveKWh <= (h.battery ? (h.usableKWh ?? 32) : 0),

@@ -56,11 +56,12 @@ function worthwhile(a: Activity, cost: bigint, charged: bigint) {
   return positive(input(a.day.peakTarget) - charged)
 }
 function refill(a: Activity, s: Settings, pools: Pools) {
+  const skipPaid = s.strategy === 'set-and-forget' || s.freeCharging === 'only'
   let needed = a.day.needed
   for (const x of ranked(a.rows)) {
     if (!needed) break
     const free = price(x) === 0n
-    if (free ? s.freeCharging === 'decline' : s.strategy === 'set-and-forget') continue
+    if (free ? s.freeCharging === 'decline' : skipPaid) continue
     if (x.buy.source?.allowance === null) {
       if (free) a.uncertainRefill = true
       continue

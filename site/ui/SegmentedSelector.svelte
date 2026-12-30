@@ -7,6 +7,7 @@
     value = $bindable(),
     hint,
     compact = false,
+    stacked = false,
   }: {
     name: string
     label: string
@@ -14,10 +15,11 @@
     value: Value
     hint?: string
     compact?: boolean
+    stacked?: boolean
   } = $props()
 </script>
 
-<fieldset class={{ compact }} aria-describedby={hint ? id : undefined}>
+<fieldset class={{ compact, stacked }} aria-describedby={hint ? id : undefined}>
   <legend class={{ 'visually-hidden': compact }}>{label}</legend>
   <div class="segments">
     {#each options as [key, text] (key)}
@@ -107,12 +109,12 @@
     }
   }
   @container (21rem <= width <= 27rem) {
-    fieldset:not(.compact) {
+    fieldset:not(.compact, .stacked) {
       display: grid;
       grid-template-columns: 25% minmax(0, 1fr);
       align-items: center;
     }
-    legend {
+    fieldset:not(.stacked) legend {
       float: left;
       font-size: 0.8125rem;
       line-height: 1.25;

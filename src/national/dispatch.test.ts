@@ -180,3 +180,15 @@ it('keeps adjusted imports unpriced even when the solar example needs no summer 
   assert.equal(held.summer.result.purchasesAUD, null)
   assert.deepEqual(held.summer.result.netAUD, { status: 'held', reasons: ['adjusted-imports'] })
 })
+
+it('keeps the shared free refill without a paid top-up under an active routine', () => {
+  const tariff = plan(free, peak)
+  const s = settings({ solar: false, freeCharging: 'only' }, { strategy: 'maximise-earnings' })
+  const winter = year(tariff, s).winter.result
+  assert.equal(winter.freeHouseKWh, '18.8')
+  assert.equal(winter.freeChargeKWh, '5.2')
+  assert.equal(winter.paidChargeKWh, '0')
+  assert.equal(year(tariff, { ...s, gridCharging: 'decline' }).winter.result.freeChargeKWh, '0')
+  assert.ok(Number(year(tariff, { ...s, freeCharging: 'ask' }).winter.result.paidChargeKWh) > 0)
+  assert.equal(year(plan({ ...free, allowance: null }), s).winter.result.netAUD.status, 'held')
+})

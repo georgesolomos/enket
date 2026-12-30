@@ -38,7 +38,12 @@ export function evaluateStrategy(s: Settings, rates: Strategy['rates']) {
   const input = 6n * kWh
   const delivered = output(input)
   const canStore = capacity(s) >= input && s.inverterKW >= 2 && evening >= delivered
-  const grid = canStore && s.gridCharging !== 'decline' && (limit === null || limit * 3n >= input)
+  // The fixed midday example has a positive price or no verified unit.
+  const grid =
+    canStore &&
+    s.gridCharging !== 'decline' &&
+    s.freeCharging !== 'only' &&
+    (limit === null || limit * 3n >= input)
   const spare =
     canStore &&
     s.solarKW >= 2 &&

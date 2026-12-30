@@ -193,11 +193,13 @@ export function routine(q: Query) {
   </div>`
 }
 function willingness(id: string, title: string, value: string, disabled = false) {
-  const options = { ask: 'Explore · ask first', allow: 'Willing to try', decline: 'No' }
-  if (disabled)
-    return html`<p>
-      ${title} is inactive. ${options[value as keyof typeof options]} remains saved.
-    </p>`
+  const options: Record<string, string> = {
+    ask: 'Explore · ask first',
+    allow: 'Willing to try',
+    decline: 'No',
+  }
+  if (id === 'freeCharging') options['only'] = 'Free hours only'
+  if (disabled) return html`<p>${title} is inactive. ${options[value]} remains saved.</p>`
   return select(id, title, options, value)
 }
 function editedValues(q: Query) {

@@ -2,6 +2,7 @@ import { energy, type Row } from '../site/html.ts'
 import { describeCost } from '../site/ui/costs.ts'
 import type { PlanGuide } from '../site/ui/details.ts'
 import type { Query } from '../src/national/request.ts'
+import { otherRoutine } from './routines.ts'
 import { examples, features, simpleVersions } from './generated/cases.ts'
 
 // Editorial copy belongs to these fictional versions only. Use the exact
@@ -10,23 +11,26 @@ function routineCosts(
   row: Row,
   scenario: 'solar' | 'winter',
   strategy: Query['strategy'],
+  alternative: Row | undefined,
 ): PlanGuide['routines'] {
-  const other = strategy === 'set-and-forget' ? 'balanced' : 'set-and-forget'
-  const alternative = examples[scenario][other].versions[row.facts.key]
+  const other = otherRoutine(strategy)
   const labels = {
     balanced: 'Balanced',
     'set-and-forget': 'Set and forget',
     'maximise-earnings': 'Maximise earnings',
   }
   const current = describeCost(row.annualAUD)
-  if (!alternative) return
+  if (!alternative || alternative.facts.key !== row.facts.key) return
   const comparison = describeCost(alternative.annualAUD)
   if (current.kind === 'missing' || comparison.kind === 'missing') return
   function action(plan: Row) {
-    if (scenario === 'winter')
-      return plan.winter?.effort.includes('paid-refill') ? 'Two timers' : 'Midday timer only'
+    if (scenario === 'winter') {
+      if (!plan.winter?.effort.includes('free-refill')) return 'No timers'
+      return plan.winter.effort.includes('paid-refill') ? 'Two timers' : 'Midday timer only'
+    }
     return plan.summer?.effort.includes('stored-sale') ? 'Evening sales' : 'No evening sales'
   }
+  if (action(row) === action(alternative)) return
   return [
     { routine: labels[strategy], value: current.text, kind: current.kind, action: action(row) },
     {
@@ -38,7 +42,11 @@ function routineCosts(
   ]
 }
 
-function winterGuide(row: Row, strategy: Query['strategy']): PlanGuide {
+function winterGuide(
+  row: Row,
+  strategy: Query['strategy'],
+  alternative: Row | undefined,
+): PlanGuide {
   const day = row.winter!
   const tier = row.timeline
     .find((t) => t.period === 'winter')
@@ -55,11 +63,15 @@ function winterGuide(row: Row, strategy: Query['strategy']): PlanGuide {
       },
       { label: 'Evening imports', value: energy(day.peakKWh) + ' per winter day' },
     ],
-    routines: steady ? undefined : routineCosts(row, 'winter', strategy),
+    routines: steady ? undefined : routineCosts(row, 'winter', strategy, alternative),
   }
 }
 
-function solarGuide(row: Row, strategy: Query['strategy']): PlanGuide {
+function solarGuide(
+  row: Row,
+  strategy: Query['strategy'],
+  alternative: Row | undefined,
+): PlanGuide {
   const summer = row.summer!
   if (row.facts.planId === 'Sun Saver')
     return {
@@ -80,7 +92,7 @@ function solarGuide(row: Row, strategy: Query['strategy']): PlanGuide {
           : 'Evening sales are off',
       },
     ],
-    routines: routineCosts(row, 'solar', strategy),
+    routines: routineCosts(row, 'solar', strategy, alternative),
   }
 }
 
@@ -109,10 +121,14 @@ const additional: Record<string, PlanGuide> = {
   },
 }
 
-export function guideFor(row: Row, strategy: Query['strategy']): PlanGuide {
+export function guideFor(
+  row: Row,
+  strategy: Query['strategy'],
+  alternative: Row | undefined,
+): PlanGuide {
   const key = row.facts.key
-  if (examples.winter.balanced.versions[key]) return winterGuide(row, strategy)
-  if (examples.solar.balanced.versions[key]) return solarGuide(row, strategy)
+  if (examples.winter.balanced.versions[key]) return winterGuide(row, strategy, alternative)
+  if (examples.solar.balanced.versions[key]) return solarGuide(row, strategy, alternative)
   const timer = row.datedExamples?.june
   if (
     examples.disputed.versions[key] &&
