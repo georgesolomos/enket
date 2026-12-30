@@ -45,7 +45,7 @@ export const Edit: Story = {
 export const UnknownCredit: Story = { args: { initial: bill } }
 export const ZeroCredit: Story = { args: { initial: { ...bill, directAUDPerKWh: '0' } } }
 export const OtherSupply: Story = { args: { initial: { ...bill, distributor: 'Other' } } }
-export const TimedBill: Story = {
+export const TimedBill = {
   args: {
     initial: {
       ...bill,
@@ -67,7 +67,7 @@ export const TimedBill: Story = {
     },
   },
   play: edit,
-}
+} satisfies Story
 export const Overnight: Story = {
   args: {
     initial: {
@@ -79,4 +79,16 @@ export const Overnight: Story = {
     },
   },
   play: edit,
+}
+
+export const FreeAllowance: Story = {
+  args: TimedBill.args,
+  play: async (context) => {
+    await edit(context)
+    const rows = context.canvasElement.querySelectorAll<HTMLButtonElement>(
+      'form button[aria-expanded]',
+    )
+    rows[1]!.click()
+    await tick()
+  },
 }

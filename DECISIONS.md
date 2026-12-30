@@ -79,7 +79,9 @@ See [the changed credit procedure](review/README.md#when-a-credit-changes) for t
 
 ## Tariff schedules
 
-**Help a household choose a shortlist.** The owner wants a guide using explainable example days. Give each plan the same underlying household needs, solar and flexibility. A plan can change when electricity is bought, stored or sold. Charging already responds to prices. Keep ordinary appliance timing fixed in annual estimates until we can explain how much a household can reasonably move and when. Keep dollar entry and show cents per kWh on the clock. A flat bill needs no timer. A blank Sell default means unknown, while an explicit zero prices that use.
+**Help a household choose a shortlist.** The owner wants a guide using explainable example days. Give each plan the same underlying household needs, solar and flexibility. A plan can change when electricity is bought, stored or sold. Charging already responds to prices. Keep ordinary appliance timing fixed in annual estimates until we can explain how much a household can reasonably move and when. A flat bill needs no timer. A blank Sell default means unknown, while an explicit zero prices that use.
+
+**Match the units on the clock.** The owner chose cents per kWh in the [Svelte bill editor](design/eucalyptus.md#household-rates) for ordinary, timed and excess rates. Daily supply stays in dollars. This replaces dollar entry in Storybook so a household can check a rate against the same number on the timeline. The earlier choice matched the worker directly. Keep that AUD contract and the existing national editor unchanged. The [conversion tests](test/showcase/bill-input.test.ts) protect six decimal places in cents, equivalent to eight in dollars.
 
 **Use one development catalogue.** There are no live plans to migrate. Rebuild examples in [one format](ARCHITECTURE.md#scheduled-regional-terms-and-bill-files), preserving independent checks and the historical research. Changes to projected terms require their own review. Saved household files have a separate input migration.
 

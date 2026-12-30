@@ -6,17 +6,19 @@
     options,
     value = $bindable(),
     hint,
+    compact = false,
   }: {
     name: string
     label: string
     options: readonly (readonly [Value, string])[]
     value: Value
     hint?: string
+    compact?: boolean
   } = $props()
 </script>
 
-<fieldset aria-describedby={hint ? id : undefined}>
-  <legend>{label}</legend>
+<fieldset class={{ compact }} aria-describedby={hint ? id : undefined}>
+  <legend class={{ 'visually-hidden': compact }}>{label}</legend>
   <div class="segments">
     {#each options as [key, text] (key)}
       <label>
@@ -68,10 +70,11 @@
   }
   input {
     position: absolute;
-    inset: 0;
+    /* Include the label border in the native radio target. */
+    inset: -1px;
     margin: 0;
-    width: 100%;
-    height: 100%;
+    width: calc(100% + 2px);
+    height: calc(100% + 2px);
     cursor: pointer;
     opacity: 0;
   }
@@ -104,7 +107,7 @@
     }
   }
   @container (21rem <= width <= 27rem) {
-    fieldset {
+    fieldset:not(.compact) {
       display: grid;
       grid-template-columns: 25% minmax(0, 1fr);
       align-items: center;
@@ -121,7 +124,12 @@
     }
   }
   @container (max-width: 17rem) {
-    .segments {
+    fieldset:not(.compact) .segments {
+      flex-direction: column;
+    }
+  }
+  @container (max-width: 14rem) {
+    .compact .segments {
       flex-direction: column;
     }
   }

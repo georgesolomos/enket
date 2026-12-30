@@ -98,6 +98,7 @@
 </div>
 
 <dialog
+  class={{ editing: !!draft }}
   bind:this={dialog}
   aria-labelledby={id + (draft ? '-edit' : '-search')}
   oncancel={() => (searching = false)}
@@ -110,8 +111,10 @@
     </div>
     {#if draft}
       <div class="editor">
-        <h2 id={id + '-edit'}>My household rates</h2>
-        <button type="button" class="link" onclick={switchPanel}>Back to plan search</button>
+        <div class="heading">
+          <h2 id={id + '-edit'}>My household rates</h2>
+          <button type="button" class="link" onclick={switchPanel}>Back to plan search</button>
+        </div>
         <HouseholdRateEditor {id} {zone} initial={draft} {supply} onapply={choose} />
       </div>
     {/if}
@@ -180,6 +183,23 @@
     .editor {
       flex: none;
       overflow: visible;
+    }
+  }
+  dialog.editing {
+    width: min(64rem, 94vw);
+  }
+  .heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+  }
+  @media (min-height: 40rem) {
+    @container (16rem <= width < 48rem) {
+      .editor {
+        scroll-padding-top: 16rem;
+      }
     }
   }
   dialog::backdrop {

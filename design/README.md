@@ -50,7 +50,7 @@ Use local data. Let the household skip, cancel or clear its reference.
 
 Pin the chosen plan when filtering. Clearly mark an old or closed plan used for comparison and keep it out of offers to join. Do not let catalogue refreshes or switching presets silently change the reference. If a reference amount is unsupported, preserve comparisons that still work and explain the missing saving. Building a comprehensive archive of discontinued plans can wait.
 
-The [household editor](../site/reference.ts) uses flat or representative daytime and evening prices. Blank evening fields inherit daytime rates. It cannot reproduce special windows, caps, fees or rewards. A failed search supplies no rates. Keep unknown exports blank and enter zero only for a confirmed zero. The [national query](../src/national/request.ts) accepts exact keys. The [file contract](../site/README.md#what-stays-local) restores exact choices and recalculates.
+Both editors accept a daily supply charge, default rates and local Buy and Sell periods with optional caps. The [Svelte editor](eucalyptus.md#household-rates) takes cents per kWh and the [national site](../site/bill.ts) takes dollars per kWh. Both use dollars per day. Keep extra fees, rewards and stored battery sales out of manual entry. A failed search supplies no rates. Keep unknown exports blank and enter zero only for a confirmed zero. The [national query](../src/national/request.ts) accepts exact keys. The [file contract](../site/README.md#what-stays-local) restores exact choices and recalculates.
 
 ### Battery presets
 
