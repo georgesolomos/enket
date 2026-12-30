@@ -1,6 +1,6 @@
 # Enket checkpoint · Eucalyptus design
 
-**System settings design reviewed. The owner chose [percentage-based resizing and simple grid limits](DECISIONS.md#tariff-schedules). The [component](#next-steps) is still to build.** The latest code is `d5b69c6`. [P12b](ROADMAP.md#p12b-production-frontend) passed locally with synthetic offers. [Eucalyptus](ROADMAP.md#eucalyptus-before-private-preview) is in component review. The whole-page Svelte migration and [P12c](ROADMAP.md#p12c-private-preview-and-usability) remain open.
+**[System settings](design/eucalyptus.md#minimum-battery-charge) works in isolated stories. Next, [connect the two comparisons](#next-steps).** [P12b](ROADMAP.md#p12b-production-frontend) passed locally with synthetic offers. [Eucalyptus](ROADMAP.md#eucalyptus-before-private-preview) is in component review. The whole-page Svelte migration and [P12c](ROADMAP.md#p12c-private-preview-and-usability) remain open.
 
 ## Start here
 
@@ -29,6 +29,8 @@ The owner liked the simpler Household usage panel. [Test whether a choice holds 
 
 ## Verification and limits
 
+**System settings on `9497715`.** The isolated [panel](site/ui/SystemSettings.svelte) and [mapping](site/ui/system.ts) keep the minimum percentage on resize and round up to whole Wh. Reviewed desktop and phone renders against the prototype. Check and coverage passed 1,959 tests (99.57% lines, 96.66% branches under `src/`). Readability, the four-asset build, seven bundle and boundary checks and 350 showcase checks passed. The [component tests](test/showcase/system.spec.ts) exercise native inputs, resizing and visibility in Chromium.
+
 **Resize review at `2cb3888` · documentation only.** The existing national form and local files use explicit kWh. All 20 request and dispatch tests passed. Four save and restore examples preserved 6.4, 2.7, 0 and 10 kWh respectively. These checks cover existing behaviour. Percentage resizing still needs component tests.
 
 **Design review at `f263558` · documentation only.** All 29 focused day, dispatch, request, sales and usage tests passed on Node 26.15.1. Replayed [ten overnight comparisons](design/eucalyptus.md#minimum-battery-charge) through the [showcase calculator](showcase/savings.ts) at the current hours. No component, new discharge advice or overnight timing change shipped. The broader checks below belong to earlier code milestones.
@@ -42,12 +44,10 @@ No physical device, human screen reader, participant testing, hosted CI, private
 
 ## Next steps
 
-**System settings in Eucalyptus.** How much charge will my battery keep even overnight, and could my equipment or connection change my timer or plan? The review covered all four homes. The next implementation assignment starts with the [percentage decision](DECISIONS.md#tariff-schedules).
+**System settings in Eucalyptus.** How much charge will my battery keep even overnight, and could my equipment or connection change my timer or plan? The [isolated stories](showcase/SystemSettings.stories.ts) cover the four homes. Keep the percentage and manual limits independent of the battery routine. Keep the [noon–3 pm example](src/national/dispatch.test.ts) separate from the [disputed timer](test/site/routes.spec.ts).
 
-1. Build the collapsible panel and isolated stories alongside [Household usage](site/ui/HouseholdUsage.svelte). Show **Minimum battery charge** for battery homes with a percentage slider and kWh readout. Preserve the percentage across size edits, including zero. Test [20% on two battery sizes](design/eucalyptus.md#minimum-battery-charge), reset to 10%, and check the [worker's precision](src/national/request.ts). Keep the [national kWh form](site/form.ts) and [file checks](test/site/offline.spec.ts) separate.
-2. Show editable power limits in kW. Include the inverter for either system, export for solar and whole-home import for everyone. Start inverter and export at 10 kW each. Keep import blank unless known and respect zero. Reset only this panel. Use the [noon–3 pm example](src/national/dispatch.test.ts) to distinguish a 6 kW connection cutting free charging from 9.9 to 3.9 kWh from the [disputed timer](test/site/routes.spec.ts) showing physical room only.
-3. Connect both editable [comparisons](showcase/savings.ts) to the same settings across plans and routines. Handle infeasible imports and unavailable picks in [summaries](showcase/routines.ts). Preserve supported amounts, exact references and shortlists. Verify offline edits, a changed choice, zeroes and recovery, keyboard, touch, accessibility and narrow screens. Run [required checks](TESTING.md#running-the-checks) and commit each milestone locally.
+Connect both editable [comparisons](showcase/savings.ts) to the same settings across plans and routines. Handle infeasible imports and unavailable picks in [summaries](showcase/routines.ts). Preserve supported amounts, exact references and shortlists. Verify offline edits, a changed choice, zeroes and recovery, keyboard, touch, accessibility and narrow screens. Run [required checks](TESTING.md#running-the-checks) and commit each milestone locally.
 
 Keep network-specific and variable limits, overnight timing changes, suggested discharge cutoffs, discounts, rewards, flexible appliances, the interactive cursor, whole-page migration, P12c and publication separate.
 
-> Read AGENTS.md and PROGRESS.md. Implement the reviewed Eucalyptus System settings panel and connect the editable Storybook comparisons. Preserve the chosen percentage on resize and keep grid limits simple. Verify and commit each milestone locally. Stop after the component and comparison checks. No national migration, overnight changes, push or deployment.
+> Read AGENTS.md and PROGRESS.md. Connect the Eucalyptus System settings panel to the editable Storybook comparisons. Preserve the chosen percentage on resize and keep grid limits simple. Verify and commit each milestone locally. Stop after the component and comparison checks. No national migration, overnight changes, push or deployment.
