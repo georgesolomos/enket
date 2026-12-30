@@ -36,6 +36,13 @@
   })
 
   let resetCount = $state(0)
+  // Removing equipment also removes its unfinished input. The last valid
+  // limit stays in the settings and can be restored with the equipment.
+  function clearErrorOnRemoval(key: Limit) {
+    return () => () => {
+      delete invalid[key]
+    }
+  }
   function reset() {
     value = defaultSystem
     invalid = {}
@@ -143,6 +150,7 @@
                 </div>
                 <div class="quantity">
                   <input
+                    {@attach clearErrorOnRemoval(key)}
                     id={id + key}
                     type="number"
                     class="entry-input"

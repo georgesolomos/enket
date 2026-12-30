@@ -20,10 +20,10 @@ export function batteryRates(row: Row): PriceBand[] {
 
 // These fictional Adelaide offers list an all-day direct credit and at most
 // one evening stored-sale tier. Show listed prices even when sales are off.
-export function adelaideRates(row: Row): PriceBand[] {
+export function adelaideRates(row: Row, home: { solar: boolean; battery: boolean }): PriceBand[] {
   const buy = batteryRates(row)
   const facts = row.facts
-  if (facts.kind !== 'recurring' || !facts.directAllDay) return buy
+  if (!home.solar || facts.kind !== 'recurring' || !facts.directAllDay) return buy
   const direct = (from: string, until: string): PriceBand => ({
     track: 'sell',
     from,
@@ -31,7 +31,7 @@ export function adelaideRates(row: Row): PriceBand[] {
     priceAUDPerKWh: facts.directAUDPerKWh,
   })
   const sale = facts.sale
-  if (!sale) return [...buy, direct('00:00', '24:00')]
+  if (!home.battery || !sale) return [...buy, direct('00:00', '24:00')]
   return [
     ...buy,
     direct('00:00', sale.from),

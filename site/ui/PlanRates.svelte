@@ -33,7 +33,7 @@
     <ul>
       {#each buy.periods as band}{@render rate(band)}{/each}
     </ul>
-    {#if buy.periods.some((b) => b.tier?.shared && b.tier.firstKWh !== null)}
+    {#if home.battery && buy.periods.some((b) => b.tier?.shared && b.tier.firstKWh !== null)}
       <p>The allowance covers your home first, then battery charging.</p>
     {/if}
     {#if buy.gaps.length}<p>No rate shown for {buy.gaps.join(', ')}.</p>{/if}
@@ -60,7 +60,7 @@
           : cents(facts.directAUDPerKWh) + '/kWh'}{#if facts.directAUDPerKWh !== null}
           {facts.directAllDay ? ' all day' : ' from 08:00 to 16:00'}{/if}
       </p>
-      {#if facts.sale}
+      {#if home.battery && facts.sale}
         <p>
           Stored solar · {facts.sale.from}–{facts.sale.until} · {cents(facts.sale.first)}/kWh for
           the first {facts.sale.firstKWh} kWh daily, then {cents(facts.sale.tail)}/kWh.

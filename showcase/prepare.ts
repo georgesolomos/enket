@@ -34,6 +34,8 @@ async function batteryHome(
     } = assumptions
     const home: DetailHome = {
       solar,
+      battery: assumptions.battery,
+      usableKWh: assumptions.usableKWh,
       reserveKWh,
       efficiencyEachWay,
       importLimitKW,

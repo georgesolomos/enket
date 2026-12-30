@@ -14,7 +14,14 @@
   let invalid = $state(false)
   // A previously edited draft can return when ownership changes back to Yes.
   onMount(validate)
+  // A browser can accept tiny step mismatches that the worker rejects.
+  function checkPrecision() {
+    const size = input.valueAsNumber
+    const precise = Number.isNaN(size) || Number(size.toFixed(2)) === size
+    input.setCustomValidity(precise ? '' : 'Use up to two decimal places.')
+  }
   function validate() {
+    checkPrecision()
     invalid = !input.validity.valid
   }
 </script>
@@ -43,7 +50,8 @@
       onblur={validate}
       oninvalid={validate}
       oninput={() => {
-        if (invalid) validate()
+        checkPrecision()
+        if (invalid) invalid = !input.validity.valid
       }}
     />
     <span aria-hidden="true">{field.unit}</span>

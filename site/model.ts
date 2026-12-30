@@ -8,3 +8,9 @@ export type Day = NonNullable<Row['summer']>
 export type Season = 'summer' | 'winter'
 
 export type TableOrder = { sort: 'name' | Season | 'annual'; descending: boolean }
+
+/** Only installed equipment can contribute a size. Blank sizes use the worker defaults. */
+export type EntryHome = Pick<
+  import('../src/national/request.ts').HomeRequest['home'],
+  'postcode' | 'solar' | 'battery' | 'solarKW' | 'usableKWh'
+>

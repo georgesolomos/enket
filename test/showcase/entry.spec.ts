@@ -86,7 +86,7 @@ for (const [equipment, label, example] of [
       await expect(size).toBeFocused()
       await expect(size).toHaveValue('')
       await expect(size).toHaveAccessibleDescription('Leave blank for a ' + example + ' example.')
-      for (const bad of ['-1', '0', '100.01', '0.001']) {
+      for (const bad of ['-1', '0', '100.01', '1.0000000001', '0.001']) {
         await size.fill(bad)
         await size.press('Shift+Tab')
         await expect(size).toHaveAttribute('aria-invalid', 'true')
@@ -99,7 +99,7 @@ for (const [equipment, label, example] of [
       await yes.check()
       await expect(size).toHaveValue('0.001')
       await expect(size).toHaveAttribute('aria-invalid', 'true')
-      for (const good of ['0.01', '100', '6.65', '']) {
+      for (const good of ['0.01', '100', '0.29', '6.65', '']) {
         await size.fill(good)
         await size.press('Shift+Tab')
         await expect(size).toHaveValue(good)

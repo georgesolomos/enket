@@ -169,17 +169,18 @@
         {#if !guide.routines}<CostDisplay estimate={row.annualAUD} period="annual" />{/if}
         <div>
           {#if row.period}<p>Year from {row.period.from} to {row.period.through}.</p>{/if}
-          <p>
-            We keep {home.reserveKWh} kWh in reserve. Battery charging and discharge are each {home.efficiencyEachWay *
-              100}% efficient.
-          </p>
-          <p>
-            Inverter · {home.inverterKW} kW{#if home.solar}. Grid export limit · {home.exportLimitKW}
-              kW{/if}.
-          </p>
+          {#if home.battery}<p>
+              We keep {home.reserveKWh} kWh in reserve. Battery charging and discharge are each {home.efficiencyEachWay *
+                100}% efficient.
+            </p>{/if}
+          {#if home.solar || home.battery}<p>
+              Inverter · {home.inverterKW} kW{#if home.solar}. Grid export limit · {home.exportLimitKW}
+                kW{/if}.
+            </p>{/if}
           {#if home.importLimitKW === undefined}
             <p>
-              No whole-home import limit is set. The battery, inverter and plan limits still apply.
+              No whole-home import limit is set.{#if home.battery}
+                The battery, inverter, and plan limits still apply.{/if}
             </p>
           {:else}
             <p>Whole-home import limit · {home.importLimitKW} kW.</p>

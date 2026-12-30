@@ -1,9 +1,9 @@
 <script lang="ts">
   const id = $props.id()
-  let { value = $bindable('') }: { value?: string } = $props()
+  let { value = $bindable(''), issue }: { value?: string; issue?: string | undefined } = $props()
   let touched = $state(false)
   const pattern = /^[0-9]{4}$/
-  let invalid = $derived(touched && !pattern.test(value))
+  let invalid = $derived(!!issue || (touched && !pattern.test(value)))
 </script>
 
 <div class="entry-row">
@@ -26,7 +26,7 @@
   />
   {#if invalid}
     <p class="entry-error" id={id + '-error'} role="alert">
-      Enter four digits, including any leading zero.
+      {issue ?? 'Enter four digits, including any leading zero.'}
     </p>
   {/if}
 </div>

@@ -1,5 +1,5 @@
 import { createStaticCatalogue } from '../src/national/snapshot.ts'
-import type { TableOrder } from '../site/model.ts'
+import type { EntryHome, TableOrder } from '../site/model.ts'
 import type { Query } from '../src/national/request.ts'
 import type { Reference } from '../site/ui/household.ts'
 import {
@@ -30,6 +30,7 @@ const catalogues = {
   filters: await load('filters'),
 }
 type Edits = {
+  home: EntryHome
   rates: Query['usage']
   circuit: Query['circuit']
   order: TableOrder
@@ -47,6 +48,7 @@ export function compare(
   edits: Partial<Edits> = {},
 ) {
   const {
+    home = { postcode: '5000', solar: scenario !== 'winter', battery: true },
     rates = 'any',
     circuit = 'unsure',
     order = { sort: 'annual', descending: false },
@@ -59,10 +61,7 @@ export function compare(
   const { result } = catalogues[scenario].compare({
     at,
     ...comparisonChoices(
-      withSystem(
-        withUsage({ postcode: '5000', solar: scenario !== 'winter', battery: true }, usage),
-        system,
-      ),
+      withSystem(withUsage(home, usage), system),
       typeof routine === 'string' ? preset(routine) : routine,
       payment,
     ),

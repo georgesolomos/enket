@@ -33,7 +33,7 @@ function details(
   const bands =
     row.facts.kind === 'recurring' && row.facts.schedule ? solarRates(row) : batteryRates(row)
   return {
-    args: { row, bands, home, guide: guideFor(row, strategy, alternatives?.[row.facts.key]) },
+    args: { row, bands, home, guide: guideFor(row, home, strategy, alternatives?.[row.facts.key]) },
   }
 }
 function plan(scenario: 'solar' | 'winter', id: string, strategy: Query['strategy'] = 'balanced') {

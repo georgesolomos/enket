@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EnketHeader from '../site/ui/EnketHeader.svelte'
   import CurrentPlan from '../site/ui/CurrentPlan.svelte'
   import SavingsSummary from '../site/ui/SavingsSummary.svelte'
   import { savingsSummary } from '../site/ui/savings.ts'
@@ -22,7 +23,7 @@
   import PlanDetails from '../site/ui/PlanDetails.svelte'
   import { guideFor, discountGuide } from './plan-guide.ts'
   import { cents } from '../site/ui/prices.ts'
-  import type { Row, TableOrder } from '../site/model.ts'
+  import type { EntryHome, Row, TableOrder } from '../site/model.ts'
   import { energy } from '../site/format.ts'
   import ShortlistFilter from '../site/ui/ShortlistFilter.svelte'
   import PriceLegend from '../site/ui/PriceLegend.svelte'
@@ -33,17 +34,37 @@
   let order = $state<TableOrder>({ sort: 'annual', descending: false })
   let rates = $state<Query['usage']>('any')
   let circuit = $state<Query['circuit']>('unsure')
-  let { scenario, initial = null }: { scenario: keyof typeof examples; initial?: Reference } =
-    $props()
+  let {
+    scenario,
+    initial = null,
+    home: submitted,
+    onchangehome,
+  }: {
+    scenario: keyof typeof examples
+    initial?: Reference
+    home?: EntryHome
+    onchangehome?: () => void
+  } = $props()
+  let heading: HTMLHeadingElement
+  export function focusHeading() {
+    heading.focus({ preventScroll: true })
+  }
   let current = $derived(initial)
   let disputed = $derived(scenario === 'disputed')
   let paymentExample = $derived(scenario === 'payment')
   let adelaide = $derived(paymentExample || scenario === 'filters')
-  let solar = $derived(scenario === 'solar' || adelaide)
-  let prices = $derived.by(() => {
-    if (adelaide) return adelaideRates
-    return solar ? solarRates : batteryRates
-  })
+  let home = $derived(
+    submitted ?? {
+      postcode: disputed ? '3062' : '5000',
+      solar: scenario === 'solar' || adelaide,
+      battery: true,
+    },
+  )
+  let { solar, battery } = $derived(home)
+  function prices(row: Row) {
+    if (adelaide) return adelaideRates(row, home)
+    return solar ? solarRates(row) : batteryRates(row)
+  }
   let example = $derived(paymentExample ? { ...defaultUsage, overnightKWh: 9 } : defaultUsage)
   let usage = $derived(example)
   let payment = $state(defaultPayment)
@@ -52,28 +73,32 @@
   let expanded = $state<Record<string, boolean>>({})
   let shortlistButton = $state<HTMLButtonElement>()
   let controls = $state<PlanFilters>()
-  let profile = $derived.by(() => {
-    if (scenario === 'filters' || scenario === 'payment') return examples[scenario].profile
-    return solar ? examples.solar.balanced.profile : undefined
+  // Hidden filters must never restrict a different equipment combination.
+  let applicable = $derived({
+    ...filters,
+    noVppOnly: battery && filters.noVppOnly,
+    eveningBoostOnly: solar && battery && filters.eveningBoostOnly,
   })
   let system = $state(defaultSystem)
   function estimate(choices: Preferences) {
     return scenario === 'disputed'
       ? null
       : compare(scenario, choices, current, {
+          home,
           rates,
           circuit,
           order,
           usage,
           system,
           payment,
-          filters,
+          filters: applicable,
           starredKeys: starred,
         })
   }
   let preferences = $state<Preferences>(defaults)
   let editable = $derived(estimate(preferences))
   let alternative = $derived.by(() => {
+    if (!battery || !editable) return undefined
     // In Custom isolate sales without quietly restoring a grid timer.
     if (preferences.routine === 'custom') {
       if (!solar || !preferences.share) return editable
@@ -82,10 +107,19 @@
     return estimate(preset(otherRoutine(preferences.routine)))
   })
   let model = $derived(editable ?? examples.disputed)
+  let profile = $derived.by(() => {
+    if (!solar || !editable) return
+    // The settings sliders need the unadjusted monthly yield.
+    const source =
+      scenario === 'filters' || scenario === 'payment'
+        ? examples[scenario]
+        : examples.solar.balanced
+    return { ...source.profile, solarKW: editable.assumptions.solarKW }
+  })
   let reference = $derived(editable?.reference ?? null)
   // Each synthetic comparison covers one network with at least one named offer.
   let supply = $derived({
-    postcode: '5000',
+    postcode: home.postcode,
     solar,
     distributor: Object.values(model.versions)[0]!.facts.distributor,
   })
@@ -100,7 +134,7 @@
       return facts?.kind === 'recurring' && facts.payment
     }),
   )
-  let activeFilters = $derived(Object.values(filters).some(Boolean))
+  let activeFilters = $derived(Object.values(applicable).some(Boolean))
   let period = $derived.by<'winter' | 'controlled' | 'june'>(() => {
     if (disputed) return 'june'
     if (circuit === 'yes') return 'controlled'
@@ -153,7 +187,7 @@
   )
   let routineHint = $derived.by(() => {
     const { grid, share, routine } = preferences
-    if (!editable || !shown.length || circuit === 'yes') return ''
+    if (!battery || !editable || !shown.length || circuit === 'yes') return ''
     const { inverterKW, reserveKWh, usableKWh, exportLimitKW } = editable.assumptions
     if (!editable.comparison.annualPick && shown.some((row) => row.blocks.includes('import-limit')))
       return 'Check grid import in System settings and the amounts in Household settings.'
@@ -188,30 +222,24 @@
 </script>
 
 <div class="enket">
-  <header>
-    <div class="wrap">
-      <strong>
-        <svg viewBox="0 0 30 30" aria-hidden="true">
-          <circle cx="15" cy="14" r="12" fill="var(--sun)" /><path
-            d="M1 19h12l4-5h12M3 24h14l4-5h8"
-            fill="none"
-            stroke="var(--ink)"
-            stroke-width="3"
-          />
-        </svg>enket
-      </strong>
-      <span>{disputed ? '3062 · AusNet' : '5000 · Adelaide'}</span>
-      <span>Example home</span>
-    </div>
-  </header>
+  <EnketHeader
+    location={disputed ? '3062 · AusNet' : home.postcode + ' · Adelaide'}
+    {onchangehome}
+  />
   <main class="wrap">
-    {#snippet home()}
-      <h1>{disputed ? 'Midday charging' : 'Compare plans'}</h1>
-      <p class="home">{solar ? '10 kW solar' : 'No solar'} · 32 kWh usable battery · Local time</p>
+    {#snippet summaryHome()}
+      <h1 tabindex="-1" bind:this={heading}>{disputed ? 'Midday charging' : 'Compare plans'}</h1>
+      <p class="home">
+        {profile ? profile.solarKW + ' kW solar' : 'No solar'} · {battery
+          ? model.assumptions.usableKWh + ' kWh usable battery'
+          : 'No battery'} · Local time
+      </p>
     {/snippet}
     {#if editable}
       <ComparisonSettings
-        {home}
+        home={summaryHome}
+        {battery}
+        usableKWh={editable.assumptions.usableKWh}
         {example}
         solar={profile}
         bind:usage
@@ -236,7 +264,7 @@
         {/snippet}
       </ComparisonSettings>
     {:else}
-      {@render home()}
+      {@render summaryHome()}
     {/if}
     <div class="summary">
       {#if summary}
@@ -286,7 +314,7 @@
               inline
               bind:this={controls}
               {solar}
-              battery
+              {battery}
               count={starred.length}
               bind:shortlistButton
               bind:noVppOnly={filters.noVppOnly}
@@ -332,6 +360,10 @@
 </div>
 
 {#snippet description(row: Row)}
+  {#if row.exclusions.length}Requires {row.exclusions.includes('battery')
+      ? 'a '
+      : ''}{row.exclusions.join(' and ')}.
+  {/if}
   {#if adelaide && row.facts.kind === 'recurring' && row.facts.payment}
     {#if payment.payOnTime && payment.directDebit}10% off if both discounts apply.{:else}{discountGuide(
         payment,
@@ -344,7 +376,7 @@
   {:else if solar && system.exportLimitKW === 0}
     Grid export is zero. No solar sales in this comparison.
   {:else if solar && system.inverterKW === 0}
-    The inverter is off. No solar generation or battery use.
+    The inverter is off. No solar generation{battery ? ' or battery use' : ''}.
   {/if}
   {#if adelaide && row.facts.kind === 'recurring'}
     {#if row.facts.enrolment === 'closed'}Closed to new customers.
@@ -353,8 +385,8 @@
     {:else if row.facts.vpp === 'required'}Requires a VPP and remote control. Monthly allowance
       unknown.
     {:else if row.facts.vpp === 'assumed-required'}Check whether VPP membership is required.
-    {:else if row.facts.reward}Optional VPP. Avoid evening purchases for the reward. Check
-      eligibility for stored solar sales.
+    {:else if row.facts.reward}Optional VPP. Avoid evening purchases for the reward.{#if battery && solar}
+        Check eligibility for stored solar sales.{/if}
     {:else if row.facts.payment}
       {#if row.summer?.effort.includes('stored-sale') || row.winter?.effort.includes('stored-sale')}
         Stored solar must qualify.
@@ -387,11 +419,11 @@
 
 {#snippet details(row: Row, onclose: () => void)}
   {let advice = $derived(
-    alternative && !row.blocks.length && circuit !== 'yes'
+    !row.blocks.length && circuit !== 'yes'
       ? planAdvice(
           row,
           model.assumptions,
-          model.comparison.winterPick === row.facts.key ? alternative : undefined,
+          model.comparison.winterPick === row.facts.key ? (alternative ?? undefined) : undefined,
         )
       : undefined,
   )}
@@ -407,6 +439,7 @@
     bands={prices(row)}
     guide={guideFor(
       row,
+      model.assumptions,
       preferences.routine,
       alternative?.versions[row.facts.key],
       preferences.share === 0,
@@ -430,32 +463,6 @@
     max-width: 82rem;
     margin-inline: auto;
     padding-inline: var(--gutter);
-  }
-  header {
-    background: var(--ink);
-    color: var(--surface);
-  }
-
-  header .wrap {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.4rem;
-    flex-wrap: wrap;
-    min-height: 3.1rem;
-    font-size: 0.875rem;
-    font-weight: 650;
-  }
-  header strong {
-    font-size: 1.6rem;
-    font-weight: 900;
-    letter-spacing: -0.055em;
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-  }
-  header svg {
-    width: 1.875rem;
   }
   main {
     padding-block: 1.05rem 1.5rem;
@@ -572,16 +579,6 @@
     }
   }
   @container (max-width:35rem) {
-    header .wrap {
-      font-size: 0.75rem;
-      min-height: 2.75rem;
-    }
-    header strong {
-      font-size: 1.25rem;
-    }
-    header svg {
-      width: 1.5rem;
-    }
     main {
       padding-top: 0.6rem;
     }

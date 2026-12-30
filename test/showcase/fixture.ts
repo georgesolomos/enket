@@ -89,6 +89,10 @@ export function fields(page: Page) {
   return page.locator('#storybook-root').evaluate((root) => {
     const form = document.createElement('form')
     form.append(root.cloneNode(true))
-    return { valid: form.checkValidity(), values: Object.fromEntries(new FormData(form)) }
+    // Cloning loses custom validity. Read it from the live controls.
+    return {
+      valid: form.checkValidity() && !root.querySelector(':invalid'),
+      values: Object.fromEntries(new FormData(form)),
+    }
   })
 }

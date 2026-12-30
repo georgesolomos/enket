@@ -16,7 +16,7 @@ Publish the collection and calculation code. Make assumptions inspectable throug
 
 **Make the choice and the action clear.** Compare annual and seasonal results together. Show local buy, charge and sell times, limits and conditions even where the yearly estimate is unavailable. See the [comparison layout](design/eucalyptus.md#comparison-layout).
 
-Require only [postcode and two ownership answers](design/eucalyptus.md#first-visit). Keep example sizes editable and the reference, meter details, historical readings and file uploads optional. Start battery homes on Balanced. Offer Set and forget and Maximise earnings without re-entry. Show how timers, automation, winter reserve, stability and income affect effort and trade-offs. Respect vetoes. Households with identical equipment can prefer different routines. Avoid universal winners, scores and predictions of actual bills.
+Give households one entry action, **Compare plans**. With so little to enter and answers kept on the device, a separate example would add an unnecessary choice. Keep fictional scenarios in Storybook. Require only [postcode and two ownership answers](design/eucalyptus.md#first-visit). Keep example sizes editable and the reference, meter details, historical readings, and file uploads optional. Start battery homes on Balanced. Offer Set and forget and Maximise earnings without re-entry. Show how timers, automation, winter reserve, stability, and income affect effort and trade-offs. Respect vetoes. Households with identical equipment can prefer different routines. Avoid universal winners, scores, and predictions of actual bills.
 
 ## Approximate yearly costs
 

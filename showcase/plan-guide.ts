@@ -1,7 +1,7 @@
 import type { Row } from '../site/model.ts'
 import { energy } from '../site/format.ts'
 import { describeCost } from '../site/ui/costs.ts'
-import type { PlanGuide } from '../site/ui/details.ts'
+import type { DetailHome, PlanGuide } from '../site/ui/details.ts'
 import { defaultPayment, type Payment, type Routine } from '../site/ui/preferences.ts'
 import { otherRoutine } from './routines.ts'
 import { examples, features, simpleVersions } from './generated/cases.ts'
@@ -150,12 +150,19 @@ export function discountGuide(payment: Payment): PlanGuide {
 
 export function guideFor(
   row: Row,
+  home: DetailHome,
   strategy: Routine,
   alternative: Row | undefined,
   salesOff = strategy === 'set-and-forget',
   payment = defaultPayment,
 ): PlanGuide {
   const key = row.facts.key
+  if (row.exclusions.length)
+    return {
+      feature: 'Requires solar and a battery',
+      condition: 'For inspection only',
+      household: [{ label: 'Missing equipment', value: row.exclusions.join(' and ') }],
+    }
   if (examples.winter.balanced.versions[key]) return winterGuide(row, strategy, alternative)
   if (examples.solar.balanced.versions[key]) return solarGuide(row, strategy, alternative, salesOff)
   if (examples.payment.versions[key]) {
@@ -164,7 +171,7 @@ export function guideFor(
         ...discountGuide(payment),
         routines: routineCosts(row, 'solar', strategy, alternative),
       }
-    return solarGuide(row, strategy, alternative, salesOff)
+    if (home.solar) return solarGuide(row, strategy, alternative, salesOff)
   }
   if (examples.filters.versions[key]) {
     const known = additional[row.facts.planId]
@@ -181,6 +188,21 @@ export function guideFor(
         condition: 'Daily allowance unknown',
         household: [{ label: 'Separate circuit', value: 'Whole-home estimate unavailable' }],
         question: 'What daily allowance and separate circuit prices apply?',
+      }
+    if (!home.solar && row.summer && row.winter)
+      return {
+        feature: 'Free midday window',
+        condition: 'Daily allowance applies',
+        household: [
+          {
+            label: 'Home in free hours',
+            value:
+              energy(row.summer.freeHouseKWh) +
+              ' in summer · ' +
+              energy(row.winter.freeHouseKWh) +
+              ' in winter',
+          },
+        ],
       }
     return solarGuide(row, strategy, alternative, salesOff)
   }

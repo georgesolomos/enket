@@ -134,7 +134,7 @@
         {/if}
       </div>
       <p class="basis">
-        Daily use counts the three periods shown, before solar and battery use.
+        Daily use counts the three periods shown, before any solar or battery contribution.
         {#if generation}Solar shows estimated generation before inverter limits.{/if}
       </p>
       <div class="tariff-options"><TariffSelectors bind:usage={rates} bind:circuit /></div>

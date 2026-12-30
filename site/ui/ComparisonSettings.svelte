@@ -13,6 +13,8 @@
     home,
     reference,
     solar,
+    battery,
+    usableKWh,
     example = defaultUsage,
     usage = $bindable(example),
     system = $bindable(defaultSystem),
@@ -27,6 +29,8 @@
     home: Snippet
     reference: Snippet
     solar?: SolarProfile | undefined
+    battery: boolean
+    usableKWh: number
     example?: Usage
     usage?: Usage
     system?: System
@@ -44,7 +48,9 @@
     battery: 'Battery preferences',
   }
   type Panel = keyof typeof labels
-  const panels = Object.keys(labels) as Panel[]
+  const panels = $derived<Panel[]>(
+    battery ? ['household', 'system', 'battery'] : ['household', 'system'],
+  )
   let active = $state<Panel | null>(null)
   let invalid = $state<Partial<Record<Limit, boolean>>>({})
   let changed = $derived({
@@ -52,12 +58,14 @@
       rates !== 'any' ||
       circuit !== 'unsure' ||
       (discounts && (!payment.directDebit || !payment.payOnTime)) ||
-      (Object.keys(example) as (keyof Usage)[]).some((key) => usage[key] !== example[key]),
+      (Object.keys(example) as (keyof Usage)[]).some(
+        (key) => (solar || !key.endsWith('SolarPercent')) && usage[key] !== example[key],
+      ),
     system:
-      system.minimumPercent !== defaultSystem.minimumPercent ||
-      system.inverterKW !== undefined ||
+      (battery && system.minimumPercent !== defaultSystem.minimumPercent) ||
+      (!!(solar || battery) && system.inverterKW !== undefined) ||
       system.importLimitKW !== undefined ||
-      system.exportLimitKW !== undefined,
+      (!!solar && system.exportLimitKW !== undefined),
     battery: preferences.routine === 'custom',
   })
   function toggle(panel: Panel) {
@@ -67,7 +75,7 @@
 
 <div class="line">
   <div>{@render home()}</div>
-  <div class="settings" role="group" aria-label="Comparison settings">
+  <div class={['settings', { pair: !battery }]} role="group" aria-label="Comparison settings">
     {#each panels as panel}
       <button
         type="button"
@@ -141,7 +149,8 @@
   panelId={id + 'system'}
   open={active === 'system'}
   solar={!!solar}
-  battery
+  {battery}
+  {usableKWh}
   bind:value={system}
   bind:invalid
 />
@@ -149,12 +158,13 @@
   panelId={id + 'battery'}
   bind:open={() => active === 'battery', (open) => (active = open ? 'battery' : null)}
   solar={!!solar}
-  battery
+  {battery}
   {hint}
   {important}
   bind:value={preferences}
   {reference}
 />
+{#if !battery}{@render reference()}{/if}
 
 <style>
   .line,
@@ -213,6 +223,9 @@
     color: var(--error);
   }
   @container (max-width:43rem) {
+    .settings.pair {
+      grid-template-columns: 1fr 1fr;
+    }
     .line {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
@@ -243,7 +256,8 @@
     }
   }
   @container (max-width:19rem) {
-    .settings {
+    .settings,
+    .settings.pair {
       grid-template-columns: 1fr;
     }
   }

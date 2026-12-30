@@ -29,7 +29,13 @@ After [setup](../README.md#setup-and-checks), run `mise exec -- npm run storyboo
 
 ### First visit
 
-Ask for postcode and two ownership answers. Preserve leading zeroes, leave both choices blank initially and offer editable sizes only for installed equipment. Label the example sizes of 10 kW solar and 32 kWh usable storage. Ask for a network or town confirmation only if needed. Distinguish an unsupported area, no reviewed offers and no matching plans. See the [entry checks](../test/showcase/entry.spec.ts).
+Open [Landing page → First visit](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit). **Which electricity plan suits your home?** The introduction and rooftop illustration sit beside the [household form](../site/ui/HouseholdEntry.svelte) on desktop. On a phone, put the illustration after the form. Keep the privacy message in the same header as the comparison. Give households one action, **Compare plans**. No demo shortcut, bill, or account is needed.
+
+Enter **5000** and answer both ownership questions. Start with both unselected. Preserve leading zeroes and focus the first invalid input. **Yes** reveals an optional size. Leave it blank for 10 kW solar or 32 kWh usable storage. **No** keeps the draft out of the comparison. **Change home** returns focus to the postcode and restores the draft. Resizing keeps the chosen [minimum percentage](#minimum-battery-charge). Hidden equipment filters do not narrow the results.
+
+Try the [four household journeys](../test/plan-comparison.md#four-household-acceptance-cases). With solar alone, choose Base as the current plan. Export saves $586.09 a year. Set grid export to zero and Export costs $40.15 more. Without solar, inspect what the home uses in Free’s midday window. A battery can use the remaining allowance if the plan permits it.
+
+The [Storybook story](../showcase/LandingPage.svelte) covers fictional Adelaide plans only. It explains that limit for other postcodes. Network or town confirmation, unsupported areas, and missing offers still need separate review. See the [control checks](../test/showcase/entry.spec.ts) and [combined flow](../test/showcase/landing.spec.ts).
 
 ### Household settings
 

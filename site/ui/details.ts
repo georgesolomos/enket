@@ -6,6 +6,8 @@ type Recurring = Extract<Row['facts'], { kind: 'recurring' }>
 export type DetailHome = Pick<
   Model['assumptions'],
   | 'solar'
+  | 'battery'
+  | 'usableKWh'
   | 'inverterKW'
   | 'exportLimitKW'
   | 'reserveKWh'
