@@ -85,6 +85,23 @@ Open [First load failure](http://127.0.0.1:6006/?path=/story/examples-landing-pa
 
 **Check the supply before showing a result.** After a download or verification failure, ask the [same session](../src/static.ts) to compare the current request without refreshing. Use only its matching result. Moving from 5000 to 2113 can require a network choice, then a file for Ausgrid. If that file is unavailable, show retry for that supply. Never reuse Adelaide’s picks or infer a [coverage gap](#coverage-panel) from a missing file. Keep confirmed gaps, missing rates, invalid input, and calculation failures distinct. Closing the session loses its catalogue.
 
+### Proposed local household files
+
+**Can I come back to the same home and check whether switching still pays?** Pending owner review for [P12](../ROADMAP.md#p12-build-the-website). Offer one settings download. Accept both [home and result files](../site/README.md#what-stays-local). A result includes historical estimates, which can be edited or out of date. Use only its validated settings. Leave a separate results download out of this proposal.
+
+| Household action | Desktop and phone proposal |
+| --- | --- |
+| Start from scratch or return | Keep **Compare plans** as the only form submission. Add a quiet **Open a saved home** below “No bill or account needed”, before the rooftop on a phone. Open the file picker without validating the blank form. No bill, account, or file required. |
+| Keep this home | Put **Home file** beside **Change home** in the comparison header. Let the actions wrap together below the supply on a phone. Open one dialog with **Save settings** above **Choose file**. Explain that the download includes the postcode, shortlist, and any rates entered. Keep it private. |
+| Check before replacing | After validation, show **Use these settings?** with the postcode, saved supply answer if present, equipment, and relevant limits. For a result, explain “Enket will ignore the estimates in this result file and compare plans again.” Warn when replacing an open comparison. Put **Use settings and compare** and **Cancel** side by side on desktop and stack them on a phone. |
+| Keep the current comparison | Cancel, Escape, an unreadable file, or a rejected file leaves the draft, comparison, and selections intact. For example, “This file is too large. Choose a file up to 1 MiB. Your comparison is unchanged.” Announce the error beside **Choose file**. Allow another attempt, including the same file. Return focus to the opener on dismissal. |
+
+**What could reverse the choice?** In the fictional solar-only home in **5000**, choose Base as the current plan. Export saves $586.09 a year. Set just the grid export limit to zero, save, and reopen offline with the same verified catalogue. Export now costs $40.15 more than Base. The household should check whether it can export before switching. A saved result cannot confirm a later withdrawal or a new rate.
+
+**Which settings come back?** Save the applied [comparison request](../showcase/savings.ts) and exact supply answer. Keep the reference, all stars, active filters, sort order, payment assumptions, and routine, even while comparing a subset. Leave open panels and unsent drafts out. Preserve explicit zeroes, unknown credits, and [older refusals](#battery-preferences). Keep a saved kWh minimum exact when the [percentage control](#minimum-battery-charge) cannot represent it. Show the saved value until the household changes it. A file cannot confer permission or eligibility.
+
+**What can change on return?** Check the [file limit and format](../site/files.ts) locally before changing the home. Use a generic filename and keep file contents out of browser storage, URLs, logs, and requests. On confirmation, use the visit’s decision time and [verified catalogue](#update-recovery). Recheck the saved network or town against the postcode. Ask again on mismatch. Keep missing files, coverage gaps, and missing prices distinct. Explain unavailable exact versions, withhold unsupported savings, and never substitute a similar name. Ignore superseded reads and replies.
+
 ### Household settings
 
 Keep the four daily energy sliders in kWh and both seasonal solar adjustments. Only midday consumption varies by season. Count one overnight total, currently 4 kWh from midnight to 4 am. Review any change to the hours separately from changing the amount. Reset usage affects only usage and generation.
