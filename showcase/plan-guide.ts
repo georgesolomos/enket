@@ -26,10 +26,14 @@ function routineCosts(
   if (current.kind === 'missing' || comparison.kind === 'missing') return
   function action(plan: Row) {
     if (scenario === 'winter') {
-      if (!plan.winter?.effort.includes('free-refill')) return 'No timers'
+      if (!plan.winter?.effort.includes('free-refill'))
+        return plan.winter?.effort.includes('paid-refill') ? 'Early timer only' : 'No timers'
       return plan.winter.effort.includes('paid-refill') ? 'Two timers' : 'Midday timer only'
     }
-    return plan.summer?.effort.includes('stored-sale') ? 'Evening sales' : 'No evening sales'
+    const actions = [...(plan.summer?.effort ?? []), ...(plan.winter?.effort ?? [])]
+    if (actions.includes('stored-sale')) return 'Evening sales'
+    if (actions.includes('paid-refill')) return 'Paid top-ups'
+    return 'No evening sales'
   }
   if (action(row) === action(alternative)) return
   return [
@@ -64,8 +68,14 @@ function winterGuide(row: Row, strategy: Routine, alternative: Row | undefined):
   }
 }
 
-function solarGuide(row: Row, strategy: Routine, alternative: Row | undefined): PlanGuide {
+function solarGuide(
+  row: Row,
+  strategy: Routine,
+  alternative: Row | undefined,
+  salesOff: boolean,
+): PlanGuide {
   const summer = row.summer!
+  const noSale = salesOff ? 'Evening sales are off' : 'No stored solar sold'
   if (row.facts.planId === 'Sun Saver')
     return {
       feature: 'Credit for direct solar',
@@ -82,7 +92,7 @@ function solarGuide(row: Row, strategy: Routine, alternative: Row | undefined): 
         label: 'Summer exports',
         value: summer.effort.includes('stored-sale')
           ? energy(summer.storedSolarKWh) + '/day from battery'
-          : 'Evening sales are off',
+          : noSale,
       },
     ],
     routines: routineCosts(row, 'solar', strategy, alternative),
@@ -114,10 +124,15 @@ const additional: Record<string, PlanGuide> = {
   },
 }
 
-export function guideFor(row: Row, strategy: Routine, alternative: Row | undefined): PlanGuide {
+export function guideFor(
+  row: Row,
+  strategy: Routine,
+  alternative: Row | undefined,
+  salesOff = strategy === 'set-and-forget',
+): PlanGuide {
   const key = row.facts.key
   if (examples.winter.balanced.versions[key]) return winterGuide(row, strategy, alternative)
-  if (examples.solar.balanced.versions[key]) return solarGuide(row, strategy, alternative)
+  if (examples.solar.balanced.versions[key]) return solarGuide(row, strategy, alternative, salesOff)
   const timer = row.datedExamples?.june
   if (
     examples.disputed.versions[key] &&

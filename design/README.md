@@ -12,7 +12,7 @@ The current [site](../site/README.md) implements the P12b journeys with the [nat
 
 The owner struggled to scan dense cards. Tabs separated choices that needed comparing, and fixed purchases hid the benefit of changing battery behaviour. The owner’s screenshots also showed nearly identical names across IDs and supply alone beside full annual prices. Similar labels cannot establish equivalent terms.
 
-Keep **Enket** and **plan comparison** as the product language. Use one page. Lead with a short action such as “Charge at midday and keep enough for tonight.” Keep comparable demand across plans, let the routine respond to prices, and expand a row for quantities and conditions. Historical readings reflect the previous controller. Uploads and detailed usage edits can wait.
+Keep **Enket** and **plan comparison** as the product language. Use one page. Lead with a short action such as “Charge at midday and keep enough for tonight.” Keep comparable demand across plans, let the routine respond to prices, and expand a row for quantities and conditions. Historical readings reflect the previous controller. Keep uploads separate. The optional [household usage editor](eucalyptus.md#household-usage) uses daily totals in kWh for a few time periods. Show consumption before solar and battery flows and keep it unchanged when switching routines.
 
 ### Expanded plan details
 

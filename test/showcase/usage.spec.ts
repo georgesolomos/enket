@@ -1,0 +1,152 @@
+import { expect, test, type Page } from '@playwright/test'
+import { accessible, open } from './fixture.ts'
+
+const component = 'components-household-usage--'
+const usage = (page: Page) => page.getByRole('button', { name: 'Household usage' })
+const picks = (page: Page) => page.getByRole('region', { name: 'Plan picks and charging' })
+const savings = (page: Page) => page.getByRole('region', { name: 'Estimated savings' })
+const reset = (page: Page) => page.getByRole('button', { name: 'Reset usage' })
+
+test('Totals count each period once and solar can change without changing consumption', async ({
+  page,
+}, info) => {
+  const offline = await open(page, component + 'collapsed')
+  const header = page.locator('.usage .header')
+  await expect(header).toContainText('Summer 16 kWh/day')
+  await expect(header).toContainText('Winter 30.8 kWh/day')
+  await expect(page.getByRole('slider')).toHaveCount(0)
+  if (info.project.use.hasTouch) await usage(page).tap()
+  else await usage(page).press('Space')
+  const summer = page.getByRole('slider', { name: 'Summer solar' })
+  const winter = page.getByRole('slider', { name: 'Winter solar' })
+  await expect(summer).toHaveAttribute('aria-valuetext', '100%, about 60 kWh per day')
+  await winter.press('Home')
+  await expect(winter).toBeFocused()
+  await expect(winter).toHaveAttribute('aria-valuetext', '0%, about 0 kWh per day')
+  await expect(summer).toHaveValue('100')
+  await expect(header).toContainText('Winter 30.8 kWh/day')
+  await page.getByRole('slider', { name: /Evening/ }).press('ArrowRight')
+  await expect(header).toContainText('Summer 16.2 kWh/day')
+  await expect(header).toContainText('Winter 31 kWh/day')
+  await usage(page).press('Enter')
+  await expect(header).toContainText('Edited')
+  await usage(page).press('Enter')
+  await expect(winter).toHaveValue('0')
+  await reset(page).click()
+  await expect(header).toContainText('Winter 30.8 kWh/day')
+  await expect(winter).toHaveAttribute('aria-valuetext', '100%, about 17 kWh per day')
+  await accessible(page)
+  offline()
+})
+
+test('Winter use reverses the annual pick, then an unknown excess holds the price until reset', async ({
+  page,
+}) => {
+  const offline = await open(page, 'plan-comparison--winter')
+  await page.getByRole('button', { name: 'Add my current plan' }).click()
+  await page.getByRole('combobox').selectOption({ label: 'example' })
+  await page.getByRole('button', { name: /Use Steady/ }).click()
+  await page.getByRole('radio', { name: 'Set and forget' }).press('Space')
+  await expect(savings(page)).toContainText('$18.08 more a year')
+  await page.getByRole('button', { name: 'Timed', exact: true }).click()
+  const panel = page.getByRole('region', { name: 'Details for Timed' })
+  await usage(page).click()
+  await expect(page.getByRole('slider')).toHaveCount(4)
+  const winter = page.getByRole('slider', { name: /Winter midday/ })
+  await winter.fill('14.8')
+  await expect(picks(page)).toContainText('Timed $975.95 per year')
+  await expect(savings(page)).toContainText('$63.33 less a year')
+  await expect(panel).toContainText('14.8 kWh of 24 kWh shared')
+  await expect(panel).toContainText('Free refill · 9.2 kWh')
+  await expect(picks(page)).not.toContainText('Paid top-up')
+  await winter.fill('24')
+  await expect(picks(page)).not.toContainText('Unavailable')
+  await winter.press('ArrowRight')
+  await expect(picks(page)).toContainText('0.2 kWh above the daily allowance')
+  await expect(picks(page)).toContainText('Daily costs available')
+  await expect(picks(page)).not.toContainText(/Annual pick|Winter pick|\$/)
+  await expect(picks(page).getByRole('note')).toContainText('24 kWh')
+  await expect(savings(page)).toContainText('Yearly saving unavailable')
+  await expect(panel).toContainText('Excess price unknown')
+  await accessible(page)
+  await reset(page).click()
+  await expect(page.getByRole('radio', { name: 'Set and forget' })).toBeChecked()
+  await expect(savings(page)).toContainText('$18.08 more a year')
+  await expect(panel).toContainText('Free refill · 5.2 kWh')
+  offline()
+})
+
+test('Overnight demand and summer generation reprice the same plan, reference and alternative routine', async ({
+  page,
+}) => {
+  const offline = await open(page, 'plan-comparison--against-current')
+  const url = page.url()
+  const active = page.getByRole('radio', { name: 'Maximise earnings' })
+  await active.press('Space')
+  const star = page.getByRole('button', { name: 'Shortlist Evening Boost' })
+  await star.click()
+  await page.getByRole('button', { name: 'Evening Boost', exact: true }).click()
+  const panel = page.getByRole('region', { name: 'Details for Evening Boost' })
+  await panel.getByRole('button', { name: 'Calculations' }).click()
+  const annual = panel.getByLabel('Yearly estimates', { exact: true })
+  await expect(savings(page)).toContainText('$209.64 less a year')
+  await usage(page).click()
+  const night = page.getByRole('slider', { name: /Overnight/ })
+  await night.fill('12')
+  await expect(active).toBeChecked()
+  await expect(savings(page)).toContainText('$41.86 more a year')
+  await expect(picks(page)).toContainText('Sun Saver −$29.61 per year')
+  await expect(panel).toContainText('7.36 kWh/day from battery')
+  await expect(annual.getByRole('definition')).toHaveText(['$12.24 cost', '$301.15 cost'])
+  await page.getByRole('radio', { name: 'Balanced' }).press('Space')
+  await expect(night).toHaveValue('12')
+  await expect(panel).toContainText('3.68 kWh/day from battery')
+  await active.press('Space')
+  await reset(page).click()
+  await expect(savings(page)).toContainText('$209.64 less a year')
+  const summer = page.getByRole('slider', { name: 'Summer solar' })
+  await summer.fill('35')
+  await expect(savings(page)).toContainText('$35.02 more a year')
+  await expect(summer).toHaveAttribute('aria-valuetext', '35%, about 21 kWh per day')
+  await summer.press('Home')
+  await expect(panel).toContainText('No stored solar sold')
+  await expect(page.getByRole('note')).toHaveCount(0)
+  await expect(star).toHaveAttribute('aria-pressed', 'true')
+  expect(page.url()).toBe(url)
+  await accessible(page)
+  offline()
+})
+
+for (const [story, count] of [
+  ['solar-and-battery', 6],
+  ['solar-only', 6],
+  ['battery-only', 4],
+  ['neither', 4],
+  ['unknown-generation', 4],
+  ['higher-overnight-use', 6],
+] as const) {
+  test('Usage controls fit normal and doubled type · ' + story, async ({ page }, info) => {
+    const offline = await open(page, component + story, info.project.name === 'phone')
+    await expect(page.getByRole('slider')).toHaveCount(count)
+    if (story === 'unknown-generation')
+      await expect(page.getByText(/No solar estimate/)).toBeVisible()
+    await accessible(page)
+    for (const width of [320, 390, 768, 1100]) {
+      await page.setViewportSize({ width, height: 844 })
+      for (const size of [16, 32]) {
+        const issues = await page.evaluate((px) => {
+          document.documentElement.style.fontSize = px + 'px'
+          const list = [
+            document.documentElement,
+            ...document.querySelectorAll('.usage :is(button,label,h3,div,input)'),
+          ]
+          return list
+            .filter((e) => e.clientWidth && e.scrollWidth > e.clientWidth + 1)
+            .map((e) => e.tagName)
+        }, size)
+        expect(issues).toEqual([])
+      }
+    }
+    offline()
+  })
+}

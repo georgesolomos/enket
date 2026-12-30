@@ -32,7 +32,12 @@ async function batteryHome(
       zone,
       rewardPercent,
     }
-    return { comparison, versions, assumptions: home }
+    return {
+      comparison,
+      versions,
+      assumptions: home,
+      profile: { solarKW: assumptions.solarKW, monthly: assumptions.solarYield },
+    }
   }
 }
 
@@ -76,7 +81,7 @@ writeFileSync(
   `import type { Model } from '../../site/html.ts'
 import type { Query } from '../../src/national/request.ts'
 import type { DetailHome } from '../../site/ui/details.ts'
-type Example=Pick<Model,'comparison' | 'versions'> & { assumptions:DetailHome }
+type Example=Pick<Model,'comparison' | 'versions'> & { assumptions:DetailHome, profile:import('../../site/ui/usage.ts').SolarProfile }
 type Routines=Record<Query['strategy'], Example>
 type Summary=NonNullable<ReturnType<typeof import('../../site/ui/savings.ts').savingsSummary>>
 export const lookup: {earlier:Summary,closed:Summary,area: {postcode: string, distributor: string}, versions: Model['versions'], zone: string, recent: string, old: string, other: string} = ${JSON.stringify(lookup, null, 2)}

@@ -6,6 +6,8 @@
   import { compare } from './savings.ts'
   import { examples } from './generated/cases.ts'
   import { chargingSteps } from '../site/ui/charging.ts'
+  import HouseholdUsage from '../site/ui/HouseholdUsage.svelte'
+  import { defaultUsage } from '../site/ui/usage.ts'
   import BatteryPreferences from '../site/ui/BatteryPreferences.svelte'
   import { defaults, preset, type Preferences } from '../site/ui/preferences.ts'
   import { planPicks, otherRoutine, disputedTimer } from './routines.ts'
@@ -28,19 +30,23 @@
   let disputed = $derived(scenario === 'disputed')
   let solar = $derived(scenario === 'solar')
   let prices = $derived(solar ? solarRates : batteryRates)
+  let usage = $state(defaultUsage)
   let preferences = $state<Preferences>(defaults)
-  let editable = $derived(scenario === 'disputed' ? null : compare(scenario, preferences, current))
+  let editable = $derived(
+    scenario === 'disputed' ? null : compare(scenario, preferences, current, usage),
+  )
   let alternative = $derived.by(() => {
     if (scenario === 'disputed') return null
     // In Custom isolate sales without quietly restoring a grid timer.
     if (preferences.routine === 'custom') {
       if (!solar || !preferences.share) return editable
-      return compare(scenario, { ...preferences, share: 0 }, current)
+      return compare(scenario, { ...preferences, share: 0 }, current, usage)
     }
     return compare(
       scenario,
       preset(otherRoutine(preferences.routine), preferences.control),
       current,
+      usage,
     )
   })
   let model = $derived(editable ?? examples.disputed)
@@ -86,9 +92,11 @@
   }
   let routineHint = $derived.by(() => {
     const { grid, share, routine } = preferences
+    if (!editable?.comparison.annualPick)
+      return 'Check the shared allowance before setting a timer.'
     if (!solar) {
       if (grid === 'never') return 'With no solar or grid top-ups, the battery stays idle.'
-      if (grid === 'free') return 'Use the midday timer only. Buy any extra power in the evening.'
+      if (grid === 'free') return 'Use free hours only. Buy any extra power in the evening.'
       if (routine === 'maximise-earnings')
         return 'Without solar to sell, this works like Balanced for this home.'
       return 'Add an early top-up when it cuts your evening costs.'
@@ -105,7 +113,7 @@
       return charging[grid] + ' · ' + sale
     }
     if (routine === 'set-and-forget')
-      return 'Use solar and midday top-ups. Skip scheduled evening sales.'
+      return 'Use solar and free hours when available. Skip scheduled sales.'
     if (routine === 'balanced') return 'Offer half your spare solar for evening sales.'
     return 'Offer all spare solar for sale when the evening price makes it worthwhile.'
   })
@@ -132,6 +140,10 @@
     <h1>{headings[scenario]}</h1>
     <p class="home">{solar ? '10 kW solar' : 'No solar'} · 32 kWh usable battery · Local time</p>
     {#if !disputed}
+      <HouseholdUsage
+        solar={solar ? examples.solar.balanced.profile : undefined}
+        bind:value={usage}
+      />
       <BatteryPreferences {solar} battery hint={routineHint} bind:value={preferences} />
     {/if}
     <RoutineSummary {...summary} />
@@ -204,20 +216,25 @@
       <span class="hours">{sale.from}–{sale.until}</span>, then {cents(
         sale.tier?.excessAUDPerKWh ?? null,
       )}.
-      {#if !row.summer.effort.includes('stored-sale')}Evening sales are off.{/if}
+      {#if !preferences.share}Evening sales are off.
+      {:else if !row.summer.effort.includes('stored-sale') && !row.winter?.effort.includes('stored-sale')}No
+        stored solar sold for this home.{/if}
     {:else}
       {#if row.facts.kind === 'recurring' && row.facts.schedule}
         Sell spare solar directly for {cents(row.facts.schedule.sell.default)}/kWh.
       {/if}
     {/each}
   {:else if row.winter}
-    {#if row.winter.effort.includes('paid-refill')}
+    {#if row.winter.netAUD.status === 'held'}
+      The price above the shared allowance is unknown.
+    {:else if row.winter.effort.includes('paid-refill')}
       Top up at {winterSteps(row).find((step) => step.action === 'paid-refill')?.from} instead of buying
       power at the evening rate.
     {:else if row.winter.effort.includes('free-refill')}
-      Charge at midday and buy {energy(row.winter.peakKWh)} in the evening.
+      Charge at midday. {#if row.winter.peakKWh !== '0'}Buy {energy(row.winter.peakKWh)} in the evening.{/if}
     {:else}
-      Use free power at midday for the home. Buy {energy(row.winter.peakKWh)} in the evening.
+      No winter grid top-ups. {#if row.winter.peakKWh !== '0'}Buy {energy(row.winter.peakKWh)} in the
+        evening.{/if}
     {/if}
   {:else}
     The retailer advertises free hours, but the listing shows a price.
@@ -230,7 +247,12 @@
     {onclose}
     home={model.assumptions}
     bands={prices(row)}
-    guide={guideFor(row, preferences.routine, alternative?.versions[row.facts.key])}
+    guide={guideFor(
+      row,
+      preferences.routine,
+      alternative?.versions[row.facts.key],
+      preferences.share === 0,
+    )}
   />
 {/snippet}
 
@@ -293,7 +315,7 @@
     font-size: 0.9375rem;
   }
   .home {
-    margin: 0.3rem 0 1.1rem;
+    margin: 0.3rem 0 0.25rem;
   }
   .current {
     display: grid;
@@ -367,9 +389,7 @@
     .footer {
       font-size: 0.85rem;
     }
-    .home {
-      margin-bottom: 0.6rem;
-    }
+
     .tools {
       padding: 0.65rem 0.75rem 0.25rem;
     }

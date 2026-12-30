@@ -2,7 +2,7 @@ import type { ComponentProps } from 'svelte'
 import type RoutineSummary from '../site/ui/RoutineSummary.svelte'
 import type { Query } from '../src/national/request.ts'
 import { amount, energy, type Row } from '../site/html.ts'
-import { daily } from '../site/words.ts'
+import { daily, words } from '../site/words.ts'
 import { cents } from '../site/ui/prices.ts'
 import { chargingSteps } from '../site/ui/charging.ts'
 import { examples } from './generated/cases.ts'
@@ -10,21 +10,31 @@ import { examples } from './generated/cases.ts'
 type Summary = ComponentProps<typeof RoutineSummary>
 type Strategy = Query['strategy']
 
-type Comparison = typeof examples.solar.balanced
+type Comparison = Pick<typeof examples.solar.balanced, 'assumptions' | 'comparison' | 'versions'>
 
 export function otherRoutine(strategy: Strategy) {
   return strategy === 'set-and-forget' ? 'balanced' : 'set-and-forget'
 }
 
 function winterNote(winter: Row, solar: boolean, alternative: Comparison) {
-  if (!winter.winter?.effort.includes('free-refill'))
-    return 'Buy ' + energy(winter.winter?.peakKWh ?? null) + ' in the evening.'
-  if (solar) return 'Use solar first, then top up.'
-  const paid = winter.winter.effort.includes('paid-refill')
+  const day = winter.winter!
+  const paid = day.effort.includes('paid-refill')
+  if (!day.effort.includes('free-refill') && !paid) {
+    if (day.peakKWh === '0') return 'No evening grid purchases.'
+    return 'Buy ' + energy(day.peakKWh) + ' in the evening.'
+  }
+  if (solar) {
+    if (paid) return 'Include a paid top-up.'
+    if (day.solarChargeKWh === '0') return 'Use the free hours to charge.'
+    return 'Use solar first, then top up.'
+  }
   const key = alternative.comparison.winterPick
   const other = key && alternative.versions[key]
   if (key === winter.facts.key && paid) return 'Use the cheaper early top-up.'
-  if (key === winter.facts.key) return 'The lower evening rate saves money after the free refill.'
+  if (key === winter.facts.key) {
+    if (day.peakKWh === '0') return 'The refill covers evening use.'
+    return 'Buy ' + energy(day.peakKWh) + ' in the evening.'
+  }
   if (!other) return 'Compare both winter days below.'
   return paid
     ? 'Midday only? ' + other.label + ' costs less.'
@@ -41,7 +51,9 @@ function winterCharging(winter: Row, solar: boolean) {
   const steps = chargingSteps(bands)
   const peak = bands.find((b) => b.action === 'peak')
   let note = ''
-  if (solar) note = 'Keep it for tonight.'
+  if (solar && Number(winter.winter?.peakKWh) > 0)
+    note = 'Buy the remaining ' + energy(winter.winter!.peakKWh) + ' in the evening.'
+  else if (solar) note = 'Keep it for tonight.'
   else if (peak?.kWh && Number(peak.kWh) > 0)
     note = 'Buy the remaining ' + energy(peak.kWh) + ' at ' + hours(peak) + '.'
   return {
@@ -73,10 +85,38 @@ function summerAdvice(summer: Row, tie: boolean, solar: boolean) {
     sale.allowance === 'uncapped' ||
     !day?.effort.includes('stored-sale')
   )
-    return { note: 'Sell spare solar as you generate it.' }
+    return {
+      note:
+        day?.directSolarKWh === '0'
+          ? 'No spare solar to export.'
+          : 'Sell spare solar as you generate it.',
+    }
   return {
     note: 'Sell ' + energy(day.storedSolarKWh) + ' at ' + hours(sale) + ' if eligible.',
     check: `Does ${summer.label} pay ${cents(sale.price)}/kWh for the first ${sale.allowance.firstKWh} kWh of stored solar?`,
+  }
+}
+
+// Both fictional offers in each editable pair share a cap and an unpriced
+// excess. An edit can exhaust it even when the other season is priced.
+function unpricedUsage(row: Row): Summary {
+  function season(label: string, day: NonNullable<Row['winter']>) {
+    if (day.netAUD.status === 'indicative')
+      return { label, value: 'Daily costs available', note: 'Compare the plans below.' }
+    return {
+      label,
+      value: words(day.netAUD.reasons),
+      note: energy(day.excessHouseKWh) + ' above the daily allowance.',
+    }
+  }
+  return {
+    title: 'Plan picks and charging',
+    facts: [
+      { label: 'Yearly comparison', value: 'Unavailable', note: 'Both plans need an excess rate.' },
+      season('Summer', row.summer!),
+      season('Winter', row.winter!),
+    ],
+    check: 'What rate applies above the shared 24 kWh per day?',
   }
 }
 
@@ -84,7 +124,9 @@ function summerAdvice(summer: Row, tie: boolean, solar: boolean) {
 // filtering the rows instead of ranking rounded display prices in the showcase.
 export function picks(scenario: 'solar' | 'winter', strategy: Strategy, shortlist = false) {
   const prepared = examples[scenario]
-  return planPicks(prepared[strategy], prepared[otherRoutine(strategy)], shortlist)
+  const summary = planPicks(prepared[strategy], prepared[otherRoutine(strategy)], shortlist)
+  if (!summary.charging) throw Error('Missing prepared charging instructions')
+  return { ...summary, charging: summary.charging }
 }
 
 export function planPicks(
@@ -93,7 +135,14 @@ export function planPicks(
   shortlist: boolean,
 ) {
   const { annualPick, summerPick, winterPick, leadingPair: pair } = comparison
-  const annual = annualPick && versions[annualPick]
+  if (!annualPick) {
+    const held = Object.values(versions).find(
+      (row) => row.annualAUD.status === 'held' && row.annualAUD.reasons.includes('unknown-excess'),
+    )
+    if (held) return unpricedUsage(held)
+    throw Error('Missing example annual pick')
+  }
+  const annual = versions[annualPick]
   const summer = summerPick && versions[summerPick]
   const winter = winterPick && versions[winterPick]
   if (
@@ -108,6 +157,7 @@ export function planPicks(
     throw Error('Missing example picks')
   const solar = assumptions.solar
   const advice = summerAdvice(summer, pair.summer.tie, solar)
+  const winterSale = winter.winter.effort.includes('stored-sale')
   return {
     title: 'Plan picks and charging',
     facts: [
@@ -130,7 +180,11 @@ export function planPicks(
       },
     ],
     charging: winterCharging(winter, solar),
-    check: advice.check,
+    check:
+      advice.check ??
+      (winterSale
+        ? 'Does ' + winter.label + ' pay the higher rate for stored solar in winter?'
+        : undefined),
   } satisfies Summary
 }
 
