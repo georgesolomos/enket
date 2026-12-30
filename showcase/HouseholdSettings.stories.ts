@@ -1,15 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/svelte-vite'
-import HouseholdUsage from '../site/ui/HouseholdUsage.svelte'
+import HouseholdSettings from '../site/ui/HouseholdSettings.svelte'
 import { defaultUsage } from '../site/ui/usage.ts'
 import { examples } from './generated/cases.ts'
 
 const solar = examples.solar.balanced.profile
 const meta = {
-  title: 'Components/Household usage',
-  component: HouseholdUsage,
-  args: { open: true },
-  argTypes: { solar: { control: false }, value: { control: false } },
-} satisfies Meta<typeof HouseholdUsage>
+  title: 'Components/Household settings',
+  component: HouseholdSettings,
+  args: { open: true, discounts: false },
+  argTypes: { payment: { control: false }, solar: { control: false }, value: { control: false } },
+} satisfies Meta<typeof HouseholdSettings>
 export default meta
 type Story = StoryObj<typeof meta>
 export const SolarAndBattery: Story = { args: { solar } }
@@ -24,4 +24,10 @@ export const HigherOvernightUse: Story = {
 }
 export const UnknownGeneration: Story = {
   args: { solar: { solarKW: solar.solarKW, monthly: null } },
+}
+
+export const PaymentDiscounts: Story = { args: { solar, discounts: true } }
+export const PaymentsWithoutSolar: Story = { args: { discounts: true } }
+export const DirectDebitAlone: Story = {
+  args: { solar, discounts: true, payment: { payOnTime: false, directDebit: true } },
 }

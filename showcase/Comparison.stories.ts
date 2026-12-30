@@ -30,3 +30,10 @@ export const PaymentDiscounts: Story = {
       .key,
   },
 }
+
+export const QuickFilters: Story = {
+  args: {
+    scenario: 'filters',
+    initial: Object.values(examples.filters.versions).find((r) => r.label === 'Base')!.facts.key,
+  },
+}

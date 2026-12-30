@@ -213,13 +213,17 @@ export async function australianEdition(previous?: string) {
   return edition({ files, manifest }, previous)
 }
 
-// Isolate the same two Adelaide revisions as the national discount check.
+// Use either the pair for payment edits or all nine Adelaide offers to exercise filters.
 // Use short display names while keeping the exact plan IDs and price terms.
-export async function paymentEdition() {
+export async function adelaideEdition(scope: 'payment' | 'filters') {
   const postcode = '5000'
   const rows = offers()
-    .filter((r) => r.planId === 'BASE1@EME' || r.planId === 'DISCOUNT1@EME')
-    .map((r) => ({ ...r, name: r.payment ? 'Discount' : 'Base', directAllDay: true as const }))
+    .filter((r) => scope === 'filters' || r.planId === 'BASE1@EME' || r.planId === 'DISCOUNT1@EME')
+    .map((r) => ({
+      ...r,
+      name: r.planId.charAt(0) + r.planId.slice(1).replace('1@EME', '').toLowerCase(),
+      directAllDay: true as const,
+    }))
   return edition(
     await buildRegionalRelease({
       ...dates,

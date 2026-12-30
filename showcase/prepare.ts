@@ -3,7 +3,7 @@ import { createStaticCatalogue } from '../src/national/snapshot.ts'
 import type { Query } from '../src/national/request.ts'
 import type { DetailHome } from '../site/ui/details.ts'
 import { at } from '../test/fixtures/national.ts'
-import { australianEdition, paymentEdition } from '../test/fixtures/australia.ts'
+import { australianEdition, adelaideEdition } from '../test/fixtures/australia.ts'
 import { lookupExample } from './lookup.ts'
 import { solarEdition } from './solar.ts'
 import { tiers, winter } from '../test/site/catalogue.ts'
@@ -72,12 +72,14 @@ const simple = (await batteryHome(await tiers(), { postcode: '5000', solar: true
 const editions = {
   winter: await winter(),
   solar: await solarEdition(),
-  payment: await paymentEdition(),
+  payment: await adelaideEdition('payment'),
+  filters: await adelaideEdition('filters'),
 }
 const cases = {
   winter: routines(await batteryHome(editions.winter, { postcode: '5000' })),
   solar: routines(await batteryHome(editions.solar, { postcode: '5000', solar: true })),
   payment: (await batteryHome(editions.payment, { postcode: '5000', solar: true }))('balanced'),
+  filters: (await batteryHome(editions.filters, { postcode: '5000', solar: true }))('balanced'),
   disputed: disputed('balanced'),
 }
 
@@ -86,7 +88,7 @@ mkdirSync(out + '/fonts', { recursive: true })
 writeFileSync(
   out + '/editions.ts',
   `export const at = ${JSON.stringify(at)}
-export const editions: Record<'winter'|'solar'|'payment',[string,string][]> = ${JSON.stringify({ winter: [...editions.winter], solar: [...editions.solar], payment: [...editions.payment] })}
+export const editions: Record<'winter'|'solar'|'payment'|'filters',[string,string][]> = ${JSON.stringify(Object.fromEntries(Object.entries(editions).map(([key, files]) => [key, [...files]])))}
 `,
 )
 const font = 'node_modules/@fontsource-variable/nunito-sans'
@@ -103,6 +105,6 @@ export const lookup: {earlier:Summary,closed:Summary,area: {postcode: string, di
 export const features: { rows:Model['versions'][string][], assumptions: DetailHome } = ${JSON.stringify({ rows: features, assumptions: offers.assumptions })}
 export const simpleHome: DetailHome = ${JSON.stringify(simple.assumptions)}
 export const simpleVersions: Model['versions'] = ${JSON.stringify(simple.versions, null, 2)}
-export const examples: {winter:Routines, solar:Routines, payment:Example, disputed:Example} = ${JSON.stringify(cases, null, 2)}
+export const examples: {winter:Routines, solar:Routines, payment:Example, filters:Example, disputed:Example} = ${JSON.stringify(cases, null, 2)}
 `,
 )

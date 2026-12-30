@@ -1,7 +1,7 @@
 import { energy, type Row } from '../site/html.ts'
 import { describeCost } from '../site/ui/costs.ts'
 import type { PlanGuide } from '../site/ui/details.ts'
-import { defaultPlan, type PlanPreferences, type Routine } from '../site/ui/preferences.ts'
+import { defaultPayment, type Payment, type Routine } from '../site/ui/preferences.ts'
 import { otherRoutine } from './routines.ts'
 import { examples, features, simpleVersions } from './generated/cases.ts'
 
@@ -124,7 +124,7 @@ const additional: Record<string, PlanGuide> = {
 
 // Copy for the two 5% terms on the fictional DISCOUNT1 revision only.
 // Leave all money, including the daily deduction, to the national comparison.
-export function discountGuide(payment: PlanPreferences['payment']): PlanGuide {
+export function discountGuide(payment: Payment): PlanGuide {
   const feature = 'Two payment discounts'
   if (!payment.payOnTime)
     return {
@@ -152,7 +152,7 @@ export function guideFor(
   strategy: Routine,
   alternative: Row | undefined,
   salesOff = strategy === 'set-and-forget',
-  payment = defaultPlan.payment,
+  payment = defaultPayment,
 ): PlanGuide {
   const key = row.facts.key
   if (examples.winter.balanced.versions[key]) return winterGuide(row, strategy, alternative)
@@ -162,6 +162,24 @@ export function guideFor(
       return {
         ...discountGuide(payment),
         routines: routineCosts(row, 'solar', strategy, alternative),
+      }
+    return solarGuide(row, strategy, alternative, salesOff)
+  }
+  if (examples.filters.versions[key]) {
+    const known = additional[row.facts.planId]
+    if (known) return known
+    if (row.facts.enrolment !== 'conditional')
+      return {
+        feature: 'Evening stored solar rate',
+        condition: 'Purchase rates unavailable',
+        household: [{ label: 'Switching', value: 'For inspection only' }],
+      }
+    if (row.facts.controlledLoad)
+      return {
+        feature: 'Free midday window',
+        condition: 'Daily allowance unknown',
+        household: [{ label: 'Separate circuit', value: 'Whole-home estimate unavailable' }],
+        question: 'What daily allowance and separate circuit prices apply?',
       }
     return solarGuide(row, strategy, alternative, salesOff)
   }

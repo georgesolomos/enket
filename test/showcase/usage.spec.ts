@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 import { accessible, open } from './fixture.ts'
 
-const component = 'components-household-usage--'
-const usage = (page: Page) => page.getByRole('button', { name: 'Household usage' })
+const component = 'components-household-settings--'
+const usage = (page: Page) => page.getByRole('button', { name: 'Household settings' })
 const picks = (page: Page) => page.getByRole('region', { name: 'Plan picks and charging' })
 const savings = (page: Page) => page.getByRole('region', { name: 'Estimated savings' })
 const reset = (page: Page) => page.getByRole('button', { name: 'Reset usage' })

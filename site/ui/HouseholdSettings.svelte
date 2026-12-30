@@ -1,12 +1,17 @@
 <script lang="ts">
   import { dailySolar, dailyUse, defaultUsage, type SolarProfile, type Usage } from './usage.ts'
+  import { defaultPayment, type Payment } from './preferences.ts'
 
   let {
+    payment = $bindable(defaultPayment),
+    discounts = false,
     example = defaultUsage,
     value = $bindable(example),
     solar,
     open = $bindable(false),
   }: {
+    discounts?: boolean
+    payment?: Payment
     example?: Usage
     value?: Usage
     solar?: SolarProfile | undefined
@@ -15,6 +20,10 @@
   const id = $props.id()
   let totals = $derived(dailyUse(value))
   let generation = $derived(solar && dailySolar(solar, value))
+  let paymentChanged = $derived(discounts && (!payment.payOnTime || !payment.directDebit))
+  function changePayment(choice: Partial<Payment>) {
+    payment = { ...payment, ...choice }
+  }
   let changed = $derived(
     (Object.keys(example) as (keyof Usage)[]).some((key) => value[key] !== example[key]),
   )
@@ -60,15 +69,19 @@
       >
         <path d="M3 20h18M5 16v-5m7 5V4m7 12V8" />
       </svg>
-      Household usage
+      Household settings
     </button>
     <div class="totals" aria-live="polite" aria-atomic="true">
       <span>Summer <b>{totals.summer} kWh/day</b></span>
       <span>Winter <b>{totals.winter} kWh/day</b></span>
+      {#if discounts && !open}
+        {#if !payment.payOnTime}<span>No payment discount</span>
+        {:else}<span>{payment.directDebit ? 'On time + direct debit' : 'On time only'}</span>{/if}
+      {/if}
     </div>
     {#if open}
       <button class="reset" type="button" onclick={() => (value = example)}> Reset usage </button>
-    {:else if changed}
+    {:else if changed || paymentChanged}
       <span class="badge">Edited</span>
     {/if}
   </div>
@@ -111,6 +124,33 @@
         Daily use counts the three periods shown, before solar and battery use.
         {#if generation}Solar shows estimated generation before inverter limits.{/if}
       </p>
+      {#if discounts}
+        <fieldset aria-describedby={id + '-discounts'}>
+          <legend>Payment discounts</legend>
+          <label>
+            <input
+              type="checkbox"
+              bind:checked={() => payment.payOnTime, (payOnTime) => changePayment({ payOnTime })}
+            />Pay on time
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              bind:checked={
+                () => payment.directDebit, (directDebit) => changePayment({ directDebit })
+              }
+            />Use direct debit
+          </label>
+          <p id={id + '-discounts'}>
+            Estimates only. These choices don’t authorise payments or confirm eligibility.
+          </p>
+          {#if !payment.payOnTime && payment.directDebit}
+            <p class="condition" role="status">
+              Direct debit also requires on-time payment for these discounts.
+            </p>
+          {/if}
+        </fieldset>
+      {/if}
     </div>
   </div>
 </div>
@@ -231,7 +271,7 @@
     color: var(--green);
     font-weight: 850;
   }
-  input {
+  .measure input {
     display: block;
     flex: 0 0 100%;
     accent-color: var(--green);
@@ -244,6 +284,50 @@
   p {
     color: var(--secondary);
     font-size: 0.825rem;
+  }
+  fieldset {
+    border: 0;
+    border-top: 1px solid var(--rule);
+    margin-top: 0.65rem;
+    padding: 0.35rem 0 0;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+    min-width: 0;
+  }
+  legend {
+    float: left;
+    font-size: 1rem;
+    font-weight: 850;
+    color: var(--green);
+    padding: 0;
+  }
+  fieldset label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+  }
+  input[type='checkbox'] {
+    width: 1.15rem;
+    height: 1.15rem;
+    flex: none;
+    accent-color: var(--green);
+    margin: 0;
+    cursor: pointer;
+  }
+  .condition {
+    font-weight: 800;
+  }
+  @container (max-width:42rem) {
+    legend {
+      width: 100%;
+      padding-top: 0.4rem;
+    }
+    fieldset {
+      column-gap: 0.85rem;
+    }
   }
   .basis {
     border-top: 1px solid var(--rule);

@@ -13,6 +13,8 @@ function season(rows: Offer[], period: Season) {
   const priced = rows.filter((row) => row[period]?.netAUD.status === 'indicative')
   if (priced.length === rows.length)
     return { label, value: 'Daily costs available', note: 'See daily estimates in the plan rows.' }
+  if (priced.length > 1)
+    return { label, value: 'Some daily costs available', note: 'Check the gaps in the plan rows.' }
   const missing = rows.filter((row) => row[period]?.netAUD.status === 'held')
   const holds = missing.flatMap((row) => reasons(row[period]?.netAUD))
   const issue = words(holds) || 'Daily cost unavailable'
@@ -27,8 +29,7 @@ function season(rows: Offer[], period: Season) {
       note: other + ' · ' + issue,
     }
   }
-  // Both fictional offers share the same daily allowance. A connection
-  // failure can withhold the quantity on one or both of them.
+  // A connection limit can also withhold the excess quantity.
   const excess = missing.find((row) => Number(row[period]?.excessHouseKWh) > 0)?.[period]
     ?.excessHouseKWh
   let note = 'Review the plan details.'
@@ -38,7 +39,7 @@ function season(rows: Offer[], period: Season) {
   return { label, value: issue, note }
 }
 
-/** Explain the two fictional plans when fewer than two annual costs are usable.
+/** Explain the matching fictional plans when fewer than two annual costs are usable.
  * A physical limit alone never calls for a question about the retailer's price. */
 export function partialSummary(rows: Offer[], importLimitKW: number | undefined) {
   const holds = rows.flatMap((row) => reasons(row.annualAUD))
@@ -53,7 +54,7 @@ export function partialSummary(rows: Offer[], importLimitKW: number | undefined)
       ? {
           label: 'Only yearly estimate',
           value: only.label,
-          note: amount(only.annualAUD.value) + ' per year. No comparison available.',
+          note: amount(only.annualAUD.value) + ' per year. Other matching costs are unavailable.',
         }
       : { label: 'Yearly comparison', value: 'Unavailable', note }
   return {

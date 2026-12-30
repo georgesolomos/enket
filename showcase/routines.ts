@@ -1,17 +1,18 @@
 import type { ComponentProps } from 'svelte'
 import type RoutineSummary from '../site/ui/RoutineSummary.svelte'
 import type { Query } from '../src/national/request.ts'
-import { amount, energy, type Row } from '../site/html.ts'
+import { amount, energy, type Row, type Model } from '../site/html.ts'
 import { partialSummary } from './partial.ts'
 import { daily } from '../site/words.ts'
 import { cents } from '../site/ui/prices.ts'
 import { chargingSteps } from '../site/ui/charging.ts'
 import { examples } from './generated/cases.ts'
 
-type Summary = ComponentProps<typeof RoutineSummary>
+type Summary = ComponentProps<typeof RoutineSummary> & { checkedSaleKey?: string | undefined }
 type Strategy = Query['strategy']
 
-type Comparison = Pick<typeof examples.solar.balanced, 'assumptions' | 'comparison' | 'versions'>
+type Comparison = Pick<typeof examples.solar.balanced, 'assumptions' | 'comparison' | 'versions'> &
+  Partial<Pick<Model, 'reference'>>
 
 export function otherRoutine(strategy: Strategy) {
   return strategy === 'set-and-forget' ? 'balanced' : 'set-and-forget'
@@ -94,8 +95,8 @@ function summerAdvice(
   tie: boolean,
   { solar, exportLimitKW }: Comparison['assumptions'],
 ) {
-  if (tie) return { note: 'Both plans cost the same.' }
-  if (!solar) return { note: 'Compare both summer days below.' }
+  if (tie) return { note: 'More than one plan shares the lowest cost.' }
+  if (!solar) return { note: 'See the summer costs below.' }
   if (exportLimitKW === 0) return { note: 'Grid export is set to zero.' }
   const sale = storedWindow(summer)
   const day = summer.summer
@@ -112,23 +113,22 @@ function summerAdvice(
   }
 }
 
-// The prepared cases have two plans each. Use the worker's exact ties before
-// filtering the rows instead of ranking rounded display prices in the showcase.
-export function picks(scenario: 'solar' | 'winter', strategy: Strategy, shortlist = false) {
+// Use the worker’s exact ranking and ties within each period.
+export function picks(scenario: 'solar' | 'winter', strategy: Strategy) {
   const prepared = examples[scenario]
-  const summary = planPicks(prepared[strategy], prepared[otherRoutine(strategy)], shortlist)
+  const summary = planPicks(prepared[strategy], prepared[otherRoutine(strategy)])
   if (!summary.charging) throw Error('Missing prepared charging instructions')
   return { ...summary, charging: summary.charging }
 }
 
 export function planPicks(
-  { comparison, versions, assumptions }: Comparison,
+  { comparison, versions, assumptions, reference }: Comparison,
   alternative: Comparison,
-  shortlist: boolean,
 ): Summary {
   const { annualPick, summerPick, winterPick, leadingPair: pair } = comparison
-  if (!annualPick || pair.status !== 'indicative') {
-    const summary = partialSummary(Object.values(versions), assumptions.importLimitKW)
+  const matches = Object.values(versions).filter((row) => row.visible)
+  if (!annualPick || (pair.status !== 'indicative' && matches.length > 1)) {
+    const summary = partialSummary(matches, assumptions.importLimitKW)
     const only = annualPick ? versions[annualPick] : undefined
     if (only?.winter) return { ...summary, charging: winterCharging(only, assumptions) }
     return summary
@@ -145,31 +145,41 @@ export function planPicks(
     !winter.winter
   )
     throw Error('Missing example picks')
+  let annualLabel = 'Annual pick'
+  if (
+    reference?.status === 'indicative' &&
+    reference.differences[annualPick]?.cheaperKey === reference.key
+  )
+    annualLabel = 'Lowest matching cost'
+  if (matches.length === 1) annualLabel = 'Only match'
   const solar = assumptions.solar
-  const advice = summerAdvice(summer, pair.summer.tie, assumptions)
+  const advice = summerAdvice(summer, comparison.summerTie, assumptions)
   const winterSale = winter.winter.effort.includes('stored-sale')
+  let checkedSaleKey = winterSale ? winter.facts.key : undefined
+  if (advice.check) checkedSaleKey = summer.facts.key
   return {
     title: 'Plan picks and charging',
     facts: [
       {
-        label: shortlist ? 'Annual pick · All plans' : 'Annual pick',
-        value: pair.tie ? 'Tie' : annual.label,
+        label: annualLabel,
+        value: pair.status === 'indicative' && pair.tie ? 'Tie' : annual.label,
         note: amount(annual.annualAUD.value) + ' per year',
       },
       {
-        label: 'Summer pick',
-        value: pair.summer.tie ? 'Tie' : summer.label,
+        label: matches.length === 1 ? 'Summer' : 'Summer pick',
+        value: comparison.summerTie ? 'Tie' : summer.label,
         cost: daily(summer.summer) + '/day',
         note: advice.note,
       },
       {
-        label: 'Winter pick',
-        value: pair.winter.tie ? 'Tie' : winter.label,
+        label: matches.length === 1 ? 'Winter' : 'Winter pick',
+        value: comparison.winterTie ? 'Tie' : winter.label,
         cost: daily(winter.winter) + '/day',
         note: winterNote(winter, solar, alternative),
       },
     ],
     charging: winterCharging(winter, assumptions),
+    checkedSaleKey,
     check:
       advice.check ??
       (winterSale

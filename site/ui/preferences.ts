@@ -10,10 +10,17 @@ export type Preset = Query['strategy']
 export type Routine = Preset | 'custom'
 export type Actions = { grid: (typeof gridOptions)[number][0]; share: number }
 export type Preferences = Actions & { routine: Routine }
-export type PlanPreferences = { control: 'include' | 'exclude'; payment: Query['payment'] }
-export const defaultPlan: PlanPreferences = {
-  control: 'include',
-  payment: { payOnTime: true, directDebit: true },
+export type Payment = Query['payment']
+export const defaultPayment: Payment = { payOnTime: true, directDebit: true }
+export type QuickFilters = Pick<
+  Query,
+  'noVppOnly' | 'freeHoursOnly' | 'eveningBoostOnly' | 'shortlistOnly'
+>
+export const clearFilters: QuickFilters = {
+  noVppOnly: false,
+  freeHoursOnly: false,
+  eveningBoostOnly: false,
+  shortlistOnly: false,
 }
 
 const presets: Record<Preset, Actions> = {
@@ -22,7 +29,7 @@ const presets: Record<Preset, Actions> = {
   'maximise-earnings': { grid: 'worthwhile', share: 100 },
 }
 
-/** Presets change battery actions only. Plan preferences stay independent. */
+/** Presets change battery actions only. Filters and payment choices stay independent. */
 export function preset(routine: Preset): Preferences {
   return { routine, ...presets[routine] }
 }
@@ -34,10 +41,8 @@ export const defaults = preset('balanced')
 export function comparisonChoices(
   home: HomeRequest['home'],
   choices: Preferences,
-  plan: PlanPreferences,
+  payment: Payment,
 ) {
-  // Including a plan leaves any compulsory agreement for the household to confirm.
-  const control = home.battery && plan.control === 'exclude' ? 'decline' : 'ask'
   const { routine, grid, share } = home.battery ? choices : defaults
   const sales = home.battery && home.solar
   return {
@@ -46,10 +51,9 @@ export function comparisonChoices(
     gridCharging: grid === 'never' ? 'decline' : 'ask',
     storedSales: sales && share === 0 ? 'decline' : 'ask',
     saleSharePercent: sales ? share : undefined,
-    payment: plan.payment,
-    // One household answer covers both requirements. The plan's evidence
-    // and the worker's permission checks remain independent.
-    vpp: control,
-    retailerControl: control,
+    payment,
+    // Changing which plans to compare never supplies or refuses consent.
+    vpp: 'ask',
+    retailerControl: 'ask',
   } satisfies Omit<HomeRequest, 'at'>
 }

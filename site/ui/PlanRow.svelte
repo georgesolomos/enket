@@ -9,6 +9,7 @@
   import Timeline from './Timeline.svelte'
   let {
     row,
+    expanded = $bindable(),
     bands,
     period,
     reference,
@@ -18,6 +19,7 @@
     details,
   }: {
     row: Row
+    expanded?: boolean | undefined
     bands: PriceBand[]
     period: 'winter' | 'june'
     reference: Model['reference']
@@ -27,7 +29,6 @@
     details: Snippet<[Row, () => void]>
   } = $props()
   const id = $props.id()
-  let expanded = $state(false)
   let trigger: HTMLButtonElement
   function closeDetails() {
     expanded = false
@@ -44,7 +45,7 @@
           class="name"
           bind:this={trigger}
           type="button"
-          aria-expanded={expanded}
+          aria-expanded={!!expanded}
           aria-controls={id}
           onclick={() => (expanded = !expanded)}
         >

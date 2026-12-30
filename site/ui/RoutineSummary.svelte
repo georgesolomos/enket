@@ -6,11 +6,13 @@
   type Fact = { label: string; value: string; cost?: string; note: string }
   let {
     title,
+    stay,
     facts,
     check,
     charging,
   }: {
     title: string
+    stay?: string | undefined
     facts: [Fact, Fact, Fact]
     check?: string | undefined
     charging?: ComponentProps<typeof ChargingInstructions>
@@ -18,6 +20,9 @@
 </script>
 
 <section aria-label={title} aria-live="polite" aria-atomic="true">
+  {#if stay}
+    <p class="stay">Staying on {stay} costs less than every priced alternative shown.</p>
+  {/if}
   <dl>
     {#each facts as fact}
       <div>
@@ -40,6 +45,13 @@
     --routine-radius: 0px;
     border-radius: var(--radius);
     overflow: hidden;
+  }
+  .stay {
+    background: var(--green);
+    color: var(--surface);
+    font-weight: 800;
+    padding: 0.85rem 1.25rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--surface) 30%, transparent);
   }
   dl {
     background: var(--green);

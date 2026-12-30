@@ -1,7 +1,13 @@
 import { createStaticCatalogue } from '../src/national/snapshot.ts'
 import type { Query } from '../src/national/request.ts'
 import type { Reference } from '../site/ui/household.ts'
-import { comparisonChoices, defaultPlan, preset, type Preferences } from '../site/ui/preferences.ts'
+import {
+  comparisonChoices,
+  defaultPayment,
+  clearFilters,
+  preset,
+  type Preferences,
+} from '../site/ui/preferences.ts'
 import { defaultSystem, withSystem } from '../site/ui/system.ts'
 import { defaultUsage, withUsage } from '../site/ui/usage.ts'
 import { at, editions } from './generated/editions.ts'
@@ -20,15 +26,29 @@ const catalogues = {
   winter: await load('winter'),
   solar: await load('solar'),
   payment: await load('payment'),
+  filters: await load('filters'),
 }
+type Edits = {
+  usage: typeof defaultUsage
+  system: typeof defaultSystem
+  payment: typeof defaultPayment
+  filters: typeof clearFilters
+  starredKeys: string[]
+}
+
 export function compare(
   scenario: Scenario,
   routine: Query['strategy'] | Preferences,
   current: Reference,
-  usage = defaultUsage,
-  system = defaultSystem,
-  plan = defaultPlan,
+  edits: Partial<Edits> = {},
 ) {
+  const {
+    usage = defaultUsage,
+    system = defaultSystem,
+    payment = defaultPayment,
+    filters = clearFilters,
+    starredKeys = [],
+  } = edits
   const { result } = catalogues[scenario].compare({
     at,
     ...comparisonChoices(
@@ -37,8 +57,10 @@ export function compare(
         system,
       ),
       typeof routine === 'string' ? preset(routine) : routine,
-      plan,
+      payment,
     ),
+    ...filters,
+    starredKeys,
     current: typeof current === 'string' ? current : undefined,
     manual: current && typeof current === 'object' ? current : undefined,
   })

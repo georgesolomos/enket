@@ -25,7 +25,8 @@ test('A higher minimum reverses the pick and zero export removes both kinds of s
   await button(page, 'System settings').click()
   await minimum(page).fill('30')
   await expect(earn).toBeChecked()
-  await expect(summary(page)).toContainText('Sun Saver −$142.54 per year')
+  await expect(summary(page)).toContainText('Staying on Sun Saver costs less')
+  await expect(summary(page)).toContainText('Evening Boost −$127.65 per year')
   await expect(saving(page)).toContainText('$14.89 more a year')
   await expect(saving(page)).toContainText('Close estimate')
   await expect(panel).toContainText('9.28 kWh/day from battery')
@@ -109,7 +110,7 @@ test('A shared import limit reduces free charging, then withholds winter and rec
 
 test('Only Timed can meet high evening use on a constrained connection', async ({ page }) => {
   const offline = await open(page, 'plan-comparison--winter')
-  await button(page, 'Household usage').click()
+  await button(page, 'Household settings').click()
   const evening = page.getByRole('slider', { name: /Evening/ })
   await evening.fill('20')
   await button(page, 'System settings').click()

@@ -12,7 +12,7 @@ The current [site](../site/README.md) implements the P12b journeys with the [nat
 
 The owner struggled to scan dense cards. Tabs separated choices that needed comparing, and fixed purchases hid the benefit of changing battery behaviour. The owner’s screenshots also showed nearly identical names across IDs and supply alone beside full annual prices. Similar labels cannot establish equivalent terms.
 
-Keep **Enket** and **plan comparison** as the product language. Use one page. Lead with a short action such as “Charge at midday and keep enough for tonight.” Keep comparable demand across plans, let the routine respond to prices, and expand a row for quantities and conditions. Historical readings reflect the previous controller. Keep uploads separate. The optional [household usage editor](eucalyptus.md#household-usage) uses daily totals in kWh for a few time periods. Show consumption before solar and battery flows and keep it unchanged when switching routines.
+Keep **Enket** and **plan comparison** as the product language. Use one page. Lead with a short action such as “Charge at midday and keep enough for tonight.” Keep comparable demand across plans, let the routine respond to prices, and expand a row for quantities and conditions. Historical readings reflect the previous controller. Keep uploads separate. The optional [household settings editor](eucalyptus.md#household-settings) uses daily totals in kWh for a few time periods. Show consumption before solar and battery flows and keep it unchanged when switching routines.
 
 ### Expanded plan details
 
@@ -25,7 +25,7 @@ The owner wants more useful information about the plan than either earlier panel
 1. Ask for **postcode**, **Do you have solar?** and **Do you have a battery?** Preserve leading zeroes. Start both answers blank. Each Yes reveals an optional size. Label the owner’s examples of **10 kW solar and 32 kWh usable battery** wherever defaults apply. Ignore hidden values on No. A preview must identify the example home.
 2. Resolve location locally. Ask for the distributor or exact town confirmation only where needed. Distinguish an unsupported area, no reviewed offers and no filter matches. Offer Adelaide only as a labelled example.
 3. Show local options, aligned purchase and export periods, indicative seasonal costs, filters and a shortlist. Offer **Add my current plan** without requiring a bill. Reserve savings claims for a comparable reference. Include seasonal bars and break-even where informative.
-4. Keep the first view free of a time slider. The prototype grouped **Comparison assumptions** between rows and charts. The [editable Storybook examples](eucalyptus.md#household-usage) show daily totals and separate usage from battery preferences above the picks. Review placement and how to retain edits on resize when the page comes together.
+4. Keep the first view free of a time slider. The prototype grouped **Comparison assumptions** between rows and charts. The [editable Storybook examples](eucalyptus.md#household-settings) show daily totals and separate usage from battery preferences above the picks. Review placement and how to retain edits on resize when the page comes together.
 
 | Equipment | First useful comparison |
 | --- | --- |

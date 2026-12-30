@@ -19,5 +19,4 @@ export const DifferentWinterPick: Story = { args: picks('solar', 'maximise-earni
 export const NoScheduledSale: Story = { args: picks('solar', 'set-and-forget') }
 export const WinterTimers: Story = { args: picks('winter', 'balanced') }
 export const MiddayOnly: Story = { args: picks('winter', 'set-and-forget') }
-export const Shortlist: Story = { args: picks('winter', 'balanced', true) }
 export const DisputedTimer: Story = { args: disputedTimer() }

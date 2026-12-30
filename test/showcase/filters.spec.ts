@@ -44,7 +44,7 @@ for (const [home, vpp, evening] of [
       2 + Number(vpp) + Number(evening),
     )
     await expect(group.getByRole('button', { name: 'Clear filters' })).toHaveCount(0)
-    const free = group.getByRole('button', { name: 'Free window' })
+    const free = group.getByRole('button', { name: vpp ? 'Free charging' : 'Free window' })
     const shortlist = group.getByRole('button', { name: 'Shortlist · 0' })
     for (const button of [free, shortlist]) {
       if (info.project.use.hasTouch) await button.tap()
@@ -62,7 +62,7 @@ for (const [home, vpp, evening] of [
 
 test('Clear only removes the optional filters and returns focus', async ({ page }) => {
   const offline = await open(page, 'components-plan-filters--combined')
-  const free = page.getByRole('button', { name: 'Free window' })
+  const free = page.getByRole('button', { name: 'Free charging' })
   const shortlist = page.getByRole('button', { name: 'Shortlist · 3' })
   await expect(free).toHaveAttribute('aria-pressed', 'true')
   await expect(shortlist).toHaveAttribute('aria-pressed', 'true')

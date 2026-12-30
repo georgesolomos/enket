@@ -32,7 +32,7 @@ it('identifies the only supported estimate without ranking it', () => {
   const summary = partialSummary([steady, timed], 4.7)
   assert.equal(summary.facts[0].label, 'Only yearly estimate')
   assert.equal(summary.facts[0].value, 'Timed')
-  assert.equal(summary.facts[0].note, '$730.00 per year. No comparison available.')
+  assert.equal(summary.facts[0].note, '$730.00 per year. Other matching costs are unavailable.')
   assert.match(summary.facts[2].note, /Steady/)
   assert.match(summary.facts[2].note, /import limit/i)
 })
@@ -49,4 +49,11 @@ it('explains both a connection cap and a missing price without treating missing 
   assert.match(summary.facts[1].note, /0.2 kWh above/)
   assert.match(summary.facts[2].note, /import limit/i)
   assert.match(summary.check ?? '', /24 kWh/)
+})
+
+it('keeps supported days visible without picking a winner among held yearly prices', () => {
+  const example = { ...steady, summer: limited }
+  const summary = partialSummary([steady, { ...steady, label: 'Other' }, example], 4)
+  assert.equal(summary.facts[1].value, 'Some daily costs available')
+  assert.equal(summary.facts[0].value, 'Unavailable')
 })

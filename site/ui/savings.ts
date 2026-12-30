@@ -69,7 +69,7 @@ function planName(model: Model, row: Row) {
 
 /** Describe the specified alternative against the household's exact plan or
  * entered rates. Seasonal figures cover the whole season, not a typical day. */
-export function savingsSummary(model: Model, row: Row) {
+export function savingsSummary(model: Model, row: Row, checkedSaleKey?: string) {
   const ref = model.reference
   if (!ref) return null
   const saving = savingFor(ref, row)
@@ -81,8 +81,10 @@ export function savingsSummary(model: Model, row: Row) {
   const { effort, checkSale } = routine(row)
   const plan = planName(model, row)
   const saleChecks = []
-  if (checkSale) saleChecks.push(plan)
-  if (current && routine(current).checkSale) saleChecks.push(source)
+  // Avoid repeating a rate question only for the exact version already named.
+  if (checkSale && row.facts.key !== checkedSaleKey) saleChecks.push(plan)
+  if (current && current.facts.key !== checkedSaleKey && routine(current).checkSale)
+    saleChecks.push(source)
   return {
     source,
     plan,

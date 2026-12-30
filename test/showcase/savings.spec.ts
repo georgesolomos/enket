@@ -122,7 +122,7 @@ test('Changing the current version reverses the sign and clearing it restores ye
   offline()
 })
 
-test('Enter cents offline, confirm zero, edit and shortlist without changing the overall pick', async ({
+test('Enter cents offline, confirm zero, edit and update the pick from the shortlist', async ({
   page,
 }) => {
   const offline = await open(page, 'plan-comparison--solar-and-battery')
@@ -146,7 +146,7 @@ test('Enter cents offline, confirm zero, edit and shortlist without changing the
   await credit.fill('0')
   await apply.click()
   await expect(region).toContainText('$1,374.61 less a year')
-  await page.getByRole('button', { name: 'Household usage' }).click()
+  await page.getByRole('button', { name: 'Household settings' }).click()
   await page.getByRole('slider', { name: /Overnight/ }).fill('12')
   await expect(region).toContainText('$1,700.88 less a year')
   await page.getByRole('button', { name: 'Reset usage' }).click()
@@ -165,7 +165,7 @@ test('Enter cents offline, confirm zero, edit and shortlist without changing the
   await expect(region).toContainText('Evening Boost vs your household rates')
   await expect(region).toContainText('$752.87 less a year')
   await expect(page.getByRole('region', { name: 'Plan picks and charging' })).toContainText(
-    'Sun Saver',
+    'Evening Boost',
   )
   await expect(page).toHaveURL(url)
   await accessible(page)

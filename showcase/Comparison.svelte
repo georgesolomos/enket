@@ -8,11 +8,17 @@
   import { chargingSteps } from '../site/ui/charging.ts'
   import SystemSettings from '../site/ui/SystemSettings.svelte'
   import { defaultSystem } from '../site/ui/system.ts'
-  import HouseholdUsage from '../site/ui/HouseholdUsage.svelte'
+  import HouseholdSettings from '../site/ui/HouseholdSettings.svelte'
   import { defaultUsage } from '../site/ui/usage.ts'
   import BatteryPreferences from '../site/ui/BatteryPreferences.svelte'
-  import PlanPreferences from '../site/ui/PlanPreferences.svelte'
-  import { defaultPlan, defaults, preset, type Preferences } from '../site/ui/preferences.ts'
+  import PlanFilters from '../site/ui/PlanFilters.svelte'
+  import {
+    defaultPayment,
+    clearFilters,
+    defaults,
+    preset,
+    type Preferences,
+  } from '../site/ui/preferences.ts'
   import { planPicks, otherRoutine, disputedTimer } from './routines.ts'
   import { solarRates, batteryRates } from './rates.ts'
   import PlanDetails from '../site/ui/PlanDetails.svelte'
@@ -32,18 +38,32 @@
   let current = $derived(initial)
   let disputed = $derived(scenario === 'disputed')
   let paymentExample = $derived(scenario === 'payment')
-  let solar = $derived(scenario === 'solar' || paymentExample)
+  let adelaide = $derived(paymentExample || scenario === 'filters')
+  let solar = $derived(scenario === 'solar' || adelaide)
   let prices = $derived(scenario === 'solar' ? solarRates : batteryRates)
   let example = $derived(paymentExample ? { ...defaultUsage, overnightKWh: 9 } : defaultUsage)
   let usage = $derived(example)
-  let plan = $state(defaultPlan)
+  let payment = $state(defaultPayment)
+  let filters = $state(clearFilters)
+  let starred = $state<string[]>([])
+  let expanded = $state<Record<string, boolean>>({})
+  let shortlistButton = $state<HTMLButtonElement>()
+  let controls = $state<PlanFilters>()
   let profile = $derived.by(() => {
-    if (paymentExample) return examples.payment.profile
+    if (scenario === 'filters' || scenario === 'payment') return examples[scenario].profile
     return solar ? examples.solar.balanced.profile : undefined
   })
   let system = $state(defaultSystem)
   function estimate(choices: Preferences) {
-    return scenario === 'disputed' ? null : compare(scenario, choices, current, usage, system, plan)
+    return scenario === 'disputed'
+      ? null
+      : compare(scenario, choices, current, {
+          usage,
+          system,
+          payment,
+          filters,
+          starredKeys: starred,
+        })
   }
   let preferences = $state<Preferences>(defaults)
   let editable = $derived(estimate(preferences))
@@ -64,50 +84,61 @@
     distributor: Object.values(model.versions)[0]!.facts.distributor,
   })
   let rows = $derived(model.comparison.displayKeys.map((key) => model.versions[key]!))
-  // Shortlisting never changes which preferences apply to the full comparison.
+  // The worker keeps the reference in displayKeys for inspection. Only
+  // matching rows belong in this table. CurrentPlan shows the pin separately.
+  let shown = $derived(
+    rows.filter(
+      (row) =>
+        row.visible && (!disputed || !filters.shortlistOnly || starred.includes(row.facts.key)),
+    ),
+  )
   let discounts = $derived(rows.some((r) => r.facts.kind === 'recurring' && r.facts.payment))
-  let starred = $state<string[]>([])
-  let filter = $state<HTMLButtonElement>()
-  let shortlist = $state(false)
-  let shown = $derived(shortlist ? rows.filter((r) => starred.includes(r.facts.key)) : rows)
-  let savings = $derived.by(() => {
+  let total = $derived(Object.keys(model.versions).length)
+  let priced = $derived(editable?.comparison.comparableKeys.length)
+  let summary = $derived.by(() => {
+    if (!shown.length) return null
+    if (!editable || !alternative) return { ...disputedTimer(), checkedSaleKey: undefined }
+    return planPicks(editable, alternative)
+  })
+  let bestAlternative = $derived.by(() => {
     if (!editable || !reference) return null
     // Keep the worker's exact order even if the current plan is cheapest.
-    const alternatives = shown.filter((row) => row.facts.key !== reference.key)
-    const key = editable.comparison.comparableKeys.find((key) =>
-      alternatives.some((row) => row.facts.key === key),
-    )
-    const row = key ? editable.versions[key] : alternatives[0]
-    if (!row) return null
-    const result = savingsSummary(editable, row)
-    // Each example has at most one stored-sale offer. Avoid asking twice
-    // when the routine already flags its rate.
-    if (result && summary.check && editable.comparison.leadingPair.status === 'indicative')
-      return { ...result, saleCheck: '' }
-    return result
+    const key = editable.comparison.comparableKeys.find((key) => key !== reference.key)
+    return key ? editable.versions[key] : shown.find((row) => row.facts.key !== reference.key)
   })
+  let savings = $derived(
+    editable && bestAlternative
+      ? savingsSummary(editable, bestAlternative, summary?.checkedSaleKey)
+      : null,
+  )
   let schedules = $derived(shown.map(prices))
   let hasBoost = $derived(schedules.some((bands) => bands.some((band) => band.boost)))
-  let summary = $derived(
-    editable && alternative ? planPicks(editable, alternative, shortlist) : disputedTimer(),
-  )
   function toggleStar(key: string) {
-    if (shortlist && starred.includes(key)) filter?.focus()
+    if (filters.shortlistOnly && starred.includes(key)) shortlistButton?.focus()
     starred = starred.includes(key) ? starred.filter((k) => k !== key) : [...starred, key]
+  }
+  function showAll() {
+    if (controls) controls.clear()
+    else {
+      filters.shortlistOnly = false
+      shortlistButton?.focus()
+    }
   }
   const headings = {
     solar: 'Adelaide example',
     payment: 'Adelaide payment example',
+    filters: 'Adelaide example',
     winter: 'Winter plan comparison',
     disputed: 'Midday charging',
   }
   let routineHint = $derived.by(() => {
     const { grid, share, routine } = preferences
-    if (!editable) return ''
+    if (!editable || !shown.length) return ''
     const { inverterKW, reserveKWh, usableKWh, exportLimitKW } = editable.assumptions
-    if (rows.some((row) => row.blocks.includes('import-limit')))
-      return 'Check grid import in System settings and the amounts in Household usage.'
-    if (!editable.comparison.annualPick) return 'Check the shared allowance before setting a timer.'
+    if (!editable.comparison.annualPick && shown.some((row) => row.blocks.includes('import-limit')))
+      return 'Check grid import in System settings and the amounts in Household settings.'
+    if (!editable.comparison.annualPick)
+      return 'Check the missing terms below before setting a timer.'
     if (inverterKW === 0) return 'The inverter is off. The battery stays idle.'
     if (reserveKWh === usableKWh) return 'The minimum protects all charge. The battery stays idle.'
     if (solar && exportLimitKW === 0) return 'Grid export is zero. Keep solar for home use.'
@@ -157,12 +188,50 @@
     <h1>{headings[scenario]}</h1>
     <p class="home">{solar ? '10 kW solar' : 'No solar'} · 32 kWh usable battery · Local time</p>
     {#if !disputed}
-      <HouseholdUsage {example} solar={profile} bind:value={usage} />
+      <HouseholdSettings {example} solar={profile} bind:value={usage} {discounts} bind:payment />
       <SystemSettings {solar} battery bind:value={system} />
       <BatteryPreferences {solar} battery hint={routineHint} bind:value={preferences} />
-      <PlanPreferences battery {discounts} bind:value={plan} />
     {/if}
-    <RoutineSummary {...summary} />
+    <div class="filters">
+      <div>
+        {#if disputed}
+          <ShortlistFilter
+            count={starred.length}
+            bind:pressed={filters.shortlistOnly}
+            bind:button={shortlistButton}
+          />
+        {:else}
+          <PlanFilters
+            bind:this={controls}
+            {solar}
+            battery
+            count={starred.length}
+            bind:shortlistButton
+            bind:noVppOnly={filters.noVppOnly}
+            bind:freeHoursOnly={filters.freeHoursOnly}
+            bind:eveningBoostOnly={filters.eveningBoostOnly}
+            bind:shortlistOnly={filters.shortlistOnly}
+          />
+        {/if}
+      </div>
+      <p class="matches" aria-live="polite">
+        {shown.length} of {total} plans match{#if priced !== undefined && priced < shown.length}{' · '}{priced}
+          with yearly estimates{/if}
+      </p>
+    </div>
+    {#if summary}
+      <RoutineSummary
+        {...summary}
+        stay={savings?.saving.kind === 'more' ? savings.source : undefined}
+      />
+    {:else}
+      <p class="empty" role="status">
+        {#if filters.shortlistOnly && !starred.length}No plans starred.
+        {:else if filters.shortlistOnly}No starred plans match these filters.
+        {:else}No plans match these filters.{/if}
+        <button type="button" onclick={showAll}>Show all plans</button>
+      </p>
+    {/if}
 
     {#if editable}
       <div class={['current', { paired: !!savings }]}>
@@ -176,28 +245,26 @@
         {#if savings}<SavingsSummary summary={savings} />{/if}
       </div>
     {/if}
-    <section aria-label="Plan comparison">
-      <div class="tools">
-        <h2>{disputed ? 'Listed window' : 'Plan rates'}</h2>
-        {#if shown.length}
+    {#if shown.length}
+      <section aria-label="Plan comparison">
+        <div class="tools">
+          <h2>{disputed ? 'Listed window' : 'Plan rates'}</h2>
           <div class="key"><PriceLegend {schedules} /></div>
-        {/if}
-        <ShortlistFilter count={starred.length} bind:pressed={shortlist} bind:button={filter} />
-      </div>
-      <p class="caption">
-        {#if disputed}
-          The dashed window shows possible hours only. The listing gives no price unit.
-        {:else if paymentExample}
-          Listed buy rates are before GST and payment discounts. Negative totals are credits.
-        {:else if solar}
-          {hasBoost ? '* Higher rate for eligible stored solar only. ' : ''}Negative totals are
-          credits.
-        {:else}
-          Listed buy rates are before GST. Stripes mark hours outside the example.
-        {/if}
-      </p>
-      {#if shown.length}
+        </div>
+        <p class="caption">
+          {#if disputed}
+            The dashed window shows possible hours only. The listing gives no price unit.
+          {:else if adelaide}
+            Listed buy rates are before GST and payment discounts. Negative totals are credits.
+          {:else if solar}
+            {hasBoost ? '* Higher rate for eligible stored solar only. ' : ''}Negative totals are
+            credits.
+          {:else}
+            Listed buy rates are before GST. Stripes mark hours outside the example.
+          {/if}
+        </p>
         <PlanTable
+          bind:expanded
           rows={shown}
           {reference}
           {prices}
@@ -207,20 +274,8 @@
           {description}
           {details}
         />
-      {:else}
-        <p class="empty">
-          No plans starred. <button
-            type="button"
-            onclick={() => {
-              shortlist = false
-              filter?.focus()
-            }}
-          >
-            Show all plans
-          </button>
-        </p>
-      {/if}
-    </section>
+      </section>
+    {/if}
     <p class="footer">
       Synthetic examples only · Eligibility unconfirmed · Expand a plan for its hours and rates.
     </p>
@@ -228,8 +283,8 @@
 </div>
 
 {#snippet description(row: Row)}
-  {#if paymentExample && row.facts.kind === 'recurring' && row.facts.payment}
-    {discountGuide(plan.payment).condition}
+  {#if adelaide && row.facts.kind === 'recurring' && row.facts.payment}
+    {discountGuide(payment).condition}
   {/if}
   {#if row.blocks.includes('import-limit')}
     This routine needs more than the {system.importLimitKW} kW grid import limit.
@@ -237,8 +292,16 @@
     Grid export is zero. No solar sales in this comparison.
   {:else if solar && system.inverterKW === 0}
     The inverter is off. No solar generation or battery use.
-  {:else if paymentExample && row.facts.kind === 'recurring'}
-    {#if row.facts.payment}
+  {:else if adelaide && row.facts.kind === 'recurring'}
+    {#if row.facts.enrolment === 'closed'}Closed to new customers.
+    {:else if row.facts.enrolment === 'disputed'}Enrolment disputed. Check availability first.
+    {:else if row.facts.controlledLoad}Separate circuit. Free allowance unknown.
+    {:else if row.facts.vpp === 'required'}Requires a VPP and remote control. Monthly allowance
+      unknown.
+    {:else if row.facts.vpp === 'assumed-required'}Check whether VPP membership is required.
+    {:else if row.facts.reward}Optional VPP. Avoid evening purchases for the reward. Check
+      eligibility for stored solar sales.
+    {:else if row.facts.payment}
       {#if row.summer?.effort.includes('stored-sale') || row.winter?.effort.includes('stored-sale')}
         Evening sales require eligible stored solar.
       {/if}
@@ -287,7 +350,7 @@
       preferences.routine,
       alternative?.versions[row.facts.key],
       preferences.share === 0,
-      plan.payment,
+      payment,
     )}
   />
 {/snippet}
@@ -387,7 +450,29 @@
   .caption {
     padding: 0 1.25rem 0.85rem;
   }
+  .filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0 1rem;
+    margin: 0.4rem 0 0.85rem;
+  }
+  .matches {
+    font-weight: 750;
+    color: var(--secondary);
+    font-size: 0.875rem;
+    padding-block: 0.7rem;
+  }
+  @container (max-width:63rem) {
+    .filters {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .matches {
+      padding: 0.4rem 0 0;
+    }
+  }
   .empty button {
+    min-height: 2.75rem;
     font-weight: 700;
     font-size: 0.875rem;
     color: var(--green);
@@ -400,6 +485,12 @@
     color: var(--surface);
   }
   .empty {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    background: var(--tint);
+    border-radius: var(--radius);
     padding: 1rem;
   }
   .footer {

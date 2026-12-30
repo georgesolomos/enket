@@ -6,6 +6,7 @@
   import type { Snippet } from 'svelte'
   let {
     rows,
+    expanded = $bindable({}),
     prices,
     period,
     reference,
@@ -15,6 +16,7 @@
     details,
   }: {
     rows: Row[]
+    expanded?: Record<string, boolean>
     prices: (row: Row) => PriceBand[]
     period: 'winter' | 'june'
     reference: Model['reference']
@@ -40,6 +42,7 @@
   {#each rows as row (row.facts.key)}
     <PlanRow
       {row}
+      bind:expanded={expanded[row.facts.key]}
       bands={prices(row)}
       {period}
       {reference}
