@@ -24,7 +24,7 @@ test('The offer and its condition follow the exact version, with restrictions st
 }) => {
   await enter(page, '5000')
   const reward = page.getByRole('article', { name: 'Reward', exact: true })
-  await reward.locator('summary,button.name').first().click()
+  await button(page, 'Reward').click()
   await expect(reward.getByLabel('Plan features')).toContainText('Stored solar · 15¢/kWh')
   await expect(reward).toContainText('First 2 kWh daily at 18:00–21:00, then 5¢')
   await expect(reward).toContainText('Optional')

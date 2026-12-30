@@ -1,0 +1,162 @@
+import type { HomeRequest, Query } from '../src/national/request.ts'
+import type { EntryHome, Model, TableOrder } from './model.ts'
+import type { Loaded, createSession } from './session.ts'
+import type { Reference } from './ui/household.ts'
+import {
+  clearFilters,
+  comparisonChoices,
+  defaultPayment,
+  defaults,
+  preset,
+  type Preferences,
+} from './ui/preferences.ts'
+import { defaultSystem, withSystem } from './ui/system.ts'
+import { defaultUsage, withUsage } from './ui/usage.ts'
+import { shortlistLeaders } from './ui/shortlist.ts'
+import type { SupplyAnswer } from './ui/supply.ts'
+
+export function initialSettings() {
+  return {
+    order: { sort: 'annual', descending: false } as TableOrder,
+    rates: 'any' as Query['usage'],
+    circuit: 'unsure' as Query['circuit'],
+    system: { ...defaultSystem },
+    usage: { ...defaultUsage },
+    preferences: { ...defaults },
+    payment: { ...defaultPayment },
+    filters: { ...clearFilters },
+    current: null as Reference,
+    starred: [] as string[],
+    selected: [] as string[],
+    comparing: false,
+  }
+}
+export type Settings = ReturnType<typeof initialSettings>
+type Pair = Model['comparison']['selectedPair']
+type Keys = [string, string]
+type Ask = (query: HomeRequest) => Promise<Model | undefined>
+
+export function queryFor(
+  home: EntryHome,
+  options: Settings,
+  at: string,
+  preferences = options.preferences,
+): HomeRequest {
+  const { system, usage, payment, rates, circuit, order, filters, current, starred } = options
+  return {
+    at,
+    ...comparisonChoices(withSystem(withUsage(home, usage), system), preferences, payment),
+    usage: rates,
+    circuit,
+    ...order,
+    ...filters,
+    noVppOnly: home.battery && filters.noVppOnly,
+    eveningBoostOnly: home.solar && home.battery && filters.eveningBoostOnly,
+    starredKeys: starred,
+    current: typeof current === 'string' ? current : undefined,
+    manual: current && typeof current === 'object' ? current : undefined,
+  }
+}
+
+function alternative(home: EntryHome, preferences: Preferences) {
+  if (!home.battery) return
+  if (preferences.routine === 'custom')
+    return home.solar && preferences.share ? { ...preferences, share: 0 } : undefined
+  return preset(preferences.routine === 'set-and-forget' ? 'balanced' : 'set-and-forget')
+}
+
+async function seasonalPairs(model: Model, query: HomeRequest, ask: Ask) {
+  const { annualPick, summerPick, winterPick, leadingPair } = model.comparison
+  const pairs = new Map<string, Pair>()
+  if (annualPick && leadingPair.status === 'indicative') {
+    for (const key of new Set([summerPick, winterPick])) {
+      if (!key || leadingPair.keys.includes(key)) continue
+      const extra = await ask({ ...query, exportPair: [annualPick, key] })
+      if (!extra) return
+      pairs.set(key, extra.comparison.selectedPair)
+    }
+  }
+  return ([, key]: Keys): Pair => pairs.get(key) ?? { status: 'held', reason: 'incomparable' }
+}
+
+async function leaders(model: Model, query: HomeRequest, ask: Ask) {
+  const { comparison: c } = model
+  const tied = new Set([
+    c.leadingPair.status === 'indicative' && c.leadingPair.tie && c.annualPick,
+    c.summerTie && c.summerPick,
+    c.winterTie && c.winterPick,
+  ])
+  const pairs = new Map<string, Pair>()
+  const id = (keys: Keys) => [...keys].sort().join(':')
+  for (const first of tied) {
+    if (!first) continue
+    for (const next of c.comparableKeys) {
+      const keys: Keys = [first, next]
+      if (first === next || pairs.has(id(keys))) continue
+      const result = await ask({ ...query, exportPair: keys })
+      if (!result) return
+      pairs.set(id(keys), result.comparison.selectedPair)
+    }
+  }
+  return shortlistLeaders(c, (keys) => pairs.get(id(keys))!)
+}
+
+async function shortlist(keys: string[], query: HomeRequest, ask: Ask) {
+  const [a, b] = keys
+  if (!a || !b) return
+  const subset: HomeRequest = {
+    ...query,
+    starredKeys: keys,
+    shortlistOnly: true,
+    exportPair: keys.length === 2 ? [a, b] : undefined,
+  }
+  const model = await ask(subset)
+  if (!model) return
+  const rows = keys.map((key) => model.versions[key]!)
+  if (keys.length === 2) return { rows, pair: model.comparison.selectedPair, leaders: undefined }
+  const winners = await leaders(model, subset, ask)
+  if (winners) return { rows, pair: undefined, leaders: winners }
+  return
+}
+
+type Session = ReturnType<typeof createSession>
+/** Commit one complete set of results. Superseded requests stop before any further work. */
+export async function calculate(
+  session: Session,
+  first: Loaded,
+  home: EntryHome,
+  choice: SupplyAnswer | undefined,
+  options: Settings,
+  at: string,
+) {
+  const query = queryFor(home, options, at)
+  let response = first.response
+  const ask: Ask = async (input) => {
+    const result = await session.load(input, choice, false)
+    if (!result) return
+    if (
+      !('result' in result) ||
+      result.response.snapshot !== first.response.snapshot ||
+      result.result.distributor !== first.result.distributor
+    )
+      throw Error('Comparison unavailable')
+    if (input === query) response = result.response
+    return result.result.comparison
+  }
+  const model = await ask(query)
+  if (!model) return
+  const other = alternative(home, options.preferences)
+  const second = other && (await ask(queryFor(home, options, at, other)))
+  if (other && !second) return
+  const pairFor = await seasonalPairs(model, query, ask)
+  if (!pairFor) return
+  const keys = options.selected
+  const comparing =
+    options.comparing &&
+    keys.length >= 2 &&
+    keys.every((k) => model.comparison.matchingKeys.includes(k))
+  const selection = comparing ? await shortlist(keys, query, ask) : undefined
+  if (comparing && !selection) return
+  return { response, model, alternative: second, pairFor, selection, options }
+}
+export type Results = NonNullable<Awaited<ReturnType<typeof calculate>>>

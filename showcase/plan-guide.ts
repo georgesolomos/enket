@@ -1,52 +1,9 @@
 import type { Row } from '../site/model.ts'
 import { energy } from '../site/format.ts'
-import { describeCost } from '../site/ui/costs.ts'
 import type { DetailHome, PlanGuide } from '../site/ui/details.ts'
 import { defaultPayment, type Payment, type Routine } from '../site/ui/preferences.ts'
-import { otherRoutine } from './routines.ts'
+import { routineCosts } from '../site/routine-costs.ts'
 import { examples, features, simpleVersions } from './generated/cases.ts'
-
-// Editorial copy belongs to these fictional versions only. Use the exact
-// same offer and home for the alternative routine, never the annual pick.
-function routineCosts(
-  row: Row,
-  scenario: 'solar' | 'winter',
-  strategy: Routine,
-  alternative: Row | undefined,
-): PlanGuide['routines'] {
-  const other = strategy === 'custom' ? 'custom' : otherRoutine(strategy)
-  const labels = {
-    balanced: 'Balanced',
-    custom: 'Custom',
-    'set-and-forget': 'Set and forget',
-    'maximise-earnings': 'Maximise earnings',
-  }
-  const current = describeCost(row.annualAUD)
-  if (!alternative || alternative.facts.key !== row.facts.key) return
-  const comparison = describeCost(alternative.annualAUD)
-  if (current.kind === 'missing' || comparison.kind === 'missing') return
-  function action(plan: Row) {
-    if (scenario === 'winter') {
-      if (!plan.winter?.effort.includes('free-refill'))
-        return plan.winter?.effort.includes('paid-refill') ? 'Early timer only' : 'No timers'
-      return plan.winter.effort.includes('paid-refill') ? 'Two timers' : 'Midday timer only'
-    }
-    const actions = [...(plan.summer?.effort ?? []), ...(plan.winter?.effort ?? [])]
-    if (actions.includes('stored-sale')) return 'Evening sales'
-    if (actions.includes('paid-refill')) return 'Paid top-ups'
-    return 'No evening sales'
-  }
-  if (action(row) === action(alternative)) return
-  return [
-    { routine: labels[strategy], value: current.text, kind: current.kind, action: action(row) },
-    {
-      routine: labels[other],
-      value: comparison.text,
-      kind: comparison.kind,
-      action: action(alternative),
-    },
-  ]
-}
 
 function winterGuide(row: Row, strategy: Routine, alternative: Row | undefined): PlanGuide {
   const day = row.winter!

@@ -11,15 +11,21 @@ The reusable [Svelte components](ui/) are the active interface. [Comparison.svel
 ## What stays local
 
 - [Model types](model.ts) follow the national worker response. [Formatting](format.ts) preserves the difference between a missing price, zero and a sub-cent amount.
-- [Editable examples](../showcase/savings.ts) compare the same household against an in-memory catalogue. [The worker](../src/national/worker.ts) remains the production calculation boundary. Keep examples, prototype data and Storybook out of the future build.
+- [Editable examples](../showcase/savings.ts) compare the same household against an in-memory catalogue. [The worker](../src/national/worker.ts) remains the production calculation boundary. The website receives results through [worker messages](session.ts). It includes no Storybook code or example data.
 - [Recovery](../design/eucalyptus.md#update-recovery) uses one [in-memory session](../showcase/visits.ts) per landing story. The [notice](ui/CatalogueNotice.svelte) and the editable comparison use the same verified edition at a fixed example time. Only a matching result allows offline comparison.
-- The page keeps the home, rates, and shortlist in memory for this visit. [Current plan lookup](../design/eucalyptus.md#current-plan) keeps the exact reference independent of table filters.
+- The website keeps the home, rates, and shortlist in memory for this visit. [Current plan lookup](../design/eucalyptus.md#current-plan) keeps the exact reference independent of table filters.
 
 ## Local private preview
 
 After [setup](../README.md#setup-and-checks), run `mise exec -- npm run preview:site`. Open [the local site](http://127.0.0.1:4174/) and stop with Ctrl+C. The [loopback harness](../test/site/server.ts) rebuilds the site and serves a [fictional national catalogue](../test/fixtures/australia.ts) separately. Normal `preview` serves only the site, so without catalogue files a comparison reaches recovery. No real data or approval is involved.
 
 The site uses the device clock. Examples generated on 28 December 2026 age and expire. The [browser tests](../test/site/fixture.ts) fix 29 December 2026 at 04:00 UTC for reproducible prices. Try **2113** for two different networks, **6725** for town confirmation, **0872** for unsupported supply, and **2648** for two coverage gaps and an offer with a missing unit. **0800** works beyond the landing story’s list.
+
+### Compare and revise
+
+Enter **5000** with both systems and leave both sizes blank. Compare Export with Reward, open the winter pick, and inspect Calculations. The two displayed sale quantities belong to different seasons. Change **System settings** to 1 kW grid export and then zero. The [four journeys](../test/helpers/households.ts) check the independent worked expectations in both the site and Storybook.
+
+Use **Add my current plan** to find an exact ID or enter prices including GST. A filtered reference still supports differences. An unsupported reference cannot supply a saving. Star plans and open **Shortlist** to compare two to four. The [built checks](../test/site/choices.spec.ts) cover the sixteen filter combinations, a seasonal winner outside the annual pair, joint leaders, the paid winter timer, and changing supply.
 
 ## Main offer and Key condition
 

@@ -1,5 +1,5 @@
-import type { Day, Row, Season } from '../site/model.ts'
-import { amount, energy, words } from '../site/format.ts'
+import type { Day, Row, Season } from './model.ts'
+import { amount, energy, words } from './format.ts'
 
 type Fact = { label: string; value: string; cost?: string; note: string }
 type Daily = Pick<Day, 'netAUD' | 'excessHouseKWh'>
@@ -39,9 +39,9 @@ function season(rows: Offer[], period: Season) {
   return { label, value: issue, note }
 }
 
-/** Explain the matching fictional plans when fewer than two annual costs are usable.
+/** Explain the matching plans when fewer than two annual costs are usable.
  * A physical limit alone never calls for a question about the retailer's price. */
-export function partialSummary(rows: Offer[], importLimitKW: number | undefined) {
+export function partialSummary(rows: Offer[], importLimitKW: number | undefined, limit?: number) {
   const holds = rows.flatMap((row) => reasons(row.annualAUD))
   const only = rows.find((row) => row.annualAUD.status === 'indicative')
   const excess = holds.includes('unknown-excess')
@@ -60,6 +60,10 @@ export function partialSummary(rows: Offer[], importLimitKW: number | undefined)
   return {
     title: 'Plan picks',
     facts: [annual, season(rows, 'summer'), season(rows, 'winter')] satisfies [Fact, Fact, Fact],
-    check: excess ? 'What rate applies above the shared 24 kWh per day?' : undefined,
+    check: excess
+      ? 'What rate applies above the shared ' +
+        (limit ? limit + ' kWh per day' : 'daily allowance') +
+        '?'
+      : undefined,
   }
 }

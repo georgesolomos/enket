@@ -1,6 +1,6 @@
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
-import { partialSummary } from '../../showcase/partial.ts'
+import { partialSummary } from '../../site/partial.ts'
 
 const priced = { netAUD: { status: 'indicative' as const, value: '2' }, excessHouseKWh: '0' }
 const limited = {
@@ -45,10 +45,11 @@ it('explains both a connection cap and a missing price without treating missing 
     winter: priced,
     annualAUD: excess.netAUD,
   }
-  const summary = partialSummary([{ ...steady, summer: excess }, timed], 6.1)
+  const summary = partialSummary([{ ...steady, summer: excess }, timed], 6.1, 24)
   assert.match(summary.facts[1].note, /0.2 kWh above/)
   assert.match(summary.facts[2].note, /import limit/i)
   assert.match(summary.check ?? '', /24 kWh/)
+  assert.doesNotMatch(partialSummary([timed], 6.1).check ?? '', /24 kWh/)
 })
 
 it('keeps supported days visible without picking a winner among held yearly prices', () => {

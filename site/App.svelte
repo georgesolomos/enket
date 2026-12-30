@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, tick } from 'svelte'
+  import { onDestroy, tick, untrack } from 'svelte'
   import HouseholdEntry from './ui/HouseholdEntry.svelte'
   import CoveragePanel from './ui/CoveragePanel.svelte'
   import CatalogueNotice from './ui/CatalogueNotice.svelte'
@@ -8,6 +8,10 @@
   import type { CoverageGap, SupplyAnswer, SupplyPrompt } from './ui/supply.ts'
   import type { EntryHome } from './model.ts'
   import { createSession, type Problem, type Loaded } from './session.ts'
+  import { calculate, initialSettings, type Settings, type Results } from './comparison.ts'
+  import CurrentPlan from './ui/CurrentPlan.svelte'
+  import ShortlistStar from './ui/ShortlistStar.svelte'
+  import Plans from './Plans.svelte'
   import LimitedPlans from './LimitedPlans.svelte'
 
   const rooftop = new URL('../design/rooftop.svg', import.meta.url).href
@@ -30,12 +34,56 @@
   let panel = $state<SupplyChoice | CoveragePanel | RecoveryPanel>()
   let notice = $state<CatalogueNotice>()
 
-  let example = $state<LimitedPlans>()
+  let example = $state<LimitedPlans | Plans>()
+  let saved = $state<Record<string, Settings>>({})
+  let draft = $state(initialSettings())
+  let revision = 0
   let pending = $state.raw<
     Submission & ({ route: SupplyPrompt | CoverageGap } | { problem: Problem })
   >()
 
-  let active = $state.raw<Submission & Loaded>()
+  type Visit = Submission & Loaded & { scope: string; results: Results }
+  let active = $state.raw<Visit>()
+  let calculating = $state(false)
+  let failure = $state(false)
+
+  // Snapshot just the comparison inputs. Expanding a row or reading a source needs no calculation.
+  $effect(() => {
+    const view = active
+    if (!view) return
+    const options = $state.snapshot(draft)
+    if (
+      JSON.stringify(options) === JSON.stringify(view.results.options) &&
+      !untrack(() => calculating)
+    )
+      return
+    untrack(() => void revise(view, options))
+  })
+
+  async function revise(view: Visit, options: Settings) {
+    const id = ++revision
+    busy = false
+    calculating = true
+    failure = false
+    status = 'Updating comparison…'
+    try {
+      const results = await calculate(
+        visits,
+        view,
+        view.home,
+        view.choice,
+        options,
+        new Date().toISOString(),
+      )
+      if (id !== revision || !results) return
+      active = { ...view, results, response: results.response }
+      status = 'Comparison updated.'
+    } catch {
+      if (id === revision) failure = true
+    } finally {
+      if (id === revision) calculating = false
+    }
+  }
   let busy = $state(false)
   let status = $state('')
 
@@ -49,7 +97,9 @@
   }
 
   function onchangehome() {
+    revision++
     visits.cancel()
+    calculating = failure = false
     busy = false
     status = ''
     active = pending = undefined
@@ -63,27 +113,39 @@
 
   async function visit(home: EntryHome, choice?: SupplyAnswer) {
     if (busy) return
+    const id = ++revision
+    calculating = failure = false
     busy = true
     status = 'Checking for plans…'
     const previous = active
-    const outcome = await visits.load({ at: new Date().toISOString(), home }, choice)
-    if (!outcome) {
-      if (previous && previous === active) {
-        busy = false
-        status = 'Update cancelled. Using the loaded plans.'
-      }
-      return
-    }
-    busy = false
-    status = ''
+    const at = new Date().toISOString()
+    const outcome = await visits.load({ at, home }, choice)
+    if (id !== revision || !outcome) return
     if ('result' in outcome) {
-      if (previous && !outcome.offline) status = 'Catalogue checked.'
-      active = { home, choice, ...outcome }
-      pending = undefined
+      const scope = JSON.stringify([
+        home.postcode,
+        outcome.result.distributor,
+        typeof choice === 'object' ? choice.confirmArea : null,
+      ])
+      const options = saved[scope] ?? initialSettings()
+      try {
+        const results = await calculate(visits, outcome, home, choice, $state.snapshot(options), at)
+        if (!results || id !== revision) return
+        saved[scope] = options
+        draft = saved[scope]!
+        active = { home, choice, ...outcome, scope, results }
+        pending = undefined
+      } catch {
+        if (id !== revision) return
+        active = undefined
+        pending = { home, choice, problem: 'comparison' }
+      }
     } else {
       active = undefined
       pending = { home, choice, ...outcome }
     }
+    busy = false
+    status = previous && active && !active.offline ? 'Catalogue checked.' : ''
     await showView()
   }
 </script>
@@ -145,16 +207,73 @@
   />
 </div>
 {#if active}
-  <div class="example">
-    <LimitedPlans
-      bind:this={example}
-      {catalogueNotice}
-      postcode={active.home.postcode}
-      distributor={active.result.distributor}
-      comparison={active.result.comparison}
-      {...typeof active.choice === 'object' && { area: active.choice.confirmArea }}
-      {onchangehome}
-    />
+  <div class="example" aria-busy={calculating}>
+    {#if failure}
+      <p role="alert">We couldn’t update the comparison. The previous estimates are out of date.</p>
+      <button onclick={() => active && visit(active.home, active.choice)}>Try again</button>
+    {/if}
+    {let model = $derived(active.results.model)}
+    {#if model.filters.retained.some((r) => r.starred && !model.versions[r.key])}
+      <p role="status">A shortlisted version is no longer available for this supply.</p>
+    {/if}
+    {#if model.reference?.status === 'held' && model.reference.reasons.includes('withdrawn')}
+      <p role="status">
+        Your current plan has been withdrawn. Choose a new reference to compare savings.
+      </p>
+    {/if}
+    {#if Object.values(active.result.comparison.versions).some((row) => row.facts.kind === 'recurring')}
+      <Plans
+        bind:this={example}
+        updating={calculating || busy || failure}
+        bind:draft
+        {catalogueNotice}
+        home={active.home}
+        distributor={active.result.distributor}
+        baseline={active.result.comparison}
+        results={active.results}
+        {onchangehome}
+      />
+    {:else}
+      <LimitedPlans
+        bind:this={example}
+        {catalogueNotice}
+        postcode={active.home.postcode}
+        distributor={active.result.distributor}
+        comparison={active.results.model}
+        {...typeof active.choice === 'object' && { area: active.choice.confirmArea }}
+        {onchangehome}
+      >
+        {#snippet reference()}
+          {#if active}
+            <CurrentPlan
+              compact
+              versions={model.versions}
+              zone={model.assumptions.zone}
+              supply={{
+                postcode: active.home.postcode,
+                distributor: active.result.distributor,
+                solar: active.home.solar,
+              }}
+              current={draft.current}
+              onchange={(value) => (draft.current = value)}
+            />
+          {/if}
+        {/snippet}
+        {#snippet tools(row)}
+          <ShortlistStar
+            plan={row.label}
+            bind:starred={
+              () => draft.starred.includes(row.facts.key),
+              (value) => {
+                draft.starred = value
+                  ? [...draft.starred, row.facts.key]
+                  : draft.starred.filter((k) => k !== row.facts.key)
+              }
+            }
+          />
+        {/snippet}
+      </LimitedPlans>
+    {/if}
   </div>
 {/if}
 
