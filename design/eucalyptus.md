@@ -66,6 +66,23 @@ Both [limited examples](../showcase/SupplyExample.svelte) withhold yearly costs.
 
 **Change home** focuses the postcode, keeps the equipment draft including blank sizes, and clears the network. Use **Compare plans** again to correct a network. On a phone the action comes before the rooftop. On desktop the introduction stays beside the panel. The [offline journey](../test/showcase/supply.spec.ts) returns to Adelaide’s own shortlist, reference, and seasonal comparison.
 
+### Proposed update recovery
+
+**Can I still compare plans, and how old are the rates?** Pending owner review. Keep the same home in **5000** with 10 kW solar and 32 kWh usable storage. Simulate the same failed download in two stories. Change only whether this visit already has a verified catalogue for that supply.
+
+| What can the household do? | Desktop and phone proposal |
+| --- | --- |
+| **Try again before comparing.** No compatible plans have loaded. | Replace the entry form with a panel headed **We couldn’t load the plans**. Show the postcode and any confirmed supply. “We’ve kept your answers on this page. Check your connection and try again.” Put **Try again** above **Change home**. Keep both before the rooftop on a phone. Show no picks or invented age. |
+| **Keep comparing offline.** A fresh local calculation succeeds for this supply. | Above the home settings, show **We couldn’t update the plans** and **Catalogue is 1 day and 4 hours old**. “You can still compare offline. Check rates and availability with the retailer before switching.” Include **Catalogue details**. Put **Try again** on the right on desktop and below the message on a phone. Keep the controls and picks usable. |
+
+**What could change the choice?** In the second story, keep Export for the year and summer, and Reward for winter. Then try the [solar-only home](../test/showcase/landing.spec.ts) with Base as the current plan. With the same catalogue, setting grid export to zero turns a $586.09 annual saving on Export into a $40.15 extra cost. The household can test that limit offline. It cannot check for a later withdrawal until an update succeeds.
+
+**How old is the evidence?** The fictional catalogue was generated at 00:00 UTC on 28 December 2026. At 04:00 UTC the next day it is 28 hours old. Review is due at 00:00 UTC on 4 January 2027. Use the [returned age and warnings](../src/national/README.md#what-happens-if-an-update-stalls) on every comparison. Keep age visible after retry, even if the same edition loads. In **Catalogue details**, identify the edition, generation time, review deadline, and each plan’s source age and failed checks. Flag stale evidence separately from a failed download. If the device clock predates the catalogue, ask the household to check the clock and withhold age and picks.
+
+**What should retry keep?** Retry with the latest edits and exact supply answer. Announce progress and the outcome. Focus the panel heading on first failure and the destination heading on successful navigation. Keep focus in place during offline edits. On success, clear the failure message, keep the catalogue age, and apply verified withdrawals immediately. Preserve the draft, reference, and shortlist for the same supply. **Change home** restores the draft and clears the supply answer. Ignore late replies after a move or edit.
+
+**Check the supply before showing a result.** After a download or verification failure, ask the [same session](../src/static.ts) to compare the current request without refreshing. Use only its matching result. Moving from 5000 to 2113 can require a network choice, then a file for Ausgrid. If that file is unavailable, show retry for that supply. Never reuse Adelaide’s picks or infer a [coverage gap](#coverage-panel) from a missing file. Keep confirmed gaps, missing rates, invalid input, and calculation failures distinct. Closing the session loses its catalogue.
+
 ### Household settings
 
 Keep the four daily energy sliders in kWh and both seasonal solar adjustments. Only midday consumption varies by season. Count one overnight total, currently 4 kWh from midnight to 4 am. Review any change to the hours separately from changing the amount. Reset usage affects only usage and generation.
