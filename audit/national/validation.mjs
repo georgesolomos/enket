@@ -126,7 +126,7 @@ console.log(
 )
 if (process.argv.includes('--browser')) {
   const { browserBundle } = await import('../../test/bundle.ts')
-  const { launchTestBrowser } = await import('../../test/chromium.mjs')
+  const { launchTestBrowser } = await import('../../test/chromium.ts')
   const { staticPage, staticVisits, nationalWorker, closeStaticPage } =
     await import('../../test/static-refresh.mjs')
   const worker = await browserBundle('src/national/worker.ts')

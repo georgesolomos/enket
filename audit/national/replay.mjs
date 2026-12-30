@@ -151,7 +151,7 @@ function componentOnly({ interpretation, constraints, supply, blockers }) {
 }
 async function checkComponents(probes) {
   const { browserBundle } = await import('../../test/bundle.ts')
-  const { launchTestBrowser } = await import('../../test/chromium.mjs')
+  const { launchTestBrowser } = await import('../../test/chromium.ts')
   const { staticPage, startWorker, postToWorker, closeStaticPage } =
     await import('../../test/static-refresh.mjs')
   const worker = await browserBundle('test/worker.mjs')

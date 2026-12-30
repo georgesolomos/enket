@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { cpus } from 'node:os'
 import { gzipSync } from 'node:zlib'
 import { browserBundle } from './bundle.ts'
-import { launchTestBrowser } from './chromium.mjs'
+import { launchTestBrowser } from './chromium.ts'
 import { checkNational, desktop, phone, nationalObjects } from './static-national.mjs'
 import { latest, staticPage } from './static-refresh.mjs'
 

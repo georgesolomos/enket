@@ -42,8 +42,6 @@ jobs:
       - &chromium
         run: npx --no playwright install --with-deps --only-shell chromium
       - run: npm run test:browser
-        env:
-          ENKET_DISABLE_CHROMIUM_SANDBOX: 'true'
 
   showcase:
     runs-on: ubuntu-26.04
@@ -58,5 +56,3 @@ jobs:
       - run: npm ci
       - *chromium
       - run: npx --no playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
-        env:
-          ENKET_DISABLE_CHROMIUM_SANDBOX: 'true'

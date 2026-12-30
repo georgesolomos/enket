@@ -6,7 +6,7 @@ import { reviewedSnapshots } from '../src/ingest/candidate.ts'
 import { publicationCommand } from '../src/ingest/publish.ts'
 import { read } from '../src/ingest/store.ts'
 import { browserBundle } from './bundle.ts'
-import { launchTestBrowser } from './chromium.mjs'
+import { launchTestBrowser } from './chromium.ts'
 import { decimalNumber } from './helpers/assertions.ts'
 import { latest, staticPage, staticVisits, closeStaticPage } from './static-refresh.mjs'
 

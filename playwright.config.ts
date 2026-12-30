@@ -1,8 +1,5 @@
 import { defineConfig } from '@playwright/test'
-
-const disableSandbox =
-  process.env['RUNNER_ENVIRONMENT'] === 'github-hosted' &&
-  process.env['ENKET_DISABLE_CHROMIUM_SANDBOX'] === 'true'
+import { chromiumOptions } from './test/chromium.ts'
 
 export default defineConfig({
   testDir: './test/showcase',
@@ -15,7 +12,7 @@ export default defineConfig({
   outputDir: '.enket/showcase-results',
   use: {
     browserName: 'chromium',
-    launchOptions: { chromiumSandbox: !disableSandbox },
+    launchOptions: chromiumOptions(),
     serviceWorkers: 'block',
     reducedMotion: 'reduce',
     trace: 'off',

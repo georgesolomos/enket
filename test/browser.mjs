@@ -8,7 +8,7 @@ import { request, example as settingsFor } from '../src/home/day.ts'
 import { regionalDay } from '../src/home/regional-day.ts'
 // Integration check for the shared engine and separate research exercises.
 import assert from 'node:assert/strict'
-import { launchTestBrowser } from './chromium.mjs'
+import { launchTestBrowser } from './chromium.ts'
 import { checkNational } from './static-national.mjs'
 import { checkStatic } from './static-refresh.mjs'
 import { refreshCases, checkRefresh } from './regional-refresh.mjs'

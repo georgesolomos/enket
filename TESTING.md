@@ -80,7 +80,11 @@ On GitHub open **Actions → Check Enket** and inspect the failing job. All seve
 
 See the [hosted timings and runner choices](test/ci.md). CI uses only portable data. Keep household data and private evidence out of screenshots, traces, and reports.
 
-The [worker launcher](test/chromium.mjs) and [Playwright configuration](playwright.config.ts) disable sandboxing only for offline fixtures on a GitHub-hosted runner with the explicit workflow opt-out. Local and self-hosted runs keep it enabled. Revisit before loading external content or private data in CI.
+### Chromium sandbox
+
+The [worker launcher](test/chromium.ts) and [component checks](playwright.config.ts) use the same Playwright headless shell. On disposable GitHub-hosted runners, both use [Playwright’s default launch settings](https://playwright.dev/docs/api/class-browsertype#browser-type-launch-option-chromium-sandbox), which leave the Chromium sandbox off. GitHub supplies [`RUNNER_ENVIRONMENT`](https://docs.github.com/en/actions/reference/workflows-and-actions/variables). Local, self-hosted, and unrecognised environments keep sandboxing enabled. No project variables are needed.
+
+The [Ubuntu 26.04 probe](https://github.com/georgesolomos/enket/actions/runs/52717696933) could not start the bundled shell with sandboxing enabled. [Sandboxed Chrome Stable](https://github.com/georgesolomos/enket/actions/runs/52718330199) passed, but its version follows the runner image. We kept the [standard Playwright setup](https://playwright.dev/docs/ci#github-actions) so the lockfile selects the same browser revision locally and in CI. Keep the hosted browser jobs limited to intercepted, offline fixtures. Revisit the sandbox before loading external content or private data.
 
 ### Readability review
 
