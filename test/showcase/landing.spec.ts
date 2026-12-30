@@ -252,3 +252,69 @@ test('Entry fits a narrow phone with enlarged text and fallback fonts', async ({
   await accessible(page)
   offline()
 })
+
+test('A held current plan leaves the two starred alternatives comparable', async ({ page }) => {
+  const done = await start(page, true, true)
+  await pin(page, 'Managed')
+  await button(page, 'Shortlist Export').click()
+  await button(page, 'Shortlist Reward').click()
+  await button(page, 'Shortlist · 2').click()
+  await button(page, 'Compare shortlisted plans').click()
+  const table = page.getByRole('table', { name: 'Shortlisted plans' })
+  await expect(table).toContainText('$343.13 less')
+  await expect(table).not.toContainText('Managed')
+  await page.getByRole('radio', { name: 'Maximise earnings' }).press('Space')
+  await expect(table).toContainText('21.63 kWh')
+  await page.getByRole('radio', { name: 'Set and forget' }).press('Space')
+  await expect(table).not.toContainText('21.63 kWh')
+  await button(page, 'Back to shortlist').click()
+  await expect(picks(page)).toContainText('Yearly saving unavailable')
+  done()
+})
+
+test('Solar alone compares direct exports against a starred current plan', async ({ page }) => {
+  const done = await start(page, true, false)
+  await pin(page, 'Base')
+  await button(page, 'Shortlist Export').click()
+  await button(page, 'Shortlist Base').click()
+  await button(page, 'Shortlist · 2').click()
+  await button(page, 'Compare shortlisted plans').click()
+  const table = page.getByRole('table', { name: 'Shortlisted plans' })
+  await expect(table).toContainText('$586.09 less')
+  await expect(table).toContainText('Direct solar')
+  await expect(table).not.toContainText('Winter charging')
+  await button(page, 'System settings').click()
+  await page.getByRole('spinbutton', { name: 'Grid export in kW' }).fill('0')
+  await expect(
+    table
+      .getByRole('row', { name: /Yearly estimate/ })
+      .getByRole('cell')
+      .last(),
+  ).toContainText('$40.15 less over the year · Close estimate')
+  done()
+})
+
+for (const battery of [true, false]) {
+  test(
+    (battery ? 'Battery only' : 'Neither') +
+      ' · the shortlist preserves household use in free hours',
+    async ({ page }) => {
+      const done = await start(page, false, battery)
+      await button(page, 'Shortlist Base').click()
+      await button(page, 'Shortlist Free').click()
+      await button(page, 'Shortlist · 2').click()
+      await button(page, 'Compare shortlisted plans').click()
+      const table = page.getByRole('table', { name: 'Shortlisted plans' })
+      await expect(table).toContainText('4 kWh in summer and 18.8 kWh in winter')
+      await expect(table).not.toContainText('Summer sales')
+      if (battery) {
+        await expect(table).toContainText('5.2 kWh')
+        await button(page, 'Battery preferences').click()
+        await page.getByRole('radio', { name: 'Never' }).check()
+        await expect(table).not.toContainText('5.2 kWh')
+        await expect(table).toContainText('18.8 kWh in winter')
+      } else await expect(table).not.toContainText('Winter charging')
+      done()
+    },
+  )
+}

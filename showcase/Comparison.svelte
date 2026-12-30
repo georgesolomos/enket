@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { tick } from 'svelte'
+  import ShortlistChoice from '../site/ui/ShortlistChoice.svelte'
+  import ShortlistComparison from '../site/ui/ShortlistComparison.svelte'
+  import { shortlistLeaders } from '../site/ui/shortlist.ts'
   import EnketHeader from '../site/ui/EnketHeader.svelte'
   import CurrentPlan from '../site/ui/CurrentPlan.svelte'
   import SavingsSummary from '../site/ui/SavingsSummary.svelte'
@@ -80,7 +84,7 @@
     eveningBoostOnly: solar && battery && filters.eveningBoostOnly,
   })
   let system = $state(defaultSystem)
-  function estimate(choices: Preferences) {
+  function estimate(choices: Preferences, starredKeys = starred, exportPair?: Query['exportPair']) {
     return scenario === 'disputed'
       ? null
       : compare(scenario, choices, current, {
@@ -92,7 +96,8 @@
           system,
           payment,
           filters: applicable,
-          starredKeys: starred,
+          starredKeys,
+          exportPair,
         })
   }
   let preferences = $state<Preferences>(defaults)
@@ -128,6 +133,55 @@
       .filter((key) => !disputed || !filters.shortlistOnly || starred.includes(key))
       .map((key) => model.versions[key]!),
   )
+  let chooser = $state<ShortlistChoice>()
+  let launch = $state<HTMLButtonElement>()
+  let sideBySide = $state<ShortlistComparison>()
+  let selected = $state<string[]>([])
+  let previousMatches = $state<string[]>([])
+  let comparing = $state(false)
+  let matches = $derived(shown.map((row) => row.facts.key))
+  let outside = $derived(selected.filter((key) => !matches.includes(key)))
+  // Only the side-by-side request narrows the stars. The underlying list,
+  // exact reference, and open details keep their original scope.
+  let selection = $derived.by(() => {
+    if (!comparing || outside.length) return
+    const [first, second] = selected
+    if (!first || !second) return
+    const pair: Query['exportPair'] = selected.length === 2 ? [first, second] : undefined
+    const result = estimate(preferences, selected, pair)
+    if (!result) return
+    const leaders = pair
+      ? undefined
+      : shortlistLeaders(
+          result.comparison,
+          (keys) => estimate(preferences, selected, keys)!.comparison.selectedPair,
+        )
+    return {
+      rows: selected.map((key) => result.versions[key]!),
+      pair: pair ? result.comparison.selectedPair : undefined,
+      leaders,
+    }
+  })
+  function startComparison(button: HTMLButtonElement) {
+    if (matches.length > 4) return chooser?.open(button, selected)
+    const same =
+      matches.length === previousMatches.length &&
+      matches.every((key) => previousMatches.includes(key))
+    void showSelection(same ? selected : matches)
+  }
+  async function showSelection(keys: string[]) {
+    previousMatches = [...matches]
+    selected = [...keys]
+    comparing = true
+    await tick()
+    sideBySide?.focusHeading()
+  }
+  async function returnToList(key?: string) {
+    comparing = false
+    await tick()
+    if (key) await table?.openPlan(key)
+    else (launch ?? shortlistButton)?.focus()
+  }
   let discounts = $derived(
     model.comparison.displayKeys.some((key) => {
       const facts = model.versions[key]?.facts
@@ -266,96 +320,134 @@
     {:else}
       {@render summaryHome()}
     {/if}
-    <div class="summary">
-      {#if summary}
-        <RoutineSummary
-          {...summary}
-          {notice}
-          source={comparison?.source}
-          onopen={(key) => table?.openPlan(key)}
-        />
-      {:else if !shown.length}
-        <p class="empty" role="status">
-          {#if filters.shortlistOnly && !starred.length}No plans starred.
-          {:else if filters.shortlistOnly}No starred plans match these filters.
-          {:else if rates !== 'any' && !activeFilters}No plans match these usage rates.
-          {:else}No plans match these filters.{/if}
-          <button type="button" onclick={showAll}>
-            {activeFilters && rates !== 'any' ? 'Clear quick filters' : 'Show all plans'}
-          </button>
-        </p>
-      {:else}
-        <p class="empty" role="status">
-          We can’t compare whole-home costs with a controlled load. Check the separate circuit in
-          Household settings.
-        </p>
-      {/if}
-    </div>
-    <section aria-label="Plan comparison">
-      <div class="filters">
-        <p
-          class={['matches', { active: activeFilters || rates !== 'any' }]}
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          <b>{shown.length} of {total} plans</b>{' '}{#if priced !== undefined && circuit !== 'yes'}
-            <span>{priced} yearly {priced === 1 ? 'estimate' : 'estimates'}</span>{/if}
-        </p>
-        {#if shown.length}<div class="key"><PriceLegend {schedules} /></div>{/if}
-        <div class="buttons">
-          {#if disputed}
-            <ShortlistFilter
-              count={starred.length}
-              bind:pressed={filters.shortlistOnly}
-              bind:button={shortlistButton}
-            />
-          {:else}
-            <PlanFilters
-              inline
-              bind:this={controls}
-              {solar}
-              {battery}
-              count={starred.length}
-              bind:shortlistButton
-              bind:noVppOnly={filters.noVppOnly}
-              bind:freeHoursOnly={filters.freeHoursOnly}
-              bind:eveningBoostOnly={filters.eveningBoostOnly}
-              bind:shortlistOnly={filters.shortlistOnly}
-            />
-          {/if}
-        </div>
-      </div>
-      {#if shown.length}
-        <PlanTable
-          bind:this={table}
-          bind:order
-          bind:expanded
-          rows={shown}
-          {reference}
-          {prices}
-          {period}
-          {starred}
-          {toggleStar}
+    {#if editable && filters.shortlistOnly}
+      <ShortlistChoice
+        bind:this={chooser}
+        rows={shown}
+        zone={editable.assumptions.zone}
+        onchoose={showSelection}
+      />
+      {#if comparing}
+        <ShortlistComparison
+          bind:this={sideBySide}
+          {selection}
+          home={editable.assumptions}
+          controlled={circuit === 'yes'}
+          missing={outside.map((key) => model.versions[key]?.label ?? 'Unavailable version')}
+          canChange={shown.length >= 2 && (shown.length > 2 || outside.length > 0)}
+          onchangeplans={(button) => chooser?.open(button, selected)}
+          onreturn={returnToList}
           {description}
-          {details}
+          {prices}
         />
       {/if}
-      {#if shown.length}
-        <p class="caption">
-          {#if disputed}The dashed window shows possible hours only. The listing gives no price
-            unit.
-          {:else if adelaide}Buy rates before GST and payment discounts.{#if hasBoost}{' '}*Stored
-              solar only, limits apply.{/if}
-          {:else if solar}{hasBoost ? '* Higher rate for eligible stored solar only. ' : ''}Negative
-            totals are credits.
-          {:else}Listed buy rates are before GST. Stripes mark hours outside the example.
-          {/if}
-        </p>
-      {/if}
-    </section>
-    <p class="footer">
-      Synthetic examples only · Eligibility unconfirmed · Expand a plan for its hours and rates.
-    </p>
+    {/if}
+    <div hidden={comparing}>
+      <div class="summary">
+        {#if summary}
+          <RoutineSummary
+            {...summary}
+            {notice}
+            source={comparison?.source}
+            onopen={(key) => table?.openPlan(key)}
+          />
+        {:else if !shown.length}
+          <p class="empty" role="status">
+            {#if filters.shortlistOnly && !starred.length}No plans starred.
+            {:else if filters.shortlistOnly}No starred plans match these filters.
+            {:else if rates !== 'any' && !activeFilters}No plans match these usage rates.
+            {:else}No plans match these filters.{/if}
+            <button type="button" onclick={showAll}>
+              {activeFilters && rates !== 'any' ? 'Clear quick filters' : 'Show all plans'}
+            </button>
+          </p>
+        {:else}
+          <p class="empty" role="status">
+            We can’t compare whole-home costs with a controlled load. Check the separate circuit in
+            Household settings.
+          </p>
+        {/if}
+      </div>
+      <section aria-label="Plan comparison">
+        <div class="filters">
+          <p
+            class={['matches', { active: activeFilters || rates !== 'any' }]}
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            <b>
+              {shown.length} of {total} plans
+            </b>{' '}{#if priced !== undefined && circuit !== 'yes'}
+              <span>{priced} yearly {priced === 1 ? 'estimate' : 'estimates'}</span>{/if}
+          </p>
+          {#if shown.length}<div class="key"><PriceLegend {schedules} /></div>{/if}
+          <div class="buttons">
+            {#if disputed}
+              <ShortlistFilter
+                count={starred.length}
+                bind:pressed={filters.shortlistOnly}
+                bind:button={shortlistButton}
+              />
+            {:else}
+              <PlanFilters
+                inline
+                bind:this={controls}
+                {solar}
+                {battery}
+                count={starred.length}
+                bind:shortlistButton
+                bind:noVppOnly={filters.noVppOnly}
+                bind:freeHoursOnly={filters.freeHoursOnly}
+                bind:eveningBoostOnly={filters.eveningBoostOnly}
+                bind:shortlistOnly={filters.shortlistOnly}
+              />
+            {/if}
+            {#if editable && filters.shortlistOnly && shown.length >= 2}
+              <button
+                type="button"
+                class="compare"
+                bind:this={launch}
+                onclick={(event) => startComparison(event.currentTarget)}
+              >
+                Compare shortlisted plans
+                <span aria-hidden="true">→</span>
+              </button>
+            {/if}
+          </div>
+        </div>
+        {#if shown.length}
+          <PlanTable
+            bind:this={table}
+            bind:order
+            bind:expanded
+            rows={shown}
+            {reference}
+            {prices}
+            {period}
+            {starred}
+            {toggleStar}
+            {description}
+            {details}
+          />
+        {/if}
+        {#if shown.length}
+          <p class="caption">
+            {#if disputed}The dashed window shows possible hours only. The listing gives no price
+              unit.
+            {:else if adelaide}Buy rates before GST and payment discounts.{#if hasBoost}{' '}*Stored
+                solar only, limits apply.{/if}
+            {:else if solar}{hasBoost
+                ? '* Higher rate for eligible stored solar only. '
+                : ''}Negative totals are credits.
+            {:else}Listed buy rates are before GST. Stripes mark hours outside the example.
+            {/if}
+          </p>
+        {/if}
+      </section>
+      <p class="footer">
+        Synthetic examples only · Eligibility unconfirmed · Expand a plan for its hours and rates.
+      </p>
+    </div>
   </main>
 </div>
 
@@ -506,6 +598,40 @@
   }
   .buttons {
     grid-column: 1;
+  }
+  .buttons:has(.compare) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .filters:has(.compare) .buttons {
+    grid-column: 1/-1;
+  }
+  section:has(.compare) .caption {
+    position: static;
+    padding: 0.5rem 1rem;
+  }
+  .compare {
+    background: var(--green);
+    color: var(--surface);
+    font-weight: 800;
+    font-size: 0.9rem;
+    border-radius: var(--field-radius);
+    min-height: 2.75rem;
+    padding: 0.4rem 1rem;
+    margin-left: auto;
+  }
+  .compare:hover {
+    background: var(--ink);
+  }
+  @container (max-width:60rem) {
+    .buttons:has(.compare) {
+      display: grid;
+    }
+    .compare {
+      margin: 0;
+    }
   }
   .caption,
   .key {

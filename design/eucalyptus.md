@@ -82,14 +82,15 @@ Start all four quick filters off. Intersect active choices on exact plan version
 
 Clear restores the list without clearing stars, open rows, settings or the reference. If no plans match, remove picks and savings and offer a way back. Preserve missing prices and show why. A single priced offer among multiple matches cannot establish which is cheapest. A disputed timer alone cannot support a price or charging instruction.
 
-### Compare two · proposal for review
+### Compare shortlisted plans
 
-**Would I set an evening sale timer for Reward or sell directly on Export?** Today a household can star both plans and expand each row in [First visit](#first-visit). The [Adelaide prototype](README.md#historical-prototype) has two selectors inside the export chart. Its chart can silently replace a filtered plan. The proposed view would let a household compare routines even when a price or export curve is missing. It awaits owner approval.
+**Would I set an evening sale timer for Reward or sell directly on Export?** In [First visit](#first-visit), star Export and Reward. Turn on **Shortlist**, then choose **Compare shortlisted plans**. Only stars that match the other filters count. With fewer than two matches the action stays hidden.
 
-- Put **Compare two** beside **Add my current plan**. Keep the home, settings, and routine available. Replace the list and its three picks while comparing the pair. **Back to list** would restore the filters, order, stars, open rows, and focus. Each details link would open that exact row.
-- Start with two starred matches if available. Otherwise use the two leading comparable plans, with unpriced matches available to fill empty places. Offer two distinct versions from the matches. Show the ID and local start date, and distinguish [same-day revisions](../site/ui/lookup.ts). Neither choice changes the current plan, entered rates, or shortlist.
-- Keep the chosen versions in place through edits and sorting. If a version leaves the matches, identify it and offer to change the selection or return to the filters. Withhold the comparison until both versions are available again. Keep the current plan as a separate reference.
-- On desktop, put shared labels to the left of two aligned columns. On a phone, move each label above the two values. At large text sizes, stack by question and repeat the plan names. Show the yearly estimates, summer costs and sales, winter costs and charging, and what to check. Omit actions the household cannot take.
+- **Two plans** open head to head. The cheaper plan shows the difference for each whole period beside its estimate. Seasonal costs are daily. Look for a close result, a tie, or a change of leader.
+- **Three or four plans** open together. Compare the lowest supported estimates in each period, including joint leaders. **Choose plans** lets you narrow the comparison without removing any stars.
+- **Five or more matches** open the [picker](../site/ui/ShortlistChoice.svelte) first. Select two to four exact versions. Cancel leaves the previous selection intact. Selecting four disables the remaining choices until you deselect one.
+
+The [comparison](../site/ui/ShortlistComparison.svelte) keeps the home, settings, and routine available. On a phone, swipe across two columns or use the arrows. The names stay visible while you scroll. Enlarged text can reduce the view to one column. If an edit filters out a version, restore the setting or change the selection. **Back to shortlist** restores the list, sort order, expanded details, and keyboard focus. A details link opens that exact plan. The [current plan](#current-plan) remains independent.
 
 **Try one change.** Start at 5000 with solar and a battery, the example sizes, and Balanced. Compare EXPORT1@EME and REWARD1@EME from 1 December 2026. Use the [worker’s selected pair](../src/national/README.md#is-it-worth-switching) for every difference. The displayed credit of $312.88 and cost of $30.26 would give a gap one cent too large if added after rounding.
 
@@ -100,7 +101,7 @@ Clear restores the list without clearing stars, open rows, settings or the refer
 
 With exports enabled, Export credits 39.72 kWh per summer day directly from the panels. Reward models a 10.81 kWh stored sale at 18:00–21:00 if eligible. At zero export both sales disappear. Reward still assumes an 80¢ reward on 85% of qualifying days without evening grid purchases. In both cases the winter refill is 2.19 kWh after household use, if permitted. Export’s window starts at 11:00 and Reward’s at noon. Both end at 15:00.
 
-**Reset grid export and replace Reward with Managed.** Keep Export’s supported costs visible. Managed requires a virtual power plant and remote control. Its monthly allowance is unknown. Show the listed 4¢/kWh direct solar credit and ask what usage the allowance covers. Withhold Managed’s costs, a timer, and all pair differences. Conversely, choosing Managed as the current plan should withhold switch savings while leaving Export and Reward comparable to each other.
+**Reset grid export and return to the shortlist.** Show all plans, star Managed, and reopen the comparison. Choose Export and Managed. Keep Export’s supported costs visible. Managed requires a virtual power plant and remote control. Its monthly allowance is unknown. Show the listed 4¢/kWh direct solar credit and ask what usage the allowance covers. Withhold Managed’s costs, a timer, and all pair differences. Conversely, choosing Managed as the current plan should withhold switch savings while leaving Export and Reward comparable to each other.
 
 ### Current plan
 

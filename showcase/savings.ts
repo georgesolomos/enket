@@ -39,6 +39,7 @@ type Edits = {
   payment: typeof defaultPayment
   filters: typeof clearFilters
   starredKeys: string[]
+  exportPair: Query['exportPair']
 }
 
 export function compare(
@@ -57,6 +58,7 @@ export function compare(
     payment = defaultPayment,
     filters = clearFilters,
     starredKeys = [],
+    exportPair,
   } = edits
   const { result } = catalogues[scenario].compare({
     at,
@@ -70,6 +72,7 @@ export function compare(
     ...order,
     ...filters,
     starredKeys,
+    exportPair,
     current: typeof current === 'string' ? current : undefined,
     manual: current && typeof current === 'object' ? current : undefined,
   })
