@@ -23,12 +23,22 @@ async function batteryHome(
     )
     if (!result) throw Error('Missing synthetic comparison')
     const { comparison, versions, assumptions } = result.comparison
-    const { reserveKWh, efficiencyEachWay, importLimitKW, zone, rewardPercent } = assumptions
+    const {
+      reserveKWh,
+      efficiencyEachWay,
+      importLimitKW,
+      inverterKW,
+      exportLimitKW,
+      zone,
+      rewardPercent,
+    } = assumptions
     const home: DetailHome = {
       solar,
       reserveKWh,
       efficiencyEachWay,
       importLimitKW,
+      inverterKW,
+      exportLimitKW,
       zone,
       rewardPercent,
     }

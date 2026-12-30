@@ -25,7 +25,11 @@
   let more = $state<'plan' | 'costs' | null>(null)
   let facts = $derived(row.facts)
   let winter = $derived(row.timeline.find((t) => t.period === 'winter'))
-  let steps = $derived(chargingSteps(winter?.bands ?? []))
+  let steps = $derived(
+    row.winter?.netAUD.status === 'held' && row.winter.netAUD.reasons.includes('import-limit')
+      ? []
+      : chargingSteps(winter?.bands ?? []),
+  )
 </script>
 
 {#snippet entry(label: string, value: string)}
@@ -170,6 +174,10 @@
           <p>
             We keep {home.reserveKWh} kWh in reserve. Battery charging and discharge are each {home.efficiencyEachWay *
               100}% efficient.
+          </p>
+          <p>
+            Inverter · {home.inverterKW} kW{#if home.solar}. Grid export limit · {home.exportLimitKW}
+              kW{/if}.
           </p>
           {#if home.importLimitKW === undefined}
             <p>

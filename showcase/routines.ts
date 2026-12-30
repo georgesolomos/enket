@@ -2,7 +2,8 @@ import type { ComponentProps } from 'svelte'
 import type RoutineSummary from '../site/ui/RoutineSummary.svelte'
 import type { Query } from '../src/national/request.ts'
 import { amount, energy, type Row } from '../site/html.ts'
-import { daily, words } from '../site/words.ts'
+import { partialSummary } from './partial.ts'
+import { daily } from '../site/words.ts'
 import { cents } from '../site/ui/prices.ts'
 import { chargingSteps } from '../site/ui/charging.ts'
 import { examples } from './generated/cases.ts'
@@ -23,6 +24,7 @@ function winterNote(winter: Row, solar: boolean, alternative: Comparison) {
     if (day.peakKWh === '0') return 'No evening grid purchases.'
     return 'Buy ' + energy(day.peakKWh) + ' in the evening.'
   }
+  if (!day.effort.includes('free-refill')) return 'Only the paid top-up fits this routine.'
   if (solar) {
     if (paid) return 'Include a paid top-up.'
     if (day.solarChargeKWh === '0') return 'Use the free hours to charge.'
@@ -35,7 +37,8 @@ function winterNote(winter: Row, solar: boolean, alternative: Comparison) {
     if (day.peakKWh === '0') return 'The refill covers evening use.'
     return 'Buy ' + energy(day.peakKWh) + ' in the evening.'
   }
-  if (!other) return 'Compare both winter days below.'
+  if (!other || alternative.comparison.leadingPair.status !== 'indicative')
+    return 'Compare both winter days below.'
   return paid
     ? 'Midday only? ' + other.label + ' costs less.'
     : 'A second timer puts ' + other.label + ' ahead.'
@@ -46,7 +49,7 @@ function hours({ from, until }: { from: string; until: string }) {
   return from + '\u2060–\u2060' + until
 }
 
-function winterCharging(winter: Row, solar: boolean) {
+function winterCharging(winter: Row, { solar, importLimitKW }: Comparison['assumptions']) {
   const bands = winter.timeline.find((t) => t.period === 'winter')?.bands ?? []
   const steps = chargingSteps(bands)
   const peak = bands.find((b) => b.action === 'peak')
@@ -60,23 +63,32 @@ function winterCharging(winter: Row, solar: boolean) {
     title: 'Winter charging with ' + winter.label,
     steps,
     note,
-    allowance: sharedAllowance(winter),
+    allowance: sharedAllowance(winter, importLimitKW),
   }
 }
 
-function sharedAllowance(winter: Row) {
+function sharedAllowance(winter: Row, importLimitKW: number | undefined) {
   const window = winter.timeline
     .find((t) => t.period === 'winter')
     ?.bands.find((b) => b.action === 'free-refill')?.tier
   const house = winter.winter?.freeHouseKWh
   if (!window || window.firstKWh == null || house == null) return undefined
   const used = energy(house).replace(' ', ' ')
-  return 'Your home uses ' + used + ' of the shared ' + window.firstKWh + ' kWh.'
+  const allowance = 'Your home uses ' + used + ' of the shared ' + window.firstKWh + ' kWh.'
+  if (importLimitKW === undefined) return allowance
+  return (
+    allowance + ' The ' + importLimitKW + ' kW import limit covers home use and charging together.'
+  )
 }
 
-function summerAdvice(summer: Row, tie: boolean, solar: boolean) {
+function summerAdvice(
+  summer: Row,
+  tie: boolean,
+  { solar, exportLimitKW }: Comparison['assumptions'],
+) {
   if (tie) return { note: 'Both plans cost the same.' }
   if (!solar) return { note: 'Compare both summer days below.' }
+  if (exportLimitKW === 0) return { note: 'Grid export is set to zero.' }
   const sale = summer.facts.kind === 'recurring' && summer.facts.schedule?.stored?.periods[0]
   const day = summer.summer
   if (
@@ -97,29 +109,6 @@ function summerAdvice(summer: Row, tie: boolean, solar: boolean) {
   }
 }
 
-// Both fictional offers in each editable pair share a cap and an unpriced
-// excess. An edit can exhaust it even when the other season is priced.
-function unpricedUsage(row: Row): Summary {
-  function season(label: string, day: NonNullable<Row['winter']>) {
-    if (day.netAUD.status === 'indicative')
-      return { label, value: 'Daily costs available', note: 'Compare the plans below.' }
-    return {
-      label,
-      value: words(day.netAUD.reasons),
-      note: energy(day.excessHouseKWh) + ' above the daily allowance.',
-    }
-  }
-  return {
-    title: 'Plan picks and charging',
-    facts: [
-      { label: 'Yearly comparison', value: 'Unavailable', note: 'Both plans need an excess rate.' },
-      season('Summer', row.summer!),
-      season('Winter', row.winter!),
-    ],
-    check: 'What rate applies above the shared 24 kWh per day?',
-  }
-}
-
 // The prepared cases have two plans each. Use the worker's exact ties before
 // filtering the rows instead of ranking rounded display prices in the showcase.
 export function picks(scenario: 'solar' | 'winter', strategy: Strategy, shortlist = false) {
@@ -133,14 +122,13 @@ export function planPicks(
   { comparison, versions, assumptions }: Comparison,
   alternative: Comparison,
   shortlist: boolean,
-) {
+): Summary {
   const { annualPick, summerPick, winterPick, leadingPair: pair } = comparison
-  if (!annualPick) {
-    const held = Object.values(versions).find(
-      (row) => row.annualAUD.status === 'held' && row.annualAUD.reasons.includes('unknown-excess'),
-    )
-    if (held) return unpricedUsage(held)
-    throw Error('Missing example annual pick')
+  if (!annualPick || pair.status !== 'indicative') {
+    const summary = partialSummary(Object.values(versions), assumptions.importLimitKW)
+    const only = annualPick ? versions[annualPick] : undefined
+    if (only?.winter) return { ...summary, charging: winterCharging(only, assumptions) }
+    return summary
   }
   const annual = versions[annualPick]
   const summer = summerPick && versions[summerPick]
@@ -151,12 +139,11 @@ export function planPicks(
     !summer ||
     !summer.summer ||
     !winter ||
-    !winter.winter ||
-    pair.status !== 'indicative'
+    !winter.winter
   )
     throw Error('Missing example picks')
   const solar = assumptions.solar
-  const advice = summerAdvice(summer, pair.summer.tie, solar)
+  const advice = summerAdvice(summer, pair.summer.tie, assumptions)
   const winterSale = winter.winter.effort.includes('stored-sale')
   return {
     title: 'Plan picks and charging',
@@ -179,7 +166,7 @@ export function planPicks(
         note: winterNote(winter, solar, alternative),
       },
     ],
-    charging: winterCharging(winter, solar),
+    charging: winterCharging(winter, assumptions),
     check:
       advice.check ??
       (winterSale

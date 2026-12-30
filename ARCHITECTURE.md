@@ -57,6 +57,8 @@ Storybook and Vite build the review files in `.enket/storybook/`. The [national 
 
 [Household use](src/national/README.md#recurring-purchases-and-sales) travels in the existing home query. Missing summer midday and overnight totals default to 4 kWh each. Summer and winter production percentages default to 100. The worker resolves the monthly yield before comparing all offers and the household reference. Standalone timer and fixed residual examples retain their own demand assumptions.
 
+[System settings](site/ui/system.ts) keeps the percentage in the component and converts it to the worker’s whole Wh precision in `reserveKWh` for each comparison. An incomplete Wh rounds up so the minimum stays protected. Keep blank limits distinct from zero. Both [routines](showcase/Comparison.svelte) and the reference use the same resolved home. With fewer than two comparable yearly estimates the [summary](showcase/partial.ts) identifies supported periods and reasons for missing prices without ranking the offers. The [national form](site/form.ts) and saved files retain their explicit kWh contract.
+
 ### Why the comparison runs in a worker
 
 The worker keeps calculation off the page’s main thread. It calls the same local comparison as Node, so a test can exercise the pricing rules without a browser.

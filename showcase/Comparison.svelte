@@ -6,6 +6,8 @@
   import { compare } from './savings.ts'
   import { examples } from './generated/cases.ts'
   import { chargingSteps } from '../site/ui/charging.ts'
+  import SystemSettings from '../site/ui/SystemSettings.svelte'
+  import { defaultSystem } from '../site/ui/system.ts'
   import HouseholdUsage from '../site/ui/HouseholdUsage.svelte'
   import { defaultUsage } from '../site/ui/usage.ts'
   import BatteryPreferences from '../site/ui/BatteryPreferences.svelte'
@@ -31,23 +33,19 @@
   let solar = $derived(scenario === 'solar')
   let prices = $derived(solar ? solarRates : batteryRates)
   let usage = $state(defaultUsage)
+  let system = $state(defaultSystem)
+  function estimate(choices: Preferences) {
+    return scenario === 'disputed' ? null : compare(scenario, choices, current, usage, system)
+  }
   let preferences = $state<Preferences>(defaults)
-  let editable = $derived(
-    scenario === 'disputed' ? null : compare(scenario, preferences, current, usage),
-  )
+  let editable = $derived(estimate(preferences))
   let alternative = $derived.by(() => {
-    if (scenario === 'disputed') return null
     // In Custom isolate sales without quietly restoring a grid timer.
     if (preferences.routine === 'custom') {
       if (!solar || !preferences.share) return editable
-      return compare(scenario, { ...preferences, share: 0 }, current, usage)
+      return estimate({ ...preferences, share: 0 })
     }
-    return compare(
-      scenario,
-      preset(otherRoutine(preferences.routine), preferences.control),
-      current,
-      usage,
-    )
+    return estimate(preset(otherRoutine(preferences.routine), preferences.control))
   })
   let model = $derived(editable ?? examples.disputed)
   let reference = $derived(editable?.reference ?? null)
@@ -92,8 +90,14 @@
   }
   let routineHint = $derived.by(() => {
     const { grid, share, routine } = preferences
-    if (!editable?.comparison.annualPick)
-      return 'Check the shared allowance before setting a timer.'
+    if (!editable) return ''
+    const { inverterKW, reserveKWh, usableKWh, exportLimitKW } = editable.assumptions
+    if (rows.some((row) => row.blocks.includes('import-limit')))
+      return 'Check grid import in System settings and the amounts in Household usage.'
+    if (!editable.comparison.annualPick) return 'Check the shared allowance before setting a timer.'
+    if (inverterKW === 0) return 'The inverter is off. The battery stays idle.'
+    if (reserveKWh === usableKWh) return 'The minimum protects all charge. The battery stays idle.'
+    if (solar && exportLimitKW === 0) return 'Grid export is zero. Keep solar for home use.'
     if (!solar) {
       if (grid === 'never') return 'With no solar or grid top-ups, the battery stays idle.'
       if (grid === 'free') return 'Use free hours only. Buy any extra power in the evening.'
@@ -144,6 +148,7 @@
         solar={solar ? examples.solar.balanced.profile : undefined}
         bind:value={usage}
       />
+      <SystemSettings {solar} battery bind:value={system} />
       <BatteryPreferences {solar} battery hint={routineHint} bind:value={preferences} />
     {/if}
     <RoutineSummary {...summary} />
@@ -210,7 +215,13 @@
 </div>
 
 {#snippet description(row: Row)}
-  {#if solar && row.summer}
+  {#if row.blocks.includes('import-limit')}
+    This routine needs more than the {system.importLimitKW} kW grid import limit.
+  {:else if solar && system.exportLimitKW === 0}
+    Grid export is zero. No solar sales in this comparison.
+  {:else if solar && system.inverterKW === 0}
+    The inverter is off. No solar generation or battery use.
+  {:else if solar && row.summer}
     {#each prices(row).filter((b) => b.boost) as sale}
       {cents(sale.priceAUDPerKWh)} for the first {sale.tier?.firstKWh} kWh of stored solar at
       <span class="hours">{sale.from}–{sale.until}</span>, then {cents(

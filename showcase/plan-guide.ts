@@ -57,13 +57,16 @@ function winterGuide(row: Row, strategy: Routine, alternative: Row | undefined):
   return {
     feature: steady ? 'Free midday charging' : 'Low rate until 06:00',
     condition: steady ? 'Same evening and overnight rate' : 'Higher rate from 16:00 to 20:00',
-    household: [
-      {
-        label: 'Winter home use',
-        value: energy(day.freeHouseKWh) + ' of ' + tier.firstKWh + ' kWh shared',
-      },
-      { label: 'Evening imports', value: energy(day.peakKWh) + ' per winter day' },
-    ],
+    household:
+      day.netAUD.status === 'held' && day.netAUD.reasons.includes('import-limit')
+        ? [{ label: 'Winter home use', value: 'Demand exceeds import limit' }]
+        : [
+            {
+              label: 'Winter home use',
+              value: energy(day.freeHouseKWh) + ' of ' + tier.firstKWh + ' kWh shared',
+            },
+            { label: 'Evening imports', value: energy(day.peakKWh) + ' per winter day' },
+          ],
     routines: steady ? undefined : routineCosts(row, 'winter', strategy, alternative),
   }
 }

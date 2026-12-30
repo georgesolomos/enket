@@ -1,0 +1,64 @@
+import { amount, energy, type Day, type Row, type Season } from '../site/html.ts'
+import { words } from '../site/words.ts'
+
+type Fact = { label: string; value: string; cost?: string; note: string }
+type Daily = Pick<Day, 'netAUD' | 'excessHouseKWh'>
+type Offer = Pick<Row, 'label' | 'annualAUD'> & Partial<Record<Season, Daily | null>>
+function reasons(cost: Row['annualAUD'] | undefined) {
+  return cost?.status === 'held' ? cost.reasons : []
+}
+
+function season(rows: Offer[], period: Season) {
+  const label = period === 'summer' ? 'Summer' : 'Winter'
+  const priced = rows.filter((row) => row[period]?.netAUD.status === 'indicative')
+  if (priced.length === rows.length)
+    return { label, value: 'Daily costs available', note: 'See daily estimates in the plan rows.' }
+  const missing = rows.filter((row) => row[period]?.netAUD.status === 'held')
+  const holds = missing.flatMap((row) => reasons(row[period]?.netAUD))
+  const issue = words(holds) || 'Daily cost unavailable'
+  const only = priced[0]
+  const cost = only?.[period]?.netAUD
+  if (only && cost?.status === 'indicative') {
+    const other = missing.map((row) => row.label).join(' and ')
+    return {
+      label,
+      value: only.label,
+      cost: amount(cost.value) + '/day',
+      note: other + ' · ' + issue,
+    }
+  }
+  // Both fictional offers share the same daily allowance. A connection
+  // failure can withhold the quantity on one or both of them.
+  const excess = missing.find((row) => Number(row[period]?.excessHouseKWh) > 0)?.[period]
+    ?.excessHouseKWh
+  let note = 'Review the plan details.'
+  if (holds.includes('import-limit')) note = 'This routine can’t cover all home use.'
+  if (excess && holds.includes('unknown-excess'))
+    note = energy(excess) + ' above the daily allowance.'
+  return { label, value: issue, note }
+}
+
+/** Explain the two fictional plans when fewer than two annual costs are usable.
+ * A physical limit alone never calls for a question about the retailer's price. */
+export function partialSummary(rows: Offer[], importLimitKW: number | undefined) {
+  const holds = rows.flatMap((row) => reasons(row.annualAUD))
+  const only = rows.find((row) => row.annualAUD.status === 'indicative')
+  const excess = holds.includes('unknown-excess')
+  let note = 'See the available estimates below.'
+  if (excess) note = 'Check the price above the shared allowance.'
+  if (holds.includes('import-limit') && importLimitKW !== undefined)
+    note = 'Your home needs more than the ' + importLimitKW + ' kW import limit.'
+  const annual =
+    only && only.annualAUD.status === 'indicative'
+      ? {
+          label: 'Only yearly estimate',
+          value: only.label,
+          note: amount(only.annualAUD.value) + ' per year. No comparison available.',
+        }
+      : { label: 'Yearly comparison', value: 'Unavailable', note }
+  return {
+    title: 'Plan picks and charging',
+    facts: [annual, season(rows, 'summer'), season(rows, 'winter')] satisfies [Fact, Fact, Fact],
+    check: excess ? 'What rate applies above the shared 24 kWh per day?' : undefined,
+  }
+}

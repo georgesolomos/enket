@@ -5,7 +5,14 @@ import { describeCost } from './costs.ts'
 type Recurring = Extract<Row['facts'], { kind: 'recurring' }>
 export type DetailHome = Pick<
   Model['assumptions'],
-  'solar' | 'reserveKWh' | 'efficiencyEachWay' | 'importLimitKW' | 'zone' | 'rewardPercent'
+  | 'solar'
+  | 'inverterKW'
+  | 'exportLimitKW'
+  | 'reserveKWh'
+  | 'efficiencyEachWay'
+  | 'importLimitKW'
+  | 'zone'
+  | 'rewardPercent'
 >
 
 /** Supply is listed before discounts. Match the tax basis of the worker's

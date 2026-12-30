@@ -39,9 +39,12 @@
     resetCount++
   }
   function change(key: Limit, input: HTMLInputElement) {
-    invalid[key] = !input.validity.valid
+    // Browsers tolerate tiny step mismatches that the worker rejects.
+    const kw = input.valueAsNumber
+    invalid[key] =
+      !input.validity.valid || (input.value !== '' && Math.round(kw * 100) / 100 !== kw)
     if (invalid[key]) return
-    value = { ...value, [key]: input.value === '' ? undefined : input.valueAsNumber }
+    value = { ...value, [key]: input.value === '' ? undefined : kw }
   }
   function applied(key: Limit) {
     if (key === 'importLimitKW' && value[key] === undefined) return 'no import limit'

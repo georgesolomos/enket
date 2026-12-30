@@ -2,6 +2,7 @@ import { createStaticCatalogue } from '../src/national/snapshot.ts'
 import type { Query } from '../src/national/request.ts'
 import type { Reference } from '../site/ui/household.ts'
 import { batteryChoices, preset, type Preferences } from '../site/ui/preferences.ts'
+import { defaultSystem, withSystem } from '../site/ui/system.ts'
 import { defaultUsage, withUsage } from '../site/ui/usage.ts'
 import { at, editions } from './generated/editions.ts'
 
@@ -21,11 +22,15 @@ export function compare(
   routine: Query['strategy'] | Preferences,
   current: Reference,
   usage = defaultUsage,
+  system = defaultSystem,
 ) {
   const { result } = catalogues[scenario].compare({
     at,
     ...batteryChoices(
-      withUsage({ postcode: '5000', solar: scenario === 'solar', battery: true }, usage),
+      withSystem(
+        withUsage({ postcode: '5000', solar: scenario === 'solar', battery: true }, usage),
+        system,
+      ),
       typeof routine === 'string' ? preset(routine) : routine,
     ),
     current: typeof current === 'string' ? current : undefined,
