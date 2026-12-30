@@ -2,7 +2,7 @@
 
 **Which electricity plan makes my battery more useful?** Enket helps Australian households compare when to buy, charge or sell electricity. A free afternoon refill can help in winter. A higher evening credit can be worth less than it looks once storage losses and forgone daytime sales count.
 
-[Architecture](ARCHITECTURE.md) · [Current work](PROGRESS.md) · [Roadmap](ROADMAP.md) · [Decisions](DECISIONS.md) · [Testing](TESTING.md) · [Agent guide](AGENTS.md)
+[Architecture](ARCHITECTURE.md) · [Current work](PROGRESS.md) · [Roadmap](ROADMAP.md) · [Feature backlog](BACKLOG.md) · [Decisions](DECISIONS.md) · [Testing](TESTING.md) · [Agent guide](AGENTS.md)
 
 ## What works today
 
@@ -55,7 +55,7 @@ The [test](test/helpers/australian-gaps.ts) checks a solar-only home in 5000. Wi
 | Question | Start here |
 | --- | --- |
 | Why can I see a timer without a price? | [Read the worker response](src/national/README.md#why-can-i-see-a-timer-or-daily-price-but-no-yearly-saving) |
-| What happens to a saved plan if refresh fails? | [Recovery and withdrawal](src/national/README.md#what-happens-if-an-update-stalls) |
+| What happens to my shortlist if refresh fails? | [Recovery and withdrawal](src/national/README.md#what-happens-if-an-update-stalls) |
 | Which evidence survives a price change? | [Review a changed credit](review/README.md#when-a-credit-changes) and [find the original study](audit/README.md) |
 | What should each household see? | [Comparison design](design/eucalyptus.md) and [four journeys](test/plan-comparison.md#four-household-acceptance-cases) |
 | Can the battery follow the schedule over several days? | [Dispatch](src/dispatch/README.md), [matched scenarios](src/comparison/README.md#matched-scenarios) and [local reports](src/report/README.md) |

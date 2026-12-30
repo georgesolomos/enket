@@ -28,6 +28,7 @@ After interruption or compaction, recover the full assignment, remaining milesto
 | When this changes | Update |
 | --- | --- |
 | Current state, blockers, or next action | [PROGRESS.md](PROGRESS.md#next-steps) |
+| Feature ideas and deferred enhancements | [Feature backlog](BACKLOG.md) |
 | Priorities, dependencies, or acceptance criteria | [ROADMAP.md](ROADMAP.md) |
 | System boundaries, interfaces, or invariants | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Significant choices or owner commitments | [DECISIONS.md](DECISIONS.md) |

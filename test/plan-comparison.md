@@ -116,9 +116,9 @@ The previous UI suite is preserved in Git at `6d7708f`. The [worker journeys](he
 | Enter equipment, usage and limits | [Entry](showcase/entry.spec.ts), [usage](showcase/usage.spec.ts), [system](showcase/system.spec.ts) and [limits](showcase/limits.spec.ts) |
 | Compare a bill, exact version or shortlist | [Lookup](showcase/lookup.spec.ts), [bill](showcase/household.spec.ts), [savings](showcase/savings.spec.ts) and [filters](showcase/quick.spec.ts) |
 | Check a rate, tier or timer | [Clocks](showcase/clock.spec.ts), [details](showcase/details.spec.ts), [payments](showcase/payments.spec.ts) and [routine](showcase/routine.spec.ts) |
-| Restore saved choices without trusting stored prices | [File checks](site/files.test.ts) and [worker recovery](../TESTING.md#worker-recovery) |
+| Keep comparing after a failed update | [Offline edits and retry](showcase/recovery.spec.ts) and [worker recovery](../TESTING.md#worker-recovery) |
 
-The new site must exercise the complete journeys again, including offline imports, bad units, withdrawal, stale replies, missing prices, tied ranges, keyboard focus, privacy and labelled amounts on small screens.
+The new site must exercise the complete journeys again, including offline edits, withdrawal, stale replies, missing prices, tied ranges, keyboard focus, privacy, and labelled amounts on small screens.
 
 ## Coverage gaps and separate checks
 

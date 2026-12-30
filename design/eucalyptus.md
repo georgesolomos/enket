@@ -26,7 +26,7 @@ The approved comparison runs in [Storybook](#component-showcase). The [settings 
 | Expanded plan | [PlanDetails](../site/ui/PlanDetails.svelte), [ChargingInstructions](../site/ui/ChargingInstructions.svelte), [RetailerCheck](../site/ui/RetailerCheck.svelte) | Let each pick open its matching plan. Put the timer, shared allowance, paid top-ups and specific retailer questions there. Keep disqualifying conditions visible on the row. Preserve Plan info and Calculations. |
 | Below the table | [Cost by season](#cost-by-season) | Compare daily costs on one scale, then weigh a whole season’s price difference against switching twice. |
 
-**Sorting.** Open on **Total cost**, cheapest annual estimate first. Select **Summer** or **Winter** for the lowest daily cost that season, or **Plan name** for A–Z. Select the same heading again to reverse direction. Use unrounded amounts, consistent ties and missing estimates last in either direction. Keep the chosen order across filters and household edits. Sorting leaves the picks, savings and selected pair unchanged. Keep previously saved files usable and prevent an old search from silently filtering results. Provide keyboard and touch targets and announce the active order.
+**Sorting.** Open on **Total cost**, cheapest annual estimate first. Select **Summer** or **Winter** for the lowest daily cost that season, or **Plan name** for A–Z. Select the same heading again to reverse direction. Use unrounded amounts, consistent ties, and missing estimates last in either direction. Keep the chosen order across filters and household edits. Sorting leaves the picks, savings, and selected pair unchanged. Provide keyboard and touch targets and announce the active order.
 
 **Current plan position.** The table follows the [worker’s matching order](../src/national/README.md#can-i-inspect-this-option-or-switch). Highlight the exact current revision in its sorted position. When filters exclude it, the compact selector shows Outside filters and keeps the reference available.
 
@@ -85,23 +85,6 @@ Open [First load failure](http://127.0.0.1:6006/?path=/story/examples-landing-pa
 
 **Check the supply before showing a result.** After a download or verification failure, ask the [same session](../src/static.ts) to compare the current request without refreshing. Use only its matching result. Moving from 5000 to 2113 can require a network choice, then a file for Ausgrid. If that file is unavailable, show retry for that supply. Never reuse Adelaide’s picks or infer a [coverage gap](#coverage-panel) from a missing file. Keep confirmed gaps, missing rates, invalid input, and calculation failures distinct. Closing the session loses its catalogue.
 
-### Proposed local household files
-
-**Can I come back to the same home and check whether switching still pays?** Pending owner review for [P12](../ROADMAP.md#p12-build-the-website). Offer one settings download. Accept both [home and result files](../site/README.md#what-stays-local). A result includes historical estimates, which can be edited or out of date. Use only its validated settings. Leave a separate results download out of this proposal.
-
-| Household action | Desktop and phone proposal |
-| --- | --- |
-| Start from scratch or return | Keep **Compare plans** as the only form submission. Add a quiet **Open a saved home** below “No bill or account needed”, before the rooftop on a phone. Open the file picker without validating the blank form. No bill, account, or file required. |
-| Keep this home | Put **Home file** beside **Change home** in the comparison header. Let the actions wrap together below the supply on a phone. Open one dialog with **Save settings** above **Choose file**. Explain that the download includes the postcode, shortlist, and any rates entered. Keep it private. |
-| Check before replacing | After validation, show **Use these settings?** with the postcode, saved supply answer if present, equipment, and relevant limits. For a result, explain “Enket will ignore the estimates in this result file and compare plans again.” Warn when replacing an open comparison. Put **Use settings and compare** and **Cancel** side by side on desktop and stack them on a phone. |
-| Keep the current comparison | Cancel, Escape, an unreadable file, or a rejected file leaves the draft, comparison, and selections intact. For example, “This file is too large. Choose a file up to 1 MiB. Your comparison is unchanged.” Announce the error beside **Choose file**. Allow another attempt, including the same file. Return focus to the opener on dismissal. |
-
-**What could reverse the choice?** In the fictional solar-only home in **5000**, choose Base as the current plan. Export saves $586.09 a year. Set just the grid export limit to zero, save, and reopen offline with the same verified catalogue. Export now costs $40.15 more than Base. The household should check whether it can export before switching. A saved result cannot confirm a later withdrawal or a new rate.
-
-**Which settings come back?** Save the applied [comparison request](../showcase/savings.ts) and exact supply answer. Keep the reference, all stars, active filters, sort order, payment assumptions, and routine, even while comparing a subset. Leave open panels and unsent drafts out. Preserve explicit zeroes, unknown credits, and [older refusals](#battery-preferences). Keep a saved kWh minimum exact when the [percentage control](#minimum-battery-charge) cannot represent it. Show the saved value until the household changes it. A file cannot confer permission or eligibility.
-
-**What can change on return?** Check the [file limit and format](../site/files.ts) locally before changing the home. Use a generic filename and keep file contents out of browser storage, URLs, logs, and requests. On confirmation, use the visit’s decision time and [verified catalogue](#update-recovery). Recheck the saved network or town against the postcode. Ask again on mismatch. Keep missing files, coverage gaps, and missing prices distinct. Explain unavailable exact versions, withhold unsupported savings, and never substitute a similar name. Ignore superseded reads and replies.
-
 ### Household settings
 
 Keep the four daily energy sliders in kWh and both seasonal solar adjustments. Only midday consumption varies by season. Count one overnight total, currently 4 kWh from midnight to 4 am. Review any change to the hours separately from changing the amount. Reset usage affects only usage and generation.
@@ -139,7 +122,7 @@ Choosing Custom opens the editor. Start with the current settings or return to t
 
 **Can I skip paid charging and still sell spare solar?** In [Against current](http://127.0.0.1:6006/?path=/story/plan-comparison--against-current), select **Maximise earnings**, then **Battery preferences → Free hours only**. The selection changes to **Custom**. The sale share stays at 100%. Evening Boost still models a conditional 15 kWh sale per summer day. Set the share to 25% for 3.84 kWh, or 0% to stop scheduled sales while retaining direct exports.
 
-Choose **Never** to disable grid top-ups while retaining household use of free power. **Free hours only** rules out paid charging. **When worthwhile** considers both. These choices cannot establish permission. Preserve explicit refusals in older files, including paid-only charging.
+Choose **Never** to disable grid top-ups while retaining household use of free power. **Free hours only** rules out paid charging. **When worthwhile** considers both. These choices cannot establish permission.
 
 ### Comparison controls
 
@@ -194,7 +177,7 @@ The selector opens [lookup by retailer, plan name or exact ID](../site/ui/PlanLo
 
 ### Household rates
 
-The [bill editor](../site/ui/HouseholdRateEditor.svelte) accepts cents/kWh and dollars/day. Keep a missing export credit distinct from zero, preview local Buy and Sell periods and reject overlaps. Preserve the last valid reference. Manual rates supply no stored-sale rights. See [worked schedules](tariff-schedules.md) and [file compatibility](../site/README.md#what-stays-local).
+The [bill editor](../site/ui/HouseholdRateEditor.svelte) accepts cents/kWh and dollars/day. Keep a missing export credit distinct from zero, preview local Buy and Sell periods, and reject overlaps. Preserve the last valid reference. Manual rates supply no stored-sale rights. See [worked schedules](tariff-schedules.md).
 
 ### Savings against the current plan
 
@@ -241,5 +224,3 @@ These [visual thresholds](../site/ui/prices.ts) follow the original guide before
 2. Open the **Winter** pick to expand **Timed**, star it and select **Set and forget**. The early charge disappears from the instructions and its listed rate stays visible. Timed rises to $5.23 and Steady leads at $5.13. The details stay open. **Maximise earnings** matches Balanced because there is no solar to sell. Turn on Shortlist and the summary shows only Timed. Clear filters to compare both again.
 3. Open [Disputed timer](http://127.0.0.1:6006/iframe.html?viewMode=story&id=plan-comparison--disputed-timer). On 12 June the battery has room for 13.3 kWh between 11:00 and 14:00. The listing lacks a unit and conflicts with the free claim. Keep the hours and question visible. Withhold a price, saving and pick.
 4. Repeat at phone width. Verify that a restriction is visible before opening the row, then check the timer and its conditions together. Switch routines with the arrow keys. Try the [routine switch](http://127.0.0.1:6006/?path=/story/components-routine-choice--balanced) and [overnight timeline](http://127.0.0.1:6006/?path=/story/components-timeline--across-midnight) separately.
-
-**Further design question.** Would I still choose the plan if I earn its evening reward less often? Vary only the frequency for the exact revision with Free charging and Evening boost selected. Keep frequency, qualifying days and eligibility distinct. Review the control alongside [the affected plan](http://127.0.0.1:6006/?path=/story/components-plan-details--evening-reward).

@@ -14,7 +14,7 @@
 
 **After design approval**, add Vite’s `dev`, `build`, and `preview` scripts for the website. Register Svelte once in a root `vite.config.ts`. Point the [Storybook builder](showcase/config/main.ts) at it with `viteConfigPath` because automatic discovery starts in `showcase/`. Remove the duplicate plugin registration, keep the development server’s file restrictions, and check both live and static stories. Bundle the national module worker with Vite and retain the independent [esbuild checks](test/bundle.ts). Verify the shipped site and worker exclude review data and Storybook.
 
-**Ready for private preview when** the [four household journeys](test/plan-comparison.md#four-household-acceptance-cases) work end to end on desktop and phone. Verify the [comparison interactions](design/eucalyptus.md#comparison-review-checks), exact references, plan conditions, network selection, side-by-side comparisons, offline edits, local files, recovery, accessibility and [privacy](DECISIONS.md#privacy-and-transparency) in the built site. Use synthetic examples until real distribution is cleared.
+**Ready for private preview when** the [four household journeys](test/plan-comparison.md#four-household-acceptance-cases) work end to end on desktop and phone. Verify the [comparison interactions](design/eucalyptus.md#comparison-review-checks), exact references, plan conditions, network selection, side-by-side comparisons, offline edits, recovery, accessibility, and [privacy](DECISIONS.md#privacy-and-transparency) in the built site. Use synthetic examples until real distribution is cleared.
 
 **Before beta**, observe households across regions, including limited-choice areas. Measure time to a useful shortlist against the 15-second goal. Can participants set a timer, recognise a restriction, revise an assumption and explain a close seasonal trade-off unaided? Resolve material misunderstandings and retest.
 
@@ -28,7 +28,7 @@ Check every jurisdiction and boundary again on the hosted build. After private p
 
 ## Effort and open decisions
 
-Choose hosting, coverage thresholds, performance budgets and update cadence from measured results. No launch date or automatic publication. Keep [retailer-specific settlement paused](DECISIONS.md#modelling-scope). Defer wholesale and subscription pricing, detailed weather, broader questionnaires and additional discounts. Accounts, automated battery control, personalised AI advice, integrations and exact bill reconciliation remain outside the first release.
+Choose hosting, coverage thresholds, performance budgets, and update cadence from measured results. No launch date or automatic publication. Keep [retailer-specific settlement paused](DECISIONS.md#modelling-scope). Collect proposed enhancements and exclusions in the [feature backlog](BACKLOG.md). Move an idea into a phase here only when its scope and acceptance criteria are agreed.
 
 Open items from earlier phases still apply. Follow the [five remediation triggers](audit/findings.md#remediation-review-follow-ups). Measure human review separately at a price reset. Agree [minimum coverage](audit/national/editions.md#proposed-minimum-for-owner-agreement) per network before beta. Preserve [rights holds](audit/regional/publication.md#source-and-rights-review), [review deadlines](audit/national/editions.md#sources-and-dates) and [manual approval](DECISIONS.md#manual-static-publication).
 
@@ -60,7 +60,7 @@ Historical checks protect the reasoning behind a decision. Old products, quotes,
 
 #### P11a. Data-driven regional catalogues
 
-[Local files and worker validation](audit/regional/catalogues.md) demonstrated additions and withdrawals.
+[Regional catalogues and worker validation](audit/regional/catalogues.md) demonstrated additions and withdrawals.
 
 #### P11b. Reliable collection and refresh
 

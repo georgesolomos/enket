@@ -18,7 +18,7 @@ Follow [setup](README.md#setup-and-checks) first. From the root use `mise exec -
 | Eucalyptus components or showcase | Run `mise exec -- npx playwright test` and compare affected [components and examples](design/eucalyptus.md#component-showcase) with the original on desktop and phone. |
 | Hypothetical credit correction | Run the [pilot expectations](test/integration/home/free4.test.ts) and [scoped probe](audit/p8b.md#reproduce-the-experiment). |
 | Research or catalogue coverage | Use portable expectations and the relevant [private replays](#private-replays) when available. Identify skipped checks and missing inputs. |
-| National results, files or worker | Include [annual checks](#annual-prices-and-local-bands), [isolation](#national-comparison-and-validation), [updates](#national-updates) and [recovery](#worker-recovery) for the affected paths. |
+| National results, catalogue files, or worker | Include [annual checks](#annual-prices-and-local-bands), [isolation](#national-comparison-and-validation), [updates](#national-updates) and [recovery](#worker-recovery) for the affected paths. |
 | Historical pilot or regional release | Use [regional checks](#historical-regional-checks) and the matching [store](review/README.md#monthly-catalogue-pass). |
 
 For a quick diagnosis run the relevant group with `mise exec -- node --test "src/**/*.test.ts"` or `mise exec -- node --test "test/integration/**/*.test.ts"`. The separate helper suite lives under `test/helpers/`. Run an individual suite with `mise exec -- node --test src/rates.test.ts`. For pilot changes see [household tests](src/home/README.md#compatibility).
@@ -69,7 +69,7 @@ The [supply tests](test/showcase/supply.test.ts) distinguish entry follow-ups fr
 
 For [coverage gaps](design/eucalyptus.md#coverage-panel), keep 0872 distinct from malformed input and the 0800 preview limit. Exercise all three 2648 choices. Check the exact network in each gap, the visible offer with a missing price unit, and the restored draft. Return to the Adelaide reference, shortlist, and winter difference offline. Preserve the [independent route expectations](test/helpers/australian-journeys.ts).
 
-The [combined comparison checks](test/showcase/order.spec.ts) exercise all four headings in both directions, exact references outside filters, three separate savings, panel changes and a controlled load. At 320, 390, 1280 and 1434 px verify that Free charging changes the count while the headings, first timeline and annual total stay in view. The [worker cases](src/national/compare.test.ts) include different exact costs that serialise to the same amount. [File cases](test/site/files.test.ts) cover retired search text.
+The [combined comparison checks](test/showcase/order.spec.ts) exercise all four headings in both directions, exact references outside filters, three separate savings, panel changes, and a controlled load. At 320, 390, 1280, and 1434 px verify that Free charging changes the count while the headings, first timeline, and annual total stay in view. The [worker cases](src/national/compare.test.ts) include different exact costs that serialise to the same amount.
 
 The [quick filter checks](test/showcase/quick.spec.ts) cycle through all 16 combinations on the nine-offer Adelaide example. Compare visible names, picks and exact reference savings, including when a filtered current plan costs less. Verify no match, missing prices, star removal, restoring an open row, focus and offline edits. The [payment checks](test/showcase/payments.spec.ts) cover conditional visibility in Household settings, repricing both routines, keeping a hidden reference discount and preserving choices across usage resets.
 
@@ -272,8 +272,8 @@ Use [`regional-5`](src/home/README.md#static-regional-sample) fixtures and tempo
 The [four journeys](test/plan-comparison.md#four-household-acceptance-cases) are the acceptance target for the new page. The old TypeScript UI suite is available at `6d7708f`. Its results do not establish coverage of the Svelte page.
 
 - Run the [desktop and phone component checks](#playwright-component-checks) or focus on the shortlist with `mise exec -- npx playwright test quick.spec.ts --project=phone`. The fixture serves only the built stories and checks that edits stay offline.
-- Run `mise exec -- npm run test:browser` for [worker parity](test/australia.mjs) across all four homes. The Node suite covers [file compatibility](test/site/files.test.ts) and [bundle boundaries](test/integration/engine/boundary.test.ts). Neither substitutes for a full page test.
-- When the static page returns, verify its build inputs and output separately from the worker. Reject embedded offers, private data, tracking, unsafe interpolation and unexpected storage or network access. Exercise navigation, keyboard, touch, focus, axe, enlarged text and untrusted files in independent contexts. Intercept requests before navigation, block the network after loading and test updates, failures and recovery. Restore these checks in CI before private preview.
+- Run `mise exec -- npm run test:browser` for [worker parity](test/australia.mjs) across all four homes. The Node suite covers [bundle boundaries](test/integration/engine/boundary.test.ts). Neither substitutes for a full page test.
+- When the static page returns, verify its build inputs and output separately from the worker. Reject embedded offers, private data, tracking, unsafe interpolation, and unexpected storage or network access. Exercise navigation, keyboard, touch, focus, axe, and enlarged text in independent contexts. Intercept requests before navigation, block the network after loading, and test updates, failures, and recovery. Restore these checks in CI before private preview.
 
 ## Private replays
 

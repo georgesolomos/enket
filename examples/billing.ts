@@ -1,4 +1,4 @@
-// One synthetic Adelaide day. No cached retailer data or household file required.
+// One synthetic Adelaide day using only the rates and readings below.
 import { detail } from '../src/ingest/source.ts'
 import { normalise } from '../src/offer.ts'
 import { compileSchedule, type BillingTerms } from '../src/billing/schedule.ts'

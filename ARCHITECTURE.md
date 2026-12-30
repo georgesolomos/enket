@@ -71,19 +71,19 @@ The [live Storybook server](showcase/config/main.ts) uses Vite for hot updates o
 
 [Household use](src/national/README.md#recurring-purchases-and-sales) travels in the existing home query. Missing summer midday and overnight totals default to 4 kWh each. Summer and winter production percentages default to 100. The worker resolves the monthly yield before comparing all offers and the household reference. Standalone timer and fixed residual examples retain their own demand assumptions.
 
-[System settings](site/ui/system.ts) keeps the percentage in the component and converts it to the worker’s whole Wh precision in `reserveKWh` for each comparison. An incomplete Wh rounds up so the minimum stays protected. Keep blank limits distinct from zero. Both [routines](showcase/Comparison.svelte) and the reference use the same resolved home. With fewer than two comparable yearly estimates the [summary](showcase/partial.ts) identifies supported periods and reasons for missing prices without ranking the offers. [Saved files](site/files.ts) retain their explicit kWh contract.
+[System settings](site/ui/system.ts) keeps the percentage in the component and converts it to the worker’s whole Wh precision in `reserveKWh` for each comparison. An incomplete Wh rounds up so the minimum stays protected. Keep blank limits distinct from zero. Both [routines](showcase/Comparison.svelte) and the reference use the same resolved home. With fewer than two comparable yearly estimates the [summary](showcase/partial.ts) identifies supported periods and reasons for missing prices without ranking the offers.
 
 ### Why the comparison runs in a worker
 
 The worker keeps calculation off the page’s main thread. It calls the same local comparison as Node, so a test can exercise the pricing rules without a browser.
 
-The future page must keep answers and exact selections in memory. The [file reader](site/files.ts) validates the version and units before replacing settings. A saved estimate never reaches the engine. The [ES module worker](src/national/worker.ts) receives a `staticVisit` with a query, a refresh flag and an optional network choice. The client should supply an opaque UUIDv4 per edit and the decision instant. Only the latest matching reply may update the view. Household rates use the same recurring calculation in a separate reference, outside the catalogue and rankings. The household starts with a postcode and two ownership answers. The worker validates the message before fetching anything.
+The future page must keep answers and exact selections in memory. The [ES module worker](src/national/worker.ts) receives a `staticVisit` with a query, a refresh flag, and an optional network choice. The client should supply an opaque UUIDv4 per edit and the decision instant. Only the latest matching reply may update the view. Household rates use the same recurring calculation in a separate reference, outside the catalogue and rankings. The household starts with a postcode and two ownership answers. The worker validates the message before fetching anything.
 
 Only refresh contacts the static host. It reads `/v1/latest.json` and the snapshot it names. The snapshot’s manifest lists candidate distributors separately from available files. If two distributors share a postcode and only one has reviewed offers, [`routeFor`](src/static.ts) still asks which one supplies the home.
 
 Once the route is clear, the worker requests the matching file by digest. The host can infer the region from that request. The postcode and household answers stay local. This [privacy trade-off](DECISIONS.md#privacy-and-transparency) keeps downloads smaller than a nationwide catalogue.
 
-Edits use `refresh: false` and the verified files in memory. A newer visit cancels a pending download. A failed download leaves the previous compatible comparison usable. A verified withdrawal takes effect even if the user saved the old plan. Closing the worker loses its in-memory state. See the [message and recovery contract](src/national/README.md#what-happens-if-an-update-stalls).
+Edits use `refresh: false` and the verified files in memory. A newer visit cancels a pending download. A failed download leaves the previous compatible comparison usable. A verified withdrawal takes effect even if the household shortlisted the old plan. Closing the worker loses its in-memory state. See the [message and recovery contract](src/national/README.md#what-happens-if-an-update-stalls).
 
 ### Each offer answers the question its evidence supports
 
@@ -114,7 +114,7 @@ The [national operator](src/ingest/update.ts) calls [`stageEdition`](src/ingest/
 
 | Identity | Why it exists |
 | --- | --- |
-| Revision key (`key`) | Binds source bytes to a specific offer revision, postcode and distributor. A saved plan cannot silently move to a similarly named replacement. |
+| Revision key (`key`) | Binds source bytes to a specific offer revision, postcode, and distributor. A selection cannot silently move to a similarly named replacement. |
 | Reviewed terms (`termsSha256`) | Covers the ordered network data, including site assumptions and notices. Rebuilding a file with an edited rate cannot satisfy the original review. |
 | File and snapshot digests | Identify the exact bytes stored at `/v1/objects/<digest>`. A reader can finish loading one edition while a newer edition becomes available. |
 
@@ -152,8 +152,8 @@ Keep the [study populations](audit/README.md#choose-the-right-comparison) separa
 
 For national changes, [Node](test/integration/home/australia.test.ts) and [Chromium](test/australia.mjs) exercise the same household decisions. Comparing the replies catches differences between runtimes. The [independent annual ledger](test/helpers/year-ledger.ts) checks the arithmetic both runtimes share. See [required checks](TESTING.md#running-the-checks) and [architectural decisions](DECISIONS.md).
 
-### Scheduled regional terms and bill files
+### Scheduled regional terms and household rates
 
 The [builder](src/national/build.ts) uses a single regional-7 / household-2 format. Both headers must match. Compile fresh development examples when these identifiers change. [Validation](src/national/regions.ts) still checks canonical bytes, source identity, review digest and scope. A new projection needs its own commitment. Recurring terms can supply an explicit schedule or [selected observations](src/national/purchases.ts). Both feed the same dated calculation. A price at noon never implies a price at 10 am. The [private replay](audit/national/editions.mjs) checks that substituting only the former header reproduces the frozen study identifiers. Dated, strategy and shift evidence stay in separate groups.
 
-[Worker validation](src/national/request.ts) accepts either the old daily evening field or separate arrays of local Buy and direct Sell periods. Supply, permissions and exact plan identity remain separate. The [file boundary](site/files.ts) upgrades v1 home and result bills to those arrays and writes v2 only. Saved amounts are ignored. A [scheduled estimate](src/national/README.md#dated-tariff-schedules) participates in exact annual and seasonal differences. The original export curve assumes common volumes and fixed tiers, so pairs with scheduled terms withhold just that curve.
+[Worker validation](src/national/request.ts) accepts either the old daily evening field or separate arrays of local Buy and direct Sell periods. Supply, permissions, and exact plan identity remain separate. A [scheduled estimate](src/national/README.md#dated-tariff-schedules) participates in exact annual and seasonal differences. The original export curve assumes common volumes and fixed tiers, so pairs with scheduled terms withhold just that curve.

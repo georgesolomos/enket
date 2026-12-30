@@ -6,17 +6,17 @@ The choices below are **accepted**. Some constrain future work. See the [checkpo
 
 ## Privacy and transparency
 
-**Keep the core comparison open source, static and account-free.** Resolve postcodes and calculate in the browser. Once the app and relevant public catalogue load, households must be able to change assumptions or import readings and recalculate offline. Keep profiles, bills, traces, preferences, results and file exchange on the device.
+**Keep the core comparison open source, static and account-free.** Resolve postcodes and calculate in the browser. Once the app and relevant public catalogue load, households must be able to change assumptions and recalculate offline. Keep bills, readings, preferences, and results on the device.
 
 Collect and publish independently of visits. A retailer outage should leave the last good catalogue usable with its age visible. Explain that the host still sees ordinary requests, including the regional file downloaded. Any proposed service must describe its household benefit, data exposure and running cost, and remain optional.
 
-Publish the collection and calculation code. Make assumptions inspectable through explanations and portable examples. Keep credentials, raw retailer responses, household files and private review history out of Git and public releases.
+Publish the collection and calculation code. Make assumptions inspectable through explanations and portable examples. Keep credentials, raw retailer responses, household data, and private review history out of Git and public releases.
 
 ## First comparison
 
 **Make the choice and the action clear.** Compare annual and seasonal results together. Show local buy, charge and sell times, limits and conditions even where the yearly estimate is unavailable. See the [comparison layout](design/eucalyptus.md#comparison-layout).
 
-Give households one entry action, **Compare plans**. With so little to enter and answers kept on the device, a separate example would add an unnecessary choice. Keep fictional scenarios in Storybook. Require only [postcode and two ownership answers](design/eucalyptus.md#first-visit). Keep example sizes editable and the reference, meter details, historical readings, and file uploads optional. Start battery homes on Balanced. Offer Set and forget and Maximise earnings without re-entry. Show how timers, automation, winter reserve, stability, and income affect effort and trade-offs. Respect vetoes. Households with identical equipment can prefer different routines. Avoid universal winners, scores, and predictions of actual bills.
+Give households one entry action, **Compare plans**. With so little to enter and answers kept on the device, a separate example would add an unnecessary choice. Keep fictional scenarios in Storybook. Require only [postcode and two ownership answers](design/eucalyptus.md#first-visit). Keep example sizes editable. The current plan, meter details, and historical readings are optional. Start battery homes on Balanced. Offer Set and forget and Maximise earnings without re-entry. Show how timers, automation, winter reserve, stability, and income affect effort and trade-offs. Respect vetoes. Households with identical equipment can prefer different routines. Avoid universal winners, scores, and predictions of actual bills.
 
 **Ask about supply only when the postcode is ambiguous.** The owner approved a [follow-up in the entry panel](design/eucalyptus.md#network-and-town-confirmation) after **Compare plans**. A shared postcode can lead to different offers. A single distributor can still require confirmation of town supply. Show every candidate, leave choices blank, and let the household correct the postcode without re-entering equipment.
 
@@ -67,7 +67,9 @@ See [the changed credit procedure](review/README.md#when-a-credit-changes) for t
 
 ### Frontend and identity
 
-**Retire the first production page.** The TypeScript page proved the four household journeys, but building it before settling the layout left two interfaces to maintain. The owner chose to retire it now, accepting a gap in end-to-end website coverage. This supersedes keeping that page as a working baseline. The former implementation and page tests are in Git at `6d7708f`. Preserve the [worker checks](TESTING.md#national-comparison-and-validation), file formats and [household acceptance cases](test/plan-comparison.md#four-household-acceptance-cases).
+**Retire the first production page.** The TypeScript page proved the four household journeys, but building it before settling the layout left two interfaces to maintain. The owner chose to retire it now, accepting a gap in end-to-end website coverage. This supersedes keeping that page as a working baseline. The former implementation and page tests are in Git at `6d7708f`. Preserve the [worker checks](TESTING.md#national-comparison-and-validation) and [household acceptance cases](test/plan-comparison.md#four-household-acceptance-cases).
+
+**Keep household choices in memory for this visit.** A postcode and two ownership answers are enough to start again. The owner chose to keep the first release simple. Revisit this choice if households struggle to re-enter detailed settings.
 
 **Build from reviewed components.** Use Svelte, strict TypeScript, the green and gold Eucalyptus identity, and locally bundled Nunito Sans. Review [the comparison](design/eucalyptus.md#comparison-layout) with the owner before implementation. Preserve the sliders and validation from reviewed controls. Use Storybook for development and the [Adelaide prototype](design/README.md#historical-prototype) for interaction comparisons. Neither ships with the website.
 
@@ -89,9 +91,9 @@ See [the changed credit procedure](review/README.md#when-a-credit-changes) for t
 
 **Help a household choose a shortlist.** The owner wants a guide using explainable example days. Give each plan the same underlying household needs, solar and flexibility. A plan can change when electricity is bought, stored or sold. Charging already responds to prices. Keep ordinary appliance timing fixed in annual estimates until we can explain how much a household can reasonably move and when. A flat bill needs no timer. A blank Sell default means unknown, while an explicit zero prices that use.
 
-**Match the units on the clock.** The owner chose cents per kWh in the [Svelte bill editor](design/eucalyptus.md#household-rates) for ordinary, timed and excess rates. Daily supply stays in dollars. Keep the worker and file contract in AUD. The [conversion tests](test/showcase/bill-input.test.ts) protect six decimal places in cents, equivalent to eight in dollars.
+**Match the units on the clock.** The owner chose cents per kWh in the [Svelte bill editor](design/eucalyptus.md#household-rates) for ordinary, timed, and excess rates. Daily supply stays in dollars. Keep the worker’s rates in AUD. The [conversion tests](test/showcase/bill-input.test.ts) protect six decimal places in cents, equivalent to eight in dollars.
 
-**Use one development catalogue.** There are no live plans to migrate. Rebuild examples in [one format](ARCHITECTURE.md#scheduled-regional-terms-and-bill-files), preserving independent checks and the historical research. Changes to projected terms require their own review. Saved household files have a separate input migration.
+**Use one development catalogue.** There are no live plans to migrate. Rebuild examples in [one format](ARCHITECTURE.md#scheduled-regional-terms-and-household-rates), preserving independent checks and the historical research. Changes to projected terms require their own review.
 
 **Give every plan the same charging rule.** Use the same hourly generation and household needs on all plans. Balanced and Maximise earnings use the cheapest supported refill opportunities with room before the evening, after household demand, solar, shared limits and losses. Set and forget skips paid charging. Keep the [worked comparison](design/tariff-schedules.md) separate from forecasts of any household’s bill.
 
@@ -103,8 +105,6 @@ See [the changed credit procedure](review/README.md#when-a-credit-changes) for t
 
 **Keep the chosen minimum percentage when resizing.** The owner chose a [percentage slider](design/eucalyptus.md#minimum-battery-charge). Keep that percentage, including 0%, and show the corresponding kWh for each battery size. A smaller battery will protect fewer kWh. Recalculate from the chosen percentage on each resize to avoid rounding drift.
 
-Preserve the explicit kWh minimum in [existing files](site/files.ts). A fixed energy floor and a percentage on a resizable battery have different meanings.
-
 ## Modelling scope
 
 **Test whether the choice holds up.** A household may adapt its use to a plan or battery size. Compare the same needs and flexibility across offers and let prices and equipment change the routine. Vary one plausible assumption at a time. Explain which plan or timer still suits the home, what could change the answer and which terms remain uncertain. Add detail only when it changes a meaningful decision, such as whether an evening sale is worth the effort. Keep [exact comparisons and evidence checks](#approximate-yearly-costs) even when the advice is approximate.
@@ -113,7 +113,7 @@ Preserve the explicit kWh minimum in [existing files](site/files.ts). A fixed en
 
 **Start with editable monthly examples.** Historical NEM12 flows reflect the old controller. They cannot uniquely recover gross demand, solar production and battery behaviour under a different plan. Keep [trace simulation](src/comparison/README.md) optional. Compare ending charge as well as cash flows. In the [winter example](src/dispatch/blocks.md), selling 6 kWh earns 90¢ but saves only about 8¢ on net energy and leaves 3.6 kWh less stored.
 
-The owner paused retailer-specific settlement after the [P7g exercise](review/exports.md). Resume only when a concrete household choice depends on it. Keep [supported recurring discounts](design/eucalyptus.md#payment-discounts) separate from one-off credits. See [deferred scope](ROADMAP.md#effort-and-open-decisions).
+The owner paused retailer-specific settlement after the [P7g exercise](review/exports.md). Resume only when a concrete household choice depends on it. Keep [supported recurring discounts](design/eucalyptus.md#payment-discounts) separate from one-off credits. See [feature backlog](BACKLOG.md).
 
 ## Regional evidence and rollout
 
