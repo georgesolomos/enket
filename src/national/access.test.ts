@@ -12,12 +12,27 @@ it('keeps control refusal independent of membership and search', () => {
   const r = recurring()
   r.vpp = 'optional'
   r.retailerControl = 'required'
-  const q = request.parse({ at, home, noVppOnly: true, retailerControl: 'decline', search: 'buy' })
+  const q = request.parse({ at, home, retailerControl: 'decline', search: 'buy' })
   assert.equal(visible(r, q), true)
   assert.deepEqual(inspect(r, q).blocks, ['retailerControl'])
   assert.equal(visible(r, { ...q, shortlistOnly: true }), false)
   assert.deepEqual(inspect(r, { ...q, retailerControl: 'allow' }).blocks, [])
   assert.equal(inspect(r, { ...q, retailerControl: 'allow' }).retailerControlPermission, 'unknown')
+})
+it('filters compulsory VPP or control terms without recording a refusal', () => {
+  const q = request.parse({ at, home, noVppOnly: true })
+  const optional = { ...recurring(), vpp: 'optional' as const }
+  assert.equal(visible(optional, q), true)
+  for (const term of ['vpp', 'retailerControl'] as const) {
+    for (const status of ['required', 'assumed-required'] as const) {
+      const offer = { ...optional, [term]: status }
+      assert.equal(visible(offer, q), false)
+      assert.equal(visible(offer, { ...q, noVppOnly: false }), true)
+      assert.deepEqual(inspect(offer, q).ownerQuestions, [term])
+      assert.deepEqual(inspect(offer, q).blocks, [])
+      assert.equal(inspect(offer, q).retailerControlPermission, 'unknown')
+    }
+  }
 })
 it('does not infer consent to compulsory grid charging from a preset', () => {
   const r = recurring()

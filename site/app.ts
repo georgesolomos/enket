@@ -204,7 +204,8 @@ function filters() {
       <button class="primary">Apply filters</button>${action('all', 'All matches')}
     </div>
     <small
-      >Controlled load means separately billed use like hot water. It cannot supply a battery.
+      >${q.noVppOnly && 'No required VPP also excludes plans requiring remote battery control. '}
+      Controlled load means separately billed use like hot water. It cannot supply a battery.
       Mismatches remain visible for inspection. Yes holds whole-home comparisons.</small
     >
   </form>`
@@ -235,7 +236,7 @@ function view(result: Result) {
 
   const c = result.comparison
   const { displayKeys: keys, annualPick } = c.comparison
-  const key = annualPick ?? keys[0]
+  const key = annualPick ?? keys.find((k) => c.versions[k]?.visible)
   const matches = keys.filter((k) => k !== q.current)
   return html`<div class="tools">
       <strong>${homeLabel(c)}</strong>${action('change', 'Change home')}${choice &&
@@ -347,8 +348,9 @@ function render(response: Response) {
   if (r) {
     point(r.comparison, 'summer')
     point(r.comparison, 'winter')
-    const pick = r.comparison.comparison.annualPick
-    status.textContent = `Updated. ${r.comparison.comparison.displayKeys.length} plans. ${pick ? 'Lowest indicative year ' + name(r.comparison, pick) : 'No comparable year'}.`
+    const { annualPick: pick, displayKeys } = r.comparison.comparison
+    const count = displayKeys.filter((k) => r.comparison.versions[k]?.visible).length
+    status.textContent = `Updated. ${count} ${count === 1 ? 'plan matches' : 'plans match'}. ${pick ? 'Lowest indicative year ' + name(r.comparison, pick) : 'No comparable year'}.`
   } else status.textContent = 'Check location and catalogue.'
 }
 function applyFilters() {

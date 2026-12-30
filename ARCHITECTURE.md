@@ -84,7 +84,7 @@ One network file can contain different kinds of [reviewed terms](src/national/te
 | Move appliances or refill the battery? | `strategy` → [evaluateStrategy](src/national/strategy.ts) | Alternative routines for the same day’s demand |
 | Is noon cheaper than the evening? | `shift` → [shiftDay](src/national/shift.ts) | Two individual energy charges, with amounts withheld if units are missing |
 
-[`access`](src/national/access.ts) separates equipment constraints, unanswered questions and refusals from display filters. For example, a household may inspect its closed plan as a reference even though it cannot switch to it. A preset grants no permission.
+[`access`](src/national/access.ts) separates equipment constraints, unanswered questions and refusals from display filters. For example, a household may inspect its closed plan as a reference even though it cannot switch to it. A preset grants no permission. The [matching rules](src/national/README.md#can-i-inspect-this-option-or-switch) keep a filtered current plan for inspection and exact reference differences while omitting it from all three rankings. The VPP filter covers compulsory remote control as well as VPP membership.
 
 Within `result.comparison`, read `versions` in `comparison.displayKeys` order. The worker derives the [timeline](src/national/timeline.ts) from the same flows it prices. It computes picks, savings and [export crossovers](src/national/crossover.ts) independently of display order. This keeps the chart and costs consistent when the household edits a limit, and stops a change of sort from changing the winner.
 

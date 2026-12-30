@@ -194,6 +194,14 @@ function order(a: Row, b: Row, sort: Query['sort']) {
   if (y === null) return -1
   return x < y ? -1 : 1
 }
+// The cheapest two for the year need not be the cheapest two in a season.
+function seasonLeaders(rows: Row[], period: 'summer' | 'winter') {
+  const [first, second] = rows.toSorted((a, b) => order(a, b, period))
+  return {
+    key: first?.key ?? null,
+    tie: !!first && !!second && amount(first, period) === amount(second, period),
+  }
+}
 function selectedPlans(q: Query, ranked: Row[], referencePlan: Row['plan']) {
   const pair = q.exportPair ?? ranked.slice(0, 2).map((r) => r.key)
   return pair.map((key) => {
@@ -229,18 +237,24 @@ function selection(
   date: string,
   missing: (key: string) => string,
 ) {
-  const matches = rows.filter((r) => r.pin || r.shown).sort((a, b) => order(a, b, 'retailer'))
-  const display = matches.toSorted((a, b) => Number(b.pin) - Number(a.pin) || order(a, b, q.sort))
+  // Keep the pin for inspection and exact differences even outside the results.
+  const retainedRows = rows.filter((r) => r.pin || r.shown).sort((a, b) => order(a, b, 'retailer'))
+  const matches = retainedRows.filter((r) => r.shown)
+  const display = retainedRows.toSorted(
+    (a, b) => Number(b.pin) - Number(a.pin) || order(a, b, q.sort),
+  )
   const eligible = matches.filter((r) => !r.blocked && !r.pin)
   const comparable =
     q.circuit === 'yes' ? [] : matches.filter((r) => r.annual !== null && !r.blocked)
   const keys = (list: Row[]) => list.map((r) => r.key)
   const ranked = comparable.toSorted((a, b) => order(a, b, 'annual'))
+  const summer = seasonLeaders(comparable, 'summer')
+  const winter = seasonLeaders(comparable, 'winter')
   const current = q.manual
-    ? householdPin(q, distributor, matches, s, date)
-    : reference(q, matches, missing)
+    ? householdPin(q, distributor, retainedRows, s, date)
+    : reference(q, retainedRows, missing)
   const referencePlan =
-    current?.status === 'indicative' ? matches.find((r) => r.pin)?.plan : undefined
+    current?.status === 'indicative' ? retainedRows.find((r) => r.pin)?.plan : undefined
   const selected = selectedPlans(q, ranked, referencePlan)
   const retained = [...new Set([...q.starredKeys, ...q.keptKeys])].map((key) => {
     const row = rows.find((r) => r.key === key)
@@ -271,8 +285,10 @@ function selection(
       leadingPair: annualGap(ranked[0]?.plan, ranked[1]?.plan, q.closeThresholdAUD),
       selectedPair: annualGap(selected[0], selected[1], q.closeThresholdAUD),
       annualPick: ranked[0]?.key ?? null,
-      summerPick: comparable.toSorted((a, b) => order(a, b, 'summer'))[0]?.key ?? null,
-      winterPick: comparable.toSorted((a, b) => order(a, b, 'winter'))[0]?.key ?? null,
+      summerPick: summer.key,
+      summerTie: summer.tie,
+      winterPick: winter.key,
+      winterTie: winter.tie,
     },
     explanations: {
       tracks: ['buy', ...(s.battery ? ['charge'] : []), ...(s.solar ? ['sell'] : [])],

@@ -64,6 +64,29 @@ it('excludes even a cheaper priced refusal or disputed pin from picks and switch
     assert.equal(compare({ ...q, current: blocked.key }).comparison.comparison.annualPick, base.key)
   }
 })
+it('prices a filtered current plan without letting it win any period or fill an empty shortlist', async () => {
+  const pin = { ...recurring(), retailerControl: 'required' as const }
+  const alt = { ...recurring(coast, 'ALTERNATIVE'), supplyAUD: '1.10' }
+  const compare = await open([pin, alt])
+  const q = { at, home, current: pin.key, noVppOnly: true }
+  const c = compare(q).comparison
+  assert.equal(c.versions[pin.key]?.visible, false)
+  assert.equal(c.reference?.status, 'indicative')
+  // 10 cents more per day, plus GST, across 365 days.
+  assert.equal(c.reference.savingsAUD[alt.key], '-40.15')
+  assert.deepEqual(c.comparison.comparableKeys, [alt.key])
+  assert.equal(c.comparison.leadingPair.status, 'held')
+  assert.equal(c.comparison.annualPick, alt.key)
+  assert.equal(c.comparison.summerPick, alt.key)
+  assert.equal(c.comparison.winterPick, alt.key)
+  const empty = compare({ ...q, shortlistOnly: true }).comparison
+  assert.equal(empty.reference?.status, 'indicative')
+  assert.equal(empty.comparison.annualPick, null)
+  assert.equal(empty.comparison.summerPick, null)
+  assert.equal(empty.comparison.winterPick, null)
+  assert.equal(compare({ ...q, noVppOnly: false }).comparison.comparison.annualPick, pin.key)
+})
+
 it('reverses both picks and exact pin differences at zero export', async () => {
   const base = recurring(),
     premium = { ...recurring(coast, 'SUN'), supplyAUD: '1.10', directAUDPerKWh: '0.10' }
@@ -191,6 +214,8 @@ it('uses retailer, name and exact key for equal prices regardless of display or 
       assert.equal(c.comparison.annualPick, ties[0])
       assert.equal(c.comparison.summerPick, ties[0])
       assert.equal(c.comparison.winterPick, ties[0])
+      assert.equal(c.comparison.summerTie, true)
+      assert.equal(c.comparison.winterTie, true)
       assert.ok('summer' in c.crossovers && c.crossovers.summer.status === 'indicative')
       assert.deepEqual(c.crossovers.summer.keys, ties)
     }
@@ -206,6 +231,8 @@ it('orders exact costs even when the displayed prices tie', async () => {
     assert.deepEqual(c.versions[a.key]?.annualAUD, c.versions[b.key]?.annualAUD)
     assert.deepEqual(c.comparison.displayKeys, [b.key, a.key])
     assert.equal(c.comparison.annualPick, b.key)
+    assert.equal(c.comparison.summerTie, false)
+    assert.equal(c.comparison.winterTie, false)
   }
 })
 
@@ -431,6 +458,23 @@ it('keeps exact seasonal trade-offs, reference direction and order at a displaye
     assert.equal(c.comparison.winterPick, b.key)
   }
 })
+it('uses the seasonal leaders for ties even when a third plan trails for the year', async () => {
+  const a = recurring(coast, 'A'),
+    b = recurring(coast, 'B'),
+    c = recurring(coast, 'C')
+  // With no winter midday demand, C saves $1.10/day on supply.
+  // Its high summer midday price leaves A and B tied for the year ahead of C.
+  c.supplyAUD = '0'
+  c.imports!.window = null
+  c.imports!.midday = '1'
+  const compare = await open([a, b, c])
+  const { comparison } = compare({ at, home: { ...home, battery: false, heatingKW: 0 } }).comparison
+  assert.equal(comparison.summerTie, true)
+  assert.equal(comparison.winterTie, false)
+  assert.equal(comparison.winterPick, c.key)
+  assert.deepEqual(comparison.comparableKeys, [a.key, b.key, c.key])
+})
+
 it('counts the leap day in a rolling 365 days before declaring the cheaper plan', async () => {
   const a = recurring(coast, 'A'),
     b = recurring(coast, 'B')

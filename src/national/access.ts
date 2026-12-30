@@ -67,7 +67,7 @@ export function access(r: Revision, home: Settings, circuit: Query['circuit']) {
 export function visible(r: Revision, q: Query) {
   if (q.usage !== 'any' && usage(r) !== q.usage) return false
   if (q.shortlistOnly && !q.starredKeys.includes(r.key)) return false
-  if (q.noVppOnly && compulsory(r.vpp)) return false
+  if (q.noVppOnly && (compulsory(r.vpp) || compulsory(r.retailerControl))) return false
   if (q.eveningBoostOnly && !eveningBoost(r)) return false
   if (q.freeHoursOnly && !freeHours(r)) return false
   const name = [r.name, r.planId, r.endpoint].join(' ').toLowerCase()
