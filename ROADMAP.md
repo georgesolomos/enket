@@ -6,7 +6,7 @@
 
 ## Phases and completion criteria
 
-**Current focus · [Build the website](#p12-build-the-website).** The [national engine](src/national/README.md) and [Svelte components](site/README.md) work locally. The first production page has been retired. There is no deployable website yet. The [reviewed sample](audit/national/editions.md#regional-measures) has no supported annual prices and remains on distribution hold.
+**Current focus · [Build the website](#p12-build-the-website).** The [national engine](src/national/README.md) and [Svelte components](site/README.md) work locally. Production integration is in progress locally. The [reviewed sample](audit/national/editions.md#regional-measures) has no supported annual prices and remains on distribution hold.
 
 ### P12. Build the website
 

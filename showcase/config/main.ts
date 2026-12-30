@@ -1,8 +1,11 @@
-import { svelte } from '@sveltejs/vite-plugin-svelte'
+import { resolve } from 'node:path'
 import type { StorybookConfig } from '@storybook/svelte-vite'
 
 export default {
-  framework: { name: '@storybook/svelte-vite', options: { docgen: false } },
+  framework: {
+    name: '@storybook/svelte-vite',
+    options: { docgen: false, builder: { viteConfigPath: resolve('vite.config.ts') } },
+  },
   features: { docgenServer: false },
   staticDirs: ['../generated/fonts'],
   stories: ['../*.stories.ts'],
@@ -47,7 +50,6 @@ export default {
   ],
   core: { disableTelemetry: true, disableWhatsNewNotifications: true },
   viteFinal(config) {
-    config.plugins = [...(config.plugins ?? []), svelte({ configFile: false })]
     if (config.server) {
       // Vite roots Storybook at showcase/. Keep private archives and review files out.
       config.server.fs = {

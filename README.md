@@ -6,7 +6,7 @@
 
 ## What works today
 
-The [national engine](src/national/README.md) runs locally in Node and a browser worker. The [Svelte comparison](site/README.md) runs in Storybook with fictional plans. The old production page has been retired. There is no deployable website yet. The [reviewed sample](audit/national/editions.md#regional-measures) supports conditional actions but no yearly bills. [Distribution](audit/regional/publication.md#source-and-rights-review) remains on hold.
+The [national engine](src/national/README.md) runs locally in Node and a browser worker. The [Svelte comparison](site/README.md) runs in Storybook with fictional plans. The [website](site/README.md) is being integrated locally. The [reviewed sample](audit/national/editions.md#regional-measures) supports conditional actions but no yearly bills. [Distribution](audit/regional/publication.md#source-and-rights-review) remains on hold.
 
 After [setup](#setup-and-checks), run `mise exec -- npm run storybook` and open [First visit](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit). Enter **5000**, answer the two ownership questions, and choose **Compare plans**. Stop with Ctrl+C. See the [entry guide](design/eucalyptus.md#first-visit) and [interactive Adelaide reference](design/README.md#historical-prototype).
 
@@ -35,6 +35,8 @@ From the repository root, `npx playwright test` builds Storybook once and checks
 For a quick [performance comparison](TESTING.md#local-benchmarks), run `mise exec -- npm run bench` for the national engine or `mise exec -- npm run bench:scenarios` for the original two-day scenarios. The optional [type-aware review](TESTING.md#type-aware-lint-review) runs with `mise exec -- npm run review:types`.
 
 ### Working on the interface
+
+Run `mise exec -- npm run dev` for the website. Run `mise exec -- npm run build` and then `mise exec -- npm run preview` to serve [the static build](site/README.md). The build replaces `dist/` and contains no catalogue.
 
 - Run `mise exec -- npm run storybook` for live editing. Open [First visit](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit) and save a Svelte or CSS change to see Vite update the page. Restart the command after changing how [the examples](showcase/prepare.ts) are generated.
 - Run `mise exec -- npm run preview:storybook` to rebuild and serve a fixed copy of the examples. Both commands use `127.0.0.1:6006`. Stop one with Ctrl+C before starting the other.

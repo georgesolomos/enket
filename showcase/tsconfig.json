@@ -4,5 +4,5 @@
     "skipLibCheck": true,
     "types": ["node", "svelte", "vite/client"]
   },
-  "include": ["**/*.ts", "**/*.svelte"]
+  "include": ["../vite.config.ts", "**/*.ts", "**/*.svelte"]
 }

@@ -22,7 +22,7 @@ Retailer feeds and documents            Postcode and network choice
                                           Actions, costs and gaps
 ```
 
-**Start in [`src/national/`](src/national/README.md) for new work.** The national engine reads the `regional-7` catalogue format. Both the worker and publication process have been tested locally. The [UI](site/README.md) currently runs in Storybook. The production page has been retired. The [worker bundle checks](test/bundle.ts) run independently of any UI.
+**Start in [`src/national/`](src/national/README.md) for new work.** The national engine reads the `regional-7` catalogue format. Both the worker and publication process have been tested locally. The [website](site/README.md) shares Svelte components with Storybook and loads a dedicated national module worker. The [worker bundle checks](test/bundle.ts) run independently of any UI.
 
 The [reviewed national sample](audit/national/editions.md#regional-measures) supports conditional actions but no yearly bills. Distribution remains on hold. See the [checkpoint](PROGRESS.md) for current coverage and open work.
 
