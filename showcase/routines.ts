@@ -1,11 +1,13 @@
 import type { ComponentProps } from 'svelte'
 import type RoutineSummary from '../site/ui/RoutineSummary.svelte'
+import type PlanDetails from '../site/ui/PlanDetails.svelte'
 import type { Query } from '../src/national/request.ts'
 import type { Row, Model } from '../site/model.ts'
 import { amount, energy, daily } from '../site/format.ts'
 import { partialSummary } from './partial.ts'
 import { cents } from '../site/ui/prices.ts'
 import { winterCharging } from '../site/ui/charging.ts'
+import { storedSaleNote } from '../site/ui/details.ts'
 import { pickSaving } from '../site/ui/savings.ts'
 import { examples } from './generated/cases.ts'
 
@@ -44,11 +46,6 @@ function winterNote(winter: Row, alternative?: Comparison) {
     : 'A second timer puts ' + other.label + ' ahead.'
 }
 
-// Keep both ends of a local time range together in a wrapping sentence.
-function hours({ from, until }: { from: string; until: string }) {
-  return from + '\u2060–\u2060' + until
-}
-
 function storedWindow({ facts }: Row) {
   if (facts.kind !== 'recurring') return
   if (facts.sale) return facts.sale
@@ -57,25 +54,31 @@ function storedWindow({ facts }: Row) {
   return { ...period, first: period.price, firstKWh: period.allowance.firstKWh }
 }
 
-function summerAdvice(summer: Row, { solar, exportLimitKW }: Comparison['assumptions']) {
-  if (!solar || summer.summer?.netAUD.status !== 'indicative') return {}
+function solarAdvice(row: Row, { exportLimitKW }: Comparison['assumptions']) {
   if (exportLimitKW === 0) return { note: 'Grid export is set to zero.' }
-  const sale = storedWindow(summer)
-  const day = summer.summer
-  if (!sale || !day?.effort.includes('stored-sale'))
+  const sale = storedWindow(row)
+  const note = sale && storedSaleNote(sale, row.summer, row.winter)
+  if (sale && note)
     return {
-      note:
-        day?.directSolarKWh === '0'
-          ? 'No spare solar to export.'
-          : 'Sell spare solar as you generate it.',
+      note,
+      check: `Does ${row.label} pay ${cents(sale.first)}/kWh for the first ${sale.firstKWh} kWh of stored solar?`,
     }
+  if (row.winter?.effort.includes('stored-sale'))
+    return { check: 'Does ' + row.label + ' pay the higher rate for stored solar in winter?' }
+  if (row.summer?.netAUD.status !== 'indicative') return
   return {
-    note: 'Sell ' + energy(day.storedSolarKWh) + ' at ' + hours(sale) + ' if eligible.',
-    check: `Does ${summer.label} pay ${cents(sale.first)}/kWh for the first ${sale.firstKWh} kWh of stored solar?`,
+    note:
+      row.summer.directSolarKWh === '0'
+        ? 'No spare solar to export.'
+        : 'Sell spare solar as you generate it.',
   }
 }
 
-export function planAdvice(row: Row, home: Comparison['assumptions'], alternative?: Comparison) {
+export function planAdvice(
+  row: Row,
+  home: Comparison['assumptions'],
+  alternative?: Comparison,
+): ComponentProps<typeof PlanDetails>['advice'] {
   const day = row.winter
   if (!day || row.facts.kind !== 'recurring') return
   if (day.netAUD.status === 'held') {
@@ -83,15 +86,8 @@ export function planAdvice(row: Row, home: Comparison['assumptions'], alternativ
       return { check: 'What rate applies above the shared daily allowance?' }
     return
   }
-  const summer = summerAdvice(row, home)
-  const winterSale = day.effort.includes('stored-sale')
-  const check =
-    summer.check ??
-    (winterSale
-      ? 'Does ' + row.label + ' pay the higher rate for stored solar in winter?'
-      : undefined)
-  const note = home.solar ? summer.note : winterNote(row, alternative)
-  return { check, note }
+  if (home.solar) return solarAdvice(row, home)
+  return { note: winterNote(row, alternative) }
 }
 
 export function picks(scenario: 'solar' | 'winter', strategy: Strategy) {

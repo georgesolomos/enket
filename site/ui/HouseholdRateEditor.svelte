@@ -74,7 +74,7 @@
 
 <form {id} bind:this={form} autocomplete="off" novalidate onsubmit={submit}>
   <div class="fields">
-    <p>Enter 30 for 30¢ per kWh.</p>
+    <p>Include GST in supply and buy rates. Enter 30 for 30¢ per kWh.</p>
     <div class="basics">
       <div>
         <label for={id + '-name'}>Plan name</label>
@@ -116,7 +116,7 @@
       {/if}
     {/each}
     <p>
-      Local time. No seasonal changes, controlled load, rewards or extra fees.
+      Local time. No seasonal changes, controlled load, rewards, or extra fees.
       {#if home.solar}Sell covers direct solar only.{/if}
     </p>
   </div>

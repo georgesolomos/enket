@@ -1,5 +1,6 @@
 import { displayAUD, priceUnits, scale } from '../../src/billing/money.ts'
 import type { Day, Model, Row } from '../model.ts'
+import { energy } from '../format.ts'
 import { describeCost } from './costs.ts'
 
 type Recurring = Extract<Row['facts'], { kind: 'recurring' }>
@@ -47,6 +48,30 @@ export function dayTotal(day: Day) {
   const net = describeCost(day.netAUD)
   if (net.kind === 'missing') return 'Unavailable'
   return net.kind === 'credit' ? net.text + ' credit' : net.text
+}
+
+type SaleDay = Pick<Day, 'netAUD' | 'effort' | 'storedSolarKWh'>
+
+function dailySale(day: SaleDay | null | undefined) {
+  if (day?.netAUD.status !== 'indicative' || !day.effort.includes('stored-sale')) return
+  return Number(day.storedSolarKWh) > 0 ? energy(day.storedSolarKWh) : undefined
+}
+
+/** Keep a stored sale in its season, even beside a different season's charging timer. */
+export function storedSaleNote(
+  { from, until }: { from: string; until: string },
+  summer?: SaleDay | null,
+  winter?: SaleDay | null,
+) {
+  const summerSale = dailySale(summer)
+  const winterSale = dailySale(winter)
+  if (!summerSale && !winterSale) return
+  // Keep the local time range together when the note wraps.
+  const hours = from + '\u2060–\u2060' + until
+  if (summerSale && winterSale)
+    return `Sell ${summerSale} per summer day and ${winterSale} per winter day at ${hours} if eligible.`
+  const season = summerSale ? 'Summer' : 'Winter'
+  return `${season} · Sell ${summerSale ?? winterSale} ${hours} if eligible.`
 }
 
 export type PlanGuide = {

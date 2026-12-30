@@ -167,7 +167,7 @@ The [comparison](../site/ui/ShortlistComparison.svelte) keeps the home, settings
 | Default 10 kW | Export costs $343.13 less | Export costs $444.28 less | Reward costs $101.15 less |
 | 0 kW | Reward costs $259.84 less | Reward costs $143.78 less | Reward costs $116.06 less |
 
-With exports enabled, Export credits 39.72 kWh per summer day directly from the panels. Reward models a 10.81 kWh stored sale at 18:00–21:00 if eligible. At zero export both sales disappear. Reward still assumes an 80¢ reward on 85% of qualifying days without evening grid purchases. In both cases the winter refill is 2.19 kWh after household use, if permitted. Export’s window starts at 11:00 and Reward’s at noon. Both end at 15:00.
+With exports enabled, Export credits 39.72 kWh per summer day directly from the panels. Reward models an eligible stored sale at 18:00–21:00 averaging **10.81 kWh per summer day and 0.78 kWh per winter day**. At zero export both plans stop selling. Reward still assumes an 80¢ reward on 85% of qualifying days without evening grid purchases. In both cases the winter refill is 2.19 kWh after household use, if permitted. Export’s window starts at 11:00 and Reward’s at noon. Both end at 15:00.
 
 **Reset grid export and return to the shortlist.** Show all plans, star Managed, and reopen the comparison. Choose Export and Managed. Keep Export’s supported costs visible. Managed requires a virtual power plant and remote control. Its monthly allowance is unknown. Show the listed 4¢/kWh direct solar credit and ask what usage the allowance covers. Withhold Managed’s costs, a timer, and all pair differences. Conversely, choosing Managed as the current plan should withhold switch savings while leaving Export and Reward comparable to each other.
 
@@ -177,7 +177,9 @@ The selector opens [lookup by retailer, plan name or exact ID](../site/ui/PlanLo
 
 ### Household rates
 
-The [bill editor](../site/ui/HouseholdRateEditor.svelte) accepts cents/kWh and dollars/day. Keep a missing export credit distinct from zero, preview local Buy and Sell periods, and reject overlaps. Preserve the last valid reference. Manual rates supply no stored-sale rights. See [worked schedules](tariff-schedules.md).
+The [bill editor](../site/ui/HouseholdRateEditor.svelte) accepts cents/kWh and dollars/day. Include GST in supply and buy rates. The [worker](../src/national/manual.ts) uses these prices as entered. Keep a missing export credit distinct from zero, preview local Buy and Sell periods, and reject overlaps. Preserve the last valid reference. Manual rates supply no stored-sale rights. See [worked schedules](tariff-schedules.md).
+
+**Would I stay on my bill rates?** Try 5000 with neither solar nor a battery. Entering $1/day and 17¢/kWh from the before-GST column makes staying look $89.98 cheaper than Discount for the year. Use the same fictional bill’s inclusive rates of $1.10/day and 18.7¢/kWh and Discount leads by $91.85. The entry reminder leaves the [catalogue labels](#price-bands) unchanged.
 
 ### Savings against the current plan
 
@@ -189,7 +191,9 @@ Use [exact differences](../site/ui/savings.ts) for the same household and revisi
 
 ### Expanded plan details
 
-Keep Plan features and For this home beside the rates. Put version dates and exact identity in Plan info and numerical assumptions, discounts, losses and credits in Calculations. Keep the plan open through changes to the routine. Use a specific retailer question only when the answer can change the choice. In particular, distinguish a shared free allowance from permission to store or sell.
+Keep Plan features and For this home beside the rates. Put version dates and exact identity in Plan info and numerical assumptions, discounts, losses, and credits in Calculations. Keep the plan open through changes to the routine. Use a specific retailer question only when the answer can change the choice. In particular, distinguish a shared free allowance from permission to store or sell.
+
+Open Reward from **Winter** in the [shortlist example](#compare-shortlisted-plans). The charging instruction covers winter. The [sale note](../site/ui/details.ts) names the season for each supported stored sale. Check both daily averages against **Calculations**. Choose **Set and forget** to remove the sale instructions while keeping the listed rate visible.
 
 ### Price legend and time axis
 

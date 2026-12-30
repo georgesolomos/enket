@@ -1,8 +1,23 @@
 # Enket · current work
 
-**The approved [landing page](design/eucalyptus.md#first-visit) leads into the [comparison](design/eucalyptus.md#comparison-layout) in Storybook.** [P12](ROADMAP.md#p12-build-the-website) remains open. The original production page is retired. Keep production integration on hold until the owner has reviewed the overall experience. Keep new ideas in the [feature backlog](BACKLOG.md).
+**The approved [landing page](design/eucalyptus.md#first-visit) leads into the [comparison](design/eucalyptus.md#comparison-layout) in Storybook.** [P12](ROADMAP.md#p12-build-the-website) remains open. The original production page is retired. The owner approved two changes during the experience review. Overall approval for production integration is still pending. Keep new ideas in the [feature backlog](BACKLOG.md).
 
 After [setup](README.md#setup-and-checks), run `mise exec -- npm run storybook` and open [First visit](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit). Enter **5000** and answer both ownership questions. The [story](showcase/LandingPage.svelte) also covers **2113**, **6725**, **0872**, and **2648**. All plans are fictional. Other postcodes get a preview message.
+
+## Storybook experience review
+
+Replayed the [four homes](test/plan-comparison.md#four-household-acceptance-cases) from blank entry through picks, shortlist, and chart. In 5000 with both systems, Export leads for the year. Weigh Reward’s $101.15 winter advantage against two changes, eligibility, and uncertain return rates. At 1 kW export Reward leads for the year. At zero it leads both seasons. With solar alone, Export goes from $586.09 cheaper than Base to $40.15 dearer. A failed refresh leaves the 28-hour-old comparison editable but cannot reveal a later withdrawal.
+
+With storage alone, declining grid charging leaves the home’s 18.8 kWh winter share intact. In the separate [Winter story](design/eucalyptus.md#review-the-winter-choice), skipping the paid refill moves the lead from Timed to Steady. The disputed 13.3 kWh opening gives no timer. With neither system, Base’s winter advantage over Discount is only 81¢ despite identical rounded daily costs.
+
+Two phone checks failed on the earlier wording. The owner approved both fixes.
+
+- [Reward’s expanded details](design/eucalyptus.md#expanded-plan-details) distinguish the 10.81 kWh summer sale from the 0.78 kWh winter sale beside the winter refill. The [focused checks](test/showcase/details.test.ts) cover active, inactive, held, and missing amounts. The [entry journey](test/showcase/landing.spec.ts) checks the winter pick against Calculations and a routine change. A shorter single-season label keeps Evening Boost’s details within 835 px on the 844 px phone.
+- The [bill editor](design/eucalyptus.md#household-rates) asks for GST-inclusive supply and purchase prices. Copying the wrong column reversed the fictional stay-or-switch choice. The [dialog check](test/showcase/household.spec.ts) covers the reminder where prices are entered. Tax calculations and catalogue labels are unchanged.
+
+On the review changes based on `db8e511`, Node 26 `check`, `test:coverage` (2,000 tests), and 466 Playwright cases plus Storybook setup passed. Checked the [comparison interactions](design/eucalyptus.md#comparison-review-checks), supply choices, coverage gaps, and recovery offline at 1434 × 844 and 390 × 844. Compared with the [historical prototype](design/README.md#historical-prototype). Live and static captures matched for initial picks, expanded Reward, and manual entry at both sizes. Checked axe and doubled text at 320 px. The local walkthrough stays in `.enket/experience-review/review.html` outside Git.
+
+No physical phone, household observation, or built-site verification. Worker parity, host zones, and private replays were outside this interface review. No engine, date, or catalogue changes. [P12 private preview](ROADMAP.md#p12-build-the-website) remains open.
 
 ## Update recovery · Storybook
 
@@ -74,10 +89,8 @@ On the scope changes based on `fec5357`, Node 26 `check` and `test:coverage` pas
 
 ## Next steps
 
-Review the complete [P12](ROADMAP.md#p12-build-the-website) Storybook experience with the owner. Can a household choose a plan for summer, winter, or the year, set a timer, and recognise what could reverse the choice? Start at [First visit](showcase/LandingPage.svelte) with the [four fictional homes](test/plan-comparison.md#four-household-acceptance-cases). No private inputs are needed.
+Get the owner’s decision on the [P12 Storybook experience](design/eucalyptus.md#comparison-review-checks) before production integration. Start with [First visit](showcase/LandingPage.svelte), the [four homes](test/plan-comparison.md#four-household-acceptance-cases), and the two reviewed changes above. No private inputs are required.
 
-1. Follow each home from entry to picks, shortlist, and [seasonal comparison](design/eucalyptus.md#cost-by-season) on desktop and phone. Check a current plan, manual rates, the winter timer, and a disputed price against the [review checks](design/eucalyptus.md#comparison-review-checks).
-2. Check [supply choices](design/eucalyptus.md#network-and-town-confirmation), [coverage gaps](design/eucalyptus.md#coverage-panel), and [offline recovery](design/eucalyptus.md#update-recovery). Show what changes with zero grid export and what remains unknown after a failed refresh.
-3. Present gaps for owner review before changing the interface. Verify approved fixes against the [required checks](TESTING.md#running-the-checks). Record remaining decisions and whether the owner agrees to proceed to production integration. Storybook approval alone cannot establish private preview readiness.
+Confirm that the household can choose a season, understand its timers, and identify what could reverse the choice. Address only further owner-approved changes, verify the affected journeys on desktop and phone, and record the decision. Once approved, prepare a separate assignment for the [production integration and built-site checks](ROADMAP.md#p12-build-the-website).
 
-> Read AGENTS.md and PROGRESS.md. Review the complete P12 Storybook journey with the owner on desktop and phone. Implement only approved interface fixes, verify each milestone, update the handover, and commit locally. Stop before production integration, backlog work, calculation changes, publication, push, or deployment.
+> Read AGENTS.md and PROGRESS.md. Resolve the owner’s outstanding Storybook review decision for P12. Verify and commit any approved fixes and the handover locally. Stop before production integration, backlog work, calculation changes, publication, push, or deployment.

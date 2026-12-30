@@ -27,7 +27,7 @@ test('Household rates · enter a bill, then confirm a zero export credit offline
   const { dialog, title, supply, ordinary, evening, credit, save } = editor(page)
   await expect(title).toBeFocused()
   await expect(dialog).toContainText('Enter 30 for 30¢ per kWh')
-  await expect(dialog).not.toContainText('GST')
+  await expect(dialog.getByText('Include GST in supply and buy rates.')).toBeVisible()
   await expect(evening).toHaveCount(0)
   await expect(credit).toHaveAccessibleDescription(/unknown.*confirmed zero/)
   await expect(supply).toHaveAttribute('inputmode', 'decimal')

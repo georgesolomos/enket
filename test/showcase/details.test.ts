@@ -1,7 +1,53 @@
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
 import { priceBands } from '../../site/ui/household.ts'
-import { dailySupply, lineAmount, participation, planDate } from '../../site/ui/details.ts'
+import {
+  dailySupply,
+  lineAmount,
+  participation,
+  planDate,
+  storedSaleNote,
+} from '../../site/ui/details.ts'
+
+const saleHours = { from: '18:00', until: '21:00' }
+
+it('keeps the summer sale separate from the smaller winter sale and a skipped timer', () => {
+  const summer = {
+    netAUD: { status: 'indicative' as const, value: '1' },
+    effort: ['stored-sale'],
+    storedSolarKWh: '10.81',
+  }
+  const winter = { ...summer, storedSolarKWh: '0.78' }
+  const idle = { ...winter, effort: [], storedSolarKWh: '0' }
+
+  assert.equal(
+    storedSaleNote(saleHours, summer, winter),
+    'Sell 10.81 kWh per summer day and 0.78 kWh per winter day at 18:00\u2060–\u206021:00 if eligible.',
+  )
+  assert.equal(
+    storedSaleNote(saleHours, summer, idle),
+    'Summer · Sell 10.81 kWh 18:00\u2060–\u206021:00 if eligible.',
+  )
+  assert.equal(
+    storedSaleNote(saleHours, idle, winter),
+    'Winter · Sell 0.78 kWh 18:00\u2060–\u206021:00 if eligible.',
+  )
+  assert.equal(storedSaleNote(saleHours, idle, idle), undefined)
+})
+
+it('withholds a sale amount when the price is held or the quantity is missing', () => {
+  const held = {
+    netAUD: { status: 'held' as const, reasons: ['export-price'] },
+    effort: ['stored-sale'],
+    storedSolarKWh: '2',
+  }
+  const missing = {
+    netAUD: { status: 'indicative' as const, value: '1' },
+    effort: ['stored-sale'],
+    storedSolarKWh: null,
+  }
+  assert.equal(storedSaleNote(saleHours, held, missing), undefined)
+})
 
 it('shows GST on the daily supply once, preserving a missing or zero charge', () => {
   assert.equal(dailySupply({ supplyAUD: '1.8823', purchaseGST: 'add-10-percent' }), '$2.07')
