@@ -1,5 +1,5 @@
-import { amount, type Model, type Row } from '../html.ts'
-import { words } from '../words.ts'
+import type { Model, Row } from '../model.ts'
+import { amount, words } from '../format.ts'
 import { versionDates } from './lookup.ts'
 
 type Reference = NonNullable<Model['reference']>

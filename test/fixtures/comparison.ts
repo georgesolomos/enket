@@ -1,5 +1,5 @@
 import { buildRegionalRelease } from '../../src/national/build.ts'
-import { dates, network, recurring } from '../fixtures/national.ts'
+import { dates, network, recurring } from './national.ts'
 import { edition } from '../helpers/edition.ts'
 
 // A earns 10¢ then 5¢, B pays 10¢ more supply and earns 20¢ then 10¢.

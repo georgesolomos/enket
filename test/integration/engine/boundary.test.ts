@@ -43,7 +43,10 @@ describe('Browser entry points', () => {
     for (const entry of ['src/national/build.ts', 'src/national/worker.ts'] as const) {
       await checkBundle(entry)
       const { text } = await browserBundle(entry)
-      assert.doesNotMatch(text, /@EME|@VEC|zerohero|solarmax|free4|regional-5|home-39/i)
+      assert.doesNotMatch(
+        text,
+        /@EME|@VEC|zerohero|solarmax|free4|regional-5|home-39|\.enket\/|audit\/raw|sendBeacon|localStorage|sessionStorage|indexedDB/i,
+      )
     }
   })
   it('the regional entry excludes pilot tables, quote prices and scenario eligibility', async () => {

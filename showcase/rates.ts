@@ -1,4 +1,4 @@
-import type { Row } from '../site/html.ts'
+import type { Row } from '../site/model.ts'
 import type { PriceBand } from '../site/ui/prices.ts'
 
 import { priceBands } from '../site/ui/household.ts'

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte'
-  import type { Model } from '../html.ts'
+  import type { Model } from '../model.ts'
   import HouseholdRateEditor from './HouseholdRateEditor.svelte'
   import HouseholdRateSummary from './HouseholdRateSummary.svelte'
   import { rateDraft, sameSupply, type Draft, type Reference, type Supply } from './household.ts'

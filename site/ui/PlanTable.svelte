@@ -2,7 +2,7 @@
   import type { PriceBand } from './prices.ts'
   import TimeAxis from './TimeAxis.svelte'
   import PlanRow from './PlanRow.svelte'
-  import type { Model, Row } from '../html.ts'
+  import type { Model, Row } from '../model.ts'
   import type { Snippet } from 'svelte'
   let {
     rows,

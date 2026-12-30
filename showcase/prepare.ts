@@ -6,7 +6,7 @@ import { at } from '../test/fixtures/national.ts'
 import { australianEdition, adelaideEdition } from '../test/fixtures/australia.ts'
 import { lookupExample } from './lookup.ts'
 import { solarEdition } from './solar.ts'
-import { tiers, winter } from '../test/site/catalogue.ts'
+import { tiers, winter } from '../test/fixtures/comparison.ts'
 
 // Prepare the fixed examples once. Only the editable savings examples also
 // need the synthetic editions to reprice a household's draft offline.
@@ -95,7 +95,7 @@ const font = 'node_modules/@fontsource-variable/nunito-sans'
 copyFileSync(font + '/LICENSE', out + '/fonts/nunito-sans-OFL.txt')
 writeFileSync(
   out + '/cases.ts',
-  `import type { Model } from '../../site/html.ts'
+  `import type { Model } from '../../site/model.ts'
 import type { Query } from '../../src/national/request.ts'
 import type { DetailHome } from '../../site/ui/details.ts'
 type Example=Pick<Model,'comparison' | 'versions'> & { assumptions:DetailHome, profile:import('../../site/ui/usage.ts').SolarProfile }

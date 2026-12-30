@@ -1,6 +1,6 @@
 <script lang="ts">
   import { describeCost, type Estimate } from './costs.ts'
-  import type { Season } from '../html.ts'
+  import type { Season } from '../model.ts'
 
   let {
     period,

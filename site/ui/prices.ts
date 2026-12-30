@@ -1,4 +1,4 @@
-import type { Band } from '../html.ts'
+import type { Band } from '../model.ts'
 
 export type PriceBand = Pick<Band, 'from' | 'until' | 'priceAUDPerKWh' | 'tier'> & {
   track: 'buy' | 'sell'

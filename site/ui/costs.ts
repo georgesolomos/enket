@@ -1,5 +1,5 @@
-import { amount, type Row } from '../html.ts'
-import { words } from '../words.ts'
+import type { Row } from '../model.ts'
+import { amount, words } from '../format.ts'
 
 export type Estimate = Row['annualAUD'] | null
 

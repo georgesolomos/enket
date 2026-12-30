@@ -1,3 +1,4 @@
+/// <reference lib="dom" />
 import { expect, type Page } from '@playwright/test'
 import { readFileSync, readdirSync } from 'node:fs'
 import axe from 'axe-core'

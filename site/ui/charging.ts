@@ -1,5 +1,5 @@
 import { displayAUD, priceUnits, scale } from '../../src/billing/money.ts'
-import type { Band } from '../html.ts'
+import type { Band } from '../model.ts'
 
 export type ChargingStep = Pick<Band, 'from' | 'until'> & {
   kWh: string

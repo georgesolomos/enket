@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Row } from '../html.ts'
+  import type { Row } from '../model.ts'
   import { supplyLabel } from './lookup.ts'
 
   let { row, date, choose = false }: { row: Row; date: string; choose?: boolean } = $props()

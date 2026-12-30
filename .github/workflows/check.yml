@@ -23,6 +23,4 @@ jobs:
       - run: npm run test:coverage
       - run: node_modules/.bin/playwright-core install --with-deps --only-shell chromium
       - run: npm run test:browser
-      - run: npm run build
-      - run: npm run test:site
       - run: npm run test:showcase

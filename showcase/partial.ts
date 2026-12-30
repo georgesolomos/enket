@@ -1,5 +1,5 @@
-import { amount, energy, type Day, type Row, type Season } from '../site/html.ts'
-import { words } from '../site/words.ts'
+import type { Day, Row, Season } from '../site/model.ts'
+import { amount, energy, words } from '../site/format.ts'
 
 type Fact = { label: string; value: string; cost?: string; note: string }
 type Daily = Pick<Day, 'netAUD' | 'excessHouseKWh'>

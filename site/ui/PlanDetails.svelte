@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { energy, type Row } from '../html.ts'
-  import { words } from '../words.ts'
+  import type { Row } from '../model.ts'
+  import { energy, words } from '../format.ts'
   import type { PriceBand } from './prices.ts'
   import { chargingSteps } from './charging.ts'
   import { participation, planDate, type DetailHome, type PlanGuide } from './details.ts'

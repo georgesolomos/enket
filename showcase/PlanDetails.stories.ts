@@ -4,7 +4,7 @@ import { examples, features, simpleHome, simpleVersions } from './generated/case
 import { otherRoutine } from './routines.ts'
 import { guideFor } from './plan-guide.ts'
 import { batteryRates, solarRates } from './rates.ts'
-import type { Row } from '../site/html.ts'
+import type { Row } from '../site/model.ts'
 import type { DetailHome } from '../site/ui/details.ts'
 import type { Query } from '../src/national/request.ts'
 

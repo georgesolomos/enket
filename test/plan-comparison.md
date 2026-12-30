@@ -1,10 +1,10 @@
 # Household journeys and regression checks
 
-Use the [national site](../site/README.md) and [independent checks](../TESTING.md#how-the-plan-comparison-check-works). The [original design reference](../design/household.html) from `e4d50ff` and the corrected pilot used different examples. Historical prices below explain those differences. The [reviewed national sample](../audit/national/editions.md#regional-measures) supports no yearly amounts.
+Use the [comparison stories](../design/eucalyptus.md#component-showcase) and [independent checks](../TESTING.md#how-the-plan-comparison-check-works). The [original design reference](../design/household.html) from `e4d50ff` and the corrected pilot used different examples. Historical prices below explain those differences. The [reviewed national sample](../audit/national/editions.md#regional-measures) supports no yearly amounts.
 
 ## Four household acceptance cases
 
-[Desktop and phone](site/journeys.spec.ts) each start in a new context at 1434 × 844 and 390 × 844 with reduced motion. Enter only 5000 and both ownership answers. Sizes default to 10 kW solar and 32 kWh usable where owned. Start on Any, Unsure and Balanced where applicable. Without a pin there is no saving.
+For full-page acceptance, start each desktop and phone visit in a new context at 1434 × 844 and 390 × 844 with reduced motion. Enter only 5000 and both ownership answers. Sizes default to 10 kW solar and 32 kWh usable where owned. Start on Any, Unsure and Balanced where applicable. Without a pin there is no saving.
 
 | Household | Synthetic national decision |
 | --- | --- |
@@ -32,7 +32,7 @@ Counts are **suggestions / annual comparisons** in the prototype, then the corre
 
 [Import and circuit tests](integration/home/filters.test.ts) exercise [per-version matches](../src/home/README.md#import-and-circuit-filters), reasons for omissions, both Happy Hour import types, the unquoted AGL circuit, independent pins and empty results. With Time of use and Unsure, the four homes above start with **17, 13, 12 and 9 matching versions** respectively, including the quote where relevant. The [first-visit tests](integration/home/first-visit.test.ts) keep all 71 dated examples and both unsupported subscriptions outside that pool.
 
-[Kept choices and stars](../src/home/README.md#keeping-a-version-and-shortlisting) survive the battery-only reversal when supplied on each call. [Filter tests](../src/home/filters.test.ts) cover a conflicting circuit, restoration and an empty shortlist. [Replacement bytes](integration/home/reference.test.ts) do not inherit a star. The original page coupled some clicks. The site keeps starring and retaining independent.
+[Kept choices and stars](../src/home/README.md#keeping-a-version-and-shortlisting) survive the battery-only reversal when supplied on each call. [Filter tests](../src/home/filters.test.ts) cover a conflicting circuit, restoration and an empty shortlist. [Replacement bytes](integration/home/reference.test.ts) do not inherit a star. The original page coupled some clicks. Keep starring and retaining independent.
 
 [Listed free hours](../src/home/README.md#listed-free-hours) narrow the [four visits](integration/home/first-visit.test.ts) to **6, 4, 4 and 4 plans** (12, 9, 9 and 9 versions) even with grid charging declined. All four homes can inspect Free 4, FOUR4FREE, SolarMax and Dodo. Both systems also match ZEROHERO and Flow 4Free. A [shortlisted quote](integration/home/filters.test.ts) outside the filter keeps its star and savings against the pinned Origin version.
 
@@ -66,11 +66,11 @@ The script checks the guide against independent arithmetic for all four supplies
 - Balanced on 704475 buys `7.307 / 0.95²` kWh at 15.49¢. The panel explains the 8.1 kWh top-up and $1.68/day advantage.
 - Set and forget buys 4 kWh overnight at 29.59¢ and 3.307 kWh at 51.11¢. The suggestion and seasonal bars switch for a 10¢/day advantage on 704473.
 
-**P9** reproduces this in [browser-free household tests](integration/home/free4.test.ts), including the unrounded costs, unknown permission, vetoes and circuit holds. [Worker parity](browser.mjs) checks the same household results in Chromium. The [national winter reversal](site/choices.spec.ts) uses a single 29.59¢ overnight price and buys only enough to cover the 3.307 kWh peak shortfall. This gives $4.57 instead of $3.45. Set and forget still reverses the lead at $5.23 vs $5.13. Both the leading row and the winter bars change. The example grants no access to a tariff.
+**P9** reproduces this in [browser-free household tests](integration/home/free4.test.ts), including the unrounded costs, unknown permission, vetoes and circuit holds. [Worker parity](browser.mjs) checks the same household results in Chromium. The [national winter reversal](../design/eucalyptus.md#review-the-winter-choice) uses a single 29.59¢ overnight price and buys only enough to cover the 3.307 kWh peak shortfall. This gives $4.57 instead of $3.45. Set and forget still reverses the lead at $5.23 vs $5.13. The winter pick changes. The example grants no access to a tariff.
 
 ## First comparison
 
-Historical walkthrough at `e4d50ff`. For the current comparison use the [site examples](../site/README.md#try-a-decision).
+Historical walkthrough at `e4d50ff`. For the current comparison use the [component examples](../design/eucalyptus.md#component-showcase).
 
 Choose **5000**, **Yes** and **Yes** or try the Adelaide example. Leave 10 kW solar and 32 kWh usable storage. Choose **Any** under Usage rates for Future X. In **Compare versions** keep Free 4’s cheaper top-ups without controlled load (OVO704475MRE26@EME). Choose **Add my current plan → GloBird → Use ZEROHERO** without controlled load (GLO1127666MRE2@EME). With Balanced, the [pilot offers](../audit/sapn/README.md), [AGL and Origin](../design/README.md#agl-and-origin-evening-exports) and [additional Adelaide cases](../design/README.md#expanded-adelaide-selection) give these indicative results at the suggested settings.
 
@@ -109,25 +109,20 @@ With 5000, blank sizes, Unsure and no pin, compare suggested plans with all matc
 
 ## Other scenario groups
 
-The ordered page script at `e4d50ff` mixed independent expectations, DOM interactions and calls back into its own calculations. These replacements use trusted synthetic files and independent answers. Preserve the [pilot comparisons](#p9-household-api-mapping) separately for specific historical rates.
+The previous UI suite is preserved in Git at `6d7708f`. The [worker journeys](helpers/australian-journeys.ts) and [independent answers](helpers/australian-gaps.ts) still exercise network selection, seasonal costs, permissions, discounts and gaps. Keep the [pilot expectations](#p9-household-api-mapping) separate.
 
-| Historical scenarios | National coverage and intentional changes |
+| Decision | Checks available today |
 | --- | --- |
-| Offline load, entry, equipment and sizes | [Entry checks](site/choices.spec.ts) require the three answers, reject invalid sizes, ignore hidden inputs and protect reserve. [Local files](site/offline.spec.ts) cover edits and imports. Solar yield arrives in the network file, with no embedded CSV or city fallback. |
-| Split, empty and unsupported areas | [Routes](site/routes.spec.ts) cover town confirmation, split supplies, 0800 now supported, moves, expiry and withdrawal. [Worker visits](helpers/australian-journeys.ts) cover the full candidate list. |
-| Default energy limits, operating choices and reserve | [Energy and sale rules](../src/national/README.md#can-i-refill-or-export), [choices](site/choices.spec.ts) and [curves](site/curve.spec.ts) cover power limits, reserve, share edits, owner vetoes and lost surplus. |
-| Annual reversal, summer crossover, sort and chart | [Four visits](site/journeys.spec.ts) reverse the direct credit decision. [Tied range](site/curve.spec.ts) uses keyboard and pointer on the interval from 1 to 2 kWh. [Sort and winter reversal](site/choices.spec.ts) preserve exact ordering and aligned prices. |
-| Lookup, manual rates, current plan, comparator, versions and stars | [Choice tests](site/choices.spec.ts) check partial names, exact suffixes, cancellation, household text, missing vs zero and independent pins. [Prefill](site/curve.spec.ts) excludes incompatible rates. The national engine has individual keys, no sibling substitution or automatic star-to-keep coupling. |
-| Free 4 winter, circuit, missing exports and correction | [Winter switch](#why-the-winter-choice-changes), [reference holds](../src/national/compare.test.ts) and [catalogue corrections](integration/ingest/catalogue.test.ts). No assumption of one valid credit or control over a separate hot water circuit. |
-| AGL quote, Origin hours, Adelaide selection, Dodo limits and standing prices | Retain historical terms only in [pilot tests](#p9-household-api-mapping). [Local allowances](../src/national/timer.test.ts), [purchases](../src/national/purchases.test.ts) and [timeline](../src/national/timeline.test.ts) exercise the national equivalents including clock conversion, limits and excess prices. |
-| FOUR4FREE tiers, payment reversal and one-off notes | [Choice checks](site/choices.spec.ts) recost recurring discounts and rewards. [Annual answers](integration/home/annual.test.ts) cover amounts. No one-off field or injected catalogue note. |
-| ZEROHERO optional control, Flow unpriced purchases, free hours and evening filters | [Access](../src/national/access.test.ts), [sale tiers](../src/national/sales.test.ts), [adjusted purchases](helpers/australian-gaps.ts) and [layout](site/layout.spec.ts) keep conflicts, tail rates, caps and unknowns visible. A timed sale is no guarantee of a premium. |
-| Useful actions with or without solar, filtering and grouping | [National rows](../src/national/compare.ts) show each version including daily and unpriced options. Any avoids losing isolated hours or uncertain units. No retailer cap, action curation or folded variants. [Shortlist](site/choices.spec.ts) restores saved alternatives. |
-| Expanded layout and focus | [Accessibility and widths](site/layout.spec.ts) cover entry, expanded bands, settings, lookup, focus and removal. Exact labels accompany the visual changes. |
+| Enter equipment, usage and limits | [Entry](showcase/entry.spec.ts), [usage](showcase/usage.spec.ts), [system](showcase/system.spec.ts) and [limits](showcase/limits.spec.ts) |
+| Compare a bill, exact version or shortlist | [Lookup](showcase/lookup.spec.ts), [bill](showcase/household.spec.ts), [savings](showcase/savings.spec.ts) and [filters](showcase/quick.spec.ts) |
+| Check a rate, tier or timer | [Clocks](showcase/clock.spec.ts), [details](showcase/details.spec.ts), [payments](showcase/payments.spec.ts) and [routine](showcase/routine.spec.ts) |
+| Restore saved choices without trusting stored prices | [File checks](site/files.test.ts) and [worker recovery](../TESTING.md#worker-recovery) |
+
+The new site must exercise the complete journeys again, including offline imports, bad units, withdrawal, stale replies, missing prices, tied ranges, keyboard focus, privacy and labelled amounts on small screens.
 
 ## Coverage gaps and separate checks
 
-[Private observation](../ROADMAP.md#p12c-private-preview-and-usability) still needs household comprehension, timing and changes after feedback. Simulated phones and accessibility-tree assertions cannot establish usability. The reviewed national data remains on hold.
+[Private observation](../ROADMAP.md#p12-build-the-website) still needs household comprehension, timing and changes after feedback. Simulated phones and accessibility-tree assertions cannot establish usability. The reviewed national data remains on hold.
 
 ### Regional household mapping
 
@@ -144,7 +139,7 @@ These checks use historical `regional-5` files. Keep them separate from national
 
 These are conditional first-tier quantities on 12 June 2027, using the reviewed standing period, 4.7 kW load and the nearest illustrated capital city. No battery means no refill. Declining charging keeps the house share. The second AusNet row is a disputed market claim. Its original price, missing unit and hardware limit remain inspectable with no free split.
 
-The [split postcode check](../src/home/regions.test.ts) needs a network choice at 2250 even though only Ausgrid has a file. Exact keys change between 2000 and 2250. A move from SA to NSW retains the old reference as unavailable, excludes saved keys and holds the explicit export pair. Returning to SA recovers the same $296.27 quote saving and 10.29 kWh summer switch. The [worker](browser.mjs) repeats the visits offline, including the move, return and Victorian veto. The [site checks](site/routes.spec.ts) exercise network selection. Comprehension still needs observation.
+The [split postcode check](../src/home/regions.test.ts) needs a network choice at 2250 even though only Ausgrid has a file. Exact keys change between 2000 and 2250. A move from SA to NSW retains the old reference as unavailable, excludes saved keys and holds the explicit export pair. Returning to SA recovers the same $296.27 quote saving and 10.29 kWh summer switch. The [worker](browser.mjs) repeats the visits offline, including the move, return and Victorian veto. The [national visits](helpers/australian-journeys.ts) exercise network selection. Comprehension still needs observation.
 
 The [offline refresh](regional-refresh.mjs) uses a synthetic Ausgrid standing timer at 2250. Starting at 11 am instead of noon allows 3.9 instead of 2.6 kWh. Battery access remains unknown. A correctly hashed refresh with a missing unit fails. The same worker can still decline charging on the older, now stale release and retain the 14.1 kWh house share. A subsequent release withdraws the saved key. Lookup finds a newer revision under the same ID while the reference reports `missing-revision` and the old star remains unavailable. An invented postcode changes from unsupported to a known network without plans. The Ausgrid file and household result stay identical. For an open-ended synthetic revision the same worker carries the 24 kWh June example across local midnight. A failed July refresh leaves current kWh held. A separately reviewed fictional 30 kWh successor changes the current shared allowance only. The old observation stays stale and permission remains unknown.
 

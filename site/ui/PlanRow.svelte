@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  import type { Model, Row } from '../html.ts'
+  import type { Model, Row } from '../model.ts'
   import { savingFor } from './savings.ts'
   import PlanCosts from './PlanCosts.svelte'
   import PlanStatus from './PlanStatus.svelte'

@@ -1,4 +1,4 @@
-import type { Row } from '../html.ts'
+import type { Row } from '../model.ts'
 
 type Searchable = { label: string; facts: Pick<Row['facts'], 'endpoint' | 'planId'> }
 

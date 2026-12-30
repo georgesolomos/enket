@@ -1,6 +1,6 @@
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
-import type { Band } from '../../site/html.ts'
+import type { Band } from '../../site/model.ts'
 import { chargingSteps } from '../../site/ui/charging.ts'
 
 const free: Band = {

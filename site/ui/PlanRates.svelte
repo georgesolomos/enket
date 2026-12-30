@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { amount, type Row } from '../html.ts'
+  import type { Row } from '../model.ts'
+  import { amount } from '../format.ts'
   import { supplyLabel } from './lookup.ts'
   import { priceTracks } from './clock.ts'
   import { cents, describePrice, priceStyle, type PriceBand } from './prices.ts'

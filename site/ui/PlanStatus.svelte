@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Row } from '../html.ts'
+  import type { Row } from '../model.ts'
 
   let {
     saved,

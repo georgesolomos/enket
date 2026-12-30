@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte'
-  import type { Row } from '../html.ts'
+  import type { Row } from '../model.ts'
   import PlanIdentity from './PlanIdentity.svelte'
   import { matches } from './lookup.ts'
 

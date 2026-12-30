@@ -5,7 +5,7 @@ import {
   type Query,
 } from '../../src/national/request.ts'
 import { resolveDays, type Period, type Schedule } from '../../src/national/schedule.ts'
-import type { Row } from '../html.ts'
+import type { Row } from '../model.ts'
 import type { PriceBand } from './prices.ts'
 
 export type HouseholdRates = NonNullable<Query['manual']>

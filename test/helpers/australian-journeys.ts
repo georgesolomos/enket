@@ -143,6 +143,18 @@ function checkRecurring(c: Comparison, home: HomeRequest['home']) {
   assert.equal(managed.eligibility, home.solar && home.battery ? 'needs-confirmation' : 'excluded')
   const free = offer(c, 'FREE')
   assert.ok('winter' in free && 'freeChargeKWh' in free.winter)
+  if (home.solar && home.battery) {
+    const { annualPick, winterPick, leadingPair } = c.comparison
+    assert.equal(annualPick, offer(c, 'EXPORT').facts.key)
+    assert.equal(winterPick, offer(c, 'REWARD').facts.key)
+    assert.equal(leadingPair.status, 'indicative')
+    assert.equal(leadingPair.winter.cheaperKey, winterPick)
+    assert.equal(Number(leadingPair.winter.differenceAUD).toFixed(2), '101.15')
+  }
+  if (!home.solar && !home.battery) {
+    assert.deepEqual(free.annualAUD, { status: 'indicative', value: '2007.5' })
+    assert.equal(free.summer?.freeHouseKWh, '4')
+  }
   if (!home.solar) {
     assert.equal(free.winter.freeHouseKWh, '18.8')
     assert.equal(free.winter.freeChargeKWh, home.battery ? '5.2' : '0')
@@ -313,6 +325,10 @@ test('Optional control, inclusive reward and marginal export tier stay distinct'
   assert.ok('lowImportRewardAUD' in day)
   assert.equal(day.lowImportRewardAUD, '0.68')
   assert.equal(day.storedSolarKWh, '10.812823653846')
+  const maximum = await loaded(visit, { ...ask('5000'), strategy: 'maximise-earnings' })
+  assert.equal(Number(season(maximum, 'REWARD').storedSolarKWh).toFixed(2), '21.63')
+  const simple = await loaded(visit, { ...ask('5000'), strategy: 'set-and-forget' })
+  assert.equal(season(simple, 'REWARD').storedSolarKWh, '0')
   assert.equal(day.creditAUD, '0.740641182692')
   assert.equal(season(c, 'DISCOUNT').creditAUD, '1.481282365385')
   const veto = await loaded(visit, { ...ask('5000'), storedSales: 'decline' })

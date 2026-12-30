@@ -1,3 +1,4 @@
+import { amount, energy } from '../../site/format.ts'
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
 import { describeCost } from '../../site/ui/costs.ts'
@@ -26,4 +27,12 @@ it('withholds an absent amount and retains the worker’s distinct reasons', () 
       reason: 'Daily charge missing · Confirm export credit and dates',
     },
   )
+})
+
+it('distinguishes unknown, zero, a small credit and a small charge', () => {
+  assert.deepEqual(
+    [null, '0', '-0.0001', '0.0001'].map((x) => amount(x)),
+    ['Unknown', '$0.00', '−< $0.01', '< $0.01'],
+  )
+  assert.deepEqual([null, '0', '0.0002'].map(energy), ['Unknown', '0 kWh', '< 0.01 kWh'])
 })

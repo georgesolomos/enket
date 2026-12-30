@@ -22,7 +22,7 @@ Retailer feeds and documents            Postcode and network choice
                                           Actions, costs and gaps
 ```
 
-**Start in [`src/national/`](src/national/README.md) for new work.** The national engine reads the `regional-7` catalogue format. Both the worker and publication process have been tested locally. The [static interface](site/README.md) uses the national worker for every plan. Its [build](site/build.ts) limits runtime imports separately for page and worker. The local synthetic server is outside both bundles.
+**Start in [`src/national/`](src/national/README.md) for new work.** The national engine reads the `regional-7` catalogue format. Both the worker and publication process have been tested locally. The [UI](site/README.md) currently runs in Storybook. The production page has been retired. The [worker bundle checks](test/bundle.ts) run independently of any UI.
 
 The [reviewed national sample](audit/national/editions.md#regional-measures) supports conditional actions but no yearly bills. Distribution remains on hold. See the [checkpoint](PROGRESS.md) for current coverage and open work.
 
@@ -55,17 +55,17 @@ The [Svelte components](design/eucalyptus.md#component-showcase) under `site/ui/
 
 [Household settings](site/ui/HouseholdSettings.svelte) bind usage and payment separately. Only a matching discount or a discounted reference shows the payment choices. The [request mapping](site/ui/preferences.ts) applies the same choices across both routines and the exact catalogue reference. Manual prices have no listed discounts. Eucalyptus leaves VPP and retailer control answers at `ask`. The [quick filters](site/ui/PlanFilters.svelte) affect the comparison without creating or clearing permissions.
 
-Storybook and Vite build the review files in `.enket/storybook/`. The [national build](site/build.ts) retains its separate input allowlist and four static assets. The original Adelaide files remain a [design reference](design/README.md#historical-prototype).
+Storybook and Vite build the review files in `.enket/storybook/`. These files contain synthetic data and must stay out of production. The original Adelaide files remain a [design reference](design/README.md#historical-prototype).
 
 [Household use](src/national/README.md#recurring-purchases-and-sales) travels in the existing home query. Missing summer midday and overnight totals default to 4 kWh each. Summer and winter production percentages default to 100. The worker resolves the monthly yield before comparing all offers and the household reference. Standalone timer and fixed residual examples retain their own demand assumptions.
 
-[System settings](site/ui/system.ts) keeps the percentage in the component and converts it to the worker’s whole Wh precision in `reserveKWh` for each comparison. An incomplete Wh rounds up so the minimum stays protected. Keep blank limits distinct from zero. Both [routines](showcase/Comparison.svelte) and the reference use the same resolved home. With fewer than two comparable yearly estimates the [summary](showcase/partial.ts) identifies supported periods and reasons for missing prices without ranking the offers. The [national form](site/form.ts) and saved files retain their explicit kWh contract.
+[System settings](site/ui/system.ts) keeps the percentage in the component and converts it to the worker’s whole Wh precision in `reserveKWh` for each comparison. An incomplete Wh rounds up so the minimum stays protected. Keep blank limits distinct from zero. Both [routines](showcase/Comparison.svelte) and the reference use the same resolved home. With fewer than two comparable yearly estimates the [summary](showcase/partial.ts) identifies supported periods and reasons for missing prices without ranking the offers. [Saved files](site/files.ts) retain their explicit kWh contract.
 
 ### Why the comparison runs in a worker
 
 The worker keeps calculation off the page’s main thread. It calls the same local comparison as Node, so a test can exercise the pricing rules without a browser.
 
-The [page](site/app.ts) keeps answers and exact selections in memory. The [file reader](site/files.ts) validates the version and units before replacing settings. A saved estimate never reaches the engine. The [ES module worker](src/national/worker.ts) receives a `staticVisit` with a query, a refresh flag and an optional network choice. The site supplies an opaque UUIDv4 per edit and the decision instant. Only the latest matching reply may update the view. Household rates use the same recurring calculation in a separate reference, outside the catalogue and rankings. The household starts with a postcode and two ownership answers. The worker validates the message before fetching anything.
+The future page must keep answers and exact selections in memory. The [file reader](site/files.ts) validates the version and units before replacing settings. A saved estimate never reaches the engine. The [ES module worker](src/national/worker.ts) receives a `staticVisit` with a query, a refresh flag and an optional network choice. The client should supply an opaque UUIDv4 per edit and the decision instant. Only the latest matching reply may update the view. Household rates use the same recurring calculation in a separate reference, outside the catalogue and rankings. The household starts with a postcode and two ownership answers. The worker validates the message before fetching anything.
 
 Only refresh contacts the static host. It reads `/v1/latest.json` and the snapshot it names. The snapshot’s manifest lists candidate distributors separately from available files. If two distributors share a postcode and only one has reviewed offers, [`routeFor`](src/static.ts) still asks which one supplies the home.
 
@@ -122,7 +122,7 @@ The [bundle checks](test/bundle.ts) inspect imports before tree shaking. The nat
 | --- | --- |
 | Adelaide pilot | [buildCatalogue](src/ingest/catalogue.ts) → [compareHome](src/home/compare.ts) → [household guide](src/home/README.md). The direct pilot embeds [frozen revision tables](src/home/pilot-daily.ts). |
 | Historical `regional-5` | [publish.ts](src/ingest/publish.ts) → [historical session](src/home/snapshot.ts) → [regional loader](src/home/regions.ts). Reads [reviewed facts](src/home/README.md#adelaide-evidence) from files. It shares transport with `regional-7` but uses a separate release store and approvals. |
-| Static site | [Build](site/build.ts) → [page](site/app.ts) → [national worker](src/national/worker.ts). [The four journeys](test/plan-comparison.md#four-household-acceptance-cases) use separate browser contexts. |
+| UI | [Svelte components](site/ui/) → [connected comparison](showcase/Comparison.svelte). Use [the four journeys](test/plan-comparison.md#four-household-acceptance-cases) when wiring the production page to the [worker](src/national/worker.ts). |
 
 For historical credit corrections, follow the [private review history](src/ingest/history.ts) through [managed builds](src/ingest/managed.ts) to [credit resolution](src/ingest/credits.ts). Resolve an approved fact before deriving prices or explanations so both use the same value. A correction can change a catalogue while the underlying capture stays the same. Its [scope](DECISIONS.md#evidence-and-corrections) cannot authorise another revision.
 

@@ -2,6 +2,9 @@ import { it } from 'node:test'
 import assert from 'node:assert/strict'
 import { restore, save } from '../../site/files.ts'
 import { request } from '../../src/national/request.ts'
+import { createStaticCatalogue } from '../../src/national/snapshot.ts'
+import { australianEdition } from '../fixtures/australia.ts'
+import { offer } from '../helpers/australian-journeys.ts'
 import { at } from '../fixtures/national.ts'
 
 const query = request.parse({
@@ -11,6 +14,34 @@ const query = request.parse({
 const text = save(query, 'Local')
 it('preserves a leading zero and an explicit zero without granting access', () => {
   assert.deepEqual(restore(text), { query, choice: 'Local' })
+})
+it('recalculates the exact saved reference offline and ignores edited report prices', async () => {
+  const files = await australianEdition()
+  const catalogue = createStaticCatalogue(async (path) => {
+    const body = files.get(path)
+    assert.ok(body, 'Unexpected catalogue request')
+    return body
+  })
+  await catalogue.refresh('5000')
+  files.clear()
+  const first = { at, home: { postcode: '5000', solar: true, battery: false } }
+  const initial = catalogue.compare(first).result?.comparison
+  assert.ok(initial)
+  const current = offer(initial, 'BASE').facts.key
+  const alternative = offer(initial, 'EXPORT').facts.key
+  const selected = request.parse({ ...first, current })
+  const report = JSON.parse(save(selected, undefined, catalogue.compare(selected)))
+  assert.equal(report.schema, 'enket-result-2')
+  const row = report.estimates.find((item: { key: string }) => item.key === alternative)
+  assert.ok(row)
+  row.annualAUD = '999999'
+  for (const file of [save(selected, undefined), JSON.stringify(report)]) {
+    const saved = restore(file)
+    assert.deepEqual(saved.query, selected)
+    const reference = catalogue.compare(saved.query, saved.choice).result?.comparison.reference
+    assert.equal(reference?.status, 'indicative')
+    assert.equal(reference.savingsAUD[alternative], '586.0905824')
+  }
 })
 it('rejects old units, unknown settings and offers inside a household file', () => {
   for (const input of [

@@ -1,4 +1,5 @@
-import { energy, type Row } from '../site/html.ts'
+import type { Row } from '../site/model.ts'
+import { energy } from '../site/format.ts'
 import { describeCost } from '../site/ui/costs.ts'
 import type { PlanGuide } from '../site/ui/details.ts'
 import { defaultPayment, type Payment, type Routine } from '../site/ui/preferences.ts'

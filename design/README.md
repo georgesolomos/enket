@@ -1,131 +1,8 @@
-# Designing the plan comparison
+# Enket design
 
-A household should be able to choose a routine, see what might reverse that choice and know which terms still need checking.
+The [Eucalyptus comparison design](eucalyptus.md) is the current UI plan. Review the [working components](eucalyptus.md#component-showcase) against the [household journeys](../test/plan-comparison.md#four-household-acceptance-cases). The [tariff examples](tariff-schedules.md) explain how to compare plans with different hours.
 
-- [Open the original Adelaide prototype](household.html) in a browser to review the [layout and interactions](#historical-prototype).
-- [Eucalyptus](eucalyptus.md) defines the voice, colour roles and reusable patterns for the Svelte redesign. Try the [Svelte components](eucalyptus.md#component-showcase) or review the [Nunito Sans specimens](typography.md).
-- This guide covers [the first visit](#first-visit), [the shortlist](#why-these-plans-appear-by-default) and [the controls](#explaining-the-battery-assumptions).
-
-The current [site](../site/README.md) implements the P12b journeys with the [national worker](../src/national/README.md). The [journey inventory](../test/plan-comparison.md) records changes from the original Adelaide page at `e4d50ff`. Its archived calculations below explain design choices only.
-
-## Owner feedback and design decisions
-
-The owner struggled to scan dense cards. Tabs separated choices that needed comparing, and fixed purchases hid the benefit of changing battery behaviour. The owner’s screenshots also showed nearly identical names across IDs and supply alone beside full annual prices. Similar labels cannot establish equivalent terms.
-
-Keep **Enket** and **plan comparison** as the product language. Use one page. Use the [comparison layout](eucalyptus.md#comparison-layout) for the next Svelte review. Keep the action and its conditions together on the relevant plan. Keep comparable demand across plans, let the routine respond to prices, and expand a row for quantities and conditions. Historical readings reflect the previous controller. Keep uploads separate. The optional [household settings editor](eucalyptus.md#household-settings) uses daily totals in kWh for a few time periods. Show consumption before solar and battery flows and keep it unchanged when switching routines.
-
-### Expanded plan details
-
-Keep the prototype’s inline expansion so a household can inspect a plan without losing its place in the comparison. Use a consistent structure across plans. Someone who opens a second plan should know where to find the same information and what could change their choice. Keep important restrictions visible even with the row closed.
-
-The owner wants more useful information about the plan than either earlier panel provided. The [Storybook design](eucalyptus.md#expanded-plan-details) uses aligned entries under **Plan features** and **For this home**. Keep the rates visible. Offer version information and calculations on demand. Ask the retailer only about specific unresolved terms that matter to the decision. Review this order again in the full comparison. The [current national site](../site/rows.ts) remains unchanged in appearance.
-
-### First visit
-
-1. Ask for **postcode**, **Do you have solar?** and **Do you have a battery?** Preserve leading zeroes. Start both answers blank. Each Yes reveals an optional size. Label the owner’s examples of **10 kW solar and 32 kWh usable battery** wherever defaults apply. Ignore hidden values on No. A preview must identify the example home.
-2. Resolve location locally. Ask for the distributor or exact town confirmation only where needed. Distinguish an unsupported area, no reviewed offers and no filter matches. Offer Adelaide only as a labelled example.
-3. Show local options, aligned purchase and export periods, indicative seasonal costs, filters and a shortlist. Offer **Add my current plan** without requiring a bill. Reserve savings claims for a comparable reference. Include seasonal bars and break-even where informative.
-4. Keep the first view free of a time slider. The prototype grouped **Comparison assumptions** between rows and charts. The [editable Storybook examples](eucalyptus.md#household-settings) show daily totals and separate usage from battery preferences above the picks. Review placement and how to retain edits on resize when the page comes together.
-
-| Equipment | First useful comparison |
-| --- | --- |
-| Solar and battery | Compare midday refills, spare evening energy, premium export periods, winter resilience and control. |
-| Battery only | Compare grid refills, time-of-use savings and reserve. Omit solar production and direct solar sales. Resale of stored grid energy needs separate evidence. |
-| Solar only | Compare daytime feed-in, direct self-use and import exposure. Skip storage, battery earnings and battery controls. |
-| Neither | Offer a simple usage example and show supply and import rates. Usage timing may matter more here. Keep refinement optional. |
-
-Battery households are the priority. Reusing storage assumptions for the other two homes would understate purchases. See the [four acceptance cases](../test/plan-comparison.md#four-household-acceptance-cases).
-
-### Accessible interaction
-
-Keep units and labels visible on narrow screens. Make each choice reachable by keyboard, return focus after removal and respect reduced motion. Explain changed results concisely for screen readers. Give a text equivalent for each graph, including when a lead changes and when the range is unpriced. A colour or a pointer position alone cannot carry the answer. The [desktop and phone checks](../test/site/layout.spec.ts) exercise keyboard focus, accessibility and width. Household observation remains open. The owner wants a polished private preview before inviting households. The [15-second shortlist goal](../ROADMAP.md#p12c-private-preview-and-usability) remains unmeasured.
-
-### Current plan lookup
-
-Use local data. Let the household skip, cancel or clear its reference.
-
-1. Choose a retailer from a dropdown. Search that retailer’s plans by name. On selection, fill the known rates, windows, tiers and conditions automatically. Use the selected offer directly so a timed plan keeps its shape.
-2. If the plan is missing, offer **Find by plan ID**. Match the retailer and exact ID, preserving source suffixes and revision identity. If several versions could match, show distinguishing details such as network, start date and rate summary. Never silently substitute a similarly named plan.
-3. If the ID is unknown, unavailable or unmatched, offer **Enter or edit rates**. Reuse reliable fields and leave missing values unknown. Label household overrides. Keep the option to skip or clear the reference at every step.
-
-Pin the chosen plan when filtering. Clearly mark an old or closed plan used for comparison and keep it out of offers to join. Do not let catalogue refreshes or switching presets silently change the reference. If a reference amount is unsupported, preserve comparisons that still work and explain the missing saving. Building a comprehensive archive of discontinued plans can wait.
-
-Both editors accept a daily supply charge, default rates and local Buy and Sell periods with optional caps. The [Svelte editor](eucalyptus.md#household-rates) takes cents per kWh and the [national site](../site/bill.ts) takes dollars per kWh. Both use dollars per day. Keep extra fees, rewards and stored battery sales out of manual entry. A failed search supplies no rates. Keep unknown exports blank and enter zero only for a confirmed zero. The [national query](../src/national/request.ts) accepts exact keys. The [file contract](../site/README.md#what-stays-local) restores exact choices and recalculates.
-
-### Battery presets
-
-**Balanced** is the starting point for battery households. Describe the action and trade-off first. Let the household change the strategy and then adjust the suggested values. The percentages are editable examples. The [Eucalyptus presets](eucalyptus.md#battery-preferences) populate grid charging and the sale share together. Editing either selects Custom. Choosing Custom again after trying a preset restores the draft. Keep the remote control answer when switching routines.
-
-| Preset | What the household does | Why choose it |
-| --- | --- | --- |
-| Set and forget | Set a recurring free charging timer where available. Use the battery for the home and never force a discharge to the grid. Surplus solar can still flow out. | Lower effort and more energy kept for later. |
-| Balanced | Schedule useful refills and sell a moderate surplus after allowing for evening and overnight needs. | Manage the bill without relying on every earning opportunity. |
-| Maximise earnings | Use more active scheduling or automation and sell more spare energy within the household’s limits. | Seek income while exposing the household to more refill risk and effort. |
-
-Hold the equipment, weather and useful household demand fixed across offers. Presets change charging and sales while keeping [minimum battery charge and overnight use](eucalyptus.md#minimum-battery-charge) fixed. Ask once about remote control, including VPPs. Keep evidence for membership, control, charging, sales and rewards separate on each plan. Changing a preset grants no rights or consent. Update the table, seasonal chart, current-plan difference and break-even together. Explain why a choice changed. If no crossover is reachable, say which plan leads over the tested range.
-
-### Explaining the battery assumptions
-
-The owner found the five checkboxes under the sliders hard to interpret. [Battery preferences](eucalyptus.md#battery-preferences) combine the first two into one grid charging choice. Let the household rule out paid timers independently of selling solar. Keep retailer permissions and benefits with the plan. Explain why a control is inactive and show the effect on the affected plan.
-
-The earlier controls below describe the **prototype**. Its second switch let a household decline free charging while keeping paid refills. The new selector instead offers free charging without paid refills. Keep the two ZEROHERO benefits with the plan, including the frequency setting.
-
-| Household question | Effect in the example |
-| --- | --- |
-| Can the battery charge from the grid? | Switching this off removes both paid and free grid top-ups. Solar can still charge the battery. |
-| Can I use free power to charge the battery? | Switching this off leaves free household use intact. Cheaper paid top-ups remain possible under Balanced and Maximise earnings. |
-| Can I sell spare solar from the battery in the evening? | Switching this off leaves direct solar exports intact. Set and forget already skips scheduled sales. No strategy resells grid energy. |
-| Does ZEROHERO pay me the higher evening rate? | Test 10¢ total per kWh for the first 15 kWh at 6–9 pm, then 2¢. Switching this off leaves the 2¢ base rate. |
-| How often could I earn ZEROHERO’s $1 for avoiding evening imports? | The guide tests days with no 6–9 pm imports. At 85%, the example averages 85¢ per qualifying day. Switching this off leaves the export rate unchanged. |
-
-### Strategy assumptions
-
-Compare equivalent starting and finishing charge. Protect the owner’s minimum charge, evening and overnight needs first. Balanced offers half of the spare stored solar. Maximise earnings can offer all worthwhile surplus. Unused energy may still export directly. Reducing the share offered for sale does not guarantee a particular charge at bedtime. Distinguish edits from preset values and disclose unsupported settings.
-
-Keep inverter and export limits independently editable. [Both default to 10 kW](../src/national/README.md#can-i-refill-or-export). Leave the whole-home import limit blank unless known. Zero prevents imports. The [Eucalyptus design](eucalyptus.md#minimum-battery-charge) keeps the chosen minimum percentage on resize and defaults to 10%. The [national form](../site/form.ts) still accepts explicit kWh. The [historical prototype](#historical-prototype) assumed a 6 kW import limit and protected up to 2 kWh by default.
-
-[SA Power Networks](https://www.sapowernetworks.com.au/industry/flexible-exports/) can vary export limits. A sale has to cover displaced direct credits, losses, later purchases and forgone rewards. Even SolarMax’s illustrative 16.5¢ overnight purchase costs about 18.28¢ delivered against at most 15¢ earned. No example resells grid energy. Explain the household’s action without asking them to certify the contract.
-
-### Comparing uncertain offers
-
-| Evidence | What the household sees |
-| --- | --- |
-| A published feature with an unresolved condition | Show the feature with the short caveat beside it. Put evidence and detail in the row. |
-| A useful estimate depends on an assumption | Label it indicative, state the assumption and explain how to test its impact. For example, switch off conditional rewards. |
-| A required price or permission has no defensible basis | Keep the offer and unaffected facts. Withhold the dependent amount, saving or winner claim. State what would resolve it. |
-| A confirmed exclusion or owner veto | Explain the conflict. If it affects only a bonus, retain the plan without that bonus. |
-
-For example, keep OVO’s listed 1¢ visible with the conflicting dates. A labelled test of the credit does not establish battery resale rights. A missing export rate is different from ZEROHERO’s published daytime 0¢. Do not present supply alone as a complete cost or a missing allowance as unlimited.
-
-### Why these plans appear by default
-
-The original shortlist aimed to cover distinct actions and capped the number per retailer. The [national selection](../src/national/compare.ts) keeps individual revisions and incomplete examples inspectable. A limited-choice area may have only a daily example. No version inherits a sibling’s rates.
-
-The table records the current national defaults. The [planned Eucalyptus comparison](eucalyptus.md#comparison-layout) replaces the retailer-first menu with sortable headings and starts with the cheapest annual cost. It omits general list search and retains [current-plan lookup](#current-plan-lookup).
-
-| Control | Default and rationale |
-| --- | --- |
-| Usage rates | **Any** preserves daily examples and uncertain imports on first visit. Time of use and Single rate require supported general purchase terms. Timed exports alone cannot qualify. |
-| Controlled load | **Unsure** keeps both circuit types inspectable. A conflict blocks comparison. Yes holds whole-home prices. Never assign a separate hot water circuit to battery charging. |
-| Other filters | Shortlist, free hours, evening boost and No required VPP start off. Intersect them on exact versions. Lookup still searches all local revisions. Explain restrictions beside each result. |
-| Order | Default to retailer A–Z then name. Automatic action grouping made presets hard to compare. Offer name and unrounded annual or seasonal sorts, missing prices last and retailer order for ties. Keep the pin first, outside-filter choices last and bars aligned. Sorting leaves versions, picks and chart pair unchanged. |
-
-Defer a broader eligibility questionnaire. Revisit rewards membership and seniors cards first. Check free text under OTHER. Distinguish required membership from a bonus condition.
-
-### P8a.3 shortlist and variants
-
-The original **Compare versions** grouping is specific to the prototype. Inspect exact revisions separately. Current lookup covers all active local versions, including filtered rows.
-
-A pin is the independent reference. A star adds one version to the shortlist. Keep version retains it separately outside filters. Releasing that choice preserves the star. Only comparable priced rows enter yearly picks. **Use automatic pair** releases a selected comparison.
-
-### Payment discounts
-
-Choose **Discounts** above the table or open **Comparison assumptions**. Direct debit and Pay on time start on for every home. These are editable examples. They do not authorise payment or establish eligibility. Changing strategy or sizes preserves them. Reset example values restores both.
-
-- Both FOUR4FREE revisions list 2% for paying on time. The extra 1% explicitly requires paying on time by direct debit. Assume the two percentages add on the same usage and supply charges, including paid refills. Assume 2% with on-time payment alone and 0% whenever on-time payment is off. Check that both discounts can apply together.
-- Supply and timeline prices stay as listed in the example. The breakdown deducts the discount before export credits, with no intermediate rounding. On the 10 kW Maximise earnings summer day, $1.98 supply × 0.97 − $1.65 evening credit gives $0.2706. Against ZEROHERO the annual difference falls from $206 more to $180 more. ZEROHERO’s separate $1 reward is counted only once.
-
-One-off credits are excluded. The historical browser check tested a temporary note on one version. The current catalogue carries no such field. See the [historical 4.4 kW reversal](../src/home/README.md#four4free).
+The remaining notes document the historical Adelaide example and its evidence. They explain older comparisons and do not define the new UI.
 
 ## Historical prototype
 
@@ -137,7 +14,24 @@ Keep this working reference intact. When reviewing the Svelte design, compare th
 2. Scan the aligned buy and sell bands across plans. Expand a row, compare versions, star an alternative and add a current plan.
 3. Open **Comparison assumptions** and change a limit. Follow the effect through the rows, seasonal bars and break-even chart.
 
-The page, scripts and [rooftop illustration](rooftop.svg) reproduce `e4d50ff`. Its December 2026 offers, prices and suggestions are historical examples. The [national worker](../src/national/README.md) remains the authority for calculations and eligibility in the site.
+The page, scripts and [rooftop illustration](rooftop.svg) reproduce `e4d50ff`. Its December 2026 offers, prices and suggestions are historical examples. Use the [national engine](../src/national/README.md) for current calculations and eligibility.
+
+### Explaining the battery assumptions
+
+The prototype had separate switches for charging, free charging and sales. The [current controls](eucalyptus.md#battery-preferences) group grid charging into one choice.
+
+### Why these plans appear by default
+
+The prototype curated suggestions by household action and limited offers per retailer. See the [historical selection cases](../test/plan-comparison.md#suggestions-by-strategy). Current [national matching](../src/national/access.ts) preserves exact versions and incomplete offers.
+
+### Payment discounts
+
+Choose **Discounts** above the table or open **Comparison assumptions**. Direct debit and Pay on time start on for every home. These are editable examples. They do not authorise payment or establish eligibility. Changing strategy or sizes preserves them. Reset example values restores both.
+
+- Both FOUR4FREE revisions list 2% for paying on time. The extra 1% explicitly requires paying on time by direct debit. Assume the two percentages add on the same usage and supply charges, including paid refills. Assume 2% with on-time payment alone and 0% whenever on-time payment is off. Check that both discounts can apply together.
+- Supply and timeline prices stay as listed in the example. The breakdown deducts the discount before export credits, with no intermediate rounding. On the 10 kW Maximise earnings summer day, $1.98 supply × 0.97 − $1.65 evening credit gives $0.2706. Against ZEROHERO the annual difference falls from $206 more to $180 more. ZEROHERO’s separate $1 reward is counted only once.
+
+One-off credits are excluded. The historical browser check tested a temporary note on one version. The current catalogue carries no such field. See the [historical 4.4 kW reversal](../src/home/README.md#four4free).
 
 ### First comparison
 

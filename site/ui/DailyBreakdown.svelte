@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { Day, Row } from '../html.ts'
-  import { energy } from '../html.ts'
+  import type { Day, Row } from '../model.ts'
+  import { energy } from '../format.ts'
   import { dailySupply, lineAmount, dayTotal, type DetailHome } from './details.ts'
   let {
     facts,

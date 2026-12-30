@@ -6,58 +6,15 @@
 
 ## Phases and completion criteria
 
-**Current focus · [Eucalyptus component refinement](#component-refinement).** [P12b](#p12b-production-frontend) passed locally with synthetic offers. Review the design and reusable components before migrating the production page and starting [P12c](#p12c-private-preview-and-usability). The [reviewed sample](audit/national/editions.md#regional-measures) has no supported annual prices and remains on distribution hold.
-
-**Production rule.** Use one [national comparison path](DECISIONS.md#regional-evidence-and-rollout) from reviewed evidence to the browser. No prototype code, pilot-only catalogue, Adelaide fallback or special treatment for a remembered plan. Keep genuine differences in local law, supply, clocks and tariff terms. Identify exact versions for evidence, updates and saved choices. A name or ID alone cannot select a calculation, grant access or establish a price.
+**Current focus · [Build the website](#p12-build-the-website).** The [national engine](src/national/README.md) and [Svelte components](site/README.md) work locally. The first production page has been retired. There is no deployable website yet. The [reviewed sample](audit/national/editions.md#regional-measures) has no supported annual prices and remains on distribution hold.
 
 ### P12. Build the website
 
-#### P12b. Production frontend
+**Which plan would I choose for summer, winter or the whole year?** Follow the [Eucalyptus design](design/eucalyptus.md#comparison-layout). Review the comparison with the owner in Storybook, using the existing controls and the [prototype](design/README.md#historical-prototype) for reference. Get feedback on changes before implementing them. Reuse the reviewed components in a single accessible static site powered by the [national worker](ARCHITECTURE.md#national-household-contract). Keep prototype code, synthetic catalogues and development tools out of production.
 
-**Complete locally.** See the [site](site/README.md), [replacement decisions](test/plan-comparison.md#other-scenario-groups), [frontend review](audit/findings.md#p12b-frontend-review) and [check procedure](TESTING.md#how-the-plan-comparison-check-works). Original acceptance criteria follow. The later [owner decision](DECISIONS.md#shared-engine-and-production-frontend) supersedes removal of the runnable prototype from the repository. Preserve the [local design reference](design/README.md#historical-prototype) outside the national site.
+**Ready for private preview when** the [four household journeys](test/plan-comparison.md#four-household-acceptance-cases) work end to end on desktop and phone. Verify the [comparison interactions](design/eucalyptus.md#comparison-review-checks), exact references, plan conditions, network selection, side-by-side comparisons, offline edits, local files, recovery, accessibility and [privacy](DECISIONS.md#privacy-and-transparency) in the built site. Use synthetic examples until real distribution is cleared.
 
-Build a separate, accessible website around the verified worker. Begin with postcode and two ownership answers. Explain additional network questions only where needed. Support side-by-side comparison, exact references, search, shortlist, sorting, filters, discounts and local profile and result files. Show [what each preset changes](design/README.md#explaining-the-battery-assumptions), what the household edited and what requires retailer consent. Version the file format, check units and disclose unsupported settings. Recalculate against trusted offers.
-
-- Use strict TypeScript and isolated `@playwright/test` desktop and phone projects from the first journey. Keep network policy and test data in fixtures, browser actions in page helpers and observable outcomes in independent specs. Cover keyboard and screen reader use, narrow layouts, legible units, visual changes, bad files and recovery. Avoid colour-only cues. Run alone, in parallel and in clean CI. Confirm a deliberate failure identifies the journey without blocking others.
-- Verify [privacy](DECISIONS.md#privacy-and-transparency) on success, errors and redirects. Inspect requests from first load. Block the network after loading and repeat edits and file imports. Keep household inputs, results and traces local.
-- Replace [historical journey checks](test/plan-comparison.md) with equivalent national engine or UI tests, recording intentional differences. Remove the prototype page, duplicate pricing, embedded data, curation and superseded checks as replacements land. Update entry points, CI and guides.
-
-**Exit** · All four journeys work on desktop and mobile using the national engine. No runnable prototype remains. Test the production bundle for forbidden dependencies and household data leakage.
-
-#### Eucalyptus before private preview
-
-**Which plan works best for summer, winter or the whole year, and what would I have to do?** A household may want to sell spare solar in summer, avoid paid charging in winter or stay on one plan. Give all three decisions equal prominence. Review one design choice at a time using the [Eucalyptus guide](design/eucalyptus.md) and the [original interactions](design/README.md#historical-prototype). Svelte, the green and gold identity and [Nunito Sans](design/typography.md) are [decided](DECISIONS.md#frontend-and-identity).
-
-Keep the national site as the working baseline. Preserve the [P12b acceptance criteria](#p12b-production-frontend), including private offline recalculation, with the [documented change to comparison search](DECISIONS.md#comparison-layout-and-sorting). Keep visual changes separate from tariff rules.
-
-**Time-of-use schedules passed locally.** The [worked comparisons](design/tariff-schedules.md#implementation-and-evidence) use the same household activity across plan clocks. The [two editors](design/eucalyptus.md#household-rates) support default Buy and Sell prices, timed exceptions, caps and weekday previews. The [savings components](design/eucalyptus.md#savings-against-the-current-plan) now compare exact versions or household rates in Storybook. The editable examples now connect [compact plan details](design/eucalyptus.md#expanded-plan-details), [battery presets and Custom](design/eucalyptus.md#battery-preferences), [household settings](design/eucalyptus.md#household-settings), [system settings](design/eucalyptus.md#minimum-battery-charge) and [quick filters](design/eucalyptus.md#comparison-controls). See the [current handover](PROGRESS.md#next-steps) for the next component review. Keep the focus on which plan might suit this home and why.
-
-##### Component refinement
-
-**Planned.** Use the [agreed page order and component checks](design/eucalyptus.md#comparison-layout) to review the existing Svelte components in Storybook. Show the owner the affected interaction before implementing each step. Compare desktop and phone with the prototype, verify the approved change in a connected example and commit each completed step locally. Keep the working controls and their full ranges throughout.
-
-| Order | Review and refine | Household outcome |
-| --- | --- | --- |
-| 1 | Sortable plan table | See the cheapest annual total first and any savings beneath the total. Sort by name, summer, winter or total cost without changing the picks. Drop comparison-list search. |
-| 2 | Household settings | Choose usage rates and controlled load alongside existing usage, generation and payment controls. |
-| 3 | Settings layout | Open Household settings, System settings or Battery preferences from a compact row. |
-| 4 | Routine and current plan | Change routine or reference quickly. Retain exact plan lookup and manual bill entry. |
-| 5 | Picks and savings | Compare three equally prominent choices and their differences from the current plan. |
-| 6 | Plan details | Find the relevant timer, allowance and retailer checks on the plan concerned. |
-| 7 | Filters and timelines | Toggle a filter and see the resulting rows immediately.Keep compact prices aligned on the shared clock. |
-| 8 | Combined comparison | Review the complete interaction across screen sizes with the actual controls and worker results. |
-
-**Exit** · The owner has reviewed the combined comparison in Storybook. The [comparison checks](design/eucalyptus.md#comparison-review-checks) pass, including sorting, visible filter feedback, the winter reversal and disputed timer. A household can identify what could invalidate a choice and find the timer without confusing the annual and winter picks.
-
-##### After component refinement
-
-Return to the [per-plan evening reward review](design/eucalyptus.md#evening-reward-review). Then assemble the reviewed components in the national site. Connect entry, local files and offline recalculation, review [expanded details](design/README.md#expanded-plan-details) in context and verify the [four household journeys](test/plan-comparison.md#four-household-acceptance-cases) on desktop and phone before private preview. Storybook acceptance alone leaves this migration open.
-
-#### P12c. Private preview and usability
-
-Observe households across different regions, including limited-choice areas. Use synthetic examples until real distribution is cleared. Measure time to a useful shortlist against the 15-second goal.
-
-**Exit** · Participants can set a timer, recognise a restriction, revise an assumption and explain a close seasonal trade-off unaided. Resolve material misunderstandings and retest before beta.
+**Before beta**, observe households across regions, including limited-choice areas. Measure time to a useful shortlist against the 15-second goal. Can participants set a timer, recognise a restriction, revise an assumption and explain a close seasonal trade-off unaided? Resolve material misunderstandings and retest.
 
 ### P13. Harden and run a public beta
 

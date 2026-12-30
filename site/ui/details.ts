@@ -1,5 +1,5 @@
 import { displayAUD, priceUnits, scale } from '../../src/billing/money.ts'
-import type { Day, Model, Row } from '../html.ts'
+import type { Day, Model, Row } from '../model.ts'
 import { describeCost } from './costs.ts'
 
 type Recurring = Extract<Row['facts'], { kind: 'recurring' }>

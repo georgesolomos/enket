@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { energy } from '../html.ts'
+  import { energy } from '../format.ts'
   import type { ChargingStep } from './charging.ts'
 
   let {
