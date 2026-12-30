@@ -93,6 +93,7 @@ function evaluation(r: Revision, s: Settings, date: string, at: number) {
     status: 'conditional' as const,
     action,
     annualAUD,
+    annualBreakdownAUD: costs.annualBreakdownAUD,
     period: costs.period,
     timeline: recurringTimeline(r, costs, s, date),
     summer: costs.summer.result,

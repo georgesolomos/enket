@@ -92,6 +92,12 @@ Clear restores the list without clearing stars, open rows, settings or the refer
 
 The [comparison](../site/ui/ShortlistComparison.svelte) keeps the home, settings, and routine available. On a phone, swipe across two columns or use the arrows. The names stay visible while you scroll. Enlarged text can reduce the view to one column. If an edit filters out a version, restore the setting or change the selection. **Back to shortlist** restores the list, sort order, expanded details, and keyboard focus. A details link opens that exact plan. The [current plan](#current-plan) remains independent.
 
+**Review the breakdown.** Open [Head to head](http://127.0.0.1:6006/?path=/story/plan-comparison--head-to-head) or [Four plans](http://127.0.0.1:6006/?path=/story/plan-comparison--four-plans). The [stories](../showcase/Comparison.stories.ts) use the same star and filter controls as the household. In the fictional example, Reward costs $430.01 before credits and Export costs $441.65. Export’s $754.53 in credits outweighs Reward’s $151.55 in credits and $248.20 in assumed rewards.
+
+- **Yearly breakdown** separates supply and purchases from discounts, export credits, and rewards. Compare net costs after all deductions. A dash means no listed benefit. A known zero stays $0.00. A held year has no yearly breakdown.
+- **Plan features** compares listed hours, limits, rates, and participation. **What you’d do** compares the routine that produced each estimate. Try Set and forget. Reward’s stored solar rate stays visible even when scheduled sales stop.
+- Expand **Summer** or **Winter** to compare the same quantities on a typical day, including any charging timers. Keep permission checks separate from the modelled routine.
+
 **Try one change.** Start at 5000 with solar and a battery, the example sizes, and Balanced. Compare EXPORT1@EME and REWARD1@EME from 1 December 2026. Use the [worker’s selected pair](../src/national/README.md#is-it-worth-switching) for every difference. The displayed credit of $312.88 and cost of $30.26 would give a gap one cent too large if added after rounding.
 
 | Grid export | One plan all year | October–March | April–September |

@@ -4,13 +4,13 @@
 
 After [setup](README.md#setup-and-checks), run `mise exec -- npm run storybook` and open [First visit](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit). Enter **5000** and answer both ownership questions. The [story](showcase/LandingPage.svelte) has fictional Adelaide plans only. Other postcodes get a preview coverage message.
 
-## Shortlist comparison
+## Shortlist comparison · ready for owner review
 
-[Compare shortlisted plans](design/eucalyptus.md#compare-shortlisted-plans) is implemented in Storybook. Star Export and Reward, then turn on **Shortlist**. Export costs $343.13 less for the year, while Reward costs $101.15 less over winter. With grid export at zero, Reward costs $259.84 less for the year. Adding Managed as the current plan withholds switch savings without losing the head-to-head comparison.
+Open [Head to head](http://127.0.0.1:6006/?path=/story/plan-comparison--head-to-head) or [Four plans](http://127.0.0.1:6006/?path=/story/plan-comparison--four-plans). The [shortlist](design/eucalyptus.md#compare-shortlisted-plans) now separates the yearly bill, listed terms, and household actions. Expand Summer or Winter for the same daily quantities. In the fictional Adelaide home, Reward costs less before credits, but Export’s solar credits put it $343.13 ahead for the year. With grid export at zero, Reward costs $259.84 less.
 
-The [owner’s decision](DECISIONS.md#comparison-layout-and-sorting) keeps the main results compact. Compare two to four matching stars. A longer shortlist opens a picker. Sorting, narrowing, or cancelling leaves the stars and reference intact. The [selection](showcase/Comparison.svelte) uses the existing national calculations. No changes to pricing, consent, or catalogue data.
+The [worker](src/national/README.md#is-it-worth-switching) exposes the exact seasonal charges combined for the year. The net, eligibility, ranking, and consent rules are unchanged. The [shortlist tests](test/showcase/shortlist-lines.test.ts) check allowances and actions. [Browser checks](test/showcase/shortlist.spec.ts) exercise row alignment, discount changes, held estimates, and [all four homes](test/showcase/landing.spec.ts) with the actual controls.
 
-On the changes based on `6edeb8b`, Node 26 `check`, `test:coverage` (1,977 tests), all 420 Playwright cases, and Storybook setup passed. [Label tests](test/showcase/shortlist.test.ts) cover ties, close results, and held amounts. The [browser checks](test/showcase/shortlist.spec.ts) exercise the picker, focus, scrolling, filters, and open rows together because they depend on the mounted controls. [All four homes](test/showcase/landing.spec.ts) enter from a blank form and compare offline. Reviewed the actual desktop and phone layouts against the [historical prototype](design/README.md#historical-prototype). No physical phone, worker parity, private replay, or production checks for this Storybook change.
+Based on `2164b9d`, Node 26 `check`, `test:coverage` (1,982 tests), worker parity, the annual and national suites in eight time zones, and 424 Playwright cases plus Storybook setup passed. Both review stories opened on the live server at desktop and phone widths. No physical phone, private replay, or production verification.
 
 ## Current implementation
 
@@ -36,7 +36,7 @@ The [reviewed sample](audit/national/editions.md#regional-measures) has no suppo
 
 ## Next steps
 
-Review **seasonal trade-offs** with the owner for [P12](ROADMAP.md#p12-build-the-website). Can a household explain why one plan leads for the year and another in winter, and what would make it change its routine? Start with [Export and Reward](design/eucalyptus.md#compare-shortlisted-plans), the [winter reversal](design/eucalyptus.md#review-the-winter-choice), and the [Adelaide prototype](design/README.md#historical-prototype). Vary one assumption at a time and distinguish a full-season difference from the cost or feasibility of switching twice. Use existing controls and fictional data. No private files are needed.
+Start with owner feedback on the [revised shortlist](design/eucalyptus.md#compare-shortlisted-plans). Review **seasonal trade-offs** with the owner for [P12](ROADMAP.md#p12-build-the-website). Can a household explain why one plan leads for the year and another in winter, and what would make it change its routine? Start with [Export and Reward](design/eucalyptus.md#compare-shortlisted-plans), the [winter reversal](design/eucalyptus.md#review-the-winter-choice), and the [Adelaide prototype](design/README.md#historical-prototype). Vary one assumption at a time and distinguish a full-season difference from the cost or feasibility of switching twice. Use existing controls and fictional data. No private files are needed.
 
 Show desktop and phone proposals before implementation. Preserve the [comparison checks](design/eucalyptus.md#comparison-review-checks), the [shortlist](test/showcase/shortlist.spec.ts), and the [four journeys](test/plan-comparison.md#four-household-acceptance-cases). Run the [required checks](TESTING.md#running-the-checks). Network selection, unavailable plans, recovery, and household files remain separate reviews.
 

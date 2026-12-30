@@ -130,3 +130,25 @@ it('reports the timers behind the price and drops the paid one under Set and for
   assert.deepEqual(balanced.winter.result.effort, ['free-refill', 'paid-refill'])
   assert.deepEqual(day('set-and-forget').winter.result.effort, ['free-refill'])
 })
+
+it('reports the annual charges before discounts, keeping zero credits distinct from a held bill', () => {
+  const offer = recurring()
+  offer.payment = { onTime: 5, debit: 10 }
+  const home = settings(
+    { solar: false, battery: false },
+    { payment: { payOnTime: true, directDebit: true } },
+  )
+  const bill = () => recurringCosts(offer, home, '2026-12-29', Date.parse(at))
+
+  // Every day costs $1.10 for supply and $4.40 for use before the 15% discount.
+  assert.deepEqual(bill().annualBreakdownAUD, {
+    supply: '401.5',
+    purchases: '1606',
+    gross: '2007.5',
+    discount: '301.125',
+    exports: '0',
+    reward: '0',
+  })
+  offer.effectiveTo = '2027-03-01T00:00:00Z'
+  assert.equal(bill().annualBreakdownAUD, null)
+})

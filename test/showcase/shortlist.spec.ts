@@ -21,6 +21,18 @@ test('Two stars compare the same home, then return to the open plan', async ({ p
   await expect(grid(page)).toContainText('$343.13 less')
   await expect(grid(page)).toContainText('$444.28 less over summer')
   await expect(grid(page)).toContainText('$101.15 less over winter')
+  const values = (name: RegExp) => grid(page).getByRole('row', { name }).getByRole('cell')
+  await expect(values(/^Supply charges/)).toHaveText(['$441.65', '$401.50'])
+  await expect(values(/^Electricity bought/)).toHaveText(['$0.00', '$28.51'])
+  await expect(values(/^Before credits/)).toHaveText(['$441.65', '$430.01'])
+  await expect(values(/^Export credits/)).toHaveText(['−$754.53', '−$151.55'])
+  await expect(values(/^Evening reward —/)).toHaveText(['—', '−$248.20'])
+  await expect(values(/^Net for the year/)).toHaveText(['$312.88 credit', '$30.26 cost'])
+  await expect(values(/^Direct solar /)).toHaveText(['10¢/kWh', '0¢/kWh'])
+  await expect(values(/^Sell stored solar/)).toHaveText(['No', 'Both seasons'])
+  await expect(grid(page)).not.toContainText('10.81 kWh')
+  await button(page, 'Summer').press('Space')
+  await expect(values(/^Stored solar sold/)).toHaveText(['0 kWh', '10.81 kWh'])
   await expect(grid(page)).toContainText('10.81 kWh')
   await expect(grid(page)).toContainText('18:00–21:00')
   await expect(grid(page)).toContainText('11:00–15:00')
@@ -29,6 +41,9 @@ test('Two stars compare the same home, then return to the open plan', async ({ p
   await button(page, 'System settings').click()
   await page.getByRole('spinbutton', { name: 'Grid export in kW' }).fill('0')
   await expect(grid(page)).toContainText('$259.84 less')
+  await expect(values(/^Export credits/)).toHaveText(['$0.00', '$0.00'])
+  await expect(values(/^Sell stored solar/)).toHaveText(['No', 'No'])
+  await expect(values(/^Direct solar 10/)).toHaveText(['10¢/kWh', '0¢/kWh'])
   await expect(grid(page)).not.toContainText('10.81 kWh')
   await button(page, 'Back to shortlist').click()
   await expect(compare(page)).toBeFocused()
@@ -68,6 +83,18 @@ test('Five stars can narrow to four, three, or two without changing the shortlis
   )
   await expect(table.getByText('Equal lowest estimate')).toHaveCount(2)
   await expect(table).toContainText('Monthly allowance unknown')
+  await expect(
+    table
+      .getByRole('row', { name: /^Supply charges/ })
+      .getByRole('cell')
+      .last(),
+  ).toHaveText('Unavailable')
+  await expect(
+    table
+      .getByRole('row', { name: /^Virtual power plant/ })
+      .getByRole('cell')
+      .last(),
+  ).toHaveText('Required')
   await expect(table).toContainText('Current plan')
   if (info.project.use.hasTouch) {
     const next = button(page, 'Next plan')
@@ -130,7 +157,9 @@ test('Only matching stars count, and edits cannot silently replace either versio
   await radio('Any').check()
   await expect(grid(page)).toContainText('$343.13 less')
   await radio('Yes').check()
-  await expect(grid(page)).not.toContainText(/less over|top-up|per day/)
+  await expect(grid(page)).not.toContainText(
+    /less over|top-up|per day|Yearly breakdown|What you’d do/,
+  )
   await radio('Unsure').check()
   await expect(grid(page)).toContainText('$343.13 less')
   offline()
@@ -189,5 +218,44 @@ test('Narrow and enlarged views keep the picker and all columns reachable', asyn
     await button(page, 'Cancel').click()
   }
   await accessible(page)
+  offline()
+})
+
+test('The four-plan review separates the payment discount from supply and purchases', async ({
+  page,
+}) => {
+  const offline = await open(page, 'plan-comparison--four-plans')
+  const table = grid(page)
+  const discounts = table.getByRole('row', { name: /^Payment discount/ }).getByRole('cell')
+  await expect(discounts).toHaveText(['—', '—', '−$40.15', 'Unavailable'])
+  await button(page, 'Household settings').click()
+  await page.getByLabel('Use direct debit').uncheck()
+  await expect(discounts).toHaveText(['—', '—', '−$20.08', 'Unavailable'])
+  await expect(table.getByRole('row', { name: /^Before discounts/ }).getByRole('cell')).toHaveText([
+    '$441.65',
+    '$430.01',
+    '$401.50',
+    'Unavailable',
+  ])
+  offline()
+})
+
+test('The head-to-head review distinguishes scheduled sales from the advertised rate', async ({
+  page,
+}) => {
+  const offline = await open(page, 'plan-comparison--head-to-head')
+  const table = grid(page)
+  await expect(table).toContainText('$343.13 less')
+  await page.getByRole('radio', { name: 'Set and forget' }).press('Space')
+  await expect(table.getByRole('row', { name: /^Sell stored solar/ }).getByRole('cell')).toHaveText(
+    ['No', 'No'],
+  )
+  await expect(table.getByRole('row', { name: /^Stored solar rate/ })).toContainText('18:00–21:00')
+  await expect(
+    table
+      .getByRole('row', { name: /^Export credits/ })
+      .getByRole('cell')
+      .last(),
+  ).toHaveText('$0.00')
   offline()
 })

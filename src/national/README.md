@@ -117,6 +117,8 @@ Read each version's [timeline](timeline.ts) in `assumptions.zone` with its own `
 
 The recurring `period` spans 365 local dates from the decision date, inclusive. Weights follow the actual months in this period, including 29 February. Check review and offer ends separately against 365 days from the decision instant. These are illustrations with the same price rules throughout the year, including any timed and seasonal exceptions. For seasonal results read `effort` alongside quantities. Even occasional paid or free refills, stored sales or rewards for avoiding evening imports can require a timer or monitoring. Payment discounts depend on the selected payment settings. Confirm the meter, participation, control and export conditions before relying on the price.
 
+On recurring rows, [`annualBreakdownAUD`](recurring.ts) reports unsigned annual amounts for a supported year. Supply and purchases include applicable GST. Their sum is `gross`, before subtracting `discount`, `exports`, and `reward`. A held year returns `null` for the breakdown. Inspect the offer terms to distinguish an absent benefit from a zero deduction. Use `annualAUD` for the net and the worker’s differences for comparisons. Display rounding can leave a cent between the lines and total.
+
 Use [annual gaps](difference.ts) for three separate questions.
 
 - `comparison.leadingPair` compares the two cheapest comparable keys, in ranking order. The first remains the stable pick on an exact tie.

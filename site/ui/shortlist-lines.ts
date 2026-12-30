@@ -1,0 +1,158 @@
+import type { Day, Row, Season } from '../model.ts'
+import { energy } from '../format.ts'
+import { chargingSteps } from './charging.ts'
+import { lineAmount, participation, type DetailHome } from './details.ts'
+import { cents, describePrice, type PriceBand } from './prices.ts'
+import { shortlistCost } from './shortlist.ts'
+
+type Home = Pick<DetailHome, 'solar' | 'battery'>
+type Charges = NonNullable<Row['annualBreakdownAUD']>
+export type Line = { label: string; values: string[]; subtotal?: boolean }
+const unavailable = 'Unavailable'
+
+/** Charges are positive, and discounts, rewards, and exports are deductions.
+ * Only an absent benefit gets a dash. A zero result is still a price. */
+export function yearlyLines(rows: Row[], solar: boolean) {
+  function line(label: string, field: keyof Charges, kind: 'charge' | 'credit'): Line {
+    const values = rows.map(({ facts, annualBreakdownAUD: bill }) => {
+      if (!bill || facts.kind !== 'recurring') return unavailable
+      if (field === 'reward' && !facts.reward) return '—'
+      if (field === 'discount' && !facts.payment) return '—'
+      return lineAmount(bill[field], kind)
+    })
+    return { label, values }
+  }
+  const lines = [
+    line('Supply charges', 'supply', 'charge'),
+    line('Electricity bought', 'purchases', 'charge'),
+  ]
+  const payment = rows.some((r) => r.facts.kind === 'recurring' && r.facts.payment)
+  const reward = rows.some((r) => r.facts.kind === 'recurring' && r.facts.reward)
+  if (solar || payment || reward)
+    lines.push({
+      ...line(payment ? 'Before discounts and credits' : 'Before credits', 'gross', 'charge'),
+      subtotal: true,
+    })
+  if (payment) lines.push(line('Payment discount', 'discount', 'credit'))
+  if (solar) lines.push(line('Export credits', 'exports', 'credit'))
+  if (reward) lines.push(line('Evening reward', 'reward', 'credit'))
+  // Use the worker's net even when rounded lines differ by a cent.
+  lines.push({
+    label: 'Net for the year',
+    values: rows.map((row) => shortlistCost(row.annualAUD, 'annual').text),
+    subtotal: true,
+  })
+  return lines
+}
+
+/** Listed hours and limits stay visible when the household declines charging
+ * or selling. These examples have one shared free window per plan. */
+export function freeWindow(bands: PriceBand[]) {
+  const window = bands.find(
+    (b) => b.track === 'buy' && !!b.priceAUDPerKWh?.trim() && Number(b.priceAUDPerKWh) === 0,
+  )
+  if (!window) return { hours: 'Not listed', allowance: 'Not listed' }
+  const tier = window.tier
+  let allowance = 'Unknown'
+  if (tier?.firstKWh != null) allowance = tier.firstKWh + ' kWh' + (tier.shared ? ' shared' : '')
+  return { hours: window.from + '–' + window.until, allowance }
+}
+
+/** Show the direct rate separately from any stored energy tier. */
+export function featureLines(rows: Row[], home: Home, prices: (row: Row) => PriceBand[]): Line[] {
+  const offers = rows.map((row) => {
+    const bands = prices(row)
+    const direct = bands.find((b) => b.track === 'sell' && !b.stored)
+    const stored = bands.find((b) => b.stored)
+    const reward = row.facts.kind === 'recurring' && row.facts.reward
+    return {
+      ...freeWindow(bands),
+      direct: direct?.priceAUDPerKWh == null ? 'Unknown' : cents(direct.priceAUDPerKWh) + '/kWh',
+      stored: stored ? describePrice(stored) : 'Not listed',
+      reward: reward ? cents(reward.noEveningImportsAUD) + ' per qualifying day' : 'Not listed',
+      vpp: participation(row.facts.vpp),
+    }
+  })
+  function line(label: string, field: keyof (typeof offers)[number]) {
+    return { label, values: offers.map((offer) => offer[field]) }
+  }
+  const lines = [line('Free hours', 'hours'), line('Daily allowance', 'allowance')]
+  if (home.solar) lines.push(line('Direct solar', 'direct'))
+  if (home.solar && home.battery) lines.push(line('Stored solar rate', 'stored'))
+  if (rows.some((r) => r.facts.kind === 'recurring' && r.facts.reward))
+    lines.push(line('Evening reward', 'reward'))
+  if (home.battery) lines.push(line('Virtual power plant', 'vpp'))
+  return lines
+}
+
+/** A timer may run only occasionally. Read exact seasonal effort before
+ * rounding quantities, and never suggest a routine for a blocked plan. */
+export function actionFor(
+  row: Pick<Row, 'annualAUD' | 'blocks'> & {
+    summer?: Pick<Day, 'effort'> | undefined
+    winter?: Pick<Day, 'effort'> | undefined
+  },
+  action: string,
+) {
+  if (row.blocks.length || row.annualAUD.status === 'held' || !row.summer || !row.winter)
+    return unavailable
+  const summer = row.summer.effort.includes(action)
+  const winter = row.winter.effort.includes(action)
+  if (summer && winter) return 'Both seasons'
+  if (summer) return 'Summer only'
+  if (winter) return 'Winter only'
+  return 'No'
+}
+
+/** Compare the actions the household would take, independently of the listed offers. */
+export function routineLines(rows: Row[], home: Home): Line[] {
+  const lines: Line[] = []
+  function add(label: string, action: string) {
+    lines.push({ label, values: rows.map((row) => actionFor(row, action)) })
+  }
+  if (home.battery) {
+    add('Charge in free hours', 'free-refill')
+    if (
+      rows.some(
+        (row) =>
+          row.summer?.effort.includes('paid-refill') || row.winter?.effort.includes('paid-refill'),
+      )
+    )
+      add('Schedule paid top-ups', 'paid-refill')
+    if (home.solar) add('Sell stored solar', 'stored-sale')
+  }
+  if (rows.some((r) => r.facts.kind === 'recurring' && r.facts.reward))
+    add('Avoid evening grid use for reward', 'avoid-evening-imports')
+  return lines
+}
+
+/** Explain a typical day in either season using the same quantities and
+ * the exact plan’s modelled windows. No timer on a held day. */
+export function seasonalLines(rows: Row[], home: Home, period: Season) {
+  const lines: Line[] = []
+  function add(label: string, read: (day: Day, row: Row) => string) {
+    const values = rows.map((row) => {
+      const day = row[period]
+      if (!day || day.netAUD.status !== 'indicative' || row.blocks.length) return unavailable
+      return read(day, row)
+    })
+    lines.push({ label, values })
+  }
+  add('Home in free hours', (day) => energy(day.freeHouseKWh))
+  if (home.battery)
+    add('Grid charging', (_, row) => {
+      const bands = row.timeline.find((t) => t.period === period)?.bands ?? []
+      const steps = chargingSteps(bands)
+      if (!steps.length) return 'No top-up'
+      return steps
+        .map((step) => {
+          const kind = step.action === 'free-refill' ? 'Free' : 'Paid'
+          return kind + ' · ' + energy(step.kWh) + ' at ' + step.from + '–' + step.until
+        })
+        .join(' · ')
+    })
+  add('Evening purchases', (day) => energy(day.peakKWh))
+  if (home.solar) add('Direct solar exports', (day) => energy(day.directSolarKWh))
+  if (home.solar && home.battery) add('Stored solar sold', (day) => energy(day.storedSolarKWh))
+  return lines
+}

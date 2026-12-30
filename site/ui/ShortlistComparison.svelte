@@ -1,11 +1,17 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import type { Model, Row, Season } from '../model.ts'
-  import { amount, energy } from '../format.ts'
-  import { winterCharging } from './charging.ts'
+  import { amount } from '../format.ts'
+  import {
+    featureLines,
+    routineLines,
+    seasonalLines,
+    yearlyLines,
+    type Line,
+  } from './shortlist-lines.ts'
   import type { DetailHome } from './details.ts'
   import { versionDates } from './lookup.ts'
-  import { cents, describePrice, type PriceBand } from './prices.ts'
+  import type { PriceBand } from './prices.ts'
   import { pairLabel, shortlistCost, type shortlistLeaders } from './shortlist.ts'
 
   type Selection = {
@@ -40,6 +46,10 @@
   let rows = $derived(selection?.rows ?? [])
   let dates = $derived(versionDates(rows, home.zone))
   let count = $derived(rows.length)
+  let expanded = $state({ summer: false, winter: false })
+  let charges = $derived(yearlyLines(rows, home.solar))
+  let features = $derived(featureLines(rows, home, prices))
+  let routine = $derived(routineLines(rows, home))
   let width = $state(0)
   let height = $state(0)
   let tableHeight = $state(0)
@@ -77,58 +87,47 @@
   {/if}
 {/snippet}
 
-{#snippet sales(row: Row)}
-  {let day = $derived(row.summer)}
-  {let bands = $derived(prices(row).filter((b) => b.track === 'sell'))}
-  {let direct = $derived(bands.find((b) => !b.stored))}
-  {let stored = $derived(bands.find((b) => b.stored))}
-  {#if home.exportLimitKW === 0}
-    Grid export is zero. No solar sales.
-  {:else if row.blocks.length || day?.netAUD.status !== 'indicative'}
-    {#if direct?.priceAUDPerKWh != null}Direct solar · {cents(
-        direct.priceAUDPerKWh,
-      )}/kWh.{' '}{/if}Sales estimate unavailable.
-  {:else}
-    {#if day.effort.includes('stored-sale') && stored}
-      Sell <b>{energy(day.storedSolarKWh)}</b> from the battery if eligible.
-      {describePrice(stored)}.
-    {:else if home.battery}
-      No evening sale.
-    {/if}
-    {#if Number(day.directSolarKWh) > 0}
-      Direct solar · <b>{energy(day.directSolarKWh)}</b>{#if direct?.priceAUDPerKWh != null}{' '}at {cents(
-          direct.priceAUDPerKWh,
-        )}/kWh{/if}.
-    {:else}No direct exports.{/if}
-  {/if}
+{#snippet metrics(lines: Line[])}
+  {#each lines as line}
+    <tr class={['metric', { subtotal: line.subtotal }]}>
+      <th scope="row">{line.label}</th>
+      {#each line.values as value}
+        <td
+          class={{
+            deduction: value.startsWith('−'),
+            unknown: value === 'Unavailable' || value === 'Unknown',
+          }}
+        >
+          {value}
+        </td>
+      {/each}
+    </tr>
+  {/each}
 {/snippet}
 
-{#snippet winter(row: Row)}
-  {let charging = $derived(winterCharging(row, home))}
-  {#if row.blocks.length || row.winter?.netAUD.status !== 'indicative'}
-    No confirmed charging instructions.
-  {:else if charging}
-    {#each charging.steps as step}
-      <p>
-        {step.action === 'paid-refill' ? 'Paid' : 'Free'} top-up · <b>{energy(step.kWh)}</b> at
-        <b>{step.from}–{step.until}</b> if permitted.
-      </p>
-    {/each}
-    {charging.allowance ?? ''}
-    {charging.note}
-  {:else}
-    No grid top-up.
-    {#if Number(row.winter.peakKWh) > 0}Buy {energy(row.winter.peakKWh)} in the evening.{/if}
-  {/if}
+{#snippet group(title: string, note: string)}
+  <tr class="group"><th colspan={count + 1} scope="rowgroup">{title}<small>{note}</small></th></tr>
 {/snippet}
 
-{#snippet usage(row: Row)}
-  {let band = $derived(prices(row).find((b) => b.track === 'buy' && b.tier?.shared))}
-  {#if band && row.summer?.freeHouseKWh != null && row.winter?.freeHouseKWh != null}
-    {band.from}–{band.until} · {energy(row.summer.freeHouseKWh)} in summer and {energy(
-      row.winter.freeHouseKWh,
-    )} in winter.
-  {:else}No confirmed household allowance.{/if}
+{#snippet seasonLabel(season: Season)}
+  {let name = $derived(season === 'summer' ? 'Summer' : 'Winter')}
+  {#if controlled}
+    {name}
+  {:else}
+    <button
+      type="button"
+      class="season"
+      aria-expanded={expanded[season]}
+      onclick={() => (expanded[season] = !expanded[season])}
+    >
+      {name}<span aria-hidden="true"></span>
+    </button>
+  {/if}
+  <small>
+    {season === 'summer'
+      ? 'October–March'
+      : 'April–September'}{#if !controlled && expanded[season]}{' · Typical day'}{/if}
+  </small>
 {/snippet}
 
 {#snippet conditions(row: Row)}
@@ -253,39 +252,42 @@
           <tr class={period}>
             <th scope="row">
               {#if period === 'annual'}Yearly estimate<small>One plan all year</small>
-              {:else if period === 'summer'}Summer<small>October–March</small>
-              {:else}Winter<small>April–September</small>{/if}
+              {:else}{@render seasonLabel(period)}{/if}
             </th>
             {#each rows as row (row.facts.key)}
               <td>{@render cost(row, period)}</td>
             {/each}
           </tr>
-          {#if !controlled}
-            {#if period === 'summer' && home.solar}{@render line(
-                'Summer sales',
-                sales,
-                'Typical day',
-              )}{/if}
-            {#if period === 'winter' && home.battery}{@render line(
-                'Winter charging',
-                winter,
-                'Typical day',
-              )}{/if}
+          {#if !controlled && period !== 'annual' && expanded[period]}
+            {@render metrics(seasonalLines(rows, home, period))}
           {/if}
         {/each}
-        {#if !controlled && !home.solar}{@render line(
-            'Home in free hours',
-            usage,
-            'Typical day',
-          )}{/if}
+      </tbody>
+      {#if !controlled}
+        <tbody class="bill">
+          {@render group('Yearly breakdown', 'Includes GST')}
+          {@render metrics(charges)}
+        </tbody>
+      {/if}
+      <tbody>
+        {@render group('Plan features', 'Local time')}
+        {@render metrics(features)}
+      </tbody>
+      {#if !controlled && routine.length}
+        <tbody>
+          {@render group('What you’d do', 'Check permissions first')}
+          {@render metrics(routine)}
+        </tbody>
+      {/if}
+      <tbody class="more">
         {@render line('Check before switching', conditions)}
         {@render line('Hours and rates', details)}
       </tbody>
     </table>
   </div>
   <p class="note">
-    Fictional plans · Local time · Eligibility unconfirmed. Compare estimates for the same home and
-    routine.
+    Fictional plans · Eligibility unconfirmed. Amounts are rounded separately. A dash means the plan
+    has no listed benefit.
   </p>
 {/if}
 
@@ -435,10 +437,90 @@
   .winter th {
     background: var(--tint);
   }
-  tr:last-child > * {
+  .more tr:last-child > * {
     border-bottom: 0;
     vertical-align: middle;
     padding-block: 0.2rem;
+  }
+  .group th {
+    padding-block: 0.55rem;
+    background: #deeee5;
+    color: var(--green);
+    font-size: 1rem;
+  }
+  .group small {
+    display: inline-block;
+    margin: 0 0 0 0.8rem;
+  }
+  .metric > * {
+    padding-block: 0.47rem;
+    font-weight: 650;
+  }
+  .metric th {
+    color: var(--secondary);
+    font-weight: 700;
+  }
+  .bill td {
+    font-size: 1rem;
+    font-weight: 750;
+  }
+  .bill .deduction {
+    color: var(--sell);
+  }
+  .metric .unknown {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--check);
+  }
+  .subtotal {
+    background: var(--page);
+  }
+  .bill tr:last-child {
+    background: var(--tint);
+  }
+  .subtotal th,
+  .subtotal td {
+    font-weight: 850;
+    color: var(--ink);
+  }
+  .season {
+    display: inline-flex;
+    padding-right: 0.4rem;
+    gap: 0.65rem;
+    align-items: center;
+    font: inherit;
+    text-decoration: none;
+  }
+  .season:hover {
+    text-decoration: underline;
+  }
+  .season span {
+    width: 0.45rem;
+    height: 0.45rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  .season[aria-expanded='true'] span {
+    transform: translateY(2px) rotate(225deg);
+  }
+  .summer th,
+  .winter th {
+    padding-block: 0 0.48rem;
+  }
+  .summer small,
+  .winter small {
+    margin: 0;
+  }
+  .summer td,
+  .winter td {
+    vertical-align: middle;
+  }
+  .season + small {
+    margin-top: -0.28rem;
+  }
+  .more tr:first-child > * {
+    border-top: 1px solid var(--rule);
   }
   @container (max-width:60rem) {
     .scroll {
@@ -508,6 +590,31 @@
     }
     .annual strong {
       font-size: 1.08rem;
+    }
+    .summer th:first-child,
+    .winter th:first-child {
+      padding-block: 0;
+    }
+    .season + small {
+      margin: 0;
+    }
+    .group th:first-child {
+      padding-block: 0.52rem;
+      font-size: 0.94rem;
+    }
+    .group small {
+      margin: 0;
+    }
+    .metric th:first-child {
+      padding-block: 0.42rem 0.1rem;
+      font-size: 0.8rem;
+      border-bottom: 0;
+    }
+    .metric td {
+      padding-block: 0.1rem 0.42rem;
+    }
+    .bill td {
+      font-size: 0.92rem;
     }
     .annual td {
       padding-top: 0;

@@ -263,6 +263,7 @@ test('A held current plan leaves the two starred alternatives comparable', async
   const table = page.getByRole('table', { name: 'Shortlisted plans' })
   await expect(table).toContainText('$343.13 less')
   await expect(table).not.toContainText('Managed')
+  await button(page, 'Summer').click()
   await page.getByRole('radio', { name: 'Maximise earnings' }).press('Space')
   await expect(table).toContainText('21.63 kWh')
   await page.getByRole('radio', { name: 'Set and forget' }).press('Space')
@@ -282,7 +283,7 @@ test('Solar alone compares direct exports against a starred current plan', async
   const table = page.getByRole('table', { name: 'Shortlisted plans' })
   await expect(table).toContainText('$586.09 less')
   await expect(table).toContainText('Direct solar')
-  await expect(table).not.toContainText('Winter charging')
+  await expect(table).not.toContainText(/Charge in free hours|Grid charging|Stored solar rate/)
   await button(page, 'System settings').click()
   await page.getByRole('spinbutton', { name: 'Grid export in kW' }).fill('0')
   await expect(
@@ -305,15 +306,26 @@ for (const battery of [true, false]) {
       await button(page, 'Shortlist · 2').click()
       await button(page, 'Compare shortlisted plans').click()
       const table = page.getByRole('table', { name: 'Shortlisted plans' })
-      await expect(table).toContainText('4 kWh in summer and 18.8 kWh in winter')
-      await expect(table).not.toContainText('Summer sales')
+      await button(page, 'Summer').click()
+      await expect(
+        table.getByRole('row', { name: /Home in free hours/ }).getByRole('cell'),
+      ).toHaveText(['4 kWh', '4 kWh'])
+      await button(page, 'Summer').click()
+      await button(page, 'Winter').click()
+      await expect(
+        table.getByRole('row', { name: /Home in free hours/ }).getByRole('cell'),
+      ).toHaveText(['18.8 kWh', '18.8 kWh'])
+      await expect(table).not.toContainText(/Direct solar|Export credits|Stored solar sold/)
       if (battery) {
         await expect(table).toContainText('5.2 kWh')
         await button(page, 'Battery preferences').click()
         await page.getByRole('radio', { name: 'Never' }).check()
         await expect(table).not.toContainText('5.2 kWh')
-        await expect(table).toContainText('18.8 kWh in winter')
-      } else await expect(table).not.toContainText('Winter charging')
+        await expect(table).toContainText('18.8 kWh')
+      } else
+        await expect(table).not.toContainText(
+          /Charge in free hours|Grid charging|Stored solar rate/,
+        )
       done()
     },
   )

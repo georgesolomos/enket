@@ -100,7 +100,29 @@ function season(r: Tariff, s: Settings, months: number[], days: Sample[]) {
         ? { status: 'held' as const, reasons: [...holds] }
         : { status: 'indicative' as const, value: aud(net, count) },
   }
-  return { net, beforeExports, result, samples, holds }
+  const charges = { supply, purchases: grossUsage, gross, discount, exports: credit, reward }
+  return { net, beforeExports, result, samples, holds, charges }
+}
+
+type Charges = ReturnType<typeof season>['charges']
+
+// Only a supported year has two complete sets of charges. Sum before
+// serialisation so the displayed daily averages never drive the bill.
+function annualBreakdown(summer: Charges, winter: Charges) {
+  function sum(key: keyof Charges) {
+    const a = summer[key]
+    const b = winter[key]
+    if (a === null || b === null) throw Error('Incomplete charges for a priced year')
+    return aud(a + b)
+  }
+  return {
+    supply: sum('supply'),
+    purchases: sum('purchases'),
+    gross: sum('gross'),
+    discount: sum('discount'),
+    exports: sum('exports'),
+    reward: sum('reward'),
+  }
 }
 
 /** Weight 365 local dates from the decision date, including leap days.
@@ -123,7 +145,9 @@ export function recurringCosts(r: Tariff, s: Settings, date: string, at: number)
   if (r.effectiveTo && Date.parse(r.effectiveTo) < at + 365 * 86400000) holds.add('offer-end')
   const annual =
     holds.size || summer.net === null || winter.net === null ? null : summer.net + winter.net
-  return { summer, winter, annual, holds, period: { from: date, through } }
+  const annualBreakdownAUD =
+    annual === null ? null : annualBreakdown(summer.charges, winter.charges)
+  return { summer, winter, annual, annualBreakdownAUD, holds, period: { from: date, through } }
 }
 
 function seasonHolds(r: Tariff, s: Settings, samples: Sample[]) {
