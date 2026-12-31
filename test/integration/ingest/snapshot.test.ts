@@ -5,7 +5,7 @@ import { describe, it, type TestContext } from 'node:test'
 import { refresh, verify, load, type Snapshot } from '../../../src/ingest/snapshot.ts'
 import { httpReader, type Reader } from '../../../src/ingest/source.ts'
 import { task, queue } from '../../../src/ingest/review.ts'
-import { exclusive, read } from '../../../src/ingest/store.ts'
+import { atomic, canonical, exclusive, put, read } from '../../../src/ingest/store.ts'
 import { capturedAt, createRetailer } from '../../fixtures/retailer.ts'
 import { createTempDirectory } from '../../helpers/temp-directory.ts'
 
@@ -299,4 +299,91 @@ it('admits sixteen complete pages and rejects a changed page count mid-run', asy
   )
   assert.match(bad.error ?? '', /Pagination changed/)
   assert.deepEqual(bad.pages, good.pages)
+})
+
+describe('removal evidence belongs to the retailer’s last complete listing', () => {
+  async function savedListing(t: TestContext, format: 'legacy' | 'v2') {
+    const { reader, listing, rows } = createRetailer()
+    rows.push({ ...listing, planId: 'BIZ1@EME', customerType: 'BUSINESS' })
+    const options = captureOptions(t, reader)
+    const snapshot = await refresh(options)
+    const entry = retailer(snapshot)
+    if (format === 'legacy') {
+      delete entry.collection
+      delete entry.selectionVersion
+      delete entry.reclassified
+      entry.withdrawn = ['BIZ1@EME']
+    }
+    const save = () => put(options.root, Buffer.from(canonical(snapshot.data)))
+    return { options, entry, save }
+  }
+
+  it('keeps a legacy business withdrawal verifiable across omission and failure until success', async (t) => {
+    const { options, entry, save } = await savedListing(t, 'legacy')
+    const original = save()
+    atomic(join(options.root, 'latest.json'), { snapshot: original })
+    assert.equal((await verify(options.root)).verified, 1)
+
+    const later = { ...options, now: () => new Date('2026-12-02T00:00:00Z') }
+    const omitted = await refresh({ ...later, endpoints: ['other'] })
+    const failed = await refresh({
+      ...later,
+      reader: async () => {
+        throw Error('offline')
+      },
+    })
+    assert.match(retailer(failed).error ?? '', /offline/)
+    for (const snapshot of [omitted, failed]) {
+      const retained = retailer(snapshot)
+      assert.deepEqual(retained.withdrawn, [])
+      assert.deepEqual(retained.reclassified, [])
+      assert.deepEqual(retained.lastChanges, {
+        confirmedAt: new Date(capturedAt).toISOString(),
+        withdrawn: ['BIZ1@EME'],
+        reclassified: [],
+      })
+      assert.equal((await verify(options.root, snapshot.id)).verified, 2)
+    }
+
+    const next = retailer(await refresh(later))
+    assert.equal(next.collection?.version, 2)
+    assert.equal(next.lastChanges, undefined)
+    assert.deepEqual(next.withdrawn, [])
+    assert.deepEqual(next.reclassified, [])
+    assert.equal((await verify(options.root)).verified, 2)
+    assert.deepEqual(load(options.root, original)?.data.retailers['grid'], entry)
+    assert.equal((await verify(options.root, original)).verified, 1)
+  })
+
+  for (const format of ['legacy', 'v2'] as const) {
+    it('rejects a retained confirmation from a different listing for ' + format, async (t) => {
+      const { options, entry, save } = await savedListing(t, format)
+      entry.lastChanges = {
+        confirmedAt: '2026-12-02T00:00:00Z',
+        withdrawn: ['gone'],
+        reclassified: [],
+      }
+      await assert.rejects(verify(options.root, save()), /Invalid retained changes/)
+    })
+  }
+
+  for (const [field, id] of [
+    ['withdrawn', 'BIZ1@EME'],
+    ['reclassified', 'one@EME'],
+    ['reclassified', 'gone'],
+  ] as const) {
+    it('rejects current and retained v2 ' + field + ' for ' + id, async (t) => {
+      const { options, entry, save } = await savedListing(t, 'v2')
+      entry[field] = [id]
+      await assert.rejects(verify(options.root, save()), /Invalid removal/)
+      entry[field] = []
+      entry.lastChanges = {
+        confirmedAt: new Date(capturedAt).toISOString(),
+        withdrawn: [],
+        reclassified: [],
+        [field]: [id],
+      }
+      await assert.rejects(verify(options.root, save()), /Invalid retained changes/)
+    })
+  }
 })

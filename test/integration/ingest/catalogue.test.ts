@@ -378,6 +378,20 @@ describe('Retailer credit corrections and catalogue release', () => {
 
 for (const create of [() => versions()[0], anytime]) {
   const family = create().selection.family
+  for (const field of ['terms', 'variation']) {
+    for (const wording of [
+      'Electricity rates follow wholesale spot prices',
+      'Electricity rates are estimates',
+    ]) {
+      it('holds only ' + family + ' purchases for ' + field + ' · ' + wording, () => {
+        const v = create()
+        Object.assign(v.electricityContract, { [field]: wording })
+        const row = buildCatalogue(at, [input(v)], []).versions[0]!
+        assert.equal(row.purchases, null)
+        assert.equal(row.retailer.basis, 'listed')
+      })
+    }
+  }
   for (const terms of [
     'Imports follow wholesale prices',
     'Usage price is an estimate',
@@ -416,3 +430,17 @@ it('checks extraction issues independently of reviewed unit and credit exception
   assert.equal(row.purchases, null)
   assert.deepEqual(row.retailer, effective)
 })
+
+for (const [terms, purchases, credit] of [
+  ['Estimated annual consumption is 5,000 kWh.', true, 'listed'],
+  ['Electricity export rates are estimates.', true, 'unresolved'],
+  ['Electricity rates and export rates follow spot prices.', false, 'unresolved'],
+] as const) {
+  it('keeps the supported parts of the catalogue for ' + terms, () => {
+    const v = versions()[0]
+    Object.assign(v.electricityContract, { terms })
+    const row = buildCatalogue(at, [input(v)], []).versions[0]!
+    assert.equal(row.purchases !== null, purchases)
+    assert.equal(row.retailer.basis, credit)
+  })
+}

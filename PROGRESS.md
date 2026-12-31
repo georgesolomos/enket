@@ -78,7 +78,17 @@ Prepared on `6c5f9a8`. [A](STREAMS.md#a-frontend) starts with the delayed 2113 s
 
 ### Catalogue
 
-Prepared on `6c5f9a8`. [B](STREAMS.md#b-catalogue) starts with the source deadline and private input inventory. Historical directories were present in the original checkout. Completeness and currency remain unverified.
+**[Stream B](STREAMS.md#b-catalogue) complete locally from clean `3a3674f`.** The [31 December source check](audit/national/20261231-sources.md) found ten Victorian listings gone and twelve new 1 January expiries, including two historical SA examples. All 76 endpoints completed. No changed postcode candidate sets. All 121 selected live details agreed with their listings. The NT order was recovered in the browser. Horizon closure was readable online but direct capture failed. No review dates renewed or pins changed.
+
+On `d7d4441`, [R-19](test/integration/ingest/snapshot.test.ts) reproduced a legacy business withdrawal failing after an unrelated refresh. Removal checks now follow the original retailer collection for both current and retained changes. Confirmation times stay strict. Archive coverage is integration-only because the listing, parent manifest, and refreshed evidence must agree. Node 26 `check`, `test:coverage` (2,018 tests), and the focused archive and CLI tests passed. Managed and workload output matched baseline.
+
+On `393f6cd`, all four [R-05 clauses](src/interpret/vpp.test.ts) and the [household refusal](test/integration/ingest/interpret.test.ts) failed first. Required continued membership, battery connection to the VPP, and prohibitions on opting out now contradict a scoped optional finding. Other equipment and billing duties remain separate. Node 26 `check`, `test:coverage` (2,030 tests), and 86 focused tests passed. Interpretation and eligibility reports matched, as did full interpretation digests for 1,827 historical captures across the separate archives, including repeats.
+
+On `6c153a1`, [R-20](src/interpret/rules.test.ts) reproduced unsupported purchase prices in both text fields and both [catalogue families](test/integration/ingest/catalogue.test.ts). Estimated or spot-linked electricity rates now hold purchases with the source path in private review. Independent feed-in rates survive. Node 26 `check`, `test:coverage` (2,057 tests), 301 focused ingestion and interpretation tests, readability, and `test:browser` passed. All 1,827 archived interpretation digests and both national editions matched baseline. Wording remains a review aid.
+
+Final review on `a17acf4` matched the [private replays](TESTING.md#private-replays) byte for byte against baseline, including independent expectations, the 17-route join, and the twelve national examples in Chromium. No changed interpretation on the live captures. Verified all 18 [network rows and the unique feed total](audit/national/20261231-networks.md). No network clears the proposed minimums. No human review timing, live approval, publication, or site work. The historical worker still suggests disputed Flow access. The national sample keeps both versions for inspection only.
+
+**Next for integration.** Give C the [clearance handoff](audit/national/20261231-networks.md#handoff-to-release-readiness). Keep distribution held. A second complete listing confirmed the ten Victorian absences. Check for successors and recheck the twelve expiries at 1 January 2027 00:00 UTC. Follow the [source deadlines](audit/national/20261231-sources.md#independent-baseline-and-deadlines) before 5 January, by 29 January, and before 1 February. Use B’s ignored `.enket/review-20261231/` for the live comparison. Agree coverage targets before expanding the selection under [P13](ROADMAP.md#p13-harden-and-run-a-public-beta).
 
 ### Release readiness
 

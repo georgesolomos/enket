@@ -298,6 +298,22 @@ function verifyDetails(root: string, endpoint: string, r: Retailer, list: Listin
     throw Error('Missing entries')
 }
 
+function verifyRemovals(retailer: Retailer, rows: Map<string, Listing>) {
+  // Legacy withdrawals included moves out of residential supply. Only v2
+  // collections distinguish a missing ID from a business reclassification.
+  function invalid({ withdrawn, reclassified = [] }: Pick<Retailer, 'withdrawn' | 'reclassified'>) {
+    if (!retailer.collection) return false
+    return (
+      withdrawn.some((id) => rows.has(id)) ||
+      reclassified.some((id) => rows.get(id)?.customerType !== 'BUSINESS')
+    )
+  }
+  if (invalid(retailer)) throw Error('Invalid removal')
+  const prior = retailer.lastChanges
+  if (prior && (prior.confirmedAt !== retailer.lastSuccess || invalid(prior)))
+    throw Error('Invalid retained changes')
+}
+
 /**
  * Replay saved pages and details offline using the original selection policy. Reject
  * missing, mismatched or corrupt captures. The count covers verified details from
@@ -321,20 +337,7 @@ export async function verify(root: string, id?: string) {
       },
       r.collection,
     )
-    if (
-      r.collection &&
-      (r.withdrawn.some((id) => rows.has(id)) ||
-        r.reclassified?.some((id) => rows.get(id)?.customerType !== 'BUSINESS'))
-    )
-      throw Error('Invalid removal')
-    const prior = r.lastChanges
-    if (
-      prior &&
-      (prior.confirmedAt !== r.lastSuccess ||
-        prior.withdrawn.some((id) => rows.has(id)) ||
-        prior.reclassified.some((id) => rows.get(id)?.customerType !== 'BUSINESS'))
-    )
-      throw Error('Invalid retained changes')
+    verifyRemovals(r, rows)
     if (n !== r.pages.length) throw Error('Extra pages')
     verifyDetails(root, endpoint, r, list)
     count += r.plans.length

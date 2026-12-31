@@ -7,6 +7,8 @@ describe('VPP membership and optional extras in the same clause', () => {
   const review = { reason: 'Optional membership' }
   for (const statement of [
     'VPP add-on participation is mandatory.',
+    'You must stay a member of the Virtual Power Plant.',
+    'You need to stay enrolled in our VPP.',
     'Customers must join a VPP add-on.',
     'The VPP add-on is not optional.',
     'Customers must be enrolled in our VPP.',
@@ -37,7 +39,29 @@ describe('VPP membership and optional extras in the same clause', () => {
   }
 
   for (const statement of [
+    'VPP add-on is available. Customers must remain enrolled in the VPP.',
+    'VPP add-on is available. You must connect your battery to our VPP.',
+    'VPP add-on is optional. You must not opt out of the VPP.',
+    'VPP add-on is available; you are required to remain a VPP member.',
+  ]) {
+    it('flags the continuing obligation in “' + statement + '”', () => {
+      const mentions = [{ path: '/terms', statement }]
+      assert.equal(classifyVpp(null, mentions).participation, 'assumed-required')
+      assert.deepEqual(classifyVpp({ reason: 'opt' }, mentions), {
+        participation: 'assumed-required',
+        basis: 'vpp-label',
+        conflict: 'review-contradicted',
+      })
+    })
+  }
+
+  for (const statement of [
     'VPP participation is not required.',
+    'VPP membership is optional. You can opt out at any time.',
+    'VPP add-on is optional. You must connect your battery to the grid.',
+    'VPP add-on is available. Customers must remain enrolled in paperless billing.',
+    'VPP add-on is optional. You must not opt out of electronic billing.',
+    'VPP add-on is available. You must remain a rewards member.',
     'Participation in the VPP is not mandatory.',
     'Customers are not required to join a VPP add-on.',
     'You do not have to join our VPP.',
@@ -66,7 +90,14 @@ describe('VPP membership and optional extras in the same clause', () => {
 it('retains an ordinary VPP mention but flags compulsory membership against reviewed self-scheduling', () => {
   const review = { reason: 'Optional membership' }
   const clause = (statement: string) => [{ path: '/terms', statement }]
-  assert.equal(classifyVpp(review, clause('VPP events')).participation, 'optional')
+  for (const statement of [
+    'VPP events',
+    'You may opt out of the VPP at any time.',
+    'You do not have to remain enrolled in our VPP.',
+    'You are not required to connect your battery to the VPP.',
+  ]) {
+    assert.equal(classifyVpp(review, clause(statement)).participation, 'optional', statement)
+  }
   assert.deepEqual(classifyVpp(review, clause('You must join our virtual power plant.')), {
     participation: 'assumed-required',
     basis: 'vpp-label',
