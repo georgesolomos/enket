@@ -6,19 +6,53 @@
 
 ## Phases and completion criteria
 
-**Current focus · [Build the website](#p12-build-the-website).** The [local private preview](site/README.md#local-private-preview) uses the national worker and fictional offers. [Verification](PROGRESS.md#website-integration) covers the built site. Household observation remains open. The [reviewed sample](audit/national/editions.md#regional-measures) has no supported annual prices and remains on distribution hold.
+**Current focus · [P12c. Correct the frontend](#p12c-correct-the-frontend).** The [five integration milestones](PROGRESS.md#website-integration) reached local private preview. Complete the frontend fixes with fictional offers, then hand over for [household observation](#household-observation). The [reviewed sample](audit/national/editions.md#regional-measures) has no supported annual prices and remains on distribution hold.
 
 ### P12. Build the website
 
-**Which plan would I choose for summer, winter or the whole year?** Follow the [Eucalyptus design](design/eucalyptus.md#comparison-layout). Review the comparison with the owner in Storybook, using the existing controls and the [prototype](design/README.md#historical-prototype) for reference. Get feedback on changes before implementing them. Reuse the reviewed components in a single accessible static site powered by the [national worker](ARCHITECTURE.md#national-household-contract). Keep prototype code, synthetic catalogues and development tools out of production.
+**Which plan would I choose for summer, winter, or the whole year?** Follow the [Eucalyptus design](design/eucalyptus.md#comparison-layout). Review the comparison with the owner in Storybook, using the existing controls and the [prototype](design/README.md#historical-prototype) for reference. Get feedback on changes before implementing them. Reuse the reviewed components in a single accessible static site powered by the [national worker](ARCHITECTURE.md#national-household-contract). Keep prototype code, synthetic catalogues, and development tools out of production.
 
-**After design approval**, add Vite’s `dev`, `build`, and `preview` scripts for the website. Register Svelte once in a root `vite.config.ts`. Point the [Storybook builder](showcase/config/main.ts) at it with `viteConfigPath` because automatic discovery starts in `showcase/`. Remove the duplicate plugin registration, keep the development server’s file restrictions, and check both live and static stories. Bundle the national module worker with Vite and retain the independent [esbuild checks](test/bundle.ts). Verify the shipped site and worker exclude review data and Storybook.
+**Integration baseline.** The website’s [Vite scripts](package.json) and [Storybook builder](showcase/config/main.ts) share [one Svelte registration](vite.config.ts). Preserve the development server’s file restrictions and verify both live and static stories when changing this setup. Bundle the national module worker with Vite and retain the independent [esbuild checks](test/bundle.ts). Verify the shipped site and worker exclude review data and Storybook.
 
-**Ready for private preview when** the [four household journeys](test/plan-comparison.md#four-household-acceptance-cases) work end to end on desktop and phone. Verify the [comparison interactions](design/eucalyptus.md#comparison-review-checks), exact references, plan conditions, network selection, side-by-side comparisons, offline edits, recovery, accessibility, and [privacy](DECISIONS.md#privacy-and-transparency) in the built site. Use synthetic examples until real distribution is cleared.
+**Private preview acceptance.** The [four household journeys](test/plan-comparison.md#four-household-acceptance-cases) must work end to end on desktop and phone. Verify the [comparison interactions](design/eucalyptus.md#comparison-review-checks), exact references, plan conditions, network selection, side-by-side comparisons, offline edits, recovery, accessibility, and [privacy](DECISIONS.md#privacy-and-transparency) in the built site. Use synthetic examples until real distribution is cleared.
 
-**Before beta**, observe households across regions, including limited-choice areas. Measure time to a useful shortlist against the 15-second goal. Can participants set a timer, recognise a restriction, revise an assumption and explain a close seasonal trade-off unaided? Resolve material misunderstandings and retest.
+#### P12c. Correct the frontend
+
+**Can I trust that these plans match my supply, my settings, and the routine I can follow?** Complete all nine milestones in order as one assignment. Use the [triage](audit/20261231-frontend-triage.md) for worked examples and review IDs. Turn the temporary probes into regression tests. Keep the [approved interface](DECISIONS.md#frontend-and-identity), [worker contract](ARCHITECTURE.md#website-visits), and existing prices. No private archives are needed.
+
+**First, protect decisions in the [current preview](audit/20261231-frontend-triage.md#current-preview).**
+
+| Milestone | Acceptance evidence |
+| --- | --- |
+| 1. Confirm the network · C2 | In [supply tests](test/site/supply.spec.ts), delay Ausgrid at 2113 and attempt Endeavour. Show progress. Disable the choice and submit button together while waiting, or honour the newer answer. The header and offers must match the accepted choice. Verify town confirmation, **Change home**, and late replies. |
+| 2. Recover after an edit · A3 | In [recovery tests](test/site/recovery.spec.ts), fail a local rate edit on the Reward and Export shortlist. Restoring the last valid settings clears the error and enables comparison. Identify unapplied edits, end pending announcements, and verify explicit retry online, offline, and after worker loss. Put failure and withdrawal notices in the main content of both layouts. Check focus and a 44 px retry target. |
+| 3. Explain the timer · A11 | At 5000, change only winter solar generation from 100% to 0%. [Routine labels](site/routine-costs.ts) must explain why Balanced costs $420.92 on Base and Set and forget costs $539.68. Only Balanced uses paid top-ups. Neither sells stored solar. Check reversed comparisons, combined actions, Custom sale limits, and withheld costs. Keep advice off blocked plans. |
+| 4. Navigate the shortlist · A9 | In [choices](test/site/choices.spec.ts), delay a two-plan comparison and verify pending feedback and stable focus. On a phone, advance through three plans, filter them out, and restore All rates. The visible columns, count, and arrows must agree after restoration and reselection. |
+
+**Next, verify [catalogue changes](audit/20261231-frontend-triage.md#before-the-affected-catalogue-changes) before expanding coverage.** Build fictional editions with the [existing harness](test/site/server.ts). Keep fixtures out of the release.
+
+| Milestone | Acceptance evidence |
+| --- | --- |
+| 5. Keep offers visible · A4 | After the last recurring offer disappears, both remaining examples appear without reloading. Test each hidden quick filter and the rate menu in [comparison tests](test/site/comparison.test.ts), then exercise a verified edition change in the browser. Preserve saved choices, exact references, stars, and vetoes. |
+| 6. Compare feasible routines · A1, C4 | In [limited offers](site/LimitedOffer.svelte), explain why a 1 kW import limit rules out the usual routine while moving 3 kWh to midday allows a $4.80 example day. Test fully constrained days, missing units, and two unavailable dates. For a shift with missing units, explain only the conditional price direction. Withhold unsupported prices, savings, and timer instructions. Check limited pages and mixed lists, including closing details and restoring focus. |
+| 7. Explain scheduled rates · A2 | Use the triage’s 11:00–15:00 example. With winter solar at 25%, only the uncapped offer supports a yearly estimate. Distinguish unknown, uncapped, and tiered terms across [bands](site/ui/household.ts), [offer details](site/offers.ts), accessible text, and the [shortlist](site/ui/shortlist-lines.ts). Show when 12¢ replaces 4¢ or flag variation. Check multiple windows, household-only use, and overlapping direct and stored credits. Never extend one example to the year. |
+
+**Finish with bill entry and plan conditions.**
+
+8. **Correct a bill · A13, A6.** On Done and submit, focus the invalid rate, allowance, cap, or time control and associate its error. Update the [existing focus expectation](test/showcase/household.spec.ts#L327). Verify that changing free hours to 15¢ removes a stale **No cap** choice after saving and reopening. Preserve deliberate paid tiers. Returning to free hours requires a valid allowance choice.
+9. **Understand the exact offer · A5, A8, D3, A7, A10, C3.** Test [requirements and reasons](site/offers.ts#L190) in both clients. Distinguish equipment limits from refusals, preserve unknown checks, and use natural lists with Oxford commas. Hide empty home sections and zero discount clauses while retaining payment conditions. Distinguish duplicate [source names](site/ui/CatalogueNotice.svelte#L64) by version.
+
+**P12c acceptance · E1–E3.** Reproduce each defect before fixing it. Test independent rules at the [smallest boundary](TESTING.md#choosing-the-test-boundary). Check cancellation, mismatched replies, and exact selections. Run the [required checks](TESTING.md#running-the-checks) for each milestone. At final review, verify the [four journeys](test/plan-comparison.md#four-household-acceptance-cases) offline in Storybook and the built website on desktop and phone. Check privacy, release isolation, keyboard and touch use, focus, and 320 px reflow with doubled text. Add axe checks for supply, coverage gaps, limited plans, shortlists, failures, and withdrawals. Review [site TypeScript coverage](audit/20261231-frontend-triage.md#verification-and-gaps) separately from the existing CI threshold.
+
+Record evidence and remaining uncertainty in [PROGRESS.md](PROGRESS.md) with each local commit. Stop at verified local preview. Leave narrowed selection persistence (A13) for an owner decision. Keep extra battery examples, optional polish (B2, D1, D2, and D4), and speculative guards (A12) outside this assignment.
+
+#### Household observation
+
+**Before beta**, use separately authorised, owner-arranged sessions across regions, including limited-choice areas. Measure time to a useful shortlist against the 15-second goal. Can participants set a timer, recognise a restriction, revise an assumption, and explain a close seasonal trade-off unaided? Check announcements with a screen reader during routine, filter, and reference edits (C1). Record anonymised findings, resolve material misunderstandings with owner feedback, and retest.
 
 ### P13. Harden and run a public beta
+
+Before activating any real offers, verify the catalogue description on entry, recovery, coverage, limited supply, results, and shortlist screens (B1). Keep fictional labels throughout private preview and eligibility caveats in every release.
 
 Expand reviewed coverage against the P11h inventory. Prioritise locations without useful comparisons and common missing tariff structures. Verify access and prices against current sources. For competitive markets measure how often households have comparable alternatives. For limited markets check whether a different tariff or routine helps on the existing supply. Report unsupported locations separately. Repeat the independent tests on new and changed offers.
 
