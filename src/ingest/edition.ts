@@ -17,6 +17,12 @@ const inputs = z.strictObject({
 function readObject(root: string, id: string) {
   return decodeText(read(root, id, objectLimit))
 }
+
+function checkHistoryKeys(networks: Projection[]) {
+  const keys = networks.flatMap((p) => [...p.rows, ...p.notices].map((r) => r.key))
+  if (new Set(keys).size !== keys.length) throw Error('Ambiguous regional history')
+}
+
 /** Recheck every object, including the independent projection digest and exact scope keys. */
 export async function openEdition(root: string, id: string) {
   const raw = readObject(root, id)
@@ -27,8 +33,7 @@ export async function openEdition(root: string, id: string) {
     const verified = await verifiedRegion(content.manifest, readObject(root, file.sha256))
     networks.push(verified.projection)
   }
-  const keys = networks.flatMap((p) => [...p.rows, ...p.notices].map((r) => r.key))
-  if (new Set(keys).size !== keys.length) throw Error('Ambiguous regional history')
+  checkHistoryKeys(networks)
   return { ...content, networks }
 }
 type Edition = Awaited<ReturnType<typeof openEdition>>
@@ -38,8 +43,15 @@ export async function stageEdition(root: string, value: unknown) {
   const { attribution, ...data } = inputs.parse(value)
   const { manifest, files } = await buildRegionalRelease(data)
   const content = snapshot.parse({ schema: 'static-1', coverage: 'partial', attribution, manifest })
-  for (const raw of Object.values(files)) put(root, Buffer.from(raw), objectLimit)
-  const id = put(root, Buffer.from(canonical(content)), objectLimit)
+  // Check the whole edition before writing any part to the shared evidence store.
+  checkHistoryKeys(data.networks.map((n) => n.projection))
+  const index = canonical(content)
+  const regions = Object.values(files)
+  if ([index, ...regions].some((raw) => Buffer.byteLength(raw) > objectLimit))
+    throw Error('Static file too large')
+
+  for (const raw of regions) put(root, Buffer.from(raw), objectLimit)
+  const id = put(root, Buffer.from(index), objectLimit)
   await openEdition(root, id)
   return id
 }

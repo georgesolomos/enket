@@ -159,22 +159,46 @@ Use [publish.ts](../src/ingest/publish.ts) for the [pinned historical builds](..
 
 ## National edition pass
 
-Use [update.ts](../src/ingest/update.ts) in an isolated workspace for `regional-7`. The commands below are a private rehearsal. The [illustrative inputs](../examples/reset.ts) write two new files once. Reuse those files for subsequent passes. The JSON strings printed by build identify snapshots.
+Run the national [operator](../src/ingest/update.ts) from a private working directory. Its store is relative to that directory. A build grants no approval and cannot change the active comparison. Use UTF-8 JSON without a byte order mark for selections, review pins, and signed decisions.
 
-Use UTF-8 JSON without a byte order mark for selections, review pins and signed decisions. The [operator](../src/ingest/edition.ts) reopens the complete edition before returning a snapshot ID. The snapshot and each network file must fit **4 MiB each** in encoded bytes. The [pointer](../src/static.ts) must fit 4,096 bytes. Private inputs can be larger. Use each exact key only once across all rows and notices in all files. A failed build can leave private objects behind. It cannot update the site or grant approval.
+Before writing any object, [staging](../src/ingest/edition.ts) checks that each key appears only once across all rows and notices and that the snapshot and each network file fit **4 MiB each** in encoded bytes. Private inputs can be larger. The [pointer](../src/static.ts) must fit 4,096 bytes. Staging then reopens every stored object and rechecks the digests, terms, and history before returning the snapshot ID. An I/O failure or damaged existing object can still interrupt storage. Retain evidence, inspect the private diagnostic, and verify the pointer before retrying. Never delete unreferenced objects automatically.
+
+### Rehearse a failed update
+
+From the repository root, use this disposable exercise with [invented schedules](../examples/reset.ts) only. It needs no archives or authority. It compares the whole staged tree across two builds from the same JSON and checks that neither pass activates anything.
 
 ```sh
-mise exec -- node examples/reset.ts
-mise exec -- node src/ingest/update.ts build before
-mise exec -- node src/ingest/update.ts build after
+mise exec -- sh -eu <<'SH'
+root=$PWD
+mkdir -p .enket
+scratch=$(mktemp -d "$root/.enket/reset.XXXXXXXX")
+trap 'rm -rf "$scratch"' EXIT
+cd "$scratch"
+node "$root/examples/reset.ts"
 before=96ff1b01d528094053070add275c50877369e02c6b909b4af5d7506c619e20bf
 after=cd1b1e0f677d8a342173f201d93b426de545e9b12191f88e18bfe1dd1b883c6f
-mise exec -- node src/ingest/update.ts validate "$after"
-mise exec -- node src/ingest/update.ts diff "$after" "$before"
-mise exec -- node src/ingest/update.ts verify
+report=1e98937a7c2db635d2220aa1407f8ac6c48d8924cb606cad40eb17bdeaca7d37
+operator() { node "$root/src/ingest/update.ts" "$@"; }
+for pass in one two; do
+  mkdir -p "$scratch/$pass/.enket"
+  cd "$scratch/$pass"
+  cp -R "$scratch/.enket/editions" .enket/
+  test "$(operator build before)" = "\"$before\""
+  test "$(operator build after)" = "\"$after\""
+  operator validate "$before"
+  operator validate "$after"
+  operator diff "$after" "$before"
+  test -f ".enket/national/reports/objects/$report"
+  test "$(operator verify)" = null
+done
+cd "$scratch"
+diff -r one/.enket/national two/.enket/national
+SH
 ```
 
-Both builds should repeat the printed snapshot IDs. The two-digest diff compares staged inputs. In an empty workspace `verify` still prints `null`. See the [operator test](../src/ingest/update.test.ts) for signed transitions using disposable keys.
+Expect the first rechecks on 5 and 11 January 2027 UTC, no failed collections, and no differences. These are fixture dates. Validation reports deadlines even for expired candidates. The two-digest comparison is private and bypasses the active baseline.
+
+Run [national updates](../TESTING.md#national-updates) and [worker recovery](../TESTING.md#worker-recovery) next. The [collision tests](../src/ingest/edition.test.ts) require unchanged inventories in empty and populated stores. The [operator tests](../src/ingest/update.test.ts) exercise disposable signatures. The [four-home reset](../test/reset.mjs) keeps the old comparison during a failed download, then switches the cheaper daily routine from Timed to Flat after a verified retry. A stale predecessor or one that restores a withdrawal must fail even with fresh approval.
 
 ### Review a national candidate
 
