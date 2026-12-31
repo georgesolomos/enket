@@ -1,6 +1,6 @@
 # Enket · current work
 
-**Next assignment · [P12c. Correct the frontend](ROADMAP.md#p12c-correct-the-frontend).** The five production integration milestones reached local private preview. All nine follow-up milestones remain open. The [website](site/README.md#local-private-preview) and [approved Storybook experience](DECISIONS.md#frontend-and-identity) share the comparison view. Run `mise exec -- npm run preview:site` and open [the preview](http://127.0.0.1:4174/). The local harness serves synthetic files independently of the release. No private archives are needed.
+**[Parallel agent briefs](STREAMS.md) are ready.** The default assignment remains [P12c](ROADMAP.md#p12c-correct-the-frontend). The five production integration milestones reached local private preview. All nine follow-up milestones remain open. The [website](site/README.md#local-private-preview) and [approved Storybook experience](DECISIONS.md#frontend-and-identity) share the comparison view. Run `mise exec -- npm run preview:site` and open [the preview](http://127.0.0.1:4174/). The local harness serves synthetic files independently of the release. No private archives are needed for the frontend.
 
 After household observation and [release checks](ROADMAP.md#p13-harden-and-run-a-public-beta), the [national beta](DECISIONS.md#regional-evidence-and-rollout) will be public from launch. Friends and coworkers will receive the link first.
 
@@ -70,7 +70,23 @@ The [31 December triage](audit/20261231-frontend-triage.md) in `6c0d14b` checked
 
 At triage, all 2,012 Node tests, the release check, and 80 built-site cases passed. Temporary Chromium probes reproduced gaps outside those cases. See [verification and limits](audit/20261231-frontend-triage.md#verification-and-gaps). The roadmap update based on `6c0d14b` checked the handover against the implementation, test paths, and local links. No application changes, test reruns, or household observation in the planning pass.
 
+## Parallel checkpoints
+
+### Frontend
+
+Prepared on `6c5f9a8`. [A](STREAMS.md#a-frontend) starts with the delayed 2113 submission. No implementation started.
+
+### Catalogue
+
+Prepared on `6c5f9a8`. [B](STREAMS.md#b-catalogue) starts with the source deadline and private input inventory. Historical directories were present in the original checkout. Completeness and currency remain unverified.
+
+### Release readiness
+
+Prepared on `6c5f9a8`. [C](STREAMS.md#c-release-readiness) starts with R-17 in disposable stores. No hosting or release decision has been made.
+
 ## Next steps
+
+For parallel work, use the [prompt for your assigned branch](STREAMS.md#start-the-agents) and update only its checkpoint above. The original checkout coordinates [integration](STREAMS.md#integration). The following assignment and prompt apply to the frontend agent.
 
 **Complete [P12c](ROADMAP.md#p12c-correct-the-frontend) through local acceptance.** A household should see plans for the supply it confirmed and understand which action changes the comparison. Start from the current checkout and record the baseline. In [supply.spec.ts](test/site/supply.spec.ts), enter 2113 with both ownership answers set to Yes and leave sizes blank. Call [`site.holdPointer()`](test/site/server.ts#L32) before submitting Ausgrid. Await `requested`, attempt Endeavour, and release the delayed request in `finally`. Reproduce the ignored answer in [SupplyChoice](site/ui/SupplyChoice.svelte) and [App](site/App.svelte#L160) before fixing it.
 

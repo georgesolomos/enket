@@ -8,6 +8,8 @@
 
 **Current focus · [P12c. Correct the frontend](#p12c-correct-the-frontend).** The [five integration milestones](PROGRESS.md#website-integration) reached local private preview. Complete the frontend fixes with fictional offers, then hand over for [household observation](#household-observation). The [reviewed sample](audit/national/editions.md#regional-measures) has no supported annual prices and remains on distribution hold.
 
+**Parallel preparation.** The [three agent briefs](STREAMS.md) keep P12c together while the catalogue agent checks time-sensitive evidence and the operations agent rehearses releases locally. Rechecking existing sources can begin immediately. Expansion, hosted verification, and public release retain their [P13 criteria](#p13-harden-and-run-a-public-beta).
+
 ### P12. Build the website
 
 **Which plan would I choose for summer, winter, or the whole year?** Follow the [Eucalyptus design](design/eucalyptus.md#comparison-layout). Review the comparison with the owner in Storybook, using the existing controls and the [prototype](design/README.md#historical-prototype) for reference. Get feedback on changes before implementing them. Reuse the reviewed components in a single accessible static site powered by the [national worker](ARCHITECTURE.md#national-household-contract). Keep prototype code, synthetic catalogues, and development tools out of production.
