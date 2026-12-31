@@ -24,12 +24,17 @@ const worker = readdirSync('dist/assets').filter((f) => /^worker-.*\.js$/.test(f
 assert.equal(worker.length, 1)
 const source = readFileSync('dist/assets/' + worker[0], 'utf8')
 const expected = routeDigests()
-const full = process.argv.includes('--all') || !!workerData
-const annual = full ? JSON.parse(readFileSync('.enket/p13b/counts.json')) : null
+const prices = workerData?.prices ?? process.argv.includes('--prices')
+const full = prices || process.argv.includes('--all') || !!workerData
+const annual = full
+  ? JSON.parse(readFileSync(prices ? '.enket/p13c/counts.json' : '.enket/p13b/counts.json'))
+  : null
 if (full)
   assert.equal(
     hash(canonical(annual)),
-    '4f1c85c51a730b762f4ebf9944685abe3615864d4fc4c57b03b71890e4098cde',
+    prices
+      ? 'b1423d97c4342f9035b6c78369de2963e974753cea2512d9dc50ea4798f3e431'
+      : '4f1c85c51a730b762f4ebf9944685abe3615864d4fc4c57b03b71890e4098cde',
   )
 const emit = (data) => console.log(JSON.stringify(data))
 async function build(input) {
@@ -132,6 +137,43 @@ async function recovery(site, responses, query, choice, original) {
   }
   assert.equal((await visit(site.page, query, choice, true)).result, hash(JSON.stringify(original)))
 }
+// Preserve all three picks and the close decision for private reconciliation.
+function choices({ versions, comparison: c }) {
+  const id = (key) => key && versions[key].facts.planId
+  return {
+    picks: [c.annualPick, c.summerPick, c.winterPick].map(id),
+    ties: [c.leadingPair.tie ?? false, c.summerTie, c.winterTie],
+    close: c.leadingPair.close,
+    rows: Object.values(versions).map((v) => ({
+      id: v.facts.planId,
+      year: v.annualAUD.value ?? v.annualAUD.reasons,
+      summer: v.summer?.netAUD.value,
+      winter: v.winter?.netAUD.value,
+      blocked: v.blocks,
+    })),
+  }
+}
+
+// Repeat each distinct comparison with an exact reference while offline.
+async function reference(site, compare, query, choice, distributor, model) {
+  const current = model.comparison.annualPick
+  if (!current) return
+  const { endpoint, planId } = model.versions[current].facts
+  const request = { ...query, current, lookup: { endpoint, planId } }
+  const local = compare(request, distributor)
+  const result = local.comparison
+  assert.deepEqual(result.lookup, [current])
+  assert.equal(result.reference.key, current)
+  assert.equal(result.reference.annualAUD, model.versions[current].annualAUD.value)
+  assert.ok(!result.recommendations.suggestedKeys.includes(current))
+  const [first, second] = model.comparison.comparableKeys
+  assert.equal(first, current)
+  if (second) assert.deepEqual(result.reference.differences[second], model.comparison.leadingPair)
+  delete result.listings
+  const remote = await visit(site.page, request, choice, false)
+  assert.equal(remote.result, hash(JSON.stringify(local)))
+}
+
 async function network(browser, data, p) {
   const { distributor, sites } = p
   const raw = data.raw[distributor]
@@ -143,6 +185,7 @@ async function network(browser, data, p) {
   const at = data.manifest.generatedAt
   const results = []
   const visits = []
+  const references = new Set()
   try {
     await startWorker(site.page, 'module')
     const ordered = sites.toSorted(
@@ -184,7 +227,16 @@ async function network(browser, data, p) {
         delete model.listings
         assert.equal(remote.result, hash(JSON.stringify(local)), route)
         visits.push({ node: ms, worker: remote.elapsed, bytes: remote.payload })
-        answers.push(measures(model, offers.length))
+        const answer = measures(model, offers.length)
+        if (prices) {
+          answer.choices = choices(model)
+          const group = JSON.stringify([home, answer.choices])
+          if (answer.annual && !references.has(group)) {
+            await reference(site, compare, query, choice, distributor, model)
+            references.add(group)
+          }
+        }
+        answers.push(answer)
       }
       results.push({ postcode, answers })
       if (results.length % 50 === 0) console.error(distributor, results.length, sites.length)
@@ -202,6 +254,7 @@ async function network(browser, data, p) {
       opened,
       bytes: Buffer.byteLength(raw),
       gzip: gzipSync(raw).length,
+      references: prices ? references.size : undefined,
       first: visits.slice(0, 4),
       results,
     })
@@ -359,7 +412,7 @@ async function run(input) {
         }
         await new Promise((resolve, reject) => {
           const worker = new Worker(import.meta.filename, {
-            workerData: { data: part, projection: { distributor, sites } },
+            workerData: { prices, data: part, projection: { distributor, sites } },
           })
           worker.on('error', reject)
           worker.on('exit', (code) => (code === 0 ? resolve() : reject(Error('Replay failed'))))
@@ -414,4 +467,4 @@ if (workerData) {
   } finally {
     await browser.close()
   }
-} else await run(await (full ? marketSelection() : denseSelection()))
+} else await run(await (full ? marketSelection({ prices }) : denseSelection()))

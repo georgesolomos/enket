@@ -678,3 +678,62 @@ it('shows unpriced listings only on their supply, outside rankings, rate filters
   for (const when of [dates.generatedAt, dates.reviewAfter])
     assert.deepEqual(compare({ at: when, home }).comparison.listings, [])
 })
+
+it('a flat offer beats the free window only after a charging refusal', async () => {
+  const flat = recurring(coast, 'FLAT')
+  const capped = recurring(coast, 'CAPPED')
+  for (const row of [flat, capped]) {
+    row.purchaseGST = 'included'
+    row.imports = null
+    row.directAUDPerKWh = null
+  }
+  flat.schedule = {
+    clock: 'LOCAL',
+    buy: { default: '0.20', periods: [] },
+    sell: { default: null, periods: [] },
+  }
+  capped.supplyAUD = '1.30'
+  capped.schedule = {
+    clock: 'LOCAL',
+    buy: {
+      default: '0.42',
+      periods: [
+        {
+          from: '11:00',
+          until: '15:00',
+          days: 'daily',
+          price: '0',
+          allowance: { firstKWh: 30, excess: null },
+        },
+      ],
+    },
+    sell: { default: null, periods: [] },
+  }
+  const compare = await open([flat, capped])
+  const query = { at, home, current: flat.key }
+  const first = compare(query).comparison
+  // 182 days at 16 kWh and 183 at 30.8. A flat price cannot pay for losses.
+  assert.equal(first.versions[flat.key]!.winter?.paidChargeKWh, '0')
+  assert.ok(first.reference?.status === 'indicative')
+  assert.equal(first.reference.annualAUD, '2074.68')
+  // Winter leaves 11.2 kWh for storage, delivering 10.108 of 12 kWh.
+  assert.equal(first.versions[capped.key]!.winter?.freeChargeKWh, '11.2')
+  assert.deepEqual(first.versions[capped.key]!.annualAUD, {
+    status: 'indicative',
+    value: '619.91912',
+  })
+  assert.equal(first.comparison.annualPick, capped.key)
+
+  const veto = compare({ ...query, gridCharging: 'decline' }).comparison
+  assert.equal(veto.comparison.annualPick, flat.key)
+  assert.deepEqual(veto.versions[capped.key]!.annualAUD, { status: 'indicative', value: '2314.1' })
+  assert.equal(veto.versions[capped.key]!.winter?.freeHouseKWh, '18.8')
+  assert.equal(veto.versions[capped.key]!.winter?.freeChargeKWh, '0')
+
+  const colder = compare({ ...query, home: { ...home, heatingKW: 8 } }).comparison
+  assert.deepEqual(colder.versions[capped.key]!.annualAUD, {
+    status: 'held',
+    reasons: ['unknown-excess'],
+  })
+  assert.deepEqual(colder.comparison.comparableKeys, [flat.key])
+})

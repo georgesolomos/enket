@@ -1,6 +1,6 @@
 import { canonical, hash } from '../../src/ingest/store.ts'
 import { scopeOf, type Site } from '../../src/national/regions.ts'
-import type { Revision } from '../../src/national/terms.ts'
+import type { Recurring, Revision } from '../../src/national/terms.ts'
 
 type Source = {
   endpoint: string
@@ -34,4 +34,47 @@ export function scopedRows(template: Revision, source: Source, sites: Site[]) {
       const scope = scopeOf({ ...template, postcode })
       return { ...template, postcode, key: hash(canonical([scope, source.sha])) }
     })
+}
+
+type Addition = {
+  site: Site
+  reviews: {
+    facts: Omit<Recurring, 'postcode' | 'key'>
+    postcodes: string[]
+  }[]
+}
+
+// Each network has its own explicit review, including multi-network details.
+// A previously unpriced site also needs a matching local example.
+export function reviewedAdditions(
+  group: Addition,
+  distributor: string,
+  sources: Source[],
+  sites: Pick<Site, 'postcode' | 'zone'>[],
+) {
+  const available = new Map(sites.map((s) => [s.postcode, s]))
+  return group.reviews.flatMap(({ facts, postcodes }) => {
+    const source = sources.find(
+      (r) => r.endpoint === facts.endpoint && r.plan.planId === facts.planId,
+    )
+    if (
+      !source ||
+      source.sha !== facts.sha256 ||
+      source.plan.lastUpdated !== facts.lastUpdated ||
+      !source.networks.includes(distributor) ||
+      facts.distributor !== distributor ||
+      facts.kind !== 'recurring' ||
+      facts.failed ||
+      facts.enrolment !== 'conditional'
+    )
+      throw Error('Changed price review')
+    const codes = new Set(source.codes)
+    return postcodes.map((postcode) => {
+      const site = available.get(postcode)
+      if (!codes.has(postcode) || !site || site.zone !== group.site.zone)
+        throw Error('Outside reviewed supply')
+      const scope = scopeOf({ ...facts, postcode })
+      return { ...facts, postcode, key: hash(canonical([scope, source.sha])) }
+    })
+  })
 }

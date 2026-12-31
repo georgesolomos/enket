@@ -1,4 +1,4 @@
-import { scopedRows } from './expand.ts'
+import { scopedRows, reviewedAdditions } from './expand.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { canonical, hash } from '../../src/ingest/store.ts'
@@ -130,7 +130,7 @@ const extended = new Set([
   'TasNetworks',
   'Ergon',
 ])
-function feedProjection(p, extra, items, locations, read) {
+function feedProjection(p, extra, items, locations, read, additions) {
   const { distributor } = p
   const codes = [...locations.values()]
     .filter((l) => l.networks.includes(distributor))
@@ -151,6 +151,17 @@ function feedProjection(p, extra, items, locations, read) {
       }
     }
   }
+  if (additions) {
+    const targets = codes.map(
+      (postcode) => sites.get(postcode) ?? { postcode, zone: template.zone },
+    )
+    for (const row of reviewedAdditions(additions, distributor, items, targets)) {
+      assert.ok(!reviews.has(row.key), 'Cannot overwrite a prior review')
+      reviews.set(row.key, row)
+      if (!sites.has(row.postcode))
+        sites.set(row.postcode, { ...additions.site, postcode: row.postcode })
+    }
+  }
   const rows = [...reviews.values()].sort(
     (a, b) =>
       byText(a.postcode, b.postcode) ||
@@ -167,15 +178,22 @@ function feedProjection(p, extra, items, locations, read) {
   }
 }
 
-export async function marketSelection() {
+function verified(name, digest) {
+  const data = JSON.parse(readFileSync('.enket/' + name + '.json'))
+  assert.equal(hash(canonical(data)), digest)
+  return data
+}
+
+export async function marketSelection({ prices = false } = {}) {
   const { inputs } = await import('../national/reviewed.mjs')
   await buildRegionalRelease(inputs)
   const { at, beta, read, active, locations } = await sources()
-  const pins = JSON.parse(readFileSync('.enket/p13b/pins.json'))
-  assert.equal(
-    hash(canonical(pins)),
-    'f31d99e316e7ea27b7628098e0e5f2a26aa014e85a121665c01e23f947397e60',
-  )
+  const pins = prices
+    ? verified('p13c/pins', 'c6bb09af92500a682fdf1637093552d49ab4257b2a4c34994b521fbd97156812')
+    : verified('p13b/pins', 'f31d99e316e7ea27b7628098e0e5f2a26aa014e85a121665c01e23f947397e60')
+  const additions = prices
+    ? verified('p13c/additions', 'f23e860cd177b3d1327d310adfc937e4533376829e530a6832e29dc1c4a0698e')
+    : {}
   const notes = JSON.parse(readFileSync('.enket/p13b/notes.json'))
   const routes = [...locations.values()].sort((a, b) => byText(a.postcode, b.postcode))
   const networks = beta.networks.map(({ projection: p }) => {
@@ -192,7 +210,7 @@ export async function marketSelection() {
     }
     const extra = inputs.networks.find((n) => n.projection.distributor === distributor)?.projection
     const items = active.filter((r) => r.networks.includes(distributor))
-    const projection = feedProjection(p, extra, items, locations, read)
+    const projection = feedProjection(p, extra, items, locations, read, additions[distributor])
     return { termsSha256, projection }
   })
   assert.deepEqual(networks.map((n) => n.projection.distributor).sort(), Object.keys(pins).sort())
@@ -200,5 +218,7 @@ export async function marketSelection() {
     hash(canonical(routes)),
     'f2ba3c89eb9030489a23ede7b066347fc8b5ef9b228081e6788ec5f327f64f7a',
   )
-  return { generatedAt: at, reviewAfter: '2027-01-01T00:00:00Z', locations: routes, networks }
+  // The live confirmation and unit evidence postdate the inventory.
+  const generatedAt = prices ? '2026-12-31T23:04:00Z' : at
+  return { generatedAt, reviewAfter: '2027-01-01T00:00:00Z', locations: routes, networks }
 }
