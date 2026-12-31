@@ -78,7 +78,7 @@ Prepared on `6c5f9a8`. [A](STREAMS.md#a-frontend) starts with the delayed 2113 s
 
 ### Catalogue
 
-Prepared on `6c5f9a8`. [B](STREAMS.md#b-catalogue) starts with the source deadline and private input inventory. Historical directories were present in the original checkout. Completeness and currency remain unverified.
+[Stream B](STREAMS.md#b-catalogue) started clean at `3a3674f`. The [31 December source check](audit/national/20261231-sources.md) found ten Victorian listings gone and twelve new 1 January expiries, including two historical SA examples. All 76 endpoints completed. No changed postcode candidate sets. The separate Node and Chromium replays passed on isolated copies. No dates renewed. Direct document failures, the NT instrument, and distribution holds remain open. Documentation only, no portable suite rerun. Next reproduce R-19 in the archive tests before carrying legacy changes forward, then R-05, R-20, and the network report.
 
 ### Release readiness
 
