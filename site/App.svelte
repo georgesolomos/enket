@@ -249,7 +249,11 @@
     />
     {#if model.listings?.length}
       {#key active.result}
-        <UnpricedListings listings={model.listings} reviewed={Object.keys(model.versions).length} />
+        <UnpricedListings
+          city={model.assumptions.solarCity}
+          listings={model.listings}
+          reviewed={Object.keys(model.versions).length}
+        />
       {/key}
     {/if}
   {/if}

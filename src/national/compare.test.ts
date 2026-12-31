@@ -638,7 +638,7 @@ it('ranks reviewed schedules, maps dates and retains the same bill outside the r
 
 it('shows unpriced listings only on their supply, outside rankings, rate filters, and reviews', async () => {
   const p = mixed([recurring()])
-  p.sites.push({ ...p.sites[0]!, postcode: '2000' })
+  p.sites.push({ ...p.sites[0]!, postcode: '2000', gaps: ['Prepayment needs a separate meter'] })
   const offer = {
     name: 'BUY',
     planId: 'OPAQUE@X',
@@ -670,6 +670,8 @@ it('shows unpriced listings only on their supply, outside rankings, rate filters
   result.listings![0]!.name = 'edited'
   const other = compare({ at, home: { ...home, postcode: '2000' } }).comparison
   assert.deepEqual(other.listings, [offer])
+  assert.equal(result.gaps, undefined)
+  assert.deepEqual(other.gaps, ['Prepayment needs a separate meter'])
   assert.deepEqual(other.recommendations.suggestedKeys, [])
   assert.equal(other.comparison.annualPick, null)
   assert.deepEqual(other.versions, {})

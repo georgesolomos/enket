@@ -1,3 +1,4 @@
+import { scopedRows } from './expand.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { canonical, hash } from '../../src/ingest/store.ts'
@@ -116,4 +117,88 @@ export async function denseSelection() {
       },
     ],
   }
+}
+
+// Only the separately reconciled, single-distributor timed schedules.
+// Keep multi-area evidence and Victorian corrections on their original sites.
+const extended = new Set([
+  'Ausgrid',
+  'Endeavour',
+  'Energex',
+  'Evoenergy',
+  'SA Power Networks',
+  'TasNetworks',
+  'Ergon',
+])
+function feedProjection(p, extra, items, locations, read) {
+  const { distributor } = p
+  const codes = [...locations.values()]
+    .filter((l) => l.networks.includes(distributor))
+    .map((l) => l.postcode)
+    .sort()
+  const template = p.sites[0]
+  const sites = new Map([...(extra?.sites ?? []), ...p.sites].map((s) => [s.postcode, s]))
+  const reviews = new Map([...p.rows, ...(extra?.rows ?? [])].map((r) => [r.key, r]))
+  if (extended.has(distributor)) {
+    const candidates = codes.map((postcode) => ({ ...template, postcode }))
+    for (const row of p.rows) {
+      if (row.postcode !== template.postcode || row.kind !== 'recurring') continue
+      const source = items.find((i) => i.endpoint === row.endpoint && i.plan.planId === row.planId)
+      assert.ok(source)
+      for (const r of scopedRows(row, source, candidates)) {
+        sites.set(r.postcode, { ...template, postcode: r.postcode })
+        if (!reviews.has(r.key)) reviews.set(r.key, r)
+      }
+    }
+  }
+  const rows = [...reviews.values()].sort(
+    (a, b) =>
+      byText(a.postcode, b.postcode) ||
+      byText(a.endpoint, b.endpoint) ||
+      byText(a.planId, b.planId),
+  )
+  return {
+    ...p,
+    rows,
+    sites: codes.map(
+      (postcode) => sites.get(postcode) ?? { postcode, zone: template.zone, solarYield: null },
+    ),
+    listings: grouped(rows, items, read),
+  }
+}
+
+export async function marketSelection() {
+  const { inputs } = await import('../national/reviewed.mjs')
+  await buildRegionalRelease(inputs)
+  const { at, beta, read, active, locations } = await sources()
+  const pins = JSON.parse(readFileSync('.enket/p13b/pins.json'))
+  assert.equal(
+    hash(canonical(pins)),
+    'f31d99e316e7ea27b7628098e0e5f2a26aa014e85a121665c01e23f947397e60',
+  )
+  const notes = JSON.parse(readFileSync('.enket/p13b/notes.json'))
+  const routes = [...locations.values()].sort((a, b) => byText(a.postcode, b.postcode))
+  const networks = beta.networks.map(({ projection: p }) => {
+    const { distributor } = p
+    const termsSha256 = pins[distributor]
+    assert.ok(termsSha256)
+    if (p.rows.every((r) => r.offerType === 'manual')) {
+      assert.equal(p.sites.length, 1)
+      const site = p.sites[0]
+      const route = beta.locations.find((l) => l.postcode === site.postcode)
+      assert.deepEqual(route.networks, [distributor])
+      routes.push(route)
+      return { termsSha256, projection: { ...p, sites: [{ ...site, gaps: notes[distributor] }] } }
+    }
+    const extra = inputs.networks.find((n) => n.projection.distributor === distributor)?.projection
+    const items = active.filter((r) => r.networks.includes(distributor))
+    const projection = feedProjection(p, extra, items, locations, read)
+    return { termsSha256, projection }
+  })
+  assert.deepEqual(networks.map((n) => n.projection.distributor).sort(), Object.keys(pins).sort())
+  assert.equal(
+    hash(canonical(routes)),
+    'f2ba3c89eb9030489a23ede7b066347fc8b5ef9b228081e6788ec5f327f64f7a',
+  )
+  return { generatedAt: at, reviewAfter: '2027-01-01T00:00:00Z', locations: routes, networks }
 }

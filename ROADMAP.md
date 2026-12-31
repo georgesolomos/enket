@@ -8,7 +8,7 @@
 
 **Finish line · A public Australian beta that helps households choose between plans or routines.** A household should be able to enter a postcode and two ownership answers, find the options for its actual supply, and understand which plan could cost less, what it would need to do, and what might reverse that choice. Include ordinary market, standing, regulated, and battery offers. On limited supply, show whether changing tariffs or routines helps. Production deployment is the last step.
 
-**Current position · P13a verified locally.** The [full-market diagnostic](audit/market/results.md) reconciles 10,835 current feed revisions across 2,981 possible supplies, with [supplementary WA and NT evidence and known omissions](audit/market/README.md#other-supply). All 15 expanded feed files exceed the current limit. The [44 private revisions](audit/national/private.md#private-acceptance) and [older twelve](audit/national/validation.md#reserved-answers) remain separate regression samples. Start [P13b](#p13b-expand-the-private-website) with the measured duplication and preserve held offers.
+**Current position · P13b verified locally.** The [expanded private website](audit/market/website.md#what-changed-for-households) reconciles all 10,835 in-date feed revisions, plus five reviewed WA and NT routines. For the solar and battery home, different retailers now have annual estimates on 947 of 2,981 candidate supplies. All four homes still lack a useful answer on 1,672. Keep the [original selection](audit/national/private.md#private-acceptance) and [older twelve](audit/national/validation.md#reserved-answers) separate. Next is [P13c](#p13c-verify-prices-and-household-choices).
 
 ### P13. Harden and run a public beta
 

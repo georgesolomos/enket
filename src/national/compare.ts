@@ -329,6 +329,7 @@ function local(p: Projection, q: Query) {
   const versions = Object.fromEntries(rows.map((r) => [r.key, r.result]))
   return {
     ...(listings && { listings }),
+    ...(site?.gaps && { gaps: [...site.gaps] }),
     coverage: revisions.length ? 'partial' : 'no-reviewed-plans',
     assumptions: settings,
     versions,

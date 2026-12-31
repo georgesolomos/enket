@@ -3,6 +3,7 @@ import { readFileSync, readdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { gzipSync } from 'node:zlib'
+import { amount } from '../../site/format.ts'
 import { expect } from '@playwright/test'
 import { buildRegionalRelease } from '../../src/national/build.ts'
 import { openRegion } from '../../src/national/compare.ts'
@@ -13,7 +14,9 @@ import { preview } from '../../test/site/server.ts'
 import { edition } from '../../test/helpers/edition.ts'
 import { staticPage, startWorker, closeStaticPage } from '../../test/static-refresh.mjs'
 import { launchTestBrowser } from '../../test/chromium.ts'
-import { denseSelection, routeDigests, triple } from './selection.mjs'
+import { initialSettings, queryFor } from '../../site/comparison.ts'
+import { Worker, workerData } from 'node:worker_threads'
+import { denseSelection, marketSelection, routeDigests, triple } from './selection.mjs'
 import { homes } from './classify.ts'
 import { measures } from './outcomes.ts'
 
@@ -21,6 +24,13 @@ const worker = readdirSync('dist/assets').filter((f) => /^worker-.*\.js$/.test(f
 assert.equal(worker.length, 1)
 const source = readFileSync('dist/assets/' + worker[0], 'utf8')
 const expected = routeDigests()
+const full = process.argv.includes('--all') || !!workerData
+const annual = full ? JSON.parse(readFileSync('.enket/p13b/counts.json')) : null
+if (full)
+  assert.equal(
+    hash(canonical(annual)),
+    '4f1c85c51a730b762f4ebf9944685abe3615864d4fc4c57b03b71890e4098cde',
+  )
 const emit = (data) => console.log(JSON.stringify(data))
 async function build(input) {
   const dir = mkdtempSync(join(tmpdir(), 'enket-website-'))
@@ -143,7 +153,9 @@ async function network(browser, data, p) {
       const route = distributor + '/' + postcode
       const answers = []
       for (const home of homes) {
-        const query = { at, home: { ...home, postcode } }
+        const query = full
+          ? queryFor({ ...home, postcode }, initialSettings(), at)
+          : { at, home: { ...home, postcode } }
         const start = performance.now()
         const local = compare(query, distributor)
         const ms = Math.round(performance.now() - start)
@@ -154,6 +166,16 @@ async function network(browser, data, p) {
           ...(model.listings ?? []),
           ...Object.values(model.versions).map((r) => r.facts),
         ]
+        assert.deepEqual(
+          model.comparison.matchingKeys.toSorted(),
+          Object.keys(model.versions).sort(),
+        )
+        if (full && expected[route])
+          assert.deepEqual(
+            model.comparison.comparableKeys.toSorted(),
+            annual[route][home.solar ? 0 : 1],
+            route,
+          )
         const digest = hash(JSON.stringify(offers.map(triple).sort()))
         if (expected[route]) assert.equal(digest, expected[route], route)
         else assert.ok(offers.length && offers.every((r) => r.offerType === 'manual'))
@@ -165,6 +187,7 @@ async function network(browser, data, p) {
         answers.push(measures(model, offers.length))
       }
       results.push({ postcode, answers })
+      if (results.length % 50 === 0) console.error(distributor, results.length, sites.length)
     }
     assert.equal(site.calls.length, 3)
     if (distributor === 'Ausgrid') {
@@ -188,7 +211,11 @@ async function network(browser, data, p) {
 }
 
 async function rendered(browser, site, data, postcode, network, home, width) {
-  const page = await browser.newPage({ viewport: { width, height: 870 }, hasTouch: width === 390 })
+  const page = await browser.newPage({
+    viewport: { width, height: 844 },
+    hasTouch: width === 390,
+    reducedMotion: 'reduce',
+  })
   page.setDefaultTimeout(6000)
   const button = (name) => page.getByRole('button', { name, exact: true })
   const errors = []
@@ -233,9 +260,24 @@ async function rendered(browser, site, data, postcode, network, home, width) {
     await expect(page.getByRole('banner')).toContainText(network)
     const ms = Math.round(performance.now() - start)
     const compare = await openRegion(data.manifest, data.raw[network])
-    const model = compare({ at, home: { ...home, postcode } }, network).comparison
+    const query = queryFor({ ...home, postcode }, initialSettings(), at)
+    const model = compare(query, network).comparison
     const rows = Object.values(model.versions)
     await expect(page.getByRole('article')).toHaveCount(rows.length)
+    const main = page.getByRole('main')
+    for (const row of rows) {
+      if (row.annualAUD.status === 'indicative')
+        await expect(main).toContainText(amount(row.annualAUD.value))
+    }
+    if (model.gaps) {
+      for (const note of model.gaps) await expect(main).toContainText(note)
+      const costs = {
+        6000: ['$5.85', '$6.90', '$4.12'],
+        6725: ['$5.85'],
+        '0800': ['$5.06', '$5.13', '$4.68'],
+      }
+      for (const value of costs[postcode]) await expect(main).toContainText(value)
+    }
     const before = site.requests.length
     await page.context().setOffline(true)
     if (model.listings?.length) {
@@ -276,15 +318,18 @@ async function rendered(browser, site, data, postcode, network, home, width) {
       await expect(star).toHaveAttribute('aria-pressed', 'true')
       await expect(page.locator('.example')).toHaveAttribute('aria-busy', 'false')
     }
+    if (postcode === '5000' && home.solar && home.battery) {
+      for (const value of ['$272.81', '$409.87']) await expect(main).toContainText(value)
+      await button('Adjust preferences').click()
+      await page.getByRole('slider', { name: 'Spare stored solar to sell' }).press('Home')
+      for (const value of ['$795.97', '$621.54']) await expect(main).toContainText(value)
+    }
     assert.equal(site.requests.length, before)
     assert.ok(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
     )
     assert.deepEqual(errors, [])
     emit({ network, postcode, width, home, ms })
-  } catch (error) {
-    console.error((await page.locator('body').innerText()).slice(0, 1250), errors)
-    throw error
   } finally {
     await page.close()
   }
@@ -292,15 +337,64 @@ async function rendered(browser, site, data, postcode, network, home, width) {
 
 async function run(input) {
   const data = await build(input)
+  if (full && !process.argv.includes('--page')) {
+    // Disjoint network readers share the same immutable release. Each
+    // comparison still runs separately in Node and in Chromium.
+    const queue = input.networks
+      .map((n) => n.projection)
+      .sort((a, b) => b.rows.length - a.rows.length)
+    async function replay() {
+      while (queue.length) {
+        const { distributor, sites } = queue.shift()
+        const raw = data.raw[distributor]
+        const paths = [
+          '/v1/latest.json',
+          '/v1/objects/' + hash(raw),
+          '/v1/objects/' + JSON.parse(data.responses.get('/v1/latest.json')).snapshot,
+        ]
+        const part = {
+          manifest: data.manifest,
+          raw: { [distributor]: raw },
+          responses: new Map(paths.map((path) => [path, data.responses.get(path)])),
+        }
+        await new Promise((resolve, reject) => {
+          const worker = new Worker(import.meta.filename, {
+            workerData: { data: part, projection: { distributor, sites } },
+          })
+          worker.on('error', reject)
+          worker.on('exit', (code) => (code === 0 ? resolve() : reject(Error('Replay failed'))))
+        })
+      }
+    }
+    await Promise.all(Array.from({ length: 4 }, replay))
+  }
+  if (process.argv.includes('--worker')) return
   const browser = await launchTestBrowser()
   try {
-    for (const { projection: p } of input.networks) await network(browser, data, p)
+    if (!full) for (const { projection: p } of input.networks) await network(browser, data, p)
     const site = await preview(0, data.responses)
     try {
       for (const width of [1434, 390]) {
         for (const home of homes)
           await rendered(browser, site, data, '2113', 'Ausgrid', home, width)
-        await rendered(browser, site, data, '2113', 'Endeavour', homes[0], width)
+        if (full) {
+          for (const [code, name] of [
+            ['2113', 'Endeavour'],
+            ['5000', 'SA Power Networks'],
+            ['5006', 'SA Power Networks'],
+            ['4005', 'Energex'],
+            ['2601', 'Evoenergy'],
+            ['7004', 'TasNetworks'],
+            ['4810', 'Ergon'],
+            ['2648', 'Essential Energy Standard'],
+            ['2830', 'Essential Energy Standard'],
+            ['3000', 'Citipower'],
+            ['6000', 'Western Power'],
+            ['6725', 'Horizon Power'],
+            ['0800', 'Power and Water'],
+          ])
+            for (const home of homes) await rendered(browser, site, data, code, name, home, width)
+        } else await rendered(browser, site, data, '2113', 'Endeavour', homes[0], width)
         await rendered(browser, site, data, '0872', null, homes[0], width)
       }
       for (const r of site.requests)
@@ -313,4 +407,11 @@ async function run(input) {
     await browser.close()
   }
 }
-await run(await denseSelection())
+if (workerData) {
+  const browser = await launchTestBrowser()
+  try {
+    await network(browser, workerData.data, workerData.projection)
+  } finally {
+    await browser.close()
+  }
+} else await run(await (full ? marketSelection() : denseSelection()))

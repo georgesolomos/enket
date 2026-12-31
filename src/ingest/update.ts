@@ -50,7 +50,8 @@ function operator(authority: string, root: string) {
       else editionChanges(prior, candidate)
     },
     checkEvidence(candidate) {
-      if (candidate.networks.some((p) => p.listings)) throw Error('Inspection-only inventory')
+      if (candidate.networks.some((p) => p.listings || p.sites.some((s) => s.gaps)))
+        throw Error('Inspection-only inventory')
       const { failed, deadline } = recheck(candidate)
       if (failed || Date.now() >= Date.parse(deadline))
         throw Error('Check collection and evidence deadlines')

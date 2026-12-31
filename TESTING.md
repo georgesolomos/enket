@@ -52,6 +52,8 @@ When changing [Storybook configuration](showcase/config/main.ts), check both [lo
 
 ### Playwright component checks
 
+Run `build:storybook` separately from the Playwright component suite. Both rebuild the same directory. An overlapping build can remove the index and assets during a test.
+
 Run `mise exec -- npx playwright test` from the root. The [configuration](playwright.config.ts) limits discovery to the showcase so Playwright cannot collect Node’s `*.test.ts` suites. The desktop and phone projects share a [Storybook setup project](test/showcase/storybook.setup.ts) that runs `build:storybook` once per invocation. Its setup case appears separately in the count and reports the build time. `npm run test:showcase` remains a shortcut.
 
 - List cases without a build using `mise exec -- npx playwright test --list`.
@@ -376,6 +378,8 @@ Run `mise exec -- npm run test:site` for site changes. This builds the website a
 
 ## Private website
 
-After `mise exec -- npm run build`, run `mise exec -- node audit/national/private.mjs` on the Mac with the [reviewed private inputs](audit/national/private.md#reproduction). The [replay](audit/national/private.mjs) compares the exact built worker with Node at the selection's generation time. It checks every mapped supply, four first visits, offline charging and sale refusals, unpriced offers, and replacement of a saved version. Compare its coverage table with the [independent handover](audit/national/private.md#private-acceptance). A replay cannot renew a review or approve a price.
+For the expanded preview run the [full inventory and page replay](audit/market/website.md#replay). Compare all four default website queries on every confirmed supply with the independent revision sets and annual keys. Inspect zero-review, single-retailer, and shared supplies separately.
+
+**Original selection regression.** After `mise exec -- npm run build`, run `mise exec -- node audit/national/private.mjs` on the Mac with the [reviewed private inputs](audit/national/private.md#reproduction). The [replay](audit/national/private.mjs) compares the exact built worker with Node at the selection's generation time. It checks every mapped supply, four first visits, offline charging and sale refusals, unpriced offers, and replacement of a saved version. Compare its coverage table with the [independent handover](audit/national/private.md#private-acceptance). A replay cannot renew a review or approve a price.
 
 For the 31 December selection, run `mise exec -- node .enket/beta/confirm.mjs` to check the second listing pass and fact sheets. Run the separate pricing script and compare `.enket/beta/candidate.json` with `.enket/beta/selection.json` using `cmp`. Run `WIDTH=1434 mise exec -- node .enket/beta/site.mjs` and repeat with `WIDTH=390` for the actual page, neighbour answers, offline stars, and stored sales slider. The extra device-clock and manual routine checks are in `.enket/beta/extra.mjs`. These local exercises require ignored evidence and are outside CI. Keep the [fictional site checks](#built-website) independent.

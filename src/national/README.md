@@ -1,6 +1,6 @@
 # National household comparison
 
-Use this guide to call the **`regional-8` worker** and explain its reply. The [private website](../../audit/national/private.md#private-acceptance) illustrates annual comparisons with real offers. The [original twelve](../../audit/national/editions.md#regional-measures) still test conditional actions without yearly totals. The prices in the [runnable walkthrough](../../ARCHITECTURE.md#trace-a-comparison) and tests below use synthetic offers. For older results use the [Adelaide and regional-5 guide](../home/README.md).
+Use this guide to call the **`regional-8` worker** and explain its reply. The [private website](../../audit/market/website.md) illustrates annual comparisons with real offers. The [original twelve](../../audit/national/editions.md#regional-measures) still test conditional actions without yearly totals. The prices in the [runnable walkthrough](../../ARCHITECTURE.md#trace-a-comparison) and tests below use synthetic offers. For older results use the [Adelaide and regional-5 guide](../home/README.md).
 
 [First visit](#make-a-first-visit) · [Recovery](#what-happens-if-an-update-stalls) · [Energy limits](#can-i-refill-or-export) · [Local times](#which-clock-should-i-use) · [Access](#can-i-inspect-this-option-or-switch) · [Timeline](#when-can-i-act) · [Savings](#is-it-worth-switching)
 
@@ -21,7 +21,7 @@ worker.postMessage({ id: crypto.randomUUID(), staticVisit: { query, refresh: tru
 3. **Explain the action.** Read the row’s `kind`, `status` and [timeline](#when-can-i-act) alongside [access checks](access.ts). Inspect `annualAUD.status` before showing a yearly amount. For `held` explain `reasons` and show any independent quantities. Only `indicative` supplies a `value`. A zero flow or price is a result in its own right.
 4. **Recalculate locally.** Keep the same worker and confirmed choice. Send the complete [query](request.ts) with `refresh: false`. A change of postcode may require another network file. Only a refresh may download it.
 
-**Inspection only.** For the [private inventory](../../audit/market/website.md), also show `c.listings` independently of the table. These are unreviewed candidates on the confirmed supply, including separate circuits. Search by endpoint, full ID, or name. Keep the exact update and source observation. They have no reviewed key, so they cannot be pinned, shortlisted, priced, or recommended. A missing reviewed comparison says nothing about the number of available retailers.
+**Inspection only.** For the [private inventory](../../audit/market/website.md), also show `c.listings` independently of the table. These are unreviewed candidates on the confirmed supply, including separate circuits. Search by endpoint, full ID, or name. Keep the exact update and source observation. They have no reviewed key, so they cannot be pinned, shortlisted, priced, or recommended. Show any site-specific `c.gaps` beside the limited routines. A missing reviewed comparison says nothing about the number of available retailers.
 
 ### Why can I see a timer or daily price but no yearly saving?
 

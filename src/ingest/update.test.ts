@@ -305,3 +305,15 @@ it('keeps unreviewed listing groups private even in a fresh edition', async (t) 
   await assert.rejects(run('publish', id), /Inspection-only/)
   assert.equal(await run('verify'), null)
 })
+
+it('keeps local tariff notes out of an activation even without feed listings', async (t) => {
+  const { run, build, review, decide } = setup(t)
+  const input = structuredClone(before)
+  const network = input.networks[0]!
+  network.projection.sites[0]!.gaps = ['Check prepayment']
+  network.termsSha256 = hash(canonical(network.projection))
+  const id = await build('notes', input)
+  review(id)
+  await decide(id, 'publish')
+  await assert.rejects(run('publish', id), /Inspection-only/)
+})

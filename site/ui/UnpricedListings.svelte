@@ -2,7 +2,11 @@
   import { untrack } from 'svelte'
   import type { Listing } from '../../src/national/regions.ts'
   import { catalogueTime } from './catalogue.ts'
-  let { listings, reviewed }: { listings: Listing[]; reviewed: number } = $props()
+  let {
+    listings,
+    reviewed,
+    city,
+  }: { listings: Listing[]; reviewed: number; city: string | undefined } = $props()
   let open = $state(untrack(() => !reviewed))
   let query = $state('')
   let page = $state(0)
@@ -26,6 +30,7 @@
     {:else}
       No reviewed terms for this supply yet. You may still have a choice.
     {/if}
+    {#if city}Solar output uses the {city} example. Check local generation and export limits.{/if}
     Confirm your address, network tariff, meter, and eligibility with the retailer. Embedded or isolated
     supplies may have different sellers.
   </p>

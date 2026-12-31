@@ -47,6 +47,7 @@ const site = z
   .strictObject({
     postcode,
     confirmArea: label.optional(),
+    gaps: z.array(label).min(1).optional(),
     zone: z.enum([
       'Australia/Sydney',
       'Australia/Brisbane',
