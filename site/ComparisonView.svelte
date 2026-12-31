@@ -123,6 +123,7 @@
       return facts?.kind === 'recurring' && facts.payment
     }),
   )
+  let usageFiltered = $derived(!disputed && rates !== 'any')
   let activeFilters = $derived(Object.values(applicable).some(Boolean))
   let period = $derived.by<'winter' | 'controlled' | 'june'>(() => {
     if (disputed) return 'june'
@@ -261,10 +262,10 @@
           <p class="empty" role="status">
             {#if filters.shortlistOnly && !starred.length}No plans starred.
             {:else if filters.shortlistOnly}No starred plans match these filters.
-            {:else if rates !== 'any' && !activeFilters}No plans match these usage rates.
+            {:else if usageFiltered && !activeFilters}No plans match these usage rates.
             {:else}No plans match these filters.{/if}
             <button type="button" onclick={showAll}>
-              {activeFilters && rates !== 'any' ? 'Clear quick filters' : 'Show all plans'}
+              {activeFilters && usageFiltered ? 'Clear quick filters' : 'Show all plans'}
             </button>
           </p>
         {:else}
@@ -277,7 +278,7 @@
       <section aria-label="Plan comparison">
         <div class="filters">
           <p
-            class={['matches', { active: activeFilters || rates !== 'any' }]}
+            class={['matches', { active: activeFilters || usageFiltered }]}
             aria-live="polite"
             aria-atomic="true"
           >

@@ -1,3 +1,4 @@
+import { includeAllRates } from '../helpers/filters.ts'
 import { expect, type Page } from '@playwright/test'
 import { accessible, textSizes } from '../showcase/fixture.ts'
 import { test, button, enter } from './fixture.ts'
@@ -32,6 +33,7 @@ test('Entry validation, pick focus, announcements, and controls remain usable of
     'aria-live',
     'polite',
   )
+  await includeAllRates(page)
   const free = button(page, 'Free charging')
   if (test.info().project.use.hasTouch) await free.tap()
   else await free.press('Space')
@@ -97,6 +99,7 @@ test('The rates note leaves the shortlist and clear actions unobstructed', async
   site,
 }) => {
   await enter(page, '5000')
+  await includeAllRates(page)
   await expect(page.getByRole('article')).toHaveCount(9)
   for (const width of [1434, 1217, 1200, 390]) {
     await page.setViewportSize({ width, height: 844 })

@@ -5,6 +5,15 @@ import { at } from '../fixtures/national.ts'
 
 describe('One household per comparison', () => {
   const home = { postcode: '5000', solar: true, battery: true, usableKWh: 13.5 }
+  it('starts with time-of-use purchases and no controlled load for every equipment combination', () => {
+    for (const solar of [true, false]) {
+      for (const battery of [true, false]) {
+        const query = queryFor({ postcode: '5000', solar, battery }, initialSettings(), at)
+        assert.equal(query.usage, 'timed')
+        assert.equal(query.circuit, 'no')
+      }
+    }
+  })
   it('keeps the custom charging veto, reserve, and reference when isolating sales', () => {
     const options = initialSettings()
     options.current = 'a'.repeat(64)

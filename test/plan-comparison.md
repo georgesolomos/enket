@@ -4,11 +4,11 @@ Run [the built website checks](../TESTING.md#built-website). Use the [comparison
 
 ## Four household acceptance cases
 
-For full-page acceptance, start each desktop and phone visit in a new context at 1434 × 844 and 390 × 844 with reduced motion. Enter only 5000 and both ownership answers. Sizes default to 10 kW solar and 32 kWh usable where owned. Start on Any, Unsure and Balanced where applicable. Without a pin there is no saving.
+For full-page acceptance, start each desktop and phone visit in a new context at 1434 × 844 and 390 × 844 with reduced motion. Enter only 5000 and both ownership answers. Sizes default to 10 kW solar and 32 kWh usable where owned. Start with Time of use, Controlled load set to No, and Balanced where applicable. Without a pin there is no saving.
 
 | Household | Synthetic national decision |
 | --- | --- |
-| Both | EXPORT leads the year. REWARD costs $101.15 less in winter. Star both and pin MANAGED. Control needs confirmation and savings are unavailable. Maximise raises the REWARD summer sale from 10.81 to 21.63 kWh. Set and forget removes it. |
+| Both | EXPORT leads the year. REWARD costs $101.15 less in winter. Star both and pin MANAGED outside the filters. Select Any under Usage rates to inspect it. Control needs confirmation and savings are unavailable. Maximise raises the REWARD summer sale from 10.81 to 21.63 kWh. Set and forget removes it. |
 | Battery only | FREE leaves 5.2 kWh for charging after 18.8 kWh of house use at 11–15. Decline charging and keep the household allocation. |
 | Solar only | EXPORT saves $586.09 against BASE. At zero export it costs $40.15 more. Direct sales remain inspectable without storage controls. |
 | Neither | FREE covers 4 kWh in summer and 18.8 in winter. Inspect the $1 supply and 40¢ peak rate before GST. Only purchases appear. |

@@ -10,5 +10,5 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 export const Defaults: Story = {}
-export const TimeOfUse: Story = { args: { usage: 'timed', circuit: 'no' } }
+export const AnyUsage: Story = { args: { usage: 'any' } }
 export const ControlledLoad: Story = { args: { usage: 'single', circuit: 'yes' } }

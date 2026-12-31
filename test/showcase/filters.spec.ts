@@ -1,21 +1,24 @@
 import { expect, test } from '@playwright/test'
 import { accessible, fields, open } from './fixture.ts'
 
-test('Selectors · start broad and change one answer at a time', async ({ page }) => {
+test('Selectors · start with time of use and no controlled load and change one answer at a time', async ({
+  page,
+}) => {
   const offline = await open(page, 'components-segmented-selectors--defaults')
   const usage = page.getByRole('group', { name: 'Usage rates' })
   const circuit = page.getByRole('group', { name: 'Controlled load' })
   await expect(circuit).toHaveAccessibleDescription(/hot water billed separately/)
-  await expect(usage.getByRole('radio', { name: 'Any' })).toBeChecked()
-  await expect(circuit.getByRole('radio', { name: 'Unsure' })).toBeChecked()
-  expect((await fields(page)).values).toEqual({ usage: 'any', circuit: 'unsure' })
+  await expect(usage.getByRole('radio', { name: 'Time of use' })).toBeChecked()
+  await expect(circuit.getByRole('radio')).toHaveCount(2)
+  await expect(circuit.getByRole('radio', { name: 'No' })).toBeChecked()
+  expect((await fields(page)).values).toEqual({ usage: 'timed', circuit: 'no' })
   await page.keyboard.press('Tab')
-  await expect(usage.getByRole('radio', { name: 'Any' })).toBeFocused()
-  await page.keyboard.press('ArrowLeft')
+  await expect(usage.getByRole('radio', { name: 'Time of use' })).toBeFocused()
+  await page.keyboard.press('ArrowRight')
   await expect(usage.getByRole('radio', { name: 'Single rate' })).toBeChecked()
   await expect(usage.locator('label:has(:focus-visible)')).toHaveCSS('outline-style', 'solid')
   await page.keyboard.press('Tab')
-  await expect(circuit.getByRole('radio', { name: 'Unsure' })).toBeFocused()
+  await expect(circuit.getByRole('radio', { name: 'No' })).toBeFocused()
   await page.keyboard.press('ArrowRight')
   await expect(circuit.getByRole('radio', { name: 'Yes' })).toBeChecked()
   expect((await fields(page)).values).toEqual({ usage: 'single', circuit: 'yes' })

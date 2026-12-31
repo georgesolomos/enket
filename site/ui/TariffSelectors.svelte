@@ -1,13 +1,13 @@
 <script lang="ts">
-  import type { Query } from '../../src/national/request.ts'
+  import { defaultTariff, type HouseholdTariff } from './usage.ts'
   import SegmentedSelector from './SegmentedSelector.svelte'
 
   let {
-    usage = $bindable('any'),
-    circuit = $bindable('unsure'),
+    usage = $bindable(defaultTariff.rates),
+    circuit = $bindable(defaultTariff.circuit),
   }: {
-    usage?: Query['usage']
-    circuit?: Query['circuit']
+    usage?: HouseholdTariff['rates']
+    circuit?: HouseholdTariff['circuit']
   } = $props()
 </script>
 
@@ -26,7 +26,6 @@
     name="circuit"
     label="Controlled load"
     options={[
-      ['unsure', 'Unsure'],
       ['yes', 'Yes'],
       ['no', 'No'],
     ]}

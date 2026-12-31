@@ -1,4 +1,4 @@
-import { checkFilters } from '../helpers/filters.ts'
+import { checkFilters, includeAllRates } from '../helpers/filters.ts'
 import { expect, test, type Page } from '@playwright/test'
 import { open } from './fixture.ts'
 
@@ -23,6 +23,7 @@ test('Evening boost changes both seasonal advice and the yearly choice while pre
   page,
 }) => {
   const offline = await open(page, story)
+  await includeAllRates(page)
   const periods = picks(page).getByRole('definition')
   await expect(periods.nth(1)).toContainText('Export')
   await expect(periods.nth(2)).toContainText('Reward')
@@ -76,7 +77,7 @@ test('No matches means no pick, no silent fallback and no lost household edits',
   await expect(picks(page)).toHaveCount(0)
   await expect(savings(page)).toHaveCount(0)
   await expect(page.locator('.reference')).toContainText('Base')
-  await button(page, 'Show all plans').click()
+  await button(page, 'Clear quick filters').click()
   await expect(button(page, 'Free charging')).toBeFocused()
   await expect(button(page, 'Shortlist Free')).toHaveAttribute('aria-pressed', 'true')
   await expect(debit).not.toBeChecked()
@@ -109,6 +110,7 @@ test('A filtered-out current plan can cost less than the sole match', async ({ p
 
 test('Unpriced matches and a current plan alone never create a switch saving', async ({ page }) => {
   const offline = await open(page, story)
+  await includeAllRates(page)
   await button(page, 'Shortlist Managed').click()
   await button(page, 'Shortlist · 1').click()
   await expect(picks(page)).toContainText('Unavailable')

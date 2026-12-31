@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 import { winter as winterEdition } from '../fixtures/comparison.ts'
-import { checkFilters } from '../helpers/filters.ts'
+import { checkFilters, includeAllRates } from '../helpers/filters.ts'
 import { pin } from '../helpers/households.ts'
 import { test, button, enter } from './fixture.ts'
 
@@ -28,6 +28,7 @@ test('Five stars narrow to four, three, and two exact alternatives with joint le
 }) => {
   await enter(page, '5000')
   await pin(page, 'Base')
+  await includeAllRates(page)
   for (const name of ['Base', 'Free', 'Reward', 'Export', 'Managed'])
     await button(page, 'Shortlist ' + name).click()
   await button(page, 'Shortlist · 5').click()

@@ -40,6 +40,14 @@ The [component checks](test/showcase/preferences.spec.ts) cover custom drafts, k
 
 Node 26 `check` and `test:coverage` passed 2,008 tests (99.57% lines and 96.67% branches). Both editor servers reported zero diagnostics. After the final keyboard and reflow fixes, `check`, all 70 built-site cases, and 470 Storybook cases plus setup passed. Coverage measures the unchanged engine. No pricing, dispatch, or catalogue changes. No separate worker parity or private replay, physical device check, screen-reader listening session, or household trial.
 
+## Household tariff defaults
+
+On changes based on `3ec7574`, [Household settings](design/eucalyptus.md#household-settings) starts on **Time of use** and **No** in both clients. Controlled load offers only Yes and No. These are editable assumptions. In the Adelaide example six offers match, and five have yearly estimates. Choose **Any** to include all nine. **Yes** withholds whole-home picks. Reset usage leaves these choices alone.
+
+The [request test](test/site/comparison.test.ts) covers all four equipment combinations. The [shared browser journey](test/helpers/households.ts) checks the selections, edited state, and results together offline. The [limited supply cases](test/site/supply.spec.ts) stay integration-only because the catalogue determines whether the page has a selector. Pages without Household settings keep all rate types visible. The worker still accepts an unanswered circuit question from other callers.
+
+Node 26 `check` and `test:coverage` passed 2,009 tests (99.57% lines and 96.64% branches). All 72 built-site cases passed. After correcting the four-plan story test to expect the Edited badge for Any, `check:static` and all 472 Storybook cases plus setup passed. Both editor servers reported zero diagnostics. Checked both live previews at 1434, 390, and 320 px in Chromium. No pricing, dispatch, or catalogue changes. No physical phone, household trial, worker parity rerun, or private replay.
+
 ## Next steps
 
 **Stop at local private preview.** The next [P12 milestone](ROADMAP.md#p12-build-the-website) requires a separate assignment for household observation. Start from the [working preview](site/README.md#local-private-preview) and [four journeys](test/plan-comparison.md#four-household-acceptance-cases). Use owner-arranged sessions across regions, including limited-choice areas, to assess the 15-second shortlist goal and whether households can set a timer, recognise a restriction, change one assumption, and explain a close seasonal choice unaided. Record anonymised findings, resolve material misunderstandings with owner feedback, and retest. Keep the real distribution hold. The current synthetic checks cannot establish household comprehension.

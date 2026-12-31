@@ -8,7 +8,7 @@
   import { examples } from './generated/cases.ts'
   import type { Query } from '../src/national/request.ts'
   import { defaultSystem } from '../site/ui/system.ts'
-  import { defaultUsage } from '../site/ui/usage.ts'
+  import { defaultTariff, defaultUsage } from '../site/ui/usage.ts'
   import {
     defaultPayment,
     clearFilters,
@@ -30,8 +30,8 @@
     view.focusHeading()
   }
   let order = $state<TableOrder>({ sort: 'annual', descending: false })
-  let rates = $state<Query['usage']>('any')
-  let circuit = $state<Query['circuit']>('unsure')
+  let rates = $state(defaultTariff.rates)
+  let circuit = $state(defaultTariff.circuit)
   let {
     scenario,
     initial = null,

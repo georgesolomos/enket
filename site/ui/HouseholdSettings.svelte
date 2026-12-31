@@ -1,7 +1,14 @@
 <script lang="ts">
   import TariffSelectors from './TariffSelectors.svelte'
-  import type { Query } from '../../src/national/request.ts'
-  import { dailySolar, dailyUse, defaultUsage, type SolarProfile, type Usage } from './usage.ts'
+  import {
+    dailySolar,
+    dailyUse,
+    defaultUsage,
+    defaultTariff,
+    type HouseholdTariff,
+    type SolarProfile,
+    type Usage,
+  } from './usage.ts'
   import { defaultPayment, type Payment } from './preferences.ts'
 
   let {
@@ -10,8 +17,8 @@
     example = defaultUsage,
     value = $bindable(example),
     solar,
-    rates = $bindable('any'),
-    circuit = $bindable('unsure'),
+    rates = $bindable(defaultTariff.rates),
+    circuit = $bindable(defaultTariff.circuit),
     panelId,
     open = $bindable(false),
   }: {
@@ -20,8 +27,8 @@
     example?: Usage
     value?: Usage
     solar?: SolarProfile | undefined
-    rates?: Query['usage']
-    circuit?: Query['circuit']
+    rates?: HouseholdTariff['rates']
+    circuit?: HouseholdTariff['circuit']
     panelId?: string
     open?: boolean
   } = $props()
@@ -94,7 +101,7 @@
     </div>
     {#if open}
       <button class="reset" type="button" onclick={() => (value = example)}> Reset usage </button>
-    {:else if changed || paymentChanged || rates !== 'any' || circuit !== 'unsure'}
+    {:else if changed || paymentChanged || rates !== defaultTariff.rates || circuit !== defaultTariff.circuit}
       <span class="badge">Edited</span>
     {/if}
   </div>

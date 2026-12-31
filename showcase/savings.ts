@@ -10,7 +10,7 @@ import {
   type Preferences,
 } from '../site/ui/preferences.ts'
 import { defaultSystem, withSystem } from '../site/ui/system.ts'
-import { defaultUsage, withUsage } from '../site/ui/usage.ts'
+import { defaultTariff, defaultUsage, withUsage, type HouseholdTariff } from '../site/ui/usage.ts'
 import { at, editions } from './generated/editions.ts'
 
 type Scenario = keyof typeof editions
@@ -34,11 +34,9 @@ export type LocalEdition = {
   compare: ReturnType<typeof createStaticCatalogue>['compare']
 }
 
-type Edits = {
+type Edits = HouseholdTariff & {
   edition?: LocalEdition | undefined
   home: EntryHome
-  rates: Query['usage']
-  circuit: Query['circuit']
   order: TableOrder
   usage: typeof defaultUsage
   system: typeof defaultSystem
@@ -56,8 +54,8 @@ export function compare(
 ) {
   const {
     home = { postcode: '5000', solar: scenario !== 'winter', battery: true },
-    rates = 'any',
-    circuit = 'unsure',
+    rates = defaultTariff.rates,
+    circuit = defaultTariff.circuit,
     order = { sort: 'annual', descending: false },
     usage = defaultUsage,
     system = defaultSystem,

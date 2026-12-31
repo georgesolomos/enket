@@ -1,8 +1,13 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
-  import type { Query } from '../../src/national/request.ts'
   import { defaultPayment, defaults, type Payment, type Preferences } from './preferences.ts'
-  import { defaultUsage, type Usage, type SolarProfile } from './usage.ts'
+  import {
+    defaultUsage,
+    defaultTariff,
+    type HouseholdTariff,
+    type Usage,
+    type SolarProfile,
+  } from './usage.ts'
   import { defaultSystem, type Limit, type SystemSettings as System } from './system.ts'
   import HouseholdSettings from './HouseholdSettings.svelte'
   import SystemSettings from './SystemSettings.svelte'
@@ -21,8 +26,8 @@
     system = $bindable(defaultSystem),
     payment = $bindable(defaultPayment),
     preferences = $bindable(defaults),
-    rates = $bindable('any'),
-    circuit = $bindable('unsure'),
+    rates = $bindable(defaultTariff.rates),
+    circuit = $bindable(defaultTariff.circuit),
     discounts,
     hint,
   }: {
@@ -37,8 +42,8 @@
     system?: System
     payment?: Payment
     preferences?: Preferences
-    rates?: Query['usage']
-    circuit?: Query['circuit']
+    rates?: HouseholdTariff['rates']
+    circuit?: HouseholdTariff['circuit']
     discounts: boolean
     hint: string
   } = $props()
@@ -51,8 +56,8 @@
   let invalid = $state<Partial<Record<Limit, boolean>>>({})
   let changed = $derived({
     household:
-      rates !== 'any' ||
-      circuit !== 'unsure' ||
+      rates !== defaultTariff.rates ||
+      circuit !== defaultTariff.circuit ||
       (discounts && (!payment.directDebit || !payment.payOnTime)) ||
       (Object.keys(example) as (keyof Usage)[]).some(
         (key) => (solar || !key.endsWith('SolarPercent')) && usage[key] !== example[key],

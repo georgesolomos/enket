@@ -236,7 +236,7 @@
         Your current plan has been withdrawn. Choose a new reference to compare savings.
       </p>
     {/if}
-    {#if Object.values(active.result.comparison.versions).some((row) => row.facts.kind === 'recurring')}
+    {#if active.results.editable}
       <Plans
         bind:this={example}
         updating={calculating || busy || failure}

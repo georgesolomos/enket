@@ -1,5 +1,11 @@
 import { adjustedYield, exampleUse } from '../../src/national/usage.ts'
-import type { HomeRequest } from '../../src/national/request.ts'
+import type { HomeRequest, Query } from '../../src/national/request.ts'
+
+export type HouseholdTariff = {
+  rates: Query['usage']
+  circuit: 'yes' | 'no'
+}
+export const defaultTariff: HouseholdTariff = { rates: 'timed', circuit: 'no' }
 
 export type Usage = {
   summerMiddayKWh: number

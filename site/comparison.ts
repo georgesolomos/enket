@@ -1,4 +1,4 @@
-import type { HomeRequest, Query } from '../src/national/request.ts'
+import type { HomeRequest } from '../src/national/request.ts'
 import type { EntryHome, Model, TableOrder } from './model.ts'
 import type { Loaded, createSession } from './session.ts'
 import type { Reference } from './ui/household.ts'
@@ -11,7 +11,7 @@ import {
   type Preferences,
 } from './ui/preferences.ts'
 import { defaultSystem, withSystem } from './ui/system.ts'
-import { defaultUsage, withUsage } from './ui/usage.ts'
+import { defaultTariff, defaultUsage, withUsage } from './ui/usage.ts'
 import { shortlistLeaders } from './ui/shortlist.ts'
 import type { SupplyAnswer } from './ui/supply.ts'
 
@@ -24,8 +24,7 @@ export type Navigation = {
 export function initialSettings() {
   return {
     order: { sort: 'annual', descending: false } as TableOrder,
-    rates: 'any' as Query['usage'],
-    circuit: 'unsure' as Query['circuit'],
+    ...defaultTariff,
     system: { ...defaultSystem },
     usage: { ...defaultUsage },
     preferences: { ...defaults },
@@ -135,7 +134,12 @@ export async function calculate(
   options: Settings,
   at: string,
 ) {
+  // Limited supply pages have no usage-rate selector. Keep dated and flat offers visible there.
+  const editable = Object.values(first.result.comparison.versions).some(
+    (row) => row.facts.kind === 'recurring',
+  )
   const query = queryFor(home, options, at)
+  if (!editable) query.usage = 'any'
   let response = first.response
   const ask: Ask = async (input) => {
     const result = await session.load(input, choice, false)
@@ -151,7 +155,7 @@ export async function calculate(
   }
   const model = await ask(query)
   if (!model) return
-  const other = alternative(home, options.preferences)
+  const other = editable ? alternative(home, options.preferences) : undefined
   const second = other && (await ask(queryFor(home, options, at, other)))
   if (other && !second) return
   const pairFor = await seasonalPairs(model, query, ask)
@@ -163,6 +167,6 @@ export async function calculate(
     keys.every((k) => model.comparison.matchingKeys.includes(k))
   const selection = comparing ? await shortlist(keys, query, ask) : undefined
   if (comparing && !selection) return
-  return { response, model, alternative: second, pairFor, selection, options }
+  return { response, model, editable, alternative: second, pairFor, selection, options }
 }
 export type Results = NonNullable<Awaited<ReturnType<typeof calculate>>>

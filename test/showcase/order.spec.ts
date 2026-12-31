@@ -1,3 +1,4 @@
+import { includeAllRates } from '../helpers/filters.ts'
 import { expect, test, type Page } from '@playwright/test'
 import { open, accessible } from './fixture.ts'
 
@@ -11,6 +12,7 @@ test('All four headings sort the same home without changing picks, stars or open
   page,
 }, info) => {
   const offline = await open(page, story)
+  await includeAllRates(page)
   const annual = 'Export Reward Discount Base Free Circuit Closed Disputed Managed'
   await expect(names(page)).toHaveText(annual.split(' '))
   await expect(picks(page).locator('.saving')).toHaveText([
@@ -75,6 +77,7 @@ test('Keep the match count, four headings and first Buy and Sell bands together 
   page,
 }, info) => {
   const offline = await open(page, story)
+  await includeAllRates(page)
   const matches = page.locator('.matches')
   const first = page.getByRole('article', { name: 'Export' })
   const free = button(page, 'Free charging')
@@ -120,7 +123,7 @@ test('Tariff answers survive resets and panel changes without granting a whole-h
   const rates = page.getByRole('group', { name: 'Usage rates' })
   const loads = page.getByRole('group', { name: 'Controlled load' })
   const timed = rates.getByRole('radio', { name: 'Time of use' })
-  await timed.check()
+  await expect(timed).toBeChecked()
   await expect(names(page)).toHaveCount(6)
   await loads.getByRole('radio', { name: 'Yes' }).check()
   await expect(picks(page)).toHaveCount(0)
@@ -137,7 +140,7 @@ test('Tariff answers survive resets and panel changes without granting a whole-h
   await expect(button(page, 'System settings Check limits')).toBeVisible()
   await expect(timed).toBeChecked()
   await expect(loads.getByRole('radio', { name: 'Yes' })).toBeChecked()
-  await loads.getByRole('radio', { name: 'Unsure' }).check()
+  await loads.getByRole('radio', { name: 'No' }).check()
   await expect(picks(page)).toContainText('Save $412.57')
   await rates.getByRole('radio', { name: 'Single rate' }).check()
   await expect(names(page)).toHaveCount(0)
@@ -162,6 +165,7 @@ test('Start without a reference, then find one outside the filters without chang
   await expect(picks(page).getByRole('definition')).toHaveCount(3)
   await expect(picks(page).locator('.saving')).toHaveCount(0)
   await expect(page.getByRole('textbox')).toHaveCount(0)
+  await includeAllRates(page)
   const closed = page.getByRole('article', { name: 'Closed' })
   await expect(closed.locator('.track strong')).toHaveText(['Buy', 'Sell'])
   await expect(closed.locator('.track').first()).toContainText('No purchase rates shown')
