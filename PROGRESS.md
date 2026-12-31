@@ -92,7 +92,15 @@ Final review on `a17acf4` matched the [private replays](TESTING.md#private-repla
 
 ### Release readiness
 
-Prepared on `6c5f9a8`. [C](STREAMS.md#c-release-readiness) starts with R-17 in disposable stores. No hosting or release decision has been made.
+At `3a3674f`, [R-17](audit/findings.md#at-the-next-maintenance-pass-on-each-path) left three extra objects per collision in both empty and populated stores. An oversized snapshot left two objects. An oversized second network left one. In `f4fee91`, [staging](src/ingest/edition.ts) rejects these before writing. [Tests](src/ingest/edition.test.ts) compare file inventories and digests, including the pointer and review state, and reject independently stored collisions on reopen. No cleanup of retained evidence. The [disposable rehearsal](review/README.md#rehearse-a-failed-update) and an isolated locked install reproduced both original snapshot IDs and the private diff byte for byte.
+
+In the fictional four-home reset, a failed update preserved Timed at $4 for shifting appliances. On retry it rose to $6.40 and Flat at $5.20 led. A disposable Node and Chromium probe retained the previous comparison offline through a rehashed older schema and unknown rules. [Operator tests](src/ingest/update.test.ts) held expired evidence and rollback across a withdrawal, then recovered a damaged later edition at sequence 4 without restoring the withdrawn offer.
+
+Node 26.15.1 `check`, `test:coverage` (2,016 tests, 99.57% lines, and 96.67% branches), readability, 51 update checks, 48 recovery checks, `test:browser`, and `test:site` (release check and 80 cases) passed on the fix. With seed 47, 420 national, update, recovery, and isolation cases passed in each of eight host zones. No private archive replay, real authority, or hosted test.
+
+The [release checklist](review/release-readiness.md) in `1a7858f` compares two static hosts and proposes cache, timing, privacy, alert, and rollback checks. The local Node benchmark on `f4fee91` took 44.68 ms for the first synthetic comparison, excluding network, messaging, and rendering. The [distribution inventory](review/release-readiness.md#distribution-holds) incorporates B's source summary at `d7d4441`. Check ZEROHERO again at 00:00 UTC on 1 January 2027. Keep the [5 January review](audit/national/editions.md#sources-and-dates), WA and NT evidence gaps, and all distribution holds open.
+
+**[Stream C](STREAMS.md#c-release-readiness) complete locally.** Checked the documentation against the implementation, synthetic results, provider references, available terms, and local links. No code changes since `f4fee91`. No real approvals, hosting, phone measurements, household trial, or human review timings. Next, the integrator should [combine the branches](STREAMS.md#integration), rerun the combined checks, and reconcile the inventory with B’s final network report. Resolve the [owner questions](review/release-readiness.md#questions-for-the-owner) before any separately authorised hosted trial. Public release remains held.
 
 ## Next steps
 

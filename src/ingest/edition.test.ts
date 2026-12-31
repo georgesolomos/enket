@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { before, after } from '../../examples/reset.ts'
 import { createTempDirectory } from '../../test/helpers/temp-directory.ts'
+import { buildRegionalRelease } from '../national/build.ts'
 import { stageEdition, openEdition, editionChanges } from './edition.ts'
-import { canonical, hash, put, read } from './store.ts'
+import { atomic, canonical, hash, put, read } from './store.ts'
 
 describe('National edition changes', () => {
   it('rebuilds identical objects independently and isolates observations, prices and exact notices', async (t) => {
@@ -102,8 +105,8 @@ describe('Limits on each static object', () => {
       'reopens exactly 4 MiB of multibyte ' + part + ' text and rejects one more byte',
       async (t) => {
         const root = createTempDirectory(t)
-        const input = structuredClone(after)
-        const network = input.networks[0]!
+        const input = withNeighbour()
+        const network = input.networks[1]!
         const items = part === 'snapshot' ? input.attribution : network.projection.rows[0]!.checks
         function stage(dir: string) {
           network.termsSha256 = hash(canonical(network.projection))
@@ -112,7 +115,7 @@ describe('Limits on each static object', () => {
         async function build(dir: string) {
           const id = await stage(dir)
           const edition = await openEdition(dir, id)
-          const file = edition.manifest.files[0]!.sha256
+          const file = edition.manifest.files[1]!.sha256
           return { snapshot: read(dir, id), network: read(dir, file) }
         }
         const original = await build(root)
@@ -123,30 +126,88 @@ describe('Limits on each static object', () => {
         assert.deepEqual(await build(createTempDirectory(t)), exact)
 
         items[0] += '!'
-        await assert.rejects(stage(root), /Static file too large/)
+        const empty = createTempDirectory(t)
+        await assert.rejects(stage(empty), /Static file too large/)
+        assert.deepEqual(inventory(empty), new Map())
       },
     )
   }
 })
 
-for (const kind of ['row', 'notice'] as const) {
-  it(
-    'rejects a second network withdrawing the first network’s ' + kind + ' at build time',
-    async (t) => {
-      const input = structuredClone(after)
-      const { projection } = input.networks[0]!
-      const distributor = 'Neighbour'
-      const source = kind === 'row' ? projection.rows[0]! : projection.notices[0]!
-      const notices = [{ key: source.key, postcode: source.postcode, reason: 'withdrawn' as const }]
-      const neighbour = { distributor, sites: projection.sites, rows: [], notices }
-      input.locations[0]!.networks.push(distributor)
-      input.networks.push({ projection: neighbour, termsSha256: hash(canonical(neighbour)) })
-      await assert.rejects(
-        stageEdition(createTempDirectory(t), input),
-        /Ambiguous regional history/,
-      )
-    },
+function inventory(workspace: string) {
+  const entries = readdirSync(workspace, { recursive: true, withFileTypes: true })
+  return new Map(
+    entries
+      .filter((e) => e.isFile())
+      .map((entry) => {
+        const path = join(entry.parentPath, entry.name)
+        return [path, hash(readFileSync(path))]
+      }),
   )
+}
+
+function withNeighbour(kind?: 'row' | 'notice') {
+  const input = structuredClone(after)
+  const { projection } = input.networks[0]!
+  const distributor = 'Neighbour'
+  const notices: typeof projection.notices = []
+  if (kind) {
+    const source = kind === 'row' ? projection.rows[0]! : projection.notices[0]!
+    notices.push({ key: source.key, postcode: source.postcode, reason: 'withdrawn' })
+  }
+  const neighbour = { distributor, sites: projection.sites, rows: [], notices }
+  input.locations[0]!.networks.push(distributor)
+  input.networks.unshift({ projection: neighbour, termsSha256: hash(canonical(neighbour)) })
+  return input
+}
+
+async function seedComparison(workspace: string) {
+  const root = join(workspace, 'national')
+  const site = join(root, 'site', 'v1')
+  const authority = join(workspace, 'national-authority')
+  const snapshot = await stageEdition(root, before)
+  await stageEdition(site, before)
+  atomic(join(site, 'latest.json'), { schema: 'static-1', sequence: 1, snapshot, previous: null })
+  atomic(join(authority, 'reviewed.json'), [snapshot])
+  atomic(join(authority, 'decision.json'), { snapshot, testOnly: true })
+  put(join(authority, 'evidence'), Buffer.from('Test only'))
+}
+
+for (const kind of ['row', 'notice'] as const) {
+  describe('A network withdrawing another network’s ' + kind, () => {
+    for (const state of ['empty', 'populated']) {
+      it(
+        'leaves objects, pointer, and review files unchanged with ' + state + ' storage',
+        async (t) => {
+          const workspace = createTempDirectory(t)
+          if (state === 'populated') await seedComparison(workspace)
+          const original = inventory(workspace)
+
+          await assert.rejects(
+            stageEdition(join(workspace, 'national'), withNeighbour(kind)),
+            /Ambiguous regional history/,
+          )
+          assert.deepEqual(inventory(workspace), original)
+        },
+      )
+    }
+
+    it('rejects independently stored files with matching digests on reopen', async (t) => {
+      const root = createTempDirectory(t)
+      const input = withNeighbour(kind)
+      const { manifest, files } = await buildRegionalRelease(input)
+      for (const raw of Object.values(files)) put(root, Buffer.from(raw))
+      const content = {
+        schema: 'static-1',
+        coverage: 'partial',
+        attribution: input.attribution,
+        manifest,
+      }
+      const id = put(root, Buffer.from(canonical(content)))
+
+      await assert.rejects(openEdition(root, id), /Ambiguous regional history/)
+    })
+  })
 }
 
 it('rejects malformed network text even with matching file and snapshot digests', async (t) => {
