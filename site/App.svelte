@@ -255,15 +255,15 @@
       bind:this={entry}
       initial={link.home}
       {linkError}
-      note="Your link will include your postcode, solar capacity, and usable battery capacity."
+      note="Your link will include your postcode, solar capacity, and usable battery capacity. Your browser may save or sync it."
       illustration={rooftop}
       oncompare={compare}
       followUp={pending ? followUp : undefined}
     />
   {/key}
   <p class="privacy">
-    Private preview · Fictional plans only. The host sees the regional catalogue request. Your
-    browser may save or sync the link.
+    Private preview · Fictional plans only. The server can see which regional plan file you
+    download.
   </p>
 </div>
 {#if active}

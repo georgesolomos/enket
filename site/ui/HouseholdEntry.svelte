@@ -112,11 +112,28 @@
       <p class="note" id={noteId}>{note}</p>
     </form>
   </div>
+  <p class="privacy">
+    <strong>Enket compares plans entirely on your device.</strong>
+    Your postcode, equipment details, and electricity usage are never sent to our servers.
+  </p>
 </main>
 
 <style>
   main {
-    padding: clamp(2rem, 10vh, 6.25rem) var(--gutter) 2rem;
+    padding: clamp(2rem, 10vh, 6.25rem) var(--gutter) 1rem;
+  }
+  .privacy {
+    max-width: 45rem;
+    margin: 1.25rem auto 0;
+    color: var(--secondary);
+    font-size: 0.9375rem;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .privacy strong {
+    display: block;
+    color: var(--ink);
+    font-weight: 800;
   }
   .spread {
     display: grid;

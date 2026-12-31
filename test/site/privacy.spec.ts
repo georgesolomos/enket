@@ -27,6 +27,19 @@ test('Only the three home fields reach the fragment and none reach the host', as
   page.on('framenavigated', (frame) => {
     if (frame.url() !== site.url && frame.url() !== bookmark) unexpected.push('navigation')
   })
+  await expect(page.getByRole('banner')).toContainText('Your details are never sent to us')
+  await expect(page.getByText('Enket compares plans entirely on your device.')).toBeVisible()
+  await expect(
+    page.getByText(
+      'Your postcode, equipment details, and electricity usage are never sent to our servers.',
+    ),
+  ).toBeVisible()
+  await expect(
+    page.getByText('The server can see which regional plan file you download.'),
+  ).toBeVisible()
+  await expect(button(page, 'Compare plans')).toHaveAccessibleDescription(
+    /postcode, solar capacity, and usable battery capacity.*save or sync/,
+  )
   await enter(page, '5000')
   await button(page, 'Add my current plan').click()
   await button(page, 'Enter or edit rates').click()

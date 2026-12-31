@@ -26,7 +26,7 @@
         >
           <rect x="5" y="10" width="14" height="11" rx="2" />
           <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
-        </svg>Calculated on this device
+        </svg>Your details are never sent to us
       </span>
     {/if}
   </div>
@@ -59,6 +59,7 @@
     display: flex;
     align-items: center;
     gap: 0.45rem;
+    text-wrap: balance;
   }
   .privacy svg {
     width: 1.1rem;

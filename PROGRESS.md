@@ -56,6 +56,12 @@ The [unit tests](test/site/home-link.test.ts) cover the allowlist, absent equipm
 
 Node 26 `check` and `test:coverage` passed 2,012 tests (99.57% lines and 96.64% branches). Both editor language servers reported zero diagnostics. All 80 built-site cases and 472 Storybook cases plus setup passed. No changes to pricing, dispatch, or the catalogue. No separate worker parity run, private replay, physical device test, or household trial.
 
+## Entry privacy message
+
+Based on `9b7aa1d`, the [entry header](site/ui/EnketHeader.svelte) says “Your details are never sent to us”. The [form](site/ui/HouseholdEntry.svelte) explains on-device comparison. The website separately names the regional file request and describes the bookmark fields and browser sync beside **Compare plans**. The [built privacy test](test/site/privacy.spec.ts) checks the wording alongside actual requests. No data handling changed.
+
+Checked the website and Storybook in Chromium at 1434, 390, and 320 px. Node 26 `check` and `test:coverage` passed 2,012 tests, and Storybook passed 472 cases plus setup. After fixing a line-break-sensitive text assertion, `check:static` and all 80 built-site cases passed. No physical device or household trial.
+
 ## Next steps
 
 **Stop at local private preview.** The next [P12 milestone](ROADMAP.md#p12-build-the-website) requires a separate assignment for household observation. Start from the [working preview](site/README.md#local-private-preview) and [four journeys](test/plan-comparison.md#four-household-acceptance-cases). Use owner-arranged sessions across regions, including limited-choice areas, to assess the 15-second shortlist goal and whether households can set a timer, recognise a restriction, change one assumption, and explain a close seasonal choice unaided. Record anonymised findings, resolve material misunderstandings with owner feedback, and retest. Keep the real distribution hold. The current synthetic checks cannot establish household comprehension.
