@@ -378,7 +378,7 @@ Run `mise exec -- npm run test:site` for site changes. This builds the website a
 
 ## Private website
 
-For the expanded preview run the [full inventory and page replay](audit/market/website.md#replay). Compare all four default website queries on every confirmed supply with the independent revision sets and annual keys. Inspect zero-review, single-retailer, and shared supplies separately.
+For the priced preview run the [worker, page, and independent price checks](audit/market/prices.md#reproduction). Keep the [P13b inventory replay](audit/market/website.md#replay) at its own decision instant. The [ledger verifier](audit/market/verify.mjs) requires the independently committed prices, IDs, and complete worker output. Check that a false annual amount, a wrong lead, and a zero replacing a hold fail. Repeat the [short and late timer offers](test/site/limited.spec.ts) on the built site. Compare all four default website queries on every confirmed supply with the independent revision sets and annual keys. Inspect zero-review, single-retailer, and shared supplies separately.
 
 **Original selection regression.** After `mise exec -- npm run build`, run `mise exec -- node audit/national/private.mjs` on the Mac with the [reviewed private inputs](audit/national/private.md#reproduction). The [replay](audit/national/private.mjs) compares the exact built worker with Node at the selection's generation time. It checks every mapped supply, four first visits, offline charging and sale refusals, unpriced offers, and replacement of a saved version. Compare its coverage table with the [independent handover](audit/national/private.md#private-acceptance). A replay cannot renew a review or approve a price.
 

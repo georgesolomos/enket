@@ -11,7 +11,7 @@ Start with the [current assignment](../PROGRESS.md#next-steps) and [national wor
 | Is the saving meaningful? | [Independent annual answers](national/annual.md#independent-annual-answers) and [close comparisons](national/annual.md#financial-comparisons) | [Daily ledger](../test/helpers/year-ledger.ts) and [annual integration tests](../test/integration/home/annual.test.ts) |
 | What happens when a price changes or a plan disappears? | [Update and recovery rehearsal](national/editions.md) | [Edition procedure](../review/README.md#national-edition-pass) and [remediation status](findings.md#remediation-review-follow-ups) |
 | What is missing from each supply? | [Full-market diagnostic](market/results.md) | [Source reconciliation and exclusions](market/README.md) |
-| What can we show in each network? | [Private website coverage](market/website.md) and [earlier network gaps](national/20261231-networks.md) | [Source recheck](national/20261231-sources.md), [distribution holds](../review/release-readiness.md#distribution-holds), and [full-market criteria](../ROADMAP.md#p13-harden-and-run-a-public-beta) |
+| What can we show in each network? | [Private price checks](market/prices.md) and [earlier network gaps](national/20261231-networks.md) | [Source recheck](national/20261231-sources.md), [distribution holds](../review/release-readiness.md#distribution-holds), and [full-market criteria](../ROADMAP.md#p13-harden-and-run-a-public-beta) |
 
 The [findings register](findings.md) separates pending work from fixes and links each decision to its tests. Use [DECISIONS.md](../DECISIONS.md) for owner commitments. Keep changes to calculations separate from new evidence.
 
@@ -21,7 +21,7 @@ The samples overlap. Count a revision once within the chosen population. Never p
 
 | Population | Scope and limits |
 | --- | --- |
-| Private inventory · 31 December 2026 | [Complete feed comparison](market/website.md) and scoped WA and NT examples. Unreviewed listings have no price or permission. |
+| Private inventory · 31 December 2026 | [Complete feed comparison](market/website.md), [price evidence](market/prices.md), and scoped WA and NT examples. Unreviewed listings have no price or permission. |
 | Original private selection · 31 December 2026 | [44 distinct real revisions](national/private.md#private-acceptance) across 34 postcode and network combinations. For the example home with both systems, 29 revisions support a year. See the [private replay](../TESTING.md#private-website). |
 | National engine · P11f–P12a | [Frozen draw](national/draw.md#frozen-design) of 41 feed revisions plus five reserved cases. [Manual schedules](national/draw.md#separate-manual-frame) have their own denominator. The [12 reviewed examples](national/validation.md#acceptance-review) support no annual amounts. The 81 annual checks use synthetic data. |
 | Historical regional worker · P10–P11e | [109 reviewed revisions](regional/tariffs.md#regional-measures) in the private join, including 90 from Adelaide. Four annual results for the home with both systems. Use the [regional comparison](regional/comparison.md) for the old shortlist gaps and disputed Flow enrolment. |

@@ -35,3 +35,103 @@ At **2311 on Essential Energy Standard**, compare the four reviewed estimates at
 | Refuse grid charging | Origin $379.34 | The small change does not warrant more household questions. |
 
 With **a battery alone**, GloBird costs $1,191.91. Refuse grid charging and Alinta leads at $3,081.09 against GloBird at $3,325.95. [The portable comparison](../../src/national/compare.test.ts) isolates the same choice with invented prices. A 30 kWh allowance leaves 11.2 for charging after heating. Two conversion losses reduce it to 10.108. The yearly $619.92 example becomes $2,314.10 without charging. Flat stays $2,074.68. Raise midday use to 32 kWh with an unknown excess rate and the timed year is held.
+
+## Household results
+
+**All four homes can compare different retailers on 2,559 of 2,981 feed supplies.** The [earlier comparison](website.md#gains-against-p13a) gave 947 with solar and 942 without it. The gain is 1,612 and 1,617 respectively. Count postcode and distributor combinations, including overlapping Essential labels. These counts cannot estimate how many people can switch.
+
+The same 112 TasNetworks supplies have one supported market year and a regulated alternative short of a year. On 239 Ergon supplies the two general tariffs support seasonal comparisons without solar. With solar, compare purchases only. Expiring export evidence prevents a seasonal net. The remaining 71 feed supplies have unverified listings alone. The three additional manual supplies support daily routines only.
+
+| Home | Annual estimates | Reviewed rows without a year | Supplies with two leaders below $50 apart | Different summer and winter leaders |
+| --- | ---: | ---: | ---: | ---: |
+| Solar and battery | 8,838 | 617 | 0 | 1,749 |
+| Battery only | 7,063 | 2,392 | 0 | 0 |
+| Solar only | 8,838 | 617 | 784 | 1,343 |
+| Neither | 7,063 | 2,392 | 0 | 1,732 |
+
+These are the 9,450 reviewed feed rows and five manual examples. Another 2,841,987 possible feed matches remain unpriced. Each home gets 1,568 flat, 3,537 ordinary timed including seasonal, and 1,958 free-window yearly estimates. Solar adds 1,775 evening export schedules. Count each row once by purchase family, with the evening export family separate. Of 10,835 feed revisions, 58 have any review and 41 have at least one annual amount. Price support remains narrow.
+
+### Network reconciliation
+
+The last two columns count annual amounts and reviewed holds **with / without solar**. One number applies to all four homes. The [private replay](#reproduction) retains each individual result and reason.
+
+| Distributor | Supplies | Different retailers | Annual amounts | Reviewed holds |
+| --- | ---: | ---: | ---: | ---: |
+| AusNet Services | 262 | 262 | 1,048 | 2 |
+| Ausgrid | 228 | 226 | 678 / 452 | 0 / 226 |
+| Citipower | 47 | 47 | 188 | 3 |
+| Endeavour | 155 | 155 | 465 / 310 | 1 / 156 |
+| Energex | 201 | 201 | 603 / 402 | 1 / 202 |
+| Ergon | 242 | 0 | 0 | 478 |
+| Essential Energy | 300 | 278 | 836 / 558 | 0 / 278 |
+| Essential Energy Far West | 300 | 278 | 836 / 558 | 0 / 278 |
+| Essential Energy Standard | 300 | 278 | 1,095 / 817 | 0 / 278 |
+| Evoenergy | 26 | 26 | 78 / 52 | 0 / 26 |
+| Horizon Power | 1 | 0 | 0 | 1 |
+| Jemena | 62 | 62 | 248 | 3 |
+| Power and Water | 1 | 0 | 0 | 2 |
+| Powercor | 314 | 314 | 1,256 | 3 |
+| SA Power Networks | 333 | 333 | 999 / 666 | 2 / 335 |
+| TasNetworks | 112 | 0 | 112 | 116 |
+| United Energy | 99 | 99 | 396 | 3 |
+| Western Power | 1 | 0 | 0 | 2 |
+
+### Which shortlist changed
+
+Recompare the P13b price set on the same dates. **Every existing annual lead that changed was a Victorian solar-only home.** The same 11 summer leads changed. The free window still gives the lowest winter estimate on these supplies. Daytime demand absorbs solar before storage or export. Without a battery the house cannot carry the free energy into the evening. A flat direct credit now pays for midday exports that earn very little on the older schedules. Nectr’s lower midday purchase price helps in winter on AusNet and Jemena. Confirm the tariff before assuming the household can choose between single and timed rates.
+
+| Network | Earlier supplies affected | Earlier annual lead | New annual lead | Next estimate |
+| --- | ---: | ---: | ---: | ---: |
+| AusNet | 2 | Classic $1,756.97 | Timed $1,664.07 | Flat $1,709.68 |
+| Citipower | 3 | Classic $1,483.64 | Flat $1,433.60 | Timed $1,457.47 |
+| Jemena | 2 | Classic $1,567.41 | Timed $1,487.78 | Flat $1,515.72 |
+| Powercor | 2 | Classic $1,637.72 | Flat $1,589.24 | Timed $1,599.43 |
+| United Energy | 2 | Four free hours $1,491.73 | Flat $1,483.99 | Four free hours $1,491.73 |
+
+On United Energy the $7.74 gap hides $434.96 versus $531.34 over summer and $1,049.03 versus $960.39 over winter. That small annual difference may disappear with different use or payment. The seasonal leaders do not establish savings from switching twice. With both systems, five earlier winter leads changed across the overlapping Essential labels at 2648 and 2830. Powershop costs $566.49 against EnergyAustralia at $570.09. The lower supply charge narrowly compensates for the smaller credit. At 2830 Standard the free window already leads in winter. No other prior period leader changed.
+
+**Small bills and credits.** Checked each distinct low first result with both systems. These are conditional Origin prices. Exported energy can offset supply and usage, with no guarantee of access or a cash refund. Values below are calculated separately before rounding.
+
+| Network | Summer net | Winter net | Year | Year keeping stored energy |
+| --- | ---: | ---: | ---: | ---: |
+| Energex | −$328.31 | $311.16 | −$17.14 | $462.84 |
+| Evoenergy | −$342.43 | $348.32 | $5.89 | $208.90 |
+| Ausgrid | −$428.13 | $455.46 | $27.33 | $552.31 |
+| Endeavour | −$413.71 | $474.80 | $61.08 | $586.06 |
+
+On Energex the $696.68 credit includes 1,945.15 kWh of stored sales over the year. No export favours GloBird at $642.60 against $679.54. With a 25 kW solar stress case, larger credits depend on the same inverter clipping, export rights, and price terms. Check those conditions before relying on the order.
+
+**Other reversals.** Across the edited examples, less winter solar, more heating, or zero export can favour free hours over evening sales in SA, Ausgrid, and Endeavour. In SA a smaller battery, higher reserve, or smaller inverter can do the same. With both systems on Essential, less saleable energy can favour Alinta or the previously reviewed EnergyAustralia discount where available. A zero export limit favours Powershop. Higher winter demand or poorer winter yield can favour the Standard free window. Without solar, refusing grid charging can return the lead to Alinta or EnergyAustralia there. An import limit of zero blocks the examples. No additional household question was needed.
+
+**Limited supply.** Rechecked all [five local schedules](website.md#limited-supply-and-boundaries) for the fixed 2, 8, and 4 kWh loads. Moving 6 kWh gives $4.12 timed against $5.85 flat in Perth and $4.68 against $5.06 in Darwin. A 6 kWh paid refill delivers only 5.415 kWh, raising flat cost in Broome from $5.85 to $6.04. Moving appliances there saves nothing. Refusing the refill keeps the appliance option. No free assumption for forgone solar credit or an unverified remote address.
+
+## Independent checks
+
+The [private verifier](verify.mjs) checks each network, postcode, reviewed ID set, annual price or reason for withholding, seasonal net, first choice, tie, and financial closeness. The [website replay](website.mjs) separately checks the exact revision keys, complete listing population, and all returned comparison data in Chromium against Node. The 63 IDs are unique within this frozen study. A future capture needs fresh commitments and must distinguish any reused IDs.
+
+- **Physical flows.** A separate Python calculation took the [monthly yields](../../design/solar-kwh-per-kw-day.csv) and shared hourly solar observations as inputs. It allocated hourly production against household needs, charged spare solar for evening and overnight demand, and compared the value of paid energy after 95% efficiency each way. It accounted for clipping, export limits, the reserve, later solar, and displaced export credit. The local night stays 4 kWh through clock changes. Applied weekday, seasonal, and fixed AEST prices on the actual dates. The power profiles and assumptions are shared inputs, so agreement cannot validate them against a real home.
+- **Billing.** Separately repriced measured purchases, direct exports, and stored sales on 3,864 monthly example days for 322 cases across 34 revisions. These schedules repeat daily, with the same price throughout the night. Include 30 reserved cases. Weighted the months by calendar days. Compared the price and energy totals with the independent calculation. For the [original selection](../national/private.md#reproduction) also repriced all 365 days including clock and weekday changes. No purchase charge on exported energy, no discount on credits, and one supply charge per day.
+- **What failed during review.** First, the sensitivity driver applied default UI settings after the edits. This undid changes including winter use and zero export. Apply each changed value to the resolved request and assert it reached the calculation. Second, the independent ledger originally shared a single limit across both sides of 20:00. The [late solar case](../../src/national/sunlight.test.ts) shows why released space can fill again. Conversely, a smaller battery cannot take the entire available free allowance. Limit each refill by actual free space. Finally, quartering Melbourne’s September yield gave 0.81 instead of 0.82 through binary rounding. Use the original integer hundredths. None required changing the worker or relaxing tolerances.
+- **Outcome.** All 972 supported annual and seasonal comparisons across the 374 additional visits agreed within $0.0000001, including every change of lead. Rechecked 80 daily routine cases and five zero-limit holds separately. All 11,936 first visits agreed. The verifier rejected a $51 overstatement, a wrong first pick, and a zero replacing a hold. No final difference exceeded the ±$50 modelling target. Financial closeness separately uses strictly less than $50 on unrounded estimates. No leading ties in this capture. [Exact ties and boundary tests](../../src/national/difference.test.ts) remain independent.
+- **Baseline and delivery.** Replayed the 36 distinct prior network and review sets for all four homes at both instants. Matched every previous yearly amount across all routes. Two new stores and the private server agreed on snapshot `5980c5db9e268912049d8593be04590555d0269dbc98be9cdf5aaf5aea6f5401`. Confirmed all 18 network files and the private label. The largest file is 2,239,568 bytes. The worker repeated 124 distinct priced comparisons with an exact reference offline. Checked both widths on 14 supplies with all four homes, plus unsupported 0872. The 2311 reversal also passed on the device clock offline. Tested the twelve scheduled ends at the exclusive boundary. No renewal or successor follows from this test.
+
+### What remains uncertain
+
+As of 31 December at 23:04 UTC, 10,777 feed revisions have no reviewed row. Keep [demand](../../src/national/shift.test.ts), [dedicated circuits](../../src/national/compare.test.ts), [subscriptions](../../test/integration/home/subscription.test.ts), [wholesale exposure](../../test/integration/home/amber.test.ts), [rewards](../../src/national/purchases.test.ts), and [compulsory control](../../src/national/access.test.ts) on their existing evidence boundaries. A scheduled zero cannot establish a free refill. The [demand discrepancy and unit queue](results.md#independent-checks-and-priorities) could change the shortlist. No general billing support for these held structures. Preserve both disputed Flow revisions for inspection only. The historical join still suggests access and remains separate. Keep the [legacy seasonal issue](../findings.md#remediation-review-follow-ups) for its own calculation path.
+
+Check 2109 and 2314 on Ausgrid, the 22 Essential clock exclusions per label, and 4801, 4803, and 4813 on Ergon before extending those reviews. Do not borrow prices for [island, embedded, or private sellers](README.md#other-supply). Check tariff conversion, meter work, and export rights. Follow [source deadlines](../../ROADMAP.md#source-checks-throughout-p13), including the ten Victorian absences, GloBird successors, and Rimfire eligibility at the January boundary. Preserve the [owner decisions](../../review/release-readiness.md#questions-for-the-owner) on review capacity, coverage, hosting, and distribution. No release authority or household observation. Estimated agent time was about five minutes of active evidence review and seventeen minutes of engineering, verification, and reporting, with checks overlapping. No human minutes measured.
+
+## Reproduction
+
+Use the [P13b dependencies](website.md#replay) plus ignored `.enket/p13c/`. The private selection reads `additions.json` from `prepare.mjs`. Preserve `live/`, `docs.ndjson`, the ten PDFs, and their extracted text. The separate Python reader `ind.py` uses the raw inventory, original and reserved scopes, and second confirmation to reconstruct `pins.json`, `counts.json`, and `ids.json`. Keep `ledger.py`, `complete.py`, and their `prices.json` outside the app. These private inputs cannot be recreated from a fresh checkout or a new listing.
+
+Run from the repository root. Keep the full worker output in the ignored store. Use a fresh output name first if preserving an earlier run. The verifier expects a complete `national.ndjson` and `summary.py` also expects the page output in `national-page.log`. The two replays must report the same snapshot.
+
+```sh
+mise exec -- npm run build
+mise exec -- node audit/market/website.mjs --prices --worker > .enket/p13c/national.ndjson
+mise exec -- node audit/market/website.mjs --prices --page > .enket/p13c/national-page.log
+mise exec -- node audit/market/verify.mjs
+```
+
+For the additional private sensitivities run `meter.mjs` to produce `meter.ndjson` and the shared solar input. Run `checkledger.py` without arguments, then with `reserve`. Run `variants.py`, `routines.py`, `parity.mjs`, `prior.mjs`, and `summary.py` from the same store using root-relative paths. Use Node 26 via mise for JavaScript. Keep the earlier [inventory-only replay](website.md#replay) separate. The reduced [portable case](../../src/national/compare.test.ts) is available without the private archive.

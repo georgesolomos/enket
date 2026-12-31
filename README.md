@@ -6,12 +6,12 @@
 
 ## What works today
 
-The [static website](site/README.md) runs the [national engine](src/national/README.md) in a browser worker. The default preview uses fictional plans. The [separate private comparison](audit/market/website.md) covers the 31 December residential inventory. Search unpriced listings separately from the reviewed offers. Confirm your supply and check eligibility before relying on an estimate. [Public distribution](review/release-readiness.md#distribution-holds) remains on hold.
+The [static website](site/README.md) runs the [national engine](src/national/README.md) in a browser worker. The default preview uses fictional plans. The [separate private comparison](audit/market/prices.md) covers the 31 December residential inventory. Search unpriced listings separately from the reviewed offers. Confirm your supply and check eligibility before relying on an estimate. [Public distribution](review/release-readiness.md#distribution-holds) remains on hold.
 
 After [setup](#setup-and-checks), try **5000** in either preview. Answer the two [ownership questions](design/eucalyptus.md#first-visit) and choose **Compare plans**. Stop the server with Ctrl+C.
 
 - **Fresh checkout** · Run `mise exec -- npm run preview:site` and open [the fictional preview](http://127.0.0.1:4174/). Try solar alone with Base as the current plan. Set grid export to zero and check whether Export is still cheaper.
-- **With the [private evidence and commitments](site/README.md#real-plans-on-this-mac)** · Run `mise exec -- npm run preview:private` and open [the real-plan preview](http://127.0.0.1:4176/). Try both systems with blank sizes. In **Adjust preferences**, set stored solar sales to zero and compare the [Adelaide offers](audit/national/private.md#adelaide) again.
+- **With the [private evidence and commitments](site/README.md#real-plans-on-this-mac)** · Run `mise exec -- npm run preview:private` and open [the real-plan preview](http://127.0.0.1:4177/). Try both systems with blank sizes. In **Adjust preferences**, set stored solar sales to zero and compare the [Adelaide offers](audit/national/private.md#adelaide) again.
 
 Comparisons run on the device. A [bookmark](site/README.md#bookmark-a-home) includes the postcode, solar capacity, and usable battery capacity. Anyone with the link can read them. The national worker downloads catalogue data only on refresh. The host can infer the region requested. Once loaded, comparisons can run offline. See [privacy commitments](DECISIONS.md#privacy-and-transparency) and the [MIT licence](LICENSE).
 

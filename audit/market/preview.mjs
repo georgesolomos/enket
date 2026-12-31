@@ -8,5 +8,5 @@ import { marketSelection } from './selection.mjs'
 const catalogue = edition(await buildRegionalRelease(await marketSelection({ prices: true })))
 for (const raw of catalogue.values())
   if (Buffer.byteLength(raw) > objectLimit) throw Error('Oversized catalogue')
-const { url } = await preview(4176, catalogue)
+const { url } = await preview(4177, catalogue)
 console.log('Private residential comparison · ' + url)
