@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { realPlans } from './catalogue.js'
   import type { Snippet } from 'svelte'
   import EnketHeader from './ui/EnketHeader.svelte'
   import type { Model } from './model.ts'
@@ -52,7 +53,9 @@
       <LimitedOffer {row} {home} />
     </article>
   {/each}
-  <p>Fictional example only · Eligibility unconfirmed</p>
+  <p>
+    {realPlans ? 'Private sample of real plans' : 'Fictional example only'} · Eligibility unconfirmed
+  </p>
 </main>
 
 <style>

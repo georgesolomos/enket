@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { realPlans } from '../catalogue.js'
   import type { Response } from '../../src/national/worker.ts'
   import { planName } from './savings.ts'
   import ActionButton from './ActionButton.svelte'
@@ -40,6 +41,7 @@
   <div class="evidence">
     <div id={description}>
       {#if offline}<strong>We couldn’t update the plans</strong>{/if}
+      {#if realPlans}<strong>Private sample of real plans · Eligibility unconfirmed</strong>{/if}
       <span class="age">
         {freshness.ageMs === null ? 'Catalogue age unknown' : 'Catalogue is ' + age.toLowerCase()}
       </span>

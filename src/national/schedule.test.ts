@@ -84,3 +84,21 @@ it('keeps concurrent weekday and weekend prices distinct and counts leap carries
     assert.throws(() => schedule.parse(plan(carry, { ...peak, season, from: '04:59' })))
   }
 })
+
+it('requires matching daily meter terms before sharing a tier', () => {
+  const band = { ...peak, allowance: { firstKWh: 5, excess: '0.05' } }
+  const s = {
+    ...plan(),
+    sell: { default: '0', periods: [band] },
+    stored: { default: null, periods: [band] },
+    sharedExportTier: true,
+  }
+  assert.ok(schedule.safeParse(s).success)
+  for (const patch of [
+    { stored: undefined },
+    { clock: 'AEST' },
+    { sell: { default: '0.01', periods: [band] } },
+    { stored: { default: null, periods: [{ ...band, price: '0.59' }] } },
+  ])
+    assert.equal(schedule.safeParse({ ...s, ...patch }).success, false)
+})

@@ -1,4 +1,4 @@
-import { storedWindow } from './offers.ts'
+import { storedWindow, timedSale } from './offers.ts'
 import type { Query } from '../src/national/request.ts'
 import type { Row, Model } from './model.ts'
 import { amount, energy, daily } from './format.ts'
@@ -57,6 +57,15 @@ function solarAdvice(row: Row, { exportLimitKW }: Comparison['assumptions']) {
   if (exportLimitKW === 0) return { note: 'Grid export is set to zero.' }
   const sale = row.facts.kind === 'recurring' ? storedWindow(row.facts) : undefined
   const note = sale && storedSaleNote(sale, row.summer, row.winter)
+  const days = [row.summer, row.winter]
+    .filter((day) => day?.netAUD.status === 'indicative')
+    .flatMap((day) => (day ? [day] : []))
+  const timed = row.facts.kind === 'recurring' && timedSale(row.facts, days)
+  if (timed)
+    return {
+      note: timed.condition,
+      check: 'Confirm the evening credit for stored solar with the retailer.',
+    }
   if (sale && note)
     return {
       note,

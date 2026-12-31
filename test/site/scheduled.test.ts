@@ -66,3 +66,42 @@ it('lists each allowance with its window, dates exceptions, and separates overla
   assert.equal(tracks.find((t) => t.label === 'Stored')?.periods[0]?.from, '13:00')
   assert.equal(priceTracks(priceBands(schedule, false, date, zone)).length, 1)
 })
+
+it('shows evening sales with and without a shared meter tier', async () => {
+  for (const shared of [true, false]) {
+    const row = scheduled('uncapped')
+    const tier = { firstKWh: 5, excess: '0.06' }
+    const band = {
+      from: '17:00',
+      until: '21:00',
+      days: 'daily' as const,
+      price: '0.27',
+      ...(shared && { allowance: tier }),
+    }
+    const s = row.schedule!
+    s.sell = { default: '0', periods: [band] }
+    s.stored = { default: null, periods: [band] }
+    if (shared) s.sharedExportTier = true
+    const files = await localEdition([row])
+    const catalogue = createStaticCatalogue(async (path) => files.get(path)!)
+    await catalogue.refresh('5000')
+    const { versions, assumptions } = catalogue.compare({
+      at,
+      home: { postcode: '5000', solar: true, battery: true },
+    }).result!.comparison
+    const result = versions[row.key]!
+    const offer = mainOffer(result, assumptions)
+    assert.equal(offer.feature, 'Stored solar · 27¢/kWh')
+    assert.equal(
+      offer.condition,
+      shared
+        ? '17:00–21:00 · First 5 kWh daily shared with direct solar, then 6¢/kWh.'
+        : '17:00–21:00 daily. Check battery export rights.',
+    )
+    const bands = listedPrices(result, assumptions).filter((b) => b.track === 'sell' && b.tier)
+    assert.deepEqual(
+      bands.map((b) => b.tier?.shared),
+      shared ? [true, true] : [],
+    )
+  }
+})

@@ -192,3 +192,36 @@ it('keeps the shared free refill without a paid top-up under an active routine',
   assert.ok(Number(year(tariff, { ...s, freeCharging: 'ask' }).winter.result.paidChargeKWh) > 0)
   assert.equal(year(plan({ ...free, allowance: null }), s).winter.result.netAUD.status, 'held')
 })
+
+it('spends one daily export tier across direct and stored solar, including after a rate split', () => {
+  const s = {
+    ...settings({ solarYieldKWhPerKW: 6 }),
+    solarCity: 'Adelaide' as const,
+    zone: 'Australia/Adelaide' as const,
+    solarYieldKWhPerKW: 6,
+  }
+  const band = {
+    ...peak,
+    until: '23:00',
+    price: '0.10',
+    allowance: { firstKWh: 5, excess: '0.06' },
+  }
+  const schedule: Schedule = {
+    ...plan(peak),
+    sell: { default: '0', periods: [band] },
+    stored: { default: null, periods: [structuredClone(band)] },
+    sharedExportTier: true,
+  }
+  const days = dispatch(s, schedule, date, conditions)
+  assert.equal(days.length, 365)
+  for (const { activity, exports } of days.slice(0, 2)) {
+    const direct = activity.rows
+      .filter((x) => x.from >= 960 && x.from < 1380)
+      .reduce((sum, x) => sum + x.direct, 0n)
+    assert.ok(direct > 0n && exports.sold > 0n && direct + exports.sold > 5n * kWh)
+    assert.equal(
+      exports.credit,
+      (direct + exports.sold) * 600000000000000000n + 2n * kWh * 1000000000000000000n,
+    )
+  }
+})

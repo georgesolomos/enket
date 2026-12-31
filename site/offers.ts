@@ -50,21 +50,21 @@ export function listedPrices(
   ]
 }
 
-/** One repeating local tier can describe both seasons. Varying schedules need dated bands. */
-export function storedWindow(f: Facts) {
-  if (f.sale) return f.sale
+/* A repeating evening credit can apply without a separate first tier. */
+function dailySale(f: Facts) {
   const schedule = f.schedule
   if (!schedule?.stored || schedule.clock !== 'LOCAL' || schedule.stored.periods.length !== 1)
     return
   const period = schedule.stored.periods[0]
-  if (
-    !period?.price ||
-    period.days !== 'daily' ||
-    period.season ||
-    !period.allowance ||
-    period.allowance === 'uncapped'
-  )
+  if (!period?.price || period.days !== 'daily' || period.season || Number(period.price) === 0)
     return
+  return period
+}
+
+export function storedWindow(f: Facts) {
+  if (f.sale) return f.sale
+  const period = dailySale(f)
+  if (!period?.allowance || period.allowance === 'uncapped') return
   return {
     ...period,
     first: period.price,
@@ -73,8 +73,32 @@ export function storedWindow(f: Facts) {
   }
 }
 
+export function timedSale(f: Facts, days: Day[]): Benefit | undefined {
+  const period = dailySale(f)
+  if (!period || !days.some((day) => day.effort.includes('stored-sale'))) return
+  const hours = period.from + '–' + period.until
+  const feature = 'Stored solar · ' + cents(period.price) + '/kWh'
+  const tier = period.allowance
+  if (tier === undefined || tier === 'uncapped')
+    return { feature, condition: hours + ' daily. Check battery export rights.' }
+  if (f.schedule?.sharedExportTier && tier)
+    return {
+      feature,
+      condition:
+        hours +
+        ' · First ' +
+        tier.firstKWh +
+        ' kWh daily shared with direct solar, then ' +
+        cents(tier.excess) +
+        '/kWh.',
+    }
+  return
+}
+
 function sales(f: Facts, days: Day[], home: DetailHome): Benefit | undefined {
   if (!home.solar || !home.exportLimitKW || !f.creditDates) return
+  const timed = timedSale(f, days)
+  if (home.battery && timed) return timed
   const sale = storedWindow(f)
   if (
     home.battery &&

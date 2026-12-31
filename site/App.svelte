@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { catalogueLabel, realPlans } from './catalogue.js'
   import { onDestroy, onMount, tick, untrack } from 'svelte'
   import HouseholdEntry from './ui/HouseholdEntry.svelte'
   import CoveragePanel from './ui/CoveragePanel.svelte'
@@ -275,7 +276,7 @@
           bind:this={panel}
           postcode={pending.home.postcode}
           gap={pending.route}
-          caption="Fictional example"
+          caption={catalogueLabel}
           {onchangehome}
         />
       {/if}
@@ -298,8 +299,9 @@
     />
   {/key}
   <p class="privacy">
-    Private preview · Fictional plans only. The server can see which regional plan file you
-    download.
+    {realPlans
+      ? 'Private sample of real plans · Check eligibility and rates.'
+      : 'Private preview · Fictional plans only.'} The server can see which regional plan file you download.
   </p>
 </div>
 {#if active}

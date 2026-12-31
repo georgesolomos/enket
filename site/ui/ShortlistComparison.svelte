@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { realPlans } from '../catalogue.js'
   import type { Snippet } from 'svelte'
   import RateFilter from './RateFilter.svelte'
   import type { HouseholdTariff } from './usage.ts'
@@ -305,8 +306,8 @@
     </table>
   </div>
   <p class="note">
-    Fictional plans · Eligibility unconfirmed. Amounts are rounded separately. A dash means the plan
-    has no listed benefit.
+    {realPlans ? 'Private sample of real plans' : 'Fictional plans'} · Eligibility unconfirmed. Amounts
+    are rounded separately. A dash means the plan has no listed benefit.
   </p>
 {/if}
 

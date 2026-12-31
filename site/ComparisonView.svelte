@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { realPlans } from './catalogue.js'
   import { tick, type Snippet } from 'svelte'
   import ShortlistChoice from './ui/ShortlistChoice.svelte'
   import ShortlistComparison from './ui/ShortlistComparison.svelte'
@@ -380,8 +381,8 @@
         <SeasonalCosts model={editable} {pairFor} />
       {/if}
       <p class="footer">
-        Synthetic examples only · Eligibility unconfirmed. Yearly estimates use the listed rates for
-        a full year. Actual prices can change.
+        {realPlans ? 'Private sample of real plans' : 'Synthetic examples only'} · Eligibility unconfirmed.
+        Yearly estimates use the listed rates for a full year. Actual prices can change.
       </p>
     </div>
   </main>

@@ -15,13 +15,19 @@ const types: Record<string, string> = {
 }
 
 /** Serve only known build files and in-memory fixture paths. Nothing is copied into dist. */
-export async function preview(port = 0) {
+export async function preview(port = 0, privateFiles?: Map<string, string>) {
   const assets = new Map<string, Buffer>()
   for (const file of readdirSync('dist', { recursive: true, encoding: 'utf8' })) {
     if (types[extname(file)])
       assets.set(file === 'index.html' ? '/' : '/' + file, readFileSync('dist/' + file))
   }
-  const catalogue = await showcaseEdition('filters')
+  if (privateFiles) {
+    const page = assets.get('/')!.toString()
+    const marked = page.replace('<html ', '<html data-catalogue="private" ')
+    if (page === marked) throw Error('Missing private catalogue label')
+    assets.set('/', Buffer.from(marked))
+  }
+  const catalogue = privateFiles ?? (await showcaseEdition('filters'))
   const requests: {
     path: string
     method: string | undefined
@@ -38,8 +44,17 @@ export async function preview(port = 0) {
     }
     return { requested: request.promise, release: response.resolve }
   }
+  let addressPort = port
   const server = createServer((req, res) => {
     const path = req.url ?? ''
+    if (
+      privateFiles &&
+      (req.headers.host !== '127.0.0.1:' + addressPort ||
+        req.headers['sec-fetch-site'] === 'cross-site')
+    ) {
+      res.writeHead(403).end()
+      return
+    }
     // Request inspection is confined to isolated tests on ephemeral ports.
     if (!port)
       requests.push({
@@ -69,6 +84,7 @@ export async function preview(port = 0) {
   await once(server, 'listening')
   const address = server.address()
   if (!address || typeof address === 'string') throw Error('Missing preview address')
+  addressPort = address.port
   return {
     url: 'http://127.0.0.1:' + address.port + '/',
     catalogue,

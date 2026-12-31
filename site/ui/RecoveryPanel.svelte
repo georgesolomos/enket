@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { catalogueLabel } from '../catalogue.js'
   import ActionButton from './ActionButton.svelte'
   import type { SupplyAnswer } from './supply.ts'
 
@@ -44,7 +45,7 @@
 
 <div class="where">
   <span>Postcode {postcode}</span>
-  <span>Fictional example</span>
+  <span>{catalogueLabel}</span>
 </div>
 {#if choice}
   <p class="supply">

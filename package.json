@@ -13,6 +13,7 @@
     "test:coverage": "node --experimental-test-coverage --test-coverage-include-all --test-coverage-include=\"src/**/*.ts\" --test-coverage-exclude=\"src/**/*.{test,spec}.ts\" --test-coverage-lines=90 --test-coverage-branches=90 --test-forbid-only --test \"src/**/*.test.ts\" \"test/**/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.src.json",
     "typecheck:all": "npm run typecheck && tsc && npm run check:ui",
+    "preview:private": "npm run build && node test/site/private.ts",
     "preview:site": "npm run build && node test/site/server.ts",
     "test:site": "npm run build && node test/site/release.mjs && playwright test --config test/site/playwright.config.ts",
     "test:showcase": "playwright test",

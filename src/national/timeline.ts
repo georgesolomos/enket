@@ -306,7 +306,7 @@ function datedBands(row: Flow | Interval, s: Settings, current: boolean) {
       band.tier = {
         firstKWh: cap?.firstKWh ?? null,
         excessAUDPerKWh: priced ? (cap?.excess ?? null) : null,
-        shared: track !== 'sell',
+        shared: track !== 'sell' || row.sell.source === row.stored.source,
       }
     if ('excess' in row && row.excess && track === 'buy') band.excessKWh = quantity(row.excess)
     bands.push(band)

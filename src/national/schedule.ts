@@ -81,14 +81,38 @@ export const track = z
         })
     }
   })
+// A shared meter can count both kinds of export towards one declining tier.
+// With zero outside credit, a positive tail still beats unused earlier solar.
+function sameDailyTier(sell: z.infer<typeof track>, stored?: z.infer<typeof track>) {
+  const [p] = sell.periods
+  const tier = p?.allowance
+  return (
+    sell.default !== null &&
+    Number(sell.default) === 0 &&
+    stored?.default === null &&
+    sell.periods.length === 1 &&
+    p?.days === 'daily' &&
+    !p.season &&
+    p.from >= '16:00' &&
+    p.until > p.from &&
+    !!tier &&
+    tier !== 'uncapped' &&
+    Number(tier.excess) > 0 &&
+    Number(p.price) >= Number(tier.excess) &&
+    JSON.stringify(sell.periods) === JSON.stringify(stored.periods)
+  )
+}
 export const schedule = z
   .strictObject({
     clock: z.enum(['LOCAL', 'AEST']),
     buy: track,
     sell: track,
     stored: track.optional(),
+    sharedExportTier: z.literal(true).optional(),
   })
-  .superRefine(({ buy, sell, stored }, ctx) => {
+  .superRefine(({ buy, sell, stored, sharedExportTier, clock }, ctx) => {
+    if (sharedExportTier && (clock !== 'LOCAL' || !sameDailyTier(sell, stored)))
+      ctx.addIssue({ code: 'custom', message: 'Check the shared daily export tier' })
     if (sell.periods.some((p) => p.houseOnly) || stored?.periods.some((p) => p.houseOnly))
       ctx.addIssue({ code: 'custom', message: 'House-only applies to purchases' })
 
@@ -133,7 +157,8 @@ function resolve(
 function split(s: Schedule, local: Span, contract: Span, start: number, end: number) {
   const buy = active(s.buy, contract),
     sell = active(s.sell, contract),
-    stored = active(s.stored, contract)
+    // Pool identity is the source period and opening date, including after JSON decoding.
+    stored = s.sharedExportTier && s.stored ? sell : active(s.stored, contract)
   const cuts = new Set([start, end])
   for (const row of [...buy, ...sell, ...stored]) {
     for (const t of [row.from, row.until]) {
