@@ -74,7 +74,33 @@ At triage, all 2,012 Node tests, the release check, and 80 built-site cases pass
 
 ### Frontend
 
-Prepared on `6c5f9a8`. [A](STREAMS.md#a-frontend) starts with the delayed 2113 submission. No implementation started.
+[Stream A](STREAMS.md#a-frontend) started clean at `3a3674f` on codex/frontend. Only fictional plans, local Chromium, and emulated touch. Each check below used Node 26.15.1. Browser cases cover interactions between controls, worker replies, navigation, and focus. No physical device, screen-reader listening, observation, hosted checks, or private replays.
+
+1. Based on `3a3674f`, the delayed 2113 test accepted Endeavour while waiting for Ausgrid. Lock the submitted network or town answer, show progress, and allow Change home to cancel. Ausgrid retains its January hours. Passed `check`, coverage (2,012 tests), 84 built cases, and 476 Storybook cases plus setup, including axe on supply, gap, and limited views.
+
+2. Based on `21f0b3b`, reverting a failed Single rate edit used to leave Reward and Export disabled. All rates now restores comparison locally. Both layouts identify unapplied edits in main content and focus a 44 px retry. Tested refresh online, offline, and after worker loss, plus axe on failure and withdrawal. Passed `check`, coverage (2,012 tests), 94 built cases, and 476 Storybook cases plus setup.
+
+3. Based on `500d405`, Base’s $118.76 difference with winter solar at zero came with a misleading sales label. Show the paid timer in both directions, combine changed actions, isolate Custom sales, and withhold blocked advice. The timer browser case uses Space on the visually hidden radio after a direct click timed out. Passed `check`, coverage (2,015 tests), 96 built cases, and 476 Storybook cases plus setup.
+
+4. Based on `e9ee99e`, a delayed pair had a blank panel, and restored columns started at 1 while the indicator said 2–3. Focus stays on Head to head during loading. Reopening or reselecting checks the ordered versions, viewport, and both arrows. Axe passed on the pair. Passed `check`, coverage (2,015 tests), 100 built cases, and 476 Storybook cases plus setup.
+
+5. Based on `30d8c83`, Evening boost hid both remaining examples after the last recurring offer disappeared. Ignore all hidden display filters in limited requests. Keep the exact reference, stars, and vetoes. Tests cover mismatched replies, cancellation, and ordered pairs. Passed `check`, coverage (2,018 tests), and 102 built cases. No component changes or Storybook rerun.
+
+6. Based on `71762ae`, a 1 kW limit hid a $4.80 day. Moving 3 kWh now has its own result beside the blocked evening. Zero import holds both. Missing units permit only a conditional comparison, and two unavailable dates give no timer advice. Mixed details close back to their heading. Replaced a deprecated class directive found by Svelte. Passed `check`, coverage (2,020 tests), 106 built cases, and 476 Storybook cases plus setup.
+
+7. Based on `6ffe83f`, the 11:00–15:00 example hid both the allowance and the 12¢ direct credit behind the 4¢ default. At 25% winter solar, only the uncapped offer supports a yearly cost. Separate overlapping credits, date variable terms, and keep household-only limits beside their windows. Passed `check`, coverage (2,022 tests), and 108 built cases. Storybook passed 475 including setup. Two old clock expectations failed. Updated them for separate direct and stored rows and unlisted hours, then passed all 20 clock cases.
+
+8. Based on `5f429b7`, Done and submit focused From for unrelated errors. Each error now identifies its field. Changing 0¢ to 15¢ clears No cap on save and reopen. Deliberate paid tiers survive. Passed `check`, coverage (2,024 tests), and 108 built cases. Storybook passed 481 including setup. After isolating invalid hours from a blank rate in two failing tests, all six focused cases passed.
+
+9. Based on `1cbfbf4`, both clients now separate equipment limits from refusals and preserve unknown checks. Remove empty home sections and zero discount clauses, keep the on-time condition, and identify duplicate sources by version. Passed `check` and coverage (2,027 tests). The first runs passed 114 built cases and 482 Storybook cases including setup. After scoping Plan info to Reward when two plans were open, the affected journey passed on both widths in both clients.
+
+**[P12c local acceptance](ROADMAP.md#p12c-correct-the-frontend) passed on the final review of `48a3aaa` and the band readability change.** Splitting the [band description](site/ui/household.ts) from interval grouping preserved all 36 compared outputs across days, solar ownership, allowance types, and overlapping credits. The readability report no longer flags the site. Compared the original and final delayed 2113 lookup and overlapping credits at 1434 and 390 px. The worker bytes match `3a3674f`. No worker discrepancy or cross-stream change.
+
+- The [four journeys](test/helpers/households.ts) passed offline on desktop and phone in the built site and Storybook. With both systems, Export led for the year and Reward cost $101.15 less in winter. Storage alone left 5.2 kWh after household use. With solar alone, zero export reversed a $586.09 saving to $40.15 more. With neither, Free covered 4 and 18.8 kWh on the two days. These examples do not establish eligibility or a saving from switching twice.
+- Node 26 `check`, `test:coverage` (2,027 tests), `test:site` (116 cases), `build:storybook`, and full Playwright (482 cases plus setup) passed. Both Svelte workspaces were clean. Verified isolation, privacy, keyboard, touch, focus, 44 px targets, and 320 px reflow with doubled text. Axe covered supply, gaps, limited offers, the shortlist, failure, and withdrawal. These checks require rendered controls, the bundled worker, or the test origin. No separate worker parity rerun.
+- Engine coverage was 99.57% of lines and 96.71% of branches. The separate [site TypeScript check](audit/20261231-frontend-triage.md#verification-and-gaps) measured 90.31% and 88.66%, respectively, against 76.27% and 91.64% at triage. This excludes Svelte and browser execution. Routine advice, seasonal pairs, and shortlist breakdowns still rely partly on browser checks. The CI scope is unchanged.
+
+**Next** Hand the verified fictional preview to the [integrator](STREAMS.md#integration). Leave shared priorities and Next steps to that checkout. The next frontend activity is [separately authorised household observation](ROADMAP.md#household-observation), including screen-reader listening. Narrowed selection persistence remains an owner decision. No observation, real offer work, publication, push, or deployment in this stream.
 
 ### Catalogue
 

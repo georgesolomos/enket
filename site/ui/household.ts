@@ -4,7 +4,12 @@ import {
   request,
   type Query,
 } from '../../src/national/request.ts'
-import { resolveDays, type Period, type Schedule } from '../../src/national/schedule.ts'
+import {
+  resolveDays,
+  type Interval,
+  type Period,
+  type Schedule,
+} from '../../src/national/schedule.ts'
 import type { Row } from '../model.ts'
 import type { PriceBand } from './prices.ts'
 
@@ -113,7 +118,8 @@ function rule(row: DraftPeriod) {
         excess: excess.trim(),
       },
     }
-  if (limit === 'uncapped') return { ...p, allowance: 'uncapped' }
+  if (limit === 'uncapped' && price.trim() && Number(price) === 0)
+    return { ...p, allowance: 'uncapped' }
   return p
 }
 export function householdRates(draft: Draft, supply: Supply) {
@@ -127,19 +133,48 @@ export function householdRates(draft: Draft, supply: Supply) {
     periods: { buy: draft.buy.map(rule), sell: draft.sell.map(rule) },
   })
 }
-export function rowError(result: ReturnType<typeof householdRates>, side: Side, i: number) {
+export type PeriodIssue = {
+  field: 'from' | 'until' | 'price' | 'limit' | 'first' | 'excess'
+  message: string
+}
+export function rowError(
+  result: ReturnType<typeof householdRates>,
+  side: Side,
+  i: number,
+): PeriodIssue | undefined {
   const issue = result.error?.issues.find(
     (x) => x.path[1] === side && (x.path[2] === i || x.path[2] === undefined),
   )
-  if (!issue) return ''
+  if (!issue) return
   if (issue.message.includes('Overlapping'))
-    return 'These hours overlap another period. Check the days and overnight times.'
-  if (issue.message.includes('free allowance'))
-    return 'Choose No cap or enter the allowance and excess price for free hours.'
-  if (issue.message.includes('different times')) return 'From and Until must be different.'
+    return {
+      field: 'from',
+      message: 'These hours overlap another period. Check the days and overnight times.',
+    }
+  if (issue.message.includes('different times'))
+    return { field: 'until', message: 'From and Until must be different.' }
   if (issue.code === 'too_big' && issue.path.length === 2)
-    return 'Use up to 64 periods per direction.'
-  return 'Check both times and enter a non-negative rate. For a cap, enter the first kWh and the rate after it.'
+    return { field: 'from', message: 'Use up to 64 periods per direction.' }
+  switch (issue.path.at(-1)) {
+    case 'until':
+      return { field: 'until', message: 'Enter the end time.' }
+    case 'allowance':
+      return {
+        field: 'limit',
+        message: 'Choose No cap or enter the allowance and excess price for free hours.',
+      }
+    case 'firstKWh':
+      return {
+        field: 'first',
+        message: 'Enter more than zero and up to 10,000 kWh with at most two decimal places.',
+      }
+    case 'excess':
+      return { field: 'excess', message: 'Enter a non-negative excess rate in cents per kWh.' }
+    case 'price':
+      return { field: 'price', message: 'Enter a non-negative rate in cents per kWh.' }
+    default:
+      return { field: 'from', message: 'Enter the start time.' }
+  }
 }
 export function describePeriod(p: Period) {
   const cap = p.allowance
@@ -158,43 +193,70 @@ export function describePeriod(p: Period) {
   return message + ' for ' + cap.firstKWh + ' kWh, then $' + cap.excess + '/kWh'
 }
 // Bill rules are local and non-seasonal. This ordinary week includes
-// Friday carry, Saturday and Sunday without a daylight-saving transition.
+// Friday carry, Saturday, and Sunday without a daylight-saving transition.
 export function preview(m: HouseholdRates, solar: boolean, index: number, zone: string) {
   const s = householdSchedule(m)
   const date = '2027-01-' + String(4 + index).padStart(2, '0')
   return priceBands(s, solar, date, zone)
 }
+function time(n: number) {
+  return String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0')
+}
+
+type PriceTrack = 'buy' | 'sell' | 'stored'
+
+// The clock shows published terms even when the household never uses this period.
+function listedBand(
+  track: PriceTrack,
+  row: Interval,
+  direct: string | null,
+  exampleDate: string | undefined,
+): PriceBand {
+  const { price, source: period } = row[track]
+  const boost =
+    track !== 'buy' && price !== null && direct !== null && Number(price) > Number(direct)
+  const band: PriceBand = {
+    track: track === 'buy' ? 'buy' : 'sell',
+    from: time(row.from),
+    until: time(row.until),
+    priceAUDPerKWh: price,
+    boost,
+  }
+  if (track === 'stored') band.stored = true
+  if (exampleDate) band.exampleDate = exampleDate
+  if (period?.houseOnly) band.houseOnly = true
+  const tier = period?.allowance
+  if (tier === 'uncapped') band.uncapped = true
+  else if (tier !== undefined)
+    band.tier = {
+      firstKWh: tier?.firstKWh ?? null,
+      excessAUDPerKWh: tier?.excess ?? null,
+      shared: track === 'buy' && !period?.houseOnly,
+    }
+  return band
+}
+
+/** Resolve each track independently. A stored credit can coincide with direct export. */
 export function priceBands(s: Schedule, solar: boolean, date: string, zone: string) {
   const intervals = resolveDays(s, date, 1, zone)[0]!.intervals
   const bands: PriceBand[] = []
-  for (const track of sides) {
-    if (track === 'sell' && !solar) continue
+  for (const track of ['buy', 'sell', 'stored'] as const) {
+    const terms = s[track]
+    if (!terms || (track !== 'buy' && !solar)) continue
+    const varies = s.clock !== 'LOCAL' || terms.periods.some((p) => p.days !== 'daily' || p.season)
     let previous: Period | null | undefined
     for (const row of intervals) {
-      const { price, source } = track === 'sell' && row.stored.source ? row.stored : row[track]
-      const time = (n: number) =>
-        String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0')
-      const until = time(row.until)
+      const { price, source } = row[track]
+      if (track === 'stored' && !source && price === null) {
+        previous = undefined
+        continue
+      }
       if (previous === source) {
-        bands.at(-1)!.until = until
+        bands.at(-1)!.until = time(row.until)
         continue
       }
       previous = source
-      const tier = source?.allowance
-      const boost =
-        track === 'sell' &&
-        price !== null &&
-        s.sell.default !== null &&
-        Number(price) > Number(s.sell.default)
-      const band: PriceBand = { track, from: time(row.from), until, priceAUDPerKWh: price, boost }
-      if (track === 'sell' && row.stored.source) band.stored = true
-      if (tier && tier !== 'uncapped')
-        band.tier = {
-          firstKWh: tier.firstKWh,
-          excessAUDPerKWh: tier.excess,
-          shared: track === 'buy',
-        }
-      bands.push(band)
+      bands.push(listedBand(track, row, s.sell.default, varies ? date : undefined))
     }
   }
   return bands

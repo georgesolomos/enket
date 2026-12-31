@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Response } from '../../src/national/worker.ts'
+  import { planName } from './savings.ts'
   import ActionButton from './ActionButton.svelte'
   import { catalogueAge, catalogueTime, sourceStatus } from './catalogue.ts'
 
@@ -7,11 +8,13 @@
     response,
     offline,
     busy,
+    showRetry = true,
     onretry,
   }: {
     response: Response
     offline: boolean
     busy: boolean
+    showRetry?: boolean
     onretry: () => void
   } = $props()
   const description = $props.id()
@@ -63,14 +66,14 @@
       <dl>
         {#each rows as row (row.facts.key)}
           <div>
-            <dt>{row.label}</dt>
+            <dt>{response.result ? planName(response.result.comparison, row) : row.label}</dt>
             <dd>{sourceStatus(sources?.[row.facts.key])}</dd>
           </div>
         {/each}
       </dl>
     </details>
   </div>
-  {#if offline}
+  {#if offline && showRetry}
     <ActionButton
       variant="secondary"
       label={busy ? 'Trying again…' : 'Try again'}
@@ -148,6 +151,7 @@
     align-content: center;
   }
   dt {
+    overflow-wrap: anywhere;
     font-weight: 750;
   }
   @container (max-width:34rem) {

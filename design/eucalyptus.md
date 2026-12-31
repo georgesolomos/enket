@@ -55,6 +55,8 @@ The [landing story](../showcase/LandingPage.svelte) covers five fictional postco
 - [Choose network](http://127.0.0.1:6006/?path=/story/examples-landing-page--choose-network) · **2113** has two distributors. Start with neither selected. The bill can help identify the distributor. Choose Ausgrid for TIMER, then use **Change home** and choose Endeavour for the same household. The first example distinguishes the January listing of 12:00–15:00 local from the conditional 11:00–14:00 window. The second shows Ordinary supply with no price because the listing lacks a unit.
 - [Confirm town](http://127.0.0.1:6006/?path=/story/examples-landing-page--confirm-town) · **6725** lists only Horizon Power. Show the exact condition, **Town supply only**. Require the household to confirm it. Anyone unsure can check with the distributor or return to the form. In the confirmed example, moving 6 kWh to midday leaves the cost of the example day at $4.98 including supply and GST.
 
+While checking plans, keep the submitted answer visible and disable it along with **Compare plans**. **Change home** cancels the lookup so a late reply cannot replace a new comparison.
+
 Both [limited examples](../site/LimitedPlans.svelte) withhold yearly costs. Show the postcode and distributor in the comparison header. **Change home** restores the equipment draft and clears the supply answer. Returning to **5000** restores its own reference and shortlist. Check the [supply journeys](../test/showcase/supply.spec.ts) offline.
 
 ### Coverage panel
@@ -166,7 +168,7 @@ The [note](../site/ui/seasonal.ts) compares the lowest yearly estimate with the 
 - **Three or four plans** open together. Compare the lowest supported estimates in each period, including joint leaders. **Choose plans** lets you narrow the comparison without removing any stars.
 - **Five or more matches** open the [picker](../site/ui/ShortlistChoice.svelte) first. Select two to four exact versions. Cancel leaves the previous selection intact. Selecting four disables the remaining choices until you deselect one.
 
-The [comparison](../site/ui/ShortlistComparison.svelte) keeps the home, settings, and routine available. On a phone, swipe across two columns or use the arrows. The names stay visible while you scroll. Enlarged text can reduce the view to one column. If an edit filters out a version, restore the setting or change the selection. **Back to shortlist** restores the list, sort order, expanded details, and keyboard focus. A details link opens that exact plan. The [current plan](#current-plan) remains independent.
+The [comparison](../site/ui/ShortlistComparison.svelte) keeps the home, settings, and routine available. Keep focus on the selected comparison heading while the worker checks the exact versions. Show progress until the matching result arrives. On a phone, swipe across two columns or use the arrows. The names stay visible while you scroll. Enlarged text can reduce the view to one column. If an edit filters out a version, restore the setting or change the selection. Reopening the table starts with the first columns in view. **Back to shortlist** restores the list, sort order, expanded details, and keyboard focus. A details link opens that exact plan. The [current plan](#current-plan) remains independent.
 
 **Review the breakdown.** Open [Head to head](http://127.0.0.1:6006/?path=/story/plan-comparison--head-to-head) or [Four plans](http://127.0.0.1:6006/?path=/story/plan-comparison--four-plans). The [stories](../showcase/Comparison.stories.ts) use the same star and filter controls as the household. In the fictional example, Reward costs $430.01 before credits and Export costs $441.65. Export’s $754.53 in credits outweighs Reward’s $151.55 in credits and $248.20 in assumed rewards.
 
@@ -191,7 +193,7 @@ The selector opens [lookup by retailer, plan name or exact ID](../site/ui/PlanLo
 
 ### Household rates
 
-The [bill editor](../site/ui/HouseholdRateEditor.svelte) accepts cents/kWh and dollars/day. Include GST in supply and buy rates. The [worker](../src/national/manual.ts) uses these prices as entered. Keep a missing export credit distinct from zero, preview local Buy and Sell periods, and reject overlaps. Preserve the last valid reference. Manual rates supply no stored-sale rights. See [worked schedules](tariff-schedules.md).
+The [bill editor](../site/ui/HouseholdRateEditor.svelte) accepts cents/kWh and dollars/day. Include GST in supply and buy rates. The [worker](../src/national/manual.ts) uses these prices as entered. Keep a missing export credit distinct from zero, preview local Buy and Sell periods, and reject overlaps. On **Done** or submit, focus the invalid time, rate, allowance choice, or cap field and associate the explanation with it. Changing a free window to a paid rate clears **No cap**. Keep a deliberate paid tier. Returning to free hours requires an allowance. Preserve the last valid reference. Manual rates supply no stored-sale rights. See [worked schedules](tariff-schedules.md).
 
 **Would I stay on my bill rates?** Try 5000 with neither solar nor a battery. Entering $1/day and 17¢/kWh from the before-GST column makes staying look $89.98 cheaper than Discount for the year. Use the same fictional bill’s inclusive rates of $1.10/day and 18.7¢/kWh and Discount leads by $91.85. The entry reminder leaves the [catalogue labels](#price-bands) unchanged.
 
@@ -217,7 +219,7 @@ Use the [Eucalyptus styles](../site/ui/eucalyptus.css), locally bundled Nunito S
 
 ### Price bands
 
-Read the [clock](../site/ui/Timeline.svelte) as prices at local times. **Buy** and **Sell** share an axis down the table. Colour helps people find cheap purchases and valuable exports across different plans. A change to how the battery runs can change costs while these rates stay fixed. Show charging times and quantities on the relevant plan.
+Read the [clock](../site/ui/Timeline.svelte) as prices at local times. **Buy** and **Sell** share an axis down the table. When a stored credit overlaps a direct credit, **Stored** gets its own row so both remain readable. Dated bands flag variable prices. Match each allowance to its own window and distinguish household-only use, unknown limits, and uncapped rates. Colour helps people find cheap purchases and valuable exports across different plans. A change to how the battery runs can change costs while these rates stay fixed. Show charging times and quantities on the relevant plan.
 
 | Indicator | Meaning |
 | --- | --- |

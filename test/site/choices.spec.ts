@@ -1,4 +1,5 @@
-import { expect } from '@playwright/test'
+import { accessible } from '../showcase/fixture.ts'
+import { expect, type Page } from '@playwright/test'
 import { winter as winterEdition } from '../fixtures/comparison.ts'
 import { checkFilters } from '../helpers/filters.ts'
 import { pin } from '../helpers/households.ts'
@@ -174,4 +175,83 @@ test('Changing supply separates the stars, current plan, and edits before return
     page.getByRole('region', { name: 'Plan picks' }).locator('dd').first(),
   ).toContainText('Reward')
   expect(page.url()).toBe(site.url + '#postcode=5000&solar=10&battery=32')
+})
+
+async function shortlist(page: Page, names: string[]) {
+  await enter(page, '5000')
+  for (const label of names) await button(page, 'Shortlist ' + label).click()
+  await button(page, 'Shortlist · ' + names.length).click()
+  const launch = button(page, 'Compare shortlisted plans')
+  await expect(launch).toBeEnabled()
+  return launch
+}
+
+test('The pair heading keeps focus while the exact selection is loading', async ({
+  page,
+  site,
+}) => {
+  const launch = await shortlist(page, ['Reward', 'Export'])
+  await page.evaluate(() => {
+    const send = Worker.prototype.postMessage
+    Worker.prototype.postMessage = function (message) {
+      Worker.prototype.postMessage = send
+      window.addEventListener('resume-comparison', () => this.postMessage(message), { once: true })
+    }
+  })
+  await launch.press('Enter')
+  const heading = page.getByRole('heading', { name: 'Head to head' })
+  try {
+    await expect(heading).toBeFocused()
+    await expect(page.getByText('Comparing selected plans…')).toBeVisible()
+    await expect(page.getByRole('table')).toHaveCount(0)
+  } finally {
+    await page.evaluate(() => window.dispatchEvent(new Event('resume-comparison')))
+  }
+  await expect(page.getByRole('table')).toContainText('$343.13 less')
+  await expect(heading).toBeFocused()
+  await expect(page.getByText('Comparing selected plans…')).toHaveCount(0)
+  await accessible(page)
+  expect(page.url()).toContain(site.url)
+})
+
+test('A filtered shortlist restarts at the first visible pair after restoring or choosing plans', async ({
+  page,
+  site,
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const launch = await shortlist(page, ['Reward', 'Export', 'Base'])
+  if (info.project.use.hasTouch) await launch.tap()
+  else await launch.press('Enter')
+  const next = button(page, 'Next plan')
+  const previous = button(page, 'Previous plan')
+  const columns = page.getByRole('columnheader')
+  async function visiblePair(first: number) {
+    await expect(page.getByText('Plans ' + first + '–' + (first + 1) + ' of 3')).toBeVisible()
+    await expect(previous).toBeEnabled({ enabled: first === 2 })
+    await expect(next).toBeEnabled({ enabled: first === 1 })
+    for (const i of [first, first + 1]) await expect(columns.nth(i)).toBeInViewport({ ratio: 0.98 })
+  }
+  await visiblePair(1)
+  await next.click()
+  await visiblePair(2)
+  const rates = page.getByRole('combobox', { name: 'Usage rates' })
+  await rates.selectOption('single')
+  await expect(page.getByText(/Outside filters/)).toBeVisible()
+  await expect(next).toHaveCount(0)
+  await rates.selectOption('any')
+  await visiblePair(1)
+  await next.click()
+  await visiblePair(2)
+  await button(page, 'Choose plans').click()
+  await page.getByRole('checkbox', { name: /^Reward / }).uncheck()
+  await button(page, 'Compare').click()
+  await expect(columns).toHaveCount(3)
+  await expect(next).toHaveCount(0)
+  await expect(columns.nth(1)).toContainText('Export')
+  await expect(columns.nth(2)).toContainText('Base')
+  await button(page, 'Choose plans').click()
+  await page.getByRole('checkbox', { name: /^Reward / }).check()
+  await button(page, 'Compare').click()
+  await visiblePair(1)
+  expect(page.url()).toContain(site.url)
 })

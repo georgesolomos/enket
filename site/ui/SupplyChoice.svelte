@@ -7,11 +7,13 @@
   let {
     postcode,
     prompt,
+    busy,
     onchangehome,
     onchoose,
   }: {
     postcode: string
     prompt: SupplyPrompt
+    busy: boolean
     onchangehome: () => void
     onchoose: (choice: SupplyAnswer) => void
   } = $props()
@@ -31,6 +33,7 @@
 
   async function submit(event: SubmitEvent) {
     event.preventDefault()
+    if (busy) return
     const choice = supplyAnswer(prompt, selected, confirmed)
     if (choice) return onchoose(choice)
     attempted = true
@@ -59,6 +62,7 @@
         <label>
           <input
             type="radio"
+            disabled={busy}
             name="network"
             value={network}
             required
@@ -89,6 +93,7 @@
     <label>
       <input
         type="checkbox"
+        disabled={busy}
         required
         bind:checked={confirmed}
         aria-invalid={missingArea}
@@ -102,7 +107,12 @@
       </p>
     {/if}
   {/if}
-  <ActionButton label="Compare plans" type="submit" arrow />
+  <ActionButton
+    label={busy ? 'Checking for plans…' : 'Compare plans'}
+    disabled={busy}
+    type="submit"
+    arrow={!busy}
+  />
 </form>
 
 <style>

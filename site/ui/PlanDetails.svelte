@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import type { Row } from '../model.ts'
-  import { words } from '../format.ts'
+  import { words, conditions } from '../format.ts'
   import type { PriceBand } from './prices.ts'
   import ChargingInstructions from './ChargingInstructions.svelte'
   import RetailerCheck from './RetailerCheck.svelte'
@@ -81,7 +81,7 @@
       <dl aria-label="Plan features">
         {#if guide.feature}{@render entry('Main offer', guide.feature)}{/if}
         {#if guide.condition}{@render entry('Key condition', guide.condition)}{/if}
-        {#if facts.requires.length}{@render entry('Requires', words(facts.requires))}{/if}
+        {#if facts.requires.length}{@render entry('Requires', conditions(facts.requires))}{/if}
         {@render entry('Virtual power plant', participation(facts.vpp))}
         {@render entry('Retailer control', participation(facts.retailerControl))}
         {#if facts.controlledLoad}{@render entry('Separate circuit', 'Excluded from estimate')}{/if}
@@ -89,26 +89,28 @@
         {:else if facts.enrolment === 'disputed'}{@render entry('Enrolment', 'Unconfirmed')}{/if}
         {#if row.ownerConflicts.length}{@render entry(
             'You declined',
-            words(row.ownerConflicts),
+            conditions(row.ownerConflicts),
           )}{/if}
         {#if row.exclusions.length}{@render entry('Equipment', 'Requirements not met')}{/if}
       </dl>
 
-      <h4>For this home</h4>
-      {#if controlled}
-        <p>Whole-home estimates are unavailable with a controlled load.</p>
-      {:else}
-        <dl aria-label="For this home">
-          {#each guide.household as item}
-            {@render entry(item.label, item.value)}
-          {/each}
-          {#if row.annualAUD.status === 'held'}
-            <div class="held">
-              <dt>Yearly cost</dt>
-              <dd>Unavailable · {words(row.annualAUD.reasons)}</dd>
-            </div>
-          {/if}
-        </dl>
+      {#if controlled || guide.household.length || row.annualAUD.status === 'held'}
+        <h4>For this home</h4>
+        {#if controlled}
+          <p>Whole-home estimates are unavailable with a controlled load.</p>
+        {:else}
+          <dl aria-label="For this home">
+            {#each guide.household as item}
+              {@render entry(item.label, item.value)}
+            {/each}
+            {#if row.annualAUD.status === 'held'}
+              <div class="held">
+                <dt>Yearly cost</dt>
+                <dd>Unavailable · {words(row.annualAUD.reasons)}</dd>
+              </div>
+            {/if}
+          </dl>
+        {/if}
       {/if}
       {#if guide.question}
         <div class="ask">
@@ -153,7 +155,7 @@
       {@render entry('From', planDate(facts.effectiveFrom, home.zone))}
       {#if facts.effectiveTo}{@render entry('Until', planDate(facts.effectiveTo, home.zone))}{/if}
       {@render entry('Reviewed', planDate(facts.reviewedAt, home.zone))}
-      {#if checks.length}{@render entry('Check', words(checks))}{/if}
+      {#if checks.length}{@render entry('Check', conditions(checks))}{/if}
     </dl>
   </div>
   {#if !controlled && facts.kind === 'recurring' && row.summer && row.winter}

@@ -96,7 +96,7 @@
   background: repeating-linear-gradient(130deg, var(--surface) 0 4px, var(--tint) 4px 8px);
 }
 
-/* A shared control column keeps questions, answers and units aligned. */
+/* A shared control column keeps questions, answers, and units aligned. */
 .enket .entry-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 9rem;

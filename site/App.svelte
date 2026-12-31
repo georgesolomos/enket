@@ -57,17 +57,22 @@
   let active = $state.raw<Visit>()
   let calculating = $state(false)
   let failure = $state(false)
+  let retry = $state<HTMLButtonElement>()
 
   // Snapshot just the comparison inputs. Expanding a row or reading a source needs no calculation.
   $effect(() => {
     const view = active
     if (!view) return
     const options = $state.snapshot(draft)
-    if (
-      JSON.stringify(options) === JSON.stringify(view.results.options) &&
-      !untrack(() => calculating)
-    )
+    if (JSON.stringify(options) === JSON.stringify(view.results.options)) {
+      if (untrack(() => failure || calculating)) {
+        revision++
+        visits.cancel()
+        busy = calculating = failure = false
+        status = 'Previous settings restored.'
+      }
       return
+    }
     untrack(() => void revise(view, options))
   })
 
@@ -90,7 +95,11 @@
       active = { ...view, results, response: results.response }
       status = 'Comparison updated.'
     } catch {
-      if (id === revision) failure = true
+      if (id !== revision) return
+      failure = true
+      status = ''
+      await tick()
+      if (id === revision) retry?.focus()
     } finally {
       if (id === revision) calculating = false
     }
@@ -160,7 +169,7 @@
   async function visit(home: EntryHome, choice?: SupplyAnswer) {
     if (busy) return
     const id = ++revision
-    calculating = failure = false
+    calculating = false
     busy = true
     status = 'Checking for plans…'
     const previous = active
@@ -193,7 +202,7 @@
       active = undefined
       pending = { home, choice, ...outcome }
     }
-    busy = false
+    busy = failure = false
     status = previous && active && !active.offline ? 'Catalogue checked.' : ''
     await showView()
   }
@@ -203,10 +212,36 @@
 
 {#snippet catalogueNotice()}
   {#if active}
+    {let model = $derived(active.results.model)}
+    {#if model.filters.retained.some((r) => r.starred && !model.versions[r.key])}
+      <p role="status">A shortlisted version is no longer available for this supply.</p>
+    {/if}
+    {#if model.reference?.status === 'held' && model.reference.reasons.includes('withdrawn')}
+      <p role="status">
+        Your current plan has been withdrawn. Choose a new reference to compare savings.
+      </p>
+    {/if}
+    {#if failure}
+      <div class="unapplied">
+        <p role="alert" id="edit-error">
+          Changes weren’t applied. The results still use your previous settings. Restore those
+          settings or try again.
+        </p>
+        <button
+          bind:this={retry}
+          aria-describedby="edit-error"
+          disabled={busy}
+          onclick={() => active && visit(active.home, active.choice)}
+        >
+          {busy ? 'Trying again…' : 'Try again'}
+        </button>
+      </div>
+    {/if}
     <CatalogueNotice
       bind:this={notice}
       response={active.response}
       offline={active.offline}
+      showRetry={!failure}
       {busy}
       onretry={() => active && visit(active.home, active.choice)}
     />
@@ -231,6 +266,7 @@
           bind:this={panel}
           postcode={pending.home.postcode}
           prompt={pending.route}
+          {busy}
           {onchangehome}
           onchoose={(choice) => pending && visit(pending.home, choice)}
         />
@@ -268,23 +304,12 @@
 </div>
 {#if active}
   <div class="example" aria-busy={calculating}>
-    {#if failure}
-      <p role="alert">We couldn’t update the comparison. The previous estimates are out of date.</p>
-      <button onclick={() => active && visit(active.home, active.choice)}>Try again</button>
-    {/if}
     {let model = $derived(active.results.model)}
-    {#if model.filters.retained.some((r) => r.starred && !model.versions[r.key])}
-      <p role="status">A shortlisted version is no longer available for this supply.</p>
-    {/if}
-    {#if model.reference?.status === 'held' && model.reference.reasons.includes('withdrawn')}
-      <p role="status">
-        Your current plan has been withdrawn. Choose a new reference to compare savings.
-      </p>
-    {/if}
     {#if active.results.editable}
       <Plans
         bind:this={example}
-        updating={calculating || busy || failure}
+        updating={calculating || busy}
+        {failure}
         bind:draft
         bind:navigation
         {catalogueNotice}
@@ -339,6 +364,25 @@
 {/if}
 
 <style>
+  .unapplied {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    background: #fff7e3;
+    border-left: 4px solid var(--sun);
+    padding: 0.75rem 1rem;
+    margin-bottom: 1rem;
+  }
+  .unapplied p {
+    flex: 1 1 20rem;
+  }
+  .unapplied button {
+    min-height: 2.75rem;
+    color: var(--green);
+    font-weight: 800;
+    text-decoration: underline;
+  }
   .privacy {
     padding: 0 var(--gutter) 1rem;
     font-size: 0.875rem;

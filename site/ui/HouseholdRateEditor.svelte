@@ -50,7 +50,7 @@
   function change(row?: DraftPeriod) {
     if (bill.issue) {
       checked = true
-      void focusError('input[type=time]')
+      void focusError('.period [aria-invalid="true"]')
       return false
     }
     if (active) {
@@ -110,7 +110,7 @@
             bind:rows={input[side].rows}
             {active}
             {change}
-            issue={checked ? bill.issue : ''}
+            issue={checked ? bill.issue : undefined}
           />
         </section>
       {/if}

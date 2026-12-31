@@ -1,3 +1,4 @@
+import { accessible } from '../showcase/fixture.ts'
 import { expect } from '@playwright/test'
 import { test, button, enter } from './fixture.ts'
 
@@ -34,9 +35,18 @@ test('Town supply must be confirmed even with just one network', async ({ page, 
   await button(page, 'Compare plans').click()
   await expect(town).toBeFocused()
   await town.check()
-  await button(page, 'Compare plans').click()
+  const hold = site.holdPointer()
+  try {
+    await button(page, 'Compare plans').click()
+    await hold.requested
+    await expect(town).toBeDisabled()
+    await expect(button(page, 'Checking for plans…')).toBeDisabled()
+  } finally {
+    hold.release()
+  }
   await expect(page.getByRole('article')).toContainText('Horizon Power · Town supply only')
   await expect(page.getByRole('article').locator('dd')).toHaveText(['$4.98', '$4.98'])
+  await accessible(page)
   expect(page.url()).toBe(site.url + `#postcode=6725&solar=10&battery=32`)
 })
 
@@ -48,6 +58,7 @@ test('Unsupported postcode keeps the draft, and another postcode can load outsid
   await expect(
     page.getByRole('heading', { name: 'Enket doesn’t cover this postcode' }),
   ).toBeFocused()
+  await accessible(page)
   await button(page, 'Change home').click()
   const code = page.getByRole('textbox', { name: 'Postcode' })
   await expect(code).toHaveValue('0872')
@@ -56,4 +67,49 @@ test('Unsupported postcode keeps the draft, and another postcode can load outsid
   await expect(page.getByRole('banner')).toContainText('0800 · Power and Water')
   await expect(page.getByRole('article')).toHaveCount(2)
   expect(page.url()).toBe(site.url + `#postcode=0800&solar=10&battery=32`)
+})
+
+test('A delayed Ausgrid lookup keeps the submitted network and offers together', async ({
+  page,
+  site,
+}) => {
+  await enter(page, '2113')
+  const ausgrid = page.getByRole('radio', { name: 'Ausgrid' })
+  const other = page.getByRole('radio', { name: 'Endeavour' })
+  await accessible(page)
+  await ausgrid.check()
+  const hold = site.holdPointer()
+  try {
+    await button(page, 'Compare plans').click()
+    await hold.requested
+    await other.click({ force: true })
+    await expect(other).not.toBeChecked()
+    await expect(other).toBeDisabled()
+    await expect(ausgrid).toBeChecked()
+    await expect(button(page, 'Checking for plans…')).toBeDisabled()
+    await expect(button(page, 'Change home')).toBeEnabled()
+  } finally {
+    hold.release()
+  }
+  await expect(page.getByRole('banner')).toContainText('2113 · Ausgrid')
+  await expect(page.getByRole('article')).toContainText('12:00–15:00 listed')
+})
+
+test('Change home cancels a delayed network answer', async ({ page, site }) => {
+  await enter(page, '2113')
+  await page.getByRole('radio', { name: 'Ausgrid' }).check()
+  const hold = site.holdPointer()
+  try {
+    await button(page, 'Compare plans').click()
+    await hold.requested
+    await button(page, 'Change home').click()
+    const postcode = page.getByRole('textbox', { name: 'Postcode' })
+    await expect(postcode).toBeFocused()
+    await postcode.fill('5000')
+    await button(page, 'Compare plans').click()
+  } finally {
+    hold.release()
+  }
+  await expect(page.getByRole('banner')).toContainText('5000')
+  await expect(page.getByRole('article')).toHaveCount(9)
 })

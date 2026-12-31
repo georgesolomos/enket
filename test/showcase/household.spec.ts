@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Locator } from '@playwright/test'
 import { accessible, expectOptionsToFit, open, textSizes } from './fixture.ts'
 
 const story = 'components-household-rates--'
@@ -324,7 +324,7 @@ test('Period editor · a free purchase requires a choice and a valid cap survive
   await done.click()
   await expect(dialog.getByRole('alert')).toContainText('No cap')
   await expect(dialog.getByRole('complementary')).toContainText('excludes the unfinished period')
-  await expect(from).toBeFocused()
+  await expect(dialog.getByRole('radio', { name: 'No cap' })).toBeFocused()
   await dialog.getByRole('radio', { name: 'Set a limit' }).check()
   await dialog.getByLabel('First (kWh)').fill('12.5')
   await dialog.getByLabel('Then (¢/kWh)').fill('32.500001')
@@ -370,5 +370,68 @@ test('Overnight · Friday carries into Saturday and daily rates need no day sele
   await expect(select).toHaveCount(0)
   await expect(preview.getByRole('radio')).toHaveCount(0)
   await expect(preview).toContainText('22:00–24:00 · 15¢')
+  offline()
+})
+
+for (const action of ['Done', 'Use household rates']) {
+  test('Period errors identify the exact field on ' + action, async ({ page }) => {
+    const offline = await open(page, story + 'edit')
+    const { dialog, evening } = editor(page)
+    await dialog.getByRole('button', { name: 'Add time period · Buy' }).click()
+    const from = dialog.getByLabel('From', { exact: true })
+    const until = dialog.getByLabel('Until', { exact: true })
+    const noCap = dialog.getByRole('radio', { name: 'No cap' })
+    const first = dialog.getByLabel('First (kWh)')
+    const then = dialog.getByLabel('Then (¢/kWh)')
+    async function invalid(field: Locator, reason: RegExp) {
+      await dialog.getByRole('button', { name: action }).click()
+      await expect(field).toBeFocused()
+      await expect(field).toHaveAttribute('aria-invalid', 'true')
+      await expect(field).toHaveAccessibleDescription(reason)
+    }
+    await evening.fill('15')
+    await from.fill('11:00')
+    await invalid(until, /end time/)
+    await until.fill('11:00')
+    await invalid(until, /different/)
+    await until.fill('15:00')
+    await evening.fill('-1')
+    await invalid(evening, /rate/)
+    await evening.fill('0')
+    await invalid(noCap, /No cap/)
+    await expect(from).not.toHaveAttribute('aria-invalid', 'true')
+    await dialog.getByRole('radio', { name: 'Set a limit' }).check()
+    await invalid(first, /kWh/)
+    await first.fill('10')
+    await invalid(then, /excess rate/)
+    await accessible(page)
+    offline()
+  })
+}
+
+test('Saving a paid period clears No cap and returning to free hours needs a new choice', async ({
+  page,
+}) => {
+  const offline = await open(page, story + 'edit')
+  const { dialog, evening, save } = editor(page)
+  await dialog.getByRole('button', { name: 'Add time period · Buy' }).click()
+  await dialog.getByLabel('From', { exact: true }).fill('11:00')
+  await dialog.getByLabel('Until', { exact: true }).fill('15:00')
+  await evening.fill('0')
+  const noCap = dialog.getByRole('radio', { name: 'No cap' })
+  await noCap.check()
+  await evening.fill('15')
+  await dialog.getByRole('button', { name: 'Done' }).click()
+  const summary = dialog.getByRole('button', { name: /Buy period 1/ })
+  await expect(summary).toContainText('15¢')
+  await expect(summary).not.toContainText('No cap')
+  await save.click()
+  await page.getByRole('button', { name: edit }).click()
+  await expect(summary).not.toContainText('No cap')
+  await summary.click()
+  await evening.fill('0')
+  await expect(noCap).not.toBeChecked()
+  await save.click()
+  await expect(noCap).toBeFocused()
   offline()
 })

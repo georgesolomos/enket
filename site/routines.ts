@@ -79,7 +79,7 @@ export function planAdvice(
   alternative?: Comparison,
 ): { check?: string | undefined; note?: string | undefined } | undefined {
   const day = row.winter
-  if (!day || row.facts.kind !== 'recurring') return
+  if (row.blocks.length || !day || row.facts.kind !== 'recurring') return
   if (day.netAUD.status === 'held') {
     if (day.netAUD.reasons.includes('unknown-excess'))
       return { check: 'What rate applies above the shared daily allowance?' }

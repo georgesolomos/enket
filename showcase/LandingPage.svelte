@@ -126,6 +126,7 @@
           bind:this={panel}
           postcode={pending.home.postcode}
           prompt={pending.route}
+          {busy}
           {onchangehome}
           onchoose={(choice) => pending && visit(pending.home, choice)}
         />

@@ -25,9 +25,13 @@ The site uses the device clock. Examples generated on 28 December 2026 age and e
 
 Enter **5000** with both systems and leave both sizes blank. Compare Export with Reward, open the winter pick, and inspect Calculations. The two displayed sale quantities belong to different seasons. Change **System settings** to 1 kW grid export and then zero. The [four journeys](../test/helpers/households.ts) check the independent worked expectations in both the site and Storybook.
 
+If an edition leaves only limited examples, the rate menu and all four quick filters disappear together. The comparison ignores those filters while keeping the saved settings, exact reference, stars, and charging choices for that supply.
+
 The [rate menu](../design/eucalyptus.md#usage-rates) beside the plan count starts on **All rates**. The fictional Adelaide example shows nine plans with five yearly estimates. Selecting **Time of use** leaves six plans with the same five estimates. Select **No controlled load** in the home summary to check the assumption. Choosing **Yes** removes whole-home estimates and picks.
 
 To try the [battery routines example](../design/eucalyptus.md#battery-preferences), start with the same home at its default limits. Star Base, Reward, and Discount, then choose **Shortlist · 3**. Switch presets and watch the charging preference, stored solar sale limit, and annual pick change together. Open **Adjust preferences** to vary one setting at a time.
+
+On Base, change only winter solar generation to 0%. **Calculations** compares Balanced ($420.92 per year) with Set and forget ($539.68). Both use free charging. The $118.76 difference depends on setting an extra paid top-up timer. Neither sells stored solar. At 100% winter generation that extra timer drops out.
 
 Use **Add my current plan** to find an exact ID or enter prices including GST. A filtered reference still supports differences. An unsupported reference cannot supply a saving. Star plans and open **Shortlist** to compare two to four. The [built checks](../test/site/choices.spec.ts) cover the sixteen filter combinations, a seasonal winner outside the annual pair, joint leaders, the paid winter timer, and changing supply.
 
@@ -43,9 +47,17 @@ Opening a link starts a new comparison using the current catalogue and default s
 
 The [worker session](session.ts) refreshes when you submit a home, confirm a supply, or retry. It sends no settings to the host. The host sees ordinary requests for the site, the latest catalogue pointer, a snapshot, and the selected regional file. The file can reveal the region. After a successful comparison you can change the home’s settings offline. Keep the page open. Reloading starts again from the link and needs a fresh download.
 
+If an edit fails, the previous figures still describe the last successful settings. Restoring those settings clears the warning without a download. **Try again** checks for a new edition and applies the draft. Losing the worker also loses its offline catalogue.
+
 If the update fails, the device can reuse only a compatible verified supply. Check **Catalogue details** for the edition, review deadline, and source ages. Your device clock affects the age. An offline comparison cannot reveal a new withdrawal. After a verified withdrawal a missing reference stays unavailable until you choose another one. If no compatible supply has loaded, retry from the saved answers.
 
+### Limited offers
+
+The [example day](LimitedOffer.svelte) checks the usual routine and moving appliances separately. At a 1 kW grid import limit, an 8 kWh evening exceeds six hours of capacity. Moving 3 kWh to midday leaves 5 kWh in the evening. At 20¢ for midday and overnight use, 40¢ in the evening, and $1 supply, the day costs $4.80. At 0 kW neither routine fits. An hourly comparison with missing units can only indicate which listed rate would be lower if both were per kWh. Neither example establishes a yearly cost.
+
 ## Main offer and Key condition
+
+In **Catalogue details**, duplicate plan names include the retailer, exact plan ID, and version date. Equipment requirements are separate from choices you declined. A stored sale requirement alone does not specify the source of the energy. Check any payment conditions even if only the direct debit discount applies.
 
 [The offer guide](offers.ts) describes the exact row. It ignores names, retailer identities, and neighbouring versions. Its priority is the action the household may need to arrange. It does not estimate which feature is worth the most.
 
@@ -53,4 +65,4 @@ If the update fails, the device can reuse only a compatible verified supply. Che
 2. Next show a reward reflected in the day’s estimate, with the evening purchase condition, then a payment discount reflected in that estimate, with the payment terms.
 3. Otherwise show reviewed free hours with their shared allowance and excess rate. State which limit or rate is unknown. Leave unsupported summaries out. A blocked or inactive version gets no promoted benefit. Keep restrictions, eligibility checks, and unresolved prices separate.
 
-In the [fictional examples](../test/site/offers.test.ts), the Reward tier pays 15¢ for the first 2 kWh daily and Discount pays 30¢. Limiting export to 1 kW leaves Reward’s stored sale useful. At zero, its daily reward for avoiding evening purchases becomes the relevant condition. Export falls back to its free window. A single repeating local tier can support the same explanation. Variable schedules need dated examples. No household preference establishes permission. [Dated examples](LimitedOffer.svelte) distinguish listed hours from conditional ones. The disputed 3062 opening has 13.3 kWh of room in June with storage alone, without a usable tariff or instruction to charge.
+In the [fictional examples](../test/site/offers.test.ts), the Reward tier pays 15¢ for the first 2 kWh daily and Discount pays 30¢. Limiting export to 1 kW leaves Reward’s stored sale useful. At zero, its daily reward for avoiding evening purchases becomes the relevant condition. Export falls back to its free window. A single repeating local tier can support the same explanation. Variable schedules need dated examples. [Clock bands](ui/household.ts) preserve separate direct and stored prices, including overlapping hours. Check the window beside each allowance. A household-only window cannot establish a battery refill. In the [scheduled example](../test/site/scheduled.test.ts), both offers pay 12¢ for direct solar at 09:00–15:00 and 4¢ otherwise. At 25% winter generation, only the uncapped 11:00–15:00 window supports a yearly estimate. The second plan’s allowance is unknown. No household preference establishes permission. [Dated examples](LimitedOffer.svelte) distinguish listed hours from conditional ones. The disputed 3062 opening has 13.3 kWh of room in June with storage alone, without a usable tariff or instruction to charge.

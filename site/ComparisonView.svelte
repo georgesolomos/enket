@@ -25,6 +25,7 @@
   let {
     navigation = $bindable({ panel: null, expanded: {} }),
     updating = false,
+    failure = false,
     home,
     distributor,
     editable,
@@ -55,6 +56,7 @@
   }: Settings & {
     navigation?: Navigation
     updating?: boolean
+    failure?: boolean
     home: EntryHome
     distributor: string
     editable: Model | null
@@ -264,6 +266,8 @@
           bind:this={sideBySide}
           bind:rates
           {selection}
+          {selected}
+          {failure}
           home={editable.assumptions}
           controlled={circuit === 'yes'}
           missing={outside.map((key) => model.versions[key]?.label ?? 'Unavailable version')}
@@ -341,7 +345,7 @@
               <button
                 type="button"
                 class="compare"
-                disabled={updating}
+                disabled={updating || failure}
                 bind:this={launch}
                 onclick={(event) => startComparison(event.currentTarget)}
               >

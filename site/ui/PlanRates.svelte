@@ -21,7 +21,7 @@
   let tracks = $derived(priceTracks(bands))
   let buy = $derived(tracks.find((t) => t.label === 'Buy'))
   let sell = $derived(tracks.find((t) => t.label === 'Sell'))
-  let stored = $derived(sell?.periods.filter((b) => b.stored) ?? [])
+  let stored = $derived(bands.filter((b) => b.stored))
 </script>
 
 {#snippet rate(band: PriceBand)}
@@ -86,16 +86,25 @@
       <ul>
         {#each stored as band}{@render rate(band)}{/each}
       </ul>
+    {:else if home.battery && facts.schedule?.stored?.periods.length}
+      <p>Stored solar rates vary. Check other dates.</p>
     {/if}
     {#if typeof facts.creditDates === 'object' && facts.creditDates}
       <p>Credit dates · {facts.creditDates.from} to {facts.creditDates.through}</p>
     {/if}
   {/if}
-  {#if facts.kind === 'recurring' && facts.payment}
+  {#if facts.kind === 'recurring' && facts.payment && (facts.payment.onTime || facts.payment.debit)}
+    {let payment = $derived(facts.payment)}
     <h5>Payment discount</h5>
     <p>
-      {facts.payment.onTime}% off purchases and supply for paying on time, plus {facts.payment
-        .debit}% with direct debit when paid on time.
+      {#if payment.onTime && payment.debit}
+        {payment.onTime}% off purchases and supply for paying on time, plus {payment.debit}% with
+        direct debit when paid on time.
+      {:else if payment.onTime}
+        {payment.onTime}% off purchases and supply for paying on time.
+      {:else}
+        {payment.debit}% off purchases and supply with direct debit when paid on time.
+      {/if}
     </p>
   {/if}
   {#if facts.kind === 'recurring' && facts.reward}

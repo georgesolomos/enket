@@ -76,7 +76,7 @@ export function readBill(input: BillInput, home: Supply, active?: DraftPeriod) {
   }
   if (side && active) draft[side].push(convert(active, dollars))
   const result = householdRates(draft, home)
-  const issue = side ? rowError(result, side, draft[side].length - 1) : ''
+  const issue = side ? rowError(result, side, draft[side].length - 1) : undefined
   if (side && issue) {
     draft[side].pop()
     return { result, issue, preview: householdRates(draft, home).data }

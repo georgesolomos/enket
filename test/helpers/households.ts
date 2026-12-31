@@ -258,6 +258,16 @@ export function householdJourneys(open?: (page: Page) => Promise<() => void>) {
     await button(page, 'Calculations').click()
     await expect(free).not.toContainText(/battery|inverter|solar/i)
     await expect(plan(page, 'Reward')).toContainText('Requires a battery and solar')
+    await button(page, 'Reward').click()
+    const requirements = plan(page, 'Reward').getByLabel('Plan features')
+    await expect(requirements).toContainText('a battery and solar')
+    await expect(requirements).not.toContainText('You declined')
+    await plan(page, 'Reward').getByRole('button', { name: 'Plan info' }).click()
+    const information = plan(page, 'Reward').getByLabel('Plan information')
+    await expect(information.locator('div').filter({ hasText: /^Check/ })).toContainText(
+      'meter and network tariff',
+    )
+    await button(page, 'Close details for Reward').click()
     await button(page, 'Household settings').click()
     await expect(page.getByRole('combobox', { name: 'Usage rates' })).toHaveValue('any')
     await expect(page.getByRole('radio', { name: 'No', exact: true })).toBeChecked()

@@ -45,30 +45,65 @@ export function yearlyLines(rows: Row[], solar: boolean) {
   return lines
 }
 
-/** Listed hours and limits stay visible when the household declines charging
- * or selling. These examples have one shared free window per plan. */
+function allowance(band: PriceBand) {
+  if (band.uncapped) return 'No cap'
+  const tier = band.tier
+  if (tier?.firstKWh == null) return 'Unknown'
+  const tail =
+    tier.excessAUDPerKWh === null
+      ? 'excess unknown'
+      : 'then ' + cents(tier.excessAUDPerKWh) + '/kWh'
+  return tier.firstKWh + ' kWh' + (tier.shared ? ' shared' : '') + ', ' + tail
+}
+
+/** Match each allowance to its own window, including household-only prices. */
 export function freeWindow(bands: PriceBand[]) {
-  const window = bands.find(
+  const windows = bands.filter(
     (b) => b.track === 'buy' && !!b.priceAUDPerKWh?.trim() && Number(b.priceAUDPerKWh) === 0,
   )
-  if (!window) return { hours: 'Not listed', allowance: 'Not listed' }
-  const tier = window.tier
-  let allowance = 'Unknown'
-  if (tier?.firstKWh != null) allowance = tier.firstKWh + ' kWh' + (tier.shared ? ' shared' : '')
-  return { hours: window.from + '–' + window.until, allowance }
+  const date = bands.find((b) => b.track === 'buy' && b.exampleDate)?.exampleDate
+  if (!windows.length)
+    return date
+      ? { hours: 'Varies · none on ' + date, allowance: 'Check other dates' }
+      : { hours: 'Not listed', allowance: 'Not listed' }
+  const time = (b: PriceBand) => b.from + '–' + b.until
+  return {
+    hours:
+      (date ? 'Varies · ' + date + ' · ' : '') +
+      windows.map((b) => time(b) + (b.houseOnly ? ' · household only' : '')).join(' / '),
+    allowance: windows
+      .map((b) => (windows.length > 1 ? time(b) + ' · ' : '') + allowance(b))
+      .join(' / '),
+  }
+}
+
+function credits(bands: PriceBand[], stored: boolean) {
+  const rates = bands.filter((b) => b.track === 'sell' && !!b.stored === stored)
+  const first = rates[0]
+  if (!first) return stored ? 'Not listed' : 'Unknown'
+  if (
+    !stored &&
+    !first.exampleDate &&
+    rates.every((b) => b.priceAUDPerKWh === first.priceAUDPerKWh && !b.tier && !b.uncapped)
+  )
+    return first.priceAUDPerKWh === null ? 'Unknown' : cents(first.priceAUDPerKWh) + '/kWh'
+  return rates.map(describePrice).join(' / ')
 }
 
 /** Show the direct rate separately from any stored energy tier. */
 export function featureLines(rows: Row[], home: Home, prices: (row: Row) => PriceBand[]): Line[] {
   const offers = rows.map((row) => {
     const bands = prices(row)
-    const direct = bands.find((b) => b.track === 'sell' && !b.stored)
-    const stored = bands.find((b) => b.stored)
+    const schedule = row.facts.kind === 'recurring' ? row.facts.schedule : undefined
+    const stored = credits(bands, true)
     const reward = row.facts.kind === 'recurring' && row.facts.reward
     return {
       ...freeWindow(bands),
-      direct: direct?.priceAUDPerKWh == null ? 'Unknown' : cents(direct.priceAUDPerKWh) + '/kWh',
-      stored: stored ? describePrice(stored) : 'Not listed',
+      direct: credits(bands, false),
+      stored:
+        stored === 'Not listed' && schedule?.stored?.periods.length
+          ? 'Varies · check other dates'
+          : stored,
       reward: reward ? cents(reward.noEveningImportsAUD) + ' per qualifying day' : 'Not listed',
       vpp: participation(row.facts.vpp),
     }
