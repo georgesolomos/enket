@@ -3,16 +3,8 @@ import { accessible } from '../showcase/fixture.ts'
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const picks = (page: Page) => page.getByRole('region', { name: 'Plan picks' })
 const savings = (page: Page) => picks(page).locator('.saving').first()
-// Some examples deliberately include offers with incomplete purchase rates.
-export async function includeAllRates(page: Page) {
-  await button(page, 'Household settings').click()
-  await page.getByRole('radio', { name: 'Any', exact: true }).check()
-  await button(page, 'Household settings').click()
-  await expect(button(page, 'Household settings Edited')).toBeVisible()
-}
 
 export async function checkFilters(page: Page) {
-  await includeAllRates(page)
   const group = page.getByRole('group', { name: 'Combine filters' })
   await expect(group.getByRole('button', { pressed: false })).toHaveCount(4)
   await expect(page.locator('.matches')).toHaveText('9 of 9 plans 5 yearly estimates')

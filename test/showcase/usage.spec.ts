@@ -45,7 +45,7 @@ test('Winter use reverses the annual pick, then an unknown excess holds the pric
 }) => {
   const offline = await open(page, 'plan-comparison--winter')
   await page.getByRole('button', { name: 'Add my current plan' }).click()
-  await page.getByRole('combobox').selectOption({ label: 'example' })
+  await page.getByRole('combobox', { name: 'Retailer' }).selectOption({ label: 'example' })
   await page.getByRole('button', { name: /Use Steady/ }).click()
   await page.getByRole('radio', { name: 'Set and forget' }).press('Space')
   await expect(savings(page)).toContainText('$18.08 more')

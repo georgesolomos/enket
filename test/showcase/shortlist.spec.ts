@@ -1,4 +1,3 @@
-import { includeAllRates } from '../helpers/filters.ts'
 import { expect, test, type Page } from '@playwright/test'
 import { accessible, open, textSizes } from './fixture.ts'
 
@@ -58,7 +57,6 @@ test('Five stars can narrow to four, three, or two without changing the shortlis
   page,
 }, info) => {
   const offline = await open(page, 'plan-comparison--quick-filters')
-  await includeAllRates(page)
   await shortlist(page, ['Export', 'Base', 'Free', 'Reward', 'Managed'])
   await compare(page).click()
   const dialog = page.getByRole('dialog')
@@ -153,10 +151,11 @@ test('Only matching stars count, and edits cannot silently replace either versio
   await expect(grid(page)).toContainText('$343.13 less')
   await button(page, 'Household settings').click()
   const radio = (name: string) => page.getByRole('radio', { name, exact: true })
-  await radio('Single rate').check()
+  const rates = page.getByRole('combobox', { name: 'Usage rates' })
+  await rates.selectOption('single')
   await expect(grid(page)).toHaveCount(0)
   await expect(page.getByText(/Outside filters · Export, Reward/)).toBeVisible()
-  await radio('Any').check()
+  await rates.selectOption('any')
   await expect(grid(page)).toContainText('$343.13 less')
   await radio('Yes').check()
   await expect(grid(page)).not.toContainText(
@@ -195,7 +194,6 @@ test('Narrow and enlarged views keep the picker and all columns reachable', asyn
   const phone = !!info.project.use.hasTouch
   const offline = await open(page, 'plan-comparison--quick-filters', phone)
   await page.setViewportSize({ width: 320, height: 844 })
-  await includeAllRates(page)
   await shortlist(page, ['Export', 'Discount', 'Reward', 'Managed'])
   await compare(page).click()
   for (const { px, family } of textSizes(phone)) {
@@ -231,7 +229,7 @@ test('The four-plan review separates the payment discount from supply and purcha
   const table = grid(page)
   const discounts = table.getByRole('row', { name: /^Payment discount/ }).getByRole('cell')
   await expect(discounts).toHaveText(['—', '—', '−$40.15', 'Unavailable'])
-  await button(page, 'Household settings Edited').click()
+  await button(page, 'Household settings').click()
   await page.getByLabel('Use direct debit').uncheck()
   await expect(discounts).toHaveText(['—', '—', '−$20.08', 'Unavailable'])
   await expect(table.getByRole('row', { name: /^Before discounts/ }).getByRole('cell')).toHaveText([

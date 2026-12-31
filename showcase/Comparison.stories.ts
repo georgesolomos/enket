@@ -84,15 +84,5 @@ export const HeadToHead: Story = {
 }
 export const FourPlans: Story = {
   args: { scenario: 'filters' },
-  async play(context) {
-    // Managed has no comparable purchase schedule. Include unclassified rates in this review.
-    const household = context.canvas.getByRole('button', { name: 'Household settings' })
-    household.click()
-    await tick()
-    context.canvas.getByRole('radio', { name: 'Any' }).click()
-    await tick()
-    household.click()
-    await tick()
-    await shortlist(['Export', 'Reward', 'Discount', 'Managed'])(context)
-  },
+  play: shortlist(['Export', 'Reward', 'Discount', 'Managed']),
 }

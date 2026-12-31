@@ -111,7 +111,7 @@ test('Winter · switch from Balanced to Custom without losing the current plan o
 }, info) => {
   const offline = await open(page, 'plan-comparison--winter')
   await page.getByRole('button', { name: 'Add my current plan' }).click()
-  await page.getByRole('combobox').selectOption({ label: 'example' })
+  await page.getByRole('combobox', { name: 'Retailer' }).selectOption({ label: 'example' })
   await page.getByRole('button', { name: /Use Steady/ }).click()
   const summary = page.getByRole('region', { name: 'Plan picks' })
   const savings = page.locator('article[aria-label="Timed"] .annual')

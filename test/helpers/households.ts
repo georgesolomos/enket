@@ -1,5 +1,4 @@
 import { expect, test, type Page } from '@playwright/test'
-import { includeAllRates } from './filters.ts'
 import { accessible } from '../showcase/fixture.ts'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -50,7 +49,7 @@ async function start(page: Page, solar: boolean, battery: boolean, offline?: () 
     (solar ? '10 kW solar' : 'No solar') +
       ' · ' +
       (battery ? '32 kWh usable battery' : 'No battery') +
-      ' · Local time',
+      ' · No controlled load',
   )
   await expect(page.locator('.saving')).toHaveCount(0)
   await expect(button(page, 'Add my current plan')).toBeVisible()
@@ -83,25 +82,40 @@ async function start(page: Page, solar: boolean, battery: boolean, offline?: () 
 
 export async function pin(page: Page, name: string) {
   await button(page, 'Add my current plan').click()
-  await page.getByRole('combobox').selectOption({ label: 'example' })
+  await page.getByRole('combobox', { name: 'Retailer' }).selectOption({ label: 'example' })
   await page.getByRole('button', { name: new RegExp('Use ' + name) }).click()
 }
 
 export function householdJourneys(open?: (page: Page) => Promise<() => void>) {
-  test('The default tariff can broaden to all offers and controlled load withholds whole-home picks', async ({
+  test('The rate filter narrows all offers and the circuit shortcut opens the household assumption', async ({
     page,
   }) => {
     const done = await start(page, true, true, await open?.(page))
     const household = button(page, 'Household settings')
     await expect(household).toBeVisible()
-    await expect(page.locator('.matches')).toContainText('6 of 9 plans 5 yearly estimates')
-    await household.click()
-    const usage = page.getByRole('group', { name: 'Usage rates' })
+    const rates = page.getByRole('combobox', { name: 'Usage rates' })
+    const counts = page.locator('.matches')
+    await expect(counts).toHaveText('9 of 9 plans 5 yearly estimates')
+    await expect(rates).toHaveValue('any')
+    await rates.selectOption({ label: 'Time of use' })
+    await expect(counts).toHaveText('6 of 9 plans 5 yearly estimates')
+    await expect(plan(page, 'Managed')).toHaveCount(0)
+    await expect(household).toBeVisible()
+    await button(page, 'Evening boost').click()
+    await expect(counts).toHaveText('2 of 9 plans 2 yearly estimates')
+    await button(page, 'Clear filters').click()
+    await expect(rates).toHaveValue('any')
+    await expect(counts).toHaveText('9 of 9 plans 5 yearly estimates')
+    const shortcut = button(page, 'No controlled load')
+    if (test.info().project.use.hasTouch) await shortcut.tap()
+    else await shortcut.press('Enter')
     const load = page.getByRole('group', { name: 'Controlled load' })
-    await expect(usage.getByRole('radio', { name: 'Time of use' })).toBeChecked()
+    await expect(household).toHaveAttribute('aria-expanded', 'true')
+    await expect(load.getByRole('radio', { name: 'No' })).toBeFocused()
     await expect(load.getByRole('radio')).toHaveCount(2)
     await expect(load.getByRole('radio', { name: 'No' })).toBeChecked()
     await load.getByRole('radio', { name: 'Yes' }).check()
+    await expect(button(page, 'Controlled load')).toBeVisible()
     await expect(picks(page)).toHaveCount(0)
     await expect(seasons(page)).toHaveCount(0)
     await expect(plan(page, 'Export')).toContainText('whole-home cost unavailable')
@@ -111,7 +125,6 @@ export function householdJourneys(open?: (page: Page) => Promise<() => void>) {
     await expect(picks(page)).toContainText('Export')
     await household.click()
     await expect(household).toBeVisible()
-    await includeAllRates(page)
     await expect(page.getByRole('article')).toHaveCount(9)
     await expect(plan(page, 'Managed')).toContainText('remote control')
     done()
@@ -159,12 +172,14 @@ export function householdJourneys(open?: (page: Page) => Promise<() => void>) {
     await expect(picks(page).locator('dd')).toHaveText([/Export.*312.88/, /Export/, /Reward/])
     await button(page, 'Shortlist Export').click()
     await button(page, 'Shortlist Reward').click()
+    const rates = page.getByRole('combobox', { name: 'Usage rates' })
+    await rates.selectOption('timed')
     await pin(page, 'Managed')
     await expect(picks(page)).toContainText('Yearly saving unavailable')
     await expect(seasons(page)).toContainText('Reward costs $101.15 less than Export over winter')
     await expect(seasons(page)).not.toContainText('Managed')
     await expect(page.locator('.reference')).toContainText('Outside filters')
-    await includeAllRates(page)
+    await rates.selectOption('any')
     await expect(plan(page, 'Managed')).toContainText('remote control')
     await picks(page)
       .getByRole('button', { name: /Reward details · Winter/ })
@@ -244,8 +259,8 @@ export function householdJourneys(open?: (page: Page) => Promise<() => void>) {
     await expect(free).not.toContainText(/battery|inverter|solar/i)
     await expect(plan(page, 'Reward')).toContainText('Requires a battery and solar')
     await button(page, 'Household settings').click()
-    for (const name of ['Time of use', 'No'])
-      await expect(page.getByRole('radio', { name, exact: true })).toBeChecked()
+    await expect(page.getByRole('combobox', { name: 'Usage rates' })).toHaveValue('any')
+    await expect(page.getByRole('radio', { name: 'No', exact: true })).toBeChecked()
     await expect(page.getByRole('slider')).toHaveCount(4)
     await accessible(page)
     done()
@@ -359,7 +374,7 @@ export function householdJourneys(open?: (page: Page) => Promise<() => void>) {
     await compare(page).click()
     await expect(page.locator('.home')).toContainText('No solar · No battery')
     await expect(button(page, 'System settings')).toBeVisible()
-    await expect(page.getByRole('article')).toHaveCount(6)
+    await expect(page.getByRole('article')).toHaveCount(9)
     await expect(picks(page)).toContainText('$1,908.21/year')
     await button(page, 'Change home').click()
     await ownership(page, 'solar', true).check()

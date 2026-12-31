@@ -187,7 +187,7 @@
   }
   @container (max-width:35rem) {
     dl {
-      padding: 0.5rem 0;
+      padding: 0.3125rem 0;
     }
     div {
       padding: 0 0.35rem;
@@ -197,7 +197,7 @@
     }
     strong {
       font-size: 1.045rem;
-      margin: 0.16rem 0 0.27rem;
+      margin: 0.125rem 0;
     }
     button {
       gap: 0.05rem;

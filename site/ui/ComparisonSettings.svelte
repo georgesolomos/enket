@@ -26,13 +26,12 @@
     system = $bindable(defaultSystem),
     payment = $bindable(defaultPayment),
     preferences = $bindable(defaults),
-    rates = $bindable(defaultTariff.rates),
     circuit = $bindable(defaultTariff.circuit),
     discounts,
     hint,
   }: {
     active?: Panel | null
-    home: Snippet
+    home: Snippet<[string]>
     reference: Snippet
     solar?: SolarProfile | undefined
     battery: boolean
@@ -42,7 +41,6 @@
     system?: System
     payment?: Payment
     preferences?: Preferences
-    rates?: HouseholdTariff['rates']
     circuit?: HouseholdTariff['circuit']
     discounts: boolean
     hint: string
@@ -56,7 +54,6 @@
   let invalid = $state<Partial<Record<Limit, boolean>>>({})
   let changed = $derived({
     household:
-      rates !== defaultTariff.rates ||
       circuit !== defaultTariff.circuit ||
       (discounts && (!payment.directDebit || !payment.payOnTime)) ||
       (Object.keys(example) as (keyof Usage)[]).some(
@@ -74,7 +71,7 @@
 </script>
 
 <div class="line">
-  <div>{@render home()}</div>
+  <div>{@render home(id + 'household')}</div>
   <div class="settings" role="group" aria-label="Comparison settings">
     {#each panels as panel}
       <button
@@ -128,7 +125,6 @@
   bind:value={usage}
   {discounts}
   bind:payment
-  bind:rates
   bind:circuit
 />
 <SystemSettings
@@ -232,6 +228,11 @@
     button {
       font-size: 0.75rem;
       padding-inline: 0.1rem;
+    }
+  }
+  @container (max-width:35rem) {
+    .line {
+      row-gap: 0;
     }
   }
   @container (max-width:17rem) {

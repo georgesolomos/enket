@@ -13,7 +13,7 @@
       {#if onchangehome}
         <button type="button" onclick={onchangehome}>Change home</button>
       {:else}
-        <span>Example home</span>
+        <span class="example">Example home</span>
       {/if}
     {:else}
       <span class="privacy">
@@ -83,6 +83,17 @@
     }
     img {
       height: 1.35rem;
+    }
+  }
+  @container (max-width: 22rem) {
+    div:has(.example) {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      text-align: right;
+      row-gap: 0;
+    }
+    img {
+      grid-row: span 2;
     }
   }
 </style>

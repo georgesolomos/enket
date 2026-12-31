@@ -8,6 +8,7 @@
   import ComparisonSettings from './ui/ComparisonSettings.svelte'
   import { defaultUsage } from './ui/usage.ts'
   import PlanFilters from './ui/PlanFilters.svelte'
+  import RateFilter from './ui/RateFilter.svelte'
   import ShortlistFilter from './ui/ShortlistFilter.svelte'
   import PriceLegend from './ui/PriceLegend.svelte'
   import PlanTable from './ui/PlanTable.svelte'
@@ -76,6 +77,14 @@
   let heading: HTMLHeadingElement
   export function focusHeading() {
     heading.focus({ preventScroll: true })
+  }
+  async function editCircuit(panelId: string) {
+    navigation.panel = 'household'
+    await tick()
+    document
+      .getElementById(panelId)
+      ?.querySelector<HTMLInputElement>('input[name="circuit"]:checked')
+      ?.focus()
   }
   let shortlistButton = $state<HTMLButtonElement>()
   let controls = $state<PlanFilters>()
@@ -155,7 +164,6 @@
     starred = starred.includes(key) ? starred.filter((k) => k !== key) : [...starred, key]
   }
   function showAll() {
-    if (!activeFilters) rates = 'any'
     if (controls) controls.clear()
     else {
       filters.shortlistOnly = false
@@ -188,12 +196,30 @@
   <EnketHeader location={home.postcode + ' · ' + supply.distributor} {onchangehome} />
   <main class="wrap">
     {@render catalogueNotice?.()}
-    {#snippet summaryHome()}
+    {#snippet summaryHome(panelId?: string)}
       <h1 tabindex="-1" bind:this={heading}>{disputed ? 'Midday charging' : 'Compare plans'}</h1>
       <p class="home">
-        {profile ? profile.solarKW + ' kW solar' : 'No solar'} · {battery
-          ? model.assumptions.usableKWh + ' kWh usable battery'
-          : 'No battery'} · Local time
+        <span>
+          {profile ? profile.solarKW + ' kW solar' : 'No solar'}{' '}<span class="separator">
+            ·
+          </span>
+          <span class="storage">
+            {battery ? model.assumptions.usableKWh + ' kWh usable battery' : 'No battery'}
+          </span>
+        </span>
+        {#if panelId}
+          <span class="separator"> · </span>
+          <button
+            type="button"
+            aria-controls={panelId}
+            aria-expanded={navigation.panel === 'household'}
+            onclick={() => editCircuit(panelId)}
+          >
+            {circuit === 'yes' ? 'Controlled load' : 'No controlled load'}
+          </button>
+        {:else}
+          · Local time
+        {/if}
       </p>
     {/snippet}
     {#if editable}
@@ -209,7 +235,6 @@
         bind:payment
         bind:system
         bind:preferences
-        bind:rates
         bind:circuit
         hint={routineHint}
       >
@@ -237,6 +262,7 @@
       {#if comparing}
         <ShortlistComparison
           bind:this={sideBySide}
+          bind:rates
           {selection}
           home={editable.assumptions}
           controlled={circuit === 'yes'}
@@ -264,9 +290,7 @@
             {:else if filters.shortlistOnly}No starred plans match these filters.
             {:else if usageFiltered && !activeFilters}No plans match these usage rates.
             {:else}No plans match these filters.{/if}
-            <button type="button" onclick={showAll}>
-              {activeFilters && usageFiltered ? 'Clear quick filters' : 'Show all plans'}
-            </button>
+            <button type="button" onclick={showAll}> Show all plans </button>
           </p>
         {:else}
           <p class="empty" role="status">
@@ -277,16 +301,19 @@
       </div>
       <section aria-label="Plan comparison">
         <div class="filters">
-          <p
-            class={['matches', { active: activeFilters || usageFiltered }]}
-            aria-live="polite"
-            aria-atomic="true"
-          >
-            <b>
-              {shown.length} of {total} plans
-            </b>{' '}{#if priced !== undefined && circuit !== 'yes'}
-              <span>{priced} yearly {priced === 1 ? 'estimate' : 'estimates'}</span>{/if}
-          </p>
+          <div class={['match-row', { filtered: !disputed && (activeFilters || usageFiltered) }]}>
+            <p
+              class={['matches', { active: activeFilters || usageFiltered }]}
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              <b>
+                {shown.length} of {total} plans
+              </b>{' '}{#if priced !== undefined && circuit !== 'yes'}
+                <span>{priced} yearly {priced === 1 ? 'estimate' : 'estimates'}</span>{/if}
+            </p>
+            {#if editable && !comparing}<RateFilter bind:rates />{/if}
+          </div>
           {#if shown.length}<div class="key"><PriceLegend {schedules} /></div>{/if}
           <div class="buttons">
             {#if disputed}
@@ -298,6 +325,7 @@
             {:else}
               <PlanFilters
                 inline
+                bind:rates
                 bind:this={controls}
                 {solar}
                 {battery}
@@ -348,7 +376,8 @@
         <SeasonalCosts model={editable} {pairFor} />
       {/if}
       <p class="footer">
-        Synthetic examples only · Eligibility unconfirmed · Expand a plan for its hours and rates.
+        Synthetic examples only · Eligibility unconfirmed · Expand a plan for its local hours and
+        rates.
       </p>
     </div>
   </main>
@@ -381,6 +410,48 @@
   .home {
     margin-top: 0.12rem;
     font-size: 0.91rem;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .home button {
+    color: var(--green);
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+    min-height: 2.75rem;
+    flex: none;
+    max-width: 100%;
+    text-align: left;
+  }
+  @container (width > 43rem) {
+    .home button {
+      margin-block: -0.375rem;
+    }
+  }
+  @container (max-width: 23rem) {
+    .home {
+      justify-content: space-between;
+    }
+    .home button {
+      max-width: 40%;
+      text-align: right;
+    }
+    .storage {
+      display: block;
+    }
+    .separator {
+      display: none;
+    }
+  }
+  @container (max-width: 17rem) {
+    .home {
+      display: grid;
+    }
+    .home button {
+      max-width: 100%;
+      text-align: left;
+    }
   }
   .footer {
     margin-top: 0.45rem;
@@ -446,9 +517,15 @@
   }
   .caption {
     position: absolute;
-    top: 3.45rem;
+    top: 4.6rem;
     right: 1.2rem;
     font-size: 0.8rem;
+  }
+  .match-row {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    flex-wrap: wrap;
   }
   .matches {
     font-size: 0.9rem;
@@ -470,6 +547,9 @@
     border-radius: 0.35rem;
   }
   @container (max-width:76rem) {
+    .match-row {
+      justify-content: space-between;
+    }
     .caption {
       position: static;
       padding: 0.5rem 0.6rem;
@@ -491,12 +571,15 @@
       padding: 0 0.6rem 0.3rem;
       gap: 0;
     }
+    .match-row {
+      gap: 0.25rem;
+      padding-block: 0.125rem;
+    }
     .matches {
       min-height: 2.75rem;
-      align-items: center;
+      align-content: center;
       font-size: 0.78rem;
-      gap: 0.2rem 0.5rem;
-      padding-right: 3.5rem;
+      gap: 0 0.5rem;
     }
     .matches b {
       font-size: 0.9rem;
@@ -511,9 +594,21 @@
       margin-top: 0.3rem;
     }
   }
+  @container (17rem <= width <= 40rem) {
+    .match-row.filtered {
+      padding-right: 3.5rem;
+    }
+  }
+  @container (max-width: 27rem) {
+    .matches {
+      flex-direction: column;
+      justify-content: center;
+      line-height: 1.35;
+    }
+  }
   @container (max-width:35rem) {
     main {
-      padding-top: 0.3rem;
+      padding-top: 0;
     }
     h1 {
       position: absolute;
@@ -523,16 +618,12 @@
       overflow: hidden;
     }
     .home {
-      font-size: 0.84rem;
+      font-size: 0.8rem;
       margin: 0;
+      line-height: 1.25;
     }
     .summary {
-      margin-block: 0.375rem;
-    }
-  }
-  @container (max-width:17rem) {
-    .matches {
-      padding: 0;
+      margin-block: 0.25rem;
     }
   }
   .empty button {

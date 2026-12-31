@@ -91,11 +91,17 @@ Open [First load failure](http://127.0.0.1:6006/?path=/story/examples-landing-pa
 
 Keep the four daily energy sliders in kWh and both seasonal solar adjustments. Only midday consumption varies by season. Count one overnight total, currently 4 kWh from midnight to 4 am. Review any change to the hours separately from changing the amount. Reset usage affects only usage and generation.
 
-[Usage rates and Controlled load](../site/ui/TariffSelectors.svelte) sit below the sliders. Start with **Time of use** for purchases and **No** for controlled load. These are editable assumptions. **Single rate** shows flat purchase rates. **Any** also includes offers with incomplete purchase terms. The limited supply pages have no tariff controls and show all rate types.
+The home summary shows **No controlled load** by default. Select it to open Household settings and focus the current [Controlled load](../site/ui/ControlledLoad.svelte) answer below the sliders. Prompt households to look for a controlled load charge on their bill, such as off-peak hot water.
 
-Controlled load has two answers. **Yes** withholds whole-home comparisons. **No** keeps a separate-circuit offer visible when it matches the usage filter, but excludes it from picks. Never use a separate hot water circuit for battery charging.
+**Yes** withholds whole-home comparisons. **No** keeps a separate-circuit offer visible when it matches the usage filter, but excludes it from picks. Never use a separate hot water circuit for battery charging.
 
 **How much of the free window is left for my battery?** In [Winter](http://127.0.0.1:6006/?path=/story/plan-comparison--winter), choose Set and forget and add Steady as the current plan. Open **Household settings**. At 18.8 kWh from 11 am to 3 pm, the 24 kWh allowance leaves 5.2 kWh for charging. Steady leads by $18.08 a year. Lower midday use to 14.8 kWh. The 9.2 kWh refill covers the evening and Timed’s lower overnight price puts it $63.33 ahead. Above 24 kWh the fictional plans lack an excess price. Keep the affected quantity and supported daily costs visible and withhold the yearly comparison.
+
+### Usage rates
+
+The [rate menu](../site/ui/RateFilter.svelte) sits beside the plan count, leaving the four quick filters in two rows on phones with both systems. Start with **All rates**, including plans with incomplete purchase terms. **Time of use** and **Single rate** narrow the list to the selected purchase rate type. Changing this filter leaves the household’s Edited badge alone. **Clear** and **Show all plans** reset the rate menu and quick filters together, preserving stars and household edits.
+
+The [shortlist comparison](#compare-shortlisted-plans) keeps the same rate menu beside its heading. Restore **All rates** to see a filtered pair again. Limited supply pages without these controls keep every rate type visible.
 
 ### Payment discounts
 
@@ -177,7 +183,7 @@ The [comparison](../site/ui/ShortlistComparison.svelte) keeps the home, settings
 
 With exports enabled, Export credits 39.72 kWh per summer day directly from the panels. Reward models an eligible stored sale at 18:00–21:00 averaging **10.81 kWh per summer day and 0.78 kWh per winter day**. At zero export both plans stop selling. Reward still assumes an 80¢ reward on 85% of qualifying days without evening grid purchases. In both cases the winter refill is 2.19 kWh after household use, if permitted. Export’s window starts at 11:00 and Reward’s at noon. Both end at 15:00.
 
-**Reset grid export and return to the shortlist.** Clear the shortlist filter, select **Household settings → Usage rates → Any**, star Managed, and reopen the shortlist comparison. Choose Export and Managed. Keep Export’s supported costs visible. Managed requires a virtual power plant and remote control. Its monthly allowance is unknown. Show the listed 4¢/kWh direct solar credit and ask what usage the allowance covers. Withhold Managed’s costs, a timer, and all pair differences. Conversely, choosing Managed as the current plan should withhold switch savings while leaving Export and Reward comparable to each other.
+**Reset grid export and return to the shortlist.** Clear the shortlist filter, keep **All rates**, star Managed, and reopen the shortlist comparison. Choose Export and Managed. Keep Export’s supported costs visible. Managed requires a virtual power plant and remote control. Its monthly allowance is unknown. Show the listed 4¢/kWh direct solar credit and ask what usage the allowance covers. Withhold Managed’s costs, a timer, and all pair differences. Conversely, choosing Managed as the current plan should withhold switch savings while leaving Export and Reward comparable to each other.
 
 ### Current plan
 
@@ -227,7 +233,7 @@ These [visual thresholds](../site/ui/prices.ts) follow the original guide before
 
 ## Comparison review checks
 
-- **See the effect of a filter.** In [Quick filters](http://127.0.0.1:6006/?path=/story/plan-comparison--quick-filters), start with Base and Balanced. Select **Any** under Usage rates, then close Household settings. Free charging takes nine rows to six while all three picks stay the same. With annual cost ordering, the five priced rows can all stay put. Check that the changed match count is apparent without adding a line of copy. Clear, try Evening boost alone, then add Free charging. Four rows become two, Discount leads in summer and Reward in winter. Verify that the controls and the first timelines remain in view together as the rows change. Check all [16 combinations](../test/showcase/quick.spec.ts), the empty selection and clearing.
+- **See the effect of a filter.** In [Quick filters](http://127.0.0.1:6006/?path=/story/plan-comparison--quick-filters), start with Base, Balanced, and **All rates**. Free charging takes nine rows to six while all three picks stay the same. With annual cost ordering, the five priced rows can all stay put. Check that the changed match count is apparent without adding a line of copy. Clear, try Evening boost alone, then add Free charging. Four rows become two, Discount leads in summer, and Reward leads in winter. Verify that the controls and the first timelines remain in view together as the rows change. Check all [16 combinations](../test/showcase/quick.spec.ts), the empty selection, and clearing.
 - **Compare seasons.** Check the [three picks](http://127.0.0.1:6006/?path=/story/plan-comparison--solar-and-battery), the [winter reversal and disputed timer](#review-the-winter-choice), a cheaper current plan outside the filters and an unavailable estimate. Open a pick and verify the timer belongs to that exact revision. A disputed free window still supplies no charging recommendation.
 - **Preserve the home.** Change a [limit](../test/showcase/limits.spec.ts), [usage](../test/showcase/usage.spec.ts), [payment choice](../test/showcase/payments.spec.ts) and [routine](../test/showcase/preferences.spec.ts) independently. Collapse the panels, filter and sort. Verify the inputs, stars, expanded revisions and reference survive. Check the [lookup](../test/showcase/lookup.spec.ts) and [manual rates](../test/showcase/household.spec.ts) paths.
 - **Review the complete layout.** Compare desktop and phone with settings open and closed. Check keyboard, touch, focus, accessible announcements, narrow screens, enlarged text and offline edits. Resolve layout regressions in the reusable components before building the site.

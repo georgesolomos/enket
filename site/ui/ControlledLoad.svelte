@@ -3,25 +3,13 @@
   import SegmentedSelector from './SegmentedSelector.svelte'
 
   let {
-    usage = $bindable(defaultTariff.rates),
     circuit = $bindable(defaultTariff.circuit),
   }: {
-    usage?: HouseholdTariff['rates']
     circuit?: HouseholdTariff['circuit']
   } = $props()
 </script>
 
-<div class="tariffs">
-  <SegmentedSelector
-    name="usage"
-    label="Usage rates"
-    options={[
-      ['timed', 'Time of use'],
-      ['single', 'Single rate'],
-      ['any', 'Any'],
-    ]}
-    bind:value={usage}
-  />
+<div>
   <SegmentedSelector
     name="circuit"
     label="Controlled load"
@@ -30,7 +18,7 @@
       ['no', 'No'],
     ]}
     bind:value={circuit}
-    hint="For example, hot water billed separately."
+    hint="Do you have a separate circuit for something like off-peak hot water? Check your bill for a controlled load charge."
   />
   <p role="status">
     {circuit === 'yes' ? 'We can’t compare whole-home costs with a controlled load.' : ''}
@@ -38,26 +26,22 @@
 </div>
 
 <style>
-  .tariffs {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.75rem 1.5rem;
-    flex-wrap: wrap;
+  div {
+    display: grid;
+    gap: 0.5rem 1.5rem;
+    align-items: center;
+  }
+  @container (min-width: 44rem) {
+    div {
+      grid-template-columns: minmax(0, 28rem) 1fr;
+    }
   }
   p {
-    max-width: 22rem;
     font-size: 0.875rem;
     color: var(--check);
     font-weight: 700;
-    align-self: center;
   }
   p:empty {
     position: absolute;
-  }
-  @container (max-width: 41rem) {
-    .tariffs {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
 </style>

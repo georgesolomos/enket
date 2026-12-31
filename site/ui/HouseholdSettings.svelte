@@ -1,5 +1,5 @@
 <script lang="ts">
-  import TariffSelectors from './TariffSelectors.svelte'
+  import ControlledLoad from './ControlledLoad.svelte'
   import {
     dailySolar,
     dailyUse,
@@ -17,7 +17,6 @@
     example = defaultUsage,
     value = $bindable(example),
     solar,
-    rates = $bindable(defaultTariff.rates),
     circuit = $bindable(defaultTariff.circuit),
     panelId,
     open = $bindable(false),
@@ -27,7 +26,6 @@
     example?: Usage
     value?: Usage
     solar?: SolarProfile | undefined
-    rates?: HouseholdTariff['rates']
     circuit?: HouseholdTariff['circuit']
     panelId?: string
     open?: boolean
@@ -101,7 +99,7 @@
     </div>
     {#if open}
       <button class="reset" type="button" onclick={() => (value = example)}> Reset usage </button>
-    {:else if changed || paymentChanged || rates !== defaultTariff.rates || circuit !== defaultTariff.circuit}
+    {:else if changed || paymentChanged || circuit !== defaultTariff.circuit}
       <span class="badge">Edited</span>
     {/if}
   </div>
@@ -144,7 +142,7 @@
         Daily use counts the three periods shown, before any solar or battery contribution.
         {#if generation}Solar shows estimated generation before inverter limits.{/if}
       </p>
-      <div class="tariff-options"><TariffSelectors bind:usage={rates} bind:circuit /></div>
+      <div class="tariff-options"><ControlledLoad bind:circuit /></div>
       {#if discounts}
         <fieldset aria-describedby={id + '-discounts'}>
           <legend>Payment discounts</legend>

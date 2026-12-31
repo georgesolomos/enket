@@ -1,4 +1,3 @@
-import { includeAllRates } from '../helpers/filters.ts'
 import { expect, type Page } from '@playwright/test'
 import { accessible, textSizes } from '../showcase/fixture.ts'
 import { test, button, enter } from './fixture.ts'
@@ -33,7 +32,6 @@ test('Entry validation, pick focus, announcements, and controls remain usable of
     'aria-live',
     'polite',
   )
-  await includeAllRates(page)
   const free = button(page, 'Free charging')
   if (test.info().project.use.hasTouch) await free.tap()
   else await free.press('Space')
@@ -47,6 +45,7 @@ test('Entry validation, pick focus, announcements, and controls remain usable of
   await expect(button(page, 'Reward')).toBeFocused()
   for (const name of [
     'Change home',
+    'No controlled load',
     'Shortlist Reward',
     'Reward',
     'Free charging',
@@ -59,7 +58,7 @@ test('Entry validation, pick focus, announcements, and controls remain usable of
     expect(box?.width, name).toBeGreaterThanOrEqual(44)
   }
   await button(page, 'Add my current plan').press('Enter')
-  await expect(page.getByRole('combobox')).toBeFocused()
+  await expect(page.getByRole('combobox', { name: 'Retailer' })).toBeFocused()
   await accessible(page)
   await page.keyboard.press('Escape')
   await expect(button(page, 'Add my current plan')).toBeFocused()
@@ -99,10 +98,16 @@ test('The rates note leaves the shortlist and clear actions unobstructed', async
   site,
 }) => {
   await enter(page, '5000')
-  await includeAllRates(page)
   await expect(page.getByRole('article')).toHaveCount(9)
-  for (const width of [1434, 1217, 1200, 390]) {
+  const rates = page.getByRole('combobox', { name: 'Usage rates' })
+  for (const width of [1434, 1217, 1200, 689, 688, 640, 390, 320]) {
     await page.setViewportSize({ width, height: 844 })
+    const shortcut = (await button(page, 'No controlled load').boundingBox())!
+    const settings = (await page.getByRole('group', { name: 'Comparison settings' }).boundingBox())!
+    expect(
+      shortcut.y + shortcut.height <= settings.y || shortcut.x + shortcut.width <= settings.x,
+      'Controlled load overlaps settings at ' + width,
+    ).toBe(true)
     for (const filter of ['Free charging', 'Clear filters']) {
       const covered = await page
         .locator('section[aria-label="Plan comparison"]')
@@ -122,7 +127,12 @@ test('The rates note leaves the shortlist and clear actions unobstructed', async
             .map((button) => button.textContent?.trim())
         })
       expect(covered, 'Overlapping buttons at ' + width).toEqual([])
-      await button(page, filter).click()
+      const control = button(page, filter)
+      const menu = (await rates.boundingBox())!
+      const target = (await control.boundingBox())!
+      expect(menu.height).toBeGreaterThanOrEqual(44)
+      expect(menu.y + menu.height <= target.y || menu.x + menu.width <= target.x).toBe(true)
+      await control.click()
       await expect(page.getByRole('article')).toHaveCount(filter === 'Free charging' ? 6 : 9)
     }
   }

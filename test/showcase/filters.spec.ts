@@ -1,34 +1,38 @@
 import { expect, test } from '@playwright/test'
-import { accessible, fields, open } from './fixture.ts'
+import { accessible, expectOptionsToFit, fields, open } from './fixture.ts'
 
-test('Selectors · start with time of use and no controlled load and change one answer at a time', async ({
-  page,
-}) => {
+test('The rate menu starts unrestricted and changes by keyboard', async ({ page }) => {
+  const offline = await open(page, 'components-rate-filter--all-rates')
+  const rates = page.getByRole('combobox', { name: 'Usage rates' })
+  await expect(rates.getByRole('option')).toHaveText(['All rates', 'Time of use', 'Single rate'])
+  await expect(rates).toHaveValue('any')
+  await page.keyboard.press('Tab')
+  await expect(rates).toBeFocused()
+  await rates.press('t')
+  await expect(rates).toHaveValue('timed')
+  await rates.selectOption({ label: 'Single rate' })
+  await expect(rates).toHaveValue('single')
+  await accessible(page)
+  offline()
+})
+
+test('Controlled load starts on No and explains the separate circuit', async ({ page }) => {
   const offline = await open(page, 'components-segmented-selectors--defaults')
-  const usage = page.getByRole('group', { name: 'Usage rates' })
   const circuit = page.getByRole('group', { name: 'Controlled load' })
-  await expect(circuit).toHaveAccessibleDescription(/hot water billed separately/)
-  await expect(usage.getByRole('radio', { name: 'Time of use' })).toBeChecked()
+  await expect(circuit).toHaveAccessibleDescription(/off-peak hot water.*Check your bill/)
   await expect(circuit.getByRole('radio')).toHaveCount(2)
   await expect(circuit.getByRole('radio', { name: 'No' })).toBeChecked()
-  expect((await fields(page)).values).toEqual({ usage: 'timed', circuit: 'no' })
-  await page.keyboard.press('Tab')
-  await expect(usage.getByRole('radio', { name: 'Time of use' })).toBeFocused()
-  await page.keyboard.press('ArrowRight')
-  await expect(usage.getByRole('radio', { name: 'Single rate' })).toBeChecked()
-  await expect(usage.locator('label:has(:focus-visible)')).toHaveCSS('outline-style', 'solid')
+  expect((await fields(page)).values).toEqual({ circuit: 'no' })
   await page.keyboard.press('Tab')
   await expect(circuit.getByRole('radio', { name: 'No' })).toBeFocused()
   await page.keyboard.press('ArrowRight')
   await expect(circuit.getByRole('radio', { name: 'Yes' })).toBeChecked()
-  expect((await fields(page)).values).toEqual({ usage: 'single', circuit: 'yes' })
+  await expect(circuit.locator('label:has(:focus-visible)')).toHaveCSS('outline-style', 'solid')
+  expect((await fields(page)).values).toEqual({ circuit: 'yes' })
   await expect(page.getByRole('status')).toContainText('can’t compare whole-home costs')
   await accessible(page)
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('status')).toBeEmpty()
-  await usage.getByRole('radio', { name: 'Time of use' }).check()
-  expect((await fields(page)).values).toEqual({ usage: 'timed', circuit: 'no' })
-  await expect(page.getByRole('radio', { checked: true })).toHaveCount(2)
   offline()
 })
 
@@ -106,7 +110,11 @@ for (const [story, name] of [
   })
 }
 
-for (const story of ['segmented-selectors--controlled-load', 'plan-filters--combined']) {
+for (const story of [
+  'segmented-selectors--separate-circuit',
+  'rate-filter--time-of-use',
+  'plan-filters--combined',
+]) {
   test(story + ' · large tap targets and no clipping at narrow widths', async ({ page }, info) => {
     const offline = await open(page, 'components-' + story, info.project.name === 'phone')
     for (const width of [320, 390]) {
@@ -116,17 +124,18 @@ for (const story of ['segmented-selectors--controlled-load', 'plan-filters--comb
           document.documentElement.style.fontSize = px + 'px'
           const issues: string[] = []
           for (const element of document.querySelectorAll(
-            'html,#storybook-root,#storybook-root :is(fieldset,legend,label,button)',
+            'html,#storybook-root,#storybook-root :is(fieldset,legend,label,button,select)',
           )) {
             if (element.scrollWidth > element.clientWidth + 1)
               issues.push('overflow ' + element.tagName)
             const rect = element.getBoundingClientRect()
-            if (element.matches('label,button') && (rect.width < 44 || rect.height < 44))
+            if (element.matches('label,button,select') && (rect.width < 44 || rect.height < 44))
               issues.push('small ' + element.textContent)
           }
           return issues
         }, size)
         expect(problems).toEqual([])
+        await expectOptionsToFit(page)
       }
     }
     await accessible(page)

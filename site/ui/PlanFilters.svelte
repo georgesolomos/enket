@@ -1,12 +1,14 @@
 <script lang="ts">
   import FilterToggle from './FilterToggle.svelte'
   import ShortlistFilter from './ShortlistFilter.svelte'
+  import { defaultTariff, type HouseholdTariff } from './usage.ts'
 
   let {
     solar,
     battery,
     count,
     inline = false,
+    rates = $bindable(defaultTariff.rates),
     shortlistButton = $bindable(),
     noVppOnly = $bindable(false),
     freeHoursOnly = $bindable(false),
@@ -17,6 +19,7 @@
     battery: boolean
     count: number
     inline?: boolean
+    rates?: HouseholdTariff['rates']
     shortlistButton?: HTMLButtonElement | undefined
     noVppOnly?: boolean
     freeHoursOnly?: boolean
@@ -29,6 +32,7 @@
   let freeWindow = $state<HTMLButtonElement>()
   export function clear() {
     freeWindow?.focus()
+    rates = 'any'
     noVppOnly = false
     freeHoursOnly = false
     eveningBoostOnly = false
@@ -49,7 +53,7 @@
     <FilterToggle label="Evening boost" bind:pressed={eveningBoostOnly} />
   {/if}
   <ShortlistFilter {count} bind:button={shortlistButton} bind:pressed={shortlistOnly} />
-  {#if excludeRequiredVpp || freeHoursOnly || filterEvening || shortlistOnly}
+  {#if rates !== 'any' || excludeRequiredVpp || freeHoursOnly || filterEvening || shortlistOnly}
     <button class={['clear', { inline }]} type="button" aria-label="Clear filters" onclick={clear}>
       Clear
     </button>
@@ -76,7 +80,10 @@
   @container (17rem <= width <= 40rem) {
     .clear.inline {
       position: absolute;
-      top: 0;
+      grid-column: auto;
+      width: 3.25rem;
+      padding-inline: 0;
+      top: 0.125rem;
       right: 0.5rem;
     }
   }

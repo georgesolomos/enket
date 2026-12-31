@@ -5,7 +5,7 @@ export type HouseholdTariff = {
   rates: Query['usage']
   circuit: 'yes' | 'no'
 }
-export const defaultTariff: HouseholdTariff = { rates: 'timed', circuit: 'no' }
+export const defaultTariff: HouseholdTariff = { rates: 'any', circuit: 'no' }
 
 export type Usage = {
   summerMiddayKWh: number

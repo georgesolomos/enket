@@ -5,11 +5,11 @@ import { at } from '../fixtures/national.ts'
 
 describe('One household per comparison', () => {
   const home = { postcode: '5000', solar: true, battery: true, usableKWh: 13.5 }
-  it('starts with time-of-use purchases and no controlled load for every equipment combination', () => {
+  it('starts with all rates and no controlled load for every equipment combination', () => {
     for (const solar of [true, false]) {
       for (const battery of [true, false]) {
         const query = queryFor({ postcode: '5000', solar, battery }, initialSettings(), at)
-        assert.equal(query.usage, 'timed')
+        assert.equal(query.usage, 'any')
         assert.equal(query.circuit, 'no')
       }
     }

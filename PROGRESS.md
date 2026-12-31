@@ -40,14 +40,6 @@ The [component checks](test/showcase/preferences.spec.ts) cover custom drafts, k
 
 Node 26 `check` and `test:coverage` passed 2,008 tests (99.57% lines and 96.67% branches). Both editor servers reported zero diagnostics. After the final keyboard and reflow fixes, `check`, all 70 built-site cases, and 470 Storybook cases plus setup passed. Coverage measures the unchanged engine. No pricing, dispatch, or catalogue changes. No separate worker parity or private replay, physical device check, screen-reader listening session, or household trial.
 
-## Household tariff defaults
-
-On changes based on `3ec7574`, [Household settings](design/eucalyptus.md#household-settings) starts on **Time of use** and **No** in both clients. Controlled load offers only Yes and No. These are editable assumptions. In the Adelaide example six offers match, and five have yearly estimates. Choose **Any** to include all nine. **Yes** withholds whole-home picks. Reset usage leaves these choices alone.
-
-The [request test](test/site/comparison.test.ts) covers all four equipment combinations. The [shared browser journey](test/helpers/households.ts) checks the selections, edited state, and results together offline. The [limited supply cases](test/site/supply.spec.ts) stay integration-only because the catalogue determines whether the page has a selector. Pages without Household settings keep all rate types visible. The worker still accepts an unanswered circuit question from other callers.
-
-Node 26 `check` and `test:coverage` passed 2,009 tests (99.57% lines and 96.64% branches). All 72 built-site cases passed. After correcting the four-plan story test to expect the Edited badge for Any, `check:static` and all 472 Storybook cases plus setup passed. Both editor servers reported zero diagnostics. Checked both live previews at 1434, 390, and 320 px in Chromium. No pricing, dispatch, or catalogue changes. No physical phone, household trial, worker parity rerun, or private replay.
-
 ## Home links
 
 Based on `d7890bb`, the website now supports [bookmarks](site/README.md#bookmark-a-home) under the approved [privacy exception](DECISIONS.md#privacy-and-transparency). Only the submitted postcode, solar kW, and usable battery kWh enter the fragment. Anyone with the address can read them. Ordinary edits keep the draft in memory. Opening a new link starts from default settings and requires any supply confirmation again. The same home can give different results when plans change.
@@ -61,6 +53,14 @@ Node 26 `check` and `test:coverage` passed 2,012 tests (99.57% lines and 96.64% 
 Based on `9b7aa1d`, the [entry header](site/ui/EnketHeader.svelte) says “Your details are never sent to us”. The [form](site/ui/HouseholdEntry.svelte) explains on-device comparison. The website separately names the regional file request and describes the bookmark fields and browser sync beside **Compare plans**. The [built privacy test](test/site/privacy.spec.ts) checks the wording alongside actual requests. No data handling changed.
 
 Checked the website and Storybook in Chromium at 1434, 390, and 320 px. Node 26 `check` and `test:coverage` passed 2,012 tests, and Storybook passed 472 cases plus setup. After fixing a line-break-sensitive text assertion, `check:static` and all 80 built-site cases passed. No physical device or household trial.
+
+## Usage rates and controlled load
+
+On changes based on `06400ef`, the [rate menu](design/eucalyptus.md#usage-rates) starts on **All rates** beside the plan count in both clients. The former Time of use default assumed a common tariff for battery owners and hid three of nine fictional Adelaide offers before the household made a choice. The wider list keeps the same five estimates and annual pick. Time of use still narrows the list to six. Adding Evening boost leaves two, and Reward leads for the year. Clear restores all rates and quick filters without erasing stars or changing the home. The same menu remains available in a side-by-side comparison. Limited supply pages keep all rate types.
+
+The home summary links to the current [Controlled load](design/eucalyptus.md#household-settings) answer. **No** remains the default. **Yes** withholds whole-home comparisons. The [request test](test/site/comparison.test.ts) checks all four equipment combinations. [Component checks](test/showcase/filters.spec.ts) cover the native menu and separate circuit answers. [Shared journeys](test/helpers/households.ts) exercise focus, filter combinations, and pricing holds offline. The [privacy check](test/site/privacy.spec.ts) includes both edits. Those interactions require a browser. The landing page and three-field bookmark are unchanged.
+
+Compared the original and updated layouts at 1434, 390, and 320 px. Fixed overlapping Clear and rate targets and a second overlap at 688 px. The [geometry checks](test/site/access.spec.ts) cover both. Checked the refreshed local preview across 16 widths with standard and doubled fallback text. Node 26 `check` and `test:coverage` passed 2,012 tests (99.57% lines and 96.62% branches). Both editor language servers reported zero diagnostics. All 80 built-site cases and 476 Storybook cases plus setup passed. Local Chromium and emulated touch only. No physical device, household trial, worker parity rerun, or private replay. No pricing, dispatch, catalogue, or publication changes.
 
 ## Next steps
 

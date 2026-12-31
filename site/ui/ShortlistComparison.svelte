@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
+  import RateFilter from './RateFilter.svelte'
+  import type { HouseholdTariff } from './usage.ts'
   import type { Model, Row, Season } from '../model.ts'
   import { amount } from '../format.ts'
   import {
@@ -21,6 +23,7 @@
   }
   let {
     selection,
+    rates = $bindable(),
     missing,
     home,
     controlled,
@@ -31,6 +34,7 @@
     prices,
   }: {
     selection: Selection | undefined
+    rates: HouseholdTariff['rates']
     missing: string[]
     home: DetailHome
     controlled: boolean
@@ -166,6 +170,7 @@
   <h2 tabindex="-1" bind:this={heading}>
     {count === 2 ? 'Head to head' : 'Compare shortlisted plans'}
   </h2>
+  <RateFilter bind:rates />
   <div class="actions">
     <button type="button" onclick={() => onreturn()}>
       <span aria-hidden="true">←</span> Back to shortlist
