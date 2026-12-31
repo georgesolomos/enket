@@ -14,22 +14,13 @@ describe('How old are these prices?', () => {
   })
 
   it('identifies a failed source check even when the last observation was recent', () => {
-    assert.equal(
-      sourceStatus({ ageMs: 3600000, failed: true, stale: true }),
-      '1 hour old · Last check failed',
-    )
-    assert.equal(
-      sourceStatus({ ageMs: 604800000, failed: false, stale: true }),
-      '7 days old · Review needed',
-    )
-    assert.equal(
-      sourceStatus({ ageMs: null, failed: true, stale: true }),
-      'Age unknown · Last check failed',
-    )
+    assert.equal(sourceStatus({ ageMs: 3600000, failed: true }), '1 hour old · Last check failed')
+    assert.equal(sourceStatus({ ageMs: 604800000, failed: false }), '7 days old')
+    assert.equal(sourceStatus({ ageMs: null, failed: true }), 'Age unknown · Last check failed')
     assert.equal(sourceStatus(undefined), 'Age unknown')
   })
 
-  it('gives the review deadline in UTC on either side of local midnight', () => {
+  it('gives the generation time in UTC on either side of local midnight', () => {
     assert.equal(catalogueTime('2027-01-04T10:30:00+10:30'), '4 Jan 2027, 00:00 UTC')
   })
 })

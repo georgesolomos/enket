@@ -31,7 +31,8 @@ const identity = {
   observedAt: instant,
   failed: z.boolean(),
   reviewedAt: instant,
-  expiresAt: instant.nullable(),
+  // Retain earlier review metadata in the committed bytes. Only effectiveTo ends an offer.
+  expiresAt: instant.nullable().optional(),
   checks: z.array(label).min(1),
   enrolment: z.enum(['conditional', 'closed', 'disputed']),
   vpp: participation,
@@ -184,7 +185,6 @@ export const revision = z
       (!r.lastUpdated || Date.parse(r.lastUpdated) <= Date.parse(r.observedAt)) &&
       Date.parse(r.observedAt) <= Date.parse(r.reviewedAt) &&
       (!r.effectiveTo || Date.parse(r.effectiveFrom) < Date.parse(r.effectiveTo)) &&
-      (!r.expiresAt || Date.parse(r.reviewedAt) < Date.parse(r.expiresAt)) &&
       !(r.requires.includes('solar') && r.requires.includes('no-solar')),
   )
 export type Revision = z.infer<typeof revision>

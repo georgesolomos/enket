@@ -126,8 +126,7 @@ function checks(row: StrategyReview) {
 }
 
 function result(row: StrategyReview, at: number, settings: ReturnType<typeof example>) {
-  const { reviewedAt, expiresAt } = row
-  const reviewed = Date.parse(reviewedAt) <= at && at < Date.parse(expiresAt)
+  const reviewed = Date.parse(row.reviewedAt) <= at
   const rates = row.source === 'manual' ? row.rates : null
   return {
     facts: structuredClone(row),

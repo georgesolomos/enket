@@ -96,7 +96,7 @@ describe('Separate service areas', () => {
     delete next.locations.find((l) => l.postcode === '6725')!.confirmArea
     await assert.rejects(openRegion(next, files['Horizon Power']!), /town supply/)
   })
-  it('keeps the exact reference through a stale release and rejects a rehashed price substitution', async () => {
+  it('keeps the exact reference through an older release and rejects a rehashed price substitution', async () => {
     const raw = files['Western Power']!
     const compare = await openRegion(manifest, raw)
     const home = { postcode: '6000', solar: true, battery: true }
@@ -108,7 +108,7 @@ describe('Separate service areas', () => {
     const result = compare(query)
     const current = result.comparison.lookup?.[0]
     assert.ok(current)
-    assert.equal(result.freshness.stale, true)
+    assert.equal(result.freshness.stale, false)
     assert.equal(result.sources[current]?.observedAt, '2026-12-29T03:20:31Z')
     const revised = JSON.parse(raw)
     revised.strategies[0].rates.dailyAUD = '0.1'

@@ -16,10 +16,10 @@ export function catalogueAge(ageMs: number | null) {
 }
 
 /** A failed check leaves the previous observation's age intact. */
-export function sourceStatus(source: Pick<Source, 'ageMs' | 'stale' | 'failed'> | undefined) {
+export function sourceStatus(source: Pick<Source, 'ageMs' | 'failed'> | undefined) {
   const age = catalogueAge(source?.ageMs ?? null)
   if (source?.failed) return age + ' · Last check failed'
-  return source?.stale ? age + ' · Review needed' : age
+  return age
 }
 
 const utcDate = new Intl.DateTimeFormat('en-AU', {

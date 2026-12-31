@@ -125,7 +125,7 @@ test('A failed refresh keeps the exact picks, sources, shortlist, and reference 
   await expect(picks(page).locator('dd')).toHaveText([/Export.*312.88/, /Export/, /Reward/])
   await notice.getByText('Catalogue details').press('Enter')
   await expect(notice).toContainText('Edition 1 · Generated 28 Dec 2026, 00:00 UTC')
-  await expect(notice).toContainText('Review due 4 Jan 2027, 00:00 UTC')
+  await expect(notice).toContainText('Rates and availability can change')
   await expect(notice.locator('dt')).toHaveCount(9)
   await expect(notice.locator('dd')).toHaveText(Array(9).fill('1 day and 4 hours old'))
   await accessible(page)
@@ -178,15 +178,15 @@ test('Setting export to zero reverses the offline choice through two retries', a
   offline()
 })
 
-test('Reaching the review deadline warns even after a successful load', async ({ page }) => {
-  const offline = await open(page, 'examples-landing-page--review-due')
+test('Age remains visible without a deadline after a successful load', async ({ page }) => {
+  const offline = await open(page, 'examples-landing-page--older-catalogue')
   const notice = catalogue(page)
   await expect(notice).toContainText('Catalogue is 7 days old')
-  await expect(notice).toContainText('due for review')
+  await expect(notice).not.toContainText(/due for review|Review due|Review needed/)
   await expect(notice).not.toContainText(failure)
   await expect(button(page, 'Try again')).toHaveCount(0)
   await notice.getByText('Catalogue details').click()
-  await expect(notice.locator('dd').first()).toContainText('7 days old · Review needed')
+  await expect(notice.locator('dd').first()).toHaveText('7 days old')
   offline()
 })
 

@@ -335,14 +335,14 @@ test('Optional control, inclusive reward and marginal export tier stay distinct'
   assert.equal(season(veto, 'REWARD').storedSolarKWh, '0')
   assert.equal(season(veto, 'REWARD').creditAUD, '0')
 })
-test('Review expiry at the instant removes the example, not its identity', async (visit) => {
+test('The same household can use its tariff example across a review reminder', async (visit) => {
   const q = ask('6000')
   const before = timed(await loaded(visit, { ...q, at: '2027-01-31T23:59:59.999Z' }))
   assert.ok(before.day)
   const after = timed(await loaded(visit, { ...q, at: '2027-02-01T00:00:00Z' }))
   assert.equal(after.facts.key, before.facts.key)
-  assert.equal(after.day, null)
-  assert.equal(after.status, 'review-inactive')
+  assert.deepEqual(after.day, before.day)
+  assert.equal(after.status, 'conditional')
 })
 test('Darwin local midnight ends the revision and preserves an expired pin', async (visit) => {
   const q = ask('0800')

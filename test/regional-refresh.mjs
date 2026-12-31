@@ -123,7 +123,7 @@ export async function checkRefresh(cases, results) {
   assert.equal(held.regulation[renewal.key].window, null)
   assert.equal(held.regulation[renewal.key].historicalExamples, true)
   assert.equal(held.freshness.stale, false)
-  assert.equal(held.sources[renewal.key].stale, true)
+  assert.equal(held.sources[renewal.key].stale, false)
   assert.deepEqual(held.sources[renewal.key].observedAt, covered.sources[renewal.key].observedAt)
   assert.equal(covered.regulation[renewal.key].window.dailyKWh, 30)
   assert.deepEqual(
@@ -142,7 +142,7 @@ export async function checkRefresh(cases, results) {
   assert.equal(day.charging.conditional.firstChargeKWh, '3.9')
   assert.equal(day.noonTimer.conditional.firstChargeKWh, '2.6')
   assert.equal(active.freshness.stale, false)
-  assert.deepEqual(retained.freshness, { ...active.freshness, stale: true })
+  assert.deepEqual(retained.freshness, { ...active.freshness, stale: false })
   assert.equal(retained.sha256, active.sha256)
   const edited = retained.comparison.versions[key].datedExamples.june
   assert.equal(edited.charging.conditional.firstChargeKWh, '0')

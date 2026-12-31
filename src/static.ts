@@ -7,7 +7,7 @@ type Routes = {
   locations: { postcode: string; networks: string[]; confirmArea?: string | undefined }[]
   files: { distributor: string; sha256: string }[]
   generatedAt: string
-  reviewAfter: string
+  reviewAfter?: string | undefined
 }
 /** Resolve a validated postcode against the complete local candidate set. */
 export function routeFor(index: Routes, code: string, choice?: string) {
@@ -246,7 +246,7 @@ export function staticSession<HomeRequest extends Input, Result>(
         reviewAfter,
         ageMs,
         clockBehind: ageMs === null,
-        stale: stale || at >= Date.parse(reviewAfter),
+        stale,
       },
       result,
     }

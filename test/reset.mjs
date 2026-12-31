@@ -168,7 +168,7 @@ async function rejectReplacements({ calls, setOffline }, visit, files, a, b) {
     assert.equal(retained.snapshot, a.snapshot)
     assert.equal(retained.sequence, 1)
     assert.equal(retained.freshness.ageMs, 604800000)
-    assert.equal(retained.freshness.stale, true)
+    assert.equal(retained.freshness.stale, false)
     assert.equal(retained.result.sources[timed.key].ageMs, 604800000)
     const { comparison, versions } = retained.result.comparison
     assert.equal(comparison.dailyOrder.shifted[0], timed.key)

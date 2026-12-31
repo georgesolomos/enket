@@ -32,7 +32,7 @@ function service() {
   return { catalogue, responses, paths, index, edition }
 }
 
-it('requests only opaque artefacts, waits for town confirmation and recalculates through expiry offline', async () => {
+it('requests only opaque artefacts, waits for town confirmation and recalculates through a missed review offline', async () => {
   const { catalogue, paths, edition } = service()
   assert.throws(() => catalogue.compare(query), /No verified release/)
   assert.deepEqual(await catalogue.refresh('6725'), {
@@ -53,11 +53,11 @@ it('requests only opaque artefacts, waits for town confirmation and recalculates
   assert.equal(active.result?.freshness.stale, false)
   const stale = catalogue.compare({ ...query, at: manifest.reviewAfter }, confirmed)
   assert.deepEqual(stale.attribution, ['Example'])
-  assert.equal(stale.result?.freshness.stale, true)
+  assert.equal(stale.result?.freshness.stale, false)
   const expired = catalogue.compare({ ...query, at: '2027-02-01T00:00:00Z' }, confirmed)
   const comparison = expired.result?.comparison
   assert.equal(comparison?.coverage, 'strategy')
-  assert.equal(Object.values(comparison.versions)[0]?.day, null)
+  assert.ok(Object.values(comparison.versions)[0]?.day)
   assert.deepEqual(paths, [
     latest,
     '/v1/objects/' + edition.snapshot,
@@ -174,7 +174,7 @@ it('does not apply a saved town answer when the supply condition changes during 
   assert.deepEqual(paths, [latest, '/v1/objects/' + hash(revised)])
 })
 
-it('shows when to recheck even a postcode without a comparison', async () => {
+it('reports the age even for a postcode without a comparison', async () => {
   const { catalogue } = service()
   await catalogue.refresh('0880')
   const gap = catalogue.compare({
@@ -190,6 +190,6 @@ it('shows when to recheck even a postcode without a comparison', async () => {
     reviewAfter: manifest.reviewAfter,
     ageMs: Date.parse(manifest.reviewAfter) - Date.parse(manifest.generatedAt),
     clockBehind: false,
-    stale: true,
+    stale: false,
   })
 })

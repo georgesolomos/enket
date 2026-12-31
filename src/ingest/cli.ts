@@ -123,8 +123,9 @@ function main() {
     case 'check':
       return check(root, input())
     case 'approve': {
-      if (args.length !== 2) throw Error('Expected proposal file and UTC expiry')
-      return approve(root, input(), args[1]!)
+      if (!args.length || args.length > 2)
+        throw Error('Expected proposal file and optional UTC expiry')
+      return approve(root, input(), args[1])
     }
     default:
       return archiveCommand()

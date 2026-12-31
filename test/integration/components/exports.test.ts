@@ -318,6 +318,8 @@ describe('Export eligibility and evidence', () => {
     source.raw = Buffer.concat([source.raw, Buffer.from(' ')])
     assert.equal(run().exports.reason, 'source-mismatch')
     source.archiveDate = '2026-12-18'
+    assert.equal(run().exports.reason, 'source-mismatch')
+    source.archiveDate = '2027-01-01'
     assert.equal(run().exports.reason, 'stale-archive')
   })
 

@@ -46,7 +46,7 @@ for (const [story, labels] of [
   ['current-outside-filters', ['Current plan', 'Outside filters']],
   ['kept-and-shortlisted', ['Shortlisted', 'Kept version', 'Outside filters', 'Check eligibility']],
   ['for-review-only', ['For review only']],
-  ['review-expired', ['Current plan', 'Shortlisted', 'Review needs renewal']],
+  ['before-review', ['Current plan', 'Shortlisted', 'Review newer than comparison']],
 ] as const) {
   test('Plan status · ' + story, async ({ page }) => {
     const offline = await open(page, 'components-plan-status--' + story)

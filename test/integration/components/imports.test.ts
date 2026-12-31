@@ -187,6 +187,8 @@ describe('Import approvals and scope', () => {
   it('archive, approval, sign-up, and component validity are independent', () => {
     const { source, record, run, bind } = setup()
     source.archiveDate = '2026-12-18'
+    assert.equal(run().imports.status, 'checked')
+    source.archiveDate = '2027-01-01'
     assert.equal(run().imports.reason, 'stale-archive')
     source.archiveDate = '2026-12-24'
     record.approval.state = 'revoked'

@@ -142,7 +142,8 @@ try {
   assert.deepEqual(changes.locations, [])
   assert.deepEqual(changes.notices, [])
   assert.deepEqual(recheck(first), recheck(second))
-  assert.deepEqual(recheck(second), { failed: false, deadline: '2027-01-05T00:00:00.000Z' })
+  // The Darwin rates end at midnight local time on 1 July.
+  assert.deepEqual(recheck(second), { failed: false, firstOfferEnd: '2027-06-30T14:30:00.000Z' })
   console.log(ids, recheck(second))
   await report(root, second)
 } finally {

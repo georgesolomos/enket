@@ -36,7 +36,7 @@ function compare(at: string) {
   )
 }
 describe('Exact strategy authority', () => {
-  it('leaves an inactive review visible and suspends example prices at its own cutoff', () => {
+  it('keeps example prices after the review date without backdating a review', () => {
     assert.equal(compare('2026-12-14T23:59:59.999Z').versions[row.key]?.day, null)
     assert.equal(compare(row.reviewedAt).versions[row.key]?.day?.unchangedAUD, '6.2')
     assert.equal(
@@ -44,8 +44,8 @@ describe('Exact strategy authority', () => {
       '5.234',
     )
     const expired = compare(row.expiresAt)
-    assert.equal(expired.versions[row.key]?.status, 'review-inactive')
-    assert.equal(expired.versions[row.key]?.day, null)
+    assert.equal(expired.versions[row.key]?.status, 'conditional')
+    assert.equal(expired.versions[row.key]?.day?.gridRefill?.purchasesAUD, '5.234')
     assert.deepEqual(expired.comparison.comparableKeys, [])
   })
   it('removes expired domestic offers at Darwin midnight and explains the exact pin', () => {

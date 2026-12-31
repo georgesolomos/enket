@@ -116,7 +116,7 @@
     )}
     {let saving = $derived(savingsSummary(model, row, advice?.check ? row.facts.key : undefined))}
     {#if row.status === 'review-inactive'}
-      <p>Review needs renewal. Check current terms with the retailer.</p>
+      <p>Review newer than comparison. Check current terms with the retailer.</p>
     {:else if row.facts.kind !== 'recurring'}
       <LimitedOffer {row} home={model.assumptions} {onclose} />
     {:else}

@@ -49,7 +49,7 @@ const reasons: Record<string, string> = {
   'monthly-allowance-and-retailer-control': 'Confirm monthly allowance and retailer control',
   'controlled-load': 'Separate circuit price missing',
   'circuit-mismatch': 'Circuit does not match',
-  'review-inactive': 'Review needs renewal',
+  'review-inactive': 'Review newer than comparison',
   'export-price': 'Confirm export credit and dates',
   'export-agreement': 'export agreement',
   'battery-access': 'battery access',

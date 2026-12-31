@@ -27,7 +27,6 @@ export function manualCosts(
       sale: null,
       directAUDPerKWh: null,
       creditDates: 'revision',
-      expiresAt: null,
       effectiveTo: null,
     },
     s,

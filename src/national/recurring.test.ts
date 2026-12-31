@@ -37,7 +37,7 @@ it('requires an applicable credit only for a home selling solar', () => {
   assert.equal(cost(0).holds.size, 0)
 })
 
-it('estimates a year at current rates while the review is active', () => {
+it('keeps the listed year past a review reminder but honours a real offer end', () => {
   const r = recurring()
   r.expiresAt = '2027-02-01T00:00:00Z'
   const home = settings({ solar: false, battery: false })
@@ -45,7 +45,9 @@ it('estimates a year at current rates while the review is active', () => {
     recurringCosts(r, home, instant.slice(0, 10), Date.parse(instant))
   // $1.10 supply and $4.40 usage each day, even if we check the rates monthly.
   assert.equal(cost(at).annualBreakdownAUD?.gross, '2007.5')
-  assert.equal(cost(r.expiresAt).annual, null)
+  assert.equal(cost(r.expiresAt).annualBreakdownAUD?.gross, '2007.5')
+  r.effectiveTo = '2027-12-31T00:00:00Z'
+  assert.deepEqual(cost(r.expiresAt).holds, new Set(['offer-end']))
 })
 
 it('retains every applicable hold and the house action when equipment is absent', () => {

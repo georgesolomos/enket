@@ -139,7 +139,7 @@ test('A withdrawal can only remove the exact Day saver reference after verificat
   await expect(page.getByRole('main')).not.toContainText('Day saver')
 })
 
-test('An early device clock withholds results and an edit at the review deadline warns', async ({
+test('An early clock is flagged but an older catalogue remains usable without a review deadline', async ({
   page,
   site,
 }) => {
@@ -153,7 +153,9 @@ test('An early device clock withholds results and an edit at the review deadline
   await expect(notice(page)).not.toContainText('due for review')
   await page.clock.setFixedTime(new Date('2027-01-04T00:00:00Z'))
   await button(page, 'Shortlist Base').click()
-  await expect(notice(page)).toContainText('due for review')
+  await expect(notice(page)).toContainText('Catalogue is 7 days old')
+  await expect(notice(page)).not.toContainText(/due for review|Review due|Review needed/)
+  await expect(button(page, 'Shortlist Base')).toHaveAttribute('aria-pressed', 'true')
   expect(site.requests.filter((r) => r.path === latest)).toHaveLength(2)
 })
 

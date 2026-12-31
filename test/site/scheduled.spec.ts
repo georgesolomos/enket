@@ -45,5 +45,16 @@ test('A winter purchase needs a confirmed allowance and the direct credit depend
     /\$/,
     /Unavailable.*Shared allowance unknown/,
   ])
+  await page.context().setOffline(true)
+  await page.clock.setFixedTime(new Date(open.expiresAt))
+  await page.getByRole('slider', { name: 'Winter solar' }).fill('30')
+  await expect(page.getByRole('complementary', { name: 'Plan catalogue' })).toContainText(
+    '35 days old',
+  )
+  await expect(cells(/^Yearly estimate/)).toHaveText([
+    /\$/,
+    /Unavailable.*Shared allowance unknown/,
+  ])
+  await expect(page.getByRole('main')).not.toContainText(/renewal|Review due|due for review/)
   await accessible(page)
 })

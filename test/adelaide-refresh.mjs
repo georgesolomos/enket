@@ -163,7 +163,7 @@ export async function checkAdelaide(steps, results) {
   assert.equal(noon.datedExamples.saturday.firstChargeKWh, '3.9')
   assert.equal(noon.gridPermission, 'unknown')
   assert.equal(active.freshness.stale, false)
-  assert.deepEqual(stale.freshness, { ...active.freshness, stale: true })
+  assert.deepEqual(stale.freshness, { ...active.freshness, stale: false })
   assert.equal(stale.sha256, active.sha256)
   assert.equal(stale.comparison.reference.status, 'indicative')
   assert.deepEqual(stale.comparison.filters.byKey[quote.key].reasons, ['no-free-hours'])

@@ -113,9 +113,9 @@ async function adelaide(visit, homes) {
     current,
     circuit: 'yes',
   })
-  assert.equal(stale.freshness.stale, true)
+  assert.equal(stale.freshness.stale, false)
   assert.equal(Object.keys(stale.result.sources).length, 90)
-  assert.ok(Object.values(stale.result.sources).every((s) => s.stale))
+  assert.ok(Object.values(stale.result.sources).every((s) => !s.stale))
   assert.deepEqual(stale.result.comparison.reference, {
     key: current,
     status: 'held',
@@ -170,17 +170,17 @@ async function checkRoute(visit, [code, network, count, choice]) {
     gridCharging: 'decline',
   }
   const { result } = await visit(edit, false, choice)
-  assert.equal(result.freshness.stale, true)
-  assert.ok(Object.values(result.sources).every((s) => s.stale))
+  assert.equal(result.freshness.stale, false)
+  assert.ok(Object.values(result.sources).every((s) => !s.stale))
   if (homes[0].coverage === 'strategy') {
     assert.equal(rows[0].day.gridRefill.deliveredKWh, '5.415')
     assert.equal(Object.values(result.comparison.versions)[0].day.gridRefill, null)
-    const expired = await visit({ ...edit, at: '2027-02-01T00:00:00Z' }, false, choice)
-    const inactive = Object.values(expired.result.comparison.versions)
-    assert.equal(inactive.length, count)
-    for (const row of inactive) {
-      assert.equal(row.status, 'review-inactive')
-      assert.equal(row.day, null)
+    const later = await visit({ ...edit, at: '2027-02-01T00:00:00Z' }, false, choice)
+    const retained = Object.values(later.result.comparison.versions)
+    assert.equal(retained.length, count)
+    for (const row of retained) {
+      assert.equal(row.status, 'conditional')
+      assert.deepEqual(row.day, result.comparison.versions[row.facts.key].day)
     }
   } else {
     const day = Object.values(homes[1].versions)[0].datedExamples.january

@@ -11,7 +11,7 @@ it('ages neighbouring observations separately and rejects incomplete or retimed 
   const records = { old: stale, new: current }
   validateObservations(records, rows, at)
   const ages = sourceAges(records, Date.parse(at))
-  assert.equal(ages['old']?.stale, true)
+  assert.equal(ages['old']?.stale, false)
   assert.equal(ages['new']?.ageMs, 0)
   assert.equal(ages['new']?.stale, false)
   assert.throws(() => validateObservations({ old: stale }, rows, at), /count/)

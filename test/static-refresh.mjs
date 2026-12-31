@@ -210,7 +210,7 @@ async function checkUpdates(page, calls, responses, first, second, setPointer) {
   await page.context().setOffline(true)
   const edit = await visit({ ...saved, at: '2027-01-05T00:00:00Z', gridCharging: 'decline' }, false)
   assert.equal(edit.sequence, 1)
-  assert.equal(edit.result.freshness.stale, true)
+  assert.equal(edit.result.freshness.stale, false)
   assert.equal(
     edit.result.comparison.versions[key].datedExamples.june.charging.conditional.firstChargeKWh,
     '0',

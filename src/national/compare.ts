@@ -30,8 +30,8 @@ import type { Revision } from './terms.ts'
 
 const held = (...reasons: string[]) => ({ status: 'held' as const, reasons })
 function evaluation(r: Revision, s: Settings, date: string, at: number) {
-  const inactive = at < Date.parse(r.reviewedAt) || (!!r.expiresAt && at >= Date.parse(r.expiresAt))
-  if (inactive)
+  // A historical query cannot use evidence from the future. Older reviews remain usable.
+  if (at < Date.parse(r.reviewedAt))
     return {
       status: 'review-inactive' as const,
       action: 'check-review',

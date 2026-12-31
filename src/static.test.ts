@@ -64,7 +64,7 @@ describe('Refresh lifetime', () => {
     const stale = catalogue.compare({ ...query, gridCharging: 'decline', at: before.reviewAfter })
     assert.equal(stale.sequence, 1)
     assert.equal(stale.freshness.ageMs, 604800000)
-    assert.equal(stale.freshness.stale, true)
+    assert.equal(stale.freshness.stale, false)
     assert.equal(
       stale.result?.comparison.versions[before.networks[0]!.projection.rows[0]!.key]?.day
         ?.gridRefill,
@@ -85,7 +85,7 @@ describe('Refresh lifetime', () => {
     await assert.rejects(session.refresh('6100'), /encoded data/)
     assert.equal(replies.length, 0)
   })
-  it('withholds a future build on a slow clock and expires old evidence on a fast one', async () => {
+  it('withholds a future build but keeps applicable schedules on a fast clock', async () => {
     const catalogue = createStaticCatalogue(async (p) => second.get(p)!)
     await catalogue.refresh('6100')
     const early = catalogue.compare({ ...query, at: '2027-01-03T23:59:59.999Z' })
@@ -98,8 +98,11 @@ describe('Refresh lifetime', () => {
     assert.equal(current.freshness.stale, false)
     assert.ok(current.result)
     const late = catalogue.compare({ ...query, at: '2032-01-01T00:00:00Z' })
-    assert.equal(late.freshness.stale, true)
-    assert.deepEqual(late.result?.comparison.comparison.dailyOrder.shifted, [])
+    assert.equal(late.freshness.stale, false)
+    assert.deepEqual(
+      late.result?.comparison.comparison.dailyOrder,
+      current.result.comparison.comparison.dailyOrder,
+    )
   })
 })
 

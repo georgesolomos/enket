@@ -256,7 +256,7 @@ export function rehearseFlat(
 /**
  * Verify the current private snapshot before applying human approvals. Read time and
  * evidence from the local environment so a household request cannot supply its own
- * approval. A stale capture withholds both amounts.
+ * approval. A failed refresh or invalid observation withholds both amounts.
  */
 export async function checkCachedFlat(
   root: string,

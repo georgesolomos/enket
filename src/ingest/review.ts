@@ -35,7 +35,7 @@ export const proposal = z.strictObject({
 })
 const decision = z.strictObject({
   approvedAt: z.iso.datetime(),
-  expiresAt: z.iso.datetime(),
+  expiresAt: z.iso.datetime().nullable(),
   proposal,
 })
 type Proposal = z.infer<typeof proposal>
@@ -136,7 +136,8 @@ export function reviewStatus(root: string, scope: Scope, stale: boolean, now = n
   if (!existsSync(path)) return { state: 'pending' as const }
   const approval = decision.parse(JSON.parse(readFileSync(path, 'utf8')))
   validate(scope, approval.proposal)
-  if (Date.parse(approval.expiresAt) <= now.getTime()) return { state: 'expired' as const }
+  if (approval.expiresAt && Date.parse(approval.expiresAt) <= now.getTime())
+    return { state: 'expired' as const }
   return {
     state: 'approved' as const,
     expiresAt: approval.expiresAt,
@@ -248,10 +249,10 @@ export function check(root: string, input: unknown): Proposal {
 }
 
 /**
- * Recheck the proposal while holding the writer lock, then save the decision with a future
- * UTC expiry. Open questions or unclear findings prevent approval.
+ * Recheck the proposal under the writer lock. Only an explicit reviewer limit ends
+ * matching notes by date. Open questions or unclear findings prevent approval.
  */
-export function approve(root: string, input: unknown, expiresAt: string) {
+export function approve(root: string, input: unknown, expiresAt: string | null = null) {
   return exclusive(root, async () => {
     const result = check(root, input)
     if (result.questions.length || result.findings.some((f) => f.status === 'unclear'))
@@ -261,7 +262,8 @@ export function approve(root: string, input: unknown, expiresAt: string) {
       expiresAt,
       proposal: result,
     })
-    if (Date.parse(expiresAt) <= Date.now()) throw Error('Approval must expire in the future')
+    if (expiresAt && Date.parse(expiresAt) <= Date.now())
+      throw Error('Approval must expire in the future')
     atomic(file(root, result.reviewId), record)
     return { approved: result.reviewId, expiresAt }
   })

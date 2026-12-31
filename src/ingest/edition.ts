@@ -8,7 +8,7 @@ import { canonical, decodeText, put, read } from './store.ts'
 
 const inputs = z.strictObject({
   generatedAt: instant,
-  reviewAfter: instant,
+  reviewAfter: instant.optional(),
   attribution: snapshot.shape.attribution,
   locations: manifest.shape.locations,
   networks: z.array(z.strictObject({ projection, termsSha256: digest })).min(1),
@@ -115,7 +115,7 @@ export function editionChanges(previous: Edition | null, next: Edition) {
   }
   return {
     generatedAt: next.manifest.generatedAt,
-    reviewAfter: next.manifest.reviewAfter,
+    reviewAfter: next.manifest.reviewAfter ?? null,
     previousReviewAfter: previous?.manifest.reviewAfter ?? null,
     attribution: { from: previous?.attribution ?? null, to: next.attribution },
     locations: changes(

@@ -132,11 +132,11 @@ The [national operator](src/ingest/update.ts) calls [`stageEdition`](src/ingest/
 | Reviewed terms (`termsSha256`) | Covers the ordered network data, including site assumptions and notices. Rebuilding a file with an edited rate cannot satisfy the original review. |
 | File and snapshot digests | Identify the exact bytes stored at `/v1/objects/<digest>`. A reader can finish loading one edition while a newer edition becomes available. |
 
-Building valid files gives no authority to publish them. The [publisher](src/ingest/release.ts) checks the reviewed snapshot, signed owner decision, rights evidence and deadlines. It installs the files before switching the local pointer atomically, so readers cannot see a half-written edition.
+Building valid files gives no authority to publish them. The [publisher](src/ingest/release.ts) checks the reviewed snapshot, signed owner decision, and rights evidence. Only the signed permission window limits the time of the transition. It installs the files before switching the local pointer atomically, so readers cannot see a half-written edition.
 
 The browser trusts the static origin for the pointer. Signing authority stays private. The [session](src/static.ts) rejects older sequences, so a rollback to the previous snapshot advances the sequence. It requires fresh approval and cannot undo a confirmed withdrawal.
 
-Freshness, offer dates, review expiry and regulatory periods answer [different questions](audit/regional/refresh.md#five-independent-clocks). Rebuilding files cannot renew stale evidence. Offline edits can enforce known cutoffs using the supplied time, but cannot discover a new withdrawal. See the [national operator procedure](review/README.md#national-edition-pass).
+[Catalogue age](DECISIONS.md#catalogue-maintenance) describes the evidence. Optional `reviewAfter` and `expiresAt` values on national snapshots and rows preserve earlier commitments for reproducibility. Neither expires the comparison or prevents activation. Rebuilding cannot change source observation times. A household edit still applies the listed start and end, credit dates, and regulatory period to each exact offer. Offline edits cannot discover new withdrawals. See the [national operator procedure](review/README.md#national-edition-pass).
 
 ## Other entry points
 

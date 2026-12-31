@@ -3,7 +3,7 @@ import { format, manifest, verifiedRegion, type Projection } from './regions.ts'
 
 type Inputs = {
   generatedAt: string
-  reviewAfter: string
+  reviewAfter?: string | undefined
   locations: readonly {
     postcode: string
     networks: readonly string[]
@@ -30,7 +30,7 @@ export async function buildRegionalRelease({
   const index = manifest.parse({
     ...format,
     generatedAt,
-    reviewAfter,
+    ...(reviewAfter === undefined ? {} : { reviewAfter }),
     locations,
     files: descriptors,
   })

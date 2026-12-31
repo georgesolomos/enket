@@ -12,7 +12,7 @@ const { key } = renewal
 const entry = { key, postcode: '2250', review: continuing }
 const targets = standingTargets([entry])
 
-it('switches only at local midnight and stops a higher reviewed quantity at exact expiry', () => {
+it('switches only at local midnight and retains the higher quantity past a review reminder', () => {
   const evaluate = regulation(targets, [renewal], generated)
   const get = (at: number) => evaluate(at, '2250')[key]!
   assert.equal(get(midnight - 1).window?.dailyKWh, 24)
@@ -25,7 +25,7 @@ it('switches only at local midnight and stops a higher reviewed quantity at exac
   })
   const end = Date.parse(renewal.expiresAt)
   assert.equal(get(end - 1).window?.dailyKWh, 30)
-  assert.equal(get(end).window, null)
+  assert.equal(get(end).window?.dailyKWh, 30)
   assert.deepEqual(evaluate(midnight, '2000'), {})
   assert.equal(regulation(targets, [], generated)(midnight, '2250')[key]?.window, null)
 })

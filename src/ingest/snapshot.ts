@@ -1,4 +1,4 @@
-import { sourceAge } from '../freshness.ts'
+import { sourceAge, cacheAge } from '../freshness.ts'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -140,7 +140,7 @@ async function details(
         const cached = known.get(p.planId)
         const listingHash = fingerprint(p)
         if (!force && cached?.listingHash === listingHash) {
-          if (!sourceAge(cached.detail.fetchedAt, now().getTime()).stale) {
+          if (!cacheAge(cached.detail.fetchedAt, now().getTime()).stale) {
             checkBlocks(read(root, cached.detail.sha256), p)
             plans.push(cached)
             continue
@@ -352,7 +352,7 @@ export async function verify(root: string, id?: string) {
 }
 
 /** Show the last complete collection and flag even an omitted or empty retailer.
- * An older detail or page needs attention independently of the listing refresh. */
+ * Missing or future observations and failed checks stay distinct from elapsed time. */
 export function retailerStatus(r: Retailer, at: number) {
   const age = sourceAge(r.lastSuccess, at, r.error !== null)
   const staleDetails = r.plans.filter((p) => sourceAge(p.detail.fetchedAt, at).stale).length

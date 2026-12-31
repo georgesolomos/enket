@@ -55,11 +55,16 @@ function withheld(result: Result) {
 }
 
 describe('historical flat component checks', () => {
-  it('changing even whitespace, source identity or archive age invalidates the check', () => {
+  it('retains an exact approved amount from an older capture', () => {
+    const { source, run } = fixture()
+    source.archiveDate = '2026-12-18'
+    assert.equal(run().supply.amountAUD, '1.63682909')
+  })
+
+  it('changed bytes, a different identity, and a future capture invalidate the check', () => {
     for (const change of [
       { raw: Buffer.concat([raw, Buffer.from(' ')]) },
       { listing: { ...listing, endpoint: 'other' } },
-      { archiveDate: '2026-12-18' },
       { archiveDate: '2026-12-26' },
     ]) {
       const { source, run } = fixture()
@@ -348,7 +353,7 @@ describe('live flat component checks', () => {
     assert.equal((await check()).supply.reason, 'no-current-approval')
   })
 
-  it('requires a new capture at seven days even with unexpired approvals', async (t) => {
+  it('keeps an older capture usable within its explicit approval', async (t) => {
     const { register, check, save, options } = await createArchive(t)
     recordApproval(register, '2027-01-03T00:00:00Z')
     save()
@@ -356,7 +361,7 @@ describe('live flat component checks', () => {
     assert.equal((await check()).supply.amountAUD, '1.63682909')
 
     t.mock.timers.setTime(Date.parse('2027-01-01T00:00:00Z'))
-    assert.equal((await check()).supply.reason, 'stale-capture')
+    assert.equal((await check()).supply.amountAUD, '1.63682909')
 
     await refresh(options)
     assert.equal((await check()).supply.amountAUD, '1.63682909')

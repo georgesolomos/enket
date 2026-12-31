@@ -9,6 +9,17 @@ import { stageEdition, openEdition, editionChanges } from './edition.ts'
 import { atomic, canonical, hash, put, read } from './store.ts'
 
 describe('National edition changes', () => {
+  it('can stage and reopen reviewed terms with no maintenance dates', async (t) => {
+    const root = createTempDirectory(t)
+    const { reviewAfter, ...input } = structuredClone(before)
+    assert.ok(reviewAfter)
+    const network = input.networks[0]!
+    for (const row of network.projection.rows) delete row.expiresAt
+    network.termsSha256 = hash(canonical(network.projection))
+    const edition = await openEdition(root, await stageEdition(root, input))
+    assert.equal(edition.manifest.reviewAfter, undefined)
+    assert.deepEqual(edition.networks[0], network.projection)
+  })
   it('rebuilds identical objects independently and isolates observations, prices and exact notices', async (t) => {
     const dir = createTempDirectory(t)
     const other = createTempDirectory(t)

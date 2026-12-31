@@ -29,7 +29,7 @@ export const KeptAndShortlisted: Story = {
   args: { saved: { ...saved, starred: true, kept: true }, visible: false },
 }
 export const ForReviewOnly: Story = { args: { switching: 'inspect-only' } }
-export const ReviewExpired: Story = {
+export const BeforeReview: Story = {
   args: {
     saved: { ...saved, pin: true, starred: true },
     status: 'review-inactive',

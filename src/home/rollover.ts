@@ -108,8 +108,7 @@ function current(target: Target, at: number, date: string, next?: Successor) {
   let terms: ReturnType<typeof entitlement> | Successor
   if (historicalExamples) {
     if (!next || date > next.lastDay) return hold('unreviewed-period')
-    if (at < Date.parse(next.reviewedAt) || at >= Date.parse(next.expiresAt))
-      return hold('review-inactive')
+    if (at < Date.parse(next.reviewedAt)) return hold('review-inactive')
     terms = next
   } else {
     terms = target.original(date)

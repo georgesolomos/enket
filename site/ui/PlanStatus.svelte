@@ -17,7 +17,7 @@
   {#if saved.kept}<span class="kept">Kept version</span>{/if}
   {#if !visible}<span class="filtered">Outside filters</span>{/if}
   {#if status === 'review-inactive'}
-    <span>Review needs renewal</span>
+    <span>Review newer than comparison</span>
   {:else if !saved.pin}
     <span>{switching === 'check-eligibility' ? 'Check eligibility' : 'For review only'}</span>
   {/if}

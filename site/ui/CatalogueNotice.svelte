@@ -28,7 +28,7 @@
   let rows = $derived(Object.values(response.result?.comparison.versions ?? {}))
   let sources = $derived(response.result?.sources)
   let checkSources = $derived(rows.some((row) => sources?.[row.facts.key]?.stale !== false))
-  let warning = $derived(offline || freshness.stale || checkSources)
+  let warning = $derived(offline || checkSources)
 </script>
 
 <aside
@@ -47,16 +47,11 @@
       <span class="age">
         {freshness.ageMs === null ? 'Catalogue age unknown' : 'Catalogue is ' + age.toLowerCase()}
       </span>
-      {#if freshness.stale}
-        <p>This catalogue is due for review.</p>
-      {/if}
       {#if offline}
         <p>
           You can still compare offline. Check rates and availability with the retailer before
           switching.
         </p>
-      {:else if freshness.stale}
-        <p>Check rates and availability with the retailer before switching.</p>
       {:else if checkSources}
         <p>Some rates need checking. See the plan sources below before switching.</p>
       {/if}
@@ -64,7 +59,7 @@
     <details>
       <summary>Catalogue details</summary>
       <p>Edition {response.sequence} · Generated {catalogueTime(freshness.generatedAt)}</p>
-      <p>Review due {catalogueTime(freshness.reviewAfter)}</p>
+      <p>Rates and availability can change. Confirm them with the retailer before switching.</p>
       <p>Partial coverage · {response.attribution.join(' · ')}</p>
       <h2>Plan sources</h2>
       <dl>

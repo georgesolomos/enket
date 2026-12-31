@@ -19,7 +19,7 @@ const decision = z.strictObject({
 })
 type Decision = z.infer<typeof decision>
 type Candidate = {
-  manifest: { generatedAt: string; reviewAfter: string; files: { sha256: string }[] }
+  manifest: { generatedAt: string; files: { sha256: string }[] }
 }
 type Policy<T extends Candidate> = {
   requireReview: (id: string) => void
@@ -58,15 +58,8 @@ function checkRights(authority: string, rights: Decision['rights'], outputs: str
 function checkTime({ approvedAt, until }: Decision, { manifest }: Candidate) {
   const now = Date.now()
   const start = Date.parse(approvedAt)
-  if (
-    !(
-      Date.parse(manifest.generatedAt) <= start &&
-      start <= now &&
-      now < Date.parse(until) &&
-      now < Date.parse(manifest.reviewAfter)
-    )
-  )
-    throw Error('Release outside review period')
+  if (!(Date.parse(manifest.generatedAt) <= start && start <= now && now < Date.parse(until)))
+    throw Error('Release outside signed approval period')
 }
 
 function latest(site: string) {

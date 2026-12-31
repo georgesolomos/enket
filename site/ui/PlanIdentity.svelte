@@ -20,7 +20,7 @@
     <span class="notice">Enrolment disputed</span>
   {/if}
   {#if choose && row.status === 'review-inactive'}
-    <span class="notice">Review needs renewal</span>
+    <span class="notice">Review newer than comparison</span>
   {/if}
   {#if choose && !row.visible}
     <span class="notice">Outside filters</span>

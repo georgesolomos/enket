@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { z } from 'zod'
-import { ageLimit } from '../freshness.ts'
 import { digest } from '../national/terms.ts'
 import { editionChanges, preserveNotices, openEdition, stageEdition } from './edition.ts'
 import { publisher } from './release.ts'
@@ -10,29 +9,22 @@ import { atomic, canonical, decodeText, put } from './store.ts'
 type Edition = Awaited<ReturnType<typeof openEdition>>
 const json = (path: string): unknown => JSON.parse(decodeText(readFileSync(path)))
 
-/** First mandatory UTC recheck for activation or rollback. An existing offline copy
- * still applies each row's own review and offer periods separately. */
+/** Report collection failures and the earliest listed offer end for inspection.
+ * An offer end affects only that revision, never a whole catalogue. */
 export function recheck(edition: Edition) {
-  let deadline = Math.min(
-    Date.parse(edition.manifest.reviewAfter),
-    Date.parse(edition.manifest.generatedAt) + ageLimit,
-  )
+  let first = Infinity
   let failed = false
-  for (const p of edition.networks) {
-    for (const group of p.listings ?? []) {
-      for (const offer of group.offers) {
-        deadline = Math.min(deadline, Date.parse(offer.observedAt) + ageLimit)
-        if (offer.effectiveTo) deadline = Math.min(deadline, Date.parse(offer.effectiveTo))
-      }
+  for (const network of edition.networks) {
+    for (const group of network.listings ?? []) {
+      for (const offer of group.offers)
+        if (offer.effectiveTo) first = Math.min(first, Date.parse(offer.effectiveTo))
     }
-    for (const r of p.rows) {
-      failed ||= r.failed
-      deadline = Math.min(deadline, Date.parse(r.observedAt) + ageLimit)
-      if (r.expiresAt) deadline = Math.min(deadline, Date.parse(r.expiresAt))
-      if (r.effectiveTo) deadline = Math.min(deadline, Date.parse(r.effectiveTo))
+    for (const row of network.rows) {
+      failed ||= row.failed
+      if (row.effectiveTo) first = Math.min(first, Date.parse(row.effectiveTo))
     }
   }
-  return { failed, deadline: new Date(deadline).toISOString() }
+  return { failed, firstOfferEnd: Number.isFinite(first) ? new Date(first).toISOString() : null }
 }
 
 function operator(authority: string, root: string) {
@@ -52,9 +44,7 @@ function operator(authority: string, root: string) {
     checkEvidence(candidate) {
       if (candidate.networks.some((p) => p.listings || p.sites.some((s) => s.gaps)))
         throw Error('Inspection-only inventory')
-      const { failed, deadline } = recheck(candidate)
-      if (failed || Date.now() >= Date.parse(deadline))
-        throw Error('Check collection and evidence deadlines')
+      if (recheck(candidate).failed) throw Error('Check collection failures')
     },
   })
 }

@@ -76,7 +76,7 @@ describe('National operator', () => {
     assert.equal(spawnSync(process.execPath, [resolve('examples/reset.ts')], { cwd }).status, 0)
     assert.equal(JSON.parse(cli('build', 'before').stdout), first)
     assert.equal(JSON.parse(cli('build', 'after').stdout), second)
-    assert.equal(JSON.parse(cli('validate', second).stdout).deadline, '2027-01-11T00:00:00.000Z')
+    assert.equal(JSON.parse(cli('validate', second).stdout).firstOfferEnd, null)
     assert.equal(JSON.parse(cli('diff', second, first).stdout).from, first)
     for (const args of [
       ['build', '../private'],
@@ -129,7 +129,7 @@ describe('National operator', () => {
     assert.partialDeepStrictEqual(await run('validate', second), {
       snapshot: second,
       failed: false,
-      deadline: '2027-01-11T00:00:00.000Z',
+      firstOfferEnd: null,
     })
   })
 
@@ -146,7 +146,7 @@ describe('National operator', () => {
     await assert.rejects(run('verify'), /encoded data/)
   })
 
-  it('refuses a stale predecessor even with fresh rollback approval and no withdrawals', async (t) => {
+  it('allows an older predecessor with fresh rollback approval and no withdrawals', async (t) => {
     const { run, build, review, decide } = setup(t)
     const initial = structuredClone(before)
     initial.reviewAfter = after.reviewAfter
@@ -164,8 +164,10 @@ describe('National operator', () => {
 
     t.mock.timers.setTime(Date.parse('2027-01-04T00:00:00Z'))
     await decide(prior, 'rollback')
-    await assert.rejects(run('rollback', prior), /collection and evidence deadlines/)
-    assert.deepEqual(await run('verify'), active)
+    const restored = await run('rollback', prior)
+    assert.partialDeepStrictEqual(restored, { snapshot: prior, previous: next, sequence: 3 })
+    assert.notDeepEqual(active, restored)
+    assert.deepEqual(await run('verify'), restored)
   })
 
   it('compares with the active pointer, checks independent pins and requires a fresh signed rollback', async (t) => {
@@ -229,15 +231,15 @@ describe('National operator', () => {
     await assert.rejects(run('publish', loss), /Missing exact/)
     assert.deepEqual(recheck(await openEdition(root, retry)), {
       failed: true,
-      deadline: '2027-01-05T00:00:00.000Z',
+      firstOfferEnd: null,
     })
     await decide(retry)
     await assert.rejects(run('publish', retry), /collection/)
     assert.deepEqual(await run('verify'), active)
   })
   for (const field of ['expiresAt', 'effectiveTo', 'observedAt'] as const)
-    it('holds activation exactly at the earlier ' + field + ' deadline', async (t) => {
-      const { build, review, decide, run } = setup(t)
+    it('keeps other offers available past ' + field, async (t) => {
+      const { build, review, decide, run, site: workspaceSite } = setup(t)
       const data = structuredClone(before)
       data.reviewAfter = after.reviewAfter
       const network = data.networks[0]!
@@ -249,10 +251,20 @@ describe('National operator', () => {
       review(target)
       await decide(target)
       t.mock.timers.setTime(Date.parse(after.generatedAt))
-      await assert.rejects(run('publish', target), /deadlines/)
-      assert.equal(await run('verify'), null)
+      await run('publish', target)
+      assert.partialDeepStrictEqual(await run('verify'), { snapshot: target })
+      const catalogue = createStaticCatalogue(async (path) =>
+        readFileSync(join(workspaceSite, '..', path), 'utf8'),
+      )
+      await catalogue.refresh('6100')
+      const rows = catalogue.compare({
+        at: after.generatedAt,
+        home: { postcode: '6100', solar: false, battery: true },
+      }).result!.comparison.versions
+      assert.equal(!!rows[row.key], field !== 'effectiveTo')
+      assert.ok(rows[network.projection.rows[1]!.key]?.day)
     })
-  it('preserves the last comparison at monthly fallback and holds the day at review expiry', async (t) => {
+  it('keeps a loaded comparison through a monthly refresh and the former review expiry', async (t) => {
     const { run, start, site, decide, build } = setup(t)
     const active = await start()
     const session = createStaticCatalogue(async (path) =>
@@ -263,16 +275,19 @@ describe('National operator', () => {
     t.mock.timers.setTime(Date.parse(at))
     assert.equal(await build('after', after), second)
     await decide(second)
-    await assert.rejects(run('publish', second), /outside review period/)
-    assert.deepEqual(await run('verify'), active)
+    const updated = await run('publish', second)
+    assert.notDeepEqual(updated, active)
+    assert.deepEqual(await run('verify'), updated)
     const home = { postcode: '6100', solar: false, battery: true }
     const key = before.networks[0]!.projection.rows[1]!.key
     const saved = session.compare({ at, home, current: key })
     assert.equal(saved.result?.sources[key]?.ageMs, 31 * 86400000)
-    assert.equal(saved.result?.sources[key]?.stale, true)
+    assert.equal(saved.result?.sources[key]?.stale, false)
     assert.equal(saved.result?.comparison.versions[key]?.day?.moveAppliances.purchasesAUD, '4')
     const expired = session.compare({ at: '2027-02-01T00:00:00Z', home, current: key })
-    assert.equal(expired.result?.comparison.versions[key]?.day, null)
+    assert.equal(expired.result?.comparison.versions[key]?.day?.moveAppliances.purchasesAUD, '4')
+    await session.refresh('6100')
+    assert.equal(session.compare({ at, home }).snapshot, second)
   })
 })
 
@@ -297,7 +312,7 @@ it('keeps unreviewed listing groups private even in a fresh edition', async (t) 
   const data = { ...before, networks: [{ projection, termsSha256: hash(canonical(projection)) }] }
   const id = await build('listings', data)
   assert.equal(
-    ((await run('validate', id)) as { deadline: string }).deadline,
+    ((await run('validate', id)) as { firstOfferEnd: string }).firstOfferEnd,
     '2027-01-01T00:00:00.000Z',
   )
   review(id)

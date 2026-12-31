@@ -238,7 +238,7 @@ export async function openRegion(source: unknown, raw: string) {
         generatedAt,
         observedAt,
         reviewAfter,
-        stale: at >= Date.parse(reviewAfter),
+        stale: at < Date.parse(observedAt),
         beforeObservation: at < Date.parse(observedAt),
       },
       comparison,

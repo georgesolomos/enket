@@ -1,4 +1,3 @@
-import { ageLimit } from '../freshness.ts'
 import { z } from 'zod'
 import type { Listing } from '../ingest/source.ts'
 import { canonical, hash } from '../ingest/store.ts'
@@ -104,7 +103,7 @@ export type Archive = { listing: Listing & { endpoint: string }; raw: Buffer; ar
 
 /**
  * Bind the review to exact bytes. Count age from UTC midnight because the archive has no
- * fetch time. Flag future dates and ages of at least seven days as stale.
+ * fetch time. Reject a future date without imposing a maximum age.
  */
 export function archiveContext(archive: Archive, at: string) {
   const { listing, raw, archiveDate } = archive
@@ -114,7 +113,7 @@ export function archiveContext(archive: Archive, at: string) {
   return {
     source: { endpoint, planId, lastUpdated, sha256: hash(raw) },
     validInstant,
-    stale: !validInstant || age < 0 || age >= ageLimit,
+    stale: !validInstant || age < 0,
   }
 }
 

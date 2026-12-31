@@ -32,7 +32,7 @@ export function validateObservations(
   }
 }
 
-/** Age the exact captures at every offline edit, separately from the build deadline. */
+/** Age the exact captures at every offline edit, without expiring prices. */
 export function sourceAges(sources: Observations, at: number) {
   return Object.fromEntries(
     Object.entries(sources).map(([key, source]) => [

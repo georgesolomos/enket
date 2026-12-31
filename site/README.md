@@ -19,7 +19,7 @@ The reusable [Svelte components](ui/) are the active interface. [Comparison.svel
 
 After [setup](../README.md#setup-and-checks), run `mise exec -- npm run preview:site`. Open [the local site](http://127.0.0.1:4174/) and stop with Ctrl+C. The command rebuilds the site. The [loopback harness](../test/site/server.ts) serves a [fictional national catalogue](../test/fixtures/australia.ts) separately. Normal `preview` serves only the site, so without catalogue files a comparison reaches recovery. No real data or approval is involved.
 
-The site uses the device clock. Examples generated on 28 December 2026 age and expire. The [browser tests](../test/site/fixture.ts) fix 29 December 2026 at 04:00 UTC for reproducible prices. Try **2113** for two different networks, **6725** for town confirmation, **0872** for unsupported supply, and **2648** for two coverage gaps and an offer with a missing unit. **0800** works beyond the landing story’s list.
+The site uses the device clock. Examples generated on 28 December 2026 show their age. Only applicable offers remain visible. The [browser tests](../test/site/fixture.ts) fix 29 December 2026 at 04:00 UTC for reproducible prices. Try **2113** for two different networks, **6725** for town confirmation, **0872** for unsupported supply, and **2648** for two coverage gaps and an offer with a missing unit. **0800** works beyond the landing story’s list.
 
 ### Catalogue wording
 
@@ -27,7 +27,7 @@ The site uses the device clock. Examples generated on 28 December 2026 age and e
 
 ### Compare and revise
 
-Yearly estimates apply the listed rates to a full year of household use. Actual prices can change. See **Calculations** for the dates and **Plan info** for the review date. The [review must be current](../DECISIONS.md#approximate-yearly-costs) when comparing. A routine recheck next month does not shorten the example year.
+Yearly estimates apply the listed rates to a full year of household use. Actual prices can change. See **Calculations** for the dates and **Plan info** for the review date. An [older review](../DECISIONS.md#catalogue-maintenance) still supports a comparison. A genuine offer end or missing credit can limit the estimate.
 
 Enter **5000** with both systems and leave both sizes blank. Compare Export with Reward, open the winter pick, and inspect Calculations. The two displayed sale quantities belong to different seasons. Change **System settings** to 1 kW grid export and then zero. The [four journeys](../test/helpers/households.ts) check the independent worked expectations in both the site and Storybook.
 
@@ -55,7 +55,7 @@ The [worker session](session.ts) refreshes when you submit a home, confirm a sup
 
 If an edit fails, the previous figures still describe the last successful settings. Restoring those settings clears the warning without a download. **Try again** checks for a new edition and applies the draft. Losing the worker also loses its offline catalogue.
 
-If the update fails, the device can reuse only a compatible verified supply. Check **Catalogue details** for the edition, review deadline, and source ages. Your device clock affects the age. An offline comparison cannot reveal a new withdrawal. After a verified withdrawal a missing reference stays unavailable until you choose another one. If no compatible supply has loaded, retry from the saved answers.
+If the update fails, the device can reuse only a compatible verified supply. Check **Catalogue details** for the edition, generation time, and source ages. Your device clock affects the age. An offline comparison cannot reveal a new withdrawal. After a verified withdrawal a missing reference stays unavailable until you choose another one. If no compatible supply has loaded, retry from the saved answers.
 
 ### Limited offers
 

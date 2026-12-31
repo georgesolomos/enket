@@ -31,13 +31,12 @@ const descriptor = z.strictObject({ distributor: label, sha256: digest, termsSha
 export const manifest = z
   .strictObject({
     ...header,
-    reviewAfter: instant,
+    reviewAfter: instant.optional(),
     locations: z.array(location).min(1),
     files: z.array(descriptor),
   })
   .refine(
     (m) =>
-      Date.parse(m.generatedAt) < Date.parse(m.reviewAfter) &&
       unique(m.locations.map((r) => r.postcode)) &&
       unique(m.files.map((r) => r.distributor)) &&
       unique(m.files.map((r) => r.sha256)) &&

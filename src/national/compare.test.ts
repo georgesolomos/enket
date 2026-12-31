@@ -87,7 +87,7 @@ it('prices a filtered current plan without letting it win any period or fill an 
   assert.equal(compare({ ...q, noVppOnly: false }).comparison.comparison.annualPick, pin.key)
 })
 
-it('reverses the pick at zero export until the premium plan review expires', async () => {
+it('keeps the exact choice and savings through a missed review', async () => {
   const base = recurring(),
     premium = { ...recurring(coast, 'SUN'), supplyAUD: '1.10', directAUDPerKWh: '0.10' }
   premium.expiresAt = '2027-01-01T00:00:00Z'
@@ -109,11 +109,16 @@ it('reverses the pick at zero export until the premium plan review expires', asy
   assert.equal(limited.reference?.status, 'indicative')
   assert.equal(limited.reference.savingsAUD[premium.key], '-40.15')
 
-  const expired = compare({ ...q, at: premium.expiresAt }).comparison
-  assert.equal(expired.comparison.annualPick, base.key)
-  assert.equal(expired.versions[premium.key]?.status, 'review-inactive')
-  assert.equal(expired.reference?.status, 'indicative')
-  assert.deepEqual(expired.reference.savingsAUD, {})
+  const later = compare({
+    ...q,
+    at: premium.expiresAt,
+    home: { ...q.home, exportLimitKW: 1 },
+    starredKeys: [premium.key],
+  }).comparison
+  assert.equal(later.comparison.annualPick, premium.key)
+  assert.equal(later.versions[premium.key]?.saved.starred, true)
+  assert.equal(later.reference?.status, 'indicative')
+  assert.equal(later.reference.savingsAUD[premium.key], '113.09')
 })
 it('keeps a conditional shift separate from a free window, annual cost and active pin', async () => {
   const component = {
@@ -369,7 +374,6 @@ for (const enrolment of ['closed', 'disputed'] as const) {
 for (const [reason, change] of [
   ['retailerControl', { retailerControl: 'required' }],
   ['controlled-load', { controlledLoad: true }],
-  ['review-inactive', { expiresAt: at }],
   ['outside-effective-dates', { effectiveTo: at }],
   ['equipment', { requires: ['no-solar' as const] }],
   ['missing-supply', { supplyAUD: null }],
@@ -432,16 +436,14 @@ it('keeps tied daily orders in retailer order when names and the pin disagree', 
   }
 })
 
-it('ends a reviewed timer at expiry even while the listed revision remains effective', async () => {
+it('keeps a timer at the former review cutoff while the listed revision remains effective', async () => {
   const expiresAt = '2027-01-01T00:00:00Z'
   const r = { ...timer(), expiresAt }
   const compare = await open([r])
   const read = (instant: string) => compare({ at: instant, home }).comparison.versions[r.key]!
   assert.equal(read('2026-12-31T23:59:59.999Z').currentTimer?.status, 'indicative')
-  const expired = read(expiresAt)
-  assert.equal(expired.status, 'review-inactive')
-  assert.equal(expired.currentTimer, undefined)
-  assert.equal(expired.datedExamples, undefined)
+  assert.equal(read(expiresAt).currentTimer?.status, 'indicative')
+  assert.deepEqual(read(expiresAt).datedExamples, read(at).datedExamples)
 })
 
 it('respects separate refusals on a cheaper reviewed VPP offer even with filters off', async () => {

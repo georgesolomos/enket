@@ -69,7 +69,7 @@ function refresh(battery: boolean): NonNullable<Story['play']> {
 }
 export const FailedRefresh: Story = { args: { failures: [2] }, play: refresh(true) }
 export const OfflineSolar: Story = { args: { failures: [2, 3] }, play: refresh(false) }
-export const ReviewDue: Story = {
+export const OlderCatalogue: Story = {
   args: { decisionTime: '2027-01-04T00:00:00Z' },
   play: visit('5000'),
 }

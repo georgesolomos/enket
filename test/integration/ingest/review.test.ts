@@ -160,10 +160,9 @@ describe('review after refresh', () => {
   })
 })
 
-it('blocks approval for a silently ageing cache through a neighbour refresh, then recovers and withdraws', async (t) => {
+it('retains matching notes without a deadline through a neighbour refresh until withdrawal', async (t) => {
   const { root, proposal, options, retailer } = await captureForReview(t)
-  const expiry = '2027-01-01T00:00:00Z'
-  await approve(root, proposal, expiry)
+  await approve(root, proposal)
   t.mock.timers.setTime(Date.parse('2026-12-06T00:00:00Z'))
   await refresh(options)
   t.mock.timers.setTime(Date.parse('2026-12-08T00:00:00Z'))
@@ -173,22 +172,23 @@ it('blocks approval for a silently ageing cache through a neighbour refresh, the
   const grid = report.retailers.find((r) => r.endpoint === 'grid')!
   assert.equal(grid.failed, false)
   assert.equal(grid.ageMs, 172800000)
-  assert.equal(grid.staleDetails, 1)
-  assert.equal(report.jobs.find((j) => j.endpoint === 'grid')?.state, 'stale')
+  assert.equal(grid.staleDetails, 0)
+  assert.equal(report.jobs.find((j) => j.endpoint === 'grid')?.state, 'approved')
   assert.equal(report.jobs.find((j) => j.endpoint === 'second')?.state, 'pending')
   const cached = inspectOffer(root, 'grid', retailer.listing.planId)
   assert.equal(cached.source.fetchedAt, '2026-12-01T00:00:00.000Z')
-  assert.equal(cached.review.state, 'stale')
-  assert.equal(cached.review.notes, undefined)
-  await assert.rejects(approve(root, proposal, expiry), /stale/)
+  assert.equal(cached.review.state, 'approved')
+  assert.deepEqual(cached.review.notes, proposal.findings)
+  t.mock.timers.setTime(Date.parse('2027-03-01T00:00:00Z'))
+  assert.equal(inspectOffer(root, 'grid', retailer.listing.planId).review.state, 'approved')
+  assert.equal((await approve(root, proposal)).expiresAt, null)
   await refresh(options)
   assert.equal(inspectOffer(root, 'grid', retailer.listing.planId).review.state, 'approved')
   retailer.rows.length = 0
   await refresh(options)
   assert.deepEqual(queue(root).retailers.find((r) => r.endpoint === 'grid')?.withdrawn, ['one@EME'])
   assert.throws(() => check(root, proposal), /absent/)
-  t.mock.timers.setTime(Date.parse('2026-12-15T00:00:00Z'))
-  assert.ok(queue(root).retailers.every((r) => r.stale && !r.failed))
+  assert.ok(queue(root).retailers.every((r) => !r.stale && !r.failed))
 })
 
 it('flags changed listing evidence even when the detail bytes did not change', async (t) => {

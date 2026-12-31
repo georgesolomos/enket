@@ -94,17 +94,17 @@ it('holds the entire release for missing or damaged private rights evidence', as
   assert.equal(existsSync(site), false)
 })
 
-it('rejects premature, expired and stale activations at their own boundaries', async (t) => {
+it('checks the signed permission window independently of catalogue age', async (t) => {
   const { site, decide, activate } = await rehearsal(t)
   decide(ausgrid)
   t.mock.timers.setTime(Date.parse(approvedAt) - 1)
-  await assert.rejects(activate(ausgrid), /outside review period/)
+  await assert.rejects(activate(ausgrid), /outside signed approval period/)
   t.mock.timers.setTime(Date.parse(until))
-  await assert.rejects(activate(ausgrid), /outside review period/)
+  await assert.rejects(activate(ausgrid), /outside signed approval period/)
   decide(ausgrid, { until: '2027-01-06T00:00:00Z' })
   t.mock.timers.setTime(Date.parse('2027-01-05T00:00:00Z'))
-  await assert.rejects(activate(ausgrid), /outside review period/)
   assert.equal(existsSync(site), false)
+  assert.equal((await activate(ausgrid)).snapshot, ausgrid)
 })
 
 it('copies only approved objects and rolls back the complete set without replaying old approval', async (t) => {
@@ -213,7 +213,7 @@ it('uses the operator commands for a reviewed withdrawal and an explicitly autho
   assert.deepEqual(await compare(), before)
 })
 
-it('keeps the national comparison at the next monthly review without renewing stale evidence', async (t) => {
+it('keeps the national comparison at the next monthly review without changing source dates', async (t) => {
   const { run, decide, site } = await rehearsal(t)
   decide(ausgrid)
   const first = await run('publish', ausgrid)
@@ -222,18 +222,12 @@ it('keeps the national comparison at the next monthly review without renewing st
   const nextMonth = '2027-01-29T04:00:00Z'
   t.mock.timers.setTime(Date.parse(nextMonth))
 
-  // Neither a fresh signature nor a repeatable build can update the evidence.
+  // A new signature can authorise a transition without redating old evidence.
   assert.equal(await run('build', 'national'), national)
   const narrower = reviewedSnapshots.limited
   assert.equal(await run('build', 'limited'), narrower)
   await run('validate', narrower)
   const authority = { from: active, approvedAt: nextMonth, until: '2027-01-30T04:00:00Z' }
-  decide(narrower, authority)
-  await assert.rejects(run('publish', narrower), /outside review period/)
-  decide(ausgrid, { ...authority, action: 'rollback' })
-  await assert.rejects(run('rollback', ausgrid), /outside review period/)
-  assert.deepEqual(await run('verify'), active)
-
   const session = createStaticCatalogue(async (path) =>
     readFileSync(join(site, '..', path), 'utf8'),
   )
@@ -241,7 +235,7 @@ it('keeps the national comparison at the next monthly review without renewing st
   await session.refresh(home.postcode)
   const retained = session.compare({ at: nextMonth, home })
   assert.equal(retained.snapshot, national)
-  assert.equal(retained.freshness.stale, true)
+  assert.equal(retained.freshness.stale, false)
   assert.equal(retained.freshness.reviewAfter, '2027-01-05T00:00:00Z')
   const comparison = retained.result?.comparison
   assert.equal(comparison?.coverage, 'strategy')
@@ -250,12 +244,15 @@ it('keeps the national comparison at the next monthly review without renewing st
   )
   assert.ok(saver?.day?.gridRefill)
   const source = retained.result?.sources[saver.facts.key]
-  assert.equal(source?.stale, true)
+  assert.equal(source?.stale, false)
   assert.equal(source?.observedAt, '2026-12-29T03:20:31Z')
 
   const expired = session.compare({ at: '2027-02-01T00:00:00Z', home, current: saver.facts.key })
   const later = expired.result?.comparison
   assert.equal(later?.coverage, 'strategy')
-  assert.equal(later.versions[saver.facts.key]?.day, null)
+  assert.deepEqual(later.versions[saver.facts.key]?.day, saver.day)
   assert.equal(later.reference?.status, 'held')
+  decide(ausgrid, { ...authority, action: 'rollback' })
+  await run('rollback', ausgrid)
+  assert.partialDeepStrictEqual(await run('verify'), { snapshot: ausgrid, previous: national })
 })

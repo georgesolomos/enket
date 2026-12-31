@@ -26,7 +26,7 @@
 
 **Which gaps can wait?** Missing offers, prices, or areas can remain open at launch. Make the limits clear where the household decides. Keep uncertain offers in scope visible for inspection, explain missing amounts, and flag gaps that might change the shortlist. Group equivalent variants for readability while retaining exact IDs, versions, circuits, eligibility, and prices. A closed offer may be a current reference only. Never claim a market-wide winner from a partial comparison. Correct or withhold wrong matches, unsupported prices, and misleading rankings before release. If a problem is confined to one supply or offer, keep the rest moving.
 
-**Delivery order.** Use the P13a findings to prioritise P13b and P13c by household benefit and effort. P13d can begin with realistic lists while prices are checked. Gather source permissions and measure review effort as offers change, then finish P13e against the complete candidate. Keep hosting work light until P13f. Require all previous exit evidence before P13g. Each subphase is a separate assignment. Continue [source checks](#source-checks-throughout-p13) as deadlines fall.
+**Delivery order.** Use the P13a findings to prioritise P13b and P13c by household benefit and effort. P13d can begin with realistic lists while prices are checked. Gather source permissions and measure review effort as offers change, then finish P13e against the complete candidate. Keep hosting work light until P13f. Require all previous exit evidence before P13g. Each subphase is a separate assignment. Use [source checks](#source-checks-throughout-p13) when refreshing the catalogue.
 
 | Work that can proceed together | Outcome to share |
 | --- | --- |
@@ -75,9 +75,9 @@ The [owner will share the beta informally](DECISIONS.md#regional-evidence-and-ro
 
 #### P13e. Keep plans current and confirm distribution rights
 
-**Can I still rely on the shortlist after a price reset?** Run the [review procedure](review/README.md#national-edition-pass) on a quiet refresh and a substantial price change. Verify new, changed, expired, withdrawn, and reappearing revisions. Reuse familiar terms where supported and isolate exceptions that require human review. Measure human minutes and counts separately from waiting, engineering, and collection. Agree a sustainable cadence, responsibility, and response to missed checks. Retain manual activation approval.
+**Can I still rely on the shortlist after a price reset?** Run the [review procedure](review/README.md#national-edition-pass) on a quiet refresh and a substantial price change. Verify new, changed, expired, withdrawn, and reappearing revisions. Reuse familiar terms where supported and isolate exceptions that require human review. Measure human minutes and counts separately from waiting, engineering, and collection. Keep refresh timing flexible. Identify responsibility and the response to failed collections. Retain manual activation approval.
 
-**Exit evidence.** Reproduce the change report, review deadlines, and household impact. Demonstrate safe rejection, retry, and rollback without reviving withdrawals. Complete the [distribution review](review/release-readiness.md#distribution-holds) for every published route, offer, adapted source, and asset, including download, caching, offline copies, and retention. Verify credits and publishable explanations of methodology, privacy, freshness, uncertainty, and corrections. Withhold uncleared material and recheck the remaining comparisons and coverage notices.
+**Exit evidence.** Reproduce the change report, actual offer ends, and household impact. Keep unchanged offers usable across missed refreshes. Demonstrate safe rejection, retry, and rollback without reviving withdrawals. Complete the [distribution review](review/release-readiness.md#distribution-holds) for every published route, offer, adapted source, and asset, including download, caching, offline copies, and retention. Verify credits and publishable explanations of methodology, privacy, freshness, uncertainty, and corrections. Withhold uncleared material and recheck the remaining comparisons and coverage notices.
 
 #### P13f. Verify the release candidate
 
@@ -91,7 +91,7 @@ The [owner will share the beta informally](DECISIONS.md#regional-evidence-and-ro
 
 #### Source checks throughout P13
 
-Continue the [dated source work](audit/national/20261231-sources.md#independent-baseline-and-deadlines) independently of development. At or after **1 January 2027 00:00 UTC**, recheck the ten Victorian absences and twelve scheduled GloBird expiries for successors, even if IDs persist. Revisit [outstanding evidence](audit/national/editions.md#sources-and-dates) before **5 January UTC**. Check weekly during active use and earlier on change, repeat the full pass by 29 January, renew or remove expiring reviews before 1 February UTC, and verify regulated successors before 1 July local. Update deadlines from evidence as each pass completes.
+The owner expects regular refreshes, possibly monthly, with [no enforced review interval](DECISIONS.md#catalogue-maintenance). Use the [dated source work](audit/national/20261231-sources.md#independent-baseline-and-deadlines) as historical evidence. At the next refresh check the ten missing Victorian listings, the twelve GloBird offers listed to end on 1 January 2027 UTC, any same-ID changes, Rimfire access, and the [other recorded ends](audit/market/README.md#feed-reconciliation). Check successors against the new evidence. Never extend regulated terms beyond their actual period. The earlier January and February maintenance dates impose no renewal requirement.
 
 ## Effort and open decisions
 
