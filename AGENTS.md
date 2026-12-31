@@ -50,6 +50,17 @@ Update only affected documents. Link to the authority for each fact. Keep histor
 - For each new module or changed rule, identify the household decision and the smallest observable boundary that can protect it. Add or update colocated tests for independent rules. Reserve integration cases for mappings and interactions. If a rule stays integration-only, explain why in the handover. See [choosing the test boundary](TESTING.md#choosing-the-test-boundary).
 - Use Node 26 via `mise exec --`, native ESM TypeScript, and locked dependencies. Follow [TESTING.md](TESTING.md) when writing or reviewing tests. Run the [required checks](TESTING.md#running-the-checks) for each affected area. A fresh checkout lacks private archives.
 
+## Svelte 5
+
+Keep shared UI in [site/ui](site/ui/) and [ComparisonView](site/ComparisonView.svelte). Keep Storybook examples in [showcase](showcase/). Flag legacy syntax with file and line before refactoring.
+
+- Use `<script lang="ts">` when scripting. Destructure typed `$props()`. Use `$state` for editable drafts and `$state.raw` for results replaced wholesale, as in [App](site/App.svelte). Never mutate raw values in place.
+- Use `$derived` or `$derived.by` for computed values such as filtered plans. Reserve `$effect` for external work such as updating the comparison worker. Clean up subscriptions and timers. Do not use implicit reactive `let`, `$:`, or `export let`.
+- Use native event attributes (`onclick`, `oninput`) and typed callback props. Call `event.preventDefault()` in the handler when needed. Do not use `on:` or `createEventDispatcher`. Use `{#snippet}`, typed `Snippet` props, and `{@render}` for reusable markup instead of slots.
+- When the [official Svelte MCP](https://svelte.dev/docs/ai/mcp) (`@sveltejs/mcp`) is available, run `svelte-task` if supported. Use `list-sections` and `get-documentation` for current Svelte 5 guidance. Analyse generated Svelte code with `svelte-autofixer`, address findings, and recheck.
+- After UI edits, run `mise exec -- npm run check:ui`. Both workspaces run `svelte-check --fail-on-warnings`. Fix TypeScript, unused CSS, and accessibility diagnostics. TypeScript 7.1 enables `--tsgo` automatically. Use `--incremental` only when configured in [package.json](package.json).
+- Run `mise exec -- npm run check` for code changes and follow the [affected-area checks](TESTING.md#running-the-checks). Build the site with `mise exec -- npm run build` and Storybook with `mise exec -- npm run build:storybook`.
+
 ## Readability
 
 Make the household decision easy to trace from evidence to result. Use the [readability report](TESTING.md#readability-review) to guide review. Treat these as prompts for judgment.
