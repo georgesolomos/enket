@@ -131,6 +131,8 @@ The owner paused retailer-specific settlement after the [P7g exercise](review/ex
 
 ## Regional evidence and rollout
 
+**31 December 2026 · Compare all available residential electricity plans at launch.** The owner wants the full market, including ordinary plans that could beat a battery offer. The [private selection](audit/national/private.md#private-acceptance) demonstrated useful choices, but eleven routes compared alternatives from just one retailer. The [proposed minimums](audit/national/editions.md#proposed-minimum-for-owner-agreement) measured whether a choice existed. They were never approved as a launch threshold. Use [full-market reconciliation](ROADMAP.md#p13-harden-and-run-a-public-beta) for launch and keep those measures for diagnosing gaps. Count availability, comparable prices, and unresolved offers separately. Preserve [evidence limits](#uncertain-offers-and-control) even when a gap delays release. No coverage exceptions or hosting provider have been approved.
+
 **One public beta.** After the local private preview and household observation, the [national beta](ROADMAP.md#p13-harden-and-run-a-public-beta) opens to anyone. The owner will share the link with friends and coworkers first. Anyone they forward it to can use the same site, so all public release checks apply from day one.
 
 **One production engine for Australia.** Select [cases](ROADMAP.md#p11f-representative-australian-tests) by household decision, tariff structure, and supply conditions. Apply geographic restrictions from evidence. Keep names and IDs for provenance and saved choices. A name alone cannot select a calculation.
