@@ -14,6 +14,7 @@
   let {
     navigation = $bindable(),
     updating,
+    failure,
     home,
     distributor,
     baseline,
@@ -24,6 +25,7 @@
   }: {
     navigation: Navigation
     updating: boolean
+    failure: boolean
     home: EntryHome
     distributor: string
     baseline: Model
@@ -65,6 +67,7 @@
   bind:this={view}
   bind:navigation
   {updating}
+  {failure}
   {home}
   {distributor}
   {model}

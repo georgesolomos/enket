@@ -23,6 +23,8 @@
   }
   let {
     selection,
+    selected,
+    failure,
     rates = $bindable(),
     missing,
     home,
@@ -34,6 +36,8 @@
     prices,
   }: {
     selection: Selection | undefined
+    selected: string[]
+    failure: boolean
     rates: HouseholdTariff['rates']
     missing: string[]
     home: DetailHome
@@ -47,7 +51,12 @@
   const periods = ['annual', 'summer', 'winter'] as const
   let heading: HTMLHeadingElement
   let viewport = $state<HTMLDivElement>()
-  let rows = $derived(selection?.rows ?? [])
+  // Never show prices for a previous selection under the new heading.
+  let ready = $derived(
+    selection?.rows.length === selected.length &&
+      selected.every((key, index) => selection?.rows[index]?.facts.key === key),
+  )
+  let rows = $derived(ready && selection ? selection.rows : [])
   let dates = $derived(versionDates(rows, home.zone))
   let count = $derived(rows.length)
   let expanded = $state({ summer: false, winter: false })
@@ -168,7 +177,7 @@
 
 <div class="bar">
   <h2 tabindex="-1" bind:this={heading}>
-    {count === 2 ? 'Head to head' : 'Compare shortlisted plans'}
+    {selected.length === 2 ? 'Head to head' : 'Compare shortlisted plans'}
   </h2>
   <RateFilter bind:rates />
   <div class="actions">
@@ -187,6 +196,8 @@
     Outside filters · {missing.join(', ')}. Change the selection or return to the shortlist to
     adjust your filters.
   </p>
+{:else if !ready}
+  {#if !failure}<p class="notice" role="status">Comparing selected plans…</p>{/if}
 {:else if selection}
   <div role="status" aria-atomic="true">
     {#if controlled}
@@ -235,6 +246,9 @@
     aria-label="Comparison by plan"
     tabindex={tableHeight > height || visible < count ? 0 : undefined}
     bind:this={viewport}
+    {@attach (node) => {
+      left = node.scrollLeft
+    }}
     bind:clientWidth={width}
     bind:clientHeight={height}
     onscroll={() => (left = viewport?.scrollLeft ?? 0)}

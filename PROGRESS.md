@@ -82,7 +82,9 @@ At triage, all 2,012 Node tests, the release check, and 80 built-site cases pass
 
 3. Based on `500d405`, Base’s $118.76 difference with winter solar at zero came with a misleading sales label. Show the paid timer in both directions, combine changed actions, isolate Custom sales, and withhold blocked advice. The timer browser case uses Space on the visually hidden radio after a direct click timed out. Passed `check`, coverage (2,015 tests), 96 built cases, and 476 Storybook cases plus setup.
 
-**Next** Delay the pair and restore filtered columns in [choices](test/site/choices.spec.ts). Continue through [P12c acceptance](ROADMAP.md#p12c-correct-the-frontend) and stop before observation.
+4. Based on `e9ee99e`, a delayed pair had a blank panel, and restored columns started at 1 while the indicator said 2–3. Focus stays on Head to head during loading. Reopening or reselecting checks the ordered versions, viewport, and both arrows. Axe passed on the pair. Passed `check`, coverage (2,015 tests), 100 built cases, and 476 Storybook cases plus setup.
+
+**Next** Exercise hidden filters across a verified edition change in [comparison tests](test/site/comparison.test.ts). Continue through [P12c acceptance](ROADMAP.md#p12c-correct-the-frontend) and stop before observation.
 
 ### Catalogue
 

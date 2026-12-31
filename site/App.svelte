@@ -308,7 +308,8 @@
     {#if active.results.editable}
       <Plans
         bind:this={example}
-        updating={calculating || busy || failure}
+        updating={calculating || busy}
+        {failure}
         bind:draft
         bind:navigation
         {catalogueNotice}
