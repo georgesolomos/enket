@@ -112,6 +112,12 @@ async function listings(
   )
   return { rows, residential }
 }
+/** Read one complete electricity listing without applying the archive's detail selection.
+ * Reject incomplete pagination and duplicate opaque IDs before inferring any absences. */
+export async function electricityPlans(endpoint: string, read: Reader, pageSize: 950 | 1000) {
+  return (await listings(endpoint, read, { version: 2, pageSize })).residential
+}
+
 const fingerprint = (p: Listing) => hash(canonical(p))
 
 type FetchRef = (spec: RequestSpec) => Promise<{ raw: Buffer; ref: Ref }>

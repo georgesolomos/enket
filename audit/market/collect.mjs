@@ -1,0 +1,63 @@
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { electricityPlans } from '../../src/ingest/snapshot.ts'
+import { detailRequest, httpReader } from '../../src/ingest/source.ts'
+import { hash } from '../../src/ingest/store.ts'
+
+const endpoints = readFileSync('audit/discovery/endpoints.txt', 'utf8').trim().split('\n')
+const root = '.enket/' + process.argv[2]
+if (!/^market-[\w-]+$/.test(process.argv[2])) throw Error('Supply a fresh market- identifier')
+mkdirSync(root, { mode: 0o700 })
+const log = (event) =>
+  appendFileSync(root + '/events.ndjson', JSON.stringify({ ...event, time: new Date() }) + '\n')
+const get = httpReader()
+async function capture(spec) {
+  const attempts = []
+  let bytes
+  try {
+    bytes = await get(spec, (a) => attempts.push(a))
+  } catch (e) {
+    log({ spec, attempts, error: e.message })
+    throw e
+  }
+  const file = hash(Buffer.from(spec.url))
+  writeFileSync(root + '/' + file, bytes, { flag: 'wx' })
+  log({ spec, attempts, file, sha: hash(bytes) })
+  return bytes
+}
+async function list(endpoint) {
+  try {
+    return await electricityPlans(endpoint, capture, 1000)
+  } catch (e) {
+    if (!e.message.startsWith('Duplicate plan')) throw e
+    log({ restart: endpoint, reason: e.message })
+    return electricityPlans(endpoint, capture, 950)
+  }
+}
+async function pool(items, work) {
+  const queue = items.values()
+  await Promise.all(
+    Array.from({ length: 6 }, async () => {
+      for (const item of queue) await work(item)
+    }),
+  )
+}
+const queue = []
+await pool(endpoints, async (endpoint) => {
+  try {
+    const plans = await list(endpoint)
+    log({ complete: endpoint, count: plans.length })
+    for (const p of plans) queue.push(detailRequest(endpoint, p.planId))
+  } catch (e) {
+    log({ failed: endpoint, reason: e.message })
+  }
+})
+log({ requested: queue.length })
+let failed = 0
+await pool(queue, async (spec) => {
+  try {
+    await capture(spec)
+  } catch {
+    failed++
+  }
+})
+log({ finished: queue.length, failedDetails: failed })
