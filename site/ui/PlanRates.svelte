@@ -93,11 +93,18 @@
       <p>Credit dates · {facts.creditDates.from} to {facts.creditDates.through}</p>
     {/if}
   {/if}
-  {#if facts.kind === 'recurring' && facts.payment}
+  {#if facts.kind === 'recurring' && facts.payment && (facts.payment.onTime || facts.payment.debit)}
+    {let payment = $derived(facts.payment)}
     <h5>Payment discount</h5>
     <p>
-      {facts.payment.onTime}% off purchases and supply for paying on time, plus {facts.payment
-        .debit}% with direct debit when paid on time.
+      {#if payment.onTime && payment.debit}
+        {payment.onTime}% off purchases and supply for paying on time, plus {payment.debit}% with
+        direct debit when paid on time.
+      {:else if payment.onTime}
+        {payment.onTime}% off purchases and supply for paying on time.
+      {:else}
+        {payment.debit}% off purchases and supply with direct debit when paid on time.
+      {/if}
     </p>
   {/if}
   {#if facts.kind === 'recurring' && facts.reward}

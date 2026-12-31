@@ -1,5 +1,5 @@
 import type { Row } from '../site/model.ts'
-import { energy } from '../site/format.ts'
+import { energy, conditions } from '../site/format.ts'
 import type { DetailHome, PlanGuide } from '../site/ui/details.ts'
 import { defaultPayment, type Payment, type Routine } from '../site/ui/preferences.ts'
 import { routineCosts } from '../site/routine-costs.ts'
@@ -116,9 +116,9 @@ export function guideFor(
   const key = row.facts.key
   if (row.exclusions.length)
     return {
-      feature: 'Requires solar and a battery',
+      feature: 'Requires ' + conditions(row.facts.requires),
       condition: 'For inspection only',
-      household: [{ label: 'Missing equipment', value: row.exclusions.join(' and ') }],
+      household: [{ label: 'Requirements not met', value: conditions(row.exclusions) }],
     }
   if (examples.winter.balanced.versions[key]) return winterGuide(row, strategy, alternative)
   if (examples.solar.balanced.versions[key]) return solarGuide(row, strategy, alternative, salesOff)

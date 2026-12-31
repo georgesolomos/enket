@@ -92,7 +92,9 @@ At triage, all 2,012 Node tests, the release check, and 80 built-site cases pass
 
 8. Based on `5f429b7`, Done and submit focused From for unrelated errors. Each error now identifies its field. Changing 0¢ to 15¢ clears No cap on save and reopen. Deliberate paid tiers survive. Passed `check`, coverage (2,024 tests), and 108 built cases. Storybook passed 481 including setup. After isolating invalid hours from a blank rate in two failing tests, all six focused cases passed.
 
-**Next** Clarify conditions, eligibility, and sources in [offers](site/offers.ts), then run the complete matrix. Continue through [P12c acceptance](ROADMAP.md#p12c-correct-the-frontend) and stop before observation.
+9. Based on `1cbfbf4`, both clients now separate equipment limits from refusals and preserve unknown checks. Remove empty home sections and zero discount clauses, keep the on-time condition, and identify duplicate sources by version. Passed `check` and coverage (2,027 tests). The first runs passed 114 built cases and 482 Storybook cases including setup. After scoping Plan info to Reward when two plans were open, the affected journey passed on both widths in both clients.
+
+**Next** Review the scheduled band mapping flagged by `review:readability`, compare before and after, and complete [P12c acceptance](ROADMAP.md#p12c-correct-the-frontend) with both full browser suites and separate site coverage. Stop before observation.
 
 ### Catalogue
 

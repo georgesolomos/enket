@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createStaticCatalogue } from '../../src/national/snapshot.ts'
 import { showcaseEdition } from '../fixtures/australia.ts'
 import { at } from '../fixtures/national.ts'
-import { mainOffer, offerGuide, listedPrices } from '../../site/offers.ts'
+import { mainOffer, offerGuide, listedPrices, restrictions } from '../../site/offers.ts'
 
 const files = await showcaseEdition('filters')
 const catalogue = createStaticCatalogue(async (path) => files.get(path)!)
@@ -59,4 +59,25 @@ it('summarises a single reviewed daily schedule without promoting a weekday rule
   assert.ok(f.kind === 'recurring' && f.schedule?.stored)
   f.schedule.stored.periods[0]!.days = 'weekdays'
   assert.equal(mainOffer(row, assumptions).feature, 'Direct solar · 4¢/kWh')
+})
+
+it('distinguishes equipment constraints from refusals without assuming a source for stored energy', () => {
+  const base = example(10).find('Base')
+  for (const [exclusions, description] of [
+    [['solar', 'battery'], 'solar and a battery'],
+    [['battery', 'solar'], 'a battery and solar'],
+    [['no-solar'], 'a home without solar'],
+    [['grid-charging'], 'grid charging'],
+    [['stored-sales'], 'stored energy sales'],
+    [['solar', 'battery', 'grid-charging'], 'solar, a battery, and grid charging'],
+  ] as const) {
+    assert.equal(
+      restrictions({ ...base, exclusions: [...exclusions] }),
+      'Requires ' + description + '.',
+    )
+  }
+  assert.equal(
+    restrictions({ ...base, ownerConflicts: ['gridCharging', 'storedSales', 'vpp'] }),
+    'You declined grid charging, stored energy sales, and VPP membership.',
+  )
 })

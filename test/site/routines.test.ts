@@ -6,6 +6,7 @@ import { at } from '../fixtures/national.ts'
 import { initialSettings, queryFor } from '../../site/comparison.ts'
 import { preset, type Preferences } from '../../site/ui/preferences.ts'
 import { routineCosts } from '../../site/routine-costs.ts'
+import { savingsSummary } from '../../site/ui/savings.ts'
 import { planAdvice, planPicks } from '../../site/routines.ts'
 
 const files = await showcaseEdition('filters')
@@ -79,5 +80,18 @@ it('withholds advice and paired costs when the import limit blocks the routine',
   assert.equal(
     planPicks(limited.model).facts.some((f) => f.cost),
     false,
+  )
+})
+
+it('lists the three actions behind a Reward saving with a final comma', () => {
+  const { find } = plans(balanced, 100)
+  const options = initialSettings()
+  options.current = find('Base').facts.key
+  const query = queryFor({ postcode: '5000', solar: true, battery: true }, options, at)
+  const model = catalogue.compare(query).result!.comparison
+  const reward = model.versions[find('Reward').facts.key]!
+  assert.equal(
+    savingsSummary(model, reward)?.effort,
+    'charge during free hours, sell stored solar, and avoid evening imports',
   )
 })

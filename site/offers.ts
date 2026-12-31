@@ -1,5 +1,5 @@
 import type { Day, Row } from './model.ts'
-import { amount, energy, words } from './format.ts'
+import { amount, energy, words, conditions } from './format.ts'
 import type { DetailHome, PlanGuide } from './ui/details.ts'
 import { cents, type PriceBand } from './ui/prices.ts'
 import { priceBands } from './ui/household.ts'
@@ -191,10 +191,7 @@ export function offerGuide(row: Row, home: DetailHome): PlanGuide {
 export function restrictions(row: Row) {
   const { facts, exclusions, ownerConflicts } = row
   const notes: string[] = []
-  if (exclusions.length)
-    notes.push(
-      'Requires ' + (exclusions.includes('battery') ? 'a ' : '') + exclusions.join(' and ') + '.',
-    )
+  if (exclusions.length) notes.push('Requires ' + conditions(exclusions) + '.')
   if (facts.enrolment === 'closed') notes.push('Closed to new customers.')
   if (facts.enrolment === 'disputed') notes.push('Enrolment disputed.')
   if (facts.controlledLoad) notes.push('Separate circuit.')
@@ -202,7 +199,7 @@ export function restrictions(row: Row) {
   if (facts.vpp === 'assumed-required') notes.push('Check whether VPP membership is required.')
   if (facts.retailerControl === 'required' || facts.retailerControl === 'assumed-required')
     notes.push('Confirm retailer remote control.')
-  if (ownerConflicts.length) notes.push('You declined ' + words(ownerConflicts) + '.')
+  if (ownerConflicts.length) notes.push('You declined ' + conditions(ownerConflicts) + '.')
   if (row.annualAUD.status === 'held') notes.push(words(row.annualAUD.reasons))
   return notes.join(' ')
 }

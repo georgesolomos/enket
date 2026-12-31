@@ -22,7 +22,7 @@
   import { guideFor, discountGuide } from './plan-guide.ts'
   import { cents } from '../site/ui/prices.ts'
   import type { EntryHome, Row, TableOrder } from '../site/model.ts'
-  import { energy } from '../site/format.ts'
+  import { energy, conditions } from '../site/format.ts'
 
   import ComparisonView from '../site/ComparisonView.svelte'
   let view: ComparisonView
@@ -196,10 +196,8 @@
   {/snippet}
 </ComparisonView>
 {#snippet description(row: Row)}
-  {#if row.exclusions.length}Requires {row.exclusions.includes('battery')
-      ? 'a '
-      : ''}{row.exclusions.join(' and ')}.
-  {/if}
+  {#if row.exclusions.length}Requires {conditions(row.exclusions)}.{/if}
+  {#if row.ownerConflicts.length}You declined {conditions(row.ownerConflicts)}.{/if}
   {#if adelaide && row.facts.kind === 'recurring' && row.facts.payment}
     {#if payment.payOnTime && payment.directDebit}10% off if both discounts apply.{:else}{discountGuide(
         payment,

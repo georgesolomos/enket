@@ -188,7 +188,7 @@ export function describePeriod(p: Period) {
   return message + ' for ' + cap.firstKWh + ' kWh, then $' + cap.excess + '/kWh'
 }
 // Bill rules are local and non-seasonal. This ordinary week includes
-// Friday carry, Saturday and Sunday without a daylight-saving transition.
+// Friday carry, Saturday, and Sunday without a daylight-saving transition.
 export function preview(m: HouseholdRates, solar: boolean, index: number, zone: string) {
   const s = householdSchedule(m)
   const date = '2027-01-' + String(4 + index).padStart(2, '0')

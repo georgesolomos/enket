@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Response } from '../../src/national/worker.ts'
+  import { planName } from './savings.ts'
   import ActionButton from './ActionButton.svelte'
   import { catalogueAge, catalogueTime, sourceStatus } from './catalogue.ts'
 
@@ -65,7 +66,7 @@
       <dl>
         {#each rows as row (row.facts.key)}
           <div>
-            <dt>{row.label}</dt>
+            <dt>{response.result ? planName(response.result.comparison, row) : row.label}</dt>
             <dd>{sourceStatus(sources?.[row.facts.key])}</dd>
           </div>
         {/each}
@@ -150,6 +151,7 @@
     align-content: center;
   }
   dt {
+    overflow-wrap: anywhere;
     font-weight: 750;
   }
   @container (max-width:34rem) {

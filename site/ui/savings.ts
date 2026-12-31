@@ -1,5 +1,5 @@
 import type { Model, Row } from '../model.ts'
-import { amount, words } from '../format.ts'
+import { amount, words, list } from '../format.ts'
 import { versionDates } from './lookup.ts'
 
 type Reference = NonNullable<Model['reference']>
@@ -52,7 +52,7 @@ function routine(row: Row) {
   if (actions.has('stored-sale')) steps.push('sell stored solar')
   if (actions.has('avoid-evening-imports')) steps.push('avoid evening imports')
   return {
-    effort: new Intl.ListFormat('en-AU').format(steps),
+    effort: list(steps),
     checkSale: actions.has('stored-sale'),
   }
 }

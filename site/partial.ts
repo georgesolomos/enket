@@ -1,5 +1,5 @@
 import type { Day, Row, Season } from './model.ts'
-import { amount, energy, words } from './format.ts'
+import { amount, energy, words, list } from './format.ts'
 
 type Fact = { label: string; value: string; cost?: string; note: string }
 type Daily = Pick<Day, 'netAUD' | 'excessHouseKWh'>
@@ -21,7 +21,7 @@ function season(rows: Offer[], period: Season) {
   const only = priced[0]
   const cost = only?.[period]?.netAUD
   if (only && cost?.status === 'indicative') {
-    const other = missing.map((row) => row.label).join(' and ')
+    const other = list(missing.map((row) => row.label))
     return {
       label,
       value: only.label,

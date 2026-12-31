@@ -57,6 +57,8 @@ The [example day](LimitedOffer.svelte) checks the usual routine and moving appli
 
 ## Main offer and Key condition
 
+In **Catalogue details**, duplicate plan names include the retailer, exact plan ID, and version date. Equipment requirements are separate from choices you declined. A stored sale requirement alone does not specify the source of the energy. Check any payment conditions even if only the direct debit discount applies.
+
 [The offer guide](offers.ts) describes the exact row. It ignores names, retailer identities, and neighbouring versions. Its priority is the action the household may need to arrange. It does not estimate which feature is worth the most.
 
 1. Start with a stored sale used on a priced day, with its daily tier, local hours, and subsequent rate. Otherwise show a positive direct credit used by this home and the hours it covers. Both need solar, export capacity, and reviewed credit dates.

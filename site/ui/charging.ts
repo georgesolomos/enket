@@ -44,7 +44,7 @@ export function chargingSteps(bands: Band[]) {
 }
 
 /** Describe the winter timer for this exact revision. A held day, blocked
- * plan or missing charge amount cannot support a timer. */
+ * plan, or missing charge amount cannot support a timer. */
 export function winterCharging(
   winter: WinterPlan,
   { solar, importLimitKW }: Pick<DetailHome, 'solar' | 'importLimitKW'>,

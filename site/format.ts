@@ -18,6 +18,31 @@ export function energy(value: string | null) {
 }
 
 const reasons: Record<string, string> = {
+  solar: 'solar',
+  battery: 'a battery',
+  'no-solar': 'a home without solar',
+  'grid-charging': 'grid charging',
+  'stored-sales': 'stored energy sales',
+  withdrawn: 'Plan withdrawn',
+  replaced: 'Plan version replaced',
+  'no-reviewed-plans': 'No reviewed plans for this supply',
+  'energy-component-only': 'Energy component only',
+  'missing-unit': 'Price unit missing',
+  'no-movable-load': 'No electricity use can move within the import limit',
+  'missing-clock': 'Supply time zone unknown',
+  'unsupported-hours': 'Hours outside the supported example',
+  'closed-to-new-customers': 'Closed to new customers',
+  'enrolment-disputed': 'Enrolment disputed',
+  closed: 'Closed to new customers',
+  disputed: 'Enrolment disputed',
+  'network-tariff': 'network tariff',
+  'confirm-meter': 'confirm meter type',
+  'confirm-eligibility': 'confirm eligibility',
+  'ami-available-and-installed': 'smart meter available and installed',
+  'class-3a': 'class 3A eligibility',
+  'solar-sharer-opt-in': 'Solar Sharer opt-in',
+  'conflicting-free-claim': 'conflicting free offer',
+  subscription: 'Subscription terms unresolved',
   'scheduled-curve':
     'Break-even unavailable for variable schedules. Compare the yearly costs separately.',
   'adjusted-imports': 'Variable import price unresolved',
@@ -50,7 +75,7 @@ const reasons: Record<string, string> = {
   vpp: 'VPP membership',
   retailerControl: 'retailer control',
   gridCharging: 'grid charging',
-  storedSales: 'stored sales',
+  storedSales: 'stored energy sales',
   'free-refill': 'set a free timer',
   'paid-refill': 'schedule paid charging',
   'stored-sale': 'schedule evening sales',
@@ -62,10 +87,23 @@ const reasons: Record<string, string> = {
   revision: 'Outside verified dates',
   'unreviewed-window': 'Hours need review',
 }
+function wording(code: string) {
+  if (Object.hasOwn(reasons, code)) return reasons[code]!
+  // Retailer checks can be sentences, including hyphenated words.
+  return /^[a-z]+(-[a-z]+)+$/.test(code) ? code.replaceAll('-', ' ') : code
+}
+
 export function words(items: string[]) {
-  return [...new Set(items)]
-    .map((i) => (Object.hasOwn(reasons, i) ? reasons[i] : i.replaceAll('-', ' ')))
-    .join(' · ')
+  return [...new Set(items.map(wording))].join(' · ')
+}
+
+export function list(items: string[]) {
+  if (items.length < 3) return items.join(' and ')
+  return items.slice(0, -1).join(', ') + ', and ' + items.at(-1)
+}
+
+export function conditions(items: string[]) {
+  return list([...new Set(items.map(wording))])
 }
 
 export function daily(day: Day) {

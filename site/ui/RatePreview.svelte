@@ -65,7 +65,7 @@
     <p class="supply">Daily supply <strong>${bill.supplyAUD}</strong></p>
     {#if bands.some((band) => band.boost)}<p>* Higher credit for direct solar only.</p>{/if}
   {:else}
-    <p class="empty">Enter a plan name, daily supply and valid rates to preview your day.</p>
+    <p class="empty">Enter a plan name, daily supply, and valid rates to preview your day.</p>
   {/if}
 </aside>
 
