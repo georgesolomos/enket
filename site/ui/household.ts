@@ -33,11 +33,6 @@ const manual = request.shape.manual.unwrap()
 export const days = { daily: 'Every day', weekdays: 'Weekdays', weekends: 'Weekends' }
 export const week = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 export const sides = ['buy', 'sell'] as const
-export const limits = {
-  standard: 'Standard rate',
-  uncapped: 'No cap',
-  limited: 'First kWh, then another rate',
-}
 export const title = { buy: 'Buy', sell: 'Sell' }
 
 export function sameSupply(a: Pick<Supply, 'postcode' | 'distributor'>, b: Supply) {
@@ -175,22 +170,6 @@ export function rowError(
     default:
       return { field: 'from', message: 'Enter the start time.' }
   }
-}
-export function describePeriod(p: Period) {
-  const cap = p.allowance
-  const message =
-    days[p.days] +
-    ' ' +
-    p.from +
-    '–' +
-    p.until +
-    (p.from > p.until ? ' next day' : '') +
-    ' · $' +
-    p.price +
-    '/kWh'
-  if (cap === 'uncapped') return message + ' · No cap'
-  if (!cap) return message
-  return message + ' for ' + cap.firstKWh + ' kWh, then $' + cap.excess + '/kWh'
 }
 // Bill rules are local and non-seasonal. This ordinary week includes
 // Friday carry, Saturday, and Sunday without a daylight-saving transition.

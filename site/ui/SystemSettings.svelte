@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { exampleSizes } from '../model.ts'
   import { defaultSystem, minimumCharge, type Limit, type SystemSettings } from './system.ts'
 
   let {
     solar,
     battery,
-    usableKWh = 32,
+    usableKWh = exampleSizes.battery,
     invalid = $bindable({}),
     panelId,
     open = $bindable(false),

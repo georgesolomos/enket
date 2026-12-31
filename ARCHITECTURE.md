@@ -24,7 +24,7 @@ Retailer feeds and documents            Postcode and network choice
 
 **Start in [`src/national/`](src/national/README.md) for new work.** The national engine reads the `regional-7` catalogue format. Both the worker and publication process have been tested locally. The [website](site/README.md) shares Svelte components with Storybook and loads a dedicated national module worker. The [worker bundle checks](test/bundle.ts) run independently of any UI.
 
-The [reviewed national sample](audit/national/editions.md#regional-measures) supports conditional actions but no yearly bills. Distribution remains on hold. See the [checkpoint](PROGRESS.md) for current coverage and open work.
+Both [local previews](README.md#what-works-today) serve the same build. The [preview server](test/site/server.ts) supplies fictional fixtures by default. The [private entry point](test/site/private.ts) verifies a separate selection and builds the catalogue in memory. The [44-revision comparison](audit/national/private.md#private-acceptance) includes yearly estimates. Keep it separate from the [original twelve](audit/national/editions.md#regional-measures), which support conditional actions only.
 
 [Trace a comparison](#trace-a-comparison) · [Follow a release](#from-evidence-to-catalogue) · [Find older paths](#other-entry-points)
 
@@ -144,7 +144,7 @@ The [bundle checks](test/bundle.ts) inspect imports before tree shaking. The nat
 | --- | --- |
 | Adelaide pilot | [buildCatalogue](src/ingest/catalogue.ts) → [compareHome](src/home/compare.ts) → [household guide](src/home/README.md). The direct pilot embeds [frozen revision tables](src/home/pilot-daily.ts). |
 | Historical `regional-5` | [publish.ts](src/ingest/publish.ts) → [historical session](src/home/snapshot.ts) → [regional loader](src/home/regions.ts). Reads [reviewed facts](src/home/README.md#adelaide-evidence) from files. It shares transport with `regional-7` but uses a separate release store and approvals. |
-| UI | [Svelte components](site/ui/) → [connected comparison](showcase/Comparison.svelte). Use [the four journeys](test/plan-comparison.md#four-household-acceptance-cases) when wiring the production page to the [worker](src/national/worker.ts). |
+| UI | [App](site/App.svelte) connects to the [worker](src/national/worker.ts) through the [session](site/session.ts). The [site](site/Plans.svelte) and [Storybook](showcase/Comparison.svelte) share [ComparisonView](site/ComparisonView.svelte) and the [four journeys](test/plan-comparison.md#four-household-acceptance-cases). |
 
 For historical credit corrections, follow the [private review history](src/ingest/history.ts) through [managed builds](src/ingest/managed.ts) to [credit resolution](src/ingest/credits.ts). Resolve an approved fact before deriving prices or explanations so both use the same value. A correction can change a catalogue while the underlying capture stays the same. Its [scope](DECISIONS.md#evidence-and-corrections) cannot authorise another revision.
 

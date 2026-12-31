@@ -1,6 +1,6 @@
-# Parallel work towards the public beta
+# Archived parallel work towards the public beta
 
-**Integrated locally on 31 December 2026.** These are the original briefs from `3a3674f`. See [combined verification](PROGRESS.md#combined-verification), [preserved checkpoints](PROGRESS.md#parallel-checkpoints), and [Next steps](PROGRESS.md#next-steps) before resuming.
+**Integrated locally on 31 December 2026.** The assignments and prompts below are historical. For current work, start with [Next steps](PROGRESS.md#next-steps). See [combined verification](PROGRESS.md#combined-verification) and [preserved checkpoints](PROGRESS.md#parallel-checkpoints) for the results of the original briefs from `3a3674f`.
 
 Run three independent assignments from the same planning commit. The [roadmap](ROADMAP.md#phases-and-completion-criteria) defines acceptance. The [rollout decision](DECISIONS.md#regional-evidence-and-rollout) is one public beta, shared with friends and coworkers first. The local preview stays fictional. These assignments stop before public release.
 

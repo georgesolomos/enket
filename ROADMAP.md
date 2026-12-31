@@ -95,7 +95,7 @@ Continue the [dated source work](audit/national/20261231-sources.md#independent-
 
 ## Effort and open decisions
 
-Use the diagnostic to estimate remaining work. No launch date, provider, paid plan, or automatic publication is agreed. Keep [feature ideas](BACKLOG.md), additional modelling detail, and [retailer-specific settlement](DECISIONS.md#modelling-scope) outside the launch sequence unless a demonstrated household decision requires them. Keep [R-25](audit/findings.md#at-the-next-maintenance-pass-on-each-path) for historical seasonal maintenance. The [repository review](audit/20261231-repository-review.md) records cleanup candidates for a separate owner decision.
+Use the diagnostic to estimate remaining work. No launch date, provider, paid plan, or automatic publication is agreed. Keep [feature ideas](BACKLOG.md), additional modelling detail, and [retailer-specific settlement](DECISIONS.md#modelling-scope) outside the launch sequence unless a demonstrated household decision requires them. Keep [R-25](audit/findings.md#at-the-next-maintenance-pass-on-each-path) for historical seasonal maintenance. Track the [remaining launch issues](audit/20261231-repository-review.md#launch-issues) in their respective phases.
 
 ## Completed work
 

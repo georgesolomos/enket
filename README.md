@@ -1,14 +1,17 @@
 # Enket
 
-**Which electricity plan makes my battery more useful?** Enket helps Australian households compare when to buy, charge or sell electricity. A free afternoon refill can help in winter. A higher evening credit can be worth less than it looks once storage losses and forgone daytime sales count.
+**Which electricity plan makes my battery more useful?** Enket helps Australian households compare when to buy, charge, or sell electricity. A free afternoon refill can help in winter. A higher evening credit can be worth less than it looks once storage losses and forgone daytime sales count.
 
 [Architecture](ARCHITECTURE.md) · [Current work](PROGRESS.md) · [Roadmap](ROADMAP.md) · [Feature backlog](BACKLOG.md) · [Decisions](DECISIONS.md) · [Testing](TESTING.md) · [Agent guide](AGENTS.md)
 
 ## What works today
 
-The [static website](site/README.md) runs the [national engine](src/national/README.md) in a browser worker. The local private preview uses fictional plans. The [reviewed sample](audit/national/editions.md#regional-measures) supports conditional actions but no yearly bills. [Distribution](audit/regional/publication.md#source-and-rights-review) remains on hold.
+The [static website](site/README.md) runs the [national engine](src/national/README.md) in a browser worker. The default preview uses fictional plans. The [separate private sample](audit/national/private.md#private-acceptance) includes 44 real revisions, 29 with yearly estimates for the example home with solar and a battery. [Public distribution](review/release-readiness.md#distribution-holds) remains on hold.
 
-After [setup](#setup-and-checks), run `mise exec -- npm run preview:site` and open [the local preview](http://127.0.0.1:4174/). Enter **5000**, answer the two ownership questions, and choose **Compare plans**. Try solar alone with Base as the current plan. Set grid export to zero and check whether Export is still cheaper. Stop with Ctrl+C. See the [entry guide](design/eucalyptus.md#first-visit) and [interactive Adelaide reference](design/README.md#historical-prototype).
+After [setup](#setup-and-checks), try **5000** in either preview. Answer the two [ownership questions](design/eucalyptus.md#first-visit) and choose **Compare plans**. Stop the server with Ctrl+C.
+
+- **Fresh checkout** · Run `mise exec -- npm run preview:site` and open [the fictional preview](http://127.0.0.1:4174/). Try solar alone with Base as the current plan. Set grid export to zero and check whether Export is still cheaper.
+- **With the [private selection and digest](site/README.md#real-plans-on-this-mac)** · Run `mise exec -- npm run preview:private` and open [the real-plan preview](http://127.0.0.1:4175/). Try both systems with blank sizes. In **Adjust preferences**, set stored solar sales to zero and compare the [Adelaide offers](audit/national/private.md#adelaide) again.
 
 Comparisons run on the device. A [bookmark](site/README.md#bookmark-a-home) includes the postcode, solar capacity, and usable battery capacity. Anyone with the link can read them. The national worker downloads catalogue data only on refresh. The host can infer the region requested. Once loaded, comparisons can run offline. See [privacy commitments](DECISIONS.md#privacy-and-transparency) and the [MIT licence](LICENSE).
 
@@ -37,7 +40,7 @@ For a quick [performance comparison](TESTING.md#local-benchmarks), run `mise exe
 
 ### Working on the interface
 
-Run `mise exec -- npm run dev` for the website. Run `mise exec -- npm run build` and then `mise exec -- npm run preview` to serve [the static build](site/README.md). The build replaces `dist/` and contains no catalogue. For [fictional offers in the built site](site/README.md#local-private-preview), use `mise exec -- npm run preview:site` instead.
+Run `mise exec -- npm run dev` for the website. Run `mise exec -- npm run build` and then `mise exec -- npm run preview` to serve [the static build](site/README.md). The build replaces `dist/` and contains no catalogue. To include plans, use one of the [local previews](#what-works-today).
 
 - Run `mise exec -- npm run storybook` for live editing. Open [First visit](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit) and save a Svelte or CSS change to see Vite update the page. Restart the command after changing how [the examples](showcase/prepare.ts) are generated.
 - Run `mise exec -- npm run preview:storybook` to rebuild and serve a fixed copy of the examples. Both commands use `127.0.0.1:6006`. Stop one with Ctrl+C before starting the other.

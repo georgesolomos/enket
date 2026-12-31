@@ -2,6 +2,12 @@
 
 **31 December 2026 · [Private catalogue milestones 1–3](ROADMAP.md#private-catalogue-for-beta) passed locally.** Run `mise exec -- npm run preview:private` on this Mac and open [Adelaide with both systems](http://127.0.0.1:4175/#postcode=5000&solar=10&battery=32). The [fictional preview](site/README.md#local-private-preview) remains the default. The real selection, source evidence, and separate file digest stay in ignored `.enket/beta/`. Nothing was published, signed, pushed, or deployed.
 
+## Small tidy
+
+Based on `cb62570`, removed the unused `limits` and `describePeriod` exports and shared the [32 kWh example](site/model.ts) between the settings panel and reserve calculation. The [preview guide](README.md#what-works-today) now separates fictional plans, the private selection, and public release. Preserved the original stream evidence and marked the briefs historical. No pricing, catalogue, or launch changes.
+
+Node 26.15.1 `check` and `test:coverage` each passed 2,086 tests. Both Svelte checks, readability, release isolation, 118 built-site cases, and 483 Storybook cases including setup passed. The fictional 5000 system settings screenshots matched the original build byte for byte at 390 and 1434 px. The private Adelaide replay passed all four homes at both widths, including the offline sales reversal. Checked local links and the diff. No engine changes or wider catalogue replay.
+
 ## Roadmap and repository review
 
 The [launch sequence](ROADMAP.md#phases-and-completion-criteria) starts with a full-market diagnostic. The [repository review](audit/20261231-repository-review.md) at `99563b4` found a size risk in repeating terms by postcode, two unused UI exports, outdated guidance, and fixed seasonal timer dates. Checked the saved inventory, in-memory module graphs, a synthetic July timer, local links, and the documentation diff. Passed 61 focused Node 26 tests covering national comparison, timers, private selection, rate display, and module boundaries. Documentation only. No code changes, file removals, or new collection. The full suites below refer to the earlier implementation.
@@ -64,7 +70,7 @@ On `ece7eb2` with Node 26.15.1 via `mise exec --`, the [combined checks](TESTING
 - Node 26 `check`, `test:coverage` (2,027 tests), `test:site` (116 cases), `build:storybook`, and full Playwright (482 cases plus setup) passed. Both Svelte workspaces were clean. Verified isolation, privacy, keyboard, touch, focus, 44 px targets, and 320 px reflow with doubled text. Axe covered supply, gaps, limited offers, the shortlist, failure, and withdrawal. These checks require rendered controls, the bundled worker, or the test origin. No separate worker parity rerun.
 - Engine coverage was 99.57% of lines and 96.71% of branches. The separate [site TypeScript check](audit/20261231-frontend-triage.md#verification-and-gaps) measured 90.31% and 88.66%, respectively, against 76.27% and 91.64% at triage. This excludes Svelte and browser execution. Routine advice, seasonal pairs, and shortlist breakdowns still rely partly on browser checks. The CI scope is unchanged.
 
-**Next** Hand the verified fictional preview to the [integrator](STREAMS.md#integration). Leave shared priorities and Next steps to that checkout. The next frontend activity is [separately authorised household observation](ROADMAP.md#household-observation), including screen-reader listening. Narrowed selection persistence remains an owner decision. No observation, real offer work, publication, push, or deployment in this stream.
+[Household observation](ROADMAP.md#household-observation) and screen-reader listening remain open. Narrowed selection persistence remains an owner decision.
 
 ### Catalogue
 
@@ -78,7 +84,7 @@ On `6c153a1`, [R-20](src/interpret/rules.test.ts) reproduced unsupported purchas
 
 Final review on `a17acf4` matched the [private replays](TESTING.md#private-replays) byte for byte against baseline, including independent expectations, the 17-route join, and the twelve national examples in Chromium. No changed interpretation on the live captures. Verified all 18 [network rows and the unique feed total](audit/national/20261231-networks.md). No network clears the proposed minimums. No human review timing, live approval, publication, or site work. The historical worker still suggests disputed Flow access. The national sample keeps both versions for inspection only.
 
-**Next for integration.** Give C the [clearance handoff](audit/national/20261231-networks.md#handoff-to-release-readiness). Keep distribution held. A second complete listing confirmed the ten Victorian absences. Check for successors and recheck the twelve expiries at 1 January 2027 00:00 UTC. Follow the [source deadlines](audit/national/20261231-sources.md#independent-baseline-and-deadlines) before 5 January, by 29 January, and before 1 February. Use B’s ignored `.enket/review-20261231/` for the live comparison. Agree coverage targets before expanding the selection under [P13](ROADMAP.md#p13-harden-and-run-a-public-beta).
+A second complete listing confirmed the ten Victorian absences. See the [clearance handoff](audit/national/20261231-networks.md#handoff-to-release-readiness) and [current source checks](ROADMAP.md#source-checks-throughout-p13).
 
 ### Release readiness
 
@@ -90,7 +96,7 @@ Node 26.15.1 `check`, `test:coverage` (2,016 tests, 99.57% lines, and 96.67% bra
 
 The [release checklist](review/release-readiness.md) in `1a7858f` compares two static hosts and proposes cache, timing, privacy, alert, and rollback checks. The local Node benchmark on `f4fee91` took 44.68 ms for the first synthetic comparison, excluding network, messaging, and rendering. The [distribution inventory](review/release-readiness.md#distribution-holds) incorporates B's source summary at `d7d4441`. Check ZEROHERO again at 00:00 UTC on 1 January 2027. Keep the [5 January review](audit/national/editions.md#sources-and-dates), WA and NT evidence gaps, and all distribution holds open.
 
-**[Stream C](STREAMS.md#c-release-readiness) complete locally.** Checked the documentation against the implementation, synthetic results, provider references, available terms, and local links. No code changes since `f4fee91`. No real approvals, hosting, phone measurements, household trial, or human review timings. Next, the integrator should [combine the branches](STREAMS.md#integration), rerun the combined checks, and reconcile the inventory with B’s final network report. Resolve the [owner questions](review/release-readiness.md#questions-for-the-owner) before any separately authorised hosted trial. Public release remains held.
+**[Stream C](STREAMS.md#c-release-readiness) complete locally.** Checked the documentation against the implementation, synthetic results, provider references, available terms, and local links. No code changes since `f4fee91`. No real approvals, hosting, phone measurements, household trial, or human review timings. Resolve the [owner questions](review/release-readiness.md#questions-for-the-owner) before any separately authorised hosted trial. Public release remains held.
 
 ## Next steps
 
@@ -100,8 +106,8 @@ The [release checklist](review/release-readiness.md) in `1a7858f` compares two s
 2. Run the existing rules against the full inventory. Record failures, uncertain access, unpriced offers, and coverage by network and home. Measure dense networks, verify successes and holds independently, and rank fixes by household impact. Separate evidence review time from engineering. Follow the [required checks](TESTING.md#running-the-checks) and preserve [private acceptance](TESTING.md#private-website).
 3. Complete [source checks](ROADMAP.md#source-checks-throughout-p13) as due. At or after **1 January 2027 00:00 UTC** check successors to ten Victorian absences and twelve scheduled expiries, even where IDs persist. Before **5 January UTC** revisit Flow enrolment, Energex demand terms, units, regulated cutoffs, and manual evidence. Retain the later January, February, and July deadlines.
 
-**Boundary.** Stop at the diagnostic and evidence report. Defer new pricing rules and packaging changes to their roadmap phases. The [repository review](audit/20261231-repository-review.md) is for owner consideration. Do not remove candidates without a subsequent decision. No observation, signing, hosted trial, activation, push, publication, or deployment.
+**Boundary.** Stop at the diagnostic and evidence report. Defer new pricing rules and packaging changes to their roadmap phases. Preserve the historical implementations, prototype, and independent checks. No observation, signing, hosted trial, activation, push, publication, or deployment.
 
 ### Fresh chat prompt
 
-> Read AGENTS.md, PROGRESS.md, and ROADMAP.md. Complete P13a only. Reconcile the full residential electricity market, including WA and NT, run the existing comparison paths for all four homes, quantify file sizes and decision-changing gaps, and report priorities with independent evidence. Complete source checks as due. Preserve the private archives, regression samples, fictional default, and cleanup candidates. Verify and commit each milestone locally with its handover. Stop at the verified full-market diagnostic before P13b, pricing changes, removals, observation, hosting, or release.
+> Read AGENTS.md, PROGRESS.md, and ROADMAP.md. Complete P13a only. Reconcile all available Australian residential electricity plans, including WA and NT, and run the existing comparison paths for all four homes. Report coverage, missing evidence, and unpriced offers by network. Measure catalogue size and comparison cost on dense networks, independently verify representative results, and rank gaps by their effect on household choices. Run source checks as due. Preserve the private archives, regression samples, and fictional default. Verify and commit each milestone locally with the handover. Stop at the full-market diagnostic before P13b, pricing or packaging changes, household observation, hosting, or release.

@@ -1,3 +1,4 @@
+import { exampleSizes } from '../model.ts'
 import type { HomeRequest } from '../../src/national/request.ts'
 
 export type Limit = 'inverterKW' | 'importLimitKW' | 'exportLimitKW'
@@ -19,7 +20,7 @@ export function withSystem(
   return {
     ...home,
     reserveKWh: home.battery
-      ? minimumCharge(home.usableKWh ?? 32, settings.minimumPercent)
+      ? minimumCharge(home.usableKWh ?? exampleSizes.battery, settings.minimumPercent)
       : undefined,
     inverterKW: home.solar || home.battery ? settings.inverterKW : undefined,
     importLimitKW: settings.importLimitKW,
