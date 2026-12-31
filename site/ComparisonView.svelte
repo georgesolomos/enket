@@ -380,8 +380,8 @@
         <SeasonalCosts model={editable} {pairFor} />
       {/if}
       <p class="footer">
-        Synthetic examples only · Eligibility unconfirmed · Expand a plan for its local hours and
-        rates.
+        Synthetic examples only · Eligibility unconfirmed. Yearly estimates use the listed rates for
+        a full year. Actual prices can change.
       </p>
     </div>
   </main>

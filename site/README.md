@@ -23,6 +23,8 @@ The site uses the device clock. Examples generated on 28 December 2026 age and e
 
 ### Compare and revise
 
+Yearly estimates apply the listed rates to a full year of household use. Actual prices can change. See **Calculations** for the dates and **Plan info** for the review date. The [review must be current](../DECISIONS.md#approximate-yearly-costs) when comparing. A routine recheck next month does not shorten the example year.
+
 Enter **5000** with both systems and leave both sizes blank. Compare Export with Reward, open the winter pick, and inspect Calculations. The two displayed sale quantities belong to different seasons. Change **System settings** to 1 kW grid export and then zero. The [four journeys](../test/helpers/households.ts) check the independent worked expectations in both the site and Storybook.
 
 If an edition leaves only limited examples, the rate menu and all four quick filters disappear together. The comparison ignores those filters while keeping the saved settings, exact reference, stars, and charging choices for that supply.

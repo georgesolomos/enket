@@ -179,6 +179,9 @@
         {#if !guide.routines}<CostDisplay estimate={row.annualAUD} period="annual" />{/if}
         <div>
           {#if row.period}<p>Year from {row.period.from} to {row.period.through}.</p>{/if}
+          {#if row.annualAUD.status === 'indicative'}
+            <p>We use the listed rates for the whole year. Prices can change.</p>
+          {/if}
           {#if home.battery}<p>
               We keep {home.reserveKWh} kWh in reserve. Battery charging and discharge are each {home.efficiencyEachWay *
                 100}% efficient.

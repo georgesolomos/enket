@@ -82,7 +82,6 @@ const reasons: Record<string, string> = {
   'avoid-evening-imports': 'avoid evening imports',
   'retailer-end': 'Credit ends during the year',
   'offer-end': 'Offer ends during the year',
-  'review-end': 'Review expires during the year',
   'demand-charge': 'Demand charge unresolved',
   revision: 'Outside verified dates',
   'unreviewed-window': 'Hours need review',

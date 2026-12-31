@@ -54,7 +54,9 @@ export function partialSummary(rows: Offer[], importLimitKW: number | undefined,
       ? {
           label: 'Only yearly estimate',
           value: only.label,
-          note: amount(only.annualAUD.value) + ' per year. Other matching costs are unavailable.',
+          note:
+            amount(only.annualAUD.value) +
+            ' per year at listed rates. Other matching costs are unavailable.',
         }
       : { label: 'Yearly comparison', value: 'Unavailable', note }
   return {

@@ -43,6 +43,9 @@ test('Base needs an extra paid timer only when winter solar falls away', async (
   await button(page, 'Calculations').click()
   const estimates = page.getByLabel('Yearly estimates', { exact: true })
   await expect(estimates).toHaveCount(0)
+  await expect(
+    page.getByText('We use the listed rates for the whole year. Prices can change.'),
+  ).toBeVisible()
   await button(page, 'Household settings').click()
   await page.getByRole('slider', { name: 'Winter solar' }).fill('0')
   await expect(estimates.getByRole('definition')).toHaveText(['$420.92 cost', '$539.68 cost'])

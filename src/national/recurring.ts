@@ -126,10 +126,10 @@ function annualBreakdown(summer: Charges, winter: Charges) {
 }
 
 /** Weight 365 local dates from the decision date, including leap days.
- * Keep each review and offer valid for 365 days from the decision instant.
- * Keep exact totals
- * internal for differences, ordering and crossovers. Equipment exclusions
- * hold both seasonal nets while retaining individual actions and components. */
+ * Use rates under active review at the decision instant. The offer must
+ * cover the year and any credits must cover the days they are used.
+ * Keep exact totals for differences, ordering, and crossovers. Equipment
+ * exclusions hold both seasonal nets while preserving individual actions. */
 export function recurringCosts(r: Tariff, s: Settings, date: string, at: number) {
   const through = new Date(Date.parse(date) + 364 * 86400000).toISOString().slice(0, 10)
   // Partial reviews repeat every local day. Compress only when a dated
@@ -141,7 +141,7 @@ export function recurringCosts(r: Tariff, s: Settings, date: string, at: number)
   const winter = season(r, s, [3, 4, 5, 6, 7, 8], days)
   const holds = new Set([...summer.holds, ...winter.holds])
   if (r.controlledLoad) holds.add('controlled-load')
-  if (r.expiresAt && Date.parse(r.expiresAt) < at + 365 * 86400000) holds.add('review-end')
+  if (r.expiresAt && at >= Date.parse(r.expiresAt)) holds.add('review-inactive')
   if (r.effectiveTo && Date.parse(r.effectiveTo) < at + 365 * 86400000) holds.add('offer-end')
   const annual =
     holds.size || summer.net === null || winter.net === null ? null : summer.net + winter.net

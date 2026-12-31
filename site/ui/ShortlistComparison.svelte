@@ -270,7 +270,7 @@
         {#each periods as period}
           <tr class={period}>
             <th scope="row">
-              {#if period === 'annual'}Yearly estimate<small>One plan all year</small>
+              {#if period === 'annual'}Yearly estimate<small>One year at listed rates</small>
               {:else}{@render seasonLabel(period)}{/if}
             </th>
             {#each rows as row (row.facts.key)}

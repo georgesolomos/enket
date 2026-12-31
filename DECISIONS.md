@@ -28,6 +28,12 @@ Give households one entry action, **Compare plans**. With so little to enter, a 
 
 ## Approximate yearly costs
 
+**31 December 2026 · Compare one year at the listed rates.** The owner wants a practical annual comparison even when Enket reviews offers more frequently. The former [365-day review requirement](src/national/recurring.ts) aimed to prevent reliance on expired evidence. It also hid a $113.09 advantage on the day of comparison merely because a review would expire in January. The [same home](src/national/compare.test.ts) loses $40.15 instead when export falls to zero. Both results help a household decide.
+
+Check the review when comparing, including offline edits. Withhold estimates from the instant that review expires. While it is valid, illustrate 365 days using the listed schedule, including seasonal bands. Explain that actual rates can change. A known offer end within the year, a credit ending before it is needed, or an unsupported charge still limits the estimate. Rechecking the source does not extend the offer. See [yearly calculations](src/national/recurring.test.ts).
+
+The [AEMC](https://www.aemc.gov.au/energy-system/electricity/electricity-market/spot-and-contract-markets) describes annual changes as typical for stable retail prices. Use that as a working assumption only. Follow [revision evidence](#evidence-and-corrections) throughout the year. The [December check](audit/national/20261231-sources.md#live-feed) found twelve existing IDs with new end dates.
+
 Keep precise arithmetic in the shared engine and show rounded, indicative costs under stated assumptions. Two separate decisions use $50 a year.
 
 - **Modelling target.** Aim for each simplified yearly estimate to be within ±$50 of an independent, more detailed calculation using the same tariff, household assumptions and period. Report discrepancies and whether they change the choice. A postcode and ownership answers cannot predict a real bill to that tolerance.

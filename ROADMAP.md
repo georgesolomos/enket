@@ -6,9 +6,9 @@
 
 ## Phases and completion criteria
 
-**Current focus · [Household observation](#household-observation) and time-sensitive source checks.** The [five website milestones](PROGRESS.md#website-integration) and [nine P12c corrections](#p12c-correct-the-frontend) passed [combined local verification](PROGRESS.md#combined-verification). The fictional preview is ready for separately authorised observation. Keep real offers on distribution hold.
+**Current focus · [Real plan comparisons](#private-catalogue-for-beta).** Start with a working private comparison for one postcode, then reuse the calculation and source checks across networks. Complete the [January checks](audit/national/20261231-sources.md#independent-baseline-and-deadlines) alongside that work. The [verified fictional preview](PROGRESS.md#combined-verification) remains available for separately authorised [household observation](#household-observation).
 
-**Before expanding coverage**, follow the [January deadlines](audit/national/20261231-sources.md#independent-baseline-and-deadlines) and agree the [network minimums](audit/national/editions.md#proposed-minimum-for-owner-agreement). The [18-network review](audit/national/20261231-networks.md) found no supported annual price in the reviewed sample. Use the [release checklist](review/release-readiness.md) for remaining owner decisions and [P13 gates](#p13-harden-and-run-a-public-beta).
+Use the [18-network review](audit/national/20261231-networks.md) to prioritise missing alternatives. The [proposed minimums](audit/national/editions.md#proposed-minimum-for-owner-agreement) guide development pending owner agreement for launch. Start private development now. Keep the [release checklist](review/release-readiness.md) and [P13 gates](#p13-harden-and-run-a-public-beta) in place.
 
 ### P12. Build the website
 
@@ -51,6 +51,14 @@ Record evidence and remaining uncertainty in [PROGRESS.md](PROGRESS.md) with eac
 #### Household observation
 
 **Before beta**, use separately authorised, owner-arranged sessions across regions, including limited-choice areas. Measure time to a useful shortlist against the 15-second goal. Can participants set a timer, recognise a restriction, revise an assumption, and explain a close seasonal trade-off unaided? Check announcements with a screen reader during routine, filter, and reference edits (C1). Record anonymised findings, resolve material misunderstandings with owner feedback, and retest.
+
+#### Private catalogue for beta
+
+**Which real plan could cost less, and what would I have to do?** The [twelve examples](audit/national/validation.md#reserved-answers) test partial answers. Keep that sample intact. Measure progress by the homes that can make a meaningful choice.
+
+1. **Show the first real pair privately.** Start in Adelaide 5000 with two different retailers. Reuse the [earlier worked offers](audit/sapn/study.md) after checking their exact current terms. Compare the same 10 kW solar and 32 kWh usable battery home at [listed rates](DECISIONS.md#approximate-yearly-costs). Show the annual difference, the seasonal trade-off, required actions, and a change that could reverse the choice. Verify prices independently. If an offer lacks the necessary evidence, keep it visible and find another candidate. Use a distinct local catalogue with accurate labels. Keep the default fictional preview and public distribution unchanged.
+2. **Repeat across networks.** Automate common schedules and reuse verified source interpretations. Prioritise accessible, comparable alternatives. Keep an explicit reason for each missing comparison. Test a complete positive example for each new structure and protect the conditions that change a decision. For limited supply compare two feasible routines or tariff options, including refusals and cases with no benefit.
+3. **Prove the private handover.** Run all four homes at every supported location. Check neighbouring networks, version changes, unsupported areas, and offline edits. Report actual coverage separately from the frozen samples. Record owner decisions and missing evidence for public release.
 
 ### P13. Harden and run a public beta
 

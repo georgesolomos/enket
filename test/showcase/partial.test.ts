@@ -32,7 +32,10 @@ it('identifies the only supported estimate without ranking it', () => {
   const summary = partialSummary([steady, timed], 4.7)
   assert.equal(summary.facts[0].label, 'Only yearly estimate')
   assert.equal(summary.facts[0].value, 'Timed')
-  assert.equal(summary.facts[0].note, '$730.00 per year. Other matching costs are unavailable.')
+  assert.equal(
+    summary.facts[0].note,
+    '$730.00 per year at listed rates. Other matching costs are unavailable.',
+  )
   assert.match(summary.facts[2].note, /Steady/)
   assert.match(summary.facts[2].note, /import limit/i)
 })

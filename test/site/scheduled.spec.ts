@@ -7,11 +7,14 @@ test('A winter purchase needs a confirmed allowance and the direct credit depend
   page,
   site,
 }) => {
-  for (const [path, body] of await localEdition([scheduled(null), scheduled('uncapped')]))
+  const open = scheduled('uncapped')
+  open.expiresAt = '2027-02-01T00:00:00Z'
+  for (const [path, body] of await localEdition([scheduled(null), open]))
     site.catalogue.set(path, body)
   await enter(page, '5000')
   await button(page, 'Household settings').click()
   await page.getByRole('slider', { name: 'Winter solar' }).fill('25')
+  await expect(page.getByRole('region', { name: 'Plan picks' })).toContainText('at listed rates')
   for (const [name, term] of [
     ['Open hours', 'No cap'],
     ['Check hours', 'Allowance unknown'],
@@ -37,6 +40,7 @@ test('A winter purchase needs a confirmed allowance and the direct credit depend
     /4¢.*09:00–15:00 · 12¢.*4¢/,
     /4¢.*09:00–15:00 · 12¢.*4¢/,
   ])
+  await expect(page.getByRole('rowheader', { name: /One year at listed rates/ })).toBeVisible()
   await expect(cells(/^Yearly estimate/)).toHaveText([
     /\$/,
     /Unavailable.*Shared allowance unknown/,

@@ -87,9 +87,10 @@ it('prices a filtered current plan without letting it win any period or fill an 
   assert.equal(compare({ ...q, noVppOnly: false }).comparison.comparison.annualPick, pin.key)
 })
 
-it('reverses both picks and exact pin differences at zero export', async () => {
+it('reverses the pick at zero export until the premium plan review expires', async () => {
   const base = recurring(),
     premium = { ...recurring(coast, 'SUN'), supplyAUD: '1.10', directAUDPerKWh: '0.10' }
+  premium.expiresAt = '2027-01-01T00:00:00Z'
   const compare = await open([base, premium])
   const q = {
     at,
@@ -107,6 +108,12 @@ it('reverses both picks and exact pin differences at zero export', async () => {
   assert.equal(limited.comparison.annualPick, base.key)
   assert.equal(limited.reference?.status, 'indicative')
   assert.equal(limited.reference.savingsAUD[premium.key], '-40.15')
+
+  const expired = compare({ ...q, at: premium.expiresAt }).comparison
+  assert.equal(expired.comparison.annualPick, base.key)
+  assert.equal(expired.versions[premium.key]?.status, 'review-inactive')
+  assert.equal(expired.reference?.status, 'indicative')
+  assert.deepEqual(expired.reference.savingsAUD, {})
 })
 it('keeps a conditional shift separate from a free window, annual cost and active pin', async () => {
   const component = {
