@@ -10,6 +10,7 @@ Start with the [current assignment](../PROGRESS.md#next-steps) and [national wor
 | Could heating, solar or a timer change my choice? | [Local actions](national/annual.md#local-actions) and [regional clock evidence](discovery/regional.md) | [Worker journeys](../test/helpers/australian-journeys.ts) |
 | Is the saving meaningful? | [Independent annual answers](national/annual.md#independent-annual-answers) and [close comparisons](national/annual.md#financial-comparisons) | [Daily ledger](../test/helpers/year-ledger.ts) and [annual integration tests](../test/integration/home/annual.test.ts) |
 | What happens when a price changes or a plan disappears? | [Update and recovery rehearsal](national/editions.md) | [Edition procedure](../review/README.md#national-edition-pass) and [remediation status](findings.md#remediation-review-follow-ups) |
+| What is missing from each supply? | [Full-market diagnostic](market/results.md) | [Source reconciliation and exclusions](market/README.md) |
 | What can we show in each network? | [Private website coverage](national/private.md#network-selection) and [earlier network gaps](national/20261231-networks.md) | [Source recheck](national/20261231-sources.md), [distribution holds](../review/release-readiness.md#distribution-holds), and [full-market criteria](../ROADMAP.md#p13-harden-and-run-a-public-beta) |
 
 The [findings register](findings.md) separates pending work from fixes and links each decision to its tests. Use [DECISIONS.md](../DECISIONS.md) for owner commitments. Keep changes to calculations separate from new evidence.

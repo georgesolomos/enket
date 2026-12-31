@@ -280,6 +280,10 @@ The [four journeys](test/plan-comparison.md#four-household-acceptance-cases) use
 
 Run from the repository root. Keep detailed JSON local. A fresh checkout lacks these archives. A live refresh cannot recreate them.
 
+### Market diagnostic
+
+Use the [independent inventory and replay](audit/market/README.md#private-replay), then [verify all four homes](audit/market/results.md#reproduction). The diagnostic requires ignored captures and both original review commitments. Check annual rows, restricted access, limited answers, missing terms, and route denominators separately. Keep the [private website regression](#private-website) and fictional release isolated. Run the [dense worker experiment](audit/market/results.md#dense-comparisons) on its own after building the site.
+
 ### Historical inputs
 
 - `audit/raw/` holds the [seven originals](audit/sample.md#reproduce). With discovery captures run `mise exec -- node audit/interpret.mjs` and `mise exec -- node audit/eligibility.mjs`. See [readiness](audit/readiness.md) and the [coverage register](audit/coverage/README.md#method-and-replay) for their separate procedures.

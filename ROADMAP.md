@@ -8,7 +8,7 @@
 
 **Finish line · One public Australian beta covering all available residential electricity plans.** A household should be able to enter a postcode and two ownership answers, find the options for its actual supply, and understand which plan could cost less, what it would need to do, and what might reverse that choice. Include ordinary market, standing, regulated, and battery offers. On limited supply, show whether changing tariffs or routines helps. Production deployment is the last step.
 
-**Current position · P12 passed locally.** The [private website](audit/national/private.md#private-acceptance) exercises 44 real revisions across 25 postcodes and 18 network labels. Of 34 postcode and network combinations, 16 have yearly estimates from different retailers for a home with solar and a battery. The [older twelve](audit/national/validation.md#reserved-answers) still have no complete year. Keep both samples separate. Start [P13a](#p13a-measure-the-whole-market) with the full inventory. Use the private plans for regression checks as coverage grows.
+**Current position · P13a verified locally.** The [full-market diagnostic](audit/market/results.md) reconciles 10,835 current feed revisions across 2,981 possible supplies, with [supplementary WA and NT evidence and known omissions](audit/market/README.md#other-supply). All 15 expanded feed files exceed the current limit. The [44 private revisions](audit/national/private.md#private-acceptance) and [older twelve](audit/national/validation.md#reserved-answers) remain separate regression samples. Start [P13b](#p13b-bring-every-available-offer-into-the-private-website) with the measured duplication and preserve held offers.
 
 ### P13. Harden and run a public beta
 
