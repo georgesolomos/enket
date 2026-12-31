@@ -1,77 +1,111 @@
 <script lang="ts">
   import type { Row, Model } from './model.ts'
-  import { amount, words, energy } from './format.ts'
+  import { amount, words, energy, routinePrice, shiftDirection } from './format.ts'
   import { planDate } from './ui/details.ts'
-  let { row, home }: { row: Row; home: Model['assumptions'] } = $props()
+  let { row, home, onclose }: { row: Row; home: Model['assumptions']; onclose?: () => void } =
+    $props()
 </script>
 
-{#if row.datedExamples}
-  <p>Local hours for this offer</p>
-  <dl>
-    {#each [row.datedExamples.january, row.datedExamples.june] as day}
-      {#if day.status === 'held'}
-        <dt>{planDate(day.date, home.zone)}</dt>
-        <dd>{words([day.reason])}</dd>
-      {:else}
-        <dt>{planDate(day.date, home.zone)}</dt>
-        <dd>
-          <span>{day.listedLocal.from}–{day.listedLocal.until} listed</span>
-          {#if day.status === 'physical-only'}
-            <span>{energy(day.charging.usefulInputKWh)} physical room only</span>
-          {:else if day.charging.conditional}
-            <span>{day.charging.from}–{day.charging.until} conditional</span>
-          {:else}
-            <span>Daily allowance unknown</span>
-          {/if}
-        </dd>
-      {/if}
-    {/each}
-  </dl>
-  {#if row.datedExamples.june.status === 'physical-only' || row.datedExamples.january.status === 'physical-only'}
+<div class={{ expanded: !!onclose }}>
+  {#if row.datedExamples}
+    <p>Local hours for this offer</p>
+    <dl>
+      {#each [row.datedExamples.january, row.datedExamples.june] as day}
+        {#if day.status === 'held'}
+          <dt>{planDate(day.date, home.zone)}</dt>
+          <dd>{words([day.reason])}</dd>
+        {:else}
+          <dt>{planDate(day.date, home.zone)}</dt>
+          <dd>
+            <span>{day.listedLocal.from}–{day.listedLocal.until} listed</span>
+            {#if day.status === 'physical-only'}
+              <span>{energy(day.charging.usefulInputKWh)} physical room only</span>
+            {:else if day.charging.conditional}
+              <span>{day.charging.from}–{day.charging.until} conditional</span>
+            {:else}
+              <span>Daily allowance unknown</span>
+            {/if}
+          </dd>
+        {/if}
+      {/each}
+    </dl>
+    {#if row.datedExamples.june.status === 'physical-only' || row.datedExamples.january.status === 'physical-only'}
+      <p>
+        Price disputed. The listing conflicts with the free claim and lacks a price unit. Wait
+        before setting a timer. Ask the retailer for the price per kWh and the shared daily limit.
+      </p>
+    {:else if row.datedExamples.june.status !== 'held' || row.datedExamples.january.status !== 'held'}
+      <p>
+        The listed hours can shift with daylight saving. Check whether you qualify for the
+        conditional hours before setting a timer.
+      </p>
+    {/if}
+  {:else if row.day}
+    {let day = $derived(row.day)}
+    {let move = $derived(day.moveAppliances)}
     <p>
-      Price disputed. The listing conflicts with the free claim and lacks a price unit. Wait before
-      setting a timer. Ask the retailer for the price per kWh and the shared daily limit.
-    </p>
-  {:else}
-    <p>
-      The listed hours can shift with daylight saving. Check whether you qualify for the conditional
-      hours before setting a timer.
-    </p>
-  {/if}
-{:else if row.day}
-  {#if row.day.unchangedPriceBasis === 'held-missing-unit'}
-    <p>The listing is missing a price unit. Check the rate before comparing costs.</p>
-  {:else if row.day.priceBasis === 'indicative-including-supply-and-gst'}
-    <p>
-      Example day with {row.day.generalUseKWh.midday +
-        row.day.generalUseKWh.evening +
-        row.day.generalUseKWh.night} kWh of grid purchases
+      Example day · {day.generalUseKWh.midday} kWh at midday, {day.generalUseKWh.evening} kWh in the evening,
+      and {day.generalUseKWh.night} kWh overnight. Compare one routine at a time.
     </p>
     <dl>
       <dt>Usual routine</dt>
-      <dd>{amount(row.day.unchangedAUD)}</dd>
-      <dt>Move {row.day.moveAppliances.kWh} kWh to midday</dt>
-      <dd>{amount(row.day.moveAppliances.purchasesAUD)}</dd>
+      <dd>{routinePrice(day.unchangedPriceBasis, day.unchangedAUD, home.importLimitKW)}</dd>
+      <dt>
+        {Number(move.kWh)
+          ? 'Move ' + energy(move.kWh) + ' to midday'
+          : 'No room to move appliances'}
+      </dt>
+      <dd>{routinePrice(move.priceBasis, move.purchasesAUD, home.importLimitKW)}</dd>
     </dl>
-    <p>These estimates include supply and GST.</p>
+    {#if day.unchangedPriceBasis === 'held-missing-unit'}
+      <p>The listing is missing a price unit. Check the rate before comparing costs.</p>
+    {:else if day.unchangedAUD !== null || move.purchasesAUD !== null}
+      <p>Daily estimates include supply and GST.</p>
+    {/if}
   {/if}
-{/if}
-{#if row.shift?.comparison}
-  {let shift = $derived(row.shift.comparison)}
-  <p>Moving {shift.kWh} kWh · Energy component only</p>
-  <dl>
-    <dt>{shift.noon.from}–{shift.noon.until}</dt>
-    <dd>{amount(shift.noonAUD)}</dd>
-    <dt>{shift.evening.from}–{shift.evening.until}</dt>
-    <dd>{amount(shift.eveningAUD)}</dd>
-  </dl>
-{/if}
+  {#if row.shift?.comparison}
+    {let shift = $derived(row.shift.comparison)}
+    <p>Moving {shift.kWh} kWh · Energy component only</p>
+    {#if shift.noonAUD === null || shift.eveningAUD === null}
+      <p>
+        {shift.noon.from}–{shift.noon.until} compared with {shift.evening.from}–{shift.evening
+          .until}. {shiftDirection(shift.signal)} Confirm the units before comparing costs.
+      </p>
+    {:else}
+      <dl>
+        <dt>{shift.noon.from}–{shift.noon.until}</dt>
+        <dd>{amount(shift.noonAUD)}</dd>
+        <dt>{shift.evening.from}–{shift.evening.until}</dt>
+        <dd>{amount(shift.eveningAUD)}</dd>
+      </dl>
+    {/if}
+  {/if}
 
-{#if row.annualAUD.status === 'held'}
-  <p class="held">Yearly estimate unavailable · {words(row.annualAUD.reasons)}</p>
-{/if}
+  {#if row.annualAUD.status === 'held'}
+    <p class="held">Yearly estimate unavailable · {words(row.annualAUD.reasons)}</p>
+  {/if}
+
+  {#if onclose}
+    <button type="button" aria-label={'Close details for ' + row.label} onclick={onclose}>
+      Close <span aria-hidden="true">↑</span>
+    </button>
+  {/if}
+</div>
 
 <style>
+  .expanded {
+    padding: 1rem var(--gutter);
+  }
+  button {
+    display: block;
+    margin-left: auto;
+    min-height: 2.75rem;
+    font-weight: 800;
+    color: var(--green);
+  }
+  button:hover {
+    text-decoration: underline;
+  }
   p {
     color: var(--secondary);
   }
@@ -80,7 +114,7 @@
     padding-block: 0.85rem;
     border-block: 1px solid var(--rule);
     display: grid;
-    grid-template-columns: 1fr minmax(0, max-content);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 0.35rem;
   }
   dd {

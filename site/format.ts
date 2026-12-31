@@ -1,4 +1,4 @@
-import type { Day } from './model.ts'
+import type { Day, Row } from './model.ts'
 
 export function amount(value: string | null, unit = '') {
   if (value === null) return 'Unknown'
@@ -70,4 +70,27 @@ export function words(items: string[]) {
 
 export function daily(day: Day) {
   return day.netAUD.status === 'held' ? 'Unpriced' : amount(day.netAUD.value)
+}
+
+type Example = NonNullable<Row['day']>
+
+/** Each daily routine has its own price basis, even when the other routine cannot fit. */
+export function routinePrice(
+  basis: Example['unchangedPriceBasis'],
+  price: string | null,
+  limit: number | undefined,
+) {
+  if (basis === 'held-import-limit')
+    return limit === undefined
+      ? 'Exceeds the import limit'
+      : 'Exceeds the ' + limit + ' kW import limit'
+  if (basis === 'held-missing-unit') return 'Price unit missing'
+  return amount(price)
+}
+
+export function shiftDirection(signal: string) {
+  if (signal === 'lower-at-noon') return 'If both rates are per kWh, the midday rate is lower.'
+  if (signal === 'higher-at-noon') return 'If both rates are per kWh, the evening rate is lower.'
+  if (signal === 'same-price') return 'If both rates are per kWh, the rates are equal.'
+  return 'Check both rates with the retailer.'
 }

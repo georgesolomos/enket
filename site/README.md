@@ -51,6 +51,10 @@ If an edit fails, the previous figures still describe the last successful settin
 
 If the update fails, the device can reuse only a compatible verified supply. Check **Catalogue details** for the edition, review deadline, and source ages. Your device clock affects the age. An offline comparison cannot reveal a new withdrawal. After a verified withdrawal a missing reference stays unavailable until you choose another one. If no compatible supply has loaded, retry from the saved answers.
 
+### Limited offers
+
+The [example day](LimitedOffer.svelte) checks the usual routine and moving appliances separately. At a 1 kW grid import limit, an 8 kWh evening exceeds six hours of capacity. Moving 3 kWh to midday leaves 5 kWh in the evening. At 20¢ for midday and overnight use, 40¢ in the evening, and $1 supply, the day costs $4.80. At 0 kW neither routine fits. An hourly comparison with missing units can only indicate which listed rate would be lower if both were per kWh. Neither example establishes a yearly cost.
+
 ## Main offer and Key condition
 
 [The offer guide](offers.ts) describes the exact row. It ignores names, retailer identities, and neighbouring versions. Its priority is the action the household may need to arrange. It does not estimate which feature is worth the most.

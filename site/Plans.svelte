@@ -118,7 +118,7 @@
     {#if row.status === 'review-inactive'}
       <p>Review needs renewal. Check current terms with the retailer.</p>
     {:else if row.facts.kind !== 'recurring'}
-      <LimitedOffer {row} home={model.assumptions} />
+      <LimitedOffer {row} home={model.assumptions} {onclose} />
     {:else}
       <PlanDetails
         {row}

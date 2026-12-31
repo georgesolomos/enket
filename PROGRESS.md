@@ -86,7 +86,9 @@ At triage, all 2,012 Node tests, the release check, and 80 built-site cases pass
 
 5. Based on `30d8c83`, Evening boost hid both remaining examples after the last recurring offer disappeared. Ignore all hidden display filters in limited requests. Keep the exact reference, stars, and vetoes. Tests cover mismatched replies, cancellation, and ordered pairs. Passed `check`, coverage (2,018 tests), and 102 built cases. No component changes or Storybook rerun.
 
-**Next** Show each feasible day and hold separately in [limited offers](site/LimitedOffer.svelte). Continue through [P12c acceptance](ROADMAP.md#p12c-correct-the-frontend) and stop before observation.
+6. Based on `71762ae`, a 1 kW limit hid a $4.80 day. Moving 3 kWh now has its own result beside the blocked evening. Zero import holds both. Missing units permit only a conditional comparison, and two unavailable dates give no timer advice. Mixed details close back to their heading. Replaced a deprecated class directive found by Svelte. Passed `check`, coverage (2,020 tests), 106 built cases, and 476 Storybook cases plus setup.
+
+**Next** Check free allowances and timed solar credits with [scheduled examples](site/ui/household.ts). Continue through [P12c acceptance](ROADMAP.md#p12c-correct-the-frontend) and stop before observation.
 
 ### Catalogue
 
