@@ -42,6 +42,8 @@ Open [Landing page → First visit](http://127.0.0.1:6006/?path=/story/examples-
 
 Enter **5000** and answer both ownership questions. Start with both unselected. Preserve leading zeroes and focus the first invalid input. **Yes** reveals an optional size. Leave it blank for 10 kW solar or 32 kWh usable storage. **No** keeps the draft out of the comparison. **Change home** returns focus to the postcode and restores the draft. Resizing keeps the chosen [minimum percentage](#minimum-battery-charge). Hidden equipment filters do not narrow the results.
 
+On the [website](../site/README.md#bookmark-a-home), tell households beside **Compare plans** which three values the link contains. A valid bookmark opens the comparison or its supply question. **Change home** restores those sizes for editing and clears the link until the next submission. Storybook keeps its story address.
+
 Try the [four household journeys](../test/plan-comparison.md#four-household-acceptance-cases). With solar alone, choose Base as the current plan. Export saves $586.09 a year. Set grid export to zero and Export costs $40.15 more. Without solar, inspect what the home uses in Free’s midday window. A battery can use the remaining allowance if the plan permits it.
 
 The [landing story](../showcase/LandingPage.svelte) covers five fictional postcodes. Other postcodes, such as 0800, get a message about the limits of this preview. See the [control checks](../test/showcase/entry.spec.ts) and [combined flow](../test/showcase/landing.spec.ts).

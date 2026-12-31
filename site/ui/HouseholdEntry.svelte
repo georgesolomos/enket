@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick, type Snippet } from 'svelte'
+  import { tick, untrack, type Snippet } from 'svelte'
   import type { EntryHome } from '../model.ts'
   import EnketHeader from './EnketHeader.svelte'
   import PostcodeField from './PostcodeField.svelte'
@@ -7,21 +7,30 @@
   import ActionButton from './ActionButton.svelte'
 
   let {
+    initial,
+    note = 'No bill or account needed',
+    linkError = false,
     illustration,
     followUp,
     oncompare,
   }: {
+    initial?: EntryHome | undefined
+    note?: string
+    linkError?: boolean
     illustration: string
     followUp?: Snippet | undefined
     oncompare: (home: EntryHome) => string | undefined
   } = $props()
 
+  const noteId = $props.id()
   let form: HTMLFormElement
-  let postcode = $state('')
-  let solar = $state<boolean>()
-  let battery = $state<boolean>()
-  let solarKW = $state<number>()
-  let usableKWh = $state<number>()
+  // Seed once per link. Ordinary edits and returning from results keep the local draft.
+  const seed = untrack(() => initial)
+  let postcode = $state(seed?.postcode ?? '')
+  let solar = $state(seed?.solar)
+  let battery = $state(seed?.battery)
+  let solarKW = $state(seed?.solarKW)
+  let usableKWh = $state(seed?.usableKWh)
   let issue = $state<string>()
 
   export function focusPostcode() {
@@ -76,6 +85,9 @@
       autocomplete="off"
     >
       <h2>About your home</h2>
+      {#if linkError}<p class="entry-error" role="alert">
+          This home link is incomplete or invalid. Enter your details to compare plans.
+        </p>{/if}
       <div class="fields">
         <div class="row">
           <PostcodeField
@@ -96,8 +108,8 @@
           <EquipmentQuestion equipment="battery" bind:owned={battery} bind:size={usableKWh} />
         </div>
       </div>
-      <ActionButton label="Compare plans" type="submit" arrow />
-      <p class="note">No bill or account needed</p>
+      <ActionButton label="Compare plans" type="submit" arrow aria-describedby={noteId} />
+      <p class="note" id={noteId}>{note}</p>
     </form>
   </div>
 </main>

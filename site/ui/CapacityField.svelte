@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import { exampleSizes } from '../model.ts'
   const id = $props.id()
   let input: HTMLInputElement
   let {
@@ -7,21 +8,23 @@
     value = $bindable(),
   }: { equipment: 'solar' | 'battery'; value?: number | undefined } = $props()
   const fields = {
-    solar: { label: 'Solar capacity', name: 'solarKW', example: 10, unit: 'kW' },
-    battery: { label: 'Usable battery capacity', name: 'usableKWh', example: 32, unit: 'kWh' },
+    solar: { label: 'Solar capacity', name: 'solarKW', example: exampleSizes.solar, unit: 'kW' },
+    battery: {
+      label: 'Usable battery capacity',
+      name: 'usableKWh',
+      example: exampleSizes.battery,
+      unit: 'kWh',
+    },
   }
   let field = $derived(fields[equipment])
   let invalid = $state(false)
   // A previously edited draft can return when ownership changes back to Yes.
   onMount(validate)
   // A browser can accept tiny step mismatches that the worker rejects.
-  function checkPrecision() {
+  function validate() {
     const size = input.valueAsNumber
     const precise = Number.isNaN(size) || Number(size.toFixed(2)) === size
     input.setCustomValidity(precise ? '' : 'Use up to two decimal places.')
-  }
-  function validate() {
-    checkPrecision()
     invalid = !input.validity.valid
   }
 </script>
@@ -47,12 +50,8 @@
       bind:value
       aria-invalid={invalid}
       aria-describedby={id + '-hint' + (invalid ? ' ' + id + '-error' : '')}
-      onblur={validate}
       oninvalid={validate}
-      oninput={() => {
-        checkPrecision()
-        if (invalid) invalid = !input.validity.valid
-      }}
+      oninput={validate}
     />
     <span aria-hidden="true">{field.unit}</span>
   </div>

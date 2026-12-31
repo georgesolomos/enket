@@ -83,7 +83,7 @@ test('The retained snapshot ages during offline edits and preserves the reversal
   await expect(result(page)).toBeFocused()
   await expect(retry(page)).toHaveCount(0)
   await expect(row).toContainText('$40.15 more')
-  expect(page.url()).toBe(site.url)
+  expect(page.url()).toBe(site.url + '#postcode=5000&solar=10&battery=0')
 })
 
 test('A local edit supersedes an unfinished retry, including late responses', async ({

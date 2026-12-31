@@ -1,11 +1,12 @@
 import { expect } from '@playwright/test'
 import { test, enter, button } from './fixture.ts'
 
-test('A bill, postcode, and results stay out of requests, URLs, storage, and errors', async ({
+test('Only the three home fields reach the fragment and none reach the host', async ({
   page,
   site,
   context,
 }) => {
+  const bookmark = site.url + '#postcode=5000&solar=10&battery=32'
   const marker = '<img src="private-marker">'
   const events: string[] = []
   page.on('console', (msg) => events.push(msg.text()))
@@ -24,7 +25,7 @@ test('A bill, postcode, and results stay out of requests, URLs, storage, and err
   })
   page.on('websocket', () => unexpected.push('websocket'))
   page.on('framenavigated', (frame) => {
-    if (frame.url() !== site.url) unexpected.push('navigation')
+    if (frame.url() !== site.url && frame.url() !== bookmark) unexpected.push('navigation')
   })
   await enter(page, '5000')
   await button(page, 'Add my current plan').click()
@@ -56,7 +57,7 @@ test('A bill, postcode, and results stay out of requests, URLs, storage, and err
     if (!site.catalogue.has(path)) expect(path).toMatch(/^(\/|\/assets\/[\w-]+\.(js|css|woff2))$/)
   expect(unexpected).toEqual([])
   expect(events).toEqual([])
-  expect(page.url()).toBe(site.url)
+  expect(page.url()).toBe(bookmark)
   expect(await context.storageState({ indexedDB: true })).toEqual({ cookies: [], origins: [] })
   expect(
     await page.evaluate(async () => [sessionStorage.length, ...(await caches.keys())]),
@@ -69,7 +70,16 @@ test('A bill, postcode, and results stay out of requests, URLs, storage, and err
   expect(events).toEqual([])
   expect(unexpected).toEqual([])
   await page.reload()
-  await expect(page.getByRole('textbox', { name: 'Postcode' })).toHaveValue('')
-  await expect(page.getByRole('radio', { checked: true })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'We couldn’t load the plans' })).toBeFocused()
+  await button(page, 'Change home').click()
+  await expect(page.getByRole('textbox', { name: 'Postcode' })).toHaveValue('5000')
+  await expect(page.getByRole('radio', { checked: true })).toHaveCount(2)
   await expect(page.locator('body')).not.toContainText(marker)
+  expect(page.url()).toBe(site.url)
+  expect(unexpected).toEqual([])
+  expect(events).toEqual([])
+  for (const { path, referer } of site.requests) {
+    expect(path).not.toMatch(/[#?]|private-marker/)
+    if (referer) expect(referer).not.toMatch(/[#?]|private-marker/)
+  }
 })

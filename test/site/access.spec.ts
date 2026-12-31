@@ -63,7 +63,7 @@ test('Entry validation, pick focus, announcements, and controls remain usable of
   await accessible(page)
   await page.keyboard.press('Escape')
   await expect(button(page, 'Add my current plan')).toBeFocused()
-  expect(page.url()).toBe(site.url)
+  expect(page.url()).toBe(site.url + '#postcode=5000&solar=10&battery=32')
 })
 
 test('At 320 px the entry, results, and expanded plan reflow at twice normal size', async ({
@@ -77,7 +77,7 @@ test('At 320 px the entry, results, and expanded plan reflow at twice normal siz
   await button(page, 'Calculations').click()
   await checkReflow(page)
   await accessible(page)
-  expect(page.url()).toBe(site.url)
+  expect(page.url()).toBe(site.url + '#postcode=5000&solar=10&battery=32')
 })
 
 async function checkReflow(page: Page) {
@@ -126,5 +126,5 @@ test('The rates note leaves the shortlist and clear actions unobstructed', async
       await expect(page.getByRole('article')).toHaveCount(filter === 'Free charging' ? 6 : 9)
     }
   }
-  expect(page.url()).toBe(site.url)
+  expect(page.url()).toBe(site.url + '#postcode=5000&solar=10&battery=32')
 })

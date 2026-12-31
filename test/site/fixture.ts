@@ -20,6 +20,7 @@ export async function withPreview(page: Page, use: (site: Site) => Promise<void>
       if (
         !request.url().startsWith(site.url) ||
         url.search ||
+        url.hash ||
         request.method() !== 'GET' ||
         request.postData() !== null
       ) {
@@ -32,7 +33,12 @@ export async function withPreview(page: Page, use: (site: Site) => Promise<void>
     await page.goto(site.url)
     await use(site)
     expect(errors).toEqual([])
-    expect(page.url()).toBe(site.url)
+    const current = new URL(page.url())
+    expect(current.hash).toMatch(
+      /^(?:#postcode=\d{4}&solar=\d+(?:\.\d{1,2})?&battery=\d+(?:\.\d{1,2})?)?$/,
+    )
+    current.hash = ''
+    expect(current.href).toBe(site.url)
   } finally {
     site.close()
   }

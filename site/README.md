@@ -13,7 +13,7 @@ The reusable [Svelte components](ui/) are the active interface. [Comparison.svel
 - [Model types](model.ts) follow the national worker response. [Formatting](format.ts) preserves the difference between a missing price, zero, and a sub-cent amount.
 - [Editable examples](../showcase/savings.ts) compare the same household against an in-memory catalogue. [The worker](../src/national/worker.ts) remains the production calculation boundary. The website receives results through [worker messages](session.ts). It includes no Storybook code or example data.
 - [Recovery](../design/eucalyptus.md#update-recovery) uses one [in-memory session](../showcase/visits.ts) per landing story. The [notice](ui/CatalogueNotice.svelte) and the editable comparison use the same verified edition at a fixed example time. Only a matching result allows offline comparison.
-- The website keeps the home, rates, and shortlist in memory for this visit. [Current plan lookup](../design/eucalyptus.md#current-plan) keeps the exact reference independent of table filters.
+- The website keeps detailed settings, rates, and the shortlist in memory for this visit. [Current plan lookup](../design/eucalyptus.md#current-plan) keeps the exact reference independent of table filters.
 
 ## Local private preview
 
@@ -29,9 +29,17 @@ To try the [battery routines example](../design/eucalyptus.md#battery-preference
 
 Use **Add my current plan** to find an exact ID or enter prices including GST. A filtered reference still supports differences. An unsupported reference cannot supply a saving. Star plans and open **Shortlist** to compare two to four. The [built checks](../test/site/choices.spec.ts) cover the sixteen filter combinations, a seasonal winner outside the annual pair, joint leaders, the paid winter timer, and changing supply.
 
+### Bookmark a home
+
+After **Compare plans**, bookmark or copy the address. For example, [a home with both systems](http://127.0.0.1:4174/#postcode=5000&solar=10&battery=32) uses 10 kW solar and a 32 kWh usable battery. Zero means absent. Leaving an installed size blank writes its example size. **Change home** clears the fragment while you edit. Submit again to update it.
+
+Anyone with the link can read the three numbers. Your browser may save them in history or sync them between devices. Enket keeps them out of network requests. The local preview address works only where the preview server is running.
+
+Opening a link starts a new comparison using the current catalogue and default settings. Prices can change. Confirm the network or town again when asked. The link carries no bill, reference plan, filters, shortlist, or other preferences. An invalid link returns to a blank form without requesting plans.
+
 ### Updates and privacy
 
-The [worker session](session.ts) refreshes when you submit a home, confirm a supply, or retry. It sends no settings to the host. The host sees ordinary requests for the site, the latest catalogue pointer, a snapshot, and the selected regional file. The file can reveal the region. After a successful comparison you can change the home’s settings offline. Keep the page open. Reloading loses the draft, verified files, and shortlist.
+The [worker session](session.ts) refreshes when you submit a home, confirm a supply, or retry. It sends no settings to the host. The host sees ordinary requests for the site, the latest catalogue pointer, a snapshot, and the selected regional file. The file can reveal the region. After a successful comparison you can change the home’s settings offline. Keep the page open. Reloading starts again from the link and needs a fresh download.
 
 If the update fails, the device can reuse only a compatible verified supply. Check **Catalogue details** for the edition, review deadline, and source ages. Your device clock affects the age. An offline comparison cannot reveal a new withdrawal. After a verified withdrawal a missing reference stays unavailable until you choose another one. If no compatible supply has loaded, retry from the saved answers.
 

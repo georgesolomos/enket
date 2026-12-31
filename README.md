@@ -10,7 +10,7 @@ The [static website](site/README.md) runs the [national engine](src/national/REA
 
 After [setup](#setup-and-checks), run `mise exec -- npm run preview:site` and open [the local preview](http://127.0.0.1:4174/). Enter **5000**, answer the two ownership questions, and choose **Compare plans**. Try solar alone with Base as the current plan. Set grid export to zero and check whether Export is still cheaper. Stop with Ctrl+C. See the [entry guide](design/eucalyptus.md#first-visit) and [interactive Adelaide reference](design/README.md#historical-prototype).
 
-Household answers stay on the device. The national worker downloads catalogue data only on refresh. The host can infer the region requested. Once loaded, comparisons can run offline. See [privacy commitments](DECISIONS.md#privacy-and-transparency) and the [MIT licence](LICENSE).
+Comparisons run on the device. A [bookmark](site/README.md#bookmark-a-home) includes the postcode, solar capacity, and usable battery capacity. Anyone with the link can read them. The national worker downloads catalogue data only on refresh. The host can infer the region requested. Once loaded, comparisons can run offline. See [privacy commitments](DECISIONS.md#privacy-and-transparency) and the [MIT licence](LICENSE).
 
 ## Setup and checks
 

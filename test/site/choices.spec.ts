@@ -19,7 +19,7 @@ test('All sixteen filter combinations preserve exact Base savings offline', asyn
   await expect(page.getByRole('article')).toHaveCount(0)
   await button(page, 'Show all plans').click()
   await expect(page.getByRole('article')).toHaveCount(9)
-  expect(page.url()).toBe(site.url)
+  expect(page.url()).toBe(site.url + '#postcode=5000&solar=10&battery=32')
 })
 
 test('Five stars narrow to four, three, and two exact alternatives with joint leaders', async ({
@@ -57,7 +57,7 @@ test('Five stars narrow to four, three, and two exact alternatives with joint le
   await expect(table).not.toContainText(/less over|Lowest estimate|Same cost/)
   await button(page, 'Back to shortlist').click()
   await expect(button(page, 'Shortlist · 5')).toBeVisible()
-  expect(page.url()).toBe(site.url)
+  expect(page.url()).toBe(site.url + '#postcode=5000&solar=10&battery=32')
 })
 
 test('The third-ranked winter winner and its exact difference survive sorting and edits', async ({
@@ -87,7 +87,7 @@ test('The third-ranked winter winner and its exact difference survive sorting an
     /Reward/,
   ])
   await expect(graph).not.toContainText('$110.68')
-  expect(page.url()).toBe(site.url)
+  expect(page.url()).toBe(site.url + '#postcode=5000&solar=10&battery=32')
 })
 
 test('Exact ID, manual GST-inclusive prices, payment choices, and household use stay editable', async ({
@@ -123,7 +123,7 @@ test('Exact ID, manual GST-inclusive prices, payment choices, and household use 
   )
   await expect(winter).toHaveValue('14.8')
   await expect(page.getByRole('checkbox', { name: 'Use direct debit' })).not.toBeChecked()
-  expect(page.url()).toBe(site.url)
+  expect(page.url()).toBe(site.url + '#postcode=5000&solar=10&battery=32')
 })
 
 test('Skipping the second winter timer favours Steady while the early rate stays listed', async ({
@@ -174,5 +174,5 @@ test('Changing supply separates the stars, current plan, and edits before return
   await expect(
     page.getByRole('region', { name: 'Plan picks' }).locator('dd').first(),
   ).toContainText('Reward')
-  expect(page.url()).toBe(site.url)
+  expect(page.url()).toBe(site.url + '#postcode=5000&solar=10&battery=32')
 })

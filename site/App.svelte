@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, tick, untrack } from 'svelte'
+  import { onDestroy, onMount, tick, untrack } from 'svelte'
   import HouseholdEntry from './ui/HouseholdEntry.svelte'
   import CoveragePanel from './ui/CoveragePanel.svelte'
   import CatalogueNotice from './ui/CatalogueNotice.svelte'
@@ -7,6 +7,7 @@
   import SupplyChoice from './ui/SupplyChoice.svelte'
   import type { CoverageGap, SupplyAnswer, SupplyPrompt } from './ui/supply.ts'
   import type { EntryHome } from './model.ts'
+  import { homeFragment, readHome } from './home-link.ts'
   import { createSession, type Problem, type Loaded } from './session.ts'
   import {
     calculate,
@@ -36,7 +37,9 @@
   onDestroy(visits.stop)
 
   type Submission = { home: EntryHome; choice: SupplyAnswer | undefined }
-  let entry: HouseholdEntry
+  let entry = $state<HouseholdEntry>()
+  let link = $state.raw<{ home: EntryHome | undefined }>({ home: undefined })
+  let linkError = $state(false)
   let panel = $state<SupplyChoice | CoveragePanel | RecoveryPanel>()
   let notice = $state<CatalogueNotice>()
 
@@ -101,23 +104,58 @@
     if (pending) panel?.focusHeading()
     else if (active?.offline) notice?.focusNotice()
     else if (active) example?.focusHeading()
-    else entry.focusPostcode()
+    else entry?.focusPostcode()
   }
 
-  function onchangehome() {
+  function leaveComparison() {
     revision++
     visits.cancel()
     calculating = failure = false
     busy = false
     status = ''
     active = pending = undefined
+  }
+
+  // Replace the current entry so normal edits don't accumulate household history.
+  function setLink(home?: EntryHome) {
+    const url = new URL(location.href)
+    url.hash = home ? homeFragment(home) : ''
+    if (url.href !== location.href) history.replaceState(null, '', url)
+  }
+
+  function onchangehome() {
+    leaveComparison()
+    setLink()
     void showView()
   }
 
   function compare(submitted: EntryHome) {
+    linkError = false
+    setLink(submitted)
     void visit(submitted)
     return undefined
   }
+
+  function openLink() {
+    leaveComparison()
+    // A different bookmark is a fresh comparison, even for the same postcode.
+    saved = {}
+    screens = {}
+    draft = initialSettings()
+    navigation = { panel: null, expanded: {} }
+    const home = readHome(location.hash)
+    link = { home }
+    linkError = !!location.hash && !home
+    if (home) compare(home)
+    else {
+      setLink()
+      void showView()
+    }
+  }
+
+  onMount(() => {
+    if (location.hash) openLink()
+  })
 
   async function visit(home: EntryHome, choice?: SupplyAnswer) {
     if (busy) return
@@ -160,6 +198,8 @@
     await showView()
   }
 </script>
+
+<svelte:window onhashchange={openLink} />
 
 {#snippet catalogueNotice()}
   {#if active}
@@ -210,15 +250,20 @@
 <p class="visually-hidden" role="status">{status}</p>
 <!-- Keep the entry draft separate from the last submitted home, including blank sizes. -->
 <div class="entry" hidden={!!active} inert={busy && !pending}>
-  <HouseholdEntry
-    bind:this={entry}
-    illustration={rooftop}
-    oncompare={compare}
-    followUp={pending ? followUp : undefined}
-  />
+  {#key link}
+    <HouseholdEntry
+      bind:this={entry}
+      initial={link.home}
+      {linkError}
+      note="Your link will include your postcode, solar capacity, and usable battery capacity."
+      illustration={rooftop}
+      oncompare={compare}
+      followUp={pending ? followUp : undefined}
+    />
+  {/key}
   <p class="privacy">
-    Private preview · Fictional plans only. Your postcode stays on this device. The host can see
-    which regional catalogue file you download.
+    Private preview · Fictional plans only. The host sees the regional catalogue request. Your
+    browser may save or sync the link.
   </p>
 </div>
 {#if active}
