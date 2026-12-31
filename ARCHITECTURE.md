@@ -112,7 +112,7 @@ Within `result.comparison`, use `comparison.matchingKeys` to order rows in `vers
 
 ## From evidence to catalogue
 
-**Collection and release have separate inputs.** The private [collector](src/ingest/cli.ts) preserves listing and detail bytes in a [versioned archive](src/ingest/snapshot.ts). [Interpretation](src/interpret/README.md) flags terms for review. Wording checks can [miss a compulsory clause](audit/findings.md#r-05-regression-inputs). A successful fetch cannot settle conflicting conditions or approve an offer.
+**Collection and release have separate inputs.** The private [collector](src/ingest/cli.ts) preserves listing and detail bytes in a [versioned archive](src/ingest/snapshot.ts). Verify retained removals under the rules of the retailer’s last complete listing. [Interpretation](src/interpret/README.md) flags terms for review, including [obligations that contradict optional membership](audit/findings.md#r-05-regression-inputs). A successful fetch cannot settle conflicting conditions or approve an offer.
 
 For a national edition, a reviewer supplies an explicit selection of locations, sites, tariff rows and removal notices. This step also accommodates manually sourced tariffs. The [builder](src/national/build.ts) accepts those structured facts and a separately reviewed digest per network. Retailer prose, review notes and household data stay outside the release.
 
@@ -120,7 +120,7 @@ This split lets a reviewer add a familiar tariff without adding a retailer branc
 
 ### National edition transitions
 
-The [national operator](src/ingest/update.ts) calls [`stageEdition`](src/ingest/edition.ts). It builds and reopens the snapshot and every network file, then checks for duplicate keys across the whole edition. The browser repeats [network validation](src/national/regions.ts) for its selected file. The code uses hashes for three purposes.
+The [national operator](src/ingest/update.ts) calls [`stageEdition`](src/ingest/edition.ts). Before writing, it checks encoded sizes and rejects duplicate keys across all rows and notices in the edition. It then reopens the snapshot and every network file and verifies the stored bytes and keys independently. The browser repeats [network validation](src/national/regions.ts) for its selected file. The code uses hashes for three purposes.
 
 | Identity | Why it exists |
 | --- | --- |

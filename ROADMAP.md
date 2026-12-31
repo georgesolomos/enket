@@ -6,9 +6,9 @@
 
 ## Phases and completion criteria
 
-**Current focus · [P12c. Correct the frontend](#p12c-correct-the-frontend).** The [five integration milestones](PROGRESS.md#website-integration) reached local private preview. Complete the frontend fixes with fictional offers, then hand over for [household observation](#household-observation). The [reviewed sample](audit/national/editions.md#regional-measures) has no supported annual prices and remains on distribution hold.
+**Current focus · [Household observation](#household-observation) and time-sensitive source checks.** The [five website milestones](PROGRESS.md#website-integration) and [nine P12c corrections](#p12c-correct-the-frontend) passed [combined local verification](PROGRESS.md#combined-verification). The fictional preview is ready for separately authorised observation. Keep real offers on distribution hold.
 
-**Parallel preparation.** The [three agent briefs](STREAMS.md) keep P12c together while the catalogue agent checks time-sensitive evidence and the operations agent rehearses releases locally. Rechecking existing sources can begin immediately. Expansion, hosted verification, and public release retain their [P13 criteria](#p13-harden-and-run-a-public-beta).
+**Before expanding coverage**, follow the [January deadlines](audit/national/20261231-sources.md#independent-baseline-and-deadlines) and agree the [network minimums](audit/national/editions.md#proposed-minimum-for-owner-agreement). The [18-network review](audit/national/20261231-networks.md) found no supported annual price in the reviewed sample. Use the [release checklist](review/release-readiness.md) for remaining owner decisions and [P13 gates](#p13-harden-and-run-a-public-beta).
 
 ### P12. Build the website
 
@@ -66,7 +66,7 @@ Check every jurisdiction and boundary again on the hosted build before launch. T
 
 Choose hosting, coverage thresholds, performance budgets, and update cadence from measured results. No launch date or automatic publication. Keep [retailer-specific settlement paused](DECISIONS.md#modelling-scope). Collect proposed enhancements and exclusions in the [feature backlog](BACKLOG.md). Move an idea into a phase here only when its scope and acceptance criteria are agreed.
 
-Open items from earlier phases still apply. Follow the [five remediation triggers](audit/findings.md#remediation-review-follow-ups). Measure human review separately at a price reset. Agree [minimum coverage](audit/national/editions.md#proposed-minimum-for-owner-agreement) per network before beta. Preserve [rights holds](audit/regional/publication.md#source-and-rights-review), [review deadlines](audit/national/editions.md#sources-and-dates) and [manual approval](DECISIONS.md#manual-static-publication).
+Keep [R-25](audit/findings.md#at-the-next-maintenance-pass-on-each-path) for the next seasonal calculation change. Measure human review separately at a price reset. Preserve [rights holds](audit/regional/publication.md#source-and-rights-review), [review deadlines](audit/national/editions.md#sources-and-dates), and [manual approval](DECISIONS.md#manual-static-publication).
 
 ## Completed work
 

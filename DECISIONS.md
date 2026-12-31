@@ -61,7 +61,7 @@ The [AER plan data guide](https://www.aer.gov.au/energy-product-reference-data) 
 
 Prefer deterministic extraction. AI may suggest cited interpretations privately. A [wording review](review/README.md#what-survives-a-rate-change) can cover several IDs and prices, so even human approval of that note grants no pricing or dispatch authority. Keep household rate edits local and separate from catalogue corrections.
 
-See [the changed credit procedure](review/README.md#when-a-credit-changes) for the journal and [the open interpretation defects](audit/findings.md#before-relying-on-newly-interpreted-offers) before relying on new evidence.
+See [the changed credit procedure](review/README.md#when-a-credit-changes) for the journal. Check [participation and purchase terms](audit/findings.md#before-relying-on-newly-interpreted-offers) against the exact revision even when automated checks find no conflict.
 
 ## Shared engine and production frontend
 

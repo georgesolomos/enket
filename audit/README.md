@@ -6,11 +6,11 @@ Start with the [current assignment](../PROGRESS.md#next-steps) and [national wor
 
 | Household question | Read first | Check against |
 | --- | --- | --- |
-| Can I still find a plan if its bill is unknown? | [National decisions and saved plans](national/validation.md#acceptance-review) | [Four journeys](../test/plan-comparison.md#four-household-acceptance-cases) and [frontend verification](findings.md#p12b-frontend-review) |
+| Can I still find a plan if its bill is unknown? | [National decisions and saved plans](national/validation.md#acceptance-review) | [Four journeys](../test/plan-comparison.md#four-household-acceptance-cases) and [frontend verification](../PROGRESS.md#frontend) |
 | Could heating, solar or a timer change my choice? | [Local actions](national/annual.md#local-actions) and [regional clock evidence](discovery/regional.md) | [Worker journeys](../test/helpers/australian-journeys.ts) |
 | Is the saving meaningful? | [Independent annual answers](national/annual.md#independent-annual-answers) and [close comparisons](national/annual.md#financial-comparisons) | [Daily ledger](../test/helpers/year-ledger.ts) and [annual integration tests](../test/integration/home/annual.test.ts) |
-| What happens when a price changes or a plan disappears? | [Update and recovery rehearsal](national/editions.md) | [Edition procedure](../review/README.md#national-edition-pass) and [open review defects](findings.md#remediation-review-follow-ups) |
-| What can we show in each network? | [Coverage by network](national/editions.md#regional-measures) | [Sources and deadlines](national/editions.md#sources-and-dates), [distribution holds](regional/publication.md#source-and-rights-review) and [proposed minimums](national/editions.md#proposed-minimum-for-owner-agreement) |
+| What happens when a price changes or a plan disappears? | [Update and recovery rehearsal](national/editions.md) | [Edition procedure](../review/README.md#national-edition-pass) and [remediation status](findings.md#remediation-review-follow-ups) |
+| What can we show in each network? | [31 December gaps](national/20261231-networks.md) and [private edition measures](national/editions.md#regional-measures) | [Source recheck](national/20261231-sources.md), [distribution holds](../review/release-readiness.md#distribution-holds), and [proposed minimums](national/editions.md#proposed-minimum-for-owner-agreement) |
 
 The [findings register](findings.md) separates pending work from fixes and links each decision to its tests. Use [DECISIONS.md](../DECISIONS.md) for owner commitments. Keep changes to calculations separate from new evidence.
 

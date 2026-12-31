@@ -1,5 +1,7 @@
 # Parallel work towards the public beta
 
+**Integrated locally on 31 December 2026.** These are the original briefs from `3a3674f`. See [combined verification](PROGRESS.md#combined-verification), [preserved checkpoints](PROGRESS.md#parallel-checkpoints), and [Next steps](PROGRESS.md#next-steps) before resuming.
+
 Run three independent assignments from the same planning commit. The [roadmap](ROADMAP.md#phases-and-completion-criteria) defines acceptance. The [rollout decision](DECISIONS.md#regional-evidence-and-rollout) is one public beta, shared with friends and coworkers first. The local preview stays fictional. These assignments stop before public release.
 
 ## Start the agents
@@ -22,7 +24,7 @@ No agent may publish, sign a real decision, change a live pointer, provision hos
 
 **Can I choose the right network and understand what to do with my battery?** Own `site/`, `showcase/`, `design/eucalyptus.md`, the UI suites under `test/site/` and `test/showcase/`, and their synthetic fixtures and helpers. Preserve the existing worker interface. Keep all nine [P12c milestones](ROADMAP.md#p12c-correct-the-frontend) together because they share request state, rate presentation, and end-to-end journeys.
 
-Start with [the 2113 failure](PROGRESS.md#next-steps). Use the [triage](audit/20261231-frontend-triage.md) to turn the temporary probes into tests. Complete P12c acceptance on the fictional build, including the four homes offline. Report any worker discrepancy with a minimal fictional case. Stop before observation or real plan work.
+Start with [the 2113 failure](audit/20261231-frontend-triage.md#current-preview). Use the [triage](audit/20261231-frontend-triage.md) to turn the temporary probes into tests. Complete P12c acceptance on the fictional build, including the four homes offline. Report any worker discrepancy with a minimal fictional case. Stop before observation or real plan work.
 
 > Work in codex/frontend. Read AGENTS.md, PROGRESS.md, and STREAMS.md. Complete stream A only, from the delayed 2113 regression through all nine P12c milestones and final local acceptance. Follow the shared boundaries and verification rules. Update only the frontend checkpoint in PROGRESS.md, verify and commit each milestone locally, and stop before household observation or release.
 
