@@ -29,6 +29,8 @@ The [rate menu](../design/eucalyptus.md#usage-rates) beside the plan count start
 
 To try the [battery routines example](../design/eucalyptus.md#battery-preferences), start with the same home at its default limits. Star Base, Reward, and Discount, then choose **Shortlist · 3**. Switch presets and watch the charging preference, stored solar sale limit, and annual pick change together. Open **Adjust preferences** to vary one setting at a time.
 
+On Base, change only winter solar generation to 0%. **Calculations** compares Balanced ($420.92 per year) with Set and forget ($539.68). Both use free charging. The $118.76 difference depends on setting an extra paid top-up timer. Neither sells stored solar. At 100% winter generation that extra timer drops out.
+
 Use **Add my current plan** to find an exact ID or enter prices including GST. A filtered reference still supports differences. An unsupported reference cannot supply a saving. Star plans and open **Shortlist** to compare two to four. The [built checks](../test/site/choices.spec.ts) cover the sixteen filter combinations, a seasonal winner outside the annual pair, joint leaders, the paid winter timer, and changing supply.
 
 ### Bookmark a home

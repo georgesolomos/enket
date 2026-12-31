@@ -17,28 +17,42 @@ export function routineCosts(
     'maximise-earnings': 'Maximise earnings',
   }
   const current = describeCost(row.annualAUD)
-  if (!alternative || alternative.facts.key !== row.facts.key) return
+  if (
+    !alternative ||
+    alternative.facts.key !== row.facts.key ||
+    row.blocks.length ||
+    alternative.blocks.length
+  )
+    return
   const comparison = describeCost(alternative.annualAUD)
   if (current.kind === 'missing' || comparison.kind === 'missing') return
-  function action(plan: Row) {
-    if (scenario === 'winter') {
-      if (!plan.winter?.effort.includes('free-refill'))
-        return plan.winter?.effort.includes('paid-refill') ? 'Early timer only' : 'No timers'
-      return plan.winter.effort.includes('paid-refill') ? 'Two timers' : 'Midday timer only'
-    }
-    const actions = [...(plan.summer?.effort ?? []), ...(plan.winter?.effort ?? [])]
-    if (actions.includes('stored-sale')) return 'Evening sales'
-    if (actions.includes('paid-refill')) return 'Paid top-ups'
-    return 'No evening sales'
-  }
-  if (action(row) === action(alternative)) return
+  const action = scenario === 'winter' ? winterTimers : changedActions
+  const selected = action(row, alternative)
+  const compared = action(alternative, row)
+  if (selected === compared) return
   return [
-    { routine: labels[strategy], value: current.text, kind: current.kind, action: action(row) },
-    {
-      routine: labels[other],
-      value: comparison.text,
-      kind: comparison.kind,
-      action: action(alternative),
-    },
+    { routine: labels[strategy], value: current.text, kind: current.kind, action: selected },
+    { routine: labels[other], value: comparison.text, kind: comparison.kind, action: compared },
   ]
+}
+
+function winterTimers({ winter }: Row) {
+  const paid = winter?.effort.includes('paid-refill')
+  if (winter?.effort.includes('free-refill')) return paid ? 'Two timers' : 'Midday timer only'
+  return paid ? 'Early timer only' : 'No timers'
+}
+
+function solarActions(row: Row) {
+  const effort = [...(row.summer?.effort ?? []), ...(row.winter?.effort ?? [])]
+  return { paid: effort.includes('paid-refill'), sales: effort.includes('stored-sale') }
+}
+
+// Name only the differences. A Custom sale limit can leave the same paid timer on both sides.
+function changedActions(row: Row, alternative: Row) {
+  const { paid, sales } = solarActions(row)
+  const other = solarActions(alternative)
+  if (paid === other.paid) return sales ? 'Evening sales' : 'No evening sales'
+  if (sales === other.sales) return paid ? 'Paid top-up timer' : 'No paid top-ups'
+  if (paid) return sales ? 'Paid top-up timer and evening sales' : 'Paid top-up timer only'
+  return sales ? 'Evening sales only' : 'No paid top-ups or evening sales'
 }

@@ -1,0 +1,83 @@
+import { it } from 'node:test'
+import assert from 'node:assert/strict'
+import { createStaticCatalogue } from '../../src/national/snapshot.ts'
+import { showcaseEdition } from '../fixtures/australia.ts'
+import { at } from '../fixtures/national.ts'
+import { initialSettings, queryFor } from '../../site/comparison.ts'
+import { preset, type Preferences } from '../../site/ui/preferences.ts'
+import { routineCosts } from '../../site/routine-costs.ts'
+import { planAdvice, planPicks } from '../../site/routines.ts'
+
+const files = await showcaseEdition('filters')
+const catalogue = createStaticCatalogue(async (path) => files.get(path)!)
+await catalogue.refresh('5000')
+function plans(preferences: Preferences, winterSolarPercent = 0, importLimitKW?: number) {
+  const options = initialSettings()
+  options.usage.winterSolarPercent = winterSolarPercent
+  options.system.importLimitKW = importLimitKW
+  const query = queryFor({ postcode: '5000', solar: true, battery: true }, options, at, preferences)
+  const model = catalogue.compare(query).result!.comparison
+  return {
+    model,
+    find: (label: string) => Object.values(model.versions).find((r) => r.label === label)!,
+  }
+}
+
+const balanced = preset('balanced')
+const simple = preset('set-and-forget')
+it('identifies the paid timer in either direction when winter solar disappears', () => {
+  const base = plans(balanced).find('Base')
+  const other = plans(simple).find('Base')
+  const expected = [
+    { routine: 'Balanced', value: '$420.92', kind: 'cost', action: 'Paid top-up timer' },
+    { routine: 'Set and forget', value: '$539.68', kind: 'cost', action: 'No paid top-ups' },
+  ]
+  assert.deepEqual(routineCosts(base, 'solar', 'balanced', other), expected)
+  assert.deepEqual(routineCosts(other, 'solar', 'set-and-forget', base), expected.toReversed())
+  assert.equal(
+    routineCosts(
+      plans(balanced, 100).find('Base'),
+      'solar',
+      'balanced',
+      plans(simple, 100).find('Base'),
+    ),
+    undefined,
+  )
+  assert.deepEqual(
+    routineCosts(base, 'winter', 'balanced', other)?.map((x) => x.action),
+    ['Two timers', 'Midday timer only'],
+  )
+})
+
+it('includes both changed actions and isolates the sale decision for Custom', () => {
+  const discount = plans(balanced).find('Discount')
+  const other = plans(simple).find('Discount')
+  assert.deepEqual(
+    routineCosts(discount, 'solar', 'balanced', other)?.map((x) => x.action),
+    ['Paid top-up timer and evening sales', 'No paid top-ups or evening sales'],
+  )
+  const custom = { ...balanced, routine: 'custom', share: 25 } as const
+  const sale = plans(custom).find('Discount')
+  const noSale = plans({ ...custom, share: 0 }).find('Discount')
+  assert.deepEqual(
+    routineCosts(sale, 'solar', 'custom', noSale)?.map((x) => [x.routine, x.action]),
+    [
+      ['Custom', 'Evening sales'],
+      ['Custom', 'No evening sales'],
+    ],
+  )
+  assert.equal(routineCosts(discount, 'solar', 'balanced', plans(simple).find('Base')), undefined)
+})
+
+it('withholds advice and paired costs when the import limit blocks the routine', () => {
+  const limited = plans(balanced, 0, 0)
+  const base = limited.find('Base')
+  assert.ok(base.blocks.includes('import-limit'))
+  assert.equal(planAdvice(base, limited.model.assumptions), undefined)
+  assert.equal(routineCosts(base, 'solar', 'balanced', plans(simple).find('Base')), undefined)
+  assert.equal(routineCosts(plans(simple).find('Base'), 'solar', 'set-and-forget', base), undefined)
+  assert.equal(
+    planPicks(limited.model).facts.some((f) => f.cost),
+    false,
+  )
+})

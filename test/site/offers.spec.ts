@@ -36,3 +36,24 @@ test('The offer and its condition follow the exact version, with restrictions st
   )
   expect(page.url()).toBe(site.url + '#postcode=5000&solar=10&battery=32')
 })
+
+test('Base needs an extra paid timer only when winter solar falls away', async ({ page, site }) => {
+  await enter(page, '5000')
+  await button(page, 'Base').click()
+  await button(page, 'Calculations').click()
+  const estimates = page.getByLabel('Yearly estimates', { exact: true })
+  await expect(estimates).toHaveCount(0)
+  await button(page, 'Household settings').click()
+  await page.getByRole('slider', { name: 'Winter solar' }).fill('0')
+  await expect(estimates.getByRole('definition')).toHaveText(['$420.92 cost', '$539.68 cost'])
+  await expect(estimates.getByRole('term')).toHaveText([
+    'Balanced · selected · Paid top-up timer',
+    'Set and forget · No paid top-ups',
+  ])
+  await page.getByRole('radio', { name: 'Set and forget' }).press('Space')
+  await expect(estimates.getByRole('term')).toHaveText([
+    'Set and forget · selected · No paid top-ups',
+    'Balanced · Paid top-up timer',
+  ])
+  expect(page.url()).toContain(site.url)
+})

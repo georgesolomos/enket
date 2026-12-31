@@ -80,7 +80,9 @@ At triage, all 2,012 Node tests, the release check, and 80 built-site cases pass
 
 2. Based on `21f0b3b`, reverting a failed Single rate edit used to leave Reward and Export disabled. All rates now restores comparison locally. Both layouts identify unapplied edits in main content and focus a 44 px retry. Tested refresh online, offline, and after worker loss, plus axe on failure and withdrawal. Passed `check`, coverage (2,012 tests), 94 built cases, and 476 Storybook cases plus setup.
 
-**Next** Explain the extra winter timer on Base in [routine costs](site/routine-costs.ts). Continue through [P12c acceptance](ROADMAP.md#p12c-correct-the-frontend) and stop before observation.
+3. Based on `500d405`, Base’s $118.76 difference with winter solar at zero came with a misleading sales label. Show the paid timer in both directions, combine changed actions, isolate Custom sales, and withhold blocked advice. The timer browser case uses Space on the visually hidden radio after a direct click timed out. Passed `check`, coverage (2,015 tests), 96 built cases, and 476 Storybook cases plus setup.
+
+**Next** Delay the pair and restore filtered columns in [choices](test/site/choices.spec.ts). Continue through [P12c acceptance](ROADMAP.md#p12c-correct-the-frontend) and stop before observation.
 
 ### Catalogue
 
