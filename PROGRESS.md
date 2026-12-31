@@ -78,7 +78,9 @@ Prepared on `6c5f9a8`. [A](STREAMS.md#a-frontend) starts with the delayed 2113 s
 
 ### Catalogue
 
-[Stream B](STREAMS.md#b-catalogue) started clean at `3a3674f`. The [31 December source check](audit/national/20261231-sources.md) found ten Victorian listings gone and twelve new 1 January expiries, including two historical SA examples. All 76 endpoints completed. No changed postcode candidate sets. The separate Node and Chromium replays passed on isolated copies. No dates renewed. Direct document failures, the NT instrument, and distribution holds remain open. Documentation only, no portable suite rerun. Next reproduce R-19 in the archive tests before carrying legacy changes forward, then R-05, R-20, and the network report.
+[Stream B](STREAMS.md#b-catalogue) started clean at `3a3674f`. The [31 December source check](audit/national/20261231-sources.md) found ten Victorian listings gone and twelve new 1 January expiries, including two historical SA examples. All 76 endpoints completed. No changed postcode candidate sets. The separate Node and Chromium replays passed on isolated copies. No dates renewed. Direct document failures, the NT instrument, and distribution holds remain open.
+
+On `d7d4441`, [R-19](test/integration/ingest/snapshot.test.ts) reproduced a legacy business withdrawal failing after an unrelated refresh. Removal checks now follow the original retailer collection for both current and retained changes. Confirmation times stay strict. Archive coverage is integration-only because the listing, parent manifest, and refreshed evidence must agree. Node 26 `check`, `test:coverage` (2,018 tests), and the focused archive and CLI tests passed. Managed and workload output matched baseline. Next reproduce R-05, then R-20, and finish the network report.
 
 ### Release readiness
 
