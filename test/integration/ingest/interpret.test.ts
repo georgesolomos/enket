@@ -156,6 +156,22 @@ describe('VPP participation', () => {
     }
   })
 
+  it('flags a battery connection obligation when the household declines participation', () => {
+    const d = example('vpp')
+    d['type'] = 'MARKET'
+    d.displayName = 'ZEROHERO VPP Residential (Flexible Rate)-SAPN'
+    d.planId = 'GLO1127666MRE2@EME'
+    d.lastUpdated = '2026-07-03T07:56:29.600Z'
+    d.electricityContract['terms'] =
+      'VPP add-on is available. You must connect your battery to our VPP.'
+
+    const changed = interpret(d)
+    assert.equal(changed.vpp.conflict, 'review-contradicted')
+    assert.ok(
+      assessEffort(changed, cautious).some((f) => f.kind === 'control' && f.fit === 'conflict'),
+    )
+  })
+
   it('holds the scoped exception when an incentive contradicts the reviewed revision', () => {
     const d = example('vpp')
     d['type'] = 'MARKET'
