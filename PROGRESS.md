@@ -62,6 +62,12 @@ The home summary links to the current [Controlled load](design/eucalyptus.md#hou
 
 Compared the original and updated layouts at 1434, 390, and 320 px. Fixed overlapping Clear and rate targets and a second overlap at 688 px. The [geometry checks](test/site/access.spec.ts) cover both. Checked the refreshed local preview across 16 widths with standard and doubled fallback text. Node 26 `check` and `test:coverage` passed 2,012 tests (99.57% lines and 96.62% branches). Both editor language servers reported zero diagnostics. All 80 built-site cases and 476 Storybook cases plus setup passed. Local Chromium and emulated touch only. No physical device, household trial, worker parity rerun, or private replay. No pricing, dispatch, catalogue, or publication changes.
 
+## Frontend review
+
+The [31 December triage](audit/20261231-frontend-triage.md) checked all 26 findings against `34b2185`. The highest priority in the current preview is to keep the submitted network unambiguous during a slow lookup, recover a shortlist after a failed edit, and explain when a paid timer changes the cost. Additional fictional editions exposed hidden offers and incomplete rate summaries. These remain open. No application changes or household observation.
+
+All 2,012 Node tests, the release check, and 80 built-site cases passed. Temporary Chromium probes reproduced gaps outside those cases. See [verification and limits](audit/20261231-frontend-triage.md#verification-and-gaps) before planning fixes. The private preview and distribution boundaries are unchanged.
+
 ## Next steps
 
 **Stop at local private preview.** The next [P12 milestone](ROADMAP.md#p12-build-the-website) requires a separate assignment for household observation. Start from the [working preview](site/README.md#local-private-preview) and [four journeys](test/plan-comparison.md#four-household-acceptance-cases). Use owner-arranged sessions across regions, including limited-choice areas, to assess the 15-second shortlist goal and whether households can set a timer, recognise a restriction, change one assumption, and explain a close seasonal choice unaided. Record anonymised findings, resolve material misunderstandings with owner feedback, and retest. Keep the real distribution hold. The current synthetic checks cannot establish household comprehension.

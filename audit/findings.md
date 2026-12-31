@@ -1,6 +1,6 @@
 # Code review findings
 
-29 December 2026 · The [frontend](#p12b-frontend-review) has its own acceptance checks. The [five open defects](#remediation-review-follow-ups) have different triggers. See [implemented fixes](#review-reconciliation) before acting on a historical report.
+31 December 2026 · Start with the [current frontend triage](20261231-frontend-triage.md) for the Svelte website. The [earlier frontend review](#p12b-frontend-review) covers the retired page. The [five earlier defects](#remediation-review-follow-ups) have separate triggers. See [implemented fixes](#review-reconciliation) before acting on a historical report.
 
 ## P12b frontend review
 
