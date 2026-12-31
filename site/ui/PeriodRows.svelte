@@ -1,6 +1,13 @@
 <script lang="ts">
   import { tick } from 'svelte'
-  import { newPeriod, title, days, type Side, type DraftPeriod } from './household.ts'
+  import {
+    newPeriod,
+    title,
+    days,
+    type Side,
+    type DraftPeriod,
+    type PeriodIssue,
+  } from './household.ts'
   import { swatch, dollars } from './bill-input.ts'
   import { cents } from './prices.ts'
 
@@ -17,12 +24,24 @@
     base: string
     rows: DraftPeriod[]
     active: DraftPeriod | undefined
-    issue: string
+    issue: PeriodIssue | undefined
     change: (row?: DraftPeriod) => boolean
   } = $props()
   let button: HTMLButtonElement
   let first = $state<HTMLInputElement>()
   let list: HTMLDivElement
+
+  function validation(field: PeriodIssue['field']) {
+    return {
+      'aria-invalid': issue?.field === field,
+      'aria-describedby': issue?.field === field ? id + '-error' : undefined,
+    }
+  }
+
+  function setPrice(row: DraftPeriod, value: string) {
+    row.price = value
+    if (row.limit === 'uncapped' && swatch(side, row, base) !== 'free') row.limit = 'standard'
+  }
 
   async function add() {
     if (!change()) return
@@ -85,15 +104,26 @@
               bind:this={first}
               type="time"
               bind:value={row.from}
-              aria-invalid={!!issue}
-              aria-describedby={issue ? id + '-error' : undefined}
+              {...validation('from')}
             />
           </label>
-          <label>Until<input class="entry-input" type="time" bind:value={row.until} /></label>
-          {#if issue}<p id={id + '-error'} class="entry-error" role="alert">{issue}</p>{/if}
+          <label>
+            Until<input
+              class="entry-input"
+              type="time"
+              bind:value={row.until}
+              {...validation('until')}
+            />
+          </label>
+          {#if issue}<p id={id + '-error'} class="entry-error" role="alert">{issue.message}</p>{/if}
           {#if overnight}<p class="wide">Ends the next day.</p>{/if}
           <label>
-            Rate (¢/kWh)<input class="entry-input" inputmode="decimal" bind:value={row.price} />
+            Rate (¢/kWh)<input
+              class="entry-input"
+              inputmode="decimal"
+              bind:value={() => row.price, (value) => setPrice(row, value)}
+              {...validation('price')}
+            />
           </label>
           <label>
             Days<select class="entry-input" bind:value={row.days}>
@@ -106,10 +136,22 @@
             <fieldset class="wide">
               <legend>Is there a limit on free electricity?</legend>
               <label>
-                <input type="radio" name={id} value="uncapped" bind:group={row.limit} />No cap
+                <input
+                  type="radio"
+                  name={id}
+                  value="uncapped"
+                  bind:group={row.limit}
+                  {...validation('limit')}
+                />No cap
               </label>
               <label>
-                <input type="radio" name={id} value="limited" bind:group={row.limit} />Set a limit
+                <input
+                  type="radio"
+                  name={id}
+                  value="limited"
+                  bind:group={row.limit}
+                  {...validation('limit')}
+                />Set a limit
               </label>
               <p>The house uses the allowance before the battery.</p>
             </fieldset>
@@ -124,10 +166,20 @@
           {/if}
           {#if row.limit === 'limited'}
             <label>
-              First (kWh)<input class="entry-input" inputmode="decimal" bind:value={row.first} />
+              First (kWh)<input
+                class="entry-input"
+                inputmode="decimal"
+                bind:value={row.first}
+                {...validation('first')}
+              />
             </label>
             <label>
-              Then (¢/kWh)<input class="entry-input" inputmode="decimal" bind:value={row.excess} />
+              Then (¢/kWh)<input
+                class="entry-input"
+                inputmode="decimal"
+                bind:value={row.excess}
+                {...validation('excess')}
+              />
             </label>
           {/if}
           <div class="wide actions">

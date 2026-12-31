@@ -51,7 +51,8 @@ it('holds the active edit out of the preview on conflict even when editing the f
   const row = input.buy.rows[0]!
   input.buy.rows.push({ ...newPeriod(), from: '13:30', until: '15:00', price: '20' })
   const state = readBill(input, home, row)
-  assert.match(state.issue, /overlap/)
+  assert.match(state.issue!.message, /overlap/)
+  assert.equal(state.issue?.field, 'from')
   assert.equal(state.result.success, false)
   assert.deepEqual(state.preview?.periods?.buy, [
     { from: '13:30', until: '15:00', days: 'daily', price: '0.20' },
@@ -67,4 +68,35 @@ it('needs specific days for overnight carry but no selector for daily or hidden 
   assert.equal(dayChoices(input, true), 'week')
   input.sell.rows[0]!.days = 'daily'
   assert.equal(dayChoices(input, true), 'daily')
+})
+
+it('maps each invalid period value to the field that can correct it', () => {
+  const input = billInput(rateDraft(home, bill))
+  const row = input.buy.rows[0]!
+  for (const [patch, field] of [
+    [{ from: '' }, 'from'],
+    [{ until: '' }, 'until'],
+    [{ until: row.from }, 'until'],
+    [{ price: '-1' }, 'price'],
+    [{ limit: 'standard' }, 'limit'],
+    [{ first: '0' }, 'first'],
+    [{ first: '0.001' }, 'first'],
+    [{ excess: '-1' }, 'excess'],
+  ] as const) {
+    const previous = { ...row }
+    Object.assign(row, patch)
+    assert.equal(readBill(input, home, row).issue?.field, field)
+    Object.assign(row, previous)
+  }
+})
+
+it('drops a free-only answer on a paid rate and retains a deliberate paid tier', () => {
+  const input = billInput(rateDraft(home, bill))
+  const row = input.buy.rows[0]!
+  row.price = '15'
+  const period = () => readBill(input, home, row).result.data?.periods?.buy[0]
+  assert.deepEqual(period()?.allowance, { firstKWh: 24, excess: '0.32500001' })
+  row.limit = 'uncapped'
+  assert.equal(period()?.price, '0.15')
+  assert.equal(period()?.allowance, undefined)
 })

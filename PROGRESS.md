@@ -90,7 +90,9 @@ At triage, all 2,012 Node tests, the release check, and 80 built-site cases pass
 
 7. Based on `6ffe83f`, the 11:00–15:00 example hid both the allowance and the 12¢ direct credit behind the 4¢ default. At 25% winter solar, only the uncapped offer supports a yearly cost. Separate overlapping credits, date variable terms, and keep household-only limits beside their windows. Passed `check`, coverage (2,022 tests), and 108 built cases. Storybook passed 475 including setup. Two old clock expectations failed. Updated them for separate direct and stored rows and unlisted hours, then passed all 20 clock cases.
 
-**Next** Correct field focus and stale No cap choices in the [bill editor](site/ui/PeriodRows.svelte). Continue through [P12c acceptance](ROADMAP.md#p12c-correct-the-frontend) and stop before observation.
+8. Based on `5f429b7`, Done and submit focused From for unrelated errors. Each error now identifies its field. Changing 0¢ to 15¢ clears No cap on save and reopen. Deliberate paid tiers survive. Passed `check`, coverage (2,024 tests), and 108 built cases. Storybook passed 481 including setup. After isolating invalid hours from a blank rate in two failing tests, all six focused cases passed.
+
+**Next** Clarify conditions, eligibility, and sources in [offers](site/offers.ts), then run the complete matrix. Continue through [P12c acceptance](ROADMAP.md#p12c-correct-the-frontend) and stop before observation.
 
 ### Catalogue
 

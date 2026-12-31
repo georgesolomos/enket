@@ -193,7 +193,7 @@ The selector opens [lookup by retailer, plan name or exact ID](../site/ui/PlanLo
 
 ### Household rates
 
-The [bill editor](../site/ui/HouseholdRateEditor.svelte) accepts cents/kWh and dollars/day. Include GST in supply and buy rates. The [worker](../src/national/manual.ts) uses these prices as entered. Keep a missing export credit distinct from zero, preview local Buy and Sell periods, and reject overlaps. Preserve the last valid reference. Manual rates supply no stored-sale rights. See [worked schedules](tariff-schedules.md).
+The [bill editor](../site/ui/HouseholdRateEditor.svelte) accepts cents/kWh and dollars/day. Include GST in supply and buy rates. The [worker](../src/national/manual.ts) uses these prices as entered. Keep a missing export credit distinct from zero, preview local Buy and Sell periods, and reject overlaps. On **Done** or submit, focus the invalid time, rate, allowance choice, or cap field and associate the explanation with it. Changing a free window to a paid rate clears **No cap**. Keep a deliberate paid tier. Returning to free hours requires an allowance. Preserve the last valid reference. Manual rates supply no stored-sale rights. See [worked schedules](tariff-schedules.md).
 
 **Would I stay on my bill rates?** Try 5000 with neither solar nor a battery. Entering $1/day and 17¢/kWh from the before-GST column makes staying look $89.98 cheaper than Discount for the year. Use the same fictional bill’s inclusive rates of $1.10/day and 18.7¢/kWh and Discount leads by $91.85. The entry reminder leaves the [catalogue labels](#price-bands) unchanged.
 

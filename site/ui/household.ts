@@ -113,7 +113,8 @@ function rule(row: DraftPeriod) {
         excess: excess.trim(),
       },
     }
-  if (limit === 'uncapped') return { ...p, allowance: 'uncapped' }
+  if (limit === 'uncapped' && price.trim() && Number(price) === 0)
+    return { ...p, allowance: 'uncapped' }
   return p
 }
 export function householdRates(draft: Draft, supply: Supply) {
@@ -127,19 +128,48 @@ export function householdRates(draft: Draft, supply: Supply) {
     periods: { buy: draft.buy.map(rule), sell: draft.sell.map(rule) },
   })
 }
-export function rowError(result: ReturnType<typeof householdRates>, side: Side, i: number) {
+export type PeriodIssue = {
+  field: 'from' | 'until' | 'price' | 'limit' | 'first' | 'excess'
+  message: string
+}
+export function rowError(
+  result: ReturnType<typeof householdRates>,
+  side: Side,
+  i: number,
+): PeriodIssue | undefined {
   const issue = result.error?.issues.find(
     (x) => x.path[1] === side && (x.path[2] === i || x.path[2] === undefined),
   )
-  if (!issue) return ''
+  if (!issue) return
   if (issue.message.includes('Overlapping'))
-    return 'These hours overlap another period. Check the days and overnight times.'
-  if (issue.message.includes('free allowance'))
-    return 'Choose No cap or enter the allowance and excess price for free hours.'
-  if (issue.message.includes('different times')) return 'From and Until must be different.'
+    return {
+      field: 'from',
+      message: 'These hours overlap another period. Check the days and overnight times.',
+    }
+  if (issue.message.includes('different times'))
+    return { field: 'until', message: 'From and Until must be different.' }
   if (issue.code === 'too_big' && issue.path.length === 2)
-    return 'Use up to 64 periods per direction.'
-  return 'Check both times and enter a non-negative rate. For a cap, enter the first kWh and the rate after it.'
+    return { field: 'from', message: 'Use up to 64 periods per direction.' }
+  switch (issue.path.at(-1)) {
+    case 'until':
+      return { field: 'until', message: 'Enter the end time.' }
+    case 'allowance':
+      return {
+        field: 'limit',
+        message: 'Choose No cap or enter the allowance and excess price for free hours.',
+      }
+    case 'firstKWh':
+      return {
+        field: 'first',
+        message: 'Enter more than zero and up to 10,000 kWh with at most two decimal places.',
+      }
+    case 'excess':
+      return { field: 'excess', message: 'Enter a non-negative excess rate in cents per kWh.' }
+    case 'price':
+      return { field: 'price', message: 'Enter a non-negative rate in cents per kWh.' }
+    default:
+      return { field: 'from', message: 'Enter the start time.' }
+  }
 }
 export function describePeriod(p: Period) {
   const cap = p.allowance
