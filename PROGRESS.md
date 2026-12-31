@@ -78,7 +78,9 @@ At triage, all 2,012 Node tests, the release check, and 80 built-site cases pass
 
 1. Based on `3a3674f`, the delayed 2113 test accepted Endeavour while waiting for Ausgrid. Lock the submitted network or town answer, show progress, and allow Change home to cancel. Ausgrid retains its January hours. Passed `check`, coverage (2,012 tests), 84 built cases, and 476 Storybook cases plus setup, including axe on supply, gap, and limited views.
 
-**Next** Recover failed edits on Reward and Export in [recovery](test/site/recovery.spec.ts), then complete milestones 3–9 and [P12c acceptance](ROADMAP.md#p12c-correct-the-frontend).
+2. Based on `21f0b3b`, reverting a failed Single rate edit used to leave Reward and Export disabled. All rates now restores comparison locally. Both layouts identify unapplied edits in main content and focus a 44 px retry. Tested refresh online, offline, and after worker loss, plus axe on failure and withdrawal. Passed `check`, coverage (2,012 tests), 94 built cases, and 476 Storybook cases plus setup.
+
+**Next** Explain the extra winter timer on Base in [routine costs](site/routine-costs.ts). Continue through [P12c acceptance](ROADMAP.md#p12c-correct-the-frontend) and stop before observation.
 
 ### Catalogue
 

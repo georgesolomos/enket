@@ -128,8 +128,9 @@ test('A withdrawal can only remove the exact Day saver reference after verificat
   await expect(page.locator('.reference')).toContainText('Day saver')
   await page.context().setOffline(false)
   await retry(page).click()
-  await expect(page.getByText(/current plan has been withdrawn/)).toBeVisible()
-  await expect(page.getByText(/shortlisted version is no longer/)).toBeVisible()
+  await expect(page.getByRole('main').getByText(/current plan has been withdrawn/)).toBeVisible()
+  await expect(page.getByRole('main').getByText(/shortlisted version is no longer/)).toBeVisible()
+  await accessible(page)
   await expect(page.locator('.reference')).toContainText('Unavailable here')
   await expect(page.getByRole('article')).toHaveCount(1)
   await expect(button(page, 'Shortlist One price')).toHaveAttribute('aria-pressed', 'false')
@@ -151,5 +152,81 @@ test('An early device clock withholds results and an edit at the review deadline
   await page.clock.setFixedTime(new Date('2027-01-04T00:00:00Z'))
   await button(page, 'Shortlist Base').click()
   await expect(notice(page)).toContainText('due for review')
+  expect(site.requests.filter((r) => r.path === latest)).toHaveLength(2)
+})
+
+async function failEdit(page: Page, lost = false) {
+  await page.evaluate((lost) => {
+    const send = Worker.prototype.postMessage
+    Worker.prototype.postMessage = function ({ id }) {
+      Worker.prototype.postMessage = send
+      if (lost) this.dispatchEvent(new ErrorEvent('error', { cancelable: true }))
+      else this.dispatchEvent(new MessageEvent('message', { data: { id, error: 'comparison' } }))
+    }
+  }, lost)
+}
+const menu = (page: Page) => page.getByRole('combobox', { name: 'Usage rates' })
+const compare = (page: Page) => button(page, 'Compare shortlisted plans')
+
+async function failRateChange(page: Page, lost = false) {
+  await enter(page, '5000')
+  for (const name of ['Reward', 'Export']) await button(page, 'Shortlist ' + name).click()
+  await button(page, 'Shortlist · 2').click()
+  await expect(compare(page)).toBeEnabled()
+  await failEdit(page, lost)
+  await menu(page).selectOption('single')
+  await expect(retry(page)).toBeVisible()
+  await expect(compare(page)).toBeDisabled()
+}
+
+test('Restoring All rates recovers the last valid shortlist without a refresh', async ({
+  page,
+  site,
+}) => {
+  await failRateChange(page)
+  await menu(page).selectOption('any')
+  await expect(compare(page)).toBeEnabled()
+  await expect(retry(page)).toHaveCount(0)
+  await expect(page.getByRole('status').filter({ hasText: /Updating comparison/ })).toHaveCount(0)
+  await compare(page).click()
+  await expect(page.getByRole('table')).toContainText('Reward')
+  expect(site.requests.filter((r) => r.path === latest)).toHaveLength(1)
+})
+
+for (const mode of ['online', 'offline', 'lost worker']) {
+  test('Retry an unapplied filter · ' + mode, async ({ page, site }) => {
+    await failRateChange(page, mode === 'lost worker')
+    await checkEditNotice(page)
+    if (mode === 'offline') await page.context().setOffline(true)
+    await retry(page).press('Enter')
+    await expect(mode === 'offline' ? notice(page) : result(page)).toBeFocused()
+    await expect(menu(page)).toHaveValue('single')
+    await expect(page.getByRole('article')).toHaveCount(0)
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    expect(site.requests.filter((r) => r.path === latest)).toHaveLength(mode === 'offline' ? 1 : 2)
+  })
+}
+
+async function checkEditNotice(page: Page) {
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('Changes weren’t applied')
+  await expect(page.getByRole('status').filter({ hasText: /Updating comparison/ })).toHaveCount(0)
+  await expect(retry(page)).toBeFocused()
+  await expect(retry(page)).toBeInViewport()
+  const box = await retry(page).boundingBox()
+  expect(box?.height).toBeGreaterThanOrEqual(44)
+  expect(box?.width).toBeGreaterThanOrEqual(44)
+  await accessible(page)
+}
+
+test('An unapplied star can be retried on a limited supply', async ({ page, site }) => {
+  await enter(page, '6000')
+  const star = button(page, 'Shortlist Day saver')
+  await expect(star).toBeVisible()
+  await failEdit(page)
+  await star.click()
+  await checkEditNotice(page)
+  await retry(page).click()
+  await expect(result(page)).toBeFocused()
+  await expect(star).toHaveAttribute('aria-pressed', 'true')
   expect(site.requests.filter((r) => r.path === latest)).toHaveLength(2)
 })

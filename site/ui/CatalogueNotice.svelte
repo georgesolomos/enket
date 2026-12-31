@@ -7,11 +7,13 @@
     response,
     offline,
     busy,
+    showRetry = true,
     onretry,
   }: {
     response: Response
     offline: boolean
     busy: boolean
+    showRetry?: boolean
     onretry: () => void
   } = $props()
   const description = $props.id()
@@ -70,7 +72,7 @@
       </dl>
     </details>
   </div>
-  {#if offline}
+  {#if offline && showRetry}
     <ActionButton
       variant="secondary"
       label={busy ? 'Trying again…' : 'Try again'}

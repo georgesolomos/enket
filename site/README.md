@@ -43,6 +43,8 @@ Opening a link starts a new comparison using the current catalogue and default s
 
 The [worker session](session.ts) refreshes when you submit a home, confirm a supply, or retry. It sends no settings to the host. The host sees ordinary requests for the site, the latest catalogue pointer, a snapshot, and the selected regional file. The file can reveal the region. After a successful comparison you can change the home’s settings offline. Keep the page open. Reloading starts again from the link and needs a fresh download.
 
+If an edit fails, the previous figures still describe the last successful settings. Restoring those settings clears the warning without a download. **Try again** checks for a new edition and applies the draft. Losing the worker also loses its offline catalogue.
+
 If the update fails, the device can reuse only a compatible verified supply. Check **Catalogue details** for the edition, review deadline, and source ages. Your device clock affects the age. An offline comparison cannot reveal a new withdrawal. After a verified withdrawal a missing reference stays unavailable until you choose another one. If no compatible supply has loaded, retry from the saved answers.
 
 ## Main offer and Key condition
