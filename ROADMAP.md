@@ -56,9 +56,9 @@ Before activating any real offers, verify the catalogue description on entry, re
 
 Expand reviewed coverage against the P11h inventory. Prioritise locations without useful comparisons and common missing tariff structures. Verify access and prices against current sources. For competitive markets measure how often households have comparable alternatives. For limited markets check whether a different tariff or routine helps on the existing supply. Report unsupported locations separately. Repeat the independent tests on new and changed offers.
 
-**Release only when** agreed coverage targets are met per network, gaps are visible, reuse and attribution are cleared and each real activation has separate signed approval. Verify hosting, cache order, old clients, supported browsers and lower-powered phones. Set and test budgets for file size, first comparison, memory, age and failures. Exercise alerts, site and catalogue rollback without household tracking.
+**Before making the site public**, meet the agreed coverage targets per network, make gaps visible, clear reuse and attribution, and obtain separate signed approval for each real activation. Verify hosting, cache order, old clients, supported browsers, and lower-powered phones. Set and test budgets for file size, first comparison, memory, age, and failures. Exercise alerts and rehearse both site and catalogue rollback without household tracking.
 
-Check every jurisdiction and boundary again on the hosted build. After private preview, invite geographically dispersed households and collect voluntary feedback on whether they can choose a plan and explain the trade-offs. Track coverage losses separately from markets with few alternatives.
+Check every jurisdiction and boundary again on the hosted build before launch. The [beta is public from day one](DECISIONS.md#regional-evidence-and-rollout). Share the link with friends and coworkers first, then widen outreach to geographically dispersed households. Collect voluntary feedback on whether they can choose a plan and explain the trade-offs. Track coverage losses separately from markets with few alternatives.
 
 ## Effort and open decisions
 

@@ -2,6 +2,8 @@
 
 **Next assignment · [P12c. Correct the frontend](ROADMAP.md#p12c-correct-the-frontend).** The five production integration milestones reached local private preview. All nine follow-up milestones remain open. The [website](site/README.md#local-private-preview) and [approved Storybook experience](DECISIONS.md#frontend-and-identity) share the comparison view. Run `mise exec -- npm run preview:site` and open [the preview](http://127.0.0.1:4174/). The local harness serves synthetic files independently of the release. No private archives are needed.
 
+After household observation and [release checks](ROADMAP.md#p13-harden-and-run-a-public-beta), the [national beta](DECISIONS.md#regional-evidence-and-rollout) will be public from launch. Friends and coworkers will receive the link first.
+
 The [reviewed sample](audit/national/editions.md#regional-measures) has no supported annual estimates. Preserve the [distribution hold](audit/regional/publication.md#source-and-rights-review), [review deadlines](audit/national/editions.md#sources-and-dates), and [remediation triggers](audit/findings.md#remediation-review-follow-ups). Recheck by 5 January 2027 UTC or earlier on change. Renew or remove reviewed examples before 1 February 2027 UTC.
 
 ## Website integration

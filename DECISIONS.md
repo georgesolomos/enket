@@ -125,7 +125,9 @@ The owner paused retailer-specific settlement after the [P7g exercise](review/ex
 
 ## Regional evidence and rollout
 
-**One production engine for Australia.** The owner wants a polished private preview before nationwide beta. Select [cases](ROADMAP.md#p11f-representative-australian-tests) by household decision, tariff structure and supply conditions. Apply geographic restrictions from evidence. Keep names and IDs for provenance and saved choices. A name alone cannot select a calculation.
+**One public beta.** After the local private preview and household observation, the [national beta](ROADMAP.md#p13-harden-and-run-a-public-beta) opens to anyone. The owner will share the link with friends and coworkers first. Anyone they forward it to can use the same site, so all public release checks apply from day one.
+
+**One production engine for Australia.** Select [cases](ROADMAP.md#p11f-representative-australian-tests) by household decision, tariff structure, and supply conditions. Apply geographic restrictions from evidence. Keep names and IDs for provenance and saved choices. A name alone cannot select a calculation.
 
 **Superseded for new work.** The SA pilot let us examine complex choices on one network. On [16 other routes](audit/regional/comparison.md#2-make-every-result-discoverable), useful examples disappeared from rankings. Accept extra regional review work and move the [four journeys](test/plan-comparison.md#four-household-acceptance-cases) to independent national tests. Freeze earlier study populations to expose regressions. Report expanded outcomes alongside them and separate review time from engineering.
 
