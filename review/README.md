@@ -159,7 +159,7 @@ Use [publish.ts](../src/ingest/publish.ts) for the [pinned historical builds](..
 
 ## National edition pass
 
-Run the national [operator](../src/ingest/update.ts) from a private working directory. Its store is relative to that directory. A build grants no approval and cannot change the active comparison. Use UTF-8 JSON without a byte order mark for selections, review pins, and signed decisions.
+Run the national [operator](../src/ingest/update.ts) for `regional-7` from a private working directory. Its store is relative to that directory. Keep the [public release checklist](release-readiness.md) separate from local verification. A build grants no approval and cannot change the active comparison. Use UTF-8 JSON without a byte order mark for selections, review pins, and signed decisions.
 
 Before writing any object, [staging](../src/ingest/edition.ts) checks that each key appears only once across all rows and notices and that the snapshot and each network file fit **4 MiB each** in encoded bytes. Private inputs can be larger. The [pointer](../src/static.ts) must fit 4,096 bytes. Staging then reopens every stored object and rechecks the digests, terms, and history before returning the snapshot ID. An I/O failure or damaged existing object can still interrupt storage. Retain evidence, inspect the private diagnostic, and verify the pointer before retrying. Never delete unreferenced objects automatically.
 
