@@ -9,8 +9,12 @@ describe('Published numbers contradicted by offer wording', () => {
     ['terms', 'Your usage price is an estimate.', 'unresolved'],
     ['variation', 'Imports follow the wholesale market.', 'wholesale'],
     ['displayName', 'Residential spot price', 'unresolved'],
+    ['terms', 'Electricity rates follow wholesale spot prices', 'wholesale'],
+    ['variation', 'Electricity rates follow wholesale spot prices', 'wholesale'],
+    ['terms', 'Electricity rates are estimates', 'unresolved'],
+    ['variation', 'Electricity rates are estimates', 'unresolved'],
   ] as const) {
-    it('withholds usage while keeping the independent feed-in rate for ' + wording, () => {
+    it('holds only imports for ' + field + ' · ' + wording, () => {
       const d = fixedDetail()
       if (field === 'displayName') d.displayName = wording
       else d.electricityContract[field] = wording
@@ -21,8 +25,36 @@ describe('Published numbers contradicted by offer wording', () => {
         field === 'displayName' ? '/displayName' : '/electricityContract/' + field,
       )
       assert.deepEqual(result.imports.bands, [])
+      assert.ok(result.imports.issues.some((issue) => issue.path === result.imports.source))
       assert.equal(result.exports.basis, 'published')
       assert.equal(result.exports.bands[0]?.rates[0]?.unitPrice, '0.02')
+    })
+  }
+
+  for (const [terms, imports, exports] of [
+    ['Estimated annual electricity consumption is 5,000 kWh.', 'published', 'published'],
+    ['Electricity rates are fixed but annual consumption is estimated.', 'published', 'published'],
+    ['Electricity export rates follow wholesale prices.', 'published', 'wholesale'],
+    ['Feed-in electricity rates are estimates.', 'published', 'unresolved'],
+    ['Electricity rates for exports follow spot prices.', 'published', 'wholesale'],
+    ['Electricity rates are not fixed and follow spot prices.', 'wholesale', 'published'],
+    ['Electricity rates and feed-in rates are estimates.', 'unresolved', 'unresolved'],
+    [
+      'Electricity rates follow spot prices. Feed-in rates are estimates.',
+      'wholesale',
+      'unresolved',
+    ],
+    ['Electricity rates are fixed while exports follow spot prices.', 'published', 'wholesale'],
+    ['Electricity rates are fixed and export rates are estimates.', 'published', 'unresolved'],
+    ['Electricity rates are fixed and annual consumption is estimated.', 'published', 'published'],
+    ['Electricity rates are estimates but export rates are fixed.', 'unresolved', 'published'],
+  ]) {
+    it('distinguishes purchase and sale prices for ' + terms, () => {
+      const d = fixedDetail()
+      d.electricityContract['terms'] = terms
+      const result = interpret(d)
+      assert.equal(result.imports.basis, imports)
+      assert.equal(result.exports.basis, exports)
     })
   }
 

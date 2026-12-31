@@ -14,12 +14,26 @@ const adjustment = /price efficiency adjustment|monthly PEA\b/i
 const exportsMentioned = /\bexports?\b|feed[- ]in/i
 const importsMentioned = /\b(?:usage|imports?|buy|purchases?)\b/i
 
+// A general electricity rate describes purchases. Keep explicit sale rates
+// separate, and leave the original text intact for review.
+function priceClauses(value: unknown) {
+  const rates = text(value)
+    .replace(/\b(exports?|feed[- ]in) electricity (rates?|prices?)\b/gi, '$1 $2')
+    .replace(/\belectricity (rates?|prices?)\b(?! for exports?\b)/gi, 'import $1')
+
+  // Separate a new subject after a price statement. Keep shared subjects
+  // such as “electricity rates and export rates are estimates” together.
+  const nextSubject =
+    /\b(?:but|while|whereas|(?<=fixed |estimated |estimates? )and)\s+(?=annual consumption|usage|imports?|exports?|feed[- ]in)/gi
+  return rates.replace(nextSubject, '.').split(/[.;\n]/)
+}
+
 // Match the direction within the same clause. Separate statements about
 // buying and selling can describe entirely different pricing models.
 function wordingRestriction(detail: Detail, side: 'import' | 'export') {
   for (const key of ['variation', 'terms'] as const) {
     const path = root + '/' + key
-    for (const clause of text(detail.electricityContract[key]).split(/[.;\n]/)) {
+    for (const clause of priceClauses(detail.electricityContract[key])) {
       const buying = importsMentioned.test(clause)
       const selling = exportsMentioned.test(clause)
       if (side === 'export' && !selling) continue
