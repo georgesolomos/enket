@@ -25,6 +25,8 @@ The site uses the device clock. Examples generated on 28 December 2026 age and e
 
 Enter **5000** with both systems and leave both sizes blank. Compare Export with Reward, open the winter pick, and inspect Calculations. The two displayed sale quantities belong to different seasons. Change **System settings** to 1 kW grid export and then zero. The [four journeys](../test/helpers/households.ts) check the independent worked expectations in both the site and Storybook.
 
+If an edition leaves only limited examples, the rate menu and all four quick filters disappear together. The comparison ignores those filters while keeping the saved settings, exact reference, stars, and charging choices for that supply.
+
 The [rate menu](../design/eucalyptus.md#usage-rates) beside the plan count starts on **All rates**. The fictional Adelaide example shows nine plans with five yearly estimates. Selecting **Time of use** leaves six plans with the same five estimates. Select **No controlled load** in the home summary to check the assumption. Choosing **Yes** removes whole-home estimates and picks.
 
 To try the [battery routines example](../design/eucalyptus.md#battery-preferences), start with the same home at its default limits. Star Base, Reward, and Discount, then choose **Shortlist · 3**. Switch presets and watch the charging preference, stored solar sale limit, and annual pick change together. Open **Adjust preferences** to vary one setting at a time.

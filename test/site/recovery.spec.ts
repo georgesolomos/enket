@@ -1,3 +1,5 @@
+import { area, shift, appliances, localEdition } from './editions.ts'
+import { recurring } from '../fixtures/national.ts'
 import { expect, type Page } from '@playwright/test'
 import { australianEdition } from '../fixtures/australia.ts'
 import { pin } from '../helpers/households.ts'
@@ -229,4 +231,30 @@ test('An unapplied star can be retried on a limited supply', async ({ page, site
   await expect(result(page)).toBeFocused()
   await expect(star).toHaveAttribute('aria-pressed', 'true')
   expect(site.requests.filter((r) => r.path === latest)).toHaveLength(2)
+})
+
+test('Losing the last recurring offer leaves the remaining examples visible without a reload', async ({
+  page,
+  site,
+}) => {
+  await enter(page, '5000')
+  await pin(page, 'Reward')
+  await button(page, 'Shortlist Reward').click()
+  await button(page, 'Evening boost').click()
+  await expect(button(page, 'Evening boost')).toHaveAttribute('aria-pressed', 'true')
+  const next = await localEdition(
+    [appliances(), shift()],
+    JSON.parse(site.catalogue.get(latest)!).snapshot,
+    [recurring(area, 'REWARD1@EME').key],
+  )
+  for (const [path, body] of next) site.catalogue.set(path, body)
+  await resubmit(page)
+  await expect(page.getByRole('main')).toContainText('current plan has been withdrawn')
+  await expect(page.getByRole('article')).toHaveCount(2)
+  for (const name of ['Move appliances', 'Noon shift']) {
+    await expect(button(page, 'Shortlist ' + name)).toHaveAttribute('aria-pressed', 'false')
+  }
+  await expect(page.locator('.reference')).toContainText('Unavailable here')
+  await expect(button(page, 'Evening boost')).toHaveCount(0)
+  await accessible(page)
 })

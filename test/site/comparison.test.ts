@@ -1,3 +1,9 @@
+import { createStaticCatalogue } from '../../src/national/snapshot.ts'
+import type { Revision } from '../../src/national/terms.ts'
+import type { HomeRequest } from '../../src/national/request.ts'
+import { calculate } from '../../site/comparison.ts'
+import { area, shift, appliances, localEdition } from './editions.ts'
+import { recurring } from '../fixtures/national.ts'
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { initialSettings, queryFor } from '../../site/comparison.ts'
@@ -45,4 +51,124 @@ describe('One household per comparison', () => {
     assert.equal(queryFor(home, settings, at).eveningBoostOnly, true)
     assert.equal(initialSettings().filters.noVppOnly, false)
   })
+})
+
+const home = { postcode: '5000', solar: true, battery: true }
+async function fixture(rows: Revision[]) {
+  const files = await localEdition(rows)
+  const catalogue = createStaticCatalogue(async (path) => files.get(path)!)
+  await catalogue.refresh('5000')
+  function load(query: HomeRequest) {
+    const response = catalogue.compare(query)
+    return { response, result: response.result!, offline: false }
+  }
+  return { first: load({ at, home }), load }
+}
+
+it('ignores each hidden display filter on a limited supply without losing choices or vetoes', async () => {
+  const move = appliances()
+  const other = shift()
+  const { first, load } = await fixture([move, other])
+  for (const flag of [
+    'noVppOnly',
+    'freeHoursOnly',
+    'eveningBoostOnly',
+    'shortlistOnly',
+    'rates',
+  ] as const) {
+    const options = initialSettings()
+    options.current = move.key
+    options.starred = [other.key]
+    options.preferences = { routine: 'custom', grid: 'never', share: 0 }
+    if (flag === 'rates') options.rates = 'single'
+    else options.filters[flag] = true
+    const before = structuredClone(options)
+    const queries: HomeRequest[] = []
+    const result = await calculate(
+      {
+        load: async (q) => {
+          queries.push(q)
+          return load(q)
+        },
+      },
+      first,
+      home,
+      undefined,
+      options,
+      at,
+    )
+    assert.deepEqual(
+      queries,
+      [
+        {
+          ...queryFor(home, before, at),
+          usage: 'any',
+          noVppOnly: false,
+          freeHoursOnly: false,
+          eveningBoostOnly: false,
+          shortlistOnly: false,
+        },
+      ],
+      flag,
+    )
+    assert.deepEqual(options, before)
+    assert.deepEqual(new Set(result?.model.comparison.matchingKeys), new Set([move.key, other.key]))
+    assert.equal(result?.model.versions[move.key]?.saved.pin, true)
+    assert.equal(result?.model.versions[other.key]?.saved.starred, true)
+  }
+})
+
+it('drops cancellations and rejects a change of edition or supply during a routine comparison', async () => {
+  const { first, load } = await fixture([recurring(area)])
+  for (const fault of ['cancel', 'snapshot', 'supply']) {
+    let calls = 0
+    const result = calculate(
+      {
+        load: async (q) => {
+          const reply = load(q)
+          if (++calls === 1) return reply
+          if (fault === 'cancel') return
+          if (fault === 'snapshot') reply.response.snapshot = '0'.repeat(64)
+          else reply.result.distributor = 'Different'
+          return reply
+        },
+      },
+      first,
+      home,
+      undefined,
+      initialSettings(),
+      at,
+    )
+    if (fault === 'cancel') assert.equal(await result, undefined)
+    else await assert.rejects(result, /Comparison unavailable/)
+    assert.equal(calls, 2)
+  }
+})
+
+it('keeps selected keys in order and stops before a filtered or cancelled pair reaches the page', async () => {
+  const a = recurring(area, 'One'),
+    b = recurring(area, 'Two')
+  const { first, load } = await fixture([a, b])
+  const options = initialSettings()
+  options.comparing = true
+  options.filters.shortlistOnly = true
+  options.starred = [a.key, b.key]
+  options.selected = [b.key, a.key]
+  const run = (cancel = false) =>
+    calculate(
+      { load: async (q) => (cancel && q.exportPair ? undefined : load(q)) },
+      first,
+      home,
+      undefined,
+      options,
+      at,
+    )
+  const pair = (await run())?.selection
+  assert.deepEqual(
+    pair?.rows.map((row) => row.facts.key),
+    [b.key, a.key],
+  )
+  assert.equal(await run(true), undefined)
+  options.filters.eveningBoostOnly = true
+  assert.equal((await run())?.selection, undefined)
 })

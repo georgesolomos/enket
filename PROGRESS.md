@@ -84,7 +84,9 @@ At triage, all 2,012 Node tests, the release check, and 80 built-site cases pass
 
 4. Based on `e9ee99e`, a delayed pair had a blank panel, and restored columns started at 1 while the indicator said 2–3. Focus stays on Head to head during loading. Reopening or reselecting checks the ordered versions, viewport, and both arrows. Axe passed on the pair. Passed `check`, coverage (2,015 tests), 100 built cases, and 476 Storybook cases plus setup.
 
-**Next** Exercise hidden filters across a verified edition change in [comparison tests](test/site/comparison.test.ts). Continue through [P12c acceptance](ROADMAP.md#p12c-correct-the-frontend) and stop before observation.
+5. Based on `30d8c83`, Evening boost hid both remaining examples after the last recurring offer disappeared. Ignore all hidden display filters in limited requests. Keep the exact reference, stars, and vetoes. Tests cover mismatched replies, cancellation, and ordered pairs. Passed `check`, coverage (2,018 tests), and 102 built cases. No component changes or Storybook rerun.
+
+**Next** Show each feasible day and hold separately in [limited offers](site/LimitedOffer.svelte). Continue through [P12c acceptance](ROADMAP.md#p12c-correct-the-frontend) and stop before observation.
 
 ### Catalogue
 

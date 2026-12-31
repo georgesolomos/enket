@@ -124,7 +124,7 @@ async function shortlist(keys: string[], query: HomeRequest, ask: Ask) {
   return
 }
 
-type Session = ReturnType<typeof createSession>
+type Session = Pick<ReturnType<typeof createSession>, 'load'>
 /** Commit one complete set of results. Superseded requests stop before any further work. */
 export async function calculate(
   session: Session,
@@ -134,12 +134,12 @@ export async function calculate(
   options: Settings,
   at: string,
 ) {
-  // Limited supply pages have no usage-rate selector. Keep dated and flat offers visible there.
+  // Limited pages have no filter controls. Ignore display choices only for this request.
   const editable = Object.values(first.result.comparison.versions).some(
     (row) => row.facts.kind === 'recurring',
   )
   const query = queryFor(home, options, at)
-  if (!editable) query.usage = 'any'
+  if (!editable) Object.assign(query, clearFilters, { usage: 'any' })
   let response = first.response
   const ask: Ask = async (input) => {
     const result = await session.load(input, choice, false)
@@ -162,6 +162,7 @@ export async function calculate(
   if (!pairFor) return
   const keys = options.selected
   const comparing =
+    editable &&
     options.comparing &&
     keys.length >= 2 &&
     keys.every((k) => model.comparison.matchingKeys.includes(k))
