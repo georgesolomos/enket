@@ -95,3 +95,18 @@ it('lists the three actions behind a Reward saving with a final comma', () => {
     'charge during free hours, sell stored solar, and avoid evening imports',
   )
 })
+
+it('separates a close pair from a tie, a held price, and a wider gap', () => {
+  const { model } = plans(balanced, 100)
+  const pair = model.comparison.leadingPair
+  assert.ok(pair.status === 'indicative')
+  assert.equal(planPicks(model).closePair, undefined)
+  assert.equal(planPicks(model).annualCredit, true)
+  assert.equal(planPicks(plans(simple).model).annualCredit, false)
+  const close = { ...pair, close: true, differenceAUD: '-0.001' }
+  model.comparison.leadingPair = close
+  assert.match(planPicks(model).closePair ?? '', /Under 1¢ less than Reward/)
+  model.comparison.leadingPair = { ...close, tie: true, cheaperKey: null, differenceAUD: '0' }
+  assert.equal(planPicks(model).closePair, undefined)
+  assert.equal(planPicks(plans(balanced, 0, 0).model).closePair, undefined)
+})

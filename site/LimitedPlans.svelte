@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planName } from './ui/savings.ts'
   import { realPlans } from './catalogue.js'
   import type { Snippet } from 'svelte'
   import EnketHeader from './ui/EnketHeader.svelte'
@@ -34,8 +35,12 @@
 
 <EnketHeader location={postcode + ' · ' + distributor} {onchangehome} />
 <main>
+  <h1 tabindex="-1" bind:this={heading}>
+    {comparison.listings?.length && !Object.keys(comparison.versions).length
+      ? 'Check unpriced plans'
+      : 'Compare plans'}
+  </h1>
   {@render catalogueNotice?.()}
-  <h1 tabindex="-1" bind:this={heading}>Compare plans</h1>
   <p>
     {home.solar ? home.solarKW + ' kW solar' : 'No solar'} · {home.battery
       ? home.usableKWh + ' kWh usable battery'
@@ -52,7 +57,8 @@
   {/if}
   {@render reference?.()}
   {#each comparison.comparison.matchingKeys as key (key)}
-    {let row = $derived(comparison.versions[key]!)}
+    {let version = $derived(comparison.versions[key]!)}
+    {let row = $derived({ ...version, label: planName(comparison, version) })}
     <article aria-label={row.label}>
       <p class="network">
         {distributor}{area ? ' · ' + area : ''}

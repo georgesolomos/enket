@@ -1,6 +1,11 @@
 # Enket · current work
 
-**31 December 2026 UTC · [P13c verified locally](audit/market/prices.md#household-results).** All four homes now have annual comparisons across retailers on 2,559 of 2,981 candidate feed supplies. The [private preview](site/README.md#real-plans-on-this-mac) uses 4177, leaving 4175 and 4176 untouched. Try 2311 on Essential Energy Standard. Refusing stored sales changes the lead from Origin to Alinta. In Victoria, ordinary offers changed 11 earlier annual choices for solar-only homes. All five networks have a close pair for this home. Unverified alternatives can still change the answer. No new eligibility, distribution clearance, or market-wide winner. The default preview remains fictional.
+**31 December 2026 UTC · P13d local review in progress.** One step on the winter midday slider changes a solar-only choice on United Energy. See the [review](audit/market/experience.md). The [owner decision](DECISIONS.md#regional-evidence-and-rollout) supersedes separate household sessions. Feedback will come from sharing the beta in private groups and with friends and coworkers. No user study, observation requirement, or permission to share private files.
+
+## P13d experience
+
+1. From clean `a71bcd9` fixed the initial and return focus, namesake stars, and listing search. Explained the leading gap independently of the bill reference, kept credit caveats, and exposed the worker's existing daily refill alternatives. [Portable expectations](test/site/routines.test.ts) check the close flag and [lookup](test/showcase/lookup.test.ts) keeps IDs exact. The [limited tests](test/site/limited.spec.ts) check the rendered mapping from the [separately tested worker](src/national/strategy.test.ts). Navigation and accessible control names require the rendered versions. No dispatch, evidence, or catalogue changes.
+2. Node 26.15.1 via mise passed `check`, `test:coverage` (2,113 tests, 99.58% lines, and 96.84% branches), both Svelte checks, readability, both builds, release isolation, 132 built site cases, and 483 Storybook cases including setup. The [private walkthrough](audit/market/experience.md#local-review) passed 44 visits and two coverage gaps. The separate P13c page replay passed 112 visits plus unsupported 0872 on both widths, and the original private recovery and routine examples passed. The worker matched baseline bytes. Rechecked the prior independent ledger and 80 routine examples. Local Chromium needed execution outside the filesystem sandbox. No official Svelte MCP available. No physical device, screen-reader listening, household timing, hosting, or release.
 
 ## P13c price and household checks
 
@@ -96,7 +101,7 @@ On `ece7eb2` with Node 26.15.1 via `mise exec --`, the [combined checks](TESTING
 - Node 26 `check`, `test:coverage` (2,027 tests), `test:site` (116 cases), `build:storybook`, and full Playwright (482 cases plus setup) passed. Both Svelte workspaces were clean. Verified isolation, privacy, keyboard, touch, focus, 44 px targets, and 320 px reflow with doubled text. Axe covered supply, gaps, limited offers, the shortlist, failure, and withdrawal. These checks require rendered controls, the bundled worker, or the test origin. No separate worker parity rerun.
 - Engine coverage was 99.57% of lines and 96.71% of branches. The separate [site TypeScript check](audit/20261231-frontend-triage.md#verification-and-gaps) measured 90.31% and 88.66%, respectively, against 76.27% and 91.64% at triage. This excludes Svelte and browser execution. Routine advice, seasonal pairs, and shortlist breakdowns still rely partly on browser checks. The CI scope is unchanged.
 
-[Household observation](ROADMAP.md#household-observation) and screen-reader listening remain open. Narrowed selection persistence remains an owner decision.
+[The P13d decision](DECISIONS.md#regional-evidence-and-rollout) supersedes the earlier household sessions. Keep selection persistence unchanged.
 
 ### Catalogue
 
@@ -126,12 +131,8 @@ The [release checklist](review/release-readiness.md) in `1a7858f` compares two s
 
 ## Next steps
 
-**Next assignment · [P13d only](ROADMAP.md#p13d-prove-the-experience-with-real-choices).** Help someone recognise a useful shortlist and explain a close result or an uncertain condition. Start with [the local comparison](site/README.md#real-plans-on-this-mac), [2311 and the Victorian examples](audit/market/prices.md#choices-to-try), and [private replays](TESTING.md#private-website). Preserve ignored `.enket/market-dec31/`, `.enket/p13a/`, `.enket/p13b/`, `.enket/p13c/`, `.enket/beta/`, and the original archives.
-
-1. Check the largest lists, namesakes, empty filters, exact references, and seasonal decisions with all four homes. Exercise timers, bookmarks, offline edits, and recovery. Include the [limited and missing options](audit/market/prices.md#what-remains-uncertain).
-2. Follow the [design review](DECISIONS.md#frontend-and-identity). Test accessibility, focus, keyboard, touch, enlarged text, and both layouts. Retest material fixes. Review the actual copy for conditional prices, evidence gaps, and the private and fictional labels.
-3. Keep [household observation](ROADMAP.md#household-observation) separately authorised and owner-arranged. Complete independent work first. Record anonymised evidence, time to a useful shortlist, screen-reader results, and unresolved owner decisions. No outreach, hosting, or publication. Stop at P13d and name any remaining acceptance gaps.
+**Finish [P13d only](ROADMAP.md#p13d-prove-the-experience-with-real-choices).** Check catalogue wording on entry, recovery, coverage, limited supply, results, and shortlist screens. The [current labels](site/catalogue.js) distinguish only private and fictional files. Verify the beta wording with synthetic files on loopback, keeping both previews distinct. Retest all affected site and component journeys, record final local evidence, and stop before P13e. Preserve the ignored P13a–d and original stores. No household study, sharing, hosting, or activation.
 
 **Source checks.** At or after **1 January 2027 00:00 UTC**, recheck the ten Victorian absences, twelve scheduled GloBird ends, same-ID updates, successors, and Rimfire promotion access. This boundary was still ahead at handover. Check [subsequent January ends](audit/market/README.md#feed-reconciliation) before expiry. Retain the [5 January, weekly, 29 January, 1 February, and July deadlines](ROADMAP.md#source-checks-throughout-p13). Use fresh private stores.
 
-> Read AGENTS.md, PROGRESS.md, and ROADMAP.md. Complete P13d only. Prove the four household journeys on realistic lists, retest material issues, and complete source checks as due. Use only separately authorised, owner-arranged observation. Verify and commit each milestone locally with the handover. Stop before P13e, hosting, or release.
+> Read AGENTS.md, PROGRESS.md, and ROADMAP.md. Finish P13d only. Verify beta copy locally and retest both previews. Follow source deadlines, verify and commit each milestone locally, and stop before P13e or any sharing.

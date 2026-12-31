@@ -12,12 +12,16 @@
     title,
     facts,
     notice,
+    closePair,
+    annualCredit = false,
     onopen,
     source,
   }: {
     title: string
     facts: [Fact, Fact, Fact]
     notice?: string | undefined
+    closePair?: string | undefined
+    annualCredit?: boolean
     source?: string | undefined
     onopen?: (key: string) => void
   } = $props()
@@ -67,9 +71,28 @@
       </div>
     {/each}
   </dl>
+  {#if closePair}
+    <p class="guidance">
+      <b>Close yearly estimates</b> · {closePair}
+      Try changing winter midday use in Household settings to see if the order changes.
+    </p>
+  {/if}
+  <!-- Once there is a bill comparison, leave the refund check in the plan details. -->
+  {#if annualCredit && !source}
+    <p class="guidance">
+      This yearly credit assumes you qualify for the listed rates. Check how the retailer handles
+      excess credit before counting on a refund.
+    </p>
+  {/if}
 </section>
 
 <style>
+  .guidance {
+    margin-top: 0.4rem;
+    padding-inline: 0.25rem;
+    font-size: 0.9rem;
+    line-height: 1.4;
+  }
   .notice {
     font-weight: 750;
     color: var(--check);

@@ -41,7 +41,9 @@
   <div class="evidence">
     <div id={description}>
       {#if offline}<strong>We couldn’t update the plans</strong>{/if}
-      {#if realPlans}<strong>Private sample of real plans · Eligibility unconfirmed</strong>{/if}
+      <strong>
+        {realPlans ? 'Private sample of real plans' : 'Fictional plans'} · Eligibility unconfirmed
+      </strong>
       <span class="age">
         {freshness.ageMs === null ? 'Catalogue age unknown' : 'Catalogue is ' + age.toLowerCase()}
       </span>
@@ -111,7 +113,7 @@
   strong {
     display: inline-block;
     margin-right: 0.6rem;
-    font-size: 1rem;
+    font-size: 0.9rem;
     font-weight: 850;
   }
   .age {

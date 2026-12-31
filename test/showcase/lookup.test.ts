@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
-import { matches, supplyLabel, versionDates } from '../../site/ui/lookup.ts'
+import { matches, listingMatches, supplyLabel, versionDates } from '../../site/ui/lookup.ts'
 import { recurring, strategy, timer } from '../fixtures/national.ts'
 
 const first = { label: 'Sunny Day', facts: { endpoint: 'A', planId: '001@EX' }, visible: true }
@@ -52,4 +52,12 @@ it('distinguishes same-day revisions in the supply zone without involving anothe
   assert.equal(dates.get('b'), '1 July 2026 · Updated 2026-07-01T01:00:00Z')
   assert.equal(dates.get('c'), '1 July 2026')
   assert.equal(versionDates([{ facts }], null).get('a'), '30 June 2026 UTC')
+})
+
+it('finds a seller across spaces and hyphens without weakening a bill ID', () => {
+  const listing = { endpoint: 'sample-energy', name: 'Solar Special', planId: 'B-12@ABC' }
+  for (const search of ['Sample Energy', 'sampleenergy', 'b-12@abc', 'solar special', '  '])
+    assert.equal(listingMatches(listing, search), true)
+  for (const search of ['b12@abc', 'ABC Solar', 'other seller'])
+    assert.equal(listingMatches(listing, search), false)
 })

@@ -58,12 +58,16 @@ function routine(row: Row) {
 }
 
 /** Distinguish duplicate plan names with the same revision dates as the current-plan dialog. */
-export function planName(model: Model, row: Row) {
-  const matches = Object.values(model.versions).filter((other) => other.label === row.label)
-  if (matches.length === 1) return row.label
+export function planName(
+  model: Pick<Model, 'versions'> & { assumptions: Pick<Model['assumptions'], 'zone'> },
+  row: Row,
+) {
+  const name = row.facts.name
+  const matches = Object.values(model.versions).filter((other) => other.facts.name === name)
+  if (matches.length < 2) return name
   const dates = versionDates(matches, model.assumptions.zone)
   const { endpoint, planId, key } = row.facts
-  return [endpoint, row.label, planId, dates.get(key)].join(' · ')
+  return [endpoint, name, planId, dates.get(key)].join(' · ')
 }
 
 /** Describe the specified alternative against the household's exact plan or

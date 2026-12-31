@@ -5,7 +5,7 @@ import { amount, energy, daily } from './format.ts'
 import { partialSummary } from './partial.ts'
 import { cents } from './ui/prices.ts'
 import { storedSaleNote } from './ui/details.ts'
-import { pickSaving } from './ui/savings.ts'
+import { describeDifference, pickSaving, planName } from './ui/savings.ts'
 import type { DetailHome } from './ui/details.ts'
 
 type Fact = {
@@ -17,7 +17,12 @@ type Fact = {
   saving?: string | undefined
   close?: boolean
 }
-type Summary = { title: string; facts: [Fact, Fact, Fact] }
+type Summary = {
+  title: string
+  annualCredit?: boolean
+  closePair?: string | undefined
+  facts: [Fact, Fact, Fact]
+}
 type Strategy = Query['strategy']
 
 type Comparison = Pick<Model, 'comparison' | 'versions'> & { assumptions: DetailHome } & Partial<
@@ -110,6 +115,16 @@ function incompletePicks(matches: Row[], importLimitKW: number | undefined) {
   return partialSummary(matches, importLimitKW, limit)
 }
 
+// This comparison is between the two leading matches, independently of the bill reference.
+function closePair({ comparison, versions, assumptions }: Comparison) {
+  const pair = comparison.leadingPair
+  if (pair.status !== 'indicative' || pair.tie || !pair.close) return
+  const [first, next] = pair.keys
+  const runnerUp = planName({ versions, assumptions }, versions[next]!)
+  const seasonal = pair.seasonalTradeOff ? ' The cheaper plan changes with the season.' : ''
+  return describeDifference(pair, first) + ' than ' + runnerUp + ' for the year.' + seasonal
+}
+
 export function planPicks({
   comparison,
   versions,
@@ -118,8 +133,11 @@ export function planPicks({
 }: Comparison): Summary {
   const { annualPick, summerPick, winterPick, leadingPair: pair } = comparison
   const matches = Object.values(versions).filter((row) => row.visible)
-  if (!annualPick || (pair.status !== 'indicative' && matches.length > 1))
-    return incompletePicks(matches, assumptions.importLimitKW)
+  function partial() {
+    const rows = matches.map((row) => ({ ...row, label: planName({ versions, assumptions }, row) }))
+    return incompletePicks(rows, assumptions.importLimitKW)
+  }
+  if (!annualPick || (pair.status !== 'indicative' && matches.length > 1)) return partial()
   const annual = versions[annualPick]
   const summer = summerPick && versions[summerPick]
   const winter = winterPick && versions[winterPick]
@@ -131,7 +149,7 @@ export function planPicks({
     !winter ||
     !winter.winter
   )
-    return incompletePicks(matches, assumptions.importLimitKW)
+    return partial()
   const gap = reference?.status === 'indicative' ? reference.differences[annualPick] : undefined
   function pick(
     row: Row,
@@ -143,7 +161,7 @@ export function planPicks({
     const key = row.facts.key
     return {
       label,
-      value: row.label,
+      value: planName({ versions, assumptions }, row),
       key,
       cost,
       saving: pickSaving(reference, key, period),
@@ -152,6 +170,8 @@ export function planPicks({
   }
   return {
     title: 'Plan picks',
+    annualCredit: Number(annual.annualAUD.value) < 0,
+    closePair: closePair({ comparison, versions, assumptions }),
     facts: [
       {
         ...pick(

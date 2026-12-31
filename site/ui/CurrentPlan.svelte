@@ -131,7 +131,10 @@
   {#if searching}
     <div class="search" hidden={!!draft}>
       <h2 id={id + '-search'}>My current plan</h2>
-      <p>Choose your plan to use its known rates and time windows.</p>
+      <p>
+        Only reviewed plans are listed here. Check the ID and rates on your bill. If your plan is
+        missing, enter your rates.
+      </p>
       <PlanLookup bind:this={lookup} versions={rows} {selected} {dates} onchoose={choose} />
     </div>
     {#if draft}

@@ -161,7 +161,12 @@ test('The only distributor still needs confirmation of town supply', async ({ pa
   await expect(header(page)).toContainText('6725 · Horizon Power')
   await expect(page.getByRole('main')).toContainText('10 kW solar · 32 kWh usable battery')
   await expect(page.getByRole('article')).toContainText('One price')
-  await expect(page.getByRole('article').locator('dd')).toHaveText(['$4.98', '$4.98'])
+  await expect(page.getByRole('article').locator('dd')).toHaveText([
+    '$4.98',
+    '$4.98',
+    '$5.14',
+    '$3.52',
+  ])
   await expect(page.getByRole('article')).toContainText('Horizon Power · Town supply only')
   await expect(page.getByRole('article')).toContainText('Yearly estimate unavailable')
   await accessible(page)

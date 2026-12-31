@@ -5,7 +5,7 @@
   import ShortlistComparison from './ui/ShortlistComparison.svelte'
   import EnketHeader from './ui/EnketHeader.svelte'
   import CurrentPlan from './ui/CurrentPlan.svelte'
-  import { savingsSummary } from './ui/savings.ts'
+  import { planName, savingsSummary } from './ui/savings.ts'
   import ComparisonSettings from './ui/ComparisonSettings.svelte'
   import { defaultUsage } from './ui/usage.ts'
   import PlanFilters from './ui/PlanFilters.svelte'
@@ -103,6 +103,9 @@
       .filter((key) => !disputed || !filters.shortlistOnly || starred.includes(key))
       .map((key) => model.versions[key]!),
   )
+  function nameFor(row: Row) {
+    return planName(model, row)
+  }
   let chooser = $state<ShortlistChoice>()
   let launch = $state<HTMLButtonElement>()
   let sideBySide = $state<ShortlistComparison>()
@@ -110,6 +113,8 @@
   let matches = $derived(shown.map((row) => row.facts.key))
   let outside = $derived(selected.filter((key) => !matches.includes(key)))
   function startComparison(button: HTMLButtonElement) {
+    // Keep the return target focusable while the worker restores the full shortlist.
+    if (updating || failure) return
     if (matches.length > 4) return chooser?.open(button, selected)
     const same =
       matches.length === previousMatches.length &&
@@ -267,11 +272,14 @@
           bind:this={sideBySide}
           bind:rates
           {selection}
+          {nameFor}
           {selected}
           {failure}
           home={editable.assumptions}
           controlled={circuit === 'yes'}
-          missing={outside.map((key) => model.versions[key]?.label ?? 'Unavailable version')}
+          missing={outside.map((key) =>
+            model.versions[key] ? nameFor(model.versions[key]) : 'Unavailable version',
+          )}
           canChange={shown.length >= 2 && (shown.length > 2 || outside.length > 0)}
           onchangeplans={(button) => chooser?.open(button, selected)}
           onreturn={returnToList}
@@ -347,7 +355,7 @@
               <button
                 type="button"
                 class="compare"
-                disabled={updating || failure}
+                aria-disabled={updating || failure}
                 bind:this={launch}
                 onclick={(event) => startComparison(event.currentTarget)}
               >
@@ -362,7 +370,7 @@
             bind:this={table}
             bind:order
             bind:expanded={navigation.expanded}
-            rows={shown}
+            rows={shown.map((row) => ({ ...row, label: nameFor(row) }))}
             {reference}
             {prices}
             {period}
@@ -505,6 +513,10 @@
     min-height: 2.75rem;
     padding: 0.4rem 1rem;
     margin-left: auto;
+  }
+  .compare[aria-disabled='true'] {
+    background: var(--secondary);
+    cursor: not-allowed;
   }
   .compare:hover {
     background: var(--ink);

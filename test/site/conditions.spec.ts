@@ -18,6 +18,17 @@ test('The exact source distinguishes two offers with the same name', async ({ pa
     await expect(sources.filter({ hasText: id })).toContainText(
       'example · Shared name · ' + id + ' · 1 Dec 2026',
     )
+  await page.context().setOffline(true)
+  const first = 'example · Shared name · FIRST1@EME · 1 Dec 2026'
+  const second = 'example · Shared name · SECOND1@EME · 1 Dec 2026'
+  await button(page, 'Shortlist ' + second).press('Space')
+  await button(page, 'Shortlist ' + first).press('Space')
+  await button(page, 'Shortlist · 2').click()
+  await button(page, 'Compare shortlisted plans').click()
+  await button(page, second + ' details').press('Enter')
+  await expect(button(page, second)).toBeFocused()
+  await expect(button(page, first)).toHaveAttribute('aria-expanded', 'false')
+  await expect(button(page, second)).toHaveAttribute('aria-expanded', 'true')
   await accessible(page)
 })
 

@@ -34,6 +34,7 @@
     onchangeplans,
     onreturn,
     description,
+    nameFor,
     prices,
   }: {
     selection: Selection | undefined
@@ -47,6 +48,7 @@
     onchangeplans: (button: HTMLButtonElement) => void
     onreturn: (key?: string) => void
     description: Snippet<[Row]>
+    nameFor: (row: Row) => string
     prices: (row: Row) => PriceBand[]
   } = $props()
   const periods = ['annual', 'summer', 'winter'] as const
@@ -161,7 +163,7 @@
 
 {#snippet details(row: Row)}
   <button type="button" onclick={() => onreturn(row.facts.key)}>
-    {row.label} details <span aria-hidden="true">→</span>
+    {nameFor(row)} details <span aria-hidden="true">→</span>
   </button>
 {/snippet}
 
@@ -210,8 +212,16 @@
         Yearly comparison unavailable. Check the missing terms and restrictions below.
       </p>
     {:else}
+      {#if selection.pair?.status === 'indicative' && selection.pair.close && !selection.pair.tie}
+        <p class="notice">
+          Close yearly estimates.
+          {#if selection.pair.seasonalTradeOff}The cheaper plan changes with the season.{/if}
+          Try changing winter midday use in Household settings. Each yearly estimate assumes one plan
+          all year.
+        </p>
+      {/if}
       <span class="visually-hidden">
-        {#each rows as row}{row.label} · {label('annual', row.facts.key)}
+        {#each rows as row}{nameFor(row)} · {label('annual', row.facts.key)}
           {label('summer', row.facts.key)}
           {label('winter', row.facts.key)}.
         {/each}
@@ -306,8 +316,8 @@
     </table>
   </div>
   <p class="note">
-    {realPlans ? 'Private sample of real plans' : 'Fictional plans'} · Eligibility unconfirmed. Amounts
-    are rounded separately. A dash means the plan has no listed benefit.
+    {realPlans ? 'Private sample of real plans' : 'Fictional plans'} · Eligibility unconfirmed. Rates
+    can change. Amounts are rounded separately. A dash means the plan has no listed benefit.
   </p>
 {/if}
 

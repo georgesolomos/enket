@@ -65,6 +65,9 @@ test('Filter to a close pair and offer less stored solar without changing the re
   await button(page, 'Free charging').click()
   await button(page, 'Evening boost').click()
   await expect(plans(page)).toHaveCount(2)
+  const picks = page.getByRole('region', { name: 'Plan picks' })
+  await expect(picks).toContainText('$27.99 less than Discount')
+  await expect(picks).toContainText('cheaper plan changes with the season')
   await expect(graph).not.toContainText('Base')
   await expect(graph).toContainText(
     'Reward costs $27.99 less than Discount over the year. Close estimate.',
@@ -78,6 +81,9 @@ test('Filter to a close pair and offer less stored solar without changing the re
   await button(page, 'Shortlist Reward').click()
   await button(page, 'Shortlist · 1').click()
   await expect(graph).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Plan picks' })).not.toContainText(
+    'Close yearly estimates',
+  )
   offline()
 })
 

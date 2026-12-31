@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Row, Model } from './model.ts'
-  import { amount, words, energy, routinePrice, shiftDirection } from './format.ts'
+  import { amount, words, conditions, energy, routinePrice, shiftDirection } from './format.ts'
   import { planDate } from './ui/details.ts'
   let { row, home, onclose }: { row: Row; home: Model['assumptions']; onclose?: () => void } =
     $props()
@@ -55,12 +55,24 @@
         saving.
       </p>
     {/if}
+  {:else if row.day && row.blocks.some((block) => block !== 'example-only')}
+    <p>
+      Daily comparison unavailable.
+      {#if row.exclusions.length}Requires {conditions(row.exclusions)}.{/if}
+      {#if row.ownerConflicts.length}You declined {conditions(row.ownerConflicts)}.{/if}
+      {#if row.blocks.includes('circuit-mismatch')}Check the circuit on your bill.{/if}
+    </p>
   {:else if row.day}
     {let day = $derived(row.day)}
     {let move = $derived(day.moveAppliances)}
+    {let grid = $derived(day.gridRefill)}
+    {let solar = $derived(day.spareSolar)}
+    {let refill = $derived(grid ?? solar)}
     <p>
       Example day · {day.generalUseKWh.midday} kWh at midday, {day.generalUseKWh.evening} kWh in the evening,
-      and {day.generalUseKWh.night} kWh overnight. Compare one routine at a time.
+      and {day.generalUseKWh.night} kWh overnight. Compare one routine at a time. Midday runs {day.localHours.midday.join(
+        '–',
+      )} local time.
     </p>
     <dl>
       <dt>Usual routine</dt>
@@ -71,11 +83,31 @@
           : 'No room to move appliances'}
       </dt>
       <dd>{routinePrice(move.priceBasis, move.purchasesAUD, home.importLimitKW)}</dd>
+      {#if grid}
+        <dt>Charge {grid.inputKWh} kWh from the grid</dt>
+        <dd>{routinePrice(grid.priceBasis, grid.purchasesAUD, home.importLimitKW)}</dd>
+      {/if}
+      {#if solar}
+        <dt>Charge {solar.inputKWh} kWh from spare solar</dt>
+        <dd>{routinePrice(solar.priceBasis, solar.purchasesAUD, home.importLimitKW)}</dd>
+      {/if}
     </dl>
     {#if day.unchangedPriceBasis === 'held-missing-unit'}
       <p>The listing is missing a price unit. Check the rate before comparing costs.</p>
-    {:else if day.unchangedAUD !== null || move.purchasesAUD !== null}
+    {:else if [day.unchangedAUD, move.purchasesAUD, grid?.purchasesAUD, solar?.purchasesAUD].some((price) => price != null)}
       <p>Daily estimates include supply and GST.</p>
+    {/if}
+    {#if refill}
+      <p>
+        Check battery access first. After losses, a {refill.inputKWh} kWh midday refill delivers
+        {refill.deliveredKWh} kWh in the evening.
+      </p>
+    {/if}
+    {#if solar}
+      <p>
+        The solar example assumes the spare power would otherwise go unused. A lost export credit
+        would reduce the benefit.
+      </p>
     {/if}
   {/if}
   {#if row.shift?.comparison}

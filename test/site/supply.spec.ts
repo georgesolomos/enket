@@ -45,7 +45,12 @@ test('Town supply must be confirmed even with just one network', async ({ page, 
     hold.release()
   }
   await expect(page.getByRole('article')).toContainText('Horizon Power · Town supply only')
-  await expect(page.getByRole('article').locator('dd')).toHaveText(['$4.98', '$4.98'])
+  await expect(page.getByRole('article').locator('dd')).toHaveText([
+    '$4.98',
+    '$4.98',
+    '$5.14',
+    '$3.52',
+  ])
   await accessible(page)
   expect(page.url()).toBe(site.url + `#postcode=6725&solar=10&battery=32`)
 })

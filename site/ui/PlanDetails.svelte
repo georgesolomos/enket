@@ -181,6 +181,9 @@
           {#if row.period}<p>Year from {row.period.from} to {row.period.through}.</p>{/if}
           {#if row.annualAUD.status === 'indicative'}
             <p>We use the listed rates for the whole year. Prices can change.</p>
+            {#if Number(row.annualAUD.value) < 0}
+              <p>Ask if excess credit carries over or qualifies for a refund.</p>
+            {/if}
           {/if}
           {#if home.battery}<p>
               We keep {home.reserveKWh} kWh in reserve. Battery charging and discharge are each {home.efficiencyEachWay *

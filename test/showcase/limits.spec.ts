@@ -30,6 +30,7 @@ test('A higher minimum reverses the pick and zero export removes both kinds of s
   await expect(summary(page)).toContainText('Evening Boost −$127.65/year')
   await expect(saving(page)).toContainText('$14.89 more')
   await expect(saving(page)).toContainText('Close estimate')
+  await expect(panel).toContainText('qualifies for a refund')
   await expect(panel).toContainText('9.28 kWh/day from battery')
   await expect(panel).toContainText('9.6 kWh in reserve')
   await expect(annual.getByRole('definition')).toHaveText(['−$127.65 credit', '$236.62 cost'])

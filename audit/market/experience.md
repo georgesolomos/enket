@@ -1,0 +1,49 @@
+# Can I explain my shortlist? · P13d
+
+## Choosing between two close estimates
+
+On **3105, United Energy**, choose solar alone. Leave the size blank. At the [P13c instant](prices.md#new-price-evidence), the Melbourne example gives the following results for 10 kW. Hold all other choices fixed.
+
+| Winter use from 11 am to 3 pm | Nectr GreenPower flat | GloBird FOUR4FREE | Lower estimate for one year |
+| --- | ---: | ---: | --- |
+| 18.8 kWh | $1,483.99 | $1,491.73 | Nectr by $7.74 |
+| 19 kWh | $1,493.96 | $1,491.73 | GloBird by $2.23 |
+
+One step on the slider matters. On the flat rate the home pays for extra winter imports. The free window can absorb them within the shared allowance. At 18.8 kWh the [seasonal totals](prices.md#which-shortlist-changed) favour Nectr by $96.38 in summer and GloBird by $88.64 in winter. Ask which network tariff the meter permits, whether the payment conditions fit, and how much heating runs at midday. The comparison assumes one plan all year. It cannot establish eligibility, switching costs, or a bill saving.
+
+At `a71bcd9` a first visit showed the $7.74 difference only below the chart. The [picks](../../site/routines.ts) now use the worker’s unrounded close flag for the first pair independently of any savings against a bill. [Head to head](../../site/ui/ShortlistComparison.svelte) uses its own pair. The cheaper plan can change over the seasons even when the annual difference is small. A tie, an unpriced option, or a lone estimate cannot produce this close-pair message.
+
+On **2311, Essential Energy Standard**, start with both systems. Keeping stored solar instead of offering half changes the lead from Origin to Alinta. Power House comes within $30.70. Starting again with zero export favours Power House. With just a battery the winter timer can use 11.2 kWh between 11 am and 3 pm after the house uses 18.8 of the shared 30 kWh. Refusing grid charging changes the annual lead from GloBird to Alinta. See the [assumptions and costs](prices.md#choices-to-try). Confirm battery access before setting a timer. On **4000, Energex**, the annual $17.14 credit depends on export terms. Check how excess credit is handled before relying on a cash refund.
+
+## Finding the right version
+
+- **2321 on Essential Energy Standard** had the largest unpriced list. Check all 1,576 entries over 64 pages, including the last ID and update. Search for Red Energy, a missing seller, and a blank query. A space or hyphen in a seller’s name no longer prevents a match. [Exact bill lookup](../../site/ui/lookup.ts) still requires the retailer and the complete, case-sensitive ID. An unreviewed listing cannot supply a price. Empty the shortlist and restore the four reviewed rows without clearing other choices.
+- **2109 on Ausgrid** has 30 listings without reviewed terms. On the baseline the focused heading started 4,019 px down the phone page and 3,369 px down the desktop page. Tab skipped search. Now the heading comes before the list. Tab through Catalogue details, the open disclosure, search, and Next. Check the [focus at each end](../../test/site/listings.spec.ts). With reviewed offers the initial catalogue focus also keeps the unpriced disclosure in the forward tab order.
+- In the [two-name test](../../test/site/conditions.spec.ts), the sources used to distinguish the versions while both stars had the same accessible name. Compare the two, open the second by ID, and check the focused row. The same ID with two updates uses [version dates](../../test/showcase/lookup.test.ts). The launch button now keeps focus on return even while the [worker is updating](../../test/site/choices.spec.ts).
+- For the Victorian home, pin `NEC802179MR@VEC` after rejecting the incomplete ID. Filter to Free window. The $7.74 extra cost still compares with the hidden reference. Clear, sort by winter and then yearly cost, and star that version and `GLO820248MR@VEC`. In Head to head increase winter use one step. Returning to the shortlist keeps the reference, stars, and $2.23 difference.
+
+## Changing routine on limited supply
+
+A household may have only one seller. Compare changes to its day separately. On the baseline, [the worker](../../src/national/strategy.ts) returned a refill and its losses, but the page stopped after moving appliances. The [limited page](../../site/LimitedOffer.svelte) now shows each available example with its own amount or hold. Here are the five [local schedules](prices.md#independent-checks) with both systems.
+
+| Supply and tariff | Usual day | Move appliances | Grid refill | Otherwise unused solar |
+| --- | ---: | ---: | ---: | ---: |
+| Perth A1 | $5.85 | $5.85 | $6.04 | $4.05 |
+| Perth Midday Saver | $6.90 | $4.12 | $4.44 | $3.91 |
+| Broome town A2 | $5.85 | $5.85 | $6.04 | $4.05 |
+| Darwin standard | $5.06 | $5.06 | $5.24 | $3.34 |
+| Darwin timed | $5.13 | $4.68 | $4.88 | $3.33 |
+
+The usual day buys 2 kWh at midday, 8 kWh in the evening, and 4 kWh overnight. Moving 6 kWh from evening to midday avoids storage losses. A 6 kWh battery refill replaces just 5.415 kWh of evening purchases. On a flat rate this increases the cost of using grid power. Only use the solar column if that production would otherwise go unused. The example excludes any lost export credit. Check battery access, the meter, and conversion costs. The prices include supply and GST for one day. Keep remote supply separate.
+
+At **4810 on Ergon**, with neither system, the summer days cost $6.56 on 12D and $6.65 on 12E. In winter the order reverses at $9.30 and $7.68. The offers end during the year. At **7004 on TasNetworks** only one year is priced. Neither supply supports a comparison of two annual prices.
+
+## Local review
+
+Started from clean `a71bcd9`. Used the [private price snapshot](prices.md#reproduction), separate from the default fictional examples. Compared 1434 × 844 and 390 × 844 Chromium views before and after the changes. The shorter unpriced notice keeps the limits visible and moves the detailed retailer checks into the disclosure. On 2311 the winter cost now fits in the initial phone viewport. Long offer names still need more space than fictional ones. Check names against the full ID before choosing a reference.
+
+The [first credit message](../../site/ui/RoutineSummary.svelte) initially pushed the first yearly result off screen after filtering with a reference. Putting the reminder in the first expanded panel then made that panel 877 px high on an 844 px phone. Keep the first-visit reminder, and use Calculations for the plan-specific refund check. Retest both [filter geometry](../../test/showcase/order.spec.ts) and [expanded heights](../../test/showcase/details.spec.ts). The list, details, and shortlist use the same reviewed versions and worker amounts.
+
+The private walkthrough in ignored `.enket/p13d/experience.mjs` needs the [P13c files](prices.md#reproduction) and built site. From the root, run `mise exec -- node .enket/p13d/experience.mjs`. It fixes the comparison time, starts with postcode and both ownership answers alone, and switches offline after loading. It compares the largest list against every matching group in the projection. Checked both widths on 22 confirmed cases each, plus unsupported 0872. These include all four homes at 2321, 6000, 6725, and 0800. The other cases are the two battery homes at 2311, solar alone at 3105, both systems at 4000, and neither at 4810 and 2109. Selected states also went through axe and 320 px checks with normal and doubled text, including fallback fonts. See the [portable checks](../../TESTING.md#built-website) for touch, keyboard, navigation, and recovery.
+
+The first audit driver read only one of several postcode groups and compared 766 listings with a complete page count of 1,576. Read all groups, preserving order. Check $30.70 from the exact difference between $869.971007356053 and $839.272012019728. The driver initially expected $30.71. Use the correct per-day or yearly heading on desktop, and wait for the shortlist action to be enabled before pressing Enter. These corrections changed no prices.

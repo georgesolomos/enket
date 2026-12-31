@@ -113,7 +113,8 @@
     await tick()
     window.scrollTo(0, 0)
     if (pending) panel?.focusHeading()
-    else if (active?.offline) notice?.focusNotice()
+    else if (active?.offline || (active?.results.editable && active.results.model.listings?.length))
+      notice?.focusNotice()
     else if (active) example?.focusHeading()
     else entry?.focusPostcode()
   }

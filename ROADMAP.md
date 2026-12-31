@@ -8,7 +8,7 @@
 
 **Finish line · A public Australian beta that helps households choose between plans or routines.** A household should be able to enter a postcode and two ownership answers, find the options for its actual supply, and understand which plan could cost less, what it would need to do, and what might reverse that choice. Include ordinary market, standing, regulated, and battery offers. On limited supply, show whether changing tariffs or routines helps. Production deployment is the last step.
 
-**Current position · P13c verified locally.** The [private price checks](audit/market/prices.md#household-results) reconcile all four homes on 2,981 feed supplies and three additional WA and NT supplies. Different retailers have annual estimates on 2,559 feed supplies. On 71, only unverified listings are available. New ordinary offers changed 11 prior solar-only shortlists in Victoria. Keep the [original selection](audit/national/private.md#private-acceptance) and [older twelve](audit/national/validation.md#reserved-answers) separate. Next is [P13d](#p13d-prove-the-experience-with-real-choices). Household observation needs separate authorisation.
+**Current position · P13c verified locally.** The [private price checks](audit/market/prices.md#household-results) reconcile all four homes on 2,981 feed supplies and three additional WA and NT supplies. Different retailers have annual estimates on 2,559 feed supplies. On 71, only unverified listings are available. New ordinary offers changed 11 prior solar-only shortlists in Victoria. Keep the [original selection](audit/national/private.md#private-acceptance) and [older twelve](audit/national/validation.md#reserved-answers) separate. The [P13d review](audit/market/experience.md) uses local journeys. The owner will gather informal feedback when sharing the beta.
 
 ### P13. Harden and run a public beta
 
@@ -17,7 +17,7 @@
 | [P13a](#p13a-measure-the-whole-market) | An explanation for missing offers | Full inventory, comparison gaps, and size measurements |
 | [P13b](#p13b-expand-the-private-website) | Useful options for the confirmed supply | Supported offers and gaps checked against the inventory |
 | [P13c](#p13c-verify-prices-and-household-choices) | Trustworthy prices and clear limits | Independent checks of costs, decisions, and withheld amounts |
-| [P13d](#p13d-prove-the-experience-with-real-choices) | A shortlist and routine people can explain | Household observation, accessibility checks, and retesting |
+| [P13d](#p13d-prove-the-experience-with-real-choices) | A shortlist and routine people can explain | Realistic local journeys, accessibility checks, and retesting |
 | [P13e](#p13e-keep-plans-current-and-confirm-distribution-rights) | Current rates and transparent sources | Repeatable updates, measured review effort, and permission to distribute |
 | [P13f](#p13f-verify-the-release-candidate) | Reliable comparisons on supported devices | Hosted trials, recovery drills, and release review |
 | [P13g](#p13g-deploy-the-public-beta) | Public access | Authorised deployment and live verification |
@@ -31,7 +31,7 @@
 | Work that can proceed together | Outcome to share |
 | --- | --- |
 | Catalogue and comparison | The inventory, price gaps, and complete private editions drive [P13a](#p13a-measure-the-whole-market) through [P13c](#p13c-verify-prices-and-household-choices). |
-| Product and validation | Independent expectations, large lists, and [household observation](#household-observation) test whether a person can choose with confidence. |
+| Product and validation | Check realistic choices against independent expectations, including large lists and [limited supply](#household-observation). |
 | Maintenance and clearance | Track exceptions, update effort, and reuse evidence during development. Defer provider configuration and incident drills to [P13f](#p13f-verify-the-release-candidate). |
 
 #### P13a. Measure the whole market
@@ -69,9 +69,9 @@
 
 ##### Household observation
 
-Use separately authorised, owner-arranged sessions across regions, including limited-choice areas. Use cleared material or realistic fictional examples while distribution is held. Measure time to a useful shortlist against the 15-second goal. Can participants set a timer, recognise a restriction, revise an assumption, and explain a close seasonal trade-off unaided? Listen with a screen reader during routine, filter, and reference edits. Revisit selection persistence if the observed task warrants it.
+The [owner will share the beta informally](DECISIONS.md#regional-evidence-and-rollout) in private groups and with friends and coworkers. No separate household or user testing is planned. A useful shortlist in 15 seconds remains a design goal. Automated timings cannot establish it. Revisit selection persistence if feedback warrants it.
 
-**Exit evidence.** Record anonymised results, observed delays, and misunderstandings. Resolve material findings with owner feedback and retest. Verify that the actual release copy on entry, recovery, coverage, limited supply, results, and shortlist screens identifies the catalogue, eligibility conditions, and limits of the estimates. Preserve accurate fictional and private labels in their respective previews.
+**Exit evidence.** Record local results across regions, including limited-choice areas. Show how to check a timer, recognise a restriction, revise one assumption, and explain a close seasonal trade-off. Verify focus and accessible names during routine, filter, and reference edits. Record limitations, fix material issues, and retest. Check the beta wording locally on entry, recovery, coverage, limited supply, results, and shortlist screens. Identify the catalogue, eligibility conditions, and limits of the estimates. Preserve accurate fictional and private labels. Repeat the [release checks](review/release-readiness.md#household-acceptance) on the exact candidate, including device and screen-reader checks under P13f.
 
 #### P13e. Keep plans current and confirm distribution rights
 
@@ -87,7 +87,7 @@ Use separately authorised, owner-arranged sessions across regions, including lim
 
 #### P13g. Deploy the public beta
 
-**Can a household open the public link and reproduce the verified choice?** Require explicit production authorisation, current distribution clearance, and a separate [signed decision](DECISIONS.md#manual-static-publication) for the exact transition. Deploy the verified assets and catalogue. Verify the live version, critical journeys, and recovery checks. Stop or recover safely on a mismatch. The [beta is public from day one](DECISIONS.md#regional-evidence-and-rollout). Share first with friends and coworkers, then widen outreach with the owner's approval. Invite voluntary feedback separately from visits. Track coverage losses separately from genuine lack of choice.
+**Can a household open the public link and reproduce the verified choice?** Require explicit production authorisation, current distribution clearance, and a separate [signed decision](DECISIONS.md#manual-static-publication) for the exact transition. Deploy the verified assets and catalogue. Verify the live version, critical journeys, and recovery checks. Stop or recover safely on a mismatch. The [beta is public from day one](DECISIONS.md#regional-evidence-and-rollout). The owner will share the link in private groups and with friends and coworkers. Keep voluntary feedback separate from visits. Track coverage losses separately from genuine lack of choice.
 
 #### Source checks throughout P13
 
@@ -178,7 +178,7 @@ Retain the [two $50 decisions](DECISIONS.md#approximate-yearly-costs). Match dat
 
 ### P12. Build the website
 
-**Completed locally.** The [integrated streams](PROGRESS.md#combined-verification) and [private acceptance](audit/national/private.md#private-acceptance) establish the starting point for P13. The briefs below preserve the original acceptance cases and stopping points. Use [P13d](#p13d-prove-the-experience-with-real-choices) for the remaining household observation.
+**Completed locally.** The [integrated streams](PROGRESS.md#combined-verification) and [private acceptance](audit/national/private.md#private-acceptance) establish the starting point for P13. The briefs below preserve the original acceptance cases and stopping points. See [P13d](#p13d-prove-the-experience-with-real-choices) for local journey acceptance.
 
 **Which plan would I choose for summer, winter, or the whole year?** Follow the [Eucalyptus design](design/eucalyptus.md#comparison-layout). Review the comparison with the owner in Storybook, using the existing controls and the [prototype](design/README.md#historical-prototype) for reference. Get feedback on changes before implementing them. Reuse the reviewed components in a single accessible static site powered by the [national worker](ARCHITECTURE.md#national-household-contract). Keep prototype code, synthetic catalogues, and development tools out of production.
 

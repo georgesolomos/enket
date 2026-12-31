@@ -2,6 +2,26 @@ import type { Row } from '../model.ts'
 
 type Searchable = { label: string; facts: Pick<Row['facts'], 'endpoint' | 'planId'> }
 
+/** A seller can be listed as one word or with hyphens. Preserve punctuation
+ * in IDs, and never use this partial listing search to pin a reference. */
+export function listingMatches(
+  listing: { endpoint: string; name: string; planId: string },
+  query: string,
+) {
+  const text = query.trim().toLowerCase()
+  const seller = text.replace(/[\s-]+/g, '')
+  return (
+    listing.name.toLowerCase().includes(text) ||
+    listing.planId.toLowerCase().includes(text) ||
+    listing.endpoint.toLowerCase().includes(text) ||
+    (!!seller &&
+      listing.endpoint
+        .toLowerCase()
+        .replace(/[\s-]+/g, '')
+        .includes(seller))
+  )
+}
+
 /** Search the full local catalogue, including filtered and closed versions. */
 export function matches<T extends Searchable>(
   versions: readonly T[],
