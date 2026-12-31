@@ -61,7 +61,7 @@
     home: EntryHome
     distributor: string
     editable: Model | null
-    model: Pick<Model, 'versions' | 'comparison'> & { assumptions: DetailHome }
+    model: Pick<Model, 'versions' | 'comparison' | 'listings'> & { assumptions: DetailHome }
     summary: ComponentProps<typeof RoutineSummary> | null
     example?: typeof defaultUsage
     profile: SolarProfile | undefined
@@ -313,7 +313,8 @@
               aria-atomic="true"
             >
               <b>
-                {shown.length} of {total} plans
+                {shown.length} of {total}
+                {model.listings?.length ? 'reviewed plans' : 'plans'}
               </b>{' '}{#if priced !== undefined && circuit !== 'yes'}
                 <span>{priced} yearly {priced === 1 ? 'estimate' : 'estimates'}</span>{/if}
             </p>

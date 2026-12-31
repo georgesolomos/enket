@@ -17,6 +17,7 @@
     type Results,
     type Navigation,
   } from './comparison.ts'
+  import UnpricedListings from './ui/UnpricedListings.svelte'
   import CurrentPlan from './ui/CurrentPlan.svelte'
   import ShortlistStar from './ui/ShortlistStar.svelte'
   import Plans from './Plans.svelte'
@@ -246,6 +247,11 @@
       {busy}
       onretry={() => active && visit(active.home, active.choice)}
     />
+    {#if model.listings?.length}
+      {#key active.result}
+        <UnpricedListings listings={model.listings} reviewed={Object.keys(model.versions).length} />
+      {/key}
+    {/if}
   {/if}
 {/snippet}
 
@@ -332,7 +338,7 @@
         {onchangehome}
       >
         {#snippet reference()}
-          {#if active}
+          {#if active && Object.keys(model.versions).length}
             <CurrentPlan
               compact
               versions={model.versions}

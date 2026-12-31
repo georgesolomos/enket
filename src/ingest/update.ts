@@ -19,6 +19,12 @@ export function recheck(edition: Edition) {
   )
   let failed = false
   for (const p of edition.networks) {
+    for (const group of p.listings ?? []) {
+      for (const offer of group.offers) {
+        deadline = Math.min(deadline, Date.parse(offer.observedAt) + ageLimit)
+        if (offer.effectiveTo) deadline = Math.min(deadline, Date.parse(offer.effectiveTo))
+      }
+    }
     for (const r of p.rows) {
       failed ||= r.failed
       deadline = Math.min(deadline, Date.parse(r.observedAt) + ageLimit)
@@ -44,6 +50,7 @@ function operator(authority: string, root: string) {
       else editionChanges(prior, candidate)
     },
     checkEvidence(candidate) {
+      if (candidate.networks.some((p) => p.listings)) throw Error('Inspection-only inventory')
       const { failed, deadline } = recheck(candidate)
       if (failed || Date.now() >= Date.parse(deadline))
         throw Error('Check collection and evidence deadlines')

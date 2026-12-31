@@ -167,7 +167,7 @@ The wider trial flagged 1,450 Node test registrations. The companion could not l
 
 ## Regional sample compatibility
 
-**Current path.** Use [`regional-7`](ARCHITECTURE.md#national-household-contract) for new comparisons. Trust reviewed membership and routing. In the [historical 2250 case](src/home/regions.test.ts) a household must see Endeavour even when only Ausgrid has examples. A worker can verify structure, scope, dates and file integrity. It cannot prove all neighbours were included or a rate was transcribed correctly. Check exact projections and candidate sets against original evidence. A supplied manifest and recomputed digest cannot authorise a tariff.
+**Current path.** Use [`regional-8`](ARCHITECTURE.md#national-household-contract) for new comparisons. Trust reviewed membership and routing. In the [historical 2250 case](src/home/regions.test.ts) a household must see Endeavour even when only Ausgrid has examples. A worker can verify structure, scope, dates and file integrity. It cannot prove all neighbours were included or a rate was transcribed correctly. Check exact projections and candidate sets against original evidence. A supplied manifest and recomputed digest cannot authorise a tariff.
 
 **Superseded regional formats.** Only matching loaders and files can work together. Reject mixed generations and incompatible replacements. Keep the last compatible pair and its own age on failure.
 

@@ -166,12 +166,47 @@ it('binds new schedules to new review digests and matching version pairs', async
     /Unreviewed/,
   )
   const { manifest, files } = await build(p)
-  assert.equal(manifest.schema, 'regional-7')
+  assert.equal(manifest.schema, 'regional-8')
   assert.equal(manifest.rulesId, 'household-2')
   const raw = files[coast.distributor]!
   await assert.rejects(verifiedRegion({ ...manifest, rulesId: 'household-1' }, raw))
-  const old = { schema: 'regional-6', rulesId: 'household-1' }
+  const old = { schema: 'regional-7', rulesId: 'household-2' }
   const body = canonical({ ...JSON.parse(raw), ...old })
   manifest.files[0]!.sha256 = hash(body)
   await assert.rejects(verifiedRegion({ ...manifest, ...old }, body), ZodError)
+})
+
+describe('Listing evidence without a price review', () => {
+  const offer = {
+    endpoint: 'example',
+    planId: 'OTHER',
+    name: 'Same name',
+    offerType: 'MARKET' as const,
+    lastUpdated: dates.generatedAt,
+    observedAt: dates.generatedAt,
+    effectiveFrom: dates.generatedAt,
+    effectiveTo: null,
+    sha256: hash('OTHER'),
+    controlledLoad: true,
+  }
+  const group = { postcodes: ['2113'], offers: [offer] }
+  it('checks the scope commitment separately from the file digest', async () => {
+    const { manifest, files } = await build({ ...mixed(), listings: [group] })
+    const changed = files[coast.distributor]!.replace('Same name', 'New name')
+    manifest.files[0]!.sha256 = hash(changed)
+    await assert.rejects(verifiedRegion(manifest, changed), /Unreviewed/)
+  })
+  for (const [name, change] of Object.entries({
+    'outside supply': { ...group, postcodes: ['2000'] },
+    'duplicate offer': { ...group, offers: [offer, offer] },
+    'price injection': { ...group, offers: [{ ...offer, supplyAUD: '0' }] },
+    'future observation': { ...group, offers: [{ ...offer, observedAt: dates.reviewAfter }] },
+    'overlap with reviewed scope': {
+      ...group,
+      offers: [{ ...offer, planId: 'BUY', lastUpdated: recurring().lastUpdated! }],
+    },
+  }))
+    it('rejects ' + name + ' with new commitments', async () => {
+      await assert.rejects(build({ ...mixed(), listings: [change] }))
+    })
 })

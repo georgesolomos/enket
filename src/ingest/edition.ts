@@ -100,6 +100,7 @@ function changes<T>(before: T[], after: T[], key: (r: T) => string) {
 }
 const sites = (e: Edition) =>
   e.networks.flatMap((p) => p.sites.map((s) => ({ ...s, distributor: p.distributor })))
+const listings = ({ distributor, listings }: Projection) => ({ distributor, listings })
 const rows = (e: Edition) => e.networks.flatMap((p) => p.rows)
 const order = (e: Edition) =>
   e.networks.map((p) => ({ distributor: p.distributor, keys: p.rows.map((r) => r.key) }))
@@ -124,6 +125,11 @@ export function editionChanges(previous: Edition | null, next: Edition) {
     ),
     sites: changes(previous ? sites(previous) : [], sites(next), (s) =>
       canonical([s.distributor, s.postcode]),
+    ),
+    listings: changes(
+      previous?.networks.filter((p) => p.listings).map(listings) ?? [],
+      next.networks.filter((p) => p.listings).map(listings),
+      (p) => p.distributor,
     ),
     revisions: changes(previous ? rows(previous) : [], rows(next), (r) => r.key),
     notices: changes(

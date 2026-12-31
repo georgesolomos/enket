@@ -635,3 +635,44 @@ it('ranks reviewed schedules, maps dates and retains the same bill outside the r
   assert.equal(preview.bands.find((x) => x.from === '19:00')?.priceAUDPerKWh, '0.60')
   assert.equal(late({ ...q, usage: 'single' }).comparison.comparison.annualPick, null)
 })
+
+it('shows unpriced listings only on their supply, outside rankings, rate filters, and reviews', async () => {
+  const p = mixed([recurring()])
+  p.sites.push({ ...p.sites[0]!, postcode: '2000' })
+  const offer = {
+    name: 'BUY',
+    planId: 'OPAQUE@X',
+    endpoint: 'example',
+    lastUpdated: dates.generatedAt,
+    observedAt: dates.generatedAt,
+    effectiveFrom: at,
+    effectiveTo: dates.reviewAfter,
+    sha256: 'a'.repeat(64),
+    controlledLoad: true,
+    offerType: 'MARKET' as const,
+  }
+  p.listings = [
+    { postcodes: ['2113', '2000'], offers: [offer] },
+    { postcodes: ['2113'], offers: [{ ...offer, planId: 'ONLY' }] },
+  ]
+  const { manifest, files } = await buildRegionalRelease({
+    ...dates,
+    locations: p.sites.map(({ postcode }) => ({ postcode, networks: [p.distributor] })),
+    networks: [network(p)],
+  })
+  const raw = files[p.distributor]!
+  assert.equal(raw.split('OPAQUE@X').length, 2)
+  const compare = await openRegion(manifest, raw)
+  const result = compare({ at, home, shortlistOnly: true, current: recurring().key }).comparison
+  assert.equal(result.listings?.length, 2)
+  assert.deepEqual(result.comparison.matchingKeys, [])
+  assert.deepEqual(result.comparison.displayKeys, [recurring().key])
+  result.listings![0]!.name = 'edited'
+  const other = compare({ at, home: { ...home, postcode: '2000' } }).comparison
+  assert.deepEqual(other.listings, [offer])
+  assert.deepEqual(other.recommendations.suggestedKeys, [])
+  assert.equal(other.comparison.annualPick, null)
+  assert.deepEqual(other.versions, {})
+  for (const when of [dates.generatedAt, dates.reviewAfter])
+    assert.deepEqual(compare({ at: when, home }).comparison.listings, [])
+})

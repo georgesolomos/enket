@@ -1,0 +1,49 @@
+import { expect } from '@playwright/test'
+import { buildRegionalRelease } from '../../src/national/build.ts'
+import { dates, network, mixed, coast } from '../fixtures/national.ts'
+import { edition } from '../helpers/edition.ts'
+import { test, button, enter } from './fixture.ts'
+
+test('Unreviewed names remain searchable to the final listing offline without suggesting a switch', async ({
+  site,
+  page,
+}) => {
+  const p = mixed([])
+  p.listings = [
+    {
+      postcodes: [coast.postcode],
+      offers: Array.from({ length: 26 }, (_, i) => ({
+        name: 'Same name',
+        endpoint: 'test',
+        planId: 'OTHER-' + i + '@ABC',
+        offerType: 'MARKET',
+        lastUpdated: dates.generatedAt,
+        observedAt: dates.generatedAt,
+        sha256: 'a'.repeat(64),
+        effectiveFrom: dates.generatedAt,
+        effectiveTo: null,
+        controlledLoad: i === 25,
+      })),
+    },
+  ]
+  const release = await buildRegionalRelease({
+    ...dates,
+    locations: [{ postcode: coast.postcode, networks: [coast.distributor] }],
+    networks: [network(p)],
+  })
+  for (const [path, raw] of edition(release)) site.catalogue.set(path, raw)
+  await enter(page, coast.postcode)
+  const region = page.getByRole('region', { name: 'Unpriced listings' })
+  await expect(region).toContainText('No reviewed terms')
+  await expect(page.getByRole('article')).toHaveCount(0)
+  await expect(region.getByRole('listitem')).toHaveCount(25)
+  await page.context().setOffline(true)
+  await button(page, 'Next').click()
+  await expect(region.getByRole('listitem')).toContainText('OTHER-25@ABC')
+  await expect(region.getByRole('listitem')).toContainText('Controlled load listed')
+  await expect(button(page, 'Next')).toBeDisabled()
+  await region.getByRole('searchbox').fill('other-12@abc')
+  await expect(region.getByRole('listitem')).toContainText('OTHER-12@ABC')
+  await region.getByRole('searchbox').fill('')
+  await expect(region.getByRole('status')).toContainText('1–25 of 26')
+})

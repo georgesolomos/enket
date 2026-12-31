@@ -16,7 +16,7 @@ import {
 } from './terms.ts'
 
 const unique = (items: string[]) => new Set(items).size === items.length
-export const format = { schema: 'regional-7', rulesId: 'household-2' } as const
+export const format = { schema: 'regional-8', rulesId: 'household-2' } as const
 const header = {
   schema: z.literal(format.schema),
   rulesId: z.literal(format.rulesId),
@@ -63,10 +63,36 @@ const site = z
     solarYield: z.array(z.number().min(0).max(24).multipleOf(0.01)).length(12).nullable(),
   })
   .refine((s) => !s.solarCity || sunlight[s.solarCity].zone === s.zone, 'Solar clock mismatch')
+// A listing is evidence of a possible match only. It cannot carry a rate,
+// a review date, a permission, or an instruction to switch.
+const listing = z
+  .strictObject({
+    endpoint: label,
+    planId: label,
+    name: label,
+    offerType: z.enum(['MARKET', 'REGULATED', 'STANDING']),
+    lastUpdated: instant,
+    observedAt: instant,
+    effectiveFrom: instant,
+    effectiveTo: instant.nullable(),
+    sha256: digest,
+    controlledLoad: z.boolean(),
+  })
+  .refine(
+    (r) =>
+      Date.parse(r.lastUpdated) <= Date.parse(r.observedAt) &&
+      (!r.effectiveTo || Date.parse(r.effectiveFrom) < Date.parse(r.effectiveTo)),
+  )
+export type Listing = z.infer<typeof listing>
+const group = z.strictObject({
+  postcodes: z.array(postcode).min(1).refine(unique),
+  offers: z.array(listing).min(1),
+})
 export const projection = z.strictObject({
   distributor: label,
   sites: z.array(site).min(1),
   rows: z.array(revision),
+  listings: z.array(group).min(1).optional(),
   notices: z.array(
     z.strictObject({ postcode, key: digest, reason: z.enum(['withdrawn', 'replaced']) }),
   ),
@@ -125,6 +151,23 @@ function checkSolarSharer(r: Dated, site: Site, date: string) {
   if (!reference || r.from !== reference.from || r.until !== reference.until)
     throw Error('Outside standing review')
 }
+function checkListings(p: Projection, sites: Map<string, Site>, generatedAt: string) {
+  // Each listing occurs once per distributor. A scoped review takes its
+  // place only where explicitly excluded from the listing's postcode set.
+  const areas = new Map<string, Set<string>>()
+  const id = (r: Listing | Revision) => canonical([r.endpoint, r.planId, r.lastUpdated])
+  for (const { postcodes, offers } of p.listings ?? []) {
+    const codes = new Set(postcodes)
+    if (postcodes.some((c) => !sites.has(c))) throw Error('Outside listing scope')
+    for (const r of offers) {
+      if (Date.parse(r.observedAt) > Date.parse(generatedAt) || areas.has(id(r)))
+        throw Error('Invalid listing')
+      areas.set(id(r), codes)
+    }
+  }
+  if (p.rows.some((r) => areas.get(id(r))?.has(r.postcode)))
+    throw Error('Duplicate listing and review')
+}
 async function checkRows(index: Manifest, p: Projection) {
   const sites = new Map(p.sites.map((s) => [s.postcode, s]))
   if (sites.size !== p.sites.length) throw Error('Repeated postcode')
@@ -139,6 +182,7 @@ async function checkRows(index: Manifest, p: Projection) {
     p.notices.some((n) => !sites.has(n.postcode))
   )
     throw Error('Invalid notice or duplicate key')
+  if (p.listings) checkListings(p, sites, index.generatedAt)
   const scopes = new Set<string>()
   for (const r of p.rows) {
     const site = sites.get(r.postcode)

@@ -14,7 +14,8 @@ import { exportCurve } from './crossover.ts'
 import { annualGap } from './difference.ts'
 import { aud } from './day.ts'
 import { recurringCosts } from './recurring.ts'
-import { resolveRegion, verifiedRegion, type Projection } from './regions.ts'
+import { routeFor } from '../static.ts'
+import { verifiedRegion, type Projection } from './regions.ts'
 import {
   householdSchedule,
   request,
@@ -310,9 +311,12 @@ function local(p: Projection, q: Query) {
   const site = p.sites.find((s) => s.postcode === code)
   const settings = assumptions(q, site)
   const date = site ? decisionDate(at, site.zone) : ''
-  const revisions = p.rows.filter((r) => r.postcode === code)
-  const active = revisions.filter(
-    (r) => Date.parse(r.effectiveFrom) <= at && (!r.effectiveTo || at < Date.parse(r.effectiveTo)),
+  const revisions = structuredClone(p.rows.filter((r) => r.postcode === code))
+  const effective = (r: Pick<Revision, 'effectiveFrom' | 'effectiveTo'>) =>
+    Date.parse(r.effectiveFrom) <= at && (!r.effectiveTo || at < Date.parse(r.effectiveTo))
+  const active = revisions.filter(effective)
+  const listings = p.listings?.flatMap((g) =>
+    g.postcodes.includes(code) ? g.offers.filter(effective).map((r) => ({ ...r })) : [],
   )
   const rows = active.map((r) => evaluate(r, q, settings, date, at))
   function missing(key: string) {
@@ -324,6 +328,7 @@ function local(p: Projection, q: Query) {
   const lookup = q.lookup
   const versions = Object.fromEntries(rows.map((r) => [r.key, r.result]))
   return {
+    ...(listings && { listings }),
     coverage: revisions.length ? 'partial' : 'no-reviewed-plans',
     assumptions: settings,
     versions,
@@ -345,7 +350,7 @@ export async function openRegion(source: unknown, raw: string) {
   const { index, projection, sha256 } = await verifiedRegion(source, raw)
   return (input: HomeRequest, choice?: string) => {
     const q = request.parse(input)
-    const route = resolveRegion(index, q.home.postcode, choice)
+    const route = routeFor(index, q.home.postcode, choice)
     if (route.status !== 'available' || route.sha256 !== sha256)
       throw Error('Choose the matching network file')
     const at = Date.parse(q.at)
@@ -358,7 +363,7 @@ export async function openRegion(source: unknown, raw: string) {
       sha256,
       distributor: route.distributor,
       sources,
-      comparison: local(structuredClone(projection), q),
+      comparison: local(projection, q),
     }
   }
 }

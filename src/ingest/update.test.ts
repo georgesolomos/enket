@@ -11,8 +11,8 @@ import { canonical, hash, read } from './store.ts'
 import { openEdition } from './edition.ts'
 import { updateCommand, recheck } from './update.ts'
 
-const first = '96ff1b01d528094053070add275c50877369e02c6b909b4af5d7506c619e20bf'
-const second = 'cd1b1e0f677d8a342173f201d93b426de545e9b12191f88e18bfe1dd1b883c6f'
+const first = '499a690c6a10b93d79da2dcef2f902b8245cc87a06f20e370ce5f936516eeca0'
+const second = '7986be76cfa182ac00e23776a6c9597f5b8d06f51d91a8f503fe4da7b6e735ed'
 
 function setup(t: TestContext) {
   t.mock.timers.enable({ apis: ['Date'], now: Date.parse(before.generatedAt) })
@@ -274,4 +274,34 @@ describe('National operator', () => {
     const expired = session.compare({ at: '2027-02-01T00:00:00Z', home, current: key })
     assert.equal(expired.result?.comparison.versions[key]?.day, null)
   })
+})
+
+it('keeps unreviewed listing groups private even in a fresh edition', async (t) => {
+  const { run, build, review, decide } = setup(t)
+  const offer = {
+    endpoint: 'test',
+    planId: 'NEW',
+    name: 'New',
+    offerType: 'MARKET',
+    sha256: hash('new'),
+    observedAt: before.generatedAt,
+    lastUpdated: before.generatedAt,
+    effectiveFrom: before.generatedAt,
+    effectiveTo: '2027-01-01T00:00:00Z',
+    controlledLoad: false,
+  }
+  const projection = {
+    ...before.networks[0]!.projection,
+    listings: [{ postcodes: ['6100'], offers: [offer] }],
+  }
+  const data = { ...before, networks: [{ projection, termsSha256: hash(canonical(projection)) }] }
+  const id = await build('listings', data)
+  assert.equal(
+    ((await run('validate', id)) as { deadline: string }).deadline,
+    '2027-01-01T00:00:00.000Z',
+  )
+  review(id)
+  await decide(id, 'publish')
+  await assert.rejects(run('publish', id), /Inspection-only/)
+  assert.equal(await run('verify'), null)
 })

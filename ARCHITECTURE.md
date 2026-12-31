@@ -22,7 +22,7 @@ Retailer feeds and documents            Postcode and network choice
                                           Actions, costs and gaps
 ```
 
-**Start in [`src/national/`](src/national/README.md) for new work.** The national engine reads the `regional-7` catalogue format. Both the worker and publication process have been tested locally. The [website](site/README.md) shares Svelte components with Storybook and loads a dedicated national module worker. The [worker bundle checks](test/bundle.ts) run independently of any UI.
+**Start in [`src/national/`](src/national/README.md) for new work.** The national engine reads the `regional-8` catalogue format. Both the worker and publication process have been tested locally. The [website](site/README.md) shares Svelte components with Storybook and loads a dedicated national module worker. The [worker bundle checks](test/bundle.ts) run independently of any UI.
 
 Both [local previews](README.md#what-works-today) serve the same build. The [preview server](test/site/server.ts) supplies fictional fixtures by default. The [private entry point](test/site/private.ts) verifies a separate selection and builds the catalogue in memory. The [44-revision comparison](audit/national/private.md#private-acceptance) includes yearly estimates. Keep it separate from the [original twelve](audit/national/editions.md#regional-measures), which support conditional actions only.
 
@@ -118,6 +118,8 @@ For a national edition, a reviewer supplies an explicit selection of locations, 
 
 This split lets a reviewer add a familiar tariff without adding a retailer branch to the worker. A genuinely new action needs a change to the [terms](src/national/terms.ts), its calculation and the result the household sees. A changed name alone cannot select a different calculation.
 
+The [private inventory](audit/market/website.md) adds inspection-only `listings` to the same projection. Group identical explicit postcode sets within each network. A listing carries identity, dates, circuit presence, and a source digest. It cannot carry a price, review, permission, or switching recommendation. A reviewed row replaces the listing only on its exact scope. The ordered projection commitment covers both. Reject repeated identities, unrouted sites, overlap, or a changed commitment. The worker returns only active local listings and copies only the local reviewed rows before calculation. [The operator](src/ingest/update.ts) refuses activation of these private inventories.
+
 ### National edition transitions
 
 The [national operator](src/ingest/update.ts) calls [`stageEdition`](src/ingest/edition.ts). Before writing, it checks encoded sizes and rejects duplicate keys across all rows and notices in the edition. It then reopens the snapshot and every network file and verifies the stored bytes and keys independently. The browser repeats [network validation](src/national/regions.ts) for its selected file. The code uses hashes for three purposes.
@@ -143,7 +145,7 @@ The [bundle checks](test/bundle.ts) inspect imports before tree shaking. The nat
 | If maintaining… | Follow this path |
 | --- | --- |
 | Adelaide pilot | [buildCatalogue](src/ingest/catalogue.ts) → [compareHome](src/home/compare.ts) → [household guide](src/home/README.md). The direct pilot embeds [frozen revision tables](src/home/pilot-daily.ts). |
-| Historical `regional-5` | [publish.ts](src/ingest/publish.ts) → [historical session](src/home/snapshot.ts) → [regional loader](src/home/regions.ts). Reads [reviewed facts](src/home/README.md#adelaide-evidence) from files. It shares transport with `regional-7` but uses a separate release store and approvals. |
+| Historical `regional-5` | [publish.ts](src/ingest/publish.ts) → [historical session](src/home/snapshot.ts) → [regional loader](src/home/regions.ts). Reads [reviewed facts](src/home/README.md#adelaide-evidence) from files. It shares transport with `regional-8` but uses a separate release store and approvals. |
 | UI | [App](site/App.svelte) connects to the [worker](src/national/worker.ts) through the [session](site/session.ts). The [site](site/Plans.svelte) and [Storybook](showcase/Comparison.svelte) share [ComparisonView](site/ComparisonView.svelte) and the [four journeys](test/plan-comparison.md#four-household-acceptance-cases). |
 
 For historical credit corrections, follow the [private review history](src/ingest/history.ts) through [managed builds](src/ingest/managed.ts) to [credit resolution](src/ingest/credits.ts). Resolve an approved fact before deriving prices or explanations so both use the same value. A correction can change a catalogue while the underlying capture stays the same. Its [scope](DECISIONS.md#evidence-and-corrections) cannot authorise another revision.
@@ -164,6 +166,6 @@ For national changes, [Node](test/integration/home/australia.test.ts) and [Chrom
 
 ### Scheduled regional terms and household rates
 
-The [builder](src/national/build.ts) uses a single regional-7 / household-2 format. Both headers must match. Compile fresh development examples when these identifiers change. [Validation](src/national/regions.ts) still checks canonical bytes, source identity, review digest and scope. A new projection needs its own commitment. Recurring terms can supply an explicit schedule or [selected observations](src/national/purchases.ts). Both feed the same dated calculation. A price at noon never implies a price at 10 am. The [private replay](audit/national/editions.mjs) checks that substituting only the former header reproduces the frozen study identifiers. Dated, strategy and shift evidence stay in separate groups.
+The [builder](src/national/build.ts) uses a single regional-8 / household-2 format. Both headers must match. Compile fresh development examples when these identifiers change. [Validation](src/national/regions.ts) still checks canonical bytes, source identity, review digest and scope. A new projection needs its own commitment. Recurring terms can supply an explicit schedule or [selected observations](src/national/purchases.ts). Both feed the same dated calculation. A price at noon never implies a price at 10 am. The [private replay](audit/national/editions.mjs) checks that substituting only the former header reproduces the frozen study identifiers. Dated, strategy and shift evidence stay in separate groups.
 
 [Worker validation](src/national/request.ts) accepts either the old daily evening field or separate arrays of local Buy and direct Sell periods. Supply, permissions, and exact plan identity remain separate. A [scheduled estimate](src/national/README.md#dated-tariff-schedules) participates in exact annual and seasonal differences. The original export curve assumes common volumes and fixed tiers, so pairs with scheduled terms withhold just that curve.

@@ -219,7 +219,7 @@ Use exact equality wherever the domain permits it. Apply numerical tolerances on
 
 ## National comparison and validation
 
-For [`regional-7`](src/national/README.md) repeat the relevant suites below in the [eight host zones](#time). Run `mise exec -- npm run test:browser` for intercepted requests, complete replies and offline edits. [Portability](test/helpers/portability.ts) adds an offer, rejects an invalid replacement, edits offline and confirms removal in both runtimes.
+For [`regional-8`](src/national/README.md) repeat the relevant suites below in the [eight host zones](#time). Run `mise exec -- npm run test:browser` for intercepted requests, complete replies and offline edits. [Portability](test/helpers/portability.ts) adds an offer, rejects an invalid replacement, edits offline and confirms removal in both runtimes.
 
 **Isolation.** [Bundle checks](test/integration/engine/boundary.test.ts) cover the worker and builder. To reproduce a clean build, copy locked package files, non-test `src/national/*.ts` and only the shared modules allowed in [bundle.ts](test/bundle.ts) into an empty directory. Install with Node 26 and `npm ci`. Bundle `src/national/worker.ts` and `src/national/build.ts` with esbuild for browser ESM. Keep pilot fixtures, prototype and archives out.
 
@@ -283,6 +283,8 @@ Run from the repository root. Keep detailed JSON local. A fresh checkout lacks t
 ### Market diagnostic
 
 Use the [independent inventory and replay](audit/market/README.md#private-replay), then [verify all four homes](audit/market/results.md#reproduction). The diagnostic requires ignored captures and both original review commitments. Check annual rows, restricted access, limited answers, missing terms, and route denominators separately. Keep the [private website regression](#private-website) and fictional release isolated. Run the [dense worker experiment](audit/market/results.md#dense-comparisons) on its own after building the site.
+
+For the [private inventory](audit/market/website.md#replay), check independent route digests, exact reviewed keys, and the built worker before inspecting the page. The [listing test](test/site/listings.spec.ts) uses an invented supply with no reviewed plans to check pagination and search offline.
 
 ### Historical inputs
 

@@ -145,7 +145,7 @@ All require separate eligibility and battery checks. Check the dated outcome eve
 
 | Format | Check active pointer | Store and authority under `.enket/` |
 | --- | --- | --- |
-| [National `regional-7`](#national-edition-pass) | `mise exec -- node src/ingest/update.ts verify` | `national/` and `national-authority/` |
+| [National `regional-8`](#national-edition-pass) | `mise exec -- node src/ingest/update.ts verify` | `national/` and `national-authority/` |
 | [Historical `regional-5`](#historical-release) | `mise exec -- node src/ingest/publish.ts verify` | `publication/` and `release-authority/` |
 
 1. Record the active pointer. Check [cadence and deadlines](../audit/regional/browser.md#workload-and-cadence) at least weekly in active use and earlier on source, offer, review or regulatory changes. During a reset, measure human work on completeness, new structures, variants, documents, individual findings, outstanding queries, permissions and release separately. Exclude pauses, machine time and engineering.
@@ -159,7 +159,9 @@ Use [publish.ts](../src/ingest/publish.ts) for the [pinned historical builds](..
 
 ## National edition pass
 
-Run the national [operator](../src/ingest/update.ts) for `regional-7` from a private working directory. Its store is relative to that directory. Keep the [public release checklist](release-readiness.md) separate from local verification. A build grants no approval and cannot change the active comparison. Use UTF-8 JSON without a byte order mark for selections, review pins, and signed decisions.
+Run the national [operator](../src/ingest/update.ts) for `regional-8` from a private working directory. Its store is relative to that directory. Keep the [public release checklist](release-readiness.md) separate from local verification. A build grants no approval and cannot change the active comparison. Use UTF-8 JSON without a byte order mark for selections, review pins, and signed decisions.
+
+The operator refuses activation of inspection-only listing groups. Validation checks their observation and end dates separately from collection failures.
 
 Before writing any object, [staging](../src/ingest/edition.ts) checks that each key appears only once across all rows and notices and that the snapshot and each network file fit **4 MiB each** in encoded bytes. Private inputs can be larger. The [pointer](../src/static.ts) must fit 4,096 bytes. Staging then reopens every stored object and rechecks the digests, terms, and history before returning the snapshot ID. An I/O failure or damaged existing object can still interrupt storage. Retain evidence, inspect the private diagnostic, and verify the pointer before retrying. Never delete unreferenced objects automatically.
 
@@ -175,9 +177,9 @@ scratch=$(mktemp -d "$root/.enket/reset.XXXXXXXX")
 trap 'rm -rf "$scratch"' EXIT
 cd "$scratch"
 node "$root/examples/reset.ts"
-before=96ff1b01d528094053070add275c50877369e02c6b909b4af5d7506c619e20bf
-after=cd1b1e0f677d8a342173f201d93b426de545e9b12191f88e18bfe1dd1b883c6f
-report=1e98937a7c2db635d2220aa1407f8ac6c48d8924cb606cad40eb17bdeaca7d37
+before=499a690c6a10b93d79da2dcef2f902b8245cc87a06f20e370ce5f936516eeca0
+after=7986be76cfa182ac00e23776a6c9597f5b8d06f51d91a8f503fe4da7b6e735ed
+report=c59cdcde4274411942653979970f9fdb8fb0a9cfb0229a66dc5a324948a05c8f
 operator() { node "$root/src/ingest/update.ts" "$@"; }
 for pass in one two; do
   mkdir -p "$scratch/$pass/.enket"
