@@ -74,7 +74,11 @@ At triage, all 2,012 Node tests, the release check, and 80 built-site cases pass
 
 ### Frontend
 
-Prepared on `6c5f9a8`. [A](STREAMS.md#a-frontend) starts with the delayed 2113 submission. No implementation started.
+[Stream A](STREAMS.md#a-frontend) started clean at `3a3674f` on codex/frontend. Only fictional plans, local Chromium, and emulated touch. Each check below used Node 26.15.1. Browser cases cover interactions between controls, worker replies, navigation, and focus. No physical device, screen-reader listening, observation, hosted checks, or private replays.
+
+1. Based on `3a3674f`, the delayed 2113 test accepted Endeavour while waiting for Ausgrid. Lock the submitted network or town answer, show progress, and allow Change home to cancel. Ausgrid retains its January hours. Passed `check`, coverage (2,012 tests), 84 built cases, and 476 Storybook cases plus setup, including axe on supply, gap, and limited views.
+
+**Next** Recover failed edits on Reward and Export in [recovery](test/site/recovery.spec.ts), then complete milestones 3–9 and [P12c acceptance](ROADMAP.md#p12c-correct-the-frontend).
 
 ### Catalogue
 
