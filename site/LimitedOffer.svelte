@@ -11,13 +11,21 @@
         (home.solar || check !== 'export-agreement'),
     ),
   )
+  let timers = $derived.by(() => {
+    if (!row.datedExamples) return []
+    const { january, june } = row.datedExamples
+    const days = [january, june]
+    const current = row.currentTimer
+    if (current && !days.some((day) => day.date === current.date)) days.unshift(current)
+    return days
+  })
 </script>
 
 <div class={{ expanded: !!onclose }}>
   {#if row.datedExamples}
     <p>Local hours for this offer</p>
     <dl>
-      {#each [row.datedExamples.january, row.datedExamples.june] as day}
+      {#each timers as day}
         {#if day.status === 'held'}
           <dt>{planDate(day.date, home.zone)}</dt>
           <dd>{words([day.reason])}</dd>
@@ -36,15 +44,15 @@
         {/if}
       {/each}
     </dl>
-    {#if row.datedExamples.june.status === 'physical-only' || row.datedExamples.january.status === 'physical-only'}
+    {#if timers.some((day) => day.status === 'physical-only')}
       <p>
         Price disputed. The listing conflicts with the free claim and lacks a price unit. Wait
         before setting a timer. Ask the retailer for the price per kWh and the shared daily limit.
       </p>
-    {:else if row.datedExamples.june.status !== 'held' || row.datedExamples.january.status !== 'held'}
+    {:else if timers.some((day) => day.status === 'indicative' && day.charging.conditional)}
       <p>
-        The listed hours can shift with daylight saving. Check whether you qualify for the
-        conditional hours before setting a timer.
+        Check eligibility and the daily limit for each date. Listed hours can shift with daylight
+        saving.
       </p>
     {/if}
   {:else if row.day}

@@ -113,7 +113,14 @@ test('One postcode leads to different offers only after an explicit network choi
   await expect(header(page)).toContainText('2113 · Ausgrid')
   await expect(page.getByRole('heading', { name: 'Compare plans' })).toBeFocused()
   await expect(page.getByRole('article')).toContainText('TIMER')
+  await expect(page.getByRole('article').locator('dt')).toHaveText([
+    '29 Dec 2026',
+    '12 Jan 2027',
+    '12 June 2027',
+  ])
   await expect(page.getByRole('article').locator('dd span')).toHaveText([
+    '12:00–15:00 listed',
+    '11:00–14:00 conditional',
     '12:00–15:00 listed',
     '11:00–14:00 conditional',
     '11:00–14:00 listed',

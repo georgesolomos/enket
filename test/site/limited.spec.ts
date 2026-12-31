@@ -56,3 +56,31 @@ test('Missing units leave only conditional direction, even on a limited page', a
   )
   await accessible(page)
 })
+
+test('An active July timer remains visible after both seasonal examples', async ({
+  page,
+  site,
+}) => {
+  const offer = { ...timer(area), effectiveFrom: '2027-07-01T00:00:00Z' }
+  for (const [path, body] of await localEdition([offer])) site.catalogue.set(path, body)
+  await page.clock.setFixedTime(new Date('2027-07-12T04:00:00Z'))
+  await enter(page, '5000', false, true)
+  const plan = page.getByRole('article')
+  await expect(plan).toContainText('12 July 2027')
+  await expect(plan).toContainText('11:00–14:00 conditional')
+  await expect(plan.getByText('Outside verified dates', { exact: true })).toHaveCount(2)
+  await expect(plan).not.toContainText(/\$|¢/)
+})
+
+test('A short offer shows only the current conditional window until expiry', async ({
+  page,
+  site,
+}) => {
+  const offer = { ...timer(area), effectiveTo: '2027-01-01T00:00:00Z' }
+  for (const [path, body] of await localEdition([offer])) site.catalogue.set(path, body)
+  await enter(page, '5000', false, true)
+  const plan = page.getByRole('article')
+  await expect(plan).toContainText('29 Dec 2026')
+  await expect(plan.getByText('11:00–14:00 conditional')).toHaveCount(1)
+  await expect(plan.getByText('Outside verified dates', { exact: true })).toHaveCount(2)
+})
