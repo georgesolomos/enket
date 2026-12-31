@@ -4,6 +4,9 @@ export type PriceBand = Pick<Band, 'from' | 'until' | 'priceAUDPerKWh' | 'tier'>
   track: 'buy' | 'sell'
   boost?: boolean
   stored?: boolean
+  exampleDate?: string
+  uncapped?: boolean
+  houseOnly?: boolean
 }
 
 /** Prototype guide colours compare listed cents per kWh, before rounding. */
@@ -26,24 +29,21 @@ export function cents(price: string | null, compact = false) {
 }
 
 export function describePrice(band: PriceBand) {
-  const hours = band.from + '–' + band.until
+  const example = band.exampleDate ? 'Varies · ' + band.exampleDate + ' · ' : ''
+  const hours = example + band.from + '–' + band.until
   const price = band.priceAUDPerKWh
   if (price === null) return hours + ' · Price unconfirmed'
-  const rate = hours + ' · ' + cents(price) + '/kWh'
+  const rate = hours + ' · ' + cents(price) + '/kWh' + (band.houseOnly ? ' · household only' : '')
+  if (band.uncapped) return rate + ' · No cap'
   const tier = band.tier
   if (!tier) return rate
   if (tier.firstKWh === null) return rate + ' · Allowance unknown'
+  const shared = band.exampleDate ? ' shared' : ' shared daily'
   const tail =
     tier.excessAUDPerKWh === null
       ? 'excess price unknown'
       : 'then ' + cents(tier.excessAUDPerKWh) + '/kWh'
   return (
-    rate +
-    ' for the first ' +
-    tier.firstKWh +
-    ' kWh' +
-    (tier.shared ? ' shared daily' : '') +
-    ', ' +
-    tail
+    rate + ' for the first ' + tier.firstKWh + ' kWh' + (tier.shared ? shared : '') + ', ' + tail
   )
 }

@@ -121,15 +121,16 @@ function freeWindow(f: Facts) {
   )
     return
   const tier = period.allowance
-  if (!tier || tier === 'uncapped') return
-  return { ...period, dailyKWh: tier.firstKWh, excessAUDPerKWh: tier.excess }
+  if (tier === 'uncapped')
+    return { ...period, uncapped: true, dailyKWh: null, excessAUDPerKWh: null }
+  return { ...period, dailyKWh: tier?.firstKWh ?? null, excessAUDPerKWh: tier?.excess ?? null }
 }
 
 function windowOffer(f: Facts): Benefit | undefined {
   const window = freeWindow(f)
   if (!window) return
   const limit = window.dailyKWh
-  let condition = 'Daily allowance unknown'
+  let condition = 'uncapped' in window ? 'No cap' : 'Daily allowance unknown'
   if (limit !== null) {
     const excess = window.excessAUDPerKWh
     condition =

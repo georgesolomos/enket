@@ -57,7 +57,7 @@ test('Solar · annual and seasonal picks follow the routine while buy and sell r
   const costs = plan.getByRole('group', { name: 'Indicative costs' })
   await expect(costs.locator('strong')).toHaveText(['−$1.86', '$1.50', '−$64.85'])
   await expect(costs.locator('small')).toHaveText(['Credit', 'Credit'])
-  await expect(plan.locator('.track strong')).toHaveText(['Buy', 'Sell'])
+  await expect(plan.locator('.track strong')).toHaveText(['Buy', 'Sell', 'Stored'])
   await expect(plan.locator('.free')).toContainText('Free 24 kWh')
   await expect(plan.locator('.low')).toHaveAttribute('title', /00:00–06:00 · 22¢/)
   await expect(plan.locator('.peak')).toHaveAttribute('title', /16:00–20:00 · 54¢/)

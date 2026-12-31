@@ -3,8 +3,10 @@
   import { cents, describePrice, priceStyle, type PriceBand } from './prices.ts'
   let { bands, showBuyGap = false }: { bands: PriceBand[]; showBuyGap?: boolean } = $props()
   let lines = $derived(priceTracks(bands))
+  let example = $derived(bands.find((band) => band.exampleDate)?.exampleDate)
 </script>
 
+{#if example}<small>Rates vary · Example for {example}</small>{/if}
 {#if showBuyGap && !lines.some((line) => line.label === 'Buy')}
   <div class="track">
     <strong>Buy</strong>
@@ -13,7 +15,7 @@
 {/if}
 {#each lines as { label, periods, gaps }}
   <div class="track">
-    <strong>{label}</strong>
+    <strong class={{ stored: label === 'Stored' }}>{label}</strong>
     <div class="rail gap" aria-hidden="true">
       {#each periods as band}
         {#each segments(band) as [left, right]}
@@ -58,6 +60,9 @@
   strong {
     color: var(--secondary);
     font-weight: 600;
+  }
+  .stored {
+    font-size: 0.68rem;
   }
   .rail {
     height: 1.65rem;

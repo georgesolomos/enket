@@ -37,11 +37,22 @@ function gaps(periods: PriceBand[]) {
 
 /** Unlisted hours belong to one plan and track. A disputed listing still has known hours. */
 export function priceTracks(bands: PriceBand[]) {
-  return (['buy', 'sell'] as const).flatMap((track) => {
-    const periods = bands.filter((band) => band.track === track)
-    if (!periods.length) return []
-    return [{ label: track === 'buy' ? 'Buy' : 'Sell', periods, gaps: gaps(periods) }]
-  })
+  const buy = bands.filter((b) => b.track === 'buy')
+  const sell = bands.filter((b) => b.track === 'sell')
+  const direct = sell.filter((b) => !b.stored)
+  const stored = sell.filter((b) => b.stored)
+  const hours = direct.flatMap(segments)
+  const overlap = stored
+    .flatMap(segments)
+    .some(([start, end]) => hours.some(([from, until]) => from < end && until > start))
+  const lines = [
+    { label: 'Buy', periods: buy },
+    { label: 'Sell', periods: overlap ? direct : sell },
+    { label: 'Stored', periods: overlap ? stored : [] },
+  ]
+  return lines
+    .filter((line) => line.periods.length)
+    .map((line) => ({ ...line, gaps: gaps(line.periods) }))
 }
 
 const labels = [

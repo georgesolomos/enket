@@ -88,7 +88,9 @@ At triage, all 2,012 Node tests, the release check, and 80 built-site cases pass
 
 6. Based on `71762ae`, a 1 kW limit hid a $4.80 day. Moving 3 kWh now has its own result beside the blocked evening. Zero import holds both. Missing units permit only a conditional comparison, and two unavailable dates give no timer advice. Mixed details close back to their heading. Replaced a deprecated class directive found by Svelte. Passed `check`, coverage (2,020 tests), 106 built cases, and 476 Storybook cases plus setup.
 
-**Next** Check free allowances and timed solar credits with [scheduled examples](site/ui/household.ts). Continue through [P12c acceptance](ROADMAP.md#p12c-correct-the-frontend) and stop before observation.
+7. Based on `6ffe83f`, the 11:00–15:00 example hid both the allowance and the 12¢ direct credit behind the 4¢ default. At 25% winter solar, only the uncapped offer supports a yearly cost. Separate overlapping credits, date variable terms, and keep household-only limits beside their windows. Passed `check`, coverage (2,022 tests), and 108 built cases. Storybook passed 475 including setup. Two old clock expectations failed. Updated them for separate direct and stored rows and unlisted hours, then passed all 20 clock cases.
+
+**Next** Correct field focus and stale No cap choices in the [bill editor](site/ui/PeriodRows.svelte). Continue through [P12c acceptance](ROADMAP.md#p12c-correct-the-frontend) and stop before observation.
 
 ### Catalogue
 

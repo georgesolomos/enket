@@ -7,7 +7,7 @@ describe('Listed free hours', () => {
   it('shows the hours without inventing an allowance', () => {
     assert.deepEqual(freeWindow([buy]), { hours: '11:00–15:00', allowance: 'Unknown' })
     const tier = { firstKWh: 24, shared: true, excessAUDPerKWh: null }
-    assert.equal(freeWindow([{ ...buy, tier }]).allowance, '24 kWh shared')
+    assert.equal(freeWindow([{ ...buy, tier }]).allowance, '24 kWh shared, excess unknown')
   })
   it('does not count missing prices, very low prices, or zero export credits as free purchases', () => {
     for (const priceAUDPerKWh of [null, '', '0.00001']) {

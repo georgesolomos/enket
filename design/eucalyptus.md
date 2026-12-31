@@ -219,7 +219,7 @@ Use the [Eucalyptus styles](../site/ui/eucalyptus.css), locally bundled Nunito S
 
 ### Price bands
 
-Read the [clock](../site/ui/Timeline.svelte) as prices at local times. **Buy** and **Sell** share an axis down the table. Colour helps people find cheap purchases and valuable exports across different plans. A change to how the battery runs can change costs while these rates stay fixed. Show charging times and quantities on the relevant plan.
+Read the [clock](../site/ui/Timeline.svelte) as prices at local times. **Buy** and **Sell** share an axis down the table. When a stored credit overlaps a direct credit, **Stored** gets its own row so both remain readable. Dated bands flag variable prices. Match each allowance to its own window and distinguish household-only use, unknown limits, and uncapped rates. Colour helps people find cheap purchases and valuable exports across different plans. A change to how the battery runs can change costs while these rates stay fixed. Show charging times and quantities on the relevant plan.
 
 | Indicator | Meaning |
 | --- | --- |

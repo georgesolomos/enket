@@ -79,11 +79,10 @@ it('keeps battery-only export periods distinct even without a price boost', () =
     (b) => b.track === 'sell',
   )
   assert.deepEqual(
-    sale.map((b) => [b.from, b.boost, !!b.stored]),
+    sale.map((b) => [b.from, b.until, b.boost, !!b.stored]),
     [
-      ['00:00', false, false],
-      ['18:00', false, true],
-      ['21:00', false, false],
+      ['00:00', '24:00', false, false],
+      ['18:00', '21:00', false, true],
     ],
   )
 })

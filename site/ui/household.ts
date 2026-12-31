@@ -164,16 +164,25 @@ export function preview(m: HouseholdRates, solar: boolean, index: number, zone: 
   const date = '2027-01-' + String(4 + index).padStart(2, '0')
   return priceBands(s, solar, date, zone)
 }
+function time(n: number) {
+  return String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0')
+}
+
+/** Resolve each track independently. A stored credit can coincide with direct export. */
 export function priceBands(s: Schedule, solar: boolean, date: string, zone: string) {
   const intervals = resolveDays(s, date, 1, zone)[0]!.intervals
   const bands: PriceBand[] = []
-  for (const track of sides) {
-    if (track === 'sell' && !solar) continue
+  for (const track of ['buy', 'sell', 'stored'] as const) {
+    const terms = s[track]
+    if (!terms || (track !== 'buy' && !solar)) continue
+    const varies = s.clock !== 'LOCAL' || terms.periods.some((p) => p.days !== 'daily' || p.season)
     let previous: Period | null | undefined
     for (const row of intervals) {
-      const { price, source } = track === 'sell' && row.stored.source ? row.stored : row[track]
-      const time = (n: number) =>
-        String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0')
+      const { price, source } = row[track]
+      if (track === 'stored' && !source && price === null) {
+        previous = undefined
+        continue
+      }
       const until = time(row.until)
       if (previous === source) {
         bands.at(-1)!.until = until
@@ -182,17 +191,26 @@ export function priceBands(s: Schedule, solar: boolean, date: string, zone: stri
       previous = source
       const tier = source?.allowance
       const boost =
-        track === 'sell' &&
+        track !== 'buy' &&
         price !== null &&
         s.sell.default !== null &&
         Number(price) > Number(s.sell.default)
-      const band: PriceBand = { track, from: time(row.from), until, priceAUDPerKWh: price, boost }
-      if (track === 'sell' && row.stored.source) band.stored = true
-      if (tier && tier !== 'uncapped')
+      const band: PriceBand = {
+        track: track === 'buy' ? 'buy' : 'sell',
+        from: time(row.from),
+        until,
+        priceAUDPerKWh: price,
+        boost,
+      }
+      if (track === 'stored') band.stored = true
+      if (varies) band.exampleDate = date
+      if (source?.houseOnly) band.houseOnly = true
+      if (tier === 'uncapped') band.uncapped = true
+      else if (tier !== undefined)
         band.tier = {
-          firstKWh: tier.firstKWh,
-          excessAUDPerKWh: tier.excess,
-          shared: track === 'buy',
+          firstKWh: tier?.firstKWh ?? null,
+          excessAUDPerKWh: tier?.excess ?? null,
+          shared: track === 'buy' && !source?.houseOnly,
         }
       bands.push(band)
     }
