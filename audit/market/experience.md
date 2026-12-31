@@ -47,3 +47,22 @@ The [first credit message](../../site/ui/RoutineSummary.svelte) initially pushed
 The private walkthrough in ignored `.enket/p13d/experience.mjs` needs the [P13c files](prices.md#reproduction) and built site. From the root, run `mise exec -- node .enket/p13d/experience.mjs`. It fixes the comparison time, starts with postcode and both ownership answers alone, and switches offline after loading. It compares the largest list against every matching group in the projection. Checked both widths on 22 confirmed cases each, plus unsupported 0872. These include all four homes at 2321, 6000, 6725, and 0800. The other cases are the two battery homes at 2311, solar alone at 3105, both systems at 4000, and neither at 4810 and 2109. Selected states also went through axe and 320 px checks with normal and doubled text, including fallback fonts. See the [portable checks](../../TESTING.md#built-website) for touch, keyboard, navigation, and recovery.
 
 The first audit driver read only one of several postcode groups and compared 766 listings with a complete page count of 1,576. Read all groups, preserving order. Check $30.70 from the exact difference between $869.971007356053 and $839.272012019728. The driver initially expected $30.71. Use the correct per-day or yearly heading on desktop, and wait for the shortlist action to be enabled before pressing Enter. These corrections changed no prices.
+
+## Catalogue and recovery checks
+
+On `ce4e34d` the beta wording check still read **Fictional plans only**. The [shared label](../../site/catalogue.js) now identifies the beta as a selection. The [built cases](../../test/site/catalogue-copy.spec.ts) vary only the HTML marker on a loopback test origin. All use fictional files. Check these paths at both widths.
+
+| Screen | Evidence to look for |
+| --- | --- |
+| Entry | The private sample and beta identify limited scope and ask for eligibility and rate checks. The default and unknown cases identify fictional plans. The URL warning names the three submitted fields. |
+| Recovery | A missing pointer identifies the same catalogue, keeps the answers, and offers a retry. A failed download cannot establish coverage. |
+| Coverage | An unsupported postcode keeps the catalogue label and explains that retailers may still have offers. |
+| Limited supply | A day’s cost stays separate from a year, with meter and tariff checks beside it. |
+| Results | Eligibility stays unconfirmed. A year at listed rates can change. Keep the unpriced list separate from matching filters. |
+| Shortlist | The same catalogue, exact versions, one-year basis, and rate warning accompany the selected pair. |
+
+The private walkthrough also opens a bookmarked 2311 home with a failed first download, retries, confirms the network, and stars Origin. A failed refresh keeps the star and permits an offline change to retaining stored solar. Retry preserves that change. Reloading the link asks for the network again, clears the star, and restores the starting routine. At 3105 the device-clock comparison also reproduced both sides of the $7.74 to $2.23 reversal offline on each layout.
+
+For the independent check, run `mise exec -- node .enket/p13d/vary.mjs > .enket/p13d/vary.txt` and `python3 .enket/p13d/slider.py` in the same private workspace. The latter uses the [P13c hourly ledger](prices.md#independent-checks), varying only average winter use from 4.70 to 4.75 kW over four hours. All four yearly costs and winter daily estimates at both settings agreed within $0.0000001. The summer advantage stayed $96.38. GloBird’s winter advantage grew to $98.62. Round the exact differences independently.
+
+**Scope of acceptance.** Local Chromium checks can establish which actions and caveats appear. The [owner chose informal beta feedback](../../DECISIONS.md#regional-evidence-and-rollout). The time a person needs to choose and their understanding of the examples remain unknown. No household sessions, screen-reader listening, or physical device measurements. Keep the [hosted and device checks](../../review/release-readiness.md#hosted-verification) for the release candidate. The wording test supplies no clearance or public files.

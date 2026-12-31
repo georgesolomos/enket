@@ -1,6 +1,6 @@
 <script lang="ts">
   import { planName } from './ui/savings.ts'
-  import { realPlans } from './catalogue.js'
+  import { catalogueLabel } from './catalogue.js'
   import type { Snippet } from 'svelte'
   import EnketHeader from './ui/EnketHeader.svelte'
   import type { Model } from './model.ts'
@@ -69,7 +69,7 @@
     </article>
   {/each}
   <p>
-    {realPlans ? 'Private sample of real plans' : 'Fictional example only'} · Eligibility unconfirmed
+    {catalogueLabel} · Eligibility unconfirmed
   </p>
 </main>
 

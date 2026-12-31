@@ -24,7 +24,7 @@ Retailer feeds and documents            Postcode and network choice
 
 **Start in [`src/national/`](src/national/README.md) for new work.** The national engine reads the `regional-8` catalogue format. Both the worker and publication process have been tested locally. The [website](site/README.md) shares Svelte components with Storybook and loads a dedicated national module worker. The [worker bundle checks](test/bundle.ts) run independently of any UI.
 
-Both [local previews](README.md#what-works-today) serve the same build. The [preview server](test/site/server.ts) supplies fictional fixtures by default. The [private entry point](test/site/private.ts) verifies a separate selection and builds the catalogue in memory. The [44-revision comparison](audit/national/private.md#private-acceptance) includes yearly estimates. Keep it separate from the [original twelve](audit/national/editions.md#regional-measures), which support conditional actions only.
+Both [local previews](README.md#what-works-today) serve the same build. The [HTML catalogue marker](site/README.md#catalogue-wording) selects explanatory text only. It cannot choose or approve catalogue files. The [preview server](test/site/server.ts) supplies fictional fixtures by default. The [private entry point](test/site/private.ts) verifies a separate selection and builds the catalogue in memory. The [44-revision comparison](audit/national/private.md#private-acceptance) includes yearly estimates. Keep it separate from the [original twelve](audit/national/editions.md#regional-measures), which support conditional actions only.
 
 [Trace a comparison](#trace-a-comparison) · [Follow a release](#from-evidence-to-catalogue) · [Find older paths](#other-entry-points)
 

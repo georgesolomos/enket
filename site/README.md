@@ -21,6 +21,10 @@ After [setup](../README.md#setup-and-checks), run `mise exec -- npm run preview:
 
 The site uses the device clock. Examples generated on 28 December 2026 age and expire. The [browser tests](../test/site/fixture.ts) fix 29 December 2026 at 04:00 UTC for reproducible prices. Try **2113** for two different networks, **6725** for town confirmation, **0872** for unsupported supply, and **2648** for two coverage gaps and an offer with a missing unit. **0800** works beyond the landing story’s list.
 
+### Catalogue wording
+
+[Static HTML](catalogue.js) selects the wording. The normal build, an unknown marker, and Storybook use fictional examples. The loopback server marks the private sample with `data-catalogue="private"`. Only an explicitly marked `data-catalogue="beta"` document says **Enket beta · Selected plans only**. This label changes no file, permission, or calculation. Bookmarks cannot select it. The [built test](../test/site/catalogue-copy.spec.ts) supplies the marker to an isolated browser with fictional data. No live beta is enabled. Check the label against the actual cleared files in the [release review](../review/release-readiness.md#household-acceptance).
+
 ### Compare and revise
 
 Yearly estimates apply the listed rates to a full year of household use. Actual prices can change. See **Calculations** for the dates and **Plan info** for the review date. The [review must be current](../DECISIONS.md#approximate-yearly-costs) when comparing. A routine recheck next month does not shorten the example year.
