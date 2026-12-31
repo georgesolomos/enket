@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 import { test, enter, button } from './fixture.ts'
-import { localEdition, scheduled, area } from './editions.ts'
+import { appliances, localEdition, scheduled, area } from './editions.ts'
 import { recurring } from '../fixtures/national.ts'
 import { accessible } from '../showcase/fixture.ts'
 
@@ -74,4 +74,14 @@ test('Equipment restrictions and unknown checks remain distinct from a refusal',
   await page.getByRole('radio', { name: 'Set and forget' }).press('Space')
   await expect(plan).toContainText('You declined stored energy sales')
   await expect(plan).not.toContainText(/no-solar|grid-charging|stored-sales/)
+})
+
+test('A limited routine keeps its supply conditions beside the example', async ({ page, site }) => {
+  const row = appliances()
+  row.checks = ['network-tariff', 'smart-meter', 'upgrade-fees']
+  for (const [path, body] of await localEdition([row])) site.catalogue.set(path, body)
+  await enter(page, '5000')
+  await expect(page.getByRole('article')).toContainText(
+    'network tariff · smart meter · upgrade fees',
+  )
 })

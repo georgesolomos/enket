@@ -97,8 +97,20 @@ it('requires matching daily meter terms before sharing a tier', () => {
   for (const patch of [
     { stored: undefined },
     { clock: 'AEST' },
-    { sell: { default: '0.01', periods: [band] } },
+    { sell: { default: '0.05', periods: [band] } },
     { stored: { default: null, periods: [{ ...band, price: '0.59' }] } },
   ])
     assert.equal(schedule.safeParse({ ...s, ...patch }).success, false)
+})
+it('retains a small positive outside credit when even the lower shared price pays for losses', () => {
+  const band = { ...peak, allowance: { firstKWh: 10, excess: '0.03' } }
+  const read = (price: string) =>
+    schedule.safeParse({
+      ...plan(),
+      sell: { default: price, periods: [band] },
+      stored: { default: null, periods: [band] },
+      sharedExportTier: true,
+    }).success
+  assert.equal(read('0.000001'), true)
+  assert.equal(read('0.027075'), false)
 })

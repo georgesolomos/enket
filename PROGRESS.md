@@ -4,6 +4,12 @@
 
 A shared daily export tier failed before the fix. Checked the unstepped evening sale, shared tier, file commitments, and browser labels. Node 26 `check`, coverage (2,081 tests, 99.57% lines, and 96.83% branches), readability, worker parity, and 423 cases per host zone at seed 47 passed. The initial site rebuild overlapped a source rename. Rebuilt after edits and passed isolation, 116 site cases, the Storybook build, and 483 cases including setup. Replayed both original editions and the twelve in Chromium. Verified the private four homes on desktop, both systems on phone, the offline refusal and shortlist, and an unsupported postcode. No human timing or launch clearance.
 
+## Private network selection
+
+From `64846a0`, expanded the [private comparison](audit/national/private.md#network-selection) to 18 labels. The household at 2648 can now compare two retailers with solar and still needs another choice without it. Reviewed 44 distinct revisions across 34 routes. Repriced the recurring cases from separately entered rates, verified known holds, and repeated the 76 listings and 23 historical detail checks. No human review duration measured. January's change boundary is still ahead.
+
+The tiny positive outside credit and missing limited-supply checks failed first. Node 26 `check`, coverage (2,086 tests, 99.58% lines, and 96.82% branches), readability, worker parity, 428 cases per zone with seed 47, and 118 built-site cases passed. The limited-offer mapping needs rendered checks. No shared showcase component change since the previous milestone. The private browser sweep and final acceptance remain separate.
+
 ## Yearly estimates at listed rates
 
 At `c1323a4` a January review deadline kept a cheaper plan out of the December rankings. With the same rates and no deadline the [example household](src/national/compare.test.ts) saw a $113.09 saving from a higher export rate. [Yearly costing](src/national/recurring.ts) now checks review expiry at comparison time. With no exports the same plan costs $40.15 more. At expiry the reviewed plan loses its estimate. Known offer and credit ends still apply. [Calculations](site/ui/PlanDetails.svelte) and the [shortlist](site/ui/ShortlistComparison.svelte) explain the [assumption](DECISIONS.md#approximate-yearly-costs).
@@ -92,7 +98,7 @@ The [release checklist](review/release-readiness.md) in `1a7858f` compares two s
 
 ## Next steps
 
-**Complete milestones 2 and 3 of the [private catalogue for beta](ROADMAP.md#private-catalogue-for-beta).** Start from the [Adelaide replay](audit/national/private.md#reproduction). Keep real selections private and the default preview fictional. Extend common plans across the [network queue](audit/national/20261231-networks.md#network-review-queue). Reuse the 109 [historical reviews](audit/regional/tariffs.md#regional-measures) as leads. Show useful alternatives or a specific gap on every network. Prioritise examples that help someone choose.
+**Complete milestone 3 of the [private catalogue for beta](ROADMAP.md#private-catalogue-for-beta).** Start from the [Adelaide replay](audit/national/private.md#reproduction). Keep real selections private and the default preview fictional. Verify each route in the [network selection](audit/national/private.md#network-selection), all four homes, refusals, neighbours, unsupported supply, version changes, and offline edits. Report the actual choices and remaining gaps separately from the frozen samples.
 
 **Alongside development**, use the original ignored [archives](TESTING.md#private-replays) and `../enket-catalogue/.enket/review-20261231/` read-only. Collect into a fresh private store with one writer. At or after **1 January 2027 00:00 UTC** check GloBird for successors to ten Victorian absences and twelve scheduled expiries. Check exact ID, update, scope, and dates, even when the ID persists. Before **5 January UTC** complete the [outstanding checks](audit/national/editions.md#sources-and-dates), including disputed access, units, and manual sources. Keep [later deadlines](audit/national/20261231-sources.md#independent-baseline-and-deadlines) visible. Record changed choices and review effort separately. Continue independent work through access gaps.
 

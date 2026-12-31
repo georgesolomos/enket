@@ -1,3 +1,4 @@
+import { priceUnits } from '../billing/money.ts'
 import { z } from 'zod'
 import { civilDay, clockSpans, iso, minuteMs, minuteOfDay } from '../billing/clock.ts'
 import { inSeason } from '../rates.ts'
@@ -82,13 +83,19 @@ export const track = z
     }
   })
 // A shared meter can count both kinds of export towards one declining tier.
-// With zero outside credit, a positive tail still beats unused earlier solar.
+// Even the lower price must beat the lost direct credit after both 5% losses.
+// Then allocating stored sales before direct exports cannot change dispatch.
+function profitableTier(first: string | null, tail: string | null, outside: string | null) {
+  const prices = z.tuple([money, money, money]).safeParse([first, tail, outside])
+  if (!prices.success) return false
+  const [upper, lower, direct] = prices.data
+  const excess = priceUnits(lower)!
+  return priceUnits(upper)! >= excess && excess * 361n > priceUnits(direct)! * 400n
+}
 function sameDailyTier(sell: z.infer<typeof track>, stored?: z.infer<typeof track>) {
   const [p] = sell.periods
   const tier = p?.allowance
   return (
-    sell.default !== null &&
-    Number(sell.default) === 0 &&
     stored?.default === null &&
     sell.periods.length === 1 &&
     p?.days === 'daily' &&
@@ -97,8 +104,7 @@ function sameDailyTier(sell: z.infer<typeof track>, stored?: z.infer<typeof trac
     p.until > p.from &&
     !!tier &&
     tier !== 'uncapped' &&
-    Number(tier.excess) > 0 &&
-    Number(p.price) >= Number(tier.excess) &&
+    profitableTier(p.price, tier.excess, sell.default) &&
     JSON.stringify(sell.periods) === JSON.stringify(stored.periods)
   )
 }

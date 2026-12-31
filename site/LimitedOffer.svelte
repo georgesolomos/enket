@@ -4,6 +4,13 @@
   import { planDate } from './ui/details.ts'
   let { row, home, onclose }: { row: Row; home: Model['assumptions']; onclose?: () => void } =
     $props()
+  let checks = $derived(
+    row.checks.filter(
+      (check) =>
+        (home.battery || check !== 'battery-access') &&
+        (home.solar || check !== 'export-agreement'),
+    ),
+  )
 </script>
 
 <div class={{ expanded: !!onclose }}>
@@ -81,6 +88,7 @@
     {/if}
   {/if}
 
+  {#if checks.length}<p>Check before choosing · {words(checks)}</p>{/if}
   {#if row.annualAUD.status === 'held'}
     <p class="held">Yearly estimate unavailable · {words(row.annualAUD.reasons)}</p>
   {/if}
