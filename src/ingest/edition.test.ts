@@ -5,6 +5,7 @@ import { describe, it } from 'node:test'
 import { before, after } from '../../examples/reset.ts'
 import { createTempDirectory } from '../../test/helpers/temp-directory.ts'
 import { buildRegionalRelease } from '../national/build.ts'
+import { openRegion } from '../national/compare.ts'
 import { stageEdition, openEdition, editionChanges } from './edition.ts'
 import { atomic, canonical, hash, put, read } from './store.ts'
 
@@ -47,6 +48,51 @@ describe('National edition changes', () => {
     )
     assert.equal(diff.revisions[0]?.to?.observedAt, after.generatedAt)
     assert.throws(() => editionChanges(reset, original), /newer/)
+  })
+  it('keeps a withdrawn star separate when the same offer returns at a new price', async (t) => {
+    const root = createTempDirectory(t)
+    const reset = await openEdition(root, await stageEdition(root, after))
+    const input = structuredClone(after)
+    input.generatedAt = '2027-01-05T00:00:00Z'
+    const network = input.networks[0]!
+    const prior = before.networks[0]!.projection.rows[2]!
+    const { distributor, endpoint, planId, postcode } = prior
+    const sha256 = hash('New price for the returning offer')
+    const key = hash(canonical([{ distributor, endpoint, planId, postcode }, sha256]))
+    network.projection.rows.push({
+      ...prior,
+      rates: { ...prior.rates!, middayAUDPerKWh: '0.08' },
+      effectiveFrom: input.generatedAt,
+      observedAt: input.generatedAt,
+      reviewedAt: input.generatedAt,
+      key,
+      sha256,
+    })
+    network.termsSha256 = hash(canonical(network.projection))
+    const next = await openEdition(root, await stageEdition(root, input))
+    const changes = editionChanges(reset, next)
+    assert.deepEqual(changes.notices, [])
+    assert.deepEqual(
+      changes.revisions.map((r) => [r.from, r.to?.key]),
+      [[null, key]],
+    )
+
+    const raw = read(root, next.manifest.files[0]!.sha256).toString()
+    const compare = await openRegion(next.manifest, raw)
+    const { comparison } = compare({
+      home: { postcode, solar: true, battery: true },
+      at: input.generatedAt,
+      starredKeys: [prior.key],
+      current: prior.key,
+    })
+    assert.equal(comparison.filters.retained[0]?.status, 'withdrawn')
+    assert.deepEqual(comparison.reference, {
+      status: 'held',
+      key: prior.key,
+      reasons: ['withdrawn'],
+    })
+    assert.equal(comparison.versions[prior.key], undefined)
+    assert.equal(comparison.versions[key]?.label, prior.name)
   })
   it('reports an unchanged rebuild without accepting different terms at the same instant', async (t) => {
     const store = createTempDirectory(t)

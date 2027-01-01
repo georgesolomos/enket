@@ -1,13 +1,21 @@
 # Enket · current work
 
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
-[P13e is next](#next-steps). Public release remains held.**
+[P13e is underway](#next-steps). Public release remains held.**
 
-A household can compare plans locally. We still need to show what changes
-after a price reset and determine which data can be distributed.
-[Coverage can be partial](DECISIONS.md#regional-evidence-and-rollout).
-Show gaps that could change the choice. No permission to share the
-private comparison, host it, or activate a release has been granted.
+## January refresh
+
+On `4cdc6ab`, the [January inventory and recovery check](audit/market/refresh.md)
+found new IDs for ZEROHERO. The 9,450 reviewed feed rows still match
+their source bytes. The full household replay is in progress. Keep
+the real files private. No distribution, signing, hosting, or activation.
+
+The independent stores matched. Passed the disposable reset, operator
+and worker checks, browser parity, `check`, and coverage (2,134 tests)
+with Node 26 via mise. Corrected a test that read a held reason before
+checking status. The new returning offer test needs the report, pin,
+and retained star together. The guide, build notices, and related tests
+remain separate work in progress. Human timings and rights are open.
 
 ## Daily household estimates
 
@@ -60,7 +68,7 @@ including setup after fixing the routine key. Two Custom routines can
 share a label and differ by action. The [preferences tests](test/showcase/preferences.spec.ts)
 exercise that distinction. No engine or catalogue changes required
 worker or archive replays. No outstanding edits or blockers for naming.
-P13e remains next.
+P13e follows this change.
 
 ## Test layout
 
@@ -272,7 +280,7 @@ Local verification grants no authority to publish.
 **[P13e only](ROADMAP.md#p13e-keep-plans-current-and-confirm-distribution-rights).
 Can households trust the shortlist after rates change?**
 
-1. Read the [private dependencies](TESTING.md#private-website) and
+1. See the [January results](audit/market/refresh.md). Read the [private dependencies](TESTING.md#private-website) and
    [source checks](ROADMAP.md#source-checks-throughout-p13). Start with
    the missing Victorian listings, scheduled GloBird ends, same-ID
    changes, successors, and Rimfire access. Use fresh private stores.

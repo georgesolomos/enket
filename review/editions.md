@@ -31,6 +31,21 @@ activation of candidates with listing groups, site gap notes, or failed
 collections. Keep the [release checklist](release-readiness.md) separate
 from local verification.
 
+### When collection fails
+
+The person running the collection should preserve the failed attempt,
+record the affected endpoints and scopes, and check the active pointer.
+Keep the previous observation times and withhold the candidate. Retry
+in a fresh store after checking the directory, response versions, and
+pagination. Reconcile every page and affected detail before deciding
+whether anything ended or returned. A missing page cannot justify a
+withdrawal. Escalate unresolved differences to the catalogue reviewer
+and any risk to a live comparison to the release operator.
+
+Log [active review time](../audit/market/refresh.md#review-load)
+separately. Record who took the incident and the outcome. Confirm the
+operator and backup with the owner before relying on this procedure.
+
 ### Rehearse a failed update
 
 From the repository root, use this disposable exercise with
