@@ -3,7 +3,7 @@ import { accessible, open, textSizes } from './fixture.ts'
 
 for (const [story, labels] of [
   ['buy', ['Free', 'Low', 'Ordinary', 'Peak']],
-  ['buy-and-sell', ['Free', 'Low', 'Ordinary', 'Peak', 'Export boost', 'No rate shown']],
+  ['buy-and-sell', ['Free', 'Low', 'Ordinary', 'Peak', 'Export boost']],
   ['gaps', ['Free', 'Ordinary', 'Peak', 'No rate shown']],
   ['disputed-hours', ['No rate shown', 'Price unconfirmed']],
   ['multiple-plans', ['Free', 'Ordinary', 'Peak', 'No rate shown', 'Price unconfirmed']],
@@ -22,12 +22,13 @@ for (const [story, labels] of [
 test('Buy and Sell share exact hours, prices and legend colours', async ({ page }) => {
   const offline = await open(page, 'components-timeline--buy-and-sell')
   const tracks = page.locator('.track')
-  await expect(tracks.locator('strong')).toHaveText(['Buy', 'Sell', 'Stored'])
-  await expect(tracks.nth(1)).toMatchAriaSnapshot('- text: /00:00–24:00.*4¢/')
+  await expect(tracks.locator('strong')).toHaveText(['Buy', 'Sell'])
   await expect(tracks.first()).toMatchAriaSnapshot(
     '- text: /11:00–15:00.*0¢.*24 kWh shared daily.*excess price unknown/',
   )
-  await expect(tracks.last()).toMatchAriaSnapshot('- text: /18:00–21:00.*26¢.*15 kWh.*then 4¢/')
+  await expect(tracks.last()).toMatchAriaSnapshot(
+    '- text: /Direct solar.*00:00–24:00.*4¢.*Stored solar only.*18:00–21:00.*26¢.*15 kWh.*then 4¢/',
+  )
   await expect(page.locator('.band.boost')).toHaveAttribute('title', /18:00–21:00.*26¢/)
   for (const style of ['free', 'low', 'ordinary', 'peak', 'boost']) {
     const colour = await page

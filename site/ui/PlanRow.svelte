@@ -60,6 +60,7 @@
               class="name"
               bind:this={trigger}
               type="button"
+              aria-describedby={row.status === 'review-inactive' ? undefined : id + '-supply'}
               aria-expanded={!!expanded}
               aria-controls={id}
               onclick={() => (expanded = !expanded)}
@@ -76,7 +77,7 @@
             </button>
           </h3>
           {#if row.status !== 'review-inactive'}
-            <span class="supply">Supply {supplyLabel(row.facts, true)}</span>
+            <span class="supply" id={id + '-supply'}>Supply {supplyLabel(row.facts, true)}</span>
           {/if}
         </div>
         {#if row.facts.signUp?.length}
@@ -153,16 +154,22 @@
   .title {
     min-width: 0;
   }
+  /* Use the lower part of the 44 px target for the separate description.
+     Two name lines and supply still fit the old two-line name height. */
   .heading {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0 0.4rem;
-    width: 100%;
+    --supply-height: 0.8125rem;
+    min-width: 0;
+  }
+  .heading:has(.supply) .name {
+    line-height: 1.1;
+    padding-bottom: var(--supply-height);
   }
   .supply {
-    font-size: 0.8125rem;
+    position: relative;
+    display: block;
+    margin-top: calc(-1 * var(--supply-height));
+    line-height: var(--supply-height);
+    font-size: 0.75rem;
     color: var(--secondary);
     font-weight: 700;
   }
@@ -241,13 +248,6 @@
       justify-content: space-between;
       gap: 0.4rem;
     }
-    .supply {
-      font-size: 0.75rem;
-    }
-    .heading {
-      width: auto;
-      flex: 1 1 auto;
-    }
     .held {
       grid-column: 1;
       text-align: left;
@@ -258,6 +258,16 @@
     .hours p {
       margin-left: 0;
       font-size: 0.8rem;
+    }
+  }
+  /* With double text on a small phone, give the name the space left
+     after the star's minimum touch target and its enlarged icon. */
+  @container (max-width: 12rem) {
+    .identity :global(.star) {
+      min-width: max(44px, 1.4rem);
+    }
+    .title {
+      row-gap: 0;
     }
   }
 </style>
