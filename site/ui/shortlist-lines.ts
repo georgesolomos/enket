@@ -17,7 +17,13 @@ export function yearlyLines(rows: Row[], solar: boolean) {
     const values = rows.map(({ facts, annualBreakdownAUD: bill }) => {
       if (!bill || facts.kind !== 'recurring') return unavailable
       if (field === 'reward' && !facts.reward) return '—'
-      if (field === 'discount' && !facts.payment && !facts.automatic?.guaranteed) return '—'
+      if (
+        field === 'discount' &&
+        !facts.payment &&
+        !facts.automatic?.guaranteed &&
+        !facts.schedule?.rebate
+      )
+        return '—'
       return lineAmount(bill[field], kind)
     })
     return { label, values }
@@ -26,7 +32,10 @@ export function yearlyLines(rows: Row[], solar: boolean) {
     line('Supply charges', 'supply', 'charge'),
     line('Electricity bought', 'purchases', 'charge'),
   ]
-  const guaranteed = rows.some((r) => r.facts.kind === 'recurring' && r.facts.automatic?.guaranteed)
+  const guaranteed = rows.some(
+    (r) =>
+      r.facts.kind === 'recurring' && (r.facts.automatic?.guaranteed || r.facts.schedule?.rebate),
+  )
   const payment = guaranteed || rows.some((r) => r.facts.kind === 'recurring' && r.facts.payment)
   const reward = rows.some((r) => r.facts.kind === 'recurring' && r.facts.reward)
   if (solar || payment || reward)

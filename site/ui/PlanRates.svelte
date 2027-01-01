@@ -53,6 +53,21 @@
         )}/day before GST
       </p>
     {/if}
+    {#if facts.automatic?.peak}
+      {let peak = $derived(facts.automatic.peak)}
+      <p>
+        Monthly peak · {amount(peak.price)}/kW per day before GST, {peak.from}–{peak.until}
+        {facts.clock === 'AEST' ? 'AEST' : 'local time'}. Half-hour peaks can be higher than this
+        hourly example.
+      </p>
+    {/if}
+    {#if facts.schedule?.rebate}
+      <p>
+        General usage rebate · {cents(facts.schedule.rebate.price)}/kWh including GST from {facts
+          .schedule.rebate.from} to {facts.schedule.rebate.until}
+        {facts.clock === 'AEST' ? 'AEST' : 'local time'}.
+      </p>
+    {/if}
     {#if facts.automatic?.guaranteed}
       {let discount = $derived(facts.automatic.guaranteed)}
       <p>

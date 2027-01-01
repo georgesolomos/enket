@@ -18,6 +18,8 @@ const period = z
     price: money.nullable(),
     // A general-use observation alone cannot authorise an extra battery timer.
     houseOnly: z.literal(true).optional(),
+    // Two time windows in the same daily purchase block share one pool.
+    pool: z.int().nonnegative().optional(),
     // One pool per occurrence, resetting at the period's opening minute.
     allowance: z
       .union([
@@ -115,6 +117,10 @@ function sameDailyTier(sell: z.infer<typeof track>, stored?: z.infer<typeof trac
 export const schedule = z
   .strictObject({
     clock: z.enum(['LOCAL', 'AEST']),
+    rebate: z
+      .strictObject({ from: time, until: time, price: money })
+      .refine((r) => r.from < r.until)
+      .optional(),
     buy: track,
     sell: track,
     stored: track.optional(),
@@ -123,6 +129,21 @@ export const schedule = z
   .superRefine(({ buy, sell, stored, sharedExportTier, clock }, ctx) => {
     if (sharedExportTier && (clock !== 'LOCAL' || !sameDailyTier(sell, stored)))
       ctx.addIssue({ code: 'custom', message: 'Check the shared daily export tier' })
+    const pools = new Map<number, string>()
+    for (const p of buy.periods) {
+      if (p.pool === undefined) continue
+      const equality = JSON.stringify([p.days, p.season, p.price, p.allowance])
+      if (
+        !p.allowance ||
+        p.allowance === 'uncapped' ||
+        p.from > p.until ||
+        (pools.has(p.pool) && pools.get(p.pool) !== equality)
+      )
+        ctx.addIssue({ code: 'custom', message: 'Inconsistent shared purchase allowance' })
+      pools.set(p.pool, equality)
+    }
+    if ([...sell.periods, ...(stored?.periods ?? [])].some((p) => p.pool !== undefined))
+      ctx.addIssue({ code: 'custom', message: 'Purchase pools only' })
     if (sell.periods.some((p) => p.houseOnly) || stored?.periods.some((p) => p.houseOnly))
       ctx.addIssue({ code: 'custom', message: 'House-only applies to purchases' })
 
@@ -170,6 +191,11 @@ function split(s: Schedule, local: Span, contract: Span, start: number, end: num
     // Pool identity is the source period and opening date, including after JSON decoding.
     stored = s.sharedExportTier && s.stored ? sell : active(s.stored, contract)
   const cuts = new Set([start, end])
+  if (s.rebate)
+    for (const time of [s.rebate.from, s.rebate.until]) {
+      const instant = contract.midnight + minuteOfDay(time)
+      if (start < instant && instant < end) cuts.add(instant)
+    }
   for (const row of [...buy, ...sell, ...stored]) {
     for (const t of [row.from, row.until]) {
       const instant = contract.midnight + t
@@ -185,6 +211,9 @@ function split(s: Schedule, local: Span, contract: Span, start: number, end: num
       from: instant - local.midnight,
       until: stop - local.midnight,
       contractDate: contract.date,
+      ...(s.rebate &&
+        minuteOfDay(s.rebate.from) <= minute &&
+        minute < minuteOfDay(s.rebate.until) && { rebate: s.rebate.price }),
       buy: resolve(s.buy, buy, minute),
       sell: resolve(s.sell, sell, minute),
       stored: resolve(s.stored, stored, minute),

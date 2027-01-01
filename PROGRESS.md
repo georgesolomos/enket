@@ -3,22 +3,17 @@
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
 [P13e is underway](#next-steps). Public release remains held.**
 
-## First private household pass
+## Revised household pass
 
-From `5b27a19`, [all January supplies](audit/market/nation.md#first-private-household-pass)
-reconciled. The private build is diagnostic. Correct disputed clocks,
-credit averaging, and stored export benefits before relying on the
-ranking. The separate circuit uses half the same midnight–4 am demand.
-It can change the pick. Check real consumption and access. Fixed a
-missing-yield division and repeated the affected networks. Independently
-checked 6,596 annual costs and 172 current details.
-
-Node 26 passed check, coverage (2,169 each), both UI checks and builds,
-worker parity, 410 cases per zone with seed 47, 232 site cases, and
-485 Storybook checks including setup.
-Svelte MCP reported no issues. Retained explicit spaces and focus
-bindings. Checked the private Ausgrid visit and offline circuit choice
-in Chromium on loopback. No activation or publication.
+From `5a62a92`, [rechecked the January rankings](audit/market/nation.md#revised-comparisons).
+Stored solar changes the separate circuit choice. Confirm export rights.
+Annual estimates now cover 5,227 revisions with solar. The other
+outcomes and overlapping holds are in `.enket/nation/candidate-ledger`
+and `candidate-coverage`. No activation. Node 26 passed check, coverage
+(2,178 each), 420 cases per zone with seed 47, UI checks, and build.
+Verified private browser journeys, source samples, and independent
+purchase and annual calculations. Repeat the full browser suites after
+the supplementary changes.
 
 ## Automatic components
 
@@ -516,8 +511,8 @@ Local verification grants no authority to publish.
 ## Next steps
 
 > Continue [P13e](ROADMAP.md#compare-every-applicable-plan) to help
-> households compare every applicable offer. Resolve the [first pass](audit/market/nation.md#first-private-household-pass)
-> conflicts in src/ingest/compile.ts and src/national/recurring.ts. Use .enket/nation/packed and packed-id
+> households compare every applicable offer. Extend the WA and NT examples in
+> src/national/strategy.ts against the rechecked PDFs in .enket/nation. Use .enket/nation/packed and packed-id
 > from .enket/automatic/one. Preserve previous captures and
 > stores. Process .enket/market-jan01 across all families, build private
 > comparisons, automate refresh alerts, and reconcile all four homes.

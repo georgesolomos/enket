@@ -9,17 +9,18 @@ import { creditApplies, offered } from './sales.ts'
 type Conditions = Pick<Recurring, 'creditDates' | 'purchaseGST' | 'key' | 'reward' | 'importHold'>
 type Circuit = NonNullable<Recurring['automatic']>['circuits'][number]
 type Pool = { remaining: bigint; excess: string | null }
-type Pools = Map<Period, Map<string, Pool>>
+type Pools = Map<Period | number, Map<string, Pool>>
 
 // Each reviewed period owns one allowance per opening date. The
 // resolver supplies reset even on the far side of a midnight crossing.
 function pool(pools: Pools, { source, reset }: Flow['buy']) {
   const tier = source?.allowance
   if (!source || !tier || tier === 'uncapped') return
-  let dates = pools.get(source)
+  const id = source.pool ?? source
+  let dates = pools.get(id)
   if (!dates) {
     dates = new Map()
-    pools.set(source, dates)
+    pools.set(id, dates)
   }
   let bucket = dates.get(reset!)
   if (!bucket) {
@@ -32,7 +33,10 @@ function pool(pools: Pools, { source, reset }: Flow['buy']) {
 // Only for arithmetic after missing prices have been held or excluded.
 // Unpriced rows can still carry zero demand in a daily total.
 function price(x: Flow) {
-  return x.buy.price === null ? 0n : rate(x.buy.price)
+  if (x.buy.price === null) return 0n
+  // Use common tenths for comparison. Only GST-exclusive automatic
+  // purchases can carry a GST-inclusive rebate.
+  return rate(x.buy.price) * 11n - (x.rebate ? rate(x.rebate) * 10n : 0n)
 }
 function order(a: bigint, b: bigint) {
   if (a === b) return 0

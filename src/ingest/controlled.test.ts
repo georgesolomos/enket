@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
-import { controlledRates } from './controlled.ts'
+import { controlledRates, overnightRate } from './controlled.ts'
 
 it('keeps dated circuit prices, absent fees, explicit zeroes, and malformed neighbours distinct', () => {
   const base = { rateBlockUType: 'singleRate', startDate: '2026-01-01', endDate: '2026-12-31' }
@@ -34,4 +34,31 @@ it('keeps dated circuit prices, absent fees, explicit zeroes, and malformed neig
     },
   ])
   assert.equal(controlledRates([]), null)
+})
+it('checks each dedicated half hour before using a local overnight price', () => {
+  const read = (endTime: string, clock = 'LOCAL') =>
+    overnightRate(
+      [
+        {
+          rateBlockUType: 'timeOfUseRates',
+          timeOfUseRates: [
+            {
+              dailySupplyCharge: '0',
+              rates: [{ unitPrice: '0.12' }],
+              timeOfUse: [
+                {
+                  startTime: '23:30',
+                  endTime,
+                  days: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      clock,
+    )
+  assert.equal(read('03:59')?.rate.unitPrice, '0.12')
+  assert.equal(read('03:29'), undefined)
+  assert.equal(read('03:59', 'AEST'), undefined)
 })

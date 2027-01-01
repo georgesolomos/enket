@@ -48,12 +48,21 @@ export function accessTerms(detail: Detail) {
     if (/not eligible for this offer if you have solar installed/i.test(text))
       requires.add('no-solar')
     if (/\bEV\b|electric vehicle/i.test(text)) checks.add('electric vehicle requirements')
+    if (/must have installed an eligible battery and solar-PV/i.test(text)) {
+      requires.add('solar')
+      requires.add('battery')
+    }
+    if (/smart meter|smart\/digital meter/i.test(text)) checks.add('smart meter')
+    if (/must have an export register/i.test(text)) checks.add('export register')
+    if (/seniors? card/i.test(text)) checks.add('Seniors Card')
     if (/home business/i.test(text)) checks.add('home business customers only')
     if (/inverter/i.test(text)) checks.add('inverter capacity')
     if (/government|premium feed/i.test(text)) checks.add('government feed-in scheme restrictions')
     if (/installer/i.test(text)) checks.add('approved installer')
     if (/internet/i.test(text)) checks.add('reliable internet')
   }
+  if (/seniors/i.test(detail.displayName)) checks.add('confirm Seniors Card requirements')
+  if (/\bEV\b|EASYEV/i.test(detail.displayName)) checks.add('electric vehicle requirements')
   const conflict = requires.has('solar') && requires.has('no-solar')
   const enrolment: Recurring['enrolment'] =
     conflict || !result.success ? 'disputed' : closed ? 'closed' : 'conditional'
@@ -119,6 +128,23 @@ export function discounts(value: unknown, benefit: unknown) {
   }
 }
 
+// Some v3 discounts explicitly describe the percentage as an estimate.
+// Apply the stated inclusive cents only to the named daily general hours.
+export function daytimeRebate(value: unknown) {
+  const item = z.tuple([discount]).safeParse(value).data?.[0]
+  if (!item || item.type !== 'GUARANTEED' || item.methodUType !== 'percentOfUse') return
+  const found =
+    /Daytime Rebate period of (10|11)am - ([234])pm daily\. Credit of (\d{1,2})\.(\d{1,2})c\/kWh \(inc GST\).*all year, between \1am and \2pm applies to usage charges only, and excludes controlled load\./i.exec(
+      item.description,
+    )
+  if (!found) return
+  return {
+    from: found[1] + ':00',
+    until: String(Number(found[2]) + 12) + ':00',
+    price: '0.' + found[3]!.padStart(2, '0') + found[4],
+  }
+}
+
 const fees = z
   .array(
     z.object({
@@ -164,7 +190,7 @@ export function feeTerms(value: unknown) {
     if (incidental.has(type) && ['FIXED', 'PERCENT_OF_BILL'].includes(term)) continue
     if (
       type === 'OTHER' &&
-      /paper|printed bill|special read|post office|move[ -]|moving|card|meter read|read fee|over the counter|disconnection|payment|installation|customer-initiated|historical billing|after the first year/i.test(
+      /wasted visit|network connection fee|paper|printed bill|special read|post office|move[ -]|moving|card|meter read|read fee|over the counter|disconnection|payment|installation|customer-initiated|historical billing|after the first year/i.test(
         description,
       ) &&
       !/per (?:day|month|year)|daily charge/i.test(description)

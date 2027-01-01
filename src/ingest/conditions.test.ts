@@ -86,3 +86,29 @@ it('preserves usage under a separate demand block without pricing an unresolved 
   assert.equal(read('0.35').holds.length, 1)
   assert.deepEqual(read('0.00').holds, [])
 })
+
+it('applies a stated per-kWh rebate independently of an estimated percentage', () => {
+  const description =
+    'Discount amount stated is an estimate. Daytime Rebate period of 11am - 4pm daily. Credit of 13.15c/kWh (inc GST) for electricity all year, between 11am and 4pm applies to usage charges only, and excludes controlled load.'
+  const price = (text: string) =>
+    compilePlan({
+      ...detail,
+      electricityContract: {
+        ...detail.electricityContract,
+        discounts: [
+          {
+            description: text,
+            type: 'GUARANTEED',
+            methodUType: 'percentOfUse',
+            percentOfUse: { rate: '0.01' },
+          },
+        ],
+      },
+    })
+  assert.deepEqual(price(description).charges.rebate, {
+    from: '11:00',
+    until: '16:00',
+    price: '0.1315',
+  })
+  assert.ok(price(description.replace('4pm daily', '3pm daily')).holds.length)
+})

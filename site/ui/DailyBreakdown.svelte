@@ -51,14 +51,14 @@
       {@render headings('Cost per day')}
       <tbody>
         {@render line(
-          'Supply',
+          facts.automatic?.peak ? 'Supply and demand' : 'Supply',
           days.map((d) => (d.fixedAUD === undefined ? supply : lineAmount(d.fixedAUD, 'charge'))),
         )}
         {@render line(
           'Electricity bought',
           days.map((d) => lineAmount(d.purchasesAUD, 'charge')),
         )}
-        {#if facts.payment || facts.automatic?.guaranteed}
+        {#if facts.payment || facts.automatic?.guaranteed || facts.schedule?.rebate}
           {@render line(
             facts.payment ? 'Payment discount' : 'Guaranteed discount',
             days.map((d) => lineAmount(d.paymentDiscountAUD, 'credit')),

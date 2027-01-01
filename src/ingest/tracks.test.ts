@@ -104,3 +104,32 @@ it('accepts midnight only as the sole complete export day and preserves zero', (
   assert.equal(read([b, b]).value, null)
   assert.equal(read([{ ...b, timeVariations: [{ days }] }]).value?.sell.default, '0')
 })
+
+it('links split hours from one daily volume without joining separate blocks', () => {
+  const band = (ranges: string[][]) => ({
+    rates: steps,
+    period: 'P1D',
+    timeOfUse: ranges.map(([startTime, endTime]) => ({ days, startTime, endTime })),
+  })
+  const result = purchaseTrack(
+    [
+      {
+        ...year,
+        rateBlockUType: 'timeOfUseRates',
+        timeOfUseRates: [
+          band([
+            ['00:00', '10:00'],
+            ['15:00', '00:00'],
+          ]),
+          band([['10:00', '15:00']]),
+        ],
+      },
+    ],
+    'FLEXIBLE',
+    'LOCAL',
+  )
+  assert.deepEqual(
+    result.value?.buy.periods.map((p) => p.pool),
+    [0, undefined, 0],
+  )
+})

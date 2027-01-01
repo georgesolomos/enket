@@ -3,7 +3,7 @@ import { comparisonDays, dayMs, isWinter } from './usage.ts'
 import { dispatch } from './dispatch.ts'
 import type { Schedule } from './schedule.ts'
 import { equipmentExclusions } from './access.ts'
-import { aud, kWh, rate } from './day.ts'
+import { aud, kWh, rate, energy, min } from './day.ts'
 import { pricesFor } from './purchases.ts'
 import type { Settings } from './request.ts'
 import type { Recurring } from './terms.ts'
@@ -81,6 +81,77 @@ function saving(r: Tariff, s: Settings, supply: bigint | null, usage: bigint | n
   )
 }
 
+// Metered exports share a volume across one calendar billing example.
+// Quarters align with both season boundaries. The two ends of a rolling
+// year use the same month's profile. Never apply this to stored sales.
+function averagedCredit(r: Tariff, samples: Sample[], months: 1 | 3) {
+  const periods = r.schedule!.sell.periods
+  const [p] = periods
+  const tier = p?.allowance
+  if (
+    !p ||
+    periods.length !== 1 ||
+    !tier ||
+    tier === 'uncapped' ||
+    tier.excess === null ||
+    p.price === null
+  )
+    return null
+  const buckets = new Map<number, { exported: bigint; limit: bigint }>()
+  let credit = 0n
+  for (const { activity, weight } of samples) {
+    const id = Math.floor(activity.month / months)
+    const bucket = buckets.get(id) ?? { exported: 0n, limit: 0n }
+    bucket.limit += energy(tier.firstKWh) * weight
+    for (const x of activity.rows) {
+      if (!x.direct) continue
+      if (x.sell.source === p) bucket.exported += x.direct * weight
+      else if (x.sell.price !== null) credit += x.direct * rate(x.sell.price) * weight
+      else return null
+    }
+    buckets.set(id, bucket)
+  }
+  for (const { exported, limit } of buckets.values()) {
+    const first = min(exported, limit)
+    credit += first * rate(p.price) + (exported - first) * rate(tier.excess)
+  }
+  return credit * 10n
+}
+
+// Half-hour kW from the modelled grid draw. An hourly load is level
+// within the hour. Do not infer appliance spikes or use the separate meter.
+function demandFee(r: Tariff, samples: Sample[]) {
+  const peak = r.automatic?.peak
+  if (!peak) return 0n
+  const months = new Map<number, { days: bigint; maximum: bigint }>()
+  for (const { activity, weight } of samples) {
+    const m = months.get(activity.month) ?? { days: 0n, maximum: 0n }
+    m.days += weight
+    const intervals = new Map<number, bigint>()
+    for (const row of activity.rows) {
+      const start = r.schedule!.clock === 'LOCAL' ? row.from : (row.instant + 600) % 1440
+      const duration = row.until - row.from
+      for (let minute = start; minute < start + duration; ) {
+        const slot = Math.floor(minute / 30)
+        const end = Math.min((slot + 1) * 30, start + duration)
+        if (
+          slot >= Number(peak.from.slice(0, 2)) * 2 &&
+          slot < Number(peak.until.slice(0, 2)) * 2
+        ) {
+          const wh = ((row.house + row.charge) * BigInt(end - minute)) / BigInt(duration)
+          intervals.set(slot, (intervals.get(slot) ?? 0n) + wh)
+        }
+        minute = end
+      }
+    }
+    for (const qty of intervals.values()) if (qty * 2n > m.maximum) m.maximum = qty * 2n
+    months.set(activity.month, m)
+  }
+  let total = 0n
+  for (const m of months.values()) total += m.days * m.maximum * rate(peak.price) * 11n
+  return total
+}
+
 function season(
   r: Tariff,
   s: Settings,
@@ -112,11 +183,25 @@ function season(
   const grossUsage = total((x) => x.buys.cost ?? null)
   const fixed = dailyFees(r, samples, count, circuit)
   if (fixed === null && r.supplyAUD !== null) holds.add('missing-supply')
-  const supply = fixed === null ? null : fixed + otherCharges(r, count, period === 'winter')
+  const demand = demandFee(r, samples)
+  const supply =
+    fixed === null ? null : fixed + otherCharges(r, count, period === 'winter') + demand
   const gross = grossUsage === null || supply === null ? null : grossUsage + supply
-  const discount = saving(r, s, fixed, grossUsage)
+  let discount = saving(r, s, fixed, grossUsage)
+  if (discount !== null && r.schedule?.rebate) {
+    const rebate = total((x) =>
+      x.activity.rows.reduce(
+        (sum, y) => sum + (y.rebate ? (y.house + y.charge) * rate(y.rebate) * 10n : 0n),
+        0n,
+      ),
+    )
+    if (rebate !== null) discount += rebate
+  }
   const reward = total((x) => x.buys.reward ?? null)
-  const credit = total((x) => x.exports.credit)
+  let credit = total((x) => x.exports.credit)
+  if (credit !== null && r.automatic?.averageMonths)
+    credit = averagedCredit(r, samples, r.automatic.averageMonths)
+  if (credit === null && !holds.size) holds.add('export-price')
   const beforeExports =
     gross === null || discount === null || reward === null ? null : gross - discount - reward
   const net =
@@ -126,6 +211,7 @@ function season(
     effort: routineRequirements(samples),
     ...(r.automatic && {
       fixedAUD: mean(supply),
+      demandAUD: mean(demand),
       circuit: circuit ?? null,
       dedicatedKWh: flow((x) => x.activity.rows.reduce((n, y) => n + y.dedicated, 0n)),
     }),

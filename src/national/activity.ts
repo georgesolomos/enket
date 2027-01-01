@@ -144,7 +144,14 @@ function matches(calendar: ReturnType<typeof resolveDays>) {
       '/' +
       intervals
         .map((x) =>
-          [x.from, x.until, id(x.buy.source), id(x.sell.source), id(x.stored.source)].join(','),
+          [
+            x.from,
+            x.until,
+            id(x.buy.source),
+            id(x.sell.source),
+            id(x.stored.source),
+            !!x.rebate,
+          ].join(','),
         )
         .join('/'),
   )
@@ -183,8 +190,11 @@ function datedIntervals(
     zone,
     date,
     schedule.clock,
+    schedule.rebate?.from,
+    schedule.rebate?.until,
     shape(schedule.buy),
     shape(schedule.sell),
+    schedule.stored && shape(schedule.stored),
   ])
   let weights = mode === 'matched' ? calendars.get(key) : undefined
   const calendar = resolveDays(

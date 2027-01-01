@@ -1,6 +1,7 @@
 import { keyInput, type Listing, type Projection } from '../national/regions.ts'
 import { revision, type Recurring } from '../national/terms.ts'
 import { hash } from './store.ts'
+import type { storedBenefits } from './benefits.ts'
 import type { compilePlan } from './compile.ts'
 
 type Components = ReturnType<typeof compilePlan>
@@ -15,6 +16,7 @@ export function marketRow(
   postcode: string,
   reviewedAt: string,
   t: Components,
+  approve?: ReturnType<typeof storedBenefits>,
 ) {
   const { purchase, credit, charges, requires, enrolment, vpp } = t
   const clock = purchase?.clock ?? 'AEST'
@@ -37,8 +39,21 @@ export function marketRow(
     const { defaultKWh, ...facts } = rate
     return [{ index, ...facts }]
   })
+  if (buy.periods.some((p) => p.pool !== undefined))
+    checks.push('one daily purchase allowance shared across split hours')
   if (offer.controlledLoad) checks.push('confirm the separate circuit and overnight access')
+  if (
+    offer.offerType === 'STANDING' &&
+    clock === 'AEST' &&
+    /solar sharer/i.test(offer.name) &&
+    distributor !== 'Energex' &&
+    buy.periods.some((p) => p.price !== null && Number(p.price) === 0)
+  ) {
+    holds.push('confirm local free hours against the standing offer')
+  }
   const automatic = {
+    ...(t.peak && { peak: t.peak }),
+    ...(t.averageMonths && { averageMonths: t.averageMonths }),
     holds,
     circuits,
     guaranteed: charges.discount?.guaranteed ?? null,
@@ -62,7 +77,12 @@ export function marketRow(
     clock,
     purchaseGST: 'add-10-percent',
     supplyAUD: charges.daily,
-    schedule: { clock, buy, sell: credit?.sell ?? unknown },
+    schedule: {
+      clock,
+      buy,
+      sell: credit?.sell ?? unknown,
+      ...(charges.rebate && { rebate: charges.rebate }),
+    },
     imports: null,
     importHold: null,
     automatic,
@@ -72,6 +92,7 @@ export function marketRow(
     reward: null,
     payment: charges.discount?.payment ?? null,
   }
+  approve?.(row)
   return revision.parse({ ...row, key: hash(keyInput(row, postcode)) })
 }
 
@@ -93,6 +114,7 @@ export function priceListings(
   p: Projection,
   byDigest: Map<string, Source>,
   at: string,
+  approve?: ReturnType<typeof storedBenefits>,
 ): Projection {
   const { listings, ...base } = p
   const rows = [...p.rows]
@@ -113,7 +135,7 @@ export function priceListings(
         throw Error('Changed listing source')
       const possible = new Set(source.codes)
       if (!postcode || g.postcodes.some((c) => !possible.has(c))) throw Error('Outside source area')
-      const row = marketRow(r, p.distributor, postcode, at, source.compiled)
+      const row = marketRow(r, p.distributor, postcode, at, source.compiled, approve)
       rows.push(row)
       keys.push(row.key)
     }

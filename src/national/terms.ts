@@ -111,7 +111,11 @@ const circuit = z
   .refine((c) => !c.from || !c.through || c.from <= c.through)
 const monthDay = z.string().refine((s) => z.iso.date().safeParse('2000-' + s).success)
 const automatic = z.strictObject({
+  peak: z
+    .strictObject({ from: z.enum(['16:00', '17:00']), until: z.enum(['20:00', '21:00']), price })
+    .optional(),
   holds: z.array(label),
+  averageMonths: z.union([z.literal(1), z.literal(3)]).optional(),
   circuits: z.array(circuit),
   guaranteed: z
     .strictObject({ bill: percent, usage: percent, supply: percent })
@@ -145,9 +149,31 @@ const recurring = z
   })
   .refine((r) => {
     if (
+      r.schedule?.rebate &&
+      (!r.automatic ||
+        r.automatic.guaranteed ||
+        r.payment ||
+        r.schedule.buy.periods.some((p) => p.allowance !== undefined))
+    )
+      return false
+    if (r.automatic?.averageMonths) {
+      const periods = r.schedule?.sell.periods
+      const band = periods?.[0]
+      if (
+        periods?.length !== 1 ||
+        !band?.allowance ||
+        band.allowance === 'uncapped' ||
+        band.days !== 'daily' ||
+        band.season ||
+        band.allowance.excess === null ||
+        band.price === null
+      )
+        return false
+    }
+    if (
       r.automatic &&
       (!r.schedule ||
-        r.schedule.stored ||
+        (r.schedule.stored && r.automatic.averageMonths !== undefined) ||
         r.purchaseGST !== 'add-10-percent' ||
         (r.automatic.guaranteed && r.payment) ||
         (!r.controlledLoad && r.automatic.circuits.length))

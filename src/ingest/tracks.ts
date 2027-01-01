@@ -46,7 +46,7 @@ const reject = (reason: string): never => {
 const seasonOf = (t: z.infer<typeof tariff>) => ({ from: t.startDate, through: t.endDate })
 const daily = { days: 'daily' as const, from: '00:00', until: '24:00' }
 
-function charge(b: Block, buy: boolean): Pick<Period, 'price' | 'allowance'> {
+function charge(b: Block, buy: boolean): Pick<Period, 'price' | 'allowance' | 'pool'> {
   const [first, tail] = b.rates
   const price = first!.unitPrice
   if (!tail) {
@@ -93,9 +93,9 @@ function spans(w: z.infer<typeof window>, rate: Span['charge'], buy: boolean) {
     return reject('crossing tier')
   return parts.filter(([a, b]) => a !== b).map(([a, b]) => ({ start: a!, end: b!, charge: rate }))
 }
-function week(blocks: Block[], buy: boolean) {
+function week(blocks: Block[], buy: boolean, offset = 0) {
   const days = weekdays.map(() => [] as Span[])
-  for (const b of blocks) {
+  for (const [i, b] of blocks.entries()) {
     const rate = charge(b, buy)
     const windows = buy ? b.timeOfUse : b.timeVariations
     if (!windows) return reject('missing windows')
@@ -103,7 +103,10 @@ function week(blocks: Block[], buy: boolean) {
     for (const w of windows) {
       const parts = spans(w, rate, buy)
       for (const d of w.days) {
-        if (rate.allowance && used.has(d)) return reject('shared allowance')
+        if (rate.allowance && used.has(d)) {
+          if (!buy) return reject('shared allowance')
+          rate.pool = offset + i
+        }
         used.add(d)
         days[weekdays.indexOf(d)]!.push(...parts)
       }
@@ -123,8 +126,11 @@ function week(blocks: Block[], buy: boolean) {
   const periods: Period[] = []
   for (const i of encoded[0] === encoded[5] ? [0] : [0, 5]) {
     const group = encoded[0] === encoded[5] ? 'daily' : i === 0 ? 'weekdays' : 'weekends'
-    for (const s of days[i]!)
-      periods.push({ ...s.charge, days: group, from: wall(s.start), until: wall(s.end) })
+    for (const s of days[i]!) {
+      const rate = { ...s.charge }
+      if (rate.pool !== undefined) rate.pool = rate.pool * 2 + Number(i === 5)
+      periods.push({ ...rate, days: group, from: wall(s.start), until: wall(s.end) })
+    }
   }
   return periods
 }
@@ -168,7 +174,7 @@ export function purchaseTrack(value: unknown, model: unknown, zone: unknown) {
       if (flat !== !!p.singleRate || flat === !!p.timeOfUseRates) return reject('mixed blocks')
       const rows = flat
         ? [{ ...daily, ...charge(p.singleRate!, true) }]
-        : week(p.timeOfUseRates!, true)
+        : week(p.timeOfUseRates!, true, i * 1000)
       return periods.length === 1 ? rows : rows.map((r) => ({ ...r, season: seasons[i]! }))
     })
     return { clock: periods[0]!.timeZone ?? clock, buy: encode(bands) }
@@ -185,7 +191,7 @@ const fit = z.object({
   description: z.string().optional(),
 })
 type Fit = z.infer<typeof fit>
-function salePeriods(entries: Fit[]) {
+function salePeriods(entries: Fit[], interpretDaily: boolean) {
   const single = entries.filter((e) => e.tariffUType === 'singleTariff')
   const timed = entries.filter((e) => e.tariffUType === 'timeVaryingTariffs')
   if (entries.some((e) => e.scheme === 'PREMIUM' || !!e.singleTariff === !!e.timeVaryingTariffs))
@@ -201,18 +207,32 @@ function salePeriods(entries: Fit[]) {
       tail = b.singleTariff
     const prose = [a.description, b.description].join(' ')
     if (
-      first?.period === 'P1D' &&
-      tail?.period === 'P1D' &&
+      first &&
+      tail &&
+      (interpretDaily || (first.period === 'P1D' && tail.period === 'P1D')) &&
       first.rates.length === 1 &&
       tail.rates.length === 1 &&
       a.startDate === b.startDate &&
       a.endDate === b.endDate &&
       a.scheme === b.scheme &&
-      !/average|billing period/i.test(prose) &&
+      (interpretDaily || !/average|billing period/i.test(prose)) &&
       first.rates[0]?.volume &&
-      tail.rates[0]?.volume === undefined
+      (tail.rates[0]?.volume === undefined ||
+        (interpretDaily && tail.rates[0]?.volume === 0 && /thereafter/i.test(prose)))
     )
-      return [{ ...daily, ...charge({ ...first, rates: [...first.rates, ...tail.rates] }, false) }]
+      return [
+        {
+          ...daily,
+          ...charge(
+            {
+              ...first,
+              period: 'P1D',
+              rates: [...first.rates, { ...tail.rates[0]!, volume: undefined }],
+            },
+            false,
+          ),
+        },
+      ]
   }
   if (single.length !== 1 || !single[0]!.singleTariff) return reject('scheme or tier choice')
   const b = single[0]!.singleTariff
@@ -223,7 +243,7 @@ function salePeriods(entries: Fit[]) {
 
 /** Compile a retailer-only direct export illustration. Government schemes
  * are outside this scenario. No storage or VPP permission is inferred. */
-export function exportTrack(value: unknown) {
+export function exportTrack(value: unknown, interpretDaily = false) {
   return attempt(() => {
     const entries = z
       .array(fit)
@@ -237,6 +257,6 @@ export function exportTrack(value: unknown) {
       return reject('mixed credit dates')
     if (!!from !== !!through || (from && through && from > through)) return reject('credit dates')
     const creditDates = from && through ? { from, through } : ('revision' as const)
-    return { sell: encode(salePeriods(entries)), creditDates }
+    return { sell: encode(salePeriods(entries, interpretDaily)), creditDates }
   })
 }

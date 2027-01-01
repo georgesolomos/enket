@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { normalise } from '../offer.ts'
-import { controlledRates } from './controlled.ts'
-import { accessTerms, discounts, feeTerms } from './conditions.ts'
+import { monthlyPeak } from './peak.ts'
+import { controlledRates, overnightRate } from './controlled.ts'
+import { accessTerms, discounts, feeTerms, daytimeRebate } from './conditions.ts'
 import { purchaseTrack, exportTrack } from './tracks.ts'
 import type { Detail } from './source.ts'
 
@@ -28,7 +29,8 @@ function costs(detail: Detail, holds: Set<string>, checks: string[]) {
   if (fees.hold) holds.add('additional fees unresolved')
   if (fees.annual) checks.push('annual membership includes GST')
   const discount = discounts(c['discounts'], c['benefitPeriod'])
-  if (!discount) holds.add('discount basis or timing unresolved')
+  const rebate = daytimeRebate(c['discounts'])
+  if (!discount && !rebate) holds.add('discount basis or timing unresolved')
   if (discount?.extra || c['incentives'] !== undefined)
     checks.push('incentives and extra conditional credits excluded')
   if (c['fees'] !== undefined) checks.push('electronic bills and fee-free payment')
@@ -54,7 +56,7 @@ function costs(detail: Detail, holds: Set<string>, checks: string[]) {
   const changes = seasonal
     ? supply!.map((p) => ({ from: p.startDate, through: p.endDate, price: p.dailySupplyCharge }))
     : null
-  return { daily, changes, metering, membership: fees.annual, discount }
+  return { daily, changes, metering, membership: fees.annual, discount, rebate }
 }
 function demandCheck(detail: Detail, holds: Set<string>) {
   for (const p of detail.electricityContract.tariffPeriod) {
@@ -63,6 +65,45 @@ function demandCheck(detail: Detail, holds: Set<string>) {
     if (!rates || rates.some((r) => /[1-9]/.test(r.amount)))
       holds.add('confirm peak demand units, hours, and billing period')
   }
+}
+
+// Explicit daily language can identify split first and subsequent
+// entries even on annual rate cards. An average is a different contract
+// from a hard daily reset. Keep the source fields and chosen example.
+function solarRates(c: Detail['electricityContract']) {
+  const raw = c['solarFeedInTariff']
+  const words = JSON.stringify([raw, c['incentives']])
+  const average = /averag.{0,70}bill|bill.{0,70}averag/i.test(words)
+  const daily =
+    /first.{0,40}kwh.{0,30}(?:per day|\/day|daily exports)|daily export limit/i.test(words) &&
+    /thereafter|remaining|export over|excess|above|additional|subsequent|after the first/i.test(
+      words,
+    )
+  const credit = exportTrack(raw, daily)
+  let averageMonths: 1 | 3 | undefined
+  let qualification: string | undefined
+  const tier = credit.value?.sell.periods.find((p) => p.allowance)
+  if (average && tier) {
+    const bills = c['billFrequency']
+    if (Array.isArray(bills) && bills.includes('P1M')) averageMonths = 1
+    else if (Array.isArray(bills) && bills.includes('P3M')) averageMonths = 3
+    if (
+      !averageMonths ||
+      credit.value?.sell.periods.length !== 1 ||
+      tier.days !== 'daily' ||
+      tier.season
+    )
+      return {
+        credit: { value: null, gap: 'billing period' },
+        averageMonths: undefined,
+        qualification: undefined,
+      }
+    qualification =
+      averageMonths === 1
+        ? 'export allowance averaged over each calendar month'
+        : 'export allowance averaged over each calendar quarter'
+  } else if (daily && tier) qualification = 'confirm daily export threshold and reset'
+  return { credit, averageMonths, qualification }
 }
 
 /** Private, source-bound components for an indicative year. Preserve
@@ -78,7 +119,8 @@ export function compilePlan(detail: Detail, offer = normalise(detail)) {
     c['pricingModel'],
     c['timeZone'],
   )
-  const credit = exportTrack(c['solarFeedInTariff'])
+  const { credit, averageMonths, qualification } = solarRates(c)
+  if (qualification) checks.push(qualification)
   const buyGap = imports.basis === 'published' ? purchase.gap : imports.basis
   let sellGap: string | null = exports.basis === 'published' ? credit.gap : exports.basis
   if (buyGap) holds.add('purchase ' + buyGap)
@@ -89,9 +131,25 @@ export function compilePlan(detail: Detail, offer = normalise(detail)) {
     )
   )
     holds.add('conflicting free period or hourly cap')
-  demandCheck(detail, holds)
+  const peak = monthlyPeak(c)
+  if (!peak) demandCheck(detail, holds)
+  else checks.push('monthly maximum half-hour demand, check interval peaks')
+
   const charges = costs(detail, holds, checks)
-  const circuits = controlledRates(c['controlledLoad'])
+  if (charges.rebate) {
+    const p = purchase.value?.buy
+    const minimum = Number(charges.rebate.price) / 1.1
+    if (
+      !p ||
+      Number(p.default) < minimum ||
+      p.periods.some((b) => Number(b.price) < minimum || b.allowance !== undefined)
+    ) {
+      charges.rebate = undefined
+      holds.add('check daytime rebate against purchase rates')
+    } else checks.push('daytime usage rebate on the contract clock')
+  }
+  const overnight = overnightRate(c['controlledLoad'], c['timeZone'])
+  const circuits = overnight ? [overnight] : controlledRates(c['controlledLoad'])
   if (
     !!circuits !== String(c['pricingModel']).endsWith('_CONT_LOAD') ||
     (!circuits && c['controlledLoad'] !== undefined)
@@ -109,6 +167,15 @@ export function compilePlan(detail: Detail, offer = normalise(detail)) {
     purchase.value.clock !== (c['timeZone'] ?? 'AEST')
   )
     sellGap = 'different purchase and sale clocks'
+  const incentives = JSON.stringify(c['incentives'] ?? [])
+  if (/imports are 0\.03 kWh\/hour or less, between 6pm-9pm/i.test(incentives)) {
+    checks.push(
+      'check the $1 daily reward for very low imports from 6 pm to 9 pm and the exact threshold',
+    )
+    checks.push(
+      'confirm retailer dispatch rights, the first 15 kWh export bonus, and event credits',
+    )
+  }
   if (sellGap) checks.push('export credit unresolved')
   else checks.push('direct exports only, no government scheme')
   if (
@@ -123,6 +190,8 @@ export function compilePlan(detail: Detail, offer = normalise(detail)) {
     checks.push('confirm daily allowance and battery access')
   if (!c['timeZone']) checks.push('AEST default')
   return {
+    peak,
+    averageMonths: sellGap ? undefined : averageMonths,
     purchase: buyGap ? null : purchase.value,
     buyGap,
     credit: sellGap ? null : credit.value,

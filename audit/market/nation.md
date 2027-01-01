@@ -198,3 +198,63 @@ partly used on the previous local day. Including that usage reconciled
 all 6,596 region and revision examples across 4,988 automatic revisions
 within $0.0000001. This is separate from the raw purchase check and
 does not verify battery dispatch.
+
+## Revised comparisons
+
+Snapshot `a7e599a8` in `.enket/nation/candidate`, 05:00:40 UTC.
+The same four homes, inventory, and counting rules as the first pass.
+The largest projection used 2,663,467 bytes. The private per-network
+ledger records each local outcome, including a hold where the same
+revision ranked on another supply.
+
+| Track | Market | Standing | Regulated | Total | Endpoints | Networks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Purchases | 8,027 | 2,047 | 29 | 10,103 | 36 | 15 |
+| Retail credits | 8,266 | 1,864 | 29 | 10,159 | 32 | 15 |
+
+| Home | Annual market / standing / regulated | Annual total | Endpoints | Networks | Partial | Excluded | Gap |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Both | 4,450 / 771 / 6 | 5,227 | 26 | 15 | 5,511 | 70 | 30 |
+| Battery | 4,219 / 816 / 6 | 5,041 | 29 | 15 | 4,311 | 940 | 546 |
+| Solar | 4,450 / 771 / 6 | 5,227 | 26 | 15 | 4,732 | 386 | 493 |
+| Neither | 4,216 / 816 / 6 | 5,038 | 29 | 15 | 4,301 | 953 | 546 |
+
+On Ausgrid at 2113, with both systems on a separate circuit, Origin
+Battery Earner now leads at a $575.25 credit. The ordinary circuit still
+gives a $602.71 credit. Checked 65 exact network decisions across 45
+revisions against the above Origin and Nectr terms. Only matching local
+hours, control, and prices allow stored solar. Four other Origin variants
+start at 4 pm. Keep those on direct exports. Check the export register,
+permission, and ability to run the timer before switching.
+
+With a battery alone, [SolarMax](https://www.covau.com.au/solar-battery/)
+shows $799.39 on general supply. Check the smart meter, residential
+eligibility, absence of controlled load, and 50 kWh free limit. Choosing
+a separate circuit changes the lead to Kogan at $966.01. Solar alone
+shows Nectr at $807.52 against $810.35 on general supply. Without either
+system, Sumo gives $1,816.92 against $1,826.38 for the separate option.
+Reproduced the four choices on loopback, alternating 1434 and 390 px.
+Initial visits took 13.59–19.72 s under load. Offline circuit changes
+took 0.54–1.32 s. Checked pagination and narrow solar reflow.
+
+The second primary-source pass matched 171 selected details across six
+endpoints. The sets overlap. The compiler shares split purchase
+allowances, uses explicit daily tier language, and models advertised
+billing averages across calendar months or quarters. Bill dates,
+payment, export rights, and the consumption split can change a close
+choice. Applied stated GST-inclusive daytime rebates on general usage
+only. Held conflicting standing hours. Rechecked 10,103 purchase
+calendars and 6,556 annual examples across 4,990 automatic revisions
+without either system. No differences above $0.0000001.
+
+For the [monthly demand rule](../../src/ingest/peak.ts) on 1 January,
+[ActewAGL](https://www.actewagl.com.au/legal/pricing-information/how-demand-pricing-is-calculated)
+specifies the maximum half-hour, 5–8 pm AEST, despite daily measurement
+fields. [Ergon 14C](https://www.ergon.com.au/retail/residential/tariffs-and-prices/residential-tariffs)
+uses the [4–9 pm window](https://www.ergon.com.au/network/manage-your-energy/tariffs/residential-tariffs)
+and daily multiplication despite monthly charge fields. The January
+$0.2423655 becomes $0.26660 per kW per day rounded to five decimal
+places. Keep the feed precision and check the displayed rate. Six and
+four details respectively fit these patterns. Meter charges and end
+dates remain independent. Hourly demand held level within the hour can
+understate peaks. Other conflicting units and windows stay open.

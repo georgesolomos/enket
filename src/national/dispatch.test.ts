@@ -338,3 +338,18 @@ it('matches every calendar day across weekday changes, the cyclic night, and bot
     assert.deepEqual(totals('matched'), totals('all'))
   }
 })
+
+it('uses one paid allowance across split purchase windows', () => {
+  const band = {
+    days: 'daily' as const,
+    price: '0.10',
+    pool: 0,
+    allowance: { firstKWh: 6, excess: '0.30' },
+  }
+  const terms = plan(
+    { ...band, from: '00:00', until: '04:00' },
+    { ...band, from: '16:00', until: '20:00' },
+  )
+  // Six at 10 cents, six at 30 cents, and four midday at 30 cents.
+  assert.equal(year(terms).summer.result.purchasesAUD, '3.6')
+})

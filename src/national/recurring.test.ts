@@ -246,3 +246,57 @@ it('adds each seasonal daily price only on its own dates', () => {
   )
   assert.equal(year.annualBreakdownAUD?.supply, '350.9')
 })
+
+it('adds the monthly maximum half-hour kW once per day without charging the dedicated load', () => {
+  const peak = { from: '16:00' as const, until: '21:00' as const, price: '0.25' }
+  const year = recurringCosts(
+    { ...tariff, automatic: { ...automatic, peak } },
+    settings({ solar: false, battery: false }),
+    '2027-01-01',
+    Date.parse(at),
+  )
+  // Each of the four evening hours draws 2 kW. GST applies once.
+  assert.equal(year.summer.result.demandAUD, '0.55')
+  assert.equal(year.annualBreakdownAUD?.supply, '602.25')
+})
+it('rebates midday general imports after GST and before rounding', () => {
+  const rebate = { from: '11:00', until: '15:00', price: '0.1315' }
+  const year = recurringCosts(
+    { ...tariff, schedule: { ...tariff.schedule, rebate } },
+    settings({ solar: false, battery: false }),
+    '2027-01-01',
+    Date.parse(at),
+  )
+  assert.equal(year.summer.result.paymentDiscountAUD, '0.526')
+})
+it('shares the export allowance across the calendar quarter only when stated', () => {
+  const sell = {
+    default: null,
+    periods: [
+      {
+        days: 'daily' as const,
+        from: '00:00',
+        until: '24:00',
+        price: '0.10',
+        allowance: { firstKWh: 8, excess: '0.01' },
+      },
+    ],
+  }
+  const home = settings({ solar: true, battery: false, solarYieldKWhPerKW: 0 })
+  home.solarYield = [4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  function cost(averageMonths?: 1 | 3) {
+    return recurringCosts(
+      {
+        ...tariff,
+        schedule: { ...tariff.schedule, sell },
+        automatic: { ...automatic, averageMonths },
+      },
+      home,
+      '2027-01-01',
+      Date.parse(at),
+    ).annualBreakdownAUD!.exports
+  }
+  assert.equal(cost(1), cost())
+  // Only January exports. February and March add 59 × 8 kWh to the upper tier.
+  assert.equal(Number(cost(3)) - Number(cost(1)), 42.48)
+})
