@@ -26,6 +26,13 @@ stall. Storybook was unchanged and last passed at the WebKit milestone.
 Hosted runs and physical devices remain unverified. [P13f](ROADMAP.md#p13f-verify-the-release-candidate)
 calls for repeatable browser timings before choosing limits.
 
+## Agent guidance
+
+Shortened [AGENTS.md](AGENTS.md) from 1,863 to 898 words. At `766d8c5`,
+checked the workflow against the original instructions, package scripts,
+and testing guide. Verified local links, anchors, and the 80-column
+limit. Documentation only. No application tests or phase work.
+
 ## Eucalyptus design system
 
 Starting from `ed44106`, reduced [Eucalyptus](design/eucalyptus.md) to
