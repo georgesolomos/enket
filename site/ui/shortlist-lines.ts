@@ -1,5 +1,6 @@
 import type { Day, Row, Season } from '../model.ts'
 import { energy } from '../format.ts'
+import { priceTracks } from './clock.ts'
 import { chargingSteps } from './charging.ts'
 import { lineAmount, participation, type DetailHome } from './details.ts'
 import { cents, describePrice, type PriceBand } from './prices.ts'
@@ -80,40 +81,51 @@ export function freeWindow(bands: PriceBand[]) {
   return {
     hours:
       (date ? 'Varies · ' + date + ' · ' : '') +
-      windows.map((b) => time(b) + (b.houseOnly ? ' · household only' : '')).join(' / '),
+      windows.map((b) => time(b) + (b.houseOnly ? ' · household only' : '')).join('\n'),
     allowance: windows
       .map((b) => (windows.length > 1 ? time(b) + ' · ' : '') + allowance(b))
-      .join(' / '),
+      .join('\n'),
   }
 }
 
-function credits(bands: PriceBand[], stored: boolean) {
-  const rates = bands.filter((b) => b.track === 'sell' && !!b.stored === stored)
+/** Show each export window once, retaining any distinct battery-only terms. */
+function sellRates(bands: PriceBand[], varies: boolean) {
+  const tracks = priceTracks(bands)
+  const sell = tracks.find((track) => track.label === 'Sell')
+  const stored = tracks.find((track) => track.label === 'Stored')
+  const rates = [...(sell?.periods ?? []), ...(stored?.periods ?? [])]
   const first = rates[0]
-  if (!first) return stored ? 'Not listed' : 'Unknown'
+  const lines: string[] = []
+  if (!rates.some((rate) => !rate.stored)) lines.push('Unknown')
   if (
-    !stored &&
-    !first.exampleDate &&
-    rates.every((b) => b.priceAUDPerKWh === first.priceAUDPerKWh && !b.tier && !b.uncapped)
-  )
-    return first.priceAUDPerKWh === null ? 'Unknown' : cents(first.priceAUDPerKWh) + '/kWh'
-  return rates.map(describePrice).join(' / ')
+    first &&
+    rates.every(
+      (b) =>
+        !b.stored &&
+        !b.exampleDate &&
+        !b.tier &&
+        !b.uncapped &&
+        b.priceAUDPerKWh === first.priceAUDPerKWh,
+    )
+  ) {
+    lines.push(first.priceAUDPerKWh === null ? 'Unknown' : cents(first.priceAUDPerKWh) + '/kWh')
+  } else {
+    for (const rate of rates.sort((a, b) => a.from.localeCompare(b.from)))
+      lines.push(describePrice(rate) + (rate.stored ? ' · Battery only' : ''))
+  }
+  if (varies && !bands.some((b) => b.stored)) lines.push('Battery rates vary · check other dates')
+  return lines.join('\n')
 }
 
-/** Show the direct rate separately from any stored energy tier. */
+/** Compare listed rates independently of the chosen charging routine. */
 export function featureLines(rows: Row[], home: Home, prices: (row: Row) => PriceBand[]): Line[] {
   const offers = rows.map((row) => {
     const bands = prices(row)
     const schedule = row.facts.kind === 'recurring' ? row.facts.schedule : undefined
-    const stored = credits(bands, true)
     const reward = row.facts.kind === 'recurring' && row.facts.reward
     return {
       ...freeWindow(bands),
-      direct: credits(bands, false),
-      stored:
-        stored === 'Not listed' && schedule?.stored?.periods.length
-          ? 'Varies · check other dates'
-          : stored,
+      sell: sellRates(bands, home.battery && !!schedule?.stored?.periods.length),
       reward: reward ? cents(reward.noEveningImportsAUD) + ' per qualifying day' : 'Not listed',
       vpp: participation(row.facts.vpp),
     }
@@ -122,8 +134,7 @@ export function featureLines(rows: Row[], home: Home, prices: (row: Row) => Pric
     return { label, values: offers.map((offer) => offer[field]) }
   }
   const lines = [line('Free hours', 'hours'), line('Daily allowance', 'allowance')]
-  if (home.solar) lines.push(line('Direct solar', 'direct'))
-  if (home.solar && home.battery) lines.push(line('Stored solar rate', 'stored'))
+  if (home.solar) lines.push(line('Sell', 'sell'))
   if (rows.some((r) => r.facts.kind === 'recurring' && r.facts.reward))
     lines.push(line('Evening reward', 'reward'))
   if (home.battery) lines.push(line('Virtual power plant', 'vpp'))
@@ -194,7 +205,7 @@ export function seasonalLines(rows: Row[], home: Home, period: Season) {
           const kind = step.action === 'free-refill' ? 'Free' : 'Paid'
           return kind + ' · ' + energy(step.kWh) + ' at ' + step.from + '–' + step.until
         })
-        .join(' · ')
+        .join('\n')
     })
   add('Evening purchases', (day) => energy(day.peakKWh))
   if (home.solar) add('Direct solar exports', (day) => energy(day.directSolarKWh))

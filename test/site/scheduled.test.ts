@@ -32,8 +32,8 @@ it('keeps a known uncapped window distinct from an unknown allowance as winter s
   const lines = featureLines([a, b], assumptions, (row) => listedPrices(row, assumptions))
   assert.deepEqual(lines.find((l) => l.label === 'Daily allowance')?.values, ['No cap', 'Unknown'])
   assert.equal(
-    lines.find((l) => l.label === 'Direct solar')?.values[0],
-    '00:00–09:00 · 4¢/kWh / 09:00–15:00 · 12¢/kWh / 15:00–24:00 · 4¢/kWh',
+    lines.find((l) => l.label === 'Sell')?.values[0],
+    '00:00–09:00 · 4¢/kWh\n09:00–15:00 · 12¢/kWh\n15:00–24:00 · 4¢/kWh',
   )
 })
 it('lists each allowance with its window, dates exceptions, and separates overlapping credits', () => {
@@ -52,8 +52,8 @@ it('lists each allowance with its window, dates exceptions, and separates overla
   }
   const bands = priceBands(schedule, true, date, zone)
   assert.deepEqual(freeWindow(bands), {
-    hours: 'Varies · 2027-01-04 · 11:00–15:00 / 16:00–18:00 · household only',
-    allowance: '11:00–15:00 · No cap / 16:00–18:00 · 3 kWh, then 25¢/kWh',
+    hours: 'Varies · 2027-01-04 · 11:00–15:00\n16:00–18:00 · household only',
+    allowance: '11:00–15:00 · No cap\n16:00–18:00 · 3 kWh, then 25¢/kWh',
   })
   assert.match(
     describePrice(bands.find((b) => b.houseOnly)!),
@@ -116,6 +116,11 @@ it('shows evening sales with and without a shared meter tier', async () => {
       tracks.map((t) => t.label),
       ['Buy', 'Sell'],
     )
+    const lines = featureLines([result], assumptions, () => prices)
+    const sell = lines.find((line) => line.label === 'Sell')!.values[0]!
+    assert.equal(sell.match(/27¢/g)?.length, 1)
+    assert.match(sell, /\n17:00–21:00 · 27¢/)
+    assert.equal(sell.includes('5 kWh shared daily'), shared)
     const boosted = tracks[1]!.periods.filter((b) => b.boost)
     assert.equal(boosted.length, 1)
     assert.equal(

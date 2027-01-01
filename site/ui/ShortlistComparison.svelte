@@ -1,6 +1,5 @@
 <script lang="ts">
   import { planIdLabel } from './plan-link.ts'
-  import { friendlyName } from './names.ts'
   import { catalogueLabel } from '../catalogue.js'
   import type { Snippet } from 'svelte'
   import RateFilter from './RateFilter.svelte'
@@ -269,7 +268,7 @@
           <th scope="col">Plan <small>Local time</small></th>
           {#each rows as row (row.facts.key)}
             <th scope="col" bind:offsetWidth={columnWidth}>
-              {friendlyName(row.facts)}
+              {nameFor(row)}
               {#if row.saved.pin}<small>Current plan</small>{/if}
               <small>
                 {planIdLabel(row.facts.planId)} <span class="date">{dates.get(row.facts.key)}</span>
@@ -482,6 +481,9 @@
   .group small {
     display: inline-block;
     margin: 0 0 0 0.8rem;
+  }
+  .metric td {
+    white-space: pre-line;
   }
   .metric > * {
     padding-block: 0.47rem;

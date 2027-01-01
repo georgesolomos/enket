@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
-import { friendlyName, retailerName } from '../../site/ui/names.ts'
+import { friendlyName, retailerName, withRetailer } from '../../site/ui/names.ts'
 import { matches } from '../../site/ui/lookup.ts'
 
 it('displays retailer brands and spaces unfamiliar directory keys', () => {
@@ -46,4 +46,16 @@ it('finds both the bill name and the displayed name without changing the record'
   for (const query of [display, label, 'Example Network'])
     assert.deepEqual(matches([row], 'sample', 'name', query), [row])
   assert.equal(row.facts.name, label)
+})
+
+it('adds the retailer to unbranded plans without doubling existing brands', () => {
+  assert.equal(withRetailer('4Free', 'flow-power'), 'Flow Power · 4Free')
+  assert.equal(
+    withRetailer('Battery Evening Export TOU', 'nectr'),
+    'Nectr · Battery Evening Export TOU',
+  )
+  assert.equal(withRetailer('AGL Battery Rewards', 'agl'), 'AGL Battery Rewards')
+  assert.equal(withRetailer('SA - ENGIE Saver', 'engie'), 'SA - ENGIE Saver')
+  assert.equal(withRetailer('OVO EV', 'ovo-energy'), 'OVO EV')
+  assert.equal(withRetailer('Overflow', 'flow-power'), 'Flow Power · Overflow')
 })

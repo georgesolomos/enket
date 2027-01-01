@@ -48,7 +48,9 @@ for (const [marker, label] of [
       await expect(availability).toBeVisible()
       await expect(main).not.toContainText(/Check eligibility|Eligibility unconfirmed/)
       await expect(page.locator('.footer')).toContainText('Actual prices can change')
-      for (const name of ['Reward', 'Export']) await button(page, 'Shortlist ' + name).click()
+      const prefix = marker === 'private' || marker === 'beta' ? 'Example · ' : ''
+      for (const name of ['Reward', 'Export'])
+        await button(page, 'Shortlist ' + prefix + name).click()
       await button(page, 'Shortlist · 2').click()
       await button(page, 'Compare shortlisted plans').click()
       await expect(page.getByRole('table')).toContainText('One year at listed rates')
@@ -106,11 +108,13 @@ test('Only opening the external link shares the postcode and offer ID', async ({
     })
   })
   await page.reload()
-  await button(page, 'Reward').click()
+  await button(page, 'Example · Reward').click()
   const url = 'https://www.energymadeeasy.gov.au/plan?id=REWARD1&postcode=5000'
   await expect(link).toHaveAttribute('href', url)
   await expect(link).toBeVisible()
-  await expect(page.getByRole('article', { name: 'Reward' })).toContainText('your postcode (5000)')
+  await expect(page.getByRole('article', { name: 'Example · Reward' })).toContainText(
+    'your postcode (5000)',
+  )
   await accessible(page)
   await page.context().route(url, async (route) => {
     expect(route.request().headers()['referer']).toBeUndefined()
@@ -121,5 +125,5 @@ test('Only opening the external link shares the postcode and offer ID', async ({
   const external = await opened
   await expect(external).toHaveURL(url)
   await external.close()
-  await expect(button(page, 'Reward')).toHaveAttribute('aria-expanded', 'true')
+  await expect(button(page, 'Example · Reward')).toHaveAttribute('aria-expanded', 'true')
 })

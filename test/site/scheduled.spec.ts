@@ -36,9 +36,9 @@ test('A winter purchase needs a confirmed allowance and the direct credit depend
   await button(page, 'Compare shortlisted plans').click()
   const cells = (name: RegExp) => page.getByRole('row', { name }).getByRole('cell')
   await expect(cells(/^Daily allowance/)).toHaveText(['No cap', 'Unknown'])
-  await expect(cells(/^Direct solar/)).toHaveText([
-    /4¢.*09:00–15:00 · 12¢.*4¢/,
-    /4¢.*09:00–15:00 · 12¢.*4¢/,
+  await expect(cells(/^Sell 00:00/)).toHaveText([
+    /4¢.*\n09:00–15:00 · 12¢.*\n.*4¢/,
+    /4¢.*\n09:00–15:00 · 12¢.*\n.*4¢/,
   ])
   await expect(page.getByRole('rowheader', { name: /One year at listed rates/ })).toBeVisible()
   await expect(cells(/^Yearly estimate/)).toHaveText([

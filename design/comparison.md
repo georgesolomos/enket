@@ -111,6 +111,12 @@ dash. Remove a final edition date such as “- August 2026” before
 checking the network. Keep tariff hours, dates in conditions, and
 controlled-load terms. Plan info retains the listed name, ID, and dates.
 
+Show the retailer even for unique real plan names. For example, show
+**Flow Power · 4Free** and **Nectr · Battery Evening Export TOU**.
+Keep an existing brand such as AGL or OVO without repeating it. Use
+the same titles for picks, results, and shortlist column headings.
+The results search also accepts the displayed title.
+
 [Search](../site/ui/lookup.ts) accepts both versions. When friendly names
 coincide, [distinguish the offers](../site/ui/savings.ts) by retailer
 and controlled load. Number remaining options in ID and version key
@@ -191,6 +197,12 @@ Stars record interest. The comparison uses only matching stars and
 keeps the current plan as a separate reference. On first opening, show
 two to four matching versions together. For more, let the household choose a
 subset without losing stars.
+
+Under **Plan features**, use one **Sell** row. Show each rate window
+on a new line. Show matching solar and battery rates once, retain shared
+limits, and mark distinct battery rates. Put separate free windows,
+allowances, and charging steps on new lines too. The seasonal breakdown
+still distinguishes how much came from panels and storage.
 
 Keep **Plan features** separate from **What you’d do**. Someone who
 stops selling can still compare the offered rates. Retain the exact

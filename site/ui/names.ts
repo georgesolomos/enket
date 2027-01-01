@@ -51,3 +51,24 @@ export function friendlyName({ name, distributor }: { name: string; distributor:
       .trimEnd() || title
   )
 }
+
+// Some retailers use just the distinctive part of their brand on bills.
+const shortBrands = new Map([
+  ['1st-energy', '1st'],
+  ['blue-nrg', 'Blue'],
+  ['flow-power', 'Flow'],
+  ['gee-energy', 'GEE'],
+  ['ovo-energy', 'OVO'],
+  ['red-energy', 'Red'],
+  ['sumo-power', 'Sumo'],
+])
+
+/** Identify the seller once, even if its name follows a state or product name. */
+export function withRetailer(title: string, endpoint: string) {
+  const brand = retailerName(endpoint)
+  const words = (text: string) => ' ' + text.toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' '
+  const short = shortBrands.get(endpoint)
+  const name = words(title)
+  if (name.includes(words(brand)) || (short && name.includes(words(short)))) return title
+  return brand + ' · ' + title
+}

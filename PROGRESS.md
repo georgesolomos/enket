@@ -4,6 +4,26 @@
 passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
 The comparison remains private.**
 
+## Comparing export windows and identifying retailers
+
+**1 January 2027 UTC · from 77bb944.** A household comparing offers
+sees [one Sell row](design/comparison.md#compare-shortlisted-plans).
+Each rate window starts on a new line. Shared credits appear once.
+Distinct battery prices, limits, and seasonal quantities remain visible.
+Real plan titles include the retailer even when unique. Search accepts
+the displayed title. No change to the source names, rates, or ranking.
+
+**Verification.** Offline desktop and phone checks on 754d420b compared
+AGL Battery Rewards with Flow Power · 4Free at 5024 and Nectr · Battery
+Evening Export TOU at 2000. The January SA file lists Nectr GreenPower
+only. Checked full titles, access, headings, and export prices.
+Node 26 via mise passed check and coverage (2,245 tests each), both
+Svelte checks, both builds, and 487 Storybook tests. Svelte MCP reported
+no issues. Retained existing bindings and deliberate spaces. The site
+run passed 248 cases. Two selectors also matched the selling activity
+row. Targeted the rate row and all ten scheduled browser checks passed.
+No outstanding edits, activation, publication, or push.
+
 ## Checking an offer and its selected cost
 
 **1 January 2027 UTC · from c9ad61c.** [Battery Rewards](audit/market/battery-rewards.md)

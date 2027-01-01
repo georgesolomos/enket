@@ -1,4 +1,5 @@
-import { friendlyName, retailerName } from './names.ts'
+import { realPlans } from '../catalogue.js'
+import { friendlyName, withRetailer } from './names.ts'
 import type { Model, Row } from '../model.ts'
 import { amount, words, list } from '../format.ts'
 
@@ -60,12 +61,13 @@ function displayNames(rows: Row[]) {
   const groups = Map.groupBy(rows, (row) => friendlyName(row.facts))
   const names = new Map<string, string>()
   for (const [name, group] of groups) {
-    if (group.length < 2) continue
+    if (group.length === 1) {
+      const { facts } = group[0]!
+      if (realPlans) names.set(facts.key, withRetailer(name, facts.endpoint))
+      continue
+    }
     const variants = Map.groupBy(group, ({ facts }) => {
-      const retailer = retailerName(facts.endpoint)
-      const title = name.toLowerCase().startsWith(retailer.toLowerCase() + ' ')
-        ? name
-        : retailer + ' · ' + name
+      const title = withRetailer(name, facts.endpoint)
       return facts.controlledLoad ? title + ' · Controlled load' : title
     })
     for (const [title, offers] of variants) {

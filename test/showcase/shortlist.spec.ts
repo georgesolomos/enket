@@ -28,7 +28,7 @@ test('Two stars compare the same home, then return to the open plan', async ({ p
   await expect(values(/^Export credits/)).toHaveText(['−$754.53', '−$151.55'])
   await expect(values(/^Evening reward —/)).toHaveText(['—', '−$248.20'])
   await expect(values(/^Net for the year/)).toHaveText(['$312.88 credit', '$30.26 cost'])
-  await expect(values(/^Direct solar /)).toHaveText(['10¢/kWh', '0¢/kWh'])
+  await expect(values(/^Sell 10/)).toHaveText(['10¢/kWh', /0¢\/kWh.*\n.*18:00–21:00/])
   await expect(values(/^Sell stored solar/)).toHaveText(['No', 'Both seasons'])
   await expect(grid(page)).not.toContainText('10.81 kWh')
   await button(page, 'Summer').press('Space')
@@ -43,7 +43,7 @@ test('Two stars compare the same home, then return to the open plan', async ({ p
   await expect(grid(page)).toContainText('$259.84 less')
   await expect(values(/^Export credits/)).toHaveText(['$0.00', '$0.00'])
   await expect(values(/^Sell stored solar/)).toHaveText(['No', 'No'])
-  await expect(values(/^Direct solar 10/)).toHaveText(['10¢/kWh', '0¢/kWh'])
+  await expect(values(/^Sell 10/)).toHaveText(['10¢/kWh', /0¢\/kWh.*\n.*18:00–21:00/])
   await expect(grid(page)).not.toContainText('10.81 kWh')
   await button(page, 'Back to shortlist').click()
   await expect(compare(page)).toBeFocused()
@@ -251,7 +251,7 @@ test('The head-to-head review distinguishes scheduled sales from the advertised 
   await expect(table.getByRole('row', { name: /^Sell stored solar/ }).getByRole('cell')).toHaveText(
     ['No', 'No'],
   )
-  await expect(table.getByRole('row', { name: /^Stored solar rate/ })).toContainText('18:00–21:00')
+  await expect(table.getByRole('row', { name: /^Sell 10/ })).toContainText('18:00–21:00')
   await expect(
     table
       .getByRole('row', { name: /^Export credits/ })

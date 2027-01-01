@@ -133,7 +133,12 @@
     JSON.stringify([reviewing, search, applicable, rates, circuit, includeOffers]),
   )
   function searchRows(rows: Row[], query: string) {
-    return query.trim() ? rows.filter((row) => listingMatches(row.facts, query)) : rows
+    const text = query.trim().toLowerCase()
+    return text
+      ? rows.filter(
+          (row) => listingMatches(row.facts, text) || nameFor(row).toLowerCase().includes(text),
+        )
+      : rows
   }
   function switchTab(event: KeyboardEvent, restrictedTab: boolean) {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return

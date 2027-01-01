@@ -319,7 +319,7 @@ export function householdJourneys(open?: (page: Page) => Promise<() => void>) {
     await button(page, 'Compare shortlisted plans').click()
     const table = page.getByRole('table', { name: 'Shortlisted plans' })
     await expect(table).toContainText('$586.09 less')
-    await expect(table).toContainText('Direct solar')
+    await expect(table.getByRole('rowheader', { name: 'Sell', exact: true })).toBeVisible()
     await expect(table).not.toContainText(/Charge in free hours|Grid charging|Stored solar rate/)
     await button(page, 'System settings').click()
     await page.getByRole('spinbutton', { name: 'Grid export in kW' }).fill('0')
