@@ -3,6 +3,19 @@
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
 [P13e is underway](#next-steps). Public release remains held.**
 
+## Independent comparisons
+
+From `45bfc8e`, recorded the [owner’s direction](DECISIONS.md#independent-plan-comparisons)
+to use factual terms and plain-text identifiers without retailer
+branding or implied endorsement. The earlier hold counted approvals.
+It overstated the need for retailer-by-retailer review. Focus next on
+keeping unpriced alternatives visible through a safe update.
+
+Documentation only. Checked the site and the private January files,
+ran the release bundle check via mise, and checked links and the diff.
+No UI, catalogue, or activation changes. No full suite rerun or other
+outstanding edits.
+
 ## January refresh
 
 **Keep P13e open.** A family in 5000 still has the same reviewed
@@ -21,10 +34,9 @@ private rehearsal. No real signing, sharing, hosting, or activation.
   Verified the twelve actual GloBird ends separately from the invented
   reset. The retained star, reference, and report need the edition and
   comparison together.
-- **What can ship** — [No cleared routes](review/release-readiness.md#january-distribution-review).
-  The operator also blocks the inspection listings and gap notes.
-  Keep warnings visible. Establish the rights and safe treatment of
-  these records before expanding coverage. George Solomos handles
+- **What can ship** — The [January candidate](review/release-readiness.md#january-distribution-review)
+  remains private. The operator blocks inspection listings and gap notes.
+  George Solomos handles
   [failed collections and corrections](review/editions.md#when-collection-fails).
   Active human review minutes remain unknown. Collection took about
   four minutes. Engineering and test runs are separate.
@@ -326,19 +338,20 @@ Local verification grants no authority to publish.
 
 **[P13e only](ROADMAP.md#p13e-keep-plans-current-and-confirm-distribution-rights).**
 A second refresh with unchanged reviewed prices cannot answer the
-remaining questions. Prioritise one useful supply and the evidence
-shared by all routes. The [January inventory](audit/market/refresh.md)
-is private. Keep `.enket/market-dec31/`, `.enket/market-jan01/`,
+remaining questions. Prioritise safe updates and
+[source exceptions](review/release-readiness.md#independence-and-reuse).
+The [January inventory](audit/market/refresh.md) is private.
+Keep `.enket/market-dec31/`, `.enket/market-jan01/`,
 `.enket/p13a/` through `.enket/p13e/`, beta, and older archives intact.
 
 > Read AGENTS.md, PROGRESS.md, TESTING.md, and the P13e roadmap.
-> Establish whether a household in 5000 can compare real alternatives
-> with missing prices and limitations still visible. First review
-> review/release-readiness.md and the private P13e rights inventory
-> against dated permissions, including shared profiles, route data,
-> download, offline use, credits, retention, and withdrawal. Withhold
-> uncleared material. Resolve the inspection-only restriction in
-> src/ingest/update.ts with the owner before changing safeguards.
+> Keep unpriced alternatives and coverage warnings visible when a
+> household compares plans after a refresh. First trace the rejection
+> in src/ingest/update.ts and its tests. Verify the proposed treatment
+> with fictional editions and get owner approval for changes to release
+> safeguards. Apply review/release-readiness.md to the private January
+> inventory. Check common API facts together, avoid retailer branding
+> and implied endorsement, and isolate any restricted material.
 > Measure active human minutes and exceptions for the quiet pass and
 > a substantial price reset separately from engineering and collection.
 > Use fresh private stores and review/editions.md. Verify source changes,

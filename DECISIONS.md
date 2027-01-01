@@ -232,6 +232,24 @@ Keep the [four journeys](test/plan-comparison.md#four-household-acceptance-cases
 
 Include WA and NT through [supplementary tariff sources](ROADMAP.md#p11c-nationwide-tariff-coverage). A region with limited switching can qualify through useful comparisons of available tariffs or battery strategies on the existing tariff. Identify unsupported service areas explicitly. Measure household usefulness separately from retailer counts and annual price coverage.
 
+### Independent plan comparisons
+
+**1 January 2027 · Owner direction.** A household should recognise
+the plan on its bill and understand that Enket made the estimate.
+Use plain-text names and IDs to identify offers. Compare factual rates,
+hours, dates, and conditions in Enket’s own format and words. Keep
+retailer logos, artwork, advertising, and copied document text out of
+the comparison. Avoid any suggestion of endorsement or affiliation.
+
+The [AER](https://www.aer.gov.au/energy-product-reference-data)
+provides public plan data for applications. The
+[Attorney-General’s Department](https://www.ag.gov.au/rights-and-protections/copyright/copyright-basics)
+distinguishes information from its original expression. Review common
+factual fields together. Do not seek individual retailer approval by
+default. Check specific restrictions, other sources, and credits
+[separately](review/release-readiness.md#independence-and-reuse).
+The [manual release decision](#manual-static-publication) still applies.
+
 ## Catalogue maintenance
 
 **31 December 2026 UTC · Show age and let the owner choose when to refresh.**

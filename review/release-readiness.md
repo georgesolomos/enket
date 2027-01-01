@@ -65,9 +65,31 @@ Agree or revise these trial thresholds after measuring the smallest, largest, an
 
 ## Distribution holds
 
-See the [January distribution review](#january-distribution-review)
-for the current candidate. The December inventory below records the
-initial holds.
+### Independence and reuse
+
+Apply the [owner’s direction](../DECISIONS.md#independent-plan-comparisons)
+to each proposed release. The [January inventory](#january-distribution-review)
+held the whole sample while reuse was unresolved. That counted approved
+files. It established no prohibition on using public tariff facts.
+
+- Document the common basis for factual API fields once and link it to
+  the affected outputs. Include local downloads and retained copies.
+  Keep raw responses private. Check unusual names, copied prose, and
+  any source-specific restrictions separately. Review supplementary
+  tariffs, adapted profiles, and licensed assets on their own terms.
+- Check the [overall impression](https://www.accc.gov.au/consumers/advertising-and-promotions/false-or-misleading-claims)
+  from entry to shortlist. A reader should recognise Enket’s estimate
+  and see which terms still need retailer confirmation. Inspect credits,
+  offer names, and warnings offline. Exclude retailer branding and
+  endorsements. Keep uncertain plans visible with unsupported costs held.
+
+At `45bfc8e`, the [built site](../test/site/release.mjs) used the
+[Enket mark](../site/ui/enket.svg) and [rooftop](../design/rooftop.svg).
+A text scan of attribution and all 18 network files in `bc1bb567`
+found no image references or obvious endorsement claims. This check
+cannot establish rights in every string or assess a future design.
+
+### December inventory
 
 **Every proposed real output remains held.** This inventory extends the [rights register](../audit/regional/publication.md#source-and-rights-review). A successful download, a verified number, and a valid test signature each answer a different question. None establishes permission to distribute an adapted tariff or retain old editions.
 
@@ -85,7 +107,7 @@ The [31 December source check](../audit/national/20261231-sources.md) found ten 
 
 ### January distribution review
 
-**1 January 2027 · No distributable real comparison established.**
+**1 January 2027 · Historical hold on the private rehearsal.**
 The [January rehearsal](../audit/market/refresh.md) counted 2,224 route
 entries, 2,984 supplies, and 18 network files. The private inventory
 (`.enket/p13e/rights.py` and `rights.ndjson`, digest starting
@@ -129,21 +151,10 @@ inventory records exclusions from distribution. It confers no approval.
   drawing ship in the page. Confirm artwork provenance and permission
   with the owner. The code licence alone cannot clear embedded data.
 
-**What can a household use after withholding?** Zero cleared routes,
-so none of the four homes can reach a real comparison. This is a
-distribution gap across all networks. The [manifest](../src/national/regions.ts)
-requires a location and file. Do not manufacture an empty edition or
-substitute fictional plans. Even the scripts contain adapted data.
-Preserve the last authorised state, which here means no public release.
-
-**First decision.** Seek a documented basis for one useful supply,
-including the data shared across builds. For example, at 5000 check
-the SA route, competing plans, unpriced alternatives, and all embedded
-profiles. Verify credits and permission for adaptation, public download,
-CDN storage, offline copies, retention, rollback, and takedown. Record
-dates, revocation, and any permissible historical access. Rebuild a
-fresh selection, then check all four homes and every neighbouring
-coverage message before proposing a larger scope.
+The original review withheld all routes, leaving no comparison to
+retest. For the next selection, apply the [current review](#independence-and-reuse)
+across networks. Isolate exceptions, then recheck the four homes and
+coverage messages wherever exclusions could change the choice.
 
 There is a separate engineering constraint. All 15 feed files have
 inspection listings and the other three have site gaps. The

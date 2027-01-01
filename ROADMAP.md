@@ -97,15 +97,13 @@ refresh and a substantial price change. Follow the [source checks](#source-check
 for both. Keep refresh timing flexible and activation manual.
 
 **What to do now · 1 January 2027.** The [January pass](audit/market/refresh.md)
-found changes outside the priced shortlist. A second bulk collection
-would tell us little about the two main uncertainties. First establish
-whether one useful comparison can be distributed with its sources and
-warnings intact. Start with the [rights review](review/release-readiness.md#january-distribution-review)
-and time a human review of the changed families. The current operator
-blocks activation of the private selection. Resolve the treatment of
-inspection listings and gap notices before relying on that path.
-Keep the full exit criteria below. A successful invented reset leaves
-the work of reviewing an actual price change unmeasured.
+found changes outside the priced shortlist. Keep those alternatives
+visible. First examine how the [operator](src/ingest/update.ts) could
+carry reviewed listings and coverage warnings without admitting
+unsupported prices. Apply the [independence and reuse checks](review/release-readiness.md#independence-and-reuse)
+to common API fields together and review exceptions separately.
+Measure human effort on the changed families and a real price reset.
+The invented reset established recovery behaviour only.
 
 **Exit evidence**
 
