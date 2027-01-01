@@ -2,6 +2,12 @@
 
 **31 December 2026 UTC · [P13d verified locally](ROADMAP.md#p13d-prove-the-experience-with-real-choices).** One step on the winter midday slider changes a solar-only choice on United Energy. See the [review](audit/market/experience.md). The [owner decision](DECISIONS.md#regional-evidence-and-rollout) supersedes separate household sessions. Feedback will come from sharing the beta in private groups and with friends and coworkers. No user study, observation requirement, or permission to share private files.
 
+## Household timing research
+
+**1 January 2027 · [Recommendations on `379e3e0`](audit/market/flexible-use.md).** In the Canberra June example, moving from a half-year average to the study's winter demand removed the solar surplus available for evening sales. Test four seasonal days of hourly use before adding appliance questions. No product change, owner decision, or change to [Next steps](#next-steps).
+
+Checked 512 private comparisons across the four homes, including three changes in timing. The independent ledger matched every supported annual and seasonal amount. Separately tested 24-hour pricing without storage and solar energy balances with storage. Annual battery rankings under a whole-day profile remain untested. Node 26 passed 228 national and market cases. No live refresh, browser run, or release.
+
 ## Editable regional midday use
 
 **1 January 2027 · focused change from `c994f2a`.** [Try 4000](http://127.0.0.1:4179/#postcode=4000&solar=10&battery=32) on Energex with both systems. In Household settings, change winter midday use from 3.2 to 18.8 kWh. GloBird replaces Origin for winter. Reset restores the QLD example. The [review](audit/market/household-use.md) supersedes the uniform midday assumption in the regional comparison below. The old price studies, fictional examples, and WA and NT daily routines retain their inputs.
