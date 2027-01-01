@@ -176,3 +176,5 @@ uses the premium first. Storage can use the remainder when losses and
 the displaced credit justify it. The separate billing average uses the
 calendar month or quarter from the rate example. Actual bill dates,
 meter eligibility, and permission still need confirmation.
+
+See [private owner quotes](../../review/owner-plans.md) for plans missing from the feed.

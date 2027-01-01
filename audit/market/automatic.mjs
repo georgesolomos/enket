@@ -1,4 +1,5 @@
 // Private offline build. No operator pins, approvals, or active pointer.
+import { ownerPlans } from '../../src/ingest/owner-plans.ts'
 import assert from 'node:assert/strict'
 import { dailyAllowances } from '../../src/ingest/allowances.ts'
 import { storedBenefits } from '../../src/ingest/benefits.ts'
@@ -10,7 +11,8 @@ import { priceListings } from '../../src/ingest/market.ts'
 import { processMarket } from './process.mjs'
 import { inventory } from './replay.mjs'
 import { sameOfferPeriod } from './inventory.ts'
-const [capture, store, snapshot, destination, generatedAt, benefits] = process.argv.slice(2)
+const [capture, store, snapshot, destination, generatedAt, benefits, ownerFile] =
+  process.argv.slice(2)
 assert.ok(/^\.enket\/[\w/-]+$/.test(destination) && destination !== store)
 const { manifest, networks, attribution } = await openEdition(store, snapshot)
 assert.ok(Date.parse(generatedAt) > Date.parse(manifest.generatedAt))
@@ -42,7 +44,8 @@ assert.ok(
   'Unmapped network',
 )
 
-const proposal = networks.map((p) => {
+const quotes = ownerFile ? JSON.parse(readFileSync(ownerFile)) : undefined
+const proposal = ownerPlans(networks, quotes, generatedAt).map((p) => {
   const pending = new Set()
   const base = refreshScopes(p, records, pending)
   const projection = priceListings(base, sources, generatedAt, approve)

@@ -94,3 +94,5 @@ including its `build national` sample.
 [historical rights and rollback procedure](../audit/regional/publication.md#manual-release-procedure)
 and [operator tests](../src/ingest/publication.test.ts). Never reuse a
 signature for a reversal.
+
+For an offer missing from the feed, see [adding an owner quote](owner-plans.md).

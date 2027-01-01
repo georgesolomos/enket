@@ -46,13 +46,13 @@ async function run(script, args, path) {
 }
 export async function refresh(capture, previous, root, at) {
   local.parse(root)
-  const { store, id, ledger, benefits } = previous
+  const { store, id, ledger, benefits, ownerPlans } = previous
   const old = files(store, id)
   mkdirSync(root, { mode: 0o700 })
   const next = root + '/store'
   await run(
     'automatic',
-    [capture, store, id, next, at, ...(benefits ? [benefits] : [])],
+    [capture, store, id, next, at, benefits ?? '', ownerPlans ?? ''],
     root + '/build',
   )
   const snapshot = readFileSync(next + '-id', 'utf8')

@@ -537,3 +537,10 @@ rate block lacking a numeric volume could hide that limit. Use the
 matching description and excess rate. Budget the timer daily and
 [calculate the bill](src/national/recurring.test.ts) with the shared
 average. Different actual bill dates may change the result.
+
+## Owner offers
+
+**1 January 2027.** The owner wants the widest useful comparison.
+[Private owner offers](review/owner-plans.md) supply authoritative
+terms for a missing plan within its declared scope. The catalogue
+keeps its identity separate from regulatory revisions.

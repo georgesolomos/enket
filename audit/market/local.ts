@@ -12,6 +12,10 @@ const baselineConfig = target
   .extend({
     ledger: local,
     report: z.string().regex(/^\.enket\/[\w/-]+(?:\.ndjson)?$/),
+    ownerPlans: z
+      .string()
+      .regex(/^\.enket\/[\w/-]+\.json$/)
+      .optional(),
     benefits: z
       .string()
       .regex(/^\.enket\/[\w/-]+\.json$/)

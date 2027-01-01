@@ -4,6 +4,18 @@
 passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
 The comparison remains private.**
 
+## Offers missing from the feed
+
+**1 January 2027 UTC · from eb4f2e7.** An [owner quote](review/owner-plans.md)
+can enter the comparison for an explicit network and postcode. The
+private baseline accepts an ownerPlans JSON path. The example is
+fictional. A 5000 Battery Rewards quote cannot price a switch in 5024.
+The portable test builds and reopens the schedule, checks equipment,
+replacement and withdrawal, and keeps the evidence reference private.
+No real offer added. Node 26 check and coverage passed with 2,238 tests
+including the concurrent AGL and Flow work. That work and its replay
+are separate. No activation or push.
+
 ## Comparing rates with a bill
 
 At `90e61b2`, Timed showed 29.59¢/kWh before GST for the early refill
