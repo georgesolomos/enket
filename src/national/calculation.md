@@ -11,6 +11,12 @@ For a change to when energy is cheap, check
 and the [shared evening tier](#shared-evening-export-tier). For what a
 household can act on, see [results](results.md).
 
+[Hourly dispatch](dispatch.ts) reuses the exact integer value of repeated
+price strings. A full hour takes its hourly energy unchanged, and a
+fully covered interval takes its full demand. Fractional hours and
+partial discharge still use the same scaled integer arithmetic. No
+household choice or eligibility decision enters the price cache.
+
 ## Can I refill or export?
 
 An explicit import limit, including zero, covers the house and battery

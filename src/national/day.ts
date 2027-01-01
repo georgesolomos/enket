@@ -11,8 +11,18 @@ export const kWh = 1_000_000n * retained * supplied * 100n * 75_600n * supplied 
 export const energy = (value: number) => (BigInt(Math.round(value * 100)) * kWh) / 100n
 /** Format scaled energy in kWh. */
 export const quantity = (value: bigint) => displayAUD(value, kWh, 12)
+// The same few decimal prices recur across thousands of hourly intervals.
+// Bound the cache across edits. Only the original price text is a key.
+const prices = new Map<string, bigint>()
 /** Exact price units per kWh or day for schema-validated decimal text. */
-export const rate = (s: string) => priceUnits(s)!
+export function rate(s: string) {
+  const known = prices.get(s)
+  if (known !== undefined) return known
+  const units = priceUnits(s)!
+  if (prices.size >= 512) prices.clear()
+  prices.set(s, units)
+  return units
+}
 /** All money includes a denominator of ten for optional GST uplift. */
 export const aud = (value: bigint, days = 1n) => displayAUD(value, kWh * scale * 10n * days, 12)
 /** Smaller physical limit, in common units. */

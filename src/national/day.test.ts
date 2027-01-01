@@ -1,7 +1,7 @@
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
 import { settings } from '../../test/fixtures/national.ts'
-import { balance, kWh } from './day.ts'
+import { balance, kWh, rate } from './day.ts'
 it('balances clipped production, self-use, spare energy and direct exports at a full reserve', () => {
   // 60 kWh before clipping. 4 × 9 + 4 × 6, clipped at 5 kW.
   const d = balance(
@@ -62,4 +62,14 @@ it('scales every part of the fallback day together, including overnight', () => 
   )
   const winter = balance(home, 5)!
   assert.equal(winter.midday + winter.evening + winter.night, 0n)
+})
+
+it('preserves zero and distinct 18-place rates across repeated prices and cache turnover', () => {
+  for (let round = 0; round < 2; round++) {
+    assert.equal(rate('0.00'), 0n)
+    assert.equal(rate('0.020000000000000001'), 20_000_000_000_000_001n)
+    assert.equal(rate('0.02'), 20_000_000_000_000_000n)
+    assert.equal(rate('0.020000000000000001'), 20_000_000_000_000_001n)
+    for (let i = 0; i < 600; i++) assert.equal(rate(String(i)), BigInt(i) * 10n ** 18n)
+  }
 })

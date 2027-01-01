@@ -55,7 +55,7 @@ function flows(day: Day, home: Settings, intervals: Interval[]) {
     .flatMap((interval) => split(interval, home.usageRegion ? wholeDay : boundaries))
     .map((interval) => {
       const minutes = BigInt(interval.until - interval.from)
-      const energyForSpan = (kw: bigint) => (kw * minutes) / 60n
+      const energyForSpan = (kw: bigint) => (minutes === 60n ? kw : (kw * minutes) / 60n)
       const block = day.sun.hours[Math.floor(interval.from / 60)]!
       const overnight = interval.from < nightEnd
       const load =
@@ -251,7 +251,7 @@ function deliver(rows: Flow[], available: bigint) {
   let delivered = 0n
   for (const row of rows) {
     demand += row.deliverable
-    const cumulative = (used * demand) / total
+    const cumulative = used === total ? demand : (used * demand) / total
     row.served = cumulative - delivered
     delivered = cumulative
     row.house -= row.served

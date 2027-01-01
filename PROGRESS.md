@@ -3,6 +3,21 @@
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
 [P13e is underway](#next-steps). Public release remains held.**
 
+## Time to first comparison
+
+**From `92a6277`.** In local Chromium a first visit with both systems
+took 6.8 s at 3056 on CitiPower and 16.1 s at 2113 on Ausgrid. The
+website waited for three full calculations. [Exact arithmetic](src/national/calculation.md)
+now avoids repeated decimal parsing and redundant interval operations.
+The three complete Ausgrid results matched byte for byte at the fixed
+January instant, including all 811 annual comparisons. These checks
+cover price preservation. The first screen still needs separate work.
+
+Node 26 via mise passed check and coverage (2,205 tests each), worker
+parity, and 441 tests per zone across eight zones with seed 47.
+No changes to offer terms or publication. Website checks follow with
+the loading and suggestion changes.
+
 ## One website
 
 **1 January 2027 UTC · from `8e8ded3`.** Run `npm start` and open

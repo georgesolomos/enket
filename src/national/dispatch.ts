@@ -76,6 +76,7 @@ function ranked(rows: Flow[]) {
 }
 
 function refill(activity: Activity, home: Settings, pools: Pools) {
+  if (!activity.day.needed) return
   const automatic = home.strategy === 'set-and-forget'
   const skipPaid = automatic || home.freeCharging === 'only'
   const earlySolar = activity.day.solarCharge - activity.day.afterCharge
@@ -100,7 +101,7 @@ function refill(activity: Activity, home: Settings, pools: Pools) {
 
 function buy(row: Flow, pools: Pools, circuit?: Circuit) {
   const purchased = row.house + row.charge
-  const dedicated = circuit ? row.dedicated * rate(circuit.unitPrice) : 0n
+  const dedicated = circuit && row.dedicated ? row.dedicated * rate(circuit.unitPrice) : 0n
   if (row.connection !== null && purchased + row.dedicated > row.connection)
     return { hold: 'import-limit' }
   if (!purchased) return { cost: dedicated }
@@ -181,8 +182,8 @@ function purchases(activity: Activity, home: Settings, terms: Conditions, items:
     freeHouse: total((row) => row.free),
     excess: total((row) => row.excess),
     shoulder,
-    freeCharge: total((row) => (price(row) ? 0n : row.charge)),
-    paidCharge: total((row) => (price(row) ? row.charge : 0n)),
+    freeCharge: total((row) => (row.charge && !price(row) ? row.charge : 0n)),
+    paidCharge: total((row) => (row.charge && price(row) ? row.charge : 0n)),
   }
 }
 
