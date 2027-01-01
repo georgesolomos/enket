@@ -136,3 +136,9 @@ The old `reviewAfter` and row `expiresAt` fields are optional metadata. If the
 clock is behind generation, the age and comparison are null and `clockBehind`
 is true. A fast clock can reach real offer ends early. Offline there is no
 independent clock or way to learn of a later withdrawal.
+
+For [supplementary prices](../../audit/market/nation.md#supplementary-supply),
+keep the same overnight 4 kWh spread evenly over 12 hours. A separate
+11 pm to 6 am rate affects seven hours. An included overnight allowance
+requires its own daily charge. Neither changes the available midday
+refill or establishes access to a vehicle or community programme.

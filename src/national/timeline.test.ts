@@ -111,3 +111,29 @@ it('keeps scheduled prices inspectable when yield prevents a quantity', () => {
   )
   assert.ok(example.bands.every((x) => x.kWh === null))
 })
+
+it('shows the local overnight split or included tier on the same four kWh', () => {
+  const r = strategy()
+  const daily = {
+    dailyAUD: '1',
+    middayAUDPerKWh: '0.3',
+    eveningAUDPerKWh: '0.3',
+    nightAUDPerKWh: '0.3',
+  }
+  function bands(option: NonNullable<typeof r.rates>['nightOption']) {
+    r.rates = { ...daily, nightOption: option }
+    const { day } = evaluateStrategy(settings(), r.rates)
+    return strategyPeriod(r, day).bands.filter((b) => b.action === 'overnight')
+  }
+  assert.deepEqual(
+    bands({ kind: '23–06', price: '0.19' }).map((b) => [b.from, b.until, b.priceAUDPerKWh]),
+    [
+      ['21:00', '23:00', '0.3'],
+      ['23:00', '06:00', '0.19'],
+      ['06:00', '09:00', '0.3'],
+    ],
+  )
+  const [included] = bands({ kind: 'included', dailyFeeAUD: '0.9', firstKWh: 4 })
+  assert.equal(included?.priceAUDPerKWh, '0')
+  assert.deepEqual(included?.tier, { firstKWh: 4, excessAUDPerKWh: '0.3', shared: false })
+})

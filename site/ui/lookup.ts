@@ -49,7 +49,13 @@ export function supplyLabel(plan: Row['facts']) {
     const tax = plan.purchaseGST === 'add-10-percent' ? ' plus GST' : ''
     return amount(plan.supplyAUD, '/day') + tax
   }
-  if (plan.kind === 'strategy' && plan.rates) return amount(plan.rates.dailyAUD, '/day')
+  if (plan.kind === 'strategy' && plan.rates) {
+    const option = plan.rates.nightOption
+    return (
+      amount(plan.rates.dailyAUD, '/day') +
+      (option?.kind === 'included' ? ' plus ' + amount(option.dailyFeeAUD, '/day') : '')
+    )
+  }
   return 'Daily charge unknown'
 }
 

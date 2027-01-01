@@ -209,6 +209,17 @@ const strategy = z
         middayAUDPerKWh: positive,
         eveningAUDPerKWh: positive,
         nightAUDPerKWh: positive,
+        // Inside the fixed local 21–09 example, including GST.
+        nightOption: z
+          .discriminatedUnion('kind', [
+            z.strictObject({ kind: z.literal('23–06'), price: positive }),
+            z.strictObject({
+              kind: z.literal('included'),
+              firstKWh: dailyAllowanceKWh,
+              dailyFeeAUD: positive,
+            }),
+          ])
+          .optional(),
       })
       .nullable(),
   })
@@ -220,6 +231,7 @@ const strategy = z
     // are invalid. Price conversion runs before the clock check.
     const { middayAUDPerKWh, eveningAUDPerKWh, nightAUDPerKWh } = r.rates
     const flat =
+      !r.rates.nightOption &&
       priceUnits(middayAUDPerKWh) === priceUnits(eveningAUDPerKWh) &&
       priceUnits(eveningAUDPerKWh) === priceUnits(nightAUDPerKWh)
     const expectsFlat = r.timing === 'no-time-discount'

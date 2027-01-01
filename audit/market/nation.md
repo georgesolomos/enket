@@ -258,3 +258,33 @@ places. Keep the feed precision and check the displayed rate. Six and
 four details respectively fit these patterns. Meter charges and end
 dates remain independent. Hourly demand held level within the hour can
 understate peaks. Other conflicting units and windows stay open.
+
+## Supplementary supply
+
+The 05:07 UTC private edition `045b5c7d` adds three conditional days.
+All 15 feed projections matched the previous pass exactly. Reused their
+ledger on the same local dates and recomputed the three manual networks.
+The revised comparison tables still apply. Separately, each home now
+has eight daily examples across four manual sellers on three networks,
+with no annual ranks. The [existing restrictions](website.md#limited-supply-and-boundaries)
+continue outside the examples. Keep source prices GST inclusive.
+
+* The [Synergy tariff sheet](https://www.synergy.net.au/-/media/Files/PDF-Library/Standard_Electricity_Prices_Charges_brochure.pdf)
+  matched the private copy at 05:03:53 UTC on 1 January. In 6000, at
+  equal use across the 12 night hours, the EV Add On costs $6.80.
+  Moving 6 kWh to midday brings that to $4.01 against $4.12 on Midday
+  Saver. Check the registered plug-in vehicle, meter, and upgrade fees.
+  The invitation-only Community Battery day costs $5.42 including
+  90 cents for the first 4 kWh overnight. The included energy must be
+  used during 9 pm to 9 am. A1 costs $5.85.
+* The [Rimfire pricing sheet](https://rimfireenergy.com.au/wp-content/uploads/2026/09/2026-27-Energy-Pricing-Sheet.pdf)
+  also matched. In Darwin City 0800, Standard Anytime and Jacana
+  Standard both cost $5.06 for 14 kWh. Transferring, discounts, solar
+  terms, and metering need separate checks. The timed Rimfire offer is
+  existing only. Retain the July 2027 boundary and the remote and
+  prepayment gaps. No extension of Broome town coverage.
+
+Checked original fields visually, calculated the three daily totals
+separately, and checked all 12 first visits on loopback in Chromium
+with network access disabled after load. The initial test selected
+both hidden and visible page roots. Scoped it to results and repeated.

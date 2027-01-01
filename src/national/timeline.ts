@@ -2,7 +2,7 @@ import { nightRateEnd } from './usage.ts'
 import { pricesFor } from './purchases.ts'
 import { resolveDays, type Schedule, type Interval } from './schedule.ts'
 import { civilDay } from '../billing/clock.ts'
-import { quantity, rate } from './day.ts'
+import { energy, quantity, rate } from './day.ts'
 import type { Flow } from './activity.ts'
 import type { Settings } from './request.ts'
 import type { Dated, Recurring, Shift, Strategy } from './terms.ts'
@@ -242,7 +242,31 @@ export function strategyPeriod(
   }
   usage('midday', rates?.middayAUDPerKWh)
   usage('evening', rates?.eveningAUDPerKWh)
-  usage('night', rates?.nightAUDPerKWh)
+  const nightChoice = rates?.nightOption
+  if (nightChoice?.kind === '23–06') {
+    const hourly = energy(day.generalUseKWh.night) / 12n
+    for (const [from, until, hours, price] of [
+      ['21:00', '23:00', 2n, rates!.nightAUDPerKWh],
+      ['23:00', '06:00', 7n, nightChoice.price],
+      ['06:00', '09:00', 3n, rates!.nightAUDPerKWh],
+    ] as const)
+      bands.push({
+        track: 'buy',
+        action: 'overnight',
+        basis: 'component',
+        from,
+        until,
+        priceAUDPerKWh: price,
+        kWh: quantity(hourly * hours),
+      })
+  } else if (nightChoice?.kind === 'included') {
+    usage('night', '0')
+    bands.at(-1)!.tier = {
+      firstKWh: nightChoice.firstKWh,
+      excessAUDPerKWh: rates!.nightAUDPerKWh,
+      shared: false,
+    }
+  } else usage('night', rates?.nightAUDPerKWh)
   const [from, until] = day.localHours.midday
   const option = { from, until, basis: 'alternative' as const }
   bands.push({

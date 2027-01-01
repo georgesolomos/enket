@@ -3,6 +3,15 @@
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
 [P13e is underway](#next-steps). Public release remains held.**
 
+## Supplementary examples
+
+From `01b4ef9`, [checked WA and NT](audit/market/nation.md#supplementary-supply).
+Moving appliances changes the Perth choice. Check eligibility.
+Fixed a duplicate binding before staging. Node 26 passed check, coverage
+(2,181 each), 423 cases in each zone with seed 47, UI checks, build,
+and all 12 supplementary visits. The feed projections matched. Further
+browser and historical replays are underway.
+
 ## Revised household pass
 
 From `5a62a92`, [rechecked the January rankings](audit/market/nation.md#revised-comparisons).
@@ -511,8 +520,8 @@ Local verification grants no authority to publish.
 ## Next steps
 
 > Continue [P13e](ROADMAP.md#compare-every-applicable-plan) to help
-> households compare every applicable offer. Extend the WA and NT examples in
-> src/national/strategy.ts against the rechecked PDFs in .enket/nation. Use .enket/nation/packed and packed-id
+> households compare every applicable offer. Start with audit/market/process.mjs
+> and automate exception reporting. Use .enket/nation/supp and supp-id
 > from .enket/automatic/one. Preserve previous captures and
 > stores. Process .enket/market-jan01 across all families, build private
 > comparisons, automate refresh alerts, and reconcile all four homes.

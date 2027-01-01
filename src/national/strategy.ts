@@ -24,6 +24,20 @@ function held(priceBasis: 'held-missing-unit' | 'held-import-limit') {
   return { exact: null, price: { priceBasis, purchasesAUD: null } }
 }
 
+// Equal use in each of the 12 hours keeps the same night load on every
+// offer. The community fee applies even when the allowance goes unused.
+function nightCost(rates: NonNullable<Strategy['rates']>) {
+  const option = rates.nightOption
+  const ordinary = rate(rates.nightAUDPerKWh)
+  if (!option) return nightUse * ordinary
+  if (option.kind === 'included') {
+    const free = min(nightUse, energy(option.firstKWh))
+    return (nightUse - free) * ordinary + rate(option.dailyFeeAUD) * kWh
+  }
+  const cheaper = (nightUse * 7n) / nightHours
+  return cheaper * rate(option.price) + (nightUse - cheaper) * ordinary
+}
+
 function dailyCosts(home: Settings, rates: Strategy['rates']) {
   const evening = energy(home.eveningKWh)
   const { importLimitKW } = home
@@ -48,7 +62,7 @@ function dailyCosts(home: Settings, rates: Strategy['rates']) {
       rate(rates.dailyAUD) * kWh +
       (middayUse + extraMidday) * rate(rates.middayAUDPerKWh) +
       remaining * rate(rates.eveningAUDPerKWh) +
-      nightUse * rate(rates.nightAUDPerKWh)
+      nightCost(rates)
     // These prices already include GST. Match the denominator in aud().
     const exact = 10n * gross
     const price = {

@@ -89,3 +89,27 @@ it('omits the paid or unpriced refill for a home using only free hours', () => {
     assert.equal(day.moveAppliances.kWh, '6')
   }
 })
+
+it('keeps four overnight kWh level across the cheaper seven hours and shoulders', () => {
+  const prices = {
+    ...rates,
+    nightAUDPerKWh: '0.3',
+    nightOption: { kind: '23–06' as const, price: '0.18' },
+  }
+  // $1 supply + $0.40 midday + $3.20 evening + (7 × 0.18 + 5 × 0.30) / 3.
+  assert.equal(evaluateStrategy(settings(), prices).day.unchangedAUD, '5.52')
+})
+
+it('adds the daily fee separately and prices overnight excess only', () => {
+  for (const [firstKWh, cost] of [
+    [2, '5.9'],
+    [4, '5.5'],
+    [6, '5.5'],
+  ] as const) {
+    const prices = {
+      ...rates,
+      nightOption: { kind: 'included' as const, firstKWh, dailyFeeAUD: '0.9' },
+    }
+    assert.equal(evaluateStrategy(settings(), prices).day.unchangedAUD, cost)
+  }
+})
