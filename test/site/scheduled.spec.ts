@@ -58,3 +58,37 @@ test('A winter purchase needs a confirmed allowance and the direct credit depend
   await expect(page.getByRole('main')).not.toContainText(/renewal|Review due|due for review/)
   await accessible(page)
 })
+
+test('One Sell row keeps battery hours and a shared daily limit in the details', async ({
+  page,
+  site,
+}) => {
+  const row = scheduled('uncapped')
+  const schedule = row.schedule!
+  const period = {
+    days: 'daily' as const,
+    from: '17:00',
+    until: '21:00',
+    price: '0.27',
+    allowance: { firstKWh: 5, excess: '0.06' },
+  }
+  schedule.sell = { default: '0.04', periods: [period] }
+  schedule.stored = { default: null, periods: [period] }
+  schedule.sharedExportTier = true
+  for (const [path, body] of await localEdition([row])) site.catalogue.set(path, body)
+  await enter(page, '5000')
+  const plan = page.getByRole('article', { name: 'Open hours' })
+  await expect(plan.locator('.track strong')).toHaveText(['Buy', 'Sell'])
+  await page.context().setOffline(true)
+  await expect(plan.locator('.band.boost')).toHaveCount(1)
+  await expect(plan.locator('.track').last()).toMatchAriaSnapshot(
+    '- text: /17:00–21:00.*27¢.*5 kWh shared daily, then 6¢/',
+  )
+  await button(page, 'Open hours').click()
+  const rates = plan.locator('.rates')
+  await expect(rates).toContainText('17:00–21:00 · Same rate for eligible battery exports.')
+  await expect(rates).toContainText('Direct solar and battery exports share the daily limit.')
+  await expect(rates.getByText(/27¢\/kWh/)).toHaveCount(1)
+  await expect(rates).not.toContainText('Stored solar only')
+  await accessible(page)
+})

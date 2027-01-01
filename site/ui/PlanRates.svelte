@@ -81,7 +81,14 @@
         </p>
       {/if}
     {/if}
-    {#if facts.schedule && stored.length}
+    {#if facts.schedule && sell?.batteryHours}
+      <p>
+        {sell.batteryHours} · Same rate for eligible battery exports.
+        {#if facts.schedule.sharedExportTier}
+          Direct solar and battery exports share the daily limit.
+        {/if}
+      </p>
+    {:else if facts.schedule && stored.length}
       <p>Stored solar only</p>
       <ul>
         {#each stored as band}{@render rate(band)}{/each}

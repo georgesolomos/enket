@@ -98,7 +98,21 @@ it('shows evening sales with and without a shared meter tier', async () => {
         ? '17:00–21:00 · First 5 kWh daily shared with direct solar, then 6¢/kWh.'
         : '17:00–21:00 daily. Check battery export rights.',
     )
-    const bands = listedPrices(result, assumptions).filter((b) => b.track === 'sell' && b.tier)
+    const prices = listedPrices(result, assumptions)
+    const tracks = priceTracks(prices)
+    assert.deepEqual(
+      tracks.map((t) => t.label),
+      ['Buy', 'Sell'],
+    )
+    const boosted = tracks[1]!.periods.filter((b) => b.boost)
+    assert.equal(boosted.length, 1)
+    assert.equal(
+      describePrice(boosted[0]!),
+      shared
+        ? '17:00–21:00 · 27¢/kWh for the first 5 kWh shared daily, then 6¢/kWh'
+        : '17:00–21:00 · 27¢/kWh',
+    )
+    const bands = prices.filter((b) => b.track === 'sell' && b.tier)
     assert.deepEqual(
       bands.map((b) => b.tier?.shared),
       shared ? [true, true] : [],

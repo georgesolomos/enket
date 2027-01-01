@@ -2,6 +2,14 @@
 
 **31 December 2026 UTC · [P13d verified locally](ROADMAP.md#p13d-prove-the-experience-with-real-choices).** One step on the winter midday slider changes a solar-only choice on United Energy. See the [review](audit/market/experience.md). The [owner decision](DECISIONS.md#regional-evidence-and-rollout) supersedes separate household sessions. Feedback will come from sharing the beta in private groups and with friends and coworkers. No user study, observation requirement, or permission to share private files.
 
+## One Sell row for matching export rates
+
+**1 January 2027 UTC · focused change from `a11ae14`.** The [timeline](design/eucalyptus.md#price-bands) shows a matching credit once. Open [3105 with solar and a battery](http://127.0.0.1:4178/#postcode=3105&solar=10&battery=32) on United Energy. Under FOUR4FREE, eligible battery exports share the 16:00–23:00 credit and the first 30 kWh with direct solar. **Hours and rates** keeps that condition. The shortlist and calculations retain separate sources.
+
+- Reproduced duplicate rows in the [clock](test/showcase/clock.test.ts) and [schedule](test/site/scheduled.test.ts) checks. Keep distinct overlapping rows for unequal or unconfirmed rates, different dates, or separate allowances. The [built example](test/site/scheduled.spec.ts) checks one visible and accessible rate, the shared cap, and battery hours offline. An initial Svelte check caught the missing optional track field in the inferred type. Made the type explicit.
+- Across 4,517 reviewed rows with stored schedules, the eight distinct export schedules all showed two export rows before the change and one after on the June example. Compared the old and restarted private previews at 390 and 1434 px. Timelines for four offers in 3105 and 2311 dropped from 93 to 63 px. The picks and costs matched, including $337.48 for FOUR4FREE in 3105 and $378.41 for Origin in 2311. Worker bytes matched. No new collection, billing change, or rollout. P13e remains next.
+- Node 26.15.1 via mise passed `check`, `test:coverage` (2,117 tests, 99.55% lines, and 96.80% branches), both Svelte workspaces, readability, both builds, release isolation, 142 site cases, and 485 Storybook cases including setup. Chromium required execution outside the filesystem sandbox. No official Svelte MCP available. No separate worker parity rerun.
+
 ## Display precision
 
 **1 January 2027 UTC · focused change from `396caf8`.** Follow the [display decision](DECISIONS.md#tariff-schedules). Rounded prices, supply charges, and battery amounts now use at most two decimal places. The editor and calculations keep full precision. [Rate](test/showcase/prices.test.ts) and [supply](test/showcase/lookup.test.ts) cases failed first. Browser checks cover the bill preview, saved rates, slider text, and delivered energy after losses. A 6 kWh refill delivers 5.415 kWh in the calculation and displays as 5.42 kWh.

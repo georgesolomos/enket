@@ -55,3 +55,43 @@ it('distinguishes an unconfirmed listing from both a free price and an empty com
     items: [['missing', 'Price unconfirmed']],
   })
 })
+
+it('shows a matching evening credit once without extending battery hours or inventing a gap', () => {
+  const direct = { ...sale, priceAUDPerKWh: '0.05' }
+  const stored = { ...direct, from: '17:00', until: '21:00', stored: true, priceAUDPerKWh: '0.050' }
+  const tracks = priceTracks([direct, stored])
+  assert.deepEqual(
+    tracks.map((t) => t.label),
+    ['Sell'],
+  )
+  assert.deepEqual(tracks[0]?.periods, [direct])
+  assert.deepEqual(tracks[0]?.gaps, [])
+  assert.deepEqual(priceLegend([[direct, stored]]).items, [['ordinary', 'Ordinary']])
+})
+
+it('keeps different, unconfirmed, or independently capped overlapping credits separate', () => {
+  const direct = { ...sale, from: '17:00', until: '21:00', priceAUDPerKWh: '0.27' }
+  const tier = { firstKWh: 5, shared: true, excessAUDPerKWh: '0.06' }
+  const capped = { ...direct, tier }
+  const independent = { ...direct, tier: { ...tier, shared: false } }
+  const unknown = { ...direct, priceAUDPerKWh: null }
+  const cases: [PriceBand, PriceBand][] = [
+    [direct, { ...direct, priceAUDPerKWh: '0.270000000000000001' }],
+    [direct, { ...direct, until: '22:00' }],
+    [direct, { ...direct, exampleDate: '2027-01-04' }],
+    [unknown, unknown],
+    [direct, capped],
+    [independent, independent],
+    [capped, { ...direct, tier: { ...tier, firstKWh: 6 } }],
+    [capped, { ...direct, tier: { ...tier, excessAUDPerKWh: '0.07' } }],
+  ]
+  for (const [solar, battery] of cases) {
+    const stored = { ...battery, stored: true }
+    const tracks = priceTracks([solar, stored])
+    assert.deepEqual(
+      tracks.map((t) => t.label),
+      ['Sell', 'Stored'],
+    )
+    assert.deepEqual(tracks[1]?.periods, [stored])
+  }
+})

@@ -1,3 +1,4 @@
+import { priceUnits } from '../../src/billing/money.ts'
 import { priceStyle, type PriceBand } from './prices.ts'
 
 const day = 24 * 60
@@ -35,21 +36,62 @@ function gaps(periods: PriceBand[]) {
   return hours
 }
 
-/** Unlisted hours belong to one plan and track. A disputed listing still has known hours. */
+function samePrice(a: string | null, b: string | null) {
+  return a !== null && b !== null && priceUnits(a) === priceUnits(b)
+}
+
+// Equal headline prices alone cannot establish a shared allowance.
+function sameCredit(direct: PriceBand, stored: PriceBand) {
+  if (direct.exampleDate !== stored.exampleDate || direct.uncapped !== stored.uncapped) return false
+  if (!samePrice(direct.priceAUDPerKWh, stored.priceAUDPerKWh)) return false
+  const a = direct.tier,
+    b = stored.tier
+  if (!a || !b) return !a && !b
+  return (
+    a.shared &&
+    b.shared &&
+    a.firstKWh !== null &&
+    a.firstKWh === b.firstKWh &&
+    samePrice(a.excessAUDPerKWh, b.excessAUDPerKWh)
+  )
+}
+
+type Track = { label: 'Buy' | 'Sell' | 'Stored'; periods: PriceBand[]; batteryHours?: string }
+
+function exportTracks(sell: PriceBand[]): Track[] {
+  const direct = sell.filter((b) => !b.stored)
+  const stored = sell.filter((b) => b.stored)
+  if (!stored.length) return [{ label: 'Sell', periods: sell }]
+
+  const hours = direct.flatMap((band) =>
+    segments(band).map(([from, until]) => ({ from, until, band })),
+  )
+  const covered = stored.every((band) =>
+    segments(band).every(([start, end]) =>
+      hours.some(
+        ({ from, until, band: solar }) => from <= start && until >= end && sameCredit(solar, band),
+      ),
+    ),
+  )
+  if (covered) {
+    const batteryHours = stored.map((b) => b.from + '–' + b.until).join(', ')
+    return [{ label: 'Sell', periods: direct, batteryHours }]
+  }
+  const overlap = stored
+    .flatMap(segments)
+    .some(([start, end]) => hours.some(({ from, until }) => from < end && until > start))
+  if (!overlap) return [{ label: 'Sell', periods: sell }]
+  return [
+    { label: 'Sell', periods: direct },
+    { label: 'Stored', periods: stored },
+  ]
+}
+
+/** Draw matching export credits once. Keep battery eligibility hours for the plan details. */
 export function priceTracks(bands: PriceBand[]) {
   const buy = bands.filter((b) => b.track === 'buy')
   const sell = bands.filter((b) => b.track === 'sell')
-  const direct = sell.filter((b) => !b.stored)
-  const stored = sell.filter((b) => b.stored)
-  const hours = direct.flatMap(segments)
-  const overlap = stored
-    .flatMap(segments)
-    .some(([start, end]) => hours.some(([from, until]) => from < end && until > start))
-  const lines = [
-    { label: 'Buy', periods: buy },
-    { label: 'Sell', periods: overlap ? direct : sell },
-    { label: 'Stored', periods: overlap ? stored : [] },
-  ]
+  const lines: Track[] = [{ label: 'Buy', periods: buy }, ...exportTracks(sell)]
   return lines
     .filter((line) => line.periods.length)
     .map((line) => ({ ...line, gaps: gaps(line.periods) }))
