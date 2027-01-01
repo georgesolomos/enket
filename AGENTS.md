@@ -34,7 +34,7 @@ After interruption or compaction, recover the full assignment, remaining milesto
 | Significant choices or owner commitments | [DECISIONS.md](DECISIONS.md) |
 | Checks or test conventions | [TESTING.md](TESTING.md#running-the-checks) |
 | Introduction or installation | [README.md](README.md#setup-and-checks) |
-| Behaviour, evidence, or interaction design | Relevant [module guide](src/home/README.md), [audit](audit/README.md), [review procedure](review/README.md), or [design guide](design/README.md) |
+| Behaviour, evidence, or interaction design | Relevant [module guide](src/national/README.md), [audit](audit/README.md), [review procedure](review/README.md), or [design guide](design/README.md) |
 | Standing agent workflow | This file |
 
 Update only affected documents. Link to the authority for each fact. Keep historical analyses scoped to their original revision. Before reversing an accepted decision, identify the prior rationale, new evidence, trade-offs, and affected tests. Flag changes to owner commitments for approval. Record the replacement and why it supersedes the original.

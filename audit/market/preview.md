@@ -73,9 +73,10 @@ lists 29¢/kWh from 17:00 to 21:00 and 3¢/kWh otherwise. The
 covers the postcode. Its network tariff, metering, feed-in scheme, and system
 limits still matter.
 
-With 10 kW of solar, 32 kWh usable, and the NSW profile, Balanced
-estimates a $602.71 credit for the year. Under **Adjust preferences**,
-move **Spare stored solar to sell** from 50% to zero. The estimate
+At 23:04 UTC on 31 December 2026, with 10 kW of solar, 32 kWh usable,
+and the NSW profile, Balanced estimates a $602.71 credit for the year.
+Under **Adjust preferences**, move **Spare stored solar to sell** from 50% to
+zero. The estimate
 becomes a $157.35 cost. The $760.07 difference uses unrounded estimates.
 Actual spare energy and export permission depend on the home.
 

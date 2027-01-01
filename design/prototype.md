@@ -72,7 +72,7 @@ kWh.
 ## P8a.3d worked journeys
 
 The
-[four household cases](../test/plan-comparison.md#four-household-acceptance-cases)
+[four household cases](../test/plan-comparison.md#p9-household-api-mapping)
 cover the blank first visit, close seasonal choice, and unpriced current plan.
 The [historical review](../audit/p8b.md) records the Free 4 correction
 experiment.

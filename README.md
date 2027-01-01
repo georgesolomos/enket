@@ -30,8 +30,8 @@ mise exec -- npm ci
 mise exec -- npm run preview:site
 ```
 
-Open [the demo](http://127.0.0.1:4174/). No account, API key, or private
-files are needed. Stop the server with Ctrl+C.
+Open [the demo](http://127.0.0.1:4174/) on port 4174. No account, API key,
+or private files are needed. Stop the server with Ctrl+C.
 
 ### First comparison
 
@@ -61,7 +61,7 @@ window but leaves a price unknown, Enket shows the window and withholds
 the cost. Check eligibility, metering, and export permissions with the
 retailer before switching.
 
-See the [calculation guide](src/national/README.md) for model assumptions
+See the [calculation guide](src/national/calculation.md) for model assumptions
 and the [price study](audit/market/prices.md) for independent checks
 against archived offers.
 

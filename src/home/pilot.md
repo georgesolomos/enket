@@ -132,7 +132,8 @@ identities and terms. Check `reference` for an unavailable pin and branch
 separately for dated or unsupported products.
 
 **Why this plan?** — Read `filters.byKey` for each mismatch, `filters.groups`
-for version selection, and `recommendations.candidates` for action, omission, and
+for version selection, and `recommendations.candidates` for action, omission,
+and
 retention. No action confers permission.
 
 **What helps in this season?** — The `summer`, and `winter` fields of each
@@ -148,7 +149,8 @@ limits. Never derive a tariff, saving, or intersection from rounded display
 values.
 
 The highlights illustrate use. They do not decompose the price difference. The
-client still needs wording, formatting, and interactions. These historical results lack full timeline bands, manual rates, or arbitrary scenario edits.
+client still needs wording, formatting, and interactions. The pilot lacks full
+timeline bands, manual rates, and arbitrary scenario edits.
 
 In [evaluateHome](household.ts), check `status: 'unsupported'` and branch on
 `exampleKind` before reading seasonal flows.

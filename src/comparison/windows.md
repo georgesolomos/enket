@@ -45,22 +45,28 @@ const comparison = compareWindows(
   hypothesis. Annual seasons may wrap. The real elapsed minutes include DST.
   The full proposed contract day must be inside the offer revision. Each
   hypothesis gets a fresh daily volume at its own midnight, with no other use
-  of that block. Overnight, disjoint, overlapping or shared multi-window
+  of that block. Overnight, disjoint, overlapping, or shared multi-window
   allocations require further work. A separately held billing schedule remains
   held.
 
 ## Reading a result
 
-Keep the original evidence, holds and screen beside every window. Never add
+Keep the original evidence, holds, and screen beside every window. Never add
 alternative clocks, charging and export bounds, or independent benefits. A
-scheduled action needs an enabled battery function, owner consent and
+scheduled action needs an enabled battery function, owner consent, and
 willingness to schedule. Retailer permission is always unknown.
 
-| Status | Interpretation |
-| --- | --- |
-| held | The offer or benefit was excluded, the date or window could not be resolved, or a necessary hardware input was unavailable. Read the reason and retain the source facts. |
-| hardware-only | Physical ceiling only. The scheduled action, allowance, tail, or exact volume split remains unavailable. A fair-use threshold can still be compared with the total. |
-| conditional | Under the stated interpretation, split the maximum flow across the first block and any excess. Eligibility, retailer control, entitlement, tax, energy origin and rates still need confirmation. |
+- `held` — The offer or benefit was excluded, the date or window could not be
+  resolved, or a necessary hardware input was unavailable. Read the reason and
+  retain the source facts.
+
+- `hardware-only` — Physical ceiling only. The scheduled action, allowance,
+  tail, or exact volume split remains unavailable. A fair-use threshold can
+  still be compared with the total.
+
+- `conditional` — Under the stated interpretation, split the maximum flow
+  across the first block and any excess. Eligibility, retailer control,
+  entitlement, tax, energy origin, and rates still need confirmation.
 
 `hardware.wh` is the maximum AC battery flow ignoring commercial limits.
 `totalWh` includes existing house imports or PV exports. The split allocates

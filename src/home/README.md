@@ -24,9 +24,8 @@ Choose the caller before interpreting an old result.
 The [pilot day](day.ts) uses 10 kW solar and 32 kWh usable where owned.
 It protects up to 2 kWh, limits imports to 6 kW and exports to 10 kW,
 and caps `inverterOperatingKW` at 10 kW. The default `home.inverterKW`
-is 10. Keep these settings fixed when
-reproducing an archived result. The
-[current defaults](../national/README.md#what-the-first-visit-assumes)
+is 10. Keep these settings fixed when reproducing an archived result.
+The [current defaults](../national/README.md#what-the-first-visit-assumes)
 can give the same home a different answer.
 
 ## Trace an Adelaide decision

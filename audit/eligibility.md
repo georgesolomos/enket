@@ -3,7 +3,7 @@
 Run locally on an existing [cache](../review/collector.md#cache-and-replay). The final argument is an explicit instant with an offset. This reads the latest cached revision and checks availability at that instant. It does not retrieve a historical snapshot.
 
 ```sh
-node src/ingest/cli.ts assess globird 'GLO1127666MRE2@EME' examples/home.json 2026-12-24T06:00:00Z
+mise exec -- node src/ingest/cli.ts assess globird 'GLO1127666MRE2@EME' examples/home.json 2026-12-24T06:00:00Z
 ```
 
 The output includes retailer wording. Keep it private. Check source.error, lastSuccess and the revision before relying on the result. A failed refresh retains the previous facts. The assessment applies to that evidence only.

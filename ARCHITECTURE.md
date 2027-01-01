@@ -1,6 +1,10 @@
 # Enket architecture
 
-Enket separates **what a plan offers** from **what a household could do with it**. A private Node process prepares reviewed tariff files independently of visits. A browser worker combines those files with the household’s equipment, limits, and choices. Changing the reserve or export limit reruns the comparison on the device.
+Enket separates **what a plan offers** from **what a household could do with
+it**. A private Node process prepares reviewed tariff files independently of
+visits. A browser worker combines those files with the household’s equipment,
+limits, and choices. Changing the reserve or export limit reruns the comparison
+on the device.
 
 ```text
 Private workspace (Node)                Household device (browser worker)
@@ -22,27 +26,39 @@ Retailer feeds and documents            Postcode and network choice
                                           Actions, costs, and gaps
 ```
 
-**Start in [`src/national/`](src/national/README.md) for new work.** The national engine reads the `regional-8` catalogue format. Both the worker and publication process have been tested locally. The [website](site/README.md) shares Svelte components with Storybook and loads a dedicated national module worker. The [worker bundle checks](test/bundle.ts) run independently of any UI.
+**Start in [`src/national/`](src/national/README.md) for new work.** The
+national engine reads the `regional-8` catalogue format. Both the worker and
+publication process have been tested locally. The [website](site/README.md)
+shares Svelte components with Storybook and loads a dedicated national module
+worker. The [worker bundle checks](test/bundle.ts) run independently of any UI.
 
-The [local previews](README.md#first-comparison) use the same build.
-The server supplies catalogue files separately. The [HTML marker](#catalogue-wording)
+The [local previews](README.md#setup-and-checks) use the same build.
+The server supplies catalogue files separately. The
+[HTML marker](#catalogue-wording)
 changes the wording only. It cannot select files or authorise publication.
 
-| Entry point | Catalogue |
-| --- | --- |
-| [`preview:site`](test/site/server.ts) | Fictional offers for a fresh checkout |
-| [`preview:private`](audit/market/preview.mjs) | Private inventory with [reviewed household assumptions](audit/market/selection.mjs) |
-| [Original private replay](test/site/private.ts) | [44 revisions](audit/national/private.md#private-acceptance) on 34 supplies |
+- [`preview:site`](test/site/server.ts) — Fictional offers for a fresh checkout.
+
+- [`preview:private`](audit/market/preview.md) — Private inventory with
+  [reviewed household assumptions](audit/market/selection.mjs).
+
+- [Original private replay](test/site/private.ts) —
+  [44 revisions](audit/national/private.md#private-acceptance) on 34 supplies.
 
 The [original twelve](audit/national/editions.md#regional-measures) support
 conditional actions only. Keep these populations separate when reporting
 how many households can compare annual costs.
 
-[Trace a comparison](#trace-a-comparison) · [Follow a release](#from-evidence-to-catalogue) · [Find older paths](#other-entry-points)
+[Trace a comparison](#trace-a-comparison) ·
+[Follow a release](#from-evidence-to-catalogue) ·
+[Find older paths](#other-entry-points)
 
 ## Trace a comparison
 
-**Would a higher solar credit still justify a higher daily charge if the home cannot export?** Run this synthetic case from the repository root after [setup](README.md#setup-and-checks). It uses in-memory files and needs no private archive.
+**Would a higher solar credit still justify a higher daily charge if the home
+cannot export?** Run this synthetic case from the repository root after
+[setup](README.md#setup-and-checks). It uses in-memory files and needs no
+private archive.
 
 ```sh
 mise exec -- node --test --test-name-pattern='Zero export' test/integration/home/australia.test.ts
@@ -54,27 +70,33 @@ At a zero export limit, the credit disappears. The higher daily charge
 costs 11¢ × 365 = $40.15 more. Declining stored sales alone would still
 allow direct exports.
 
-Follow that change through the [in-memory catalogue](test/fixtures/australia.ts).
+Follow that change through the
+[in-memory catalogue](test/fixtures/australia.ts).
 
-1. [Load the supply](src/national/snapshot.ts). The [static session](src/static.ts)
+1. [Load the supply](src/national/snapshot.ts). The
+   [static session](src/static.ts)
    downloads the index, resolves the postcode locally, and opens the
    matching network file.
 2. [Apply the edit](src/national/compare.ts). `openRegion` verifies the
    file once. Each comparison selects active local revisions and resolves
    [household defaults](src/national/request.ts). An explicit
    `exportLimitKW: 0` overrides the example limit.
-3. [Price the flows](src/national/dispatch.ts). [Household demand and solar](src/national/activity.ts)
-   determine the energy available for export. [pricesFor](src/national/purchases.ts)
+3. [Price the flows](src/national/dispatch.ts).
+   [Household demand and solar](src/national/activity.ts)
+   determine the energy available for export.
+   [pricesFor](src/national/purchases.ts)
    supplies the tariff schedule. Dispatch applies the limits and prices
    purchases and exports. A sampled credit outside the observed hours
    needs explicit all-day evidence (`directAllDay`).
 4. [Compare the year](src/national/recurring.ts). Combine purchases, supply,
-   discounts, rewards, and credits across 365 local dates. [annualGap](src/national/difference.ts)
+   discounts, rewards, and credits across 365 local dates.
+   [annualGap](src/national/difference.ts)
    subtracts exact amounts before rounding. A positive value in
    `result.comparison.reference.savingsAUD[alternativeKey]` favours the
    alternative.
 
-A reviewed `solarCity` ties monthly yields to a clock and [local hourly shares](audit/national/solar.md#hourly-solar-guide).
+A reviewed `solarCity` ties monthly yields to a clock and
+[local hourly shares](audit/national/solar.md#hourly-solar-guide).
 The worker checks the clock and uses the profile packaged with the build.
 
 ## National household contract
@@ -96,7 +118,8 @@ missing price unit need different responses.
   supersedes the entire sequence. Only a complete result can replace
   the last one. Settings stay in memory by postcode, distributor, and
   confirmed area.
-- **Open a bookmark.** A valid submission replaces the [fragment](site/home-link.ts).
+- **Open a bookmark.** A valid submission replaces the
+  [fragment](site/home-link.ts).
   Changing home clears it and keeps the draft. A new link cancels pending
   work and clears saved choices. The worker receives the typed home only.
   A link cannot confirm a network, town, or permission.
@@ -118,7 +141,8 @@ server sets `data-catalogue="private"` for the private sample. Only
 `data-catalogue="beta"` says **Enket beta · Selected plans only**.
 A bookmark cannot change it. The [built test](test/site/catalogue-copy.spec.ts)
 uses fictional files. No live beta is enabled. Check the label against
-the cleared files during [release review](review/release-readiness.md#household-acceptance).
+the cleared files during
+[release review](review/release-readiness.md#household-acceptance).
 
 ### Component review
 
@@ -130,14 +154,18 @@ The showcase supplies fictional descriptions and fixed-time examples.
 **Keep the examples isolated.** [Preparation](showcase/prepare.ts) builds
 fixtures in Node. [Editable stories](showcase/savings.ts) compare bundled
 strings in memory. The [landing story](showcase/LandingPage.svelte) keeps
-the editable 5000 result separate from [supply follow-ups](design/eucalyptus.md#network-and-town-confirmation)
+the editable 5000 result separate from
+[supply follow-ups](design/eucalyptus.md#network-and-town-confirmation)
 at 0872, 2113, 2648, and 6725. Only `unsupported` and `no-reviewed-plans`
-open the [coverage panel](site/ui/CoveragePanel.svelte). [Limited results](site/LimitedPlans.svelte)
+open the [coverage panel](site/ui/CoveragePanel.svelte).
+[Limited results](site/LimitedPlans.svelte)
 retain useful examples without annual picks.
 
 The [live server](showcase/config/main.ts) restricts Vite to the showcase,
-site, shared source, and dependencies. [Static previews and Playwright](README.md#working-on-the-interface)
-use `.enket/storybook/`. Keep those files and the [historical prototype](design/prototype.md#try-the-historical-prototype)
+site, shared source, and dependencies.
+[Static previews and Playwright](README.md#working-on-the-interface)
+use `.enket/storybook/`. Keep those files and the
+[historical prototype](design/prototype.md#try-the-historical-prototype)
 out of production.
 
 **Keep the comparison fair.** Both routines and the exact reference use
@@ -158,7 +186,8 @@ stay at `ask`.
   amounts. Rounded daily averages cannot reconstruct a year.
 - [Seasonal charts](site/ui/SeasonalCosts.svelte) use matching rows with
   comparable years. Daily net costs set the scale. If a seasonal pick
-  falls outside the annual leading pair, [compare it with the annual pick](site/ui/seasonal.ts)
+  falls outside the annual leading pair,
+  [compare it with the annual pick](site/ui/seasonal.ts)
   using `selectedPair`. Keep the reference and stars unchanged.
 
 [Household use](src/national/calculation.md#recurring-purchases-and-sales)
@@ -172,7 +201,13 @@ region, retain the three-window example. The worker resolves both solar
 adjustments (initially 100%) before pricing any offer or bill reference.
 Standalone timers and fixed residual examples retain their own scope.
 
-[System settings](site/ui/system.ts) keeps the percentage in the component and converts it to the worker’s whole Wh precision in `reserveKWh` for each comparison. An incomplete Wh rounds up so the minimum stays protected. Keep blank limits distinct from zero. Both [routines](showcase/Comparison.svelte) and the reference use the same resolved home. With fewer than two comparable yearly estimates the [summary](site/partial.ts) identifies supported periods and reasons for missing prices without ranking the offers.
+[System settings](site/ui/system.ts) keeps the percentage in the component and
+converts it to the worker’s whole Wh precision in `reserveKWh` for each
+comparison. An incomplete Wh rounds up so the minimum stays protected. Keep
+blank limits distinct from zero. Both [routines](showcase/Comparison.svelte)
+and the reference use the same resolved home. With fewer than two comparable
+yearly estimates the [summary](site/partial.ts) identifies supported periods
+and reasons for missing prices without ranking the offers.
 
 ### Why the comparison runs in a worker
 
@@ -181,102 +216,254 @@ It validates [each message](src/national/README.md#make-a-first-visit)
 before downloading. Only a refresh contacts the host.
 
 1. Read `/v1/latest.json` and the snapshot it names. Its manifest lists
-   candidate distributors separately from available files. [Resolve the route](src/static.ts)
+   candidate distributors separately from available files.
+   [Resolve the route](src/static.ts)
    locally. If two distributors share a postcode, ask which supplies
    the home even if only one has reviewed offers.
 2. Request the matching file by digest. The host can infer the region
-   from that request. [Household inputs stay on the device](DECISIONS.md#privacy-and-transparency).
+   from that request.
+   [Household inputs stay on the device](DECISIONS.md#privacy-and-transparency).
 3. Recalculate with `refresh: false` while the verified files remain in
    memory. A failed refresh can leave a compatible comparison available.
    A verified withdrawal takes effect even for a starred plan. Closing
-   the worker clears its files. See [recovery](src/national/README.md#what-happens-if-an-update-stalls).
+   the worker clears its files. See
+   [recovery](src/national/README.md#what-happens-if-an-update-stalls).
 
 ### Each offer answers the question its evidence supports
 
-One network file can contain different kinds of [reviewed terms](src/national/terms.ts). The earlier design chose one file type per network. On [16 of 17 routes](audit/regional/comparison.md#2-make-every-result-discoverable), useful examples disappeared from the ranked list. The national engine keeps each active revision inspectable and limits ranking to comparable results.
+One network file can contain different kinds of
+[reviewed terms](src/national/terms.ts). The
+[`evaluation`](src/national/compare.ts) selects the calculation for each
+revision. The earlier design chose one file type per network. On
+[16 of 17 routes](audit/regional/comparison.md#2-make-every-result-discoverable),
+useful examples disappeared from the ranked list. The national engine keeps
+each active revision inspectable and limits ranking to comparable results.
 
-| Household question | Branch in [`evaluation`](src/national/compare.ts) | What it can establish |
-| --- | --- | --- |
-| Could I spend less over a year? | `recurring` → [recurringCosts](src/national/recurring.ts) | Seasonal days and a fixed-price annual illustration when the terms cover it |
-| When should I start charging? | `dated` → [timerDay](src/national/timer.ts) | Local hours and charging room after household use on specific dates |
-| Move appliances or refill the battery? | `strategy` → [evaluateStrategy](src/national/strategy.ts) | Alternative routines for the same day’s demand |
-| Is noon cheaper than the evening? | `shift` → [shiftDay](src/national/shift.ts) | Two individual energy charges, with amounts withheld if units are missing |
+- **Could I spend less over a year?** — `recurring` →
+  [recurringCosts](src/national/recurring.ts) · Seasonal days and a fixed-price
+  annual illustration when the terms cover it.
 
-[`access`](src/national/access.ts) separates equipment constraints, unanswered questions, and refusals from display filters. For example, a household may inspect its closed plan as a reference even though it cannot switch to it. A preset grants no permission. The [matching rules](src/national/results.md#can-i-inspect-this-option-or-switch) keep a filtered current plan for inspection and exact reference differences while omitting it from all three rankings. The VPP filter covers compulsory remote control as well as VPP membership.
+- **When should I start charging?** — `dated` →
+  [timerDay](src/national/timer.ts) · Local hours and charging room after
+  household use on specific dates.
 
-Within `result.comparison`, use `comparison.matchingKeys` to order rows in `versions`. The inspection list `comparison.displayKeys` also retains a filtered current revision and puts it first. The table sends `sort` and `descending` to the comparison so it can order exact amounts before serialisation. The worker derives the [timeline](src/national/timeline.ts) from the same flows it prices. It computes picks, savings, and [export crossovers](src/national/crossover.ts) independently of display order. This keeps the chart and costs consistent when the household edits a limit, and stops a change of sort from changing the winner.
+- **Move appliances or refill the battery?** — `strategy` →
+  [evaluateStrategy](src/national/strategy.ts) · Alternative routines for the
+  same day’s demand.
+
+- **Is noon cheaper than the evening?** — `shift` →
+  [shiftDay](src/national/shift.ts) · Two individual energy charges, with
+  amounts withheld if units are missing.
+
+[`access`](src/national/access.ts) separates equipment constraints, unanswered
+questions, and refusals from display filters. For example, a household may
+inspect its closed plan as a reference even though it cannot switch to it. A
+preset grants no permission. The
+[matching rules](src/national/results.md#can-i-inspect-this-option-or-switch)
+keep a filtered current plan for inspection and exact reference differences
+while omitting it from all three rankings. The VPP filter covers compulsory
+remote control as well as VPP membership.
+
+The worker derives the [timeline](src/national/timeline.ts) from the same flows
+it prices. It applies `sort` and `descending` to exact costs before
+serialisation. It computes picks,
+savings, and [export crossovers](src/national/crossover.ts) independently of
+display order. Use the
+[result fields](src/national/results.md#find-a-saved-plan) to keep a filtered
+reference visible without making it a candidate.
 
 ## From evidence to catalogue
 
-**Collection and release have separate inputs.** The private [collector](src/ingest/cli.ts) preserves listing and detail bytes in a [versioned archive](src/ingest/snapshot.ts). Verify retained removals under the rules of the retailer’s last complete listing. [Interpretation](src/interpret/README.md) flags terms for review, including [obligations that contradict optional membership](audit/findings.md#r-05-regression-inputs). A successful fetch cannot settle conflicting conditions or approve an offer.
+**Collection and release have separate inputs.** The private
+[collector](src/ingest/cli.ts) preserves listing and detail bytes in a
+[versioned archive](src/ingest/snapshot.ts). Verify retained removals under the
+rules of the retailer’s last complete listing.
+[Interpretation](src/interpret/README.md) flags terms for review, including
+[obligations that contradict optional membership](audit/findings.md#r-05-regression-inputs).
+A successful fetch cannot settle conflicting conditions or approve an offer.
 
-For a national edition, a reviewer supplies an explicit selection of locations, sites, tariff rows, and removal notices. This step also accommodates manually sourced tariffs. The [builder](src/national/build.ts) accepts those structured facts and a separately reviewed digest per network. Retailer prose, review notes, and household data stay outside the release.
+For a national edition, a reviewer supplies an explicit selection of locations,
+sites, tariff rows, and removal notices. This step also accommodates manually
+sourced tariffs. The [builder](src/national/build.ts) accepts those structured
+facts and a separately reviewed digest per network. Retailer prose, review
+notes, and household data stay outside the release.
 
-This split lets a reviewer add a familiar tariff without adding a retailer branch to the worker. A genuinely new action needs a change to the [terms](src/national/terms.ts), its calculation, and the result the household sees. A changed name alone cannot select a different calculation.
+This split lets a reviewer add a familiar tariff without adding a retailer
+branch to the worker. A genuinely new action needs a change to the
+[terms](src/national/terms.ts), its calculation, and the result the household
+sees. A changed name alone cannot select a different calculation.
 
-The [private inventory](audit/market/website.md) adds inspection-only `listings` to the same projection. Group identical explicit postcode sets within each network. A listing carries identity, dates, circuit presence, and a source digest. It cannot carry a price, review, permission, or switching recommendation. A reviewed row replaces the listing only on its exact scope. The ordered projection commitment covers both and any site-specific notes about other tariffs. Reject repeated identities, unrouted sites, overlap, or a changed commitment. The worker returns only active local listings and copies only the local reviewed rows before calculation. [The operator](src/ingest/update.ts) refuses activation of these private inventories.
+The [private inventory](audit/market/website.md) adds inspection-only
+`listings` to the same projection. Group identical explicit postcode sets
+within each network. A listing carries identity, dates, circuit presence, and a
+source digest. It cannot carry a price, review, permission, or switching
+recommendation. A reviewed row replaces the listing only on its exact scope.
 
-For the [priced private comparison](audit/market/prices.md#new-price-evidence), each additional review specifies one distributor and an explicit postcode list. Match it to the exact revision and local clock before projection. Keep prior reviews intact. A multi-network detail needs a separate decision per distributor. The [independent price check](audit/market/verify.mjs) reads only the private replay and separate expectations. It has no dependency on the national engine.
+The ordered projection commitment covers both and any site-specific notes about
+other tariffs. Reject repeated identities, unrouted sites, overlap, or a
+changed commitment. The worker returns only active local listings and copies
+only the local reviewed rows before calculation.
+[The operator](src/ingest/update.ts) refuses activation of these private
+inventories.
+
+For the [priced private comparison](audit/market/prices.md#new-price-evidence),
+each additional review specifies one distributor and an explicit postcode list.
+Match it to the exact revision and local clock before projection. Keep prior
+reviews intact. A multi-network detail needs a separate decision per
+distributor. The [independent price check](audit/market/verify.mjs) reads only
+the private replay and separate expectations. It has no dependency on the
+national engine.
 
 ### National edition transitions
 
-The [national operator](src/ingest/update.ts) calls [`stageEdition`](src/ingest/edition.ts). Before writing, it checks encoded sizes and rejects duplicate keys across all rows and notices in the edition. It then reopens the snapshot and every network file and verifies the stored bytes and keys independently. The browser repeats [network validation](src/national/regions.ts) for its selected file. The code uses hashes for three purposes.
+The [national operator](src/ingest/update.ts) calls
+[`stageEdition`](src/ingest/edition.ts). Before writing, it checks encoded
+sizes and rejects duplicate keys across all rows and notices in the edition. It
+then reopens the snapshot and every network file and verifies the stored bytes
+and keys independently. The browser repeats
+[network validation](src/national/regions.ts) for its selected file. The code
+uses hashes for three purposes.
 
-| Identity | Why it exists |
-| --- | --- |
-| Revision key (`key`) | Binds source bytes to a specific offer revision, postcode, and distributor. A selection cannot silently move to a similarly named replacement. |
-| Reviewed terms (`termsSha256`) | Covers the ordered network data, including site assumptions and notices. Rebuilding a file with an edited rate cannot satisfy the original review. |
-| File and snapshot digests | Identify the exact bytes stored at `/v1/objects/<digest>`. A reader can finish loading one edition while a newer edition becomes available. |
+**Revision key (`key`)** — Binds source bytes to a specific offer revision,
+postcode, and distributor. A selection cannot silently move to a similarly
+named replacement.
 
-Building valid files gives no authority to publish them. The [publisher](src/ingest/release.ts) checks the reviewed snapshot, signed owner decision, and rights evidence. Only the signed permission window limits the time of the transition. It installs the files before switching the local pointer atomically, so readers cannot see a half-written edition.
+**Reviewed terms (`termsSha256`)** — Covers the ordered network data, including
+site assumptions and notices. Rebuilding a file with an edited rate cannot
+satisfy the original review.
 
-The browser trusts the static origin for the pointer. Signing authority stays private. The [session](src/static.ts) rejects older sequences, so a rollback to the previous snapshot advances the sequence. It requires fresh approval and cannot undo a confirmed withdrawal.
+**File and snapshot digests** — Identify the exact bytes stored at
+`/v1/objects/<digest>`. A reader can finish loading one edition while a newer
+edition becomes available.
 
-[Catalogue age](DECISIONS.md#catalogue-maintenance) describes the evidence. Optional `reviewAfter` and `expiresAt` values on national snapshots and rows preserve earlier commitments for reproducibility. Neither expires the comparison or prevents activation. Rebuilding cannot change source observation times. A household edit still applies the listed start and end, credit dates, and regulatory period to each exact offer. Offline edits cannot discover new withdrawals. See the [national operator procedure](review/editions.md#national-edition-pass).
+Building valid files gives no authority to publish them. The
+[publisher](src/ingest/release.ts) checks the reviewed snapshot, signed owner
+decision, and rights evidence. Only the signed permission window limits the
+time of the transition. It installs the files before switching the local
+pointer atomically, so readers cannot see a half-written edition.
+
+The browser trusts the static origin for the pointer. Signing authority stays
+private. The [session](src/static.ts) rejects older sequences, so a rollback to
+the previous snapshot advances the sequence. It requires fresh approval and
+cannot undo a confirmed withdrawal.
+
+[Catalogue age](DECISIONS.md#catalogue-maintenance) describes the evidence.
+Optional `reviewAfter` and `expiresAt` values on national snapshots and rows
+preserve earlier commitments for reproducibility. Neither expires the
+comparison or prevents activation. Rebuilding cannot change source observation
+times.
+
+A household edit still applies the listed start and end, credit dates, and
+regulatory period to each exact offer. Offline edits cannot discover new
+withdrawals. See the
+[national operator procedure](review/editions.md#national-edition-pass).
 
 ## Other entry points
 
 ### Remaining worker dependencies
 
-The [bundle checks](test/bundle.ts) inspect imports before tree shaking. The national worker shares [local calendar conversion](src/calendar.ts), [exact money arithmetic](src/billing/money.ts) and the [Solar Sharer rule](src/home/solar-sharer.ts). The private collector, pilot catalogue, release builder and prototype stay outside the worker.
+The [bundle checks](test/bundle.ts) inspect imports before tree shaking. The
+national worker shares [local calendar conversion](src/calendar.ts),
+[exact money arithmetic](src/billing/money.ts), and the
+[Solar Sharer rule](src/home/solar-sharer.ts). The private collector, pilot
+catalogue, release builder, and prototype stay outside the worker.
 
-| If maintaining… | Follow this path |
-| --- | --- |
-| Adelaide pilot | [buildCatalogue](src/ingest/catalogue.ts) → [compareHome](src/home/compare.ts) → [household guide](src/home/README.md). The direct pilot embeds [frozen revision tables](src/home/pilot-daily.ts). |
-| Historical `regional-5` | [publish.ts](src/ingest/publish.ts) → [historical session](src/home/snapshot.ts) → [regional loader](src/home/regions.ts). Reads [reviewed facts](src/home/regional.md#adelaide-evidence) from files. It shares transport with `regional-8` but uses a separate release store and approvals. |
-| UI | [App](site/App.svelte) connects to the [worker](src/national/worker.ts) through the [session](site/session.ts). The [site](site/Plans.svelte) and [Storybook](showcase/Comparison.svelte) share [ComparisonView](site/ComparisonView.svelte) and the [four journeys](test/plan-comparison.md#four-household-acceptance-cases). |
+**Adelaide pilot** — [buildCatalogue](src/ingest/catalogue.ts) →
+[compareHome](src/home/compare.ts) → [household guide](src/home/README.md). The
+direct pilot embeds [frozen revision tables](src/home/pilot-daily.ts).
 
-For historical credit corrections, follow the [private review history](src/ingest/history.ts) through [managed builds](src/ingest/managed.ts) to [credit resolution](src/ingest/credits.ts). Resolve an approved fact before deriving prices or explanations so both use the same value. A correction can change a catalogue while the underlying capture stays the same. Its [scope](DECISIONS.md#evidence-and-corrections) cannot authorise another revision.
+**Historical `regional-5`** — [publish.ts](src/ingest/publish.ts) →
+[historical session](src/home/snapshot.ts) →
+[regional loader](src/home/regions.ts). Reads
+[reviewed facts](src/home/regional.md#adelaide-evidence) from files. It shares
+transport with `regional-8` but uses a separate release store and approvals.
+
+**UI** — [App](site/App.svelte) connects to the
+[worker](src/national/worker.ts) through the [session](site/session.ts). The
+[site](site/Plans.svelte) and [Storybook](showcase/Comparison.svelte) share
+[ComparisonView](site/ComparisonView.svelte) and the
+[four journeys](test/plan-comparison.md#four-household-acceptance-cases).
+
+For historical credit corrections, follow the
+[private review history](src/ingest/history.ts) through
+[managed builds](src/ingest/managed.ts) to
+[credit resolution](src/ingest/credits.ts). Resolve an approved fact before
+deriving prices or explanations so both use the same value. A correction can
+change a catalogue while the underlying capture stays the same. Its
+[scope](DECISIONS.md#evidence-and-corrections) cannot authorise another
+revision.
 
 ### Trace simulation and private files
 
 The national comparison starts without uploaded readings. To check a
-specific schedule across consecutive days, use the [scenario API](src/engine.ts).
+specific schedule across consecutive days, use the
+[scenario API](src/engine.ts).
 These synthetic examples run offline after [setup](README.md#setup-and-checks).
 Run `mise exec -- node examples/<file>.ts` from the root.
 
-| Household question | Example file | What to check |
-| --- | --- | --- |
-| What would these meter readings cost? | [billing](src/billing/README.md) | Apply the schedule to known flows. Round the bill once. |
-| How much free charging could help? | [opportunities](src/opportunities/README.md) | Take household use out of the allowance first. |
-| Can the battery follow the routine? | [dispatch](src/dispatch/README.md) | Carry charge across midnight. |
-| When does a tier run out? | [blocks](src/billing/blocks.md) and [block-dispatch](src/dispatch/blocks.md) | Separate the cost of recorded flows from the effect of changing them. |
-| Is a smaller bill worth leaving less energy for tomorrow? | [comparison](src/comparison/README.md#evidence-and-one-scenario) and [scenarios](src/comparison/README.md#matched-scenarios) | Compare the same weather and value remaining charge consistently. |
-| Can I repeat a result? | [report](src/report/README.md) | Replay with independent inputs. Imported files cannot approve terms. |
+- **What would these meter readings cost?** — [billing](src/billing/README.md)
+  · Apply the schedule to known flows. Round the bill once.
 
-[compareScenario](src/comparison/compare.ts) connects [dispatch](src/dispatch/run.ts)
+- **How much free charging could help?** —
+  [opportunities](src/opportunities/README.md) · Take household use out of the
+  allowance first.
+
+- **Can the battery follow the routine?** — [dispatch](src/dispatch/README.md)
+  · Carry charge across midnight.
+
+- **When does a tier run out?** — [blocks](src/billing/blocks.md) and
+  [block-dispatch](src/dispatch/blocks.md) · Separate the cost of recorded
+  flows from the effect of changing them.
+
+- **Is a smaller bill worth leaving less energy for tomorrow?** —
+  [comparison](src/comparison/README.md#evidence-and-one-scenario) and
+  [scenarios](src/comparison/README.md#matched-scenarios) · Compare the same
+  weather and value remaining charge consistently.
+
+- **Can I repeat a result?** — [report](src/report/README.md) · Replay with
+  independent inputs. Imported files cannot approve terms.
+
+[compareScenario](src/comparison/compare.ts) connects
+[dispatch](src/dispatch/run.ts)
 to [billing](src/billing/bill.ts) for the same trace, policy, and trusted
 terms. [Report replay](src/report/files.ts) requires the caller to supply
 the candidates independently.
 
 ### Regional evidence
 
-Keep the [study populations](audit/README.md#choose-the-right-comparison) separate. Otherwise adding new examples could hide a regression on the original sample. In the [Adelaide fixtures](test/fixtures/archived.ts), `datedInputs` preserves discovery matches. The [historical join](audit/sapn/historical.ts) depends on the original recurring selection. Extend `studyDatedInputs` separately and keep `studySubscriptionInputs` outside worked example counts.
+Keep the [study populations](audit/README.md#choose-the-right-comparison)
+separate. Otherwise adding new examples could hide a regression on the original
+sample. In the [Adelaide fixtures](test/fixtures/archived.ts), `datedInputs`
+preserves discovery matches. The [historical join](audit/sapn/historical.ts)
+depends on the original recurring selection. Extend `studyDatedInputs`
+separately and keep `studySubscriptionInputs` outside worked example counts.
 
-For national changes, [Node](test/integration/home/australia.test.ts) and [Chromium](test/australia.mjs) exercise the same household decisions. Comparing the replies catches differences between runtimes. The [independent annual ledger](test/helpers/year-ledger.ts) checks the arithmetic both runtimes share. See [required checks](TESTING.md#running-the-checks) and [architectural decisions](DECISIONS.md).
+For national changes, [Node](test/integration/home/australia.test.ts) and
+[Chromium](test/australia.mjs) exercise the same household decisions. Comparing
+the replies catches differences between runtimes. The
+[independent annual ledger](test/helpers/year-ledger.ts) checks the arithmetic
+both runtimes share. See [required checks](TESTING.md#running-the-checks) and
+[architectural decisions](DECISIONS.md).
 
 ### Scheduled regional terms and household rates
 
-The [builder](src/national/build.ts) uses a single regional-8 / household-2 format. Both headers must match. Compile fresh development examples when these identifiers change. [Validation](src/national/regions.ts) still checks canonical bytes, source identity, review digest and scope. A new projection needs its own commitment. Recurring terms can supply an explicit schedule or [selected observations](src/national/purchases.ts). Both feed the same dated calculation. A price at noon never implies a price at 10 am. The [private replay](audit/national/editions.mjs) checks that substituting only the former header reproduces the frozen study identifiers. Dated, strategy and shift evidence stay in separate groups.
+The [builder](src/national/build.ts) uses a single regional-8 / household-2
+format. Both headers must match. Compile fresh development examples when these
+identifiers change. [Validation](src/national/regions.ts) still checks
+canonical bytes, source identity, review digest, and scope. A new projection
+needs its own commitment.
 
-[Worker validation](src/national/request.ts) accepts either the old daily evening field or separate arrays of local Buy and direct Sell periods. Supply, permissions, and exact plan identity remain separate. A [scheduled estimate](src/national/calculation.md#dated-tariff-schedules) participates in exact annual and seasonal differences. The original export curve assumes common volumes and fixed tiers, so pairs with scheduled terms withhold just that curve.
+Recurring terms can supply an explicit schedule or
+[selected observations](src/national/purchases.ts). Both feed the same dated
+calculation. A price at noon never implies a price at 10 am. The
+[private replay](audit/national/editions.mjs) checks that substituting only the
+former header reproduces the frozen study identifiers. Dated, strategy, and
+shift evidence stay in separate groups.
+
+[Worker validation](src/national/request.ts) accepts either the old daily
+evening field or separate arrays of local Buy and direct Sell periods. Supply,
+permissions, and exact plan identity remain separate. A
+[scheduled estimate](src/national/calculation.md#dated-tariff-schedules)
+participates in exact annual and seasonal differences. The original export
+curve assumes common volumes and fixed tiers, so pairs with scheduled terms
+withhold just that curve.

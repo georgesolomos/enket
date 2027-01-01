@@ -7,8 +7,8 @@ and an offer the household can switch to are separate findings.
 ## Why can I see a timer or daily price but no yearly saving?
 
 - [3062, AusNet, battery only](../../test/helpers/australian-journeys.ts) —
-  After network confirmation, `datedExamples.june` gives 13.3 kWh of useful
-  input at 11:00–14:00 local. [timerDay](timer.ts) returns `physical-only` with
+  After network confirmation, `datedExamples.june` gives physical room for 13.3 kWh
+  of input at 11:00–14:00 local. [timerDay](timer.ts) returns `physical-only` with
   `conflicting-price` and a null `charging.conditional`. Even a priced timer
   would still be a `dated-example`.
 
@@ -28,6 +28,8 @@ and `blocks` separately. Equipment can fit even when the owner declines a
 requirement. Both `ask` and `allow` leave permissions unknown.
 
 ### Find a saved plan
+
+Within `result.comparison`, use the exact version keys to read `versions`.
 
 - `comparison.matchingKeys` — Visible rows in table order, including a matching
   current plan in its normal position.
@@ -193,7 +195,6 @@ absolute annual difference must be **strictly below** that threshold before
 rounding. Zero disables the label, preserving exact ties. Never use the
 threshold to rank, establish eligibility, or infer confidence. See
 [matched errors and boundary examples](../../audit/national/annual.md).
-
 
 ## Local edits and household prices
 

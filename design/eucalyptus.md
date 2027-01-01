@@ -155,8 +155,10 @@ narrow the results.
 On the [website](../DECISIONS.md#bookmark-a-home), tell households beside
 **Compare plans** which three values the link contains and that their browser
 may save or sync it. Explain separately that the server sees which regional
-plan file they download. A valid bookmark opens the comparison or its supply
-question. **Change home** restores those sizes for editing and clears the link
+plan file they download. While a valid bookmark loads, show **Checking for
+plans…**
+in place of the entry form. Open the comparison or its supply question.
+**Change home** restores those sizes for editing and clears the link
 until the next submission. Storybook keeps its story address.
 
 Try the
@@ -361,7 +363,7 @@ alone uses 9 kWh overnight.
 
 ### Minimum battery charge
 
-Keep the 0–100% slider in 1% steps, the kWh readout and editable inverter,
+Keep the 0–100% slider in 1% steps, the kWh readout, and editable inverter,
 import and export limits in System settings. Protect 10% by default. Blank
 import means no specified connection limit. Zero means no imports. See
 [conversion and resize behaviour](../site/ui/system.ts).
@@ -433,6 +435,10 @@ considers both. These choices cannot establish permission.
 
 ### Comparison controls
 
+If only limited examples remain, hide the rate menu and all four quick
+filters. Ignore their values while preserving the saved settings, exact
+reference, stars, and charging choices for that supply.
+
 Start all four quick filters off. Intersect active choices on exact plan
 versions. **No required VPP** excludes compulsory or assumed compulsory VPP
 membership and retailer control. Optional participation stays visible. **Free
@@ -440,7 +446,7 @@ charging** finds listed windows independently of the routine. **Evening boost**
 finds listed export opportunities independently of whether the household sells.
 Offer **Shortlist** for starred versions. Omit inapplicable controls.
 
-Clear restores the list without clearing stars, open rows, settings or the
+Clear restores the list without clearing stars, open rows, settings, or the
 reference. If no plans match, remove picks and savings and offer a way back.
 Preserve missing prices and show why. A single priced offer among multiple
 matches cannot establish which is cheapest. A disputed timer alone cannot
@@ -697,17 +703,13 @@ date outside the revision stays unavailable. The disputed 3062 opening has 13.3
 kWh of room in June with storage alone, without a usable tariff or instruction
 to charge.
 
-If only limited examples remain, hide the rate menu and all four quick
-filters. Ignore their values while preserving the saved settings, exact
-reference, stars, and charging choices for that supply.
-
 ### Price legend and time axis
 
 Use the [Eucalyptus styles](../site/ui/eucalyptus.css), locally bundled Nunito
-Sans, tabular digits and aligned prices. Keep units beside values. The
+Sans, tabular digits, and aligned prices. Keep units beside values. The
 [showcase preparation](../showcase/prepare.ts) copies the font’s copyright and
 OFL licence. Keep both with the locally bundled font. Check system fallback,
-focus, reduced motion, 320 px widths, doubled text and 44 px touch targets.
+focus, reduced motion, 320 px widths, doubled text, and 44 px touch targets.
 
 ### Price bands
 
@@ -729,7 +731,7 @@ rates stay fixed. Show charging times and quantities on the relevant plan.
 | Pale blue · Low | Positive purchase price below 25¢/kWh. |
 | Grey · Ordinary | Other purchase rates and base export credits, including a known 0¢ credit. |
 | Coral · Peak | Purchase price of 50¢/kWh or more. |
-| Gold · Export boost | Higher export price for a specified window. Name limits, subsequent price and permission to check. |
+| Gold · Export boost | Higher export price for a specified window. Name limits, subsequent price, and permission to check. |
 | Stripes · No rate shown | The schedule leaves these hours blank. |
 | Dashed outline · Price unconfirmed | The listing specifies a window but its price is unconfirmed. Show a question mark when it fits. |
 
@@ -766,19 +768,19 @@ when reopened.
 - **Compare seasons.** Check the
   [three picks](http://127.0.0.1:6006/?path=/story/plan-comparison--solar-and-battery),
   the [winter reversal and disputed timer](#review-the-winter-choice), a
-  cheaper current plan outside the filters and an unavailable estimate. Open a
+  cheaper current plan outside the filters, and an unavailable estimate. Open a
   pick and verify the timer belongs to that exact revision. A disputed free
   window still supplies no charging recommendation.
 - **Preserve the home.** Change a [limit](../test/showcase/limits.spec.ts),
   [usage](../test/showcase/usage.spec.ts),
-  [payment choice](../test/showcase/payments.spec.ts) and
+  [payment choice](../test/showcase/payments.spec.ts), and
   [routine](../test/showcase/preferences.spec.ts) independently. Collapse the
-  panels, filter and sort. Verify the inputs, stars, expanded revisions and
+  panels, filter, and sort. Verify the inputs, stars, expanded revisions, and
   reference survive. Check the [lookup](../test/showcase/lookup.spec.ts) and
   [manual rates](../test/showcase/household.spec.ts) paths.
 - **Review the complete layout.** Compare desktop and phone with settings open
   and closed. Check keyboard, touch, focus, accessible announcements, narrow
-  screens, enlarged text and offline edits. Resolve layout regressions in the
+  screens, enlarged text, and offline edits. Resolve layout regressions in the
   reusable components before building the site.
 
 ### Review the winter choice
@@ -789,7 +791,7 @@ when reopened.
    kWh battery and no solar. With **Balanced**, Timed costs $4.57 per winter
    day. It uses the 5.2 kWh available at midday and buys another 3.66 kWh
    before dawn. The home takes its share of the free allowance first.
-2. Open the **Winter** pick to expand **Timed**, star it and select **Set and
+2. Open the **Winter** pick to expand **Timed**, star it, and select **Set and
    forget**. The early charge disappears from the instructions and its listed
    rate stays visible. Timed rises to $5.23 and Steady leads at $5.13. The
    details stay open. **Maximise earnings** matches Balanced because there is
@@ -799,7 +801,7 @@ when reopened.
    [Disputed timer](http://127.0.0.1:6006/iframe.html?viewMode=story&id=plan-comparison--disputed-timer).
    On 12 June the battery has room for 13.3 kWh between 11:00 and 14:00. The
    listing lacks a unit and conflicts with the free claim. Keep the hours and
-   question visible. Withhold a price, saving and pick.
+   question visible. Withhold a price, saving, and pick.
 4. Repeat at phone width. Verify that a restriction is visible before opening
    the row, then check the timer and its conditions together. Switch routines
    with the arrow keys. Try the

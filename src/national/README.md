@@ -101,9 +101,9 @@ and `comparison`. No URL or validation detail is returned.
 **Untagged call** — Legacy callers receive the response directly or
 `{ failed: true }`.
 
-After a failure, send a valid request with `refresh: false` to the same
-[session](snapshot.ts). The previous snapshot and network file can be
-reused only as a pair. After a new prompt, both routes must agree on
+After a download or verification failure, send a valid request with
+`refresh: false` to the same [session](snapshot.ts). Reuse the previous snapshot
+and network file only as a pair. After a new prompt, both routes must agree on
 the distributor and town condition. Verified loss of coverage clears
 the fallback. Without a compatible pair, show the gap or initial failure.
 

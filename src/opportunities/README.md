@@ -98,9 +98,10 @@ energy elsewhere. The feed-in rate is the full credit, with no base FiT added.
   window. Negative values mean existing PV exports consuming both paid volume
   and connection headroom. The model has no intra-window dispatch or forecasts.
 - Supply action permission, operating mode, and allowance explicitly. `dailyWh`
-  accepts a nonnegative whole Wh amount, `'uncapped'` or null for unknown. A
+  accepts a nonnegative whole Wh amount, `'uncapped'`, or null for unknown. A
   missing volume in a feed proves nothing. The synthetic caps constrain
-  opportunities only. They cannot clear a tier, fee, eligibility, or billing hold. Charging and export permissions apply to the
+  opportunities only. They cannot clear a tier, fee, eligibility, or billing
+  hold. Charging and export permissions apply to the
   specified scenario, including energy origin and enrolment. No production
   adapter is authorised.
 - [compareShortfall and compareRefill](compare.ts) use signed decimal AUD

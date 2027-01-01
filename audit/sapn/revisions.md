@@ -42,7 +42,7 @@ Each ID in the tables below takes the common `@EME` suffix. In the pinned study 
 
 ### Already answered · 17 recurring and nine dated
 
-[Recurring examples](../../src/home/README.md) use Balanced with 10 kW solar and 32 kWh usable, without corrections. A seasonal net covers general use. Only the four specifically marked annual versions have annual estimates. [Dated results](../../src/home/dated.ts) answer a particular day or sale and stay outside recurring suggestions.
+[Recurring examples](../../src/home/recurring.md) use Balanced with 10 kW solar and 32 kWh usable, without corrections. A seasonal net covers general use. Only the four specifically marked annual versions have annual estimates. [Dated results](../../src/home/dated.ts) answer a particular day or sale and stay outside recurring suggestions.
 
 | Answer | Endpoint and IDs | What a household can compare and what could change it |
 | --- | --- | --- |

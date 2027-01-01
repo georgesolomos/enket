@@ -28,7 +28,6 @@ The output is local research data. It can include source text. Read
 a cached result. A stale retailer keeps its previous facts but cannot supply
 approved notes.
 
-
 ## Interpretation contract
 
 ### What can be priced?

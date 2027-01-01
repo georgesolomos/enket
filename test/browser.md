@@ -86,13 +86,14 @@ changing supply. Check the [paid winter timer](site/offers.spec.ts) separately.
 
 ### Limited offers
 
-The [example day](../site/LimitedOffer.svelte) checks the usual routine and
-moving appliances separately. At a 1 kW grid import limit, an 8 kWh evening
-exceeds six hours of capacity. Moving 3 kWh to midday leaves 5 kWh in the
-evening. At 20¢ for midday and overnight use, 40¢ in the evening, and $1
-supply, the day costs $4.80. At 0 kW neither routine fits. An hourly comparison
-with missing units can only indicate which listed rate would be lower if both
-were per kWh. Neither example establishes a yearly cost.
+Check both routines on the [example day](../site/LimitedOffer.svelte).
+At a [1 kW import limit](../src/national/calculation.md#comparing-fixed-routines),
+an 8 kWh evening exceeds six hours of capacity. Moving 3 kWh to midday
+leaves 5 kWh in the evening. Check the $4.80 day against the worker
+calculation. At 0 kW neither routine fits.
+
+With missing units, compare hourly rates only on the condition that both
+are per kWh. Neither example establishes a yearly cost.
 
 ## Playwright component checks
 
@@ -142,13 +143,43 @@ device or screen-reader usability.
 
 ## Finding a failure
 
-| Household action | Component checks | Built site checks |
-| --- | --- | --- |
-| Choose a supply | [Entry](showcase/entry.spec.ts) and [confirmation](showcase/supply.spec.ts). Wait for the named control because story setup also uses radio buttons. | [Coverage gaps](site/supply.spec.ts) and [partial results](site/offers.spec.ts) |
-| Return to a home or retry offline | [Superseded visits](showcase/visits.test.ts) and [retry](showcase/recovery.spec.ts) | [Bookmarks](site/home-link.spec.ts), [privacy](site/privacy.spec.ts), and [withdrawals](site/recovery.spec.ts) |
-| Narrow the list or change equipment | [Quick filters](showcase/quick.spec.ts), [reserve](showcase/system.spec.ts), and [limits](showcase/limits.spec.ts) | [Reference outside filters](site/choices.spec.ts) and [regional demand](site/regional-usage.spec.ts) |
-| Check a saving | [Exact version](showcase/lookup.spec.ts), [bill entry](showcase/household.spec.ts), [seasonal picks](showcase/seasonal.spec.ts), and [shortlist](showcase/shortlist.spec.ts) | [Bill and filter interactions](site/choices.spec.ts) and [shared journeys](helpers/households.ts) |
-| Act on a price | [Terms](showcase/details.spec.ts), [routines](showcase/routine.spec.ts), and [timeline](showcase/clock.spec.ts) | [Conditions](site/conditions.spec.ts) and [turning sales off while retaining the listed rate](site/scheduled.spec.ts) |
+**Choose a supply**
+
+- Components — [Entry](showcase/entry.spec.ts) and
+  [confirmation](showcase/supply.spec.ts). Wait for the named control because
+  story setup also uses radio buttons.
+- Built site — [Coverage gaps](site/supply.spec.ts) and
+  [partial results](site/offers.spec.ts).
+
+**Return to a home or retry offline**
+
+- Components — [Superseded visits](showcase/visits.test.ts) and
+  [retry](showcase/recovery.spec.ts).
+- Built site — [Bookmarks](site/home-link.spec.ts),
+  [privacy](site/privacy.spec.ts), and [withdrawals](site/recovery.spec.ts).
+
+**Narrow the list or change equipment**
+
+- Components — [Quick filters](showcase/quick.spec.ts),
+  [reserve](showcase/system.spec.ts), and [limits](showcase/limits.spec.ts).
+- Built site — [Reference outside filters](site/choices.spec.ts) and
+  [regional demand](site/regional-usage.spec.ts).
+
+**Check a saving**
+
+- Components — [Exact version](showcase/lookup.spec.ts),
+  [bill entry](showcase/household.spec.ts),
+  [seasonal picks](showcase/seasonal.spec.ts), and
+  [shortlist](showcase/shortlist.spec.ts).
+- Built site — [Bill and filter interactions](site/choices.spec.ts) and
+  [shared journeys](helpers/households.ts).
+
+**Act on a price**
+
+- Components — [Terms](showcase/details.spec.ts),
+  [routines](showcase/routine.spec.ts), and [timeline](showcase/clock.spec.ts).
+- Built site — [Conditions](site/conditions.spec.ts) and
+  [turning sales off while retaining the listed rate](site/scheduled.spec.ts).
 
 ## Layout and accessibility
 
