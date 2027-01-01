@@ -167,10 +167,10 @@ describe('Plan and benefit eligibility', () => {
     assert.equal(assess(d).benefits.filter((x) => x.kind === 'discounts').length, 2)
   })
 
-  it('conflicting free hours hold import calculations and retain independent timed exports', () => {
+  it('uses the SA free window and retains independent timed exports and genuine hourly holds', () => {
     const d = example('free-window')
     const o = normalise(d)
-    assert.ok(o.blockers.some((b) => b.affects === 'imports' && b.reason.includes('conflict')))
+    assert.ok(!o.blockers.some((b) => b.affects === 'imports' && b.reason.includes('conflict')))
     assert.equal(o.interpretation.freeImport[0]?.volume, 24)
     assert.ok(o.interpretation.timedExport.length)
     d.lastUpdated = at

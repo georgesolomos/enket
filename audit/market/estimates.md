@@ -10,9 +10,11 @@ reproducible.
 The generic page described 11 am to 2 pm. [AGL's state breakdown](https://www.agl.com.au/discover/home/renters-guide-to-free-elec)
 specifies noon to 3 pm in SA. The incentive and structured tariff
 for AGL1175228MRE2@EME both specify noon to 3 pm and 24 kWh a day.
-[Release that one hold](../../src/ingest/market.ts) on the exact
-SA Power Networks detail reviewed on 1 January. Keep the next revision
-independent. The 15¢ evening solar credit alone does not establish
+The first fix at 4c00980 cancelled an old research hold at projection
+time. That was redundant. [Normalisation](../../src/offer.ts) now
+accepts the published tariff directly. No ID or digest exception
+changes the national result. Only the [historical reset study](../sapn/resets.ts)
+reproduces its prior classification. The 15¢ evening solar credit alone does not establish
 stored export rights.
 
 ## Flow Power

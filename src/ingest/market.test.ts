@@ -118,20 +118,28 @@ it('retains a reviewed price but carries the same revision’s membership condit
   assert.equal(r.signUp, undefined)
 })
 
-it('resolves only the reviewed SA Three for Free hours, leaving other holds intact', () => {
+it('uses the ordinary tariff compiler for the former SA hours dispute', () => {
   const agl = {
     ...offer,
     endpoint: 'agl',
     planId: 'AGL1175228MRE2@EME',
-    sha256: '764a5976faf203a36a9e1f3e871957752334f8795b60e9ed66ddac1afbe7e148',
+    lastUpdated: '2026-12-09T04:45:24.881Z',
   }
-  const input = { ...compiled, holds: ['other', 'conflicting free period or hourly cap'] }
-  const read = (source: Listing, network = 'SA Power Networks') => {
-    const row = marketRow(source, network, '5024', '2027-01-01T13:03:00Z', input)
-    assert.equal(row.kind, 'recurring')
-    return row.automatic?.holds
-  }
-  assert.deepEqual(read(agl), ['other'])
-  assert.deepEqual(read({ ...agl, sha256: offer.sha256 }), input.holds)
-  assert.deepEqual(read(agl, 'Ausgrid'), input.holds)
+  const input = compilePlan({
+    ...detail,
+    brand: agl.endpoint,
+    planId: agl.planId,
+    lastUpdated: agl.lastUpdated,
+  })
+  assert.deepEqual(input.holds, compiled.holds)
+  const holds = ['conflicting free period or hourly cap']
+  const row = marketRow(
+    { ...agl, sha256: '764a5976faf203a36a9e1f3e871957752334f8795b60e9ed66ddac1afbe7e148' },
+    'SA Power Networks',
+    '5024',
+    '2027-01-01T14:00:00Z',
+    { ...input, holds },
+  )
+  assert.equal(row.kind, 'recurring')
+  assert.deepEqual(row.automatic?.holds, holds)
 })

@@ -4,6 +4,17 @@
 passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
 The comparison remains private.**
 
+## Three for Free
+
+**1 January 2027 UTC · from 4c00980.** Removed the historical hours
+hold from normalisation and the counteracting national override.
+The [API window](audit/market/estimates.md#agl-three-for-free) still
+gives $552.99 for the solar and battery example in 5024. Historical
+reset evidence keeps its original result. One obsolete integration
+expectation failed and was replaced. The updated check and coverage
+passed with 2,244 tests including concurrent owner and legacy tariff
+work. Preserved the independent compact row merge at cbf2695.
+
 ## Evening exports in 5024
 
 **1 January 2027 UTC · from 81b22df.** With 10 kW solar, 32 kWh
@@ -11,8 +22,8 @@ usable, Balanced, and no controlled load, [Flow Happy Hour Plus](audit/market/es
 leads with $489.92 estimated annual credit at 10 kW export. At 5 kW
 Battery Earner leads by $7.03. Keeping 10 kW and varying only Flow’s
 meter fee to 10¢/day before GST also puts Origin ahead. The published
-profile rate cannot predict the monthly adjustment. The website now
-has 127 annual estimates among 183 matches, including 13 evening
+profile rate cannot predict the monthly adjustment. At that revision the website
+had 127 annual estimates among 183 matches, including 13 evening
 boost estimates instead of four. AGL Three for Free uses noon–3 pm.
 
 **Verification.** Replayed market-jan01 from cc6b86b7 to fe5daaca

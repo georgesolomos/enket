@@ -30,7 +30,6 @@ export type Blocker = Issue & {
 // full ID, and exact update. Only these captured revisions inherit
 // the conflict. A match adds a hold and cannot approve a price.
 const reviewed = {
-  threeForFree: 'agl/AGL1175228MRE2@EME/2026-12-09T04:45:24.881Z',
   solarSavers: 'agl/AGL1067273MRE3@EME/2026-12-09T04:45:50.864Z',
   zerohero: 'globird/GLO1127666MRE2@EME/2026-07-03T07:56:29.600Z',
   alintaDemand: 'alinta/ALI1115536MRE8@EME/2026-11-23T14:05:22.426Z',
@@ -39,13 +38,6 @@ const reviewed = {
 function auditHolds(d: Detail, block: (item: Blocker) => void) {
   const key = [d.brand, d.planId, d.lastUpdated].join('/')
   switch (key) {
-    case reviewed.threeForFree:
-      block({
-        affects: 'imports',
-        path: root + '/tariffPeriod',
-        reason: 'Published free hours conflict with the product page. Confirm the SA window.',
-      })
-      break
     case reviewed.solarSavers:
       block({
         affects: 'exports',

@@ -145,7 +145,9 @@ detected. Solar payment group and network eligibility.
 **AGL Three for Free · AGL1175228MRE2** — Two schedules for free imports and
 evening exports. The import tier has a 24 kWh allowance.
 [The original sample](../../audit/sample.md) found conflicting advertised
-hours. Confirm the local window and battery rights.
+hours. [AGL's SA guidance](../../audit/market/estimates.md#agl-three-for-free)
+confirms the published noon–3 pm window. Battery export rights are
+a separate check.
 
 **GloBird ZEROHERO · GLO1127666MRE2** — The standard export schedule, evening
 incentive, and low-import reward are separate pieces of evidence. Monitor short

@@ -38,10 +38,17 @@ export function resetEvidence(
   const circuit = generalCircuit(c)
   const notes = wording(c)
   const sourceConflict = period === 'P1Y' && notes.daily
-  // Respect the prior revision-specific product page check in normalise.
-  const hoursHold = offer.blockers.some(
-    (b) => b.affects === 'imports' && b.path === '/electricityContract/tariffPeriod',
-  )
+  // Reproduce the historical study only. The SA-specific guidance
+  // subsequently confirmed the API hours (audit/market/estimates.md).
+  const historical =
+    offer.detail.brand === 'agl' &&
+    offer.detail.planId === 'AGL1175228MRE2@EME' &&
+    offer.detail.lastUpdated === '2026-12-09T04:45:24.881Z'
+  const hoursHold =
+    historical ||
+    offer.blockers.some(
+      (b) => b.affects === 'imports' && b.path === '/electricityContract/tariffPeriod',
+    )
   const facts = {
     period,
     circuit,
