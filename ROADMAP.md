@@ -128,7 +128,12 @@ needed. Require clearance before sharing real files.
 - Repeat all four homes on every advertised route and boundary. Cover
   each advertised jurisdiction, supported browsers, lower-powered phones,
   and what households outside coverage see.
-- Measure cold load, offline edits, transfer size, memory, and failures.
+- Add repeatable browser performance checks for typical and large catalogues.
+  Time cold load, submission to first usable comparison, and an offline export
+  edit to updated picks. Check responsiveness while filtering and shortlisting
+  on a lower-powered phone. Record device, browser, catalogue size, repeated
+  timings, and variation before setting regression limits.
+- Measure transfer size, memory, and failures.
   Check cache order, old tabs and clients, privacy, logs, alerts, and expiry.
 - Rehearse interrupted releases and safe recovery with disposable authority.
   Restore site and catalogue separately. Record outcomes and responsible

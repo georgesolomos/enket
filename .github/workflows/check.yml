@@ -41,8 +41,17 @@ jobs:
       - run: npm ci
       - &chromium
         run: npx --no playwright install --with-deps --only-shell chromium
+      - run: npx --no playwright install --with-deps webkit
       - run: npm run test:browser
       - run: npm run test:site
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: site-traces
+          path: .enket/site-results/**/trace.zip
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
 
   showcase:
     runs-on: ubuntu-26.04
@@ -57,3 +66,11 @@ jobs:
       - run: npm ci
       - *chromium
       - run: npx --no playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: showcase-${{ matrix.shard }}-traces
+          path: .enket/showcase-results/**/trace.zip
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7

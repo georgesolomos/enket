@@ -31,6 +31,10 @@ Keep possible additions here until we need an issue tracker. These ideas have no
 - **Wholesale and subscription plans.** When would either beat a fixed tariff? Establish a defensible price basis, allowances, and control terms before showing amounts.
 - **Retailer-specific settlement is paused.** Resume only when a concrete decision depends on the [extra settlement detail](review/exports.md).
 
+## After beta
+
+- **Visual regression checks.** Once the layout settles, reconsider reference screenshots for the desktop and phone [household journeys](test/plan-comparison.md#four-household-acceptance-cases). Prioritise changes that could hide a plan restriction, saving, or control.
+
 ## Outside the first release
 
 Accounts, automated battery control, personalised AI advice, external integrations, and exact bill reconciliation would expand the scope of the comparison. Revisit the household need and [privacy commitments](DECISIONS.md#privacy-and-transparency) before proposing any of them for the roadmap.

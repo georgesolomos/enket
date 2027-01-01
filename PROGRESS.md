@@ -9,6 +9,19 @@ after a price reset and determine which data can be distributed.
 Show gaps that could change the choice. No permission to share the
 private comparison, host it, or activate a release has been granted.
 
+## Browser checks
+
+The [built site](test/browser.md#site) now repeats 16 cases at each WebKit
+size, including all four homes and the solar-only reversal at zero export.
+Chromium retains the full suite. The site and Storybook keep
+[failure traces](test/browser.md#finding-a-failure) for fictional visits.
+
+On the browser changes against `5b8bb9c`, `check`, coverage (2,127 tests),
+184 site cases, and 485 Storybook checks including setup passed locally.
+An isolated WebKit timeout produced a valid trace archive. Both passing
+suites retained none. Hosted uploads and physical Safari remain unverified. [P13f](ROADMAP.md#p13f-verify-the-release-candidate)
+now calls for repeatable browser timings before choosing limits.
+
 ## Documentation review complete
 
 Reviewed all 17 READMEs and their surrounding guides from `146171b`.

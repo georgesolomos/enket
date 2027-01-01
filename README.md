@@ -96,8 +96,13 @@ Use `mise exec -- npm run <script>` for the other tasks below.
 | `test:coverage` | Measure engine coverage |
 
 The [testing guide](TESTING.md#running-the-checks) lists the checks for
-each type of change. For browser tests, install the Chromium shell with
-`mise exec -- npx playwright install --only-shell chromium`.
+each type of change. Install Chromium’s headless shell for browser tests
+and WebKit for the built website.
+
+```sh
+mise exec -- npx playwright install --only-shell chromium
+mise exec -- npx playwright install webkit
+```
 
 ### Contributing
 

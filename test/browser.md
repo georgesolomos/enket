@@ -23,6 +23,12 @@ isolation independent.
 
 To isolate the phone journeys, run
 `mise exec -- npm run test:site -- landing.spec.ts --project=phone`.
+To run both WebKit sizes, use
+`mise exec -- npm run test:site -- --project='webkit-*'`.
+The [site projects](site/playwright.config.ts) repeat the four household
+types, offline changes, bookmarked visits, and privacy checks in WebKit.
+Keep physical Safari checks in the [release review](../ROADMAP.md#p13f-verify-the-release-candidate).
+
 The [release check](site/release.mjs) inspects both Vite module graphs,
 compares rebuilt bytes with served files, verifies the font and licence,
 and rejects unexpected files. Recheck
@@ -142,6 +148,21 @@ accessible names, and zoom throughout. Emulation cannot establish physical
 device or screen-reader usability.
 
 ## Finding a failure
+
+The site and Storybook suites retain a trace for each failed test, even
+with zero retries. Open it before rerunning the suite, which clears its
+results directory. Use the path in the failure output under
+`.enket/site-results/` or `.enket/showcase-results/`.
+
+```sh
+mise exec -- npx playwright show-trace path/to/trace.zip
+```
+
+In GitHub Actions, download and unpack `site-traces` or the failing
+`showcase-<shard>-traces` artifact within seven days. Open the inner
+`trace.zip` locally to inspect actions, page snapshots, and requests.
+Keep these runs on fictional fixtures. Traces can contain form values
+and response bodies.
 
 **Choose a supply**
 

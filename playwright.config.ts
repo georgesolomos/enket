@@ -15,7 +15,7 @@ export default defineConfig({
     launchOptions: chromiumOptions(),
     serviceWorkers: 'block',
     reducedMotion: 'reduce',
-    trace: 'off',
+    trace: 'retain-on-failure',
     screenshot: 'off',
     video: 'off',
     timezoneId: 'Australia/Adelaide',
