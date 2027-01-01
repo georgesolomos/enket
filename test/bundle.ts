@@ -32,7 +32,7 @@ export async function browserBundle(
       if (entry.endsWith('worker.ts'))
         assert.match(
           file,
-          /^src\/(national\/(sunlight|usage|activity|schedule|dispatch|worker|snapshot|regions|request|compare|access|terms|day|manual|strategy|crossover|difference|purchases|timeline|recurring|sales|shift|timer)|billing\/(clock|money)|canonical|freshness|static|calendar|home\/solar-sharer|opportunities\/window|rates)\.ts$/,
+          /^src\/(national\/(sunlight|usage|demand|demand-data|activity|schedule|dispatch|worker|snapshot|regions|request|compare|access|terms|day|manual|strategy|crossover|difference|purchases|timeline|recurring|sales|shift|timer)|billing\/(clock|money)|canonical|freshness|static|calendar|home\/solar-sharer|opportunities\/window|rates)\.ts$/,
           'Unexpected worker dependency ' + file,
         )
     }

@@ -1,4 +1,5 @@
-import { adjustedYield, exampleUse } from '../../src/national/usage.ts'
+import { dailyDemand } from '../../src/national/demand.ts'
+import { adjustedYield, exampleUse, type UsageRegion } from '../../src/national/usage.ts'
 import type { HomeRequest, Query } from '../../src/national/request.ts'
 
 export type HouseholdTariff = {
@@ -28,11 +29,18 @@ export const defaultUsage: Usage = {
 
 // The first worker reply has resolved the reviewed site, even without panels.
 // Use the same example for initial display and Reset usage, never the edited reply.
-export function startingUsage(home: { summerMiddayKWh: number; heatingKW: number }): Usage {
+export function startingUsage(home: {
+  summerMiddayKWh: number
+  heatingKW: number
+  eveningKWh: number
+  overnightKWh: number
+}): Usage {
   return {
     ...defaultUsage,
     summerMiddayKWh: home.summerMiddayKWh,
     winterMiddayKWh: home.heatingKW * 4,
+    eveningKWh: home.eveningKWh,
+    overnightKWh: home.overnightKWh,
   }
 }
 
@@ -49,7 +57,8 @@ export function withUsage(home: HomeRequest['home'], usage: Usage) {
 }
 
 /** Household demand in kWh per example day, before solar and battery flows. */
-export function dailyUse(usage: Usage) {
+export function dailyUse(usage: Usage, region?: UsageRegion) {
+  if (region) return dailyDemand(region, usage)
   const total = (midday: number) =>
     Math.round((midday + usage.eveningKWh + usage.overnightKWh) * 100) / 100
   return { summer: total(usage.summerMiddayKWh), winter: total(usage.winterMiddayKWh) }

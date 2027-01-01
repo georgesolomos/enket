@@ -12,21 +12,34 @@ against routing, saved keys, ranking, and recovery. Checked local links,
 anchors, and package scripts across 78 Markdown files. Next review the
 test and evidence guides, then streamline the handover. No P13e work.
 
-## Household timing research
+## Whole-day household use
 
-**1 January 2027 · [Recommendations on `379e3e0`](audit/market/flexible-use.md).** In the Canberra June example, moving from a half-year average to the study's winter demand removed the solar surplus available for evening sales. Test four seasonal days of hourly use before adding appliance questions. No product change, owner decision, or change to [Next steps](#next-steps).
+**1 January 2027 · focused change from `e2db821`.** [Try 4000](http://127.0.0.1:4180/#postcode=4000&solar=10&battery=32)
+on Energex with both systems. Raise winter midday use from 3.2 to 18.8 kWh.
+FOUR4FREE narrowly replaces Origin for winter. Reset restores the local
+example. The [hourly profiles](audit/market/whole-day.md) supersede the
+[midday-only example](audit/market/household-use.md) on 2,910 reviewed
+supplies. The owner declined additional options for moving consumption.
+The four controls adjust the same needs across all plans. Keep the WA
+and NT routines, unassigned examples, and historical replays separate.
 
-Checked 512 private comparisons across the four homes, including three changes in timing. The independent ledger matched every supported annual and seasonal amount. Separately tested 24-hour pricing without storage and solar energy balances with storage. Annual battery rankings under a whole-day profile remain untested. Node 26 passed 228 national and market cases. No live refresh, browser run, or release.
+The [research](audit/market/flexible-use.md) identified a winter shortfall
+in Canberra. Rechecked all four homes using the 31 December prices.
+The annual battery choices held across the 29 groups with alternatives.
+Three Jemena groups changed winter choice. A separate calculation matched
+400 annual and 824 seasonal amounts. Keep the [source and older client
+checks](review/release-readiness.md#distribution-holds) open.
 
-## Editable regional midday use
-
-**1 January 2027 · focused change from `c994f2a`.** [Try 4000](http://127.0.0.1:4179/#postcode=4000&solar=10&battery=32) on Energex with both systems. In Household settings, change winter midday use from 3.2 to 18.8 kWh. GloBird replaces Origin for winter. Reset restores the QLD example. The [review](audit/market/household-use.md) supersedes the uniform midday assumption in the regional comparison below. The old price studies, fictional examples, and WA and NT daily routines retain their inputs.
-
-The [preview](audit/market/preview.mjs) applies separately checked regional assignments to 2,910 supplies. A missing assignment preserves the previous example. Use the worker reply for both the first comparison and reset. Keep the [new source and old client checks](review/release-readiness.md#distribution-holds) in the release review. No tariff updates, real approval, public release, or hosted test.
-
-Node 26 via mise passed `check` and coverage (2,122 tests each), both Svelte workspaces, readability, the site build, release isolation, 152 site cases, and worker parity. The isolated Storybook build and 485 cases passed with the same UI before the worker helper extraction. Seed 47 passed 40 focused cases per host zone. The first request test used a widened clock string. Validating the test site fixed the type error. The [browser reversal](test/site/regional-usage.spec.ts) needs the loaded supply, visible controls, and worker result together.
-
-Independent [price checks](audit/market/household-use.md#check-a-new-selection) matched 400 annual and 824 seasonal amounts. Checked all six regional examples offline in local Chromium at 1434 and 390 px, including all four homes on Energex, first at the study instant and then on the device clock with the final build. The new preview used 4179 because 4177 and 4178 were occupied. The old previews remain unchanged. Chromium ran outside the filesystem sandbox. No official Svelte MCP, physical phone, complete private browser sweep, or human review timing.
+Node 26 via mise passed `check` and coverage (2,127 tests each), both
+Svelte checks, readability, type-aware lint, 438 tests per host zone
+with seed 47, worker parity, site isolation, 152 site cases, and 485
+Storybook cases. The [regional browser test](test/site/regional-usage.spec.ts)
+needs the supply, controls, annual result, and offline reset together.
+Checked all six regions and the four Energex homes in local Chromium
+at 1434 and 390 px. Chromium ran outside the filesystem sandbox.
+No official Svelte MCP, physical device, full private browser sweep,
+live refresh, hosted test, or release. Other local previews retain their
+earlier builds. The parallel documentation review remains separate.
 
 ## Australia-wide comparison review
 
@@ -240,7 +253,7 @@ The [release checklist](review/release-readiness.md) in `1a7858f` compares two s
 
 1. Rehearse a quiet refresh and a substantial reset. Reconcile exact updated, ended, withdrawn, and returning revisions. Compare the change report and all four homes independently. Check safe rejection, retry, and rollback with no revived withdrawal.
 2. Record actual review effort and exceptions separately from collection and engineering. Respect the owner’s flexible refresh timing. Identify responsibility and how to handle failed collections. Keep manual approval.
-3. Complete the [distribution inventory](review/release-readiness.md#distribution-holds), credits, and explanations. Hold uncleared material, and recheck household coverage and caveats on what remains. Verify [regional midday assignments and source credits](audit/market/household-use.md#check-a-new-selection) separately from the fixed historical price checks. Record missing evidence and owner decisions explicitly. No additional household testing. Stop before P13f, hosting, signing a real transition, sharing, or release.
+3. Complete the [distribution inventory](review/release-readiness.md#distribution-holds), credits, and explanations. Hold uncleared material, and recheck household coverage and caveats on what remains. Verify [regional hourly profiles and source credits](audit/market/whole-day.md#check-a-new-selection) separately from the fixed historical price checks. Record missing evidence and owner decisions explicitly. No additional household testing. Stop before P13f, hosting, signing a real transition, sharing, or release.
 
 **At the next refresh**, use fresh private stores. Check the ten missing Victorian listings, twelve scheduled GloBird ends on 1 January 2027 UTC, same-ID updates, successors, Rimfire promotion access, and [other listed ends](audit/market/README.md#feed-reconciliation). Confirm actual terms before extending benefits. Follow the [updated source guidance](ROADMAP.md#source-checks-throughout-p13). No fixed maintenance dates.
 

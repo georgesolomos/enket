@@ -11,7 +11,27 @@ async function queensland() {
   const free = recurring(area, 'FREE1@EME')
   flat.name = 'Plain'
   free.name = 'Free hours'
-  flat.imports = { ...flat.imports!, midday: '0.10', window: null }
+  // Every hour needs a reviewed price now, including breakfast.
+  for (const plan of [flat, free]) {
+    plan.imports = null
+    plan.directAUDPerKWh = null
+    plan.schedule = {
+      clock: 'LOCAL',
+      buy: {
+        default: '0.30',
+        periods: [
+          {
+            from: '11:00',
+            until: '15:00',
+            days: 'daily',
+            price: plan === flat ? '0.10' : '0',
+            allowance: 'uncapped',
+          },
+        ],
+      },
+      sell: { default: '0.04', periods: [] },
+    }
+  }
   free.supplyAUD = '1.50'
   const site = {
     postcode: area.postcode,
@@ -47,14 +67,24 @@ test('Queensland midday use applies without solar and resets offline after a rev
   await expect(annual).toContainText('Plain')
   await page.context().setOffline(true)
   await button(page, 'Household settings').click()
-  await expect(page.getByText(/Midday use starts with an estimate for QLD/)).toBeVisible()
+  await expect(page.getByText(/seasonal estimates for QLD/)).toBeVisible()
+  await expect(page.getByText('15.9 kWh/day')).toBeVisible()
+  await expect(page.getByText('15.2 kWh/day')).toBeVisible()
+  const evening = page.getByRole('slider', { name: /Evening/ })
+  const overnight = page.getByRole('slider', { name: /Overnight/ })
+  await expect(evening).toHaveValue('3.4')
+  await expect(overnight).toHaveValue('1.4')
   const summer = page.getByRole('slider', { name: /Summer midday/ })
   const winter = page.getByRole('slider', { name: /Winter midday/ })
   await expect(summer).toHaveValue('3.6')
   await expect(winter).toHaveValue('3.2')
   await winter.fill('8')
   await expect(annual).toContainText('Free hours')
+  await evening.fill('0')
+  await overnight.fill('0')
   await button(page, 'Reset usage').click()
+  await expect(evening).toHaveValue('3.4')
+  await expect(overnight).toHaveValue('1.4')
   await expect(winter).toHaveValue('3.2')
   await expect(annual).toContainText('Plain')
   await summer.fill('0')

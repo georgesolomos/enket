@@ -97,7 +97,13 @@ Open [First load failure](http://127.0.0.1:6006/?path=/story/examples-landing-pa
 
 ### Household settings
 
-Keep the four daily energy sliders in kWh and both seasonal solar adjustments. Only midday consumption varies by season. Count one overnight total, currently 4 kWh from midnight to 4 am. Review any change to the hours separately from changing the amount. Reset usage affects only usage and generation. On [mapped supplies](../audit/market/household-use.md), name the region in Household settings. Use its starting midday amounts for both first display and reset. Keep edits for the same confirmed supply during this visit. The fictional journeys use a fixed example.
+Keep the four daily energy sliders in kWh and both seasonal solar adjustments.
+On [mapped supplies](../audit/market/whole-day.md), name the region and
+include all 24 hours in the daily averages. Midday has separate summer and
+winter controls. Evening and overnight each have one year-round control.
+Explain that the other hours keep the regional estimates. Reset usage
+restores local demand and generation. Keep edits for the same confirmed
+supply during this visit. Fictional journeys retain their fixed example.
 
 The home summary shows **No controlled load** by default. Select it to open Household settings and focus the current [Controlled load](../site/ui/ControlledLoad.svelte) answer below the sliders. Prompt households to look for a controlled load charge on their bill, such as off-peak hot water.
 

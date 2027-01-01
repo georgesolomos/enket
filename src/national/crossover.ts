@@ -87,7 +87,7 @@ export function exportCurve(pair: Pair, period: 'summer' | 'winter', s: Settings
   const hold = (reason: string) => ({ status: 'held' as const, reason })
   if (s.storedSales === 'decline' || s.strategy === 'set-and-forget') return hold('stored-sale-off')
   if (pair.some((p) => p.costs.annual === null)) return hold('incomparable')
-  if (pair.some((p) => p.facts.schedule)) return hold('scheduled-curve')
+  if (s.usageRegion || pair.some((p) => p.facts.schedule)) return hold('scheduled-curve')
   // Collapse equal physical days before multiplying exact tier denominators.
   const unique = new Map<string, Month>()
   for (const { day, weight } of pair[0].costs[period].samples) {

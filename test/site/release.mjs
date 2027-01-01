@@ -22,7 +22,7 @@ function boundary(target) {
         } else {
           assert.match(
             file,
-            /^(site\/(ui\/)?[a-zA-Z-]+\.(html|svelte|js|ts|css|svg)(\?.*)?$|node_modules\/(svelte|esm-env)\/|src\/(national\/(request|terms|schedule|usage)|billing\/(money|clock)|rates)\.ts$)/,
+            /^(site\/(ui\/)?[a-zA-Z-]+\.(html|svelte|js|ts|css|svg)(\?.*)?$|node_modules\/(svelte|esm-env)\/|src\/(national\/(request|terms|schedule|usage|demand|demand-data)|billing\/(money|clock)|rates)\.ts$)/,
           )
         }
       }

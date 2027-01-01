@@ -6,6 +6,7 @@ import type { Settings } from './request.ts'
 
 // Local activity boundaries are fixed before inspecting prices. Both sides of
 // each midnight remain on their own calendar date, even on a transition.
+const wholeDay = Array.from({ length: 23 }, (_, i) => (i + 1) * 60)
 const hourly = Array.from({ length: 20 }, (_, i) => (i + 4) * 60)
 // Without a city profile, only the example shoulders, demand bands,
 // and possible tariff starts can change activity between hourly samples.
@@ -34,30 +35,43 @@ function split(period: Interval, boundaries: number[]) {
     instant: period.instant + points[i]! - period.from,
   }))
 }
+// Only the fixed three-window example can recharge after evening use.
+// A regional profile may have another surplus after the first shortfall.
+function storagePeriod(day: Day, from: number) {
+  if (from < day.sun.storageEnd * 60) return 'early' as const
+  return day.sun.wholeDay ? ('direct-only' as const) : ('late' as const)
+}
+
 function flows(day: Day, home: Settings, intervals: Interval[]) {
   const nightMinutes = intervals.reduce(
     (n, interval) => n + Math.max(0, Math.min(interval.until, nightEnd) - interval.from),
     0,
   )
+  const boundaries = home.solarCity ? hourly : bands
+  // On clock-change nights spread the same midnight budget over the
+  // elapsed minutes. On ordinary nights keep the four hourly readings.
+  const spreadNight = !home.usageRegion || nightMinutes !== nightEnd
   return intervals
-    .flatMap((interval) => split(interval, home.solarCity ? hourly : bands))
+    .flatMap((interval) => split(interval, home.usageRegion ? wholeDay : boundaries))
     .map((interval) => {
       const minutes = BigInt(interval.until - interval.from)
       const energyForSpan = (kw: bigint) => (kw * minutes) / 60n
       const block = day.sun.hours[Math.floor(interval.from / 60)]!
       const overnight = interval.from < nightEnd
-      const load = overnight
-        ? (day.night * minutes) / BigInt(nightMinutes)
-        : energyForSpan(block.load)
+      const load =
+        overnight && spreadNight
+          ? (day.night * minutes) / BigInt(nightMinutes)
+          : energyForSpan(block.load)
       return {
         ...interval,
+        storagePeriod: storagePeriod(day, interval.from),
         load,
         pv: energyForSpan(block.pv),
         house: overnight ? load : energyForSpan(block.imports),
         direct: energyForSpan(block.direct),
         curtailed: energyForSpan(block.surplus - block.direct),
         connection: day.connection === null ? null : energyForSpan(day.connection),
-        room: overnight ? 0n : energyForSpan(block.room),
+        room: interval.from < day.sun.morningEnd * 60 ? 0n : energyForSpan(block.room),
         deliverable: overnight
           ? min(energyForSpan(day.sun.inverter), load)
           : energyForSpan(block.deliverable),
@@ -78,7 +92,8 @@ function activity(s: Settings, date: string, intervals: Interval[]) {
   const day = balance(s, month)
   if (!day) return null
   const rows = flows(day, s, intervals)
-  const night = rows.filter((x) => x.from < nightEnd)
+  const night = rows.filter((x) => x.from < day.sun.morningEnd * 60)
+  const late = rows.filter((x) => x.from >= eveningEnd)
   const evening = rows.filter((x) => x.from >= eveningStart && x.from < eveningEnd)
   return {
     date,
@@ -86,6 +101,7 @@ function activity(s: Settings, date: string, intervals: Interval[]) {
     day,
     rows,
     night,
+    late,
     evening,
     opening: 0n,
     closing: 0n,
@@ -109,9 +125,9 @@ export function activities(
   const days = resolveDays(schedule, previous, comparisonDays + 1, s.zone, mode).map(
     (x) => activity(s, x.date, x.intervals)!,
   )
-  for (const [i, { day }] of days.entries()) {
+  for (const [i, { day, late }] of days.entries()) {
     const next = days[i + 1] ?? days[1]!
-    const night = next.night.reduce((n, x) => n + x.deliverable, 0n)
+    const night = [...late, ...next.night].reduce((n, x) => n + x.deliverable, 0n)
     Object.assign(day, storagePlan(s, day.sun, night))
   }
   return days
@@ -138,6 +154,6 @@ export function serve(today: Activity, next: Activity) {
   const { solarCharge, afterCharge } = today.day
   const charged = today.rows.reduce((n, x) => n + x.charge, solarCharge - afterCharge)
   const remaining = deliver(today.evening, output(charged)) + output(afterCharge)
-  next.opening = today.closing = remaining
-  if (deliver(next.night, remaining)) throw Error('Unbalanced daily storage')
+  next.opening = today.closing = deliver(today.late, remaining)
+  if (deliver(next.night, today.closing)) throw Error('Unbalanced daily storage')
 }

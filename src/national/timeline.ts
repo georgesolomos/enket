@@ -95,6 +95,7 @@ export function recurringTimeline(r: Recurring, costs: Costs, s: Settings, date:
     return buy.price !== null && rate(buy.price) > 0n
   }
   const needsIntervals =
+    s.usageRegion ||
     r.schedule ||
     (s.solarCity && !r.directAllDay) ||
     [costs.winter, costs.summer].some(({ samples }) =>

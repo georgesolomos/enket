@@ -97,9 +97,31 @@ The [request](request.ts) accepts `summerSolarPercent` for October–March and `
 
 The summer midday and overnight edits affect the recurring comparison and household rates. [Standalone timers](#charging-on-a-specific-date) still isolate one midday load. [Fixed residual examples](#comparing-fixed-routines) retain their separate hours and quantities.
 
-The [example day](day.ts) uses the [monthly hourly shares](../../design/README.md#hourly-solar-guide) of the site's named city. An edited daily yield keeps that timing. Clip generation at the inverter and meet coincident demand first. [Example use](usage.ts) starts with [regional totals](../../audit/market/household-use.md#starting-amounts) from 11–15, 8 kWh from 16–20, and 4 kWh from midnight to 04. Only a reviewed site can supply `usageRegion`. When absent, midday defaults to 4 kWh in summer or 18.8 kWh in winter. Both midday inputs stay optional until the site resolves. Each explicit edit overrides only its season, including zero. The comparison concentrates daily demand in those three windows. These are household loads before solar, battery charging and losses. No other hours add demand. `heatingKW` is the average total winter midday load over four hours, including other appliances. `summerMiddayKWh`, `eveningKWh` and `overnightKWh` are totals in kWh. Changing the overnight quantity retains the same total across short and long clock nights. Plan refills against the remaining demand. Spare solar can charge the battery throughout the day. Keep enough for later use first. Only store additional energy for an eligible sale that beats the lost export credit after losses. Export remaining surplus directly within the limit. Balanced offers half the available stored solar output. Maximising offers all. Set and forget or a stored sale veto offers none. A zero export connection also stops direct exports.
+The [example day](day.ts) uses the [monthly hourly shares](../../design/README.md#hourly-solar-guide)
+of the site's named city. An edited daily yield keeps that timing.
+Clip generation at the inverter and meet coincident demand first.
 
-[Selected price observations](purchases.ts) and full [dated schedules](#dated-tariff-schedules) feed one calculation. Missing hours stay unknown. A sampled export price covers only 08–16 unless the terms explicitly establish an all-day direct credit. Full schedules supply their own defaults and exceptions. The example gives the home first use of a shared allowance. A noon start leaves the preceding hour at the shoulder rate. A grid charging veto stops both free and paid charging. Declining free charging alone leaves paid replenishment available. The separate [free-hours-only choice](../../design/eucalyptus.md#battery-preferences) sets `home.freeCharging` to `only`. Keep eligible zero-price refills within the remaining allowance. Skip paid refills, including the separate [fixed midday example](strategy.ts) where the price is positive or unverified. A disputed window still shows physical room only. The setting leaves the sale strategy and direct solar exports independent. Costs exceeding the import limit stay held. A [crossover](crossover.ts) varies the share of spare solar under the fixed sale terms. The curve is unavailable for general schedules with different opportunities. Annual amounts and exact gaps remain independent.
+- Where the reviewed site supplies `usageRegion`, [hourly demand](demand.ts)
+  covers each local day, with or without solar. The [four seasonal profiles](../../audit/market/whole-day.md)
+  use the same regional assumptions across offers. The controls scale
+  average use within their windows. An explicit zero clears just that
+  window. Other hours retain their regional demand.
+- Without an assignment, use the original three windows. Midday starts
+  at 4 kWh in summer and 18.8 in winter, evening at 8, and overnight at
+  4. Other hours add no household demand.
+- `heatingKW` is average household power over 11–15 in April–September.
+  `summerMiddayKWh` covers the same hours in October–March.
+  `eveningKWh` and `overnightKWh` cover 16–20 and 00–04 year-round.
+  The latter three fields take kWh.
+
+Keep enough stored energy for the home first. Only store additional
+energy for an eligible sale that beats the lost export credit after
+losses. Export remaining surplus directly within the limit. Balanced
+offers half the available stored solar output. Maximising offers all.
+Set and forget or a stored sale veto offers none. A zero export
+connection also stops direct exports.
+
+[Selected price observations](purchases.ts) and full [dated schedules](#dated-tariff-schedules) feed one calculation. Missing hours stay unknown. A sampled export price covers only 08–16 unless the terms explicitly establish an all-day direct credit. Full schedules supply their own defaults and exceptions. The example gives the home first use of a shared allowance. A noon start leaves the preceding hour at the shoulder rate. A grid charging veto stops both free and paid charging. Declining free charging alone leaves paid replenishment available. The separate [free-hours-only choice](../../design/eucalyptus.md#battery-preferences) sets `home.freeCharging` to `only`. Keep eligible zero-price refills within the remaining allowance. Skip paid refills, including the separate [fixed midday example](strategy.ts) where the price is positive or unverified. A disputed window still shows physical room only. The setting leaves the sale strategy and direct solar exports independent. Costs exceeding the import limit stay held. A [crossover](crossover.ts) varies the share of spare solar under the fixed sale terms. The curve is unavailable for whole-day demand or general schedules with different opportunities. Annual amounts and exact gaps remain independent.
 
 ### How much would change the leader?
 
@@ -229,11 +251,27 @@ Use either an exact `current` or a `manual` household reference. The latter need
 
 The [resolver](schedule.ts) uses local supply dates and Unix minutes. AEST means fixed UTC+10. A period selects its starting weekday and inclusive season, even when it runs into tomorrow. The end minute belongs to the next price. Each occurrence shares one tier keyed by its rule and opening date. An explicit excess amount is required to price excess use. A missing default, unknown allowance and explicit zero have different meanings.
 
-[Activity](activity.ts) uses the monthly production, clipping and demand budgets above. Split at hourly boundaries for local solar. For a supplied yield without a named city, the illustrative fallback assigns 60% to 11–15 in summer and 80% in winter. Each remaining hour takes 10% at 08–11 and 15–16 in summer or 09–11 in winter. Evening use is uniform over 16–20. The 4 kWh overnight budget is uniform over elapsed 00–04 minutes, including 23 and 25 hour days. Both the default sizes and edited sizes use this profile across offers.
+[Activity](activity.ts) uses the monthly production, clipping and demand budgets above. Split at hourly boundaries for local solar. For a supplied yield without a named city, the illustrative fallback assigns 60% to 11–15 in summer and 80% in winter. Each remaining hour takes 10% at 08–11 and 15–16 in summer or 09–11 in winter. Only the three-window fallback spreads evening use uniformly.
+On clock-change nights, spread the 00–04 budget over the actual elapsed
+minutes. Other regional nights keep each hour's share.
 
-[Dispatch](dispatch.ts) reserves solar and free energy for the evening and following morning, prioritising the evening. Distribute discharge in proportion to demand left after solar and inverter limits. The final night allocation opens the first date, so opening and closing inventory match. The previous date seeds only the allowance already used across midnight. Seasonal summaries run from 04:00 to 04:00. Overnight energy belongs to the previous evening, priced at the actual local time and applicable contract rate. The dated clock still displays each calendar date from midnight. Both conversions retain 95%. Household demand gets first use of the shared allowance. Grid charging from 04:00 to 16:00 uses remaining inverter and connection room. Try free energy first, then the cheapest eligible periods, including the default if strictly cheaper than the weighted evening purchase after losses. Skip paid arbitrage against uncertain marginal tiers. This is an illustrative routine, without intraday optimisation.
+[Dispatch](dispatch.ts) reserves solar and free energy for 16–20, then
+for later demand. With a regional profile, serve 20–24 and carry the
+remaining allocation into the next morning until the first solar surplus
+or 10 am, whichever comes first. Allow grid refills from that point
+until 16:00. This single daily cycle can miss an earlier cheap refill.
+Once an evening shortfall begins, keep any later surplus for direct
+export within limits. This prevents an earlier discharge relying on
+future generation.
 
-The [96 monthly profiles](sunlight.test.ts) all have declining or steady production from 16–20. With a flat load across those hours, surplus precedes shortfall. A [simple daily calculation](day.ts) can therefore cover evening demand from earlier solar. After 20:00, additional solar may reuse space freed by that demand for the following night. For example, in Adelaide in January the 10 kW example still produces 0.183 kWh from 20–21. If stored, it delivers 0.165 kWh after losses. It cannot supply 19–20. Recheck this ordering before changing the profiles or evening demand pattern.
+The last date supplies the first morning. Price every flow on its own
+local date. Keep the existing 04:00 reporting boundary and the 16–20
+evening reward check. Both conversions retain 95%. Reserve the house's
+share of each allowance before charging. Try free energy first, then
+eligible paid periods strictly cheaper than the weighted evening purchase
+after losses. Skip paid arbitrage against uncertain marginal tiers.
+
+**Fallback only.** Grid refills can begin at 04:00. The [96 monthly profiles](sunlight.test.ts) all have declining or steady production from 16–20. With a flat load across those hours, surplus precedes shortfall. A [simple daily calculation](day.ts) can therefore cover evening demand from earlier solar. After 20:00, additional solar may reuse space freed by that demand for the following night. For example, in Adelaide in January the 10 kW example still produces 0.183 kWh from 20–21. If stored, it delivers 0.165 kWh after losses. It cannot supply 19–20. Recheck this ordering before changing the profiles or evening demand pattern.
 
 Only separately eligible stored solar can earn a stored credit. Each sale can draw only on surplus already produced. A sale and battery charging cannot share an interval. The example sells after 16:00 in time order subject to shared inverter and export limits. It takes curtailed energy first and then the cheapest displaced direct exports. Direct Sell prices alone never start a battery sale. See the [independent amounts and energy checks](dispatch.test.ts).
 

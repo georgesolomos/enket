@@ -129,7 +129,16 @@ The [site guide](site/README.md#main-offer-and-key-condition) records the implem
 
 **Test whether the choice holds up.** A household may adapt its use to a plan or battery size. Compare the same needs and flexibility across offers and let prices and equipment change the routine. Vary one plausible assumption at a time. Explain which plan or timer still suits the home, what could change the answer and which terms remain uncertain. Add detail only when it changes a meaningful decision, such as whether an evening sale is worth the effort. Keep [exact comparisons and evidence checks](#approximate-yearly-costs) even when the advice is approximate.
 
-**1 January 2027 · Start with editable regional midday use.** The [earlier winter example](audit/market/national-scope.md) illustrated how heating competes with battery charging. Applying that load everywhere changed the winter pick for many homes. Where the catalogue confirms a region, use [projected state or territory demand](audit/market/household-use.md) for 11 am to 3 pm. This applies with or without panels. Keep the shared evening and overnight examples because the three windows capture only part of a day. A household edit, including zero, takes precedence. Keep the original example for the historical checks and unassigned sites.
+**1 January 2027 · Start with a whole day of regional use.** The [midday example](audit/market/household-use.md)
+kept a common evening and overnight allowance because three literal
+four-hour windows would omit half the day. The [timing review](audit/market/flexible-use.md)
+found that this could change plan choices and hide a winter shortfall.
+Use [four seasonal profiles](audit/market/whole-day.md) for mapped supplies
+with or without panels. Keep the four existing controls, including one
+typical overnight amount. Preserve explicit zeros and use the same
+demand for all plans. The owner declined additional options for moving
+consumption. Leave appliance use in place. Keep the three-window example
+for historical checks and unassigned supplies.
 
 **Count overnight needs once.** Use one editable, year-round household total for a typical night. Allow for occasional heating or cooling in that estimate. Avoid appliance schedules, weather scenarios and questions about how many nights the air conditioner runs. Protect the minimum charge, then prioritise evening and overnight use before selling spare stored solar. Any suggestion for how much charge to leave after selling belongs in [routine guidance](design/eucalyptus.md#minimum-battery-charge). Asking for a second reserve could count the same overnight use twice.
 

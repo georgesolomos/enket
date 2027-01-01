@@ -1,4 +1,5 @@
 import { isWinter, retained, supplied } from './usage.ts'
+import { householdWh } from './demand.ts'
 import { sunlight } from './sunlight.ts'
 import { displayAUD, priceUnits, scale } from '../billing/money.ts'
 import type { Settings } from './request.ts'
@@ -45,7 +46,25 @@ function demand(hour: number, midday: bigint, evening: bigint) {
   if (hour >= 16 && hour < 20) return evening / 4n
   return 0n
 }
+// One household cycle per day. End the previous night's discharge by
+// the earliest midday timer, or sooner when the panels start to refill.
+// Once evening demand needs the battery, keep later surplus for direct
+// export. A late burst of light cannot meet an earlier shortfall.
+function cycle(hours: { surplus: bigint; imports: bigint }[], regional: boolean) {
+  if (!regional) return { morningEnd: 4, storageEnd: 20 }
+  const firstSurplus = hours.findIndex((h) => h.surplus > 0n)
+  const firstShortfall = hours.findIndex((h, i) => i >= 16 && h.imports > 0n)
+  return {
+    morningEnd: firstSurplus < 0 ? 10 : Math.min(10, firstSurplus),
+    storageEnd: firstShortfall < 0 ? 24 : firstShortfall,
+  }
+}
+
 function solar(s: Settings, month: number, yieldPerKW: number, heatingKW?: number) {
+  const regional =
+    s.usageRegion && heatingKW === undefined
+      ? householdWh(s.usageRegion, month, { ...s, winterMiddayKWh: s.heatingKW * 4 })
+      : undefined
   const winter = isWinter(month)
   const production = (energy(s.solarKW) * energy(yieldPerKW)) / kWh
   // Standalone timer comparisons deliberately use one load for both dates.
@@ -59,7 +78,7 @@ function solar(s: Settings, month: number, yieldPerKW: number, heatingKW?: numbe
   const hours = Array.from({ length: 24 }, (_, hour) => {
     const share = shares?.[hour] ?? exampleShare(hour, winter)
     const pv = min(inverter, (production * BigInt(share)) / 10000n)
-    const load = demand(hour, midday, evening)
+    const load = regional ? (BigInt(regional[hour]!) * kWh) / 1000n : demand(hour, midday, evening)
     const imports = positive(load - pv)
     const surplus = positive(pv - load)
     const direct = min(limit, surplus)
@@ -74,28 +93,34 @@ function solar(s: Settings, month: number, yieldPerKW: number, heatingKW?: numbe
     const saleRoom = min(limit - direct, sparePower - deliverable)
     return { pv, load, imports, surplus, direct, room, deliverable, saleRoom }
   })
+  const { morningEnd, storageEnd } = cycle(hours, !!regional)
   const sum = (from: number, until: number, field: keyof (typeof hours)[number]) =>
     hours.slice(from, until).reduce((v, h) => v + h[field], 0n)
   return {
+    wholeDay: !!regional,
     hours,
     production,
     clipped: production - sum(0, 24, 'pv'),
-    surplus: sum(0, 20, 'surplus'),
-    exportable: sum(0, 20, 'direct'),
-    afterEvening: sum(20, 24, 'surplus'),
-    afterDirect: sum(20, 24, 'direct'),
+    morningEnd,
+    storageEnd,
+    surplus: sum(0, storageEnd, 'surplus'),
+    exportable: sum(0, storageEnd, 'direct'),
+    afterEvening: regional ? 0n : sum(20, 24, 'surplus'),
+    afterDirect: sum(storageEnd, 24, 'direct'),
+    lateCurtailment: regional ? sum(storageEnd, 24, 'surplus') - sum(storageEnd, 24, 'direct') : 0n,
+    overnight: regional ? sum(0, 4, 'load') : energy(s.overnightKWh),
+    laterDemand: sum(20, 24, 'deliverable') + sum(0, morningEnd, 'deliverable'),
     peakTarget: sum(16, 20, 'deliverable'),
     midday: sum(11, 15, 'imports'),
     salePower: sum(18, 21, 'saleRoom'),
     connection,
-    evening,
+    evening: sum(16, 20, 'load'),
     inverter,
   }
 }
 
-// In every monthly profile output falls through 16–20 while demand stays
-// level. Surplus in that block therefore precedes any battery discharge.
-// After 20:00, the battery can reuse space freed by the evening load.
+// Only the three-window fallback reuses space after 20:00. Its evening
+// load is level and production falls, so all early surplus precedes use.
 /** Reserve solar for the evening and the following night's deliverable
  * demand. Inputs are AC kWh on the common integer scale. */
 export function storagePlan(s: Settings, sun: ReturnType<typeof solar>, night: bigint) {
@@ -112,8 +137,10 @@ export function storagePlan(s: Settings, sun: ReturnType<typeof solar>, night: b
     solarCharge: earlyCharge + afterCharge,
     afterCharge,
     needed: s.gridCharging === 'decline' ? 0n : target - earlyCharge,
-    direct: direct + min(sun.afterDirect, sun.afterEvening - afterCharge),
-    curtailed: spare - direct,
+    direct:
+      direct +
+      (sun.wholeDay ? sun.afterDirect : min(sun.afterDirect, sun.afterEvening - afterCharge)),
+    curtailed: spare - direct + sun.lateCurtailment,
     available: min(sun.salePower, output(min(spare, capacityLimit - earlyCharge))),
   }
 }
@@ -125,7 +152,8 @@ export function balance(s: Settings, month: number, heatingKW?: number) {
   if (yieldPerKW === undefined) return null
   const sun = solar(s, month, yieldPerKW, heatingKW)
   const { peakTarget, inverter, connection, evening, midday } = sun
-  const night = energy(s.overnightKWh)
+  const night = sun.overnight
+  const later = sun.wholeDay ? sun.laterDemand : min(night, 4n * inverter)
   return {
     sun,
     evening,
@@ -133,7 +161,7 @@ export function balance(s: Settings, month: number, heatingKW?: number) {
     peakTarget,
     connection,
     midday,
-    ...storagePlan(s, sun, min(night, 4n * inverter)),
+    ...storagePlan(s, sun, later),
   }
 }
 export type Day = NonNullable<ReturnType<typeof balance>>

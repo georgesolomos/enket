@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { UsageRegion } from '../../src/national/usage.ts'
   import type { Snippet } from 'svelte'
   import { defaultPayment, defaults, type Payment, type Preferences } from './preferences.ts'
   import {
@@ -37,7 +38,7 @@
     solar?: SolarProfile | undefined
     battery: boolean
     usableKWh: number
-    usageRegion?: string | undefined
+    usageRegion?: UsageRegion | undefined
     example?: Usage
     usage?: Usage
     system?: System

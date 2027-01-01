@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { UsageRegion } from '../../src/national/usage.ts'
   import ControlledLoad from './ControlledLoad.svelte'
   import {
     dailySolar,
@@ -24,7 +25,7 @@
   }: {
     discounts?: boolean
     payment?: Payment
-    usageRegion?: string | undefined
+    usageRegion?: UsageRegion | undefined
     example?: Usage
     value?: Usage
     solar?: SolarProfile | undefined
@@ -33,7 +34,7 @@
     open?: boolean
   } = $props()
   const id = $props.id()
-  let totals = $derived(dailyUse(value))
+  let totals = $derived(dailyUse(value, usageRegion))
   let generation = $derived(solar && dailySolar(solar, value))
   let paymentChanged = $derived(discounts && (!payment.payOnTime || !payment.directDebit))
   function changePayment(choice: Partial<Payment>) {
@@ -142,10 +143,12 @@
       </div>
       <p class="basis">
         {#if usageRegion}
-          Midday use starts with an estimate for {usageRegion}. Adjust it for heating, cooling, and
-          other daytime use.
+          Daily use includes all 24 hours, using seasonal estimates for {usageRegion}. The sliders
+          adjust average use in the hours shown. Other hours keep the regional estimates.
+        {:else}
+          Daily use counts the three periods shown.
         {/if}
-        Daily use counts the three periods shown, before any solar or battery contribution.
+        Totals are before solar and battery use.
         {#if generation}Solar shows estimated generation before inverter limits.{/if}
       </p>
       <div class="tariff-options"><ControlledLoad bind:circuit /></div>

@@ -1,7 +1,8 @@
 import { schedule, type Schedule } from './schedule.ts'
 import { z } from 'zod'
 import { digest, instant, label, postcode } from './terms.ts'
-import { adjustedYield, exampleUse, regionalMidday } from './usage.ts'
+import { regionalUse } from './demand.ts'
+import { adjustedYield, exampleUse } from './usage.ts'
 import type { Site } from './regions.ts'
 
 // First-visit examples from README.md. Capacity applies only to equipment
@@ -30,8 +31,8 @@ const home = z
     // Resolve each blank after supply confirmation. Zero is an explicit edit.
     heatingKW: quantity.optional(),
     summerMiddayKWh: quantity.optional(),
-    eveningKWh: quantity.default(exampleUse.eveningKWh),
-    overnightKWh: quantity.default(exampleUse.overnightKWh),
+    eveningKWh: quantity.optional(),
+    overnightKWh: quantity.optional(),
     summerSolarPercent: solarPercent,
     winterSolarPercent: solarPercent,
     solarYieldKWhPerKW: quantity.max(24).optional(),
@@ -171,19 +172,21 @@ export function reserveFor(usableKWh: number) {
   return Math.round(usableKWh * 100) / 1000
 }
 
-function middayUse(home: Query['home'], usageRegion: Site['usageRegion']) {
-  const example = usageRegion && regionalMidday[usageRegion]
+function householdUse(home: Query['home'], usageRegion: Site['usageRegion']) {
+  const example = usageRegion && regionalUse(usageRegion)
   // The winter input is average kW over 11–15. Summer takes the full kWh.
-  const winterKW = example ? example.winterKWh / 4 : exampleUse.heatingKW
-  const summerKWh = example?.summerKWh ?? exampleUse.summerMiddayKWh
+  const winterKW = example ? example.winterMiddayKWh / 4 : exampleUse.heatingKW
+  const summerKWh = example?.summerMiddayKWh ?? exampleUse.summerMiddayKWh
   return {
     ...(usageRegion && { usageRegion }),
     summerMiddayKWh: home.summerMiddayKWh ?? summerKWh,
     heatingKW: home.heatingKW ?? winterKW,
+    eveningKWh: home.eveningKWh ?? (example ?? exampleUse).eveningKWh,
+    overnightKWh: home.overnightKWh ?? (example ?? exampleUse).overnightKWh,
   }
 }
 
-/** Resolve missing midday amounts from the reviewed site independently of
+/** Resolve missing usage amounts from the reviewed site independently of
  * ownership. Apply sizes only to installed equipment. A missing solar yield
  * still holds solar-dependent examples. */
 export function assumptions(q: Query, site: Site | undefined) {
@@ -197,7 +200,7 @@ export function assumptions(q: Query, site: Site | undefined) {
   if (!solarKW) solarYield = Array<number>(12).fill(0)
   return {
     ...home,
-    ...middayUse(home, site?.usageRegion),
+    ...householdUse(home, site?.usageRegion),
     usableKWh,
     solarKW,
     reserveKWh: home.reserveKWh ?? reserveFor(usableKWh),

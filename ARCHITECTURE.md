@@ -142,7 +142,16 @@ stay at `ask`.
   falls outside the annual leading pair, [compare it with the annual pick](site/ui/seasonal.ts)
   using `selectedPair`. Keep the reference and stars unchanged.
 
-[Household use](src/national/README.md#recurring-purchases-and-sales) travels in the existing home query. An optional `usageRegion` on the reviewed site selects [midday defaults](audit/market/household-use.md) independently of equipment. The current mapping requires the matching solar city and clock. The worker resolves missing summer and winter inputs separately after supply selection. Without a region it retains 4 and 18.8 kWh. Overnight defaults to 4 kWh. The website seeds settings and Reset usage from the initial reply for that supply. Summer and winter production percentages default to 100. The worker resolves the monthly yield before comparing all offers and the household reference. Standalone timer and fixed residual examples retain their own demand assumptions.
+[Household use](src/national/README.md#recurring-purchases-and-sales)
+travels in the existing home query. A reviewed `usageRegion` selects
+[hourly demand](audit/market/whole-day.md) independently of equipment.
+Require the matching solar city and clock. Both the website totals and
+the worker use the same [regional calculation](src/national/demand.ts).
+Resolve all four missing amounts independently after supply selection.
+The initial worker reply seeds the settings and Reset usage. Without a
+region, retain the three-window example. The worker resolves both solar
+adjustments (initially 100%) before pricing any offer or bill reference.
+Standalone timers and fixed residual examples retain their own scope.
 
 [System settings](site/ui/system.ts) keeps the percentage in the component and converts it to the worker’s whole Wh precision in `reserveKWh` for each comparison. An incomplete Wh rounds up so the minimum stays protected. Keep blank limits distinct from zero. Both [routines](showcase/Comparison.svelte) and the reference use the same resolved home. With fewer than two comparable yearly estimates the [summary](site/partial.ts) identifies supported periods and reasons for missing prices without ranking the offers.
 

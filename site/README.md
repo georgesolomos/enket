@@ -104,7 +104,11 @@ In the [scheduled example](../test/site/scheduled.test.ts), both offers pay 12¢
 
 Try [2040 on Ausgrid](http://127.0.0.1:4177/#postcode=2040&solar=10&battery=32) with the [private preview](#real-plans-on-this-mac). In the 31 December sample, [Origin Battery Earner](https://www.originenergy.com.au/solar/battery-plans/) lists 29¢/kWh from 17:00 to 21:00 and 3¢/kWh otherwise. The [Ausgrid offer](https://cdr.energymadeeasy.gov.au/origin/cds-au/v1/energy/plans/ORI1206296MRE1@EME) covers the postcode. Its network tariff, metering, feed-in scheme, and system limits still matter.
 
-With 10 kW of solar, 32 kWh usable, and the NSW midday example of 2.8 kWh in each season, Balanced estimates a $511.91 credit for the year. Under **Adjust preferences**, move **Spare stored solar to sell** from 50% to zero. The estimate becomes a $222.90 cost. The instruction disappears while the listed credit remains visible. The $734.81 difference is the effect of changing this routine in the example. Actual spare energy and export permission depend on the home.
+With 10 kW of solar, 32 kWh usable, and the NSW profile, Balanced
+estimates a $602.71 credit for the year. Under **Adjust preferences**,
+move **Spare stored solar to sell** from 50% to zero. The estimate
+becomes a $157.35 cost. The $760.07 difference uses unrounded estimates.
+Actual spare energy and export permission depend on the home.
 
 The [advice](routines.ts) uses the priced sale and a single [daily window](offers.ts) in local time. A tiered sale shows seasonal quantities beside the first rate, allowance, and subsequent rate. Shared limits count direct and stored exports together. Withhold a fixed export instruction for variable windows, unknown terms, blocked choices, and held years. The [savings summary](ui/savings.ts) explains sales in the alternative and the reference independently.
 
@@ -112,11 +116,16 @@ The [advice](routines.ts) uses the priced sale and a single [daily window](offer
 
 With the [ignored evidence and additional price checks](../audit/market/prices.md#new-price-evidence) on this Mac, run `mise exec -- npm run preview:private` and open [the private site](http://127.0.0.1:4177/). Stop with Ctrl+C. The [local preview](../audit/market/preview.mjs) rebuilds the files before listening. Only the built site and reduced catalogue objects reach the browser. Missing captures, inconsistent scopes, or changed commitments stop startup. Nothing goes into the fictional catalogue or a signed release.
 
-Start with [4000 on Energex](../audit/market/household-use.md#try-the-winter-choice). The private preview includes regional midday examples for the ACT, NSW, Queensland, SA, Tasmania, and Victoria. In **Household settings**, check the region, edit either season, or choose **Reset usage**. Evening and overnight amounts are common examples. The historical checks below used 4 kWh for summer midday use and 18.8 kWh for winter. Set both explicitly to reproduce them.
+Start with [4000 on Energex](../audit/market/whole-day.md#what-moved-in-the-comparison).
+The private preview includes regional hourly examples for the ACT, NSW,
+Queensland, SA, Tasmania, and Victoria. In **Household settings**, check
+the daily averages, edit any of the four periods, or choose **Reset usage**.
+Other hours retain regional estimates. Earlier price studies use separate
+fixed inputs. Changing just the two midday sliders cannot recreate them.
 
 Try [2311 on Essential Energy Standard](../audit/market/prices.md#choices-to-try) with both systems. Compare keeping stored solar with selling it, then try a zero export limit. In Victoria try 3000 with solar alone. Try **5006** with solar and a battery. Compare [the same two Adelaide offers](../audit/national/private.md#adelaide) with stored sales enabled and then declined. At **2113**, confirm Ausgrid or Endeavour. Check **2109** on Ausgrid for possible offers with no reviewed comparison. In the unpriced list, search by retailer, name, or ID. Page through the results offline. These listings have no reviewed rates or switching advice. They stay visible independently of the reviewed plan filters. Use rates from a bill for an unreviewed reference where manual entry is available.
 
-For a close result try [3105 on United Energy](../audit/market/experience.md#choosing-between-two-close-estimates) with solar alone. Change winter midday use from 18.8 to 19 kWh. For a long list try [2321 on Essential Energy Standard](../audit/market/experience.md#finding-the-right-version). The listing search accepts spaces in a hyphenated retailer name. Only a reviewed version can supply a catalogue reference.
+For a close result try 3105 on United Energy with solar alone. Compare the Nectr flat and timed rates at the starting settings. For a long list try [2321 on Essential Energy Standard](../audit/market/experience.md#finding-the-right-version). The listing search accepts spaces in a hyphenated retailer name. Only a reviewed version can supply a catalogue reference.
 
 The [31 December capture](../audit/market/README.md) does not establish address eligibility. Some network labels overlap. Check independent and embedded sellers, local solar conditions, and whether the meter permits the routine. Use **6000**, **6725** with town confirmation, or **0800** for limited-supply examples and other tariffs to check. A town comparison cannot price a remote service. The device clock controls expiry and may differ from the replay instant.
 

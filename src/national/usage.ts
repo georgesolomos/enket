@@ -22,22 +22,20 @@ export function isWinter(month: number) {
   return month >= 3 && month <= 8
 }
 
-// 2021 Residential Baseline Study projections for 2027, rounded to the slider step.
-// Gross kWh per dwelling from 11:00 to 15:00, before solar or storage.
-// See audit/market/household-use.md for periods, weighting, and limitations.
-// Only reviewed sites opt in. The city checks the current catalogue mapping.
-export const regionalMidday = {
-  ACT: { city: 'Canberra', summerKWh: 2.4, winterKWh: 2.8 },
-  NSW: { city: 'Sydney', summerKWh: 2.8, winterKWh: 2.8 },
-  QLD: { city: 'Brisbane', summerKWh: 3.6, winterKWh: 3.2 },
-  SA: { city: 'Adelaide', summerKWh: 2.6, winterKWh: 2.2 },
-  TAS: { city: 'Hobart', summerKWh: 3, winterKWh: 3.6 },
-  VIC: { city: 'Melbourne', summerKWh: 2.4, winterKWh: 2 },
+// Only reviewed supplies with the matching solar city and clock can
+// select a regional household, even when the home has no panels.
+export const regionCity = {
+  ACT: 'Canberra',
+  NSW: 'Sydney',
+  QLD: 'Brisbane',
+  SA: 'Adelaide',
+  TAS: 'Hobart',
+  VIC: 'Melbourne',
 } as const
-export type UsageRegion = keyof typeof regionalMidday
+export type UsageRegion = keyof typeof regionCity
 
-/** Common evening and overnight use, plus the fallback for sites without
- * a regional example. Winter midday demand covers the full four hours. */
+/** Three-window fallback for sites without a regional example.
+ * Winter midday demand covers the full four hours. */
 export const exampleUse = {
   summerMiddayKWh: 4,
   heatingKW: 4.7,

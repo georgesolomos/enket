@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
 import { recurring, settings, at } from '../../test/fixtures/national.ts'
+import { sunlight } from './sunlight.ts'
+import { assumptions, request } from './request.ts'
 import { dispatch } from './dispatch.ts'
 import { recurringCosts } from './recurring.ts'
 import { aud, kWh, output, quantity } from './day.ts'
@@ -224,4 +226,92 @@ it('spends one daily export tier across direct and stored solar, including after
       (direct + exports.sold) * 600000000000000000n + 2n * kWh * 1000000000000000000n,
     )
   }
+})
+
+function canberra(solar: boolean, battery: boolean) {
+  const postcode = '2600'
+  return assumptions(request.parse({ at, home: { postcode, solar, battery } }), {
+    postcode,
+    usageRegion: 'ACT',
+    solarCity: 'Canberra',
+    zone: 'Australia/Sydney',
+    solarYield: [...sunlight.Canberra.daily],
+  })
+}
+
+it('uses the next morning before selling stored solar, even across a change of season', () => {
+  const s = canberra(true, true)
+  const schedule: Schedule = {
+    ...plan(),
+    sell: { default: '0.03', periods: [] },
+    stored: { default: null, periods: [{ ...peak, price: '0.30' }] },
+  }
+  const days = dispatch({ ...s, gridCharging: 'decline' }, schedule, date, conditions)
+  const read = (date: string) => days.find((x) => x.activity.date === date)!
+  // Winter needs 5.59645 kWh in the evening and another 11.86383
+  // overnight and through breakfast. 12.88328 kWh of surplus cannot supply both.
+  const june = read('2027-06-15')
+  assert.equal(quantity(june.day.solarCharge), '12.88328')
+  assert.equal(june.exports.sold, 0n)
+  assert.equal(june.buys.peak, 0n)
+  const may = read('2027-05-31')
+  assert.ok(
+    may.activity.closing < read('2027-05-30').activity.closing ||
+      may.exports.sold < read('2027-05-30').exports.sold,
+  )
+  const january = read(date)
+  assert.ok(january.exports.sold > 0n)
+  for (const hour of [6, 21]) {
+    const row = january.activity.rows.find((x) => x.from === hour * 60)!
+    assert.ok(row.served > 0n)
+    assert.equal(row.house, 0n)
+  }
+
+  let available = days.at(-1)!.activity.closing
+  for (const { activity } of days) {
+    assert.equal(activity.opening, available)
+    for (const row of activity.rows) {
+      assert.ok(!row.solar || !(row.served || row.sold))
+      available += output(row.solar) - row.served - row.sold
+      assert.ok(available >= 0n && available <= (2736n * kWh) / 100n)
+    }
+    assert.equal(available, activity.closing)
+  }
+})
+
+it('charges for all household hours and preserves night energy through both clock changes', () => {
+  const s = canberra(false, false)
+  const days = dispatch(s, plan(), date, conditions)
+  for (const [date, n, wh] of [
+    ['2027-04-04', 25, 13529],
+    ['2027-10-03', 23, 13304],
+    ['2027-06-01', 24, 25877],
+  ] as const) {
+    const { rows } = days.find((d) => d.activity.date === date)!.activity
+    assert.equal(rows.length, n)
+    assert.equal(
+      rows.reduce((a, b) => a + b.house, 0n),
+      (BigInt(wh) * kWh) / 1000n,
+    )
+  }
+  // A rate observed only in the old windows cannot price breakfast.
+  const partial = recurringCosts(conditions, s, date, Date.parse(at))
+  assert.ok(partial.holds.has('import-terms'))
+  assert.equal(partial.annual, null)
+})
+
+it('keeps the house first in a free window and separates late use from the evening reward', () => {
+  const s = canberra(false, true)
+  const terms = { ...conditions, reward: { noEveningImportsAUD: '1', examplePercent: 100 } }
+  const days = dispatch(s, plan(free), date, terms)
+  const june = days.find((d) => d.activity.date === '2027-06-05')!
+  assert.equal(quantity(june.buys.freeHouse!), '3.439')
+  assert.equal(quantity(june.buys.freeCharge!), '20.561')
+  assert.ok(june.buys.night! > 0n)
+  assert.equal(june.buys.peak, 0n)
+  assert.equal(aud(june.buys.reward!), '1')
+  const small = dispatch({ ...s, usableKWh: 7, reserveKWh: 0 }, plan(free), date, terms)
+  const late = small.find((d) => d.activity.date === '2027-06-05')!
+  assert.ok(late.activity.late.some((row) => row.house > 0n))
+  assert.equal(aud(late.buys.reward!), '1')
 })

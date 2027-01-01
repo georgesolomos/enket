@@ -148,7 +148,7 @@ function purchases(activity: Activity, home: Settings, terms: Conditions, items:
     return items.reduce((sum, { flow }) => sum + read(flow), 0n)
   }
 
-  const peak = total((row) => (row.from >= eveningStart ? row.house : 0n))
+  const peak = total((row) => (row.from >= eveningStart && row.from < eveningEnd ? row.house : 0n))
   const noonStart = activity.rows.some(({ from, buy }) => {
     if (from !== noon || buy.source?.from !== '12:00') return false
     return buy.price !== null && rate(buy.price) === 0n
@@ -180,7 +180,10 @@ const unpricedExportWeight = rate('9999999999999')
 function solarSources(activity: Activity) {
   // Prefer otherwise curtailed solar, then displace the cheapest known
   // direct exports. Unknown credits remain a hold wherever exports remain.
-  const sources = activity.rows.filter((row) => row.direct || row.curtailed)
+  const sources = activity.rows.filter((row) => {
+    if (row.storagePeriod === 'direct-only') return false
+    return row.direct || row.curtailed
+  })
   function weight({ sell }: Flow) {
     return sell.price === null ? unpricedExportWeight : rate(sell.price)
   }
@@ -204,7 +207,7 @@ function store(activity: Activity) {
   let early = solarCharge - afterCharge
   let late = afterCharge
   for (const { row, kind } of sources) {
-    const beforeDischarge = row.from < eveningEnd
+    const beforeDischarge = row.storagePeriod === 'early'
     const take = min(beforeDischarge ? early : late, row[kind])
     row.solarForHouse += take
     row.solar += take
@@ -227,12 +230,18 @@ function saleBudget(a: Activity, s: Settings, rows: Flow[]) {
   let lateSurplus = 0n
   for (const x of a.rows) {
     if (x.until > last) break
-    if (x.from < eveningEnd) earlySurplus += x.direct + x.curtailed
+    if (x.storagePeriod === 'direct-only') break
+    if (x.storagePeriod === 'early') earlySurplus += x.direct + x.curtailed
     else lateSurplus += x.direct + x.curtailed
   }
   const room = rows.reduce((n, x) => n + x.saleRoom, 0n)
   const available = min(room, output(min(before, earlySurplus) + min(after, lateSurplus)))
-  return { before, after, remaining: offered({ ...a.day, available }, s), displaced: 0n }
+  return {
+    before,
+    after,
+    remaining: offered({ ...a.day, available }, s),
+    displaced: 0n,
+  }
 }
 function fundSale(
   row: Flow,
@@ -247,11 +256,11 @@ function fundSale(
     // Only earlier surplus can fund a sale. Never charge while selling.
     if (source.until > row.from || source.sold) continue
     let available = source[kind]
-    if (source.from < eveningEnd) available = min(available, budget.before)
+    if (source.storagePeriod === 'early') available = min(available, budget.before)
     if (row.from >= eveningEnd) available = min(available, budget.after)
     const sale = min(left, output(available))
     const charge = input(sale)
-    if (source.from < eveningEnd) budget.before -= charge
+    if (source.storagePeriod === 'early') budget.before -= charge
     if (row.from >= eveningEnd) budget.after -= charge
     if (kind === 'direct') budget.displaced += charge
     source[kind] -= charge

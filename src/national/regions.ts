@@ -1,5 +1,5 @@
 import { routeFor as resolve } from '../static.ts'
-import { regionalMidday, type UsageRegion } from './usage.ts'
+import { regionCity, type UsageRegion } from './usage.ts'
 import { sunlight } from './sunlight.ts'
 import { z } from 'zod'
 import { canonical, sha256Of } from '../canonical.ts'
@@ -60,12 +60,12 @@ const site = z
       'Australia/Eucla',
       'Australia/Lord_Howe',
     ]),
-    usageRegion: z.enum(Object.keys(regionalMidday) as UsageRegion[]).optional(),
+    usageRegion: z.enum(Object.keys(regionCity) as UsageRegion[]).optional(),
     solarCity: z.enum(Object.keys(sunlight) as (keyof typeof sunlight)[]).optional(),
     solarYield: z.array(z.number().min(0).max(24).multipleOf(0.01)).length(12).nullable(),
   })
   .refine(
-    (s) => !s.usageRegion || regionalMidday[s.usageRegion].city === s.solarCity,
+    (s) => !s.usageRegion || regionCity[s.usageRegion] === s.solarCity,
     'Household region mismatch',
   )
   .refine((s) => !s.solarCity || sunlight[s.solarCity].zone === s.zone, 'Solar clock mismatch')
