@@ -89,6 +89,7 @@ export function marketRow(
     retailerControl: t.control ? 'assumed-required' : 'not-indicated',
     kind: 'recurring',
     clock,
+    ...(t.pricingModel && { pricingModel: t.pricingModel }),
     purchaseGST: 'add-10-percent',
     supplyAUD: charges.daily,
     schedule: {

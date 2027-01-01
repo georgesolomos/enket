@@ -1,4 +1,6 @@
-import { friendlyName, retailerName } from './names.ts'
+import { versionDates } from './lookup.ts'
+import { publicPlanId } from './plan-link.ts'
+import { friendlyName, retailerName, tariffLabel } from './names.ts'
 import type { Model, Row } from '../model.ts'
 import { amount, words, list } from '../format.ts'
 
@@ -54,9 +56,42 @@ function routine(row: Row) {
   return list(steps)
 }
 
+function identifyListings(
+  rows: Row[],
+  label: string,
+  names: Map<string, string>,
+  zone: string | null,
+) {
+  const ids = Map.groupBy(rows, ({ facts }) => publicPlanId(facts.planId))
+  for (const [id, group] of ids) {
+    const title = ids.size > 1 && id ? label + ' · ' + id : label
+    const dates = group.length > 1 ? versionDates(group, zone) : undefined
+    for (const { facts } of group) {
+      names.set(facts.key, dates ? title + ' · ' + dates.get(facts.key) : title)
+    }
+  }
+}
+
+function identifyTariffs(
+  offers: Row[],
+  title: string,
+  names: Map<string, string>,
+  zone: string | null,
+) {
+  const tariffs = Map.groupBy(offers, ({ facts }) => tariffLabel(facts))
+  for (const [tariff, plans] of tariffs) {
+    const label = tariffs.size > 1 && tariff ? title + ' · ' + tariff : title
+    if (plans.length === 1) {
+      names.set(plans[0]!.facts.key, label)
+      continue
+    }
+    identifyListings(plans, label, names, zone)
+  }
+}
+
 // Give identical titles stable labels within this catalogue, independent
 // of price order, filtering, and the order in which plans were starred.
-function displayNames(rows: Row[]) {
+function displayNames(rows: Row[], zone: string | null) {
   const groups = Map.groupBy(rows, (row) => friendlyName(row.facts))
   const names = new Map<string, string>()
   for (const [name, group] of groups) {
@@ -69,23 +104,16 @@ function displayNames(rows: Row[]) {
       return facts.controlledLoad ? title + ' · Controlled load' : title
     })
     for (const [title, offers] of variants) {
-      offers.sort(
-        (a, b) =>
-          a.facts.planId.localeCompare(b.facts.planId, 'en-AU') ||
-          a.facts.key.localeCompare(b.facts.key, 'en-AU'),
-      )
-      offers.forEach(({ facts }, i) =>
-        names.set(facts.key, offers.length > 1 ? title + ' · Option ' + (i + 1) : title),
-      )
+      identifyTariffs(offers, title, names, zone)
     }
   }
   return (row: Row) => names.get(row.facts.key) ?? friendlyName(row.facts)
 }
 
-type NamedPlans = Pick<Model, 'versions'>
+type NamedPlans = Pick<Model, 'versions'> & { assumptions: { zone: string | null } }
 
 export function nameIndex(model: NamedPlans) {
-  return displayNames(Object.values(model.versions))
+  return displayNames(Object.values(model.versions), model.assumptions.zone)
 }
 
 export function planName(model: NamedPlans, row: Row) {
@@ -93,7 +121,7 @@ export function planName(model: NamedPlans, row: Row) {
   const matches = Object.values(model.versions).filter(
     (other) => friendlyName(other.facts) === name,
   )
-  return displayNames(matches)(row)
+  return displayNames(matches, model.assumptions.zone)(row)
 }
 
 /** Describe the specified alternative against the household's exact plan or

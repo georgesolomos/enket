@@ -1,3 +1,12 @@
+import type { Row } from '../model.ts'
+
+export function tariffLabel(facts: Row['facts']) {
+  if (facts.kind !== 'recurring') return
+  if (facts.pricingModel === 'SINGLE_RATE') return 'Single rate'
+  if (facts.pricingModel === 'TIME_OF_USE') return 'Time of use'
+  return undefined
+}
+
 // Directory keys stay unchanged for selection and catalogue matching.
 // Record brand spellings that cannot be recovered from word boundaries.
 const brands = new Map([

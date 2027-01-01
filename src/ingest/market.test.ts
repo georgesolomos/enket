@@ -41,6 +41,49 @@ const detail = {
   },
 }
 const compiled = compilePlan(detail)
+
+it('keeps time of use distinct when identical rates collapse into one band', () => {
+  const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
+  const period = (startTime: string, endTime: string) => ({
+    timeOfUse: [{ days, startTime, endTime }],
+    rates: [{ unitPrice: '0.2' }],
+  })
+  const electricityContract = {
+    pricingModel: 'TIME_OF_USE',
+    tariffPeriod: [
+      {
+        startDate: '01-01',
+        endDate: '12-31',
+        dailySupplyChargeType: 'SINGLE',
+        dailySupplyCharge: '1',
+        rateBlockUType: 'timeOfUseRates',
+        timeOfUseRates: [period('15:00', '21:00'), period('21:00', '15:00')],
+      },
+    ],
+  }
+  const timed = compilePlan({ ...detail, electricityContract })
+  const project = (terms: typeof compiled) => {
+    const row = marketRow(offer, coast.distributor, coast.postcode, at, terms)
+    assert.ok(row.kind === 'recurring')
+    assert.equal(row.schedule?.buy.default, '0.2')
+    assert.deepEqual(row.schedule.buy.periods, [])
+    return row.pricingModel
+  }
+  assert.equal(project(compiled), 'SINGLE_RATE')
+  assert.equal(project(timed), 'TIME_OF_USE')
+})
+
+it('separates the general tariff from controlled load and leaves flexible terms unlabelled', () => {
+  for (const [pricingModel, expected] of [
+    ['SINGLE_RATE_CONT_LOAD', 'SINGLE_RATE'],
+    ['TIME_OF_USE_CONT_LOAD', 'TIME_OF_USE'],
+    ['FLEXIBLE', undefined],
+  ]) {
+    const electricityContract = { ...detail.electricityContract, pricingModel }
+    assert.equal(compilePlan({ ...detail, electricityContract }).pricingModel, expected)
+  }
+})
+
 it('checks the exact source, distributor, and postcode set before replacing a listing', () => {
   const p = { ...mixed([]), listings: [{ offers: [offer], postcodes: ['2113', '2114'] }] }
   const source = {

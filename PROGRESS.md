@@ -4,6 +4,29 @@
 passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
 The comparison remains private.**
 
+## Matching a bill to the Buy timeline
+
+**1 January 2027 UTC · from 77bb944.** On Ausgrid, Flow Power Happy
+Hour FP11199025MRE2@EME lists a single rate. FP11199026MRE2@EME lists
+time of use with equal prices. Check the bill for the applicable tariff.
+[Buy](design/eucalyptus.md#price-legend-and-time-axis) shows Single or
+TOU within its existing column. The [name](design/comparison.md) can
+distinguish tariffs, public IDs, and revisions without numbering offers.
+Earlier files and unclassified models retain plain Buy.
+
+**Verification.** Node 26 via mise passed check and coverage (2,246
+tests each), both builds, worker parity, and 250 site cases. Storybook
+passed 485 cases and exposed two reversed date expectations. Used the
+supply calendar and rechecked all 41 savings cases and 20 site cases,
+including the added ID fallback. Svelte MCP reported no issues. Kept
+existing focus bindings and spaces. Private replay from 754d420b to
+ee0d45a8 in .enket/tariffs/ preserved all four household outcomes
+across 18 networks with no lost scopes. Only tariff metadata and review
+times changed across 13,592 rows. Verified both offers offline at 2000
+with 10 kW solar and 32 kWh usable at 1434, 390, and 320 px. Both Buy
+tracks stayed 26 px high. Private inputs linked from the main checkout.
+No outstanding source edits, activation, publication, or push.
+
 ## Checking an offer and its selected cost
 
 **1 January 2027 UTC · from c9ad61c.** [Battery Rewards](audit/market/battery-rewards.md)

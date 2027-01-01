@@ -113,9 +113,12 @@ controlled-load terms. Plan info retains the listed name, ID, and dates.
 
 [Search](../site/ui/lookup.ts) accepts both versions. When friendly names
 coincide, [distinguish the offers](../site/ui/savings.ts) by retailer
-and controlled load. Number remaining options in ID and version key
-order across the catalogue so sorting, filters, and stars cannot
-renumber them. Option numbers can change with a new catalogue.
+and controlled load. Where tariffs differ, use **Single rate** or
+**Time of use**. Two offers can charge the same price all day and still
+have different tariff types. Keep both available to match a bill.
+For remaining collisions, use the public plan ID, then the local start
+date for revisions of the same ID. Keep private quote keys hidden.
+Use the full catalogue so filtering and shortlisting preserve names.
 Match a bill using the exact ID and date. Check the
 [naming rules](../test/showcase/names.test.ts) and
 [shortlist journey](../test/site/conditions.spec.ts).

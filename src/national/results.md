@@ -152,6 +152,13 @@ version. An empty span says nothing about prices there.
   known price or no modelled flow. A tier's first kWh is daily. A shared tier
   covers house and charging together, house first. Read excess house use
   separately. Never extend a first rate across an unknown tail.
+- For recurring offers, optional `facts.pricingModel` identifies the
+  listed general tariff. The [compiler](../ingest/compile.ts) keeps
+  `SINGLE_RATE` or `TIME_OF_USE` separately from controlled load. Equal
+  rates can share a band without changing that classification. Missing
+  metadata, including flexible models and earlier files, leaves the
+  type unknown. Never infer it from the band count or use it to price
+  a missing interval.
 - Summer (October–March) and winter (April–September) show mean daily flows. A
   dated timeline shows actual example intervals. An undated timeline summarises
   repeating bands. Use `facts.purchaseGST` for listed buy rates, before payment

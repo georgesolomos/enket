@@ -86,6 +86,12 @@ label. Keep the hours, rates, and limits in the text alternative.
 Describe an overnight window as one interval even when the drawing
 splits it at midnight.
 
+Fit **Single** or **TOU** beneath Buy in the existing label column.
+Keep the full rail width for prices. Spell out the tariff for screen
+readers and in Hours and rates. Use the listed general tariff even if
+the displayed day has one price. Leave the label off when the source
+does not identify either type. A missing price still needs a gap.
+
 Show the GST-inclusive daily supply charge with the
 [plan name](../site/ui/PlanRow.svelte). Use the space below the name
 within the existing 44 px target. Test a short plan on desktop and a
