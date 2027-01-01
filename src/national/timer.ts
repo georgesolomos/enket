@@ -5,6 +5,13 @@ import { allocate, balance, min, output, quantity, type Day } from './day.ts'
 import type { Settings } from './request.ts'
 import { listedStart, middayPowerSaverPeriod, type Dated } from './terms.ts'
 
+// Victorian Pricing Order 2026, clauses 9–12 and schedules 2–3.
+// AusNet standing offers only, within middayPowerSaverPeriod. This
+// local guarantee is independent of the AEST listing. A larger verified
+// retailer allowance survives. See audit/discovery/regional.md.
+const ausNetMinimumKWh = 24
+const ausNetWindow = { from: '11:00', until: '14:00' }
+
 function entitlement(r: Dated, date: string, listed: { from: string; until: string }) {
   if (r.basis === 'solar-sharer')
     return solarSharerWindow(
@@ -15,7 +22,7 @@ function entitlement(r: Dated, date: string, listed: { from: string; until: stri
     )
   if (r.basis === 'midday-power-saver') {
     if (date < middayPowerSaverPeriod.from || date > middayPowerSaverPeriod.through) return null
-    return { from: '11:00', until: '14:00', dailyKWh: Math.max(24, r.retailerDailyKWh ?? 0) }
+    return { ...ausNetWindow, dailyKWh: Math.max(ausNetMinimumKWh, r.retailerDailyKWh ?? 0) }
   }
   return { ...listed, dailyKWh: r.retailerDailyKWh }
 }
@@ -109,6 +116,9 @@ export function timerDay(r: Dated, s: Settings, date: string) {
       status: 'physical-only' as const,
       reason: 'conflicting-price',
     }
-  const noonTimer = charging(d, s, window, window.from > '12:00' ? window.from : '12:00', house)
+
+  // Delaying the battery never releases the house's earlier allocation.
+  const start = window.from > '12:00' ? window.from : '12:00'
+  const noonTimer = charging(d, s, window, start, house)
   return { status: 'indicative' as const, date, listedLocal, charging: full, noonTimer }
 }

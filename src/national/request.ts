@@ -4,6 +4,15 @@ import { digest, instant, label, postcode } from './terms.ts'
 import { adjustedYield, exampleUse } from './usage.ts'
 import type { Site } from './regions.ts'
 
+// First-visit examples from README.md. Capacity applies only to equipment
+// the household owns. The shared inverter and export limit are editable.
+const exampleBatteryKWh = 32
+const exampleSolarKW = 10
+const exampleInverterKW = 10
+const exampleExportLimitKW = 10
+
+// Household controls accept hundredths of kW or kWh, except that reserve
+// retains individual Wh. Solar edits scale the original seasonal profile.
 const quantity = z.number().min(0).max(100).multipleOf(0.01)
 const solarPercent = z.int().min(0).max(150).default(100)
 const willingness = z.enum(['ask', 'allow', 'decline']).default('ask')
@@ -14,10 +23,10 @@ const home = z
     battery: z.boolean(),
     solarKW: quantity.positive().optional(),
     usableKWh: quantity.positive().optional(),
-    inverterKW: quantity.default(10),
+    inverterKW: quantity.default(exampleInverterKW),
     reserveKWh: z.number().min(0).max(100).multipleOf(0.001).optional(),
     importLimitKW: quantity.optional(),
-    exportLimitKW: quantity.default(10),
+    exportLimitKW: quantity.default(exampleExportLimitKW),
     heatingKW: quantity.default(exampleUse.heatingKW),
     summerMiddayKWh: quantity.default(exampleUse.summerMiddayKWh),
     eveningKWh: quantity.default(exampleUse.eveningKWh),
@@ -28,9 +37,14 @@ const home = z
     // 'only' excludes paid refills without changing the household's sale strategy.
     freeCharging: willingness.unwrap().or(z.literal('only')).default('ask'),
   })
-  .refine(
-    (h) => h.reserveKWh === undefined || h.reserveKWh <= (h.battery ? (h.usableKWh ?? 32) : 0),
-  )
+  .refine(({ reserveKWh, battery, usableKWh }) => {
+    if (reserveKWh === undefined) return true
+    const installedKWh = battery ? (usableKWh ?? exampleBatteryKWh) : 0
+    return reserveKWh <= installedKWh
+  })
+
+// The bill editor accepts up to four whole and eight fractional digits.
+// A valid catalogue period can still be too precise for the editor.
 const dollars = z.string().regex(/^\d{1,4}(?:\.\d{1,8})?$/)
 const purchase = dollars.regex(/[1-9]/)
 const percent = z.int().min(0).max(100)
@@ -61,6 +75,17 @@ export function householdSchedule(m: NonNullable<Query['manual']>): Schedule {
     sell: { default: m.directAUDPerKWh ?? null, periods: sell },
   }
 }
+// Household rates cover complete, repeating local periods only. The
+// editor requires an excess price whenever a finite allowance is entered.
+function completeBillPeriod(row: Overrides['buy'][number]) {
+  if (row.season || row.houseOnly || row.until === '24:00') return false
+  if (!dollars.safeParse(row.price).success) return false
+  const { allowance } = row
+  if (allowance === null) return false
+  if (allowance === undefined || allowance === 'uncapped') return true
+  return dollars.safeParse(allowance.excess).success
+}
+
 const manual = z
   .strictObject({
     periods: periods.optional(),
@@ -89,15 +114,7 @@ const manual = z
       }
     for (const side of ['buy', 'sell'] as const)
       for (const [i, row] of m.periods[side].entries()) {
-        const cap = row.allowance
-        if (
-          row.season ||
-          row.houseOnly ||
-          row.until === '24:00' ||
-          !dollars.safeParse(row.price).success ||
-          cap === null ||
-          (cap && cap !== 'uncapped' && !dollars.safeParse(cap.excess).success)
-        )
+        if (!completeBillPeriod(row))
           ctx.addIssue({
             code: 'custom',
             path: ['periods', side, i],
@@ -118,6 +135,7 @@ export const request = z
       .strictObject({ payOnTime: z.boolean(), directDebit: z.boolean() })
       .default({ payOnTime: true, directDebit: true }),
     circuit: z.enum(['yes', 'no', 'unsure']).default('unsure'),
+    // Default annual AUD gap for calling a pair close. Equality is outside.
     closeThresholdAUD: z
       .number()
       .nonnegative()
@@ -154,8 +172,8 @@ export function reserveFor(usableKWh: number) {
 /** Apply sizes only to installed equipment. Missing site yield holds solar-dependent examples. */
 export function assumptions(q: Query, site: Site | undefined) {
   const { home, strategy, gridCharging, storedSales, vpp, retailerControl, payment } = q
-  const usableKWh = home.battery ? (home.usableKWh ?? 32) : 0
-  const solarKW = home.solar ? (home.solarKW ?? 10) : 0
+  const usableKWh = home.battery ? (home.usableKWh ?? exampleBatteryKWh) : 0
+  const solarKW = home.solar ? (home.solarKW ?? exampleSolarKW) : 0
   let solarYield = site?.solarYield ?? null
   if (home.solarYieldKWhPerKW !== undefined)
     solarYield = Array<number>(12).fill(home.solarYieldKWhPerKW)

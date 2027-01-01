@@ -1,3 +1,4 @@
+import { comparisonDays, dayMs, isWinter } from './usage.ts'
 import { dispatch } from './dispatch.ts'
 import type { Schedule } from './schedule.ts'
 import { equipmentExclusions } from './access.ts'
@@ -41,10 +42,12 @@ function routineRequirements(samples: Sample[]) {
   return actions
 }
 
-function season(r: Tariff, s: Settings, months: number[], days: Sample[]) {
-  const samples = days.filter((x) => months.includes(x.activity.month))
+function season(r: Tariff, s: Settings, period: 'summer' | 'winter', days: Sample[]) {
+  const samples = days.filter((x) => isWinter(x.activity.month) === (period === 'winter'))
   const holds = seasonHolds(r, s, samples)
   const count = samples.reduce((n, row) => n + row.weight, 0n)
+
+  // A missing amount on even one represented date holds its mean.
   const total = (get: (x: Sample) => bigint | null) => {
     if (!count) return null
     let sum = 0n
@@ -60,6 +63,7 @@ function season(r: Tariff, s: Settings, months: number[], days: Sample[]) {
     const v = total(get)
     return v === null ? null : displayAUD(v, count * kWh, 12)
   }
+
   const grossUsage = total((x) => x.buys.cost ?? null)
   const supply =
     r.supplyAUD === null
@@ -73,6 +77,7 @@ function season(r: Tariff, s: Settings, months: number[], days: Sample[]) {
     gross === null || discount === null || reward === null ? null : gross - discount - reward
   const net =
     holds.size || beforeExports === null || credit === null ? null : beforeExports - credit
+
   const result = {
     effort: routineRequirements(samples),
     overnightKWh: flow((x) => x.buys.night ?? null),
@@ -129,18 +134,24 @@ function annualBreakdown(summer: Charges, winter: Charges) {
  * cover the year and any credits must cover the days they are used.
  * Keep exact totals for differences, ordering, and crossovers. Equipment
  * exclusions hold both seasonal nets while preserving individual actions. */
-export function recurringCosts(r: Tariff, s: Settings, date: string, at: number) {
-  const through = new Date(Date.parse(date) + 364 * 86400000).toISOString().slice(0, 10)
+export function recurringCosts(tariff: Tariff, home: Settings, date: string, at: number) {
+  const through = new Date(Date.parse(date) + (comparisonDays - 1) * dayMs)
+    .toISOString()
+    .slice(0, 10)
   // Partial reviews repeat every local day. Compress only when a dated
   // credit cannot change in the middle of a run.
-  const dates = r.creditDates
+  const dates = tariff.creditDates
   const stable = !dates || dates === 'revision' || (dates.from <= date && dates.through >= through)
-  const days = dispatch(s, pricesFor(r), date, r, !r.schedule && stable ? 'repeating' : 'all')
-  const summer = season(r, s, [9, 10, 11, 0, 1, 2], days)
-  const winter = season(r, s, [3, 4, 5, 6, 7, 8], days)
+  const mode = !tariff.schedule && stable ? 'repeating' : 'all'
+  const days = dispatch(home, pricesFor(tariff), date, tariff, mode)
+  const summer = season(tariff, home, 'summer', days)
+  const winter = season(tariff, home, 'winter', days)
+
+  // Eligibility for a full year is stricter than pricing each season.
   const holds = new Set([...summer.holds, ...winter.holds])
-  if (r.controlledLoad) holds.add('controlled-load')
-  if (r.effectiveTo && Date.parse(r.effectiveTo) < at + 365 * 86400000) holds.add('offer-end')
+  if (tariff.controlledLoad) holds.add('controlled-load')
+  if (tariff.effectiveTo && Date.parse(tariff.effectiveTo) < at + comparisonDays * dayMs)
+    holds.add('offer-end')
   const annual =
     holds.size || summer.net === null || winter.net === null ? null : summer.net + winter.net
   const annualBreakdownAUD =

@@ -1,3 +1,27 @@
+// Two 95% conversions retain (19/20)² of AC input. Keep the ratio
+// exact when comparing a later benefit with a forgone purchase or sale.
+export const retained = 361n
+export const supplied = 400n
+
+// The comparison follows 365 dates, even across 29 February. Use UTC
+// midnight arithmetic for date labels, never to infer local hours of use.
+// See DECISIONS.md, Approximate yearly costs.
+export const comparisonDays = 365
+export const dayMs = 86_400_000
+
+// Local minutes from midnight. The night load belongs to the previous
+// evening's charge. Paid night-rate refills can start only once it ends.
+export const nightEnd = 4 * 60
+export const nightRateEnd = 6 * 60
+export const eveningStart = 16 * 60
+export const eveningEnd = 20 * 60
+
+/** April through September use winter demand and solar adjustments.
+ * Month indices start at zero, as in the monthly generation profiles. */
+export function isWinter(month: number) {
+  return month >= 3 && month <= 8
+}
+
 /** Starting consumption for the recurring comparison. Winter midday demand
  * includes heating and other household use over the full four hours. */
 export const exampleUse = {
@@ -19,7 +43,7 @@ export function adjustedYield(
 ) {
   if (!monthly) return null
   return monthly.map((base, month) => {
-    const percent = month >= 3 && month <= 8 ? winterSolarPercent : summerSolarPercent
+    const percent = isWinter(month) ? winterSolarPercent : summerSolarPercent
     const hundredths = Math.round(base * 100)
     return Math.min(24, Math.round((hundredths * percent) / 100) / 100)
   })

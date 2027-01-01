@@ -1,3 +1,4 @@
+import { retained, supplied } from './usage.ts'
 import { input, kWh, min, output, positive, rate, type Day } from './day.ts'
 import type { Settings } from './request.ts'
 import type { Recurring } from './terms.ts'
@@ -33,7 +34,7 @@ export function sales(
   function tier(end: bigint, price: bigint) {
     if (!price) return
     let limit = min(end, offer)
-    if (directRate === null || price * 361n <= directRate * 400n)
+    if (directRate === null || price * retained <= directRate * supplied)
       limit = min(limit, output(curtailed))
     const add = positive(limit - sold)
     timedCredit += add * price
@@ -46,10 +47,9 @@ export function sales(
   const storedInput = input(sold)
   const displaced = positive(storedInput - curtailed)
   const direct = d.direct * multiple - displaced
+  const saleOutsideDates = !current && r.sale && offer > 0n
   const credit =
-    unpriced || (!current && r.sale && offer > 0n)
-      ? null
-      : 10n * (direct * (directRate ?? 0n) + timedCredit)
+    unpriced || saleOutsideDates ? null : 10n * (direct * (directRate ?? 0n) + timedCredit)
   return {
     sold,
     storedInput,

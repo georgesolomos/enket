@@ -1,3 +1,4 @@
+import { comparisonDays, dayMs, nightEnd, nightRateEnd, eveningStart, eveningEnd } from './usage.ts'
 import { balance, storagePlan, min, output, type Day } from './day.ts'
 import type { Interval, Schedule } from './schedule.ts'
 import { resolveDays } from './schedule.ts'
@@ -6,7 +7,20 @@ import type { Settings } from './request.ts'
 // Local activity boundaries are fixed before inspecting prices. Both sides of
 // each midnight remain on their own calendar date, even on a transition.
 const hourly = Array.from({ length: 20 }, (_, i) => (i + 4) * 60)
-const bands = [240, 360, 480, 540, 660, 720, 900, 960, 1200]
+// Without a city profile, only the example shoulders, demand bands,
+// and possible tariff starts can change activity between hourly samples.
+const bands = [
+  nightEnd,
+  nightRateEnd,
+  8 * 60,
+  9 * 60,
+  11 * 60,
+  12 * 60,
+  15 * 60,
+  eveningStart,
+  eveningEnd,
+]
+
 function split(period: Interval, boundaries: number[]) {
   const points = [
     period.from,
@@ -20,30 +34,34 @@ function split(period: Interval, boundaries: number[]) {
     instant: period.instant + points[i]! - period.from,
   }))
 }
-function flows(d: Day, s: Settings, intervals: Interval[]) {
+function flows(day: Day, home: Settings, intervals: Interval[]) {
   const nightMinutes = intervals.reduce(
-    (n, x) => n + Math.max(0, Math.min(x.until, 240) - x.from),
+    (n, interval) => n + Math.max(0, Math.min(interval.until, nightEnd) - interval.from),
     0,
   )
   return intervals
-    .flatMap((x) => split(x, s.solarCity ? hourly : bands))
-    .map((x) => {
-      const minutes = BigInt(x.until - x.from)
-      const hours = (kw: bigint) => (kw * minutes) / 60n
-      const block = d.sun.hours[Math.floor(x.from / 60)]!
-      const overnight = x.from < 240
-      const load = overnight ? (d.night * minutes) / BigInt(nightMinutes) : hours(block.load)
+    .flatMap((interval) => split(interval, home.solarCity ? hourly : bands))
+    .map((interval) => {
+      const minutes = BigInt(interval.until - interval.from)
+      const energyForSpan = (kw: bigint) => (kw * minutes) / 60n
+      const block = day.sun.hours[Math.floor(interval.from / 60)]!
+      const overnight = interval.from < nightEnd
+      const load = overnight
+        ? (day.night * minutes) / BigInt(nightMinutes)
+        : energyForSpan(block.load)
       return {
-        ...x,
+        ...interval,
         load,
-        pv: hours(block.pv),
-        house: overnight ? load : hours(block.imports),
-        direct: hours(block.direct),
-        curtailed: hours(block.surplus - block.direct),
-        connection: d.connection === null ? null : hours(d.connection),
-        room: overnight ? 0n : hours(block.room),
-        deliverable: overnight ? min(hours(d.sun.inverter), load) : hours(block.deliverable),
-        saleRoom: hours(block.saleRoom),
+        pv: energyForSpan(block.pv),
+        house: overnight ? load : energyForSpan(block.imports),
+        direct: energyForSpan(block.direct),
+        curtailed: energyForSpan(block.surplus - block.direct),
+        connection: day.connection === null ? null : energyForSpan(day.connection),
+        room: overnight ? 0n : energyForSpan(block.room),
+        deliverable: overnight
+          ? min(energyForSpan(day.sun.inverter), load)
+          : energyForSpan(block.deliverable),
+        saleRoom: energyForSpan(block.saleRoom),
         solar: 0n,
         solarForHouse: 0n,
         charge: 0n,
@@ -60,8 +78,8 @@ function activity(s: Settings, date: string, intervals: Interval[]) {
   const day = balance(s, month)
   if (!day) return null
   const rows = flows(day, s, intervals)
-  const night = rows.filter((x) => x.from < 240)
-  const evening = rows.filter((x) => x.from >= 960 && x.from < 1200)
+  const night = rows.filter((x) => x.from < nightEnd)
+  const evening = rows.filter((x) => x.from >= eveningStart && x.from < eveningEnd)
   return {
     date,
     month,
@@ -87,8 +105,8 @@ export function activities(
   if (!s.solarYield || !s.zone) return []
   // Include the previous date to establish how much of an overnight
   // allowance has already been spent when the illustration begins.
-  const previous = new Date(Date.parse(date) - 86400000).toISOString().slice(0, 10)
-  const days = resolveDays(schedule, previous, 366, s.zone, mode).map(
+  const previous = new Date(Date.parse(date) - dayMs).toISOString().slice(0, 10)
+  const days = resolveDays(schedule, previous, comparisonDays + 1, s.zone, mode).map(
     (x) => activity(s, x.date, x.intervals)!,
   )
   for (const [i, { day }] of days.entries()) {
@@ -102,8 +120,9 @@ function deliver(rows: Flow[], available: bigint) {
   const total = rows.reduce((n, x) => n + x.deliverable, 0n)
   if (!total) return available
   const used = min(total, available)
-  let demand = 0n,
-    delivered = 0n
+  // Round cumulative delivery once so splitting a row does not lose energy.
+  let demand = 0n
+  let delivered = 0n
   for (const row of rows) {
     demand += row.deliverable
     const cumulative = (used * demand) / total

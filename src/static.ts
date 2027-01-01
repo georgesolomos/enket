@@ -34,7 +34,10 @@ export const pointer = z
     snapshot: digest,
     previous: digest.nullable(),
   })
-  .refine((p) => (p.sequence === 1) === (p.previous === null) && p.previous !== p.snapshot)
+  .refine(({ sequence, previous, snapshot }) => {
+    if (sequence === 1) return previous === null
+    return previous !== null && previous !== snapshot
+  })
 
 type Choice = string | { distributor: string; confirmArea: string }
 type Reader = (path: string, signal: AbortSignal) => Promise<string>
@@ -42,8 +45,13 @@ type Edition = z.infer<typeof pointer>
 const latest = '/v1/latest.json'
 const object = (id: string) => '/v1/objects/' + id
 
+// Bound decoded UTF-8 downloads before parsing. The pointer is at most
+// 4 KiB and each immutable snapshot or network file at most 4 MiB.
 export const pointerLimit = 4096
 export const objectLimit = 4 * 1024 * 1024
+// One 15-second budget covers the pointer, manifest, and selected network.
+// A timeout releases the waiting household while retaining offline edits.
+const refreshTimeoutMs = 15_000
 const limitFor = (path: string) => (path === latest ? pointerLimit : objectLimit)
 
 async function readStatic(path: string, signal: AbortSignal) {
@@ -125,13 +133,10 @@ export function staticSession<HomeRequest extends Input, Result>(
     const distributor = typeof choice === 'string' ? choice : choice?.distributor
     const location = locationFor(content, code)
     // The release may have changed between showing the prompt and fetching the file.
-    if (
-      location?.confirmArea &&
-      distributor &&
-      location.networks.includes(distributor) &&
-      (typeof choice === 'string' || choice?.confirmArea !== location.confirmArea)
-    )
-      return resolveRegion(content.manifest, code)
+    if (location?.confirmArea && distributor && location.networks.includes(distributor)) {
+      const accepted = typeof choice === 'string' ? undefined : choice?.confirmArea
+      if (accepted !== location.confirmArea) return resolveRegion(content.manifest, code)
+    }
     return resolveRegion(content.manifest, code, distributor)
   }
 
@@ -180,7 +185,7 @@ export function staticSession<HomeRequest extends Input, Result>(
       const controller = new AbortController()
       pending = controller
       const { signal } = controller
-      const timer = setTimeout(() => controller.abort(Error('Refresh timeout')), 15000)
+      const timer = setTimeout(() => controller.abort(Error('Refresh timeout')), refreshTimeoutMs)
       // Also release the caller if an injected reader ignores cancellation.
       const stopped = new Promise<never>((_, reject) => {
         signal.addEventListener('abort', () => reject(signal.reason), { once: true })
@@ -208,12 +213,15 @@ export function staticSession<HomeRequest extends Input, Result>(
       const route = resolveChoice(current.content, code, choice)
       if (route.status === 'available' && !current.file && fallback?.file) {
         const old = resolveChoice(fallback.content, code, choice)
+        // Reuse the complete old pair only if the town answer still applies.
+        const sameArea =
+          locationFor(current.content, code)?.confirmArea ===
+          locationFor(fallback.content, code)?.confirmArea
         if (
           old.status === 'available' &&
           old.sha256 === fallback.file.sha256 &&
           old.distributor === route.distributor &&
-          locationFor(current.content, code)?.confirmArea ===
-            locationFor(fallback.content, code)?.confirmArea
+          sameArea
         )
           return comparison(fallback, old, input)
       }

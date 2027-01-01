@@ -1,3 +1,4 @@
+import { nightRateEnd } from './usage.ts'
 import { pricesFor } from './purchases.ts'
 import { resolveDays, type Schedule, type Interval } from './schedule.ts'
 import { civilDay } from '../billing/clock.ts'
@@ -31,7 +32,7 @@ type Period = {
 type Costs = ReturnType<typeof recurringCosts>
 type Means = Costs['summer']['result']
 
-function imports(r: NonNullable<Recurring['imports']>, m: Means, s: Settings) {
+function imports(rates: NonNullable<Recurring['imports']>, means: Means, home: Settings) {
   const bands: Band[] = []
   function buy(
     action: string,
@@ -42,39 +43,44 @@ function imports(r: NonNullable<Recurring['imports']>, m: Means, s: Settings) {
   ) {
     bands.push({ track: 'buy', basis: 'routine', action, from, until, priceAUDPerKWh, kWh })
   }
-  buy('overnight', '00:00', '04:00', r.night, m.overnightKWh)
-  if (s.battery)
+  buy('overnight', '00:00', '04:00', rates.night, means.overnightKWh)
+  if (home.battery)
     bands.push({
       track: 'charge',
       action: 'paid-refill',
       from: '04:00',
       until: '06:00',
       basis: 'routine',
-      priceAUDPerKWh: r.night,
-      kWh: m.paidChargeKWh,
+      priceAUDPerKWh: rates.night,
+      kWh: means.paidChargeKWh,
     })
-  const w = r.window
-  if (!w) buy('midday', '11:00', '15:00', r.midday, m.middayKWh)
+  const allowance = rates.window
+  if (!allowance) buy('midday', '11:00', '15:00', rates.midday, means.middayKWh)
   else {
-    if (w.from === '12:00') buy('shoulder', '11:00', '12:00', r.shoulder, m.shoulderKWh)
+    if (allowance.from === '12:00')
+      buy('shoulder', '11:00', '12:00', rates.shoulder, means.shoulderKWh)
     const window = {
-      from: w.from,
-      until: w.until,
+      from: allowance.from,
+      until: allowance.until,
       basis: 'routine' as const,
-      priceAUDPerKWh: r.midday,
-      tier: { firstKWh: w.dailyKWh, excessAUDPerKWh: w.excessAUDPerKWh, shared: true },
+      priceAUDPerKWh: rates.midday,
+      tier: {
+        firstKWh: allowance.dailyKWh,
+        excessAUDPerKWh: allowance.excessAUDPerKWh,
+        shared: true,
+      },
     }
     bands.push({
       ...window,
       track: 'buy',
       action: 'allowance',
-      kWh: m.freeHouseKWh,
-      excessKWh: m.excessHouseKWh,
+      kWh: means.freeHouseKWh,
+      excessKWh: means.excessHouseKWh,
     })
-    if (s.battery)
-      bands.push({ ...window, track: 'charge', action: 'free-refill', kWh: m.freeChargeKWh })
+    if (home.battery)
+      bands.push({ ...window, track: 'charge', action: 'free-refill', kWh: means.freeChargeKWh })
   }
-  buy('peak', '16:00', '20:00', r.peak, m.peakKWh)
+  buy('peak', '16:00', '20:00', rates.peak, means.peakKWh)
   return bands
 }
 
@@ -82,19 +88,18 @@ function imports(r: NonNullable<Recurring['imports']>, m: Means, s: Settings) {
  * the production example, not an interval dispatch or a sale guarantee.
  * Keep listed buy rates on their original GST basis. */
 export function recurringTimeline(r: Recurring, costs: Costs, s: Settings, date: string): Period[] {
-  if (r.schedule || (s.solarCity && !r.directAllDay))
-    return scheduleTimeline(costs, s, r.creditDates, pricesFor(r))
-  if (
-    costs.winter.samples
-      .concat(costs.summer.samples)
-      .some((x) =>
-        x.activity.rows.some(
-          (row) =>
-            row.charge && row.from >= 360 && row.buy.price !== null && rate(row.buy.price) > 0n,
-        ),
-      )
-  )
-    return scheduleTimeline(costs, s, r.creditDates, pricesFor(r))
+  // The repeating chart only has a paid refill band from 04:00 to
+  // 06:00. Use actual intervals if a positive charge falls later.
+  const paidLater = (row: Flow) =>
+    row.charge && row.from >= nightRateEnd && row.buy.price !== null && rate(row.buy.price) > 0n
+  const needsIntervals =
+    r.schedule ||
+    (s.solarCity && !r.directAllDay) ||
+    [costs.winter, costs.summer].some(({ samples }) =>
+      samples.some(({ activity }) => activity.rows.some(paidLater)),
+    )
+  if (needsIntervals) return scheduleTimeline(costs, s, r.creditDates, pricesFor(r))
+
   const priced = creditApplies(r, date)
   return (['summer', 'winter'] as const).map((period) => {
     const { result: m, holds } = costs[period]

@@ -1,3 +1,4 @@
+import { retained, supplied, dayMs, nightEnd, eveningStart, eveningEnd } from './usage.ts'
 import { activities, serve, type Activity, type Flow } from './activity.ts'
 import { capacity, energy, input, kWh, min, output, positive, rate } from './day.ts'
 import type { Settings } from './request.ts'
@@ -8,6 +9,8 @@ import { creditApplies, offered } from './sales.ts'
 type Conditions = Pick<Recurring, 'creditDates' | 'purchaseGST' | 'key' | 'reward' | 'importHold'>
 type Pool = { remaining: bigint; excess: string | null }
 type Pools = Map<Period, Map<string, Pool>>
+// Each reviewed period owns one allowance per opening date. The
+// resolver supplies reset even on the far side of a midnight crossing.
 function pool(pools: Pools, { source, reset }: Flow['buy']) {
   const tier = source?.allowance
   if (!source || !tier || tier === 'uncapped') return
@@ -23,6 +26,8 @@ function pool(pools: Pools, { source, reset }: Flow['buy']) {
   }
   return bucket
 }
+// Only for arithmetic after missing prices have been held or excluded.
+// Unpriced rows can still carry zero demand in a daily total.
 function price(x: Flow) {
   return x.buy.price === null ? 0n : rate(x.buy.price)
 }
@@ -30,49 +35,51 @@ function order(a: bigint, b: bigint) {
   if (a === b) return 0
   return a < b ? -1 : 1
 }
+// A paid refill must displace more than its cost after both losses.
+// A missing or tiered price makes the marginal saving uncertain.
+function worthwhile(activity: Activity, cost: bigint, charged: bigint) {
+  let avoided = 0n
+  for (const row of activity.evening) {
+    if (!row.deliverable) continue
+    const allowance = row.buy.source?.allowance
+    if (row.buy.price === null) return 0n
+    if (allowance !== undefined && allowance !== 'uncapped') return 0n
+    avoided += price(row) * row.deliverable
+  }
+
+  const target = activity.day.peakTarget
+  if (avoided * retained <= cost * supplied * target) return 0n
+  return positive(input(target) - charged)
+}
+
 function ranked(rows: Flow[]) {
   return rows
-    .filter(
-      (x) =>
-        x.from >= 240 && x.from < 960 && x.room && !x.buy.source?.houseOnly && x.buy.price !== null,
-    )
+    .filter(({ from, room, buy }) => {
+      if (from < nightEnd || from >= eveningStart) return false
+      return room > 0n && !buy.source?.houseOnly && buy.price !== null
+    })
     .sort((a, b) => order(price(a), price(b)))
 }
-function worthwhile(a: Activity, cost: bigint, charged: bigint) {
-  // Discharge displaces purchases only where solar leaves residual demand. Decline
-  // optional paid arbitrage when a tier makes marginal value uncertain.
-  if (
-    a.evening
-      .filter((x) => x.deliverable)
-      .some(
-        (x) =>
-          x.buy.price === null ||
-          (x.buy.source?.allowance !== undefined && x.buy.source.allowance !== 'uncapped'),
-      )
-  )
-    return 0n
-  const avoided = a.evening.reduce((n, x) => n + price(x) * x.deliverable, 0n)
-  if (avoided * 361n <= cost * 400n * a.day.peakTarget) return 0n
-  return positive(input(a.day.peakTarget) - charged)
-}
-function refill(a: Activity, s: Settings, pools: Pools) {
-  const skipPaid = s.strategy === 'set-and-forget' || s.freeCharging === 'only'
-  let needed = a.day.needed
-  for (const x of ranked(a.rows)) {
+
+function refill(activity: Activity, home: Settings, pools: Pools) {
+  const skipPaid = home.strategy === 'set-and-forget' || home.freeCharging === 'only'
+  let needed = activity.day.needed
+  for (const row of ranked(activity.rows)) {
     if (!needed) break
-    const free = price(x) === 0n
-    if (free ? s.freeCharging === 'decline' : skipPaid) continue
-    if (x.buy.source?.allowance === null) {
-      if (free) a.uncertainRefill = true
+    const free = price(row) === 0n
+    if (free ? home.freeCharging === 'decline' : skipPaid) continue
+    if (row.buy.source?.allowance === null) {
+      if (free) activity.uncertainRefill = true
       continue
     }
-    const limit = pool(pools, x.buy)
-    const available = min(x.room, limit?.remaining ?? x.room)
-    const charged = a.day.solarCharge - a.day.afterCharge + a.day.needed - needed
-    const useful = free ? needed : worthwhile(a, price(x), charged)
-    x.charge = min(needed, min(available, useful))
-    needed -= x.charge
-    if (limit) limit.remaining -= x.charge
+    const limit = pool(pools, row.buy)
+    const available = min(row.room, limit?.remaining ?? row.room)
+    const charged =
+      activity.day.solarCharge - activity.day.afterCharge + activity.day.needed - needed
+    const useful = free ? needed : worthwhile(activity, price(row), charged)
+    row.charge = min(needed, min(available, useful))
+    needed -= row.charge
+    if (limit) limit.remaining -= row.charge
   }
 }
 function buy(x: Flow, pools: Pools) {
@@ -110,11 +117,18 @@ function purchases(a: Activity, s: Settings, r: Conditions, items: Priced[]) {
     usage += amount.cost ?? 0n
   }
   const sum = (read: (x: Flow) => bigint) => items.reduce((n, x) => n + read(x.flow), 0n)
-  const peak = sum((x) => (x.from >= 960 ? x.house : 0n))
-  const night = sum((x) => (x.from < 240 ? x.house : 0n))
-  const noonStart = a.rows.some(
-    (x) => x.from === 720 && x.buy.source?.from === '12:00' && x.buy.price !== null && !price(x),
-  )
+  const peak = sum((x) => (x.from >= eveningStart ? x.house : 0n))
+  const night = sum((x) => (x.from < nightEnd ? x.house : 0n))
+  // Only a free period starting at noon leaves an 11:00 shoulder.
+  const noon = 12 * 60
+  const shoulderStart = 11 * 60
+  const noonStart = a.rows.some(({ from, buy }) => {
+    if (from !== noon || buy.source?.from !== '12:00') return false
+    return buy.price !== null && rate(buy.price) === 0n
+  })
+
+  // An unknown excess price holds dollars alone. These other holds
+  // prevent attributing the quantities to individual routines as well.
   const uncertain =
     holds.has('missing-fair-use') || holds.has('import-terms') || holds.has('import-limit')
   const cost = holds.size ? undefined : usage * (r.purchaseGST === 'included' ? 10n : 11n)
@@ -129,17 +143,21 @@ function purchases(a: Activity, s: Settings, r: Conditions, items: Priced[]) {
     excess: uncertain ? undefined : sum((x) => x.excess),
     shoulder: uncertain
       ? undefined
-      : sum((x) => (noonStart && x.from >= 660 && x.from < 720 ? x.house : 0n)),
+      : sum((x) => (noonStart && x.from >= shoulderStart && x.from < noon ? x.house : 0n)),
     freeCharge: uncertain ? undefined : sum((x) => (price(x) ? 0n : x.charge)),
     paidCharge: uncertain ? undefined : sum((x) => (price(x) ? x.charge : 0n)),
   }
 }
+// Higher than any 12-digit scheduled price (schedule.ts). This is
+// solely a sorting weight. Missing credits still have null value.
+const unpricedExportWeight = rate('9999999999999')
+
 function solarSources(a: Activity) {
   // Prefer otherwise curtailed solar, then displace the cheapest known
   // direct exports. Unknown credits remain a hold wherever exports remain.
   const sources = a.rows.filter((x) => x.direct || x.curtailed)
   const priced = sources.toSorted((a, b) => {
-    const cost = (x: Flow) => rate(x.sell.price ?? '9999999999999')
+    const cost = (x: Flow) => (x.sell.price === null ? unpricedExportWeight : rate(x.sell.price))
     return order(cost(a), cost(b))
   })
   return [
@@ -155,12 +173,11 @@ function solarSources(a: Activity) {
     })),
   ]
 }
-const eveningEnd = 20 * 60
 function store(a: Activity) {
   const sources = solarSources(a)
   const { solarCharge, afterCharge } = a.day
-  let first = solarCharge - afterCharge,
-    later = afterCharge
+  let first = solarCharge - afterCharge
+  let later = afterCharge
   for (const { x, kind } of sources) {
     const take = min(x.from < eveningEnd ? first : later, x[kind])
     x.solarForHouse += take
@@ -179,8 +196,8 @@ function saleBudget(a: Activity, s: Settings, rows: Flow[]) {
   const grid = a.rows.reduce((n, x) => n + x.charge, 0n)
   const before = positive(cap - grid - (a.day.solarCharge - a.day.afterCharge))
   const after = positive(cap - input(a.closing))
-  let earlySurplus = 0n,
-    lateSurplus = 0n
+  let earlySurplus = 0n
+  let lateSurplus = 0n
   for (const x of a.rows) {
     if (x.until > last) break
     if (x.from < eveningEnd) earlySurplus += x.direct + x.curtailed
@@ -198,20 +215,20 @@ function fundSale(
   limit: bigint,
 ) {
   let left = min(limit, budget.remaining)
-  for (const { x, kind, cost } of sources) {
-    if (!left || cost === null || value * 361n <= cost * 400n) break
+  for (const { x: source, kind, cost } of sources) {
+    if (!left || cost === null || value * retained <= cost * supplied) break
     // Only earlier surplus can fund a sale. Never charge while selling.
-    if (x.until > row.from || x.sold) continue
-    let available = x[kind]
-    if (x.from < eveningEnd) available = min(available, budget.before)
+    if (source.until > row.from || source.sold) continue
+    let available = source[kind]
+    if (source.from < eveningEnd) available = min(available, budget.before)
     if (row.from >= eveningEnd) available = min(available, budget.after)
     const sale = min(left, output(available))
     const charge = input(sale)
-    if (x.from < eveningEnd) budget.before -= charge
+    if (source.from < eveningEnd) budget.before -= charge
     if (row.from >= eveningEnd) budget.after -= charge
     if (kind === 'direct') budget.displaced += charge
-    x[kind] -= charge
-    x.solar += charge
+    source[kind] -= charge
+    source.solar += charge
     row.sold += sale
     budget.remaining -= sale
     left -= sale
@@ -219,7 +236,7 @@ function fundSale(
 }
 function sellStored(a: Activity, s: Settings, pools: Pools, sources: ReturnType<typeof store>) {
   const rows = a.rows.filter(
-    (x) => x.from >= 960 && x.stored.price !== null && !x.solar && x.saleRoom,
+    (x) => x.from >= eveningStart && x.stored.price !== null && !x.solar && x.saleRoom,
   )
   if (!rows.length) return { credit: 0n, displaced: 0n }
   const budget = saleBudget(a, s, rows)
@@ -258,10 +275,10 @@ function exportsFor(a: Activity, s: Settings, r: Conditions, pools: Pools) {
   const active = creditApplies(r, a.date)
   const sale = active ? sellStored(a, s, pools, sources) : { credit: 0n, displaced: 0n }
   let credit = sale.credit
-  let direct = 0n,
-    sold = 0n,
-    curtailed = 0n,
-    unknown = false
+  let direct = 0n
+  let sold = 0n
+  let curtailed = 0n
+  let unknown = false
   for (const x of a.rows) {
     const amount = directCredit(x, pools)
     if (amount === null || (!active && x.direct)) unknown = true
@@ -283,40 +300,45 @@ function exportsFor(a: Activity, s: Settings, r: Conditions, pools: Pools) {
 /** Price the same local loads and PV in chronological intervals. Reserve
  * shared caps for household demand before offering any surplus to storage. */
 export function dispatch(
-  s: Settings,
+  home: Settings,
   schedule: Schedule,
   date: string,
-  r: Conditions,
+  terms: Conditions,
   mode: 'all' | 'repeating' = 'all',
 ) {
-  const days = activities(s, schedule, date, mode)
+  const days = activities(home, schedule, date, mode)
+
+  // Reserve all household demand first, including later rows in the
+  // same window. Actual billing below uses a fresh set of allowances.
   const reserved: Pools = new Map()
-  for (const a of days)
-    for (const row of a.rows) {
+  for (const today of days)
+    for (const row of today.rows) {
       const bucket = pool(reserved, row.buy)
       if (bucket) bucket.remaining = positive(bucket.remaining - row.house)
     }
-  for (const [i, a] of days.entries()) {
-    refill(a, s, reserved)
+
+  for (const [i, today] of days.entries()) {
+    refill(today, home, reserved)
     const next = days[i + 1] ?? days[1]!
     // Never bring energy from the unpriced lead-in into the cyclic year.
-    if (i === 0) serve(a, { ...next, night: next.night.map((x) => ({ ...x })) })
-    else serve(a, next)
+    if (i === 0) serve(today, { ...next, night: next.night.map((x) => ({ ...x })) })
+    else serve(today, next)
   }
+
   // Spend allowances on the actual contract dates before grouping nights.
   // Assign 00–04 to the preceding evening, including the cyclic first night.
   const pools: Pools = new Map()
-  const priced = days.map((a) => a.rows.map((flow) => ({ flow, amount: buy(flow, pools) })))
-  return days.slice(1).map((a, i) => {
-    const daytime = priced[i + 1]!.filter((x) => x.flow.from >= 240)
-    const night = (priced[i + 2] ?? priced[1]!).filter((x) => x.flow.from < 240)
+  const priced = days.map((today) => today.rows.map((flow) => ({ flow, amount: buy(flow, pools) })))
+  return days.slice(1).map((today, i) => {
+    const daytime = priced[i + 1]!.filter((x) => x.flow.from >= nightEnd)
+    const night = (priced[i + 2] ?? priced[1]!).filter((x) => x.flow.from < nightEnd)
     const next = days[i + 2]
     return {
-      activity: a,
-      day: a.day,
-      weight: next ? BigInt((Date.parse(next.date) - Date.parse(a.date)) / 86400000) : 1n,
-      buys: purchases(a, s, r, [...daytime, ...night]),
-      exports: exportsFor(a, s, r, pools),
+      activity: today,
+      day: today.day,
+      weight: next ? BigInt((Date.parse(next.date) - Date.parse(today.date)) / dayMs) : 1n,
+      buys: purchases(today, home, terms, [...daytime, ...night]),
+      exports: exportsFor(today, home, terms, pools),
     }
   })
 }

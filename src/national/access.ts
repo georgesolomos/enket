@@ -28,21 +28,22 @@ export function access(r: Revision, home: Settings, circuit: Query['circuit']) {
   const checks = [...r.checks]
   const ownerQuestions: string[] = []
   const ownerConflicts: string[] = []
-  for (const item of ['vpp', 'retailerControl'] as const) {
-    if (!compulsory(r[item])) continue
+  // Preserve the order of questions and refusals across both sources.
+  function askOwner(item: 'vpp' | 'retailerControl' | 'gridCharging' | 'storedSales') {
     if (home[item] === 'ask') ownerQuestions.push(item)
     if (home[item] === 'decline') ownerConflicts.push(item)
   }
-  for (const field of ['gridCharging', 'storedSales'] as const) {
-    const action = field === 'gridCharging' ? 'grid-charging' : 'stored-sales'
-    if (!r.requires.includes(action)) continue
-    if (home[field] === 'ask') ownerQuestions.push(field)
-    if (home[field] === 'decline') ownerConflicts.push(field)
+  for (const item of ['vpp', 'retailerControl'] as const) {
+    if (compulsory(r[item])) askOwner(item)
   }
+  if (r.requires.includes('grid-charging')) askOwner('gridCharging')
+  if (r.requires.includes('stored-sales')) askOwner('storedSales')
+
   const exclusions = equipmentExclusions(r, home)
   if (r.enrolment === 'closed') checks.push('closed-to-new-customers')
   if (r.enrolment === 'disputed') checks.push('enrolment-disputed')
   if (r.controlledLoad) checks.push('controlled-load')
+
   const blocks = [...ownerConflicts, ...exclusions]
   if (r.enrolment !== 'conditional') blocks.push(r.enrolment)
   if (circuit !== 'unsure' && (circuit === 'yes') !== r.controlledLoad)
@@ -78,17 +79,16 @@ function usage(r: Revision) {
   if (r.kind !== 'recurring') return null
   if (r.schedule) {
     const { periods, default: ordinary } = r.schedule.buy
-    if (
-      periods.some(
-        (p) =>
-          p.price !== null &&
-          (ordinary === null ||
-            rate(p.price) !== rate(ordinary) ||
-            (p.allowance && p.allowance !== 'uncapped')),
-      )
-    )
-      return 'timed'
-    return ordinary === null || periods.some((p) => p.price === null) ? null : 'single'
+    // One confirmed exception establishes timed pricing. A single rate
+    // needs complete prices, even where all known values are equal.
+    const varies = periods.some(({ price, allowance }) => {
+      if (price === null) return false
+      if (ordinary === null || rate(price) !== rate(ordinary)) return true
+      return !!allowance && allowance !== 'uncapped'
+    })
+    if (varies) return 'timed'
+    if (ordinary === null || periods.some((p) => p.price === null)) return null
+    return 'single'
   }
   if (!r.imports) return null
   const { midday, peak, night } = r.imports
@@ -107,13 +107,13 @@ function eveningBoost(r: Revision) {
   if (r.sale) return true
   if (!r.schedule) return false
   const { stored, sell } = r.schedule
-  return [stored, sell].some((t) =>
-    t?.periods.some(
-      (p) =>
-        p.price !== null &&
-        sell.default !== null &&
-        rate(p.price) > rate(sell.default) &&
-        (p.until > '16:00' || p.until < p.from),
-    ),
+  if (sell.default === null) return false
+  const ordinary = rate(sell.default)
+  return [stored, sell].some((track) =>
+    track?.periods.some(({ price, from, until }) => {
+      // A window crossing midnight can include the evening too.
+      const includesEvening = until > '16:00' || until < from
+      return includesEvening && price !== null && rate(price) > ordinary
+    }),
   )
 }

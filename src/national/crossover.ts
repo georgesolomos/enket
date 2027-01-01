@@ -1,3 +1,4 @@
+import { retained } from './usage.ts'
 import { displayAUD } from '../billing/money.ts'
 import { kWh, output, type Day } from './day.ts'
 import { sales } from './sales.ts'
@@ -13,7 +14,8 @@ type Pair = [Plan, Plan]
 // exports can change the slope. Scale all shares to common integer units.
 function bends(pair: Pair, months: Month[]) {
   const fractions: { amount: bigint; available: bigint }[] = []
-  let scale = 361n
+  // Preserve exact conversion back to AC input at every possible bend.
+  let scale = retained
   for (const { day } of months) {
     const { available } = day
     if (!available) continue

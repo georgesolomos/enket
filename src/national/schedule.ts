@@ -1,8 +1,11 @@
+import { retained, supplied } from './usage.ts'
 import { priceUnits } from '../billing/money.ts'
 import { z } from 'zod'
 import { civilDay, clockSpans, iso, minuteMs, minuteOfDay } from '../billing/clock.ts'
 import { inSeason } from '../rates.ts'
 
+// Scheduled prices allow twelve integer digits and the exact 18-place
+// billing scale. Use a leap year so 29 February is a valid seasonal edge.
 const money = z.string().regex(/^\d{1,12}(?:\.\d{1,18})?$/)
 const time = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/)
 const monthDay = z.string().refine((v) => z.iso.date().safeParse('2000-' + v).success)
@@ -51,10 +54,10 @@ const calendar = Array.from({ length: 366 }, (_, i) =>
   iso(Date.UTC(2000, 0, 1) / minuteMs + i * 1440).slice(5, 10),
 )
 function intersects(a: Period, b: Period, carryA: boolean, carryB: boolean) {
+  // A crossing period follows the weekday on which it opened.
+  const previousDay = (day: number) => (day === 1 ? 7 : day - 1)
   const weekdays = [1, 2, 3, 4, 5, 6, 7].some(
-    (d) =>
-      matchesDay(a, carryA ? ((d + 5) % 7) + 1 : d) &&
-      matchesDay(b, carryB ? ((d + 5) % 7) + 1 : d),
+    (d) => matchesDay(a, carryA ? previousDay(d) : d) && matchesDay(b, carryB ? previousDay(d) : d),
   )
   if (!weekdays) return false
   const overlaps = (today: string, previous: string) =>
@@ -69,10 +72,13 @@ function conflict(a: Period, b: Period) {
     ),
   )
 }
+// Cap pairwise overlap checks per track. Oversized arrays already
+// fail the schema and must skip the quadratic scan.
+const maxPeriods = 64
 export const track = z
-  .strictObject({ default: money.nullable(), periods: z.array(period).max(64) })
+  .strictObject({ default: money.nullable(), periods: z.array(period).max(maxPeriods) })
   .superRefine(({ periods }, ctx) => {
-    if (periods.length > 64) return
+    if (periods.length > maxPeriods) return
     for (const [i, p] of periods.entries()) {
       if (periods.slice(0, i).some((q) => conflict(q, p)))
         ctx.addIssue({
@@ -90,24 +96,22 @@ function profitableTier(first: string | null, tail: string | null, outside: stri
   if (!prices.success) return false
   const [upper, lower, direct] = prices.data
   const excess = priceUnits(lower)!
-  return priceUnits(upper)! >= excess && excess * 361n > priceUnits(direct)! * 400n
+  return priceUnits(upper)! >= excess && excess * retained > priceUnits(direct)! * supplied
 }
 function sameDailyTier(sell: z.infer<typeof track>, stored?: z.infer<typeof track>) {
-  const [p] = sell.periods
-  const tier = p?.allowance
-  return (
-    stored?.default === null &&
-    sell.periods.length === 1 &&
-    p?.days === 'daily' &&
-    !p.season &&
-    p.from >= '16:00' &&
-    p.until > p.from &&
-    !!tier &&
-    tier !== 'uncapped' &&
-    profitableTier(p.price, tier.excess, sell.default) &&
-    JSON.stringify(sell.periods) === JSON.stringify(stored.periods)
-  )
+  if (stored?.default !== null || sell.periods.length !== 1) return false
+
+  // Both tracks must describe the same daily, same-date evening window.
+  const [period] = sell.periods
+  if (period?.days !== 'daily' || period.season) return false
+  if (period.from < '16:00' || period.until <= period.from) return false
+
+  const tier = period.allowance
+  if (!tier || tier === 'uncapped') return false
+  if (!profitableTier(period.price, tier.excess, sell.default)) return false
+  return JSON.stringify(sell.periods) === JSON.stringify(stored.periods)
 }
+
 export const schedule = z
   .strictObject({
     clock: z.enum(['LOCAL', 'AEST']),

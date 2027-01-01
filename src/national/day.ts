@@ -1,10 +1,11 @@
+import { isWinter, retained, supplied } from './usage.ts'
 import { sunlight } from './sunlight.ts'
 import { displayAUD, priceUnits, scale } from '../billing/money.ts'
 import type { Settings } from './request.ts'
 
 // Preserve hundredths of kW, kWh and yield, both losses and percentage discounts.
 // Include whole-minute fractions of 3, 3½, 4, 4½ and 5 hours and a second conversion.
-export const kWh = 1_000_000n * 361n * 400n * 100n * 75_600n * 400n * 75_600n
+export const kWh = 1_000_000n * retained * supplied * 100n * 75_600n * supplied * 75_600n
 /** Convert a validated quantity in hundredths to the common integer scale. */
 export const energy = (value: number) => (BigInt(Math.round(value * 100)) * kWh) / 100n
 /** Format scaled energy in kWh. */
@@ -18,19 +19,26 @@ export const min = (a: bigint, b: bigint) => (a < b ? a : b)
 /** Energy remaining after competing use, floored at zero. */
 export const positive = (v: bigint) => (v > 0n ? v : 0n)
 /** AC delivered from AC input at 95% efficiency each way. */
-export const output = (v: bigint) => (v * 361n) / 400n
+export const output = (v: bigint) => (v * retained) / supplied
 /** AC charge needed before both conversion losses. */
-export const input = (v: bigint) => (v * 400n) / 361n
+export const input = (v: bigint) => (v * supplied) / retained
 /** AC charging capacity above protected reserve, before charging losses. */
-export const capacity = (s: Settings) =>
-  ((energy(s.usableKWh) - (BigInt(Math.round(s.reserveKWh * 1000)) * kWh) / 1000n) * 20n) / 19n
+export function capacity(home: Settings) {
+  // The reserve is entered to the Wh. Only the incoming conversion
+  // consumes storage space, so undo one loss to recover AC input.
+  const reserve = (BigInt(Math.round(home.reserveKWh * 1000)) * kWh) / 1000n
+  return ((energy(home.usableKWh) - reserve) * 20n) / 19n
+}
 
 // A supplied daily estimate without local observations uses the illustrative
 // shoulder bands. A mapped site keeps its local shape even with a yield edit.
 function exampleShare(hour: number, winter: boolean) {
   if (hour >= 11 && hour < 15) return winter ? 2000 : 1500
-  if (hour >= (winter ? 9 : 8) && hour < (winter ? 15 : 16)) return 1000
-  return 0
+  // Shares are in ten-thousandths. The remaining 20% or 40% falls
+  // in the two winter or four summer shoulder hours.
+  const first = winter ? 9 : 8
+  const end = winter ? 15 : 16
+  return hour >= first && hour < end ? 1000 : 0
 }
 function demand(hour: number, midday: bigint, evening: bigint) {
   if (hour >= 11 && hour < 15) return midday
@@ -38,7 +46,7 @@ function demand(hour: number, midday: bigint, evening: bigint) {
   return 0n
 }
 function solar(s: Settings, month: number, yieldPerKW: number, heatingKW?: number) {
-  const winter = month >= 3 && month <= 8
+  const winter = isWinter(month)
   const production = (energy(s.solarKW) * energy(yieldPerKW)) / kWh
   // Standalone timer comparisons deliberately use one load for both dates.
   const middayKW = heatingKW ?? (winter ? s.heatingKW : undefined)
@@ -55,11 +63,15 @@ function solar(s: Settings, month: number, yieldPerKW: number, heatingKW?: numbe
     const imports = positive(load - pv)
     const surplus = positive(pv - load)
     const direct = min(limit, surplus)
+
+    // Solar and the battery share the inverter. Meet the house load
+    // before finding room for a grid refill or an additional export.
+    const sparePower = inverter - pv
     const headroom =
-      connection === null ? inverter - pv : min(inverter - pv, positive(connection - imports))
+      connection === null ? sparePower : min(sparePower, positive(connection - imports))
     const room = surplus ? 0n : headroom
-    const deliverable = min(inverter - pv, imports)
-    const saleRoom = min(limit - direct, inverter - pv - deliverable)
+    const deliverable = min(sparePower, imports)
+    const saleRoom = min(limit - direct, sparePower - deliverable)
     return { pv, load, imports, surplus, direct, room, deliverable, saleRoom }
   })
   const sum = (from: number, until: number, field: keyof (typeof hours)[number]) =>
@@ -87,22 +99,22 @@ function solar(s: Settings, month: number, yieldPerKW: number, heatingKW?: numbe
 /** Reserve solar for the evening and the following night's deliverable
  * demand. Inputs are AC kWh on the common integer scale. */
 export function storagePlan(s: Settings, sun: ReturnType<typeof solar>, night: bigint) {
-  const cap = capacity(s)
-  const eveningInput = min(cap, input(sun.peakTarget))
-  const nightInput = min(cap, input(night))
-  const first = min(sun.surplus, min(cap, eveningInput + nightInput))
-  const carry = positive(first - eveningInput)
+  const capacityLimit = capacity(s)
+  const eveningInput = min(capacityLimit, input(sun.peakTarget))
+  const nightInput = min(capacityLimit, input(night))
+  const earlyCharge = min(sun.surplus, min(capacityLimit, eveningInput + nightInput))
+  const carry = positive(earlyCharge - eveningInput)
   const afterCharge = min(sun.afterEvening, nightInput - carry)
-  const target = min(cap, eveningInput + nightInput - afterCharge)
-  const spare = sun.surplus - first
+  const target = min(capacityLimit, eveningInput + nightInput - afterCharge)
+  const spare = sun.surplus - earlyCharge
   const direct = min(sun.exportable, spare)
   return {
-    solarCharge: first + afterCharge,
+    solarCharge: earlyCharge + afterCharge,
     afterCharge,
-    needed: s.gridCharging === 'decline' ? 0n : target - first,
+    needed: s.gridCharging === 'decline' ? 0n : target - earlyCharge,
     direct: direct + min(sun.afterDirect, sun.afterEvening - afterCharge),
     curtailed: spare - direct,
-    available: min(sun.salePower, output(min(spare, cap - first))),
+    available: min(sun.salePower, output(min(spare, capacityLimit - earlyCharge))),
   }
 }
 

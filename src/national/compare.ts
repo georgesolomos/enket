@@ -26,7 +26,12 @@ import {
 } from './request.ts'
 import { evaluateStrategy, dailyOrder } from './strategy.ts'
 import { timerDay } from './timer.ts'
-import type { Revision } from './terms.ts'
+import type { Revision, Recurring } from './terms.ts'
+
+// Fixed local dates for the summer and winter timer examples. The
+// current timer is separately checked against the actual decision date.
+const januaryExample = '2027-01-12'
+const juneExample = '2027-06-12'
 
 const held = (...reasons: string[]) => ({ status: 'held' as const, reasons })
 function evaluation(r: Revision, s: Settings, date: string, at: number) {
@@ -62,8 +67,8 @@ function evaluation(r: Revision, s: Settings, date: string, at: number) {
   }
   if (r.kind === 'dated') {
     const currentTimer = timerDay(r, s, date)
-    const january = timerDay(r, s, '2027-01-12')
-    const june = timerDay(r, s, '2027-06-12')
+    const january = timerDay(r, s, januaryExample)
+    const june = timerDay(r, s, juneExample)
     return {
       status: 'conditional' as const,
       action: 'compare-timers',
@@ -77,19 +82,13 @@ function evaluation(r: Revision, s: Settings, date: string, at: number) {
       ],
     }
   }
+
   const costs = recurringCosts(r, s, date, at)
   const annualAUD =
     costs.annual === null
       ? held(...costs.holds)
       : { status: 'indicative' as const, value: aud(costs.annual) }
-  let action = 'compare-purchases'
-  if (
-    r.imports?.window ||
-    r.schedule?.buy.periods.some((p) => p.price !== null && Number(p.price) === 0)
-  )
-    action = 'check-free-window'
-  if (r.sale || r.schedule?.stored) action = 'compare-solar-sales'
-  if (r.importHold === 'subscription') action = 'check-control'
+  const action = recurringAction(r)
   return {
     status: 'conditional' as const,
     action,
@@ -101,6 +100,17 @@ function evaluation(r: Revision, s: Settings, date: string, at: number) {
     winter: costs.winter.result,
     plan: { facts: r, costs },
   }
+}
+
+// Show the most specific action first when several benefits coexist.
+function recurringAction(plan: Recurring) {
+  if (plan.importHold === 'subscription') return 'check-control'
+  if (plan.sale || plan.schedule?.stored) return 'compare-solar-sales'
+  const freePeriod = plan.schedule?.buy.periods.some(
+    ({ price }) => price !== null && Number(price) === 0,
+  )
+  if (plan.imports?.window || freePeriod) return 'check-free-window'
+  return 'compare-purchases'
 }
 
 function evaluate(r: Revision, q: Query, s: Settings, date: string, at: number) {
@@ -251,6 +261,8 @@ function selection(
   const ordered = matches.toSorted((a, b) => order(a, b, q.sort, q.descending))
   const pin = retainedRows.find((row) => row.pin)
   const display = pin ? [pin, ...ordered.filter((row) => !row.pin)] : ordered
+
+  // Suggestions exclude the pin. A comparable pin may still win on cost.
   const eligible = matches.filter((r) => !r.blocked && !r.pin)
   const comparable =
     q.circuit === 'yes' ? [] : matches.filter((r) => r.annual !== null && !r.blocked)
@@ -258,12 +270,14 @@ function selection(
   const ranked = comparable.toSorted((a, b) => order(a, b, 'annual'))
   const summer = seasonLeaders(comparable, 'summer')
   const winter = seasonLeaders(comparable, 'winter')
+
   const current = q.manual
     ? householdPin(q, distributor, retainedRows, s, date)
     : reference(q, retainedRows, missing)
   const referencePlan =
     current?.status === 'indicative' ? retainedRows.find((r) => r.pin)?.plan : undefined
   const selected = selectedPlans(q, ranked, referencePlan)
+
   const retained = [...new Set([...q.starredKeys, ...q.keptKeys])].map((key) => {
     const row = rows.find((r) => r.key === key)
     let status = missing(key)
@@ -314,11 +328,13 @@ function local(p: Projection, q: Query) {
   const revisions = structuredClone(p.rows.filter((r) => r.postcode === code))
   const effective = (r: Pick<Revision, 'effectiveFrom' | 'effectiveTo'>) =>
     Date.parse(r.effectiveFrom) <= at && (!r.effectiveTo || at < Date.parse(r.effectiveTo))
+
   const active = revisions.filter(effective)
   const listings = p.listings?.flatMap((g) =>
     g.postcodes.includes(code) ? g.offers.filter(effective).map((r) => ({ ...r })) : [],
   )
   const rows = active.map((r) => evaluate(r, q, settings, date, at))
+
   function missing(key: string) {
     if (revisions.some((r) => r.key === key)) return 'outside-effective-dates'
     const notice = p.notices.find((n) => n.postcode === code && n.key === key)
