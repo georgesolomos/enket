@@ -2,6 +2,14 @@
 
 **31 December 2026 UTC · [P13d verified locally](ROADMAP.md#p13d-prove-the-experience-with-real-choices).** One step on the winter midday slider changes a solar-only choice on United Energy. See the [review](audit/market/experience.md). The [owner decision](DECISIONS.md#regional-evidence-and-rollout) supersedes separate household sessions. Feedback will come from sharing the beta in private groups and with friends and coworkers. No user study, observation requirement, or permission to share private files.
 
+## Stable prices in the three picks
+
+**1 January 2027 UTC · focused layout change from `6638945`.** The [three prices](design/eucalyptus.md#comparison-layout) stay beside the period headings on desktop and immediately below them on phones. Each full plan name wraps independently. Previously switching routines could put the annual, summer, and winter prices on three different lines.
+
+- The [built layout test](test/site/conditions.spec.ts) reproduced a 60–65 px spread when a $233.11 cost became a $1,440.48 credit and the winter pick changed. It now requires one line per price and at most 1 px of vertical movement at 320, 390, 1024, and 1300 px. This needs the rendered grid, fonts, and routine switch.
+- Compared [2040](http://127.0.0.1:4178/#postcode=2040&solar=10&battery=32) on the old and restarted private previews. At 1300 px the annual amount moved down 29 px on Maximise earnings before the fix. Afterward the three prices stayed level across all three presets. Checked 66 combinations of preset, width, and normal or doubled type for clipping and overlap, including the stacked layout. Worker bytes matched. No calculation, catalogue, or release change. P13e remains next.
+- Node 26 via mise passed `check`, `test:coverage` (2,120 tests), both Svelte workspaces, both builds, release isolation, 146 site cases, and 485 Storybook cases including setup. No official Svelte MCP available. Used Chromium outside the filesystem sandbox. No physical phone or separate worker replay.
+
 ## Practical guidance for reviewed offers
 
 **1 January 2027 UTC · focused change from `5087c86`.** Follow the [owner decision](DECISIONS.md#expanded-plan-summaries) and [2040 example](site/README.md#evening-exports-in-2040). Keep one general availability note above the comparison. Show specific conditions in the expanded row and shortlist. Keep actual restrictions, held prices, and questions about missing terms. A reviewed battery export now gives practical guidance. The worker still treats household permissions as unknown. This supersedes the earlier P13d eligibility wording.

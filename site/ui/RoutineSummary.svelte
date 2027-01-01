@@ -54,9 +54,9 @@
                 </svg>
               </button>
             {:else}<b>{fact.value}</b>{/if}
-            {#if fact.cost}
-              {' '}<span class="cost">{fact.cost}</span>{/if}
           </strong>
+          {#if fact.cost}
+            {' '}<span class="cost">{fact.cost}</span>{/if}
           {#if fact.saving}
             <span class="saving">
               <b>{fact.saving}</b>{#if fact.saving !== 'Current plan'}
@@ -112,11 +112,18 @@
     padding: 0 1.5rem;
     position: relative;
     min-height: 2.75rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: start;
+    align-items: baseline;
   }
   div + div {
     border-left: 1px solid #ffffff50;
   }
+  /* Share the heading line with the price. The name always gets the full
+     width below it, even when a credit adds a sign or another digit. */
   dt {
+    grid-area: 1 / 1 / auto / -1;
     font-size: 0.8rem;
     text-transform: uppercase;
     letter-spacing: 0.075em;
@@ -129,25 +136,34 @@
   div:last-child dt {
     color: var(--winter);
   }
-  strong,
-  button {
-    display: flex;
-    align-items: center;
+  div:has(.cost) dt {
+    grid-column: 1;
+  }
+  dd {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+  dd:has(.cost) {
+    grid-row: 1;
+  }
+  dd > * {
+    grid-column: 1 / -1;
   }
   strong {
     margin: 0.2rem 0;
-    gap: 0.12rem 0.6rem;
-    justify-content: space-between;
-    flex-wrap: wrap;
     font-size: 1.45rem;
     letter-spacing: -0.025em;
     font-weight: 820;
   }
   button {
+    display: flex;
+    align-items: center;
     gap: 0.2rem;
     min-width: 0;
     text-align: left;
     letter-spacing: inherit;
+    text-wrap: balance;
   }
   button::after {
     content: '';
@@ -166,6 +182,9 @@
     flex: none;
   }
   .cost {
+    grid-area: 1 / 2;
+    justify-self: end;
+    white-space: nowrap;
     font-size: 1.12rem;
     font-weight: 750;
     letter-spacing: 0;
@@ -179,18 +198,30 @@
     color: #d4eae2;
   }
   @container (max-width:62rem) {
+    dl {
+      text-align: center;
+      grid-template-columns: repeat(3, 1fr);
+    }
     div {
       padding: 0 0.65rem;
+      grid-template-columns: 1fr;
+      grid-row: span 2;
+      grid-template-rows: subgrid;
+      align-items: start;
+    }
+    dd:has(.cost) {
+      grid-row: 2;
     }
     strong {
-      flex-direction: column;
-      gap: 0.15rem;
       font-size: 1.14rem;
     }
-    dl {
+    button {
+      margin-inline: auto;
       text-align: center;
     }
     .cost {
+      grid-column: 1;
+      justify-self: center;
       font-size: 0.98rem;
     }
     .saving > span {
@@ -224,7 +255,6 @@
     }
     button {
       gap: 0.05rem;
-      text-align: center;
     }
     .cost {
       font-size: 0.83rem;
@@ -241,6 +271,9 @@
     div {
       padding: 0 0.15rem;
     }
+    strong {
+      font-size: 0.92rem;
+    }
     .cost,
     .saving {
       font-size: 0.74rem;
@@ -252,6 +285,7 @@
       padding: 0.2rem 0.6rem;
     }
     div {
+      display: block;
       padding: 0.55rem 0;
     }
     div + div {

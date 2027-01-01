@@ -99,3 +99,64 @@ test('A limited routine keeps its supply conditions beside the example', async (
     'network tariff · smart meter · upgrade fees',
   )
 })
+
+test('Pick prices stay aligned as a bill becomes a four-digit credit and a long winter name changes', async ({
+  page,
+  site,
+}, info) => {
+  const battery = {
+    ...recurring(area, 'BOOST1@EME'),
+    name: 'Evening Battery Plan',
+    supplyAUD: '1.50',
+    sale: {
+      from: '18:00' as const,
+      until: '21:00' as const,
+      first: '0.35',
+      firstKWh: 15,
+      tail: '0.04',
+    },
+  }
+  const winter = {
+    ...recurring(area, 'FLAT1@EME'),
+    name: 'Everyday Home Electricity (Flexible Rate) South',
+    supplyAUD: '0.90',
+    directAUDPerKWh: '0.01',
+  }
+  for (const [path, body] of await localEdition([battery, winter])) site.catalogue.set(path, body)
+  await enter(page, '5000')
+  const picks = page.getByRole('region', { name: 'Plan picks' })
+  await expect(picks).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  await page.context().setOffline(true)
+  for (const width of info.project.use.hasTouch ? [320, 390] : [1024, 1300]) {
+    await page.setViewportSize({ width, height: 844 })
+    const offsets = []
+    for (const [routine, cost, name] of [
+      ['Set and forget', '$233.11/year', winter.name],
+      ['Maximise earnings', '−$1,440.48/year', battery.name],
+    ] as const) {
+      await page.getByRole('radio', { name: routine }).press('Space')
+      await expect(picks.locator('.cost').first()).toHaveText(cost)
+      await expect(picks.getByRole('definition').last()).toContainText(name)
+      const measurements = await picks.locator('.cost').evaluateAll((prices) =>
+        prices.map((price) => {
+          const box = price.getBoundingClientRect()
+          const cell = price.closest('dd')!.getBoundingClientRect()
+          return {
+            top: box.top - price.closest('dl')!.getBoundingClientRect().top,
+            height: box.height,
+            line: parseFloat(getComputedStyle(price).lineHeight),
+            fits: box.x >= cell.x - 1 && box.right <= cell.right + 1,
+          }
+        }),
+      )
+      expect(measurements).toHaveLength(3)
+      for (const { top, height, line, fits } of measurements) {
+        expect(fits).toBe(true)
+        expect(height).toBeLessThanOrEqual(line + 1)
+        offsets.push(top)
+      }
+    }
+    expect(Math.max(...offsets) - Math.min(...offsets)).toBeLessThanOrEqual(1)
+  }
+})
