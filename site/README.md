@@ -13,7 +13,8 @@ is a separate reference.
 editable draft, navigation, and last complete result. It keeps settings
 for each supply in memory. [home-link.ts](home-link.ts) reads and writes
 only the [three bookmark fields](../DECISIONS.md#bookmark-a-home).
-A valid bookmark shows “Checking for plans…” while the comparison loads.
+Submitting the form or opening a valid bookmark shows a
+[progress indicator](ui/ProgressSpinner.svelte) and “Checking for plans…”.
 Choose **Change home** to edit the saved sizes. A link still needs a
 supply answer when the postcode alone cannot identify the network.
 
@@ -25,10 +26,11 @@ comparison. A failed download can still leave a usable local result
 for the same supply.
 
 Changing the export limit triggers [comparison.ts](comparison.ts).
-It requests the new household result, alternative routine, and any
-required pairs from the loaded files. Only the latest complete edit
-can replace the figures. Expanding a plan needs no calculation. See
-[visit and cancellation rules](../ARCHITECTURE.md#website-visits).
+It requests the new household result and any required pairs from
+the loaded files. Only the latest complete edit can replace the figures.
+Opening plan details can request a second battery routine offline.
+The [suggestions](ui/suggestions.ts) and full list use the same results.
+See [visit and cancellation rules](../ARCHITECTURE.md#website-visits).
 
 Read [How Enket works](ui/HowItWorks.svelte) offline from the first
 visit or results. [Return to the comparison](../design/comparison.md#how-enket-works)

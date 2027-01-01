@@ -1,6 +1,7 @@
 <script lang="ts">
   import { catalogueLabel, entryNotice } from './catalogue.js'
   import { onDestroy, tick, untrack } from 'svelte'
+  import ProgressSpinner from './ui/ProgressSpinner.svelte'
   import HowItWorks from './ui/HowItWorks.svelte'
   import HouseholdEntry from './ui/HouseholdEntry.svelte'
   import CoveragePanel from './ui/CoveragePanel.svelte'
@@ -13,6 +14,7 @@
   import { createSession, type Problem, type Loaded } from './session.ts'
   import {
     calculate,
+    openingQuery,
     initialSettings,
     restoreSettings,
     type Settings,
@@ -43,7 +45,6 @@
   type Submission = { home: EntryHome; choice: SupplyAnswer | undefined }
   let entry = $state<HouseholdEntry>()
   let link = $state.raw<{ home: EntryHome | undefined }>({ home: undefined })
-  let openingLink = $state(false)
   let linkError = $state(false)
   let panel = $state<SupplyChoice | CoveragePanel | RecoveryPanel>()
   let notice = $state<CatalogueNotice>()
@@ -110,6 +111,7 @@
     }
   }
   let busy = $state(false)
+  let waiting = $derived(busy && !active && !pending)
   let status = $state('')
 
   async function showView() {
@@ -126,7 +128,7 @@
     revision++
     visits.cancel()
     calculating = failure = false
-    openingLink = busy = false
+    busy = false
     status = ''
     active = pending = undefined
   }
@@ -161,7 +163,6 @@
     const home = readHome(location.hash)
     link = { home }
     linkError = !!location.hash && !home
-    openingLink = !!home
     if (home) compare(home)
     else {
       setLink()
@@ -180,7 +181,7 @@
     status = 'Checking for plans…'
     const previous = active
     const at = new Date().toISOString()
-    const outcome = await visits.load({ at, home }, choice)
+    const outcome = await visits.load(openingQuery(home, at), choice)
     if (id !== revision || !outcome) return
     if ('result' in outcome) {
       const scope = JSON.stringify([
@@ -190,7 +191,15 @@
       ])
       const options = restoreSettings(outcome.result.comparison, saved[scope])
       try {
-        const results = await calculate(visits, outcome, home, choice, $state.snapshot(options), at)
+        const results = await calculate(
+          visits,
+          outcome,
+          home,
+          choice,
+          $state.snapshot(options),
+          at,
+          'submit',
+        )
         if (!results || id !== revision) return
         saved[scope] = options
         draft = saved[scope]!
@@ -208,7 +217,7 @@
       active = undefined
       pending = { home, choice, ...outcome }
     }
-    openingLink = busy = failure = false
+    busy = failure = false
     status = previous && active && !active.offline ? 'Catalogue checked.' : ''
     await showView()
   }
@@ -299,9 +308,18 @@
   {/if}
 {/snippet}
 
-<p class={openingLink ? 'loading' : 'visually-hidden'} role="status">{status}</p>
+{#if waiting}
+  <main class="loading">
+    <ProgressSpinner />
+    <p role="status">{status}</p>
+    <p>We’re checking your supply and comparing costs for your home.</p>
+    <button type="button" onclick={onchangehome}>Change home</button>
+  </main>
+{:else}
+  <p class="visually-hidden" role="status">{status}</p>
+{/if}
 <!-- Keep the entry draft separate from the last submitted home, including blank sizes. -->
-<div class="entry" hidden={openingLink || !!active} inert={busy && !pending}>
+<div class="entry" hidden={!!active || waiting}>
   {#key link}
     <HouseholdEntry
       bind:this={entry}
@@ -315,7 +333,7 @@
   {/key}
   <div class="privacy">
     <p>{entryNotice} The server can see which regional plan file you download.</p>
-    {#if !active && !openingLink}<HowItWorks />{/if}
+    {#if !active && !waiting}<HowItWorks />{/if}
   </div>
 </div>
 {#if active}
@@ -383,8 +401,25 @@
   .loading {
     display: grid;
     place-items: center;
+    align-content: center;
+    gap: 0.65rem;
+    text-align: center;
+    padding: 1.5rem;
     min-height: 100dvh;
-    font-weight: 700;
+  }
+  .loading p {
+    margin: 0;
+    max-width: 34ch;
+  }
+  .loading [role='status'] {
+    font-size: 1.4rem;
+    font-weight: 850;
+  }
+  .loading button {
+    color: var(--green);
+    min-height: 2.75rem;
+    font-weight: 800;
+    text-decoration: underline;
   }
   .unapplied {
     display: flex;

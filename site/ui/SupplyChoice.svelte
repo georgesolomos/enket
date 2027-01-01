@@ -110,6 +110,7 @@
   <ActionButton
     label={busy ? 'Checking for plans…' : 'Compare plans'}
     disabled={busy}
+    aria-busy={busy}
     type="submit"
     arrow={!busy}
   />

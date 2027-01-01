@@ -5,7 +5,7 @@ import { amount, energy, daily } from './format.ts'
 import { partialSummary } from './partial.ts'
 import { cents } from './ui/prices.ts'
 import { storedSaleNote } from './ui/details.ts'
-import { describeDifference, pickSaving, planName } from './ui/savings.ts'
+import { describeDifference, nameIndex, pickSaving, planName } from './ui/savings.ts'
 import type { DetailHome } from './ui/details.ts'
 
 type Fact = {
@@ -131,7 +131,8 @@ export function planPicks({
   const { annualPick, summerPick, winterPick, leadingPair: pair } = comparison
   const matches = Object.values(versions).filter((row) => row.visible)
   function partial() {
-    const rows = matches.map((row) => ({ ...row, label: planName({ versions, assumptions }, row) }))
+    const name = nameIndex({ versions, assumptions })
+    const rows = matches.map((row) => ({ ...row, label: name(row) }))
     return incompletePicks(rows, assumptions.importLimitKW)
   }
   if (!annualPick || (pair.status !== 'indicative' && matches.length > 1)) return partial()

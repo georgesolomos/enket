@@ -6,9 +6,11 @@
 
   let {
     model,
+    keys,
     pairFor,
   }: {
     model: Model
+    keys?: string[]
     pairFor: (keys: [string, string]) => Model['comparison']['selectedPair']
   } = $props()
   const id = $props.id()
@@ -28,7 +30,7 @@
     return label(model.versions[key]!)
   }
   let plans = $derived(
-    comparison.matchingKeys
+    (keys ?? comparison.matchingKeys)
       .filter((key) => comparable.has(key))
       .map((key) => {
         const row = model.versions[key]!

@@ -41,6 +41,7 @@ test('Town supply must be confirmed even with just one network', async ({ page, 
     await hold.requested
     await expect(town).toBeDisabled()
     await expect(button(page, 'Checking for plans…')).toBeDisabled()
+    await expect(button(page, 'Checking for plans…')).toHaveAttribute('aria-busy', 'true')
   } finally {
     hold.release()
   }
@@ -92,6 +93,7 @@ test('A delayed Ausgrid lookup keeps the submitted network and offers together',
     await expect(other).toBeDisabled()
     await expect(ausgrid).toBeChecked()
     await expect(button(page, 'Checking for plans…')).toBeDisabled()
+    await expect(button(page, 'Checking for plans…')).toHaveAttribute('aria-busy', 'true')
     await expect(button(page, 'Change home')).toBeEnabled()
   } finally {
     hold.release()

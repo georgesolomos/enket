@@ -20,6 +20,12 @@ Ask for confirmation when the network or town matters. A missing file
 calls for retry. A confirmed coverage gap calls for a bill check.
 A plan with an unknown price may still have useful hours to inspect.
 
+Show **Checking for plans…** immediately on submission and on a
+bookmark. Keep **Change home** available to cancel. On a network or
+town question, keep the choices in view and mark the submit button
+busy. The [spinner](../site/ui/ProgressSpinner.svelte) stays still when
+the device requests reduced motion.
+
 On a failed refresh, keep the comparison usable only if the worker
 can still calculate for this supply. Show its age. If an edit fails,
 make clear which settings produced the figures still on screen.
@@ -149,8 +155,24 @@ Check the controlled load on the bill. Compare both scenarios using
 the [same consumption](../src/national/calculation.md#automatic-household-examples).
 Selecting **Yes** or **No** narrows eligibility. It grants no access.
 
+### Suggested plans
+
+Compare every match before choosing what to show. With more than 12
+matches, [suggest](../site/ui/suggestions.ts) up to 12 plans with
+yearly estimates and at most two per retailer. Start with the annual,
+summer, and winter leaders, subject to that cap. Then take the cheapest
+plans that add a routine the household actually uses, such as a free
+refill, a paid top-up, stored sales, or no timer. Fill remaining places
+by annual cost. Sorting changes their order without choosing new plans.
+
 The [table](../site/ui/PlanTable.svelte) and
-[seasonal chart](../site/ui/SeasonalCosts.svelte) start with 40 rows
-each. Load further rows without a request. Open a pick beyond the
-initial batch directly. All matching estimates still participate in
-sorting and selection, including those outside the visible batch.
+[seasonal chart](../site/ui/SeasonalCosts.svelte) follow the same view.
+The picks still cover every filtered match. Opening a pick can reveal it
+outside the suggestions. **All matches** includes incomplete prices and
+plans for inspection. Search this list locally or load 40 more rows at
+a time. A search narrows the list only. Filters can change the picks.
+
+Show short lists, shortlists, and lists without comparable annual costs
+directly. Keep the full current-plan lookup available. The
+[browser checks](../test/site/suggestions.spec.ts) cover cancellation,
+offline search, and starring an offer outside the suggestions.

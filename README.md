@@ -40,6 +40,10 @@ stay on the computer where they were collected while we check
    **Grid export** to zero under **System settings**.
    A plan with cheaper imports may beat one with a higher solar credit.
 
+When many plans match, **Suggested** shows up to 12 options for your
+home. Open **All matches** to search by retailer, name, or plan ID.
+Star any plan to keep it in your shortlist, even if your settings change.
+
 For an example, [try 5000 with both systems](http://127.0.0.1:4177/#postcode=5000&solar=10&battery=32).
 The [comparison guide](audit/market/preview.md) explains why some plans
 have no annual estimate.

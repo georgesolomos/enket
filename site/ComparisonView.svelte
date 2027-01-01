@@ -6,6 +6,8 @@
   import OtherTariffs from './ui/OtherTariffs.svelte'
   import EnketHeader from './ui/EnketHeader.svelte'
   import CurrentPlan from './ui/CurrentPlan.svelte'
+  import { needsSuggestions, suggestions } from './ui/suggestions.ts'
+  import { listingMatches } from './ui/lookup.ts'
   import { nameIndex, savingsSummary } from './ui/savings.ts'
   import ComparisonSettings from './ui/ComparisonSettings.svelte'
   import { defaultUsage } from './ui/usage.ts'
@@ -106,6 +108,27 @@
       .filter((key) => !disputed || !filters.shortlistOnly || starred.includes(key))
       .map((key) => model.versions[key]!),
   )
+  let all = $state(false)
+  let search = $state('')
+  let browse = $derived(!!editable && !filters.shortlistOnly && needsSuggestions(shown.length))
+  let suggested = $derived(
+    browse && editable ? suggestions(editable.comparison, editable.versions) : null,
+  )
+  let curated = $derived(!!suggested?.size && !all)
+  let searching = $derived(browse && !curated && !!search.trim())
+  let displayed = $derived.by(() => {
+    if (curated) return shown.filter((row) => suggested?.has(row.facts.key))
+    if (searching) return shown.filter((row) => listingMatches(row.facts, search))
+    return shown
+  })
+  async function openPick(key: string) {
+    if (!displayed.some((row) => row.facts.key === key)) {
+      all = true
+      search = ''
+      await tick()
+    }
+    await table?.openPlan(key)
+  }
   let nameFor = $derived(nameIndex(model))
   let chooser = $state<ShortlistChoice>()
   let launch = $state<HTMLButtonElement>()
@@ -172,7 +195,7 @@
       return 'Staying on ' + source + ' costs less than every priced alternative shown this year.'
     return undefined
   })
-  let schedules = $derived(shown.map(prices))
+  let schedules = $derived(displayed.map(prices))
   let hasBoost = $derived(schedules.some((bands) => bands.some((band) => band.boost)))
   function toggleStar(key: string) {
     if (filters.shortlistOnly && starred.includes(key)) shortlistButton?.focus()
@@ -312,12 +335,7 @@
     <div hidden={comparing}>
       <div class="summary">
         {#if summary}
-          <RoutineSummary
-            {...summary}
-            {notice}
-            source={comparison?.source}
-            onopen={(key) => table?.openPlan(key)}
-          />
+          <RoutineSummary {...summary} {notice} source={comparison?.source} onopen={openPick} />
         {:else if !shown.length}
           <p class="empty" role="status">
             {#if filters.shortlistOnly && !starred.length}No plans starred.
@@ -342,8 +360,12 @@
               aria-atomic="true"
             >
               <b>
-                {shown.length} of {total}
-                {model.listings?.length ? 'reviewed plans' : 'plans'}
+                {#if browse && total === shown.length}
+                  {total} matching plans
+                {:else}
+                  {shown.length} of {total}
+                  {model.listings?.length ? 'reviewed plans' : 'plans'}
+                {/if}
               </b>{' '}{#if priced !== undefined && !unsupportedCircuit}
                 <span>{priced} yearly {priced === 1 ? 'estimate' : 'estimates'}</span>{/if}
             </p>
@@ -386,12 +408,40 @@
             {/if}
           </div>
         </div>
-        {#if shown.length}
+        {#if browse}
+          <div class="suggestions">
+            {#if suggested?.size}
+              <div class="switch" role="group" aria-label="Plans to show">
+                <button type="button" aria-pressed={curated} onclick={() => (all = false)}>
+                  Suggested · {suggested.size}
+                </button>
+                <button type="button" aria-pressed={!curated} onclick={() => (all = true)}>
+                  All matches · {shown.length}
+                </button>
+              </div>
+            {/if}
+            {#if curated}
+              <p>
+                Based on your yearly and seasonal costs and how you use energy. Up to two plans per
+                retailer. See all matches for plans without a yearly estimate.
+              </p>
+            {:else}
+              <input
+                type="search"
+                aria-label="Search matching plans"
+                placeholder="Retailer, plan name, or ID"
+                bind:value={search}
+              />
+              {#if searching}<span role="status">{displayed.length} found</span>{/if}
+            {/if}
+          </div>
+        {/if}
+        {#if displayed.length}
           <PlanTable
             bind:this={table}
             bind:order
             bind:expanded={navigation.expanded}
-            rows={shown.map((row) => ({ ...row, label: nameFor(row) }))}
+            rows={displayed.map((row) => ({ ...row, label: nameFor(row) }))}
             {reference}
             {prices}
             {period}
@@ -401,14 +451,14 @@
             {details}
           />
         {/if}
-        {#if shown.length}
+        {#if displayed.length}
           <p class="caption">
             {@render caption(hasBoost)}
           </p>
         {/if}
       </section>
       {#if editable && editable.comparison.comparableKeys.length >= 2}
-        <SeasonalCosts model={editable} {pairFor} />
+        <SeasonalCosts model={editable} keys={displayed.map((row) => row.facts.key)} {pairFor} />
       {/if}
       <p class="footer">
         {catalogueLabel} · Yearly estimates use the listed rates for a full year. Actual prices can change.
@@ -504,6 +554,46 @@
     border-radius: var(--radius);
     background: var(--surface);
     overflow: clip;
+  }
+  .suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1rem;
+    padding: 0.75rem clamp(0.6rem, 2vw, 1.2rem);
+    border-top: 1px solid var(--rule);
+    background: var(--tint);
+    font-size: 0.875rem;
+  }
+  .suggestions p {
+    flex: 1 1 24rem;
+    color: var(--secondary);
+    margin: 0;
+  }
+  .switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+  .switch button,
+  .suggestions input {
+    max-width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: var(--field-radius);
+    color: var(--green);
+    font-weight: 800;
+  }
+  .switch button[aria-pressed='true'] {
+    background: var(--green);
+    color: var(--surface);
+  }
+  .suggestions input {
+    flex: 1 1 17rem;
+    min-width: 0;
+    font-weight: 600;
   }
   .filters {
     position: relative;

@@ -84,6 +84,18 @@ export function queryFor(
   }
 }
 
+// The worker resolves blank usage to the local profile. The starting
+// sliders show those same means, so no second pass is needed to set them.
+export function openingQuery(home: EntryHome, at: string): HomeRequest {
+  return {
+    at,
+    ...comparisonChoices(withSystem(home, defaultSystem), defaults, defaultPayment),
+    sort: 'annual',
+    descending: false,
+    circuit: 'unsure',
+  }
+}
+
 function alternative(home: EntryHome, preferences: Preferences) {
   if (!home.battery) return
   if (preferences.routine === 'custom')
@@ -154,12 +166,18 @@ export async function calculate(
   choice: SupplyAnswer | undefined,
   options: Settings,
   at: string,
+  operation: 'submit' | 'edit' = 'edit',
 ) {
   // Limited pages have no filter controls. Ignore display choices only for this request.
-  const editable = Object.values(first.result.comparison.versions).some(
-    (row) => row.facts.kind === 'recurring',
-  )
-  const query = queryFor(home, options, at)
+  const rows = Object.values(first.result.comparison.versions)
+  const editable = rows.some((row) => row.facts.kind === 'recurring')
+  // Only a fresh submission made with openingQuery can reuse the reply.
+  // Older controlled tariffs without a circuit example must apply "No".
+  const reuse =
+    operation === 'submit' &&
+    JSON.stringify(options) === JSON.stringify(initialSettings(first.result.comparison)) &&
+    (options.circuit === 'unsure' || !rows.some((r) => r.facts.controlledLoad))
+  const query = reuse ? openingQuery(home, at) : queryFor(home, options, at)
   if (!editable) Object.assign(query, clearFilters, { usage: 'any' })
   let response = first.response
   const ask: Ask = async (input) => {
@@ -174,11 +192,12 @@ export async function calculate(
     if (input === query) response = result.response
     return result.result.comparison
   }
-  const model = await ask(query)
+  const model = reuse ? first.result.comparison : await ask(query)
   if (!model) return
   const other = editable ? alternative(home, options.preferences) : undefined
-  const second = other && (await ask(queryFor(home, options, at, other)))
-  if (other && !second) return
+  // Only expanded details use the second routine. Retain the exact decision
+  // instant and edition, and let navigation or another edit cancel the work.
+  const loadAlternative = other ? () => ask(queryFor(home, options, at, other)) : undefined
   const pairFor = await seasonalPairs(model, query, ask)
   if (!pairFor) return
   const keys = options.selected
@@ -189,6 +208,6 @@ export async function calculate(
     keys.every((k) => model.comparison.matchingKeys.includes(k))
   const selection = comparing ? await shortlist(keys, query, ask) : undefined
   if (comparing && !selection) return
-  return { response, model, editable, alternative: second, pairFor, selection, options }
+  return { response, model, editable, loadAlternative, pairFor, selection, options }
 }
 export type Results = NonNullable<Awaited<ReturnType<typeof calculate>>>

@@ -5,18 +5,55 @@
 
 ## Time to first comparison
 
-**From `92a6277`.** In local Chromium a first visit with both systems
-took 6.8 s at 3056 on CitiPower and 16.1 s at 2113 on Ausgrid. The
-website waited for three full calculations. [Exact arithmetic](src/national/calculation.md)
-now avoids repeated decimal parsing and redundant interval operations.
-The three complete Ausgrid results matched byte for byte at the fixed
-January instant, including all 811 annual comparisons. These checks
-cover price preservation. The first screen still needs separate work.
+**1 January 2027 UTC · from `92a6277`.** [Enket](README.md#start-enket)
+shows progress on submission. It compares the whole supply, then
+[highlights up to 12 suggestions](design/comparison.md#suggested-plans)
+on long lists. A plan can be outside the suggestions because it is a
+third offer from one retailer or lacks a confirmed annual price. Open
+**All matches** to search and star it offline. An unanswered supply
+question can still change the pick.
 
-Node 26 via mise passed check and coverage (2,205 tests each), worker
-parity, and 441 tests per zone across eight zones with seed 47.
-No changes to offer terms or publication. Website checks follow with
-the loading and suggestion changes.
+**Local Chromium observations.** Fresh pages from submission to picks,
+including automated network confirmation. The first revised build and
+a follow-up check used the same January data, with 10 kW of solar and
+32 kWh usable when installed. These are individual runs on this Mac.
+Other checks were running during the follow-up. They do not establish
+phone hardware performance or a time limit.
+
+| Supply and home | Before | Revised | Follow-up |
+| --- | ---: | ---: | ---: |
+| 3056 CitiPower, both | 6.8 s | 1.4 s | 1.4 s |
+| 2113 Ausgrid, both | 16.1 s | 3.0 s | 3.5 s |
+| 2113 Ausgrid, battery only | 15.1 s | 3.0 s | 3.6 s |
+| 2321 Essential Energy Standard, solar only | 12.7 s | 3.4 s | 4.1 s |
+| 2321 Essential Energy Standard, neither | 10.0 s | 3.0 s | 3.5 s |
+
+**Implementation.** At `7886dce`, [exact arithmetic](src/national/calculation.md)
+avoids repeated decimal parsing and redundant interval operations.
+All three Ausgrid results matched byte for byte at the fixed January
+instant. Check and coverage passed (2,205 tests each), as did worker
+parity and 441 cases per zone across eight zones with seed 47.
+
+The [opening request](site/comparison.ts) now uses the annual order
+and household defaults. Reuse its result when the settings and circuit
+answer allow it. Opening details can still take several seconds to
+compare a second battery routine. Changed settings, a separate circuit,
+and exact seasonal differences can need additional work.
+
+**Verification.** Node 26 via mise passed check and coverage (2,210
+tests each), both builds, the Svelte checks, 240 website cases, and
+485 Storybook checks including setup. Repeated 96 affected Storybook
+cases after the last tidy. The opening and explicit default requests
+gave identical rows and picks for all five examples above. Checked
+links and the diff. Retained effects for
+worker communication, explicit spacing, and focus bindings. The
+[website cases](test/site/suggestions.spec.ts) need cancellation,
+focus, and navigation together. Checked all four households locally,
+including desktop and emulated phone layouts, enlarged type, offline
+search, a star outside the suggestions, and the 2113 reversal when
+declining stored sales. The served page and worker matched the build.
+No new price rules, collection, physical phone run, release, or push.
+No outstanding edits for this change. P13e remains open.
 
 ## One website
 
@@ -39,7 +76,7 @@ previous milestone.
 
 **Household check.** The earlier website showed four comparison rows
 in 3056 on CitiPower. With the January plans the same home can inspect
-694, in groups of 40. In 2113 on Ausgrid there are 1,549. A matching
+694. In 2113 on Ausgrid there are 1,549. A matching
 plan may still need a specific meter or have no annual price. With
 10 kW of panels and 32 kWh usable, declining stored sales in 2113
 changed the annual pick from Origin Battery Earner to SOLARPLUS.

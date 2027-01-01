@@ -146,6 +146,16 @@ See [the changed credit procedure](review/collector.md#when-a-credit-changes) fo
 
 **Put quick filters beside the results.** In the owner’s recording, Free charging took nine rows to six with all three picks unchanged. The rows were out of view. Keep filters directly above the timelines. One matching set drives picks, savings, timers and rows. A filtered current plan remains the reference. Filtering grants no consent.
 
+**Suggest plans for this home.** The owner confirmed the
+[prototype’s limits](design/prototype.md#why-these-plans-appear-by-default).
+Showing a full list in batches made new coverage easy to inspect but
+left households to sort through hundreds of similar plans. Restore
+[up to 12 suggestions](design/comparison.md#suggested-plans), with two
+per retailer, using exact costs and modelled actions. Keep all
+applicable plans in the calculation. The complete list, current-plan
+lookup, and household’s own shortlist remain available. A plan
+outside the suggestions may cost less than a suggested alternative.
+
 **Compare from the [shortlist](design/comparison.md#compare-shortlisted-plans).** The owner chose to keep the main comparison compact. Reserve the action for at least two matching stars. Keep the shortlist uncapped and compare two to four exact versions at a time. Give two plans precise differences and larger selections a lowest estimate for each period. Choosing a subset must preserve the stars, reference, and household settings.
 
 **Start with the cheapest annual cost.** This supersedes retailer-first ordering and the separate sort menu. Sort directly from the headings so a household can compare seasons quickly. Drop general results search. Show the current plan in its normal sorted position. Keep its selector and supported differences available outside the filters. Retain exact [current-plan lookup](site/ui/PlanLookup.svelte) and manual rates for comparison with a bill.

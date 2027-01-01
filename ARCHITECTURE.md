@@ -110,13 +110,19 @@ missing price unit need different responses.
 - **Submit a home.** The [session](site/session.ts) accepts only the latest
   pending message ID. The [landing story](showcase/visits.ts) shares the
   [routing decision](site/ui/supply.ts). Ask for the exact network and
-  any required town confirmation. A new prompt starts blank.
+  any required town confirmation. A new prompt starts blank. The
+  [opening query](site/comparison.ts) requests the annual order and
+  Balanced settings with local usage defaults. Reuse the reply for
+  a new home unless the starting circuit answer changes eligibility.
+  Restore saved edits separately.
 - **Edit a comparison.** The [website](site/comparison.ts) uses one decision
   instant, supply, and set of version keys for the household result,
   alternative routine, seasonal pairs, and shortlist. A newer edit
   supersedes the entire sequence. Only a complete result can replace
-  the last one. Settings stay in memory by postcode, distributor, and
-  confirmed area.
+  the last one. [Plan details](site/Plans.svelte) request the optional
+  second battery routine when opened. A late reply cannot replace the
+  active comparison. Settings stay in memory by postcode, distributor,
+  and confirmed area.
 - **Open a bookmark.** A valid submission replaces the
   [fragment](site/home-link.ts).
   Changing home clears it and keeps the draft. A new link cancels pending

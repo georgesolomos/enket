@@ -1,7 +1,7 @@
 import { createStaticCatalogue } from '../../src/national/snapshot.ts'
 import type { Revision } from '../../src/national/terms.ts'
 import type { HomeRequest } from '../../src/national/request.ts'
-import { calculate } from '../../site/comparison.ts'
+import { calculate, openingQuery } from '../../site/comparison.ts'
 import { area, shift, appliances, localEdition } from './editions.ts'
 import { recurring } from '../fixtures/national.ts'
 import assert from 'node:assert/strict'
@@ -139,8 +139,12 @@ it('drops cancellations and rejects a change of edition or supply during a routi
       initialSettings(),
       at,
     )
-    if (fault === 'cancel') assert.equal(await result, undefined)
-    else await assert.rejects(result, /Comparison unavailable/)
+    const loaded = await result
+    assert.equal(calls, 1)
+    assert.ok(loaded?.loadAlternative)
+    const details = loaded.loadAlternative()
+    if (fault === 'cancel') assert.equal(await details, undefined)
+    else await assert.rejects(details, /Comparison unavailable/)
     assert.equal(calls, 2)
   }
 })
@@ -190,4 +194,62 @@ it('keeps daily use but clears solar generation edits after a panel resize', asy
   assert.equal(next.usage.winterDailyKWh, 19)
   assert.equal(next.usage.summerSolarKWh, undefined)
   assert.equal(start.usage.summerSolarKWh, 60)
+})
+
+it('uses the first annual order without another calculation, even with fractional storage', async () => {
+  const { load } = await fixture([recurring(area)])
+  for (const battery of [true, false])
+    for (const solar of [true, false]) {
+      const entry = { ...home, battery, solar, ...(battery && { usableKWh: 13.51 }) }
+      const first = load(openingQuery(entry, at))
+      const options = initialSettings(first.result.comparison)
+      const expected = load(queryFor(entry, options, at)).result.comparison
+      const result = await calculate(
+        { load: async () => assert.fail('Unnecessary price calculation') },
+        first,
+        entry,
+        undefined,
+        options,
+        at,
+        'submit',
+      )
+      assert.deepEqual(result?.model.versions, expected.versions)
+      assert.deepEqual(result?.model.comparison, expected.comparison)
+    }
+})
+
+it('applies a restored battery veto before showing the first result again', async () => {
+  const { load } = await fixture([recurring(area)])
+  const first = load(openingQuery(home, at))
+  const saved = initialSettings(first.result.comparison)
+  saved.preferences = { routine: 'custom', grid: 'never', share: 0 }
+  const result = await calculate(
+    { load: async (q) => load(q) },
+    first,
+    home,
+    undefined,
+    saved,
+    at,
+    'submit',
+  )
+  assert.equal(result?.model.assumptions.gridCharging, 'decline')
+  assert.equal(result?.model.assumptions.storedSales, 'decline')
+})
+
+it('checks a legacy separate circuit against the starting answer before ranking it', async () => {
+  const { load } = await fixture([{ ...recurring(area), controlledLoad: true }])
+  const first = load(openingQuery(home, at))
+  const options = initialSettings(first.result.comparison)
+  assert.equal(options.circuit, 'no')
+  const result = await calculate(
+    { load: async (q) => load(q) },
+    first,
+    home,
+    undefined,
+    options,
+    at,
+    'submit',
+  )
+  assert.deepEqual(result?.model.comparison.comparableKeys, [])
+  assert.ok(Object.values(result!.model.versions)[0]!.blocks.includes('circuit-mismatch'))
 })

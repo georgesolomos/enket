@@ -61,6 +61,10 @@ order. Use `descending: true` to reverse `name`, `summer`, `winter`, or
 with missing values last. Retailer and name sorts use each other as the
 second field. Equal costs resolve by retailer, name, and exact key.
 
+The [website suggestions](../../design/comparison.md#suggested-plans)
+use the unrounded annual order and modelled actions. The worker still
+returns all matches and makes no new eligibility assumptions.
+
 ### Decide what can win
 
 [Equipment exclusions](access.ts) withhold annual and seasonal net costs,

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ProgressSpinner from './ProgressSpinner.svelte'
   import type { HTMLButtonAttributes } from 'svelte/elements'
 
   let {
@@ -15,6 +16,10 @@
 </script>
 
 <button {...attributes} {type} class={['action', variant, attributes.class]}>
+  {#if attributes['aria-busy'] === true}<ProgressSpinner
+      --spinner-size="1em"
+      --spinner-border="0.18em"
+    />{/if}
   {label}
   {#if arrow}
     <svg viewBox="0 0 20 20" aria-hidden="true">

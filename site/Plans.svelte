@@ -40,7 +40,28 @@
   export function focusHeading() {
     view.focusHeading()
   }
-  let { model, options, alternative } = $derived(results)
+  let { model, options } = $derived(results)
+  let inspecting = $derived(Object.values(navigation.expanded).some(Boolean))
+  let routine = $state.raw<{ results: Results; model?: Model }>()
+  let alternative = $derived(routine?.results === results ? routine.model : undefined)
+
+  $effect(() => {
+    const visit = results
+    if (updating || failure || !inspecting || !visit.loadAlternative || routine?.results === visit)
+      return
+    let current = true
+    void visit.loadAlternative().then(
+      (other) => {
+        if (current && other) routine = { results: visit, model: other }
+      },
+      () => {
+        if (current) routine = { results: visit }
+      },
+    )
+    return () => {
+      current = false
+    }
+  })
   let profile = $derived(
     home.solar
       ? { solarKW: baseline.assumptions.solarKW, monthly: baseline.assumptions.solarYield }
@@ -124,6 +145,13 @@
     {:else if row.facts.kind !== 'recurring'}
       <LimitedOffer {row} home={model.assumptions} {onclose} />
     {:else}
+      {#if results.loadAlternative && !alternative && !updating && !failure}
+        <p role="status">
+          {routine?.results === results
+            ? 'Other routine unavailable.'
+            : 'Comparing battery routines…'}
+        </p>
+      {/if}
       <PlanDetails
         {row}
         {advice}
