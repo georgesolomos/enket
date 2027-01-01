@@ -54,8 +54,8 @@ function winterNote(winter: Row, alternative?: Comparison) {
   if (!other || alternative.comparison.leadingPair.status !== 'indicative')
     return 'Compare both winter days below.'
   return paid
-    ? 'Midday only? ' + other.label + ' costs less.'
-    : 'A second timer puts ' + other.label + ' ahead.'
+    ? 'Midday only? ' + planName(alternative, other) + ' costs less.'
+    : 'A second timer puts ' + planName(alternative, other) + ' ahead.'
 }
 
 function solarAdvice(row: Row, { battery, exportLimitKW }: Comparison['assumptions']) {

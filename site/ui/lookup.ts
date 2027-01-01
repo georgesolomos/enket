@@ -1,3 +1,4 @@
+import { retailerName, tidyName } from './names.ts'
 import { amount } from '../format.ts'
 import type { Row } from '../model.ts'
 
@@ -9,11 +10,12 @@ export function listingMatches(
   listing: { endpoint: string; name: string; planId: string },
   query: string,
 ) {
-  const text = query.trim().toLowerCase()
+  const text = tidyName(query).toLowerCase()
   const seller = text.replace(/[\s-]+/g, '')
   return (
-    listing.name.toLowerCase().includes(text) ||
+    tidyName(listing.name).toLowerCase().includes(text) ||
     listing.planId.toLowerCase().includes(text) ||
+    retailerName(listing.endpoint).toLowerCase().includes(text) ||
     listing.endpoint.toLowerCase().includes(text) ||
     (!!seller &&
       listing.endpoint
@@ -35,7 +37,9 @@ export function matches<T extends Searchable>(
   return versions.filter(
     ({ label, facts }) =>
       facts.endpoint === retailer &&
-      (method === 'id' ? facts.planId === text : label.toLowerCase().includes(text.toLowerCase())),
+      (method === 'id'
+        ? facts.planId === text
+        : tidyName(label).toLowerCase().includes(tidyName(text).toLowerCase())),
   )
 }
 

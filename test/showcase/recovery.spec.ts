@@ -133,7 +133,7 @@ test('A failed refresh keeps the exact picks, sources, shortlist, and reference 
   await button(page, 'Shortlist Export').click()
   await button(page, 'Shortlist Reward').click()
   await button(page, 'Add my current plan').click()
-  await page.getByRole('combobox', { name: 'Retailer' }).selectOption({ label: 'example' })
+  await page.getByRole('combobox', { name: 'Retailer' }).selectOption({ label: 'Example' })
   await page.getByRole('button', { name: /Use Base/ }).click()
   await expect(page.getByRole('region', { name: 'Cost by season' })).toContainText(
     'Reward costs $101.15 less than Export over winter',
@@ -157,7 +157,7 @@ test('Setting export to zero reverses the offline choice through two retries', a
   const notice = catalogue(page)
   await expect(notice).toContainText(failure)
   await button(page, 'Add my current plan').click()
-  await page.getByRole('combobox', { name: 'Retailer' }).selectOption({ label: 'example' })
+  await page.getByRole('combobox', { name: 'Retailer' }).selectOption({ label: 'Example' })
   await page.getByRole('button', { name: /Use Base/ }).click()
   const plan = page.getByRole('article', { name: 'Export', exact: true })
   await expect(plan).toContainText('$586.09 less')

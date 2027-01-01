@@ -1,3 +1,4 @@
+import { friendlyName, retailerName } from './names.ts'
 import type { Model, Row } from '../model.ts'
 import { amount, words, list } from '../format.ts'
 import { versionDates } from './lookup.ts'
@@ -59,12 +60,14 @@ export function planName(
   model: Pick<Model, 'versions'> & { assumptions: Pick<Model['assumptions'], 'zone'> },
   row: Row,
 ) {
-  const name = row.facts.name
-  const matches = Object.values(model.versions).filter((other) => other.facts.name === name)
+  const name = friendlyName(row.facts)
+  const matches = Object.values(model.versions).filter(
+    (other) => friendlyName(other.facts) === name,
+  )
   if (matches.length < 2) return name
   const dates = versionDates(matches, model.assumptions.zone)
   const { endpoint, planId, key } = row.facts
-  return [endpoint, name, planId, dates.get(key)].join(' · ')
+  return [retailerName(endpoint), name, planId, dates.get(key)].join(' · ')
 }
 
 /** Describe the specified alternative against the household's exact plan or

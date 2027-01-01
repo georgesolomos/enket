@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { friendlyName } from './names.ts'
   import { catalogueLabel } from '../catalogue.js'
   import type { Snippet } from 'svelte'
   import RateFilter from './RateFilter.svelte'
@@ -104,10 +105,10 @@
 {/snippet}
 
 {#snippet metrics(lines: Line[])}
-  {#each lines as line}
+  {#each lines as line (line.label)}
     <tr class={['metric', { subtotal: line.subtotal }]}>
       <th scope="row">{line.label}</th>
-      {#each line.values as value}
+      {#each line.values as value, i (rows[i]!.facts.key)}
         <td
           class={{
             deduction: value.startsWith('−'),
@@ -220,7 +221,7 @@
         </p>
       {/if}
       <span class="visually-hidden">
-        {#each rows as row}{nameFor(row)} · {label('annual', row.facts.key)}
+        {#each rows as row (row.facts.key)}{nameFor(row)} · {label('annual', row.facts.key)}
           {label('summer', row.facts.key)}
           {label('winter', row.facts.key)}.
         {/each}
@@ -269,7 +270,7 @@
           <th scope="col">Plan <small>Local time</small></th>
           {#each rows as row (row.facts.key)}
             <th scope="col" bind:offsetWidth={columnWidth}>
-              {row.label}
+              {friendlyName(row.facts)}
               {#if row.saved.pin}<small>Current plan</small>{/if}
               <small>{row.facts.planId} <span class="date">{dates.get(row.facts.key)}</span></small>
             </th>
@@ -277,7 +278,7 @@
         </tr>
       </thead>
       <tbody>
-        {#each periods as period}
+        {#each periods as period (period)}
           <tr class={period}>
             <th scope="row">
               {#if period === 'annual'}Yearly estimate<small>One year at listed rates</small>

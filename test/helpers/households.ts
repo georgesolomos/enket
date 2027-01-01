@@ -82,7 +82,7 @@ async function start(page: Page, solar: boolean, battery: boolean, offline?: () 
 
 export async function pin(page: Page, name: string) {
   await button(page, 'Add my current plan').click()
-  await page.getByRole('combobox', { name: 'Retailer' }).selectOption({ label: 'example' })
+  await page.getByRole('combobox', { name: 'Retailer' }).selectOption({ label: 'Example' })
   await page.getByRole('button', { name: new RegExp('Use ' + name) }).click()
 }
 

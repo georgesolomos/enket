@@ -60,7 +60,7 @@ test('A shared import limit reduces free charging, then withholds winter and rec
 }) => {
   const offline = await open(page, 'plan-comparison--winter')
   await button(page, 'Add my current plan').click()
-  await page.getByRole('combobox', { name: 'Retailer' }).selectOption({ label: 'example' })
+  await page.getByRole('combobox', { name: 'Retailer' }).selectOption({ label: 'Example' })
   await page.getByRole('button', { name: /Use Steady/ }).click()
   await button(page, 'Timed').click()
   await button(page, 'Calculations').click()

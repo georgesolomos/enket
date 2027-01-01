@@ -171,7 +171,7 @@ test('Start without a reference, then find one outside the filters without chang
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByRole('combobox')).toBeFocused()
   await expect(dialog.getByRole('textbox')).toHaveCount(0)
-  await dialog.getByRole('combobox').selectOption({ label: 'example' })
+  await dialog.getByRole('combobox').selectOption({ label: 'Example' })
   await dialog.getByRole('textbox').fill('Base')
   await expect(dialog.getByRole('button', { name: /Use Base/ })).toContainText('Outside filters')
   await dialog.getByRole('button', { name: /Use Base/ }).click()

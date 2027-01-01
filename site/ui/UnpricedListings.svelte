@@ -1,13 +1,16 @@
 <script lang="ts">
+  import { friendlyName, retailerName } from './names.ts'
   import { tick, untrack } from 'svelte'
   import type { Listing } from '../../src/national/regions.ts'
   import { listingMatches } from './lookup.ts'
   import { catalogueTime } from './catalogue.ts'
   let {
     listings,
+    distributor,
     reviewed,
     city,
-  }: { listings: Listing[]; reviewed: number; city: string | undefined } = $props()
+  }: { listings: Listing[]; distributor: string; reviewed: number; city: string | undefined } =
+    $props()
   let open = $state(untrack(() => !reviewed))
   let query = $state('')
   let page = $state(0)
@@ -81,10 +84,10 @@
       </button>
     </nav>
     <ul>
-      {#each matches.slice(start, start + size) as offer}
+      {#each matches.slice(start, start + size) as offer (offer)}
         <li>
-          <strong>{offer.name}</strong>
-          <span>{offer.endpoint} · {offer.planId} · {offer.offerType}</span>
+          <strong>{friendlyName({ name: offer.name, distributor })}</strong>
+          <span>{retailerName(offer.endpoint)} · {offer.planId} · {offer.offerType}</span>
           <span>
             {offer.controlledLoad ? 'Controlled load listed' : 'Check circuit'} · Updated {offer.lastUpdated}
           </span>

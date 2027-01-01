@@ -254,6 +254,7 @@
         <UnpricedListings
           city={model.assumptions.solarCity}
           listings={model.listings}
+          distributor={active.result.distributor}
           reviewed={Object.keys(model.versions).length}
         />
       {/key}

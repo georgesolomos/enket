@@ -119,7 +119,7 @@ test('A withdrawal can only remove the exact Day saver reference after verificat
   await enter(page, '6000')
   await button(page, 'Shortlist Day saver').click()
   await button(page, 'Add my current plan').click()
-  await page.getByRole('combobox').selectOption({ label: 'west' })
+  await page.getByRole('combobox').selectOption({ label: 'West' })
   await page.getByRole('button', { name: /Use Day saver/ }).click()
   await expect(page.locator('.reference')).toContainText('Day saver')
   const next = await australianEdition(JSON.parse(site.catalogue.get(latest)!).snapshot)

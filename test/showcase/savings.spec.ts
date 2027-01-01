@@ -180,7 +180,7 @@ test('Enter cents offline, confirm zero, edit and update the pick from the short
 test('Winter · the second timer changes whether switching pays', async ({ page }) => {
   const offline = await open(page, 'plan-comparison--winter')
   await page.getByRole('button', { name: 'Add my current plan' }).click()
-  await page.getByRole('combobox', { name: 'Retailer' }).selectOption({ label: 'example' })
+  await page.getByRole('combobox', { name: 'Retailer' }).selectOption({ label: 'Example' })
   await page.getByRole('button', { name: /Use Steady/ }).press('Enter')
   const region = page.getByRole('region', { name: 'Plan picks' })
   await expect(region).toContainText('Save $103.89 over the year')

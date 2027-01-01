@@ -9,6 +9,28 @@ after a price reset and determine which data can be distributed.
 Show gaps that could change the choice. No permission to share the
 private comparison, host it, or activate a release has been granted.
 
+## Friendly plan names
+
+Against `6610ce6`, the [display rules](design/comparison.md#friendly-names)
+let a household find its retailer and search by the bill or comparison
+title. Keep the full network in supply details. A matching suffix can
+disappear from the title, but a partial network name or a date stays.
+Unrecognised retailer keys get readable spacing and capitals. Brand
+exceptions need review when new retailers appear.
+
+The private comparison at 390 and 1434 px kept the same annual and
+winter differences. Both searches found the same GloBird offer offline.
+All 20 local catalogue files matched the running preview. Pricing,
+source records, and selection keys are unchanged.
+
+Passed `check`, coverage (2,130 tests), and Svelte MCP checks. Repeated
+static checks, both builds, 216 site cases, and 485 Storybook checks
+including setup after fixing the routine key. Two Custom routines can
+share a label and differ by action. The [preferences tests](test/showcase/preferences.spec.ts)
+exercise that distinction. No engine or catalogue changes required
+worker or archive replays. No outstanding edits or blockers for naming.
+P13e remains next.
+
 ## Test layout
 
 [Find a test](test/README.md) by household decision. Offer checks now

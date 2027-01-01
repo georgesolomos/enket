@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { friendlyName, retailerName } from './names.ts'
   import type { Snippet } from 'svelte'
   import type { Row } from '../model.ts'
   import { words, conditions, energy } from '../format.ts'
@@ -108,7 +109,7 @@
           <p>Whole-home estimates are unavailable with a controlled load.</p>
         {:else}
           <dl aria-label="For this home">
-            {#each guide.household as item}
+            {#each guide.household as item (item.label)}
               {@render entry(item.label, item.value)}
             {/each}
             {#if row.annualAUD.status === 'held'}
@@ -153,7 +154,8 @@
   <div id={id + '-plan'} hidden={more !== 'plan'} class="identity">
     <dl aria-label="Plan information">
       {@render entry('Plan ID', facts.planId)}
-      {@render entry('Retailer', facts.endpoint)}
+      {@render entry('Retailer', retailerName(facts.endpoint))}
+      {#if friendlyName(facts) !== facts.name}{@render entry('Listed name', facts.name)}{/if}
       {@render entry('Network', facts.distributor)}
       {@render entry(
         'Supply',
@@ -170,7 +172,7 @@
       {#if guide.routines}
         <h4>Yearly estimates on {row.label}</h4>
         <dl class="routines" aria-label="Yearly estimates">
-          {#each guide.routines as option, i}
+          {#each guide.routines as option, i (option.action)}
             <div>
               <dt>
                 {option.routine}{i === 0 ? ' · selected' : ''} · {option.action}

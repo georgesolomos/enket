@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict'
+import { it } from 'node:test'
+import { friendlyName, retailerName } from '../../site/ui/names.ts'
+import { matches } from '../../site/ui/lookup.ts'
+
+it('displays retailer brands and spaces unfamiliar directory keys', () => {
+  assert.deepEqual(
+    ['agl', 'globird', 'nectr', 'origin', 'energyaustralia', 'ovo-energy', 'new-retailer'].map(
+      retailerName,
+    ),
+    ['AGL', 'GloBird', 'Nectr', 'Origin', 'EnergyAustralia', 'OVO Energy', 'New Retailer'],
+  )
+})
+
+it('removes only a separate trailing distributor for the chosen supply', () => {
+  const distributor = 'AusNet Services (electricity)'
+  const title = 'Sample Saver (Flexible Rate With CL)'
+  for (const separator of [' ', '-', ' - ', ' – ']) {
+    assert.equal(friendlyName({ name: title + separator + distributor, distributor }), title)
+  }
+  for (const name of [
+    distributor,
+    'My' + distributor,
+    title + ' Powercor',
+    title + ' - AusNet - October 2026',
+    title + ' ' + distributor + ' With CL',
+  ]) {
+    assert.equal(friendlyName({ name, distributor }), name)
+  }
+})
+
+it('finds both the bill name and the displayed name without changing the record', () => {
+  const label = 'Sample  Saver (Flat Rate )-Example Network'
+  const row = {
+    label,
+    facts: { endpoint: 'sample', planId: 'S-1', name: label, distributor: 'Example Network' },
+  }
+  const display = friendlyName(row.facts)
+  assert.equal(display, 'Sample Saver (Flat Rate)')
+  for (const query of [display, label, 'Example Network'])
+    assert.deepEqual(matches([row], 'sample', 'name', query), [row])
+  assert.equal(row.facts.name, label)
+})

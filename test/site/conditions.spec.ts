@@ -4,10 +4,13 @@ import { appliances, localEdition, scheduled, area } from './editions.ts'
 import { recurring } from '../fixtures/national.ts'
 import { accessible } from '../showcase/fixture.ts'
 
-test('The exact source distinguishes two offers with the same name', async ({ page, site }) => {
+test('The exact source distinguishes two offers with the same friendly name', async ({
+  page,
+  site,
+}) => {
   const rows = ['FIRST', 'SECOND'].map((id) => ({
     ...recurring(area, id + '1@EME'),
-    name: 'Shared name',
+    name: id === 'FIRST' ? 'Shared name' : 'Shared name - SA Power Networks',
   }))
   for (const [path, body] of await localEdition(rows)) site.catalogue.set(path, body)
   await enter(page, '5000')
@@ -16,11 +19,11 @@ test('The exact source distinguishes two offers with the same name', async ({ pa
   await expect(sources).toHaveCount(2)
   for (const id of ['FIRST1@EME', 'SECOND1@EME'])
     await expect(sources.filter({ hasText: id })).toContainText(
-      'example · Shared name · ' + id + ' · 1 Dec 2026',
+      'Example · Shared name · ' + id + ' · 1 Dec 2026',
     )
   await page.context().setOffline(true)
-  const first = 'example · Shared name · FIRST1@EME · 1 Dec 2026'
-  const second = 'example · Shared name · SECOND1@EME · 1 Dec 2026'
+  const first = 'Example · Shared name · FIRST1@EME · 1 Dec 2026'
+  const second = 'Example · Shared name · SECOND1@EME · 1 Dec 2026'
   await button(page, 'Shortlist ' + second).press('Space')
   await button(page, 'Shortlist ' + first).press('Space')
   await button(page, 'Shortlist · 2').click()
@@ -29,6 +32,8 @@ test('The exact source distinguishes two offers with the same name', async ({ pa
   await expect(button(page, second)).toBeFocused()
   await expect(button(page, first)).toHaveAttribute('aria-expanded', 'false')
   await expect(button(page, second)).toHaveAttribute('aria-expanded', 'true')
+  await button(page, 'Plan info').click()
+  await expect(page.getByLabel('Plan information')).toContainText('Shared name - SA Power Networks')
   await accessible(page)
 })
 

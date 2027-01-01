@@ -146,7 +146,7 @@ test('Household rates · safe prefill stops after a failed search in either mode
   await search.getByText(manual).click()
   await expect(supply).toHaveValue('')
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('status')).toContainText('example · Flat')
+  await expect(page.getByRole('status')).toContainText('Example · Flat')
   offline()
 })
 
@@ -207,7 +207,7 @@ test('Household rates · choose a catalogue version instead of saved rates', asy
   await back.click()
   await page.getByRole('combobox').selectOption('example')
   await page.getByRole('button', { name: /Use Flat/ }).click()
-  await expect(page.getByRole('status')).toContainText('example · Flat')
+  await expect(page.getByRole('status')).toContainText('Example · Flat')
   await expect(page.getByRole('status')).not.toContainText('My bill')
   offline()
 })

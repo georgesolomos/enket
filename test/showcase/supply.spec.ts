@@ -218,7 +218,7 @@ test('Returning to Adelaide restores the exact reference and stars only on that 
   await button('Shortlist Export').click()
   await button('Shortlist Reward').click()
   await button('Add my current plan').click()
-  await page.getByRole('combobox', { name: 'Retailer' }).selectOption({ label: 'example' })
+  await page.getByRole('combobox', { name: 'Retailer' }).selectOption({ label: 'Example' })
   await page.getByRole('button', { name: /Use Base/ }).click()
   await change(page).click()
   await postcode(page).fill('2113')

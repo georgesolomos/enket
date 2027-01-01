@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { friendlyName, retailerName } from './names.ts'
   import type { Row } from '../model.ts'
   import { versionDates } from './lookup.ts'
   import ActionButton from './ActionButton.svelte'
@@ -38,8 +39,8 @@
           disabled={draft.length >= 4 && !draft.includes(row.facts.key)}
         />
         <span>
-          <strong>{row.label}</strong>
-          {row.facts.endpoint} · {row.facts.planId} · {dates.get(row.facts.key)}
+          <strong>{friendlyName(row.facts)}</strong>
+          {retailerName(row.facts.endpoint)} · {row.facts.planId} · {dates.get(row.facts.key)}
         </span>
       </label>
     {/each}

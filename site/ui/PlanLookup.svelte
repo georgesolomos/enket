@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { retailerName } from './names.ts'
   import { tick, untrack } from 'svelte'
   import type { Row } from '../model.ts'
   import PlanIdentity from './PlanIdentity.svelte'
@@ -17,7 +18,11 @@
     onchoose: (key: string) => void
   } = $props()
 
-  let retailers = $derived([...new Set(versions.map((row) => row.facts.endpoint))].sort())
+  let retailers = $derived(
+    [...new Set(versions.map((row) => row.facts.endpoint))].sort((a, b) =>
+      retailerName(a).localeCompare(retailerName(b), 'en-AU'),
+    ),
+  )
   let retailer = $state<string | null>(untrack(() => selected?.facts.endpoint ?? ''))
   let method = $state<'name' | 'id'>('name')
   let exact = $derived(method === 'id')
@@ -45,7 +50,7 @@
   <select {id} class="entry-input" bind:value={retailer} onchange={reset}>
     <option value="">Choose…</option>
     {#each retailers as endpoint (endpoint)}
-      <option value={endpoint}>{endpoint}</option>
+      <option value={endpoint}>{retailerName(endpoint)}</option>
     {/each}
     <option value={null}>Other</option>
   </select>

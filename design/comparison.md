@@ -25,6 +25,24 @@ can still calculate for this supply. Show its age. If an edit fails,
 make clear which settings produced the figures still on screen.
 See [website visits](../ARCHITECTURE.md#website-visits).
 
+## Friendly names
+
+When matching a bill, use the [retailer name](../site/ui/names.ts) in
+the selector and keep its directory key for selection. Use brand spelling
+where known. Otherwise, capitalise words and replace hyphens with spaces.
+
+For plan titles, tidy spacing and remove a final network name only when
+it matches the full distributor for the supply and follows a space or
+dash. Keep dates, tariff descriptions, controlled-load terms, and
+shortened network references. Show the network separately and keep the
+listed name in plan information when the title changes.
+
+[Search](../site/ui/lookup.ts) accepts both versions. When friendly names
+coincide, [distinguish the offers](../site/ui/savings.ts) by retailer,
+plan ID, and date, including revisions outside the filters. Check the
+[naming rules](../test/showcase/names.test.ts) and
+[shortlist journey](../test/site/conditions.spec.ts).
+
 ## Comparison layout
 
 Give the annual, summer, and winter choices equal prominence. Keep the

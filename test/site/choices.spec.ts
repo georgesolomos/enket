@@ -96,7 +96,7 @@ test('Exact ID, manual GST-inclusive prices, payment choices, and household use 
 }) => {
   await enter(page, '5000')
   await button(page, 'Add my current plan').click()
-  await page.getByRole('combobox', { name: 'Retailer' }).selectOption({ label: 'example' })
+  await page.getByRole('combobox', { name: 'Retailer' }).selectOption({ label: 'Example' })
   await button(page, 'Find by plan ID').click()
   const id = page.getByRole('textbox', { name: 'Exact plan ID' })
   await id.fill('BASE1')
