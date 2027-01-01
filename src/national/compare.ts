@@ -444,13 +444,44 @@ async function indexRows(p: Projection) {
     (rows.get(postcode) ?? []).map(({ row, key }) => ({ ...row, key, postcode }))
 }
 
+// The worker has a preparation step. Derive keys for just the requested
+// postcode from the validated projection, even on an offline move.
+function localIndex(p: Projection) {
+  const areas = sharedAreas(p)
+  const rows = new Map<string, Revision[]>()
+  async function prepare(code: string) {
+    if (rows.has(code)) return
+    const local = p.rows.filter(
+      (row) => row.postcode === code || areas.get(row.key)?.includes(code),
+    )
+    const prepared = await Promise.all(
+      local.map(async (row) => {
+        if (row.postcode === code) return row
+        return { ...row, postcode: code, key: await sha256Of(keyInput(row, code)) }
+      }),
+    )
+    if (rows.size >= 4) rows.clear()
+    rows.set(code, prepared)
+  }
+  return {
+    prepare,
+    get: (postcode: string) => {
+      const result = rows.get(postcode)
+      if (!result) throw Error('Prepare the local comparison first')
+      return result
+    },
+  }
+}
+
 /** Install only validated bytes and rerun the local comparison on every edit.
+ * Lazy worker sessions must await prepare(postcode) before comparison.
  * Results cannot mutate subsequent calls or reveal other postcodes' source ages. */
-export async function openRegion(source: unknown, raw: string) {
+export async function openRegion(source: unknown, raw: string, lazy = false) {
   const { index, projection, sha256 } = await verifiedRegion(source, raw)
-  const rowsFor = await indexRows(projection)
+  const pending = lazy ? localIndex(projection) : null
+  const rowsFor = pending?.get ?? (await indexRows(projection))
   const caches = new Map<string, Cache>()
-  return (input: HomeRequest, choice?: string) => {
+  const compare = (input: HomeRequest, choice?: string) => {
     const q = request.parse(input)
     const route = routeFor(index, q.home.postcode, choice)
     if (route.status !== 'available' || route.sha256 !== sha256)
@@ -467,4 +498,5 @@ export async function openRegion(source: unknown, raw: string) {
       comparison: local(projection, q, localRows, caches),
     }
   }
+  return Object.assign(compare, { prepare: pending?.prepare })
 }

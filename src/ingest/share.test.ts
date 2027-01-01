@@ -66,3 +66,15 @@ it('requires a removal notice for the second postcode alone', async (t) => {
   p.notices.push({ postcode: '2114', key: example().rows[1]!.key, reason: 'withdrawn' })
   assert.equal(editionChanges(before, await stage(dates.reviewAfter)).order.length, 1)
 })
+it('prepares just the requested local keys and moves to another postcode offline', async () => {
+  const p = shareTerms(example())
+  const { manifest, files } = await build(p)
+  const raw = files[p.distributor]!
+  const sync = await openRegion(manifest, raw)
+  const worker = await openRegion(manifest, raw, true)
+  for (const postcode of ['2114', '2115', '2113', '2114']) {
+    const input = { at, home: { postcode, solar: false, battery: true } }
+    await worker.prepare!(postcode)
+    assert.deepEqual(worker(input), sync(input))
+  }
+})

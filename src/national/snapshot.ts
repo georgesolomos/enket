@@ -13,3 +13,12 @@ export const snapshot = z.strictObject({
 
 /** Start a local session. Only refresh contacts the static origin. */
 export const createStaticCatalogue = staticSession(snapshot, resolveRegion, openRegion, request)
+
+/** Worker session. Validate the network on refresh, then derive the
+ * requested local keys offline before each synchronous comparison. */
+export const createWorkerCatalogue = staticSession(
+  snapshot,
+  resolveRegion,
+  (source, raw) => openRegion(source, raw, true),
+  request,
+)

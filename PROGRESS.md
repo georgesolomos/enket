@@ -3,6 +3,14 @@
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
 [P13e is underway](#next-steps). Public release remains held.**
 
+## Dense browser
+
+From `63b2002`, [verified postcode preparation](audit/market/nation.md#dense-worker-replay)
+on local moves, all four Ausgrid cases, and offline edits. Node 26
+passed check and coverage (2,187), UI checks, build, and worker parity.
+The current P13e walkthrough passed with the displayed retailer name.
+No price changes or release. Initial comparison remains slow.
+
 ## Automatic refresh
 
 From `b4b6274`, [repeated the inventory](audit/market/nation.md#maintenance-replay).

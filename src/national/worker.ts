@@ -1,9 +1,9 @@
 import { z } from 'zod'
 import { request } from './request.ts'
 import { label } from './terms.ts'
-import { createStaticCatalogue } from './snapshot.ts'
+import { createWorkerCatalogue } from './snapshot.ts'
 
-const catalogue = createStaticCatalogue()
+const catalogue = createWorkerCatalogue()
 const choice = z.union([label, z.strictObject({ distributor: label, confirmArea: label })])
 const token = z.object({ id: z.uuidv4() })
 const message = z.strictObject({
@@ -35,6 +35,8 @@ self.onmessage = async ({ data }) => {
     if (refresh) await catalogue.refresh(query.home.postcode, choice)
     if (visit !== latest) return
     error = 'comparison'
+    await catalogue.prepare(query.home.postcode)
+    if (visit !== latest) return
     const response = catalogue.compare(query, choice)
     self.postMessage(id ? { id, response } : response)
   } catch {

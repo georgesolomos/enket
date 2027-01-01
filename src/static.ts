@@ -120,10 +120,13 @@ export function staticSession<HomeRequest extends Input, Result>(
   ) => Promise<(input: HomeRequest, choice?: string) => Result>,
   request?: { parse: (input: unknown) => NoInfer<HomeRequest> },
 ) {
+  type Local = ((input: HomeRequest, choice?: string) => Result) & {
+    prepare?: ((code: string) => Promise<void>) | undefined
+  }
   type Loaded = {
     edition: Edition
     content: Snapshot
-    file?: { sha256: string; compare: (input: HomeRequest, choice?: string) => Result }
+    file?: { sha256: string; compare: Local }
   }
   function locationFor(content: Loaded['content'], code: string) {
     return content.manifest.locations.find((row) => row.postcode === code)
@@ -227,7 +230,13 @@ export function staticSession<HomeRequest extends Input, Result>(
       }
       return comparison(current, route, input)
     }
-    return { refresh, compare, cancel }
+    async function prepare(code: string) {
+      await Promise.all([
+        current?.file?.compare.prepare?.(code),
+        fallback?.file?.compare.prepare?.(code),
+      ])
+    }
+    return { refresh, compare, cancel, prepare }
   }
 
   function comparison(

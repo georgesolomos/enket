@@ -304,3 +304,18 @@ snapshot headers. This includes every amount, partial result, reason,
 and scope. The [revised counts](#revised-comparisons) and eight manual
 examples apply unchanged. This checks deterministic reuse. The portable
 tests exercise real losses in simulated updates.
+
+## Dense worker replay
+
+The worker still verifies every network scope and digest. It now
+derives the requested local keys after that check, before comparison.
+Changing postcode inside the loaded network needs no request. The
+[parity test](../../src/ingest/share.test.ts) compares separate local
+visits, a return visit, and the complete index. The expanded January
+test at 2113 repeated all four household choices, the 40 to 80 row
+transition, and both offline circuit answers. First visits took
+10.60–17.64 seconds under concurrent browser and replay load. These
+are observations on an emulated phone and Mac desktop. The initial
+delay still matters. Kept the 15-second download and verification
+budget distinct from calculation and display time. All coverage counts
+and prices from the maintenance replay still apply.
