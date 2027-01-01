@@ -308,6 +308,15 @@ within each network. A listing carries identity, dates, circuit presence, and a
 source digest. It cannot carry a price, review, permission, or switching
 recommendation. A reviewed row replaces the listing only on its exact scope.
 
+[Shared prices](src/ingest/share.ts) store identical decisions once.
+A row has its original postcode. The optional `shared` groups bind its
+key to an explicit array of additional postcodes on that network.
+[Validation](src/national/regions.ts) checks each intersection with
+listings, regulated clocks, and notices. The worker derives each exact
+local key before comparison. Private history checks every scope even
+when a different postcode becomes the stored row. The edition report
+records shared membership alongside row order.
+
 The ordered projection commitment covers both and any site-specific notes about
 other tariffs. Reject repeated identities, unrouted sites, overlap, or a
 changed commitment. The worker returns only active local listings and copies

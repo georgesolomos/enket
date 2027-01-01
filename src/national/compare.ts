@@ -15,7 +15,8 @@ import { annualGap } from './difference.ts'
 import { aud } from './day.ts'
 import { recurringCosts } from './recurring.ts'
 import { routeFor } from '../static.ts'
-import { verifiedRegion, type Projection } from './regions.ts'
+import { sha256Of } from '../canonical.ts'
+import { verifiedRegion, sharedAreas, keyInput, type Projection } from './regions.ts'
 import {
   householdSchedule,
   request,
@@ -330,13 +331,13 @@ function selection(
     crossovers: curves(selected, s, date),
   }
 }
-function local(p: Projection, q: Query) {
+function local(p: Projection, q: Query, localRows: Revision[]) {
   const at = Date.parse(q.at)
   const code = q.home.postcode
   const site = p.sites.find((s) => s.postcode === code)
   const settings = assumptions(q, site)
   const date = site ? decisionDate(at, site.zone) : ''
-  const revisions = structuredClone(p.rows.filter((r) => r.postcode === code))
+  const revisions = structuredClone(localRows)
   const effective = (r: Pick<Revision, 'effectiveFrom' | 'effectiveTo'>) =>
     Date.parse(r.effectiveFrom) <= at && (!r.effectiveTo || at < Date.parse(r.effectiveTo))
 
@@ -372,26 +373,51 @@ function local(p: Projection, q: Query) {
   }
 }
 
+// Keep references and local keys only. Materialise the requested rows
+// on each visit, so no edit can mutate a neighbour's rate or conditions.
+async function indexRows(p: Projection) {
+  const areas = sharedAreas(p)
+  const rows = new Map<string, { row: Revision; key: string }[]>()
+  function add(postcode: string, row: Revision, key: string) {
+    const local = rows.get(postcode) ?? []
+    local.push({ row, key })
+    rows.set(postcode, local)
+  }
+  for (const row of p.rows) {
+    add(row.postcode, row, row.key)
+    const codes = areas.get(row.key) ?? []
+    for (let i = 0; i < codes.length; i += 512) {
+      await Promise.all(
+        codes
+          .slice(i, i + 512)
+          .map(async (code) => add(code, row, await sha256Of(keyInput(row, code)))),
+      )
+    }
+  }
+  return (postcode: string) =>
+    (rows.get(postcode) ?? []).map(({ row, key }) => ({ ...row, key, postcode }))
+}
+
 /** Install only validated bytes and rerun the local comparison on every edit.
  * Results cannot mutate subsequent calls or reveal other postcodes' source ages. */
 export async function openRegion(source: unknown, raw: string) {
   const { index, projection, sha256 } = await verifiedRegion(source, raw)
+  const rowsFor = await indexRows(projection)
   return (input: HomeRequest, choice?: string) => {
     const q = request.parse(input)
     const route = routeFor(index, q.home.postcode, choice)
     if (route.status !== 'available' || route.sha256 !== sha256)
       throw Error('Choose the matching network file')
     const at = Date.parse(q.at)
+    const localRows = rowsFor(q.home.postcode)
     const sources = Object.fromEntries(
-      projection.rows
-        .filter((r) => r.postcode === q.home.postcode)
-        .map((r) => [r.key, sourceAge(r.observedAt, at, r.failed)]),
+      localRows.map((r) => [r.key, sourceAge(r.observedAt, at, r.failed)]),
     )
     return {
       sha256,
       distributor: route.distributor,
       sources,
-      comparison: local(projection, q),
+      comparison: local(projection, q, localRows),
     }
   }
 }

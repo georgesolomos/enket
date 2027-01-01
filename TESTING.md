@@ -137,6 +137,10 @@ interface changes, repeat the [private walkthrough](#private-website) when avail
 
 ## National comparison and validation
 
+For shared tariffs, exercise [scoped membership](src/ingest/share.test.ts)
+and compare the [complete ledger](audit/market/nation.md#shared-terms)
+with the ungrouped selection. Verify the exact local keys independently.
+
 Run the [annual and household suites](test/national.md#annual-prices-and-local-bands)
 in [eight zones](#time), check [bundle isolation](test/national.md#bundle-isolation),
 and run `test:browser`. Check updates and recovery below.

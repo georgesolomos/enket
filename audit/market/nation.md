@@ -74,3 +74,26 @@ site settings, and listing group sizes found 12 shift examples per home.
 One further revision supplied seasonal nets with solar and three without.
 These are partial results within the gaps above. Reconcile the full
 supply ledger separately.
+
+## Shared terms
+
+Rebuilt the same assessment at the same instant in
+`.enket/nation/packed`. Reconstructed all 13,442 rows including five
+supplementary rows and compared each field against the original.
+The [scope check](breadth.mjs) matched every revision line byte for
+byte. All 328 canonical household replies including source ages matched.
+The separate diagnostic list of versions changed insertion order on
+some routes. The actual display keys, prices, picks, and holds matched.
+All extraction, annual, partial, exclusion, and gap counts in the
+baseline tables still apply.
+
+| Network | Before, projection bytes | After | Rows stored |
+| --- | ---: | ---: | ---: |
+| Essential Energy Standard | 3,233,240 | 648,524 | 8 |
+| Ausgrid | 2,950,280 | 602,977 | 8 |
+
+Keep the decoded 4 MiB bound while measuring expanded prices. The largest
+January network has 439,248 revision and postcode matches. Bound the
+expanded price index at one million per network to catch unexpectedly
+large expansions independently of byte size. Report a failed build
+instead of truncating the comparison.

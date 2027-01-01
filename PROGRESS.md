@@ -3,6 +3,16 @@
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
 [P13e is underway](#next-steps). Public release remains held.**
 
+## Shared network terms
+
+From `a98ea95`, [grouped identical terms](audit/market/nation.md#shared-terms)
+in a fresh private store. All local identities, 328 canonical replies,
+and 10,838 ledger records matched. An auxiliary iteration order differed.
+Fixed the scope rejection order and reran after a temporary edit broke
+parsing. Node 26 passed check, coverage (2,155 tests), worker parity,
+and 396 cases per zone with seed 47. Checked links and the diff.
+No price changes or approvals. Dense timing still needs actual prices.
+
 ## Full inventory assignment
 
 From `25e964a`, replayed December and January offline and reconciled the
@@ -480,9 +490,9 @@ Local verification grants no authority to publish.
 ## Next steps
 
 > Continue [P13e](ROADMAP.md#compare-every-applicable-plan) to help
-> households compare every applicable offer. Start with shared terms in
-> src/national/regions.ts. Recheck .enket/nation/before against
-> .enket/automatic/one and its one-id. Preserve previous captures and
+> households compare every applicable offer. Start with automatic rates in
+> src/ingest/automatic.ts. Use .enket/nation/packed and packed-id
+> from .enket/automatic/one. Preserve previous captures and
 > stores. Process .enket/market-jan01 across all families, build private
 > comparisons, automate refresh alerts, and reconcile all four homes.
 > Verify independent amounts, scope, privacy, offline use, and recovery.

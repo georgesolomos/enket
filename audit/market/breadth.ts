@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import type { openRegion } from '../../src/national/compare.ts'
-import type { Listing, Projection } from '../../src/national/regions.ts'
+import { hash } from '../../src/ingest/store.ts'
+import { keyInput, sharedAreas, type Listing, type Projection } from '../../src/national/regions.ts'
 import type { Revision } from '../../src/national/terms.ts'
 import type { Detail } from '../../src/ingest/source.ts'
 import { missingUnit } from '../../src/interpret/bands.ts'
@@ -47,19 +48,32 @@ function annual(model: Model, key: string): Outcome {
 // assumptions and reviewed terms. Keys may change tie order. Never reuse
 // leaders, price differences, or listing membership across postcodes.
 function reviewedOutcomes(p: Projection, run: Run, at: string) {
-  const rows = Object.groupBy(p.rows, (r) => r.postcode)
+  const areas = sharedAreas(p)
+  const signatures = new Map(
+    p.rows.map(({ key, postcode, ...terms }) => [key, JSON.stringify(terms)]),
+  )
+  const rows = new Map<string, Revision[]>()
+  for (const row of p.rows)
+    for (const code of [row.postcode, ...(areas.get(row.key) ?? [])]) {
+      const local = rows.get(code) ?? []
+      local.push(row)
+      rows.set(code, local)
+    }
   const cache = new Map<string, Outcome[][]>()
   const reviewed = new Map<string, { postcode: string; homes: Outcome[] }[]>()
   for (const { postcode, ...site } of p.sites) {
-    const local = rows[postcode]
+    const local = rows.get(postcode)
     if (!local) continue
-    const signature = JSON.stringify([site, local.map(({ key, postcode, ...terms }) => terms)])
+    const signature = JSON.stringify([
+      site,
+      local.map((r) => (p.shared ? r.key : signatures.get(r.key))),
+    ])
     let answers = cache.get(signature)
     if (!answers) {
       const models = homes.map(
         (home) => run({ at, home: { postcode, ...home } }, p.distributor).comparison,
       )
-      answers = local.map((r) => models.map((m) => annual(m, r.key)))
+      answers = local.map((r) => models.map((m) => annual(m, hash(keyInput(r, postcode)))))
       cache.set(signature, answers)
     }
     for (const [i, r] of local.entries()) {

@@ -98,6 +98,17 @@ export const projection = z.strictObject({
   distributor: label,
   sites: z.array(site).min(1),
   rows: z.array(revision),
+  // Additional, explicit scopes for identical terms. The original
+  // postcode stays on the source row and cannot appear again here.
+  shared: z
+    .array(
+      z.strictObject({
+        postcodes: z.array(postcode).min(1).refine(unique),
+        keys: z.array(digest).min(1).refine(unique),
+      }),
+    )
+    .min(1)
+    .optional(),
   listings: z.array(group).min(1).optional(),
   notices: z.array(
     z.strictObject({ postcode, key: digest, reason: z.enum(['withdrawn', 'replaced']) }),
@@ -171,8 +182,57 @@ function checkListings(p: Projection, sites: Map<string, Site>, generatedAt: str
       areas.set(id(r), codes)
     }
   }
-  if (p.rows.some((r) => areas.get(id(r))?.has(r.postcode)))
-    throw Error('Duplicate listing and review')
+  return areas
+}
+
+/** Index explicit additional postcodes by the first source-bound key.
+ * Unreferenced rows apply only to their own postcode. */
+export function sharedAreas(p: Projection) {
+  const areas = new Map<string, string[]>()
+  for (const group of p.shared ?? [])
+    for (const key of group.keys) {
+      if (areas.has(key)) throw Error('Repeated shared key')
+      areas.set(key, group.postcodes)
+    }
+  return areas
+}
+
+/** Recreate the exact local identity used by a separately stored row. */
+export function keyInput(r: Revision, postcode: string) {
+  return canonical([{ ...scopeOf(r), postcode }, r.sha256])
+}
+
+async function checkScopes(index: Manifest, p: Projection, sites: Map<string, Site>) {
+  const areas = sharedAreas(p)
+  const listings = checkListings(p, sites, index.generatedAt)
+  const scopes = new Map<string, Set<string>>()
+  const removed = new Set(p.notices.map((n) => n.key))
+  const affected = new Set(p.notices.map((n) => n.postcode))
+  let matches = 0
+  for (const r of p.rows) {
+    if (!sites.has(r.postcode)) throw Error('Outside review')
+    if (r.distributor !== p.distributor || Date.parse(r.reviewedAt) > Date.parse(index.generatedAt))
+      throw Error('Outside review')
+    if ((await sha256Of(keyInput(r, r.postcode))) !== r.key) throw Error('Invalid revision')
+    const id = canonical([r.endpoint, r.planId, r.lastUpdated])
+    const seen = scopes.get(id) ?? new Set<string>()
+    scopes.set(id, seen)
+    for (const code of [r.postcode, ...(areas.get(r.key) ?? [])]) {
+      // Bound expansion independently of transport bytes. The January
+      // market has fewer than a million matches on any network.
+      if (++matches > 1_000_000) throw Error('Too many regional matches')
+      const site = sites.get(code)
+      if (!site) throw Error('Outside review')
+      if (seen.has(code)) throw Error('Invalid revision')
+      if (listings.get(id)?.has(code)) throw Error('Duplicate listing and review')
+      if (affected.has(code) && removed.has(await sha256Of(keyInput(r, code))))
+        throw Error('Removed shared revision')
+      checkRegulation(r, site)
+      seen.add(code)
+    }
+    areas.delete(r.key)
+  }
+  if (areas.size) throw Error('Unknown shared key')
 }
 async function checkRows(index: Manifest, p: Projection) {
   const sites = new Map(p.sites.map((s) => [s.postcode, s]))
@@ -188,23 +248,7 @@ async function checkRows(index: Manifest, p: Projection) {
     p.notices.some((n) => !sites.has(n.postcode))
   )
     throw Error('Invalid notice or duplicate key')
-  if (p.listings) checkListings(p, sites, index.generatedAt)
-  const scopes = new Set<string>()
-  for (const r of p.rows) {
-    const site = sites.get(r.postcode)
-    if (
-      !site ||
-      r.distributor !== p.distributor ||
-      Date.parse(r.reviewedAt) > Date.parse(index.generatedAt)
-    )
-      throw Error('Outside review')
-    checkRegulation(r, site)
-    const scope = scopeOf(r)
-    const id = canonical(scope)
-    if (scopes.has(id) || (await sha256Of(canonical([scope, r.sha256]))) !== r.key)
-      throw Error('Invalid revision')
-    scopes.add(id)
-  }
+  await checkScopes(index, p, sites)
 }
 
 /** Verify transport, ordered reviewed terms and every source-bound key before installation. */

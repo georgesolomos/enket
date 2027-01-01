@@ -5,6 +5,8 @@ import {
   manifest,
   projection,
   scopeOf,
+  sharedAreas,
+  keyInput,
   verifiedRegion,
   type Projection,
 } from '../national/regions.ts'
@@ -42,9 +44,29 @@ function checkRemovedListings({ distributor, notices, listings }: Projection) {
   }
 }
 
+function* historyRows(p: Projection) {
+  const areas = sharedAreas(p)
+  for (const row of p.rows) {
+    yield { row, postcode: row.postcode, key: row.key }
+    for (const postcode of areas.get(row.key) ?? [])
+      yield { row, postcode, key: hash(keyInput(row, postcode)) }
+  }
+}
+
 function checkHistoryKeys(networks: Projection[]) {
-  const keys = networks.flatMap((p) => [...p.rows, ...p.notices].map((r) => r.key))
-  if (new Set(keys).size !== keys.length) throw Error('Ambiguous regional history')
+  const keys = new Set<string>()
+  for (const p of networks)
+    for (const { key } of p.notices) {
+      if (keys.has(key)) throw Error('Ambiguous regional history')
+      keys.add(key)
+    }
+  // All row keys are derived from verified distributor and postcode
+  // scopes. Notices can originate anywhere in the edition.
+  for (const p of networks)
+    for (const { key } of historyRows(p)) {
+      if (keys.has(key)) throw Error('Ambiguous regional history')
+      keys.add(key)
+    }
   for (const network of networks) checkRemovedListings(network)
 }
 
@@ -95,10 +117,12 @@ export function preserveNotices(previous: Edition, next: Edition, action: 'publi
 }
 function checkHistory(previous: Edition, next: Edition) {
   const notices = preserveNotices(previous, next, 'publish')
-  const rows = new Map(next.networks.flatMap((p) => p.rows).map((r) => [r.key, r]))
   for (const p of previous.networks) {
-    for (const old of p.rows) {
-      const current = rows.get(old.key)
+    const network = next.networks.find((n) => n.distributor === p.distributor)
+    const rows = new Map<string, Projection['rows'][number]>()
+    if (network) for (const { row, key } of historyRows(network)) rows.set(key, row)
+    for (const { row: old, key, postcode } of historyRows(p)) {
+      const current = rows.get(key)
       if (current) {
         if (
           Date.parse(current.observedAt) < Date.parse(old.observedAt) ||
@@ -107,8 +131,8 @@ function checkHistory(previous: Edition, next: Edition) {
           throw Error('Regressed evidence')
         continue
       }
-      const notice = notices.get(old.key)
-      if (notice?.postcode !== old.postcode || notice.distributor !== old.distributor)
+      const notice = notices.get(key)
+      if (notice?.postcode !== postcode || notice.distributor !== old.distributor)
         throw Error('Missing exact removal notice')
     }
   }
@@ -130,7 +154,11 @@ const sites = (e: Edition) =>
 const listings = ({ distributor, listings }: Projection) => ({ distributor, listings })
 const rows = (e: Edition) => e.networks.flatMap((p) => p.rows)
 const order = (e: Edition) =>
-  e.networks.map((p) => ({ distributor: p.distributor, keys: p.rows.map((r) => r.key) }))
+  e.networks.map((p) => ({
+    distributor: p.distributor,
+    keys: p.rows.map((r) => r.key),
+    ...(p.shared && { shared: p.shared }),
+  }))
 /** Compare full review facts privately. A partial collection is never proof of withdrawal. */
 export function editionChanges(previous: Edition | null, next: Edition) {
   if (previous) {
