@@ -5,6 +5,7 @@ import {
   inclusiveBands,
   cents,
   describePrice,
+  exportLabel,
   priceStyle,
   type PriceBand,
 } from '../../site/ui/prices.ts'
@@ -92,4 +93,19 @@ it('includes GST before choosing a colour, rounding, or describing a shared allo
   assert.deepEqual(taxed[2], bands[2])
   assert.equal(tier.excessAUDPerKWh, '0.2959')
   assert.deepEqual(inclusiveBands(bands, 'included'), bands)
+})
+
+it('keeps the export limit and distinguishes a missing tail from zero', () => {
+  const tier = { shared: true, firstKWh: 8, excessAUDPerKWh: '0.01' }
+  const sell = { ...buy, track: 'sell' as const, priceAUDPerKWh: '0.10', tier }
+  assert.deepEqual(exportLabel(sell), { exact: '10¢ → 1¢', compact: '10→1', limit: '8 kWh' })
+  for (const [excessAUDPerKWh, compact] of [
+    [null, '10→?'],
+    ['0', '10→0'],
+    ['0.002', '10→<1'],
+  ] as const)
+    assert.equal(exportLabel({ ...sell, tier: { ...tier, excessAUDPerKWh } })?.compact, compact)
+  assert.equal(exportLabel({ ...sell, tier: { ...tier, firstKWh: null } })?.limit, '? kWh')
+  assert.equal(exportLabel({ ...buy, tier }), undefined)
+  assert.equal(exportLabel({ ...sell, priceAUDPerKWh: null }), undefined)
 })

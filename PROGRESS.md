@@ -37,26 +37,37 @@ replacement and withdrawal, and keeps the evidence reference private.
 No real offer added. Node 26 check and coverage passed with 2,238 tests
 including the concurrent AGL and Flow work. See the replay above. No activation or push.
 
-## Comparing rates with a bill
+## Keeping peak export rates and supply in the original row height
 
-At `90e61b2`, Timed showed 29.59¢/kWh before GST for the early refill
-while the daily estimate already included GST. The [timeline and
-details](site/ui/prices.ts) now show 32.55¢/kWh and $2.07/day supply.
-Narrow bands round to whole cents. A second timer can still change
-the winter pick. Unknown excess rates stay unknown, discounts remain
-separate, and export credits, source data, and estimates are unchanged.
+**Finding.** At `897f60e`, measuring only Evening Boost missed the
+extra space taken by supply in 61 of 273 visible comparison row
+measurements against `eb4f2e7`. Timed grew from 70 to 89 px on desktop.
+Evening Boost also showed a separate Stored line because its fictional
+solar and battery credits differed.
 
-The [built comparison](test/site/scheduled.spec.ts) checks the mapping
-from a mixed set of fees to the visible charges. Inspected the winter
-timeline and details at 390 and 1434 px. Svelte MCP found no issues.
-Retained the existing worker effect in Plans. Node 26 via mise passed
-check and coverage (2,223 tests each), both builds, Svelte checks,
-485 Storybook cases, and 246 site cases. Repeated the extended fee
-case at both widths. No private replay, outstanding edits, or push.
+**Change.** [Daily supply](site/ui/PlanRow.svelte) uses space in the
+existing name target. [One Sell row](design/eucalyptus.md#price-bands)
+shows the battery rate during an overlap. Check both original schedules
+and shared limits in details. No billing, ranking, or catalogue change.
 
-Integrated `fd644ec` with `2c5d7aa`. The combined build, 24 focused
-Node tests, and 26 desktop and phone cases for schedules and restricted
-offers passed. Full suites above predate integration.
+**Verification.** No increase across the original 273 measurements or
+234 further checks with normal and double text. Evening Boost lost 30 px.
+Checked all 12 suggested plans for 5024 with 10 kW solar and 32 kWh
+usable storage against the original build at seven widths from 320 to
+1434 px using the private 1 January 12:11:30 UTC catalogue. No taller
+rows or extra tracks. Other catalogues and physical phones untested.
+
+Node 26 via mise passed check and coverage (2,233 tests each), both
+builds, and 487 Storybook cases. The longer rates note overlapped filters.
+Shortened it, repeated static and Svelte checks, and verified the release
+and all 250 built website cases. Svelte MCP reported no issues. Kept the existing
+focus binding and worker effect. No private market replay, outstanding
+edits, or push.
+
+**Integration.** Merged `19272d4` with `4c00980`. The combined build,
+release check, 22 focused Node tests, and 26 desktop and phone cases
+for schedules and limited offers passed. Full suites and the private
+row measurements above predate this merge.
 
 ## Matches and short offers
 

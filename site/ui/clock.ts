@@ -97,6 +97,46 @@ export function priceTracks(bands: PriceBand[]) {
     .map((line) => ({ ...line, gaps: gaps(line.periods) }))
 }
 
+// Preserve the original price window for details and speech. Only the
+// painted parts of the direct rate stop at a different battery window.
+function outsideBatteryHours(band: PriceBand, battery: Range[]) {
+  let visible = segments(band)
+  for (const [start, end] of battery) {
+    visible = visible.flatMap(([left, right]): Range[] => {
+      if (end <= left || start >= right) return [[left, right]]
+      const parts: Range[] = []
+      if (left < start) parts.push([left, start])
+      if (end < right) parts.push([end, right])
+      return parts
+    })
+  }
+  return visible
+}
+
+/** Keep one Sell rail. During a distinct battery window show its terms,
+ * retaining both original schedules for details and the text alternative. */
+export function timelineTracks(bands: PriceBand[]) {
+  const tracks = priceTracks(bands)
+  const battery = tracks.find((t) => t.label === 'Stored')?.periods
+  const hours = battery?.flatMap(segments)
+  return tracks
+    .filter((t) => t.label !== 'Stored')
+    .map((track) => {
+      const split = track.label === 'Sell' && battery && hours
+      const periods = split ? [...track.periods, ...battery] : track.periods
+      const drawn = periods.map((band) => ({
+        band,
+        ranges: split && !band.stored ? outsideBatteryHours(band, hours) : segments(band),
+      }))
+      return {
+        label: track.label,
+        drawn,
+        gaps: split ? gaps(periods) : track.gaps,
+        separate: !!split,
+      }
+    })
+}
+
 const labels = [
   ['free', 'Free'],
   ['low', 'Low'],
@@ -111,9 +151,10 @@ const labels = [
 export function priceLegend(schedules: PriceBand[][]) {
   const styles = new Set<(typeof labels)[number][0]>()
   let priced = false
-  for (const { periods, gaps } of schedules.flatMap(priceTracks)) {
+  for (const { drawn, gaps } of schedules.flatMap(timelineTracks)) {
     if (gaps.length) styles.add('gap')
-    for (const band of periods) {
+    for (const { band, ranges } of drawn) {
+      if (!ranges.length) continue
       styles.add(priceStyle(band))
       if (band.priceAUDPerKWh !== null) priced = true
     }

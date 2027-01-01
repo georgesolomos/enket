@@ -1,6 +1,6 @@
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
-import { priceLegend, priceTracks, segments } from '../../site/ui/clock.ts'
+import { priceLegend, priceTracks, segments, timelineTracks } from '../../site/ui/clock.ts'
 import type { PriceBand } from '../../site/ui/prices.ts'
 
 const night: PriceBand = { track: 'buy', from: '21:30', until: '05:15', priceAUDPerKWh: '0.22' }
@@ -94,4 +94,28 @@ it('keeps different, unconfirmed, or independently capped overlapping credits se
     )
     assert.deepEqual(tracks[1]?.periods, [stored])
   }
+})
+
+it('draws one Sell rail without cutting the actual direct credit or inventing a gap', () => {
+  const direct = { ...sale, priceAUDPerKWh: '0.04' }
+  const peak = { ...sale, stored: true, from: '18:00', until: '21:00', priceAUDPerKWh: '0.26' }
+  const [sell] = timelineTracks([direct, peak])
+  assert.deepEqual(sell?.drawn, [
+    {
+      band: direct,
+      ranges: [
+        [0, 1080],
+        [1260, 1440],
+      ],
+    },
+    { band: peak, ranges: [[1080, 1260]] },
+  ])
+  assert.deepEqual(sell?.gaps, [])
+  const overnight = { ...peak, from: '23:00', until: '04:00' }
+  const [combined] = timelineTracks([direct, peak, overnight])
+  assert.deepEqual(combined?.drawn[0]?.ranges, [
+    [240, 1080],
+    [1260, 1380],
+  ])
+  assert.equal(timelineTracks([direct, { ...peak, priceAUDPerKWh: null }]).length, 1)
 })

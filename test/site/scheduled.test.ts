@@ -7,7 +7,7 @@ import { listedPrices, mainOffer } from '../../site/offers.ts'
 import { planAdvice } from '../../site/routines.ts'
 import { priceBands } from '../../site/ui/household.ts'
 import { priceTracks } from '../../site/ui/clock.ts'
-import { describePrice } from '../../site/ui/prices.ts'
+import { describePrice, exportLabel } from '../../site/ui/prices.ts'
 import { freeWindow, featureLines } from '../../site/ui/shortlist-lines.ts'
 
 const date = '2027-01-04'
@@ -175,4 +175,16 @@ it('avoids a fixed export instruction when a sale varies, lacks a price, or is o
     f.creditDates = null
     assert.doesNotMatch(advice()?.note ?? '', /Schedule battery exports/)
   }
+})
+
+it('keeps the third direct export rate in details when the clock shows the first drop', () => {
+  const schedule = scheduled('uncapped').schedule!
+  schedule.sell.periods[0]!.allowance = {
+    firstKWh: 8,
+    excess: '0.03',
+    second: { nextKWh: 2, tail: '0.01' },
+  }
+  const band = priceBands(schedule, true, date, zone).find((b) => b.track === 'sell' && b.tier)!
+  assert.equal(exportLabel(band)?.compact, '12→3…')
+  assert.match(describePrice(band), /first 8 kWh, then 3¢\/kWh for the next 2 kWh, then 1¢\/kWh/)
 })

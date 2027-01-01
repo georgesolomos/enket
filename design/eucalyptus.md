@@ -86,6 +86,15 @@ label. Keep the hours, rates, and limits in the text alternative.
 Describe an overnight window as one interval even when the drawing
 splits it at midnight.
 
+Show the GST-inclusive daily supply charge with the
+[plan name](../site/ui/PlanRow.svelte). Use the space below the name
+within the existing 44 px target. Test a short plan on desktop and a
+current plan on a small phone against the original row height.
+Keep the name as the button label and supply as its accessible description.
+Show **Supply varies** for dated charges unless a single price covers
+the year. Keep missing supply distinct from zero. A known fixed charge
+can remain visible even when no routine fits the import limit.
+
 ### Price bands
 
 | Colour | Meaning |
@@ -105,11 +114,20 @@ Stripes mean the schedule leaves a gap. A dashed outline means the
 hours are listed but the price is unconfirmed. Keep any allowance with
 its window. A missing limit cannot justify **No cap**.
 
-Draw a matching export credit once so it cannot look like two payments.
-When overlapping direct and stored terms differ or remain uncertain,
-show **Stored** separately. The [clock rules](../site/ui/clock.ts)
-check more than the headline rate. Keep battery hours and shared
-limits in the details even when one band covers both sources.
+For tiered Sell rates, stack **10¢ → 1¢** over **8 kWh**
+inside the existing band. The arrow shows what the next exported kWh
+earns once the first 8 kWh have been used. The width still represents
+hours. In [narrow windows](../test/site/scheduled.spec.ts), use whole
+cents and the legend’s units. Keep unknowns as **?** and mark further
+steps with an ellipsis. Check details for exact rates, shared limits,
+and billing periods before timing a battery export.
+
+Keep **one Sell row**. Show a matching export credit once. Where
+different rates overlap, show the battery window within the existing
+row. The [clock](../site/ui/clock.ts) clips only the drawing of the
+direct rate. Preserve both complete schedules in the text alternative
+and [plan details](../site/ui/PlanRates.svelte). Confirm the source,
+hours, and shared limit before setting an export timer.
 
 ## Seasonal charts
 

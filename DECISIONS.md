@@ -211,7 +211,17 @@ See [the changed credit procedure](review/collector.md#when-a-credit-changes) fo
 
 **Keep one full-width [seasonal chart](design/comparison.md#cost-by-season) below the table.** The owner preferred the Adelaide daily bars and a short switching comparison. Reading the export crossover curves required interpreting both the price scale and the amount of spare solar offered. A second sale control duplicated Battery preferences. Leave the curves out of the interface and preserve the engine’s crossover results and tests.
 
-**Show matching export rates once.** The earlier [timeline](design/eucalyptus.md#price-bands) split every overlap to keep different prices readable. Across the eight distinct export schedules with battery rates in the 31 December sample, this repeated the same evening credit and made one payment look like two. The owner chose one Sell row for matching terms. Check the expanded plan for battery hours and shared limits. Preserve separate export quantities, eligibility checks, and billing rules.
+**Keep one [Sell row](design/eucalyptus.md#price-bands).** Separate
+rows originally made overlapping rates legible. In the eight distinct
+export schedules with battery rates in the 31 December sample, matching
+credits looked like two payments. We combined those matches. The owner
+confirmed that the comparison should also keep one Sell row when
+rates differ. For a battery household, show the battery rate during
+the overlap so it can assess the next export. Read the direct solar
+rate for those hours in details. Keep the full terms, quantities,
+eligibility checks, and billing separate. Test both [overlapping
+schedules](test/showcase/clock.test.ts) and [comparison row
+heights](test/showcase/comparison.spec.ts).
 
 **Put quick filters beside the results.** In the owner’s recording, Free charging took nine rows to six with all three picks unchanged. The rows were out of view. Keep filters directly above the timelines. One matching set drives picks, savings, timers and rows. A filtered current plan remains the reference. Filtering grants no consent.
 

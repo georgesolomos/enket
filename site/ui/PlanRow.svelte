@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte'
   import type { Model, Row } from '../model.ts'
   import { savingFor } from './savings.ts'
+  import { supplyLabel } from './lookup.ts'
   import PlanCosts from './PlanCosts.svelte'
   import PlanStatus from './PlanStatus.svelte'
   import type { PriceBand } from './prices.ts'
@@ -53,26 +54,32 @@
     <div class="identity">
       <ShortlistStar plan={row.label} bind:starred={() => starred, onstar} />
       <div class="title">
-        <h3>
-          <button
-            class="name"
-            bind:this={trigger}
-            type="button"
-            aria-expanded={!!expanded}
-            aria-controls={id}
-            onclick={() => (expanded = !expanded)}
-          >
-            <span>{row.label}</span><svg
-              viewBox="0 0 16 16"
-              stroke="currentColor"
-              stroke-width="2"
-              fill="none"
-              aria-hidden="true"
+        <div class="heading">
+          <h3>
+            <button
+              class="name"
+              bind:this={trigger}
+              type="button"
+              aria-describedby={row.status === 'review-inactive' ? undefined : id + '-supply'}
+              aria-expanded={!!expanded}
+              aria-controls={id}
+              onclick={() => (expanded = !expanded)}
             >
-              <path d="m5 2 6 6-6 6" />
-            </svg>
-          </button>
-        </h3>
+              <span>{row.label}</span><svg
+                viewBox="0 0 16 16"
+                stroke="currentColor"
+                stroke-width="2"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path d="m5 2 6 6-6 6" />
+              </svg>
+            </button>
+          </h3>
+          {#if row.status !== 'review-inactive'}
+            <span class="supply" id={id + '-supply'}>Supply {supplyLabel(row.facts, true)}</span>
+          {/if}
+        </div>
         {#if row.facts.signUp?.length}
           <span class="restriction">To join · {row.facts.signUp.join(', ')}</span>
         {/if}
@@ -147,7 +154,27 @@
   .title {
     min-width: 0;
   }
+  /* Use the lower part of the 44 px target for the separate description.
+     Two name lines and supply still fit the old two-line name height. */
+  .heading {
+    --supply-height: 0.8125rem;
+    min-width: 0;
+  }
+  .heading:has(.supply) .name {
+    line-height: 1.1;
+    padding-bottom: var(--supply-height);
+  }
+  .supply {
+    position: relative;
+    display: block;
+    margin-top: calc(-1 * var(--supply-height));
+    line-height: var(--supply-height);
+    font-size: 0.75rem;
+    color: var(--secondary);
+    font-weight: 700;
+  }
   h3 {
+    min-width: 0;
     font-size: 1.125rem;
   }
   .name {
@@ -231,6 +258,16 @@
     .hours p {
       margin-left: 0;
       font-size: 0.8rem;
+    }
+  }
+  /* With double text on a small phone, give the name the space left
+     after the star's minimum touch target and its enlarged icon. */
+  @container (max-width: 12rem) {
+    .identity :global(.star) {
+      min-width: max(44px, 1.4rem);
+    }
+    .title {
+      row-gap: 0;
     }
   }
 </style>

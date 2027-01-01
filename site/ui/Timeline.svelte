@@ -1,9 +1,13 @@
 <script lang="ts">
-  import { priceTracks, segments } from './clock.ts'
-  import { cents, describePrice, priceStyle, type PriceBand } from './prices.ts'
+  import { timelineTracks } from './clock.ts'
+  import { cents, exportLabel, describePrice, priceStyle, type PriceBand } from './prices.ts'
   let { bands, showBuyGap = false }: { bands: PriceBand[]; showBuyGap?: boolean } = $props()
-  let lines = $derived(priceTracks(bands))
+  let lines = $derived(timelineTracks(bands))
   let example = $derived(bands.find((band) => band.exampleDate)?.exampleDate)
+  function rate(band: PriceBand, separate: boolean) {
+    if (!separate) return describePrice(band)
+    return (band.stored ? 'Stored solar only · ' : 'Direct solar · ') + describePrice(band)
+  }
 </script>
 
 {#if example}<small>Rates vary · Example for {example}</small>{/if}
@@ -13,20 +17,27 @@
     <div class="rail gap"><span class="visually-hidden">No purchase rates shown.</span></div>
   </div>
 {/if}
-{#each lines as { label, periods, gaps }}
+{#each lines as { label, drawn, gaps, separate } (label)}
   <div class="track">
-    <strong class={{ stored: label === 'Stored' }}>{label}</strong>
+    <strong>{label}</strong>
     <div class="rail gap" aria-hidden="true">
-      {#each periods as band}
-        {#each segments(band) as [left, right]}
+      {#each drawn as { band, ranges } (band)}
+        {const tier = $derived(exportLabel(band))}
+        {#each ranges as [left, right] (left)}
           <div
             class={['band', priceStyle(band)]}
-            title={describePrice(band)}
+            title={rate(band, separate)}
             style:left={(left / 1440) * 100 + '%'}
             style:width={((right - left) / 1440) * 100 + '%'}
           >
             {#if band.priceAUDPerKWh === null}
               <span class="question">?</span>
+            {:else if tier}
+              <span class="tier">
+                <span class="full">{tier.exact}{band.boost ? '*' : ''}</span>
+                <span class="brief">{tier.compact}{band.boost ? '*' : ''}</span>
+                <span>{tier.limit}</span>
+              </span>
             {:else if priceStyle(band) === 'free' && band.tier?.firstKWh}
               <span class="allowance">Free <span>{band.tier.firstKWh} kWh</span></span>
             {:else}
@@ -40,7 +51,7 @@
       {/each}
     </div>
     <span class="visually-hidden">
-      {periods.map(describePrice).join('. ')}{#if gaps.length}. No rate shown for {gaps.join(
+      {drawn.map(({ band }) => rate(band, separate)).join('. ')}{#if gaps.length}. No rate shown for {gaps.join(
           ', ',
         )}.{/if}
     </span>
@@ -60,9 +71,6 @@
   strong {
     color: var(--secondary);
     font-weight: 600;
-  }
-  .stored {
-    font-size: 0.68rem;
   }
   .rail {
     height: 1.65rem;
@@ -95,6 +103,40 @@
   .band span {
     white-space: nowrap;
     line-height: 1.05;
+  }
+  .tier {
+    text-align: center;
+    font-size: 0.75rem;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .tier span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tier .brief {
+    display: none;
+  }
+  @container (width < 4.5rem) {
+    .tier .full {
+      display: none;
+    }
+    .tier .brief {
+      display: block;
+    }
+    .tier {
+      font-size: clamp(0.6rem, 27cqi, 0.75rem);
+      letter-spacing: -0.025em;
+      word-spacing: -0.12em;
+    }
+  }
+  /* Keep two digits and the kWh unit inside a three-hour phone band. */
+  @container (width < 2.5rem) {
+    .tier {
+      max-width: 116%;
+      transform: scaleX(0.85);
+    }
   }
   .missing {
     border: 2px dashed var(--secondary);

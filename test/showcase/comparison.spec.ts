@@ -37,6 +37,35 @@ async function layout(page: Page) {
   expect(issues).toEqual([])
 }
 
+test('Supply fits the original plan target alongside the star and current plan label', async ({
+  page,
+}, info) => {
+  const phone = info.project.name === 'phone'
+  const offline = await open(
+    page,
+    phone ? 'plan-comparison--against-current' : 'plan-comparison--winter',
+  )
+  const name = phone ? 'Sun Saver' : 'Timed'
+  const plan = page.getByRole('article', { name, exact: true })
+  const identity = plan.locator('.identity')
+  const trigger = identity.getByRole('button', { name, exact: true })
+  await expect(trigger).toHaveAccessibleDescription(/^Supply \$/)
+  if (phone) {
+    await page.setViewportSize({ width: 320, height: 844 })
+    await expect(identity.getByText('Current plan', { exact: true })).toBeVisible()
+  }
+  // The 44 px target already set the height before supply was shown.
+  await expect(trigger).toHaveCSS('height', '44px')
+  await expect(identity).toHaveCSS('height', '44px')
+  if (phone) {
+    await page.locator('html').evaluate((root) => {
+      root.style.fontSize = '32px'
+    })
+    await expect(identity.locator('.supply')).toHaveCSS('height', '26px')
+  }
+  offline()
+})
+
 test('Solar · annual and seasonal picks follow the routine while buy and sell rates stay fixed', async ({
   page,
 }) => {
@@ -54,10 +83,12 @@ test('Solar · annual and seasonal picks follow the routine while buy and sell r
   )
   await sun.getByRole('button', { name: 'Sun Saver', exact: true }).click()
   const plan = page.getByRole('article', { name: 'Evening Boost' })
+  await expect(plan.locator('.supply')).toHaveText('Supply $1.50/day')
+  await expect(plan.locator('.tier span:visible')).toHaveText([/^(26¢ → 4¢|26→4)\*$/, '15 kWh'])
   const costs = plan.getByRole('group', { name: 'Indicative costs' })
   await expect(costs.locator('strong')).toHaveText(['−$1.86', '$1.50', '−$64.85'])
   await expect(costs.locator('small')).toHaveText(['Credit', 'Credit'])
-  await expect(plan.locator('.track strong')).toHaveText(['Buy', 'Sell', 'Stored'])
+  await expect(plan.locator('.track strong')).toHaveText(['Buy', 'Sell'])
   await expect(plan.locator('.free')).toContainText('Free 24 kWh')
   await expect(plan.locator('.low')).toHaveAttribute('title', /00:00–06:00 · 22¢/)
   await expect(plan.locator('.peak')).toHaveAttribute('title', /16:00–20:00 · 54¢/)
