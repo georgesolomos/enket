@@ -6,7 +6,8 @@ winter pick while the annual leader stays the same. Check the
 [hourly inputs](whole-day.md) before comparing those costs with a
 dated study result.
 
-See the [January refresh](refresh.md) for returning plan names, changed
+See [which plans reached a comparison](breadth.md) and the
+[January refresh](refresh.md) for returning plan names, changed
 IDs, and the effect on the shortlist.
 
 ## Trace a plan from listing to estimate

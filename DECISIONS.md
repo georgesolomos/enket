@@ -216,9 +216,30 @@ The owner paused retailer-specific settlement after the [P7g exercise](review/ex
 
 **1 January 2027 · Limited supply is an acceptable outcome.** The owner accepts the narrower product in WA and the NT. Give households the supported tariff or routine comparisons there. Improve other areas where the evidence permits, and show gaps honestly wherever coverage remains limited.
 
-**31 December 2026 · Launch with useful comparisons and visible gaps.** The owner accepts partial coverage at beta. Prioritise work that gives a household a meaningful choice or could change its decision. There is no percentage target, geographic quota, or requirement to clear each gap individually. Keep expanding national coverage after launch.
+**1 January 2027 · Compare every applicable residential electricity plan.**
+The owner wants all plans compared, with specific exclusions. The
+31 December approach prioritised giving more households an early choice
+and allowed partial coverage at beta. It spread a few prices across many
+postcodes. In the [January replay](audit/market/breadth.md), a home with
+solar and a battery could compare different retailers on 2,559 supplies,
+yet only 41 revisions reached any annual comparison. A small selection
+can miss the best ordinary offer. It is insufficient for beta.
 
-This supersedes the earlier requirement to include every residential offer at launch. That requirement protected against overlooking an ordinary plan that beats a battery offer. [P13a](audit/market/results.md#household-answers) found that 2,949 candidate supplies still lack an answer, while [some households can already see a choice reverse](audit/market/results.md#independent-checks-and-priorities). Waiting for every exception would delay those comparisons. Keep the inventory to expose omissions. An omitted alternative could change the result, so describe what was compared and limit claims to that set.
+Start with the whole residential inventory. Account for every revision
+on each supply for each home. Apply exclusions as narrowly as the evidence
+allows. Record the reason, source, scope, and decision date. For example,
+an ended offer is outside today's switching comparison. A verified
+solar requirement rules out a home without panels. A plan closed to new
+customers can still be a bill reference. Keep uncertain offers visible.
+An unanswered meter question, missing data, a failed collection, or an
+unsupported calculation leaves work open. A list of names, a second
+retailer, or a sample passing price tests cannot close that work.
+
+Prioritise by household impact within the full inventory. This costs more
+in interpretation, review, and delivery. Check [coverage](ROADMAP.md#compare-every-applicable-plan)
+at each refresh. Keep limited comparisons and supply gaps explicit,
+including WA and the NT. No percentage target or blanket tariff exclusion
+has been agreed.
 
 Keep the [four journeys](test/plan-comparison.md#four-household-acceptance-cases), [supply checks](test/site/supply.spec.ts), and independent price checks. An unsupported supply needs an honest gap message. Withhold a misleading result or exclude the affected scope while other verified comparisons proceed. The [release checks](review/release-readiness.md#household-acceptance) and separate production approval still apply.
 

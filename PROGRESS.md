@@ -3,6 +3,41 @@
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
 [P13e is underway](#next-steps). Public release remains held.**
 
+## Compare every applicable plan
+
+**1 January 2027 · from `ed835f7`.** The owner wants all plans compared
+with specific exclusions. The [coverage decision](DECISIONS.md#regional-evidence-and-rollout)
+supersedes treating a useful sample as sufficient for beta. The
+[roadmap](ROADMAP.md#compare-every-applicable-plan) now prioritises
+actual comparisons before the remaining refresh and release checks.
+
+**Finding.** Reusing reviewed terms across postcodes broadened reach
+while leaving most alternatives unpriced. In the [January baseline](audit/market/breadth.md),
+only 41 of 10,838 current feed revisions enter any annual ranking for
+a solar and battery home. All 41 are market offers. At 2113 on Ausgrid
+that home can compare three yearly costs. Another 1,546 listings could
+include better options. A missing price remains a gap.
+
+**Implementation.** The [offline check](audit/market/breadth.mjs)
+reconciles all 2,851,730 feed matches. It reports annual membership,
+specific switching exclusions, other holds, and unreviewed listings
+for all four homes. It keeps manual supplies separate. The two initial
+groups for pricing contain 943 timed and 1,002 single-rate revisions.
+These are candidates for review. No change to prices or the public site.
+
+**Verification.** Node 26 via mise passed `check` and coverage
+(2,138 tests each). The first coverage command completed but the
+surrounding shell tried to assign a read-only variable. Reran successfully.
+The [portable tests](test/integration/audit/breadth.test.ts) need the
+engine and scope join together to distinguish a disputed price from a
+ranked price. Tested the missing-unit signal separately. The two private
+stores gave identical per-revision records. Checked distinct identities,
+offer classes, and household counts separately. Reused equivalent
+reviewed inputs for annual membership. The earlier full paired sweep
+and independent price checks remain separate. Checked local links and
+the diff. No UI, worker, release, or tariff changes, browser runs,
+new collection, timed human review, or publication.
+
 ## Unpriced alternatives in approved catalogues
 
 **1 January 2027 · From `a1d71db`.** The [operator](src/ingest/update.ts)
@@ -373,26 +408,27 @@ Local verification grants no authority to publish.
 
 ## Next steps
 
-**[P13e only](ROADMAP.md#p13e-keep-plans-current-and-confirm-distribution-rights).**
-A second refresh with unchanged reviewed prices cannot answer the
-remaining questions. Prioritise measured review effort and
-[source exceptions](review/release-readiness.md#independence-and-reuse).
-The [January inventory](audit/market/refresh.md) is private.
-Keep `.enket/market-dec31/`, `.enket/market-jan01/`,
-`.enket/p13a/` through `.enket/p13e/`, beta, and older archives intact.
+**[P13e](ROADMAP.md#compare-every-applicable-plan) remains open.**
+The next milestone is a larger priced comparison across retailers.
+Keep the original studies and archives intact. Use fresh private output.
 
-> Read AGENTS.md, PROGRESS.md, TESTING.md, and the P13e roadmap.
-> Show which households can still rely on their shortlist after a
-> real price reset. First use audit/market/refresh.md and the private
-> January captures to identify changed families for human review.
-> Apply review/release-readiness.md to common API facts together and
-> isolate source exceptions. Check warnings, credits, and offer names
-> without retailer branding or implied endorsement.
-> Measure active human minutes and exceptions for the quiet pass and
-> a substantial price reset separately from engineering and collection.
-> Use fresh private stores and review/editions.md. Verify source changes,
-> the independent report, rejection, retry, and safe rollback. Recheck
-> all four homes, missing coverage, local assumptions, and the guide
-> against the remaining candidate. Preserve manual approval and prior
-> archives. Verify and commit milestones locally. Report open decisions
-> and stop before P13f, real signing, sharing, hosting, or release.
+> Read AGENTS.md, PROGRESS.md, TESTING.md, and the [P13e roadmap](ROADMAP.md#compare-every-applicable-plan).
+> Help a household compare every applicable plan, including ordinary
+> alternatives that could beat a battery offer. First repeat the
+> audit/market/breadth.md baseline with .enket/market-jan01/ and
+> .enket/p13e/one/national. Preserve .enket/market-dec31/, beta,
+> .enket/p13a/ through .enket/p13e/, and older inputs. Use
+> src/ingest/timed.ts and src/national/terms.ts to turn common purchase
+> structures into reviewed comparisons across the inventory. Start
+> with all 943 timed candidates and the 1,002 single-rate unit cases.
+> Check current primary sources, exact scope, eligibility, tax, fees,
+> benefits, credits, and conflicts. Verify independent positive and
+> withheld examples. Measure dense files and prove additional options
+> in the private site. Repeat for remaining structures and supplementary
+> sources. Report annual choices, shorter comparisons, specific exclusions,
+> unresolved gaps, and changes of leader for all four homes. Vary one
+> assumption. Recheck refresh, recovery, measured human effort, reuse,
+> and the guide against the expanded catalogue. Preserve manual approval,
+> offline operation, and household privacy. Verify and commit milestones
+> locally. Report remaining blockers and stop before P13f, real signing,
+> sharing, hosting, or release.

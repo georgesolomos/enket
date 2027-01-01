@@ -43,6 +43,11 @@ For the 31 December selection, run `mise exec -- node .enket/beta/confirm.mjs` t
 
 ## Market diagnostic
 
+Run the [annual coverage check](../audit/market/breadth.md#repeat-the-check)
+on each new private edition with its matching inventory. Compare counts
+by offer class, home, and network. Investigate lost revisions, changing
+exclusions, and gaps even when the number of covered postcodes rises.
+
 Use the [independent inventory and replay](../audit/market/inventory.md#private-replay), then [verify all four homes](../audit/market/results.md#reproduction). The diagnostic requires ignored captures and both original review commitments. Check annual rows, restricted access, limited answers, missing terms, and route denominators separately. Keep the [private website regression](#private-website) and fictional release isolated. Run the [dense worker experiment](../audit/market/results.md#dense-comparisons) on its own after building the site.
 
 For the [private inventory](../audit/market/website.md#replay), check independent route digests, exact reviewed keys, and the built worker before inspecting the page. The [listing test](site/listings.spec.ts) uses an invented supply with no reviewed plans to check pagination and search offline.

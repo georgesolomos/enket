@@ -9,11 +9,13 @@
 **Goal.** A public Australian beta where a household can start with a
 postcode and two ownership answers, find options for its supply, and
 understand the cost, the routine, and what could reverse the choice.
-Include ordinary market, standing, regulated, and battery offers. On
+Compare every applicable residential electricity plan, including
+ordinary market, standing, regulated, and battery offers. On
 limited supplies, explain which tariffs or routines could help.
 
 **[P13d](audit/market/experience.md) verified locally.**
 [P13e](#p13e-keep-plans-current-and-confirm-distribution-rights) is open.
+[Plan coverage](#compare-every-applicable-plan) comes first.
 Public release remains held. The owner will gather [informal feedback](#household-observation)
 when sharing the beta.
 
@@ -34,15 +36,25 @@ and [older twelve](audit/national/validation.md#reserved-answers).
 | [P13b](#p13b-expand-the-private-website) | Useful options for the confirmed supply | Supported offers and gaps checked against the inventory |
 | [P13c](#p13c-verify-prices-and-household-choices) | Trustworthy prices and clear limits | Independent checks of costs, decisions, and withheld amounts |
 | [P13d](#p13d-prove-the-experience-with-real-choices) | A shortlist and routine people can explain | Realistic local journeys, accessibility checks, and retesting |
-| [P13e](#p13e-keep-plans-current-and-confirm-distribution-rights) | Current rates and transparent sources | Repeatable updates, measured review effort, and permission to distribute |
+| [P13e](#p13e-keep-plans-current-and-confirm-distribution-rights) | Compare all applicable plans at current rates | Full inventory reconciliation, comparable prices, specific exclusions, repeatable updates, and reuse checks |
 | [P13f](#p13f-verify-the-release-candidate) | Reliable comparisons on supported devices | Hosted trials, recovery drills, and release review |
 | [P13g](#p13g-deploy-the-public-beta) | Public access | Authorised deployment and live verification |
 
 **What counts as useful?** Apply the [coverage decision](DECISIONS.md#regional-evidence-and-rollout). A household can compare credible alternatives for its supply, understand what to do differently, and see what could reverse the result. Where switching is limited, comparing feasible tariffs or routines can help, including showing when a change brings no benefit. Report these outcomes separately from missing answers. Counts of listings or postcodes alone cannot measure people helped.
 
-**Which gaps can wait?** Missing offers, prices, or areas can remain open at launch. Make the limits clear where the household decides. Keep uncertain offers in scope visible for inspection, explain missing amounts, and flag gaps that might change the shortlist. Group equivalent variants for readability while retaining exact IDs, versions, circuits, eligibility, and prices. A closed offer may be a current reference only. Never claim a market-wide winner from a partial comparison. Correct or withhold wrong matches, unsupported prices, and misleading rankings before release. If a problem is confined to one supply or offer, keep the rest moving.
+**What counts as covered?** Follow the [owner decision](DECISIONS.md#regional-evidence-and-rollout).
+Account for each revision, supply, and home. Only count an annual switch
+option when it enters the comparison. Preserve exact IDs and conditions
+when grouping variants. Show what remains uncertain beside the decision
+and avoid claims about the cheapest plan across an incomplete market.
 
-**Delivery order.** Use the P13a findings to prioritise P13b and P13c by household benefit and effort. P13d can begin with realistic lists while prices are checked. Gather source permissions and measure review effort as offers change, then finish P13e against the complete candidate. Keep hosting work light until P13f. Require all previous exit evidence before P13g. Each subphase is a separate assignment. Use [source checks](#source-checks-throughout-p13) when refreshing the catalogue.
+**Delivery order.** P13a–d established the inventory, private website,
+price checks, and local journeys on dated selections. Start the remaining
+P13e work with [all plans](#compare-every-applicable-plan), then repeat
+the refresh and release checks on the expanded candidate. Keep hosting
+work light until P13f. Require all previous exit evidence before P13g.
+Each subphase is a separate assignment. Use [source checks](#source-checks-throughout-p13)
+when refreshing the catalogue.
 
 | Work that can proceed together | Outcome to share |
 | --- | --- |
@@ -96,17 +108,56 @@ The [owner will share the beta informally](DECISIONS.md#regional-evidence-and-ro
 refresh and a substantial price change. Follow the [source checks](#source-checks-throughout-p13)
 for both. Keep refresh timing flexible and activation manual.
 
-**What to do now · 1 January 2027.** The [January pass](audit/market/refresh.md)
-found changes outside the priced shortlist. Keep those alternatives
-visible. The [local operator checks](src/ingest/update.test.ts) cover
-reviewed files with unpriced listings and coverage warnings.
-Apply the [independence and reuse checks](review/release-readiness.md#independence-and-reuse)
+##### Compare every applicable plan
+
+**Could a plan outside my shortlist cost less?** The [January baseline](audit/market/breadth.md)
+shows the scale of the gap. Treat every active residential offer as a
+candidate. A small priced sample cannot establish readiness.
+
+1. **Account for the inventory.** Reconcile [feed revisions](audit/market/breadth.mjs),
+   supplementary sources, and known source gaps separately. For each home
+   and supply distinguish comparable annual prices, specific exclusions,
+   and unresolved cases, including unreviewed listings. Record shorter
+   comparisons separately. Check exact versions, dates, networks, and
+   exclusions. Show gaps on shared, remote, and embedded supplies.
+2. **Price common structures across retailers.** Start with timed
+   purchases and single rates, including the documented unit default.
+   Apply deterministic rules to every matching revision. Check daily
+   charges, tax, clocks, credits, fees, benefits, eligibility, and access.
+   Isolate conflicts for review. Keep independent evidence for each
+   decision. Prove an additional household choice through the private
+   site, then repeat for the whole family. Test dense files and offline
+   comparisons before extending the same approach to other families.
+3. **Close the remaining gaps.** Cover the [P13c structures](#p13c-verify-prices-and-household-choices),
+   including controlled loads, demand, and battery offers. Check the
+   [new January IDs](audit/market/refresh.md#what-changed-overnight)
+   against their own terms. A circuit flag alone cannot exclude a plan.
+   Record scope, evidence, reason, and date for each exclusion. Retain
+   conditional comparisons when the price is supported. Keep uncertain
+   terms, unavailable sources, and unsupported calculations open.
+4. **Prove the result.** Repeat independent price checks and all four
+   journeys. Report distinct revisions and supply matches by class,
+   network, and home, plus changed leaders and the effect of changing
+   one assumption. Investigate lost options at each refresh. Reconcile
+   every gap before claiming complete coverage. Retain the narrower
+   tariff and routine checks in WA and the NT.
+
+##### Verify the expanded catalogue
+
+The [January pass](audit/market/refresh.md) found changes outside the
+priced shortlist. The [operator](src/ingest/update.test.ts) can retain
+unpriced listings and coverage warnings. Apply [reuse checks](review/release-readiness.md#independence-and-reuse)
 to common API fields together and review exceptions separately.
-Measure human effort on the changed families and a real price reset.
+Measure human effort on changed families and a real price reset.
 The invented reset established recovery behaviour only.
 
 **Exit evidence**
 
+- **Which plans can I compare?** Reconcile the expanded catalogue against
+  the full inventory above. Demonstrate comparable choices across offer
+  classes. List specific exclusions separately from remaining gaps and
+  explain their effect on the proposed beta. A sample or an unexplained
+  omission fails this check.
 - **What changed?** Verify new, changed, expired, withdrawn, and returning
   revisions. Reproduce the change report, actual offer ends, and effects
   on the four homes. Reuse familiar terms only where supported.
