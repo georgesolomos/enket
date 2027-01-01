@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict'
 import { cpus } from 'node:os'
 import { gzipSync } from 'node:zlib'
-import { createStaticCatalogue } from '../src/national/snapshot.ts'
-import { browserBundle } from './bundle.ts'
-import { australianEdition } from './fixtures/australia.ts'
-import { ask, offer } from './helpers/australian-journeys.ts'
+import { createStaticCatalogue } from '../../src/national/snapshot.ts'
+import { browserBundle } from '../helpers/bundle.ts'
+import { australianEdition } from '../fixtures/australia.ts'
+import { ask, offer } from '../helpers/australian-journeys.ts'
 
 const files = await australianEdition()
 let reads = 0

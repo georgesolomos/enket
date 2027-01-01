@@ -281,7 +281,7 @@ in both language servers. Run the site alone with
 
 ## Chromium sandbox
 
-The [worker launcher](chromium.ts) and
+The [worker launcher](helpers/chromium.ts) and
 [component checks](../playwright.config.ts) use the same Playwright headless
 shell. On disposable GitHub-hosted runners, both use
 [Playwright’s default launch settings](https://playwright.dev/docs/api/class-browsertype#browser-type-launch-option-chromium-sandbox),

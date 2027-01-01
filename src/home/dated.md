@@ -110,7 +110,7 @@ answers establish neither condition.
   2027 and is null afterwards. It supplies no allowance to these listings. The
   [dated results](dated.ts) hold the split for `conflicting-hours` with
   `assumedDailyKWh` and `conditional` both null. No price, bill or permission
-  follows. The [tests](../../test/integration/home/timer.test.ts) cover the
+  follows. The [tests](../../test/integration/offers/timer.test.ts) cover the
   changes of clock and season, access, circuit, and vetoes.
 
 ### Radian weekends
@@ -143,7 +143,7 @@ An `indicative` split can have `firstChargeKWh: "0"`. A veto preserves house
 use and physical limits. A `held` split omits the first-tier quantities and
 retains independent limits when the hours are supported. All three net costs
 are held. These examples supply no seasonal flows or picks. Run
-`mise exec -- node --test test/integration/home/radian.test.ts` with the
+`mise exec -- node --test test/integration/offers/radian.test.ts` with the
 [reduced fixtures](../../test/fixtures/offers/radian.ts).
 
 ## Daily 24 kWh windows
@@ -180,13 +180,13 @@ local time. Separate controlled loads never enter the split.
    half-hour error could put 0.65 kWh outside the window. The SolarMax switch
    has no effect.
 4. Follow the
-   [CovaU standing clock tests](../../test/integration/home/daily.test.ts)
+   [CovaU standing clock tests](../../test/integration/offers/daily.test.ts)
    through a borrowed review and a changed circuit. Confirm opt-in, smart
    metering, timer settings, and grid charging rights before acting.
 
 ### Other standing revisions
 
-Use the [daily cases](../../test/integration/home/daily.test.ts) for these same
+Use the [daily cases](../../test/integration/offers/daily.test.ts) for these same
 June loads. Check the exact revision and its separate circuit in the linked
 evidence. A positive rate on a separate circuit still applies during free
 general use. Assume it draws no power while charging.
@@ -267,8 +267,8 @@ Missing, borrowed, or stale reviews leave the physical bounds. Check
 `missing-volume` on OVO. On Diamond a listed 24 kWh with a stale review gives
 `unverified-allowance`. A missing quantity gives `missing-volume`. A date or
 clock outside the reviewed rule cannot establish the allowance. Run
-`mise exec -- node --test test/integration/home/solar-sharer.test.ts` for the
-[portable cases](../../test/integration/home/solar-sharer.test.ts).
+`mise exec -- node --test test/integration/offers/solar-sharer.test.ts` for the
+[portable cases](../../test/integration/offers/solar-sharer.test.ts).
 
 ### Red Energy Standing Solar Sharer
 
@@ -320,7 +320,7 @@ split.
 - Withdrawing only the allowance review keeps the fixed terms and zero credit.
   The split is held as `unverified-allowance`. Neither hold means the volume is
   missing.
-- [Portable tests](../../test/integration/home/amber.test.ts) cover both
+- [Portable tests](../../test/integration/offers/amber.test.ts) cover both
   withdrawals and the historical brand screen. Neither the exception nor a
   preset establishes eligibility, a working timer, or permission.
 
@@ -348,7 +348,7 @@ preserves the reviewed refill.
 
 A stale full review holds both, retains the physical limit, and flags the reset,
 absent quantity and excess price. The
-[portable checks](../../test/integration/home/origin-standing.test.ts) keep
+[portable checks](../../test/integration/offers/origin-standing.test.ts) keep
 this evidence separate from OVO Solar Sponge and Origin’s market offers.
 
 ### Market noon timers
@@ -388,8 +388,8 @@ battery input**. With just 1 kW running on Saturday the limit rises to 15 kWh.
 Neither figure tells you how much will be free. The separate controlled load
 stays outside both examples.
 
-[Run the portable case](../../test/integration/home/freelunch.test.ts) with
-`mise exec -- node --test test/integration/home/freelunch.test.ts`. Read
+[Run the portable case](../../test/integration/offers/freelunch.test.ts) with
+`mise exec -- node --test test/integration/offers/freelunch.test.ts`. Read
 `facts.freeWindow.from` and `until` as the listed band, and `hoursHold` for the
 [competing claim](../../audit/sapn/revisions.md#freelunch-hours-review). A held
 example with `hoursBasis: 'listed-only'` has no timer recommendation or free
@@ -447,7 +447,7 @@ including the overnight outside hours. The [catalogue](catalogue.ts) checks the
 exact market revision and the [dated result](dated.ts) needs a full AEST day
 inside the revision and benefit, including the previous overnight start.
 Seasonal and annual costs stay held. Run
-`mise exec -- node --test test/integration/home/evmax.test.ts` with the
+`mise exec -- node --test test/integration/offers/evmax.test.ts` with the
 [portable fixture](../../test/fixtures/offers/evmax.ts).
 
 ### GloBird EASYEV
@@ -463,7 +463,7 @@ the origin of the energy.
 Confirm a Type 4 smart meter and an EV you own or regularly access and charge
 at home (`ev-at-home`). Only GLO1221661MRE1 has a separate controlled load. No
 purchases, charging allowances, or annual costs enter this
-[comparison](../../test/integration/home/easyev.test.ts).
+[comparison](../../test/integration/offers/easyev.test.ts).
 
 Read `datedExamples.january` and `.june` on the `surplus` row. The
 [projection](../ingest/easyev.ts) requires a full market terms review. Both
@@ -509,7 +509,7 @@ only.
 replace a sale. Check tariff, smart meter, net metering, government feed-in
 status and separate battery export setup. The reviewed 28 kWh resets daily. The
 export allowance averages 10 kWh per day **over the bill**. The
-[test cases](../../test/integration/home/linked.test.ts) leave 1, 0.5, or 0 kWh
+[test cases](../../test/integration/offers/linked.test.ts) leave 1, 0.5, or 0 kWh
 after earlier qualifying exports. They test both disputed outside rates with a
 hypothetical 3¢ excess. With no peak allowance left, waiting earns 2.7075¢,
 beating 2¢ now but losing to 3¢. Verify both rates and the balance before

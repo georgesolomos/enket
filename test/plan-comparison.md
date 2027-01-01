@@ -35,7 +35,7 @@ $40.15 more. Direct sales remain inspectable without storage controls.
 **Neither** — FREE covers 4 kWh in summer and 18.8 in winter. Inspect the $1
 supply and 40¢ peak rate before GST. Only purchases appear.
 
-[Worker parity](australia.mjs) exercises the full replies separately from these
+[Worker parity](worker/australia.mjs) exercises the full replies separately from these
 interactions.
 
 ## Other scenario groups
@@ -92,7 +92,7 @@ independent `free4` suggestion, `quote` access, and null `reference`.
 
 Then choose an
 [exact key](../src/home/pilot.md#exact-current-plan-and-savings). The
-[worker](browser.mjs) repeats all four paths. Prototype counts below describe
+[worker](worker/parity.mjs) repeats all four paths. Prototype counts below describe
 curated rows. The engine exposes every in-date version.
 
 Counts are **suggestions / annual comparisons** in the prototype, then the
@@ -102,7 +102,7 @@ both solar homes.
 **Both · 9 / 7 → 9 / 6** — Pin GLO1127666MRE2@EME and shortlist the quote and
 SolarMax. On Maximise earnings, Battery Rewards saves $296.27/year and
 COV1117616MRE3@EME saves $294.38. That $1.89 margin is close. Balanced reverses
-the lead. [Seasonal comparisons](integration/home/agl-rewards.test.ts) favour
+the lead. [Seasonal comparisons](integration/offers/agl-rewards.test.ts) favour
 the quote in summer and SolarMax in winter on Maximise earnings. With
 FP11199048MRE2@EME current, $5.40 of possible credit leaves savings held.
 
@@ -114,7 +114,7 @@ Controlled load Yes gives no whole-home picks or chart.
 OVO704475MRE26@EME saves $307.96/year on Balanced, then costs $18.08 more on
 Set and forget. The suggested winter day changes from $3.45 to $5.13.
 Unconfirmed AGL access holds savings on the quote.
-[No grid resale](integration/home/agl-rewards.test.ts).
+[No grid resale](integration/offers/agl-rewards.test.ts).
 
 Set and forget drops AGL and Origin paid refills from suggestions. Four remain
 from six matches. Buy only. No spare solar source for resale.
@@ -184,7 +184,7 @@ savings, kept choice, and stars.
 
 - [All 16 combinations](integration/home/recommendations.test.ts) reproduce the
   [prototype action matrix](../design/prototype.md#why-these-plans-appear-by-default),
-  including the omitted plans. The [worker](browser.mjs) repeats the matrix.
+  including the omitted plans. The [worker](worker/parity.mjs) repeats the matrix.
   [Focused tests](../src/home/actions.test.ts) distinguish an unknown action
   from an unused one, enforce two suggestions per retailer and twelve overall,
   and retain exact choices. All matches and Shortlist recover idle plans even
@@ -256,9 +256,9 @@ and supply by 10%.
   suggestion and seasonal bars switch for a 10¢/day advantage on 704473.
 
 **P9** reproduces this in
-[browser-free household tests](integration/home/free4.test.ts), including the
+[browser-free household tests](integration/offers/free4.test.ts), including the
 unrounded costs, unknown permission, vetoes, and circuit holds.
-[Worker parity](browser.mjs) checks the same household results in Chromium. The
+[Worker parity](worker/parity.mjs) checks the same household results in Chromium. The
 [national winter reversal](../design/tariff-schedules.md#which-day-owns-the-overnight-load)
 uses a single 29.59¢ overnight price and buys only enough to cover the 3.307
 kWh peak shortfall.
@@ -376,12 +376,12 @@ A move from SA to NSW retains the old reference as unavailable, excludes saved
 keys, and holds the explicit export pair. Returning to SA recovers the same
 $296.27 quote saving and 10.29 kWh summer switch.
 
-The [worker](browser.mjs) repeats the visits offline, including the move,
+The [worker](worker/parity.mjs) repeats the visits offline, including the move,
 return, and Victorian veto. The
 [national visits](helpers/australian-journeys.ts) exercise network selection.
 These visits cannot establish household comprehension.
 
-The [offline refresh](regional-refresh.mjs) uses a synthetic Ausgrid standing
+The [offline refresh](worker/regional-refresh.mjs) uses a synthetic Ausgrid standing
 timer at 2250. Starting at 11 am instead of noon allows 3.9 instead of 2.6 kWh.
 Battery access remains unknown. A correctly hashed refresh with a missing unit
 fails. The same worker can still decline charging on the older, now stale
@@ -398,8 +398,8 @@ example across local midnight. A failed July refresh leaves current kWh held. A
 separately reviewed fictional 30 kWh successor changes the current shared
 allowance only. The old observation stays stale and permission remains unknown.
 
-The [Adelaide refresh](adelaide-refresh.mjs) runs in that same
-[regional worker](region-worker.mjs), separately from the frozen pilot and
+The [Adelaide refresh](worker/adelaide-refresh.mjs) runs in that same
+[regional worker](worker/region-worker.mjs), separately from the frozen pilot and
 trace exercises. With both systems, compare a synthetic SolarMax revision
 against the quote, using ZEROHERO as the current plan. The quote leads by $1.89
 a year. A rehashed 10¢ supply substitution fails and the earlier stale file

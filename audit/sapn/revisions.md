@@ -132,7 +132,7 @@ For Origin the 10 kWh per day average applies across the bill. With the peak all
 
 ## Flow access review
 
-**Evidence rechecked on 27 December 2026.** At `99238c2`, I replayed the pinned study at `2026-12-26T05:17:18.132Z` and inspected six eligibility arrays. The three worked versions shared the same estimate wording without an EV condition. The other three shared an explicit EV requirement followed by an estimate in the same OTHER description. Driving distance and assumed system sizes do not set access thresholds. With the exact scope and no evening order, all three built with only solar, battery and smart meter in `requires`. A first visit returned `other-conditions` and no EV check. The [reduced cases](../../test/integration/home/flow.test.ts) also failed before the fix.
+**Evidence rechecked on 27 December 2026.** At `99238c2`, I replayed the pinned study at `2026-12-26T05:17:18.132Z` and inspected six eligibility arrays. The three worked versions shared the same estimate wording without an EV condition. The other three shared an explicit EV requirement followed by an estimate in the same OTHER description. Driving distance and assumed system sizes do not set access thresholds. With the exact scope and no evening order, all three built with only solar, battery and smart meter in `requires`. A first visit returned `other-conditions` and no EV check. The [reduced cases](../../test/integration/offers/flow.test.ts) also failed before the fix.
 
 | Revision outside selection | What the household needs to know |
 | --- | --- |
@@ -141,7 +141,7 @@ For Origin the 10 kWh per day average applies across the bill. With the peak all
 
 **Engineering.** The private selection supplies reviewed additional requirements and a fixed SHA-256 of the [canonical](../../src/ingest/store.ts) complete eligibility array. [Projection](../../src/ingest/adjusted.ts) rejects missing reviews, extra codes and changed evidence, even with a valid fresh capture digest. Array order matters, so reordering also requires review. The [worker](../../src/home/catalogue.ts) checks the exact endpoint, ID, update, family, usage and requirements in the fixed Adelaide region. Only requirement codes cross the boundary. The [household checks](../../src/home/recurring.md#flow-power) leave permissions unknown, adjusted purchases held and evening bands visible. No new pricing, questionnaire or catalogue membership follows.
 
-**Replay.** From the repository root run `mise exec -- node --test test/integration/home/flow.test.ts` with no archive needed. With the private study, `mise exec -- node audit/sapn/study.mjs --json` now probes the three outside the counts, using separate pins from the synthetic fixtures. The historical market veto remains in force. No live terms were checked.
+**Replay.** From the repository root run `mise exec -- node --test test/integration/offers/flow.test.ts` with no archive needed. With the private study, `mise exec -- node audit/sapn/study.mjs --json` now probes the three outside the counts, using separate pins from the synthetic fixtures. The historical market veto remains in force. No live terms were checked.
 
 ## Listing agreement
 
@@ -159,7 +159,7 @@ The [private builder](../../src/home/pilot.md#private-build) now rejects that se
 
 **Engineering.** The private selection supplies `primaryLoadSha256`, a fixed SHA-256 of [canonical](../../src/ingest/store.ts) `[scope, incentives]`. Include endpoint, full ID, update, distributor, postcode and the complete array before field selection. A new field or even a punctuation change needs review. Object key order and unrelated changes to the plan name do not. Keep the undated wording and schedule checks. Never generate the review pin from a refresh as part of the build.
 
-With missing, changed or crossed evidence, [dailyTerms](../../src/ingest/daily.ts) leaves the assumption null. [The dated examples](../../src/home/dated.ts) keep the listed 24 kWh tier and excess rate in the facts. For the battery-only Monday the house draws 4.7 kW for three hours, leaving (6 − 4.7) × 3 = **3.9 kWh of physical input**. The split is held with `shared-daily-tier`. No free refill, delivered energy or charge permission follows. Run `mise exec -- node --test test/integration/home/daily.test.ts` for the [portable cases](../../test/integration/home/daily.test.ts).
+With missing, changed or crossed evidence, [dailyTerms](../../src/ingest/daily.ts) leaves the assumption null. [The dated examples](../../src/home/dated.ts) keep the listed 24 kWh tier and excess rate in the facts. For the battery-only Monday the house draws 4.7 kW for three hours, leaving (6 − 4.7) × 3 = **3.9 kWh of physical input**. The split is held with `shared-daily-tier`. No free refill, delivered energy or charge permission follows. Run `mise exec -- node --test test/integration/offers/daily.test.ts` for the [portable cases](../../test/integration/offers/daily.test.ts).
 
 ## FREELUNCH hours review
 
@@ -171,7 +171,7 @@ With missing, changed or crossed evidence, [dailyTerms](../../src/ingest/daily.t
 
 **Engineering** · At `05bcb71`, [middayEvidence](midday.ts) reported `conflicting-hours` but [project](../../src/ingest/catalogue.ts) rejected the market class. Calling [dailyTerms](../../src/ingest/daily.ts) alone retained the tier and lost the reason. Version 15 binds class to the exact [daily revision](../../src/home/daily.ts). A separate `conflictingHoursSha256` covers the full incentive array and scope as for Lumo. The [portable](../../test/fixtures/offers/daily.ts) and [archive](study.mjs) pins identify different text. Recheck both wording and review on refresh. Only the bounded reason and hours reach the worker. A missing or changed review cannot reinstate a split.
 
-[datedResult](../../src/home/dated.ts) uses the existing clock and charging arithmetic. The [tests](../../test/integration/home/freelunch.test.ts) distinguish the held quantity from a vetoed zero on the standing offer and reject crossed classes or an injected split. The [expanded replay](study.mjs) adds one exact reference and no timer, permission or bill. Keep the [independent audit tests](../../test/integration/audit/midday.test.ts) and frozen selections separate.
+[datedResult](../../src/home/dated.ts) uses the existing clock and charging arithmetic. The [tests](../../test/integration/offers/freelunch.test.ts) distinguish the held quantity from a vetoed zero on the standing offer and reject crossed classes or an injected split. The [expanded replay](study.mjs) adds one exact reference and no timer, permission or bill. Keep the [independent audit tests](../../test/integration/audit/midday.test.ts) and frozen selections separate.
 
 ## Managed subscription review
 
@@ -190,7 +190,7 @@ With missing, changed or crossed evidence, [dailyTerms](../../src/ingest/daily.t
 
 **Engineering** · At `59c838c`, [volumeEvidence](volume.ts) and its [portable test](../../test/integration/audit/volume.test.ts) already held the split. The household API had no such outcome. The [expanded replay](study.mjs) checks that classification before strict selection. Each independent archive pin covers the entire detail. The [reduced fixtures](../../test/fixtures/offers/subscription.ts) have separate pins. A changed response needs fresh review even if the three zero bands still match. Recheck the public conditions independently on refresh.
 
-One [private projection](../../src/ingest/subscription.ts), [schema introduced in version 16](../../src/home/catalogue.ts) and [result path](../../src/home/subscription.ts) cover both references. The worker validates exact class, revision, dates, clock, circuit, rates and management terms. The [tests](../../test/integration/home/subscription.test.ts) distinguish owner conflicts from equipment exclusions and keep unsupported calculations out of picks. The [worker check](../../test/browser.mjs) rejects a release claiming self-scheduling. Preserve whole-release failure for invalid data. Last-good publication and rollback remain P11 work.
+One [private projection](../../src/ingest/subscription.ts), [schema introduced in version 16](../../src/home/catalogue.ts) and [result path](../../src/home/subscription.ts) cover both references. The worker validates exact class, revision, dates, clock, circuit, rates and management terms. The [tests](../../test/integration/offers/subscription.test.ts) distinguish owner conflicts from equipment exclusions and keep unsupported calculations out of picks. The [worker check](../../test/worker/parity.mjs) rejects a release claiming self-scheduling. Preserve whole-release failure for invalid data. Last-good publication and rollback remain P11 work.
 
 ## Measuring upkeep
 
@@ -222,7 +222,7 @@ mise exec -- node audit/sapn/study.mjs --json
 mise exec -- node audit/sapn/study.mjs --historical
 mise exec -- node audit/sapn/coverage.mjs --json
 mise exec -- node audit/discovery/national.mjs | diff - audit/discovery/national-counts.md
-mise exec -- node --test "test/integration/audit/*.test.ts" "src/home/*.test.ts" "test/integration/home/*.test.ts" test/integration/ingest/catalogue.test.ts
+mise exec -- node --test "test/integration/audit/*.test.ts" "src/home/*.test.ts" "test/integration/{home,offers}/*.test.ts" test/integration/ingest/catalogue.test.ts
 ```
 
 1. Use [the driver's pinned manifest and selection](study.mjs) with [loadStudy and studyCoverage](study.ts) at `2026-12-26T05:17:18.132Z`. Verify object hashes and listing agreement. SAPN and 5000 match all 681. Exclude 57 expired including eight with windows. Start inclusive, end exclusive. Apply [hasWindow](../discovery/population.ts) before screening. Of 624 in date, 76 + 27 − 13 = 90 across 21 endpoints. The earlier Type 4 pilot screen gives 78 pending and 12 excluded. Its meter and market veto are not first-visit answers.

@@ -8,7 +8,7 @@ import { hash } from '../../src/ingest/store.ts'
 import { normalise } from '../../src/offer.ts'
 import { compileSchedule } from '../../src/billing/schedule.ts'
 import { bill } from '../../src/billing/bill.ts'
-import { nationalObjects } from '../../test/static-national.mjs'
+import { nationalObjects } from '../../test/worker/static-national.mjs'
 import { openRegion } from '../../src/home/regions.ts'
 
 const read = (name) => readFileSync('.enket/p11f/' + name)
@@ -150,11 +150,11 @@ function componentOnly({ interpretation, constraints, supply, blockers }) {
   }
 }
 async function checkComponents(probes) {
-  const { browserBundle } = await import('../../test/bundle.ts')
-  const { launchTestBrowser } = await import('../../test/chromium.ts')
+  const { browserBundle } = await import('../../test/helpers/bundle.ts')
+  const { launchTestBrowser } = await import('../../test/helpers/chromium.ts')
   const { staticPage, startWorker, postToWorker, closeStaticPage } =
-    await import('../../test/static-refresh.mjs')
-  const worker = await browserBundle('test/worker.mjs')
+    await import('../../test/worker/static-refresh.mjs')
+  const worker = await browserBundle('test/worker/engine-worker.mjs')
   const browser = await launchTestBrowser()
   try {
     const { page, calls, setOffline } = await staticPage(browser, worker.text, new Map())

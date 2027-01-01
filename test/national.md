@@ -27,7 +27,7 @@ and closing charge. Each integer represents 0.00001 kWh.
 - **Choice.** Compare [matched amounts](../audit/national/annual.md#independent-annual-answers),
   orders, and ties. Investigate every changed choice and errors beyond ±$50.
   Check the [separate financial threshold](../src/national/difference.test.ts)
-  before rounding. [Browser parity](australia.mjs) covers replies and
+  before rounding. [Browser parity](worker/australia.mjs) covers replies and
   pins. Real estimates need evidence for their own terms and dates.
 
 ## Household inputs
@@ -54,7 +54,7 @@ The [annual command](#annual-prices-and-local-bands) checks all [twenty former d
 
 ## Bundle isolation
 
-[Bundle checks](integration/engine/boundary.test.ts) cover the worker and builder. To reproduce a clean build, copy locked package files, non-test `src/national/*.ts`, and only the shared modules allowed in [bundle.ts](bundle.ts) into an empty directory. Install with Node 26 and `npm ci`. Bundle `src/national/worker.ts` and `src/national/build.ts` with esbuild for browser ESM. Keep pilot fixtures, prototype, and archives out.
+[Bundle checks](integration/engine/boundary.test.ts) cover the worker and builder. To reproduce a clean build, copy locked package files, non-test `src/national/*.ts`, and only the shared modules allowed in [bundle.ts](helpers/bundle.ts) into an empty directory. Install with Node 26 and `npm ci`. Bundle `src/national/worker.ts` and `src/national/build.ts` with esbuild for browser ESM. Keep pilot fixtures, prototype, and archives out.
 
 ## National updates
 
@@ -62,7 +62,7 @@ The [annual command](#annual-prices-and-local-bands) checks all [twenty former d
 mise exec -- node --test src/ingest/edition.test.ts src/ingest/update.test.ts src/ingest/store.test.ts src/ingest/publication.test.ts src/static.test.ts
 ```
 
-[Edition tests](../src/ingest/edition.test.ts) compare independent stores and multibyte text at both 4 MiB limits. The [operator](../src/ingest/update.test.ts) runs with temporary keys. Check unchanged prices after a missed refresh, activation and rollback with older observations, and rejection of failed collections or lost withdrawals. Verify explicit permission limits separately. [Reset](reset.mjs) repeats all four visits after recovery.
+[Edition tests](../src/ingest/edition.test.ts) compare independent stores and multibyte text at both 4 MiB limits. The [operator](../src/ingest/update.test.ts) runs with temporary keys. Check unchanged prices after a missed refresh, activation and rollback with older observations, and rejection of failed collections or lost withdrawals. Verify explicit permission limits separately. [Reset](worker/reset.mjs) repeats all four visits after recovery.
 
 For operator isolation add only `src/ingest/{edition,release,store,update}.ts` to the clean build above. Supply the two JSON inputs from the [manual rehearsal](../review/editions.md#national-edition-pass). Rebuild both digests and the private diff twice without tests, examples, or approvals.
 
@@ -74,15 +74,15 @@ mise exec -- node --test src/national/worker.test.ts src/national/regions.test.t
 mise exec -- npm run test:browser
 ```
 
-The [Node worker test](../src/national/worker.test.ts) exercises the actual message handler with a local fetch stub. It checks abort signals, request privacy, and exact replies. [Reset](reset.mjs) sends the same [malformed messages](fixtures/worker.ts) in Chromium. It also holds the pointer request, supersedes it with a move or local edit, releases it, and checks both replies through a distinct follow-up edit. The [shared pointer tests](../src/home/snapshot.test.ts) cover order, conflicts, and broken links.
+The [Node worker test](../src/national/worker.test.ts) exercises the actual message handler with a local fetch stub. It checks abort signals, request privacy, and exact replies. [Reset](worker/reset.mjs) sends the same [malformed messages](fixtures/worker.ts) in Chromium. It also holds the pointer request, supersedes it with a move or local edit, releases it, and checks both replies through a distinct follow-up edit. The [shared pointer tests](../src/home/snapshot.test.ts) cover order, conflicts, and broken links.
 
-[Static visits](static-refresh.mjs) run both clients independently against one response map. Compare the paths and full replies. Specify which Node operation should fail and the expected error. A missing file rejects refresh. In the classic fixture, an invalid decision time can reject comparison after installation. Check the actual snapshot offline after either failure. Use `nationalWorker` for the national ESM entry and the classic default for historical fixtures. Reset appends an empty export so a classic loader fails even when the bundle has no exports. Keep worker errors generic and close each page in a `finally` block.
+[Static visits](worker/static-refresh.mjs) run both clients independently against one response map. Compare the paths and full replies. Specify which Node operation should fail and the expected error. A missing file rejects refresh. In the classic fixture, an invalid decision time can reject comparison after installation. Check the actual snapshot offline after either failure. Use `nationalWorker` for the national ESM entry and the classic default for historical fixtures. Reset appends an empty export so a classic loader fails even when the bundle has no exports. Keep worker errors generic and close each page in a `finally` block.
 
 To challenge parity in a disposable run, serve `{` as the pointer in both runtimes. Wrap only the Node session's `refresh` to turn its `SyntaxError` into a resolved route. Leave the expected `{ refresh: SyntaxError }` and the browser unchanged. Require a missing rejection at `Node refresh` even though Chromium replies `{ failed: true }`. Remove the wrapper and repeat the normal suite.
 
 ## Local benchmarks
 
-Run `mise exec -- npm run bench` (or `bench:national`) in a fresh process on an idle machine. The [national benchmark](national-benchmark.ts) times an in-memory refresh and first comparison separately. It then pins Base and alternates the export limit for the [solar-only home in 5000](../ARCHITECTURE.md#trace-a-comparison). It checks both annual differences and verifies that edits read no more catalogue files. After five warm-ups, it reports p50 and p95 over 30 edits, then bundles the national worker to measure its size.
+Run `mise exec -- npm run bench` (or `bench:national`) in a fresh process on an idle machine. The [national benchmark](benchmarks/national.ts) times an in-memory refresh and first comparison separately. It then pins Base and alternates the export limit for the [solar-only home in 5000](../ARCHITECTURE.md#trace-a-comparison). It checks both annual differences and verifies that edits read no more catalogue files. After five warm-ups, it reports p50 and p95 over 30 edits, then bundles the national worker to measure its size.
 
 These are advisory Node timings. They exclude fixture generation, network latency, worker messaging, and rendering. Use `mise exec -- npm run bench:scenarios` for the [original two-day comparison](../src/comparison/scenarios.md#performance-baseline). Compare like workloads on the same machine.
 
@@ -91,9 +91,9 @@ These are advisory Node timings. They exclude fixture generation, network latenc
 Use [`regional-5`](../src/home/regional.md#static-regional-sample) fixtures and temporary stores. Never supply a real decision.
 
 1. Run `mise exec -- node audit/discovery/build-regions.mjs` twice. Compare manifest and object hashes. For [publication](../audit/regional/publication.md#build-and-validate) repeat all portable builds and validate each digest.
-2. Include `test/integration/ingest/catalogue.test.ts`, `test/integration/ingest/managed.test.ts`, `"src/home/*.test.ts"`, `"test/integration/home/*.test.ts"`, and `src/ingest/{regional-release,candidate,publication}.test.ts` in the [zone checks](../TESTING.md#time). Exercise [rehashed changes](../src/home/regions.test.ts), [midnight and successors](../src/home/rollover.test.ts), [exact areas](integration/home/national.test.ts), [authority](../src/home/strategy-region.test.ts), and [storage](../src/home/strategy-day.test.ts).
-3. In `test:browser` the [regional worker](region-worker.mjs) runs [eight dated](regional-refresh.mjs) and [seven Adelaide](adelaide-refresh.mjs) steps. Each of twelve strategy files covers four homes, an offline veto, and a missed review with the same tariff. [Static refresh](static-refresh.mjs) checks paths, failures, withdrawal, and rollback. The [15-file exercise](static-national.mjs) runs on desktop and emulated phone. The compatibility worker separately covers the frozen pilot and scenarios. Check [bundle boundaries](integration/engine/boundary.test.ts) for pilot dependencies, full IDs, dated reviews, and shared postcode data.
-4. Compare `mise exec -- node test/region-results.mjs` with the [whole-result baseline](../audit/regional/catalogues.md#before-migration). Add `--json` to inspect the canonical line. Run `mise exec -- node test/region-benchmark.ts` separately for [advisory timings](../audit/regional/catalogues.md#local-measurements).
+2. Include `test/integration/ingest/catalogue.test.ts`, `test/integration/ingest/managed.test.ts`, `"src/home/*.test.ts"`, `"test/integration/{home,offers}/*.test.ts"`, and `src/ingest/{regional-release,candidate,publication}.test.ts` in the [zone checks](../TESTING.md#time). Exercise [rehashed changes](../src/home/regions.test.ts), [midnight and successors](../src/home/rollover.test.ts), [exact areas](integration/home/national.test.ts), [authority](../src/home/strategy-region.test.ts), and [storage](../src/home/strategy-day.test.ts).
+3. In `test:browser` the [regional worker](worker/region-worker.mjs) runs [eight dated](worker/regional-refresh.mjs) and [seven Adelaide](worker/adelaide-refresh.mjs) steps. Each of twelve strategy files covers four homes, an offline veto, and a missed review with the same tariff. [Static refresh](worker/static-refresh.mjs) checks paths, failures, withdrawal, and rollback. The [15-file exercise](worker/static-national.mjs) runs on desktop and emulated phone. The compatibility worker separately covers the frozen pilot and scenarios. Check [bundle boundaries](integration/engine/boundary.test.ts) for pilot dependencies, full IDs, dated reviews, and shared postcode data.
+4. Compare `mise exec -- node test/integration/home/region-results.mjs` with the [whole-result baseline](../audit/regional/catalogues.md#before-migration). Add `--json` to inspect the canonical line. Run `mise exec -- node test/benchmarks/region.ts` separately for [advisory timings](../audit/regional/catalogues.md#local-measurements).
 
 ## Pilot fixtures
 
@@ -101,7 +101,7 @@ Use [`regional-5`](../src/home/regional.md#static-regional-sample) fixtures and 
 - [`createCatalogue`](fixtures/catalogue.ts) projects reduced offers without corrections. Keep corrections explicit and the [supplementary quote](fixtures/offers/agl-rewards.ts) separate from [archived revisions](fixtures/archived.ts). Use `buildCatalogue` directly when testing projection or supplying a quote.
 - Call `compareHome` in the test. [`onlyVersion` and `versionFor`](helpers/comparison.ts) select recurring comparisons and fail on missing or ambiguous matches. Use `onlyDatedVersion` for a single dated result and `seasonal` to check a recurring row selected by key. A selector should never choose a strategy, retailer, or consent setting.
 
-The [Flow comparison](integration/home/flow.test.ts) keeps the household choice visible. The [charging limits](../src/home/adjusted.test.ts) and [export tier](../src/home/sales.test.ts) have independent boundary tests.
+The [Flow comparison](integration/offers/flow.test.ts) keeps the household choice visible. The [charging limits](../src/home/adjusted.test.ts) and [export tier](../src/home/sales.test.ts) have independent boundary tests.
 
 ```ts
 const catalogue = createCatalogue(fourFree())

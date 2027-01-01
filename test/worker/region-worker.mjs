@@ -1,6 +1,6 @@
 // This worker never imports the frozen pilot or scenario APIs.
-import { createStaticCatalogue } from '../src/home/snapshot.ts'
-import { resolveRegion, openRegion } from '../src/home/regions.ts'
+import { createStaticCatalogue } from '../../src/home/snapshot.ts'
+import { resolveRegion, openRegion } from '../../src/home/regions.ts'
 
 async function regionalChecks({ manifest, files }, visits, routing) {
   const rejected = []

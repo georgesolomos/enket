@@ -24,7 +24,7 @@ The [Flow Power index](https://flowpower.com.au/residential/pricing/sa-energy-fa
 
 ## Acceptance review
 
-At `58573c8` the strict replay failed 20 times with 94 passes. At `d1ff67f` plus the P11g acceptance changes all 114 pass. [All twenty targets](../../test/helpers/australian-gaps.ts) now run in ordinary CI. The [portable worker exercise](../../test/australia.mjs) covers 89 earlier journeys plus the 20 repairs. Five elapsed-hour and contract-weekday probes still run on the independent billing path in both runtimes. The exercise keeps all four first visits across 16 networks. No postcode or household edits entered requests.
+At `58573c8` the strict replay failed 20 times with 94 passes. At `d1ff67f` plus the P11g acceptance changes all 114 pass. [All twenty targets](../../test/helpers/australian-gaps.ts) now run in ordinary CI. The [portable worker exercise](../../test/worker/australia.mjs) covers 89 earlier journeys plus the 20 repairs. Five elapsed-hour and contract-weekday probes still run on the independent billing path in both runtimes. The exercise keeps all four first visits across 16 networks. No postcode or household edits entered requests.
 
 | P11f gap | Reconciliation |
 | --- | --- |

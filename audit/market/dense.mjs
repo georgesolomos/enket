@@ -9,8 +9,8 @@ import { stageEdition } from '../../src/ingest/edition.ts'
 import { buildRegionalRelease } from '../../src/national/build.ts'
 import { openRegion } from '../../src/national/compare.ts'
 import { edition } from '../../test/helpers/edition.ts'
-import { launchTestBrowser } from '../../test/chromium.ts'
-import { staticPage, startWorker, closeStaticPage } from '../../test/static-refresh.mjs'
+import { launchTestBrowser } from '../../test/helpers/chromium.ts'
+import { staticPage, startWorker, closeStaticPage } from '../../test/worker/static-refresh.mjs'
 import { homes } from './classify.ts'
 
 const worker = readdirSync('dist/assets').filter((f) => /^worker-.*\.js$/.test(f))

@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict'
 import { cpus } from 'node:os'
 import { gzipSync } from 'node:zlib'
-import { browserBundle } from './bundle.ts'
-import { launchTestBrowser } from './chromium.ts'
-import { checkNational, desktop, phone, nationalObjects } from './static-national.mjs'
-import { latest, staticPage } from './static-refresh.mjs'
+import { browserBundle } from '../helpers/bundle.ts'
+import { launchTestBrowser } from '../helpers/chromium.ts'
+import { checkNational, desktop, phone, nationalObjects } from '../worker/static-national.mjs'
+import { latest, staticPage } from '../worker/static-refresh.mjs'
 
 const bytes = (text) => [Buffer.byteLength(text), gzipSync(text).length]
 const rank = (samples, fraction = 0.5) =>
@@ -193,7 +193,7 @@ async function measure(browser, source, release, options, code, network, open) {
 
 export async function benchmark(browser, profiles, open = staticPage) {
   const release = await nationalObjects(true)
-  const { text } = await browserBundle('test/static-timing-worker.mjs')
+  const { text } = await browserBundle('test/benchmarks/static-timing-worker.mjs')
   console.log('Worker', ...bytes(text))
   console.log('Test pointer', ...bytes(release.responses.get(latest)))
   console.log('Index', ...bytes(release.responses.get('/v1/objects/' + release.snapshot)))
@@ -215,7 +215,7 @@ export async function benchmark(browser, profiles, open = staticPage) {
 export async function checkDevice(context) {
   assert.equal(context.pages().length, 0, 'Use an empty test context')
   assert.equal(context.serviceWorkers().length, 0, 'Use a clean test profile')
-  const { text } = await browserBundle('test/region-worker.mjs')
+  const { text } = await browserBundle('test/worker/region-worker.mjs')
   await checkNational(context, text, { joined: true, profiles: [undefined] })
   await benchmark(context, [['Supplied Chromium context', undefined]])
 }

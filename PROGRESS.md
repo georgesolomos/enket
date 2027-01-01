@@ -9,22 +9,34 @@ after a price reset and determine which data can be distributed.
 Show gaps that could change the choice. No permission to share the
 private comparison, host it, or activate a release has been granted.
 
+## Test layout
+
+[Find a test](test/README.md) by household decision. Offer checks now
+sit apart from household workflows. Worker parity, benchmarks, and shared
+helpers have their own directories. npm commands are unchanged.
+
+Against `766d8c5` (agent guide updated at `c3853a4`), both Playwright
+listings and all 119 canonical regional results matched byte for byte.
+Passed `check`, coverage (2,127 tests), worker parity, 216 site cases,
+and 485 Storybook checks including setup. The combined home and offer
+command passed 783 of those Node tests. Ran the three portable benchmarks
+to verify imports only.
+
+The private walkthrough passed at 390 and 1434 px using a temporary copy
+with the moved Chromium import, current catalogue wording, and 5.42 kWh
+display precision. Keep archives intact when adapting
+[older drivers](test/replays.md#older-local-drivers). Other private studies,
+hosted CI, and physical devices were outside this layout check.
+
 ## Browser checks
 
 The [built site](test/browser.md#site) repeats 16 cases on desktop and
 emulated phone in both Firefox and WebKit, including all four homes and
 the solar-only reversal at zero export. Chromium retains the full suite.
-
-Against `bb202b9`, `check`, coverage (2,127 tests), and all 216 site cases
-passed locally. Firefox stalled on the second bookmark only with request
-interception. Verified the original server delay without interception at
-390 px, then held the first request in Playwright for all six projects.
-The new home must appear before release. Production code is unchanged.
-
-The [failure traces](test/browser.md#finding-a-failure) helped isolate the
-stall. Storybook was unchanged and last passed at the WebKit milestone.
-Hosted runs and physical devices remain unverified. [P13f](ROADMAP.md#p13f-verify-the-release-candidate)
-calls for repeatable browser timings before choosing limits.
+See [failure traces](test/browser.md#finding-a-failure) and the
+[stalled bookmark test](test/site/home-link.spec.ts).
+[P13f](ROADMAP.md#p13f-verify-the-release-candidate) calls for repeatable
+browser timings before choosing limits.
 
 ## Agent guidance
 

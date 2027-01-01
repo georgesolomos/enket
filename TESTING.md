@@ -1,6 +1,6 @@
 # Testing Enket
 
-[Run the checks](#running-the-checks) · [Write a test](#choosing-the-test-boundary) · [Debug the interface](test/browser.md) · [Verify prices and updates](test/national.md) · [Replay private evidence](test/replays.md)
+[Find a test](test/README.md) · [Run the checks](#running-the-checks) · [Write a test](#choosing-the-test-boundary) · [Debug the interface](test/browser.md) · [Verify prices and updates](test/national.md) · [Replay private evidence](test/replays.md)
 
 ## Running the checks
 
@@ -23,14 +23,14 @@ below. Run package scripts with `mise exec -- npm run <script>`. Install the
 
 | What changed? | Also run |
 | --- | --- |
-| Shared engine | `test:browser` for [Node and worker parity](test/browser.mjs), including invalid inputs |
+| Shared engine | `test:browser` for [Node and worker parity](test/worker/parity.mjs), including invalid inputs |
 | Dates or clocks | [Boundary cases in eight host zones](#time) |
 | Shared components or showcase | [Playwright component checks](#playwright-component-checks) and a [visual comparison](test/browser.md#comparison-review-checks) on desktop and phone |
 | Site, shared comparison UI, or release configuration | `test:site` for [release isolation and built journeys](#built-website) |
 | National results, files, or worker | [Prices, isolation, updates, and recovery](#national-comparison-and-validation) |
 | Research or catalogue coverage | Portable expectations and available [private replays](#private-replays) |
 | Historical pilot or regional release | [Regional checks](test/national.md#historical-regional-checks) with the [matching store](review/README.md#catalogue-checks) |
-| Hypothetical credit correction | [Pilot expectations](test/integration/home/free4.test.ts) and the scoped Free 4 probe |
+| Hypothetical credit correction | [Pilot expectations](test/integration/offers/free4.test.ts) and the scoped Free 4 probe |
 
 To isolate a failure, run a file or select a named case.
 

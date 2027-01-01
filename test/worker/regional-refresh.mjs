@@ -1,11 +1,11 @@
 // One offline session. Only the synthetic test revision and its successor
 // change. The same ID must not transfer a reference or star.
 import assert from 'node:assert/strict'
-import { openRegion } from '../src/engine.ts'
-import { buildRegionalRelease } from '../src/ingest/regional-release.ts'
-import { regionalSample } from '../src/ingest/regional-reviews.ts'
-import { hash } from '../src/ingest/store.ts'
-import { renewal, continuing, synthetic } from './fixtures/regions.ts'
+import { openRegion } from '../../src/engine.ts'
+import { buildRegionalRelease } from '../../src/ingest/regional-release.ts'
+import { regionalSample } from '../../src/ingest/regional-reviews.ts'
+import { hash } from '../../src/ingest/store.ts'
+import { renewal, continuing, synthetic } from '../fixtures/regions.ts'
 
 const key = synthetic.keys['2250']
 const successor = {

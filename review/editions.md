@@ -83,7 +83,7 @@ Run [national updates](../TESTING.md#national-updates) and
 in empty and populated stores. The
 [operator tests](../src/ingest/update.test.ts) exercise disposable signatures.
 
-The [four-home reset](../test/reset.mjs) keeps the old comparison during a
+The [four-home reset](../test/worker/reset.mjs) keeps the old comparison during a
 failed download, then switches the cheaper daily routine from Timed to Flat
 after a verified retry. The age of a predecessor cannot block rollback.
 Restoring a withdrawn offer still fails even with fresh approval.

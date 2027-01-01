@@ -1,44 +1,44 @@
-import { contractDays } from './fixtures/contract-days.ts'
+import { contractDays } from '../fixtures/contract-days.ts'
 import { checkAustralia } from './australia.mjs'
-import { nationalSample } from '../src/ingest/national-sample.ts'
-import { buildRegionalRelease } from '../src/ingest/regional-release.ts'
+import { nationalSample } from '../../src/ingest/national-sample.ts'
+import { buildRegionalRelease } from '../../src/ingest/regional-release.ts'
 import { adelaideCases, checkAdelaide } from './adelaide-refresh.mjs'
-import { regionalReviews } from '../src/ingest/regional-reviews.ts'
-import { request, example as settingsFor } from '../src/home/day.ts'
-import { regionalDay } from '../src/home/regional-day.ts'
+import { regionalReviews } from '../../src/ingest/regional-reviews.ts'
+import { request, example as settingsFor } from '../../src/home/day.ts'
+import { regionalDay } from '../../src/home/regional-day.ts'
 // Integration check for the shared engine and separate research exercises.
 import assert from 'node:assert/strict'
-import { launchTestBrowser } from './chromium.ts'
+import { launchTestBrowser } from '../helpers/chromium.ts'
 import { checkNational } from './static-national.mjs'
 import { checkStatic } from './static-refresh.mjs'
 import { refreshCases, checkRefresh } from './regional-refresh.mjs'
-import { browserBundle } from './bundle.ts'
-import { candidates, input } from '../examples/comparison.ts'
-import { study } from '../examples/scenarios.ts'
-import { example, period } from '../examples/opportunities.ts'
-import { normalise } from '../src/offer.ts'
-import { flowVersions, fourFree, flowEV } from './fixtures/offers/flow.ts'
+import { browserBundle } from '../helpers/bundle.ts'
+import { candidates, input } from '../../examples/comparison.ts'
+import { study } from '../../examples/scenarios.ts'
+import { example, period } from '../../examples/opportunities.ts'
+import { normalise } from '../../src/offer.ts'
+import { flowVersions, fourFree, flowEV } from '../fixtures/offers/flow.ts'
 import {
   archivedInputs,
   studyAt,
   studyDatedInputs,
   studySubscriptionInputs,
-} from './fixtures/archived.ts'
-import { dailyFixtures, dailyOffer } from './fixtures/offers/daily.ts'
-import { amberStanding, originStanding, solarSharer } from './fixtures/offers/solar-sharer.ts'
-import { radian } from './fixtures/offers/radian.ts'
-import { origin } from './fixtures/offers/origin.ts'
-import { aglRewards } from './fixtures/offers/agl-rewards.ts'
-import { aglStanding } from './fixtures/offers/agl-standing.ts'
-import { dodo } from './fixtures/offers/dodo.ts'
-import { solarMax } from './fixtures/offers/solarmax.ts'
-import { four4free } from './fixtures/offers/four4free.ts'
-import { zerohero } from './fixtures/offers/zerohero.ts'
-import { buildCatalogue } from '../src/ingest/catalogue.ts'
-import { at } from './fixtures/home.ts'
-import { pilot, createCorrection, versions, anytime } from './fixtures/pilot.ts'
-import { createCatalogue, input as homeInput } from './fixtures/catalogue.ts'
-import { sampleRelease } from './fixtures/regions.ts'
+} from '../fixtures/archived.ts'
+import { dailyFixtures, dailyOffer } from '../fixtures/offers/daily.ts'
+import { amberStanding, originStanding, solarSharer } from '../fixtures/offers/solar-sharer.ts'
+import { radian } from '../fixtures/offers/radian.ts'
+import { origin } from '../fixtures/offers/origin.ts'
+import { aglRewards } from '../fixtures/offers/agl-rewards.ts'
+import { aglStanding } from '../fixtures/offers/agl-standing.ts'
+import { dodo } from '../fixtures/offers/dodo.ts'
+import { solarMax } from '../fixtures/offers/solarmax.ts'
+import { four4free } from '../fixtures/offers/four4free.ts'
+import { zerohero } from '../fixtures/offers/zerohero.ts'
+import { buildCatalogue } from '../../src/ingest/catalogue.ts'
+import { at } from '../fixtures/home.ts'
+import { pilot, createCorrection, versions, anytime } from '../fixtures/pilot.ts'
+import { createCatalogue, input as homeInput } from '../fixtures/catalogue.ts'
+import { sampleRelease } from '../fixtures/regions.ts'
 import {
   resolveRegion,
   openRegion,
@@ -47,17 +47,17 @@ import {
   importReport,
   replayReport,
   summaryCSV,
-} from '../src/engine.ts'
-import { surplusKWh } from '../src/home/surplus.ts'
-import { solarSharerWindow } from '../src/home/solar-sharer.ts'
-import { juneDiversion, junePair, middayCharging } from '../src/home/midday.ts'
-import { compareWindows } from '../src/comparison/windows.ts'
-import { fixture, createWindowInput } from './fixtures/window.ts'
-import { day } from '../examples/billing.ts'
-import { flows, terms as blockTerms } from '../examples/blocks.ts'
-import { settleDailyBlocks } from '../src/billing/blocks.ts'
-import { cases as dispatchCases } from '../examples/block-dispatch.ts'
-import { compareBlockPolicies } from '../src/dispatch/blocks.ts'
+} from '../../src/engine.ts'
+import { surplusKWh } from '../../src/home/surplus.ts'
+import { solarSharerWindow } from '../../src/home/solar-sharer.ts'
+import { juneDiversion, junePair, middayCharging } from '../../src/home/midday.ts'
+import { compareWindows } from '../../src/comparison/windows.ts'
+import { fixture, createWindowInput } from '../fixtures/window.ts'
+import { day } from '../../examples/billing.ts'
+import { flows, terms as blockTerms } from '../../examples/blocks.ts'
+import { settleDailyBlocks } from '../../src/billing/blocks.ts'
+import { cases as dispatchCases } from '../../examples/block-dispatch.ts'
+import { compareBlockPolicies } from '../../src/dispatch/blocks.ts'
 
 const blockCases = ['house-and-pv-first', 'battery-first', 'delayed'].map((order) => [
   day,
@@ -701,8 +701,8 @@ const expectedStrategies = await Promise.all(
 )
 const refresh = await refreshCases()
 const adelaide = await adelaideCases()
-const regionalWorker = await browserBundle('test/region-worker.mjs')
-const worker = await browserBundle('test/worker.mjs')
+const regionalWorker = await browserBundle('test/worker/region-worker.mjs')
+const worker = await browserBundle('test/worker/engine-worker.mjs')
 const browser = await launchTestBrowser()
 try {
   await checkStatic(browser, regionalWorker.text)

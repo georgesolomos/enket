@@ -1,14 +1,20 @@
-import { bill } from '../src/billing/bill.ts'
-import { compileSchedule } from '../src/billing/schedule.ts'
-import { regionalDay } from '../src/home/regional-day.ts'
+import { bill } from '../../src/billing/bill.ts'
+import { compileSchedule } from '../../src/billing/schedule.ts'
+import { regionalDay } from '../../src/home/regional-day.ts'
 // Parity harness only. Portable inputs arrive by message from the Node test.
-import { compareHome, exportReport, importReport, replayReport, summaryCSV } from '../src/engine.ts'
-import { surplusKWh } from '../src/home/surplus.ts'
-import { solarSharerWindow } from '../src/home/solar-sharer.ts'
-import { juneDiversion, junePair, middayCharging } from '../src/home/midday.ts'
-import { compareWindows } from '../src/comparison/windows.ts'
-import { settleDailyBlocks } from '../src/billing/blocks.ts'
-import { compareBlockPolicies } from '../src/dispatch/blocks.ts'
+import {
+  compareHome,
+  exportReport,
+  importReport,
+  replayReport,
+  summaryCSV,
+} from '../../src/engine.ts'
+import { surplusKWh } from '../../src/home/surplus.ts'
+import { solarSharerWindow } from '../../src/home/solar-sharer.ts'
+import { juneDiversion, junePair, middayCharging } from '../../src/home/midday.ts'
+import { compareWindows } from '../../src/comparison/windows.ts'
+import { settleDailyBlocks } from '../../src/billing/blocks.ts'
+import { compareBlockPolicies } from '../../src/dispatch/blocks.ts'
 
 function validationError(args) {
   try {

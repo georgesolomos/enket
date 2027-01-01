@@ -30,7 +30,7 @@ Retailer feeds and documents            Postcode and network choice
 national engine reads the `regional-8` catalogue format. Both the worker and
 publication process have been tested locally. The [website](site/README.md)
 shares Svelte components with Storybook and loads a dedicated national module
-worker. The [worker bundle checks](test/bundle.ts) run independently of any UI.
+worker. The [worker bundle checks](test/helpers/bundle.ts) run independently of any UI.
 
 The [local previews](README.md#setup-and-checks) use the same build.
 The server supplies catalogue files separately. The
@@ -362,7 +362,7 @@ withdrawals. See the
 
 ### Remaining worker dependencies
 
-The [bundle checks](test/bundle.ts) inspect imports before tree shaking. The
+The [bundle checks](test/helpers/bundle.ts) inspect imports before tree shaking. The
 national worker shares [local calendar conversion](src/calendar.ts),
 [exact money arithmetic](src/billing/money.ts), and the
 [Solar Sharer rule](src/home/solar-sharer.ts). The private collector, pilot
@@ -439,7 +439,7 @@ depends on the original recurring selection. Extend `studyDatedInputs`
 separately and keep `studySubscriptionInputs` outside worked example counts.
 
 For national changes, [Node](test/integration/home/australia.test.ts) and
-[Chromium](test/australia.mjs) exercise the same household decisions. Comparing
+[Chromium](test/worker/australia.mjs) exercise the same household decisions. Comparing
 the replies catches differences between runtimes. The
 [independent annual ledger](test/helpers/year-ledger.ts) checks the arithmetic
 both runtimes share. See [required checks](TESTING.md#running-the-checks) and

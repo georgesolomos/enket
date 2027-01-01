@@ -12,29 +12,29 @@ records the source decisions. Check [dated actions](dated.md) separately.
 - [Pay for a refill](#origin-battery-earner) — Only purchases displaced after
   losses count. See [Origin](../ingest/origin.ts) and
   [quote](#agl-battery-rewards). Check against
-  [Peak hours](../../test/integration/home/origin.test.ts).
+  [Peak hours](../../test/integration/offers/origin.test.ts).
 
 - [Sell stored solar](#flow-power) — Adjusted purchases prevent a net bill. See
   [Flow](../ingest/adjusted.ts). Check against
-  [Credits](../../test/integration/home/flow.test.ts).
+  [Credits](../../test/integration/offers/flow.test.ts).
 
 - [Accept a reward](#standard-zerohero) or [pay on time](#four4free) —
   Participation and payment conditions differ. See
   [GloBird](../../audit/sapn/README.md#zerohero). Check against
-  [Payment reversal](../../test/integration/home/four4free.test.ts).
+  [Payment reversal](../../test/integration/offers/four4free.test.ts).
 
 - [Move a timer](#solarmax) — AEST moves the heating overlap. See
   [SolarMax](../../audit/sapn/README.md#solarmax). Check against
-  [Clock reversal](../../test/integration/home/solarmax.test.ts).
+  [Clock reversal](../../test/integration/offers/solarmax.test.ts).
 
 - [Start heating at 11](#dodo-solar-sharer) — Noon protection leaves an earlier
   paid hour. See
   [Dodo](../../audit/sapn/solar-sharer.md#worked-dodo-solar-sharer-revisions).
-  Check against [Circuit split](../../test/integration/home/dodo.test.ts).
+  Check against [Circuit split](../../test/integration/offers/dodo.test.ts).
 
 - [Stay on flat rates](#agl-standing-offer) — Equal blocks remove the need for
   prior usage. See [AGL](../ingest/agl-standing.ts). Check against
-  [Future X comparison](../../test/integration/home/agl-standing.test.ts).
+  [Future X comparison](../../test/integration/offers/agl-standing.test.ts).
 
 ### Flow Power
 
@@ -98,7 +98,7 @@ and three market exposure exclusions) separate from household eligibility.
 Happy Hour and EV are closed. Plus assumes enrolment by 31 December 2026. The
 4Free limits fund no sale. Check two-way tariffs, direct debit, EV access and
 export rights. [Full review](../ingest/flow-sale.ts) and
-[tests](../../test/integration/home/flow-sale.test.ts) cover tier order, veto
+[tests](../../test/integration/offers/flow-sale.test.ts) cover tier order, veto
 and expiry.
 
 ### Standard ZEROHERO
@@ -136,7 +136,7 @@ export credit − $0.85 reward = **$0.36**. With only the base credit it becomes
 $1.02. With the incentive but no reward it becomes $1.21. Maximise earnings
 sells 16.5 kWh for $1.53 with the incentive.
 
-[Independent tests](../../test/integration/home/zerohero.test.ts) also check
+[Independent tests](../../test/integration/offers/zerohero.test.ts) also check
 the 4.4 kW Balanced reference at about $648/year for the
 [payment example](../../design/prototype.md#payment-discounts). No annual
 ranking or permission follows from these examples.
@@ -144,7 +144,7 @@ ranking or permission follows from these examples.
 ### FOUR4FREE
 
 **Does paying on time change the choice?** In the
-[portable comparison](../../test/integration/home/four4free.test.ts), a 4.4 kW
+[portable comparison](../../test/integration/offers/four4free.test.ts), a 4.4 kW
 solar home with 32 kWh usable and Balanced pays an indicative **$648.34/year on
 standard ZEROHERO**. Both plans use the same equipment, usage, and weather.
 These examples use the general versions.
@@ -160,7 +160,7 @@ These examples use the general versions.
 `home: { postcode: '5000', solar: true, battery: true, solarKW: 4.4 }` with the
 fixture instant to [compareHome](compare.ts). The optional `payment.payOnTime`
 and `payment.directDebit` booleans both default to true. The
-[test](../../test/integration/home/four4free.test.ts) constructs the two-plan
+[test](../../test/integration/offers/four4free.test.ts) constructs the two-plan
 catalogue and runs all four cases. Neither switch authorises a payment or
 establishes eligibility.
 
@@ -224,7 +224,7 @@ AEST moves the last half hour of winter heating into peak rates.
 The additional free half hour at 10:30 am already has solar. The example avoids
 a simultaneous surplus and grid refill. Daily winter purchases rise from about
 70¢ to $1.18. In the
-[battery-only case](../../test/integration/home/solarmax.test.ts) the early
+[battery-only case](../../test/integration/offers/solarmax.test.ts) the early
 half hour is available, so charging increases from 3.9 to 6.25 kWh. Higher
 heating costs still outweigh the saving on overnight refills.
 
@@ -269,7 +269,7 @@ stored-solar rights and benefit interactions. No scenario grants permission.
 [Adelaide standing offers](../../test/fixtures/offers/dodo.ts) start the zero
 rate at noon local time. A battery-only home using 4.7 kW for heating from 11
 am to 3 pm has 1.3 kW left on its 6 kW connection. The
-[winter comparison](../../test/integration/home/dodo.test.ts) keeps the 11 am
+[winter comparison](../../test/integration/offers/dodo.test.ts) keeps the 11 am
 purchase in `beforeNoonHouseKWh` even if the noon terms are incomplete.
 
 | Winter day, Balanced | House purchases at 11 am | Free house use | Free battery input |
@@ -323,7 +323,7 @@ because it ends during the year. A battery-only home needs no credit.
 [Standing Offer](../../test/fixtures/offers/agl-standing.ts) nor
 [Future X Anytime](../../test/fixtures/pilot.ts) has cheap hours. Shifting grid
 purchases through the battery would add losses. The
-[portable comparison](../../test/integration/home/agl-standing.test.ts) buys 4
+[portable comparison](../../test/integration/offers/agl-standing.test.ts) buys 4
 × 4.7 kWh of heating, 8 kWh in the evening, and 4 kWh overnight on both plans
 for a battery-only winter day.
 
@@ -379,7 +379,7 @@ otherwise. Winter heating uses another 18.8 kWh off peak. At 95% efficiency
 each way, buying 6 ÷ 0.95² kWh saves about $1.34 on that day. A charging veto
 leaves the 6 kWh purchase at peak. Smaller inverters can limit both the
 two-hour refill and the three hours of discharge. The
-[tests](../../test/integration/home/origin.test.ts) check those limits
+[tests](../../test/integration/offers/origin.test.ts) check those limits
 separately.
 
 **What changes with solar?** With 10 kW solar and the same battery, Balanced
@@ -458,7 +458,7 @@ selections. The quote changes the catalogue ID and has its own key under
 archive provenance.
 
 Omitting it or comparing outside 5000 returns `quote: null`. The
-[tests](../../test/integration/home/agl-rewards.test.ts) cover all four homes,
+[tests](../../test/integration/offers/agl-rewards.test.ts) cover all four homes,
 missing inputs, vetoes, and the nineteen archived results.
 
 ```sh
@@ -491,4 +491,4 @@ but withhold costs, timers, and independent actions. Missing solar or battery
 excludes the home. `ownerQuestions` keeps unanswered choices. `ownerConflicts`
 includes refusals of grid charging and stored sales as the retailer can charge,
 pause, or export. The preset cannot answer these questions. See
-[subscription tests](../../test/integration/home/subscription.test.ts).
+[subscription tests](../../test/integration/offers/subscription.test.ts).

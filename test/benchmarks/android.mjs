@@ -2,9 +2,9 @@
 // enumerate existing targets or change profile, cache or context settings.
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { browserBundle } from './bundle.ts'
-import { checkNational } from './static-national.mjs'
-import { benchmark, heapSamples } from './static-benchmark.mjs'
+import { browserBundle } from '../helpers/bundle.ts'
+import { checkNational } from '../worker/static-national.mjs'
+import { benchmark, heapSamples } from './static.mjs'
 
 const origin = 'https://enket.invalid'
 const html =
@@ -178,7 +178,7 @@ async function tab(cdp, targetId) {
 const cdp = await connect(process.argv[2])
 let targetId
 try {
-  const { text } = await browserBundle('test/region-worker.mjs')
+  const { text } = await browserBundle('test/worker/region-worker.mjs')
   targetId = (await cdp.send('Target.createTarget', { url: 'about:blank' })).targetId
   const open = await tab(cdp, targetId)
   await checkNational(null, text, { joined: true, profiles: [undefined], open })

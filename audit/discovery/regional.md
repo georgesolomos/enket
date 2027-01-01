@@ -30,7 +30,7 @@ All prices above are source decimals. Neither zero credit confirms the solar agr
 
 ## Local performance
 
-Run `mise exec -- node test/region-benchmark.ts` in a fresh process. The original P9 Apple M1 Pro run with Node 26.15.1 used the 92 portable Adelaide revisions without a correction or quote. Other rows use the [dated selections](../../src/ingest/regional-reviews.ts). A 941-byte test manifest selects the files. The minified shared engine including its review data measured 613,348 bytes (142,905 gzip).
+Run `mise exec -- node test/benchmarks/region.ts` in a fresh process. The original P9 Apple M1 Pro run with Node 26.15.1 used the 92 portable Adelaide revisions without a correction or quote. Other rows use the [dated selections](../../src/ingest/regional-reviews.ts). A 941-byte test manifest selects the files. The minified shared engine including its review data measured 613,348 bytes (142,905 gzip).
 
 | File | Bytes / gzip | Result bytes | Parse ms | Open ms | Compare ms | Result echo ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -45,7 +45,7 @@ Keep the verified file resident in the worker. The P9 dated files transferred on
 
 ## P11a local release comparison
 
-On 29 December 2026 the [benchmark](../../test/region-benchmark.ts) ran in fresh processes on the same M1 Pro and Node 26.15.1, first at `77b5572` and then with the `dd91ac2` engine. The inputs and sampling method above stayed fixed. The 941-byte compact manifest includes the SA pilot. The [dated-only disk build](../../src/home/regional.md#build-the-local-sample) omits SA and writes a formatted manifest.
+On 29 December 2026 the [benchmark](../../test/benchmarks/region.ts) ran in fresh processes on the same M1 Pro and Node 26.15.1, first at `77b5572` and then with the `dd91ac2` engine. The inputs and sampling method above stayed fixed. The 941-byte compact manifest includes the SA pilot. The [dated-only disk build](../../src/home/regional.md#build-the-local-sample) omits SA and writes a formatted manifest.
 
 | Network | File bytes before → after | Gzip before → after | First result bytes, both | Parse ms | Open ms | Edit ms | Result echo ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

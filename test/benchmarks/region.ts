@@ -3,12 +3,12 @@ import { once } from 'node:events'
 import { cpus } from 'node:os'
 import { Worker } from 'node:worker_threads'
 import { gzipSync } from 'node:zlib'
-import { openRegion } from '../src/engine.ts'
-import { buildCatalogue } from '../src/ingest/catalogue.ts'
-import { browserBundle } from './bundle.ts'
-import { archivedInputs, studyDatedInputs, studySubscriptionInputs } from './fixtures/archived.ts'
-import { at, createRequest } from './fixtures/home.ts'
-import { sampleRelease } from './fixtures/regions.ts'
+import { openRegion } from '../../src/engine.ts'
+import { buildCatalogue } from '../../src/ingest/catalogue.ts'
+import { browserBundle } from '../helpers/bundle.ts'
+import { archivedInputs, studyDatedInputs, studySubscriptionInputs } from '../fixtures/archived.ts'
+import { at, createRequest } from '../fixtures/home.ts'
+import { sampleRelease } from '../fixtures/regions.ts'
 
 const pilot = buildCatalogue(
   at,
@@ -65,9 +65,9 @@ try {
   console.log('request round trip ms', await median(() => roundTrip(createRequest())))
   for (const entry of [
     'src/home/regions.ts',
-    'test/region-worker.mjs',
+    'test/worker/region-worker.mjs',
     'src/engine.ts',
-    'test/worker.mjs',
+    'test/worker/engine-worker.mjs',
   ] as const) {
     const { contents } = await browserBundle(entry)
     console.log(entry, 'bytes', contents.length, 'gzip', gzipSync(contents).length)

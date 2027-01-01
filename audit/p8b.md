@@ -21,7 +21,7 @@ For **battery only**, exports are zero. The same correction must leave the [wint
 
 Verified the [four exact ID/update pairs](../design/prototype.md#p8a3a-free-4-worked-case) against the private regional capture. In all four, `electricityContract.solarFeedInTariff` contains RETAILER/OTHER at AUD 0.01/kWh and GOVERNMENT/PREMIUM at 0.44. Both single tariffs say P1Y, 2023-07-01 through 2024-06-30. Offers begin 2026-10-01. The two separate controlled circuits also have stale dates. The four independent EME listing checks support the retailer amount. They supply no new end date.
 
-The prototype hard-coded 1¢ for 704475 alone and styled the other revisions as missing. With the raw dates, the historical household engine has no supported solar-only pick. Check both [correction states](../test/integration/home/free4.test.ts), including holds, explanations, exact pins and selection. A correction to a flat retailer credit cannot authorise a dispatch schedule or a government benefit.
+The prototype hard-coded 1¢ for 704475 alone and styled the other revisions as missing. With the raw dates, the historical household engine has no supported solar-only pick. Check both [correction states](../test/integration/offers/free4.test.ts), including holds, explanations, exact pins and selection. A correction to a flat retailer credit cannot authorise a dispatch schedule or a government benefit.
 
 ### Proposed correction boundary
 
@@ -48,4 +48,4 @@ mise exec -- node audit/p8b.mjs
 mise exec -- node audit/p8b.mjs --regional
 ```
 
-The first command uses reduced facts and synthetic changes, including an unrelated ID, changed scope, conflicting refresh, duplicate decision, ambiguous slot, removal and replay. The second checks [extraction](../src/interpret/bands.ts) on archived bytes first. The probe models one active set at one instant. The historical browser experiment at `e4d50ff` is retired. [Pilot expectations](../test/integration/home/free4.test.ts) retain the four exact corrections and winter decision. The [national winter case](../test/plan-comparison.md#why-the-winter-choice-changes) uses a different overnight price.
+The first command uses reduced facts and synthetic changes, including an unrelated ID, changed scope, conflicting refresh, duplicate decision, ambiguous slot, removal and replay. The second checks [extraction](../src/interpret/bands.ts) on archived bytes first. The probe models one active set at one instant. The historical browser experiment at `e4d50ff` is retired. [Pilot expectations](../test/integration/offers/free4.test.ts) retain the four exact corrections and winter decision. The [national winter case](../test/plan-comparison.md#why-the-winter-choice-changes) uses a different overnight price.

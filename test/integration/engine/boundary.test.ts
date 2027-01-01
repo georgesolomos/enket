@@ -4,7 +4,7 @@ import * as engine from '../../../src/engine.ts'
 import { strategies } from '../../../src/ingest/national-reviews.ts'
 import { regionalReviews } from '../../../src/ingest/regional-reviews.ts'
 import { synthetic } from '../../fixtures/regions.ts'
-import { browserBundle } from '../../bundle.ts'
+import { browserBundle } from '../../helpers/bundle.ts'
 
 async function checkBundle(entry: Parameters<typeof browserBundle>[0]) {
   const { text } = await browserBundle(entry)
@@ -20,8 +20,8 @@ async function checkBundle(entry: Parameters<typeof browserBundle>[0]) {
   }
   if (
     entry === 'src/home/regions.ts' ||
-    entry === 'test/region-worker.mjs' ||
-    entry === 'test/static-timing-worker.mjs'
+    entry === 'test/worker/region-worker.mjs' ||
+    entry === 'test/benchmarks/static-timing-worker.mjs'
   ) {
     assert.doesNotMatch(text, /[A-Z0-9]{6,}@EME/)
     for (const literal of [
@@ -51,8 +51,8 @@ describe('Browser entry points', () => {
   })
   it('the regional entry excludes pilot tables, quote prices and scenario eligibility', async () => {
     await checkBundle('src/home/regions.ts')
-    await checkBundle('test/region-worker.mjs')
-    await checkBundle('test/static-timing-worker.mjs')
+    await checkBundle('test/worker/region-worker.mjs')
+    await checkBundle('test/benchmarks/static-timing-worker.mjs')
   })
   it('the shared engine entry point keeps the supported browser surface explicit', async () => {
     assert.deepEqual(Object.keys(engine).sort(), [
@@ -73,6 +73,6 @@ describe('Browser entry points', () => {
   })
 
   it('the parity worker bundles without private adapters, fixtures or archive data', async () => {
-    await checkBundle('test/worker.mjs')
+    await checkBundle('test/worker/engine-worker.mjs')
   })
 })

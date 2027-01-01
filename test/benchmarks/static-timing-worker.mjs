@@ -1,4 +1,4 @@
-import { createStaticCatalogue } from '../src/home/snapshot.ts'
+import { createStaticCatalogue } from '../../src/home/snapshot.ts'
 
 const catalogue = createStaticCatalogue()
 self.onmessage = async ({ data }) => {

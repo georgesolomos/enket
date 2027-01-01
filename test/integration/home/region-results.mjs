@@ -1,12 +1,16 @@
 // Portable fixtures only. Include pins and holds. Exclude the changing outer envelope.
-import { openRegion } from '../src/engine.ts'
-import { buildCatalogue } from '../src/ingest/catalogue.ts'
-import { archivedInputs, studyDatedInputs, studySubscriptionInputs } from './fixtures/archived.ts'
-import { sampleRelease } from './fixtures/regions.ts'
-import { at, createRequest } from './fixtures/home.ts'
-import { createCorrection } from './fixtures/pilot.ts'
-import { aglRewards } from './fixtures/offers/agl-rewards.ts'
-import { canonical, hash } from '../src/ingest/store.ts'
+import { openRegion } from '../../../src/engine.ts'
+import { buildCatalogue } from '../../../src/ingest/catalogue.ts'
+import {
+  archivedInputs,
+  studyDatedInputs,
+  studySubscriptionInputs,
+} from '../../fixtures/archived.ts'
+import { sampleRelease } from '../../fixtures/regions.ts'
+import { at, createRequest } from '../../fixtures/home.ts'
+import { createCorrection } from '../../fixtures/pilot.ts'
+import { aglRewards } from '../../fixtures/offers/agl-rewards.ts'
+import { canonical, hash } from '../../../src/ingest/store.ts'
 const pilot = buildCatalogue(
   at,
   [...archivedInputs(), ...studyDatedInputs(), ...studySubscriptionInputs()],

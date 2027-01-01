@@ -18,7 +18,7 @@ The 38 span **14 endpoints**. The [broader study](charging.md#winter-charging-af
 
 After [classifying all 90 revisions](revisions.md), `c6c784e` replaced the endpoint singleton with [exact lookup](../../src/home/daily.ts) within 5000/SAPN. Match endpoint, full ID and update before checking terms. Reject duplicate and absent matches. [Catalogue validation](../../src/home/catalogue.ts) and [dated results](../../src/home/dated.ts) use the same record.
 
-[Portable tests](../../test/integration/home/daily.test.ts) kept independent expectations for the original six and exercised a synthetic pair without shipping test approvals. A one-off comparison against `ac08237` matched 80 complete JSON responses by key and byte. The [mixed test](../../test/integration/home/radian.test.ts) checks catalogue and response compatibility together. The later Lumo and GloBird additions use [separate dated coverage](study.md#additional-dated-coverage). The [historical join](historical.ts) still depends on `!r.household` meaning no recurring example.
+[Portable tests](../../test/integration/offers/daily.test.ts) kept independent expectations for the original six and exercised a synthetic pair without shipping test approvals. A one-off comparison against `ac08237` matched 80 complete JSON responses by key and byte. The [mixed test](../../test/integration/offers/radian.test.ts) checks catalogue and response compatibility together. The later Lumo and GloBird additions use [separate dated coverage](study.md#additional-dated-coverage). The [historical join](historical.ts) still depends on `!r.household` meaning no recurring example.
 
 The later [regional contract](../regional/catalogues.md) moved changing facts into reviewed files and retained independent validation. Check the [listing](revisions.md#listing-agreement) and [incentive](revisions.md#lumo-incentive-review) failures separately from membership.
 
@@ -28,7 +28,7 @@ For battery only on 12 and 14 June 2027, the first six daily offers allowed the 
 
 [`example` and `household`](../../src/home/day.ts) default to 32 kWh usable, 2 kWh protected, 10 kW inverter and 6 kW import. With 4.7 kW heating, six half hours give 14.1 kWh inside and 4.7 outside. The battery has space and later demand for more than **(6 − 4.7) × 3 = 3.9 kWh AC input**. `allocate` uses `firstTier` to put the house first. Of the remaining 9.9 kWh, 6 kWh goes unused. Delivery is 3.9 × 0.95² = **3.51975 kWh**. Declining grid charging leaves the physical 3.9, house 14.1 and unused 9.9. Permission remains unknown even on Allow.
 
-[Quantity tests](../../src/home/midday.test.ts) isolate power, demand, reserve and exhaustion. [Daily integration tests](../../test/integration/home/daily.test.ts) fix both dates, the clock exception, different meter lists, tails, veto, expiry, missing evidence and mutated worker inputs. With 10 kW solar, 3.9 kWh is now the **solar charge** and the useful grid refill is 9.396398891967 kWh. [Regional replay](coverage.mjs) uses that second home. It cannot stand in for the battery-only test.
+[Quantity tests](../../src/home/midday.test.ts) isolate power, demand, reserve and exhaustion. [Daily integration tests](../../test/integration/offers/daily.test.ts) fix both dates, the clock exception, different meter lists, tails, veto, expiry, missing evidence and mutated worker inputs. With 10 kW solar, 3.9 kWh is now the **solar charge** and the useful grid refill is 9.396398891967 kWh. [Regional replay](coverage.mjs) uses that second home. It cannot stand in for the battery-only test.
 
 ### Why EVMax earns separate behaviour
 
@@ -39,7 +39,7 @@ For battery only on 12 and 14 June 2027, the first six daily offers allowed the 
 | 12 January 2027 | 16:30–23:30 | 0¢ | 1.805¢ | +1.805¢ |
 | 12 June 2027 | 15:30–22:30 | 2¢ | 1.805¢ | −0.195¢ |
 
-The previous overnight band must also apply. A missing outside price holds January's direct amount and difference while preserving the evening amount and June comparison. [Tests](../../test/integration/home/evmax.test.ts) check both missing-price directions, the overnight join and the last second of a complete day. Replacing this with [`solarSale`](../../src/home/sales.ts) would optimise away the losing route and conceal why waiting loses in June. Keep both questions.
+The previous overnight band must also apply. A missing outside price holds January's direct amount and difference while preserving the evening amount and June comparison. [Tests](../../test/integration/offers/evmax.test.ts) check both missing-price directions, the overnight join and the last second of a complete day. Replacing this with [`solarSale`](../../src/home/sales.ts) would optimise away the losing route and conceal why waiting loses in June. Keep both questions.
 
 ## Nationwide cost
 
@@ -51,9 +51,9 @@ Local measurements at `05316f1` used different workloads. The trace benchmark ru
 | Fresh `npm run bench` at review | 36.87 / 9.55 / 11.11 | 105.6 / 173.3 |
 | Separate one-off `compareHome` run | 27.62 / 6.87 / 11.75 | 113.5 / 168.6 |
 
-The [benchmark](../../test/benchmark.ts) measured minified engine and research parity worker at 550,477 and 565,921 bytes (125,097 and 130,934 gzip), up from 510,043 and 523,908 (112,610 and 117,749 gzip) in the README. The difference covers intervening work. It cannot be attributed to daily offers alone.
+The [benchmark](../../test/benchmarks/scenarios.ts) measured minified engine and research parity worker at 550,477 and 565,921 bytes (125,097 and 130,934 gzip), up from 510,043 and 523,908 (112,610 and 117,749 gzip) in the README. The difference covers intervening work. It cannot be attributed to daily offers alone.
 
-For the household row I built the [mixed worker catalogue](../../test/browser.mjs) once in a fresh Node process using [19 recurring and nine dated inputs](../../test/fixtures/archived.ts), test correction and separate quote. Timed `compareHome` with `createRequest()` after build, five warm-ups then 30 calls, nearest ranks 15 and 29. RSS includes imports, fixtures and builder. Compact JSON was 22,062 bytes (4,168 gzip) in and 68,663 bytes out. No network, UI, worker startup or message copying was timed.
+For the household row I built the [mixed worker catalogue](../../test/worker/parity.mjs) once in a fresh Node process using [19 recurring and nine dated inputs](../../test/fixtures/archived.ts), test correction and separate quote. Timed `compareHome` with `createRequest()` after build, five warm-ups then 30 calls, nearest ranks 15 and 29. RSS includes imports, fixtures and builder. Compact JSON was 22,062 bytes (4,168 gzip) in and 68,663 bytes out. No network, UI, worker startup or message copying was timed.
 
 ## Production survey
 

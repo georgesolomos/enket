@@ -8,9 +8,9 @@ export async function browserBundle(
     | 'src/national/worker.ts'
     | 'src/national/build.ts'
     | 'src/home/regions.ts'
-    | 'test/worker.mjs'
-    | 'test/region-worker.mjs'
-    | 'test/static-timing-worker.mjs',
+    | 'test/worker/engine-worker.mjs'
+    | 'test/worker/region-worker.mjs'
+    | 'test/benchmarks/static-timing-worker.mjs',
 ) {
   const { metafile, outputFiles } = await build({
     entryPoints: [entry],
@@ -38,8 +38,8 @@ export async function browserBundle(
     }
     if (
       entry === 'src/home/regions.ts' ||
-      entry === 'test/region-worker.mjs' ||
-      entry === 'test/static-timing-worker.mjs'
+      entry === 'test/worker/region-worker.mjs' ||
+      entry === 'test/benchmarks/static-timing-worker.mjs'
     )
       assert.doesNotMatch(file, /^src\/(home\/(catalogue|compare|pilot-.*)|eligibility)\.ts$/)
     assert.match(file, /^src\/.+\.ts$/, 'Unexpected browser dependency ' + file)

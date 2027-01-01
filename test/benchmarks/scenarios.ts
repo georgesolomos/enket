@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict'
 import { cpus } from 'node:os'
 import { gzipSync } from 'node:zlib'
-import { candidates } from '../examples/comparison.ts'
-import { study } from '../examples/scenarios.ts'
-import { compareScenarios } from '../src/engine.ts'
-import { browserBundle } from './bundle.ts'
+import { candidates } from '../../examples/comparison.ts'
+import { study } from '../../examples/scenarios.ts'
+import { compareScenarios } from '../../src/engine.ts'
+import { browserBundle } from '../helpers/bundle.ts'
 
 const compare = () => compareScenarios(study, candidates)
 const initialRSS = process.memoryUsage().rss
@@ -39,7 +39,7 @@ console.log(
   'process peak before bundling',
   (peakRSS / 2 ** 20).toFixed(1),
 )
-for (const entry of ['src/engine.ts', 'test/worker.mjs'] as const) {
+for (const entry of ['src/engine.ts', 'test/worker/engine-worker.mjs'] as const) {
   const { contents } = await browserBundle(entry)
   console.log(entry, 'minified bytes', contents.length, 'gzip bytes', gzipSync(contents).length)
 }

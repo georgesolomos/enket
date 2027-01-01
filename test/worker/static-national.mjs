@@ -2,12 +2,12 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { reviewedSnapshots } from '../src/ingest/candidate.ts'
-import { publicationCommand } from '../src/ingest/publish.ts'
-import { read } from '../src/ingest/store.ts'
-import { browserBundle } from './bundle.ts'
-import { launchTestBrowser } from './chromium.ts'
-import { decimalNumber } from './helpers/assertions.ts'
+import { reviewedSnapshots } from '../../src/ingest/candidate.ts'
+import { publicationCommand } from '../../src/ingest/publish.ts'
+import { read } from '../../src/ingest/store.ts'
+import { browserBundle } from '../helpers/bundle.ts'
+import { launchTestBrowser } from '../helpers/chromium.ts'
+import { decimalNumber } from '../helpers/assertions.ts'
 import { latest, staticPage, staticVisits, closeStaticPage } from './static-refresh.mjs'
 
 const object = (sha) => '/v1/objects/' + sha
@@ -239,7 +239,7 @@ export async function checkNational(
 }
 
 if (import.meta.main) {
-  const { text } = await browserBundle('test/region-worker.mjs')
+  const { text } = await browserBundle('test/worker/region-worker.mjs')
   const browser = await launchTestBrowser()
   try {
     await checkNational(browser, text, { joined: true })

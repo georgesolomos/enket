@@ -17,7 +17,7 @@ with a **hypothetical** 1¢/kWh correction across all four versions.
 The correction makes `OVO704473MRE26@EME` cheaper than `OVO704475MRE26@EME`
 by $281.2106 a year, entirely in purchases. Both controlled-load versions
 remain held. See the
-[independent calculation](../../test/integration/home/free4.test.ts).
+[independent calculation](../../test/integration/offers/free4.test.ts).
 The [prototype experiment](../../audit/p8b.md#reproduce-the-experiment)
 uses a different starting assumption.
 
@@ -35,8 +35,9 @@ for (const source of [pilot(), pilot([createCorrection()])]) {
 JS
 ```
 
-Run the [portable household tests](../../test/integration/home) with
-`mise exec -- node --test test/integration/ingest/catalogue.test.ts "src/home/*.test.ts" "test/integration/home/*.test.ts"`.
+Run the portable [household](../../test/integration/home) and
+[offer](../../test/integration/offers) tests with
+`mise exec -- node --test test/integration/ingest/catalogue.test.ts "src/home/*.test.ts" "test/integration/{home,offers}/*.test.ts"`.
 
 ## Private build
 
@@ -297,7 +298,7 @@ empty intersection and restoring a pin through a strategy change.
 ### Listed free hours
 
 `freeHoursOnly` matches `listed`.
-[Flow 4Free](../../test/integration/home/flow.test.ts) can match with a missing
+[Flow 4Free](../../test/integration/offers/flow.test.ts) can match with a missing
 hourly cap and a held refill. A complete positive import schedule gives
 `absent` even on adjusted Happy Hour. Missing hours give `uncertain`. Check
 clock, cap, excess, and charging permission separately.

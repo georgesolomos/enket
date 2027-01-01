@@ -13,10 +13,10 @@ The study found 90 revisions with windows. Keep the 17 recurring examples fixed 
 
 ## Reproduce the study
 
-Run from the repository root. The [tests](../../test/integration/audit/study.test.ts) and [Chromium worker check](../../test/browser.mjs) use portable fixtures. The [offline replay](study.mjs) requires the original private `.enket/p8a3/capture.json` and its object store. Keep detailed JSON local.
+Run from the repository root. The [tests](../../test/integration/audit/study.test.ts) and [Chromium worker check](../../test/worker/parity.mjs) use portable fixtures. The [offline replay](study.mjs) requires the original private `.enket/p8a3/capture.json` and its object store. Keep detailed JSON local.
 
 ```sh
-mise exec -- node --test "test/integration/audit/*.test.ts" "src/home/*.test.ts" test/integration/home/dodo.test.ts test/integration/home/flow.test.ts
+mise exec -- node --test "test/integration/audit/*.test.ts" "src/home/*.test.ts" test/integration/offers/dodo.test.ts test/integration/offers/flow.test.ts
 mise exec -- npm run test:browser
 mise exec -- node audit/sapn/study.mjs
 mise exec -- node audit/sapn/study.mjs --json
@@ -91,7 +91,7 @@ See [P9 outcomes](#regional-outcomes) for totals. Count recurring and dated resu
 
 The driver runs all four first visits and reconciles **17 recurring + 71 dated + 2 managed = 90** by exact ID. Count the [nine discovery matches](coverage.md#nine-exact-matches-to-the-26-december-study) only once. See the [outcomes by action](#regional-outcomes) and [revision ledger](revisions.md#revision-ledger) for the breakdown.
 
-- [Daily reviews](daily.md) cover circuit variants and [market hours conflicts](daily.md#market-noon-offers). The [paired tests](../../test/integration/home/daily.test.ts) exercise both input orders, swapped circuits and GloBird’s exclusive expiry. Lumo SR adds a reference. SRCL, TUCL and the general-only GloBird, Alinta and Powershop additions change circuit choice without changing the refill.
+- [Daily reviews](daily.md) cover circuit variants and [market hours conflicts](daily.md#market-noon-offers). The [paired tests](../../test/integration/offers/daily.test.ts) exercise both input orders, swapped circuits and GloBird’s exclusive expiry. Lumo SR adds a reference. SRCL, TUCL and the general-only GloBird, Alinta and Powershop additions change circuit choice without changing the refill.
 - [ENGIE](charging.md#engie-sre2-hours-review) contributes eight timers with disputed free hours. [Amber](#amber-fixed-offer-in-the-household-comparison) has an independent fixed-price review.
 - [EASYEV](sales.md#easyev-sale-timing) adds both circuits. [AGL and Origin](sales.md#linked-sale-reviews) add five sales, four with conditional refills. [Flow](sales.md#flow-sale-reviews) adds eight sale comparisons.
 

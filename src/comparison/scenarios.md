@@ -162,7 +162,7 @@ Neither it nor the rounded bill can establish either
 ### Performance baseline
 
 Run `mise exec -- npm run bench:scenarios` in a fresh process. The
-[benchmark](../../test/benchmark.ts) measures
+[benchmark](../../test/benchmarks/scenarios.ts) measures
 [three offers, three policies, and three two-day cases](../../examples/scenarios.ts)
 together, including 18 modelled and nine unresolved results. It times the first
 Node call after imports, warms up five times, and reports nearest-rank

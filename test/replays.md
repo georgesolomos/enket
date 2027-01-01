@@ -13,6 +13,20 @@ checks. Replaying a selection cannot renew a review or approve a price.
 | An older regional result or the reserved national draw | [Historical inputs](#historical-inputs), then [P11f](#p11f-private-draw) |
 | Performance of the staged historical selection | [Browser measurements](#browser-measurements-on-the-historical-join) or [Android](#physical-phone-replay) |
 
+## Older local drivers
+
+Keep archived drivers with their original revision. For a current replay,
+use a working copy at the same directory depth. Drivers written against
+`766d8c5` may import directly from the old test root. Update the copy’s
+imports and worker entry strings using these paths relative to `test/`.
+
+| Earlier path | Current path |
+| --- | --- |
+| `chromium.ts`, `bundle.ts` | [helpers/chromium.ts](helpers/chromium.ts), [helpers/bundle.ts](helpers/bundle.ts) |
+| `static-refresh.mjs`, `static-national.mjs` | [worker/static-refresh.mjs](worker/static-refresh.mjs), [worker/static-national.mjs](worker/static-national.mjs) |
+| `worker.mjs`, `region-worker.mjs` | [worker/engine-worker.mjs](worker/engine-worker.mjs), [worker/region-worker.mjs](worker/region-worker.mjs) |
+| `static-benchmark.mjs`, `static-timing-worker.mjs` | [benchmarks/static.mjs](benchmarks/static.mjs), [benchmarks/static-timing-worker.mjs](benchmarks/static-timing-worker.mjs) |
+
 ## Private website
 
 For interface changes, repeat the [realistic shortlist and limited-supply walkthrough](../audit/market/experience.md#local-review) with the ignored P13d driver where available. It checks the exact bill reference, the full 64 pages at 2321, and one slider step at 3105. It requires the dated inputs below. Keep user feedback separate from automated results.
@@ -66,7 +80,7 @@ mise exec -- node audit/sapn/study.mjs --dated --national
 
 The [strategy replay](../audit/discovery/strategies.mjs) includes the current listing check. It verifies document fingerprints. PDF interpretation requires review. Inspect the [manual sources](../audit/regional/tariffs.md#wa-review) independently. The [joined replay](../audit/discovery/nationwide.mjs) checks one example per network, counts each selected revision once, and pins the Adelaide terms separately. Keep the original discovery, study, and workload checks intact.
 
-For publication repeat `mise exec -- node audit/sapn/study.mjs --dated --national --stage` and validate the printed digest with [publish.ts](../audit/regional/publication.md#build-and-validate). Run `mise exec -- node test/static-national.mjs` separately for all 16 files with intercepted requests and offline edits. Check [journey differences](../audit/regional/browser.md#adelaide-journeys) before comparing counts.
+For publication repeat `mise exec -- node audit/sapn/study.mjs --dated --national --stage` and validate the printed digest with [publish.ts](../audit/regional/publication.md#build-and-validate). Run `mise exec -- node test/worker/static-national.mjs` separately for all 16 files with intercepted requests and offline edits. Check [journey differences](../audit/regional/browser.md#adelaide-journeys) before comparing counts.
 
 The original private P8a.3 report and expanded checks read both the [reference page](../design/household.html) and historical guide text. Replay them only with the matching historical tree at `e4d50ff`. Keep the private captures intact. The portable checks and current private national replays require no page extraction.
 
@@ -80,18 +94,18 @@ Run `mise exec -- node audit/national/draw.mjs` with the 29 December `.enket/p11
 
 ## Browser measurements on the historical join
 
-For [browser measurements](../audit/regional/browser.md#local-performance) use `mise exec -- node test/static-benchmark.mjs` separately on an idle machine with the private join staged. The benchmark checks the worker graph and exact paths. Keep memory probes separate from edits and distinguish phone emulation from hardware. Timing is advisory.
+For [browser measurements](../audit/regional/browser.md#local-performance) use `mise exec -- node test/benchmarks/static.mjs` separately on an idle machine with the private join staged. The benchmark checks the worker graph and exact paths. Keep memory probes separate from edits and distinguish phone emulation from hardware. Timing is advisory.
 
 ## Physical phone replay
 
-For regular Chrome on an authorised Android handset use the [USB replay](static-android.mjs). Stage and validate the joined edition first. Keep the phone awake with Chrome in front. Use a data cable and [authorise USB debugging](https://developer.chrome.com/docs/devtools/remote-debugging/) for this Mac. Run this from the repository root in a subshell with Android platform tools on PATH.
+For regular Chrome on an authorised Android handset use the [USB replay](benchmarks/android.mjs). Stage and validate the joined edition first. Keep the phone awake with Chrome in front. Use a data cable and [authorise USB debugging](https://developer.chrome.com/docs/devtools/remote-debugging/) for this Mac. Run this from the repository root in a subshell with Android platform tools on PATH.
 
 ```sh
 (
   set -eu
   port=$(adb -d forward tcp:0 localabstract:chrome_devtools_remote)
   trap 'adb -d forward --remove "tcp:$port"' EXIT
-  mise exec -- node test/static-android.mjs "$port"
+  mise exec -- node test/benchmarks/android.mjs "$port"
 )
 ```
 
@@ -100,7 +114,7 @@ Use only the new local forward to the trusted device. The command opens a test t
 For a separate Playwright run use a trusted local test handset and a clean disposable Chromium profile with a dedicated Playwright context. Keep private files off remote device farms and public servers. After staging the join, supply the connected context without viewport overrides. The caller owns the context and its cleanup.
 
 ```js
-import { checkDevice } from './test/static-benchmark.mjs'
+import { checkDevice } from './test/benchmarks/static.mjs'
 
 try {
   await checkDevice(context)

@@ -2,11 +2,11 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { publicationCommand } from '../src/ingest/publish.ts'
-import { read } from '../src/ingest/store.ts'
-import { createStaticCatalogue } from '../src/home/snapshot.ts'
-import { createStaticCatalogue as createNationalCatalogue } from '../src/national/snapshot.ts'
-import { ausgrid } from '../src/ingest/regional-reviews.ts'
+import { publicationCommand } from '../../src/ingest/publish.ts'
+import { read } from '../../src/ingest/store.ts'
+import { createStaticCatalogue } from '../../src/home/snapshot.ts'
+import { createStaticCatalogue as createNationalCatalogue } from '../../src/national/snapshot.ts'
+import { ausgrid } from '../../src/ingest/regional-reviews.ts'
 
 async function objects() {
   const workspace = mkdtempSync(join(tmpdir(), 'enket-static-'))

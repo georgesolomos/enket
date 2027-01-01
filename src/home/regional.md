@@ -109,7 +109,7 @@ including exact town wording where required. Use the
 Here the caller invokes `compare` directly after a rejection. Keep the original
 dates and sequence on fallback, preserve source dates on rollback, and show a
 withdrawn pin or star as unavailable. See the
-[browser exercise](../../test/static-refresh.mjs).
+[browser exercise](../../test/worker/static-refresh.mjs).
 
 ### National strategy examples
 
@@ -157,7 +157,7 @@ remaining allowance, battery permission, and any excess price independently.
 
 After June 2027, `historicalExamples` marks the earlier period. An open-ended
 offer alone cannot renew it. The
-[controlled rehearsal](../../test/regional-refresh.mjs) supplies a synthetic
+[controlled rehearsal](../../test/worker/regional-refresh.mjs) supplies a synthetic
 `successors` entry for one exact key. This shape supports only the July 2027 to
 June 2028 period, the matching instrument, the same local hours, and an
 explicitly reviewed daily quantity of at least 24 kWh.

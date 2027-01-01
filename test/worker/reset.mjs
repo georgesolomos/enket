@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { before, after } from '../examples/reset.ts'
-import { stageEdition, openEdition } from '../src/ingest/edition.ts'
-import { hash, read } from '../src/ingest/store.ts'
-import { query, malformed, slow } from './fixtures/worker.ts'
+import { before, after } from '../../examples/reset.ts'
+import { stageEdition, openEdition } from '../../src/ingest/edition.ts'
+import { hash, read } from '../../src/ingest/store.ts'
+import { query, malformed, slow } from '../fixtures/worker.ts'
 import {
   latest,
   staticPage,

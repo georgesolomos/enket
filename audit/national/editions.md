@@ -22,7 +22,7 @@ The reset presented three decisions for review, one unchanged observation refres
 
 ## Recovery and household outcomes
 
-The [Chromium and Node rehearsal](../../test/reset.mjs) loaded the exact staged bytes. Interrupt the second download after its index arrives. At the seven-day boundary the first edition still supports a local grid veto and reports 604,800,000 ms. Retry successfully and the previous pin is replaced, the retired star withdrawn. The daily shift now favours flat in all four homes. The [session tests](../../src/static.test.ts) also bound stalled bodies, reject oversize or malformed bytes, supersede ignored cancellations, withhold a future build and expire old reviews. [Limits and caller responsibilities](../../src/national/README.md#what-happens-if-an-update-stalls) include a separate source clock.
+The [Chromium and Node rehearsal](../../test/worker/reset.mjs) loaded the exact staged bytes. Interrupt the second download after its index arrives. At the seven-day boundary the first edition still supports a local grid veto and reports 604,800,000 ms. Retry successfully and the previous pin is replaced, the retired star withdrawn. The daily shift now favours flat in all four homes. The [session tests](../../src/static.test.ts) also bound stalled bodies, reject oversize or malformed bytes, supersede ignored cancellations, withhold a future build and expire old reviews. [Limits and caller responsibilities](../../src/national/README.md#what-happens-if-an-update-stalls) include a separate source clock.
 
 | First visit | What else changes on Timed, before → after |
 | --- | --- |

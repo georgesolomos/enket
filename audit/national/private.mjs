@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { hash, canonical } from '../../src/ingest/store.ts'
 import { scopeOf } from '../../src/national/regions.ts'
 import { buildRegionalRelease } from '../../src/national/build.ts'
-import { launchTestBrowser } from '../../test/chromium.ts'
+import { launchTestBrowser } from '../../test/helpers/chromium.ts'
 import { edition } from '../../test/helpers/edition.ts'
 import { localFiles } from '../../test/site/private.ts'
 import {
@@ -13,7 +13,7 @@ import {
   nationalWorker,
   staticPage,
   staticVisits,
-} from '../../test/static-refresh.mjs'
+} from '../../test/worker/static-refresh.mjs'
 
 const responses = await localFiles()
 const { snapshot } = JSON.parse(responses.get('/v1/latest.json'))

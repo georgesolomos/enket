@@ -1,10 +1,10 @@
 import { checkReset } from './reset.mjs'
-import { portability } from './helpers/portability.ts'
+import { portability } from '../helpers/portability.ts'
 import assert from 'node:assert/strict'
-import { annualEdition, sites } from './fixtures/annual.ts'
-import { australianEdition } from './fixtures/australia.ts'
-import { journeys, ask } from './helpers/australian-journeys.ts'
-import { resolved } from './helpers/australian-gaps.ts'
+import { annualEdition, sites } from '../fixtures/annual.ts'
+import { australianEdition } from '../fixtures/australia.ts'
+import { journeys, ask } from '../helpers/australian-journeys.ts'
+import { resolved } from '../helpers/australian-gaps.ts'
 import {
   staticPage,
   staticVisits,

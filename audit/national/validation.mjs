@@ -125,10 +125,10 @@ console.log(
   'Node matched five reserved revisions, five manual schedules and both disputes for all four homes.',
 )
 if (process.argv.includes('--browser')) {
-  const { browserBundle } = await import('../../test/bundle.ts')
-  const { launchTestBrowser } = await import('../../test/chromium.ts')
+  const { browserBundle } = await import('../../test/helpers/bundle.ts')
+  const { launchTestBrowser } = await import('../../test/helpers/chromium.ts')
   const { staticPage, staticVisits, nationalWorker, closeStaticPage } =
-    await import('../../test/static-refresh.mjs')
+    await import('../../test/worker/static-refresh.mjs')
   const worker = await browserBundle('src/national/worker.ts')
   const browser = await launchTestBrowser()
   try {
