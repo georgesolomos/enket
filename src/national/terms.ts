@@ -149,6 +149,8 @@ const recurring = z
     ...identity,
     kind: z.literal('recurring'),
     clock: z.enum(['LOCAL', 'AEST']),
+    // The listed general tariff survives compression of equal hourly prices.
+    pricingModel: z.enum(['SINGLE_RATE', 'TIME_OF_USE']).optional(),
     schedule: schedule.optional(),
     automatic: automatic.optional(),
     supplyAUD: price.nullable(),

@@ -120,15 +120,25 @@ controlled-load terms. Plan info retains the listed name, ID, and dates.
 
 Show the retailer even for unique real plan names. For example, show
 **Flow Power · 4Free** and **Nectr · Battery Evening Export TOU**.
-Keep an existing brand such as AGL or OVO without repeating it. Use
-the same titles for picks, results, and shortlist column headings.
+Put the retailer first unless the title starts with its full brand or
+a recognised short form such as OVO. Match whole words regardless of
+case. Keep later mentions intact so the name still matches the bill.
+Use the same titles for picks, results, and shortlist column headings.
 The results search also accepts the displayed title.
 
 [Search](../site/ui/lookup.ts) accepts both versions. When friendly names
 coincide, [distinguish the offers](../site/ui/savings.ts) by retailer
-and controlled load. Number remaining options in ID and version key
-order across the catalogue so sorting, filters, and stars cannot
-renumber them. Option numbers can change with a new catalogue.
+and controlled load. Where tariffs differ, use **Single rate** or
+**Time of use**. Two offers can charge the same price all day and still
+have different tariff types. Keep both available to match a bill.
+For remaining collisions, use the public plan ID, then the local start
+date for revisions of the same ID. Keep private quote keys hidden.
+Use the full catalogue so filtering and shortlisting preserve names.
+The [usage filter](../src/national/access.ts) follows the same listed
+Buy tariff. A daily volume threshold can change the price without a
+change of tariff by hour. Equal peak and off-peak prices can still
+belong to a time-of-use tariff. Neither filter confirms eligibility.
+
 Match a bill using the exact ID and date. Check the
 [naming rules](../test/showcase/names.test.ts) and
 [shortlist journey](../test/site/conditions.spec.ts).

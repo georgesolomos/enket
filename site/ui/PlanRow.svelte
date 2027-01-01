@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tariffLabel } from './names.ts'
   import type { Snippet } from 'svelte'
   import type { Model, Row } from '../model.ts'
   import { savingFor } from './savings.ts'
@@ -14,6 +15,7 @@
     expanded = $bindable(),
     bands,
     period,
+    usageFiltered,
     reference,
     starred,
     onstar,
@@ -24,6 +26,7 @@
     expanded?: boolean | undefined
     bands: PriceBand[]
     period: 'winter' | 'june' | 'controlled'
+    usageFiltered: boolean
     reference: Model['reference']
     starred: boolean
     onstar: () => void
@@ -95,7 +98,7 @@
       </div>
     </div>
     <div class="hours">
-      <Timeline {bands} showBuyGap />
+      <Timeline {bands} showBuyGap tariff={usageFiltered ? undefined : tariffLabel(row.facts)} />
       <p>{@render description(row)}</p>
     </div>
     {#if period === 'winter'}

@@ -148,6 +148,12 @@ function solarRates(c: Detail['electricityContract']) {
 type Contract = Detail['electricityContract']
 type Purchase = ReturnType<typeof purchaseTrack>
 type Charges = ReturnType<typeof costs>
+function generalModel(model: unknown) {
+  if (model === 'SINGLE_RATE' || model === 'SINGLE_RATE_CONT_LOAD') return 'SINGLE_RATE' as const
+  if (model === 'TIME_OF_USE' || model === 'TIME_OF_USE_CONT_LOAD') return 'TIME_OF_USE' as const
+  return undefined
+}
+
 function general(c: Contract, checks: string[]) {
   const ordinary = c.tariffPeriod.filter((p) => p.rateBlockUType !== 'demandCharges')
   let purchase = purchaseTrack(ordinary, c['pricingModel'], c['timeZone'])
@@ -271,6 +277,7 @@ export function compilePlan(detail: Detail, offer = normalise(detail)) {
     holds.add('confirm control and reward terms')
   explain(c, checks, purchase, credit, sellGap)
   return {
+    pricingModel: generalModel(c['pricingModel']),
     ...(flow && { flow }),
     peak,
     averageMonths: sellGap ? undefined : averageMonths,

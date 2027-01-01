@@ -41,6 +41,49 @@ const detail = {
   },
 }
 const compiled = compilePlan(detail)
+
+it('keeps time of use distinct when identical rates collapse into one band', () => {
+  const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
+  const period = (startTime: string, endTime: string) => ({
+    timeOfUse: [{ days, startTime, endTime }],
+    rates: [{ unitPrice: '0.2' }],
+  })
+  const electricityContract = {
+    pricingModel: 'TIME_OF_USE',
+    tariffPeriod: [
+      {
+        startDate: '01-01',
+        endDate: '12-31',
+        dailySupplyChargeType: 'SINGLE',
+        dailySupplyCharge: '1',
+        rateBlockUType: 'timeOfUseRates',
+        timeOfUseRates: [period('15:00', '21:00'), period('21:00', '15:00')],
+      },
+    ],
+  }
+  const timed = compilePlan({ ...detail, electricityContract })
+  const project = (terms: typeof compiled) => {
+    const row = marketRow(offer, coast.distributor, coast.postcode, at, terms)
+    assert.ok(row.kind === 'recurring')
+    assert.equal(row.schedule?.buy.default, '0.2')
+    assert.deepEqual(row.schedule.buy.periods, [])
+    return row.pricingModel
+  }
+  assert.equal(project(compiled), 'SINGLE_RATE')
+  assert.equal(project(timed), 'TIME_OF_USE')
+})
+
+it('separates the general tariff from controlled load and leaves flexible terms unlabelled', () => {
+  for (const [pricingModel, expected] of [
+    ['SINGLE_RATE_CONT_LOAD', 'SINGLE_RATE'],
+    ['TIME_OF_USE_CONT_LOAD', 'TIME_OF_USE'],
+    ['FLEXIBLE', undefined],
+  ]) {
+    const electricityContract = { ...detail.electricityContract, pricingModel }
+    assert.equal(compilePlan({ ...detail, electricityContract }).pricingModel, expected)
+  }
+})
+
 it('checks the exact source, distributor, and postcode set before replacing a listing', () => {
   const p = { ...mixed([]), listings: [{ offers: [offer], postcodes: ['2113', '2114'] }] }
   const source = {
@@ -95,6 +138,22 @@ it('withholds unverified overnight imports without replacing them with a daytime
   assert.equal(row.supplyAUD, '1')
   assert.equal(input.purchase?.buy.default, '0.2')
   assert.equal(recurringCosts(row, settings(), '2027-01-01', Date.parse(at)).annual, null)
+})
+
+it('restores a reviewed tariff without changing prices or borrowing another revision', () => {
+  const row = { ...recurring(), lastUpdated: observedAt }
+  const source = {
+    ...offer,
+    type: 'MARKET',
+    compiled,
+    codes: ['2113'],
+    networks: [coast.distributor],
+  }
+  const read = (lastUpdated: string) =>
+    priceListings(mixed([row]), new Map([[row.sha256, { ...source, lastUpdated }]]), at).rows[0]
+  assert.deepEqual(read(observedAt), { ...row, pricingModel: 'SINGLE_RATE' })
+  assert.deepEqual(read(at), row)
+  assert.equal(row.pricingModel, undefined)
 })
 
 it('retains a reviewed price but carries the same revision’s membership condition', () => {

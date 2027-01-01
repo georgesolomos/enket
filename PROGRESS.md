@@ -6,6 +6,14 @@ The comparison remains private.**
 
 ## Feedback while comparing plans
 
+**Review merge · 57f3d57 into 17767f9.** Households can see progress
+while filtering the updated Buy tariffs and comparing retailer names.
+Only these notes conflicted. Node 26 via mise passed check and coverage
+(2,250 tests each), both builds, and 254 site cases, including offline
+edits on desktop and phone. Verified the merged assets and 754d420b on
+loopback. The timings below predate the merge. No Storybook browser
+rerun, outstanding edits, change to local main, or push.
+
 **1 January 2027 UTC · from 813a95f.** Offline in Chromium at 5024
 with 10 kW solar and 32 kWh usable, switching to single rates took
 1.33 seconds and choosing Set and forget took 1.32 seconds on 754d420b.
@@ -25,6 +33,45 @@ fixture. Reused the [worker pause](test/site/choices.spec.ts) to check
 restoration, completion, and focus. All 252 site tests passed on rerun.
 No shared component changes, Storybook browser run, outstanding edits,
 publication, or push.
+
+## Retailers first in comparison titles
+
+**1 January 2027 UTC · merged ea05fec into d24f564.** A household matching a bill can
+scan [comparison titles](design/comparison.md) by retailer. Previously a
+brand anywhere in the name suppressed the prefix to avoid repetition.
+A state or product could then come first. Keep the bill wording and add
+the retailer unless the opening words already give its full or recognised
+short name. A later mention can repeat. Prices and rankings are unchanged.
+
+**Findings.** On fresh loads at 5024 with 10 kW solar and 32 kWh usable,
+the local preview (27163223) and this build (754d420b) both showed
+Flipped · Freedom Switched On 2.3! and CovaU · SolarMax SA Residential TOU.
+Could not reproduce the missing prefixes for these two offers. Checked
+offline search by listed and displayed names at 1434 and 390 px.
+The [naming tests](test/showcase/names.test.ts) reproduced the misplaced
+brand for SA - ENGIE Saver before the change.
+
+**Merge verification.** Preserved tariff labels for matching names.
+All 27 focused naming, lookup, savings, and shortlist tests passed via
+mise and Node 26. Only the progress notes conflicted. Full suites and
+private browser checks below were run before the merge.
+
+**Before the merge.** Node 26 via mise passed check and coverage (2,245
+tests each), both Svelte checks, both builds, 250 site cases, and
+487 Storybook cases. No outstanding edits, activation, or push.
+
+## Retailer and tariff labels on main
+
+**1 January 2027 UTC · merged aa42782 with 813a95f.** Kept the retailer
+on real plan titles and distinguished matching names by tariff.
+Verified both Happy Hour versions and the Flow Power · 4Free search
+offline at 2000 on private preview 27163223. The main checkout still
+selects 754d420b locally. Private catalogues stay outside Git.
+
+**Verification.** Node 26 via mise passed check and coverage (2,250
+tests each), both builds, release checks, 42 targeted site tests, and
+81 Storybook cases. Full browser suites and market replay not repeated
+for the merge. No publication or push.
 
 ## Milestone review
 
@@ -68,6 +115,77 @@ no issues. Retained existing bindings and deliberate spaces. The site
 run passed 248 cases. Two selectors also matched the selling activity
 row. Targeted the rate row and all ten scheduled browser checks passed.
 No outstanding edits, activation, publication, or push.
+
+## Buy labels with a tariff selected
+
+**1 January 2027 UTC · from 8f6265c.** Select Single rate or Time of
+use to hide the repeated [Buy label](design/eucalyptus.md#price-legend-and-time-axis).
+All rates restores it. Plan names, details, prices, and eligibility
+stay unchanged. Missing tariff evidence still leaves the label blank.
+
+**Verification.** Node 26 via mise passed check and coverage (2,249
+tests each), both builds, release checks, 28 site tests, and 63 Storybook
+cases. Svelte MCP reported no issues. Kept existing bindings and spacing.
+Checked SOLARPLUS offline on the running 27163223 preview at 1434 and
+390 px through both filters and back to All rates. Full browser suites
+not repeated. No catalogue changes, outstanding edits, or push.
+
+## Filtering by the Buy tariff
+
+**1 January 2027 UTC · from 8e2655f.** [Usage rates](src/national/access.ts)
+previously treated a daily 15 kWh step as timed and equal TOU prices
+as single. The listed general tariff now takes precedence. In Ausgrid
+choose Time of use for the Two Rate versions of SOLARPLUS, GLOHOME,
+and ULTRAEASY. Single rate shows their Flat Rate versions. Happy Hour
+Plus follows the listed type even at equal prices. Changing the filter
+can change the picks. Eligibility and prices remain unchanged.
+
+**Verification.** Node 26 via mise passed check and coverage (2,249
+tests each), worker parity, release checks, and 46 targeted site cases.
+Replayed both filters offline at 2000 on the local 27163223 preview
+with 10 kW solar and 32 kWh usable. Full browser suites not repeated.
+No outstanding source edits, production activation, publication, or push.
+
+## Reviewed tariffs and seasonal estimates
+
+**1 January 2027 UTC · from 4de016a.** Earlier checks covered the
+automatically priced Happy Hour pair. Retained reviewed prices bypassed
+that path. [Restore the exact source tariff](src/ingest/market.ts) on
+74 more rows, including Ausgrid Origin Battery Earner. On the same
+network, [AGL Battery Rewards](audit/market/battery-rewards.md) uses
+estimated timed purchases even though the April example has one price.
+Confirm address terms. Other missing labels remain possible.
+
+**Verification.** Rebuilt market-jan01 in .enket/reviewed-tariffs/
+as 27163223, selected by the private local preview. All 18 network
+ledgers matched ee0d45a8 for all four homes. No lost scopes or price
+changes. Verified the three reported offers offline at 2000. Node 26
+via mise passed check and coverage (2,248 tests), both builds, worker
+parity, 20 site tests, and 87 Storybook cases. Filter work follows
+separately. No production activation, publication, or push.
+
+## Matching a bill to the Buy timeline
+
+**1 January 2027 UTC · from 77bb944.** On Ausgrid, Flow Power Happy
+Hour FP11199025MRE2@EME lists a single rate. FP11199026MRE2@EME lists
+time of use with equal prices. Check the bill for the applicable tariff.
+[Buy](design/eucalyptus.md#price-legend-and-time-axis) shows Single or
+TOU within its existing column. The [name](design/comparison.md) can
+distinguish tariffs, public IDs, and revisions without numbering offers.
+Earlier files and unclassified models retain plain Buy.
+
+**Verification.** Node 26 via mise passed check and coverage (2,246
+tests each), both builds, worker parity, and 250 site cases. Storybook
+passed 485 cases and exposed two reversed date expectations. Used the
+supply calendar and rechecked all 41 savings cases and 20 site cases,
+including the added ID fallback. Svelte MCP reported no issues. Kept
+existing focus bindings and spaces. Private replay from 754d420b to
+ee0d45a8 in .enket/tariffs/ preserved all four household outcomes
+across 18 networks with no lost scopes. Only tariff metadata and review
+times changed across 13,592 rows. Verified both offers offline at 2000
+with 10 kW solar and 32 kWh usable at 1434, 390, and 320 px. Both Buy
+tracks stayed 26 px high. Private inputs linked from the main checkout.
+No outstanding source edits, activation, publication, or push.
 
 ## Checking an offer and its selected cost
 

@@ -10,6 +10,7 @@ test('The exact source distinguishes two offers with the same friendly name', as
 }) => {
   const rows = ['FIRST', 'SECOND'].map((id) => ({
     ...recurring(area, id + '1@EME'),
+    pricingModel: id === 'FIRST' ? ('SINGLE_RATE' as const) : ('TIME_OF_USE' as const),
     name: id === 'FIRST' ? 'Shared name' : 'Shared name - SA Power Networks',
   }))
   for (const [path, body] of await localEdition(rows)) site.catalogue.set(path, body)
@@ -20,9 +21,27 @@ test('The exact source distinguishes two offers with the same friendly name', as
   for (const id of ['FIRST1@EME', 'SECOND1@EME'])
     await expect(sources.filter({ hasText: id })).toContainText(id + ' · 1 Dec 2026')
   await page.context().setOffline(true)
-  const first = 'Example · Shared name · Option 1'
-  const second = 'Example · Shared name · Option 2'
+  const first = 'Example · Shared name · Single rate'
+  const second = 'Example · Shared name · Time of use'
   await expect(page.locator('article h3')).not.toContainText([/@EME|2026/])
+  for (const [name, label] of [
+    [first, 'Single'],
+    [second, 'TOU'],
+  ] as const) {
+    const row = page.getByRole('article', { name })
+    await expect(row.locator('.buy [title]')).toHaveText(label)
+    await expect(row.locator('.buy')).toContainText(name.split(' · ').at(-1)!)
+  }
+  const rates = page.getByRole('combobox', { name: 'Usage rates' })
+  await rates.selectOption('timed')
+  await expect(page.locator('article h3')).toHaveText([second])
+  await expect(page.locator('article .buy [title]')).toHaveCount(0)
+  await rates.selectOption('single')
+  await expect(page.locator('article h3')).toHaveText([first])
+  await expect(page.locator('article .buy [title]')).toHaveCount(0)
+  await rates.selectOption('any')
+  await expect(page.locator('article h3')).toHaveCount(2)
+  await expect(page.locator('article .buy [title]')).toHaveCount(2)
   await button(page, 'Add my current plan').click()
   await page.getByRole('combobox', { name: 'Retailer' }).selectOption({ label: 'Example' })
   await button(page, 'Find by plan ID').click()
@@ -43,6 +62,23 @@ test('The exact source distinguishes two offers with the same friendly name', as
   await expect(page.getByLabel('Plan information')).toContainText('SECOND1@EME')
   await expect(page.getByLabel('Plan information')).toContainText('Shared name - SA Power Networks')
   await accessible(page)
+})
+
+test('Matching tariffs retain distinct bill IDs without guessing a missing type', async ({
+  page,
+  site,
+}) => {
+  const rows = ['FIRST1@EME', 'SECOND1@EME'].map((id) => ({
+    ...recurring(area, id),
+    name: 'Shared name',
+  }))
+  for (const [path, body] of await localEdition(rows)) site.catalogue.set(path, body)
+  await enter(page, '5000')
+  for (const { planId } of rows) {
+    const row = page.getByRole('article', { name: 'Example · Shared name · ' + planId })
+    await expect(row).toBeVisible()
+    await expect(row.locator('.buy [title]')).toHaveCount(0)
+  }
 })
 
 test('A supported schedule does not need an empty home section', async ({ page, site }) => {

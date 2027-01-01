@@ -1,3 +1,29 @@
+import { priceUnits } from '../../src/billing/money.ts'
+import type { Row } from '../model.ts'
+
+export function tariffLabel(facts: Row['facts']) {
+  if (facts.kind !== 'recurring') return
+  if (facts.pricingModel === 'SINGLE_RATE') return 'Single rate'
+  if (facts.pricingModel === 'TIME_OF_USE') return 'Time of use'
+  // A private quote can model a timed price without a listed tariff.
+  // Use the whole schedule, including peaks outside the example season.
+  const buy = facts.schedule?.buy
+  if (
+    facts.offerType === 'manual' &&
+    facts.planId.startsWith('owner-') &&
+    buy &&
+    buy.default !== null &&
+    buy.periods.some(
+      (p) =>
+        (p.from !== '00:00' || p.until !== '24:00') &&
+        p.price !== null &&
+        priceUnits(p.price) !== priceUnits(buy.default!),
+    )
+  )
+    return 'Time of use (estimate)'
+  return undefined
+}
+
 // Directory keys stay unchanged for selection and catalogue matching.
 // Record brand spellings that cannot be recovered from word boundaries.
 const brands = new Map([
@@ -63,12 +89,16 @@ const shortBrands = new Map([
   ['sumo-power', 'Sumo'],
 ])
 
-/** Identify the seller once, even if its name follows a state or product name. */
+/** Keep the listed wording when the first words already identify the seller. */
 export function withRetailer(title: string, endpoint: string) {
   const brand = retailerName(endpoint)
-  const words = (text: string) => ' ' + text.toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' '
+  const words = (text: string) =>
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim() + ' '
   const short = shortBrands.get(endpoint)
   const name = words(title)
-  if (name.includes(words(brand)) || (short && name.includes(words(short)))) return title
+  if (name.startsWith(words(brand)) || (short && name.startsWith(words(short)))) return title
   return brand + ' · ' + title
 }

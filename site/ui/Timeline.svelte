@@ -1,7 +1,16 @@
 <script lang="ts">
   import { timelineTracks } from './clock.ts'
   import { cents, exportLabel, describePrice, priceStyle, type PriceBand } from './prices.ts'
-  let { bands, showBuyGap = false }: { bands: PriceBand[]; showBuyGap?: boolean } = $props()
+  import type { tariffLabel } from './names.ts'
+  let {
+    bands,
+    showBuyGap = false,
+    tariff,
+  }: {
+    bands: PriceBand[]
+    showBuyGap?: boolean
+    tariff?: ReturnType<typeof tariffLabel>
+  } = $props()
   let lines = $derived(timelineTracks(bands))
   let example = $derived(bands.find((band) => band.exampleDate)?.exampleDate)
   function rate(band: PriceBand, separate: boolean) {
@@ -10,16 +19,28 @@
   }
 </script>
 
+{#snippet trackLabel(label: string)}
+  {#if label === 'Buy' && tariff}
+    <span class="buy">
+      <strong>Buy</strong>
+      <span title={tariff} aria-hidden="true">{tariff === 'Single rate' ? 'Single' : 'TOU'}</span>
+      <span class="visually-hidden">{tariff}</span>
+    </span>
+  {:else}
+    <strong>{label}</strong>
+  {/if}
+{/snippet}
+
 {#if example}<small>Rates vary · Example for {example}</small>{/if}
 {#if showBuyGap && !lines.some((line) => line.label === 'Buy')}
   <div class="track">
-    <strong>Buy</strong>
+    {@render trackLabel('Buy')}
     <div class="rail gap"><span class="visually-hidden">No purchase rates shown.</span></div>
   </div>
 {/if}
 {#each lines as { label, drawn, gaps, separate } (label)}
   <div class="track">
-    <strong>{label}</strong>
+    {@render trackLabel(label)}
     <div class="rail gap" aria-hidden="true">
       {#each drawn as { band, ranges } (band)}
         {const tier = $derived(exportLabel(band))}
@@ -71,6 +92,16 @@
   strong {
     color: var(--secondary);
     font-weight: 600;
+  }
+  .buy {
+    display: grid;
+    line-height: 1;
+    gap: 0.08rem;
+  }
+  .buy [title] {
+    font-size: 0.6875rem;
+    font-weight: 800;
+    color: var(--secondary);
   }
   .rail {
     height: 1.65rem;
