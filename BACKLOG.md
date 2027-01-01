@@ -11,6 +11,8 @@ Keep possible additions here until we need an issue tracker. These ideas have no
 
 ## Reading and comparing plans
 
+- **Group offers with identical prices.** Can a household see which conditions differ without reading repeated rows? Try grouping one retailer’s offers after matching the household’s circuit. Compare the complete tariff, including supply, allowances, discounts, and export terms. Keep each version, restriction, and shortlist action available. The two controlled-load versions of Origin Battery Earner in 5024 have different circuit rates even though the main price bars match.
+
 - **Interactive time cursor.** Can someone check the exact Buy and Sell prices at 6 pm in the [bill preview](site/ui/RatePreview.svelte)? If narrow bands are hard to read, try selecting a time by touch, keyboard, or pointer. Keep the static overview.
 - **Reward frequency by plan.** Would Reward still be worth choosing if the household earned its evening reward less often? Try Free charging and Evening boost together, then vary only [one plan’s frequency](src/national/results.md#local-edits-and-household-prices). Show the assumption beside the plan. Keep eligibility, qualifying days, and frequency distinct.
 - **Export break-even guidance.** How much spare solar would make a higher supply charge worthwhile? If the seasonal comparison leaves this unclear, try a sentence about two shortlisted plans using the [existing calculation](src/national/calculation.md#how-much-would-change-the-leader). The owner [set aside a second chart](DECISIONS.md#comparison-layout-and-sorting).
@@ -25,6 +27,8 @@ Keep possible additions here until we need an issue tracker. These ideas have no
 - **Network defaults and flexible limits.** The owner chose [fixed, editable limits](DECISIONS.md#tariff-schedules). Revisit varying import or export limits only if verified local constraints change a comparison.
 
 ## Pricing and eligibility
+
+- **Identify restricted sign-ups.** Can a home keeping its existing panels switch to Origin Solar Partner Plus? The January 5024 records require a qualifying solar purchase through an approved installer. The [current check](src/ingest/conditions.ts) flags installer wording. During [P13e](ROADMAP.md#compare-every-applicable-plan), verify the exact terms and test whether an ordinary switch leads when the purchase cannot be confirmed. Keep restricted offers inspectable, explain the requirement before a household relies on a pick, and test an eligible household separately. Solar ownership alone cannot establish how the system was purchased.
 
 - **Additional discounts and one-off credits.** Would an introductory credit change the first-year choice? Separate it from [recurring discounts](site/ui/HouseholdSettings.svelte) and check what happens after it ends.
 - **Optional export premiums.** Would losing the [prototype’s ZEROHERO premium](design/prototype.md#suggested-days) reverse the choice? Verify access separately from the evening reward before offering a switch.

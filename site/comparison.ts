@@ -38,7 +38,6 @@ export function initialSettings(baseline?: Model) {
     solarKW: baseline?.assumptions.solarKW,
     order: { sort: 'annual', descending: false } as TableOrder,
     ...defaultTariff,
-    ...(baseline && hasCircuitExamples(baseline) && { circuit: 'unsure' as const }),
     system: { ...defaultSystem },
     usage: baseline ? startingUsage(baseline.assumptions) : { ...defaultUsage },
     preferences: { ...defaults },
@@ -92,7 +91,7 @@ export function openingQuery(home: EntryHome, at: string): HomeRequest {
     ...comparisonChoices(withSystem(home, defaultSystem), defaults, defaultPayment),
     sort: 'annual',
     descending: false,
-    circuit: 'unsure',
+    circuit: defaultTariff.circuit,
   }
 }
 
@@ -158,6 +157,17 @@ async function shortlist(keys: string[], query: HomeRequest, ask: Ask) {
 }
 
 type Session = Pick<ReturnType<typeof createSession>, 'load'>
+
+// Where separate circuits can be modelled, keep every version
+// for current-plan lookup, but only list matches for the home's circuit.
+function circuitMatches(model: Model): Model {
+  const { comparison, versions } = model
+  const matchingKeys = comparison.matchingKeys.filter(
+    (key) => !versions[key]!.blocks.includes('circuit-mismatch'),
+  )
+  return { ...model, comparison: { ...comparison, matchingKeys } }
+}
+
 /** Commit one complete set of results. Superseded requests stop before any further work. */
 export async function calculate(
   session: Session,
@@ -172,11 +182,9 @@ export async function calculate(
   const rows = Object.values(first.result.comparison.versions)
   const editable = rows.some((row) => row.facts.kind === 'recurring')
   // Only a fresh submission made with openingQuery can reuse the reply.
-  // Older controlled tariffs without a circuit example must apply "No".
   const reuse =
     operation === 'submit' &&
-    JSON.stringify(options) === JSON.stringify(initialSettings(first.result.comparison)) &&
-    (options.circuit === 'unsure' || !rows.some((r) => r.facts.controlledLoad))
+    JSON.stringify(options) === JSON.stringify(initialSettings(first.result.comparison))
   const query = reuse ? openingQuery(home, at) : queryFor(home, options, at)
   if (!editable) Object.assign(query, clearFilters, { usage: 'any' })
   let response = first.response
@@ -192,8 +200,9 @@ export async function calculate(
     if (input === query) response = result.response
     return result.result.comparison
   }
-  const model = reuse ? first.result.comparison : await ask(query)
-  if (!model) return
+  const reply = reuse ? first.result.comparison : await ask(query)
+  if (!reply) return
+  const model = hasCircuitExamples(reply) ? circuitMatches(reply) : reply
   const other = editable ? alternative(home, options.preferences) : undefined
   // Only expanded details use the second routine. Retain the exact decision
   // instant and edition, and let navigation or another edit cancel the work.

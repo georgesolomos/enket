@@ -3,6 +3,41 @@
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
 [P13e is underway](#next-steps). Public release remains held.**
 
+## Controlled load
+
+**1 January 2027 · from `abb2e03`.** The [owner’s decision](DECISIONS.md#first-comparison)
+restores the **No** default from `d7890bb`. The private comparison
+at `5a62a92` introduced an **Unsure** website override where separate
+circuits could be modelled. The opening request then used it too.
+
+**Finding.** At 5024 with 10 kW of solar and 32 kWh usable, three
+Origin Battery Earner offers share the main rates. **No** leaves the
+general offer with an estimated $457.28 annual credit. **Yes** shows
+the flat and timed controlled loads with $429.60 and $405.69 credits.
+Check the meter and actual overnight use before relying on those amounts.
+The separate [sign-up and grouping ideas](BACKLOG.md#pricing-and-eligibility)
+remain open. The January Solar Partner Plus records require a qualifying
+purchase through an approved installer. An installer check alone does
+not establish that the household can switch.
+
+**Website.** The [opening request](site/comparison.ts) and settings now
+start together. Only **Yes** and **No** are available. Where separate
+circuits can be modelled, the table and chart omit mismatched plans.
+Keep every version available for current-plan lookup. The private engine,
+inspection of older examples, and price rules are unchanged.
+
+**Verification.** Node 26 via mise passed check and coverage (2,210
+tests each), both builds, both Svelte workspaces, 240 website cases,
+and 485 Storybook checks including setup. Ran the Svelte autofixer
+offline. Kept existing focus bindings and explicit spaces. The
+[browser test](test/site/scheduled.spec.ts) needs the worker response,
+settings, and visible rows together. Wait for the first plan before
+disconnecting. Verified the 5024 bookmark at 1434 and 390 px, including
+offline changes from one to two offers and back. Repeated the private
+walkthrough at both widths with the current catalogue wording and daily
+controls in an ignored copy. Checked new links and the diff. No physical
+device, collection, release, push, or remaining edits. P13e stays open.
+
 ## Time to first comparison
 
 **1 January 2027 UTC · from `92a6277`.** [Enket](README.md#start-enket)

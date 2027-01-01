@@ -86,7 +86,7 @@
     {/if}
     {#if open}
       <button class="reset" type="button" onclick={() => (value = example)}> Reset usage </button>
-    {:else if changed || paymentChanged || circuit !== (separate ? 'unsure' : defaultTariff.circuit)}
+    {:else if changed || paymentChanged || circuit !== defaultTariff.circuit}
       <span class="badge">Edited</span>
     {/if}
   </div>

@@ -60,7 +60,7 @@
   let invalid = $state<Partial<Record<Limit, boolean>>>({})
   let changed = $derived({
     household:
-      circuit !== (separate ? 'unsure' : defaultTariff.circuit) ||
+      circuit !== defaultTariff.circuit ||
       (discounts && (!payment.directDebit || !payment.payOnTime)) ||
       usageChanged(usage, example, !!solar),
     system:

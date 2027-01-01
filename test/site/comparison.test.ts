@@ -15,6 +15,7 @@ describe('One household per comparison', () => {
     for (const solar of [true, false]) {
       for (const battery of [true, false]) {
         const query = queryFor({ postcode: '5000', solar, battery }, initialSettings(), at)
+        assert.equal(openingQuery({ postcode: '5000', solar, battery }, at).circuit, 'no')
         assert.equal(query.usage, 'any')
         assert.equal(query.circuit, 'no')
       }
@@ -251,5 +252,6 @@ it('checks a legacy separate circuit against the starting answer before ranking 
     'submit',
   )
   assert.deepEqual(result?.model.comparison.comparableKeys, [])
+  assert.equal(result?.model.comparison.matchingKeys.length, 1)
   assert.ok(Object.values(result!.model.versions)[0]!.blocks.includes('circuit-mismatch'))
 })

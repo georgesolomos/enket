@@ -15,7 +15,10 @@
   <SegmentedSelector
     name="circuit"
     label="Controlled load"
-    options={[...(separate ? [['unsure', 'Unsure'] as const] : []), ['yes', 'Yes'], ['no', 'No']]}
+    options={[
+      ['yes', 'Yes'],
+      ['no', 'No'],
+    ]}
     bind:value={circuit}
     hint="Do you have a separate circuit for something like off-peak hot water? Check your bill for a controlled load charge."
   />

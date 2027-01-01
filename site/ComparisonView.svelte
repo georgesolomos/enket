@@ -253,11 +253,7 @@
             aria-expanded={navigation.panel === 'household'}
             onclick={() => editCircuit(panelId)}
           >
-            {circuit === 'unsure'
-              ? 'Check controlled load'
-              : circuit === 'yes'
-                ? 'Controlled load'
-                : 'No controlled load'}
+            {circuit === 'yes' ? 'Controlled load' : 'No controlled load'}
           </button>
         {:else}
           · Local time
@@ -296,11 +292,10 @@
     {:else}
       {@render summaryHome()}
     {/if}
-    {#if separate && circuit !== 'no'}
+    {#if separate && circuit === 'yes'}
       <p class="circuit-note">
-        {#if circuit === 'unsure'}Both circuit types are shown. Check your bill before choosing.{/if}
-        On separate tariffs, half the same midnight–4 am use goes to a dedicated circuit. Your battery
-        cannot use that rate. Confirm the circuit, hours, and charge.
+        On separate tariffs, half the same midnight–4 am use goes to a dedicated circuit. Your
+        battery cannot use that rate. Confirm the circuit, hours, and charge.
       </p>
     {/if}
     {#if model.gaps}<OtherTariffs gaps={model.gaps} />{/if}

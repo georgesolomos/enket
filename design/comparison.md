@@ -150,10 +150,14 @@ versions, open details, and focus when returning to the list. See the
 
 ## Dense comparisons and separate circuits
 
-Where separate circuit examples are available, begin with **Unsure**.
-Check the controlled load on the bill. Compare both scenarios using
-the [same consumption](../src/national/calculation.md#automatic-household-examples).
-Selecting **Yes** or **No** narrows eligibility. It grants no access.
+Start with [**No**](../DECISIONS.md#first-comparison). Choose **Yes**
+if the bill shows a controlled load, such as separately metered hot water.
+Where separate circuit examples are available, show only the selected
+circuit type in the table, search, and seasonal chart. Keep the full
+current-plan lookup. Switching offline uses the
+[same consumption](../src/national/calculation.md#automatic-household-examples).
+Where those examples are unavailable, **Yes** still allows inspection
+without a whole-home comparison. Neither choice confirms eligibility.
 
 ### Suggested plans
 

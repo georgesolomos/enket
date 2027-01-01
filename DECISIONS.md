@@ -41,6 +41,14 @@ scenarios in Storybook. Ask for [postcode and two ownership answers](design/comp
 Sizes stay editable. A current plan, meter details, and historical
 readings are optional.
 
+**Controlled load starts at No.** Offer only **Yes** and **No** in
+[Household settings](site/ui/ControlledLoad.svelte). The owner chose a
+simple first comparison. Adding separate circuit examples had introduced
+**Unsure** to show both cases together. That mixed offers for different
+meters under the same plan name. A home with a separate circuit must
+choose **Yes**. Keep comparisons across both cases for private analysis.
+The starting answer says nothing about the actual meter or eligibility.
+
 The owner approved different responses to uncertainty.
 
 | What happened? | What the household can do |
