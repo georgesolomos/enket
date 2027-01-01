@@ -1,3 +1,4 @@
+import { flowEstimate, flowPurchase } from './flow-estimate.ts'
 import { z } from 'zod'
 import { normalise } from '../offer.ts'
 import { monthlyPeak } from './peak.ts'
@@ -238,12 +239,11 @@ export function compilePlan(detail: Detail, offer = normalise(detail)) {
   const { checks, requires, enrolment, signUp, overnight } = accessTerms(detail)
   const holds = new Set<string>()
   const { imports, exports, vpp } = offer.interpretation
-  const purchase = general(c, checks)
+  const ordinary = general(c, checks)
+  const purchase = ordinary.gap === 'tier reset' ? (flowPurchase(detail) ?? ordinary) : ordinary
   const { credit, averageMonths, qualification } = solarRates(c)
   if (qualification) checks.push(qualification)
-  const buyGap = imports.basis === 'published' ? purchase.gap : imports.basis
   const sellGap = creditGap(c, purchase, credit, exports.basis)
-  if (buyGap) holds.add('purchase ' + buyGap)
   if (
     offer.blockers.some(
       (b) =>
@@ -256,6 +256,11 @@ export function compilePlan(detail: Detail, offer = normalise(detail)) {
   else checks.push('monthly maximum half-hour demand, check interval peaks')
 
   const charges = costs(detail, holds, checks)
+  const flow =
+    (imports.basis === 'adjusted' || imports.basis === 'unresolved') &&
+    flowEstimate(detail, purchase.value, checks, holds)
+  const buyGap = flow ? null : imports.basis === 'published' ? ordinary.gap : imports.basis
+  if (buyGap) holds.add('purchase ' + buyGap)
   checkRebate(charges, purchase, holds, checks)
   const circuits = meteredCircuits(c, holds)
   const control =
@@ -266,6 +271,7 @@ export function compilePlan(detail: Detail, offer = normalise(detail)) {
     holds.add('confirm control and reward terms')
   explain(c, checks, purchase, credit, sellGap)
   return {
+    ...(flow && { flow }),
     peak,
     averageMonths: sellGap ? undefined : averageMonths,
     purchase: buyGap ? null : purchase.value,

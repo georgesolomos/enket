@@ -178,3 +178,5 @@ calendar month or quarter from the rate example. Actual bill dates,
 meter eligibility, and permission still need confirmation.
 
 See [private owner quotes](../../review/owner-plans.md) for plans missing from the feed.
+
+See [Flow and AGL estimates](../../audit/market/estimates.md) for variable bills and free hours.

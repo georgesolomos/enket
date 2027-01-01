@@ -1,3 +1,4 @@
+import { flowExports } from './flow-estimate.ts'
 import { applyOvoCredit } from './ovo-credit.ts'
 import { allUsage } from './overnight.ts'
 import { keyInput, type Listing, type Projection } from '../national/regions.ts'
@@ -84,7 +85,7 @@ export function marketRow(
     enrolment,
     ...(t.signUp.length && { signUp: t.signUp }),
     vpp,
-    requires,
+    requires: [...requires],
     retailerControl: t.control ? 'assumed-required' : 'not-indicated',
     kind: 'recurring',
     clock,
@@ -108,6 +109,21 @@ export function marketRow(
   // Source components can be shared by several distributors. A scoped
   // decision must never mutate the input seen by the next network.
   const scoped = approve ? structuredClone(row) : row
+  // AGL confirms noon–3 pm specifically in SA. The generic page
+  // described other states. Preserve the historical pilot audit.
+  if (
+    scoped.planId === 'AGL1175228MRE2@EME' &&
+    scoped.endpoint === 'agl' &&
+    distributor === 'SA Power Networks' &&
+    scoped.sha256 === '764a5976faf203a36a9e1f3e871957752334f8795b60e9ed66ddac1afbe7e148' &&
+    Date.parse(reviewedAt) >= Date.parse('2027-01-01T13:03:00Z')
+  ) {
+    scoped.automatic!.holds = scoped.automatic!.holds.filter(
+      (h) => h !== 'conflicting free period or hourly cap',
+    )
+    scoped.checks.push('AGL confirms up to 24 kWh free each day from noon to 3 pm in SA')
+  }
+  if (t.flow) flowExports(scoped)
   applyOvoCredit(scoped)
   approve?.(scoped)
   return revision.parse({ ...scoped, key: hash(keyInput(scoped, postcode)) })

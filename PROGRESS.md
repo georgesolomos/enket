@@ -4,6 +4,28 @@
 passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
 The comparison remains private.**
 
+## Evening exports in 5024
+
+**1 January 2027 UTC · from 81b22df.** With 10 kW solar, 32 kWh
+usable, Balanced, and no controlled load, [Flow Happy Hour Plus](audit/market/estimates.md)
+leads with $489.92 estimated annual credit at 10 kW export. At 5 kW
+Battery Earner leads by $7.03. Keeping 10 kW and varying only Flow’s
+meter fee to 10¢/day before GST also puts Origin ahead. The published
+profile rate cannot predict the monthly adjustment. The website now
+has 127 annual estimates among 183 matches, including 13 evening
+boost estimates instead of four. AGL Three for Free uses noon–3 pm.
+
+**Verification.** Replayed market-jan01 from cc6b86b7 to fe5daaca
+in .enket/estimate/reviewed. All 10,838 feed revisions retained.
+Zero lost scopes. Strict dates still hold offers ending during the
+study year. Checked the four website homes in 5024, all 20 local
+files (largest 2,740,966 bytes), and both sensitivities. The private
+two-tab preview passed offline at 1320, 390, and 320 px with Flow
+assumptions. Node 26 via mise passed check and coverage (2,238
+tests each). No production UI or worker edits, full browser suites
+not repeated. Preview and owner file remain private and untracked.
+No activation, publication, push, or outstanding source edits.
+
 ## Offers missing from the feed
 
 **1 January 2027 UTC · from eb4f2e7.** An [owner quote](review/owner-plans.md)
@@ -13,8 +35,7 @@ fictional. A 5000 Battery Rewards quote cannot price a switch in 5024.
 The portable test builds and reopens the schedule, checks equipment,
 replacement and withdrawal, and keeps the evidence reference private.
 No real offer added. Node 26 check and coverage passed with 2,238 tests
-including the concurrent AGL and Flow work. That work and its replay
-are separate. No activation or push.
+including the concurrent AGL and Flow work. See the replay above. No activation or push.
 
 ## Comparing rates with a bill
 
@@ -869,13 +890,13 @@ Local verification grants no authority to publish.
 > Help a household in 5024 decide whether to keep ZEROHERO if it manages
 > its own 32 kWh usable battery with 10 kW solar. First reproduce the
 > ordinary and restricted options with openingQuery in site/comparison.ts
-> at 12:11:30 UTC on 1 January 2027 against store and store-id in
-> .enket/annual-switch/ovo/. Inspect its ledger, .enket/market-jan01, and the
+> at 13:09:02.054 UTC on 1 January 2027 against store and store-id in
+> .enket/estimate/reviewed/. Inspect its ledger, .enket/market-jan01, and the
 > [20 replacement IDs](audit/market/refresh.md#what-changed-overnight).
-> Use .enket/annual-switch/baseline.json for fresh private replays. Preserve the
+> Use .enket/estimate/baseline.json and .enket/owner-plans.json. Preserve the
 > original market baseline, captures, and .enket/nation/confirmed.json.
 >
-> Verify exact primary terms and permissions. Compare Battery Earner,
+> Verify exact primary terms and permissions. Compare Happy Hour Plus, Battery Earner,
 > SolarMax, FOUR4FREE, and ordinary alternatives where available.
 > Check shared allowances, qualifying imports by hour and clock,
 > daily rewards, and export premium caps through src/ingest/compile.ts

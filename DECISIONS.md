@@ -544,3 +544,12 @@ average. Different actual bill dates may change the result.
 [Private owner offers](review/owner-plans.md) supply authoritative
 terms for a missing plan within its declared scope. The catalogue
 keeps its identity separate from regulatory revisions.
+
+## Flow and evening pricing
+
+**1 January 2027.** General
+market plans with [Flow's listed usage estimates](audit/market/estimates.md)
+can enter annual and seasonal comparisons. Previously the unknown
+monthly adjustment held the entire bill. Explain the assumptions and
+possible meter costs in the details. The example cannot predict
+wholesale settlement or establish permission to control a battery.

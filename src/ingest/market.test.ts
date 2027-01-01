@@ -117,3 +117,21 @@ it('retains a reviewed price but carries the same revision’s membership condit
   })
   assert.equal(r.signUp, undefined)
 })
+
+it('resolves only the reviewed SA Three for Free hours, leaving other holds intact', () => {
+  const agl = {
+    ...offer,
+    endpoint: 'agl',
+    planId: 'AGL1175228MRE2@EME',
+    sha256: '764a5976faf203a36a9e1f3e871957752334f8795b60e9ed66ddac1afbe7e148',
+  }
+  const input = { ...compiled, holds: ['other', 'conflicting free period or hourly cap'] }
+  const read = (source: Listing, network = 'SA Power Networks') => {
+    const row = marketRow(source, network, '5024', '2027-01-01T13:03:00Z', input)
+    assert.equal(row.kind, 'recurring')
+    return row.automatic?.holds
+  }
+  assert.deepEqual(read(agl), ['other'])
+  assert.deepEqual(read({ ...agl, sha256: offer.sha256 }), input.holds)
+  assert.deepEqual(read(agl, 'Ausgrid'), input.holds)
+})
