@@ -6,6 +6,7 @@ Keep possible additions here until we need an issue tracker. These ideas have no
 
 ## Returning to a comparison
 
+- **Check the battery size.** Can someone reopening a comparison tell which usable capacity the picks depend on? The [Adelaide example](audit/market/battery-sizes.md) favours different plans at 24 kWh and 16 kWh. If feedback suggests people mistake the example for their own size, try “Check usable kWh in your battery app” beside **Change home**. A bookmark cannot tell how the size was chosen.
 - **Remember settings on this device.** Do households struggle to re-enter custom rates, limits, or a shortlist on a later visit? If so, test an explicit choice to remember or forget a home, including on a shared device.
 - **Save and open a household file.** Would someone need to move a comparison between devices or keep several homes? Revisit portable settings if that need arises. Keep the exchange [private](DECISIONS.md#privacy-and-transparency) and recalculate against verified offers. An old estimate cannot confirm a current price.
 
