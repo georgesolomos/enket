@@ -76,7 +76,9 @@ Keep shared UI in [site/ui](site/ui/) and [ComparisonView](site/ComparisonView.s
 
 At each completed phase or self-contained milestone, run relevant checks, review the diff, and commit locally without waiting for a separate request. Include handover updates in the same commit. Exclude unrelated changes and private files. Push only when asked.
 
-Use a short imperative subject, a blank line, and concise bullets covering outcome, decisions, and verification. Report the short hash and subject. If blocked, explain why and identify uncommitted work.
+Use a short imperative subject. If it tells the whole story, stop there. Otherwise, leave a blank line and use as many concise bullets as needed to explain what changed and why. Skip routine updates such as “tests passed” and lists of checks run.
+
+Report the short hash and subject. If blocked, explain why and identify uncommitted work.
 
 ## Handing over
 
