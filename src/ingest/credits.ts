@@ -151,8 +151,10 @@ function listed(s: Slot) {
 
 function retailerSlot(o: Observation) {
   const slots = o.credits.filter((s) => s.payer === 'RETAILER' && s.scheme === 'OTHER')
-  if (o.malformed || o.credits.some((s) => !s.payer || !s.scheme) || slots.length > 1)
-    return 'ambiguous-retailer'
+  // An unclassified credit might be another retailer price. Do not
+  // choose a seemingly unique slot until all payers are accounted for.
+  const unidentified = o.credits.some((slot) => !slot.payer || !slot.scheme)
+  if (o.malformed || unidentified || slots.length > 1) return 'ambiguous-retailer'
   const [slot] = slots
   if (!slot) return 'missing-retailer'
   return slot.flatKWh ? slot : 'unsupported-retailer'
@@ -207,6 +209,8 @@ function contradiction(
   target: ReturnType<typeof creditTarget>,
   value: CreditCorrection['value'],
 ) {
+  // Repeating either the original or the approved price is consistent.
+  // A new explicit date can still contradict the original scope.
   const prior = target.original
   const amount = normalPrice(slot.unitPrice)
   if (

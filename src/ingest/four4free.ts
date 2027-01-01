@@ -6,6 +6,13 @@ import { globirdImports, tieredFeed, type EveningOrder } from './windows.ts'
 
 type Contract = Detail['electricityContract']
 type Retailer = Four4freeTerms['retailer']
+// Adelaide FOUR4FREE, audit/sapn/revisions.md. The circuit variants
+// have distinct update instants even though the general rates coincide.
+const general = { planId: 'GLO1221670MRE1@EME', lastUpdated: '2026-11-29T14:05:28.707Z' }
+const separateCircuit = { planId: 'GLO1221671MRE1@EME', lastUpdated: '2026-11-29T14:05:28.709Z' }
+
+// These reviews distinguish the annual source label from the daily
+// export wording. The purchase allowance is verified independently.
 const feedBands = tieredFeed('P1Y', 30, '16:00-22:59', '23:00-23:59')
 const discounts = z.array(z.looseObject({ category: z.string() }))
 const conditional = z.object({
@@ -93,11 +100,10 @@ export function four4freeTerms(
 ): Four4freeTerms {
   const c = d.electricityContract
   const i = interpret(d)
-  const id = controlledLoad ? 'GLO1221671MRE1@EME' : 'GLO1221670MRE1@EME'
-  const updated = controlledLoad ? '2026-11-29T14:05:28.709Z' : '2026-11-29T14:05:28.707Z'
+  const revision = controlledLoad ? separateCircuit : general
   if (
-    d.planId !== id ||
-    d.lastUpdated !== updated ||
+    d.planId !== revision.planId ||
+    d.lastUpdated !== revision.lastUpdated ||
     !z.tuple([z.literal('Type 4')]).safeParse(c['meterTypes']).success ||
     c['eligibility'] !== undefined ||
     i.vpp.participation !== 'not-indicated'

@@ -90,11 +90,13 @@ function checkHistory(previous: Edition, next: Edition) {
 }
 
 function changes<T>(before: T[], after: T[], key: (r: T) => string) {
-  const a = new Map(before.map((r) => [key(r), r]))
-  const b = new Map(after.map((r) => [key(r), r]))
-  return [...new Set([...a.keys(), ...b.keys()])].flatMap((id) => {
-    const from = a.get(id) ?? null,
-      to = b.get(id) ?? null
+  const previous = new Map(before.map((row) => [key(row), row]))
+  const current = new Map(after.map((row) => [key(row), row]))
+  // Keep previous order, then append new entries in the incoming order.
+  const ids = new Set([...previous.keys(), ...current.keys()])
+  return [...ids].flatMap((id) => {
+    const from = previous.get(id) ?? null
+    const to = current.get(id) ?? null
     return canonical(from) === canonical(to) ? [] : [{ id, from, to }]
   })
 }

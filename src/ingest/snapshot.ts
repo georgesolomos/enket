@@ -74,11 +74,15 @@ function electricityListing(p: Listing) {
   )
 }
 
+// Fail a runaway listing before it can imply a withdrawal. An empty
+// retailer may report zero pages or one empty page.
+const maxListingPages = 16
+
 function checkPage({ data, meta }: ReturnType<typeof page.parse>, size?: number) {
   const { totalRecords: total, totalPages: pages } = meta
-  if (pages > 16) throw Error('Listing page limit exceeded')
-  if ((total > 0 && (!pages || pages > total)) || (!total && pages > 1))
-    throw Error('Invalid page count')
+  if (pages > maxListingPages) throw Error('Listing page limit exceeded')
+  const validCount = total ? pages >= 1 && pages <= total : pages <= 1
+  if (!validCount) throw Error('Invalid page count')
   if (size && (data.plans.length > size || total > pages * size)) throw Error('Invalid page size')
   if (total && !data.plans.length) throw Error('Incomplete listing')
 }
@@ -89,8 +93,8 @@ async function listings(
   collection?: Retailer['collection'],
 ) {
   const rows = new Map<string, Listing>()
-  let total = 0,
-    pages = 1
+  let total = 0
+  let pages = 1
   for (let n = 1; n <= pages; n++) {
     const result = page.parse(
       decodeResponse(await fetchPage(listRequest(endpoint, n, collection?.pageSize))),
@@ -164,14 +168,20 @@ async function details(
   })
 }
 
+// Space requests by default. A failure keeps a bounded diagnostic and
+// the attempted captures, never a partial replacement of the old plans.
+const requestDelayMs = 250
+const maxErrorCharacters = 600
+
 async function collect(options: Options, endpoint: string, previous: Retailer): Promise<Retailer> {
   const {
     root,
     reader = httpReader(),
     now = () => new Date(),
-    delayMs = 250,
+    delayMs = requestDelayMs,
     pageSize = 1000,
   } = options
+
   const rejected: NonNullable<Retailer['rejected']> = []
   const fetchRef: FetchRef = async (spec) => {
     if (delayMs) await wait(delayMs)
@@ -186,6 +196,7 @@ async function collect(options: Options, endpoint: string, previous: Retailer): 
       throw error
     }
   }
+
   try {
     const collection = { version: 2, pageSize } as const
     const pages: Ref[] = []
@@ -198,9 +209,11 @@ async function collect(options: Options, endpoint: string, previous: Retailer): 
       },
       collection,
     )
+
     const known = new Map(previous.plans.map((p) => [p.id, p]))
     const queue = list.filter((p) => !deferred(endpoint, p, 2))
     const plans = await details(root, endpoint, known, queue, fetchRef, now, options.force)
+
     // The full listing, including business plans, is the evidence for disappearance.
     const prior = [...known.keys(), ...previous.deferred]
     const lastSuccess = now().toISOString()
@@ -223,7 +236,7 @@ async function collect(options: Options, endpoint: string, previous: Retailer): 
   } catch (e) {
     return {
       ...previous,
-      error: String(e).slice(0, 600),
+      error: String(e).slice(0, maxErrorCharacters),
       withdrawn: [],
       reclassified: [],
       rejected,

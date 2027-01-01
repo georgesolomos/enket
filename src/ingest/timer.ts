@@ -25,6 +25,10 @@ const separate = z
   )
   .length(3)
 
+// The reviewed seasonal ENGIE example in audit/sapn/charging.md.
+// These AUD/kWh neighbours identify the listed AEST schedule, including
+// its inclusive last minutes. They cannot resolve the free-hours conflict.
+const listedRates = { peak: '0.5349', overnight: '0.3197', shoulder: '0.1787' }
 const seasons = [
   {
     start: '10-01',
@@ -55,9 +59,9 @@ function listedWindow(bands: Band[], season: (typeof seasons)[number]) {
     group.some((b) => b.endDate !== tier.endDate || b.period !== 'P1D') ||
     tier.rates.length !== 2 ||
     tier.rates[1]!.volume !== undefined ||
-    singleRate(group, ...season.peak) !== '0.5349' ||
-    singleRate(group, season.overnight) !== '0.3197' ||
-    singleRate(group, ...season.shoulder) !== '0.1787'
+    singleRate(group, ...season.peak) !== listedRates.peak ||
+    singleRate(group, season.overnight) !== listedRates.overnight ||
+    singleRate(group, ...season.shoulder) !== listedRates.shoulder
   )
     throw Error('Unreviewed seasonal schedule')
   return {
@@ -86,18 +90,20 @@ export function timerTerms(
   const c = detail.electricityContract
   const homeBusinessOnly = businessMeter.safeParse(c['eligibility']).success
   const { bands, issues } = extract(c, 'import')
+  const supportedMeter = homeBusinessOnly || smartMeter.safeParse(c['eligibility']).success
+  const twoSeasons = c.tariffPeriod.length === 2 && bands.length === 8
+  const mixedSchedule = c.tariffPeriod.some(
+    (period) =>
+      period['timeZone'] !== undefined ||
+      period['singleRate'] !== undefined ||
+      period['demandCharges'] !== undefined,
+  )
   if (
-    (!homeBusinessOnly && !smartMeter.safeParse(c['eligibility']).success) ||
+    !supportedMeter ||
     c['incentives'] !== undefined ||
-    c.tariffPeriod.length !== 2 ||
+    !twoSeasons ||
     issues.length ||
-    bands.length !== 8 ||
-    c.tariffPeriod.some(
-      (p) =>
-        p['timeZone'] !== undefined ||
-        p['singleRate'] !== undefined ||
-        p['demandCharges'] !== undefined,
-    )
+    mixedSchedule
   )
     throw Error('Unreviewed seasonal requirements or tariff')
   return {

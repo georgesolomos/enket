@@ -173,6 +173,18 @@ export function tieredFeed(
   }
 }
 
+// Only the GloBird midday band can have a volume threshold. Its
+// zero first price must give way to one positive untiered price.
+function middayTier(rates: Band['rates'] | undefined) {
+  if (rates?.length !== 2) return null
+  const first = rates[0]!
+  const excess = rates[1]!
+  if (!price.safeParse(first.unitPrice).success || !zero(first.unitPrice)) return null
+  if (excess.volume !== undefined || !price.safeParse(excess.unitPrice).success) return null
+  if (Number(excess.unitPrice) <= 0) return null
+  return { first, excess }
+}
+
 /**
  * Match the GloBird pattern at the product’s own start hour. Preserve the listed volume
  * because the free rate alone cannot establish a daily allowance.
@@ -193,34 +205,31 @@ export function globirdImports(
     bands.some((b) => b.period !== 'P1D' || b.startDate !== '07-01' || b.endDate !== '06-30')
   )
     return null
-  const peak = bands.find((b) => daily(b.windows, '16:00-22:59'))?.rates
-  const shoulder = bands.find((b) =>
-    daily(b.windows, noon ? '00:00-11:59' : '00:00-10:59', '15:00-15:59', '23:00-23:59'),
-  )?.rates
-  const midday = bands.find((b) => daily(b.windows, noon ? '12:00-14:59' : '11:00-14:59'))?.rates
-  if (
-    !peak ||
-    !shoulder ||
-    !midday ||
-    [...peak, ...shoulder, ...midday].some((r) => !price.safeParse(r.unitPrice).success) ||
-    [peak, shoulder].some(
-      (r) => r.length !== 1 || r[0]!.volume !== undefined || Number(r[0]!.unitPrice) <= 0,
-    ) ||
-    midday.length !== 2 ||
-    !zero(midday[0]!.unitPrice) ||
-    midday[1]!.volume !== undefined ||
-    Number(midday[1]!.unitPrice) <= 0
+
+  const peak = singleRate(bands, '16:00-22:59')
+  const shoulder = singleRate(
+    bands,
+    noon ? '00:00-11:59' : '00:00-10:59',
+    '15:00-15:59',
+    '23:00-23:59',
   )
-    return null
+  if (!peak || !shoulder) return null
+  for (const amount of [peak, shoulder]) {
+    if (!price.safeParse(amount).success || Number(amount) <= 0) return null
+  }
+
+  const hours = noon ? '12:00-14:59' : '11:00-14:59'
+  const midday = middayTier(bands.find((band) => daily(band.windows, hours))?.rates)
+  if (!midday) return null
   return {
     purchases: {
-      peak: peak[0]!.unitPrice,
-      midnightTo6: shoulder[0]!.unitPrice,
-      shoulder: shoulder[0]!.unitPrice,
-      midday: midday[0]!.unitPrice,
+      peak,
+      midnightTo6: shoulder,
+      shoulder,
+      midday: midday.first.unitPrice,
       unit: 'KWH' as const,
     },
-    volume: midday[0]!.volume,
-    excessAUDPerKWh: midday[1]!.unitPrice,
+    volume: midday.first.volume,
+    excessAUDPerKWh: midday.excess.unitPrice,
   }
 }

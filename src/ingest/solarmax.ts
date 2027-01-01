@@ -4,6 +4,18 @@ import { interpret, type Interpretation } from '../interpret/rules.ts'
 import type { Detail } from './source.ts'
 import { daily, singleRate, matchTiers, timed, type EveningOrder } from './windows.ts'
 
+// CovaU SolarMax in audit/sapn/README.md. This Adelaide revision
+// alone supports the clock sensitivity, 50 kWh purchase allowance,
+// and first 30 kWh of evening exports. A missing tier stays unknown.
+const solarMax = {
+  planId: 'COV1117616MRE3@EME',
+  lastUpdated: '2026-09-30T14:05:31.090Z',
+  dailyKWh: 50,
+  eveningKWh: 30,
+} as const
+const meterTypes = z.tuple([z.literal('Type 4'), z.literal('Type 4a')])
+const eligibility = z.tuple([z.object({ type: z.literal('EXISTING_SMART_METER') })])
+
 function purchases(i: Interpretation) {
   const { bands, issues, basis } = i.imports
   if (
@@ -28,14 +40,14 @@ function purchases(i: Interpretation) {
     freeWindow: {
       from: '11:00' as const,
       until: '14:00' as const,
-      listedDailyKWh: midday[0]!.volume === 50 ? (50 as const) : null,
+      listedDailyKWh: midday[0]!.volume === solarMax.dailyKWh ? solarMax.dailyKWh : null,
       excessAUDPerKWh: midday[1]!.unitPrice,
     },
   }
 }
 
 const entries = z.array(
-  timed('P1D', 30).element.extend({
+  timed('P1D', solarMax.eveningKWh).element.extend({
     startDate: z.iso.date(),
     endDate: z.iso.date(),
   }),
@@ -55,7 +67,7 @@ function feed(raw: unknown, order: EveningOrder): SolarMaxTerms['retailer'] {
   const { startDate: from, endDate: through } = list[0]!
   if (from > through || list.some((e) => e.startDate !== from || e.endDate !== through))
     return result
-  const tiers = matchTiers(list, 30, '18:00-20:59', '21:00-17:59')
+  const tiers = matchTiers(list, solarMax.eveningKWh, '18:00-20:59', '21:00-17:59')
   if (!tiers) return result
   result.applies = { from, through }
   result.outsideAUDPerKWh = tiers.outside?.audPerKWh ?? null
@@ -64,7 +76,7 @@ function feed(raw: unknown, order: EveningOrder): SolarMaxTerms['retailer'] {
     result.evening = {
       from: '18:00',
       until: '21:00',
-      firstKWh: 30,
+      firstKWh: solarMax.eveningKWh,
       firstAUDPerKWh: first.unitPrice ?? null,
       tailAUDPerKWh: tail.unitPrice ?? null,
       dailyOrder: order,
@@ -81,11 +93,10 @@ export function solarMaxTerms(d: Detail, order: EveningOrder): SolarMaxTerms {
   const c = d.electricityContract
   const i = interpret(d)
   if (
-    d.planId !== 'COV1117616MRE3@EME' ||
-    d.lastUpdated !== '2026-09-30T14:05:31.090Z' ||
-    !z.tuple([z.literal('Type 4'), z.literal('Type 4a')]).safeParse(c['meterTypes']).success ||
-    !z.tuple([z.object({ type: z.literal('EXISTING_SMART_METER') })]).safeParse(c['eligibility'])
-      .success ||
+    d.planId !== solarMax.planId ||
+    d.lastUpdated !== solarMax.lastUpdated ||
+    !meterTypes.safeParse(c['meterTypes']).success ||
+    !eligibility.safeParse(c['eligibility']).success ||
     i.vpp.participation !== 'not-indicated' ||
     i.clock !== 'AEST' ||
     c.tariffPeriod.some((p) => p['timeZone'] !== undefined)

@@ -254,14 +254,11 @@ function incentiveTerms(
 
   // A matching full market detail can support its own listed tier.
   // An incentive review only identifies a conflict, never a free timer.
+  const completeTier = first.volume === 24 && !!tail
+  const sameMarketDetail = reviews.marketTermsSha256 === sha256 && incentives === undefined
   const reviewedMarketTerms =
-    hours === 'listed'
-      ? reviews.marketTermsSha256 === sha256 &&
-        listed &&
-        incentives === undefined &&
-        first.volume === 24 &&
-        !!tail
-      : undefined
+    hours === 'listed' ? sameMarketDetail && listed && completeTier : undefined
+
   const hoursHold = marketHoursHold(offerType, hours, reviewed, incentives)
   const supported = profile?.primaryLoadReview
     ? primaryLoad.safeParse(incentives).success && reviewed
@@ -288,8 +285,8 @@ function standingTerms(
   const named = rule.namedExcess
   // The review covers the complete capture, including restrictions and
   // incentive wording. A stale review can never fall back to a listed split.
-  const reviewedSolarSharer =
-    solarSharerSha256 === sha256 && (profile?.fixedPriceReview ? !!fixed : listed)
+  const supportedPrice = profile?.fixedPriceReview ? !!fixed : listed
+  const reviewedSolarSharer = solarSharerSha256 === sha256 && supportedPrice
   return {
     reviewedSolarSharer,
     ...(named && {

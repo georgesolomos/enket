@@ -96,12 +96,16 @@ export async function buildRegionalRelease({
       }),
     )
   }
+
   const unmatched = new Set(successors)
   function renewals(keys: string[]) {
     const selected = successors.filter((r) => keys.includes(r.key))
     for (const row of selected) unmatched.delete(row)
     return selected
   }
+
+  // A distributor gets exactly one file, whether it carries dated
+  // offers, strategy examples, or the Adelaide pilot.
   const files: Record<string, string> = Object.create(null)
   for (const [distributor, rows] of Map.groupBy(reviews, (r) => r.distributor)) {
     const keys = rows.flatMap((row) => Object.values(row.keys))
@@ -114,6 +118,7 @@ export async function buildRegionalRelease({
       reviews: rows,
     })
   }
+
   const commitments = new Map<string, string>()
   for (const { distributor, rows, strategySha256 } of strategies) {
     if (files[distributor] || distributor === pilot?.distributor)
@@ -131,6 +136,7 @@ export async function buildRegionalRelease({
       strategies: rows,
     })
   }
+
   if (pilot && files[pilot.distributor]) throw Error('Duplicate regional file')
   if (pilot)
     files[pilot.distributor] = JSON.stringify({
@@ -147,8 +153,11 @@ export async function buildRegionalRelease({
       sources,
       daily,
     })
+
+  // Do not silently discard a review that failed to match its scope.
   if (unmatched.size) throw Error('Unmatched successor')
   if (pending.size) throw Error('Unexpected source observation')
+
   const index = manifest.parse({
     ...header,
     reviewAfter,

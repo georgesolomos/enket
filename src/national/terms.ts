@@ -155,13 +155,14 @@ const strategy = z
     if (!r.rates) {
       return r.timing === 'no-time-discount' && r.checks.includes('missing-import-unit')
     }
-    if (r.clock !== 'LOCAL') return false
-
+    // Preserve the order of failures when both a decimal and the clock
+    // are invalid. Price conversion runs before the clock check.
     const { middayAUDPerKWh, eveningAUDPerKWh, nightAUDPerKWh } = r.rates
     const flat =
       priceUnits(middayAUDPerKWh) === priceUnits(eveningAUDPerKWh) &&
       priceUnits(eveningAUDPerKWh) === priceUnits(nightAUDPerKWh)
-    return flat === (r.timing === 'no-time-discount')
+    const expectsFlat = r.timing === 'no-time-discount'
+    return r.clock === 'LOCAL' && flat === expectsFlat
   })
 
 // The reviewed AEST listing changes by calendar month, independently of

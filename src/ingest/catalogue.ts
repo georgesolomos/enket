@@ -192,6 +192,7 @@ function matchesBrand(
 function matchesPricing(detail: Observation['detail'], selection: Selection, kind: ProductKind) {
   const { family, controlledLoad, fairUseExampleKWh } = selection
   const flat = fixedSingleRate(family)
+  // The daily family contains both market and standing revisions.
   const standing = flat || kind.timer || family === 'dodo' || (kind.daily && !kind.marketDaily)
   if (detail['type'] !== (standing ? 'STANDING' : 'MARKET')) return false
   if (kind.adjusted || kind.sale) return !controlledLoad && fairUseExampleKWh === null
@@ -210,15 +211,11 @@ function checkReviews(selection: Selection, kind: ProductKind) {
   if (!adjusted && !sale && !daily && selection.accessReview)
     throw Error('Unexpected access review')
   if (!daily && selection.excessBand !== undefined) throw Error('Unexpected excess band review')
-  if (selection.primaryLoadSha256 !== undefined && !(daily && scope.endpoint === 'lumo'))
+  const lumoDaily = daily && scope.endpoint === 'lumo'
+  if (selection.primaryLoadSha256 !== undefined && !lumoDaily)
     throw Error('Unexpected primary load review')
-  if (
-    !marketDaily &&
-    !linked &&
-    !sale &&
-    family !== 'easyev' &&
-    selection.marketTermsSha256 !== undefined
-  )
+  const acceptsMarketReview = marketDaily || linked || sale || family === 'easyev'
+  if (!acceptsMarketReview && selection.marketTermsSha256 !== undefined)
     throw Error('Unexpected market review')
   if (selection.conflictingHoursSha256 !== undefined && !marketDaily && !timer)
     throw Error('Unexpected hours review')
@@ -241,8 +238,12 @@ function reviewedIdentity(observation: Observation, selection: Selection, kind: 
   const contract = detail.electricityContract
   const { controlledLoad } = selection
   const circuit = contract['controlledLoad']
-  if (controlledLoad ? !Array.isArray(circuit) || !circuit.length : circuit !== undefined)
-    throw Error('Check circuit scope')
+  // Even an empty circuit array differs from an absent declaration.
+  const matchesCircuit = controlledLoad
+    ? Array.isArray(circuit) && circuit.length > 0
+    : circuit === undefined
+  if (!matchesCircuit) throw Error('Check circuit scope')
+
   const [period] = contract.tariffPeriod
   const supplyAUD =
     contract.tariffPeriod.length === 1 && period?.['dailySupplyChargeType'] === 'SINGLE'
@@ -386,6 +387,7 @@ function project(
   const kind = productKind(family, observation.scope)
   const identity = reviewedIdentity(observation, selection, kind)
   const projection = { identity, observation, selection, active }
+
   if (family === 'four4free') {
     if (fairUseExampleKWh !== null) throw Error('Unexpected FOUR4FREE assumptions')
     return {
@@ -398,6 +400,9 @@ function project(
       ),
     }
   }
+
+  // FOUR4FREE alone can carry a sign-up note. Check before routing
+  // other products so the rejection reason stays specific.
   if (selection.signupNote !== undefined) throw Error('Unexpected sign-up note')
   if (family === 'flow-sale') {
     if (selection.solarSharerSha256 !== undefined) throw Error('Unexpected standing review')

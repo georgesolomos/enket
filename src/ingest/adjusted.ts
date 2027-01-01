@@ -132,12 +132,12 @@ export function adjustedRequirements(
 ): Pick<AdjustedTerms, 'requires' | 'usage'> {
   const c = d.electricityContract
   const usage = c['pricingModel']
-  if (
-    d.brand !== 'flow-power' ||
-    (usage !== 'TIME_OF_USE' && !(family === 'happy-hour' && usage === 'SINGLE_RATE')) ||
-    !requiresSystems(c, 'OTHER')
-  )
+  // Happy Hour alone has a reviewed flat-rate variant.
+  const supportedUsage =
+    usage === 'TIME_OF_USE' || (family === 'happy-hour' && usage === 'SINGLE_RATE')
+  if (d.brand !== 'flow-power' || !supportedUsage || !requiresSystems(c, 'OTHER'))
     throw Error('Unreviewed adjusted product or equipment')
+
   // OTHER mixes eligibility with price assumptions. Bind the decision to
   // the whole array, including fields outside the equipment check.
   if (!review || hash(canonical(c['eligibility'])) !== review.eligibilitySha256)

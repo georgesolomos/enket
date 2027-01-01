@@ -63,6 +63,14 @@ async function bodyBytes(response: Response) {
   return Buffer.concat(chunks, length)
 }
 
+// Collection budget for one request, separate from the worker timeout.
+// A slow response consumes an attempt. Only pauses count against the
+// total wait budget, including any longer Retry-After instruction.
+const attemptTimeoutMs = 20_000
+const maxAttempts = 3
+const waitBudgetMs = 60_000
+const initialBackoffMs = 1_000
+
 async function attempt(
   send: typeof fetch,
   { url, version }: RequestSpec,
@@ -73,7 +81,7 @@ async function attempt(
     response = await send(url, {
       headers: { 'x-v': String(version) },
       redirect: 'error',
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(attemptTimeoutMs),
     })
     report?.(metadata(response))
     const actual = response.headers.get('x-v')
@@ -83,18 +91,19 @@ async function attempt(
     if (response.status === 200) throw Error('Unexpected API version ' + actual)
     const { status } = response
     const error = Error('HTTP ' + status + ' ' + url)
-    if (status !== 429 && status !== 408 && status < 500) throw error
+    const retryable = status === 408 || status === 429 || status >= 500
+    if (!retryable) throw error
     return { error, header: response.headers.get('retry-after') }
   } catch (error) {
     if (!response) report?.({ status: null })
-    if (!(error instanceof TypeError || (error instanceof Error && error.name === 'TimeoutError')))
-      throw error
+    const timeout = error instanceof Error && error.name === 'TimeoutError'
+    if (!(error instanceof TypeError) && !timeout) throw error
     return { error, header: null }
   }
 }
 
 function backoff(header: string | null, tries: number) {
-  const minimum = 1000 * 2 ** tries
+  const minimum = initialBackoffMs * 2 ** tries
   if (header === null) return minimum
   if (/^\d+$/.test(header)) return Math.max(minimum, Number(header) * 1000)
   // Accept only a canonical HTTP date including the matching weekday.
@@ -105,7 +114,7 @@ function backoff(header: string | null, tries: number) {
 }
 
 /**
- * Return complete response bytes. Transport, timeout, 408, 429 and server failures
+ * Return complete response bytes. Transport, timeout, 408, 429, and server failures
  * share three attempts and one minute of total waiting per logical request.
  * Defer ambiguous retry instructions and reject bodies above 4 MiB after decoding.
  */
@@ -114,11 +123,11 @@ export function httpReader(
   pause: (ms: number) => Promise<unknown> = wait,
 ): Reader {
   return async (spec, report) => {
-    let remaining = 60000
+    let remaining = waitBudgetMs
     for (let tries = 0; ; tries++) {
       const result = await attempt(send, spec, report)
       if (result.raw) return result.raw
-      if (tries === 2) throw result.error
+      if (tries + 1 === maxAttempts) throw result.error
       const delay = backoff(result.header, tries)
       if (!Number.isFinite(delay) || delay > remaining)
         throw Error('Retry deferred: ' + result.header)

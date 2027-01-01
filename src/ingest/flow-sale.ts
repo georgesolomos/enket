@@ -6,6 +6,11 @@ import type { Selection } from './catalogue.ts'
 import type { Observation } from './credits.ts'
 import { daily, timed } from './windows.ts'
 
+// The sale-only reviews in audit/sapn/sales.md cover two coincident
+// evening rates and one outside rate. Keep each period label intact.
+// Only Happy Hour Plus has the trial enrolment cutoff.
+const trialJoinBy = '2026-12-31'
+const firstTierKWh = 15
 const bands = z.array(z.union([timed('P1D').element, timed('P1Y').element])).length(3)
 
 function checkSaleAccess(
@@ -16,17 +21,19 @@ function checkSaleAccess(
 ) {
   const contract = detail.electricityContract
   const usage = contract['pricingModel']
-  if (
-    usage !== rule.usage ||
-    contract.tariffPeriod.length !== 1 ||
-    contract.tariffPeriod[0]!['timeZone'] !== undefined ||
-    contract.tariffPeriod[0]!.rateBlockUType !==
-      (usage === 'TIME_OF_USE' ? 'timeOfUseRates' : 'singleRate') ||
-    terms.clock !== 'LOCAL' ||
-    terms.exports.basis !== 'published' ||
-    terms.vpp.participation !== 'not-indicated' ||
-    (!rule.vehicle && (selection.accessReview || contract['eligibility'] !== undefined))
-  )
+  const [period] = contract.tariffPeriod
+  const expectedBlock = usage === 'TIME_OF_USE' ? 'timeOfUseRates' : 'singleRate'
+  const matchesUsage =
+    usage === rule.usage &&
+    contract.tariffPeriod.length === 1 &&
+    period!['timeZone'] === undefined &&
+    period!.rateBlockUType === expectedBlock
+
+  const publishedLocal = terms.clock === 'LOCAL' && terms.exports.basis === 'published'
+  const extraAccess = selection.accessReview || contract['eligibility'] !== undefined
+  const supportedAccess =
+    terms.vpp.participation === 'not-indicated' && (rule.vehicle || !extraAccess)
+  if (!matchesUsage || !publishedLocal || !supportedAccess)
     throw Error('Unreviewed Flow sale access or pricing')
 
   return usage
@@ -53,7 +60,7 @@ export function flowSaleTerms({ detail, sha256, scope }: Observation, selection:
   // successive rates only under the exact reviewed description.
   const blocks = bands.parse(contract['solarFeedInTariff']).map((b) => b.timeVaryingTariffs[0])
   const evening = blocks.filter((b) => daily(b.timeVariations, '17:30-21:29'))
-  const first = evening.find((b) => b.rates[0].volume === 15)
+  const first = evening.find((b) => b.rates[0].volume === firstTierKWh)
   const tail = evening.find((b) => b.rates[0].volume === undefined)
   const outside = blocks.find(
     (b) => daily(b.timeVariations, '21:30-17:29') && b.rates[0].volume === undefined,
@@ -65,7 +72,7 @@ export function flowSaleTerms({ detail, sha256, scope }: Observation, selection:
     usage,
     meterTypes: contract['meterTypes'],
     requires,
-    joinBy: rule.plus ? '2026-12-31' : null,
+    joinBy: rule.plus ? trialJoinBy : null,
     importBasis: terms.imports.basis,
     freeWindow: window ? { ...window, hourlyCarry: false, status: 'unverified' } : null,
     retailer: {

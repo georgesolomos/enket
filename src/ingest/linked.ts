@@ -16,6 +16,19 @@ const circuits = z
   .refine((rows) =>
     rows.every((r) => r.rateBlockUType === (rows.length === 3 ? 'timeOfUseRates' : 'singleRate')),
   )
+// Three for Free, audit/sapn/sales.md. Only this 9 December 2026
+// reference has conflicting product hours. The feed supplies the end
+// date verbatim. Neither check grants a replacement term.
+const disputedAglId = 'AGL1175228MRE2@EME'
+const threeForFreeIncentive = z.tuple([
+  z.object({
+    description: z
+      .string()
+      .regex(/24\s*kwhs?\/day/i)
+      .regex(/12pm-3pm every day/i),
+  }),
+])
+
 const datedFeed = z.array(
   timed('P1Y', 'any').element.extend({
     startDate: z.literal('2026-10-01'),
@@ -27,30 +40,36 @@ const blockNames = z.array(z.object({ displayName: z.string() }))
 type Contract = Observation['detail']['electricityContract']
 type Interpretation = ReturnType<typeof interpret>
 
+// The Origin capture has three OTHER conditions. The full detail
+// digest below binds their wording before this shape check.
+const originEligibility = z.array(z.object({ type: z.literal('OTHER') })).length(3)
+
 function linkedImports(contract: Contract, interpretation: Interpretation, agl: boolean) {
   const { bands, issues } = interpretation.imports
   const [period] = contract.tariffPeriod
-  if (
-    interpretation.clock !== 'LOCAL' ||
-    interpretation.vpp.participation !== 'not-indicated' ||
-    interpretation.imports.basis !== 'published' ||
-    issues.length ||
-    bands.length !== 4 ||
-    contract.tariffPeriod.length !== 1 ||
-    !period ||
-    period['timeZone'] !== undefined ||
-    period['singleRate'] !== undefined ||
-    period['demandCharges'] !== undefined ||
-    bands.some(
-      (b) => b.period !== (agl ? 'P1D' : 'P1Y') || b.startDate !== '07-01' || b.endDate !== '06-30',
-    ) ||
-    (agl
-      ? contract['eligibility'] !== undefined
-      : !z
-          .array(z.object({ type: z.literal('OTHER') }))
-          .length(3)
-          .safeParse(contract['eligibility']).success)
+  const eligibility = contract['eligibility']
+  const matchesAccess = agl
+    ? eligibility === undefined
+    : originEligibility.safeParse(eligibility).success
+  const supported =
+    interpretation.clock === 'LOCAL' &&
+    interpretation.vpp.participation === 'not-indicated' &&
+    interpretation.imports.basis === 'published' &&
+    !issues.length
+
+  const expectedPeriod = agl ? 'P1D' : 'P1Y'
+  const fullYear = bands.every(
+    (band) =>
+      band.period === expectedPeriod && band.startDate === '07-01' && band.endDate === '06-30',
   )
+  const singleSchedule =
+    contract.tariffPeriod.length === 1 &&
+    period &&
+    period['timeZone'] === undefined &&
+    period['singleRate'] === undefined &&
+    period['demandCharges'] === undefined
+
+  if (!supported || !matchesAccess || !singleSchedule || !fullYear || bands.length !== 4)
     throw Error('Unreviewed linked access or imports')
 
   return { bands, period }
@@ -128,16 +147,7 @@ export function linkedTerms({ detail, sha256 }: Observation, review: string | un
       !schedule ||
       !schedule.tail ||
       !schedule.shoulderPrice ||
-      !z
-        .tuple([
-          z.object({
-            description: z
-              .string()
-              .regex(/24\s*kwhs?\/day/i)
-              .regex(/12pm-3pm every day/i),
-          }),
-        ])
-        .safeParse(contract['incentives']).success
+      !threeForFreeIncentive.safeParse(contract['incentives']).success
     )
       throw Error('Unreviewed Three for Free allowance')
     return {
@@ -151,7 +161,7 @@ export function linkedTerms({ detail, sha256 }: Observation, review: string | un
         listedBlockKWh: schedule.first.volume,
         excessAUDPerKWh: schedule.tail.unitPrice,
         hoursHold:
-          detail.planId === 'AGL1175228MRE2@EME'
+          detail.planId === disputedAglId
             ? { reason: 'conflicting-hours', productFrom: '11:00', productUntil: '14:00' }
             : null,
       },

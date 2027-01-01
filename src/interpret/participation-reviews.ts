@@ -50,16 +50,14 @@ export function participationReview(d: Detail) {
     d['type'] !== 'MARKET'
   )
     return null
-  if (
-    !reviews.some(
-      ([id, updated, title]) =>
-        id === d.planId &&
-        updated === d.lastUpdated &&
-        (title === d.displayName ||
-          (title?.endsWith('-SAPN') && d.displayName === 'ZEROHERO VPP Residential')),
-    )
-  )
-    return null
+  // The shorter title is accepted only for the two SAPN records.
+  // It never substitutes for the exact plan ID and revision timestamp.
+  const reviewed = reviews.some(([id, updated, title]) => {
+    if (id !== d.planId || updated !== d.lastUpdated) return false
+    if (title === d.displayName) return true
+    return title?.endsWith('-SAPN') && d.displayName === 'ZEROHERO VPP Residential'
+  })
+  if (!reviewed) return null
   return {
     reason:
       'GloBird confirms ZEROHERO works without joining its VPP. Sign-up requires a consent checkbox. Connection requires separate inverter details.',

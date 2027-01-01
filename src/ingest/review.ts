@@ -39,6 +39,10 @@ const decision = z.strictObject({
   proposal,
 })
 type Proposal = z.infer<typeof proposal>
+// Preserve the near-zero boundary during grouping, including equality.
+// The positive Victorian tier in audit/discovery/regional.md illustrates
+// why $0.000001 cannot be treated as ordinary pricing or rounded to zero.
+const nearZeroAUD = 0.000001
 const tariff = /^\/electricityContract\/(tariffPeriod|solarFeedInTariff)\/\d+\//
 const priceField = /\/(rates\/\d+\/unitPrice|dailySupplyCharge)$/
 const prose =
@@ -50,9 +54,10 @@ const prose =
  * values because a price change can create or remove a free window.
  */
 export function analyse(endpoint: string, d: Detail) {
-  const prices: Record<string, string> = {},
-    wording: Record<string, unknown> = {},
-    schedule: Record<string, unknown> = {}
+  const prices: Record<string, string> = {}
+  const wording: Record<string, unknown> = {}
+  const schedule: Record<string, unknown> = {}
+
   function project(v: unknown, path: string): unknown {
     if (Array.isArray(v)) return v.map((item, i) => project(item, path + '/' + i))
     if (v && typeof v === 'object')
@@ -69,7 +74,7 @@ export function analyse(endpoint: string, d: Detail) {
       /^-?\d+(\.\d+)?$/.test(v)
     ) {
       prices[path] = v
-      if (Number(v) > 0.000001) return '[positive rate]'
+      if (Number(v) > nearZeroAUD) return '[positive rate]'
     }
     if (prose.test(path)) wording[path] = v
     else if (tariff.test(path) || path.endsWith('/timeZone')) schedule[path] = v

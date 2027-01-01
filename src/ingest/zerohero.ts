@@ -5,6 +5,12 @@ import type { Detail } from './source.ts'
 import { daily, globirdImports, requiresSystems, timed } from './windows.ts'
 
 type Contract = Detail['electricityContract']
+// Adelaide ZEROHERO only. The manual VPP finding separately binds
+// these IDs to exact July revisions in interpret/participation-reviews.ts.
+// See audit/sapn/README.md for the daily and 28-day conflict.
+const generalId = 'GLO1127666MRE2@EME'
+const separateCircuitId = 'GLO1127667MRE2@EME'
+
 const feedBands = timed('P1Y')
 
 function imports(c: Contract, i: Interpretation): Pick<ZeroheroTerms, 'purchases' | 'noonWindow'> {
@@ -74,7 +80,7 @@ function benefits(i: Interpretation) {
 export function zeroheroTerms(d: Detail, controlledLoad: boolean): ZeroheroTerms {
   const c = d.electricityContract
   const i = interpret(d)
-  const id = controlledLoad ? 'GLO1127667MRE2@EME' : 'GLO1127666MRE2@EME'
+  const id = controlledLoad ? separateCircuitId : generalId
   if (d.planId !== id || i.vpp.basis !== 'manual' || !requiresSystems(c))
     throw Error('Unreviewed ZEROHERO product or equipment')
   const { outside, base } = feed(c, i)

@@ -7,6 +7,17 @@ const window = z.object({
   startTime: z.string().regex(/^(?:[01]\d|2[0-3]):00$/),
   endTime: z.string().regex(/^(?:[01]\d|2[0-3]):59$/),
 })
+// This adapter covers one positive, untiered price per kWh. Free
+// periods require separate allowance evidence and cannot enter here.
+const purchaseRate = z.object({
+  unitPrice: z
+    .string()
+    .regex(/^\d+(?:\.\d{1,18})?$/)
+    .refine((p) => Number(p) > 0),
+  measureUnit: z.literal('KWH'),
+  volume: z.never().optional(),
+})
+
 const tariff = z.object({
   dailySupplyCharge: z.string().optional(),
   startDate: z.string(),
@@ -16,16 +27,7 @@ const tariff = z.object({
   timeOfUseRates: z
     .array(
       z.object({
-        rates: z.tuple([
-          z.object({
-            unitPrice: z
-              .string()
-              .regex(/^\d+(?:\.\d{1,18})?$/)
-              .refine((p) => Number(p) > 0),
-            measureUnit: z.literal('KWH'),
-            volume: z.never().optional(),
-          }),
-        ]),
+        rates: z.tuple([purchaseRate]),
         timeOfUse: z.array(window).min(1),
       }),
     )
@@ -75,6 +77,8 @@ export function timedPurchases(contract: unknown): Schedule['buy'] {
     })
     .parse(contract)
   checkYear(tariffPeriod)
+  // Monday at midnight is just the encoding default. Every hour has
+  // to be present before exceptions can be expressed relative to it.
   const ordinary = weekFor(tariffPeriod[0]!)[0]![0]!
   const periods = tariffPeriod.flatMap((p) => {
     const bands = weeklyPeriods(p, ordinary)
@@ -94,8 +98,9 @@ function weekFor(period: z.infer<typeof tariff>) {
 function weeklyPeriods(period: z.infer<typeof tariff>, ordinary: string) {
   const week = weekFor(period)
   const same = (a: string[], b: string[]) => a.every((price, i) => price === b[i])
-  const weekday = week[0]!,
-    weekend = week[5]!
+  // The schedule format groups Monday to Friday and Saturday to Sunday.
+  const weekday = week[0]!
+  const weekend = week[5]!
   if (week.some((day, i) => !same(day, i < 5 ? weekday : weekend)))
     throw Error('Check day-specific hours')
   return same(weekday, weekend)
