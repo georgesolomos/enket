@@ -125,12 +125,25 @@ Check 2109 and 2314 on Ausgrid, the 22 Essential clock exclusions per label, and
 
 Use the [P13b dependencies](website.md#replay) plus ignored `.enket/p13c/`. The private selection reads `additions.json` from `prepare.mjs`. Preserve `live/`, `docs.ndjson`, the ten PDFs, and their extracted text. The separate Python reader `ind.py` uses the raw inventory, original and reserved scopes, and second confirmation to reconstruct `pins.json`, `counts.json`, and `ids.json`. Keep `ledger.py`, `complete.py`, and their `prices.json` outside the app. These private inputs cannot be recreated from a fresh checkout or a new listing.
 
-Run from the repository root. Keep the full worker output in the ignored store. Use a fresh output name first if preserving an earlier run. The verifier expects a complete `national.ndjson` and `summary.py` also expects the page output in `national-page.log`. The two replays must report the same snapshot.
+Run from the repository root. Preserve the archived worker and page
+outputs used by `summary.py`. Compare the two fresh snapshot IDs.
+The [verifier](verify.mjs) without arguments checks the original study.
+With `--current` it checks a fresh worker replay from standard input.
+
+On 1 January 2027 the [rules change](eligibility.md) required new file
+and snapshot IDs. Independently serialised the frozen projections,
+changing only the rules identifier on each network file and manifest
+and recomputing their digests. Matched `5980c5db` under household-2
+and `c5f8392c` under household-3. Both runs must meet the same original
+price, membership, and ranking expectations. The frozen selection does
+not establish current eligibility.
 
 ```sh
+out=$(mktemp -d .enket/prices.XXXXXXXX)
 mise exec -- npm run build
-mise exec -- node audit/market/website.mjs --prices --worker > .enket/p13c/national.ndjson
-mise exec -- node audit/market/website.mjs --prices --page > .enket/p13c/national-page.log
+mise exec -- node audit/market/website.mjs --prices --worker > "$out/worker"
+mise exec -- node audit/market/website.mjs --prices --page > "$out/page"
+mise exec -- node audit/market/verify.mjs --current < "$out/worker"
 mise exec -- node audit/market/verify.mjs
 ```
 

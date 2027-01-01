@@ -43,6 +43,15 @@ matched every price term, source, and supply across 2,851,730 feed
 matches for each home. The latest private assessment is `8871a65e`
 at 05:35:36 UTC. No activation, publication, or push.
 
+**Frozen P13c comparison.** The [private verifier](audit/market/prices.md#reproduction)
+can check the rebuilt worker without overwriting the historical study.
+From `6199db5`, independently reproduced both snapshot IDs with the
+same projections and different rules headers. The original price,
+hold, and leader checks passed on all 11,936 household comparisons.
+The fresh replay rejected the archived header. Node 26 via mise passed
+the verifier, formatting, and lint. This audit command does not change
+the site. The historical selection cannot establish January access.
+
 ## Parallel browser checks
 
 **From `fe4a261`.** The [nine-job run](https://github.com/georgesolomos/enket/actions/runs/53131136957)

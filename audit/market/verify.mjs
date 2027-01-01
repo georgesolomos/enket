@@ -15,11 +15,24 @@ const ledger = evidence(
   '81fee745928cf04c294c54d22cc61c9068347bed6434f9ad4b78171240abe1f4',
 )
 const ids = evidence('ids.json', '71b8f1a14e04988bfcfe512ed4557796ed61c4cd6f952969099f5973cac352a7')
-const [header, ...networks] = read('national.ndjson')
+// Keep the archived worker output and its ID intact. A fresh replay
+// uses the same projections, with household-3 in both envelope headers.
+// See prices.md for the independent check of the two commitments.
+assert.ok(
+  process.argv.length === 2 || (process.argv.length === 3 && process.argv[2] === '--current'),
+)
+const current = process.argv[2] === '--current'
+const replay = current ? readFileSync(0, 'utf8') : read('national.ndjson')
+const [header, ...networks] = replay
   .trim()
   .split('\n')
   .map((line) => JSON.parse(line))
-assert.equal(header.snapshot, '5980c5db9e268912049d8593be04590555d0269dbc98be9cdf5aaf5aea6f5401')
+assert.equal(
+  header.snapshot,
+  current
+    ? 'c5f8392c65cd54e4255ef618382053f734c4e8e565b28141de82bceed8b214bb'
+    : '5980c5db9e268912049d8593be04590555d0269dbc98be9cdf5aaf5aea6f5401',
+)
 const routes = new Set(Object.keys(ids))
 assert.equal(routes.size, 2984)
 
