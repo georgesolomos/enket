@@ -16,6 +16,8 @@ private rehearsal. No real signing, sharing, hosting, or activation.
   from `4cdc6ab`, with the returning offer regression at `c7a26b8`.
   Matched all 11,667 residential details. The 9,450 reviewed feed rows
   kept their original evidence. Matched independent stores and reports.
+  All 11,936 paired comparisons across 2,984 supplies matched outside
+  the unpriced lists at the same January instant.
   Verified the twelve actual GloBird ends separately from the invented
   reset. The retained star, reference, and report need the edition and
   comparison together.
@@ -57,7 +59,11 @@ edit and expectations separately. Local browser runs used loopback
 or intercepted files outside the filesystem sandbox. No physical
 device, hosted trial, human timing, or release.
 
-The full route replay and roadmap handover are still in progress.
+At `c2b1af7`, rechecked the report independently and matched the two
+stored trees. The six private runs cover all 18 networks and 2,851,730
+feed matches. Stopped the duplicate serial run after both builds.
+The final roadmap and audit update changes documentation only.
+Checked local links, headings, and the diff. No outstanding code edits.
 
 ## Daily household estimates
 

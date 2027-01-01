@@ -7,6 +7,14 @@ review of battery control, a credit, or a saved choice. New listings
 remain available for inspection only. Keep the
 [December preview](preview.md) and its evidence intact.
 
+**All 11,936 paired comparisons agreed outside the unpriced list.**
+For each of 2,984 supplies, we ran the four ownership combinations
+with the same postcode, confirmed network, and decision time on both
+editions. Prices, holds, routines, and picks matched. The replay checks
+the effect of the refresh. The [independent price study](prices.md)
+uses its own household assumptions. Neither can tell us how a newly
+listed offer would rank without reviewed terms.
+
 ## What changed overnight?
 
 Compared the [AER directory](https://www.aer.gov.au/documents/consumer-data-right-energy-retailer-base-uris-and-cdr-brands)
@@ -36,6 +44,22 @@ last update, dates, geography, and detail bytes.
   still requires signup before 31 December 2026. No successor confirmed.
   Keep new access and discounts out of the comparison. This does not
   extend any regulated term.
+
+### Did the cutoff change a pick?
+
+With the December files loaded, check 23:59:59.999 UTC on 31 December
+and exactly midnight. The twelve ends cover 2,750 postcode and offer
+matches. At 5000, 2000, 2113, 4000, and 2311 on the affected networks,
+only the expired listings disappeared. The four homes retained identical
+results outside the list. See `.enket/p13e/cutoff.mjs` on the review Mac.
+This tests an edit on an open comparison. A tab left untouched cannot
+learn about new offers.
+
+For a timed human review, start with 5000 on SA Power Networks.
+Two GloBird IDs ended and three Origin IDs disappeared without an end.
+Review the two new GloBird circuit variants and four new Origin IDs
+individually. Do not assume a one-to-one replacement. On Energex the
+six absent Origin IDs had no corresponding additions in this pass.
 
 ## What a failed update means
 
@@ -105,6 +129,13 @@ fields and detail bytes. No exact return among the 22 older GloBird IDs.
    Check household results separately from the unpriced list. Count
    2,851,730 current feed matches across 2,981 supplies at 2,221
    postcodes. Keep the three additional WA and NT supplies separate.
+   After verifying both builds, stopped the duplicate serial comparison
+   and ran `sweep.mjs` with arguments 0 through 5 for disjoint networks.
+   Each pass uses [website defaults](../../site/comparison.ts) through
+   [openRegion](../../src/national/compare.ts). `total.py` checked all
+   six outputs, network names, supply counts, and match totals.
+   All 2,910 assigned sites kept their regional demand, city, and clock.
+   The 71 unpriced feed supplies gained no reviewed prices.
 
 This is a quiet pass for reviewed prices. A published offer could still
 beat the shortlist. The [returning offer test](../../src/ingest/edition.test.ts)

@@ -12,8 +12,8 @@ understand the cost, the routine, and what could reverse the choice.
 Include ordinary market, standing, regulated, and battery offers. On
 limited supplies, explain which tariffs or routines could help.
 
-**[P13d](audit/market/experience.md) verified locally.** Next is
-[P13e](#p13e-keep-plans-current-and-confirm-distribution-rights).
+**[P13d](audit/market/experience.md) verified locally.**
+[P13e](#p13e-keep-plans-current-and-confirm-distribution-rights) is open.
 Public release remains held. The owner will gather [informal feedback](#household-observation)
 when sharing the beta.
 
@@ -96,6 +96,17 @@ The [owner will share the beta informally](DECISIONS.md#regional-evidence-and-ro
 refresh and a substantial price change. Follow the [source checks](#source-checks-throughout-p13)
 for both. Keep refresh timing flexible and activation manual.
 
+**What to do now · 1 January 2027.** The [January pass](audit/market/refresh.md)
+found changes outside the priced shortlist. A second bulk collection
+would tell us little about the two main uncertainties. First establish
+whether one useful comparison can be distributed with its sources and
+warnings intact. Start with the [rights review](review/release-readiness.md#january-distribution-review)
+and time a human review of the changed families. The current operator
+blocks activation of the private selection. Resolve the treatment of
+inspection listings and gap notices before relying on that path.
+Keep the full exit criteria below. A successful invented reset leaves
+the work of reviewing an actual price change unmeasured.
+
 **Exit evidence**
 
 - **What changed?** Verify new, changed, expired, withdrawn, and returning
@@ -118,8 +129,9 @@ for both. Keep refresh timing flexible and activation manual.
 
 ##### How Enket works
 
-Add a substantial, plain-language page linked from the first visit and
-results. Let readers return to their comparison without losing edits.
+The [local guide](site/ui/HowItWorks.svelte) opens from the first visit
+and results. Preserve [offline return](test/site/guide.spec.ts) and
+check sources, dates, and the worked example against the final selection.
 
 1. **Why Enket exists.** Show how a new tariff can change when a battery
    charges or sells. Explain why replaying old grid readings can hide
@@ -171,7 +183,16 @@ needed. Require clearance before sharing real files.
 
 #### Source checks throughout P13
 
-The owner expects regular refreshes, possibly monthly, with [no enforced review interval](DECISIONS.md#catalogue-maintenance). Use the [dated source work](audit/national/20261231-sources.md#independent-baseline-and-deadlines) as historical evidence. At the next refresh check the ten missing Victorian listings, the twelve GloBird offers listed to end on 1 January 2027 UTC, any same-ID changes, Rimfire access, and the [other recorded ends](audit/market/inventory.md#feed-reconciliation). Check successors against the new evidence. Never extend regulated terms beyond their actual period. The earlier January and February maintenance dates impose no renewal requirement.
+The owner expects regular refreshes, possibly monthly, with
+[no enforced review interval](DECISIONS.md#catalogue-maintenance).
+The [December review](audit/national/20261231-sources.md#independent-baseline-and-deadlines)
+is historical. The [January check](audit/market/refresh.md) found new GloBird and
+Origin IDs. Review those separately from the retired examples. Check
+the 11 January EnergyAustralia ends, the [other recorded ends](audit/market/inventory.md#feed-reconciliation),
+Rimfire access, and any same-ID changes or successors against fresh
+evidence. Never extend regulated terms beyond their actual period.
+The earlier January and February maintenance dates impose no renewal
+requirement.
 
 ## Effort and open decisions
 
