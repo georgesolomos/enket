@@ -1,533 +1,217 @@
 # Testing Enket
 
-Start with the household choice that could change. Test the rule with an independent answer, then check how the result reaches the household. Keep private data out of portable fixtures.
-
-[Required checks](#running-the-checks) · [Test design](#choosing-the-test-boundary) · [National worker](#national-comparison-and-validation) · [Recovery](#worker-recovery) · [Historical files](#historical-regional-checks) · [Private replays](#private-replays) · [Phone](#physical-phone-replay)
+[Run the checks](#running-the-checks) · [Write a test](#choosing-the-test-boundary) · [Debug the interface](test/browser.md) · [Verify prices and updates](test/national.md) · [Replay private evidence](test/replays.md)
 
 ## Running the checks
 
-For **documentation only**, check claims against the implementation and
+**Documentation only** — Check claims against the implementation and
 available results, resolve local links and anchors, and review the diff.
 
-For **code**, follow [setup](README.md#setup-and-checks) and run from the
-repository root. The [scripts](package.json) and [CI workflow](.github/workflows/check.yml)
-use portable inputs. No private archive is needed.
+**Code** — Follow [setup](README.md#setup-and-checks) and run from the
+repository root with Node 26. A fresh checkout has all the portable inputs.
 
 ```sh
 mise exec -- npm run check
 mise exec -- npm run test:coverage
 ```
 
-`check` runs formatting, lint, TypeScript, both Svelte workspaces, portable
-Node tests, and the [Free 4 probe](audit/p8b.md#reproduce-the-experiment).
-Run coverage for changes to source or tests. Review uncovered behaviour
-by the risk to the household.
+`check` runs formatting, lint, TypeScript, both Svelte workspaces, Node
+tests, and the [Free 4 probe](audit/p8b.md#reproduce-the-experiment).
+Run coverage for source or test changes. Add **every applicable row**
+below. Run package scripts with `mise exec -- npm run <script>`. Install the
+[Chromium shell](README.md#working-on-the-interface) for browser checks.
 
-**Add every applicable row.** Use `mise exec -- npm run <script>` for
-script names. Install the [Chromium shell](README.md#working-on-the-interface)
-before running browser checks.
-
-| Affected area | Additional checks |
+| What changed? | Also run |
 | --- | --- |
 | Shared engine | `test:browser` for [Node and worker parity](test/browser.mjs), including invalid inputs |
-| Dates or clocks | Exercise real boundaries and [vary host time zones](#time) |
-| Shared components or showcase | `mise exec -- npx playwright test` and [compare examples](design/eucalyptus.md#component-showcase) with the original on desktop and phone |
-| Website, shared comparison UI, or release configuration | [`test:site`](#built-website) for release isolation and built journeys |
-| National results, files, or worker | [Annual amounts](#annual-prices-and-local-bands), [isolation](#national-comparison-and-validation), [updates](#national-updates), and [recovery](#worker-recovery) |
-| Research or catalogue coverage | Portable expectations and available [private replays](#private-replays). Identify skipped checks and missing inputs. |
-| Historical pilot or regional release | [Regional checks](#historical-regional-checks) with the [matching store](review/README.md#monthly-catalogue-pass) |
-| Hypothetical credit correction | [Pilot expectations](test/integration/home/free4.test.ts) and the [scoped probe](audit/p8b.md#reproduce-the-experiment) |
+| Dates or clocks | [Boundary cases in eight host zones](#time) |
+| Shared components or showcase | [Playwright component checks](#playwright-component-checks) and a [visual comparison](design/eucalyptus.md#component-showcase) on desktop and phone |
+| Site, shared comparison UI, or release configuration | `test:site` for [release isolation and built journeys](#built-website) |
+| National results, files, or worker | [Prices, isolation, updates, and recovery](#national-comparison-and-validation) |
+| Research or catalogue coverage | Portable expectations and available [private replays](#private-replays) |
+| Historical pilot or regional release | [Regional checks](test/national.md#historical-regional-checks) with the [matching store](review/README.md#monthly-catalogue-pass) |
+| Hypothetical credit correction | [Pilot expectations](test/integration/home/free4.test.ts) and the scoped Free 4 probe |
 
-For diagnosis, run a single suite or narrow by location. The two globs
-below omit the separate helper suite in `test/helpers/`. See also the
-[pilot compatibility checks](src/home/README.md#compatibility).
+To isolate a failure, run a file or select a named case.
 
 ```sh
 mise exec -- node --test src/rates.test.ts
-mise exec -- node --test "src/**/*.test.ts"
-mise exec -- node --test "test/integration/**/*.test.ts"
+mise exec -- node --test --test-name-pattern="Zero export" test/integration/home/australia.test.ts
 ```
-
-### Coverage and CI
-
-- `npm test` and `npm run test:coverage` discover `*.test.ts` recursively under `src/` and `test/`. Both reject exclusive tests such as `test.only()`.
-- [CI](.github/workflows/check.yml) runs the Node suites once, under coverage. It fails if **either** aggregate line or branch coverage falls below 90% or a test is marked exclusive. Function coverage is informational. There are no per-file thresholds or requirements to maintain a previous high score.
-- Measure TypeScript under `src/`, including files the tests never load. Exclude `*.test.ts` and `*.spec.ts`. Shared fixtures and helpers live outside `src/`. Keep code coverage separate from the number of electricity plans Enket can compare.
-
-Use `npm run format` to apply formatting. The [Prettier config](.prettierrc.json) loads the Svelte plugin for editors, individual files, and the full check. `npm run lint` runs Oxlint and fails on warnings.
-
-### Type-aware lint review
-
-Run `mise exec -- npm run review:types` for an advisory check of unhandled promises in non-test TypeScript under `src/`. For example, dropping `await` from the [worker refresh](src/national/worker.ts) could let a comparison run before the catalogue is ready. Review how the caller handles rejection before discarding a result. See the [trial findings](DECISIONS.md#static-checks) for scope and exclusions.
-
-### TypeScript and Svelte
-
-Run `mise exec -- npm run typecheck:all` for all four projects. They inherit the Node 26 and strictest presets through the [root config](tsconfig.json). Use explicit type-only imports for types so native Node and the UI build agree on which imports run.
-
-- `typecheck` checks the [source project](tsconfig.src.json), including the UI helpers, without test or spec files. Plain `tsc` checks the root project, adding tests, examples, audits, and Playwright configuration.
-- `check:ui` runs `svelte-check` from each UI workspace and fails on warnings. The [site project](site/tsconfig.json) checks every component independently of Storybook, including the JavaScript entry point. Both UI projects use ESNext modules, bundler resolution, and Vite client types. This keeps `import.meta.url` valid in Svelte’s virtual files. `allowJs` lets editors resolve scriptless components such as [TimeAxis](site/ui/TimeAxis.svelte). The Node projects keep NodeNext.
-- After preparing the synthetic examples, the [showcase project](showcase/tsconfig.json) inherits the site’s mapper and browser settings. It keeps JavaScript checking off because enabling it also checks Storybook’s internal `PreviewRender.svelte`. Only the showcase skips declaration checks because Storybook’s declarations assume React types and conflict with exact optional properties. Strict TypeScript checks on our code remain enabled.
-
-For editor diagnostics, use the workspace TypeScript version. If only the editor reports errors, check both the TypeScript and Svelte language servers. The Svelte extension can use a different TypeScript version. Check [App](site/App.svelte) for TS1470 on the worker URL and [PlanTable](site/ui/PlanTable.svelte) for TS7016 on TimeAxis. An unknown prop on TimeAxis should still fail. TypeScript 7’s experimental Svelte mapper needs an editor client that permits external code in the trusted workspace (`runExternalCode` in the language server’s initialisation options). If you see TS18068, check that setting. To check the site directly without Storybook, run `mise exec -- npx svelte-check --workspace site --fail-on-warnings`. For plain TypeScript diagnostics use `mise exec -- npx tsc -p site --runExternalCode`.
-
-### Storybook development checks
-
-When changing [Storybook configuration](showcase/config/main.ts), check both [local modes](README.md#working-on-the-interface). In live mode enter 5000 and choose Yes twice. Make and revert a small markup edit to [ActionButton](site/ui/ActionButton.svelte). Check that Vite updates the button without clearing the draft. Verify that a disposable text file in `.enket/` is outside Vite’s file allowlist. Use a synthetic file for this check. Compare the annual, summer, and winter picks with the static preview for the same home.
-
-### Playwright component checks
-
-Run `build:storybook` separately from the Playwright component suite. Both rebuild the same directory. An overlapping build can remove the index and assets during a test.
-
-Run `mise exec -- npx playwright test` from the root. The [configuration](playwright.config.ts) limits discovery to the showcase so Playwright cannot collect Node’s `*.test.ts` suites. The desktop and phone projects share a [Storybook setup project](test/showcase/storybook.setup.ts) that runs `build:storybook` once per invocation. Its setup case appears separately in the count and reports the build time. `npm run test:showcase` remains a shortcut.
-
-- List cases without a build using `mise exec -- npx playwright test --list`.
-- Run the phone entry journeys using `mise exec -- npx playwright test landing.spec.ts --project=phone`. Project and file filters still build fresh examples.
-- Reproduce a CI shard using `mise exec -- npx playwright test --shard=2/4`. Compare the combined desktop and phone listings against the full list after changing the matrix. Include project names and duplicates. Expect one setup case on each shard.
-
-Use Playwright’s isolated page per case, role and label locators for controls, and retrying assertions for changing UI state. Use DOM measurements for geometry and font checks. Keep interactions offline and exercise the public component behaviour.
-
-The [accessibility helper](test/showcase/fixture.ts) runs axe’s WCAG A and AA checks through 2.2 and explicitly enables `target-size`. Keep the independent 44 px control checks. When changing the helper, verify that two adjacent 14 px buttons fail and that enlarging both to 44 px passes. Continue keyboard, focus, and zoom checks alongside axe.
-
-Use the [shared fixture](test/showcase/fixture.ts) to serve local build files
-and detect requests after going offline. Run on [desktop and phone](playwright.config.ts).
-Start each [household journey](test/plan-comparison.md#four-household-acceptance-cases)
-with a blank form. Check keyboard and touch, focus order, accessible text,
-and axe throughout. Use the sections below to find the test for a failure.
-
-#### Can the household reach its supply?
-
-- [Entry](test/showcase/entry.spec.ts) and [landing](test/showcase/landing.spec.ts).
-  Check four ownership combinations, leading zeroes, native values,
-  invalid and restored drafts, and changing equipment. Hidden controls
-  must leave no active error or filter.
-- [Routing](test/showcase/supply.test.ts) and [confirmation](test/showcase/supply.spec.ts).
-  Require a matching distributor and any explicit town confirmation.
-  Test both networks in 2113, an unconfirmed town in 6725, and a new
-  postcode. Wait for the named control or heading because [story setup](showcase/LandingPage.stories.ts)
-  also uses radio buttons.
-- [Coverage](design/eucalyptus.md#coverage-panel). Distinguish 0872 from
-  malformed input and the 0800 preview limit. Check all three choices in
-  2648, the network in each gap, the missing unit, and the restored draft.
-  Return to the Adelaide reference, shortlist, and winter difference
-  offline. Keep [route expectations](test/helpers/australian-journeys.ts) independent.
-- [Recovery](test/showcase/recovery.spec.ts). Each failure number interrupts
-  that pointer refresh. Retry without re-entry, move without a new file,
-  and retry successfully at the same catalogue age. Check the offline
-  export reversal, focus, and 44 px targets. Check [superseded replies and withdrawals](test/showcase/visits.test.ts)
-  separately from [failed sources, UTC review times, and catalogue age](test/showcase/catalogue.test.ts).
-
-#### Which plans remain comparable?
-
-- [Settings](design/eucalyptus.md#household-settings), [controls](test/showcase/filters.spec.ts),
-  and [ordering](test/showcase/order.spec.ts). Check defaults, independent
-  toggles, equipment options, a controlled load, and all four headings
-  in both directions. Keep three separate savings and a reference outside
-  filters when changing panels. At 320, 390, 1280, and 1434 px, start on
-  All rates. Free charging changes the count while the headings, first
-  timeline, and annual total stay visible. The [rate menu](design/eucalyptus.md#usage-rates)
-  and Clear need separate targets. [Shared journeys](test/helpers/households.ts)
-  combine rate and quick filters and open the circuit answer from the
-  home summary. [Worker tests](src/national/compare.test.ts) distinguish
-  exact costs that display the same amount.
-- [Quick filters](test/showcase/quick.spec.ts). Try all 16 combinations on
-  nine offers. Check names, picks, exact savings, no matches, held
-  amounts, clearing, star removal, and an open plan after offline edits. Narrow without unpinning. Keep a
-  cheaper reference available outside the filters. [Payment changes](test/showcase/payments.spec.ts)
-  affect both routines and any hidden reference. Check conditional
-  visibility and persistence across usage resets.
-- [System settings](test/showcase/system.spec.ts). Resize with a fixed reserve
-  percentage, including zero. Check [whole Wh conversion](test/showcase/system.test.ts),
-  invalid drafts, clearing limits, and all four homes. In [connected examples](test/showcase/limits.spec.ts)
-  reverse a pick with minimum charge alone. Check both routines, the
-  reference, the open row, and the shortlist. Reduce the import limit,
-  then clear it offline. Preserve daily prices. [Partial results](test/showcase/partial.test.ts)
-  distinguish a limit from a missing excess rate. One price cannot win
-  by default.
-
-#### Would switching save money?
-
-- [Lookup](test/showcase/lookup.test.ts) and [dialog](test/showcase/lookup.spec.ts).
-  Check retailer scope, name fragments, suffixes, local dates, and price
-  basis. Switch from a closed July version to December under the same ID.
-  Reopen immediately after Escape. Keep drafts separate. Test cancellation,
-  clearing, and a missing reference. Failed search can request bill entry
-  without applying prices.
-- [Bill entry](test/showcase/household.spec.ts). Enter rates offline, change
-  an invalid price, confirm a zero credit, and cancel an edit. Recover the
-  exact version after a failed search with a pin. Check [schedules, precision, supply, and hidden credits](test/showcase/household.test.ts)
-  separately from [worker costs](src/national/manual.test.ts).
-- [Savings rules](test/showcase/savings.test.ts) and [rendered savings](test/showcase/savings.spec.ts).
-  Distinguish exact ties, rounded gaps, close flags, and missing comparisons.
-  In [Storybook](design/eucalyptus.md#savings-against-the-current-plan), reverse
-  the reference, compare a closed version both ways, and change routines.
-  Compare seasonal totals separately from daily amounts. Distinguish blank
-  credit from zero. Filter to a star and clear the reference.
-- [Seasonal rules](test/showcase/seasonal.test.ts) and [chart](test/showcase/seasonal.spec.ts).
-  Check the shared zero, ties, close results, held differences, and a third
-  plan. Make the winter pick third for the year. Check the whole winter
-  difference against the annual pick after sorting. Update the filters,
-  sale share, and missing winter estimate offline. Compare [both widths](design/eucalyptus.md#cost-by-season)
-  against the original daily bars.
-- [Shortlist](test/showcase/shortlist.spec.ts). Try two to five matching stars,
-  all four homes, sticky headings, cancellation, filtered versions, reopening,
-  compact labels, and focus after removal. With a missing reference, compare
-  two alternatives and reverse their order at zero export. Check [labels](test/showcase/shortlist.test.ts)
-  for credit direction, exact ties, close results, and missing estimates.
-  In both [review stories](design/eucalyptus.md#compare-shortlisted-plans),
-  vary one input and check listed terms separately from [quantities, allowances, and inactive routines](test/showcase/shortlist-lines.test.ts).
-  Verify [annual supply, purchases, and discounts](src/national/recurring.test.ts)
-  against independent amounts.
-
-#### Can the household act on the price?
-
-- [Details](test/showcase/details.spec.ts) and [terms](test/showcase/details.test.ts).
-  Open two rows, change routines, and keep each star, saving, and calculation
-  with its version. Check local dates, signed credits, optional participation,
-  required control, missing terms, and stored sales versus export boosts.
-  Show GST labels only for pre-tax prices and ask only about material gaps.
-  Switch from Plan info to Calculations without moving focus. Check alignment,
-  height, visible terms, focus return, and season labels at high zoom.
-- [Routines](test/showcase/routine.spec.ts) and [charging](test/showcase/charging.test.ts).
-  Open a winter pick that differs from the annual pick. Check focus, version,
-  timer, shared allowance, paid top-ups, and specific retailer checks.
-  A disputed window can show room without recommending a timer. Changing
-  routines updates one polite live region without moving focus.
-- [Costs](test/showcase/costs.spec.ts), [formatting](test/showcase/costs.test.ts),
-  and [price bands](test/showcase/prices.test.ts). Distinguish sub-cent charges
-  and credits, zero, and missing prices. Check period, sign, reasons, rounding,
-  tiers, saved versions, and a current plan outside filters. Verify [comparison examples](test/showcase/comparison.spec.ts)
-  against annual, summer, and winter picks and the routine reversal.
-- [Clock rules](test/showcase/clock.test.ts) and [timeline](test/showcase/clock.spec.ts).
-  Check midnight, gaps, disputed hours, tick positions on both tracks,
-  both free-window edges, and the accessible title with the full allowance.
-  Filter to one plan and check the visible price key.
-
-#### Will the controls still fit?
-
-At 320 px, check the full ID and every native menu in lookup and household
-rates. A clipped select can report no overflow. The [fixture](test/showcase/fixture.ts)
-compares each visible select with a copy sized for its longest option.
-Keep the 44 px target checks and one-pixel rounding tolerance.
-
-- Desktop uses Nunito Sans at 16 and 32 px root text.
-- On phones, block the font and repeat both sizes with the system fallback
-  and a wider stack preferring Verdana on macOS and DejaVu Sans on Linux.
-  Check both fallbacks in the actual table.
-- At 900 px with doubled text, check Reward’s three-hour window alongside
-  the four-hour windows. See [worker and page checks](#how-the-plan-comparison-check-works).
-
-### GitHub Actions
-
-On GitHub open **Actions → Check Enket** and inspect the failing job. All seven checks must pass. If enabling branch protection, require `checks`, `coverage`, `browser`, and all four `showcase` jobs. The former `portable` job is retired.
-
-- `checks` runs `check:static` and `test:probe`. Locally, `check` also runs `npm test`. In CI the `coverage` job runs the same tests with the thresholds above.
-- `browser` runs `test:browser` and `test:site`. Keep the ordered refresh, offline, and recovery steps together.
-- Each `showcase` job runs one [Playwright shard](#playwright-component-checks) with its own build. CI uses `npx --no` to decline installing a missing command. Look for the `[storybook]` result in the Playwright log to separate build time from browser execution.
-
-See the [hosted timings and runner choices](test/ci.md). CI uses only portable data. Keep household data and private evidence out of screenshots, traces, and reports.
-
-### Chromium sandbox
-
-The [worker launcher](test/chromium.ts) and [component checks](playwright.config.ts) use the same Playwright headless shell. On disposable GitHub-hosted runners, both use [Playwright’s default launch settings](https://playwright.dev/docs/api/class-browsertype#browser-type-launch-option-chromium-sandbox), which leave the Chromium sandbox off. GitHub supplies [`RUNNER_ENVIRONMENT`](https://docs.github.com/en/actions/reference/workflows-and-actions/variables). Local, self-hosted, and unrecognised environments keep sandboxing enabled. No project variables are needed.
-
-The [Ubuntu 26.04 probe](https://github.com/georgesolomos/enket/actions/runs/52717696933) could not start the bundled shell with sandboxing enabled. [Sandboxed Chrome Stable](https://github.com/georgesolomos/enket/actions/runs/52718330199) passed, but its version follows the runner image. We kept the [standard Playwright setup](https://playwright.dev/docs/ci#github-actions) so the lockfile selects the same browser revision locally and in CI. Keep the hosted browser jobs limited to intercepted, offline fixtures. Revisit the sandbox before loading external content or private data.
-
-### Readability review
-
-Run `mise exec -- npm run review:readability` for a list of production locations to inspect. It uses the locked Oxlint version with two extra warnings for nested ternaries and cyclomatic complexity above its default of 20. Warnings here are advisory. This separate command leaves `check` and CI unchanged. Use the [review guidance](AGENTS.md#readability) even for functions below that threshold.
-
-For a refactor, compare the same inputs on both revisions. Check whole outputs, including reasons for withheld amounts, as well as the independent worked expectations. See the [P9 baseline](audit/sapn/baselines.md#comparison-baseline).
-
-## Choosing what to test
-
-Name the mistake and its consequence. Protect reserve, efficiency, price, eligibility, consent, privacy, and time. Reproduce bugs at the smallest boundary. A refactor should usually preserve the test. When consolidating, identify where each risk is still checked. Skip tests that only repeat code or raise coverage.
-
-For example, 1 kWh AC at 95% efficiency each way delivers 902.5 Wh. Assert that value independently of the production converter. Keep retailer-specific mapping and [journey tests](test/plan-comparison.md) focused on what differs.
 
 ## Choosing the test boundary
 
-Review every new module and changed rule. Identify the input that could change the decision and where a failure should point. Choose the smallest public operation of the module that expresses that decision. A unit test can use real value types, arithmetic, and clocks. Keep private helpers private.
+Start with a mistake that could change a household’s decision. For the
+fictional solar-only home in 5000, EXPORT saves $586.09 a year against
+BASE. At zero export it costs $40.15 more. Each test answers a different
+question about that reversal.
 
-- **Independent rule** · Add or update a colocated test in the same milestone. Start with a small typed input. Prove a decision with a worked value, then vary the decisive input. At a threshold check equality and the nearest meaningful change on either side. Consider missing, zero, invalid, and conflicting evidence separately. Assert which amounts or actions remain available as well as which ones are held.
-- **Offer mapping or workflow** · Trace a reduced source through the actual boundary. Check the exact revision, distinctive terms, and household consequence. Include a rejection or withdrawal when changed evidence could confer a benefit. Reuse the shared rule's tests for its remaining permutations.
-- **Composition only** · Keep wiring, shared schemas, archive round trips, and worker compatibility at the boundary that can actually fail. When retaining integration-only coverage, name the interaction and the test that protects it. Avoid manufacturing a second implementation of the catalogue, dispatch, or settlement to isolate a call.
-
-| Decision | Focused rule | Integration evidence |
-| --- | --- | --- |
-| Would an export limit reverse the choice? | [Direct and stored sales](src/national/sales.test.ts) and [unrounded differences](src/national/difference.test.ts) | [Zero export](test/helpers/australian-gaps.ts) through the [static catalogue](test/integration/home/australia.test.ts) |
-| Will a paid refill beat buying later? | [Loss threshold and energy delivered](src/home/day.test.ts) | [Free 4 winter choice and strategy reversal](test/integration/home/free4.test.ts) |
-| Can the home use the listed tier? | [Hours and volume](src/ingest/windows.test.ts), [revision conflicts](src/home/daily.test.ts), and [house-first allocation](src/home/midday.test.ts) | [Review, withdrawal, and circuit mapping](test/integration/home/daily.test.ts) |
-| Which version should I inspect? | [Circuit preference, holds, and exact ties](src/home/filters.test.ts) | [Import classification and a retained pin](test/integration/home/filters.test.ts) |
-| Would switching save money? | [Annual support](src/home/season.test.ts) and [signed differences before rounding](src/home/reference.test.ts) | [Exact identity and withdrawal](test/integration/home/reference.test.ts) and [four households](test/integration/home/first-visit.test.ts) |
-
-Before adding another full comparison, identify what it can catch that the focused tests cannot. [Mixed catalogue isolation](test/integration/home/isolation.test.ts) compares each recurring family alone and alongside the others. Keep independent expected prices in the worked examples. Avoid rebuilding every earlier catalogue size in each new retailer suite. Review the balance by failure diagnosis and distinct risks, without targeting a ratio or a test count.
-
-## Placement and style
-
-Use `node:test` and `node:assert/strict`. Choose the location by the behaviour being protected. For example, the [midday tests](src/home/midday.test.ts) check how much charging remains after heating. The [study tests](test/integration/audit/midday.test.ts) check which captured offers support that calculation.
-
-| Scope | Location |
+| Question | Where to test it |
 | --- | --- |
-| One module's behaviour | Beside the implementation, e.g. [rates.test.ts](src/rates.test.ts) |
-| Interactions between modules | `test/integration/<feature>/*.test.ts` |
-| Reusable inputs and helpers | `test/fixtures/` and `test/helpers/`. Keep single-use setup in its suite. |
-| Browser and worker checks | Keep separate from the Node suites. Reserve `*.spec.ts` for the [P12 Playwright tests](ROADMAP.md#p12-build-the-website). |
+| How much can the home sell? | Test [sales](src/national/sales.test.ts) and [unrounded differences](src/national/difference.test.ts) beside each module. |
+| Does the catalogue apply the limit to the right offer? | Run the [independent example](test/helpers/australian-gaps.ts) through the [static catalogue](test/integration/home/australia.test.ts). |
+| Can the household see the reversal offline? | Exercise the [four journeys](test/plan-comparison.md#four-household-acceptance-cases) on desktop and phone. |
 
-Group related behaviour with `describe` and name each `it` case by its observable outcome. Keep nesting shallow. Separate arrangement, action, and assertions with blank lines where helpful. Comments are optional. Explain why an expectation matters when it is hard to derive from the example.
+- **Independent rule** — Add or update a colocated `*.test.ts` in the same
+  milestone. Use the smallest public operation. Work out the answer
+  independently, then vary one input. Test equality and both sides of a
+  threshold. Distinguish missing, zero, invalid, and conflicting evidence.
+  Check what remains available as well as what is withheld.
+- **Mapping or workflow** — Use `test/integration/<feature>/`. Trace a
+  reduced source through the exact revision, terms, and household result.
+  Include rejection or withdrawal if a benefit could be granted in error.
+  For wiring alone, name the interaction and its protecting test in the
+  handover. Keep [catalogue isolation](test/integration/home/isolation.test.ts)
+  separate from each retailer’s worked prices.
+- **Browser interaction** — Reserve `*.spec.ts` for Playwright. Start with
+  postcode and ownership alone. Keep household data and private evidence
+  out of fixtures, screenshots, traces, and reports.
 
-Check one behaviour per case. Related assertions can stay together. Give distinct parameterised scenarios their own names so a failure identifies the relevant input and the other cases still run.
+### Fixtures and isolation
 
-## Fixtures, factories, and helpers
+Use `node:test` and `node:assert/strict`. Group related cases with `describe`
+and name each `it` by its observable outcome. Give each scenario its own
+name. Keep one-off inputs local. Share typed builders in `test/fixtures/`
+and mechanics in `test/helpers/`. Return fresh nested values, make decisive
+inputs explicit, and never imply consent or eligibility. See the
+[national inputs](test/national.md#household-inputs) and [pilot helpers](test/national.md#pilot-fixtures).
 
-Start with a literal for a one-off input. Use a typed function with named overrides for repeated setup. Share immutable constants and mechanics. Return fresh nested arrays and objects so removing Sunday from one band affects only that case. Avoid random defaults, generic deep merges and implicit eligibility or consent. Omit a decisive value only to test its default.
+Exercise real calculations and persistence. Stub external I/O, reject
+unexpected requests, and record [retry delays](src/ingest/source.test.ts)
+without sleeping or contacting retailers. Assert the failure and resulting
+state. Use [temporary directories](test/helpers/temp-directory.ts) for writes
+and `t.mock` for restoration. Await all work, retain Node file isolation,
+and run cases sharing process state sequentially. Restore state on failure.
 
-For national comparisons, [ask](test/helpers/australian-journeys.ts)
-supplies a fixed instant and ownership. Pass [in-memory files](test/fixtures/australia.ts)
-through the worker’s [catalogue session](src/national/snapshot.ts).
-Keep expected answers independent of the builder.
+### Numeric assertions
 
-- **Solar.** On every fictional route, check all four homes against the
-  clock, assigned city, and [January and June generation](design/solar-kwh-per-kw-day.csv).
-  Missing yield differs from zero production without panels. Check
-  [actual coverage](audit/market/national-scope.md) separately.
-- **Consumption.** Check [hourly demand](src/national/demand.test.ts),
-  [individual overrides](src/national/request.test.ts), and [region and profile agreement](src/national/regions.test.ts).
-  The [built journey](test/site/regional-usage.spec.ts) needs the supply,
-  controls, and offline price reversal and reset together. Compare the
-  [regional preview](audit/market/whole-day.md#check-a-new-selection)
-  separately from fixed P13c price expectations.
-
-For historical pilot cases use these helpers.
-
-- [`createHome` and `createRequest`](test/fixtures/home.ts) start with postcode 5000, solar and a battery. The request adds a fixed decision time. Sizes, strategy, willingness and other optional fields stay absent unless supplied. Specify any value that drives the expected outcome, even when it matches a default. Omit it when testing the default itself.
-- [`createCatalogue`](test/fixtures/catalogue.ts) projects reduced offers without corrections. Keep corrections explicit and the [supplementary quote](test/fixtures/offers/agl-rewards.ts) separate from [archived revisions](test/fixtures/archived.ts). Use `buildCatalogue` directly when testing projection or supplying a quote.
-- Call `compareHome` in the test. [`onlyVersion` and `versionFor`](test/helpers/comparison.ts) select recurring comparisons and fail on missing or ambiguous matches. Use `onlyDatedVersion` for a single dated result and `seasonal` to check a recurring row selected by key. A selector should never choose a strategy, retailer or consent setting.
-
-The [Flow comparison](test/integration/home/flow.test.ts) keeps the household choice visible. The [charging limits](src/home/adjusted.test.ts) and [export tier](src/home/sales.test.ts) have independent boundary tests.
-
-```ts
-const catalogue = createCatalogue(fourFree())
-const request = createRequest({
-  home: { solarKW: 10, usableKWh: 32 },
-  strategy: 'maximise-earnings',
-})
-
-const result = compareHome(catalogue, request)
-
-const offer = onlyVersion(result)
-assert.equal(offer.summer.creditAUD, '3.075')
-assert.equal(offer.summer.purchasesAUD, null)
-```
-
-## Mocking, isolation, and determinism
-
-Exercise real calculation, validation, hashing and persistence when their interaction matters. Replace external I/O at its boundary. Return synthetic bytes or a real `Response`, record retry pauses and reject unexpected requests. Never sleep or contact retailers. Check both the [collector’s](src/ingest/snapshot.ts) failure cause and resulting state.
-
-Assert observable interactions such as [retry budgets](src/ingest/source.test.ts). Avoid internal spies and module mocks. Use `t.mock` for tracking or automatic restoration. Use [createTempDirectory(t)](test/helpers/temp-directory.ts) for real writes, locks and corruptions. Keep related transitions together and start independent failures from fresh state. Await all work, retain Node file isolation and restore process state on failure. Run cases sharing process state sequentially.
+Compare integer Wh, published rates, rounded amounts, statuses, and
+permissions exactly. Apply thresholds before rounding. Check the status
+before converting a decimal with [`decimalNumber`](test/helpers/assertions.ts).
+`Number(null)` would turn a held amount into zero. For independent
+floating-point calculations, `assertNear` requires an absolute difference
+below `1e-10` in the stated unit. Zero is exact. Explain other tolerances.
 
 ### Time
 
-Pass a fixed instant into a rule when time is a business input. Keep decision time, scenario dates, source revision, capture and approval separate. Use ISO instants with an explicit offset and exercise real tariff clocks and daylight saving transitions.
+Use fixed ISO instants with offsets. Separate decision time, scenario date,
+revision, capture, and approval. Test immediately before and at cutoffs
+using real tariff clocks and daylight saving transitions. Use an existing
+[clock dependency](test/integration/ingest/snapshot.test.ts) or freeze only
+`Date` across modules with `t.mock.timers.enable({ apis: ['Date'], now: Date.parse(at) })`.
+Advance with `t.mock.timers.setTime`. Keep verification time out of household requests.
 
-- Use an existing clock dependency for an isolated operation such as [cache refresh](test/integration/ingest/snapshot.test.ts). Check meaningful cutoffs immediately before and at the boundary.
-- When a workflow reads system time across modules, freeze only `Date` with `t.mock.timers.enable({ apis: ['Date'], now: Date.parse(at) })`. Move to explicit instants with `t.mock.timers.setTime`. All participants see the same current time. Keep live verification time outside household requests.
-- Choose dates that isolate the rule. In the [review tests](test/integration/ingest/review.test.ts), approval lasts past the price change. Expiry has its own case. Avoid wall-clock-relative fixtures, far-future sentinel dates and test-only clock plumbing.
-
-Use seeded order for independence. Repeat affected suites under UTC and Australia/Adelaide, Australia/Sydney, Australia/Melbourne, Australia/Brisbane, Australia/Perth, Australia/Darwin and Australia/Hobart. Keep the seed for reproduction.
-
-```sh
-TZ=Australia/Adelaide mise exec -- node --test --test-randomize --test-random-seed=47 "test/integration/ingest/*.test.ts"
-```
-
-## Numeric assertions
-
-Use exact equality wherever the domain permits it. Apply numerical tolerances only where justified by representation or calculation precision. Missing and invalid values must never compare equal to zero.
-
-- Compare integer Wh, published decimal rates, rounded monetary amounts, statuses and permissions exactly. Keep price thresholds in their original precision.
-- Use [`assertNear`](test/helpers/assertions.ts) for decimal results checked against independently calculated floating-point values, such as weighted seasonal averages. The absolute difference must be less than `1e-10` in the stated unit. Zero is exact. Explain any different tolerance at the calculation.
-- For arithmetic on a decimal result, check its status first and convert the value with `decimalNumber`. It rejects missing, blank, malformed, non-finite and underflowing values. Do not coerce a nullable amount with `Number()`.
-
-## National comparison and validation
-
-For [`regional-8`](src/national/README.md) repeat the relevant suites below in the [eight host zones](#time). Run `mise exec -- npm run test:browser` for intercepted requests, complete replies and offline edits. [Portability](test/helpers/portability.ts) adds an offer, rejects an invalid replacement, edits offline and confirms removal in both runtimes.
-
-**Isolation.** [Bundle checks](test/integration/engine/boundary.test.ts) cover the worker and builder. To reproduce a clean build, copy locked package files, non-test `src/national/*.ts` and only the shared modules allowed in [bundle.ts](test/bundle.ts) into an empty directory. Install with Node 26 and `npm ci`. Bundle `src/national/worker.ts` and `src/national/build.ts` with esbuild for browser ESM. Keep pilot fixtures, prototype and archives out.
-
-### Local benchmarks
-
-Run `mise exec -- npm run bench` (or `bench:national`) in a fresh process on an idle machine. The [national benchmark](test/national-benchmark.ts) times an in-memory refresh and first comparison separately. It then pins Base and alternates the export limit for the [solar-only home in 5000](ARCHITECTURE.md#trace-a-comparison). It checks both annual differences and verifies that edits read no more catalogue files. After five warm-ups, it reports p50 and p95 over 30 edits, then bundles the national worker to measure its size.
-
-These are advisory Node timings. They exclude fixture generation, network latency, worker messaging, and rendering. Use `mise exec -- npm run bench:scenarios` for the [original two-day comparison](src/comparison/README.md#performance-baseline). Compare like workloads on the same machine.
-
-### Annual prices and local bands
-
-```sh
-mise exec -- node --test "src/national/*.test.ts" test/integration/home/annual.test.ts test/integration/home/australia.test.ts
-```
-
-The [ledger](test/helpers/year-ledger.ts) uses independent flows and closing charge. Sum the Adelaide hourly surplus before and after 16:00 separately. Record imports at 11–12, 11–15 and 16–20 after self-use. Each integer represents 0.00001 kWh. The eight flat-yield supplements deliberately retain a fixed profile to isolate prices. The [city checks](src/national/sunlight.test.ts) cover all 96 monthly distributions, late self-use, evening refills, reuse of space after discharge, later sales, export splits and limits. The default 10 kW example already has enough early solar whenever there is late surplus. Keep the separate small battery and low yield tests to catch an accidental afternoon charging cut-off. The [annual test](test/integration/home/annual.test.ts) checks the same scenarios using sampled hours and explicit periods. For Timed, test the 10¢ midday refill before the 20¢ morning top-up. [Resolver tests](src/national/schedule.test.ts) isolate calendar and overlap rules. [Dispatch tests](src/national/dispatch.test.ts) keep physical flows and monetary consequences together. The [worker journeys](test/helpers/portability.ts) include a scheduled offer and a local bill across a failed refresh. Compare [matched cases](audit/national/annual.md#independent-annual-answers), exact amounts, all orders and ties. Investigate errors beyond ±$50 and every changed choice. Test the separate [strict financial threshold](src/national/difference.test.ts) before rounding. [Browser parity](test/australia.mjs) checks annual replies and pins. Real estimates need matching evidence for their own terms and dates.
-
-### P11f discrepancies
-
-The same portable command checks all [twenty former discrepancies](test/helpers/australian-gaps.ts) without switches. Keep replacement last in the shared browser session. [Private validation](#p11f-private-draw) exercises a different population.
-
-### National updates
-
-```sh
-mise exec -- node --test src/ingest/edition.test.ts src/ingest/update.test.ts src/ingest/store.test.ts src/ingest/publication.test.ts src/static.test.ts
-```
-
-[Edition tests](src/ingest/edition.test.ts) compare independent stores and multibyte text at both 4 MiB limits. The [operator](src/ingest/update.test.ts) runs with temporary keys. Check unchanged prices after a missed refresh, activation and rollback with older observations, and rejection of failed collections or lost withdrawals. Verify explicit permission limits separately. [Reset](test/reset.mjs) repeats all four visits after recovery.
-
-For operator isolation add only `src/ingest/{edition,release,store,update}.ts` to the clean build above. Supply the two JSON inputs from the [manual rehearsal](review/README.md#national-edition-pass). Rebuild both digests and the private diff twice without tests, examples or approvals.
-
-### Worker recovery
-
-Run `mise exec -- node --test src/national/worker.test.ts src/national/regions.test.ts src/static.test.ts src/home/snapshot.test.ts test/integration/home/portability.test.ts` and `mise exec -- npm run test:browser`. The [Node worker test](src/national/worker.test.ts) exercises the actual message handler with a local fetch stub. It checks abort signals, request privacy and exact replies. [Reset](test/reset.mjs) sends the same [malformed messages](test/fixtures/worker.ts) in Chromium. It also holds the pointer request, supersedes it with a move or local edit, releases it and checks both replies through a distinct follow-up edit. The [shared pointer tests](src/home/snapshot.test.ts) cover order, conflicts and broken links.
-
-[Static visits](test/static-refresh.mjs) run both clients independently against one response map. Compare the paths and full replies. Specify which Node operation should fail and the expected error. A missing file rejects refresh. In the classic fixture, an invalid decision time can reject comparison after installation. Check the actual snapshot offline after either failure. Use `nationalWorker` for the national ESM entry and the classic default for historical fixtures. Reset appends an empty export so a classic loader fails even when the bundle has no exports. Keep worker errors generic and close each page in a `finally` block.
-
-To challenge parity in a disposable run, serve `{` as the pointer in both runtimes. Wrap only the Node session's `refresh` to turn its `SyntaxError` into a resolved route. Leave the expected `{ refresh: SyntaxError }` and the browser unchanged. Require a missing rejection at `Node refresh` even though Chromium replies `{ failed: true }`. Remove the wrapper and repeat the normal suite.
-
-## Historical regional checks
-
-Use [`regional-5`](src/home/README.md#static-regional-sample) fixtures and temporary stores. Never supply a real decision.
-
-1. Run `mise exec -- node audit/discovery/build-regions.mjs` twice. Compare manifest and object hashes. For [publication](audit/regional/publication.md#build-and-validate) repeat all portable builds and validate each digest.
-2. Include `test/integration/ingest/catalogue.test.ts`, `test/integration/ingest/managed.test.ts`, `"src/home/*.test.ts"`, `"test/integration/home/*.test.ts"` and `src/ingest/{regional-release,candidate,publication}.test.ts` in the [zone checks](#time). Exercise [rehashed changes](src/home/regions.test.ts), [midnight and successors](src/home/rollover.test.ts), [exact areas](test/integration/home/national.test.ts), [authority](src/home/strategy-region.test.ts) and [storage](src/home/strategy-day.test.ts).
-3. In `test:browser` the [regional worker](test/region-worker.mjs) runs [eight dated](test/regional-refresh.mjs) and [seven Adelaide](test/adelaide-refresh.mjs) steps. Each of twelve strategy files covers four homes, an offline veto, and a missed review with the same tariff. [Static refresh](test/static-refresh.mjs) checks paths, failures, withdrawal and rollback. The [15-file exercise](test/static-national.mjs) runs on desktop and emulated phone. The compatibility worker separately covers the frozen pilot and scenarios. Check [bundle boundaries](test/integration/engine/boundary.test.ts) for pilot dependencies, full IDs, dated reviews and shared postcode data.
-4. Compare `mise exec -- node test/region-results.mjs` with the [whole-result baseline](audit/regional/catalogues.md#before-migration). Add `--json` to inspect the canonical line. Run `mise exec -- node test/region-benchmark.ts` separately for [advisory timings](audit/regional/catalogues.md#local-measurements).
-
-### How the plan comparison check works
-
-The [four journeys](test/plan-comparison.md#four-household-acceptance-cases) use [shared assertions](test/helpers/households.ts) in the Svelte site and Storybook. The old TypeScript UI suite is available at `6d7708f`. Its results do not establish coverage of the Svelte page.
-
-- Run the [desktop and phone component checks](#playwright-component-checks) or focus on the shortlist with `mise exec -- npx playwright test quick.spec.ts --project=phone`. The fixture serves only the built stories and checks that edits stay offline.
-- Run `mise exec -- npm run test:browser` for [worker parity](test/australia.mjs) across all four homes. The Node suite covers [bundle boundaries](test/integration/engine/boundary.test.ts). Neither substitutes for a full page test.
-- Run `mise exec -- npm run test:site` for the [built website](#built-website). Use `mise exec -- npm run test:site -- landing.spec.ts --project=phone` for the phone journeys alone.
-
-## Private replays
-
-Run from the repository root. Keep detailed JSON local. A fresh checkout lacks these archives. A live refresh cannot recreate them.
-
-### Market diagnostic
-
-Use the [independent inventory and replay](audit/market/README.md#private-replay), then [verify all four homes](audit/market/results.md#reproduction). The diagnostic requires ignored captures and both original review commitments. Check annual rows, restricted access, limited answers, missing terms, and route denominators separately. Keep the [private website regression](#private-website) and fictional release isolated. Run the [dense worker experiment](audit/market/results.md#dense-comparisons) on its own after building the site.
-
-For the [private inventory](audit/market/website.md#replay), check independent route digests, exact reviewed keys, and the built worker before inspecting the page. The [listing test](test/site/listings.spec.ts) uses an invented supply with no reviewed plans to check pagination and search offline.
-
-### Historical inputs
-
-- `audit/raw/` holds the [seven originals](audit/sample.md#reproduce). With discovery captures run `mise exec -- node audit/interpret.mjs` and `mise exec -- node audit/eligibility.mjs`. See [readiness](audit/readiness.md) and the [coverage register](audit/coverage/README.md#method-and-replay) for their separate procedures.
-- The following checks build up from [discovery](audit/discovery/README.md#replay-with-node-26) to the joined historical selection. Keep the two expected diffs empty.
-
-```sh
-# audit/raw/discovery/
-mise exec -- node audit/discovery/regional.mjs
-mise exec -- node audit/discovery/managed.mjs
-mise exec -- node audit/sapn/coverage.mjs --json
-mise exec -- node audit/discovery/national.mjs | diff - audit/discovery/national-counts.md
-mise exec -- node audit/sapn/report.mjs | diff - audit/sapn/matrix.json
-
-# .enket/p8a3/
-mise exec -- node audit/sapn/study.mjs --json
-mise exec -- node audit/sapn/study.mjs --dated
-
-# Both archives
-mise exec -- node audit/sapn/study.mjs --historical
-
-# Both archives plus the 29 December .enket/p10-workload/ sample
-mise exec -- node audit/sapn/workload.mjs
-
-# Discovery and the private 29 December .enket/p11c/ listing, detail and document captures
-mise exec -- node audit/discovery/current.mjs
-mise exec -- node audit/discovery/strategies.mjs
-
-# Also requires .enket/p8a3/ and .enket/p10-workload/
-mise exec -- node audit/sapn/study.mjs --dated --national
-```
-
-The [strategy replay](audit/discovery/strategies.mjs) includes the current listing check. It verifies document fingerprints. PDF interpretation requires review. Inspect the [manual sources](audit/regional/tariffs.md#wa-review) independently. The [joined replay](audit/discovery/nationwide.mjs) checks one example per network, counts each selected revision once and pins the Adelaide terms separately. Keep the original discovery, study and workload checks intact.
-
-For publication repeat `mise exec -- node audit/sapn/study.mjs --dated --national --stage` and validate the printed digest with [publish.ts](audit/regional/publication.md#build-and-validate). Run `mise exec -- node test/static-national.mjs` separately for all 16 files with intercepted requests and offline edits. Check [journey differences](audit/regional/browser.md#adelaide-journeys) before comparing counts.
-
-The original private P8a.3 report and expanded checks read both the [reference page](design/household.html) and historical guide text. Replay them only with the matching historical tree at `e4d50ff`. Keep the private captures intact. The portable checks and current private national replays require no page extraction.
-
-### P11f private draw
-
-Run `mise exec -- node audit/national/draw.mjs` with the 29 December `.enket/p11c/` listing pages. Check the [selection commitments](audit/national/draw.md#frozen-design) before opening any details. Preserve reserved families for P11g and P12a.
-
-1. After staging the historical join, run `mise exec -- node audit/national/replay.mjs` with additional `.enket/p11f/` captures. Verify source agreement, [independent components](audit/national/draw.md#independent-source-checks), five manual schedules and the enrolment conflict. Repeat with `--browser` for billing parity.
-2. After the draw and strategy replay run `mise exec -- node audit/national/validation.mjs --browser`. Preserve [.enket/p11g/targets.json](audit/national/validation.md#reserved-answers) and the reserved captures. Only reduced data enters intercepted Chromium. Verify hours, units, residual days and conditional sales with no annual pairs. A pass renews no dates.
-3. Run `mise exec -- node audit/national/editions.mjs`. It rebuilds both selections in independent temporary stores. Check all 18 [regional measures](audit/national/editions.md#regional-measures) against [reviewed inputs](audit/national/reviewed.mjs). Keep mapped, postcode mentions, collected, collection frame, reviewed, actionable, both seasons and annual separate.
-
-### Browser measurements on the historical join
-
-For [browser measurements](audit/regional/browser.md#local-performance) use `mise exec -- node test/static-benchmark.mjs` separately on an idle machine with the private join staged. The benchmark checks the worker graph and exact paths. Keep memory probes separate from edits and distinguish phone emulation from hardware. Timing is advisory.
-
-### Physical phone replay
-
-For regular Chrome on an authorised Android handset use the [USB replay](test/static-android.mjs). Stage and validate the joined edition first. Keep the phone awake with Chrome in front. Use a data cable and [authorise USB debugging](https://developer.chrome.com/docs/devtools/remote-debugging/) for this Mac. Run this from the repository root in a subshell with Android platform tools on PATH.
+Repeat affected suites with a recorded seed. Replace the example glob as needed.
 
 ```sh
 (
-  set -eu
-  port=$(adb -d forward tcp:0 localabstract:chrome_devtools_remote)
-  trap 'adb -d forward --remove "tcp:$port"' EXIT
-  mise exec -- node test/static-android.mjs "$port"
+for zone in UTC Australia/Adelaide Australia/Sydney Australia/Melbourne \
+  Australia/Brisbane Australia/Perth Australia/Darwin Australia/Hobart
+do
+  TZ="$zone" mise exec -- node --test --test-randomize --test-random-seed=47 \
+    "test/integration/ingest/*.test.ts" || exit 1
+done
 )
 ```
 
-Use only the new local forward to the trusted device. The command opens a test tab, attaches to that tab and its workers and closes the tab on exit. It serves the synthetic origin from memory with no-store responses. Chrome may retain the test URL in history. For offline edits the tab rejects requests and the runner checks that none were attempted. No browser restart, tab inventory or profile-wide offline switch. Do not navigate the test tab. Repeat separately after changing screens. Remove the forward on interruption and switch off USB debugging when finished. Keep output private.
+## How the plan comparison check works
 
-For a separate Playwright run use a trusted local test handset and a clean disposable Chromium profile with a dedicated Playwright context. Keep private files off remote device farms and public servers. After staging the join, supply the connected context without viewport overrides. The caller owns the context and its cleanup.
+The site and Storybook share [household assertions](test/helpers/households.ts).
+`test:browser` compares full worker replies independently of the page.
 
-```js
-import { checkDevice } from './test/static-benchmark.mjs'
+### Playwright component checks
 
-try {
-  await checkDevice(context)
-} finally {
-  await context.close()
-}
-```
+Run `mise exec -- npx playwright test`. It builds Storybook once per run.
+Run `build:storybook` separately to avoid overwriting the same files.
+See [focused runs](test/browser.md#playwright-component-checks) and
+[live reload checks](test/browser.md#storybook-development-checks).
 
-The check requires an empty context without service workers. It intercepts the static origin, runs all joined journeys and takes fresh pages through the three [performance cases](audit/regional/browser.md#local-performance). A connected device reuses its browser context. Record the physical model, OS, Chromium version, connection and any unsupported heap probes. Compare results with the same staged bytes. A local desktop context can exercise the adapter without qualifying as a phone.
+### Built website
 
-## Built website
+`mise exec -- npm run test:site` builds the site, checks the release files,
+and exercises the Vite worker offline with fictional data. Use the
+[failure guide](test/browser.md#finding-a-failure) to locate a case. For
+interface changes, repeat the [private walkthrough](#private-website) when available.
 
-Run `mise exec -- npm run test:site` for site changes. This builds the
-website and runs [Playwright](test/site/playwright.config.ts) independently
-of Storybook. Each test uses a fresh context and a [loopback server](test/site/server.ts)
-on a private port. Fictional files stay outside `dist/`. The browser runs
-the Vite worker. Only the [test page](test/site/fixture.ts) fixes time.
-The [preview](site/README.md#local-private-preview) uses the device clock.
-Keep [worker parity](#national-comparison-and-validation) and esbuild
-isolation independent.
+## National comparison and validation
 
-- [Opening a row](test/site/access.spec.ts). Click and tap prices, bands,
-  and padding. Check keyboard focus, the star, text selection, panel
-  controls, and [the arrow after a wrapped name](test/site/conditions.spec.ts).
-- [Scheduled sales](test/site/scheduled.test.ts). Distinguish a daily
-  credit, shared tier, variable window, missing price, and disabled sale.
-  [Turn sales off offline](test/site/scheduled.spec.ts). Remove the instruction
-  and keep the listed rate. Show [availability once](test/site/catalogue-copy.spec.ts),
-  retain the [specific conditions and refusals](test/site/conditions.spec.ts),
-  and avoid generic questions about a confirmed price. Compare [selling in the reference](test/site/routines.test.ts)
-  with keeping the solar in the alternative.
-- The [release check](test/site/release.mjs) inspects the Vite page and worker module graphs, compares rebuilt bytes with the served files, checks the font and licence, and rejects unexpected files. Keep [esbuild isolation](test/bundle.ts) separate.
-- [Supply](test/site/supply.spec.ts) and [offer](test/site/offers.spec.ts) cases distinguish a coverage gap, a missing unit, a disputed price, and a usable partial result. [Interaction checks](test/site/choices.spec.ts) include exact lookup, GST-inclusive bill entry, all sixteen filters, a seasonal leader outside the annual pair, and tie labels for a subset of the shortlist.
-- [Home link tests](test/site/home-link.test.ts) cover the three permitted fields, explicit example sizes, leading zeroes, and malformed fragments. [Built navigation](test/site/home-link.spec.ts) covers direct visits, reloads, changed equipment, supply prompts, offline reuse, and late replies. Verify that the address changes only for the submitted home and that [requests and referrers](test/site/privacy.spec.ts) contain no fragment or household values.
-- [Recovery](test/site/recovery.spec.ts) tests stalled and malformed refreshes, superseded visits, offline age, retry, missing files, clock warnings, and withdrawal. [Privacy](test/site/privacy.spec.ts) checks requests, storage, URLs, interpolation, and diagnostics. The test context restricts requests to its loopback origin before navigation. The [household journeys](test/helpers/households.ts) switch offline after initial results.
-- [Catalogue wording](test/site/catalogue-copy.spec.ts) uses fictional files to test the default, unknown, private, and beta HTML markers on both layouts. Verify entry, failed download, retry, comparison, shortlist, limited supply, and unsupported postcode. Recheck the final wording against the approved files before activation.
-- [Access checks](test/site/access.spec.ts) exercise validation, keyboard, touch, focus, live regions, target geometry, axe, and 320 px reflow at normal and doubled text sizes with local and fallback fonts. Use the [Storybook development checks](#storybook-development-checks) when changing the shared Vite setup. Emulation cannot establish physical device or screen-reader usability.
+Run the [annual and household suites](test/national.md#annual-prices-and-local-bands)
+in [eight zones](#time), check [bundle isolation](test/national.md#bundle-isolation),
+and run `test:browser`. Check updates and recovery below.
 
-## Private website
+### National updates
 
-For interface changes, repeat the [realistic shortlist and limited-supply walkthrough](audit/market/experience.md#local-review) with the ignored P13d driver where available. It checks the exact bill reference, the full 64 pages at 2321, and one slider step at 3105. It requires the dated inputs below. Keep user feedback separate from automated results.
+[Rebuild independent stores](test/national.md#national-updates) and check
+that a missed refresh preserves prices and rollback respects withdrawals.
 
-For the priced preview run the [worker, page, and independent price checks](audit/market/prices.md#reproduction). Keep the [P13b inventory replay](audit/market/website.md#replay) at its own decision instant. The [ledger verifier](audit/market/verify.mjs) requires the independently committed prices, IDs, and complete worker output. Check that a false annual amount, a wrong lead, and a zero replacing a hold fail. Repeat the [short and late timer offers](test/site/limited.spec.ts) on the built site. Compare all four default website queries on every confirmed supply with the independent revision sets and annual keys. Inspect zero-review, single-retailer, and shared supplies separately.
+### Worker recovery
 
-**Original selection regression.** After `mise exec -- npm run build`, run `mise exec -- node audit/national/private.mjs` on the Mac with the [reviewed private inputs](audit/national/private.md#reproduction). The [replay](audit/national/private.mjs) compares the exact built worker with Node at the selection's generation time. It checks every mapped supply, four first visits, offline charging and sale refusals, unpriced offers, and replacement of a saved version. Compare its coverage table with the [independent handover](audit/national/private.md#private-acceptance). A replay cannot renew a review or approve a price.
+[Compare Node and Chromium](test/national.md#worker-recovery) after a failed
+refresh or superseded visit. Verify which snapshot the next offline edit uses.
 
-For the 31 December selection, run `mise exec -- node .enket/beta/confirm.mjs` to check the second listing pass and fact sheets. Run the separate pricing script and compare `.enket/beta/candidate.json` with `.enket/beta/selection.json` using `cmp`. Run `WIDTH=1434 mise exec -- node .enket/beta/site.mjs` and repeat with `WIDTH=390` for the actual page, neighbour answers, offline stars, and stored sales slider. The extra device-clock and manual routine checks are in `.enket/beta/extra.mjs`. These local exercises require ignored evidence and are outside CI. Keep the [fictional site checks](#built-website) independent.
+### Local benchmarks
+
+Run `mise exec -- npm run bench` on an idle machine. [Node timings](test/national.md#local-benchmarks)
+exclude rendering, messaging, and network delays.
+
+### P11f discrepancies
+
+The annual command includes [twenty portable cases](test/national.md#p11f-discrepancies).
+Keep the [private draw](#p11f-private-draw) independent.
+
+## Private replays
+
+A fresh checkout lacks the captures. Record missing inputs and skipped checks.
+Choose the [market diagnostic](test/replays.md#market-diagnostic) for coverage
+or the [historical archives](test/replays.md#historical-inputs) for older results.
+
+### Private website
+
+Match the [shortlist, prices, and beta checks](test/replays.md#private-website)
+to their dated inputs. Check [hourly profiles](audit/market/whole-day.md#check-a-new-selection)
+separately from fixed price expectations. A replay grants no approval.
+
+### P11f private draw
+
+Verify [selection commitments](test/replays.md#p11f-private-draw) before
+opening details. Preserve reserved captures for independent validation.
+
+### Physical phone replay
+
+Use the [staged join on a trusted handset](test/replays.md#physical-phone-replay).
+Keep private files off remote device farms and public servers.
+
+## Coverage and CI
+
+Use `mise exec -- npm run format` to apply formatting. Lint and both Svelte
+workspaces fail on warnings. See [TypeScript and editor diagnostics](test/browser.md#typescript-and-svelte).
+
+[Package scripts](package.json) discover `*.test.ts` under `src/` and `test/`
+and reject exclusive tests. Coverage includes unloaded TypeScript under
+`src/` and excludes tests and specs. Lines and branches must each reach
+90% overall. Functions are informational. Review gaps by household risk.
+
+### GitHub Actions
+
+All seven [jobs](.github/workflows/check.yml) must pass. `checks` runs static
+checks and the probe, `coverage` runs Node tests once, `browser` runs worker
+and site checks, and four [showcase shards](test/browser.md#playwright-component-checks)
+each build Storybook. See [hosted timings](test/ci.md).
+
+### Chromium sandbox
+
+Local and self-hosted runs keep sandboxing enabled. Only disposable GitHub
+runners use [Playwright’s defaults](test/browser.md#chromium-sandbox).
+Keep hosted browser jobs limited to intercepted, offline fixtures.
+
+### Type-aware lint review
+
+`mise exec -- npm run review:types` flags [unhandled promises](DECISIONS.md#static-checks)
+in production TypeScript under `src/`. Check how callers handle rejection.
+
+### Readability review
+
+`mise exec -- npm run review:readability` flags nested ternaries and complexity
+above 20. Both reviews are advisory. Apply the [reading guidance](AGENTS.md#readability)
+throughout. For refactors, compare [whole outputs](audit/sapn/baselines.md#comparison-baseline)
+on identical inputs, including holds and reasons, alongside independent expectations.

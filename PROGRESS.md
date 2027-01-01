@@ -40,6 +40,13 @@ earlier builds.
 
 ## Documentation review
 
+On `94c4a65`, shortened [Testing](TESTING.md) and separated the
+[browser](test/browser.md), [national](test/national.md), and
+[private replay](test/replays.md) procedures. Checked local links,
+anchors, and script names. The documented Node commands passed 376
+annual and national tests, 54 update tests, and 55 recovery tests.
+These suites overlap. No browser or private rerun for this documentation edit.
+
 On the source at `08d5766`, revised the [main README](README.md) around
 the fictional battery comparison. Captured the [screenshot](design/plan-comparison.png)
 with the site fixture’s fixed clock. In a clean archive with no private
