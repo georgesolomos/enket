@@ -26,7 +26,7 @@ async function start(page: Page, solar: boolean, battery: boolean, offline?: () 
   await expectEnketHeader(page)
   await expect(postcode(page)).toHaveValue('')
   await expect(page.getByRole('radio', { checked: true })).toHaveCount(0)
-  await expect(page.getByRole('button')).toHaveCount(1)
+  await expect(page.locator('form:visible').getByRole('button')).toHaveCount(1)
   await postcode(page).fill('5000')
   for (const [equipment, owned] of [
     ['solar', solar],

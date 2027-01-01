@@ -1,6 +1,7 @@
 <script lang="ts">
   import { catalogueLabel, entryNotice } from './catalogue.js'
   import { onDestroy, tick, untrack } from 'svelte'
+  import HowItWorks from './ui/HowItWorks.svelte'
   import HouseholdEntry from './ui/HouseholdEntry.svelte'
   import CoveragePanel from './ui/CoveragePanel.svelte'
   import CatalogueNotice from './ui/CatalogueNotice.svelte'
@@ -312,9 +313,10 @@
       followUp={pending ? followUp : undefined}
     />
   {/key}
-  <p class="privacy">
-    {entryNotice} The server can see which regional plan file you download.
-  </p>
+  <div class="privacy">
+    <p>{entryNotice} The server can see which regional plan file you download.</p>
+    {#if !active && !openingLink}<HowItWorks />{/if}
+  </div>
 </div>
 {#if active}
   <div class="example" aria-busy={calculating}>

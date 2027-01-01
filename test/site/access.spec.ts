@@ -179,10 +179,14 @@ test('The summary toggles details while stars, selected prices, and panel contro
   await expect(band).toHaveAttribute('title', /15¢/)
   await activate(band)
   await expect(trigger).toHaveAttribute('aria-expanded', 'false')
-  const padding = { position: { x: 3, y: 3 } }
+  // Touch targeting can snap the top-left corner to the adjacent star.
+  // Tap the bottom padding, clear of the star and disclosure button.
+  const { width, height } = (await row.boundingBox())!
+  const padding = { position: { x: width / 2, y: height - 5 } }
   if (info.project.use.hasTouch) await row.tap(padding)
   else await row.click(padding)
   await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  await expect(star).toHaveAttribute('aria-pressed', 'false')
   await button(page, 'Close details for Reward').press('Enter')
   await expect(trigger).toBeFocused()
   await trigger.press('Space')

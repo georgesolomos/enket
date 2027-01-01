@@ -1,6 +1,6 @@
 # Public beta release checklist
 
-**31 December 2026 · Hold public release.** A household can keep comparing an already loaded supply through a failed refresh. It cannot learn of a new withdrawal while offline. The [P13 gates](../ROADMAP.md#p13-harden-and-run-a-public-beta) apply before anyone gets a public link, including friends and coworkers. No host, device matrix, budgets, or distribution rights have been approved here.
+**1 January 2027 · Hold public release.** A household can keep comparing an already loaded supply through a failed refresh. It cannot learn of a new withdrawal while offline. The [P13 gates](../ROADMAP.md#p13-harden-and-run-a-public-beta) apply before anyone gets a public link, including friends and coworkers. No host, device matrix, budgets, or distribution rights have been approved here.
 
 [Local evidence](#local-evidence) · [Hosting options](#choose-a-static-origin) · [Hosted checks](#hosted-verification) · [Household acceptance](#household-acceptance) · [Distribution holds](#distribution-holds) · [Owner questions](#questions-for-the-owner)
 
@@ -65,9 +65,13 @@ Agree or revise these trial thresholds after measuring the smallest, largest, an
 
 ## Distribution holds
 
+See the [January distribution review](#january-distribution-review)
+for the current candidate. The December inventory below records the
+initial holds.
+
 **Every proposed real output remains held.** This inventory extends the [rights register](../audit/regional/publication.md#source-and-rights-review). A successful download, a verified number, and a valid test signature each answer a different question. None establishes permission to distribute an adapted tariff or retain old editions.
 
-The [31 December source check](../audit/national/20261231-sources.md) found ten Victorian ZEROHERO listings absent and twelve changed listings ending at 00:00 UTC on 1 January 2027. Recheck at that boundary. Do not roll forward old exceptions or infer contract cancellation. The 2,221 unchanged feed candidate sets establish neither address eligibility nor reuse permission. Keep the disputed SA Flow offers for inspection only. The [final network report](../audit/national/20261231-networks.md#handoff-to-release-readiness) covers all 18 networks. Its six source categories are covered below. Check retailer fact sheets, regulatory evidence, membership, closure, and disputed access separately from feed terms. Include adapted restrictions and removal notices even for neighbours without offers.
+The [31 December source check](../audit/national/20261231-sources.md) found ten Victorian ZEROHERO listings absent and twelve changed listings ending at 00:00 UTC on 1 January 2027. See the [midnight comparison](../audit/market/refresh.md#did-the-cutoff-change-a-pick). Do not roll forward old exceptions or infer contract cancellation. The 2,221 unchanged feed candidate sets establish neither address eligibility nor reuse permission. Keep the disputed SA Flow offers for inspection only. The [final network report](../audit/national/20261231-networks.md#handoff-to-release-readiness) covers all 18 networks. Its six source categories are covered below. Check retailer fact sheets, regulatory evidence, membership, closure, and disputed access separately from feed terms. Include adapted restrictions and removal notices even for neighbours without offers.
 
 | Held material and intended use | What the reviewer still needs |
 | --- | --- |
@@ -78,6 +82,77 @@ The [31 December source check](../audit/national/20261231-sources.md) found ten 
 | [Power and Water](../audit/regional/tariffs.md#nt-review) | Check the revised NT order, Treasury threshold, service map, and [Jacana permissions](https://www.jacanaenergy.com.au/terms-of-use) separately. Record any applicable exception or prior written consent. After direct access failed, the [catalogue review](../audit/national/20261231-sources.md#supplementary-supply) matched the revised order to the archive in a browser and rechecked the relevant clauses. Reuse remains unresolved. Confirm class 3a, election, metering, upgrade costs, and Darwin City supply. Exclude remote, embedded, and prepayment cases, including the inconsistent prepayment figures. |
 | Regional household examples | Check reuse, offline distribution, and attribution for the [adapted Residential Baseline Study projections](../audit/market/whole-day.md#reproduce-the-profiles), including the source workbooks and EnergyConsult credits. The hourly values ship in both the page and worker. Midday-only clients interpret the same assignment differently. Older strict readers reject network files containing `usageRegion`. Check old-tab recovery and install the compatible worker before activating those files. Removing catalogue assignments alone leaves those values in the build. |
 | Site and worker | Check [adapted hourly and monthly solar data](../audit/national/solar.md#hourly-solar-guide) against [NASA POWER acknowledgements](https://power.larc.nasa.gov/docs/acknowledgements/). Inspect shipped code, artwork, and font notices separately. The [font licence check](../test/site/release.mjs) verifies bytes only. |
+
+### January distribution review
+
+**1 January 2027 · No distributable real comparison established.**
+The [January rehearsal](../audit/market/refresh.md) counted 2,224 route
+entries, 2,984 supplies, and 18 network files. The private inventory
+(`.enket/p13e/rights.py` and `rights.ndjson`, digest starting
+`8747195b`) ties each route, site, reviewed row, and unpriced listing
+to snapshot `bc1bb567` or its exact network file. It includes the
+publisher endpoint, class, dates, source digest, and postcode scope
+for each offer. All 10,838 current feed revisions, including 58 with
+some reviewed terms, and five manual schedules remain held. The
+inventory records exclusions from distribution. It confers no approval.
+
+- **Lookup and terms.** The [AER API](https://www.aer.gov.au/energy-product-reference-data)
+  allows public access. The [AER copyright notice](https://www.aer.gov.au/about/policies/disclaimer-copyright)
+  distinguishes material it owns from third-party content. Neither that
+  notice nor [Victoria's general terms](https://www.vic.gov.au/copyright)
+  establishes the status of every retailer field or of the derived
+  postcode index. Separate factual values from copied labels and
+  restrictions. Identify the basis for each use, including adapted
+  schedules, downloadable maps, and historical availability. No
+  Australia Post database was imported.
+- **Local tariffs.** The [WA terms](https://www.wa.gov.au/terms-of-use)
+  and [Horizon terms](https://www.horizonpower.com.au/utilities/website-disclaimer/)
+  describe limited uses. Keep Synergy's brochure, the localities,
+  the revised NT order, and [Jacana material](https://www.jacanaenergy.com.au/terms-of-use)
+  separate. No evidence here clears public copies of the combined
+  tariffs or boundaries. See the outstanding source questions above.
+- **Demand and solar.** Matched both [workbook hashes](../audit/market/household-use.md#reproduce-the-amounts).
+  Verify ownership and conditions for the particular workbooks under
+  the [Energy Rating notice](https://www.energyrating.gov.au/copyright)
+  before relying on its general CC BY 4.0 terms. Check the separate
+  [city output figures](https://www.energy.gov.au/copyright).
+  The [POWER referencing guide](https://power.larc.nasa.gov/docs/referencing/)
+  asks for the project, service, version, and access date. All eight
+  local responses identify Hourly API v2.10.6. Their local file dates
+  indicate 26 December 2026. Confirm capture provenance before release.
+  The [guide](../site/ui/HowItWorks.svelte) includes provisional credits.
+  Confirm required modification notices, links, and offline placement.
+- **Application.** The [site build](../vite.config.ts) carries Enket
+  and Zod notices in both scripts, plus Svelte and esm-env in the page.
+  The [release test](../test/site/release.mjs) compares the actual texts
+  and font licence with the locked files. The Enket mark and rooftop
+  drawing ship in the page. Confirm artwork provenance and permission
+  with the owner. The code licence alone cannot clear embedded data.
+
+**What can a household use after withholding?** Zero cleared routes,
+so none of the four homes can reach a real comparison. This is a
+distribution gap across all networks. The [manifest](../src/national/regions.ts)
+requires a location and file. Do not manufacture an empty edition or
+substitute fictional plans. Even the scripts contain adapted data.
+Preserve the last authorised state, which here means no public release.
+
+**First decision.** Seek a documented basis for one useful supply,
+including the data shared across builds. For example, at 5000 check
+the SA route, competing plans, unpriced alternatives, and all embedded
+profiles. Verify credits and permission for adaptation, public download,
+CDN storage, offline copies, retention, rollback, and takedown. Record
+dates, revocation, and any permissible historical access. Rebuild a
+fresh selection, then check all four homes and every neighbouring
+coverage message before proposing a larger scope.
+
+There is a separate engineering constraint. All 15 feed files have
+inspection listings and the other three have site gaps. The
+[operator](../src/ingest/update.ts) rejects either at activation.
+Even full clearance would leave this candidate blocked. Preserve the
+[rejection tests](../src/ingest/update.test.ts). Establish how reviewed,
+cleared warnings and listings can travel safely before proposing a
+change to that protection. Dropping warnings to pass the check would
+hide uncertainty from households.
 
 ### Evidence and authority for each transition
 
@@ -90,4 +165,4 @@ The [31 December source check](../audit/national/20261231-sources.md) found ten 
 - Which gaps could still change a household’s choice? Which devices and performance budgets should the hosted trial test? Which host, spending cap, and retention window are acceptable, including when an older edition must be taken down?
 - Who reviews permissions, checks the independent pins, holds the signing key, operates the release, and handles alerts or emergency takedowns? Agree backup coverage, key loss, and revocation procedures while preserving [manual approval](../DECISIONS.md#manual-static-publication).
 - How much human time is available for a quiet pass and a price reset? Measure minutes and item counts for source reconciliation, new structures, variants, disputes, rights, approval, and rollback separately from waiting, collection, and engineering. Human effort remains unmeasured.
-- Who will check for withdrawals and source changes during the [owner’s regular refreshes](../DECISIONS.md#catalogue-maintenance)? Monthly is an option. There is no required schedule or unattended publication.
+- George Solomos [handles failed collections and corrections](editions.md#when-collection-fails). Who covers absences and checks for withdrawals and source changes during the [owner’s regular refreshes](../DECISIONS.md#catalogue-maintenance)? Monthly is an option. There is no required schedule or unattended publication.

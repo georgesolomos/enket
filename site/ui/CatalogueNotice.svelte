@@ -2,6 +2,7 @@
   import { availability, catalogueLabel } from '../catalogue.js'
   import type { Response } from '../../src/national/worker.ts'
   import { planName } from './savings.ts'
+  import HowItWorks from './HowItWorks.svelte'
   import ActionButton from './ActionButton.svelte'
   import { catalogueAge, catalogueTime, sourceStatus } from './catalogue.ts'
 
@@ -79,6 +80,7 @@
       onclick={onretry}
     />
   {/if}
+  <HowItWorks generatedAt={freshness.generatedAt} />
 </aside>
 
 <style>

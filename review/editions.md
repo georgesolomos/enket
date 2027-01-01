@@ -33,6 +33,8 @@ from local verification.
 
 ### When collection fails
 
+George Solomos handles collection failures and corrections at
+[enket@georgesolomos.com](mailto:enket@georgesolomos.com).
 The person running the collection should preserve the failed attempt,
 record the affected endpoints and scopes, and check the active pointer.
 Keep the previous observation times and withhold the candidate. Retry
@@ -43,8 +45,8 @@ withdrawal. Escalate unresolved differences to the catalogue reviewer
 and any risk to a live comparison to the release operator.
 
 Log [active review time](../audit/market/refresh.md#review-load)
-separately. Record who took the incident and the outcome. Confirm the
-operator and backup with the owner before relying on this procedure.
+separately. Record who took the incident and the outcome. Confirm backup
+coverage with George before relying on this procedure.
 
 ### Rehearse a failed update
 

@@ -9,7 +9,12 @@ const chromium = shared
 function householdProjects(browserName: 'webkit' | 'firefox') {
   return chromium.map(({ name, use }) => ({
     name: browserName + '-' + name,
-    testMatch: ['**/landing.spec.ts', '**/home-link.spec.ts', '**/privacy.spec.ts'],
+    testMatch: [
+      '**/guide.spec.ts',
+      '**/landing.spec.ts',
+      '**/home-link.spec.ts',
+      '**/privacy.spec.ts',
+    ],
     use: { ...use, browserName, launchOptions: {} },
   }))
 }

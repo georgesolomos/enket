@@ -31,6 +31,11 @@ required pairs from the loaded files. Only the latest complete edit
 can replace the figures. Expanding a plan needs no calculation. See
 [visit and cancellation rules](../ARCHITECTURE.md#website-visits).
 
+Read [How Enket works](ui/HowItWorks.svelte) offline from the first
+visit or results. [Return to the comparison](../design/comparison.md#how-enket-works)
+without reloading. The correction email link contains only the
+[confirmed contact](../review/editions.md#when-collection-fails).
+
 ## From a result to a plan
 
 [Plans.svelte](Plans.svelte) supplies the website’s prices, plan details,

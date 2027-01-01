@@ -25,6 +25,23 @@ can still calculate for this supply. Show its age. If an edit fails,
 make clear which settings produced the figures still on screen.
 See [website visits](../ARCHITECTURE.md#website-visits).
 
+### How Enket works
+
+The [guide](../site/ui/HowItWorks.svelte) opens as a full-page native
+dialog below the entry form or beside the catalogue details. On a failed
+update, keep retry ahead of it in the keyboard order. Keep the comparison
+mounted underneath, including the current routine and shortlist. Escape
+and both return buttons restore focus. No navigation, link change, or
+additional download is needed.
+
+Use the [invented 2113 comparison](../src/national/compare.test.ts)
+to explain a timer. Summer demand leaves enough free energy to cover
+later use. Winter demand leaves 11.2 kWh to charge, so the home still
+buys 1.892 kWh after both losses. The [browser test](../test/site/guide.spec.ts)
+checks the cost of all 365 days independently. The worked rates belong
+to the example. Keep conditions, age, and missing prices beside each
+live choice.
+
 ## Household settings
 
 Start with [local examples](../audit/market/whole-day.md). Show daily

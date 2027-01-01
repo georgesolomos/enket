@@ -5,17 +5,59 @@
 
 ## January refresh
 
-On `4cdc6ab`, the [January inventory and recovery check](audit/market/refresh.md)
-found new IDs for ZEROHERO. The 9,450 reviewed feed rows still match
-their source bytes. The full household replay is in progress. Keep
-the real files private. No distribution, signing, hosting, or activation.
+**Keep P13e open.** A family in 5000 still has the same reviewed
+options. Twenty new ZEROHERO market IDs across ten networks cannot
+inherit earlier decisions about enrolment or battery control. Other
+unpriced offers could change the choice. Keep the default demo and
+[December preview](audit/market/preview.md) distinct from the new
+private rehearsal. No real signing, sharing, hosting, or activation.
 
-The independent stores matched. Passed the disposable reset, operator
-and worker checks, browser parity, `check`, and coverage (2,134 tests)
-with Node 26 via mise. Corrected a test that read a held reason before
-checking status. The new returning offer test needs the report, pin,
-and retained star together. The guide, build notices, and related tests
-remain separate work in progress. Human timings and rights are open.
+- **What changed** — [January evidence](audit/market/refresh.md)
+  from `4cdc6ab`, with the returning offer regression at `c7a26b8`.
+  Matched all 11,667 residential details. The 9,450 reviewed feed rows
+  kept their original evidence. Matched independent stores and reports.
+  Verified the twelve actual GloBird ends separately from the invented
+  reset. The retained star, reference, and report need the edition and
+  comparison together.
+- **What can ship** — [No cleared routes](review/release-readiness.md#january-distribution-review).
+  The operator also blocks the inspection listings and gap notes.
+  Keep warnings visible. Establish the rights and safe treatment of
+  these records before expanding coverage. George Solomos handles
+  [failed collections and corrections](review/editions.md#when-collection-fails).
+  Active human review minutes remain unknown. Collection took about
+  four minutes. Engineering and test runs are separate.
+- **What a household can check** — [How Enket works](design/comparison.md#how-enket-works)
+  opens offline from entry or results. The invented 2113 example
+  compares a $619.92 timer year with $2,314.10 without grid charging.
+  Flat stays at $2,074.68. The guide explains what to check and how to
+  contact George without sending household details. No message sent.
+
+### Local verification
+
+From `c7a26b8`, Node 26 via mise passed `check` and coverage (2,134
+tests each), both UI checks, both builds, 228 built-site cases, and
+the Storybook suite (485 including setup). Chromium, Firefox, and
+WebKit restored the form and shortlist offline. Checked the local
+links and diff. The release test initially found missing software
+notices. Both bundles now carry their applicable licences. Svelte MCP found no issues. Kept existing worker effects and
+focus bindings. The [guide tests](test/site/guide.spec.ts) exercise
+native focus, the same mounted shortlist, an independent calculation,
+and requests together. Keep retry before the guide. The closed guide
+now leaves its content out of the document. On a phone the top-left
+test tap snapped to the star. Verified the click target and moved
+the padding check clear of both controls, with an explicit star check.
+
+The January candidate passed guide, return, and correction-link checks
+at 390 and 1434 px in local Chromium at 5000, 6000, 2109, and 0872.
+The older walkthrough used private copies of the driver with the
+current daily control and Red Energy display name. At 3105, moving
+winter consumption from 30.8 to 30.9 kWh/day kept Nectr ahead of
+FOUR4FREE by $5.41 in the fixed study. Preserve the historical midday
+edit and expectations separately. Local browser runs used loopback
+or intercepted files outside the filesystem sandbox. No physical
+device, hosted trial, human timing, or release.
+
+The full route replay and roadmap handover are still in progress.
 
 ## Daily household estimates
 
@@ -27,8 +69,7 @@ Reset restores the original estimate. The owner chose daily averages
 and no extra options for moving consumption. The [new controls](design/comparison.md#household-settings)
 preserve the timing of demand and sunlight. They cannot isolate a heater
 or other load at a particular time. Changing panel size clears solar
-edits. The [explainer page](ROADMAP.md#how-enket-works) is planned for
-P13e. No page built or release authorised.
+edits. See the [later guide](ROADMAP.md#how-enket-works) for the worked example.
 
 Checked all 128 starting comparisons against the previous regional
 answers. All picks and priced amounts matched. Verified the 3056
@@ -91,7 +132,7 @@ hosted CI, and physical devices were outside this layout check.
 
 ## Browser checks
 
-The [built site](test/browser.md#site) repeats 16 cases on desktop and
+The [built site](test/browser.md#site) repeats 18 cases on desktop and
 emulated phone in both Firefox and WebKit, including all four homes and
 the solar-only reversal at zero export. Chromium retains the full suite.
 See [failure traces](test/browser.md#finding-a-failure) and the
@@ -277,39 +318,26 @@ Local verification grants no authority to publish.
 
 ## Next steps
 
-**[P13e only](ROADMAP.md#p13e-keep-plans-current-and-confirm-distribution-rights).
-Can households trust the shortlist after rates change?**
+**[P13e only](ROADMAP.md#p13e-keep-plans-current-and-confirm-distribution-rights).**
+A second refresh with unchanged reviewed prices cannot answer the
+remaining questions. Prioritise one useful supply and the evidence
+shared by all routes. The [January inventory](audit/market/refresh.md)
+is private. Keep `.enket/market-dec31/`, `.enket/market-jan01/`,
+`.enket/p13a/` through `.enket/p13e/`, beta, and older archives intact.
 
-1. See the [January results](audit/market/refresh.md). Read the [private dependencies](TESTING.md#private-website) and
-   [source checks](ROADMAP.md#source-checks-throughout-p13). Start with
-   the missing Victorian listings, scheduled GloBird ends, same-ID
-   changes, successors, and Rimfire access. Use fresh private stores.
-   Preserve `.enket/market-dec31/`, P13a–d, beta, and original archives.
-2. Follow the
-   [national edition procedure](review/editions.md#national-edition-pass)
-   for a quiet refresh and a substantial reset. Reconcile changed, ended,
-   withdrawn, and returning revisions. Independently check the report,
-   all four homes, rejection, retry, and rollback without reviving a
-   withdrawal.
-3. Record human review time and exceptions separately from engineering,
-   collection, and waiting. Identify who handles failed collections.
-   Keep [refresh timing flexible](DECISIONS.md#catalogue-maintenance)
-   and approval manual.
-4. Complete the
-   [distribution inventory](review/release-readiness.md#distribution-holds),
-   credits, and explanations. Check
-   [hourly profiles](audit/market/whole-day.md#check-a-new-selection)
-   separately from fixed historical prices. Withhold uncleared material,
-   recheck the remaining coverage, and record missing evidence and owner
-   decisions. No further [household sessions](ROADMAP.md#household-observation).
-5. Build the [How Enket works page](ROADMAP.md#how-enket-works). Verify
-   the worked example, caveats, offline access, and return to the same
-   comparison on desktop and phone.
-
-> Read AGENTS.md, PROGRESS.md, and TESTING.md. Complete P13e only.
-> Show whether households can trust the shortlist after a quiet refresh
-> and a substantial reset. Use fresh private stores, verify the four
-> homes, check recovery and distribution rights, build and test the
-> explainer page, and document unresolved decisions. Verify and commit
-> each milestone locally. Stop before P13f, real signing, hosting,
-> sharing, or release.
+> Read AGENTS.md, PROGRESS.md, TESTING.md, and the P13e roadmap.
+> Establish whether a household in 5000 can compare real alternatives
+> with missing prices and limitations still visible. First review
+> review/release-readiness.md and the private P13e rights inventory
+> against dated permissions, including shared profiles, route data,
+> download, offline use, credits, retention, and withdrawal. Withhold
+> uncleared material. Resolve the inspection-only restriction in
+> src/ingest/update.ts with the owner before changing safeguards.
+> Measure active human minutes and exceptions for the quiet pass and
+> a substantial price reset separately from engineering and collection.
+> Use fresh private stores and review/editions.md. Verify source changes,
+> the independent report, rejection, retry, and safe rollback. Recheck
+> all four homes, missing coverage, local assumptions, and the guide
+> against the remaining candidate. Preserve manual approval and prior
+> archives. Verify and commit milestones locally. Report open decisions
+> and stop before P13f, real signing, sharing, hosting, or release.

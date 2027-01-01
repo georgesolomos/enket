@@ -51,6 +51,14 @@ for (const output of built.output) {
   )
   files.push(file)
   const bytes = readFileSync('dist/' + file)
+  if (file.endsWith('.js')) {
+    const licences = ['LICENSE', 'node_modules/zod/LICENSE']
+    if (file.startsWith('assets/index-'))
+      licences.push('node_modules/svelte/LICENSE.md', 'node_modules/esm-env/LICENSE')
+    for (const path of licences) {
+      assert.ok(bytes.includes(readFileSync(path)), 'Missing ' + path)
+    }
+  }
   assert.ok(bytes.equals(Buffer.from(output.type === 'chunk' ? output.code : output.source)), file)
   if (file.endsWith('.woff2')) {
     assert.ok(

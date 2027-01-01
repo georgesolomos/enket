@@ -23,8 +23,9 @@ esbuild isolation independent.
 To isolate the phone journeys, run
 `mise exec -- npm run test:site -- landing.spec.ts --project=phone`.
 The [site projects](site/playwright.config.ts) repeat the four household
-types, offline changes, bookmarked visits, and privacy checks in WebKit
-and Firefox. Run either browser at both sizes with the matching command.
+types, offline changes, the [guide and return](site/guide.spec.ts),
+bookmarked visits, and privacy checks in WebKit and Firefox. Run either
+browser at both sizes with the matching command.
 
 ```sh
 mise exec -- npm run test:site -- --project='webkit-*'
