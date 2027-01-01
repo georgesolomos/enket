@@ -3,6 +3,15 @@
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
 [P13e is underway](#next-steps). Public release remains held.**
 
+## Automatic components
+
+From `1f21cd0`, [compiled](audit/market/nation.md#automatic-components)
+10,043 purchase and 9,470 direct credit schedules. Confirmed the
+purchase periods separately. Prices unchanged. Node 26 passed check,
+coverage (2,163 tests each), and 404 cases per zone with seed 47.
+Checked links and the diff. Remaining compound terms need household
+calculation and evidence. No website changes in this step.
+
 ## Shared network terms
 
 From `a98ea95`, [grouped identical terms](audit/market/nation.md#shared-terms)
@@ -490,8 +499,8 @@ Local verification grants no authority to publish.
 ## Next steps
 
 > Continue [P13e](ROADMAP.md#compare-every-applicable-plan) to help
-> households compare every applicable offer. Start with automatic rates in
-> src/ingest/automatic.ts. Use .enket/nation/packed and packed-id
+> households compare every applicable offer. Wire src/ingest/compile.ts into the
+> national catalogue and website. Use .enket/nation/packed and packed-id
 > from .enket/automatic/one. Preserve previous captures and
 > stores. Process .enket/market-jan01 across all families, build private
 > comparisons, automate refresh alerts, and reconcile all four homes.

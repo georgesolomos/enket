@@ -219,3 +219,10 @@ identical terms across explicit postcodes before larger expansions.
 
 See [how to reproduce the proposal](../../review/editions.md#process-ordinary-offers)
 and [try the expanded edition](preview.md#january-comparisons).
+
+## Whole-market components
+
+Read the [national register](nation.md#automatic-components) for the
+extended `compiled` field. The earlier flags describe the ordinary
+adapter. A flag there can coexist with a supported component here.
+Keep source timing, fees, participation, and actual rankings separate.

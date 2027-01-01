@@ -1,3 +1,4 @@
+import { compilePlan } from './compile.ts'
 import { z } from 'zod'
 import { missingUnit } from '../interpret/bands.ts'
 import { normalise } from '../offer.ts'
@@ -204,5 +205,12 @@ export function processPlan(detail: Detail) {
   const defaultKWh = offer.interpretation.imports.issues
     .filter((i) => i.reason === missingUnit)
     .map((i) => i.path)
-  return { ...circuits, direct, defaultKWh, engine: [...engine], evidence: [...evidence] }
+  return {
+    compiled: compilePlan(detail, offer),
+    ...circuits,
+    direct,
+    defaultKWh,
+    engine: [...engine],
+    evidence: [...evidence],
+  }
 }

@@ -97,3 +97,40 @@ January network has 439,248 revision and postcode matches. Bound the
 expanded price index at one million per network to catch unexpectedly
 large expansions independently of byte size. Report a failed build
 instead of truncating the comparison.
+
+## Automatic components
+
+At `1f21cd0` the ordinary reader excluded a whole year even when
+only a separate benefit was unresolved. The new [compiler](../../src/ingest/compile.ts)
+applies [calendar and tier rules](../../src/ingest/tracks.ts) and
+[conditions](../../src/ingest/conditions.ts) separately to each detail.
+This milestone changes no household prices. All four baseline outcome
+rows still apply.
+
+| Compiled track | Distinct revisions | Market | Standing | Regulated | Endpoints | Networks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| General purchases including separate offers | 10,043 | 7,967 | 2,047 | 29 | 36 | 15 |
+| Direct retail exports | 9,470 | 7,625 | 1,816 | 29 | 32 | 15 |
+
+The independent Python pass in `.enket/nation/verify.py` checked every
+compiled purchase against source cents, block volumes, clock, daily
+supply, every calendar date for coverage, and all weekday half-hours
+per tariff period. The first check expected identical zero steps to
+collapse. The compiled zero still has a threshold. Compared the actual
+prices on both sides. Of the remaining 795 purchases, 284 are wholesale,
+230 adjusted, 173 unresolved, 60 share split allowances, and 48 have
+uncertain resets. Do not promise free charging on the 31 battery offers
+with zero rates throughout. Check allowances and control.
+
+Follow the [contract clock](https://consumerdatastandardsaustralia.github.io/standards/#energyplancontractv3),
+[tariff](https://consumerdatastandardsaustralia.github.io/standards/#energyplantariffperiodv2),
+[export](https://consumerdatastandardsaustralia.github.io/standards/#energyplansolarfeedintariffv3),
+and [discount](https://consumerdatastandardsaustralia.github.io/standards/#energyplandiscounts)
+schemas. An omitted contract clock defaults to AEST. A period may specify
+its own clock. Omitted units default to kWh and omitted block periods to
+a year. The feed also uses the literal day for some daily export steps.
+Treat midnight to midnight as a whole day only when the complete week
+admits exactly that interpretation. Adjacent half-hours must cover the
+week without gaps or overlaps. A sole standard retailer option assumes
+no government scheme or network export variant. Require confirmation.
+Preserve the earlier narrow reader for historical checks.

@@ -1,0 +1,242 @@
+import { z } from 'zod'
+import { track, type Period } from '../national/schedule.ts'
+import { inSeason } from '../rates.ts'
+import { priceUnits } from '../billing/money.ts'
+
+// EnergyPlanTariffPeriodV2 and EnergyPlanSolarFeedInTariffV3.
+// https://consumerdatastandardsaustralia.github.io/standards/ (1 January 2027).
+// KWH and P1Y are defaults for omitted fields only. P1Y cannot justify
+// resetting a stepped allowance every day.
+const money = z.string().regex(/^\d{1,12}(?:\.\d{1,18})?$/)
+const unit = z.strictObject({
+  unitPrice: money,
+  measureUnit: z.literal('KWH').default('KWH'),
+  volume: z.number().nonnegative().optional(),
+})
+const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const
+const window = z.object({
+  days: z.array(z.enum(weekdays)).min(1),
+  startTime: z.string().optional(),
+  endTime: z.string().optional(),
+})
+const block = z.object({
+  rates: z.array(unit).min(1).max(2),
+  period: z.string().default('P1Y'),
+  generalUnitPrice: z.never().optional(),
+  timeOfUse: z.array(window).min(1).optional(),
+  timeVariations: z.array(window).min(1).optional(),
+  description: z.string().optional(),
+})
+type Block = z.infer<typeof block>
+const monthDay = z.string().refine((x) => z.iso.date().safeParse('2000-' + x).success)
+const tariff = z.object({
+  startDate: monthDay,
+  endDate: monthDay,
+  rateBlockUType: z.enum(['singleRate', 'timeOfUseRates']),
+  singleRate: block.optional(),
+  timeOfUseRates: z.array(block).min(1).optional(),
+  timeZone: z.enum(['LOCAL', 'AEST']).optional(),
+})
+const year = Array.from({ length: 366 }, (_, i) =>
+  new Date(Date.UTC(2000, 0, 1 + i)).toISOString().slice(5, 10),
+)
+const reject = (reason: string): never => {
+  throw new RangeError(reason)
+}
+const seasonOf = (t: z.infer<typeof tariff>) => ({ from: t.startDate, through: t.endDate })
+const daily = { days: 'daily' as const, from: '00:00', until: '24:00' }
+
+function charge(b: Block, buy: boolean): Pick<Period, 'price' | 'allowance'> {
+  const [first, tail] = b.rates
+  const price = first!.unitPrice
+  if (!tail) {
+    if (first!.volume !== undefined) return reject('missing excess')
+    if (buy && priceUnits(price) === 0n) return { price, allowance: null }
+    return { price }
+  }
+  if (!first!.volume || tail.volume !== undefined) return reject('tier order')
+  if (priceUnits(price) === priceUnits(tail.unitPrice) && priceUnits(price) !== 0n) return { price }
+  if (
+    !['P1D', 'day'].includes(b.period) ||
+    /billing period|average over/i.test(b.description ?? '')
+  )
+    return reject('tier reset')
+  return { price, allowance: { firstKWh: first!.volume, excess: tail.unitPrice } }
+}
+
+function minute(value: string) {
+  if (!/^(?:[01]\d|2[0-3]):[0-5]\d$|^24:00$/.test(value)) return reject('time')
+  return Number(value.slice(0, 2)) * 60 + Number(value.slice(3))
+}
+const wall = (t: number) =>
+  String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0')
+type Span = { start: number; end: number; charge: ReturnType<typeof charge> }
+function spans(w: z.infer<typeof window>, rate: Span['charge'], buy: boolean) {
+  if (buy && (!w.startTime || !w.endTime)) return reject('missing time')
+  const start = minute(w.startTime ?? '00:00')
+  let end = minute(w.endTime ?? '24:00')
+  // Midnight to midnight can only fill a complete day. The weekly
+  // coverage proof below rejects any other use on that day.
+  if (start === 0 && end === 0) end = 1440
+  if (start === end || start === 1440) return reject('ambiguous time')
+  if (end % 30 === 29) end++
+  else if (end % 30 !== 0) return reject('end minute')
+  if (start % 30 !== 0) return reject('start minute')
+  const parts =
+    start < end
+      ? [[start, end]]
+      : [
+          [start, 1440],
+          [0, end],
+        ]
+  if (rate.allowance && parts.length > 1 && parts.every(([a, b]) => a !== b))
+    return reject('crossing tier')
+  return parts.filter(([a, b]) => a !== b).map(([a, b]) => ({ start: a!, end: b!, charge: rate }))
+}
+function week(blocks: Block[], buy: boolean) {
+  const days = weekdays.map(() => [] as Span[])
+  for (const b of blocks) {
+    const rate = charge(b, buy)
+    const windows = buy ? b.timeOfUse : b.timeVariations
+    if (!windows) return reject('missing windows')
+    const used = new Set<string>()
+    for (const w of windows) {
+      const parts = spans(w, rate, buy)
+      for (const d of w.days) {
+        if (rate.allowance && used.has(d)) return reject('shared allowance')
+        used.add(d)
+        days[weekdays.indexOf(d)]!.push(...parts)
+      }
+    }
+  }
+  const encoded = days.map((day) => {
+    day.sort((a, b) => a.start - b.start)
+    let cursor = 0
+    for (const span of day) {
+      if (span.start !== cursor) return reject('gap or overlap')
+      cursor = span.end
+    }
+    if (cursor !== 1440) return reject('missing hours')
+    return JSON.stringify(day)
+  })
+  if (encoded.some((v, i) => v !== encoded[i < 5 ? 0 : 5])) return reject('day-specific')
+  const periods: Period[] = []
+  for (const i of encoded[0] === encoded[5] ? [0] : [0, 5]) {
+    const group = encoded[0] === encoded[5] ? 'daily' : i === 0 ? 'weekdays' : 'weekends'
+    for (const s of days[i]!)
+      periods.push({ ...s.charge, days: group, from: wall(s.start), until: wall(s.end) })
+  }
+  return periods
+}
+
+// A default is a compression of an independently complete calendar only.
+function encode(periods: Period[]) {
+  const ordinary = periods.find((p) => p.allowance === undefined)?.price ?? null
+  return track.parse({
+    default: ordinary,
+    periods: periods.filter((p) => p.price !== ordinary || p.allowance !== undefined),
+  })
+}
+function attempt<T>(run: () => T) {
+  try {
+    return { value: run(), gap: null }
+  } catch (e) {
+    if (e instanceof z.ZodError) return { value: null, gap: 'structure or units' }
+    if (e instanceof RangeError) return { value: null, gap: e.message }
+    throw e
+  }
+}
+
+/** Compile one complete v3 general circuit, including daily steps.
+ * Return the contract clock and pre-GST AUD/kWh. A gap holds purchases
+ * independently of daily fees, separate circuits, and direct credits. */
+export function purchaseTrack(value: unknown, model: unknown, zone: unknown) {
+  return attempt(() => {
+    const periods = z.array(tariff).min(1).max(24).parse(value)
+    const clock = z.enum(['LOCAL', 'AEST']).default('AEST').parse(zone)
+    const clocks = new Set(periods.map((p) => p.timeZone ?? clock))
+    if (clocks.size !== 1) return reject('mixed clocks')
+    const kind = z
+      .enum(['SINGLE_RATE', 'TIME_OF_USE', 'FLEXIBLE'])
+      .parse(typeof model === 'string' ? model.replace(/_CONT_LOAD$/, '') : model)
+    const seasons = periods.map(seasonOf)
+    if (year.some((date) => seasons.filter((s) => inSeason(s, date)).length !== 1))
+      return reject('season coverage')
+    const bands = periods.flatMap((p, i) => {
+      const flat = p.rateBlockUType === 'singleRate'
+      if (kind !== 'FLEXIBLE' && flat !== (kind === 'SINGLE_RATE')) return reject('pricing model')
+      if (flat !== !!p.singleRate || flat === !!p.timeOfUseRates) return reject('mixed blocks')
+      const rows = flat
+        ? [{ ...daily, ...charge(p.singleRate!, true) }]
+        : week(p.timeOfUseRates!, true)
+      return periods.length === 1 ? rows : rows.map((r) => ({ ...r, season: seasons[i]! }))
+    })
+    return { clock: periods[0]!.timeZone ?? clock, buy: encode(bands) }
+  })
+}
+const fit = z.object({
+  payerType: z.enum(['RETAILER', 'GOVERNMENT']),
+  scheme: z.enum(['CURRENT', 'OTHER', 'VARIABLE', 'PREMIUM']),
+  tariffUType: z.enum(['singleTariff', 'timeVaryingTariffs']),
+  singleTariff: block.optional(),
+  timeVaryingTariffs: z.array(block).min(1).optional(),
+  startDate: z.iso.date().optional(),
+  endDate: z.iso.date().optional(),
+  description: z.string().optional(),
+})
+type Fit = z.infer<typeof fit>
+function salePeriods(entries: Fit[]) {
+  const single = entries.filter((e) => e.tariffUType === 'singleTariff')
+  const timed = entries.filter((e) => e.tariffUType === 'timeVaryingTariffs')
+  if (entries.some((e) => e.scheme === 'PREMIUM' || !!e.singleTariff === !!e.timeVaryingTariffs))
+    return reject('scheme')
+  if (!single.length)
+    return week(
+      timed.flatMap((f) => f.timeVaryingTariffs ?? reject('timed credit')),
+      false,
+    )
+  if (single.length === 2 && !timed.length) {
+    const [a, b] = single as [Fit, Fit]
+    const first = a.singleTariff,
+      tail = b.singleTariff
+    const prose = [a.description, b.description].join(' ')
+    if (
+      first?.period === 'P1D' &&
+      tail?.period === 'P1D' &&
+      first.rates.length === 1 &&
+      tail.rates.length === 1 &&
+      a.startDate === b.startDate &&
+      a.endDate === b.endDate &&
+      a.scheme === b.scheme &&
+      !/average|billing period/i.test(prose) &&
+      first.rates[0]?.volume &&
+      tail.rates[0]?.volume === undefined
+    )
+      return [{ ...daily, ...charge({ ...first, rates: [...first.rates, ...tail.rates] }, false) }]
+  }
+  if (single.length !== 1 || !single[0]!.singleTariff) return reject('scheme or tier choice')
+  const b = single[0]!.singleTariff
+  if (timed.length && !/option a|network tariff configuration/i.test(single[0]!.description ?? ''))
+    return reject('mixed credits')
+  return [{ ...daily, ...charge({ ...b, description: single[0]!.description }, false) }]
+}
+
+/** Compile a retailer-only direct export illustration. Government schemes
+ * are outside this scenario. No storage or VPP permission is inferred. */
+export function exportTrack(value: unknown) {
+  return attempt(() => {
+    const entries = z
+      .array(fit)
+      .min(1)
+      .parse(value)
+      .filter((e) => e.payerType === 'RETAILER')
+    if (!entries.length) return reject('no retailer credit')
+    const single = entries.find((e) => e.tariffUType === 'singleTariff')
+    const { startDate: from, endDate: through } = single ?? entries[0]!
+    if (!single && entries.some((e) => e.startDate !== from || e.endDate !== through))
+      return reject('mixed credit dates')
+    if (!!from !== !!through || (from && through && from > through)) return reject('credit dates')
+    const creditDates = from && through ? { from, through } : ('revision' as const)
+    return { sell: encode(salePeriods(entries)), creditDates }
+  })
+}
