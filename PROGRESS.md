@@ -4,6 +4,13 @@
 passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
 The comparison remains private.**
 
+**P13e.2 scope update from c604b0c.** Restricted covers sign-up
+conditions. The VPP filter also checks retailer control. The
+[filter review](ROADMAP.md#p13e2-battery-incentives-vpps-and-zerohero)
+will establish whether that distinction changes the household’s options.
+Checked the access and display rules, local links, and diff. Documentation
+only. No runtime tests or catalogue replay.
+
 ## Keep Buy labels with the displayed plans
 
 **1 January 2027 UTC · from 89803d8.** Switching from All rates hid
@@ -1189,6 +1196,9 @@ Local verification grants no authority to publish.
 > remove the premium separately in engine requests only. Verify a
 > reversal or explain why none occurs. Keep other plans unchanged.
 > Show included and withheld benefits in details and the shortlist.
+> Compare both tabs and the pick with No required VPP off and on.
+> Document whether the filter protects a separate choice and recommend
+> keeping, renaming, or removing it under the roadmap criteria.
 >
 > Verify all four first visits, changed picks, losses, gains, offline
 > changes, dense timings, and file sizes. Follow the

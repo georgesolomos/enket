@@ -131,6 +131,19 @@ on qualifying days, then separately remove its export premium. Check
 for a reversal and unchanged costs on other plans. Add no new controls.
 Test replacement IDs without carrying over unsupported rights.
 
+**Filter review required for acceptance.** Can a household find plans
+that let it manage its own battery using **Matches** alone? In 5024,
+compare **Matches**, **Restricted**, and the recommended plan with
+**No required VPP** off and on. Check [sign-up conditions](src/national/access.ts)
+separately from compulsory or assumed VPP membership and retailer control.
+Include optional participation and unknown terms. Missing evidence
+cannot establish that the household keeps control.
+
+Record which offers or picks change and why. Recommend keeping,
+renaming, or removing the filter based on whether it protects a distinct
+household choice. If a preference belongs in Household settings, explain
+why and leave any new control for a separate decision.
+
 ##### P13e.3. Controlled loads and supply charges
 
 **Does switching still save money with off-peak hot water?** Compare
