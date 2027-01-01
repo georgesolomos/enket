@@ -1,0 +1,76 @@
+# National comparison register
+
+## Baseline
+
+On 1 January 2027, at 04:22:20.989 UTC, an Ausgrid home in 2113
+without panels could compare seven annual prices. Refusing grid charging
+[changed the choice](processing.md#do-the-new-offers-change-a-choice).
+Most alternatives still lacked an answer.
+
+Replayed December and January through the [processor](process.mjs) and
+the complete January capture against the [expanded store](breadth.mjs)
+at `25e964a`. No failed endpoints or missing details. The 829 ended
+revisions are outside the 10,838 current ones at the decision instant.
+Count distinct endpoint, ID, and update once across 15 network labels
+and 37 endpoints. The three supplementary networks stay separate.
+
+| Extracted | Market | Standing | Regulated | Endpoints | Networks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Inventory | 8,674 | 2,135 | 29 | 37 | 15 |
+| General purchases without separate load | 2,129 | 485 | 7 | 35 | 15 |
+| General purchases on separate plans | 3,598 | 685 | 14 | 31 | 15 |
+| Direct credit candidates | 5,299 | 1,356 | 29 | 30 | 15 |
+
+Only 1,777 general plans and 2,900 separate plans had both schedules.
+The latter still need a circuit decision. Compare the four first visits
+with 10 kW of panels and 32 kWh usable where owned.
+
+| Home | Ranked market / standing / regulated | Endpoints | Networks | Switching exclusions | Other reviewed gaps | Never reviewed |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Both | 51 / 4 / 0 | 7 | 14 | 1 | 16 | 10,766 |
+| Battery | 45 / 4 / 0 | 6 | 14 | 9 | 14 | 10,766 |
+| Solar | 51 / 4 / 0 | 7 | 14 | 3 | 14 | 10,766 |
+| Neither | 45 / 4 / 0 | 6 | 14 | 9 | 14 | 10,766 |
+
+Every home had 2,838,293 listing matches without review out of
+2,851,730. A revision priced on one supply can have unreviewed
+neighbours. The [ledger](breadth.ts) records individual reasons for
+equipment and closed enrolment exclusions. A dispute stays open.
+
+### Priorities
+
+1. **Delivery and approval.** Essential Energy Standard has 1,583
+   revisions and already takes 3,233,240 projection bytes. Repeating
+   even a 1 kB price on every supply match would take about 2.85 GB
+   nationally. Only 72 revisions have any reviewed rows. Requiring a
+   bespoke decision before interpreting each ordinary offer stops
+   otherwise supported rates reaching the household.
+2. **Comparable energy.** Keep all household use fixed. A separate load
+   affects 6,411 revisions. Of 4,297 with general rates, 2,213 have one
+   dedicated entry with a daily price, before date and applicability
+   checks. A missing daily price or an expired circuit needs evidence.
+   Neither justifies dropping the general schedule.
+3. **The annual cost.** See the [overlapping flags](processing.md#when-to-update-the-engine).
+   Separate the 2,578 discount plans from 5,011 with incentives.
+   Check payment assumptions, bases, and expiry. Event fees need no
+   move or disconnection in an ordinary year. A meter minimum alone
+   cannot establish a recurring fee. A missing credit need only affect
+   homes that export. Among 2,900 multi-credit plans, 1,326 have one
+   single retailer entry alongside one government entry.
+4. **Tariff interpretation.** Across purchase blocks, 786 stepped
+   entries have identical unit prices throughout. Distinct tiers need
+   an allowance, reset, and excess. Of 1,701 demand observations,
+   1,201 have positive prices and equal start and end times. Descriptions
+   can specify narrower windows and kW even when fields say kWh.
+   Resolve the conflict before recommending a refill. Keep the
+   [variable-price and control holds](processing.md#when-to-update-the-engine)
+   visible. A subscription price alone cannot price spot purchases.
+5. **Evidence and time.** 1,218 current revisions have an explicit end.
+   Check the actual horizon. Keep the [WA and NT limits](website.md#limited-supply-and-boundaries)
+   and manual approvals. Never transfer a correction on name alone.
+
+The 328 baseline visits across distinct combinations of reviewed terms,
+site settings, and listing group sizes found 12 shift examples per home.
+One further revision supplied seasonal nets with solar and three without.
+These are partial results within the gaps above. Reconcile the full
+supply ledger separately.

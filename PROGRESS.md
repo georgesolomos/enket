@@ -3,6 +3,15 @@
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
 [P13e is underway](#next-steps). Public release remains held.**
 
+## Full inventory assignment
+
+From `25e964a`, replayed December and January offline and reconciled the
+[expanded baseline](audit/market/nation.md) with all four homes. Prices
+unchanged. Preserved the checkpoint and captures. Private output in
+`.enket/nation/` includes the ledger, raw-field counts, and 328 comparison
+digests. Documentation only. Checked local links and the diff. No new
+human review timing or live collection.
+
 ## Automatic gap reporting
 
 **1 January 2027 · from `1335544`.** Each [market collection](audit/market/inventory.md#private-replay)
@@ -470,26 +479,13 @@ Local verification grants no authority to publish.
 
 ## Next steps
 
-**[P13e](ROADMAP.md#compare-every-applicable-plan) remains open.**
-The next expansion needs room for more prices on dense networks.
-Keep the original studies and archives intact. Use fresh private output.
-
-> Read AGENTS.md, PROGRESS.md, TESTING.md, and the [P13e roadmap](ROADMAP.md#compare-every-applicable-plan).
-> Help households compare every applicable plan, with specific exclusions.
-> First run audit/market/processing.md and the annual coverage check on
-> .enket/market-jan01/ and .enket/automatic/one using its one-id file.
-> Preserve .enket/automatic/, .enket/p13a/ through .enket/p13e/, beta,
-> and previous captures. Measure file growth for the next families.
-> Share repeated terms across explicitly checked postcodes if needed.
-> Keep exact source keys, independent review, one current format, and
-> the 4 MiB limit. Verify storage changes separately from price changes.
-> Use src/ingest/automatic.ts and automatic-review.ts to expand comparable
-> prices across the inventory. Verify source conditions, add positive
-> and held cases, and record engine gaps and evidence exceptions at each
-> refresh. Reconcile all four homes, specific exclusions, annual choices,
-> shorter comparisons, changed leaders, and one-assumption reversals.
-> Check fresh stores, independent prices, offline journeys, real reset,
-> human effort, rejection, recovery, reuse, and the guide. Preserve
-> household privacy and manual activation. Verify and commit milestones
-> locally. Record blockers and stop before P13f, signing, sharing,
-> hosting, or release.
+> Continue [P13e](ROADMAP.md#compare-every-applicable-plan) to help
+> households compare every applicable offer. Start with shared terms in
+> src/national/regions.ts. Recheck .enket/nation/before against
+> .enket/automatic/one and its one-id. Preserve previous captures and
+> stores. Process .enket/market-jan01 across all families, build private
+> comparisons, automate refresh alerts, and reconcile all four homes.
+> Verify independent amounts, scope, privacy, offline use, and recovery.
+> Run required checks and commit each milestone locally. Stop at complete
+> private comparison or specific external evidence or owner barriers.
+> No activation, hosting, publication, or push.

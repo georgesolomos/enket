@@ -114,6 +114,12 @@ for both. Keep refresh timing flexible and activation manual.
 shows the scale of the gap. Treat every active residential offer as a
 candidate. A small priced sample cannot establish readiness.
 
+Follow the [national register](audit/market/nation.md) from the expanded
+baseline through shared terms, automatic interpretation, private website
+comparisons, collection alerts, and final verification. Prove unchanged
+comparisons before adding prices. Reconcile actual annual and partial
+results separately after each step.
+
 1. **Account for the inventory.** Reconcile [feed revisions](audit/market/breadth.mjs),
    supplementary sources, and known source gaps separately. For each home
    and supply distinguish comparable annual prices, specific exclusions,
