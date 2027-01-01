@@ -4,19 +4,27 @@ For current work start at the [national worker](../national/README.md). These ex
 
 | Which result are you tracing? | Start here | What can change it? |
 | --- | --- | --- |
-| Direct comparison for 5000 | [Build](#private-build) → [compareHome](compare.ts) → [read the result](#explaining-the-comparison) | Frozen membership, a scoped correction or a separate [AGL quote](#agl-battery-rewards) |
-| A particular date or circuit | [Revision ledger](../../audit/sapn/revisions.md#revision-ledger) → [daily windows](#daily-24-kwh-windows) → [dated examples](dated.ts) | Clock, eligibility, separate load and review scope |
-| Historical `regional-5` response | [Static sample](#static-regional-sample) → [file checks](regions.ts) → [Adelaide evidence](#adelaide-evidence) | Reviewed membership, effective dates and withdrawals |
+| Direct comparison for 5000 | [Build](#private-build) → [compareHome](compare.ts) → [read the result](#explaining-the-comparison) | Frozen membership, a scoped correction, or a separate [AGL quote](#agl-battery-rewards) |
+| A particular date or circuit | [Revision ledger](../../audit/sapn/revisions.md#revision-ledger) → [daily windows](#daily-24-kwh-windows) → [dated examples](dated.ts) | Clock, eligibility, separate load, and review scope |
+| Historical `regional-5` response | [Static sample](#static-regional-sample) → [file checks](regions.ts) → [Adelaide evidence](#adelaide-evidence) | Reviewed membership, effective dates, and withdrawals |
 
 [Find a pin](#exact-current-plan-and-savings) · [Filter versions](#import-and-circuit-filters) · [Read picks](#picks-and-display-order) · [Compare prices](#worked-recurring-comparisons) · [Trace a CovaU timer](#trace-the-covau-timer) · [Price spare solar](#dated-sale-options)
 
 ## Compatibility
 
-Use [`home-39` with `adelaide-39`](terms.ts) for result version 39. Version 38 lacks recurring labels and seasonal highlights for every active key. The [prototype](../../design/README.md) and [private v1 report](../report/README.md) are separate. The [portable selection](../../test/fixtures/archived.ts) keeps recurring, dated and managed subscription inputs distinct.
+Use [`home-39` with `adelaide-39`](terms.ts) for result version 39. Version 38 lacks recurring labels and seasonal highlights for every active key. The [prototype](../../design/README.md) and [private v1 report](../report/README.md) are separate. The [portable selection](../../test/fixtures/archived.ts) keeps recurring, dated, and managed subscription inputs distinct.
 
 ### What changes when the Free 4 credit is corrected?
 
-Run this from the root. In the uncorrected pilot the stale credit leaves solar-only costs unresolved. The test correction applies the same 1¢ to all four versions. General supply `OVO704473MRE26@EME` then beats `OVO704475MRE26@EME` by $281.2106 a year, all in purchases. The [independent calculation](../../test/integration/home/free4.test.ts) checks both. The [prototype experiment](../../audit/p8b.md#reproduce-the-experiment) starts from a different assumption.
+In the solar-only pilot, a stale credit leaves both general supply
+estimates unresolved. Run this from the root to compare the original
+with a **hypothetical** 1¢/kWh correction across all four versions.
+
+The correction makes `OVO704473MRE26@EME` cheaper than `OVO704475MRE26@EME`
+by $281.2106 a year, entirely in purchases. Both controlled-load versions
+remain held. See the [independent calculation](../../test/integration/home/free4.test.ts).
+The [prototype experiment](../../audit/p8b.md#reproduce-the-experiment)
+uses a different starting assumption.
 
 ```sh
 mise exec -- node --input-type=module <<'JS'
@@ -36,21 +44,78 @@ Run the [portable household tests](../../test/integration/home) with `mise exec 
 
 ## Private build
 
-[observe](../ingest/credits.ts) verifies the detail digest and [six listing identity fields](../ingest/source.ts). For every selected revision, `reconcile` requires the same offer type, complete geography and effective instants in both sources. Compare the supplied fields exactly before applying defaults or testing distributor and postcode coverage. Missing required evidence, a one-sided end, disagreement or an invalid interval stops the build. When both omit the end, `effectiveTo: null` means no listed end. A valid interval stays available for replay. [compareHome](compare.ts) includes the start and excludes the end at the household decision instant. See the [Free 4 expiry case](../../audit/sapn/revisions.md#listing-agreement).
+**Does the listing describe this revision?** [observe](../ingest/credits.ts)
+verifies the detail digest and [six identity fields](../ingest/source.ts).
+Before applying defaults or testing coverage, `reconcile` checks the
+offer type, full geography, and effective instants against both sources.
 
-Retain each credit slot and path even when a price is missing. Resolve one unique flat RETAILER/OTHER kWh slot against exact endpoint, ID, update, network and postcode targets. A correction owns both credit price and applicability. It cannot extend offer availability. Government credits stay separate. The test passes an active set on each build. Rebuilding with an empty set restores the latest observations. For persisted decisions, follow the [managed history](../../review/README.md#managed-decisions) and [bounded regional release](#adelaide-evidence).
+- Missing required evidence, disagreement, a one-sided end, or an invalid
+  interval stops the build.
+- When both sources omit the end, `effectiveTo: null` means no listed end.
+  Keep valid intervals for replay. [compareHome](compare.ts) includes the
+  start and excludes the end at decision time. See [Free 4 expiry](../../audit/sapn/revisions.md#listing-agreement).
 
-[buildCatalogue](../ingest/catalogue.ts) takes explicit pilot selections and produces a [strict projection](catalogue.ts). The version key binds scope and source bytes. A change to effective content changes the catalogue ID even when the source key stays the same. The caller supplies a trusted build. Schema checks at both ends reject unexpected fields and incompatible rules. The browser receives no bytes from the private archive, evidence paths or register. Never accept a household-supplied catalogue as authority.
+**Does a correction apply?** Retain each credit slot and path, even when
+the price is missing. Match exactly one flat RETAILER/OTHER kWh slot by
+endpoint, ID, update, network, and postcode. A correction controls the
+credit price and its dates. It cannot extend the offer or change a
+government credit.
+
+The test supplies active corrections on each build. Rebuilding with an
+empty set restores the latest observations. For persisted decisions,
+follow the [managed history](../../review/README.md#managed-decisions) and
+[regional release](#adelaide-evidence).
+
+**What reaches the browser?** [buildCatalogue](../ingest/catalogue.ts)
+projects explicit pilot selections into a [strict catalogue](catalogue.ts).
+The version key binds scope and source bytes. Changing an effective price
+can change the catalogue ID while leaving that key intact. Both ends
+reject unexpected fields and incompatible rules. Use a trusted build.
+Keep private captures, evidence paths, and the register out of the browser.
 
 ## Shared rules
 
-[compareHome](compare.ts) checks the decision instant, postcode, two ownership answers and optional example settings. Positive sizes up to 100 in steps of 0.01 kW or kWh are supported here. Grid charging defaults to a conditional example. A veto stops free and paid refills. Unknown permissions, retailer access, fees and meter checks remain explicit. [Import and circuit filters](#import-and-circuit-filters) narrow Free 4 suggestions while keeping every in-date version inspectable. Compare annual amounts first and fall back to winter general use within the same circuit type. Return all exact ties. Review means no supported choice.
+The [pilot request](compare.ts) needs a decision instant, postcode, and
+two ownership answers. Optional positive sizes go up to 100 in steps
+of 0.01 kW or kWh. The [national worker](../national/README.md#can-i-refill-or-export)
+has different defaults.
 
-[Monthly days](day.ts) use the [Adelaide assumptions](../../design/README.md#suggested-days), local all-week hours, 6 kW import limit, 10 kW inverter and export limit, and a protected 2 kWh up to capacity. The optional `home.inverterKW` is the nameplate rating, defaulting to 10. The pilot operates at up to 10 kW even with a larger unit. The response reports this separately as `inverterOperatingKW`. A smaller inverter limits generation, grid charging, evening and overnight discharge and simultaneous sales on every plan.
+| Pilot assumption | Effect on the comparison |
+| --- | --- |
+| [Monthly days](day.ts) | Use [Adelaide demand and solar](../../design/README.md#suggested-days) and local hours all week. |
+| Connection | Limit imports to 6 kW and exports to 10 kW. Protect 2 kWh up to battery capacity. |
+| Inverter | `home.inverterKW` defaults to 10. The pilot caps `inverterOperatingKW` at 10 kW. A smaller unit limits generation, charging, discharge, and simultaneous sales. |
+| Grid charging | A conditional example until confirmed. A refusal stops free and paid refills. Fees, access, meter checks, and permissions remain separate. |
 
-For Free 4 the 24 kWh shared threshold is an explicit example. Its source zero tier has no volume. Free 4 uses 11 am–3 pm, with possible refills at 10–11 am, 3–4 pm and 4–6 am. Preserve the household load and replace only dearer later purchases after losses. No stored sales on flat credits, so Balanced and Maximise earnings coincide. This is a repeating energy balance with advance knowledge of the day. It cannot verify chronological dispatch.
+### How the pilot compares Free 4
 
-Seasonal flows are daily AC kWh means. Costs are AUD per day or per 365-day example. The illustrative 10% `archivedPurchaseUpliftPercent` uplift applies only to archived purchases and supply. The AGL quote already includes GST. Export credits receive no uplift. Integer ratios preserve energy, efficiency and price precision through aggregation and ranking. Return decimal strings to 12 places at most. Zero direct sales need no credit. An unavailable input holds dependent amounts. Separate controlled-load circuits stay unpriced. Future X assumes the missing purchase unit is kWh and uses its undated 3¢ credit conditionally. The example withholds its annual amount because the listed end falls inside the next 365 days.
+The source zero tier has no stated volume. The pilot assumes a shared
+24 kWh window from 11:00 to 15:00. Possible refills run 10:00–11:00,
+15:00–16:00, and 04:00–06:00. Preserve household load and replace only
+later purchases that cost more after storage losses.
+
+Flat credits trigger no stored sales, so Balanced and Maximise earnings
+coincide. This repeating balance assumes advance knowledge of the day.
+Use [dispatch](../dispatch/README.md) for chronological feasibility.
+
+[Filters](#import-and-circuit-filters) narrow suggestions. Every in-date
+version stays inspectable. Compare annual costs first, then winter
+general use within the same circuit type. Keep all exact ties. A
+`review` result means there is no supported choice.
+
+### How to read costs
+
+Seasonal flows are daily AC kWh means. Costs are AUD per day or per
+365-day example. Integer ratios preserve precision through ranking.
+Results use decimal strings with at most 12 places.
+
+- The illustrative 10% `archivedPurchaseUpliftPercent` applies to archived
+  purchases and supply. The AGL quote includes GST. Credits get no uplift.
+- Zero direct sales need no credit. Missing inputs hold dependent amounts.
+  Separate controlled-load circuits stay unpriced.
+- Future X assumes kWh for a missing purchase unit and uses its undated
+  3¢ credit conditionally. Its listed end falls within 365 days, so the
+  annual amount stays unavailable.
 
 ## Explaining the comparison
 

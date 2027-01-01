@@ -1,10 +1,19 @@
 # P4 · What can this household use?
 
-Run `node examples/opportunities.ts` from the repository root. The [example](../../examples/opportunities.ts) uses fictional prices and explicit assumptions about a single day. No customer history or retailer archive is needed. The result shows what would have to be true for one plan to beat another.
+**Will a free window make up for a dearer evening?** Run
+`mise exec -- node examples/opportunities.ts` from the root. The
+[one-day example](../../examples/opportunities.ts) uses fictional prices
+and needs no household history or retailer archive.
 
 ## A winter comparison
 
-Plan A offers free imports from 11 am to 2 pm, capped at **12 kWh per day shared with the house**, then charges 40¢/kWh for the later shortfall. Plan B charges 30¢/kWh. Assume equal daily supply, no other differences, a 6 kW import connection, a 5 kW charger and inverter, 10 kW solar, 32 kWh usable capacity, a 2 kWh reserve and 95% efficiency each way.
+Plan A offers free imports from 11:00 to 14:00, capped at **12 kWh
+shared with the house** each day. Later purchases cost 40¢/kWh.
+Plan B charges 30¢/kWh. Supply charges and other terms are identical.
+
+Both plans use the same 10 kW solar, 32 kWh usable battery, 2 kWh
+reserve, 5 kW charger and inverter, and 6 kW import connection.
+Charging and discharging are each 95% efficient.
 
 | Scenario | Midday grid use by house | Free energy into charger, max | Delivered to later load, max | A's advantage on later load alone | Including direct midday use |
 | --- | ---: | ---: | ---: | ---: | ---: |

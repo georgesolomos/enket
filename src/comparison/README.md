@@ -1,6 +1,8 @@
 # P6 · Compare offers and operating policies
 
-For captured offers with unresolved terms, [compareWindows](windows.md) tests conditional clock and daily volume interpretations independently of dispatch.
+**Would you take a lower bill today or keep energy for tomorrow?**
+Compare both the bill and the value of the remaining charge. For
+captured offers with unresolved terms, [compareWindows](windows.md) tests conditional clock and daily volume interpretations independently of dispatch.
 
 ## Matched scenarios
 
@@ -18,7 +20,7 @@ Run `mise exec -- node examples/scenarios.ts` for [three weather cases](../../ex
 
 The scheduled policy only buys for storage at zero or below, so it never triggers on the flat offer. On the free afternoon offer, selective export improves the sunny case by $2.85 but costs 69¢ more in the cloudy case. A household wanting more energy in reserve for the evening can see what it would give up for the extra export income.
 
-**What changes the winter choice?** With selective export the battery sells 10.074 kWh at 28¢/kWh. The $2.82072 credit is included in the bill. The bill falls from $3.58 to $2.34. Scheduled charging ends with about 5.158 kWh more in storage. Rerunning the same weather and policies with different assumptions about that energy gives the following results.
+**What changes the winter choice?** With selective export the battery sells 10.074 kWh at 28¢/kWh. The $2.82072 credit is included in the bill. The bill falls from $3.58 to $2.34. Scheduled charging ends with about 5.158 kWh more in storage. Rerunning the same weather and policies with different assumptions about that energy shows when the choice reverses.
 
 | Value of stored energy | Scheduled adjusted cost | Selective adjusted cost | Selective minus scheduled |
 | --- | ---: | ---: | ---: |
@@ -84,10 +86,10 @@ At 20:00, use the [whole Wh](../dispatch/storage.ts) from the interval ending at
 
 A late gap or overlap invalidates the affected direction throughout the range. Only a confirmed schedule with no free minutes establishes zero direct saving. Complete days follow changes of civil date, including skipped and repeated midnight. A declared empty metering list still leaves the total unresolved without evidence of applicability.
 
-Match the exact period, rate revision, eligibility, physical flows and opening and closing charge before using a run for validation. The [v1 scenario difference](scenarios.ts) subtracts rounded amounts for display. Neither it nor the rounded bill can establish either [yearly threshold](../../DECISIONS.md#approximate-yearly-costs).
+Match the exact period, rate revision, eligibility, physical flows, and opening and closing charge before using a run for validation. The [v1 scenario difference](scenarios.ts) subtracts rounded amounts for display. Neither it nor the rounded bill can establish either [yearly threshold](../../DECISIONS.md#approximate-yearly-costs).
 
 ### Performance baseline
 
 Run `mise exec -- npm run bench:scenarios` in a fresh process. The [benchmark](../../test/benchmark.ts) measures [three offers, three policies, and three two-day cases](../../examples/scenarios.ts) together, including 18 modelled and nine unresolved results. It times the first Node call after imports, warms up five times, and reports nearest-rank percentiles over 30 more calls. Memory covers the entire Node process through the comparison loop. Bundling runs afterwards.
 
-At P8c on an Apple M1 Pro with Node 26.15.1, one run took 38.53 ms on the first call, 9.83 ms at p50 and 11.49 ms at p95. Resident memory was 103.2 MiB before the first call and peaked at 169.8 MiB. The minified engine was 510,043 bytes (112,610 gzip). The classic parity worker including research code was 523,908 bytes (117,749 gzip). These are local reference measurements. See [browser measurements](../../audit/regional/browser.md#local-performance) for static loading, worker heap and offline edits on desktop, emulated phone and a [physical Android phone](../../audit/regional/browser.md#physical-phone). Time to a first shortlist remains a separate usability check. Timing is outside the CI pass criteria.
+At P8c on an Apple M1 Pro with Node 26.15.1, one run took 38.53 ms on the first call, 9.83 ms at p50, and 11.49 ms at p95. Resident memory was 103.2 MiB before the first call and peaked at 169.8 MiB. The minified engine was 510,043 bytes (112,610 gzip). The classic parity worker including research code was 523,908 bytes (117,749 gzip). These are local reference measurements. See [browser measurements](../../audit/regional/browser.md#local-performance) for static loading, worker heap, and offline edits on desktop, emulated phone, and a [physical Android phone](../../audit/regional/browser.md#physical-phone). Time to a first shortlist remains a separate usability check. Timing is outside the CI pass criteria.

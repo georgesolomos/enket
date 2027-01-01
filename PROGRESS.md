@@ -17,8 +17,13 @@ still expected the report from `7c868a4`. Compared both snapshots and
 the complete report before and after `396caf8` and at `e2db821`. Only
 `deadline` changed to `firstOfferEnd`. Corrected the documented digest.
 The disposable rehearsal passed twice, as did the link check on 79 guides.
-All 350 focused Node tests passed. Next streamline the handover and
-review the remaining guide references. No P13e work.
+All 350 focused Node tests passed.
+
+From `ceef29a`, ran the [eight synthetic examples](ARCHITECTURE.md#trace-simulation-and-private-files)
+and the [Free 4 walkthrough](src/home/README.md#what-changes-when-the-free-4-credit-is-corrected).
+The winter billing and adjusted amounts matched the CSV. Nine of 27
+rows keep an unresolved tier. The pilot credit correction leaves
+controlled-load versions held. Next streamline the handover. No P13e work.
 
 ## Whole-day household use
 

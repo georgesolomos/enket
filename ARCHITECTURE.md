@@ -231,11 +231,24 @@ For historical credit corrections, follow the [private review history](src/inges
 
 ### Trace simulation and private files
 
-The national comparison uses representative days so a household can start without uploading readings. To ask whether a battery can follow a particular schedule across consecutive days, use the [scenario API](src/engine.ts).
+The national comparison starts without uploaded readings. To check a
+specific schedule across consecutive days, use the [scenario API](src/engine.ts).
+These synthetic examples run offline after [setup](README.md#setup-and-checks).
+Run `mise exec -- node examples/<file>.ts` from the root.
 
-Given a demand and generation trace, a control policy and trusted terms, [compareScenario](src/comparison/compare.ts) runs [dispatch](src/dispatch/run.ts) and [billing](src/billing/bill.ts). Dispatch carries charge forward between intervals. Billing prices the resulting meter flows. [Scenario comparison](src/comparison/README.md#matched-scenarios) accounts for the value of energy left at the end. Otherwise a policy that empties the battery can appear cheaper simply by leaving less for tomorrow.
+| Household question | Example file | What to check |
+| --- | --- | --- |
+| What would these meter readings cost? | [billing](src/billing/README.md) | Apply the schedule to known flows. Round the bill once. |
+| How much free charging could help? | [opportunities](src/opportunities/README.md) | Take household use out of the allowance first. |
+| Can the battery follow the routine? | [dispatch](src/dispatch/README.md) | Carry charge across midnight. |
+| When does a tier run out? | [blocks](src/billing/blocks.md) and [block-dispatch](src/dispatch/blocks.md) | Separate the cost of recorded flows from the effect of changing them. |
+| Is a smaller bill worth leaving less energy for tomorrow? | [comparison](src/comparison/README.md#evidence-and-one-scenario) and [scenarios](src/comparison/README.md#matched-scenarios) | Compare the same weather and value remaining charge consistently. |
+| Can I repeat a result? | [report](src/report/README.md) | Replay with independent inputs. Imported files cannot approve terms. |
 
-[Private report replay](src/report/files.ts) requires independently supplied candidates. An imported file cannot approve terms.
+[compareScenario](src/comparison/compare.ts) connects [dispatch](src/dispatch/run.ts)
+to [billing](src/billing/bill.ts) for the same trace, policy, and trusted
+terms. [Report replay](src/report/files.ts) requires the caller to supply
+the candidates independently.
 
 ### Regional evidence
 

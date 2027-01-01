@@ -1,18 +1,28 @@
 # P6c · Local reports and replay
 
-Run the [synthetic study](../../examples/report.ts) from the repository root. It checks the imported result against an independent rerun and writes JSON or CSV to standard output. For example, with mise active, save both under the ignored local directory.
+Run the [synthetic study](../../examples/report.ts) from the root. It
+checks the imported result against an independent rerun. Save the JSON
+and CSV in the ignored local directory.
 
 ```sh
 mkdir -p .enket/examples
-node examples/report.ts > .enket/examples/study.report.json
-node examples/report.ts --csv > .enket/examples/study.csv
+mise exec -- node examples/report.ts > .enket/examples/study.report.json
+mise exec -- node examples/report.ts --csv > .enket/examples/study.csv
 ```
 
-The CSV has 27 rows. Eighteen contain adjusted costs. Nine keep the reason that the free tier could not be priced. The winter scheduled policy on the free afternoon offer shows a $3.58 bill and $2.29 adjusted cost. Its −$2.36 difference is relative to flat self-consumption in that same winter case.
+Of 27 data rows, 18 contain adjusted costs. Nine explain why the free
+tier could not be priced. In winter, scheduled charging on the free
+afternoon offer shows three different amounts.
+
+| Amount | Meaning |
+| ---: | --- |
+| $3.58 | Bill for the simulated flows |
+| $2.29 | Cost after allowing for the energy left in storage |
+| −$2.36 | Adjusted cost minus flat self-consumption in the same winter case |
 
 ## File boundary
 
-The [file functions](files.ts) run in Node and the browser. They operate on JSON strings in memory. File selection, persistence and downloads belong to the eventual UI. The caller supplies the generation time explicitly, independently of the decision instant and weather calendar.
+The [file functions](files.ts) run in Node and the browser. They operate on JSON strings in memory. File selection, persistence, and downloads belong to the eventual UI. The caller supplies the generation time explicitly, independently of the decision instant and weather calendar.
 
 ```ts
 const home = importProfile(profileJSON)
