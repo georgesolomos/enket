@@ -72,7 +72,7 @@ for (const [story, text] of [
 }
 
 for (const [story, question] of [
-  ['stored-solar', 'Does Evening Boost pay 26¢/kWh for the first 15 kWh of stored solar?'],
+  ['unknown-excess', 'What rate applies above the shared daily allowance?'],
   ['disputed-price', 'price per kWh and the daily limit.'],
 ] as const) {
   test('Retailer check · ' + story, async ({ page }) => {

@@ -50,74 +50,45 @@ export function listedPrices(
   ]
 }
 
-/* A repeating evening credit can apply without a separate first tier. */
-function dailySale(f: Facts) {
+// Only one repeating local window supports a fixed battery timer. A missing
+// allowance differs from an explicit tier whose size is unknown.
+export function storedWindow(f: Facts) {
+  if (!f.creditDates) return
+  if (f.sale) return f.sale
   const schedule = f.schedule
   if (!schedule?.stored || schedule.clock !== 'LOCAL' || schedule.stored.periods.length !== 1)
     return
-  const period = schedule.stored.periods[0]
+  // With paid exports outside the window, a sale could have earned another rate.
+  if (Number(schedule.stored.default) > 0) return
+  const [period] = schedule.stored.periods
   if (!period?.price || period.days !== 'daily' || period.season || Number(period.price) === 0)
     return
-  return period
-}
-
-export function storedWindow(f: Facts) {
-  if (f.sale) return f.sale
-  const period = dailySale(f)
-  if (!period?.allowance || period.allowance === 'uncapped') return
-  return {
-    ...period,
-    first: period.price,
-    firstKWh: period.allowance.firstKWh,
-    tail: period.allowance.excess,
-  }
-}
-
-export function timedSale(f: Facts, days: Day[]): Benefit | undefined {
-  const period = dailySale(f)
-  if (!period || !days.some((day) => day.effort.includes('stored-sale'))) return
-  const hours = period.from + '–' + period.until
-  const feature = 'Stored solar · ' + cents(period.price) + '/kWh'
   const tier = period.allowance
-  if (tier === undefined || tier === 'uncapped')
-    return { feature, condition: hours + ' daily. Check battery export rights.' }
-  if (f.schedule?.sharedExportTier && tier)
-    return {
-      feature,
-      condition:
-        hours +
-        ' · First ' +
-        tier.firstKWh +
-        ' kWh daily shared with direct solar, then ' +
-        cents(tier.excess) +
-        '/kWh.',
-    }
-  return
+  if (tier === null) return
+  const window = { from: period.from, until: period.until, first: period.price }
+  if (!tier || tier === 'uncapped') return { ...window, firstKWh: null, tail: null }
+  return { ...window, firstKWh: tier.firstKWh, tail: tier.excess }
 }
 
 function sales(f: Facts, days: Day[], home: DetailHome): Benefit | undefined {
   if (!home.solar || !home.exportLimitKW || !f.creditDates) return
-  const timed = timedSale(f, days)
-  if (home.battery && timed) return timed
   const sale = storedWindow(f)
   if (
     home.battery &&
     sale &&
     Number(sale.first) > 0 &&
     days.some((day) => day.effort.includes('stored-sale') && Number(day.storedSolarKWh) > 0)
-  )
-    return {
-      feature: 'Stored solar · ' + cents(sale.first) + '/kWh',
-      condition:
-        'First ' +
-        sale.firstKWh +
-        ' kWh daily at ' +
-        sale.from +
-        '–' +
-        sale.until +
-        (sale.tail === null ? ', then credit unknown.' : ', then ' + cents(sale.tail) + '/kWh.') +
-        ' Check eligibility.',
-    }
+  ) {
+    const hours = sale.from + '–' + sale.until
+    const feature = 'Stored solar · ' + cents(sale.first) + '/kWh'
+    if (sale.firstKWh === null) return { feature, condition: hours + ' daily' }
+    const first = 'First ' + sale.firstKWh + ' kWh daily'
+    const limit = f.schedule?.sharedExportTier
+      ? hours + ' · ' + first + ' shared with direct solar'
+      : first + ' at ' + hours
+    const excess = sale.tail === null ? 'credit unknown' : cents(sale.tail) + '/kWh'
+    return { feature, condition: limit + ', then ' + excess + '.' }
+  }
   const direct =
     f.schedule && !f.schedule.sell.periods.length ? f.schedule.sell.default : f.directAUDPerKWh
   if (Number(direct) > 0 && days.some((day) => Number(day.directSolarKWh) > 0))
@@ -180,12 +151,12 @@ export function mainOffer(
   if (f.reward && days.some((day) => Number(day.lowImportRewardAUD) > 0))
     return {
       feature: amount(f.reward.noEveningImportsAUD) + ' daily reward',
-      condition: 'No evening grid purchases. Check reward eligibility.',
+      condition: 'No evening grid purchases.',
     }
   if (f.payment && days.some((day) => Number(day.paymentDiscountAUD) > 0))
     return {
       feature: 'Payment discount',
-      condition: f.payment.debit ? 'Pay on time. Check direct debit terms.' : 'Pay on time',
+      condition: f.payment.debit ? 'Pay on time by direct debit.' : 'Pay on time',
     }
   return windowOffer(f) ?? {}
 }

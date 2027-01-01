@@ -1,6 +1,6 @@
 import { displayAUD, priceUnits, scale } from '../../src/billing/money.ts'
 import type { Day, Model, Row } from '../model.ts'
-import { energy } from '../format.ts'
+import { energy, words } from '../format.ts'
 import { describeCost } from './costs.ts'
 
 type Recurring = Extract<Row['facts'], { kind: 'recurring' }>
@@ -69,9 +69,16 @@ export function storedSaleNote(
   // Keep the local time range together when the note wraps.
   const hours = from + '\u2060–\u2060' + until
   if (summerSale && winterSale)
-    return `Sell ${summerSale} per summer day and ${winterSale} per winter day at ${hours} if eligible.`
+    return `Sell ${summerSale} per summer day and ${winterSale} per winter day at ${hours}.`
   const season = summerSale ? 'Summer' : 'Winter'
-  return `${season} · Sell ${summerSale ?? winterSale} ${hours} if eligible.`
+  return `${season} · Sell ${summerSale ?? winterSale} ${hours}.`
+}
+
+// General supply requirements appear once above the comparison. Keep the
+// conditions attached to the exact version, including unfamiliar wording.
+export function planConditions(checks: string[]) {
+  const general = ['meter', 'network-tariff', 'eligibility', 'battery-access', 'export-agreement']
+  return words(checks.filter((check) => !general.includes(check)))
 }
 
 export type PlanGuide = {

@@ -6,7 +6,13 @@
   import ChargingInstructions from './ChargingInstructions.svelte'
   import RetailerCheck from './RetailerCheck.svelte'
   import { winterCharging } from './charging.ts'
-  import { participation, planDate, type DetailHome, type PlanGuide } from './details.ts'
+  import {
+    participation,
+    planConditions,
+    planDate,
+    type DetailHome,
+    type PlanGuide,
+  } from './details.ts'
   import CostDisplay from './CostDisplay.svelte'
   import DailyBreakdown from './DailyBreakdown.svelte'
   import PlanRates from './PlanRates.svelte'
@@ -33,11 +39,12 @@
   const id = $props.id()
   let more = $state<'plan' | 'costs' | null>(null)
   let facts = $derived(row.facts)
-  let checks = $derived(
+  let terms = $derived(planConditions(row.checks))
+  let connections = $derived(
     row.checks.filter(
       (check) =>
-        (home.battery || check !== 'battery-access') &&
-        (home.solar || check !== 'export-agreement'),
+        (home.battery && check === 'battery-access') ||
+        (home.solar && check === 'export-agreement'),
     ),
   )
   let charging = $derived(!controlled && winterCharging(row, home))
@@ -82,6 +89,7 @@
         {#if guide.feature}{@render entry('Main offer', guide.feature)}{/if}
         {#if guide.condition}{@render entry('Key condition', guide.condition)}{/if}
         {#if facts.requires.length}{@render entry('Requires', conditions(facts.requires))}{/if}
+        {#if terms}{@render entry('Plan conditions', terms)}{/if}
         {@render entry('Virtual power plant', participation(facts.vpp))}
         {@render entry('Retailer control', participation(facts.retailerControl))}
         {#if facts.controlledLoad}{@render entry('Separate circuit', 'Excluded from estimate')}{/if}
@@ -151,11 +159,10 @@
         'Supply',
         facts.controlledLoad ? 'Separate controlled load' : 'General supply only',
       )}
-      {@render entry('Eligibility', 'Depends on your meter and network tariff')}
       {@render entry('From', planDate(facts.effectiveFrom, home.zone))}
       {#if facts.effectiveTo}{@render entry('Until', planDate(facts.effectiveTo, home.zone))}{/if}
       {@render entry('Reviewed', planDate(facts.reviewedAt, home.zone))}
-      {#if checks.length}{@render entry('Check', conditions(checks))}{/if}
+      {#if connections.length}{@render entry('Permissions needed', conditions(connections))}{/if}
     </dl>
   </div>
   {#if !controlled && facts.kind === 'recurring' && row.summer && row.winter}

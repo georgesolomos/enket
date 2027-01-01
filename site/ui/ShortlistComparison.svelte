@@ -12,7 +12,7 @@
     yearlyLines,
     type Line,
   } from './shortlist-lines.ts'
-  import type { DetailHome } from './details.ts'
+  import { planConditions, type DetailHome } from './details.ts'
   import { versionDates } from './lookup.ts'
   import type { PriceBand } from './prices.ts'
   import { pairLabel, shortlistCost, type shortlistLeaders } from './shortlist.ts'
@@ -147,6 +147,7 @@
 {/snippet}
 
 {#snippet conditions(row: Row)}
+  {const terms = $derived(planConditions(row.checks))}
   {@render description(row)}
   {#if controlled || row.annualAUD.status !== 'indicative'}
     {#if row.annualAUD.status === 'held' && row.annualAUD.reasons.includes('monthly-allowance-and-retailer-control')}Ask
@@ -155,10 +156,8 @@
     The estimate assumes {amount(row.facts.reward.noEveningImportsAUD)} on {home.rewardPercent[
       row.facts.key
     ] ?? row.facts.reward.examplePercent}% of qualifying days.
-  {:else if row.facts.kind === 'recurring' && !row.facts.payment && row.facts.vpp === 'not-indicated'}
-    {#if home.solar && home.exportLimitKW > 0}Confirm your solar credit.{:else}Check your meter and
-      network tariff.{/if}
   {/if}
+  {#if terms}<p>{terms}</p>{/if}
 {/snippet}
 
 {#snippet details(row: Row)}
@@ -305,19 +304,19 @@
       </tbody>
       {#if !controlled && routine.length}
         <tbody>
-          {@render group('What you’d do', 'Check permissions first')}
+          {@render group('What you’d do', 'Based on your settings')}
           {@render metrics(routine)}
         </tbody>
       {/if}
       <tbody class="more">
-        {@render line('Check before switching', conditions)}
+        {@render line('Plan conditions', conditions)}
         {@render line('Hours and rates', details)}
       </tbody>
     </table>
   </div>
   <p class="note">
-    {catalogueLabel} · Eligibility unconfirmed. Rates can change. Amounts are rounded separately. A dash
-    means the plan has no listed benefit.
+    {catalogueLabel} · Rates can change. Amounts are rounded separately. A dash means the plan has no
+    listed benefit.
   </p>
 {/if}
 

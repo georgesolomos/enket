@@ -1,6 +1,6 @@
 <script lang="ts">
   import { planName } from './ui/savings.ts'
-  import { catalogueLabel } from './catalogue.js'
+  import { availability, catalogueLabel } from './catalogue.js'
   import type { Snippet } from 'svelte'
   import EnketHeader from './ui/EnketHeader.svelte'
   import type { Model } from './model.ts'
@@ -68,9 +68,7 @@
       <LimitedOffer {row} {home} />
     </article>
   {/each}
-  <p>
-    {catalogueLabel} · Eligibility unconfirmed
-  </p>
+  {#if !catalogueNotice}<p>{catalogueLabel} · {availability}</p>{/if}
 </main>
 
 <style>

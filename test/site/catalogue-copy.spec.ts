@@ -28,7 +28,7 @@ for (const [marker, label] of [
       const notice = page.locator('.entry > .privacy')
       if (marker === 'private' || marker === 'beta') {
         await expect(notice).toContainText(label)
-        await expect(notice).toContainText('Check eligibility and rates')
+        await expect(notice).toContainText('Estimates can change')
       } else await expect(notice).toContainText('Fictional plans only')
 
       const latest = '/v1/latest.json'
@@ -41,13 +41,22 @@ for (const [marker, label] of [
       await button(page, 'Try again').click()
       await expect(page.getByRole('complementary', { name: 'Plan catalogue' })).toContainText(label)
       await expect(page.locator('.footer')).toContainText(label)
-      await expect(page.locator('.footer')).toContainText('Eligibility unconfirmed')
+      const availability = page.getByText(
+        'Plan availability depends on your address, meter, and network tariff.',
+      )
+      await expect(availability).toHaveCount(1)
+      await expect(availability).toBeVisible()
+      await expect(main).not.toContainText(/Check eligibility|Eligibility unconfirmed/)
       await expect(page.locator('.footer')).toContainText('Actual prices can change')
       for (const name of ['Reward', 'Export']) await button(page, 'Shortlist ' + name).click()
       await button(page, 'Shortlist · 2').click()
       await button(page, 'Compare shortlisted plans').click()
       await expect(page.getByRole('table')).toContainText('One year at listed rates')
-      await expect(main).toContainText(label + ' · Eligibility unconfirmed. Rates can change.')
+      await expect(main).toContainText(label + ' · Rates can change.')
+      await expect(availability).toHaveCount(1)
+      await expect(page.getByRole('table')).not.toContainText(
+        /Confirm your solar credit|Check your meter/,
+      )
       if (marker === 'beta') {
         await expect(main).not.toContainText(/Fictional|Private sample|Synthetic/)
         await accessible(page)
@@ -55,7 +64,8 @@ for (const [marker, label] of [
       await button(page, 'Change home').click()
       await enter(page, '6000')
       await expect(main).toContainText('One example day only')
-      await expect(main).toContainText(label + ' · Eligibility unconfirmed')
+      await expect(main).toContainText(label)
+      await expect(availability).toHaveCount(1)
       await button(page, 'Change home').click()
       await enter(page, '0872')
       await expect(main).toContainText('Enket doesn’t cover this postcode')

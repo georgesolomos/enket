@@ -90,5 +90,34 @@ test('One Sell row keeps battery hours and a shared daily limit in the details',
   await expect(rates).toContainText('Direct solar and battery exports share the daily limit.')
   await expect(rates.getByText(/27¢\/kWh/)).toHaveCount(1)
   await expect(rates).not.toContainText('Stored solar only')
+  await expect(plan.getByRole('note')).toHaveCount(0)
   await accessible(page)
+})
+
+test('A reviewed daily export rate gives a usable timer until the household stops selling', async ({
+  page,
+  site,
+}) => {
+  const row = scheduled('uncapped')
+  const schedule = row.schedule!
+  const period = { days: 'daily' as const, from: '17:00', until: '21:00', price: '0.29' }
+  schedule.sell = { default: '0.03', periods: [period] }
+  schedule.stored = { default: null, periods: [period] }
+  row.checks.push('net metering', 'no premium feed-in tariff')
+  for (const [path, body] of await localEdition([row])) site.catalogue.set(path, body)
+  await enter(page, '5000')
+  const plan = page.getByRole('article', { name: 'Open hours' })
+  await button(page, 'Open hours').click()
+  await page.context().setOffline(true)
+  await expect(plan).not.toContainText(/Check eligibility|Check first|Confirm the evening credit/)
+  await expect(plan.getByLabel('Plan features')).toContainText(
+    'net metering · no premium feed-in tariff',
+  )
+  const timer = plan.getByText(/Schedule battery exports from 17:00 to 21:00 to earn 29¢\/kWh/)
+  await expect(timer).toBeVisible()
+  await button(page, 'Adjust preferences').click()
+  await page.getByRole('slider', { name: 'Spare stored solar to sell' }).press('Home')
+  await expect(timer).toHaveCount(0)
+  await expect(plan.locator('.rates')).toContainText('29¢/kWh')
+  await expect(plan.getByRole('note')).toHaveCount(0)
 })

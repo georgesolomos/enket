@@ -99,6 +99,8 @@ See [the changed credit procedure](review/README.md#when-a-credit-changes) for t
 
 ### Expanded plan summaries
 
+**Separate plan prices from household eligibility.** The previous per-row label reminded everyone that Enket cannot verify an address. A second warning appeared whenever the model sold stored solar. In [2040](site/README.md#evening-exports-in-2040), this asked the household to confirm a published battery credit. A similar question could appear in the savings summary. The owner chose one availability note for the comparison. Give the action behind the estimate, show specific conditions when the plan opens, and reserve warnings for a gap that could affect the choice. Keep restrictions visible on the row. Removing the label grants no eligibility, permission, or consent. The [worker](src/national/access.ts) still treats these as separate questions.
+
 **Pair the benefit with the condition that could change the choice.** During production integration, derive **Main offer** and **Key condition** from reviewed, structured terms for the exact plan version. Use a consistent priority to select the benefit most relevant to the household and the condition that affects it. Omit either field if the evidence does not support it. Keep eligibility warnings and unresolved terms visible separately.
 
 The [site guide](site/README.md#main-offer-and-key-condition) records the implementation priority and what changes when the home cannot export. The [Storybook descriptions](showcase/plan-guide.ts) apply only to fictional examples.

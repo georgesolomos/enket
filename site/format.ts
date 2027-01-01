@@ -36,6 +36,7 @@ const reasons: Record<string, string> = {
   closed: 'Closed to new customers',
   disputed: 'Enrolment disputed',
   'network-tariff': 'network tariff',
+  '50 kW inverter or export limit': 'inverter capacity up to 50 kW or exports limited to 50 kW',
   'confirm-meter': 'confirm meter type',
   'confirm-eligibility': 'confirm eligibility',
   'ami-available-and-installed': 'smart meter available and installed',

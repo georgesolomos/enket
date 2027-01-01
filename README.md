@@ -6,7 +6,7 @@
 
 ## What works today
 
-The [static website](site/README.md) runs the [national engine](src/national/README.md) in a browser worker. The default preview uses fictional plans. The [separate private comparison](audit/market/prices.md) covers the 31 December residential inventory. Search unpriced listings separately from the reviewed offers. Confirm your supply and check eligibility before relying on an estimate. [Public distribution](review/release-readiness.md#distribution-holds) remains on hold.
+The [static website](site/README.md) runs the [national engine](src/national/README.md) in a browser worker. The default preview uses fictional plans. The [separate private comparison](audit/market/prices.md) covers the 31 December residential inventory. Search unpriced listings separately from the reviewed offers. Availability depends on your address, meter, and network tariff. Open a plan for its conditions and the [battery routine behind the estimate](site/README.md#evening-exports-in-2040). [Public distribution](review/release-readiness.md#distribution-holds) remains on hold.
 
 After [setup](#setup-and-checks), try **5000** in either preview. Answer the two [ownership questions](design/eucalyptus.md#first-visit) and choose **Compare plans**. Stop the server with Ctrl+C.
 

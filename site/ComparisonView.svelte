@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { catalogueLabel } from './catalogue.js'
+  import { availability, catalogueLabel } from './catalogue.js'
   import { tick, type Snippet } from 'svelte'
   import ShortlistChoice from './ui/ShortlistChoice.svelte'
   import ShortlistComparison from './ui/ShortlistComparison.svelte'
@@ -390,10 +390,10 @@
         <SeasonalCosts model={editable} {pairFor} />
       {/if}
       <p class="footer">
-        {catalogueLabel} · Eligibility unconfirmed. Yearly estimates use the listed rates for a full year.
-        Actual prices can change.
+        {catalogueLabel} · Yearly estimates use the listed rates for a full year. Actual prices can change.
       </p>
     </div>
+    {#if !catalogueNotice}<p class="footer">{availability}</p>{/if}
   </main>
 </div>
 

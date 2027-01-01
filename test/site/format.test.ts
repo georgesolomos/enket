@@ -36,6 +36,7 @@ it('keeps holds, equipment, and free-text checks readable', () => {
     ['missing-clock', 'Supply time zone unknown'],
     ['unsupported-hours', 'Hours outside the supported example'],
     ['network-tariff', 'network tariff'],
+    ['50 kW inverter or export limit', 'inverter capacity up to 50 kW or exports limited to 50 kW'],
     ['check-terms', 'check terms'],
     ['Confirm two-way meter', 'Confirm two-way meter'],
   ] as const)

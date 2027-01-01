@@ -10,7 +10,8 @@ function label() {
 }
 
 export const catalogueLabel = label()
+export const availability = 'Plan availability depends on your address, meter, and network tariff.'
 export const entryNotice =
   marker === 'private' || marker === 'beta'
-    ? catalogueLabel + '. Check eligibility and rates with the retailer. Estimates can change.'
+    ? catalogueLabel + '. Estimates can change.'
     : 'Private preview · Fictional plans only.'

@@ -18,8 +18,8 @@
   {#if !visible}<span class="filtered">Outside filters</span>{/if}
   {#if status === 'review-inactive'}
     <span>Review newer than comparison</span>
-  {:else if !saved.pin}
-    <span>{switching === 'check-eligibility' ? 'Check eligibility' : 'For review only'}</span>
+  {:else if !saved.pin && switching === 'inspect-only'}
+    <span>For review only</span>
   {/if}
 </div>
 
@@ -33,6 +33,9 @@
     line-height: 1.3;
     font-weight: 700;
     color: var(--check);
+  }
+  .labels:empty {
+    display: none;
   }
   .current,
   .filtered,

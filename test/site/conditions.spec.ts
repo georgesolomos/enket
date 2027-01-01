@@ -79,8 +79,11 @@ test('Equipment restrictions and unknown checks remain distinct from a refusal',
   await expect(page.getByLabel('Plan features')).toContainText(
     'a home without solar, grid charging, and stored energy sales',
   )
+  await expect(page.getByLabel('Plan features')).toContainText('Check the three-phase service')
   await button(page, 'Plan info').click()
-  await expect(page.getByLabel('Plan information')).toContainText('Check the three-phase service')
+  await expect(page.getByLabel('Plan information')).not.toContainText(
+    'Check the three-phase service',
+  )
   await expect(plan).not.toContainText('You declined')
   await page.getByRole('radio', { name: 'Set and forget' }).press('Space')
   await expect(plan).toContainText('You declined stored energy sales')

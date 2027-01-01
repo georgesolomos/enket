@@ -65,7 +65,8 @@ for (const [story, heading, annual, summer, winter] of [
     await expect(region.getByRole('definition')).toHaveText([summer, winter])
     if (story === 'seasonal-reversal') {
       await expect(region).toContainText('stay on one plan all year')
-      await expect(region.getByRole('note')).toContainText('stored solar rate on Evening Boost')
+      await expect(region).toContainText('sell stored solar')
+      await expect(region.getByRole('note')).toHaveCount(0)
     } else await expect(region).not.toContainText('changes with the season')
     if (story === 'exact-tie') await expect(region).not.toContainText(/Close|less|more/)
     if (story === 'midday-only')

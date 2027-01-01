@@ -25,6 +25,8 @@ The site uses the device clock. Examples generated on 28 December 2026 show thei
 
 [Static HTML](catalogue.js) selects the wording. The normal build, an unknown marker, and Storybook use fictional examples. The loopback server marks the private sample with `data-catalogue="private"`. Only an explicitly marked `data-catalogue="beta"` document says **Enket beta · Selected plans only**. This label changes no file, permission, or calculation. Bookmarks cannot select it. The [built test](../test/site/catalogue-copy.spec.ts) supplies the marker to an isolated browser with fictional data. No live beta is enabled. Check the label against the actual cleared files in the [release review](../review/release-readiness.md#household-acceptance).
 
+The [catalogue notice](ui/CatalogueNotice.svelte) explains once that plan availability depends on the address, meter, and network tariff. It stays above the shortlist and limited comparisons. **Plan conditions** shows the offer’s specific terms when expanded and in the shortlist. **Plan info** lists applicable battery and export permissions. A reviewed price alone cannot establish whether an individual connection qualifies.
+
 ### Compare and revise
 
 Yearly estimates apply the listed rates to a full year of household use. Actual prices can change. See **Calculations** for the dates and **Plan info** for the review date. An [older review](../DECISIONS.md#catalogue-maintenance) still supports a comparison. A genuine offer end or missing credit can limit the estimate.
@@ -76,6 +78,14 @@ In the [fictional examples](../test/site/offers.test.ts), the Reward tier pays 1
 [Clock bands](ui/household.ts) retain both sources for the shortlist. The [timeline](ui/clock.ts) shows matching export rates once. In the [shared limit example](../test/site/scheduled.spec.ts), direct and stored solar together earn 27¢/kWh for the first 5 kWh from 17:00 to 21:00, then 6¢/kWh. The battery has no second allowance. Check the window beside each allowance. A household-only window cannot establish a battery refill.
 
 In the [scheduled example](../test/site/scheduled.test.ts), both offers pay 12¢ for direct solar at 09:00–15:00 and 4¢ otherwise. At 25% winter generation, only the uncapped 11:00–15:00 window supports a yearly estimate. The second plan’s allowance is unknown. No household preference establishes permission. [Dated examples](LimitedOffer.svelte) distinguish listed hours from conditional ones on the comparison date and the January and June examples. Each date outside the revision stays unavailable. The disputed 3062 opening has 13.3 kWh of room in June with storage alone, without a usable tariff or instruction to charge.
+
+### Evening exports in 2040
+
+Try [2040 on Ausgrid](http://127.0.0.1:4177/#postcode=2040&solar=10&battery=32) with the [private preview](#real-plans-on-this-mac). In the 31 December sample, [Origin Battery Earner](https://www.originenergy.com.au/solar/battery-plans/) lists 29¢/kWh from 17:00 to 21:00 and 3¢/kWh otherwise. The [Ausgrid offer](https://cdr.energymadeeasy.gov.au/origin/cds-au/v1/energy/plans/ORI1206296MRE1@EME) covers the postcode. Its network tariff, metering, feed-in scheme, and system limits still matter.
+
+With 10 kW of solar and 32 kWh usable, Balanced estimates $27.33 for the year. Under **Adjust preferences**, move **Spare stored solar to sell** from 50% to zero. The estimate rises to $552.31. The instruction disappears while the listed credit remains visible. The $524.98 difference is the effect of changing this routine in the example. Actual spare energy and export permission depend on the home.
+
+The [advice](routines.ts) uses the priced sale and a single [daily window](offers.ts) in local time. A tiered sale shows seasonal quantities beside the first rate, allowance, and subsequent rate. Shared limits count direct and stored exports together. Withhold a fixed export instruction for variable windows, unknown terms, blocked choices, and held years. The [savings summary](ui/savings.ts) explains sales in the alternative and the reference independently.
 
 ## Real plans on this Mac
 

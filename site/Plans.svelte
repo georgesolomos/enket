@@ -94,14 +94,12 @@
 >
   {#snippet caption(boost: boolean)}
     See rates for GST and discounts.
-    {#if boost}*Check export limits.{/if}
+    {#if boost}*Higher export rate. See plan details for limits.{/if}
   {/snippet}
   {#snippet description(row: Row)}
     {restrictions(row)}
     {#if home.solar && model.assumptions.exportLimitKW === 0}
       Grid export is zero. No solar sales in this comparison.{/if}
-    {#if row.facts.kind === 'recurring' && row.facts.reward}
-      Check eligibility for the evening reward.{/if}
   {/snippet}
   {#snippet details(row: Row, onclose: () => void)}
     {let controlled = $derived(options.circuit === 'yes')}
@@ -114,7 +112,7 @@
           )
         : undefined,
     )}
-    {let saving = $derived(savingsSummary(model, row, advice?.check ? row.facts.key : undefined))}
+    {let saving = $derived(savingsSummary(model, row))}
     {#if row.status === 'review-inactive'}
       <p>Review newer than comparison. Check current terms with the retailer.</p>
     {:else if row.facts.kind !== 'recurring'}

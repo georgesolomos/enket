@@ -96,6 +96,24 @@ it('lists the three actions behind a Reward saving with a final comma', () => {
   )
 })
 
+it('explains battery sales on the reference separately from the alternative', () => {
+  const { find } = plans(balanced, 100)
+  const options = initialSettings()
+  options.current = find('Reward').facts.key
+  for (const preferences of [balanced, simple]) {
+    const query = queryFor(
+      { postcode: '5000', solar: true, battery: true },
+      options,
+      at,
+      preferences,
+    )
+    const model = catalogue.compare(query).result!.comparison
+    const summary = savingsSummary(model, model.versions[find('Base').facts.key]!)
+    assert.equal(summary?.currentSale, preferences === balanced)
+    assert.doesNotMatch(summary?.effort ?? '', /sell stored solar/)
+  }
+})
+
 it('separates a close pair from a tie, a held price, and a wider gap', () => {
   const { model } = plans(balanced, 100)
   const pair = model.comparison.leadingPair

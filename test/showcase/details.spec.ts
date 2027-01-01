@@ -80,7 +80,7 @@ for (const [story, feature, fit, question] of [
     await expect(info).toHaveAttribute('aria-expanded', 'true')
     await expect(entry(panel, 'Plan ID')).toBeVisible()
     await expect(entry(panel, 'Reviewed')).toHaveText('28 Dec 2026')
-    await expect(entry(panel, 'Eligibility')).toContainText('meter and network tariff')
+    await expect(panel).not.toContainText('Check eligibility')
     await accessible(page)
     if (story === 'disputed-hours') {
       await expect(panel).toContainText('13.3 kWh')

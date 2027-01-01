@@ -51,10 +51,7 @@ function routine(row: Row) {
   if (actions.has('paid-refill')) steps.push('schedule paid top-ups')
   if (actions.has('stored-sale')) steps.push('sell stored solar')
   if (actions.has('avoid-evening-imports')) steps.push('avoid evening imports')
-  return {
-    effort: list(steps),
-    checkSale: actions.has('stored-sale'),
-  }
+  return list(steps)
 }
 
 /** Distinguish duplicate plan names with the same revision dates as the current-plan dialog. */
@@ -72,7 +69,7 @@ export function planName(
 
 /** Describe the specified alternative against the household's exact plan or
  * entered rates. Seasonal figures cover the whole season, not a typical day. */
-export function savingsSummary(model: Model, row: Row, checkedSaleKey?: string) {
+export function savingsSummary(model: Model, row: Row) {
   const ref = model.reference
   if (!ref) return null
   const saving = savingFor(ref, row)
@@ -81,20 +78,15 @@ export function savingsSummary(model: Model, row: Row, checkedSaleKey?: string) 
   let source = 'your current plan'
   if (ref.key === 'household') source = 'your household rates'
   if (current) source = planName(model, current)
-  const { effort, checkSale } = routine(row)
-  const plan = planName(model, row)
-  const saleChecks = []
-  // Avoid repeating a rate question only for the exact version already named.
-  if (checkSale && row.facts.key !== checkedSaleKey) saleChecks.push(plan)
-  if (current && current.facts.key !== checkedSaleKey && routine(current).checkSale)
-    saleChecks.push(source)
   return {
     source,
-    plan,
+    plan: planName(model, row),
     saving,
-    effort,
+    effort: routine(row),
+    currentSale:
+      current?.summer?.effort.includes('stored-sale') ||
+      current?.winter?.effort.includes('stored-sale'),
     threshold: amount(String(model.comparison.closeThresholdAUD)),
-    saleCheck: saleChecks.join(' and '),
   }
 }
 

@@ -16,7 +16,6 @@ const meta = {
 } satisfies Meta<typeof PlanStatus>
 export default meta
 type Story = StoryObj<typeof meta>
-export const CheckEligibility: Story = {}
 export const CurrentPlan: Story = {
   args: { saved: { ...saved, pin: true }, switching: 'inspect-only' },
 }

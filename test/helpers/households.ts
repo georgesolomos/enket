@@ -187,6 +187,11 @@ export function householdJourneys(open?: (page: Page) => Promise<() => void>) {
     const reward = plan(page, 'Reward')
     await expect(reward.getByLabel('Charging instructions')).toContainText('Charge 2.19 kWh')
     await expect(reward).toContainText('Sell 10.81 kWh per summer day and 0.78 kWh per winter day')
+    await expect(reward.getByRole('note')).toHaveCount(0)
+    await button(page, 'Plan info').click()
+    await expect(reward.getByLabel('Plan information')).toContainText(
+      'battery access and export agreement',
+    )
     await button(page, 'Calculations').click()
     const sales = reward.getByRole('row', { name: /Stored solar sold/ })
     await expect(sales.getByRole('cell')).toHaveText(['10.81 kWh', '0.78 kWh'], {
@@ -264,9 +269,10 @@ export function householdJourneys(open?: (page: Page) => Promise<() => void>) {
     await expect(requirements).not.toContainText('You declined')
     await plan(page, 'Reward').getByRole('button', { name: 'Plan info' }).click()
     const information = plan(page, 'Reward').getByLabel('Plan information')
-    await expect(information.locator('div').filter({ hasText: /^Check/ })).toContainText(
-      'meter and network tariff',
-    )
+    await expect(information).not.toContainText(/battery access|export agreement/)
+    await expect(
+      page.getByText('Plan availability depends on your address, meter, and network tariff.'),
+    ).toHaveCount(1)
     await button(page, 'Close details for Reward').click()
     await button(page, 'Household settings').click()
     await expect(page.getByRole('combobox', { name: 'Usage rates' })).toHaveValue('any')

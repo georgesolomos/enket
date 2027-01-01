@@ -4,6 +4,7 @@ import { createStaticCatalogue } from '../../src/national/snapshot.ts'
 import { at } from '../fixtures/national.ts'
 import { localEdition, scheduled } from './editions.ts'
 import { listedPrices, mainOffer } from '../../site/offers.ts'
+import { planAdvice } from '../../site/routines.ts'
 import { priceBands } from '../../site/ui/household.ts'
 import { priceTracks } from '../../site/ui/clock.ts'
 import { describePrice } from '../../site/ui/prices.ts'
@@ -90,13 +91,24 @@ it('shows evening sales with and without a shared meter tier', async () => {
       home: { postcode: '5000', solar: true, battery: true },
     }).result!.comparison
     const result = versions[row.key]!
+    const advice = planAdvice(result, assumptions)
+    assert.equal(advice?.check, undefined)
+    if (shared) {
+      assert.match(advice?.note ?? '', /Sell .*kWh/)
+      assert.doesNotMatch(advice?.note ?? '', /earn 27¢/)
+    } else {
+      assert.equal(
+        advice?.note,
+        'Schedule battery exports from 17:00 to 21:00 to earn 27¢/kWh for spare stored solar.',
+      )
+    }
     const offer = mainOffer(result, assumptions)
     assert.equal(offer.feature, 'Stored solar · 27¢/kWh')
     assert.equal(
       offer.condition,
       shared
         ? '17:00–21:00 · First 5 kWh daily shared with direct solar, then 6¢/kWh.'
-        : '17:00–21:00 daily. Check battery export rights.',
+        : '17:00–21:00 daily',
     )
     const prices = listedPrices(result, assumptions)
     const tracks = priceTracks(prices)
@@ -117,5 +129,50 @@ it('shows evening sales with and without a shared meter tier', async () => {
       bands.map((b) => b.tier?.shared),
       shared ? [true, true] : [],
     )
+  }
+})
+
+it('avoids a fixed export instruction when a sale varies, lacks a price, or is off', async () => {
+  const row = scheduled('uncapped')
+  row.schedule!.stored = {
+    default: null,
+    periods: [{ days: 'daily', from: '17:00', until: '21:00', price: '0.29' }],
+  }
+  const files = await localEdition([row])
+  const catalogue = createStaticCatalogue(async (path) => files.get(path)!)
+  await catalogue.refresh('5000')
+  const home = { postcode: '5000', solar: true, battery: true }
+  for (const storedSales of ['decline', 'ask'] as const) {
+    const { versions, assumptions } = catalogue.compare({ at, home, storedSales }).result!
+      .comparison
+    const result = versions[row.key]!
+    const advice = () => planAdvice(result, assumptions)
+    if (storedSales === 'decline') {
+      assert.doesNotMatch(advice()?.note ?? '', /Schedule battery exports/)
+      assert.equal(advice()?.check, undefined)
+      continue
+    }
+    assert.match(advice()?.note ?? '', /Schedule battery exports.*29¢/)
+    assert.equal(
+      planAdvice(result, { ...assumptions, exportLimitKW: 0 })?.note,
+      'Grid export is set to zero.',
+    )
+    const f = result.facts
+    assert.ok(f.kind === 'recurring' && f.schedule?.stored)
+    const period = f.schedule.stored.periods[0]!
+    period.days = 'weekdays'
+    assert.doesNotMatch(advice()?.note ?? '', /17:00|29¢|as you generate/)
+    period.days = 'daily'
+    period.price = null
+    assert.doesNotMatch(advice()?.note ?? '', /Schedule battery exports/)
+    period.price = '0.29'
+    f.schedule.stored.default = '0.08'
+    assert.doesNotMatch(advice()?.note ?? '', /Schedule battery exports/)
+    f.schedule.stored.default = null
+    period.allowance = null
+    assert.doesNotMatch(advice()?.note ?? '', /Schedule battery exports/)
+    delete period.allowance
+    f.creditDates = null
+    assert.doesNotMatch(advice()?.note ?? '', /Schedule battery exports/)
   }
 })

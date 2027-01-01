@@ -41,10 +41,10 @@ test('A partial year keeps the daily estimates and explains the missing annual p
 
 for (const [story, labels] of [
   ['current-plan', ['Current plan']],
-  ['shortlisted', ['Shortlisted', 'Check eligibility']],
-  ['kept-version', ['Kept version', 'Check eligibility']],
+  ['shortlisted', ['Shortlisted']],
+  ['kept-version', ['Kept version']],
   ['current-outside-filters', ['Current plan', 'Outside filters']],
-  ['kept-and-shortlisted', ['Shortlisted', 'Kept version', 'Outside filters', 'Check eligibility']],
+  ['kept-and-shortlisted', ['Shortlisted', 'Kept version', 'Outside filters']],
   ['for-review-only', ['For review only']],
   ['before-review', ['Current plan', 'Shortlisted', 'Review newer than comparison']],
 ] as const) {

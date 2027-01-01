@@ -1,4 +1,4 @@
-import { storedWindow, timedSale } from './offers.ts'
+import { storedWindow } from './offers.ts'
 import type { Query } from '../src/national/request.ts'
 import type { Row, Model } from './model.ts'
 import { amount, energy, daily } from './format.ts'
@@ -58,26 +58,23 @@ function winterNote(winter: Row, alternative?: Comparison) {
     : 'A second timer puts ' + other.label + ' ahead.'
 }
 
-function solarAdvice(row: Row, { exportLimitKW }: Comparison['assumptions']) {
+function solarAdvice(row: Row, { battery, exportLimitKW }: Comparison['assumptions']) {
   if (exportLimitKW === 0) return { note: 'Grid export is set to zero.' }
-  const sale = row.facts.kind === 'recurring' ? storedWindow(row.facts) : undefined
-  const note = sale && storedSaleNote(sale, row.summer, row.winter)
-  const days = [row.summer, row.winter]
-    .filter((day) => day?.netAUD.status === 'indicative')
-    .flatMap((day) => (day ? [day] : []))
-  const timed = row.facts.kind === 'recurring' && timedSale(row.facts, days)
-  if (timed)
+  const selling = [row.summer, row.winter].some(
+    (day) =>
+      day?.netAUD.status === 'indicative' &&
+      day.effort.includes('stored-sale') &&
+      Number(day.storedSolarKWh) > 0,
+  )
+  if (selling) {
+    if (!battery || row.facts.kind !== 'recurring' || row.annualAUD.status === 'held') return
+    const sale = storedWindow(row.facts)
+    if (!sale || Number(sale.first) <= 0) return
+    if (sale.firstKWh !== null) return { note: storedSaleNote(sale, row.summer, row.winter) }
     return {
-      note: timed.condition,
-      check: 'Confirm the evening credit for stored solar with the retailer.',
+      note: `Schedule battery exports from ${sale.from} to ${sale.until} to earn ${cents(sale.first)}/kWh for spare stored solar.`,
     }
-  if (sale && note)
-    return {
-      note,
-      check: `Does ${row.label} pay ${cents(sale.first)}/kWh for the first ${sale.firstKWh} kWh of stored solar?`,
-    }
-  if (row.winter?.effort.includes('stored-sale'))
-    return { check: 'Does ' + row.label + ' pay the higher rate for stored solar in winter?' }
+  }
   if (row.summer?.netAUD.status !== 'indicative') return
   return {
     note:

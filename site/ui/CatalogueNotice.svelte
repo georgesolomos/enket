@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { catalogueLabel } from '../catalogue.js'
+  import { availability, catalogueLabel } from '../catalogue.js'
   import type { Response } from '../../src/national/worker.ts'
   import { planName } from './savings.ts'
   import ActionButton from './ActionButton.svelte'
@@ -41,12 +41,11 @@
   <div class="evidence">
     <div id={description}>
       {#if offline}<strong>We couldn’t update the plans</strong>{/if}
-      <strong>
-        {catalogueLabel} · Eligibility unconfirmed
-      </strong>
+      <strong>{catalogueLabel}</strong>
       <span class="age">
         {freshness.ageMs === null ? 'Catalogue age unknown' : 'Catalogue is ' + age.toLowerCase()}
       </span>
+      <span>{availability}</span>
       {#if offline}
         <p>
           You can still compare offline. Check rates and availability with the retailer before
@@ -112,6 +111,7 @@
     font-weight: 850;
   }
   .age {
+    margin-right: 0.6rem;
     display: inline-block;
     max-width: 100%;
   }

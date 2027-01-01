@@ -6,8 +6,32 @@ import {
   lineAmount,
   participation,
   planDate,
+  planConditions,
   storedSaleNote,
 } from '../../site/ui/details.ts'
+
+it('shows plan-specific terms and preserves unfamiliar conditions', () => {
+  assert.equal(
+    planConditions([
+      'meter',
+      'network-tariff',
+      'eligibility',
+      'export-agreement',
+      'battery-access',
+    ]),
+    '',
+  )
+  assert.equal(
+    planConditions([
+      'smart-meter',
+      'net metering',
+      'meter',
+      'Check the three-phase service',
+      'smart-meter',
+    ]),
+    'smart meter · net metering · Check the three-phase service',
+  )
+})
 
 const saleHours = { from: '18:00', until: '21:00' }
 
@@ -22,15 +46,15 @@ it('keeps the summer sale separate from the smaller winter sale and a skipped ti
 
   assert.equal(
     storedSaleNote(saleHours, summer, winter),
-    'Sell 10.81 kWh per summer day and 0.78 kWh per winter day at 18:00\u2060–\u206021:00 if eligible.',
+    'Sell 10.81 kWh per summer day and 0.78 kWh per winter day at 18:00\u2060–\u206021:00.',
   )
   assert.equal(
     storedSaleNote(saleHours, summer, idle),
-    'Summer · Sell 10.81 kWh 18:00\u2060–\u206021:00 if eligible.',
+    'Summer · Sell 10.81 kWh 18:00\u2060–\u206021:00.',
   )
   assert.equal(
     storedSaleNote(saleHours, idle, winter),
-    'Winter · Sell 0.78 kWh 18:00\u2060–\u206021:00 if eligible.',
+    'Winter · Sell 0.78 kWh 18:00\u2060–\u206021:00.',
   )
   assert.equal(storedSaleNote(saleHours, idle, idle), undefined)
 })

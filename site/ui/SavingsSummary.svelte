@@ -1,6 +1,5 @@
 <script lang="ts">
   import type { savingsSummary } from './savings.ts'
-  import RetailerCheck from './RetailerCheck.svelte'
   let { summary }: { summary: NonNullable<ReturnType<typeof savingsSummary>> } = $props()
   let saving = $derived(summary.saving)
 </script>
@@ -42,8 +41,8 @@
     {#if summary.effort}
       <p>This estimate assumes you {summary.effort} on the new plan.</p>
     {/if}
-    {#if summary.saleCheck}
-      <RetailerCheck message={'Can you earn the stored solar rate on ' + summary.saleCheck + '?'} />
+    {#if summary.currentSale}
+      <p>The estimate for {summary.source} includes sales of stored solar.</p>
     {/if}
   {/if}
 </section>
