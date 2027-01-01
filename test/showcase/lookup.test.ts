@@ -61,3 +61,21 @@ it('finds a seller across spaces and hyphens without weakening a bill ID', () =>
   for (const search of ['b12@abc', 'ABC Solar', 'other seller'])
     assert.equal(listingMatches(listing, search), false)
 })
+
+it('uses a full-year supply charge and flags charges that depend on dates', () => {
+  const change = { from: '01-01', through: '12-31', price: '1.20' }
+  const automatic = {
+    circuits: [],
+    holds: [],
+    metering: null,
+    membership: null,
+    guaranteed: null,
+    changes: [change],
+  }
+  const plan = { ...recurring(), purchaseGST: 'add-10-percent' as const, automatic }
+  assert.equal(supplyLabel(plan, true), '$1.32/day')
+  change.through = '06-30'
+  assert.equal(supplyLabel(plan, true), 'varies')
+  assert.equal(supplyLabel(plan), 'Daily charge varies')
+  assert.equal(supplyLabel(timer(), true), 'unknown')
+})

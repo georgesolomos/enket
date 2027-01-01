@@ -45,7 +45,14 @@ export function matches<T extends Searchable>(
 }
 
 /** Include GST before rounding the daily charge. */
-export function supplyLabel(plan: Row['facts']) {
+export function supplyLabel(plan: Row['facts'], compact = false) {
+  const changes = plan.kind === 'recurring' && plan.automatic?.changes
+  if (changes) {
+    const first = changes[0]!
+    if (changes.length !== 1 || first.from !== '01-01' || first.through !== '12-31')
+      return compact ? 'varies' : 'Daily charge varies'
+    return amount(inclusive(first.price, plan.purchaseGST), '/day')
+  }
   if (plan.kind === 'recurring' && plan.supplyAUD !== null) {
     return amount(inclusive(plan.supplyAUD, plan.purchaseGST), '/day')
   }
@@ -56,7 +63,7 @@ export function supplyLabel(plan: Row['facts']) {
       (option?.kind === 'included' ? ' plus ' + amount(option.dailyFeeAUD, '/day') : '')
     )
   }
-  return 'Daily charge unknown'
+  return compact ? 'unknown' : 'Daily charge unknown'
 }
 
 type DatedPlan = {

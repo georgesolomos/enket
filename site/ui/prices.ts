@@ -32,6 +32,22 @@ export function cents(price: string | null, compact = false) {
   return (compact ? narrowRate : rate).format(value) + '¢'
 }
 
+/** The arrow marks a change after exported kWh, independent of clock time.
+ * Keep the first limit exact and flag further steps in the full description. */
+export function exportLabel(band: PriceBand) {
+  const tier = band.tier
+  if (band.track !== 'sell' || !tier || band.priceAUDPerKWh === null || band.uncapped) return
+  const limit = (tier.firstKWh ?? '?') + ' kWh'
+  const first = cents(band.priceAUDPerKWh)
+  if (tier.firstKWh === null) return { exact: first, compact: first, limit }
+  const next = cents(tier.excessAUDPerKWh)
+  const exact = first + ' → ' + next + (tier.second ? '…' : '')
+  const compact = [band.priceAUDPerKWh, tier.excessAUDPerKWh]
+    .map((price) => cents(price, true).replace('¢', ''))
+    .join('→')
+  return { exact, compact: compact + (tier.second ? '…' : ''), limit }
+}
+
 export function describePrice(band: PriceBand) {
   const example = band.exampleDate ? 'Varies · ' + band.exampleDate + ' · ' : ''
   const hours = example + band.from + '–' + band.until

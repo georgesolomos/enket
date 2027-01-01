@@ -4,26 +4,28 @@
 passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
 The comparison remains private.**
 
-## Comparing rates with a bill
+## Comparing a peak export credit with daily supply
 
-At `90e61b2`, Timed showed 29.59¢/kWh before GST for the early refill
-while the daily estimate already included GST. The [timeline and
-details](site/ui/prices.ts) now show 32.55¢/kWh and $2.07/day supply.
-Narrow bands round to whole cents. A second timer can still change
-the winter pick. Unknown excess rates stay unknown, discounts remain
-separate, and export credits, source data, and estimates are unchanged.
+At `eb4f2e7`, the clock showed the first credit, so a household could
+miss the drop after 8 kWh. [Sell and Stored](design/eucalyptus.md#price-bands)
+now show both rates and the first limit inside the existing band.
+The example earns 10¢/kWh for the first 8 kWh between 18:00 and 21:00,
+then 1¢/kWh. Check shared allowances and billing periods in details.
+Further steps remain available there. The plan name now carries daily
+supply including GST, even when an import limit rules out every routine.
+Dated and unknown charges stay distinct. No calculation or catalogue changes.
 
-The [built comparison](test/site/scheduled.spec.ts) checks the mapping
-from a mixed set of fees to the visible charges. Inspected the winter
-timeline and details at 390 and 1434 px. Svelte MCP found no issues.
-Retained the existing worker effect in Plans. Node 26 via mise passed
-check and coverage (2,223 tests each), both builds, Svelte checks,
-485 Storybook cases, and 246 site cases. Repeated the extended fee
-case at both widths. No private replay, outstanding edits, or push.
-
-Integrated `fd644ec` with `2c5d7aa`. The combined build, 24 focused
-Node tests, and 26 desktop and phone cases for schedules and restricted
-offers passed. Full suites above predate integration.
+Compared Evening Boost before and after in offline Chromium. The row
+stayed 140 px high at 1434 px and 251 px at 390 and 320 px. Long names
+can wrap. Svelte MCP found no issues. Kept the existing focus binding.
+Node 26 via mise passed check and coverage (2,232 tests each), both
+builds, the release check, and 485 Storybook cases. Repeated static
+checks after the browser test edits. The website run passed 246 of 248.
+Both widths expected no dollar amounts at zero import capacity. The
+[revised check](test/site/limited.spec.ts) allows only the known fixed
+charge. All 26 limited and scheduled cases then passed, including
+the new [three-hour example](test/site/scheduled.spec.ts).
+No private replay, outstanding edits, or push.
 
 ## Matches and short offers
 

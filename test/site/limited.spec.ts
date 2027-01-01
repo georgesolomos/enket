@@ -31,7 +31,9 @@ test('Moving appliances can fit when the usual evening exceeds the limit', async
   await expect(plan).not.toContainText('$5.40')
   await grid.fill('0')
   await expect(plan).toContainText('0 kW import limit')
-  await expect(plan).not.toContainText(/\$|saving/i)
+  // The fixed supply charge is still known, even when no routine fits.
+  await expect(plan).toHaveText(/^[^$]*Supply \$1\.00\/day[^$]*$/)
+  await expect(plan).not.toContainText(/saving/i)
   await button(page, 'Close details for Move appliances').press('Enter')
   await expect(trigger).toBeFocused()
   await expect(trigger).toHaveAttribute('aria-expanded', 'false')

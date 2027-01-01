@@ -210,6 +210,7 @@ function listedBand(
     band.tier = {
       firstKWh: tier?.firstKWh ?? null,
       excessAUDPerKWh: tier?.excess ?? null,
+      ...(tier?.second && { second: tier.second }),
       shared: track === 'buy' ? !period?.houseOnly : row.sell.source === row.stored.source,
     }
   return band

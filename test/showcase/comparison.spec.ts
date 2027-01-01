@@ -54,6 +54,8 @@ test('Solar · annual and seasonal picks follow the routine while buy and sell r
   )
   await sun.getByRole('button', { name: 'Sun Saver', exact: true }).click()
   const plan = page.getByRole('article', { name: 'Evening Boost' })
+  await expect(plan.locator('.supply')).toHaveText('Supply $1.50/day')
+  await expect(plan.locator('.tier span:visible')).toHaveText([/^(26¢ → 4¢|26→4)\*$/, '15 kWh'])
   const costs = plan.getByRole('group', { name: 'Indicative costs' })
   await expect(costs.locator('strong')).toHaveText(['−$1.86', '$1.50', '−$64.85'])
   await expect(costs.locator('small')).toHaveText(['Credit', 'Credit'])

@@ -86,6 +86,12 @@ label. Keep the hours, rates, and limits in the text alternative.
 Describe an overnight window as one interval even when the drawing
 splits it at midnight.
 
+Show the GST-inclusive daily supply charge with the
+[plan name](../site/ui/PlanRow.svelte). Keep it outside the time scale.
+Show **Supply varies** for dated charges unless a single price covers
+the year. Keep missing supply distinct from zero. A known fixed charge
+can remain visible even when no routine fits the import limit.
+
 ### Price bands
 
 | Colour | Meaning |
@@ -104,6 +110,14 @@ A small positive rate must never appear free.
 Stripes mean the schedule leaves a gap. A dashed outline means the
 hours are listed but the price is unconfirmed. Keep any allowance with
 its window. A missing limit cannot justify **No cap**.
+
+For tiered Sell and Stored rates, stack **10¢ → 1¢** over **8 kWh**
+inside the existing band. The arrow shows what the next exported kWh
+earns once the first 8 kWh have been used. The width still represents
+hours. In [narrow windows](../test/site/scheduled.spec.ts), use whole
+cents and the legend’s units. Keep unknowns as **?** and mark further
+steps with an ellipsis. Check details for exact rates, shared limits,
+and billing periods before timing a battery export.
 
 Draw a matching export credit once so it cannot look like two payments.
 When overlapping direct and stored terms differ or remain uncertain,

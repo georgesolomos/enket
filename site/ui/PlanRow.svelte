@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte'
   import type { Model, Row } from '../model.ts'
   import { savingFor } from './savings.ts'
+  import { supplyLabel } from './lookup.ts'
   import PlanCosts from './PlanCosts.svelte'
   import PlanStatus from './PlanStatus.svelte'
   import type { PriceBand } from './prices.ts'
@@ -53,26 +54,31 @@
     <div class="identity">
       <ShortlistStar plan={row.label} bind:starred={() => starred, onstar} />
       <div class="title">
-        <h3>
-          <button
-            class="name"
-            bind:this={trigger}
-            type="button"
-            aria-expanded={!!expanded}
-            aria-controls={id}
-            onclick={() => (expanded = !expanded)}
-          >
-            <span>{row.label}</span><svg
-              viewBox="0 0 16 16"
-              stroke="currentColor"
-              stroke-width="2"
-              fill="none"
-              aria-hidden="true"
+        <div class="heading">
+          <h3>
+            <button
+              class="name"
+              bind:this={trigger}
+              type="button"
+              aria-expanded={!!expanded}
+              aria-controls={id}
+              onclick={() => (expanded = !expanded)}
             >
-              <path d="m5 2 6 6-6 6" />
-            </svg>
-          </button>
-        </h3>
+              <span>{row.label}</span><svg
+                viewBox="0 0 16 16"
+                stroke="currentColor"
+                stroke-width="2"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path d="m5 2 6 6-6 6" />
+              </svg>
+            </button>
+          </h3>
+          {#if row.status !== 'review-inactive'}
+            <span class="supply">Supply {supplyLabel(row.facts, true)}</span>
+          {/if}
+        </div>
         {#if row.facts.signUp?.length}
           <span class="restriction">To join · {row.facts.signUp.join(', ')}</span>
         {/if}
@@ -147,7 +153,21 @@
   .title {
     min-width: 0;
   }
+  .heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 0.4rem;
+    width: 100%;
+  }
+  .supply {
+    font-size: 0.8125rem;
+    color: var(--secondary);
+    font-weight: 700;
+  }
   h3 {
+    min-width: 0;
     font-size: 1.125rem;
   }
   .name {
@@ -220,6 +240,13 @@
       flex: 1;
       justify-content: space-between;
       gap: 0.4rem;
+    }
+    .supply {
+      font-size: 0.75rem;
+    }
+    .heading {
+      width: auto;
+      flex: 1 1 auto;
     }
     .held {
       grid-column: 1;

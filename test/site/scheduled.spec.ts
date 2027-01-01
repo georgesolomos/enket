@@ -81,6 +81,7 @@ test('One Sell row keeps battery hours and a shared daily limit in the details',
   await expect(plan.locator('.track strong')).toHaveText(['Buy', 'Sell'])
   await page.context().setOffline(true)
   await expect(plan.locator('.band.boost')).toHaveCount(1)
+  await expect(plan.locator('.tier span:visible')).toHaveText([/^(27¢ → 6¢|27→6)\*$/, '5 kWh'])
   await expect(plan.locator('.track').last()).toMatchAriaSnapshot(
     '- text: /17:00–21:00.*27¢.*5 kWh shared daily, then 6¢/',
   )
@@ -156,6 +157,9 @@ test('A separate circuit keeps its explanation below the settings and shows the 
   await expect(button(page, 'Open hours')).toBeVisible()
   await expect(button(page, 'Check hours')).toHaveCount(0)
   await expect(note).toBeVisible()
+  await expect(page.getByRole('article', { name: 'Open hours' }).locator('.supply')).toHaveText(
+    'Supply $1.32/day',
+  )
   const top = await note.boundingBox()
   const settings = await button(page, 'Household settings Edited').boundingBox()
   expect(top!.y).toBeGreaterThanOrEqual(settings!.y + settings!.height)
@@ -172,4 +176,40 @@ test('A separate circuit keeps its explanation below the settings and shows the 
   await expect(details).toContainText('Electricity bought only')
   await expect(details).toContainText('Yearly cost')
   await expect(details).toContainText('Unavailable')
+})
+
+test('A three-hour export drop fits inside the existing Sell band', async ({ page, site }) => {
+  const plan = scheduled('uncapped')
+  plan.supplyAUD = '1.25'
+  plan.schedule!.sell.periods = [
+    {
+      from: '18:00',
+      until: '21:00',
+      days: 'daily',
+      price: '0.10',
+      allowance: { firstKWh: 8, excess: '0.01' },
+    },
+  ]
+  for (const [path, body] of await localEdition([plan])) site.catalogue.set(path, body)
+  await enter(page, '5000')
+  const row = page.getByRole('article', { name: 'Open hours' })
+  await expect(row.locator('.supply')).toHaveText('Supply $1.25/day')
+  const band = row.locator('.band.boost')
+  await expect(band).toHaveAttribute('title', /18:00–21:00.*10¢.*first 8 kWh, then 1¢/)
+  await page.context().setOffline(true)
+  const width = page.viewportSize()!.width
+  for (const size of width < 500 ? [width, 320] : [width]) {
+    await page.setViewportSize({ width: size, height: 844 })
+    const lines = band.locator('.tier span:visible')
+    await expect(lines).toHaveText([size < 500 ? '10→1*' : '10¢ → 1¢*', '8 kWh'])
+    expect(
+      await lines.evaluateAll((labels) =>
+        labels.every((label) => label.scrollWidth <= label.clientWidth + 1),
+      ),
+    ).toBe(true)
+    const heights = await row
+      .locator('.rail')
+      .evaluateAll((rails) => rails.map((rail) => rail.clientHeight))
+    expect(heights).toEqual([heights[0], heights[0]])
+  }
 })
