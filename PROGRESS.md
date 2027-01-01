@@ -4,6 +4,31 @@
 passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
 The comparison remains private.**
 
+## OVO EV credit in South Australia
+
+**1 January 2027 UTC · current private assessment.** The two
+[SA EV revisions](audit/market/ovo-ev.md) in 5024 now use the verified
+1¢/kWh retailer credit for direct solar. The owner approved correcting
+these two records. Their feed dates ended in June 2024, before either
+revision began. OVO's price table matched both base IDs, the supply
+charge, and the import bands. Keep the other 70 similarly dated OVO
+records separate. No government credit or stored exports assumed.
+
+**Verification.** From `90e61b2`, the [scope tests](src/ingest/ovo-credit.test.ts)
+checked both revisions and a $25.54 credit on 2,554 kWh. Compared every
+network against `8871a65e`. Only those two rows changed apart from
+review timestamps. The private assessment lost no scopes.
+Check and coverage passed with the website changes (2,228 tests each).
+The [projected year](src/national/results.md) is a separate request
+choice. No collection, activation, publication, or push.
+
+**Current inputs.** The private launcher selects `cc6b86b7` at
+12:11:30 UTC from `.enket/annual-switch/ovo/store` and `store-id`.
+Use `.enket/annual-switch/baseline.json` for new private replays.
+The original capture, benefits, feed report, and earlier assessment
+remain untouched. The ignored `.enket/annual-switch/ovo.html` preserves
+the matching price table. Recheck changed evidence before reusing it.
+
 ## Opening a battery plan
 
 At `5ca6e30`, a temporary status pushed the details down until the
@@ -47,8 +72,8 @@ directly. Opened and verified the old store before the rules change,
 restaged its projections privately with the same commitments, and
 matched the old ledger headers to the new seed ID. Recompiled every
 automatic source against that seed with the unchanged benefits file.
-Use `.enket/access/final/` and `.enket/access/baseline.json` for
-current work. The private launcher follows the latest assessment.
+The `.enket/access/final/` comparison and its baseline predate the
+OVO correction. The private launcher follows the latest assessment.
 Do not serve the migration seed or use intermediate runs `jan` and
 `review`. A future collection needs a compatible baseline selection.
 
@@ -59,7 +84,7 @@ The first check caught old reset pins. Reproduced both original IDs
 independently and updated the pair and diff report for household-3.
 The [national replay](audit/market/eligibility.md#what-changed-across-supplies)
 matched every price term, source, and supply across 2,851,730 feed
-matches for each home. The latest private assessment is `8871a65e`
+matches for each home. The eligibility assessment was `8871a65e`
 at 05:35:36 UTC. No activation, publication, or push.
 
 **Frozen P13c comparison at `bf15b2e`.** The
@@ -766,30 +791,14 @@ Local verification grants no authority to publish.
 
 ## Next steps
 
-> Complete [P13e.2](ROADMAP.md#p13e2-battery-incentives-vpps-and-zerohero).
-> Help a household in 5024 decide whether to keep ZEROHERO if it manages
-> its own 32 kWh usable battery with 10 kW solar. First reproduce the
-> ordinary and restricted options with openingQuery in site/comparison.ts
-> at 05:35:36 UTC on 1 January 2027 against store and store-id in
-> .enket/access/final/. Inspect its ledger, .enket/market-jan01, and the
-> [20 replacement IDs](audit/market/refresh.md#what-changed-overnight).
-> Use .enket/access/baseline.json for fresh private replays. Preserve the
-> original market baseline, captures, and .enket/nation/confirmed.json.
->
-> Verify exact primary terms and permissions. Compare Battery Earner,
-> SolarMax, FOUR4FREE, and ordinary alternatives where available.
-> Check shared allowances, qualifying imports by hour and clock,
-> daily rewards, and export premium caps through src/ingest/compile.ts
-> and src/national/dispatch.ts. Test both sides and equality at
-> 0.03 kWh per hour. Vary reward frequency on qualifying days and
-> remove the premium separately in engine requests only. Verify a
-> reversal or explain why none occurs. Keep other plans unchanged.
-> Show included and withheld benefits in details and the shortlist.
->
-> Verify all four first visits, changed picks, losses, gains, offline
-> changes, dense timings, and file sizes. Follow the
-> [required checks](TESTING.md#running-the-checks) locally and commit
-> each milestone with handover updates. Stop at P13e.2 acceptance or
-> documented evidence barriers after independent work. No new controls,
-> inherited rights, inferred consent, wholesale pricing, later phases,
-> hosting, activation, publication, or push.
+> Finish the active website change for a household in 5024 choosing
+> an EV or Seniors Card plan. Review the remaining edits in site/,
+> src/national/, test/site/conditions.spec.ts, and the guides.
+> Keep unchecked offers separate from All matches and estimate active
+> rates through a full year with end dates in details. Use
+> .enket/annual-switch/ovo/store and store-id. Compare 5024 with and
+> without the opt-ins offline, verify the four visits and national
+> changes, and run the [required checks](TESTING.md#running-the-checks)
+> locally. Commit the milestone and handover. Stop before
+> [P13e.2](ROADMAP.md#p13e2-battery-incentives-vpps-and-zerohero).
+> No further overrides, collection, hosting, publication, or push.

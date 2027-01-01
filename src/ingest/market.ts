@@ -1,3 +1,4 @@
+import { applyOvoCredit } from './ovo-credit.ts'
 import { allUsage } from './overnight.ts'
 import { keyInput, type Listing, type Projection } from '../national/regions.ts'
 import { revision, type Recurring } from '../national/terms.ts'
@@ -107,6 +108,7 @@ export function marketRow(
   // Source components can be shared by several distributors. A scoped
   // decision must never mutate the input seen by the next network.
   const scoped = approve ? structuredClone(row) : row
+  applyOvoCredit(scoped)
   approve?.(scoped)
   return revision.parse({ ...scoped, key: hash(keyInput(scoped, postcode)) })
 }
