@@ -8,7 +8,15 @@ test('A bookmarked home opens a fresh comparison and restores editable sizes', a
 }) => {
   const link = site.url + '#postcode=5000&solar=6.65&battery=13.5'
   await page.goto('about:blank')
+  const gate = site.holdPointer()
   await page.goto(link)
+  await gate.requested
+  try {
+    await expect(page.getByText('Which electricity plan suits your home?')).toBeHidden()
+    await expect(page.getByText('Checking for plans…')).toBeInViewport()
+  } finally {
+    gate.release()
+  }
   await expect(page.getByRole('heading', { name: 'Compare plans' })).toBeFocused()
   await expect(page.locator('.home')).toContainText('6.65 kW solar · 13.5 kWh usable battery')
   await button(page, 'Shortlist Reward').click()

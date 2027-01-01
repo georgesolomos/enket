@@ -9,6 +9,21 @@ after a price reset and determine which data can be distributed.
 Show gaps that could change the choice. No permission to share the
 private comparison, host it, or activate a release has been granted.
 
+## Direct links
+
+The bookmark fix tested against code from `146171b` skips the landing page while
+[checking for plans](site/README.md#from-the-form-to-the-worker).
+The [built bookmark test](test/site/home-link.spec.ts) holds the catalogue
+request open to check the first screen. This covers rendering and worker
+timing together. Fragment validation and supply rules are unchanged.
+The private 2040 link with 10 kW and 40 kWh reached the comparison without
+a visible entry frame at 390 and 1434 px. `check`, coverage (2,127 tests),
+the Storybook build, and all 152 built site tests passed.
+The [private walkthrough](audit/market/experience.md#local-review) passed
+at both widths using a temporary copy with current catalogue wording and
+5.42 kWh display precision. Historical files and price expectations stayed
+unchanged.
+
 ## Whole-day household use
 
 On `b05420f`, try **4000** in the [private preview](audit/market/preview.md#real-plans-on-this-mac)

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { catalogueLabel, entryNotice } from './catalogue.js'
-  import { onDestroy, onMount, tick, untrack } from 'svelte'
+  import { onDestroy, tick, untrack } from 'svelte'
   import HouseholdEntry from './ui/HouseholdEntry.svelte'
   import CoveragePanel from './ui/CoveragePanel.svelte'
   import CatalogueNotice from './ui/CatalogueNotice.svelte'
@@ -41,6 +41,7 @@
   type Submission = { home: EntryHome; choice: SupplyAnswer | undefined }
   let entry = $state<HouseholdEntry>()
   let link = $state.raw<{ home: EntryHome | undefined }>({ home: undefined })
+  let openingLink = $state(false)
   let linkError = $state(false)
   let panel = $state<SupplyChoice | CoveragePanel | RecoveryPanel>()
   let notice = $state<CatalogueNotice>()
@@ -123,7 +124,7 @@
     revision++
     visits.cancel()
     calculating = failure = false
-    busy = false
+    openingLink = busy = false
     status = ''
     active = pending = undefined
   }
@@ -158,6 +159,7 @@
     const home = readHome(location.hash)
     link = { home }
     linkError = !!location.hash && !home
+    openingLink = !!home
     if (home) compare(home)
     else {
       setLink()
@@ -165,9 +167,8 @@
     }
   }
 
-  onMount(() => {
-    if (location.hash) openLink()
-  })
+  // Resolve bookmarks before the first render so the entry form never flashes.
+  if (location.hash) openLink()
 
   async function visit(home: EntryHome, choice?: SupplyAnswer) {
     if (busy) return
@@ -205,7 +206,7 @@
       active = undefined
       pending = { home, choice, ...outcome }
     }
-    busy = failure = false
+    openingLink = busy = failure = false
     status = previous && active && !active.offline ? 'Catalogue checked.' : ''
     await showView()
   }
@@ -295,9 +296,9 @@
   {/if}
 {/snippet}
 
-<p class="visually-hidden" role="status">{status}</p>
+<p class={openingLink ? 'loading' : 'visually-hidden'} role="status">{status}</p>
 <!-- Keep the entry draft separate from the last submitted home, including blank sizes. -->
-<div class="entry" hidden={!!active} inert={busy && !pending}>
+<div class="entry" hidden={openingLink || !!active} inert={busy && !pending}>
   {#key link}
     <HouseholdEntry
       bind:this={entry}
@@ -375,6 +376,12 @@
 {/if}
 
 <style>
+  .loading {
+    display: grid;
+    place-items: center;
+    min-height: 100dvh;
+    font-weight: 700;
+  }
   .unapplied {
     display: flex;
     flex-wrap: wrap;

@@ -14,6 +14,9 @@ there are no catalogue files.
 editable draft, navigation, and last complete result. It keeps settings
 for each supply in memory. [home-link.ts](home-link.ts) reads and writes
 only the [three bookmark fields](../DECISIONS.md#bookmark-a-home).
+A valid bookmark shows “Checking for plans…” while the comparison loads.
+Choose **Change home** to edit the saved sizes. A link still needs a
+supply answer when the postcode alone cannot identify the network.
 
 [session.ts](session.ts) connects App to the
 [national worker](../src/national/worker.ts). Submit, confirm a supply,
