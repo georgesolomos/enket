@@ -3,6 +3,22 @@
 **1 January 2027 UTC · [P13a–d passed locally](ROADMAP.md#phases-and-completion-criteria).
 [P13e.1 · Eligibility is next](#next-steps). The comparison remains private.**
 
+## Parallel browser checks
+
+**From `e69728e`.** The [last combined job](https://github.com/georgesolomos/enket/actions/runs/53089294334)
+took 5 min 17 s. The [workflow](.github/workflows/check.yml) now checks
+desktop and phone journeys in parallel across Chromium, Firefox, and
+WebKit. Each keeps its own failure traces. Worker parity runs once in
+Chromium. No change to how a home compares plans or edits them offline.
+
+**Local verification.** Node 26 passed `check` (2,212 tests), worker
+parity, and all three filtered site runs (170, 36, and 36 cases).
+The sorted lists matched the full suite exactly. Checked the expanded
+workflow with actionlint, excluding its outdated runner label check.
+Skipped coverage and Storybook because source and suites are unchanged.
+No push. Compare hosted timings after the next push. The unrelated
+untracked roadmap review remains outside this commit.
+
 ## Public beta roadmap
 
 **Documentation from `49238ee`.** The owner changed the order of the

@@ -199,10 +199,13 @@ and reject exclusive tests. Coverage includes unloaded TypeScript under
 
 ### GitHub Actions
 
-All seven [jobs](.github/workflows/check.yml) must pass. `checks` runs static
-checks and the probe, `coverage` runs Node tests once, `browser` runs worker
-and site checks, and four [showcase shards](test/browser.md#playwright-component-checks)
-each build Storybook. See [hosted timings](test/ci.md).
+All nine [jobs](.github/workflows/check.yml) must pass. `checks` runs static
+checks and the probe, and `coverage` runs Node tests once. Three parallel
+browser jobs each build the site and run their desktop and phone
+[projects](test/site/playwright.config.ts). Chromium also checks worker
+parity. Keep the matrix filters in sync with the full Playwright test list.
+Four [showcase shards](test/browser.md#playwright-component-checks) each
+build Storybook. See [historical hosted timings](test/ci.md).
 
 ### Chromium sandbox
 

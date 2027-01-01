@@ -33,21 +33,34 @@ jobs:
       - run: npm run test:coverage
 
   browser:
+    name: browser (${{ matrix.browser }})
     runs-on: ubuntu-26.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - browser: chromium
+            projects: --project=desktop --project=phone
+          - browser: webkit
+            projects: --project=webkit-desktop --project=webkit-phone
+          - browser: firefox
+            projects: --project=firefox-desktop --project=firefox-phone
     steps:
       - *checkout
       - *node
       - run: npm ci
-      - &chromium
-        run: npx --no playwright install --with-deps --only-shell chromium
-      - run: npx --no playwright install --with-deps webkit firefox
-      - run: npm run test:browser
-      - run: npm run test:site
+      - if: matrix.browser == 'chromium'
+        run: &chromium npx --no playwright install --with-deps --only-shell chromium
+      - if: matrix.browser != 'chromium'
+        run: npx --no playwright install --with-deps ${{ matrix.browser }}
+      - if: matrix.browser == 'chromium'
+        run: npm run test:browser
+      - run: npm run test:site -- ${{ matrix.projects }}
       - uses: actions/upload-artifact@v6
         if: failure()
         with:
-          name: site-traces
+          name: site-${{ matrix.browser }}-traces
           path: .enket/site-results/**/trace.zip
           include-hidden-files: true
           if-no-files-found: ignore
@@ -64,7 +77,7 @@ jobs:
       - *checkout
       - *node
       - run: npm ci
-      - *chromium
+      - run: *chromium
       - run: npx --no playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v6
         if: failure()

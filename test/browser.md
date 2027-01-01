@@ -177,7 +177,7 @@ results directory. Use the path in the failure output under
 mise exec -- npx playwright show-trace path/to/trace.zip
 ```
 
-In GitHub Actions, download and unpack `site-traces` or the failing
+In GitHub Actions, download and unpack the failing `site-<browser>-traces` or
 `showcase-<shard>-traces` artifact within seven days. Open the inner
 `trace.zip` locally to inspect actions, page snapshots, and requests.
 Keep these runs on fictional fixtures. Traces can contain form values
