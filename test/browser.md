@@ -240,14 +240,15 @@ Keep the 44 px target checks and one-pixel rounding tolerance.
 
 ## Storybook development checks
 
-When changing [Storybook configuration](../showcase/config/main.ts), check both
-[local modes](../README.md#working-on-the-interface). In live mode enter 5000
-and choose Yes twice. Make and revert a small markup edit to
+When changing [Storybook configuration](../showcase/config/main.ts), run
+`mise exec -- npm run storybook` to check live updates. Enter 5000 and
+choose Yes twice. Make and revert a small markup edit to
 [ActionButton](../site/ui/ActionButton.svelte). Check that Vite updates the
 button without clearing the draft. Verify that a disposable text file in
 `.enket/` is outside Vite’s file allowlist. Use a synthetic file for this
-check. Compare the annual, summer, and winter picks with the static preview for
-the same home.
+check. Stop Storybook, then run `mise exec -- npm run preview:storybook`
+to check the built components on the same port. Compare the annual,
+summer, and winter picks for the same home.
 
 ## TypeScript and Svelte
 

@@ -9,6 +9,19 @@
 [Enket](http://127.0.0.1:4177/). Reload after a site or plan update.
 The [frontend prototype](design/prototype.md) stays separate.
 
+**Command cleanup from `34ffc79`.** The owner chose one command
+for comparing plans. Removed the four launch aliases and folded the
+duplicate national benchmark into `npm run bench`. The [two benchmarks](test/national.md#local-benchmarks)
+measure different household decisions. The [Storybook checks](test/browser.md#storybook-development-checks)
+still cover both live edits and built components.
+
+Verified the npm scripts against the previous revision, docs, and CI.
+Node 26 via mise passed both benchmarks, check, and coverage (2,204
+tests each). The running site still served the latest completed plans.
+Checked links and the diff. No changes to the launcher, prototype,
+prices, or test behaviour. The browser results below are from the
+previous milestone.
+
 **Household check.** The earlier website showed four comparison rows
 in 3056 on CitiPower. With the January plans the same home can inspect
 694, in groups of 40. In 2113 on Ausgrid there are 1,549. A matching
@@ -28,7 +41,7 @@ each), both builds, 236 website cases, 485 Storybook checks including
 setup, and three selection tests in each of eight host zones with
 seed 47. The [reload test](test/site/catalogue-copy.spec.ts)
 checks the page, label, and plan response together. An isolated
-checkout exercised the old shortcut, a first update, and recovery
+checkout exercised a first update and recovery
 after a damaged replacement. Verified the build files, all 20 plan
 responses, and all four households on loopback with offline edits.
 Repeated the four visits and offline pagination after simplifying the

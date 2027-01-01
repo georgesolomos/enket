@@ -82,7 +82,7 @@ To challenge parity in a disposable run, serve `{` as the pointer in both runtim
 
 ## Local benchmarks
 
-Run `mise exec -- npm run bench` (or `bench:national`) in a fresh process on an idle machine. The [national benchmark](benchmarks/national.ts) times an in-memory refresh and first comparison separately. It then pins Base and alternates the export limit for the [solar-only home in 5000](../ARCHITECTURE.md#trace-a-comparison). It checks both annual differences and verifies that edits read no more catalogue files. After five warm-ups, it reports p50 and p95 over 30 edits, then bundles the national worker to measure its size.
+Run `mise exec -- npm run bench` in a fresh process on an idle machine. The [national benchmark](benchmarks/national.ts) times an in-memory refresh and first comparison separately. It then pins Base and alternates the export limit for the [solar-only home in 5000](../ARCHITECTURE.md#trace-a-comparison). It checks both annual differences and verifies that edits read no more catalogue files. After five warm-ups, it reports p50 and p95 over 30 edits, then bundles the national worker to measure its size.
 
 These are advisory Node timings. They exclude fixture generation, network latency, worker messaging, and rendering. Use `mise exec -- npm run bench:scenarios` for the [original two-day comparison](../src/comparison/scenarios.md#performance-baseline). Compare like workloads on the same machine.
 
