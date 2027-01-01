@@ -3,211 +3,76 @@
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
 [P13e is underway](#next-steps). Public release remains held.**
 
-## Source rule review
+## January national comparison
 
-From `275e1c0`, separated source identity, correction scope, tier
-matching, billing periods, and circuit checks. A line break after
-return broke the daily cap proof. The test caught it and the report
-changed. Fixed it and supplied explicit TypeScript returns. The full
-January report and rebuilt `1e8dc5ca` snapshot matched. Node 26 passed
-check, coverage (2,201 each), and 440 cases in each of eight zones,
-seed 47. No browser code or tariff changes in this refactor.
-The national replay finished. Reconcile the handover against
-`.enket/nation/complete` and `repeat15`. No activation.
+**1 January 2027 UTC · through `5749d7a`.** The private catalogue
+[reconciles all 10,838 current revisions](audit/market/nation.md#final-reconciliation).
+Annual estimates are incomplete. No publication, activation, or push.
 
-## Complementary product evidence
+| Household | Annual | Partial | Excluded | Gap |
+| --- | ---: | ---: | ---: | ---: |
+| Solar and battery | 5,319 | 5,419 | 70 | 30 |
+| Battery only | 5,174 | 4,313 | 940 | 411 |
+| Solar only | 5,289 | 4,681 | 418 | 450 |
+| Neither | 5,166 | 4,298 | 963 | 411 |
 
-From `c313800`, [verified free usage and corrected a metered export
-limit](audit/market/nation.md#additional-product-evidence). The new
-battery condition can remove a solar-only pick. Fixed reuse across
-distributors, rechecked 157 exact details, and repriced 35 network
-examples independently. In `.enket/nation/`, discard `resolved`.
-Use `complete`, `repeat.json`, `confirmed.json`, and `jan12`.
-The whole inventory replay completed. No public authority.
+**Findings.** At 2113 on Ausgrid a solar-only home can favour
+general supply when one quarter of overnight use is separately
+metered, and a dedicated tariff at one half. Confirm that register.
+With both systems, declining stored sales changes the general leader
+and reduces the modelled credit from $602.71 to $6.40. The
+[coverage tables](audit/market/counts.md) track the whole inventory
+from the [baseline](audit/market/nation.md#baseline) at `25e964a`.
+Keep the eight WA and NT conditional days separate. The largest
+remaining single question is the second supply charge. Never infer
+zero. The [open terms](audit/market/nation.md#remaining-decisions)
+need primary evidence or an agreed scenario before further rules.
 
-Node 26 passed check, coverage (2,201 each), both UI checks, build,
-worker parity, 440 tests per zone with seed 47, 234 site tests, 485 Storybook checks, and the
-four private browser journeys. Svelte MCP found no issues. All the
-older browser replays completed with updated private driver copies.
-Review the new losses and the complex source rules before sign-off.
+**Implementation.** The [current processor](audit/market/processing.md#repeat-a-private-comparison)
+uses shared terms, explicit locations, independent purchases and
+benefits, and conditional rankings. Checked all 2,851,730 feed supply
+matches for each household. Equipment and closed enrolment remain
+distinct from calculation gaps. The 8,002 lost local scopes since
+`0cfbcc6c` all concern confirmed battery requirements. The register
+includes both lost partial costs and lost annual estimates.
+Unpriced listings in the earlier approved store remain untouched.
 
-## National verification
+**Private inputs.** Use `.enket/market-jan01` and `.enket/nation/`.
+`complete/store` and `complete/store-id` hold snapshot `1e8dc5ca`
+at 05:35:33 UTC. Read `complete/coverage`, `complete/ledger/`,
+`complete/losses.ndjson`, and `complete/why` together. The ignored
+`.enket/market-baseline.json` selects this assessment, `jan12`,
+and `confirmed.json` for the next comparison. The latter contains
+scoped decisions. Retain the original captures and private source
+material. Use `repeat.json` with a fresh destination at the same
+instant to reproduce the build from `final/store`. The directory
+named `final` is an earlier pass. Never promote `resolved`, which
+exposed the shared-input defect. No active pointer was written.
 
-From `51f00af`, [checked the annual and shorter outcomes](audit/market/counts.md).
-The [overnight sensitivity](audit/market/nation.md#which-change-matters)
-changes the solar-only choice. The January store in `.enket/nation/final`
-has 5,319 annual revisions with both systems. Rechecked 6,643 no-system
-examples and 24 full-flow cases. Fixed a desktop overlap and a TypeScript
-inference failure. The first layout test used the wrong runner config.
-Repeated it in the site suite. Node 26 passed check, coverage (2,195
-each), 431 tests per zone with seed 47, UI checks, both builds, worker
-parity, and 234 site checks. Svelte MCP found no issues. Storybook and
-the older dense replay passed. The following pass adds allowances and a missing timed
-export threshold. No activation.
+**Verification.** Node 26 via mise passed check and coverage (2,201
+tests each), both UI checks and builds, worker parity, 440 tests per
+zone in eight zones with seed 47, 234 site tests, and 485 Storybook
+checks including setup. Svelte MCP found no issues. Retained focus
+bindings and explicit whitespace. Inspected desktop and phone reflow,
+fixed a desktop circuit overlap, and repeated offline visits, corruption,
+retry, and recovery. The display checks run in integration because
+the worker choice, controls, and resulting layout must agree.
 
-## Dense browser
-
-From `63b2002`, [verified postcode preparation](audit/market/nation.md#dense-worker-replay)
-on local moves, all four Ausgrid cases, and offline edits. Node 26
-passed check and coverage (2,187), UI checks, build, and worker parity.
-The current P13e walkthrough passed with the displayed retailer name.
-No price changes or release. Initial comparison remains slow.
-
-## Automatic refresh
-
-From `b4b6274`, [repeated the inventory](audit/market/nation.md#maintenance-replay).
-A new comparable plan elsewhere cannot cancel a loss on the household’s
-supply. All January ledgers matched. Node 26 passed check and coverage
-(2,186 each). December and January processing reports are in
-`.enket/nation/{dec7,jan7}`. Private assessment in `refresh7`.
-No public change. Earlier historical browser scripts need updated
-selectors. Verify these separately from the current build.
-
-## Supplementary examples
-
-From `01b4ef9`, [checked WA and NT](audit/market/nation.md#supplementary-supply).
-Moving appliances changes the Perth choice. Check eligibility.
-Fixed a duplicate binding before staging. Node 26 passed check, coverage
-(2,181 each), 423 cases in each zone with seed 47, UI checks, build,
-and all 12 supplementary visits. The feed projections matched. Further
-browser and historical replays are underway.
-
-## Revised household pass
-
-From `5a62a92`, [rechecked the January rankings](audit/market/nation.md#revised-comparisons).
-Stored solar changes the separate circuit choice. Confirm export rights.
-Annual estimates now cover 5,227 revisions with solar. The other
-outcomes and overlapping holds are in `.enket/nation/candidate-ledger`
-and `candidate-coverage`. No activation. Node 26 passed check, coverage
-(2,178 each), 420 cases per zone with seed 47, UI checks, and build.
-Verified private browser journeys, source samples, and independent
-purchase and annual calculations. Repeat the full browser suites after
-the supplementary changes.
-
-## Automatic components
-
-From `1f21cd0`, [compiled](audit/market/nation.md#automatic-components)
-10,043 purchase and 9,470 direct credit schedules. Confirmed the
-purchase periods separately. Prices unchanged. Node 26 passed check,
-coverage (2,163 tests each), and 404 cases per zone with seed 47.
-Checked links and the diff. Remaining compound terms need household
-calculation and evidence. No website changes in this step.
-
-## Shared network terms
-
-From `a98ea95`, [grouped identical terms](audit/market/nation.md#shared-terms)
-in a fresh private store. All local identities, 328 canonical replies,
-and 10,838 ledger records matched. An auxiliary iteration order differed.
-Fixed the scope rejection order and reran after a temporary edit broke
-parsing. Node 26 passed check, coverage (2,155 tests), worker parity,
-and 396 cases per zone with seed 47. Checked links and the diff.
-No price changes or approvals. Dense timing still needs actual prices.
-
-## Full inventory assignment
-
-From `25e964a`, replayed December and January offline and reconciled the
-[expanded baseline](audit/market/nation.md) with all four homes. Prices
-unchanged. Preserved the checkpoint and captures. Private output in
-`.enket/nation/` includes the ledger, raw-field counts, and 328 comparison
-digests. Documentation only. Checked local links and the diff. No new
-human review timing or live collection.
-
-## Automatic gap reporting
-
-**1 January 2027 · from `1335544`.** Each [market collection](audit/market/inventory.md#private-replay)
-now processes every current revision. Supply the previous report to
-flag new engine gaps and evidence checks. The [January replay](audit/market/processing.md#january-replay)
-found 53 new revisions needing calculation work and 15 with evidence
-checks only. No earlier ID lost a mapped component. A household with
-a separate hot-water circuit still cannot assume its battery can use
-that rate. Keep the charge, dates, and applicability separate.
-
-All 2,621 general-use schedules, 4,297 general schedules on separate
-plans, 7,552 dedicated rate observations, and 6,684 direct credit
-candidates matched raw fields independently. No new prices in this
-extension. The [NSW comparison](audit/market/processing.md#do-the-new-offers-change-a-choice)
-remains the latest private candidate. Prioritise removing repeated
-terms in network files before expanding more families. Keep the
-4 MiB limit and explicit supply checks.
-
-Node 26 via mise passed `check` and coverage (2,152 tests each),
-plus 21 tests per host zone with seed 47. Repeated `check` after
-wiring the report into collection. Matched the previous NSW proposal
-byte for byte. Replayed both captures and the collector offline.
-Concurrent completion changed report order. Confirmed equivalence by
-ID, stopped the oversized order-only diff, sorted the output, and
-matched the entire replay apart from capture metadata. Checked local
-links and the diff. No further UI or worker edits, browser runs, live
-collection, or approval. Human review minutes and real reset evidence
-remain open.
-
-## First automatic comparisons
-
-From `4114d75`, the [review path](review/editions.md#process-ordinary-offers)
-rebuilds domestic rates from archived v3 details. A separate check
-binds the results. The [private preview](audit/market/preview.md#january-comparisons)
-adds 14 revisions on 1,215 supplies. At 2113 on Ausgrid, a battery-only
-home refusing grid charging can see Alinta $309.95 below the previous
-Nectr leader. Verify meter and tariff. [Annual coverage](audit/market/processing.md#household-evidence)
-is now 55 revisions with solar and 49 without. Most plans remain
-unpriced. No real activation.
-
-Node 26 via mise passed `check` and coverage (2,146 tests), worker
-parity, and the production build. Repeated 15 cases in eight zones,
-seed 47. The proposal and two private stores matched. Independently
-repriced 112 new scenarios using engine flows. Checked 24 private
-Chromium visits at 390 and 1434 px on loopback, including all four
-homes, offline edits, and selected axe and reflow checks. The December
-preview occupied 4177. Verified the new private snapshot on 4181 with
-request recording disabled. No UI edits, physical device, measured
-human review, real signing, or publication.
-
-## Automatic extraction
-
-From `a135c21`, the [private processor](audit/market/processing.md)
-reports unsupported structures and source checks for every current
-revision. All 1,945 initial purchase schedules matched an independent
-reader. Only 808 also had a simple direct credit. No new ranking yet.
-Repeated the January baseline unchanged. Rechecked 14 exact Alinta
-and Powershop details against current listings for the next milestone.
-Node 26 passed `check` and coverage (2,143 tests each), nine cases in
-each of eight host zones, and two matching full processing runs.
-No changes to browser calculations, deployment, or active catalogues.
-
-## Compare every applicable plan
-
-**1 January 2027 · from `ed835f7`.** The owner wants all plans compared
-with specific exclusions. The [coverage decision](DECISIONS.md#regional-evidence-and-rollout)
-supersedes treating a useful sample as sufficient for beta. The
-[roadmap](ROADMAP.md#compare-every-applicable-plan) now prioritises
-actual comparisons before the remaining refresh and release checks.
-
-**Finding.** Reusing reviewed terms across postcodes broadened reach
-while leaving most alternatives unpriced. In the [January baseline](audit/market/breadth.md),
-only 41 of 10,838 current feed revisions enter any annual ranking for
-a solar and battery home. All 41 are market offers. At 2113 on Ausgrid
-that home can compare three yearly costs. Another 1,546 listings could
-include better options. A missing price remains a gap.
-
-**Implementation.** The [offline check](audit/market/breadth.mjs)
-reconciles all 2,851,730 feed matches. It reports annual membership,
-specific switching exclusions, other holds, and unreviewed listings
-for all four homes. It keeps manual supplies separate. The two initial
-groups for pricing contain 943 timed and 1,002 single-rate revisions.
-These are candidates for review. No change to prices or the public site.
-
-**Verification.** Node 26 via mise passed `check` and coverage
-(2,138 tests each). The first coverage command completed but the
-surrounding shell tried to assign a read-only variable. Reran successfully.
-The [portable tests](test/integration/audit/breadth.test.ts) need the
-engine and scope join together to distinguish a disputed price from a
-ranked price. Tested the missing-unit signal separately. The two private
-stores gave identical per-revision records. Checked distinct identities,
-offer classes, and household counts separately. Reused equivalent
-reviewed inputs for annual membership. The earlier full paired sweep
-and independent price checks remain separate. Checked local links and
-the diff. No UI, worker, release, or tariff changes, browser runs,
-new collection, timed human review, or publication.
+The January report and independently restaged catalogue matched after
+the final source-only refactor. A test caught a return on a separate
+line and TypeScript caught missing returns. Corrected both and repeated
+checks. Readability still flags some complex rules. Cross-checked
+10,146 purchase calendars, 6,696 no-system annual examples, 24 complete
+flow calculations, and 35 Battery Charge examples. Confirmed the
+[exclusion evidence](audit/market/nation.md#additional-product-evidence).
+Historical discovery, study, workload, draw, validation, edition,
+private selection, beta, dense, P13b, P13c, and walkthrough checks ran
+from the available archives. Older private scripts needed updated
+imports, wording, and the existing whole-day slider expectations.
+The specific failed selectors and the uncorrected drafts do not count
+as passes. Preserved original drivers. No new national collection,
+hardware phone run, measured human review, real price reset, or
+permission to redistribute. Dense first visits remain slow.
 
 ## Unpriced alternatives in approved catalogues
 
@@ -579,13 +444,19 @@ Local verification grants no authority to publish.
 
 ## Next steps
 
-> Continue [P13e](ROADMAP.md#compare-every-applicable-plan) to help
-> households compare every applicable offer. Check the loss report under
-> .enket/nation/complete against the confirmed equipment requirements. Use .enket/nation/supp and supp-id
-> from .enket/automatic/one. Preserve previous captures and
-> stores. Process .enket/market-jan01 across all families, build private
-> comparisons, check refresh alerts, and reconcile all four homes.
-> Verify independent amounts, scope, privacy, offline use, and recovery.
-> Run required checks and commit each milestone locally. Stop at complete
-> private comparison or specific external evidence or owner barriers.
-> No activation, hosting, publication, or push.
+> Continue [P13e](ROADMAP.md#compare-every-applicable-plan) so a home
+> with a separate hot-water circuit can tell whether switching helps.
+> Read the [outstanding terms](audit/market/counts.md#outstanding-terms)
+> and inspect the sole missing-supply holds in .enket/nation/complete/ledger
+> against .enket/market-jan01. Use .enket/market-baseline.json and retain
+> .enket/nation/confirmed.json. First obtain primary evidence for the
+> exact daily charges, meter configurations, and circuit dates. Then
+> implement supported families in src/ingest and src/national with
+> independent price tests. Work through the [other holds](audit/market/nation.md#remaining-decisions)
+> in household impact order. Repeat audit/market/refresh.mjs into a
+> fresh private store. Reconcile every revision and supply for all four
+> homes, explain losses, and check choices, timing, privacy, offline
+> edits, and recovery. Verify locally under TESTING.md and commit each
+> milestone. Stop at full private comparison or specific external
+> evidence and owner barriers. No inferred zeroes, new settlement
+> commitments, hosting, activation, publication, or push.

@@ -114,6 +114,12 @@ for both. Keep refresh timing flexible and activation manual.
 shows the scale of the gap. Treat every active residential offer as a
 candidate. A small priced sample cannot establish readiness.
 
+The [January reconciliation](audit/market/nation.md#final-reconciliation)
+covers the entire private feed. A home with both systems has 5,319
+potential annual revisions nationally. Missing charges, end dates,
+demand rules, and other [open terms](audit/market/counts.md#outstanding-terms)
+still prevent complete comparison. Keep this acceptance criterion open.
+
 Follow the [national register](audit/market/nation.md) from the expanded
 baseline through shared terms, automatic interpretation, private website
 comparisons, collection alerts, and final verification. Prove unchanged

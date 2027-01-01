@@ -484,3 +484,108 @@ Five Victorian separate circuit revisions still lack daily supply.
 The repeated private walkthrough retained the Ausgrid and Essential
 Energy Standard leaders, including the stored sale reversal. Timings
 ranged from 12.24 to 19.58 seconds on loopback under load.
+
+## Final reconciliation
+
+Private snapshot `1e8dc5ca` at 05:35:33 UTC on 1 January 2027. The
+[full tables](counts.md) give market, standing, and regulated counts,
+trimmed brands, endpoint counts, network labels, every local status,
+and the overlapping holds. All 10,838 current revisions and 2,851,730
+feed supply matches are accounted for in each of the four ownership
+cases. Nothing in the 829 already ended revisions was promoted.
+Keep the eight supplementary one-day routines separate. The 10,146
+purchase and 10,282 direct credit schedules are extracted tracks,
+before scoped corrections. The circuit reader still requires supply
+fees and date coverage. The largest projection was 2,681,427 bytes.
+
+| Home | Annual | Partial | Excluded | Gap | Brands with annual prices | Networks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Both | 5,319 | 5,419 | 70 | 30 | 27 | 15 |
+| Battery | 5,174 | 4,313 | 940 | 411 | 30 | 15 |
+| Solar | 5,289 | 4,681 | 418 | 450 | 27 | 15 |
+| Neither | 5,166 | 4,298 | 963 | 411 | 30 | 15 |
+
+A partial result is a metered energy component or shorter comparison.
+It remains unranked, even if the measured purchase cost is zero.
+A gap lacks even that result. The earlier annual-only pilot had 55
+solar and 49 non-solar revisions. The current scope supports more
+offers, but no result proves access at a specific address.
+
+**Changes affecting a choice.** Battery-only homes gained 50 annual
+revisions in the last pass. Without either system the net gain was 45.
+All 8,002 lost scopes across 13 network labels mapped to 32 confirmed
+Battery Charge equipment requirements on the same source bytes.
+Solar-only homes lost 7,218 annual matches across 27 revisions, plus
+784 partial matches across five. Homes without either system lost 784
+annual and 784 partial matches. These changes overlap by supply. Each
+was an equipment exclusion. All offers stayed visible. On Ausgrid at
+2113 solar alone went from 810 to 806 annual choices with the same lead.
+A corrupted network response retained the old result. A fresh download
+then a simulated rollback restored both sets of exact keys in turn.
+All three versions were in memory. No operator action or live reset.
+
+Independently checked access fields across 10,786 automatically
+processed revisions. The equipment checks included 918 requiring
+solar, 348 requiring batteries, and 48 barring solar. Twenty-two
+restricted switching to existing customers and 42 needed EV-rate
+checks. Conditions can overlap. The other 52 revisions have only
+retained decisions. Repeated the 24 full-flow checks. Rebuilt 6,696
+no-system totals across 5,118 automatic revisions with an independent
+calendar and arithmetic. Maximum absolute discrepancy below $0.0000001.
+
+### Remaining decisions
+
+These are ranked by the number of unranked revisions for a home with
+both systems, with overlapping counts in the [register](counts.md#outstanding-terms).
+When several supplies report different holds, counting the shortest
+list of reasons once per revision identifies some particularly useful
+questions. These are potential gains only.
+
+1. **What is the second meter costing me?** A missing supply price
+   affects 1,661. It is the sole hold on a best supply for 1,294.
+   The optional daily field carries no zero default. Another 928 have
+   a circuit hold. Confirm valid dates, operating days, and service
+   availability. Of the 32 unsupported circuit structures, some omit
+   days and others ended by 31 December. Time labels alone cannot
+   establish access. Installation-dependent metering affects 999,
+   including minimum prices with no firm recurring amount. Ask for the
+   tariff and meter schedule. Keep usage alone visible where supported.
+2. **Can this price last the year?** 1,177 have a known end before
+   the horizon. Another 502 have a retailer credit end. Preserve
+   shorter examples. Obtain successor terms before extending either.
+   A locality without a verified solar profile needs yield evidence.
+   Do not silently assign the nearest capital city. A solar gap on one
+   route can coexist with a different hold on another.
+3. **What would an evening spike cost?** Demand holds affect 983.
+   Among 991 conflicting details overall, common patterns include
+   midnight-to-midnight fields against narrower prose, daily measurement
+   beside a possible monthly peak, and kWh beside kW or kVA. The
+   [Momentum guide](https://www.momentumenergy.com.au/tariffs/demand-tariffs)
+   describes several possibilities. Obtain the exact tariff, measurement
+   interval, season, applicable days, multiplier, and reset. Apparent
+   power also needs a supported power factor or kVA series.
+4. **Would the battery actually earn the benefit?** Separate wholesale
+   purchases (284), adjusted prices (230), and unresolved purchase
+   bases (173). Obtain the applicable formula, interval prices, and
+   pass-through charges. A historical wholesale scenario needs an
+   agreed price period. Keep retailer-specific settlement paused.
+   For 31 subscription holds obtain the allowance, excess, and dispatch
+   agreement. For 40 control or reward holds resolve participation and
+   stacking. Retain the earlier ZEROHERO threshold disagreement.
+   For extra fees, check Tango metering, GloBird membership basis,
+   and the possible Ezi Power device. Never assume installation.
+5. **When can I refill or sell?** Confirm the 121 conflicting standing
+   clocks and 137 free claims or hourly caps separately. Thirty-three
+   non-solar fair-use holds remain across Alinta, Dodo, Kogan, and
+   Powershop. The available general terms do not confirm the exact
+   variant and full-year allowance. Confirm credit applicability on
+   the actual scheme. Unresolved export structures include 20 GloBird
+   cards with incomplete time coverage and two Flow Power variants
+   lacking a matched excess. A timed price does not by itself authorise
+   a stored sale. The original limited and disputed reviews remain in
+   force until their exact evidence changes.
+
+Unsupported terms still need engineering and tests after the facts
+are established. These holds are not exclusions. Full annual coverage,
+real price-reset effort, independent human review time, publication
+rights, and physical phone performance remain unverified.
