@@ -132,9 +132,11 @@ test('A separate circuit keeps its explanation below the settings and shows the 
   plan.automatic = {
     holds: [],
     circuits: [{ index: 0, unitPrice: '0.10', supplyAUD: null, from: null, through: null }],
-    membership: null,
-    metering: null,
-    changes: null,
+    membership: '50',
+    greenDaily: '0.05',
+    metering: '0.20',
+    peak: { from: '16:00', until: '20:00', price: '0.40' },
+    changes: [{ from: '01-01', through: '12-31', price: '1.20' }],
     guaranteed: null,
   }
   for (const [path, body] of await localEdition([plan, scheduled(null)]))
@@ -160,6 +162,13 @@ test('A separate circuit keeps its explanation below the settings and shows the 
   await button(page, 'Open hours').click()
   await button(page, 'Plan info').click()
   const details = page.getByRole('region', { name: 'Details for Open hours' })
+  await expect(details).toContainText('Dedicated use · 11¢/kWh')
+  await expect(details).toContainText('33¢/kWh')
+  await expect(details).toContainText('Supply 01-01 to 12-31 (month–day) · $1.32/day')
+  await expect(details).toContainText('Monthly peak · $0.44/kW per day')
+  await expect(details).toContainText('Meter · $0.22/day')
+  await expect(details).toContainText('Membership · $50.00/year')
+  await expect(details).toContainText('GreenPower · 5¢/day')
   await expect(details).toContainText('Electricity bought only')
   await expect(details).toContainText('Yearly cost')
   await expect(details).toContainText('Unavailable')

@@ -72,8 +72,10 @@ assumes one plan all year.
   before display rounding. Two prices can look identical and still have
   a cheaper option. Reserve **Same cost** for an exact tie.
 - Keep editable bill rates at their original precision. Show cents per
-  kWh for energy and dollars per day for supply. Identify rates shown
-  before GST.
+  kWh for energy and dollars per day for supply. Include GST before choosing
+  timeline colours or rounding charges so a household can compare the
+  [rates](../site/ui/prices.ts) directly with its bill. Keep discounts
+  separate and show export credits as listed.
 
 ## Price legend and time axis
 

@@ -93,14 +93,7 @@ for (const [story, feature, fit, question] of [
       await expect(info).toHaveAttribute('aria-expanded', 'false')
       await expect(entry(panel, 'Plan ID')).toHaveCount(0)
       await expect(panel.getByRole('table', { name: 'Average daily costs' })).toBeVisible()
-      if (
-        ['evening-boost', 'direct-exports', 'no-evening-sales', 'missing-credit'].includes(story)
-      ) {
-        await expect(panel).not.toContainText('GST')
-      } else {
-        await expect(panel).toContainText('plus GST')
-        await expect(panel).not.toContainText(/incl(?:udes?|\.)? GST/i)
-      }
+      await expect(panel).not.toContainText(/plus GST|before GST/)
       await accessible(page)
     }
     offline()
@@ -115,7 +108,7 @@ test('An evening reward keeps its qualifying days separate from optional members
   await expect(entry(panel, 'Virtual power plant')).toHaveText('Optional')
   await expect(panel).toContainText('$0.80 per day without evening purchases')
   await expect(panel).toContainText('85% of qualifying days')
-  await expect(panel).toContainText('first 24 kWh shared daily, then 20¢/kWh')
+  await expect(panel).toContainText('first 24 kWh shared daily, then 22¢/kWh')
   await calculations(panel).click()
   await dailyPair(panel, 'Evening reward', '−$0.68', '−$0.68')
   offline()
@@ -147,7 +140,7 @@ for (const [story, terms, component] of [
       await expect(entry(panel, 'Retailer control')).toHaveText('Required')
     }
     await expect(entry(panel, 'Yearly cost')).toContainText('Unavailable')
-    await expect(panel).toContainText('Supply $1.00/day')
+    await expect(panel).toContainText(terms ? 'Supply $1.00/day' : 'Supply $1.10/day')
     await calculations(panel).click()
     await dailyPair(panel, component, 'Unknown', 'Unknown')
     await dailyPair(panel, 'Net per day', 'Unavailable', 'Unavailable')
@@ -247,8 +240,8 @@ test('The winter breakdown separates listed prices from chosen charging and incl
   const offline = await open(page, 'plan-comparison--winter')
   await page.getByRole('button', { name: 'Timed', exact: true }).click()
   const panel = page.getByRole('region', { name: 'Details for Timed' })
-  await expect(panel).toContainText('$1.88/day plus GST')
-  await expect(panel).toContainText('Buy · before GST')
+  await expect(panel).toContainText('$2.07/day')
+  await expect(page.getByRole('main')).toContainText('Buy rates include GST')
   await expect(panel).toContainText('excess price unknown')
   await expect(page.getByRole('main')).not.toContainText('Totals include GST')
   await expect(panel).toContainText('Charge 5.2 kWh at 11:00–15:00')
@@ -264,7 +257,7 @@ test('The winter breakdown separates listed prices from chosen charging and incl
   await dailyPair(panel, 'Supply', '$2.07', '$2.07')
   await dailyPair(panel, 'Net per day', '$2.07', '$4.57')
   await page.getByRole('radio', { name: 'Balanced' }).press('ArrowLeft')
-  await expect(panel).toContainText('04:00–06:00 · 29.59¢/kWh')
+  await expect(panel).toContainText('04:00–06:00 · 32.55¢/kWh')
   await expect(panel).not.toContainText(/Paid top-up|stored solar|Direct solar/)
   await dailyPair(panel, 'Net per day', '$2.07', '$5.23')
   offline()

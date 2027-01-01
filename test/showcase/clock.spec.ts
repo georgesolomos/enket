@@ -77,7 +77,7 @@ test('Stripes leave gaps between priced hours without inventing an export rate',
   const offline = await open(page, 'components-timeline--gaps')
   await expect(page.locator('.track strong')).toHaveText(['Buy'])
   await expect(page.locator('.track')).toMatchAriaSnapshot(
-    '- text: /04:00–06:00.*29.59¢.*No rate shown for 06:00–11:00, 15:00–16:00, 20:00–24:00/',
+    '- text: /04:00–06:00.*32.55¢.*No rate shown for 06:00–11:00, 15:00–16:00, 20:00–24:00/',
   )
   await expect(page.locator('.rail')).toHaveCSS('background-image', /repeating-linear-gradient/)
   await accessible(page)

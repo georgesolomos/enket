@@ -192,11 +192,11 @@
 >
   {#snippet caption(hasBoost: boolean)}
     {#if disputed}The dashed window shows possible hours only. The listing gives no price unit.
-    {:else if adelaide}Buy rates before GST and payment discounts.{#if hasBoost}{' '}*Stored solar
+    {:else if adelaide}Buy rates include GST and exclude discounts. {#if hasBoost}*Stored solar
         only, limits apply.{/if}
     {:else if solar}{hasBoost ? '* Higher rate for eligible stored solar only. ' : ''}Negative
       totals are credits.
-    {:else}Listed buy rates are before GST. Stripes mark hours outside the example.
+    {:else}Buy rates include GST. Stripes mark hours outside the example.
     {/if}
   {/snippet}
 </ComparisonView>

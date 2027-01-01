@@ -1,7 +1,7 @@
 import type { Day, Row } from './model.ts'
 import { amount, energy, words, conditions } from './format.ts'
 import type { DetailHome, PlanGuide } from './ui/details.ts'
-import { cents, type PriceBand } from './ui/prices.ts'
+import { cents, inclusive, inclusiveBands, type PriceBand } from './ui/prices.ts'
 import { priceBands } from './ui/household.ts'
 
 type Benefit = Pick<PlanGuide, 'feature' | 'condition'>
@@ -19,12 +19,15 @@ export function listedPrices(
     const date = winter?.date ?? row.timeline[0]?.date
     if (!date || !home.zone) return []
     const schedule = home.battery ? f.schedule : { ...f.schedule, stored: undefined }
-    return priceBands(schedule, home.solar, date, home.zone)
+    return inclusiveBands(priceBands(schedule, home.solar, date, home.zone), f.purchaseGST)
   }
   const bands = winter?.bands ?? []
-  const buy: PriceBand[] = bands
-    .filter((b) => b.track === 'buy' || b.action === 'paid-refill')
-    .map((b) => ({ ...b, track: 'buy' }))
+  const buy = inclusiveBands(
+    bands
+      .filter((b) => b.track === 'buy' || b.action === 'paid-refill')
+      .map((b) => ({ ...b, track: 'buy' })),
+    f.purchaseGST,
+  )
   if (!home.solar) return buy
   const direct = (from: string, until: string): PriceBand => ({
     track: 'sell',
@@ -131,7 +134,7 @@ function windowOffer(f: Facts): Benefit | undefined {
   const limit = window.dailyKWh
   let condition = 'uncapped' in window ? 'No cap' : 'Daily allowance unknown'
   if (limit !== null) {
-    const excess = window.excessAUDPerKWh
+    const excess = inclusive(window.excessAUDPerKWh, f.purchaseGST)
     condition =
       limit +
       ' kWh shared daily · ' +
