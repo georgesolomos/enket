@@ -11,7 +11,7 @@ private comparison, host it, or activate a release has been granted.
 
 ## Whole-day household use
 
-On `b05420f`, try **4000** in the [private preview](site/README.md#real-plans-on-this-mac)
+On `b05420f`, try **4000** in the [private preview](audit/market/preview.md#real-plans-on-this-mac)
 on Energex with both systems. Raise winter midday use from 3.2 to 18.8 kWh.
 FOUR4FREE narrowly replaces Origin for winter. Origin still leads for
 the year. Reset restores the local example. The [hourly profiles](audit/market/whole-day.md) supersede the
@@ -40,51 +40,21 @@ earlier builds.
 
 ## Documentation review
 
-On `94c4a65`, shortened [Testing](TESTING.md) and separated the
-[browser](test/browser.md), [national](test/national.md), and
-[private replay](test/replays.md) procedures. Checked local links,
-anchors, and script names. The documented Node commands passed 376
-annual and national tests, 54 update tests, and 55 recovery tests.
-These suites overlap. No browser or private rerun for this documentation edit.
+Started at `146171b` with 81 Markdown documents (173,640 words).
+The 17 READMEs contained 40,332 words by `wc -w`. The root introduces
+the demo. Website and design mixed development, private examples, solar
+sources, and prototype evidence. The eight engine guides mixed current
+and historical rules, especially home (13,472 words) and national (4,492).
+Review combined three workflows. The five audit guides ranged from an
+evidence index to detailed studies. Preserve generated register links,
+source references, and independent expectations.
 
-On the source at `08d5766`, revised the [main README](README.md) around
-the fictional battery comparison. Captured the [screenshot](design/plan-comparison.png)
-with the site fixture’s fixed clock. In a clean archive with no private
-inputs, verified `preview:site` on the device clock in Chromium. At 5000
-with both systems, disabling exports offline changed the annual pick from
-Export to Reward. Node 26 `check` passed all 2,127 tests. Checked links
-and anchors. No application changes.
-
-Reviewed the documentation from `e2db821`, including the regional
-changes in `b05420f`. No application code, catalogues, owner commitments,
-or independent test expectations changed in this review.
-
-- `26ae4da` follows the [solar-only home in 5000](test/helpers/australian-gaps.ts)
-  from the first visit to the [worker calculation](ARCHITECTURE.md#trace-a-comparison).
-  The focused test confirmed that zero export turns a $586.09 annual
-  saving into a $40.15 extra cost.
-- `ceef29a` separates [browser checks](TESTING.md#playwright-component-checks),
-  [tariff examples](design/tariff-schedules.md), and [candidate review](review/README.md#review-a-national-candidate).
-  All 350 focused Node tests passed. The [disposable rehearsal](review/README.md#rehearse-a-failed-update)
-  failed with the old report digest. Compared the complete reports on
-  `7c868a4`, `396caf8`, and `e2db821`. Only `deadline` changed to
-  `firstOfferEnd`. The documented command now passes twice with the same
-  two snapshot IDs and no active pointer.
-- `002258d` connects [eight offline examples](ARCHITECTURE.md#trace-simulation-and-private-files)
-  and the [pilot walkthrough](src/home/README.md#what-changes-when-the-free-4-credit-is-corrected)
-  to household decisions. Ran all eight and checked the 27 CSV rows,
-  including nine unresolved results. The hypothetical Free 4 correction
-  leaves controlled-load versions held.
-
-Clarified the [two $50 decisions](DECISIONS.md#what-does-50-a-year-mean),
-[release criteria](ROADMAP.md#phases-and-completion-criteria), and
-[open findings](audit/findings.md). Checked local Markdown links, anchors,
-and package script names across 79 documents. Verified source line ranges
-at the [historical revisions](audit/README.md#trace-an-older-decision).
-The final focused run included the threshold cases and passed 358 tests.
-Kept historical evidence, generated tables, external review text, and
-the prototype intact. No external source refresh, full browser rerun,
-or P13e work during this documentation review.
+The [website guide](site/README.md) follows an export edit. Separated
+[private examples](audit/market/preview.md), [prototype evidence](design/prototype.md),
+and [solar inputs](audit/national/solar.md). Checked local targets,
+historical lines, and scripts. All 30 portable site tests passed.
+Continue with the engine guides, operator procedures, and evidence.
+See `git show 146171b:PROGRESS.md` for previous documentation checks.
 
 ## Production readability review
 
@@ -125,7 +95,7 @@ handover prompts in that record are historical.
 | What did the frozen inventory cover? | [P13a diagnostic](audit/market/results.md) and [P13b website](audit/market/website.md) |
 | Which amounts were independently checked? | [P13c prices](audit/market/prices.md) and [the separate hourly comparison](audit/market/whole-day.md#check-a-new-selection) |
 | What changed a household’s choice? | [P13d close result and limited supply](audit/market/experience.md), [battery size](audit/market/battery-sizes.md), and [timing](audit/market/flexible-use.md) |
-| What should the page show now? | [Price display and interaction](design/eucalyptus.md#comparison-layout), [export advice](site/README.md#evening-exports-in-2040), and [bookmarks](site/README.md#bookmark-a-home) |
+| What should the page show now? | [Price display and interaction](design/eucalyptus.md#comparison-layout), [export advice](audit/market/preview.md#evening-exports-in-2040), and [bookmarks](DECISIONS.md#bookmark-a-home) |
 | Can an old price still appear? | [Refresh policy](DECISIONS.md#catalogue-maintenance). Show age, respect actual end dates, and honour withdrawals. |
 
 ### Small tidy

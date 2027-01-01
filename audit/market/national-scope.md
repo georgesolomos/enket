@@ -35,7 +35,7 @@ On **4000, Energex**, start with solar and a battery, both sizes blank. Keep Bal
 | 18.8 kWh starting example | $1.59 | $1.70 | GloBird | Origin |
 | 4 kWh, matching summer | $1.12 | −$0.58 | Origin | Origin |
 
-With less midday use, more solar can go into storage for later. A negative cost represents a modelled credit. Actual generation, export permission, and credit terms matter. The [starting profile](../../src/national/usage.ts) carries forward the [pilot’s winter heating example](../../design/README.md#suggested-days). It is editable and has no claim to be typical of any region.
+With less midday use, more solar can go into storage for later. A negative cost represents a modelled credit. Actual generation, export permission, and credit terms matter. The [starting profile](../../src/national/usage.ts) carries forward the [pilot’s winter heating example](../../design/prototype.md#suggested-days). It is editable and has no claim to be typical of any region.
 
 The same winter edit changed the winter pick for homes with both systems in **25 of 29 groups** with annual alternatives. Each group shares a distributor, solar assumptions, and a set of reviewed offers. The annual pick was more stable for battery owners. Each column below starts from the original example and changes only one input.
 

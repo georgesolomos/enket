@@ -2,7 +2,7 @@
 
 ## Adelaide
 
-Use [the private server](../../site/README.md#real-plans-on-this-mac) and enter 5000 with both systems. Leave the sizes blank. The 10 kW solar and 32 kWh usable battery example has the same demand, reserve, and connection limits on both plans. Star both, open the shortlist, and compare them. Return to the list, open **Adjust preferences**, and set **Spare stored solar to sell** to zero. Direct exports continue.
+Use [the private server](../market/preview.md#real-plans-on-this-mac) and enter 5000 with both systems. Leave the sizes blank. The 10 kW solar and 32 kWh usable battery example has the same demand, reserve, and connection limits on both plans. Star both, open the shortlist, and compare them. Return to the list, open **Adjust preferences**, and set **Spare stored solar to sell** to zero. Direct exports continue.
 
 | At listed rates | Summer total | Winter total | Year | Year without battery sales |
 | --- | ---: | ---: | ---: | ---: |

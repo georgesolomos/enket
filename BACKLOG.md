@@ -27,7 +27,7 @@ Keep possible additions here until we need an issue tracker. These ideas have no
 ## Pricing and eligibility
 
 - **Additional discounts and one-off credits.** Would an introductory credit change the first-year choice? Separate it from [recurring discounts](design/eucalyptus.md#payment-discounts) and check what happens after it ends.
-- **Optional export premiums.** Would losing the [prototype’s ZEROHERO premium](design/README.md#suggested-days) reverse the choice? Verify access separately from the evening reward before offering a switch.
+- **Optional export premiums.** Would losing the [prototype’s ZEROHERO premium](design/prototype.md#suggested-days) reverse the choice? Verify access separately from the evening reward before offering a switch.
 - **Wholesale and subscription plans.** When would either beat a fixed tariff? Establish a defensible price basis, allowances, and control terms before showing amounts.
 - **Retailer-specific settlement is paused.** Resume only when a concrete decision depends on the [extra settlement detail](review/exports.md).
 

@@ -25,7 +25,7 @@ Retailer feeds and documents            Postcode and network choice
 **Start in [`src/national/`](src/national/README.md) for new work.** The national engine reads the `regional-8` catalogue format. Both the worker and publication process have been tested locally. The [website](site/README.md) shares Svelte components with Storybook and loads a dedicated national module worker. The [worker bundle checks](test/bundle.ts) run independently of any UI.
 
 The [local previews](README.md#first-comparison) use the same build.
-The server supplies catalogue files separately. The [HTML marker](site/README.md#catalogue-wording)
+The server supplies catalogue files separately. The [HTML marker](#catalogue-wording)
 changes the wording only. It cannot select files or authorise publication.
 
 | Entry point | Catalogue |
@@ -74,7 +74,7 @@ Follow that change through the [in-memory catalogue](test/fixtures/australia.ts)
    `result.comparison.reference.savingsAUD[alternativeKey]` favours the
    alternative.
 
-A reviewed `solarCity` ties monthly yields to a clock and [local hourly shares](design/README.md#hourly-solar-guide).
+A reviewed `solarCity` ties monthly yields to a clock and [local hourly shares](audit/national/solar.md#hourly-solar-guide).
 The worker checks the clock and uses the profile packaged with the build.
 
 ## National household contract
@@ -101,11 +101,30 @@ missing price unit need different responses.
   work and clears saved choices. The worker receives the typed home only.
   A link cannot confirm a network, town, or permission.
 
+A submission, supply confirmation, or retry requests the latest pointer,
+snapshot, and relevant regional file as needed. The host can infer the
+region. Keep the page open to edit offline. Reloading needs a fresh
+download. If an edit fails, the figures describe the last successful
+settings. Restoring them clears the warning without a download.
+**Try again** refreshes and applies the draft. Losing the worker loses
+its offline files. A verified withdrawal leaves the exact reference
+unavailable until the household chooses another.
+
+### Catalogue wording
+
+[Static HTML](site/catalogue.js) controls the label. The normal build,
+Storybook, and unknown markers use fictional wording. The loopback
+server sets `data-catalogue="private"` for the private sample. Only
+`data-catalogue="beta"` says **Enket beta · Selected plans only**.
+A bookmark cannot change it. The [built test](test/site/catalogue-copy.spec.ts)
+uses fictional files. No live beta is enabled. Check the label against
+the cleared files during [release review](review/release-readiness.md#household-acceptance).
+
 ### Component review
 
 The [website](site/Plans.svelte) and [Storybook](showcase/Comparison.svelte)
 share the [comparison view](site/ComparisonView.svelte). The website explains
-[structured offer terms](site/README.md#main-offer-and-key-condition).
+[structured offer terms](design/eucalyptus.md#main-offer-and-key-condition).
 The showcase supplies fictional descriptions and fixed-time examples.
 
 **Keep the examples isolated.** [Preparation](showcase/prepare.ts) builds
@@ -118,7 +137,7 @@ retain useful examples without annual picks.
 
 The [live server](showcase/config/main.ts) restricts Vite to the showcase,
 site, shared source, and dependencies. [Static previews and Playwright](README.md#working-on-the-interface)
-use `.enket/storybook/`. Keep those files and the [historical prototype](design/README.md#historical-prototype)
+use `.enket/storybook/`. Keep those files and the [historical prototype](design/prototype.md#try-the-historical-prototype)
 out of production.
 
 **Keep the comparison fair.** Both routines and the exact reference use

@@ -1,6 +1,6 @@
 # National household comparison
 
-Use this guide to call the **`regional-8` worker** and explain its reply. The [private preview](../../site/README.md#real-plans-on-this-mac) uses archived offers and regional examples. The [original twelve](../../audit/national/editions.md#regional-measures) still test conditional actions without yearly totals. The prices in the [runnable walkthrough](../../ARCHITECTURE.md#trace-a-comparison) and tests below use synthetic offers. For older results use the [Adelaide and regional-5 guide](../home/README.md).
+Use this guide to call the **`regional-8` worker** and explain its reply. The [private preview](../../audit/market/preview.md#real-plans-on-this-mac) uses archived offers and regional examples. The [original twelve](../../audit/national/editions.md#regional-measures) still test conditional actions without yearly totals. The prices in the [runnable walkthrough](../../ARCHITECTURE.md#trace-a-comparison) and tests below use synthetic offers. For older results use the [Adelaide and regional-5 guide](../home/README.md).
 
 [First visit](#make-a-first-visit) · [Recovery](#what-happens-if-an-update-stalls) · [Energy limits](#can-i-refill-or-export) · [Local times](#which-clock-should-i-use) · [Access](#can-i-inspect-this-option-or-switch) · [Timeline](#when-can-i-act) · [Savings](#is-it-worth-switching)
 
@@ -97,7 +97,7 @@ The [request](request.ts) accepts `summerSolarPercent` for October–March and `
 
 The summer midday and overnight edits affect the recurring comparison and household rates. [Standalone timers](#charging-on-a-specific-date) still isolate one midday load. [Fixed residual examples](#comparing-fixed-routines) retain their separate hours and quantities.
 
-The [example day](day.ts) uses the [monthly hourly shares](../../design/README.md#hourly-solar-guide)
+The [example day](day.ts) uses the [monthly hourly shares](../../audit/national/solar.md#hourly-solar-guide)
 of the site's named city. An edited daily yield keeps that timing.
 Clip generation at the inverter and meet coincident demand first.
 

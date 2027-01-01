@@ -1,6 +1,6 @@
 # P8b · Free 4 credit correction
 
-26 December 2026 · Postcode 5000 · [Prototype journeys](../design/README.md#p8a3d-worked-journeys)
+26 December 2026 · Postcode 5000 · [Prototype journeys](../design/prototype.md#p8a3d-worked-journeys)
 
 The [probe](p8b.mjs) tests an illustrative credit at one instant. No correction was authorised. For the implemented paths see [effective credits](../src/home/README.md#private-build), [review history](../review/README.md#managed-decisions) and [refresh evidence](regional/refresh.md). The [national contract](../src/national/README.md) supersedes the draft page API.
 
@@ -15,11 +15,11 @@ The source rates give an independent check using the guide’s purchase uplift a
                     = $281.2106
 ```
 
-For **battery only**, exports are zero. The same correction must leave the [winter reversal](../design/README.md#p8a3a-free-4-worked-case) intact. Balanced favours 704475 at $3.45/day over $5.13. Set and forget favours 704473 at $5.13 over $5.23. A correction test that checks only the rendered rate misses both consequences.
+For **battery only**, exports are zero. The same correction must leave the [winter reversal](../design/prototype.md#p8a3a-free-4-worked-case) intact. Balanced favours 704475 at $3.45/day over $5.13. Set and forget favours 704473 at $5.13 over $5.23. A correction test that checks only the rendered rate misses both consequences.
 
 ### Source conflict
 
-Verified the [four exact ID/update pairs](../design/README.md#p8a3a-free-4-worked-case) against the private regional capture. In all four, `electricityContract.solarFeedInTariff` contains RETAILER/OTHER at AUD 0.01/kWh and GOVERNMENT/PREMIUM at 0.44. Both single tariffs say P1Y, 2023-07-01 through 2024-06-30. Offers begin 2026-10-01. The two separate controlled circuits also have stale dates. The four independent EME listing checks support the retailer amount. They supply no new end date.
+Verified the [four exact ID/update pairs](../design/prototype.md#p8a3a-free-4-worked-case) against the private regional capture. In all four, `electricityContract.solarFeedInTariff` contains RETAILER/OTHER at AUD 0.01/kWh and GOVERNMENT/PREMIUM at 0.44. Both single tariffs say P1Y, 2023-07-01 through 2024-06-30. Offers begin 2026-10-01. The two separate controlled circuits also have stale dates. The four independent EME listing checks support the retailer amount. They supply no new end date.
 
 The prototype hard-coded 1¢ for 704475 alone and styled the other revisions as missing. With the raw dates, the historical household engine has no supported solar-only pick. Check both [correction states](../test/integration/home/free4.test.ts), including holds, explanations, exact pins and selection. A correction to a flat retailer credit cannot authorise a dispatch schedule or a government benefit.
 

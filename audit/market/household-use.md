@@ -2,7 +2,7 @@
 
 > Historical review at `379e3e0`. See [whole-day use](whole-day.md) for the current profiles and verification.
 
-**1 January 2027 · Regional starting examples.** The [earlier review](national-scope.md) found that applying the Adelaide pilot’s winter heating load everywhere could favour free midday charging. The [private preview](../../site/README.md#real-plans-on-this-mac) now starts with a reviewed state or territory example. The household can change either season independently.
+**1 January 2027 · Regional starting examples.** The [earlier review](national-scope.md) found that applying the Adelaide pilot’s winter heating load everywhere could favour free midday charging. The [private preview](preview.md#real-plans-on-this-mac) now starts with a reviewed state or territory example. The household can change either season independently.
 
 ## Try the winter choice
 
@@ -41,7 +41,7 @@ The [2021 Residential Baseline Study](https://www.energyrating.gov.au/industry-i
 
 The four-hour midday window is directly comparable with the household control and competes with charging. Substituting the study’s literal 4–8 pm and midnight–4 am readings as well would discard demand during the other twelve hours. For example, the three Queensland windows together average 8.26 kWh against 15.61 kWh for the full day. That would leave too much stored energy available for sale. Retain the editable 8 kWh evening and 4 kWh overnight examples. The result is an illustrative day, with no claim to reproduce the state’s full demand profile.
 
-Keep [solar timing](../../design/README.md#hourly-solar-guide) and tariff clocks local. A state average cannot establish equipment size, an individual connection limit, controlled load, or eligibility. The [WA and NT comparisons](experience.md#changing-routine-on-limited-supply) use separate residual purchases for one day. Adding gross midday consumption there would double count household use.
+Keep [solar timing](../national/solar.md#hourly-solar-guide) and tariff clocks local. A state average cannot establish equipment size, an individual connection limit, controlled load, or eligibility. The [WA and NT comparisons](experience.md#changing-routine-on-limited-supply) use separate residual purchases for one day. Adding gross midday consumption there would double count household use.
 
 ## Check a new selection
 

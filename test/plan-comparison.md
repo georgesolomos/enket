@@ -42,7 +42,7 @@ Counts are **suggestions / annual comparisons** in the prototype, then the corre
 
 #### Selection and explanation review
 
-- [All 16 combinations](integration/home/recommendations.test.ts) reproduce the [prototype action matrix](../design/README.md#why-these-plans-appear-by-default), including the omitted plans. The [worker](browser.mjs) repeats the matrix. [Focused tests](../src/home/actions.test.ts) distinguish an unknown action from an unused one, enforce two suggestions per retailer and twelve overall, and retain exact choices. All matches and Shortlist recover idle plans even when no suggestion remains.
+- [All 16 combinations](integration/home/recommendations.test.ts) reproduce the [prototype action matrix](../design/prototype.md#why-these-plans-appear-by-default), including the omitted plans. The [worker](browser.mjs) repeats the matrix. [Focused tests](../src/home/actions.test.ts) distinguish an unknown action from an unused one, enforce two suggestions per retailer and twelve overall, and retain exact choices. All matches and Shortlist recover idle plans even when no suggestion remains.
 - [Picks and ordering](../src/home/ordering.test.ts) compare the same complete rows for all three periods. The current key leads ties. Held rows still sort by supported amounts. [Changing the sort](integration/home/recommendations.test.ts) leaves recommendations, picks, membership and export comparisons unchanged.
 - [Export comparisons](integration/home/crossover.test.ts) protect the shortlist, 1.60 kWh at 5 kW against ZEROHERO, no switch at 10 kW against ZEROHERO, missing prices and the shifted timer. [Focused tests](../src/home/crossover.test.ts) protect tier crossings, identical costs, two changes of lead and a partially priced range.
 - The [consumer guide](../src/home/README.md#explaining-the-comparison) maps returned keys to prices, actions and caveats. A client can describe these four decisions without repricing a tariff. The [replacement checks](#other-scenario-groups) exercise navigation, search, focus, keyboard, layout and charts. The pilot lacks production bands and arbitrary settings. The [national request](../src/national/request.ts) supports demand, reserve and export limits.
@@ -53,7 +53,7 @@ The original page assumed one conditional Free 4 credit. The shared API holds st
 
 ## Why the winter choice changes
 
-**Free 4 grid charging choice → Free 4 winter arithmetic → Free 4 winter reversal**. Enter 5000, no solar, battery, blank capacity (32 kWh), Time of use. Unsure shows all four [exact revisions](../design/README.md#p8a3a-free-4-worked-case) and assumes no separate circuit. Turning off grid charging favours one paid rate. Restore charging. Yes shows general use only with expired circuit terms and no overall pick or charts. No leaves two selectable versions and two visible outside filters.
+**Free 4 grid charging choice → Free 4 winter arithmetic → Free 4 winter reversal**. Enter 5000, no solar, battery, blank capacity (32 kWh), Time of use. Unsure shows all four [exact revisions](../design/prototype.md#p8a3a-free-4-worked-case) and assumes no separate circuit. Turning off grid charging favours one paid rate. Restore charging. Yes shows general use only with expired circuit terms and no overall pick or charts. No leaves two selectable versions and two visible outside filters.
 
 | Winter day, no controlled load | Balanced | Set and forget |
 | --- | ---: | ---: |
@@ -72,7 +72,7 @@ The script checks the guide against independent arithmetic for all four supplies
 
 Historical walkthrough at `e4d50ff`. For the current comparison use the [component examples](../design/eucalyptus.md#component-showcase).
 
-Choose **5000**, **Yes** and **Yes** or try the Adelaide example. Leave 10 kW solar and 32 kWh usable storage. Choose **Any** under Usage rates for Future X. In **Compare versions** keep Free 4’s cheaper top-ups without controlled load (OVO704475MRE26@EME). Choose **Add my current plan → GloBird → Use ZEROHERO** without controlled load (GLO1127666MRE2@EME). With Balanced, the [pilot offers](../audit/sapn/README.md), [AGL and Origin](../design/README.md#agl-and-origin-evening-exports) and [additional Adelaide cases](../design/README.md#expanded-adelaide-selection) give these indicative results at the suggested settings.
+Choose **5000**, **Yes** and **Yes** or try the Adelaide example. Leave 10 kW solar and 32 kWh usable storage. Choose **Any** under Usage rates for Future X. In **Compare versions** keep Free 4’s cheaper top-ups without controlled load (OVO704475MRE26@EME). Choose **Add my current plan → GloBird → Use ZEROHERO** without controlled load (GLO1127666MRE2@EME). With Balanced, the [pilot offers](../audit/sapn/README.md), [AGL and Origin](../design/prototype.md#agl-and-origin-evening-exports) and [additional Adelaide cases](../design/prototype.md#expanded-adelaide-selection) give these indicative results at the suggested settings.
 
 | Plan | Summer day | Winter day | Annual example vs ZEROHERO |
 | --- | ---: | ---: | ---: |
@@ -96,7 +96,7 @@ SolarMax leads under Set and forget and Balanced. With Maximise earnings the AGL
 
 ### Suggestions by strategy
 
-With 5000, blank sizes, Unsure and no pin, compare suggested plans with all matches. [Pilot tests](integration/home/recommendations.test.ts) repeat the [prototype selection](../design/README.md#p8a3c-household-action-review). The default nine include six free windows and seven timed exports. Any shows eleven plans with nine annual estimates. Single rate gives both flat plans and the single-rate Happy Hour variant. Exclude the pin and outside-filter choices from counts.
+With 5000, blank sizes, Unsure and no pin, compare suggested plans with all matches. [Pilot tests](integration/home/recommendations.test.ts) repeat the [prototype selection](../design/prototype.md#p8a3c-household-action-review). The default nine include six free windows and seven timed exports. Any shows eleven plans with nine annual estimates. Single rate gives both flat plans and the single-rate Happy Hour variant. Exclude the pin and outside-filter choices from counts.
 
 | Home | Strategy | Time of use | Any |
 | --- | --- | --- | --- |

@@ -6,7 +6,7 @@ over a year, what changes in winter, and when to charge or sell power.
 
 **[Run the local demo](#setup-and-checks)** with fictional plans.
 Enket is open source and in active development. The catalogue of real
-offers remains [private](site/README.md#real-plans-on-this-mac) while we
+offers remains [private](audit/market/preview.md#real-plans-on-this-mac) while we
 verify the update process and [distribution rights](review/release-readiness.md#distribution-holds)
 ahead of a public beta.
 
@@ -71,7 +71,7 @@ The browser resolves the postcode and calculates costs locally. The
 server can infer the region from the catalogue file requested on refresh.
 Bill rates, preferences, and shortlisted plans stay on the device.
 
-A [bookmark](site/README.md#bookmark-a-home) stores the postcode, solar
+A [bookmark](DECISIONS.md#bookmark-a-home) stores the postcode, solar
 capacity, and usable battery capacity in the URL fragment. Anyone with
 the link can read those values. Reopening the link downloads the current
 catalogue and starts a new comparison.
@@ -102,6 +102,7 @@ each type of change. For browser tests, install the Chromium shell with
 ### Contributing
 
 Start with the [roadmap](ROADMAP.md) and [architecture](ARCHITECTURE.md).
+For frontend changes, follow an edit through the [website](site/README.md).
 For a change to the calculation, include a worked example showing which
 household decision could change. Keep expected results independent of
 the implementation. Use fictional household data and keep personal

@@ -8,11 +8,25 @@ The choices below are **accepted**. Some constrain future work. See the [checkpo
 
 **Keep the core comparison open source, static, and account-free.** Resolve postcodes and calculate in the browser. Once the app and relevant public catalogue load, households must be able to change assumptions and recalculate offline. Keep bills, readings, preferences, and results on the device.
 
-**Bookmark the starting home.** The owner approved a narrow exception to keeping all household data out of URLs. The old rule limited exposure through browser history but required re-entry even to share a starting comparison. Allow only the submitted postcode, solar kW, and usable battery kWh in the website’s [URL fragment](site/README.md#bookmark-a-home). Browsers omit the [fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) from HTTP requests. Anyone with the link can read these values, and browsers can retain or sync them. Explain this to households. Never put household inputs into paths, query strings, network requests, analytics, logs, or error reports.
+**Bookmark the starting home.** The owner approved a narrow exception to keeping all household data out of URLs. The old rule limited exposure through browser history but required re-entry even to share a starting comparison. Allow only the submitted postcode, solar kW, and usable battery kWh in the website’s [URL fragment](#bookmark-a-home). Browsers omit the [fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) from HTTP requests. Anyone with the link can read these values, and browsers can retain or sync them. Explain this to households. Never put household inputs into paths, query strings, network requests, analytics, logs, or error reports.
 
 Collect and publish independently of visits. A retailer outage should leave the last good catalogue usable with its age visible. Explain that the host still sees ordinary requests, including the regional file downloaded. Any proposed service must describe its household benefit, data exposure, and running cost, and remain optional.
 
 Publish the collection and calculation code. Make assumptions inspectable through explanations and portable examples. Keep credentials, raw retailer responses, household data, and private review history out of Git and public releases.
+
+### Bookmark a home
+
+After **Compare plans**, the [local demo](README.md#setup-and-checks)
+can open [5000 with both systems](http://127.0.0.1:4174/#postcode=5000&solar=10&battery=32).
+A blank installed size becomes the example size, 10 kW of solar or 32 kWh
+of usable storage. Zero means absent. **Change home** clears the fragment
+until the next submission.
+
+A bookmark starts a fresh comparison using the current catalogue.
+Confirm the network or town again if asked. No bill, reference plan,
+filters, shortlist, or other preferences travel with it. An invalid
+[fragment](site/home-link.ts) leaves the form blank without requesting
+plans. The local address works only while the server runs on that device.
 
 ## First comparison
 
@@ -118,7 +132,7 @@ See [the changed credit procedure](review/README.md#when-a-credit-changes) for t
 
 **Keep detailed household choices in memory for this visit.** The [bookmark exception](#privacy-and-transparency) supersedes the original memory-only choice for postcode and equipment. Revisit this choice if households struggle to re-enter detailed settings.
 
-**Build from reviewed components.** The owner approved the [Storybook experience](design/eucalyptus.md#comparison-layout) for [P12 production integration](ROADMAP.md#p12-build-the-website). The built site passed local checks for the [fictional preview](PROGRESS.md#frontend) and [private real plans](audit/national/private.md#private-acceptance). Use the [local journey checks](ROADMAP.md#household-observation) for P13d. Use Svelte, strict TypeScript, the green and gold Eucalyptus identity, and locally bundled Nunito Sans. Preserve the sliders and validation from reviewed controls. Use Storybook for development and the [Adelaide prototype](design/README.md#historical-prototype) for interaction comparisons. Neither ships with the website.
+**Build from reviewed components.** The owner approved the [Storybook experience](design/eucalyptus.md#comparison-layout) for [P12 production integration](ROADMAP.md#p12-build-the-website). The built site passed local checks for the [fictional preview](PROGRESS.md#frontend) and [private real plans](audit/national/private.md#private-acceptance). Use the [local journey checks](ROADMAP.md#household-observation) for P13d. Use Svelte, strict TypeScript, the green and gold Eucalyptus identity, and locally bundled Nunito Sans. Preserve the sliders and validation from reviewed controls. Use Storybook for development and the [Adelaide prototype](design/prototype.md#try-the-historical-prototype) for interaction comparisons. Neither ships with the website.
 
 **Use the Balanced version of [Day shift](design/eucalyptus.md#day-shift).** The owner chose the stepped sun and custom lowercase lettering. The steps echo changes in electricity prices through the day. Keep the same mark from first visit through comparison, whatever battery routine the household chooses.
 
@@ -138,11 +152,11 @@ See [the changed credit procedure](review/README.md#when-a-credit-changes) for t
 
 ### Expanded plan summaries
 
-**Separate plan prices from household eligibility.** The previous per-row label reminded everyone that Enket cannot verify an address. A second warning appeared whenever the model sold stored solar. In [2040](site/README.md#evening-exports-in-2040), this asked the household to confirm a published battery credit. A similar question could appear in the savings summary. The owner chose one availability note for the comparison. Give the action behind the estimate, show specific conditions when the plan opens, and reserve warnings for a gap that could affect the choice. Keep restrictions visible on the row. Removing the label grants no eligibility, permission, or consent. The [worker](src/national/access.ts) still treats these as separate questions.
+**Separate plan prices from household eligibility.** The previous per-row label reminded everyone that Enket cannot verify an address. A second warning appeared whenever the model sold stored solar. In [2040](audit/market/preview.md#evening-exports-in-2040), this asked the household to confirm a published battery credit. A similar question could appear in the savings summary. The owner chose one availability note for the comparison. Give the action behind the estimate, show specific conditions when the plan opens, and reserve warnings for a gap that could affect the choice. Keep restrictions visible on the row. Removing the label grants no eligibility, permission, or consent. The [worker](src/national/access.ts) still treats these as separate questions.
 
 **Pair the benefit with the condition that could change the choice.** During production integration, derive **Main offer** and **Key condition** from reviewed, structured terms for the exact plan version. Use a consistent priority to select the benefit most relevant to the household and the condition that affects it. Omit either field if the evidence does not support it. Keep eligibility warnings and unresolved terms visible separately.
 
-The [site guide](site/README.md#main-offer-and-key-condition) records the implementation priority and what changes when the home cannot export. The [Storybook descriptions](showcase/plan-guide.ts) apply only to fictional examples.
+The [design guide](design/eucalyptus.md#main-offer-and-key-condition) records the implementation priority and what changes when the home cannot export. The [Storybook descriptions](showcase/plan-guide.ts) apply only to fictional examples.
 
 ## Tariff schedules
 
@@ -156,7 +170,7 @@ The [site guide](site/README.md#main-offer-and-key-condition) records the implem
 
 **Give every plan the same charging rule.** Use the same hourly generation and household needs on all plans. Balanced and Maximise earnings use the cheapest supported refill opportunities with room before the evening, after household demand, solar, shared limits and losses. Set and forget skips paid charging. Keep the [worked comparison](design/tariff-schedules.md) separate from forecasts of any household’s bill.
 
-**Use [city and month](design/README.md#hourly-solar-guide) to estimate when panels produce.** The earlier decision to move one summer hour to 08–09 avoided double counting in a coarse example. It also missed evening self-use. Use the original local hourly sunlight where a city is assigned, keeping the daily totals and the 16–20 load. Meet demand within the hour before costing the residual. The original 16:00 solar cut-off prevented earlier sales from using future sunshine but also discarded useful charging opportunities. Keep the 16:00 cut-off for grid top-ups only. Reserve surplus solar whenever it can meet later evening or overnight demand. Use any further surplus for eligible later sales within the chosen routine and available space. Export what remains within the connection limit. A repeating example gives no extra credit for filling a battery without a later use. Unmapped sites with a supplied yield and fixed synthetic examples retain the coarse bands.
+**Use [city and month](audit/national/solar.md#hourly-solar-guide) to estimate when panels produce.** The earlier decision to move one summer hour to 08–09 avoided double counting in a coarse example. It also missed evening self-use. Use the original local hourly sunlight where a city is assigned, keeping the daily totals and the 16–20 load. Meet demand within the hour before costing the residual. The original 16:00 solar cut-off prevented earlier sales from using future sunshine but also discarded useful charging opportunities. Keep the 16:00 cut-off for grid top-ups only. Reserve surplus solar whenever it can meet later evening or overnight demand. Use any further surplus for eligible later sales within the chosen routine and available space. Export what remains within the connection limit. A repeating example gives no extra credit for filling a battery without a later use. Unmapped sites with a supplied yield and fixed synthetic examples retain the coarse bands.
 
 **Keep grid limits simple.** Leave whole-home import blank unless known. The prototype's 6 kW assumption could force charging into dearer hours and overstate bills. Keep an optional, editable connection cap shared by appliances and battery. Explicit zero prevents imports. A blank field removes that constraint only. It cannot establish a free allowance, authorise charging or change equipment limits. Use 10 kW as an editable export example for solar homes. Zero stops exports. The owner chose fixed inputs for comparison. Leave network-specific defaults and varying grid limits out of scope.
 

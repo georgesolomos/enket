@@ -82,7 +82,7 @@ has different defaults.
 
 | Pilot assumption | Effect on the comparison |
 | --- | --- |
-| [Monthly days](day.ts) | Use [Adelaide demand and solar](../../design/README.md#suggested-days) and local hours all week. |
+| [Monthly days](day.ts) | Use [Adelaide demand and solar](../../design/prototype.md#suggested-days) and local hours all week. |
 | Connection | Limit imports to 6 kW and exports to 10 kW. Protect 2 kWh up to battery capacity. |
 | Inverter | `home.inverterKW` defaults to 10. The pilot caps `inverterOperatingKW` at 10 kW. A smaller unit limits generation, charging, discharge, and simultaneous sales. |
 | Grid charging | A conditional example until confirmed. A refusal stops free and paid refills. Fees, access, meter checks, and permissions remain separate. |
@@ -179,7 +179,7 @@ Read the selections on `filters`. Each recurring version and quote reports `usag
 | `no-evening-boost` | The evening credit is equal to or below the daytime credit. |
 | `uncertain-evening-boost` | Check the prices, credit dates and selected incentive. At least one rate is unresolved. |
 | `equipment-excluded` | Read the exact row's `exclusions` for missing equipment. |
-| `no-solar-or-battery-action` | As in the [prototype](../../design/README.md#why-these-plans-appear-by-default), omit Origin Battery Earner when the home has neither system. Access remains unconfirmed. |
+| `no-solar-or-battery-action` | As in the [prototype](../../design/prototype.md#why-these-plans-appear-by-default), omit Origin Battery Earner when the home has neither system. Access remains unconfirmed. |
 
 Use `filters.alternativeKeys` for matching versions in catalogue order, with the quote last when it matches. Keep the [current plan](#exact-current-plan-and-savings) separate even if it falls outside the filters. The savings map still covers every comparable alternative. A filter change alone never reprices a plan. The Free 4 suggestion compares all matching Free 4 versions including current. It can favour staying put. [Worked checks](../../test/integration/home/filters.test.ts) cover search, an empty intersection and restoring a pin through a strategy change.
 
@@ -218,7 +218,7 @@ The caller holds both lists locally and sends their current state on each compar
 
 ## Suggested actions
 
-**Should I still look at Battery Rewards if I stop paid charging?** With a battery alone, Balanced uses 11.2 kWh of paid daytime charging on the winter example. Origin buys about 6.65 kWh overnight. Both need an access check. Set and forget uses neither refill. Six time-of-use matches remain, with four automatic suggestions. With solar too, the peak periods still offer different ways to time demand. [All 16 combinations](../../test/integration/home/recommendations.test.ts) reproduce the [action review](../../design/README.md#p8a3c-household-action-review).
+**Should I still look at Battery Rewards if I stop paid charging?** With a battery alone, Balanced uses 11.2 kWh of paid daytime charging on the winter example. Origin buys about 6.65 kWh overnight. Both need an access check. Set and forget uses neither refill. Six time-of-use matches remain, with four automatic suggestions. With solar too, the peak periods still offer different ways to time demand. [All 16 combinations](../../test/integration/home/recommendations.test.ts) reproduce the [action review](../../design/prototype.md#p8a3c-household-action-review).
 
 Read `recommendations.candidates` for each inspected alternative in catalogue order. Each has a reviewed retailer and name, an exact key, a conditional action or an omission, and whether that key was kept or starred. Pair the [action](actions.ts) with the version’s seasonal quantities, checks and holds.
 
@@ -296,7 +296,7 @@ All eight are `comparisonOnly`. Keep the [P7 screen](flow-sale.ts) (five Type 0 
 
 The [monthly example](day.ts) buys the 11 am heating shortfall at 45¢ before uplift. Free charging shares the remaining three hours with the home. Balanced and Maximise earnings can buy at 45¢ at 4–6 am to displace 52¢ peak purchases after losses. Grid refills are for home use only. The controlled-load version gives general-use days and holds the annual total.
 
-**What changes the result?** At 10 kW and 32 kWh, Balanced offers 8.25 kWh of stored solar on a summer day. Indicative daily cost is $2.035 supply − $0.825 export credit − $0.85 reward = **$0.36**. With only the base credit it becomes $1.02. With the incentive but no reward it becomes $1.21. Maximise earnings sells 16.5 kWh for $1.53 with the incentive. [Independent tests](../../test/integration/home/zerohero.test.ts) also check the 4.4 kW Balanced reference at about $648/year for the [payment example](../../design/README.md#payment-discounts). No annual ranking or permission follows from these examples.
+**What changes the result?** At 10 kW and 32 kWh, Balanced offers 8.25 kWh of stored solar on a summer day. Indicative daily cost is $2.035 supply − $0.825 export credit − $0.85 reward = **$0.36**. With only the base credit it becomes $1.02. With the incentive but no reward it becomes $1.21. Maximise earnings sells 16.5 kWh for $1.53 with the incentive. [Independent tests](../../test/integration/home/zerohero.test.ts) also check the 4.4 kW Balanced reference at about $648/year for the [payment example](../../design/prototype.md#payment-discounts). No annual ranking or permission follows from these examples.
 
 ### FOUR4FREE
 
@@ -367,7 +367,7 @@ The [private selection](../ingest/catalogue.ts) supplies a reviewed digest indep
 
 **Why can we use one import price?** The [private projection](../ingest/agl-standing.ts) checks the exact Adelaide general-use revision. Both prices in the annual block are $0.381002/kWh before the illustrative 10% uplift. The first covers 4,000 kWh. The [catalogue](catalogue.ts) keeps both decimal strings and requires exact equality before using a flat price. A difference would require knowing how much the home has already bought in the tariff year. A sunny day buying nothing still needs only supply and direct credits when the block structure and optional charge are known.
 
-**What to confirm.** Both offers assume kWh for the missing import unit. AGL supply is $1.636828/day before uplift. Exclude optional 100% GreenPower at 1.1¢/kWh. Confirm the applicable network tariff, meter, fees, export entitlement and tax basis. Keep the separate [Battery Rewards quote](../../design/README.md#agl-and-origin-evening-exports) outside this archived offer.
+**What to confirm.** Both offers assume kWh for the missing import unit. AGL supply is $1.636828/day before uplift. Exclude optional 100% GreenPower at 1.1¢/kWh. Confirm the applicable network tariff, meter, fees, export entitlement and tax basis. Keep the separate [Battery Rewards quote](../../design/prototype.md#agl-and-origin-evening-exports) outside this archived offer.
 
 ### Origin Battery Earner
 
@@ -390,7 +390,7 @@ The illustrative 10% uplift gives $1.8403/day supply, 58.96¢/kWh peak and 33¢ 
 
 ### AGL Battery Rewards
 
-**What happens at midnight?** The [postcode 5000 quote](../../design/README.md#agl-and-origin-evening-exports) charges 48.004¢/kWh at 6–10 am and 3 pm–1 am. All 8 kWh of the 4–8 pm load and the first 1 kWh of the following midnight–4 am load fall at peak. The remaining 3 kWh cost 31.207¢/kWh. Supply is $1.74603/day. All these prices and the 22.055¢/kWh daytime rate include GST.
+**What happens at midnight?** The [postcode 5000 quote](../../design/prototype.md#agl-and-origin-evening-exports) charges 48.004¢/kWh at 6–10 am and 3 pm–1 am. All 8 kWh of the 4–8 pm load and the first 1 kWh of the following midnight–4 am load fall at peak. The remaining 3 kWh cost 31.207¢/kWh. Supply is $1.74603/day. All these prices and the 22.055¢/kWh daytime rate include GST.
 
 | Battery only, 32 kWh usable, winter | Set and forget | Balanced or Maximise earnings |
 | --- | ---: | ---: |
