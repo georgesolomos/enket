@@ -2,7 +2,7 @@
 
 [compareWindows](windows.ts) answers a narrower question than a bill. If this
 reading of the offer is right, how much of the window could the home use? Run
-the [archived example](../../audit/sapn/README.md#conditional-comparisons) or
+the [archived example](../../audit/sapn/pilot.md#conditional-comparisons) or
 the [portable tests](../../test/integration/comparison/windows.test.ts). These
 are historical examples. No retailer has been cleared for dispatch.
 

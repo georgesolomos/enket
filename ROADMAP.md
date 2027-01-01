@@ -141,7 +141,7 @@ needed. Require clearance before sharing real files.
 
 #### Source checks throughout P13
 
-The owner expects regular refreshes, possibly monthly, with [no enforced review interval](DECISIONS.md#catalogue-maintenance). Use the [dated source work](audit/national/20261231-sources.md#independent-baseline-and-deadlines) as historical evidence. At the next refresh check the ten missing Victorian listings, the twelve GloBird offers listed to end on 1 January 2027 UTC, any same-ID changes, Rimfire access, and the [other recorded ends](audit/market/README.md#feed-reconciliation). Check successors against the new evidence. Never extend regulated terms beyond their actual period. The earlier January and February maintenance dates impose no renewal requirement.
+The owner expects regular refreshes, possibly monthly, with [no enforced review interval](DECISIONS.md#catalogue-maintenance). Use the [dated source work](audit/national/20261231-sources.md#independent-baseline-and-deadlines) as historical evidence. At the next refresh check the ten missing Victorian listings, the twelve GloBird offers listed to end on 1 January 2027 UTC, any same-ID changes, Rimfire access, and the [other recorded ends](audit/market/inventory.md#feed-reconciliation). Check successors against the new evidence. Never extend regulated terms beyond their actual period. The earlier January and February maintenance dates impose no renewal requirement.
 
 ## Effort and open decisions
 

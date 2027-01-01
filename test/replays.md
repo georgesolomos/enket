@@ -29,14 +29,14 @@ For the 31 December selection, run `mise exec -- node .enket/beta/confirm.mjs` t
 
 ## Market diagnostic
 
-Use the [independent inventory and replay](../audit/market/README.md#private-replay), then [verify all four homes](../audit/market/results.md#reproduction). The diagnostic requires ignored captures and both original review commitments. Check annual rows, restricted access, limited answers, missing terms, and route denominators separately. Keep the [private website regression](#private-website) and fictional release isolated. Run the [dense worker experiment](../audit/market/results.md#dense-comparisons) on its own after building the site.
+Use the [independent inventory and replay](../audit/market/inventory.md#private-replay), then [verify all four homes](../audit/market/results.md#reproduction). The diagnostic requires ignored captures and both original review commitments. Check annual rows, restricted access, limited answers, missing terms, and route denominators separately. Keep the [private website regression](#private-website) and fictional release isolated. Run the [dense worker experiment](../audit/market/results.md#dense-comparisons) on its own after building the site.
 
 For the [private inventory](../audit/market/website.md#replay), check independent route digests, exact reviewed keys, and the built worker before inspecting the page. The [listing test](site/listings.spec.ts) uses an invented supply with no reviewed plans to check pagination and search offline.
 
 ## Historical inputs
 
 - `audit/raw/` holds the [seven originals](../audit/sample.md#reproduce). With discovery captures run `mise exec -- node audit/interpret.mjs` and `mise exec -- node audit/eligibility.mjs`. See [readiness](../audit/readiness.md) and the [coverage register](../audit/coverage/README.md#method-and-replay) for their separate procedures.
-- The following checks build up from [discovery](../audit/discovery/README.md#replay-with-node-26) to the joined historical selection. Keep the two expected diffs empty.
+- The following checks build up from [discovery](../audit/discovery/sample.md#replay-with-node-26) to the joined historical selection. Keep the two expected diffs empty.
 
 ```sh
 # audit/raw/discovery/

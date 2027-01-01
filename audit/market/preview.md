@@ -46,7 +46,7 @@ these listings visible. They carry no reviewed rate or switching advice.
 Only a reviewed version can supply a catalogue reference. For an unreviewed
 plan, enter bill rates where that option is available.
 
-The [31 December capture](README.md) cannot establish
+The [31 December capture](inventory.md) cannot establish
 address eligibility. Network labels can overlap. Check independent and
 embedded sellers, solar conditions, and meter permissions. The device
 clock controls expiry and may differ from the replay instant.

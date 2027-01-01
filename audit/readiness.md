@@ -6,7 +6,7 @@
 
 ## How far the archived offers get
 
-Run `mise exec -- node audit/readiness.mjs` with the ignored discovery archive. The [replay](readiness.mjs) checks each detail against its listing and counts offers once per row. The 981 include pilots beyond the [920 family and variant sample](discovery/README.md). These counts apply the P2 checks to the archived sample. They cannot estimate market share or customer eligibility.
+Run `mise exec -- node audit/readiness.mjs` with the ignored discovery archive. The [replay](readiness.mjs) checks each detail against its listing and counts offers once per row. The 981 include pilots beyond the [920 family and variant sample](discovery/sample.md). These counts apply the P2 checks to the archived sample. They cannot estimate market share or customer eligibility.
 
 | P2 observation | All captures | Adelaide 5000, SA Power Networks | Pass [Type 4 example](eligibility.md) checks |
 | --- | ---: | ---: | ---: |
@@ -26,7 +26,7 @@ Every capture would retain a blocker even with exports disabled. [Dispatch](../s
 
 **P6a replay.** The [comparison](../src/comparison/README.md) retained all 981 rows, including all 214 with a timed zero import tier or timed export. The Type 4 household had 922 exclusions after owner vetoes and 59 pending rows. Source evidence alone supplied no operating permissions or bills. These counts include the 24 that pass the earlier plan checks, which address eligibility separately from owner choices and operating rights.
 
-**Subsequent work** · The [SAPN pilot](sapn/README.md) compared SolarMax, Free 4, ZEROHERO and a flat control. [AGL Battery Rewards](coverage/README.md#first-supplementary-lead) remains a separate partial lead. Resolving fees alone would leave all 105 timed exports with another export hold even after entitlement. Never discard a fee or assume a missing unit, unlimited volume or battery rights to increase coverage.
+**Subsequent work** · The [SAPN pilot](sapn/pilot.md) compared SolarMax, Free 4, ZEROHERO and a flat control. [AGL Battery Rewards](coverage/README.md#first-supplementary-lead) remains a separate partial lead. Resolving fees alone would leave all 105 timed exports with another export hold even after entitlement. Never discard a fee or assume a missing unit, unlimited volume or battery rights to increase coverage.
 
 ## Reproduced correctness issues
 

@@ -72,7 +72,7 @@ The script checks the guide against independent arithmetic for all four supplies
 
 Historical walkthrough at `e4d50ff`. For the current comparison use the [component examples](../design/eucalyptus.md#component-showcase).
 
-Choose **5000**, **Yes** and **Yes** or try the Adelaide example. Leave 10 kW solar and 32 kWh usable storage. Choose **Any** under Usage rates for Future X. In **Compare versions** keep Free 4’s cheaper top-ups without controlled load (OVO704475MRE26@EME). Choose **Add my current plan → GloBird → Use ZEROHERO** without controlled load (GLO1127666MRE2@EME). With Balanced, the [pilot offers](../audit/sapn/README.md), [AGL and Origin](../design/prototype.md#agl-and-origin-evening-exports) and [additional Adelaide cases](../design/prototype.md#expanded-adelaide-selection) give these indicative results at the suggested settings.
+Choose **5000**, **Yes** and **Yes** or try the Adelaide example. Leave 10 kW solar and 32 kWh usable storage. Choose **Any** under Usage rates for Future X. In **Compare versions** keep Free 4’s cheaper top-ups without controlled load (OVO704475MRE26@EME). Choose **Add my current plan → GloBird → Use ZEROHERO** without controlled load (GLO1127666MRE2@EME). With Balanced, the [pilot offers](../audit/sapn/pilot.md), [AGL and Origin](../design/prototype.md#agl-and-origin-evening-exports) and [additional Adelaide cases](../design/prototype.md#expanded-adelaide-selection) give these indicative results at the suggested settings.
 
 | Plan | Summer day | Winter day | Annual example vs ZEROHERO |
 | --- | ---: | ---: | ---: |

@@ -70,7 +70,7 @@ separate.
   has no implied battery rights. A null volume means absent. Absolute feed-in
   dates retain their year. Check them against the comparison calendar before
   treating a listed rate as applicable. The
-  [SA pilot](../../audit/sapn/README.md) found two historical rates on a newer
+  [SA pilot](../../audit/sapn/pilot.md) found two historical rates on a newer
   offer.
 - **screen** reports plan and benefit checks by code, source path, and outcome,
   plus consent vetoes, outstanding questions, effort, and any retailer dispatch

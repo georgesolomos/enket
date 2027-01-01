@@ -1,6 +1,6 @@
 # Historical Adelaide coverage
 
-**A fourth charging hour could help a home running winter heating.** In the [pilot](README.md#conditional-comparisons), the 6 kW connection has 2.3 kW left after household imports. Three hours allow 6.9 kWh into the battery. Four allow 9.2 kWh, but the house and battery together then reach Free 4’s 24 kWh fair-use threshold. The archive alone cannot establish what happens at that threshold.
+**A fourth charging hour could help a home running winter heating.** In the [pilot](pilot.md#conditional-comparisons), the 6 kW connection has 2.3 kW left after household imports. Three hours allow 6.9 kWh into the battery. Four allow 9.2 kWh, but the house and battery together then reach Free 4’s 24 kWh fair-use threshold. The archive alone cannot establish what happens at that threshold.
 
 ## Reproduce the sample
 

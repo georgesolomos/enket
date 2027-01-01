@@ -2,7 +2,7 @@
 
 **A household can compare a shortlist on very few supplies.** Of 10,835 in-date feed revisions, only 29 have a reviewed annual estimate anywhere for the default solar and battery home. They give at least two annual estimates on 27 of 2,981 possible supplies. Just 16 compare different retailer endpoints. There is no basis for naming the cheapest plan across the market.
 
-A 5000 household could put Origin first at the listed rates, then prefer GloBird if it keeps stored energy for itself. In contrast, a 4005 household has evidence about shifting appliances but no comparable year. In Broome, the first decision is whether the home is on town supply at all. See the [inventory, supplementary schedules, and known omissions](README.md). All results are private diagnostic evidence at **31 December 2026 12:32:13.454 UTC**. No new tariff or review was admitted.
+A 5000 household could put Origin first at the listed rates, then prefer GloBird if it keeps stored energy for itself. In contrast, a 4005 household has evidence about shifting appliances but no comparable year. In Broome, the first decision is whether the home is on town supply at all. See the [inventory, supplementary schedules, and known omissions](inventory.md). All results are private diagnostic evidence at **31 December 2026 12:32:13.454 UTC**. No new tariff or review was admitted.
 
 ## What ran
 
@@ -94,7 +94,7 @@ The full pass found **46** feed revisions with a scoped national review and **10
 
 ### Supplementary denominators
 
-These are separate from feed revisions. Count each base family in the [manual inventory](README.md#other-supply) once. Treat closed references, legacy options, mixed use, solar overlays, and add-ons separately. Include EV Add On as a tariff because it replaces the daily and usage schedule. Count each remote subscription structure once. No extrapolation of the five reviewed locality examples.
+These are separate from feed revisions. Count each base family in the [manual inventory](inventory.md#other-supply) once. Treat closed references, legacy options, mixed use, solar overlays, and add-ons separately. Include EV Add On as a tariff because it replaces the daily and usage schedule. Count each remote subscription structure once. No extrapolation of the five reviewed locality examples.
 
 | Supply | Current or conditional families | Reviewed | No projection | Unpriced for a year | Existing only |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -201,7 +201,7 @@ Collection took 3 min 47 s, overlapping development. I estimate about four minut
 
 ## Reproduction
 
-Follow the [private capture procedure](README.md#private-replay) and [private regression checks](../../TESTING.md#private-website). Keep raw evidence and results in ignored storage. Recreate the independent digest from raw sets in a separate reader. For each `distributor/postcode` hash compact UTF-8 JSON of the sorted distinct arrays `[endpoint, planId, lastUpdated]`, then hash the compact object of digests sorted by key. No Unicode escaping. Use the independently observed digest below only for this inventory.
+Follow the [private capture procedure](inventory.md#private-replay) and [private regression checks](../../TESTING.md#private-website). Keep raw evidence and results in ignored storage. Recreate the independent digest from raw sets in a separate reader. For each `distributor/postcode` hash compact UTF-8 JSON of the sorted distinct arrays `[endpoint, planId, lastUpdated]`, then hash the compact object of digests sorted by key. No Unicode escaping. Use the independently observed digest below only for this inventory.
 
 ```sh
 expected=98a956958a86f953a21008501242abbaad60ec78b57036a4b9831e8c1ef62f41

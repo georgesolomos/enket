@@ -88,7 +88,14 @@ advisory wording, human corrections, and release decisions. On `cce74df`
 the 114 ingest tests passed, the exported proposal schema matched, and
 the [disposable rehearsal](review/editions.md#rehearse-a-failed-update)
 matched both snapshot IDs and the report twice without activation.
-Continue with audit navigation and final verification.
+
+Kept [source-linked findings](audit/sapn/README.md) beside the
+[original pilot](audit/sapn/pilot.md) and separated the discovery sample
+and market inventory from their guides. On the same sources, 57 pilot
+and component cases and 15 export cases passed. Replayed interpretation,
+windows, components, imports, exports, and the 31 December inventory
+offline. The summary, network counts, register, and matrix matched.
+Complete the final documentation checks before P13e.
 See `git show 146171b:PROGRESS.md` for previous documentation checks.
 
 ## Production readability review

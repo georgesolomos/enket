@@ -4,7 +4,7 @@
 
 ## Ausgrid first
 
-At **2113**, choose the distributor on the bill. The first packaging check retained all 1,549 Ausgrid revisions, including 1,546 without reviewed prices. With solar, the household can compare three yearly estimates. Without it, two. The first file includes no Endeavour terms, so choosing that neighbour leads to a coverage gap. The [inventory](README.md) is a snapshot at **31 December 2026 12:32:13.454 UTC**. Addresses, equipment, and switching rights remain conditional.
+At **2113**, choose the distributor on the bill. The first packaging check retained all 1,549 Ausgrid revisions, including 1,546 without reviewed prices. With solar, the household can compare three yearly estimates. Without it, two. The first file includes no Endeavour terms, so choosing that neighbour leads to a coverage gap. The [inventory](inventory.md) is a snapshot at **31 December 2026 12:32:13.454 UTC**. Addresses, equipment, and switching rights remain conditional.
 
 The original six reviewed Ausgrid rows at 2113 and 2000 stayed exact. A separate Python reader took raw v3 details and capture times, subtracted excluded postcodes and those six exact scopes, grouped identical remaining postcode sets, and committed the ordered projection independently. The [builder input](selection.mjs) uses the listing replay and [original review](../national/private.md), with separate capture, review, and [route commitments](results.md#reproduction). No fabricated failed reviews from the load test. Reviewed rows retain their own keys and explicit terms for each scope. This deliberately spends more space on the small reviewed set to preserve its independent checks.
 
@@ -28,7 +28,7 @@ At **4005** the directional comparison survives, alongside three annual amounts 
 
 ### Gains against P13a
 
-Count each **postcode and distributor** separately, including three overlapping Essential labels. The same 2,981 feed supplies and [comparison instant](README.md#feed-reconciliation) as [P13a](results.md#household-answers). These are supply combinations, not population shares or confirmed addresses. A pair needs at least two comparable annual amounts. Different retailers means different endpoints. The columns overlap.
+Count each **postcode and distributor** separately, including three overlapping Essential labels. The same 2,981 feed supplies and [comparison instant](inventory.md#feed-reconciliation) as [P13a](results.md#household-answers). These are supply combinations, not population shares or confirmed addresses. A pair needs at least two comparable annual amounts. Different retailers means different endpoints. The columns overlap.
 
 | Home | Pairs before → now | Different retailers before → now | One year only | No annual price | No useful answer before → now |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -67,7 +67,7 @@ Slash order is both systems / battery only / solar only / neither. One value mea
 
 ### Which terms were used
 
-All 10,835 in-date feed revisions from the [complete pass](README.md#feed-reconciliation) appear. None of the 829 ended revisions was admitted. The 2,851,437 supply matches contain 3,582 reviewed rows and 2,847,855 unreviewed listings. Just 46 feed revisions have scoped review anywhere, including the disputes and examples. There are 2,970/2,023/2,970/2,023 comparable annual rows. A battery label or a listed zero never supplies missing access or pricing.
+All 10,835 in-date feed revisions from the [complete pass](inventory.md#feed-reconciliation) appear. None of the 829 ended revisions was admitted. The 2,851,437 supply matches contain 3,582 reviewed rows and 2,847,855 unreviewed listings. Just 46 feed revisions have scoped review anywhere, including the disputes and examples. There are 2,970/2,023/2,970/2,023 comparable annual rows. A battery label or a listed zero never supplies missing access or pricing.
 
 - The [original 44](../national/private.md#private-acceptance) and [reserved twelve](../national/validation.md#reserved-answers) remain separate tests. Checked the original 93 rows and seven additional feed rows byte for byte as canonical facts. Count the five overlapping manual examples once. Both Flow offers remain disputed. No historical pilot override, approval, or diagnostic placeholder entered the new file.
 - Independently reconstructed the additional 3,487 postcode rows on this capture. Checked 19 exact recurring schedules on seven single-distributor networks against the retained detail hashes, class, dates, clocks, general circuit, and actual included postcodes after exclusions. Checked the [original independent billing](../national/private.md#reproduction) to the cent on worker flows, with separate portable energy examples. Each new location has its own key, the same reviewed terms, a named city solar example, and a separately checked projection commitment. No extension of review or tariff dates. The [scope check](expand.ts) rejects a different distributor, update, or detail. The independent commitment limits which exact cases may be rebuilt.
@@ -78,7 +78,7 @@ All 10,835 in-date feed revisions from the [complete pass](README.md#feed-reconc
 
 With 2, 8, and 4 kWh at midday, evening, and night, flat leads in Perth ($5.85 against $6.90) and Darwin ($5.06 against $5.13) until the household moves 6 kWh to midday. Timed then costs $4.12 and $4.68 respectively. Confirmed Broome town supply stays at $5.85 either way. Declining grid charging leaves the appliance comparison intact. Check opt-in, meter work, and the NT billing average. No yearly claim.
 
-The [supplementary evidence](README.md#other-supply) supports five priced daily routines across three localities. Other tariffs are named with their limits beside the examples. Perth includes the EV and invitation-only Community Battery gaps. [MyPower](https://www.horizonpower.com.au/utilities/pricing/) remains closed to new sign-ups. [Jacana prepayment](https://jacanaenergy.com.au/residential/pricing) needs a separate meter and tax check. Rimfire Standard Anytime could change the result. The [promotion](https://rimfireenergy.com.au/switch-to-save/) still says to sign up before 31 December 2026. No new entitlement, promotional price, or general timed access. Check again at the January pass. Unmapped remote, island, embedded, and private sellers remain outside verified address coverage. No town rates at 0872.
+The [supplementary evidence](inventory.md#other-supply) supports five priced daily routines across three localities. Other tariffs are named with their limits beside the examples. Perth includes the EV and invitation-only Community Battery gaps. [MyPower](https://www.horizonpower.com.au/utilities/pricing/) remains closed to new sign-ups. [Jacana prepayment](https://jacanaenergy.com.au/residential/pricing) needs a separate meter and tax check. Rimfire Standard Anytime could change the result. The [promotion](https://rimfireenergy.com.au/switch-to-save/) still says to sign up before 31 December 2026. No new entitlement, promotional price, or general timed access. Check again at the January pass. Unmapped remote, island, embedded, and private sellers remain outside verified address coverage. No town rates at 0872.
 
 ### Verification
 
@@ -92,7 +92,7 @@ I estimate two minutes of agent effort inspecting and reconciling source evidenc
 
 ## Replay
 
-On this Mac, preserve the original [captures](README.md#private-replay), ignored `.enket/p13a/routes.json`, and [private selection](../national/private.md#reproduction). Keep output private. From the root run the following with local Chromium.
+On this Mac, preserve the original [captures](inventory.md#private-replay), ignored `.enket/p13a/routes.json`, and [private selection](../national/private.md#reproduction). Keep output private. From the root run the following with local Chromium.
 
 ```sh
 mise exec -- npm run build

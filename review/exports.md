@@ -22,7 +22,7 @@ as GST-exclusive credits with no uplift for this exercise.
 Only the 18:00 reading changes price. A household deciding when to sell would
 need the retailer to confirm which clock applies. Battery owners also need to
 know which stored energy qualifies. The
-[pilot's 9.425 kWh physical battery export ceiling](../audit/sapn/README.md#independent-hardware-checks)
+[pilot's 9.425 kWh physical battery export ceiling](../audit/sapn/pilot.md#independent-hardware-checks)
 carries no assumed right to earn either rate.
 
 ## How the overlap is handled
