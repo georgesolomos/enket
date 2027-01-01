@@ -1,7 +1,7 @@
 # How much can the household keep or sell?
 
 > The window controls and worked midday edit below describe `b05420f`.
-> The [current website](preview.md#real-plans-on-this-mac) keeps these starting
+> The [current website](preview.md) keeps these starting
 > profiles and lets households scale the whole day. The original browser
 > driver targets the old controls. Use the [daily controls test](../../test/site/regional-usage.spec.ts)
 > for the current interface.
@@ -21,7 +21,7 @@ a reliable daily export or a right to sell.
 ## What changes with the postcode?
 
 The [reviewed mapping](household-use.md#check-a-new-selection) selects a state
-or territory for 2,910 supplies in the private preview. A regional projection
+or territory for 2,910 supplies in the original study. A regional projection
 cannot identify the particular house, its appliances, or its occupants.
 The four existing sliders show mean kWh per window. The daily totals include
 the other twelve hours as well. All figures are before solar and storage.

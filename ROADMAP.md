@@ -33,7 +33,7 @@ and [older twelve](audit/national/validation.md#reserved-answers).
 | Phase | What the household gains | Evidence needed to finish |
 | --- | --- | --- |
 | [P13a](#p13a-measure-the-whole-market) | An explanation for missing offers | Full inventory, comparison gaps, and size measurements |
-| [P13b](#p13b-expand-the-private-website) | Useful options for the confirmed supply | Supported offers and gaps checked against the inventory |
+| [P13b](#p13b-expand-the-website) | Useful options for the confirmed supply | Supported offers and gaps checked against the inventory |
 | [P13c](#p13c-verify-prices-and-household-choices) | Trustworthy prices and clear limits | Independent checks of costs, decisions, and withheld amounts |
 | [P13d](#p13d-prove-the-experience-with-real-choices) | A shortlist and routine people can explain | Realistic local journeys, accessibility checks, and retesting |
 | [P13e](#p13e-keep-plans-current-and-confirm-distribution-rights) | Compare all applicable plans at current rates | Full inventory reconciliation, comparable prices, specific exclusions, repeatable updates, and reuse checks |
@@ -48,7 +48,7 @@ option when it enters the comparison. Preserve exact IDs and conditions
 when grouping variants. Show what remains uncertain beside the decision
 and avoid claims about the cheapest plan across an incomplete market.
 
-**Delivery order.** P13a–d established the inventory, private website,
+**Delivery order.** P13a–d established the inventory, website,
 price checks, and local journeys on dated selections. Start the remaining
 P13e work with [all plans](#compare-every-applicable-plan), then repeat
 the refresh and release checks on the expanded candidate. Keep hosting
@@ -72,14 +72,14 @@ when refreshing the catalogue.
 
 **Exit evidence.** A repeatable private run, an independently reconciled inventory, and a per-network report. Show collected, in date, excluded with reason, uncertain, accessible subject to checks, and unreviewed totals with clear denominators. Cross-tabulate annual pairs, distinct retailers, seasonal estimates, limited actions, and missing answers by home and supply. Explain overlaps. Verify representative successes and rejections against source fields. Record the time spent on evidence review separately from engineering. Rank the remaining work by affected homes, potential changes of leader, and review effort. Flag incomplete sources explicitly. Stop before changing price rules, building another curated sample, or provisioning hosting.
 
-#### P13b. Expand the private website
+#### P13b. Expand the website
 
 **What can I compare for my supply, and what might be missing?** Turn the diagnostic into a repeatable private build. Start with the [dense network measurements](audit/market/results.md#dense-comparisons). Separate packaging from pricing changes. Reuse reviewed facts within their exact scope and retain original evidence privately.
 
 - Address duplication in one current format. Prove a dense comparison through the builder, worker, and built site. Preserve independent commitments, local postcode resolution, exact references, and offline edits. Keep household inputs out of requests. Exercise incompatible editions and bounded downloads.
 - Expand where an additional ordinary or battery offer gives a household a choice, adds a competing retailer, or could reverse the result. Include limited-supply options such as the WA and NT routines. Show the difference between missing evidence and limited choice. Check neighbours, exclusions, revised offers, and failed refreshes.
 
-**Exit evidence.** Show which households gained alternatives against [P13a](audit/market/results.md#household-answers). At a stated comparison instant, reconcile the intended selection with the private site for all four homes on each supported route. Verify independent builds, sizes, rejection, recovery, and clear gaps at unsupported boundaries. Investigate silent losses from truncation, filters, or failed sources. Record deferred coverage and its likely effect on decisions. Keep the [fictional default](README.md#setup-and-checks) and public distribution unchanged.
+**Exit evidence.** Show which households gained alternatives against [P13a](audit/market/results.md#household-answers). At a stated comparison instant, reconcile the intended selection with Enket for all four homes on each supported route. Verify independent builds, sizes, rejection, recovery, and clear gaps at unsupported boundaries. Investigate silent losses from truncation, filters, or failed sources. Record deferred coverage and its likely effect on decisions. Keep examples available on a fresh checkout and real plans out of public distribution.
 
 #### P13c. Verify prices and household choices
 
@@ -121,7 +121,7 @@ demand rules, and other [open terms](audit/market/counts.md#outstanding-terms)
 still prevent complete comparison. Keep this acceptance criterion open.
 
 Follow the [national register](audit/market/nation.md) from the expanded
-baseline through shared terms, automatic interpretation, private website
+baseline through shared terms, automatic interpretation, website
 comparisons, collection alerts, and final verification. Prove unchanged
 comparisons before adding prices. Reconcile actual annual and partial
 results separately after each step.
@@ -351,7 +351,7 @@ Retain the [two $50 decisions](DECISIONS.md#approximate-yearly-costs). Match dat
 
 **Integration baseline.** The website’s [Vite scripts](package.json) and [Storybook builder](showcase/config/main.ts) share [one Svelte registration](vite.config.ts). Preserve the development server’s file restrictions and verify both live and static stories when changing this setup. Bundle the national module worker with Vite and retain the independent [esbuild checks](test/helpers/bundle.ts). Verify the shipped site and worker exclude review data and Storybook.
 
-**Private preview acceptance.** The [four household journeys](test/plan-comparison.md#four-household-acceptance-cases) must work end to end on desktop and phone. Verify the [comparison interactions](test/browser.md#comparison-review-checks), exact references, plan conditions, network selection, side-by-side comparisons, offline edits, recovery, accessibility, and [privacy](DECISIONS.md#privacy-and-transparency) in the built site. Keep the default preview fictional. Use the [separate local server](audit/market/preview.md#real-plans-on-this-mac) for private evidence checks.
+**Website acceptance.** The [four household journeys](test/plan-comparison.md#four-household-acceptance-cases) must work end to end on desktop and phone. Verify the [comparison interactions](test/browser.md#comparison-review-checks), exact references, plan conditions, network selection, side-by-side comparisons, offline edits, recovery, accessibility, and [privacy](DECISIONS.md#privacy-and-transparency) in the built site. Use [one website](DECISIONS.md#one-website) and label the data it loads.
 
 #### P12c. Correct the frontend
 
@@ -360,7 +360,7 @@ criteria below refer to the [reviewed source at `34b2185`](audit/README.md#trace
 
 **Can I trust that these plans match my supply, my settings, and the routine I can follow?** Complete all nine milestones in order as one assignment. Use the [triage](audit/20261231-frontend-triage.md) for worked examples and review IDs. Turn the temporary probes into regression tests. Keep the [approved interface](DECISIONS.md#frontend-and-identity), [worker contract](ARCHITECTURE.md#website-visits), and existing prices. No private archives are needed.
 
-**First, protect decisions in the [current preview](audit/20261231-frontend-triage.md#current-preview).**
+**First, protect decisions in the [original interface](audit/20261231-frontend-triage.md#current-preview).**
 
 | Milestone | Acceptance evidence |
 | --- | --- |
@@ -384,7 +384,7 @@ criteria below refer to the [reviewed source at `34b2185`](audit/README.md#trace
 
 **P12c acceptance · E1–E3.** Reproduce each defect before fixing it. Test independent rules at the [smallest boundary](TESTING.md#choosing-the-test-boundary). Check cancellation, mismatched replies, and exact selections. Run the [required checks](TESTING.md#running-the-checks) for each milestone. At final review, verify the [four journeys](test/plan-comparison.md#four-household-acceptance-cases) offline in Storybook and the built website on desktop and phone. Check privacy, release isolation, keyboard and touch use, focus, and 320 px reflow with doubled text. Add axe checks for supply, coverage gaps, limited plans, shortlists, failures, and withdrawals. Review [site TypeScript coverage](audit/20261231-frontend-triage.md#verification-and-gaps) separately from the existing CI threshold.
 
-Record evidence and remaining uncertainty in [PROGRESS.md](PROGRESS.md) with each local commit. Stop at verified local preview. Leave narrowed selection persistence (A13) for an owner decision. Keep extra battery examples, optional polish (B2, D1, D2, and D4), and speculative guards (A12) outside this assignment.
+Record evidence and remaining uncertainty in [PROGRESS.md](PROGRESS.md) with each local commit. Stop at local verification. Leave narrowed selection persistence (A13) for an owner decision. Keep extra battery examples, optional polish (B2, D1, D2, and D4), and speculative guards (A12) outside this assignment.
 
 #### Private catalogue for beta
 
@@ -392,6 +392,6 @@ Record evidence and remaining uncertainty in [PROGRESS.md](PROGRESS.md) with eac
 
 **Which real plan could cost less, and what would I have to do?** The [twelve examples](audit/national/validation.md#reserved-answers) test partial answers. Keep that sample intact. Measure progress by the homes that can make a meaningful choice.
 
-1. **Show the first real pair privately.** Start in Adelaide 5000 with two different retailers. Reuse the [earlier worked offers](audit/sapn/study.md) after checking their exact current terms. Compare the same 10 kW solar and 32 kWh usable battery home at [listed rates](DECISIONS.md#approximate-yearly-costs). Show the annual difference, the seasonal trade-off, required actions, and a change that could reverse the choice. Verify prices independently. If an offer lacks the necessary evidence, keep it visible and find another candidate. Use a distinct local catalogue with accurate labels. Keep the default fictional preview and public distribution unchanged.
+1. **Show the first real pair privately.** Start in Adelaide 5000 with two different retailers. Reuse the [earlier worked offers](audit/sapn/study.md) after checking their exact current terms. Compare the same 10 kW solar and 32 kWh usable battery home at [listed rates](DECISIONS.md#approximate-yearly-costs). Show the annual difference, the seasonal trade-off, required actions, and a change that could reverse the choice. Verify prices independently. If an offer lacks the necessary evidence, keep it visible and find another candidate. Label the plans accurately and keep real offers out of public distribution.
 2. **Repeat across networks.** Automate common schedules and reuse verified source interpretations. Prioritise accessible, comparable alternatives. Keep an explicit reason for each missing comparison. Test a complete positive example for each new structure and protect the conditions that change a decision. For limited supply compare two feasible routines or tariff options, including refusals and cases with no benefit.
 3. **Prove the private handover.** Run all four homes at every supported location. Check neighbouring networks, version changes, unsupported areas, and offline edits. Report actual coverage separately from the frozen samples. Record owner decisions and missing evidence for public release.

@@ -6,7 +6,7 @@ import { accessible } from '../showcase/fixture.ts'
 // Neither the built HTML nor the running preview gains a catalogue switch.
 for (const [marker, label] of [
   ['beta', 'Enket beta · Selected plans only'],
-  ['private', 'Private sample of real plans'],
+  ['private', 'Real plans for local use'],
   ['unexpected', 'Fictional example'],
   ['', 'Fictional example'],
 ] as const) {
@@ -58,7 +58,7 @@ for (const [marker, label] of [
         /Confirm your solar credit|Check your meter/,
       )
       if (marker === 'beta') {
-        await expect(main).not.toContainText(/Fictional|Private sample|Synthetic/)
+        await expect(main).not.toContainText(/Fictional|Real plans for local use|Synthetic/)
         await accessible(page)
       }
       await button(page, 'Change home').click()
@@ -74,3 +74,21 @@ for (const [marker, label] of [
     },
   )
 }
+
+test('Reloading the same address picks up the new page and its plan files together', async ({
+  page,
+  site,
+}) => {
+  const address = page.url()
+  const pageFiles = new Map([['/', Buffer.from('<html lang="en-AU"><body>New page</body></html>')]])
+  const path = '/v1/latest.json'
+  const files = new Map([[path, '{"example":"next"}']])
+  site.replace(pageFiles, files)
+  await page.reload()
+  expect(page.url()).toBe(address)
+  await expect(page.locator('html')).toHaveAttribute('data-catalogue', 'private')
+  await expect(page.locator('body')).toHaveText('New page')
+  expect(() => site.replace(new Map([['/', Buffer.from('Damaged')]]), new Map())).toThrow(/label/)
+  expect(() => site.replace(pageFiles)).toThrow(/Missing real plans/)
+  expect(await page.evaluate(async (url) => (await fetch(url)).text(), path)).toBe(files.get(path))
+})

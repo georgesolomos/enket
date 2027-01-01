@@ -3,6 +3,39 @@
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
 [P13e is underway](#next-steps). Public release remains held.**
 
+## One website
+
+**1 January 2027 UTC · from `8e8ded3`.** Run `npm start` and open
+[Enket](http://127.0.0.1:4177/). Reload after a site or plan update.
+The [frontend prototype](design/prototype.md) stays separate.
+
+**Household check.** The earlier website showed four comparison rows
+in 3056 on CitiPower. With the January plans the same home can inspect
+694, in groups of 40. In 2113 on Ausgrid there are 1,549. A matching
+plan may still need a specific meter or have no annual price. With
+10 kW of panels and 32 kWh usable, declining stored sales in 2113
+changed the annual pick from Origin Battery Earner to SOLARPLUS.
+
+**What changed.** [One launcher](audit/market/preview.mjs) rebuilds the
+website and follows the [latest completed assessment](audit/market/processing.md#how-enket-picks-up-new-plans).
+A fresh checkout uses labelled examples. No dated selection is needed.
+The [review baseline](audit/market/local.ts), access restrictions,
+pricing, and public release controls remain separate. Starting the
+site does not collect offers. See the [guide](README.md#start-enket).
+
+**Checks.** Node 26 via mise passed check and coverage (2,204 tests
+each), both builds, 236 website cases, 485 Storybook checks including
+setup, and three selection tests in each of eight host zones with
+seed 47. The [reload test](test/site/catalogue-copy.spec.ts)
+checks the page, label, and plan response together. An isolated
+checkout exercised the old shortcut, a first update, and recovery
+after a damaged replacement. Verified the build files, all 20 plan
+responses, and all four households on loopback with offline edits.
+Repeated the four visits and offline pagination after simplifying the
+labels. Checked phone and desktop entry, local links, and the diff.
+No physical device, live collection, publication, activation, or push.
+No remaining edits for this change. P13e remains open.
+
 ## January national comparison
 
 **1 January 2027 UTC · through `5749d7a`.** The private catalogue
@@ -130,9 +163,9 @@ physical device, real signing, hosting, release, or outstanding edits.
 **Keep P13e open.** A family in 5000 still has the same reviewed
 options. Twenty new ZEROHERO market IDs across ten networks cannot
 inherit earlier decisions about enrolment or battery control. Other
-unpriced offers could change the choice. Keep the default demo and
-[December preview](audit/market/preview.md) distinct from the new
-private rehearsal. No real signing, sharing, hosting, or activation.
+unpriced offers could change the choice. These results predate the
+[national comparison](#january-national-comparison). No real signing,
+sharing, hosting, or activation.
 
 - **What changed** — [January evidence](audit/market/refresh.md)
   from `4cdc6ab`, with the returning offer regression at `c7a26b8`.
@@ -187,10 +220,10 @@ Checked local links, headings, and the diff. No outstanding code edits.
 
 ## Daily household estimates
 
-**1 January 2027 · focused change from `5426d34`.** [Try 3056](http://127.0.0.1:4180/#postcode=3056&solar=10&battery=40)
-with 10 kW of panels and 40 kWh usable. Change winter consumption from
-11.1 to 25 kWh/day. CLASSIC replaces FOUR4FREE by $28.83 a year in
-the [private sample](audit/market/preview.md#does-winter-consumption-change-the-annual-pick).
+**1 January 2027 · focused change from `5426d34`.** For 3056,
+with 10 kW of panels and 40 kWh usable, increasing winter consumption
+from 11.1 to 25 kWh/day put CLASSIC ahead of FOUR4FREE by $28.83 a
+year in the [December study](audit/market/prices.md#does-winter-consumption-change-the-annual-pick).
 Reset restores the original estimate. The owner chose daily averages
 and no extra options for moving consumption. The [new controls](design/comparison.md#household-settings)
 preserve the timing of demand and sunlight. They cannot isolate a heater
@@ -226,7 +259,7 @@ exceptions need review when new retailers appear.
 
 The private comparison at 390 and 1434 px kept the same annual and
 winter differences. Both searches found the same GloBird offer offline.
-All 20 local catalogue files matched the running preview. Pricing,
+All 20 local catalogue files matched the running site. Pricing,
 source records, and selection keys are unchanged.
 
 Passed `check`, coverage (2,130 tests), and Svelte MCP checks. Repeated
@@ -296,7 +329,7 @@ words in READMEs. The same 17 entry points then contained 12,404 words.
 There were 96 Markdown files in total. Counts use `wc -w` and include
 the separate bookmark work in `c57bda8`.
 
-- **First visit** — The [demo](README.md#first-comparison) leads to
+- **First visit** — The [first comparison](README.md#first-comparison) leads to
   [website development](site/README.md). `6f7bc93` separated interface
   rules, private examples, [solar inputs](audit/national/solar.md), and
   [prototype evidence](design/prototype.md). Site fell from 2,268 to
@@ -341,7 +374,7 @@ tests and four probe cases passed. Earlier focused runs overlap.
   coverage register, and pilot matrix. Replayed interpretation, windows,
   components, timed imports, and exports offline. The 31 December
   inventory matched all 11,664 residential details. In
-  [2040](audit/market/preview.md#evening-exports-in-2040),
+  [2040](audit/market/prices.md#evening-exports-in-2040),
   setting the sale share to zero changed a $602.71 credit into a $157.35 cost
   at generation and at 00:00 UTC on 1 January.
 - Checked 3,160 local Markdown links, including 1,242 heading links and

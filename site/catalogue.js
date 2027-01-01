@@ -4,7 +4,7 @@ const marker =
   typeof document === 'undefined' ? undefined : document.documentElement.dataset['catalogue']
 
 function label() {
-  if (marker === 'private') return 'Private sample of real plans'
+  if (marker === 'private') return 'Real plans for local use'
   if (marker === 'beta') return 'Enket beta · Selected plans only'
   return 'Fictional example'
 }
@@ -14,4 +14,4 @@ export const availability = 'Plan availability depends on your address, meter, a
 export const entryNotice =
   marker === 'private' || marker === 'beta'
     ? catalogueLabel + '. Estimates can change.'
-    : 'Private preview · Fictional plans only.'
+    : 'Fictional plans only.'

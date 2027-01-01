@@ -18,7 +18,7 @@ The household can try this offline once the supply has loaded.
   Verify changes with the [national suites](../../test/national.md).
 
 The walkthrough and portable tests use fictional prices. Keep the
-[private inventory](../../audit/market/preview.md),
+[market evidence](../../audit/market/counts.md),
 [original twelve conditional examples](../../audit/national/editions.md#regional-measures),
 and [earlier regional files](../home/README.md) separate.
 

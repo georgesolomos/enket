@@ -14,20 +14,32 @@ const types: Record<string, string> = {
   '.txt': 'text/plain',
 }
 
-/** Serve only known build files and in-memory fixture paths. Nothing is copied into dist. */
-export async function preview(port = 0, privateFiles?: Map<string, string>) {
+function builtAssets() {
   const assets = new Map<string, Buffer>()
   for (const file of readdirSync('dist', { recursive: true, encoding: 'utf8' })) {
     if (types[extname(file)])
       assets.set(file === 'index.html' ? '/' : '/' + file, readFileSync('dist/' + file))
   }
+  return assets
+}
+
+function label(assets: Map<string, Buffer>, privateFiles?: Map<string, string>) {
   if (privateFiles) {
     const page = assets.get('/')!.toString()
     const marked = page.replace('<html ', '<html data-catalogue="private" ')
     if (page === marked) throw Error('Missing private catalogue label')
     assets.set('/', Buffer.from(marked))
   }
-  const catalogue = privateFiles ?? (await showcaseEdition('filters'))
+}
+
+/** Serve only known build files and in-memory catalogue paths. */
+export async function preview(
+  port = 0,
+  privateFiles?: Map<string, string>,
+  assets = builtAssets(),
+) {
+  label(assets, privateFiles)
+  let catalogue = privateFiles ?? (await showcaseEdition('filters'))
   const requests: {
     path: string
     method: string | undefined
@@ -87,7 +99,16 @@ export async function preview(port = 0, privateFiles?: Map<string, string>) {
   addressPort = address.port
   return {
     url: 'http://127.0.0.1:' + address.port + '/',
-    catalogue,
+    get catalogue() {
+      return catalogue
+    },
+    replace(next: Map<string, Buffer>, plans?: Map<string, string>) {
+      if (!plans && privateFiles) throw Error('Missing real plans')
+      label(next, plans)
+      assets = next
+      privateFiles = plans
+      if (plans) catalogue = plans
+    },
     requests,
     holdPointer,
     close: () => {
@@ -95,9 +116,4 @@ export async function preview(port = 0, privateFiles?: Map<string, string>) {
       server.closeAllConnections()
     },
   }
-}
-
-if (import.meta.main) {
-  const { url } = await preview(4174)
-  console.log('Fictional plans only · ' + url)
 }

@@ -39,6 +39,10 @@ commitments. Keep changes to calculations separate from new evidence.
 
 ## Choose the right comparison
 
+For Enket today, check the [latest counts](market/counts.md) and
+[remaining decisions](market/nation.md#remaining-decisions).
+The studies below record earlier results.
+
 The samples overlap. Count a revision once within the chosen population. Never
 pool the counts or transfer a price, approval, or coverage claim between them.
 

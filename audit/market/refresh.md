@@ -4,8 +4,8 @@
 looking for ZEROHERO should check the offer ID again. The name returned
 in Victoria with different IDs. A similar name cannot carry over a
 review of battery control, a credit, or a saved choice. New listings
-remain available for inspection only. Keep the
-[December preview](preview.md) and its evidence intact.
+remain available for inspection only. Preserve the
+[December evidence](prices.md) for comparison.
 
 **All 11,936 paired comparisons agreed outside the unpriced list.**
 For each of 2,984 supplies, we ran the four ownership combinations

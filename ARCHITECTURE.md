@@ -32,18 +32,17 @@ publication process have been tested locally. The [website](site/README.md)
 shares Svelte components with Storybook and loads a dedicated national module
 worker. The [worker bundle checks](test/helpers/bundle.ts) run independently of any UI.
 
-The [local previews](README.md#setup-and-checks) use the same build.
-The server supplies catalogue files separately. The
-[HTML marker](#catalogue-wording)
-changes the wording only. It cannot select files or authorise publication.
+[Start Enket](README.md#start-enket) to run the [website](audit/market/preview.mjs)
+on loopback. The server keeps the page, worker, and verified plan files
+in memory. A successful rebuild replaces the page and worker together.
+Reload to use the changes. An open comparison can still work offline.
 
-- [`preview:site`](test/site/server.ts) — Fictional offers for a fresh checkout.
-
-- [`preview:private`](audit/market/preview.md) — Private inventory with
-  [reviewed household assumptions](audit/market/selection.mjs).
-
-- [Original private replay](test/site/private.ts) —
-  [44 revisions](audit/national/private.md#private-acceptance) on 34 supplies.
+The [local selection](audit/market/local.ts) checks the completion
+record and generation time, then verifies the chosen files. A fresh
+checkout uses labelled fictional examples. A broken configuration
+stops startup. A failed update leaves the running site intact.
+The [HTML marker](#catalogue-wording) changes wording only.
+It cannot select files or authorise publication.
 
 The [original twelve](audit/national/editions.md#regional-measures) support
 conditional actions only. Keep these populations separate when reporting
@@ -137,7 +136,7 @@ unavailable until the household chooses another.
 
 [Static HTML](site/catalogue.js) controls the label. The normal build,
 Storybook, and unknown markers use fictional wording. The loopback
-server sets `data-catalogue="private"` for the private sample. Only
+server sets `data-catalogue="private"` for **Real plans for local use**. Only
 `data-catalogue="beta"` says **Enket beta · Selected plans only**.
 A bookmark cannot change it. The [built test](test/site/catalogue-copy.spec.ts)
 uses fictional files. No live beta is enabled. Check the label against

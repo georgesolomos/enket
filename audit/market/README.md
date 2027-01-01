@@ -1,12 +1,11 @@
-# Evidence for the private market comparison
+# Electricity plan evidence
 
-Start with the [local preview](preview.md) to investigate a household
-choice. For example, changing winter midday use in 4000 can change the
-winter pick while the annual leader stays the same. Check the
-[hourly inputs](whole-day.md) before comparing those costs with a
-dated study result.
+[Open Enket](../../README.md#start-enket) and check
+[why the list can be shorter than expected](preview.md#why-do-i-see-fewer-plans).
+At 2113, declining stored sales can change the annual pick. Check the
+[hourly inputs](whole-day.md) before comparing costs with a dated study.
 
-See [which plans reached a comparison](breadth.md) and the
+See [which plans reached a comparison](counts.md) and the
 [January refresh](refresh.md) for returning plan names, changed
 IDs, and the effect on the shortlist.
 

@@ -16,8 +16,8 @@ Publish the collection and calculation code. Make assumptions inspectable throug
 
 ### Bookmark a home
 
-After **Compare plans**, the [local demo](README.md#setup-and-checks)
-can open [5000 with both systems](http://127.0.0.1:4174/#postcode=5000&solar=10&battery=32).
+After **Compare plans**, [Enket](README.md#start-enket)
+can open [5000 with both systems](http://127.0.0.1:4177/#postcode=5000&solar=10&battery=32).
 A blank installed size becomes the example size, 10 kW of solar or 32 kWh
 of usable storage. Zero means absent. **Change home** clears the fragment
 until the next submission.
@@ -132,7 +132,7 @@ See [the changed credit procedure](review/collector.md#when-a-credit-changes) fo
 
 **Keep detailed household choices in memory for this visit.** The [bookmark exception](#privacy-and-transparency) supersedes the original memory-only choice for postcode and equipment. Revisit this choice if households struggle to re-enter detailed settings.
 
-**Build from reviewed components.** The owner approved the [Storybook experience](showcase/Comparison.stories.ts) for [P12 production integration](ROADMAP.md#p12-build-the-website). The built site passed local checks for the [fictional preview](PROGRESS.md#frontend) and [private real plans](audit/national/private.md#private-acceptance). Use the [local journey checks](ROADMAP.md#household-observation) for P13d. Use Svelte, strict TypeScript, the green and gold Eucalyptus identity, and locally bundled Nunito Sans. Preserve the sliders and validation from reviewed controls. Use Storybook for development and the [Adelaide prototype](design/prototype.md#try-the-historical-prototype) for interaction comparisons. Neither ships with the website.
+**Build from reviewed components.** The owner approved the [Storybook experience](showcase/Comparison.stories.ts) for [P12 production integration](ROADMAP.md#p12-build-the-website). The built site passed local checks for [fictional examples](PROGRESS.md#frontend) and [real plans](audit/national/private.md#private-acceptance). Use the [local journey checks](ROADMAP.md#household-observation) for P13d. Use Svelte, strict TypeScript, the green and gold Eucalyptus identity, and locally bundled Nunito Sans. Preserve the sliders and validation from reviewed controls. Use Storybook for development and the [Adelaide prototype](design/prototype.md#try-the-historical-prototype) for interaction comparisons. Neither ships with the website.
 
 **Use the Balanced version of [Day shift](design/eucalyptus.md#day-shift).** Enket takes **en** from *energy* and **ket** from *market*, inspired by Japanese shortenings. The owner chose the stepped sun and custom lowercase lettering. The steps echo changes in electricity prices through the day. Keep the same mark from first visit through comparison, whatever battery routine the household chooses.
 
@@ -152,7 +152,7 @@ See [the changed credit procedure](review/collector.md#when-a-credit-changes) fo
 
 ### Expanded plan summaries
 
-**Separate plan prices from household eligibility.** The previous per-row label reminded everyone that Enket cannot verify an address. A second warning appeared whenever the model sold stored solar. In [2040](audit/market/preview.md#evening-exports-in-2040), this asked the household to confirm a published battery credit. A similar question could appear in the savings summary. The owner chose one availability note for the comparison. Give the action behind the estimate, show specific conditions when the plan opens, and reserve warnings for a gap that could affect the choice. Keep restrictions visible on the row. Removing the label grants no eligibility, permission, or consent. The [worker](src/national/access.ts) still treats these as separate questions.
+**Separate plan prices from household eligibility.** The previous per-row label reminded everyone that Enket cannot verify an address. A second warning appeared whenever the model sold stored solar. In [2040](audit/market/prices.md#evening-exports-in-2040), this asked the household to confirm a published battery credit. A similar question could appear in the savings summary. The owner chose one availability note for the comparison. Give the action behind the estimate, show specific conditions when the plan opens, and reserve warnings for a gap that could affect the choice. Keep restrictions visible on the row. Removing the label grants no eligibility, permission, or consent. The [worker](src/national/access.ts) still treats these as separate questions.
 
 **Pair the benefit with the condition that could change the choice.** During production integration, derive **Main offer** and **Key condition** from reviewed, structured terms for the exact plan version. Use a consistent priority to select the benefit most relevant to the household and the condition that affects it. Omit either field if the evidence does not support it. Keep eligibility warnings and unresolved terms visible separately.
 
@@ -281,6 +281,19 @@ to each exact scope. Require evidence for exceptions and the existing
 manual approval for publication. Keep estimates conditional, including
 circuit use and tariff access. The private scenarios do not establish
 enrolment, actual consumption, or permission.
+
+### One website
+
+**1 January 2027 · Supersedes separate launch commands.** Different
+servers kept real data separate from portable examples, but a household
+could open a small, dated selection after the full comparison was ready.
+The owner chose [one website](README.md#start-enket). Load the latest
+completed local assessment automatically. Keep examples for checkouts
+without data, preserve the [frontend prototype](design/prototype.md)
+separately, and keep the [release checks](test/site/release.mjs).
+[Selection tests](test/site/local.test.ts) cover unfinished work,
+older replays, and damaged files. Local access grants no right to
+distribute offers.
 
 ## Catalogue maintenance
 

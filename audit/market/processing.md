@@ -218,7 +218,7 @@ limit will constrain more repeated rows. Preserve the limit and share
 identical terms across explicit postcodes before larger expansions.
 
 See [how to reproduce the proposal](../../review/editions.md#process-ordinary-offers)
-and [try the expanded edition](preview.md#january-comparisons).
+and [compare the networks in Enket](preview.md#compare-two-networks).
 
 ## Whole-market components
 
@@ -272,6 +272,16 @@ mise exec -- node audit/market/refresh.mjs market-jan01 \
   another route or a replacement ID still ranks. Investigate absences
   before accepting any removal. Keep the previous baseline until the
   new one reconciles. No step approves or activates a public edition.
+
+### How Enket picks up new plans
+
+After the assessment writes `complete.json`, the [local selector](local.ts)
+records a newer result in `.enket/market-latest.json`. Enket compares
+generation times with the configured baseline. An older replay cannot
+take over. The baseline still controls loss checks until reviewed.
+The site rechecks the selected files before serving them. Reload
+[Enket](../../README.md#start-enket) to see the change. No collection,
+approval, or publication happens when someone opens the website.
 
 ### Checking a saved exception
 

@@ -6,7 +6,7 @@
 
 ## Current preview
 
-The browser cases below start with just the postcode and two Yes answers. The [fictional preview](../README.md#setup-and-checks) supplies 10 kW solar and 32 kWh usable storage. The prices illustrate decisions within one example, with eligibility unconfirmed.
+The browser cases below start with just the postcode and two Yes answers. The [fictional example](../test/browser.md#check-a-fictional-home) supplies 10 kW solar and 32 kWh usable storage. The prices illustrate decisions within one example, with eligibility unconfirmed.
 
 | Priority and finding | Observed behaviour | What a regression check should prove |
 | --- | --- | --- |

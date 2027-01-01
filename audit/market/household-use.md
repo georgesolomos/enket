@@ -2,7 +2,7 @@
 
 > Historical review at `379e3e0`. See [whole-day use](whole-day.md) for the current profiles and verification.
 
-**1 January 2027 · Regional starting examples.** The [earlier review](national-scope.md) found that applying the Adelaide pilot’s winter heating load everywhere could favour free midday charging. The [private preview](preview.md#real-plans-on-this-mac) now starts with a reviewed state or territory example. The household can change either season independently.
+**1 January 2027 · Regional starting examples.** The [earlier review](national-scope.md) found that applying the Adelaide pilot’s winter heating load everywhere could favour free midday charging. [Enket](preview.md) now starts with a reviewed state or territory example. The household can change either season independently.
 
 ## Try the winter choice
 

@@ -13,23 +13,9 @@ import { promisify } from 'node:util'
 import assert from 'node:assert/strict'
 import { hash } from '../../src/ingest/store.ts'
 import { lostComparisons } from './monitor.ts'
-import { z } from 'zod'
+import { baseline, local, recordAssessment } from './local.ts'
+export { baseline }
 
-const local = z.string().regex(/^\.enket\/[\w/-]+$/)
-export function baseline(path) {
-  return z
-    .strictObject({
-      store: local,
-      id: z.string().regex(/^[0-9a-f]{64}$/),
-      ledger: local,
-      report: z.string().regex(/^\.enket\/[\w/-]+(?:\.ndjson)?$/),
-      benefits: z
-        .string()
-        .regex(/^\.enket\/[\w/-]+\.json$/)
-        .optional(),
-    })
-    .parse(JSON.parse(readFileSync(path, 'utf8')))
-}
 function files(root, id) {
   const index = readFileSync(root + '/objects/' + id)
   assert.equal(hash(index), id)
@@ -99,6 +85,7 @@ export async function refresh(capture, previous, root, at) {
     JSON.stringify({ capture, snapshot, previous: id, lostScopes: count }),
     { flag: 'wx', mode: 0o600 },
   )
+  await recordAssessment(next, snapshot)
   console.log('Private comparison', snapshot, 'lost scopes', count)
 }
 if (import.meta.main) {

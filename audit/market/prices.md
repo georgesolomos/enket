@@ -135,3 +135,59 @@ mise exec -- node audit/market/verify.mjs
 ```
 
 For the additional private sensitivities run `meter.mjs` to produce `meter.ndjson` and the shared solar input. Run `checkledger.py` without arguments, then with `reserve`. Run `variants.py`, `routines.py`, `parity.mjs`, `prior.mjs`, and `summary.py` from the same store using root-relative paths. Use Node 26 via mise for JavaScript. Keep the earlier [inventory-only replay](website.md#replay) separate. The reduced [portable case](../../src/national/compare.test.ts) is available without the private archive.
+
+The following calculations preserve the prices and assumptions used
+on 31 December 2026. Today’s results can differ.
+
+## Does winter consumption change the annual pick?
+
+For a 3056 CitiPower home with 10 kW of solar and 40 kWh of usable
+storage, keep Balanced and edit only winter consumption.
+Use the [31 December sample](#new-price-evidence)
+and the [whole-day profiles](whole-day.md#reproduce-the-profiles).
+Each row gives annual costs in AUD. Both GloBird offers were reviewed
+on this network as part of the Victorian price checks.
+
+| Winter kWh/day | FOUR4FREE | CLASSIC | Nectr flat | Nectr timed |
+| ---: | ---: | ---: | ---: | ---: |
+| 11.1 starting example | $241.18 | $286.91 | $353.72 | $353.72 |
+| 25 | $592.96 | $564.13 | $625.26 | $597.83 |
+
+FOUR4FREE leads at the regional estimate. At 25 kWh/day, CLASSIC leads
+by $28.83. A different spread of demand within the day could matter
+at that margin. Check actual use and the network tariff before switching.
+
+To repeat the independent hourly calculation, use the four CitiPower
+revisions GLO820131MR, GLO820224MR, NEC802173MR, and NEC802183MR
+from the Victorian sample. With 40 kWh usable and 10% protected, the
+battery can deliver 34.2 kWh after discharge losses. Keep the original
+hourly amounts for October–March. For the second row, multiply each
+April–September hour by 25 divided by the unrounded mean kWh/day for
+those 183 days. Round each hour to Wh before netting solar. Retain the
+same solar production, tariff hours, and percentages for stored sales.
+The independent ledger and the browser agreed on both annual leaders
+to the cent. These are conditional examples at the archived rates.
+
+## Evening exports in 2040
+
+In the 31 December study for 2040 on Ausgrid,
+[Origin Battery Earner](https://www.originenergy.com.au/solar/battery-plans/)
+lists 29¢/kWh from 17:00 to 21:00 and 3¢/kWh otherwise. The
+[Ausgrid offer](https://cdr.energymadeeasy.gov.au/origin/cds-au/v1/energy/plans/ORI1206296MRE1@EME)
+covers the postcode. Its network tariff, metering, feed-in scheme, and system
+limits still matter.
+
+At 23:04 UTC on 31 December 2026, with 10 kW of solar, 32 kWh usable,
+and the NSW profile, Balanced estimates a $602.71 credit for the year.
+Under **Adjust preferences**, move **Spare stored solar to sell** from 50% to
+zero. The estimate
+becomes a $157.35 cost. The $760.07 difference uses unrounded estimates.
+Actual spare energy and export permission depend on the home.
+
+The [advice](../../site/routines.ts) uses the priced sale and a single
+[daily window](../../site/offers.ts) in local time. A tiered sale shows
+seasonal quantities beside the first rate, allowance, and subsequent rate.
+Shared limits count direct and stored exports together. Withhold a fixed export
+instruction for variable windows, unknown terms, blocked choices, and held
+years. The [savings summary](../../site/ui/savings.ts) explains sales in the
+alternative and the reference independently.

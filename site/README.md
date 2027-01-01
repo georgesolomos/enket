@@ -1,11 +1,10 @@
 # Website development
 
-Start with the [fictional comparison](../README.md#first-comparison).
-To trace why Reward replaces Export when a home stops exporting, follow
-the edit from the settings panel to the worker and back. The same build
-also serves a [private catalogue](../audit/market/preview.md) for local
-review. A plain `preview` serves the build alone and opens recovery if
-there are no catalogue files.
+[Start Enket](../README.md#start-enket) and try the
+[first comparison](../README.md#first-comparison). Edit the page or
+worker, wait for the next build, and reload the same address.
+The [frontend prototype](../design/prototype.md#try-the-historical-prototype)
+is a separate reference.
 
 ## From the form to the worker
 

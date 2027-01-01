@@ -16,7 +16,7 @@ of Storybook. Each test uses a fresh context and a
 [loopback server](site/server.ts)
 on a private port. Fictional files stay outside `dist/`. The browser runs
 the Vite worker. Only the [test page](site/fixture.ts) fixes time.
-The [preview](../README.md#setup-and-checks) uses the device clock.
+[Enket](../README.md#start-enket) uses the device clock.
 Keep [worker parity](../TESTING.md#national-comparison-and-validation) and
 esbuild isolation independent.
 
@@ -46,10 +46,10 @@ against the approved files before activation.
 
 ### Check a fictional home
 
-Use [the local demo](../README.md#setup-and-checks) for exploration.
+Use the built website tests for these examples.
 The [fixture](site/fixture.ts) pins 04:00 UTC on 29 December 2026,
 28 hours after generation. The device clock can change which offers
-remain in date in the demo.
+remain in date when running Enket locally.
 
 | Postcode | What to check |
 | --- | --- |

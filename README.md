@@ -4,48 +4,45 @@ Enket helps Australian households compare electricity plans for a home
 battery, rooftop solar, or both. It shows how much each plan could cost
 over a year, what changes in winter, and when to charge or sell power.
 
-**[Run the local demo](#setup-and-checks)** with fictional plans.
-Enket is open source and in active development. The catalogue of real
-offers remains [private](audit/market/preview.md#real-plans-on-this-mac) while we
-verify the update process and [distribution rights](review/release-readiness.md#distribution-holds)
-ahead of a public beta.
+## Start Enket
 
-## What works today
+Run `npm start` and open **[Enket](http://127.0.0.1:4177/)**.
+Keep that address bookmarked. Stop Enket with Ctrl+C.
 
-In this Adelaide example, **Export** pays 10¢/kWh for surplus solar and
-costs the least over the year. **Reward** comes out ahead in winter.
-It offers a credit for avoiding evening grid purchases.
-
-![The fictional Adelaide comparison shows Export leading for the year and summer, and Reward leading in winter.](design/plan-comparison.png)
+Enket uses the latest code and the most recent completed set of plans
+on this computer. Reload the page after either changes. Starting Enket
+doesn’t contact retailers. Open **Catalogue details** on the results
+page to check when the plans were prepared.
 
 ## Setup and checks
 
-Use Node.js 26.14.0 or later in the 26.x series. From the repository root,
-run these commands with [mise](mise.toml). If you already have a compatible
-Node.js and npm, skip `mise install` and omit `mise exec --`.
+On first use, install Node.js 26.14.0 or later in the 26.x series and
+the locked dependencies. From the project folder with [mise](mise.toml),
+run the following commands. With Node 26 already active, just run
+`npm ci` once and then `npm start`.
 
 ```sh
 mise install
 mise exec -- npm ci
-mise exec -- npm run preview:site
+mise exec -- npm start
 ```
 
-Open [the demo](http://127.0.0.1:4174/) on port 4174. No account, API key,
-or private files are needed. Stop the server with Ctrl+C.
+A fresh checkout uses clearly labelled fictional plans. Real plan files
+stay on the computer where they were collected while we check
+[distribution rights](review/release-readiness.md#distribution-holds).
 
 ### First comparison
 
-1. Enter **5000**, answer **Yes** to both ownership questions, and leave
-   the sizes blank for 10 kW of solar and 32 kWh of usable storage.
-   Select **Compare plans**.
-2. Open **Export** and **Reward** to compare their buying and selling
-   hours and the conditions for each credit.
-3. Open **System settings** and set **Grid export in kW** to zero.
-   With exports disabled, **Reward** now leads for the year too. Try
-   this offline once the plans have loaded.
+1. Enter your postcode and say whether you have solar and a battery.
+   Blank sizes default to 10 kW of solar and 32 kWh of usable storage.
+2. Select **Compare plans**. Confirm the network or town if asked.
+3. Compare the year and winter. If you have solar, try setting
+   **Grid export** to zero under **System settings**.
+   A plan with cheaper imports may beat one with a higher solar credit.
 
-You can also [try the same postcode with solar alone](ARCHITECTURE.md#trace-a-comparison),
-choose between networks at **2113**, or compare midday routines at **6000**.
+For an example, [try 5000 with both systems](http://127.0.0.1:4177/#postcode=5000&solar=10&battery=32).
+The [comparison guide](audit/market/preview.md) explains why some plans
+have no annual estimate.
 
 ## How the comparison works
 
@@ -80,7 +77,14 @@ catalogue and starts a new comparison.
 
 Enket uses TypeScript, Svelte 5, and a browser worker. The static site
 and catalogue are built separately. `npm run build` replaces `dist/` with
-the site alone. Use `preview:site` for a working comparison.
+the site alone. Use `npm start` to compare plans.
+
+### Frontend prototype
+
+The [Adelaide prototype](design/prototype.md#try-the-historical-prototype)
+is a separate design reference. Open [household.html](design/household.html)
+directly to inspect it. It uses fixed examples and stays out of the
+Enket build.
 
 ### Working on the interface
 
@@ -89,9 +93,7 @@ Use `mise exec -- npm run <script>` for the other tasks below.
 
 | Script | Purpose |
 | --- | --- |
-| `dev` | Edit the site with live updates |
 | `storybook` | Develop [components with fictional plans](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit) |
-| `preview:storybook` | Serve a static build of the examples on the same port |
 | `check` | Check formatting, lint, types, and portable tests |
 | `test:coverage` | Measure engine coverage |
 

@@ -13,15 +13,7 @@ such as how to keep a current plan visible when someone filters the list.
 The [solar estimates](../audit/national/solar.md) explain the monthly
 city data in this directory and how the worker assigns it to local hours.
 
-## Historical prototype
-
-**Plan evidence for [household.html](household.html)** is in the
-[Adelaide prototype guide](prototype.md). It records the December 2026
-selection, strategy switches, payment assumptions, and credits at
-`e4d50ff`. Use it to reproduce an older decision. Keep the prototype
-and its scripts out of the website build.
-
-### Automatic comparison details
+## Automatic comparison details
 
 A household with a separate circuit may know the energy price before
 it knows the daily meter charge. [Plan details](../site/ui/PlanDetails.svelte)
@@ -31,3 +23,11 @@ on the row, including EV rates and averaged credits. The
 [price list](../site/ui/PlanRates.svelte) separates daily fees, demand,
 rebates, and tier limits. The [private journeys](../audit/market/nation.md)
 use the same comparison on desktop and phone.
+
+## Historical prototype
+
+**Plan evidence for [household.html](household.html)** is in the
+[Adelaide prototype guide](prototype.md). It records the December 2026
+selection, strategy switches, payment assumptions, and credits at
+`e4d50ff`. Use it to reproduce an older decision. Keep the prototype
+and its scripts out of the website build.
