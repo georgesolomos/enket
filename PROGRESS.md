@@ -3,6 +3,25 @@
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
 [P13e is underway](#next-steps). Public release remains held.**
 
+## Settings panels
+
+**1 January 2027 · from `23681a4`.** When checking the battery reserve,
+the highlighted [System settings button](site/ui/ComparisonSettings.svelte)
+now gives the only panel title, just like Household settings. Reset
+settings stays on the right. The [standalone control](site/ui/SystemSettings.svelte)
+keeps its label. Keyed the limit summary after a Svelte autofixer
+warning. No change to estimates or defaults.
+
+**Verification.** On an isolated copy of `c184863`, Node 26 via mise
+passed check and coverage (2,210 tests each), 240 website cases,
+and 485 Storybook checks including setup. The website suite preceded
+the summary key. Rebuilt, checked release files, and repeated the
+private walkthrough at both widths. On `23681a4` with this change,
+both builds, both Svelte workspaces, 48 website cases, and 30 component
+cases passed. Checked a single label per panel, expansion, alignment,
+and accessibility at 1434 and 390 px. Offline reset restored 10% from
+30% on a 32 kWh battery. No physical phone, push, or remaining edits.
+
 ## Plan names and Energy Made Easy
 
 **1 January 2027 · from `c184863`.** A household in 5024 can open

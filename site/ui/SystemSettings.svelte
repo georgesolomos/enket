@@ -99,13 +99,13 @@
           <path d="M3 10 12 3l9 7v11H3Z" /><path d="m13 9-4 5h5l-3 4" />
         </svg>
         System settings
-      </button>{:else if open}<strong>System settings</strong>{/if}
+      </button>{/if}
     {#if open}
       <button class="reset" type="button" onclick={reset}>Reset settings</button>
     {:else}
       <div class="summary">
         {#if battery}<span><b>{percent}%</b> minimum ({reserveLabel})</span>{/if}
-        {#each limits as key}
+        {#each limits as key (key)}
           {#if invalid[key]}<span class="entry-error">Check {fields[key].toLowerCase()}</span>
           {:else if value[key] !== undefined}<span>{fields[key]} <b>{value[key]} kW</b></span>{/if}
         {/each}

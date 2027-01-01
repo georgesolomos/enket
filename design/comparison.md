@@ -103,6 +103,10 @@ Other sources and fictional examples have no Energy Made Easy link.
 
 ## Comparison layout
 
+Let the active [settings button](../site/ui/ComparisonSettings.svelte)
+name the open panel. Keep the reset action on the right and use headings
+inside the panel for the controls, such as **Power limits**.
+
 Give the annual, summer, and winter choices equal prominence. Keep the
 home and routine close to those choices. Put filters immediately above
 the table with the match count in view. A filter can remove several
