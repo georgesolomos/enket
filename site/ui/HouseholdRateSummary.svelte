@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { amount } from '../format.ts'
   import { days, sides, title, type HouseholdRates } from './household.ts'
 
   import { cents } from './prices.ts'
@@ -8,7 +9,7 @@
 
 <div>
   <strong>Household rates · {rates.name}</strong>
-  <p>Supply ${rates.supplyAUD}/day · Ordinary {cents(rates.usageAUDPerKWh)}/kWh</p>
+  <p>Supply {amount(rates.supplyAUD)}/day · Ordinary {cents(rates.usageAUDPerKWh)}/kWh</p>
   {#each sides as side}
     {#if solar || side === 'buy'}
       {#each householdPeriods(rates)[side] as row}

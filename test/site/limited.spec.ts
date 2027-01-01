@@ -99,7 +99,7 @@ test('A paid refill can cost more on a flat tariff while shifting appliances sti
   await expect(flat).toContainText('Charge 6 kWh from the grid $5.14')
   await expect(timed).toContainText('Move 6 kWh to midday $3.50')
   await expect(timed).toContainText('Charge 6 kWh from the grid $3.78')
-  await expect(timed).toContainText('5.415 kWh')
+  await expect(timed).toContainText('5.42 kWh')
   await expect(timed).toContainText('09:00–15:00')
   await expect(timed).toContainText('Check battery access')
   await expect(timed).not.toContainText(/spare solar|saving/i)
@@ -132,7 +132,7 @@ test('Without storage the example stops at appliance use', async ({ page, site }
   await expect(page.getByRole('article', { name: 'Day saver' })).toContainText(
     'Move 6 kWh to midday $4.20',
   )
-  await expect(page.getByRole('main')).not.toContainText(/refill|Charge 6 kWh|5.415 kWh/)
+  await expect(page.getByRole('main')).not.toContainText(/refill|Charge 6 kWh|5.42 kWh/)
   expect(page.url()).toBe(site.url + '#postcode=0800&solar=10&battery=0')
 })
 

@@ -1,3 +1,4 @@
+import { amount } from '../format.ts'
 import type { Row } from '../model.ts'
 
 type Searchable = { label: string; facts: Pick<Row['facts'], 'endpoint' | 'planId'> }
@@ -38,13 +39,13 @@ export function matches<T extends Searchable>(
   )
 }
 
-/** Keep bill precision and call out only a listed charge before GST. */
+/** Round the listed daily charge and retain its GST basis. */
 export function supplyLabel(plan: Row['facts']) {
   if (plan.kind === 'recurring' && plan.supplyAUD !== null) {
     const tax = plan.purchaseGST === 'add-10-percent' ? ' plus GST' : ''
-    return `$${plan.supplyAUD}/day${tax}`
+    return amount(plan.supplyAUD, '/day') + tax
   }
-  if (plan.kind === 'strategy' && plan.rates) return `$${plan.rates.dailyAUD}/day`
+  if (plan.kind === 'strategy' && plan.rates) return amount(plan.rates.dailyAUD, '/day')
   return 'Daily charge unknown'
 }
 

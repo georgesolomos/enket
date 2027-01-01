@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import type { Row } from '../model.ts'
-  import { words, conditions } from '../format.ts'
+  import { words, conditions, energy } from '../format.ts'
   import type { PriceBand } from './prices.ts'
   import ChargingInstructions from './ChargingInstructions.svelte'
   import RetailerCheck from './RetailerCheck.svelte'
@@ -186,7 +186,7 @@
             {/if}
           {/if}
           {#if home.battery}<p>
-              We keep {home.reserveKWh} kWh in reserve. Battery charging and discharge are each {home.efficiencyEachWay *
+              We keep {energy(home.reserveKWh)} in reserve. Battery charging and discharge are each {home.efficiencyEachWay *
                 100}% efficient.
             </p>{/if}
           {#if home.solar || home.battery}<p>

@@ -107,6 +107,8 @@ The [site guide](site/README.md#main-offer-and-key-condition) records the implem
 
 **Match the units on the clock.** The owner chose cents per kWh in the [Svelte bill editor](design/eucalyptus.md#household-rates) for ordinary, timed, and excess rates. Daily supply stays in dollars. Keep the worker’s rates in AUD. The [conversion tests](test/showcase/bill-input.test.ts) protect six decimal places in cents, equivalent to eight in dollars.
 
+**Cap displayed figures at two decimal places.** The owner wants shorter labels. Earlier details showed every digit to help match a bill. Keep that precision in editable fields, source prices, and calculations. Two displayed rates can now look alike while their annual estimates differ. The [rate labels](design/eucalyptus.md#price-bands) distinguish a tiny positive credit from zero and an unknown credit.
+
 **Use one development catalogue.** There are no live plans to migrate. Rebuild examples in [one format](ARCHITECTURE.md#scheduled-regional-terms-and-household-rates), preserving independent checks and the historical research. Changes to projected terms require their own review.
 
 **Give every plan the same charging rule.** Use the same hourly generation and household needs on all plans. Balanced and Maximise earnings use the cheapest supported refill opportunities with room before the evening, after household demand, solar, shared limits and losses. Set and forget skips paid charging. Keep the [worked comparison](design/tariff-schedules.md) separate from forecasts of any household’s bill.

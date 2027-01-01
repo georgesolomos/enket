@@ -11,7 +11,7 @@ export function amount(value: string | null, unit = '') {
     unit
   )
 }
-export function energy(value: string | null) {
+export function energy(value: string | number | null) {
   if (value === null) return 'Unknown'
   if (Number(value) > 0 && Number(value) < 0.01) return '< 0.01 kWh'
   return Number(value).toLocaleString('en-AU', { maximumFractionDigits: 2 }) + ' kWh'

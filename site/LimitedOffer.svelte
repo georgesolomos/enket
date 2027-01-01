@@ -100,7 +100,7 @@
     {#if refill}
       <p>
         Check battery access first. After losses, a {refill.inputKWh} kWh midday refill delivers
-        {refill.deliveredKWh} kWh in the evening.
+        {energy(refill.deliveredKWh)} in the evening.
       </p>
     {/if}
     {#if solar}
@@ -112,7 +112,7 @@
   {/if}
   {#if row.shift?.comparison}
     {let shift = $derived(row.shift.comparison)}
-    <p>Moving {shift.kWh} kWh · Energy component only</p>
+    <p>Moving {energy(shift.kWh)} · Energy component only</p>
     {#if shift.noonAUD === null || shift.eveningAUD === null}
       <p>
         {shift.noon.from}–{shift.noon.until} compared with {shift.evening.from}–{shift.evening

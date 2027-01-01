@@ -23,14 +23,14 @@ it('matches the exact retailer and ID without choosing among revisions', () => {
     assert.deepEqual(matches(versions, 'A', 'id', id), [])
 })
 
-it('keeps missing supply distinct from zero and flags only GST-exclusive charges at bill precision', () => {
+it('keeps missing supply distinct from zero and rounds the listed charge before labelling GST', () => {
   const plan = recurring()
-  assert.equal(supplyLabel({ ...plan, supplyAUD: '1.8823' }), '$1.8823/day plus GST')
-  assert.equal(supplyLabel({ ...plan, supplyAUD: '0', purchaseGST: 'included' }), '$0/day')
+  assert.equal(supplyLabel({ ...plan, supplyAUD: '1.8823' }), '$1.88/day plus GST')
+  assert.equal(supplyLabel({ ...plan, supplyAUD: '0', purchaseGST: 'included' }), '$0.00/day')
   for (const row of [{ ...plan, supplyAUD: null }, timer(), strategy()])
     assert.equal(supplyLabel(row), 'Daily charge unknown')
   const rates = {
-    dailyAUD: '1.21',
+    dailyAUD: '1.206',
     middayAUDPerKWh: '0.30',
     eveningAUDPerKWh: '0.30',
     nightAUDPerKWh: '0.30',

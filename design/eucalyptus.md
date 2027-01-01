@@ -233,7 +233,9 @@ Read the [clock](../site/ui/Timeline.svelte) as prices at local times. **Buy** a
 | Stripes · No rate shown | The schedule leaves these hours blank. |
 | Dashed outline · Price unconfirmed | The listing specifies a window but its price is unconfirmed. Show a question mark when it fits. |
 
-These [visual thresholds](../site/ui/prices.ts) follow the original guide before rounding. They make no claim about a tariff’s contractual peak designation. Assume displayed prices include GST. Label only those listed before GST. Show exact rates, hours and tier limits in the text alternative and expanded details. A narrow band may show rounded cents or omit its label. Never turn a small positive rate into zero. Omit Sell without solar.
+These [visual thresholds](../site/ui/prices.ts) follow the original guide before rounding. They make no claim about a tariff’s contractual peak designation. Assume displayed prices include GST. Label only those listed before GST. Keep the same local hours, tier limits, and rounded rates in the text alternative and expanded details. A narrow band may show whole cents, use `<1¢` for a positive rate below one cent, or omit its label. Omit Sell without solar.
+
+**Is an export worth anything?** Show up to two decimal places in cents per kWh. A feed price of $0.001/kWh earns $1 per 1,000 kWh and displays as 0.1¢/kWh. A rate of 0.001¢/kWh earns just one cent over the same exports. Show `<0.01¢/kWh` for any positive rate below 0.01¢. Reserve 0¢ for a known zero and keep missing prices unconfirmed. [Rate tests](../test/showcase/prices.test.ts) cover the boundary and excess rates. [Bill entry](../test/showcase/household.spec.ts) keeps the original decimals when reopened.
 
 ## Comparison review checks
 

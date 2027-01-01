@@ -16,6 +16,34 @@ it('assigns price colours before rounding, separating missing prices from known 
   )
   assert.equal(cents('0.2959'), '29.59¢')
 })
+it('rounds rates in cents without losing a small positive credit or rounding twice', () => {
+  assert.deepEqual(
+    [
+      null,
+      '0',
+      '0.000001',
+      '0.00001',
+      '0.00009999',
+      '0.0001',
+      '0.001',
+      '0.366629',
+      '0.29005',
+      '0.290049999999999999',
+    ].map((price) => cents(price)),
+    ['?', '0¢', '<0.01¢', '<0.01¢', '<0.01¢', '0.01¢', '0.1¢', '36.66¢', '29.01¢', '29¢'],
+  )
+  assert.equal(cents('0.000001', true), '<1¢')
+  assert.equal(
+    describePrice({
+      ...buy,
+      track: 'sell',
+      priceAUDPerKWh: '0.000001',
+      tier: { firstKWh: 10, excessAUDPerKWh: '0.000123', shared: false },
+    }),
+    '11:00–15:00 · <0.01¢/kWh for the first 10 kWh, then 0.01¢/kWh',
+  )
+})
+
 it('reserves gold for a priced export boost and keeps the tier limit and tail', () => {
   const sale: PriceBand = {
     track: 'sell',

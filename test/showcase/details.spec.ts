@@ -147,7 +147,7 @@ for (const [story, terms, component] of [
       await expect(entry(panel, 'Retailer control')).toHaveText('Required')
     }
     await expect(entry(panel, 'Yearly cost')).toContainText('Unavailable')
-    await expect(panel).toContainText('Supply $1/day')
+    await expect(panel).toContainText('Supply $1.00/day')
     await calculations(panel).click()
     await dailyPair(panel, component, 'Unknown', 'Unknown')
     await dailyPair(panel, 'Net per day', 'Unavailable', 'Unavailable')
@@ -247,7 +247,7 @@ test('The winter breakdown separates listed prices from chosen charging and incl
   const offline = await open(page, 'plan-comparison--winter')
   await page.getByRole('button', { name: 'Timed', exact: true }).click()
   const panel = page.getByRole('region', { name: 'Details for Timed' })
-  await expect(panel).toContainText('$1.8823/day plus GST')
+  await expect(panel).toContainText('$1.88/day plus GST')
   await expect(panel).toContainText('Buy · before GST')
   await expect(panel).toContainText('excess price unknown')
   await expect(page.getByRole('main')).not.toContainText('Totals include GST')

@@ -253,7 +253,7 @@ export function householdJourneys(open?: (page: Page) => Promise<() => void>) {
     await button(page, 'Free').click()
     const free = plan(page, 'Free')
     await expect(free).toContainText('4 kWh in summer · 18.8 kWh in winter')
-    await expect(free).toContainText('$1/day plus GST')
+    await expect(free).toContainText('$1.00/day plus GST')
     await expect(free).toContainText('40¢')
     await button(page, 'Calculations').click()
     await expect(free).not.toContainText(/battery|inverter|solar/i)

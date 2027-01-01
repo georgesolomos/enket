@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { amount } from '../format.ts'
   import { preview, week, type HouseholdRates } from './household.ts'
   import type { dayChoices } from './bill-input.ts'
   import Timeline from './Timeline.svelte'
@@ -57,12 +58,12 @@
           event.currentTarget.querySelector('summary')?.scrollIntoView({ block: 'nearest' })
       }}
     >
-      <summary>Exact hours and rates</summary>
+      <summary>Hours and rates</summary>
       {#each bands as band}
         <p><b>{band.track === 'buy' ? 'Buy' : 'Sell'}</b> · {describePrice(band)}</p>
       {/each}
     </details>
-    <p class="supply">Daily supply <strong>${bill.supplyAUD}</strong></p>
+    <p class="supply">Daily supply <strong>{amount(bill.supplyAUD)}</strong></p>
     {#if bands.some((band) => band.boost)}<p>* Higher credit for direct solar only.</p>{/if}
   {:else}
     <p class="empty">Enter a plan name, daily supply, and valid rates to preview your day.</p>

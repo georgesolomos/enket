@@ -20,12 +20,16 @@ export function priceStyle(band: PriceBand) {
   return 'ordinary'
 }
 
+const rate = new Intl.NumberFormat('en-AU', { maximumFractionDigits: 2 })
+const narrowRate = new Intl.NumberFormat('en-AU', { maximumFractionDigits: 0 })
+
 /** Keep nonzero prices distinct from zero even on narrow strips. */
 export function cents(price: string | null, compact = false) {
   if (price === null) return '?'
-  const value = Number(price) * 100
-  if (compact && value > 0 && value < 1) return '<1¢'
-  return value.toLocaleString('en-AU', { maximumFractionDigits: compact ? 0 : 6 }) + '¢'
+  // Shift the validated AUD decimal as text so a half-cent boundary survives conversion.
+  const value = (price + 'e2') as Intl.StringNumericLiteral
+  if (Number(value) > 0 && Number(value) < (compact ? 1 : 0.01)) return compact ? '<1¢' : '<0.01¢'
+  return (compact ? narrowRate : rate).format(value) + '¢'
 }
 
 export function describePrice(band: PriceBand) {

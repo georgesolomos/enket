@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { energy } from '../format.ts'
   import { exampleSizes } from '../model.ts'
   import { defaultSystem, minimumCharge, type Limit, type SystemSettings } from './system.ts'
 
@@ -27,7 +28,8 @@
     exportLimitKW: 'Grid export',
   }
   let percent = $derived(value.minimumPercent)
-  let energy = $derived(minimumCharge(usableKWh, percent))
+  let reserve = $derived(minimumCharge(usableKWh, percent))
+  let reserveLabel = $derived(energy(reserve))
   let limits = $derived.by(() => {
     const keys: Limit[] = []
     if (battery || solar) keys.push('inverterKW')
@@ -102,7 +104,7 @@
       <button class="reset" type="button" onclick={reset}>Reset settings</button>
     {:else}
       <div class="summary">
-        {#if battery}<span><b>{percent}%</b> minimum ({energy} kWh)</span>{/if}
+        {#if battery}<span><b>{percent}%</b> minimum ({reserveLabel})</span>{/if}
         {#each limits as key}
           {#if invalid[key]}<span class="entry-error">Check {fields[key].toLowerCase()}</span>
           {:else if value[key] !== undefined}<span>{fields[key]} <b>{value[key]} kW</b></span>{/if}
@@ -116,7 +118,7 @@
         <div class="minimum">
           <label for={id + 'min'}>Minimum battery charge</label>
           <div class="readout">
-            <strong>{percent}%</strong> <span>{energy} kWh of {usableKWh} kWh</span>
+            <strong>{percent}%</strong> <span>{reserveLabel} of {usableKWh} kWh</span>
           </div>
           <input
             type="range"
@@ -125,14 +127,14 @@
             max="100"
             step="1"
             value={percent}
-            aria-valuetext={percent + '%, ' + energy + ' kWh of ' + usableKWh + ' kWh'}
+            aria-valuetext={percent + '%, ' + reserveLabel + ' of ' + usableKWh + ' kWh'}
             aria-describedby={id + 'floor'}
             oninput={(event) =>
               (value = { ...value, minimumPercent: event.currentTarget.valueAsNumber })}
           />
           <p id={id + 'floor'}>
             {#if percent === 0}The whole battery is available.
-            {:else if energy === usableKWh}All charge is protected. The battery stays idle.
+            {:else if reserve === usableKWh}All charge is protected. The battery stays idle.
             {:else}We keep this charge untouched, even overnight.{/if}
           </p>
         </div>

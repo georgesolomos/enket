@@ -2,6 +2,14 @@
 
 **31 December 2026 UTC · [P13d verified locally](ROADMAP.md#p13d-prove-the-experience-with-real-choices).** One step on the winter midday slider changes a solar-only choice on United Energy. See the [review](audit/market/experience.md). The [owner decision](DECISIONS.md#regional-evidence-and-rollout) supersedes separate household sessions. Feedback will come from sharing the beta in private groups and with friends and coworkers. No user study, observation requirement, or permission to share private files.
 
+## Display precision
+
+**1 January 2027 UTC · focused change from `396caf8`.** Follow the [display decision](DECISIONS.md#tariff-schedules). Rounded prices, supply charges, and battery amounts now use at most two decimal places. The editor and calculations keep full precision. [Rate](test/showcase/prices.test.ts) and [supply](test/showcase/lookup.test.ts) cases failed first. Browser checks cover the bill preview, saved rates, slider text, and delivered energy after losses. A 6 kWh refill delivers 5.415 kWh in the calculation and displays as 5.42 kWh.
+
+- Rechecked GloBird’s United Energy [CLASSIC](https://www.globirdenergy.com.au/shared-assets/Energy_Fact_Sheets/Victorian_Energy_Fact_Sheet_GLO820137MR_Electricity_CZ_6.pdf) and [FOUR4FREE](https://www.globirdenergy.com.au/shared-assets/Energy_Fact_Sheets/Victorian_Energy_Fact_Sheet_GLO820248MR_Electricity_CZ_6.pdf) fact sheets against the 31 December captures. Both hashes matched. CLASSIC shows 0.10¢ for $0.001/kWh and 0.00¢ for $0.000001/kWh. The latter also appears outside the FOUR4FREE evening window. Display `<0.01¢/kWh` for that tiny positive feed value. The printed precision cannot establish how bills settle it.
+- Compared both versions offline at 390 and 1434 px on 3105. The $7.74 Nectr lead still becomes a $2.23 GloBird lead at 19 kWh. The worker bytes matched. Repeated the check on the restarted [private preview](http://127.0.0.1:4178/#postcode=3105&solar=10&battery=0) using the device clock. No catalogue refresh or change to billing, eligibility, or rollout. P13e remains next.
+- Node 26.15.1 via mise passed `check`, `test:coverage` (2,115 tests, 99.55% lines, and 96.79% branches), both Svelte workspaces, readability, both builds, release isolation, 140 site cases, and 485 Storybook cases including setup. Chromium required execution outside the filesystem sandbox. No official Svelte MCP available. No worker changes or separate worker parity rerun.
+
 ## Flexible catalogue refreshes
 
 On `7c868a4` plus this focused change, adopted [owner-directed refreshes](DECISIONS.md#catalogue-maintenance). Regular updates, possibly monthly, have no enforced interval. This supersedes earlier weekly, January, and February maintenance instructions throughout the checkpoints. No schedule was created. Reload the [private comparison on 4178](http://127.0.0.1:4178/#postcode=3105&solar=10&battery=0) for the new worker. Other running previews retain their earlier builds.
