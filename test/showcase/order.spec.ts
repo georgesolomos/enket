@@ -61,7 +61,7 @@ test('All four headings sort the same home without changing picks, stars or open
     'Save $0.47 over Oct–Mar vs Base',
     'Save $100.02 over Apr–Sep vs Base',
   ])
-  await button(page, 'Clear filters').click()
+  await button(page, 'Evening boost').click()
   await button(page, 'System settings').click()
   await page.getByRole('slider', { name: 'Minimum battery charge' }).fill('20')
   await expect(order(page)).toContainText('Sorted by Winter, descending')
@@ -80,10 +80,10 @@ test('Keep the match count, four headings and first Buy and Sell bands together 
   const free = button(page, 'Free charging')
   for (const width of info.project.use.hasTouch ? [390, 320] : [1280, 1434]) {
     await page.setViewportSize({ width, height: 844 })
-    await expect(matches).toContainText('9 of 9')
+    await expect(matches).toContainText('Matches 9')
     const initial = await picks(page).textContent()
     await free.click()
-    await expect(matches).toContainText('6 of 9')
+    await expect(matches).toContainText('Matches 6')
     await expect(matches).toHaveClass(/active/)
     await expect(picks(page)).toHaveText(initial!)
     await expect(first.locator('.track strong')).toHaveText(['Buy', 'Sell'])
@@ -92,6 +92,9 @@ test('Keep the match count, four headings and first Buy and Sell bands together 
       'title',
       /18:00–21:00.*15¢.*2 kWh.*5¢/,
     )
+    // The shared search adds a row above the table. The active filters,
+    // headings and complete first result must still fit together.
+    await first.scrollIntoViewIfNeeded()
     for (const part of [
       matches,
       free,
@@ -105,7 +108,7 @@ test('Keep the match count, four headings and first Buy and Sell bands together 
       .locator('.settings button,.head button,.toggle,.reference button,.choices label')
       .evaluateAll((elements) => elements.map((el) => el.getBoundingClientRect().height))
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(44)
-    await button(page, 'Clear filters').click()
+    await free.press('Space')
     await expect(free).toBeFocused()
   }
   offline()

@@ -90,9 +90,11 @@ test('Equipment restrictions and unknown checks remain distinct from a refusal',
   const plan = page.getByRole('article')
   await expect(plan).toContainText('Requires a home without solar')
   await expect(page.getByLabel('Plan features')).toContainText(
-    'a home without solar, grid charging, and stored energy sales',
+    'A home without solar, grid charging, and stored energy sales',
   )
-  await expect(page.getByLabel('Plan features')).toContainText('Check the three-phase service')
+  await expect(page.getByRole('list', { name: 'What to check' })).toContainText(
+    'Check the three-phase service',
+  )
   await button(page, 'Plan info').click()
   await expect(page.getByLabel('Plan information')).not.toContainText(
     'Check the three-phase service',
@@ -223,17 +225,37 @@ test('An offline opt-in changes the picks without unlocking bespoke purchases', 
   const purchase = recurring(area, 'PURCHASE')
   purchase.name = 'Installer plan'
   purchase.signUp = ['qualifying solar purchase']
+  purchase.checks = ['no optional GreenPower', 'Check the installer contract']
   purchase.supplyAUD = '0'
   for (const [path, body] of await localEdition([card, purchase])) site.catalogue.set(path, body)
   await enter(page, '5000', false, false)
   const picks = page.getByRole('region', { name: 'Plan picks' })
   await expect(picks).toContainText('No ordinary switch')
-  await expect(button(page, 'All matches · 0')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('tab', { name: 'Matches 0' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
   await expect(page.getByRole('article')).toHaveCount(0)
-  await button(page, 'Restricted · 2').click()
-  await expect(page.getByText('To join · qualifying solar purchase')).toBeVisible()
+  await page.getByRole('tab', { name: 'Restricted 2' }).click()
+  await expect(page.getByText('Qualifying solar purchase')).toBeVisible()
   await expect(button(page, 'Card plan')).toBeVisible()
-  await button(page, 'All matches · 0').click()
+  await expect(page.getByRole('article', { name: 'Installer plan' })).not.toContainText(
+    /To join|For review only/,
+  )
+  await button(page, 'Installer plan').click()
+  await expect(page.getByRole('list', { name: 'What to check' })).toContainText(
+    'Check the installer contract',
+  )
+  await expect(page.getByText('Optional GreenPower excluded')).toBeHidden()
+  await page.getByText('Estimate assumptions').click()
+  await expect(page.getByText('Optional GreenPower excluded')).toBeVisible()
+  const search = page.getByRole('searchbox', { name: 'Search all plans' })
+  await search.fill('installer')
+  await page.getByRole('tab', { name: 'Restricted 1' }).press('ArrowLeft')
+  await expect(page.getByRole('tab', { name: 'Matches 0' })).toBeFocused()
+  await expect(search).toHaveValue('installer')
+  await search.fill('')
+  await page.getByRole('tab', { name: 'Matches 0' }).click()
   const before = site.requests.length
   await page.context().setOffline(true)
   await button(page, 'Household settings').click()
@@ -242,8 +264,8 @@ test('An offline opt-in changes the picks without unlocking bespoke purchases', 
   await seniors.check()
   await expect(picks).toContainText('Card plan')
   await expect(picks).not.toContainText('Installer plan')
-  await expect(button(page, 'All matches · 1')).toBeVisible()
-  await expect(button(page, 'Restricted · 1')).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Matches 1' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: 'Restricted 1' })).toBeVisible()
   await expect(button(page, 'Card plan')).toBeVisible()
   await expect(button(page, 'Installer plan')).toHaveCount(0)
   await accessible(page)
@@ -271,7 +293,10 @@ test('An active short offer can lead for the year and explains both end dates of
   const details = page.getByRole('region', { name: 'Details for Short' })
   await expect(details).toContainText('The offer ends on 1 Mar 2027.')
   await expect(details).toContainText('The listed export credit runs through 28 Feb 2027.')
-  await expect(details).toContainText('We assume today’s rates continue for the full year.')
+  const assumption = details.getByText('We assume today’s rates continue for the full year.')
+  await expect(assumption).toBeHidden()
+  await details.getByText('Estimate assumptions').click()
+  await expect(assumption).toBeVisible()
   await button(page, 'Household settings').click()
   await page.getByRole('slider', { name: 'Winter consumption' }).fill('25')
   await expect(page.locator('.matches')).toContainText('2 yearly estimates')

@@ -1,21 +1,31 @@
 <script lang="ts">
+  import { pageSize } from './paging.ts'
+  import PlanPager from './PlanPager.svelte'
   import type { Model, Row, Season } from '../model.ts'
   import { amount } from '../format.ts'
   import { nameIndex } from './savings.ts'
   import { costScale, seasonalChoice } from './seasonal.ts'
 
   let {
+    group = '',
     model,
     keys,
     pairFor,
   }: {
+    group?: string
     model: Model
     keys?: string[]
     pairFor: (keys: [string, string]) => Model['comparison']['selectedPair']
   } = $props()
   const id = $props.id()
   const seasons = ['summer', 'winter'] as const
-  let limit = $state(40)
+  let page = $state({ group: '', size: pageSize })
+  let limit = $derived(page.group === group ? page.size : pageSize)
+  let heading: HTMLHeadingElement
+  function resize(size: number) {
+    page = { group, size }
+    if (size === pageSize) heading.focus()
+  }
   let comparison = $derived(model.comparison)
   let comparable = $derived(new Set(comparison.comparableKeys))
 
@@ -48,7 +58,7 @@
 
 <section aria-labelledby={id} style:--zero={scale.zero + '%'}>
   <div class="heading">
-    <h2 {id}>Cost by season</h2>
+    <h2 {id} tabindex="-1" bind:this={heading}>Cost by season</h2>
     <div class="legend">
       <span><i class="summer"></i>Summer · Oct–Mar</span>
       <span><i class="winter"></i>Winter · Apr–Sep</span>
@@ -78,11 +88,7 @@
       </li>
     {/each}
   </ul>
-  {#if plans.length > limit}
-    <button type="button" onclick={() => (limit += 40)}>
-      Show more seasonal costs · {plans.length - limit} remaining
-    </button>
-  {/if}
+  <PlanPager total={plans.length} {limit} {resize} seasonal />
   {#if choice}
     <p class="choice" aria-live="polite" aria-atomic="true">
       <strong>{choice.year}</strong>
@@ -92,14 +98,6 @@
 </section>
 
 <style>
-  button {
-    min-height: 44px;
-    width: 100%;
-    color: var(--green);
-    background: var(--tint);
-    border: 0;
-    font-weight: 700;
-  }
   section {
     --summer-bar: #c77800;
     --winter-bar: #327cb0;

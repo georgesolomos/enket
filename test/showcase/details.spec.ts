@@ -107,7 +107,9 @@ test('An evening reward keeps its qualifying days separate from optional members
   const panel = page.getByRole('region', { name: /Details for/ })
   await expect(entry(panel, 'Virtual power plant')).toHaveText('Optional')
   await expect(panel).toContainText('$0.80 per day without evening purchases')
-  await expect(panel).toContainText('85% of qualifying days')
+  await expect(panel.getByText(/85% of qualifying days/)).toBeHidden()
+  await panel.getByText('Estimate assumptions').click()
+  await expect(panel.getByText(/85% of qualifying days/)).toBeVisible()
   await expect(panel).toContainText('first 24 kWh shared daily, then 22¢/kWh')
   await calculations(panel).click()
   await dailyPair(panel, 'Evening reward', '−$0.68', '−$0.68')
@@ -120,7 +122,8 @@ test('A payment discount reduces daily costs separately from export credits', as
   await expect(panel).toContainText(
     '5% off purchases and supply for paying on time, plus 5% with direct debit',
   )
-  await expect(panel).toContainText('Direct solar · 0¢/kWh all day')
+  await expect(panel.locator('.rates')).toContainText('0¢/kWh all day')
+  await expect(panel.locator('.rates')).not.toContainText('Direct solar')
   await calculations(panel).click()
   await dailyPair(panel, 'Payment discount', '−$0.11', '−$0.11')
   await dailyPair(panel, 'Net per day', '−$0.49 credit', '$0.81')
@@ -129,7 +132,7 @@ test('A payment discount reduces daily costs separately from export credits', as
 
 for (const [story, terms, component] of [
   ['retailer-control', null, 'Electricity bought'],
-  ['missing-credit', 'Direct solar · Credit unknown', 'Export credit'],
+  ['missing-credit', 'Credit unknown', 'Export credit'],
 ] as const) {
   test(story + ' · missing prices stay unknown alongside known supply', async ({ page }) => {
     const offline = await open(page, prefix + story)
@@ -199,7 +202,8 @@ test('Two expanded plans keep their own routines, star and current-plan savings'
   await expect(panel).toHaveAttribute('aria-label', 'Details for Evening Boost')
   await expect(page.getByRole('main')).not.toContainText('GST')
   await expect(entry(panel, 'Key condition')).toHaveText('Stored solar only · daily cap')
-  await expect(panel).toContainText('Direct solar · 4¢/kWh all day')
+  await expect(panel.locator('.rates')).toContainText('4¢/kWh all day')
+  await expect(panel.locator('.rates')).not.toContainText('Direct solar')
   await expect(panel).toContainText('18:00–21:00 · 26¢/kWh for the first 15 kWh, then 4¢/kWh')
   await calculations(panel).press('Enter')
   const annual = panel.getByLabel('Yearly estimates', { exact: true })

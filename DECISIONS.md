@@ -142,10 +142,10 @@ suggestions, and switching savings. This can leave fewer choices or none.
 Explain the gap and keep the exact offer available for inspection and
 bill lookup. A current customer may have access that a new customer lacks.
 
-**1 January 2027 · Separate restricted offers from All matches.**
+**1 January 2027 · Separate restricted offers from Matches.**
 Showing every plan together preserved inspection, but switching on
 a card or EV comparison left the same list count. The owner expects
-the unchecked offers outside All matches. Keep them searchable under
+the unchecked offers outside Matches. Keep them searchable under
 **Restricted**. A saved star and a bill lookup survive a settings edit
 without granting access. See the [offline check](test/site/conditions.spec.ts).
 
@@ -225,19 +225,18 @@ heights](test/showcase/comparison.spec.ts).
 
 **Put quick filters beside the results.** In the owner’s recording, Free charging took nine rows to six with all three picks unchanged. The rows were out of view. Keep filters directly above the timelines. One matching set drives picks, savings, timers and rows. A filtered current plan remains the reference. Filtering grants no consent.
 
-**Suggest plans for this home.** The owner confirmed the
-[prototype’s limits](design/prototype.md#why-these-plans-appear-by-default).
-Showing a full list in batches made new coverage easy to inspect but
-left households to sort through hundreds of similar plans. Restore
-[up to 12 suggestions](design/comparison.md#suggested-plans), with two
-per retailer, using exact costs and modelled actions. Keep all
-applicable plans in the calculation. The complete list, current-plan
-lookup, and household’s own shortlist remain available. A plan
-outside the suggestions may cost less than a suggested alternative.
+**Browse ten plans at a time.** Suggested limited rows per retailer
+to surface different choices. In the 5024 solar and battery example,
+eleven of the twelve suggestions were already among the cheapest
+twelve. Curation hid some cheaper versions and introduced a third
+view alongside the picks. The owner chose [Matches and Restricted](design/comparison.md#browsing-plans)
+with one search, ten more rows at a time, and a way back to ten.
+Keep all filtered matches in the calculation. Explain eligibility in
+the row and separate checks from calculation assumptions in details.
 
 **Compare from the [shortlist](design/comparison.md#compare-shortlisted-plans).** The owner chose to keep the main comparison compact. Reserve the action for at least two matching stars. Keep the shortlist uncapped and compare two to four exact versions at a time. Give two plans precise differences and larger selections a lowest estimate for each period. Choosing a subset must preserve the stars, reference, and household settings.
 
-**Start with the cheapest annual cost.** This supersedes retailer-first ordering and the separate sort menu. Sort directly from the headings so a household can compare seasons quickly. Drop general results search. Show the current plan in its normal sorted position. Keep its selector and supported differences available outside the filters. Retain exact [current-plan lookup](site/ui/PlanLookup.svelte) and manual rates for comparison with a bill.
+**Start with the cheapest annual cost.** This supersedes retailer-first ordering and the separate sort menu. Sort directly from the headings so a household can compare seasons quickly. Search both tabs locally. Show the current plan in its normal sorted position. Keep its selector and supported differences available outside the filters. Retain exact [current-plan lookup](site/ui/PlanLookup.svelte) and manual rates for comparison with a bill.
 
 ### Expanded plan summaries
 

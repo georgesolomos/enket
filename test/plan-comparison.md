@@ -187,7 +187,7 @@ savings, kept choice, and stars.
   including the omitted plans. The [worker](worker/parity.mjs) repeats the matrix.
   [Focused tests](../src/home/actions.test.ts) distinguish an unknown action
   from an unused one, enforce two suggestions per retailer and twelve overall,
-  and retain exact choices. All matches and Shortlist recover idle plans even
+  and retain exact choices. Matches and Shortlist recover idle plans even
   when no suggestion remains.
 - [Picks and ordering](../src/home/ordering.test.ts) compare the same complete
   rows for all three periods. The current key leads ties. Held rows still sort

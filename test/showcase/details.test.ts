@@ -6,32 +6,8 @@ import {
   lineAmount,
   participation,
   planDate,
-  planConditions,
   storedSaleNote,
 } from '../../site/ui/details.ts'
-
-it('shows plan-specific terms and preserves unfamiliar conditions', () => {
-  assert.equal(
-    planConditions([
-      'meter',
-      'network-tariff',
-      'eligibility',
-      'export-agreement',
-      'battery-access',
-    ]),
-    '',
-  )
-  assert.equal(
-    planConditions([
-      'smart-meter',
-      'net metering',
-      'meter',
-      'Check the three-phase service',
-      'smart-meter',
-    ]),
-    'smart meter · net metering · Check the three-phase service',
-  )
-})
 
 const saleHours = { from: '18:00', until: '21:00' }
 

@@ -9,12 +9,14 @@
   import { winterCharging } from './charging.ts'
   import {
     participation,
-    rateAssumption,
-    planConditions,
+    detailNotes,
     planDate,
     type DetailHome,
     type PlanGuide,
   } from './details.ts'
+  import { capitalise } from './conditions.ts'
+  import ConditionList from './ConditionList.svelte'
+  import EstimateAssumptions from './EstimateAssumptions.svelte'
   import CostDisplay from './CostDisplay.svelte'
   import DailyBreakdown from './DailyBreakdown.svelte'
   import PlanRates from './PlanRates.svelte'
@@ -41,8 +43,7 @@
   const id = $props.id()
   let more = $state<'plan' | 'costs' | null>(null)
   let facts = $derived(row.facts)
-  let assumption = $derived(rateAssumption(row, home))
-  let terms = $derived(planConditions(row.checks))
+  let info = $derived(detailNotes(row, home))
   let connections = $derived(
     row.checks.filter(
       (check) =>
@@ -87,13 +88,19 @@
   {/if}
   <div class="columns">
     <div class="guide">
+      {#if info.terms.length}
+        <h4>What to check</h4>
+        <ConditionList items={info.terms} label="What to check" />
+      {/if}
       <h4>Plan features</h4>
       <dl aria-label="Plan features">
-        {#if assumption}{@render entry('Yearly estimate', assumption)}{/if}
         {#if guide.feature}{@render entry('Main offer', guide.feature)}{/if}
         {#if guide.condition}{@render entry('Key condition', guide.condition)}{/if}
-        {#if facts.requires.length}{@render entry('Requires', conditions(facts.requires))}{/if}
-        {#if terms}{@render entry('Plan conditions', terms)}{/if}
+        {#if facts.requires.length}{@render entry(
+            'Requires',
+            capitalise(conditions(facts.requires)),
+          )}{/if}
+
         {@render entry('Virtual power plant', participation(facts.vpp))}
         {@render entry('Retailer control', participation(facts.retailerControl))}
         {#if facts.controlledLoad}
@@ -144,6 +151,7 @@
           </dl>
         {/if}
       {/if}
+      <EstimateAssumptions items={info.assumptions} />
       {#if guide.question}
         <div class="ask">
           <h5>Ask the retailer</h5>

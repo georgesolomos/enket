@@ -5,7 +5,6 @@
   import RateFilter from './RateFilter.svelte'
   import type { HouseholdTariff } from './usage.ts'
   import type { Model, Row, Season } from '../model.ts'
-  import { amount } from '../format.ts'
   import {
     featureLines,
     routineLines,
@@ -13,7 +12,9 @@
     yearlyLines,
     type Line,
   } from './shortlist-lines.ts'
-  import { rateAssumption, planConditions, type DetailHome } from './details.ts'
+  import ConditionList from './ConditionList.svelte'
+  import EstimateAssumptions from './EstimateAssumptions.svelte'
+  import { detailNotes, type DetailHome } from './details.ts'
   import { versionDates } from './lookup.ts'
   import type { PriceBand } from './prices.ts'
   import { pairLabel, shortlistCost, type shortlistLeaders } from './shortlist.ts'
@@ -148,18 +149,14 @@
 {/snippet}
 
 {#snippet conditions(row: Row)}
-  {const terms = $derived(planConditions(row.checks))}
+  {const info = $derived(detailNotes(row, home))}
   {@render description(row)}
-  {#if rateAssumption(row, home)}<p>{rateAssumption(row, home)}</p>{/if}
   {#if controlled || row.annualAUD.status !== 'indicative'}
     {#if row.annualAUD.status === 'held' && row.annualAUD.reasons.includes('monthly-allowance-and-retailer-control')}Ask
       what the monthly allowance covers and what you pay above it.{/if}
-  {:else if row.facts.kind === 'recurring' && row.facts.reward}
-    The estimate assumes {amount(row.facts.reward.noEveningImportsAUD)} on {home.rewardPercent[
-      row.facts.key
-    ] ?? row.facts.reward.examplePercent}% of qualifying days.
   {/if}
-  {#if terms}<p>{terms}</p>{/if}
+  {#if info.terms.length}<ConditionList items={info.terms} label="What to check" />{/if}
+  <EstimateAssumptions items={info.assumptions} />
 {/snippet}
 
 {#snippet details(row: Row)}
@@ -311,7 +308,7 @@
         </tbody>
       {/if}
       <tbody class="more">
-        {@render line('Plan conditions', conditions)}
+        {@render line('What to check', conditions)}
         {@render line('Hours and rates', details)}
       </tbody>
     </table>

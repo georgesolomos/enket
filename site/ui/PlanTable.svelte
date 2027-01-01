@@ -1,10 +1,13 @@
 <script lang="ts">
+  import { pageSize as batch } from './paging.ts'
+  import PlanPager from './PlanPager.svelte'
   import type { PriceBand } from './prices.ts'
   import TimeAxis from './TimeAxis.svelte'
   import PlanRow from './PlanRow.svelte'
   import type { Model, Row, TableOrder } from '../model.ts'
   import { tick, type Snippet } from 'svelte'
   let {
+    group = '',
     order = $bindable({ sort: 'annual', descending: false }),
     rows,
     expanded = $bindable({}),
@@ -16,6 +19,7 @@
     description,
     details,
   }: {
+    group?: string
     order?: TableOrder
     rows: Row[]
     expanded?: Record<string, boolean>
@@ -29,11 +33,17 @@
   } = $props()
 
   // Keep the complete ranking and all stars. Mount long lists in batches.
-  const batch = 40
-  let limit = $state(batch)
+  let page = $state({ group: '', size: batch })
+  let limit = $derived(page.group === group ? page.size : batch)
   let list: HTMLElement
   export async function openPlan(key: string) {
-    limit = Math.max(limit, rows.findIndex((row) => row.facts.key === key) + 1)
+    page = {
+      group,
+      size: Math.max(
+        limit,
+        batch * Math.ceil((rows.findIndex((row) => row.facts.key === key) + 1) / batch),
+      ),
+    }
     expanded[key] = true
     await tick()
     const button = list.querySelector<HTMLButtonElement>(
@@ -41,6 +51,13 @@
     )
     button?.focus({ preventScroll: true })
     button?.scrollIntoView({ block: 'start' })
+  }
+  async function resize(size: number) {
+    page = { group, size }
+    if (size > batch) return
+    await tick()
+    list.querySelector<HTMLButtonElement>('button.name')?.focus({ preventScroll: true })
+    list.scrollIntoView({ block: 'start' })
   }
   const labels = { name: 'Plan name', summer: 'Summer', winter: 'Winter', annual: 'Total cost' }
   function sortBy(sort: TableOrder['sort']) {
@@ -87,22 +104,10 @@
       {details}
     />
   {/each}
-  {#if rows.length > limit}
-    <button type="button" class="more" onclick={() => (limit += batch)}>
-      Show {Math.min(batch, rows.length - limit)} more plans · {rows.length - limit} remaining
-    </button>
-  {/if}
+  <PlanPager total={rows.length} {limit} {resize} />
 </div>
 
 <style>
-  .more {
-    min-height: 44px;
-    width: 100%;
-    font-weight: 700;
-    color: var(--green);
-    background: var(--tint);
-    border: 0;
-  }
   .plans {
     --inset: 1.25rem;
     display: grid;

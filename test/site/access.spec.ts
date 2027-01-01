@@ -35,7 +35,7 @@ test('Entry validation, pick focus, announcements, and controls remain usable of
   const free = button(page, 'Free charging')
   if (test.info().project.use.hasTouch) await free.tap()
   else await free.press('Space')
-  await expect(page.locator('.matches[aria-live=polite]')).toContainText('6 of 9 plans')
+  await expect(page.locator('.matches[aria-live=polite]')).toContainText('Matches 6')
   await expect(page.locator('.matches')).toBeInViewport()
   await button(page, 'Open Reward details · Winter').press('Enter')
   await expect(button(page, 'Reward')).toBeFocused()
@@ -93,10 +93,7 @@ async function checkReflow(page: Page) {
   }
 }
 
-test('The rates note leaves the shortlist and clear actions unobstructed', async ({
-  page,
-  site,
-}) => {
+test('The rates note leaves the shortlist and filters unobstructed', async ({ page, site }) => {
   await enter(page, '5000')
   await expect(page.getByRole('article')).toHaveCount(9)
   const rates = page.getByRole('combobox', { name: 'Usage rates' })
@@ -108,7 +105,7 @@ test('The rates note leaves the shortlist and clear actions unobstructed', async
       shortcut.y + shortcut.height <= settings.y || shortcut.x + shortcut.width <= settings.x,
       'Controlled load overlaps settings at ' + width,
     ).toBe(true)
-    for (const filter of ['Free charging', 'Clear filters']) {
+    for (const expected of [6, 9]) {
       const covered = await page
         .locator('section[aria-label="Plan comparison"]')
         .evaluate((section) => {
@@ -127,13 +124,13 @@ test('The rates note leaves the shortlist and clear actions unobstructed', async
             .map((button) => button.textContent?.trim())
         })
       expect(covered, 'Overlapping buttons at ' + width).toEqual([])
-      const control = button(page, filter)
+      const control = button(page, 'Free charging')
       const menu = (await rates.boundingBox())!
       const target = (await control.boundingBox())!
       expect(menu.height).toBeGreaterThanOrEqual(44)
       expect(menu.y + menu.height <= target.y || menu.x + menu.width <= target.x).toBe(true)
       await control.click()
-      await expect(page.getByRole('article')).toHaveCount(filter === 'Free charging' ? 6 : 9)
+      await expect(page.getByRole('article')).toHaveCount(expected)
     }
   }
   expect(page.url()).toBe(site.url + '#postcode=5000&solar=10&battery=32')

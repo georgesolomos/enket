@@ -88,7 +88,8 @@ test('One Sell row keeps battery hours and a shared daily limit in the details',
   await button(page, 'Open hours').click()
   const rates = plan.locator('.rates')
   await expect(rates).toContainText('17:00–21:00 · Same rate for eligible battery exports.')
-  await expect(rates).toContainText('Direct solar and battery exports share the daily limit.')
+  await expect(rates).toContainText('Solar and battery exports share the daily limit.')
+  await expect(rates).not.toContainText('Direct solar')
   await expect(rates.getByText(/27¢\/kWh/)).toHaveCount(1)
   await expect(rates).not.toContainText('Stored solar only')
   await expect(plan.getByRole('note')).toHaveCount(0)
@@ -111,9 +112,9 @@ test('A reviewed daily export rate gives a usable timer until the household stop
   await button(page, 'Open hours').click()
   await page.context().setOffline(true)
   await expect(plan).not.toContainText(/Check eligibility|Check first|Confirm the evening credit/)
-  await expect(plan.getByLabel('Plan features')).toContainText(
-    'net metering · no premium feed-in tariff',
-  )
+  await expect(
+    plan.getByRole('list', { name: 'What to check' }).getByRole('listitem'),
+  ).toContainText(['Net metering required', 'No premium feed-in tariff'])
   const timer = plan.getByText(/Schedule battery exports from 17:00 to 21:00 to earn 29¢\/kWh/)
   await expect(timer).toBeVisible()
   await button(page, 'Adjust preferences').click()

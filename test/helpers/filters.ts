@@ -7,7 +7,7 @@ const savings = (page: Page) => picks(page).locator('.saving').first()
 export async function checkFilters(page: Page) {
   const group = page.getByRole('group', { name: 'Combine filters' })
   await expect(group.getByRole('button', { pressed: false })).toHaveCount(4)
-  await expect(page.locator('.matches')).toHaveText('9 of 9 plans 5 yearly estimates')
+  await expect(page.locator('.matches')).toContainText('Matches 9')
   await expect(page.getByRole('button', { name: 'Plan preferences' })).toHaveCount(0)
   await button(page, 'Shortlist Discount').click()
   await button(page, 'Shortlist Free').click()
@@ -45,7 +45,10 @@ export async function checkFilters(page: Page) {
     }
     const expected = names.split(' ')
     await expect(page.getByRole('article').getByRole('heading', { level: 3 })).toHaveText(expected)
-    await expect(page.locator('.matches')).toContainText(expected.length + ' of 9')
+    await expect(page.locator('.matches')).toContainText(
+      ((await shortlist.getAttribute('aria-pressed')) === 'true' ? 'Shortlist · ' : 'Matches ') +
+        expected.length,
+    )
     await expect(annual).toContainText(winner)
     await expect(savings(page)).toContainText('vs Base')
     await expect(savings(page)).toContainText('Save ' + gap + ' over the year')
@@ -54,7 +57,7 @@ export async function checkFilters(page: Page) {
       Number(!expected.includes('Base')),
     )
   }
-  await button(page, 'Clear filters').click()
+  await shortlist.click()
   await expect(shortlist).toHaveAttribute('aria-pressed', 'false')
   await expect(page.getByRole('article')).toHaveCount(9)
   await expect(annual).toContainText('Export')

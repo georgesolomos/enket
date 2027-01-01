@@ -81,9 +81,10 @@ order. Use `descending: true` to reverse `name`, `summer`, `winter`, or
 with missing values last. Retailer and name sorts use each other as the
 second field. Equal costs resolve by retailer, name, and exact key.
 
-The [website suggestions](../../design/comparison.md#suggested-plans)
-use the unrounded annual order and modelled actions. The worker still
-returns all matches and makes no new eligibility assumptions.
+The [website list](../../design/comparison.md#browsing-plans)
+uses the worker’s full ordering. Search, the active tab, and the number
+of rows shown leave the picks unchanged. The displayed order can
+include plans without a yearly estimate.
 
 ### Decide what can win
 

@@ -2,6 +2,7 @@
   import type { Snippet } from 'svelte'
   import type { Model, Row } from '../model.ts'
   import { savingFor } from './savings.ts'
+  import { restrictionReason } from './conditions.ts'
   import { supplyLabel } from './lookup.ts'
   import PlanCosts from './PlanCosts.svelte'
   import PlanStatus from './PlanStatus.svelte'
@@ -30,6 +31,7 @@
     details: Snippet<[Row, () => void]>
   } = $props()
   const id = $props.id()
+  let restricted = $derived(row.blocks.includes('restricted sign-up'))
   let trigger: HTMLButtonElement
   // Delegate pointer clicks to the existing disclosure without covering
   // the rate tooltips, preventing selection, or adding another tab stop.
@@ -80,10 +82,11 @@
             <span class="supply" id={id + '-supply'}>Supply {supplyLabel(row.facts, true)}</span>
           {/if}
         </div>
-        {#if row.facts.signUp?.length}
-          <span class="restriction">To join · {row.facts.signUp.join(', ')}</span>
+        {#if restricted}
+          <span class="restriction">{restrictionReason(row.facts)}</span>
         {/if}
         <PlanStatus
+          {restricted}
           saved={{ ...row.saved, starred }}
           visible={row.visible}
           switching={row.switching}

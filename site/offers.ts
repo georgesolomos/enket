@@ -197,14 +197,6 @@ export function restrictions(row: Row) {
   if (facts.enrolment === 'closed') notes.push('Closed to new customers.')
   if (facts.enrolment === 'disputed') notes.push('Enrolment disputed.')
   if (facts.controlledLoad) notes.push('Separate circuit.')
-  if (facts.kind === 'recurring' && facts.automatic) {
-    const conditions = facts.checks.filter((c) =>
-      /Seniors Card|membershi[p]|electric vehicle|third-party|home business|export register|approved installer|existing customers|online signup|new customers|averaged/.test(
-        c,
-      ),
-    )
-    if (conditions.length) notes.push('Check ' + words(conditions) + '.')
-  }
   if (facts.vpp === 'required') notes.push('VPP membership required.')
   if (facts.vpp === 'assumed-required') notes.push('Check whether VPP membership is required.')
   if (facts.retailerControl === 'required' || facts.retailerControl === 'assumed-required')

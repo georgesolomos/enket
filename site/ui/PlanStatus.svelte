@@ -2,11 +2,12 @@
   import type { Row } from '../model.ts'
 
   let {
+    restricted = false,
     saved,
     visible,
     switching,
     status,
-  }: Pick<Row, 'saved' | 'visible' | 'switching' | 'status'> = $props()
+  }: { restricted?: boolean } & Pick<Row, 'saved' | 'visible' | 'switching' | 'status'> = $props()
 </script>
 
 <div class="labels">
@@ -18,7 +19,7 @@
   {#if !visible}<span class="filtered">Outside filters</span>{/if}
   {#if status === 'review-inactive'}
     <span>Review newer than comparison</span>
-  {:else if !saved.pin && switching === 'inspect-only'}
+  {:else if !restricted && !saved.pin && switching === 'inspect-only'}
     <span>For review only</span>
   {/if}
 </div>

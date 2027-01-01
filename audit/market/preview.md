@@ -8,10 +8,10 @@ whether you have solar and a battery. Leave the sizes blank to try
 
 - **Check your network.** One postcode can span more than one
   electricity network. Use the one on your bill.
-- **Check the total and filters.** On long lists, **Suggested** gives
-  you up to 12 options based on your costs and how you use energy.
-  Select **All matches** to search by retailer, name, or ID. Clear
-  filters to widen the search. You can do this offline.
+- **Check the total and filters.** Search both tabs by retailer, name,
+  or ID. Select a filter again to turn it off. Switch to **Restricted**
+  to check whether a joining condition explains a missing offer.
+  You can do this offline.
 - **Look beyond the annual picks.** Some plans need different equipment
   or have closed to new customers. Others have a price for energy but
   no confirmed daily charge for a separate hot-water circuit. Enket

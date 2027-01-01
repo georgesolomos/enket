@@ -4,6 +4,33 @@
 passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
 The comparison remains private.**
 
+## Browsing plans and checking rates
+
+**1 January 2027 UTC · from b15c2df.** [Matches and Restricted](design/comparison.md#browsing-plans)
+share search, filters, and one sorted list. See ten plans at a time,
+then return to ten. The picks still consider every eligible comparison.
+At 5024 with 10 kW solar and 32 kWh usable, the opening split stays
+187 and 153. EV moves eight offers into Matches, then the Seniors
+Card moves four. Neither unlocks Solar Partner Plus. Unclassified
+restrictions prompt a check rather than promising access.
+
+**Plan details.** Individual checks stay visible. Expand Estimate
+assumptions for the calculation inputs. Sell leads with the rates
+and preserves separate battery prices and shared limits. The annual
+estimate, ranking, source terms, and daily supply display are unchanged.
+
+**Verification.** Node 26 via mise passed check and coverage (2,244
+tests each), Svelte checks, both builds, 250 site tests, and 487
+Storybook tests. Svelte MCP reported no
+issues. Retained component and focus bindings and deliberate spaces.
+The private 754d420b replay checked tab counts, search, paging, EV,
+Seniors Card, and plan details offline at 1434 and 390 px. Checked
+320 px reflow and doubled text. Narrow search now stacks when needed.
+The phone test scrolls to the first result before checking that its
+rates, filters, and headings fit together. On shorter screens the
+first annual amount can sit below the fold. No worker, catalogue,
+or price changes. No publication or push.
+
 ## Battery Rewards and legacy feed-in schemes
 
 **1 January 2027 UTC · from ccfba0e.** For 5024 with 10 kW solar,
@@ -386,13 +413,10 @@ device, collection, release, push, or remaining edits. P13e stays open.
 
 ## Time to first comparison
 
-**1 January 2027 UTC · from `92a6277`.** [Enket](README.md#start-enket)
-shows progress on submission. It compares the whole supply, then
-[highlights up to 12 suggestions](design/comparison.md#suggested-plans)
-on long lists. A plan can be outside the suggestions because it is a
-third offer from one retailer or lacks a confirmed annual price. Open
-**All matches** to search and star it offline. An unanswered supply
-question can still change the pick.
+**1 January 2027 UTC · from `92a6277`.** This build added progress
+on submission and highlighted up to twelve suggestions. The current
+[comparison](design/comparison.md#browsing-plans) shows the sorted
+list ten at a time. The timings below cover the earlier interface.
 
 **Local Chromium observations.** Fresh pages from submission to picks,
 including automated network confirmation. The first revised build and

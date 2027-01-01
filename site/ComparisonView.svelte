@@ -6,7 +6,6 @@
   import OtherTariffs from './ui/OtherTariffs.svelte'
   import EnketHeader from './ui/EnketHeader.svelte'
   import CurrentPlan from './ui/CurrentPlan.svelte'
-  import { needsSuggestions, suggestions } from './ui/suggestions.ts'
   import { listingMatches } from './ui/lookup.ts'
   import { nameIndex, savingsSummary } from './ui/savings.ts'
   import ComparisonSettings from './ui/ComparisonSettings.svelte'
@@ -110,7 +109,7 @@
       .map((key) => model.versions[key]!),
   )
   // A deliberate shortlist keeps stars inspectable when access changes.
-  // Joining conditions never add an unchecked plan to All matches.
+  // Browsing restricted plans never changes eligibility.
   let restricted = $derived(
     filters.shortlistOnly
       ? []
@@ -121,36 +120,31 @@
       ? filtered.filter((row) => !row.blocks.includes('restricted sign-up'))
       : filtered,
   )
-  let list = $state<'suggested' | 'matches' | 'restricted'>('suggested')
+  const id = $props.id()
   let search = $state('')
-  let browse = $derived(
-    !!editable &&
-      !filters.shortlistOnly &&
-      (needsSuggestions(shown.length) || restricted.length > 0),
+  let inspecting = $state(false)
+  let reviewing = $derived(inspecting && !filters.shortlistOnly)
+  let matchesFound = $derived(searchRows(shown, search))
+  let others = $derived(searchRows(restricted, search))
+  let displayed = $derived(reviewing ? others : matchesFound)
+  let comparable = $derived(new Set(model.comparison.comparableKeys))
+  let priced = $derived(displayed.filter((row) => comparable.has(row.facts.key)))
+  let group = $derived(
+    JSON.stringify([reviewing, search, applicable, rates, circuit, includeOffers]),
   )
-  let suggested = $derived(
-    browse && editable && needsSuggestions(shown.length)
-      ? suggestions(editable.comparison, editable.versions)
-      : null,
-  )
-  let curated = $derived(!!suggested?.size && list === 'suggested')
-  let reviewing = $derived(restricted.length > 0 && list === 'restricted')
-  let searching = $derived(browse && !curated && !!search.trim())
-  let displayed = $derived.by(() => {
-    if (curated) return shown.filter((row) => suggested?.has(row.facts.key))
-    const rows = reviewing ? restricted : shown
-    if (searching) return rows.filter((row) => listingMatches(row.facts, search))
-    return rows
-  })
-  function showList(choice: typeof list) {
-    list = choice
-    search = ''
+  function searchRows(rows: Row[], query: string) {
+    return query.trim() ? rows.filter((row) => listingMatches(row.facts, query)) : rows
+  }
+  function switchTab(event: KeyboardEvent, restrictedTab: boolean) {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+    event.preventDefault()
+    inspecting = event.key === 'End' || (event.key !== 'Home' && !restrictedTab)
+    document.getElementById(id + (inspecting ? '-restricted' : '-matches'))?.focus()
   }
   async function openPick(key: string) {
-    if (!displayed.some((row) => row.facts.key === key)) {
-      showList('matches')
-      await tick()
-    }
+    inspecting = false
+    if (!matchesFound.some((row) => row.facts.key === key)) search = ''
+    await tick()
     await table?.openPlan(key)
   }
   let nameFor = $derived(nameIndex(model))
@@ -177,6 +171,7 @@
     sideBySide?.focusHeading()
   }
   async function returnToList(key?: string) {
+    if (key) search = ''
     comparing = false
     await tick()
     if (key) await table?.openPlan(key)
@@ -205,8 +200,7 @@
     if (unsupportedCircuit) return 'controlled'
     return 'winter'
   })
-  let total = $derived(Object.keys(model.versions).length)
-  let priced = $derived(editable?.comparison.comparableKeys.length)
+
   let comparison = $derived.by(() => {
     if (!editable || !reference) return null
     const key = editable.comparison.comparableKeys.find((key) => key !== reference.key)
@@ -230,6 +224,8 @@
     starred = starred.includes(key) ? starred.filter((k) => k !== key) : [...starred, key]
   }
   function showAll() {
+    inspecting = false
+    search = ''
     if (controls) controls.clear()
     else {
       filters.shortlistOnly = false
@@ -328,15 +324,6 @@
         battery cannot use that rate. Confirm the circuit, hours, and charge.
       </p>
     {/if}
-    {#if restricted.length}
-      <p class="circuit-note">
-        {#if !priced}No yearly switch qualifies here.{/if}
-        Restricted plans are separate from your matches.
-        {#if offerOptions.seniors || offerOptions.ev}
-          Include offers that apply to you in Household settings.
-        {/if}
-      </p>
-    {/if}
     {#if model.gaps}<OtherTariffs gaps={model.gaps} />{/if}
     {#if editable && filters.shortlistOnly}
       <ShortlistChoice
@@ -387,25 +374,42 @@
       </div>
       <section aria-label="Plan comparison">
         <div class="filters">
-          <div class={['match-row', { filtered: !disputed && (activeFilters || usageFiltered) }]}>
-            <p
+          <div class="match-row">
+            <div
               class={['matches', { active: activeFilters || usageFiltered }]}
               aria-live="polite"
               aria-atomic="true"
             >
-              <b>
-                {#if browse && total === shown.length}
-                  {total} matching plans
-                {:else}
-                  {shown.length} of {total}
-                  {model.listings?.length ? 'reviewed plans' : 'plans'}
-                {/if}
-              </b>{' '}{#if priced !== undefined && !unsupportedCircuit}
-                <span>{priced} yearly {priced === 1 ? 'estimate' : 'estimates'}</span>{/if}
-            </p>
+              {#if filters.shortlistOnly}
+                <b>Shortlist · {displayed.length}</b>
+              {:else}
+                <div class="tabs" role="tablist" aria-label="Plans to show">
+                  {#each [false, true] as isRestricted (isRestricted)}
+                    <button
+                      type="button"
+                      role="tab"
+                      id={id + (isRestricted ? '-restricted' : '-matches')}
+                      aria-selected={reviewing === isRestricted}
+                      aria-controls={id + '-plans'}
+                      tabindex={reviewing === isRestricted ? 0 : -1}
+                      onkeydown={(event) => switchTab(event, isRestricted)}
+                      onclick={() => (inspecting = isRestricted)}
+                    >
+                      {isRestricted ? 'Restricted' : 'Matches'}
+                      <span>{isRestricted ? others.length : matchesFound.length}</span>
+                    </button>
+                  {/each}
+                </div>
+              {/if}
+              {#if !reviewing && !unsupportedCircuit && editable}
+                <span class="visually-hidden">
+                  {priced.length} yearly {priced.length === 1 ? 'estimate' : 'estimates'}
+                </span>
+              {/if}
+            </div>
             {#if editable && !comparing}<RateFilter bind:rates />{/if}
           </div>
-          {#if displayed.length}<div class="key"><PriceLegend {schedules} /></div>{/if}
+          <div class="key"><PriceLegend {schedules} /></div>
           <div class="buttons">
             {#if disputed}
               <ShortlistFilter
@@ -415,7 +419,6 @@
               />
             {:else}
               <PlanFilters
-                inline
                 bind:rates
                 bind:this={controls}
                 {solar}
@@ -441,77 +444,88 @@
               </button>
             {/if}
           </div>
+          <label class="finder">
+            <svg
+              viewBox="0 0 24 24"
+              width="19"
+              height="19"
+              stroke="currentColor"
+              fill="none"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" />
+            </svg>
+            <input
+              type="search"
+              aria-label={filters.shortlistOnly ? 'Search shortlist' : 'Search all plans'}
+              placeholder="Search plans"
+              bind:value={search}
+            />
+          </label>
         </div>
-        {#if browse}
-          <div class="suggestions">
-            {#if suggested?.size || restricted.length}
-              <div class="switch" role="group" aria-label="Plans to show">
-                {#if suggested?.size}
-                  <button
-                    type="button"
-                    aria-pressed={curated}
-                    onclick={() => showList('suggested')}
-                  >
-                    Suggested · {suggested.size}
-                  </button>
-                {/if}
+        <div
+          role={filters.shortlistOnly ? undefined : 'tabpanel'}
+          id={id + '-plans'}
+          aria-labelledby={filters.shortlistOnly
+            ? undefined
+            : id + (reviewing ? '-restricted' : '-matches')}
+        >
+          {#if !displayed.length}
+            <p class="nothing">
+              {#if !reviewing && others.length}
                 <button
                   type="button"
-                  aria-pressed={!curated && !reviewing}
-                  onclick={() => showList('matches')}
+                  onclick={() => {
+                    inspecting = true
+                    document.getElementById(id + '-restricted')?.focus()
+                  }}
                 >
-                  All matches · {shown.length}
+                  View {others.length} restricted {others.length === 1 ? 'offer' : 'offers'} →
                 </button>
-                {#if restricted.length}
-                  <button
-                    type="button"
-                    aria-pressed={reviewing}
-                    onclick={() => showList('restricted')}
-                  >
-                    Restricted · {restricted.length}
-                  </button>
-                {/if}
-              </div>
-            {/if}
-            {#if curated}
-              <p>
-                Based on your yearly and seasonal costs and how you use energy. Up to two plans per
-                retailer. See all matches for plans without a yearly estimate.
-              </p>
-            {:else}
-              <input
-                type="search"
-                aria-label={reviewing ? 'Search restricted plans' : 'Search matching plans'}
-                placeholder="Retailer, plan name, or ID"
-                bind:value={search}
-              />
-              {#if searching}<span role="status">{displayed.length} found</span>{/if}
-            {/if}
-          </div>
-        {/if}
-        {#if displayed.length}
-          <PlanTable
-            bind:this={table}
-            bind:order
-            bind:expanded={navigation.expanded}
-            rows={displayed.map((row) => ({ ...row, label: nameFor(row) }))}
-            {reference}
-            {prices}
-            {period}
-            {starred}
-            {toggleStar}
-            {description}
-            {details}
-          />
-        {/if}
+              {:else if reviewing && matchesFound.length}
+                <button
+                  type="button"
+                  onclick={() => {
+                    inspecting = false
+                    document.getElementById(id + '-matches')?.focus()
+                  }}
+                >
+                  View {matchesFound.length}
+                  {matchesFound.length === 1 ? 'match' : 'matches'} →
+                </button>
+              {:else if search.trim()}No results. Try another search or change a filter.{/if}
+            </p>
+          {:else}
+            <PlanTable
+              {group}
+              bind:this={table}
+              bind:order
+              bind:expanded={navigation.expanded}
+              rows={displayed.map((row) => ({ ...row, label: nameFor(row) }))}
+              {reference}
+              {prices}
+              {period}
+              {starred}
+              {toggleStar}
+              {description}
+              {details}
+            />
+          {/if}
+        </div>
         {#if displayed.length}
           <p class="caption">
             {@render caption(hasBoost)}
           </p>
         {/if}
       </section>
-      {#if !reviewing && editable && editable.comparison.comparableKeys.length >= 2}
-        <SeasonalCosts model={editable} keys={displayed.map((row) => row.facts.key)} {pairFor} />
+      {#if editable && !reviewing && priced.length >= 2}
+        <SeasonalCosts
+          {group}
+          model={editable}
+          keys={priced.map((row) => row.facts.key)}
+          {pairFor}
+        />
       {/if}
       <p class="footer">
         {catalogueLabel} · Yearly estimates use the listed rates for a full year. Actual prices can change.
@@ -608,45 +622,81 @@
     background: var(--surface);
     overflow: clip;
   }
-  .suggestions {
+  .tabs {
     display: flex;
+    gap: 1.3rem;
     flex-wrap: wrap;
+  }
+  .matches {
+    min-width: 0;
+  }
+  .active .tabs button[aria-selected='true'] span {
+    background: var(--annual);
+    color: var(--ink);
+  }
+  .tabs button {
+    display: flex;
     align-items: center;
-    gap: 0.6rem 1rem;
-    padding: 0.75rem clamp(0.6rem, 2vw, 1.2rem);
-    border-top: 1px solid var(--rule);
-    background: var(--tint);
-    font-size: 0.875rem;
-  }
-  .suggestions p {
-    flex: 1 1 24rem;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 44px;
     color: var(--secondary);
-    margin: 0;
+    font-size: 1rem;
+    font-weight: 750;
+    border-bottom: 3px solid transparent;
   }
-  .switch {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-  }
-  .switch button,
-  .suggestions input {
-    max-width: 100%;
-    min-height: 2.75rem;
-    padding: 0.5rem 0.75rem;
-    background: var(--surface);
-    border: 1px solid var(--rule);
-    border-radius: var(--field-radius);
+  .tabs button[aria-selected='true'] {
+    border-color: var(--green);
     color: var(--green);
-    font-weight: 800;
+    font-weight: 900;
   }
-  .switch button[aria-pressed='true'] {
+  .tabs span {
+    background: var(--tint);
+    padding: 0.05rem 0.5rem;
+    font-size: 0.85rem;
+    border-radius: 1rem;
+  }
+  .tabs [aria-selected='true'] span {
     background: var(--green);
     color: var(--surface);
   }
-  .suggestions input {
-    flex: 1 1 17rem;
+  .tabs button:hover {
+    color: var(--green);
+    border-color: var(--green);
+  }
+  .nothing {
+    padding: 0.6rem 1.2rem;
+    color: var(--secondary);
+    font-size: 0.9rem;
+  }
+  .nothing button {
+    min-height: 44px;
+    color: var(--green);
+    font-weight: 800;
+  }
+  .finder {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-self: end;
+    width: min(100%, 18rem);
+  }
+  .finder svg {
+    position: absolute;
+    left: 0.8rem;
+    pointer-events: none;
+    color: var(--secondary);
+  }
+  .finder input {
+    appearance: none;
+    border: 1px solid var(--field-border);
+    background: var(--surface);
     min-width: 0;
-    font-weight: 600;
+    width: 100%;
+    padding-left: 2.45rem;
+    border-radius: 2rem;
+    font-size: 0.9rem;
+    min-height: 44px;
   }
   .filters {
     position: relative;
@@ -666,6 +716,9 @@
     gap: 0.5rem;
   }
   .filters:has(.compare) .buttons {
+    grid-column: 1/-1;
+  }
+  .filters:has(.compare) .finder {
     grid-column: 1/-1;
   }
   section:has(.compare) .caption {
@@ -702,37 +755,23 @@
     justify-self: end;
   }
   .caption {
-    position: absolute;
-    top: 4.6rem;
-    right: 1.2rem;
+    padding: 0.5rem 1.2rem;
     font-size: 0.8rem;
+    color: var(--secondary);
   }
+
   .match-row {
     display: flex;
     align-items: center;
     gap: 0.25rem 1rem;
     flex-wrap: wrap;
   }
-  .matches {
-    font-size: 0.9rem;
-    display: flex;
-    gap: 0.3rem 0.75rem;
-    align-items: baseline;
-    flex-wrap: wrap;
-    color: var(--secondary);
-    font-weight: 600;
-  }
-  .matches b {
-    color: var(--ink);
-    font-weight: 850;
-    font-size: 1.05rem;
-  }
-  .active b {
-    background: var(--annual);
-    padding: 0 0.3rem;
-    border-radius: 0.35rem;
-  }
-  @container (max-width:76rem) {
+  @container (max-width:65rem) {
+    .finder {
+      width: 100%;
+      margin-block: 0.35rem;
+    }
+
     .match-row {
       justify-content: space-between;
     }
@@ -761,15 +800,6 @@
       gap: 0.25rem;
       padding-block: 0.125rem;
     }
-    .matches {
-      min-height: 2.75rem;
-      align-content: center;
-      font-size: 0.78rem;
-      gap: 0 0.5rem;
-    }
-    .matches b {
-      font-size: 0.9rem;
-    }
     .caption {
       font-size: 0.75rem;
     }
@@ -778,18 +808,6 @@
     }
     .buttons {
       margin-top: 0.3rem;
-    }
-  }
-  @container (17rem <= width <= 40rem) {
-    .match-row.filtered {
-      padding-right: 3.5rem;
-    }
-  }
-  @container (max-width: 27rem) {
-    .matches {
-      flex-direction: column;
-      justify-content: center;
-      line-height: 1.35;
     }
   }
   @container (max-width:35rem) {
@@ -833,5 +851,69 @@
     background: var(--tint);
     border-radius: var(--radius);
     padding: 1rem;
+  }
+  @container (max-width:32rem) {
+    .filters {
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: 0.4rem;
+    }
+    .filters .match-row {
+      display: contents;
+    }
+    .tabs {
+      width: 100%;
+      gap: 0.3rem;
+    }
+    .tabs button {
+      flex: 1;
+      font-size: 0.9rem;
+    }
+    .matches,
+    .filters .buttons,
+    .filters .key {
+      grid-column: 1/-1;
+    }
+    .matches {
+      grid-row: 1;
+    }
+    .filters .finder,
+    .filters:has(.compare) .finder {
+      grid-area: 2/2;
+    }
+    .filters .key {
+      grid-row: 3;
+    }
+    .filters .buttons {
+      grid-row: 4;
+    }
+    .match-row :global(select) {
+      font-size: 0.84rem;
+      padding-inline: 0.75rem 1.8rem;
+    }
+  }
+  @container (max-width:18rem) {
+    .filters {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .filters .finder,
+    .filters:has(.compare) .finder {
+      grid-area: 3/1;
+    }
+    .filters .key {
+      grid-row: 4;
+    }
+    .filters .buttons {
+      grid-row: 5;
+    }
+    .tabs button {
+      flex: 1 1 100%;
+      flex-wrap: wrap;
+    }
+    .match-row :global(div:has(> select)) {
+      max-width: 100%;
+    }
+    .match-row :global(select) {
+      max-width: 100%;
+    }
   }
 </style>

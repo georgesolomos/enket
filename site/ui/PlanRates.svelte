@@ -112,18 +112,17 @@
     {/if}
     {#if facts.schedule && !facts.schedule.sell.periods.length}
       <p>
-        Direct solar · {facts.schedule.sell.default === null
+        {facts.schedule.sell.default === null
           ? 'Credit unknown'
           : cents(facts.schedule.sell.default) + '/kWh all day'}
       </p>
     {:else if facts.schedule && sell}
-      <p>Direct solar</p>
       <ul>
         {#each sell.periods.filter((b) => !b.stored) as band, i (i)}{@render rate(band)}{/each}
       </ul>
     {:else}
       <p>
-        Direct solar · {facts.directAUDPerKWh === null
+        {facts.directAUDPerKWh === null
           ? 'Credit unknown'
           : cents(facts.directAUDPerKWh) + '/kWh'}{#if facts.directAUDPerKWh !== null}
           {facts.directAllDay ? ' all day' : ' from 08:00 to 16:00'}{/if}
@@ -140,9 +139,9 @@
         {sell.batteryHours} · Same rate for eligible battery exports.
         {#if facts.schedule.sharedExportTier}
           {#if facts.automatic?.averageMonths}
-            Direct solar and battery exports share the allowance over the billing period.
+            Solar and battery exports share the allowance over the billing period.
           {:else}
-            Direct solar and battery exports share the daily limit.
+            Solar and battery exports share the daily limit.
           {/if}
         {/if}
       </p>
@@ -175,9 +174,7 @@
   {#if facts.kind === 'recurring' && facts.reward}
     <h5>Evening reward</h5>
     <p>
-      {amount(facts.reward.noEveningImportsAUD)} per day without evening purchases. The estimate assumes
-      you earn it on {home.rewardPercent[facts.key] ?? facts.reward.examplePercent}% of qualifying
-      days.
+      {amount(facts.reward.noEveningImportsAUD)} per day without evening purchases.
     </p>
   {/if}
 </div>

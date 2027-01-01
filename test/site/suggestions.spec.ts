@@ -23,11 +23,11 @@ test('Submitting a home gives visible feedback and can be cancelled without losi
   }
 })
 
-test('Suggestions keep exact picks and make other plans searchable and easy to shortlist offline', async ({
+test('Browse ten at a time, return to the start, and search the whole list offline', async ({
   site,
   page,
 }) => {
-  const plans: ReturnType<typeof recurring>[] = Array.from({ length: 16 }, (_, i) => {
+  const plans: ReturnType<typeof recurring>[] = Array.from({ length: 26 }, (_, i) => {
     const id = 'OFFER' + i + '@EME'
     return {
       ...recurring(area, id),
@@ -40,21 +40,42 @@ test('Suggestions keep exact picks and make other plans searchable and easy to s
   for (const [path, raw] of await localEdition(plans)) site.catalogue.set(path, raw)
   await enter(page, area.postcode)
   const list = page.locator('article[data-plan]')
-  await expect(list).toHaveCount(12)
+  const chart = page.getByRole('region', { name: 'Cost by season' })
+  await expect(list).toHaveCount(10)
   await expect(list.first()).toContainText('Offer 0')
-  await expect(page.getByRole('region', { name: 'Cost by season' }).locator('li')).toHaveCount(12)
+  await expect(chart.locator('li')).toHaveCount(10)
   await accessible(page)
   await page.context().setOffline(true)
-  await button(page, 'All matches · 16').click()
-  await expect(list).toHaveCount(16)
-  const search = page.getByRole('searchbox', { name: 'Search matching plans' })
+  await button(page, 'Show 10 more').click()
+  await expect(list).toHaveCount(20)
+  await button(page, 'Show 6 more').click()
+  await expect(list).toHaveCount(26)
+  await button(page, 'Back to 10').click()
+  await expect(list).toHaveCount(10)
+  await expect(list.first().locator('button.name')).toBeFocused()
+  await button(page, 'Show 10 more seasonal costs').click()
+  await expect(chart.locator('li')).toHaveCount(20)
+  await button(page, 'Back to 10 seasonal costs').click()
+  await expect(chart.locator('li')).toHaveCount(10)
+  const search = page.getByRole('searchbox', { name: 'Search all plans' })
+  await page.getByRole('button', { name: /^Total cost/ }).click()
+  await expect(list.first()).toContainText('Offer 25')
+  await page.getByRole('tab', { name: 'Restricted 0' }).click()
+  await button(page, 'Open Offer 0 details · Annual').click()
+  await expect(page.getByRole('tab', { name: 'Matches 26' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  await expect(button(page, 'Offer 0')).toBeFocused()
+  await expect(list).toHaveCount(26)
+  await button(page, 'Back to 10').click()
   await search.fill('offer15@eme')
   await expect(list).toHaveCount(1)
   await expect(list).toContainText('Offer 15')
   await search.fill('seller14')
   await button(page, 'Shortlist Offer 14').click()
-  await button(page, 'Suggested · 12').click()
-  await expect(list).toHaveCount(12)
+  await search.fill('')
+  await expect(list).toHaveCount(10)
   await button(page, 'Shortlist · 1').click()
   await expect(list).toHaveCount(1)
   await expect(list).toContainText('Offer 14')

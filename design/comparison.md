@@ -83,9 +83,10 @@ Reset usage leaves these choices alone. Check that the vehicle and
 card match the retailer's terms. The comparison assumes the same
 household use on every plan.
 
-Open **Restricted** to search and inspect plans outside the current
-sign-up choices. Read **To join** beside each name. Including an offer
-moves it into **All matches** only when all joining conditions allow it.
+Open **Restricted** to inspect offers outside the current sign-up
+choices. Show the reason beneath each name. An EV or Seniors Card
+answer moves an offer into **Matches** only when all joining conditions
+allow it. The tabs share a search box, sort order, and quick filters.
 The number of yearly estimates can be smaller than the number of
 matches. Preserve exact bill lookup and existing stars across edits.
 A restricted plan cannot win even on a one-plan shortlist.
@@ -196,24 +197,32 @@ current-plan lookup. Switching offline uses the
 Where those examples are unavailable, **Yes** still allows inspection
 without a whole-home comparison. Neither choice confirms eligibility.
 
-### Suggested plans
+### Browsing plans
 
-Compare every match before choosing what to show. With more than 12
-matches, [suggest](../site/ui/suggestions.ts) up to 12 plans with
-yearly estimates and at most two per retailer. Start with the annual,
-summer, and winter leaders, subject to that cap. Then take the cheapest
-plans that add a routine the household actually uses, such as a free
-refill, a paid top-up, stored sales, or no timer. Fill remaining places
-by annual cost. Sorting changes their order without choosing new plans.
+Start on **Matches**. Keep one [table](../site/ui/PlanTable.svelte)
+for both tabs. The active tab shows ten plans in the selected order.
+**Show 10 more** adds another ten or the remaining number. **Back to 10**
+returns to the first row. The [seasonal chart](../site/ui/SeasonalCosts.svelte)
+uses the same controls for comparable matches. Keep it out of Restricted.
+Select a quick filter again to turn it off. **Show all plans** can
+restore an empty filtered comparison.
 
-The [table](../site/ui/PlanTable.svelte) and
-[seasonal chart](../site/ui/SeasonalCosts.svelte) follow the same view.
-The picks still cover every filtered match. Opening a pick can reveal it
-outside the suggestions. **All matches** includes incomplete prices.
-Use **Restricted** to inspect offers with unmet sign-up conditions. Search this list locally or load 40 more rows at
-a time. A search narrows the list only. Filters can change the picks.
+Search the full list by retailer, plan name, or ID. Keep the search
+when switching tabs and update both counts. Filters can change the
+picks. Searching, switching tabs, and paging only affect browsing.
+Opening a pick returns to Matches and reveals the selected row, clearing
+the search if needed. The shortlist keeps saved plans available across
+eligibility changes. See [offline checks](../test/site/suggestions.spec.ts)
+and [restricted offers](#restricted-offers).
 
-Show short lists, shortlists, and lists without comparable annual costs
-directly. Keep the full current-plan lookup available. The
-[browser checks](../test/site/suggestions.spec.ts) cover cancellation,
-offline search, and starring an offer outside the suggestions.
+### Reading plan details
+
+Keep sign-up reasons concise. Use **What to check** for individual
+requirements and unresolved terms. Preserve unfamiliar checks.
+Keep actual offer and credit end dates visible. Put the modelling
+choices, including use of current rates for a full year, behind
+**Estimate assumptions** in plan details and shortlist comparisons.
+
+Under **Sell**, lead with the export rate and hours. Identify separate
+battery rates and any shared allowance. The detailed bill breakdown can
+still distinguish direct exports from battery sales.

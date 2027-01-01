@@ -51,8 +51,10 @@ reached an annual estimate and the remaining gaps.
    settings** if you have one. Where supported, the list matches your
    circuit. A missing extra daily charge can prevent a whole-home estimate.
 
-When many plans match, **Suggested** shows up to 12 options for your
-home. Open **All matches** to search by retailer, name, or plan ID.
+The **Matches** and **Restricted** tabs share one search box and
+the same filters. Search all results by retailer, name, or plan ID.
+Use **Show 10 more** to keep browsing or **Back to 10** to collapse
+the list. Open a plan for **What to check** and **Estimate assumptions**.
 Star a plan to keep it in your shortlist when your settings change.
 Listings awaiting price review are available for inspection only.
 

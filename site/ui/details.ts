@@ -1,6 +1,7 @@
 import { displayAUD, priceUnits, scale } from '../../src/billing/money.ts'
 import type { Day, Model, Row } from '../model.ts'
-import { energy, words } from '../format.ts'
+import { planConditions } from './conditions.ts'
+import { amount, energy } from '../format.ts'
 import { describeCost } from './costs.ts'
 
 type Recurring = Extract<Row['facts'], { kind: 'recurring' }>
@@ -74,13 +75,6 @@ export function storedSaleNote(
   return `${season} · Sell ${summerSale ?? winterSale} ${hours}.`
 }
 
-// General supply requirements appear once above the comparison. Keep the
-// conditions attached to the exact version, including unfamiliar wording.
-export function planConditions(checks: string[]) {
-  const general = ['meter', 'network-tariff', 'eligibility', 'battery-access', 'export-agreement']
-  return words(checks.filter((check) => !general.includes(check)))
-}
-
 export type PlanGuide = {
   feature?: string
   condition?: string
@@ -122,7 +116,7 @@ export function planDate(value: string, zone: DetailHome['zone']) {
 
 /** Explain only the dates passed by this projection. The original
  * credit end is inclusive and already expressed in local calendar days. */
-export function rateAssumption(row: Row, home: DetailHome) {
+function rateDates(row: Row, home: DetailHome) {
   const { facts, projectedEnds } = row
   if (!projectedEnds || facts.kind !== 'recurring') return
   const notes = []
@@ -140,9 +134,27 @@ export function rateAssumption(row: Row, home: DetailHome) {
         planDate(facts.creditDates.through + 'T00:00:00Z', home.zone) +
         '.',
     )
-  if (!notes.length) return
-  return (
-    notes.join(' ') +
-    ' We assume today’s rates continue for the full year. Check what applies afterwards.'
-  )
+  return notes.length ? notes.join(' ') + ' Check what applies afterwards.' : undefined
+}
+
+/** Keep actual deadlines visible while grouping model inputs in one disclosure. */
+export function detailNotes(row: Row, home: DetailHome) {
+  const { terms, assumptions } = planConditions(row.facts, row.checks)
+  const dates = rateDates(row, home)
+  if (dates) {
+    terms.unshift(dates)
+    assumptions.unshift('We assume today’s rates continue for the full year.')
+  }
+  const { facts } = row
+  if (facts.kind === 'recurring' && facts.reward) {
+    const percent = home.rewardPercent[facts.key] ?? facts.reward.examplePercent
+    assumptions.push(
+      'The estimate assumes ' +
+        amount(facts.reward.noEveningImportsAUD) +
+        ' on ' +
+        percent +
+        '% of qualifying days.',
+    )
+  }
+  return { terms, assumptions }
 }

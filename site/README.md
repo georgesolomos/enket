@@ -29,7 +29,7 @@ Changing the export limit triggers [comparison.ts](comparison.ts).
 It requests the new household result and any required pairs from
 the loaded files. Only the latest complete edit can replace the figures.
 Opening plan details can request a second battery routine offline.
-The [suggestions](ui/suggestions.ts) and full list use the same results.
+Both tabs use the same results, filters, and [local search](ui/lookup.ts).
 See [visit and cancellation rules](../ARCHITECTURE.md#website-visits).
 
 Read [How Enket works](ui/HowItWorks.svelte) offline from the first
@@ -47,9 +47,10 @@ descriptions and scenarios in [showcase/](../showcase/).
 - For a missing plan, check [circuit matching](comparison.ts) and
   [Controlled load](ui/ControlledLoad.svelte). The default is **No**.
   Where the worker models a separate circuit, the table and chart omit
-  mismatches. Current-plan lookup retains every version. [Suggested](ui/suggestions.ts)
-  includes up to 12 comparable plans, with at most two per retailer
-  endpoint. Use **All matches** for the full matching list.
+  mismatches. Current-plan lookup retains every version. The [plan table](ui/PlanTable.svelte)
+  starts with ten results in the selected order. Open **Restricted**
+  for the remaining sign-up conditions. In details, [group the checks](ui/conditions.ts)
+  separately from the assumptions behind each estimate.
 - For similar names, check [short titles](ui/names.ts) against the exact
   ID and dates in [current-plan lookup](ui/CurrentPlan.svelte).
   [PlanLink](ui/PlanLink.svelte) lets the household open Energy Made Easy

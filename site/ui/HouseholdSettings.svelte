@@ -152,7 +152,7 @@
       <div class="tariff-options"><ControlledLoad {separate} bind:circuit /></div>
       {#if offerOptions?.seniors || offerOptions?.ev}
         <fieldset aria-describedby={id + '-offers'}>
-          <legend>Include restricted offers</legend>
+          <legend>Your eligibility</legend>
           {#if offerOptions.seniors}
             <label>
               <input type="checkbox" bind:checked={includeOffers.seniors} />I hold a current Seniors
@@ -166,8 +166,7 @@
             </label>
           {/if}
           <p id={id + '-offers'}>
-            Check the exact card, vehicle, and plan terms with the retailer. These choices only
-            change the comparison.
+            Matching offers move into your results. Check the terms with the retailer.
           </p>
         </fieldset>
       {/if}

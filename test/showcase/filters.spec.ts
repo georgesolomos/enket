@@ -67,7 +67,7 @@ for (const [home, vpp, evening] of [
   })
 }
 
-test('Clear only removes the optional filters and returns focus', async ({ page }) => {
+test('Each filter switches off independently without an extra control', async ({ page }) => {
   const offline = await open(page, 'components-plan-filters--combined')
   const free = page.getByRole('button', { name: 'Free charging' })
   const shortlist = page.getByRole('button', { name: 'Shortlist · 3' })
@@ -79,7 +79,10 @@ test('Clear only removes the optional filters and returns focus', async ({ page 
   await expect(page.getByRole('status')).toHaveCount(0)
   await accessible(page)
   const clear = page.getByRole('button', { name: 'Clear filters' })
-  await clear.press('Enter')
+  await page.getByRole('button', { name: 'No required VPP' }).press('Space')
+  await page.getByRole('button', { name: 'Evening boost' }).press('Space')
+  await shortlist.press('Space')
+  await free.press('Space')
   await expect(clear).toHaveCount(0)
   await expect(free).toBeFocused()
   await expect(free).toHaveCSS('outline-style', 'solid')
