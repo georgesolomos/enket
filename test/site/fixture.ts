@@ -44,6 +44,17 @@ export async function withPreview(page: Page, use: (site: Site) => Promise<void>
   }
 }
 
+export async function pauseNextComparison(page: Page) {
+  await page.evaluate(() => {
+    const send = Worker.prototype.postMessage
+    Worker.prototype.postMessage = function (message) {
+      Worker.prototype.postMessage = send
+      window.addEventListener('resume-comparison', () => this.postMessage(message), { once: true })
+    }
+  })
+  return () => page.evaluate(() => window.dispatchEvent(new Event('resume-comparison')))
+}
+
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 export async function enter(page: Page, postcode: string, solar = true, battery = true) {
   await page.getByRole('textbox', { name: 'Postcode' }).fill(postcode)

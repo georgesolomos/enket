@@ -98,6 +98,7 @@
   {onchangehome}
   bind:order={draft.order}
   bind:rates={draft.rates}
+  appliedRates={options.rates}
   bind:circuit={draft.circuit}
   bind:current={draft.current}
   bind:usage={draft.usage}

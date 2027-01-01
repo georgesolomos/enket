@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test'
 import { winter as winterEdition } from '../fixtures/comparison.ts'
 import { checkFilters } from '../helpers/filters.ts'
 import { pin } from '../helpers/households.ts'
-import { test, button, enter } from './fixture.ts'
+import { test, button, enter, pauseNextComparison } from './fixture.ts'
 
 test('All sixteen filter combinations preserve exact Base savings offline', async ({
   page,
@@ -187,17 +187,6 @@ async function shortlist(page: Page, names: string[]) {
   const launch = button(page, 'Compare shortlisted plans')
   await expect(launch).toBeEnabled()
   return launch
-}
-
-async function pauseNextComparison(page: Page) {
-  await page.evaluate(() => {
-    const send = Worker.prototype.postMessage
-    Worker.prototype.postMessage = function (message) {
-      Worker.prototype.postMessage = send
-      window.addEventListener('resume-comparison', () => this.postMessage(message), { once: true })
-    }
-  })
-  return () => page.evaluate(() => window.dispatchEvent(new Event('resume-comparison')))
 }
 
 test('Offline edits show progress until restored or applied', async ({ page, site }) => {

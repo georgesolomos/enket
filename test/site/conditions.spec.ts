@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test'
-import { test, enter, button } from './fixture.ts'
+import { test, enter, button, pauseNextComparison } from './fixture.ts'
 import { appliances, localEdition, scheduled, area } from './editions.ts'
 import { recurring } from '../fixtures/national.ts'
 import { accessible } from '../showcase/fixture.ts'
@@ -33,15 +33,30 @@ test('The exact source distinguishes two offers with the same friendly name', as
     await expect(row.locator('.buy')).toContainText(name.split(' · ').at(-1)!)
   }
   const rates = page.getByRole('combobox', { name: 'Usage rates' })
-  await rates.selectOption('timed')
-  await expect(page.locator('article h3')).toHaveText([second])
-  await expect(page.locator('article .buy [title]')).toHaveCount(0)
-  await rates.selectOption('single')
-  await expect(page.locator('article h3')).toHaveText([first])
-  await expect(page.locator('article .buy [title]')).toHaveCount(0)
-  await rates.selectOption('any')
-  await expect(page.locator('article h3')).toHaveCount(2)
-  await expect(page.locator('article .buy [title]')).toHaveCount(2)
+  const labels = page.locator('article .buy [title]')
+  const titles = page.locator('article h3')
+  for (const [filter, title] of [
+    ['timed', second],
+    ['single', first],
+  ] as const) {
+    const apply = await pauseNextComparison(page)
+    await rates.selectOption(filter)
+    await expect(page.locator('.example')).toHaveAttribute('aria-busy', 'true')
+    await expect(titles).toHaveCount(2)
+    await expect(labels).toHaveCount(2)
+    await apply()
+    await expect(titles).toHaveText([title])
+    await expect(labels).toHaveCount(0)
+
+    const restore = await pauseNextComparison(page)
+    await rates.selectOption('any')
+    await expect(page.locator('.example')).toHaveAttribute('aria-busy', 'true')
+    await expect(titles).toHaveText([title])
+    await expect(labels).toHaveCount(0)
+    await restore()
+    await expect(titles).toHaveCount(2)
+    await expect(labels).toHaveCount(2)
+  }
   await button(page, 'Add my current plan').click()
   await page.getByRole('combobox', { name: 'Retailer' }).selectOption({ label: 'Example' })
   await button(page, 'Find by plan ID').click()

@@ -46,6 +46,7 @@
     onchangehome,
     order = $bindable(),
     rates = $bindable(),
+    appliedRates,
     circuit = $bindable(),
     current = $bindable(),
     usage = $bindable(),
@@ -59,6 +60,8 @@
     comparing = $bindable(),
   }: Omit<Settings, 'solarKW'> & {
     navigation?: Navigation
+    // The site keeps the last completed rows while the worker recalculates.
+    appliedRates?: Settings['rates']
     updating?: boolean
     failure?: boolean
     home: EntryHome
@@ -504,7 +507,7 @@
           {:else}
             <PlanTable
               {group}
-              {usageFiltered}
+              usageFiltered={!disputed && (appliedRates ?? rates) !== 'any'}
               bind:this={table}
               bind:order
               bind:expanded={navigation.expanded}

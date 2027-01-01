@@ -4,6 +4,23 @@
 passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
 The comparison remains private.**
 
+## Keep Buy labels with the displayed plans
+
+**1 January 2027 UTC · from 89803d8.** Switching from All rates hid
+Single and TOU while both Happy Hour Plus offers were still visible.
+Keep the selector responsive and use the [completed comparison](site/Plans.svelte)
+for the labels until the rows change. No price or filter rule changes.
+
+**Verification.** The [paused comparison](test/site/conditions.spec.ts)
+failed before the fix on desktop and phone. Both filters and the return
+to All rates passed afterwards. Checked 5024 offline at both widths with
+10 kW solar and 32 kWh usable on 27163223. The review server uses this
+private snapshot from the 60d5 worktree. Node 26 via mise passed check
+and coverage (2,250 tests each), both builds, both Svelte checks, 254
+site tests, and 487 Storybook tests. Svelte MCP reported no issues.
+Kept existing focus bindings, spacing, and routine loading. No remaining
+edits, change to main, or push.
+
 ## Feedback while comparing plans
 
 **Review merge · 57f3d57 into 17767f9.** Households can see progress

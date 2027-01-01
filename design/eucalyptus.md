@@ -87,8 +87,11 @@ Describe an overnight window as one interval even when the drawing
 splits it at midnight.
 
 With **All rates**, fit **Single** or **TOU** beneath Buy in the
-existing label column. When the household selects a tariff type,
-omit that repeated label. Keep plan names and expanded details stable.
+existing label column. Omit the repeated label in filtered results.
+When the household changes the tariff filter, update the selector
+immediately. Keep the [Buy labels with their rows](../test/site/conditions.spec.ts)
+until the new results arrive, including when restoring **All rates**.
+Keep plan names and expanded details stable.
 Keep the full rail width for prices. Spell out the tariff for screen
 readers and in Hours and rates. Use the listed general tariff even if
 the displayed day has one price. A private quote with an explicit
