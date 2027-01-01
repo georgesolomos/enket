@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import type { Period, Schedule } from '../national/schedule.ts'
 
+// A structural rejection is expected during whole-market processing.
+export class PurchaseScheduleError extends Error {}
+
 const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const
 const window = z.object({
   days: z.array(z.enum(days)).min(1),
@@ -45,13 +48,13 @@ function checkYear(periods: z.infer<typeof tariff>[]) {
     const start = months.findIndex((m) => m.from === p.startDate)
     const end = months.findIndex((m) => m.through === p.endDate)
     if (start < 0 || end < 0 || p.dailySupplyCharge !== periods[0]!.dailySupplyCharge)
-      throw Error('Check seasonal boundaries and supply')
+      throw new PurchaseScheduleError('Check seasonal boundaries and supply')
     for (let i = start; i <= end + (end < start ? 12 : 0); i++) {
-      if (seen.has(i % 12)) throw Error('Overlapping tariff months')
+      if (seen.has(i % 12)) throw new PurchaseScheduleError('Overlapping tariff months')
       seen.add(i % 12)
     }
   }
-  if (seen.size !== 12) throw Error('Missing tariff month')
+  if (seen.size !== 12) throw new PurchaseScheduleError('Missing tariff month')
 }
 const hour = (h: number) => String(h).padStart(2, '0') + ':00'
 function dailyPeriods(prices: string[], group: Period['days'], ordinary: string) {
@@ -92,7 +95,7 @@ function weekFor(period: z.infer<typeof tariff>) {
   const week = days.map(() => Array<string>(24).fill(''))
   for (const block of period.timeOfUseRates)
     for (const w of block.timeOfUse) fillHours(week, w, block.rates[0].unitPrice)
-  if (week.some((day) => day.includes(''))) throw Error('Missing purchase hour')
+  if (week.some((day) => day.includes(''))) throw new PurchaseScheduleError('Missing purchase hour')
   return week
 }
 function weeklyPeriods(period: z.infer<typeof tariff>, ordinary: string) {
@@ -102,7 +105,7 @@ function weeklyPeriods(period: z.infer<typeof tariff>, ordinary: string) {
   const weekday = week[0]!
   const weekend = week[5]!
   if (week.some((day, i) => !same(day, i < 5 ? weekday : weekend)))
-    throw Error('Check day-specific hours')
+    throw new PurchaseScheduleError('Check day-specific hours')
   return same(weekday, weekend)
     ? dailyPeriods(weekday, 'daily', ordinary)
     : [
@@ -118,7 +121,7 @@ function fillHours(week: string[][], w: z.infer<typeof window>, price: string) {
   for (const day of w.days) {
     const hours = week[days.indexOf(day)]!
     for (let i = from; i <= end; i++) {
-      if (hours[i % 24]) throw Error('Overlapping purchase hours')
+      if (hours[i % 24]) throw new PurchaseScheduleError('Overlapping purchase hours')
       hours[i % 24] = price
     }
   }

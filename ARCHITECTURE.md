@@ -286,6 +286,11 @@ rules of the retailer’s last complete listing.
 [obligations that contradict optional membership](audit/findings.md#r-05-regression-inputs).
 A successful fetch cannot settle conflicting conditions or approve an offer.
 
+The [offline processor](audit/market/processing.md) reads the entire feed
+independently of household visits. It reports unsupported calculations
+and evidence checks separately. Extracted rates remain private until
+reviewed for the exact scope.
+
 For a national edition, a reviewer supplies an explicit selection of locations,
 sites, tariff rows, and removal notices. This step also accommodates manually
 sourced tariffs. The [builder](src/national/build.ts) accepts those structured

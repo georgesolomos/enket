@@ -43,6 +43,8 @@ For the 31 December selection, run `mise exec -- node .enket/beta/confirm.mjs` t
 
 ## Market diagnostic
 
+Repeat [automatic plan processing](../audit/market/processing.md) on the
+full archive. Check new engine gaps separately from source exceptions.
 Run the [annual coverage check](../audit/market/breadth.md#repeat-the-check)
 on each new private edition with its matching inventory. Compare counts
 by offer class, home, and network. Investigate lost revisions, changing

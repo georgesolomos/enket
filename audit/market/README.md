@@ -10,6 +10,9 @@ See [which plans reached a comparison](breadth.md) and the
 [January refresh](refresh.md) for returning plan names, changed
 IDs, and the effect on the shortlist.
 
+Use [automatic processing](processing.md) to extract rates from every
+current revision and identify where the engine needs work.
+
 ## Trace a plan from listing to estimate
 
 1. **Was it listed?** The [31 December inventory](inventory.md) records

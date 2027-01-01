@@ -3,6 +3,18 @@
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
 [P13e is underway](#next-steps). Public release remains held.**
 
+## Automatic extraction
+
+From `a135c21`, the [private processor](audit/market/processing.md)
+reports unsupported structures and source checks for every current
+revision. All 1,945 initial purchase schedules matched an independent
+reader. Only 808 also had a simple direct credit. No new ranking yet.
+Repeated the January baseline unchanged. Rechecked 14 exact Alinta
+and Powershop details against current listings for the next milestone.
+Node 26 passed `check` and coverage (2,143 tests each), nine cases in
+each of eight host zones, and two matching full processing runs.
+No changes to browser calculations, deployment, or active catalogues.
+
 ## Compare every applicable plan
 
 **1 January 2027 · from `ed835f7`.** The owner wants all plans compared
@@ -409,7 +421,7 @@ Local verification grants no authority to publish.
 ## Next steps
 
 **[P13e](ROADMAP.md#compare-every-applicable-plan) remains open.**
-The next milestone is a larger priced comparison across retailers.
+Next, apply the extracted schedules to verified scopes in a private edition.
 Keep the original studies and archives intact. Use fresh private output.
 
 > Read AGENTS.md, PROGRESS.md, TESTING.md, and the [P13e roadmap](ROADMAP.md#compare-every-applicable-plan).
