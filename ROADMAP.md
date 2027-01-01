@@ -6,9 +6,25 @@
 
 ## Phases and completion criteria
 
-**Finish line · A public Australian beta that helps households choose between plans or routines.** A household should be able to enter a postcode and two ownership answers, find the options for its actual supply, and understand which plan could cost less, what it would need to do, and what might reverse that choice. Include ordinary market, standing, regulated, and battery offers. On limited supply, show whether changing tariffs or routines helps. Production deployment is the last step.
+**Goal.** A public Australian beta where a household can start with a
+postcode and two ownership answers, find options for its supply, and
+understand the cost, the routine, and what could reverse the choice.
+Include ordinary market, standing, regulated, and battery offers. On
+limited supplies, explain which tariffs or routines could help.
 
-**Current position · P13d verified locally.** The [private price checks](audit/market/prices.md#household-results) reconcile all four homes on 2,981 feed supplies and three additional WA and NT supplies. Different retailers have annual estimates on 2,559 feed supplies. On 71, only unverified listings are available. New ordinary offers changed 11 prior solar-only shortlists in Victoria. Keep the [original selection](audit/national/private.md#private-acceptance) and [older twelve](audit/national/validation.md#reserved-answers) separate. The [P13d review](audit/market/experience.md) verified the close Victorian choice, limited-supply routines, and catalogue wording locally. The owner will gather informal feedback when sharing the beta. Next is [P13e](#p13e-keep-plans-current-and-confirm-distribution-rights).
+**[P13d](audit/market/experience.md) verified locally.** Next is
+[P13e](#p13e-keep-plans-current-and-confirm-distribution-rights).
+Public release remains held. The owner will gather [informal feedback](#household-observation)
+when sharing the beta.
+
+The [P13c study](audit/market/prices.md#household-results) checked four
+homes on 2,981 feed supplies and three additional WA and NT supplies.
+On 2,559 feed supplies, households could compare annual estimates from
+different retailers. On 71, only unverified listings were available.
+Ordinary offers changed 11 prior Victorian solar-only shortlists.
+Keep those dated results separate from the [current regional examples](audit/market/whole-day.md),
+[original private selection](audit/national/private.md#private-acceptance),
+and [older twelve](audit/national/validation.md#reserved-answers).
 
 ### P13. Harden and run a public beta
 
@@ -75,15 +91,49 @@ The [owner will share the beta informally](DECISIONS.md#regional-evidence-and-ro
 
 #### P13e. Keep plans current and confirm distribution rights
 
-**Can I still rely on the shortlist after a price reset?** Run the [review procedure](review/README.md#national-edition-pass) on a quiet refresh and a substantial price change. Verify new, changed, expired, withdrawn, and reappearing revisions. Reuse familiar terms where supported and isolate exceptions that require human review. Measure human minutes and counts separately from waiting, engineering, and collection. Keep refresh timing flexible. Identify responsibility and the response to failed collections. Retain manual activation approval.
+**Can I still rely on the shortlist after a price reset?** Run the
+[review procedure](review/README.md#national-edition-pass) for a quiet
+refresh and a substantial price change. Follow the [source checks](#source-checks-throughout-p13)
+for both. Keep refresh timing flexible and activation manual.
 
-**Exit evidence.** Reproduce the change report, actual offer ends, and household impact. Keep unchanged offers usable across missed refreshes. Demonstrate safe rejection, retry, and rollback without reviving withdrawals. Complete the [distribution review](review/release-readiness.md#distribution-holds) for every published route, offer, adapted source, and asset, including download, caching, offline copies, and retention. Verify credits and publishable explanations of methodology, privacy, freshness, uncertainty, and corrections. Withhold uncleared material and recheck the remaining comparisons and coverage notices.
+**Exit evidence**
+
+- **What changed?** Verify new, changed, expired, withdrawn, and returning
+  revisions. Reproduce the change report, actual offer ends, and effects
+  on the four homes. Reuse familiar terms only where supported.
+- **What happens if the refresh fails?** Keep unchanged offers usable
+  across missed refreshes. Demonstrate rejection, retry, and rollback
+  without reviving a withdrawal. Identify who handles collection failures
+  and what they do.
+- **How much human review is needed?** Isolate exceptions. Record minutes
+  and item counts separately from waiting, engineering, and collection.
+- **What can be distributed?** Complete the [rights review](review/release-readiness.md#distribution-holds)
+  for every route, offer, adapted source, and asset to be published.
+  Cover downloads, caching, offline copies, and retention. Check credits
+  and publishable explanations of methodology, privacy, freshness,
+  uncertainty, and corrections. Withhold uncleared material and recheck
+  comparisons and coverage notices for the remaining selection.
 
 #### P13f. Verify the release candidate
 
-**Will the same comparison work on a slower phone after an update fails?** Prefer simple, low-cost static hosting. Choose the host, spending limit, device support, and performance budgets from measured needs. Use the [hosted checklist](review/release-readiness.md#hosted-verification) in an authorised non-production environment. Begin with synthetic data where necessary. Require clearance before sharing any real files.
+**Will the same comparison work on a slower phone after a failed update?**
+Prefer simple, low-cost static hosting. Choose a host, spending limit,
+supported devices, and performance budgets from measured needs. Use the
+[hosted checklist](review/release-readiness.md#hosted-verification) in an
+authorised non-production environment. Start with synthetic data where
+needed. Require clearance before sharing real files.
 
-**Exit evidence.** Repeat all four homes on every advertised route and boundary in the final hosted candidate. Cover each advertised jurisdiction, supported browsers, and lower-powered phones. Verify what households outside coverage see. Measure cold load, offline edits, transfer size, memory, and failures. Check cache order, old tabs and clients, privacy, logs, alerts, expiry, and the ability to restore site and catalogue separately. Rehearse interrupted releases and safe recovery with disposable authority. Record measured outcomes and responsible operators. Resolve all launch blockers and obtain the owner's release decision on the exact reviewed candidate. Stop before production.
+**Exit evidence**
+
+- Repeat all four homes on every advertised route and boundary. Cover
+  each advertised jurisdiction, supported browsers, lower-powered phones,
+  and what households outside coverage see.
+- Measure cold load, offline edits, transfer size, memory, and failures.
+  Check cache order, old tabs and clients, privacy, logs, alerts, and expiry.
+- Rehearse interrupted releases and safe recovery with disposable authority.
+  Restore site and catalogue separately. Record outcomes and responsible
+  operators. Resolve all launch blockers and obtain the owner’s decision
+  on the exact reviewed candidate. Stop before production.
 
 #### P13g. Deploy the public beta
 
@@ -188,7 +238,8 @@ Retain the [two $50 decisions](DECISIONS.md#approximate-yearly-costs). Match dat
 
 #### P12c. Correct the frontend
 
-[All nine fixes passed locally](PROGRESS.md#frontend).
+[All nine fixes passed locally](PROGRESS.md#frontend). The original acceptance
+criteria below refer to the [reviewed source at `34b2185`](audit/README.md#trace-an-older-decision).
 
 **Can I trust that these plans match my supply, my settings, and the routine I can follow?** Complete all nine milestones in order as one assignment. Use the [triage](audit/20261231-frontend-triage.md) for worked examples and review IDs. Turn the temporary probes into regression tests. Keep the [approved interface](DECISIONS.md#frontend-and-identity), [worker contract](ARCHITECTURE.md#website-visits), and existing prices. No private archives are needed.
 

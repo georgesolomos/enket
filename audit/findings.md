@@ -2,7 +2,19 @@
 
 31 December 2026 · The [frontend triage](20261231-frontend-triage.md) describes the Svelte site at `34b2185`. The [nine corrections and local checks](../PROGRESS.md#frontend) are integrated. The [earlier frontend review](#p12b-frontend-review) covers the retired page.
 
-**Still open** · Listen to announcements during [owner-arranged observation](../ROADMAP.md#household-observation) (C1). Ask the owner whether to remember a narrowed selection within a tab (A13). The bill focus issue under the same ID is fixed. Check fictional labels against the actual catalogue before activation (B1). Keep the [optional and speculative work](../ROADMAP.md#p12c-correct-the-frontend) separate. See the [combined results](../PROGRESS.md#combined-verification) for coverage and release isolation (E1–E3).
+**Follow-up after P13d**
+
+- **C1.** Screen-reader announcements still need a listening check.
+  The [feedback decision](../ROADMAP.md#household-observation) supersedes
+  the proposed household sessions.
+- **A13.** Bill focus is fixed. Keep selection persistence unchanged
+  unless feedback warrants revisiting it.
+- **B1.** [Check labels against the actual catalogue](../review/release-readiness.md#household-acceptance)
+  before activation.
+
+Keep [optional work](../ROADMAP.md#p12c-correct-the-frontend) separate.
+See [combined results](../PROGRESS.md#combined-verification) for coverage
+and release isolation (E1–E3).
 
 ## P12b frontend review
 

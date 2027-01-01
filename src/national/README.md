@@ -1,6 +1,6 @@
 # National household comparison
 
-Use this guide to call the **`regional-8` worker** and explain its reply. The [private website](../../audit/market/website.md) illustrates annual comparisons with real offers. The [original twelve](../../audit/national/editions.md#regional-measures) still test conditional actions without yearly totals. The prices in the [runnable walkthrough](../../ARCHITECTURE.md#trace-a-comparison) and tests below use synthetic offers. For older results use the [Adelaide and regional-5 guide](../home/README.md).
+Use this guide to call the **`regional-8` worker** and explain its reply. The [private preview](../../site/README.md#real-plans-on-this-mac) uses archived offers and regional examples. The [original twelve](../../audit/national/editions.md#regional-measures) still test conditional actions without yearly totals. The prices in the [runnable walkthrough](../../ARCHITECTURE.md#trace-a-comparison) and tests below use synthetic offers. For older results use the [Adelaide and regional-5 guide](../home/README.md).
 
 [First visit](#make-a-first-visit) · [Recovery](#what-happens-if-an-update-stalls) · [Energy limits](#can-i-refill-or-export) · [Local times](#which-clock-should-i-use) · [Access](#can-i-inspect-this-option-or-switch) · [Timeline](#when-can-i-act) · [Savings](#is-it-worth-switching)
 

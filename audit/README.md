@@ -33,6 +33,17 @@ The samples overlap. Count a revision once within the chosen population. Never p
 
 ## Trace an older decision
 
+Read source line numbers at the revision under review. The
+[frontend review](20261231-gemini-frontend-review.md) and its
+[triage](20261231-frontend-triage.md) use `34b2185`.
+The [repository review](20261231-repository-review.md) uses `99563b4`.
+For example, to read the original offer checks at lines 190–207,
+run this from the root.
+
+```sh
+git show 34b2185:site/offers.ts | sed -n '190,207p'
+```
+
 - For tariff fields and restrictions, start with the [seven source examples](sample.md), [supplementary retailer search](coverage/README.md), [eligibility checks](eligibility.md), and [reasons for withheld bills](readiness.md).
 - For the solar-only Free 4 reversal, compare the [hypothetical credit](p8b.md) with [review and refresh](regional/refresh.md). The hypothetical correction carries no authority.
 - For the historical release path, see [catalogue migration](regional/catalogues.md), [publication rehearsal](regional/publication.md), and [desktop and phone measurements](regional/browser.md). These timings apply to that worker and sample.

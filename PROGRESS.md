@@ -1,36 +1,20 @@
 # Enket · current work
 
-**31 December 2026 UTC · [P13d verified locally](ROADMAP.md#p13d-prove-the-experience-with-real-choices).** One step on the winter midday slider changes a solar-only choice on United Energy. See the [review](audit/market/experience.md). The [owner decision](DECISIONS.md#regional-evidence-and-rollout) supersedes separate household sessions. Feedback will come from sharing the beta in private groups and with friends and coworkers. No user study, observation requirement, or permission to share private files.
+**1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
+[P13e is next](#next-steps). Public release remains held.**
 
-## Documentation review
-
-From `e2db821`, checked the entry points for the fictional, private, and
-historical comparisons. Follow the [solar-only example](README.md#first-comparison)
-from the reference plan to the [worker calculation](ARCHITECTURE.md#trace-a-comparison).
-The zero-export test passed with Node 26. Verified the [worker guide](src/national/README.md)
-against routing, saved keys, ranking, and recovery. Checked local links,
-anchors, and package scripts across the initial 78 Markdown files.
-
-After `b05420f`, linked the hourly demand guide and separated browser,
-worker, and evidence checks. The [update rehearsal](review/README.md#rehearse-a-failed-update)
-still expected the report from `7c868a4`. Compared both snapshots and
-the complete report before and after `396caf8` and at `e2db821`. Only
-`deadline` changed to `firstOfferEnd`. Corrected the documented digest.
-The disposable rehearsal passed twice, as did the link check on 79 guides.
-All 350 focused Node tests passed.
-
-From `ceef29a`, ran the [eight synthetic examples](ARCHITECTURE.md#trace-simulation-and-private-files)
-and the [Free 4 walkthrough](src/home/README.md#what-changes-when-the-free-4-credit-is-corrected).
-The winter billing and adjusted amounts matched the CSV. Nine of 27
-rows keep an unresolved tier. The pilot credit correction leaves
-controlled-load versions held. Next streamline the handover. No P13e work.
+A household can compare plans locally. We still need to show what changes
+after a price reset and determine which data can be distributed.
+[Coverage can be partial](DECISIONS.md#regional-evidence-and-rollout).
+Show gaps that could change the choice. No permission to share the
+private comparison, host it, or activate a release has been granted.
 
 ## Whole-day household use
 
-**1 January 2027 · focused change from `e2db821`.** [Try 4000](http://127.0.0.1:4180/#postcode=4000&solar=10&battery=32)
+On `b05420f`, try **4000** in the [private preview](site/README.md#real-plans-on-this-mac)
 on Energex with both systems. Raise winter midday use from 3.2 to 18.8 kWh.
-FOUR4FREE narrowly replaces Origin for winter. Reset restores the local
-example. The [hourly profiles](audit/market/whole-day.md) supersede the
+FOUR4FREE narrowly replaces Origin for winter. Origin still leads for
+the year. Reset restores the local example. The [hourly profiles](audit/market/whole-day.md) supersede the
 [midday-only example](audit/market/household-use.md) on 2,910 reviewed
 supplies. The owner declined additional options for moving consumption.
 The four controls adjust the same needs across all plans. Keep the WA
@@ -43,8 +27,8 @@ Three Jemena groups changed winter choice. A separate calculation matched
 400 annual and 824 seasonal amounts. Keep the [source and older client
 checks](review/release-readiness.md#distribution-holds) open.
 
-Node 26 via mise passed `check` and coverage (2,127 tests each), both
-Svelte checks, readability, type-aware lint, 438 tests per host zone
+On `b05420f`, Node 26 via mise passed `check` and coverage (2,127 tests
+each), both Svelte checks, readability, type-aware lint, 438 tests per host zone
 with seed 47, worker parity, site isolation, 152 site cases, and 485
 Storybook cases. The [regional browser test](test/site/regional-usage.spec.ts)
 needs the supply, controls, annual result, and offline reset together.
@@ -52,222 +36,159 @@ Checked all six regions and the four Energex homes in local Chromium
 at 1434 and 390 px. Chromium ran outside the filesystem sandbox.
 No official Svelte MCP, physical device, full private browser sweep,
 live refresh, hosted test, or release. Other local previews retain their
-earlier builds. The parallel documentation review remains separate.
+earlier builds.
 
-## Australia-wide comparison review
+## Documentation review
 
-**1 January 2027 · [Regional findings](audit/market/national-scope.md).** Only SA Power Networks used the Adelaide profile in the private selection. The winter-heavy starting example applies everywhere. Reducing winter midday use changed the Energex winter pick while the annual battery choice held. Keep [regional coverage and assumptions](review/release-readiness.md#household-acceptance) visible in the launch review. No change to prices, settings, or rollout scope.
+Reviewed the documentation from `e2db821`, including the regional
+changes in `b05420f`. No application code, catalogues, owner commitments,
+or independent test expectations changed in this review.
 
-Checked the saved private results and ran 480 Node comparisons on `ddfcfe1`. The [journey checks](test/helpers/australian-journeys.ts) need the mapping from a submitted supply through the catalogue to the returned clock and solar profile. On isolated `dd79434` with the test change, Node 26 via mise passed `check`, coverage (2,120 tests each), worker parity, and 122 cases in each of eight host zones. The isolated build on `ddfcfe1` passed release isolation after replacing a dependency symlink with a local copy. No new private browser sweep, live refresh, or hosted checks. The separate readability pass and P13e handover stand.
+- `26ae4da` follows the [solar-only home in 5000](README.md#first-comparison)
+  from the first visit to the [worker calculation](ARCHITECTURE.md#trace-a-comparison).
+  The focused test confirmed that zero export turns a $586.09 annual
+  saving into a $40.15 extra cost.
+- `ceef29a` separates [browser checks](TESTING.md#playwright-component-checks),
+  [tariff examples](design/tariff-schedules.md), and [candidate review](review/README.md#review-a-national-candidate).
+  All 350 focused Node tests passed. The [disposable rehearsal](review/README.md#rehearse-a-failed-update)
+  failed with the old report digest. Compared the complete reports on
+  `7c868a4`, `396caf8`, and `e2db821`. Only `deadline` changed to
+  `firstOfferEnd`. The documented command now passes twice with the same
+  two snapshot IDs and no active pointer.
+- `002258d` connects [eight offline examples](ARCHITECTURE.md#trace-simulation-and-private-files)
+  and the [pilot walkthrough](src/home/README.md#what-changes-when-the-free-4-credit-is-corrected)
+  to household decisions. Ran all eight and checked the 27 CSV rows,
+  including nine unresolved results. The hypothetical Free 4 correction
+  leaves controlled-load versions held.
+
+Clarified the [two $50 decisions](DECISIONS.md#what-does-50-a-year-mean),
+[release criteria](ROADMAP.md#phases-and-completion-criteria), and
+[open findings](audit/findings.md). Checked local Markdown links, anchors,
+and package script names across 79 documents. Verified source line ranges
+at the [historical revisions](audit/README.md#trace-an-older-decision).
+The final focused run included the threshold cases and passed 358 tests.
+Kept historical evidence, generated tables, external review text, and
+the prototype intact. No external source refresh, full browser rerun,
+or P13e work during this documentation review.
 
 ## Production readability review
 
-**1 January 2027 UTC · reviewed from clean `f163888` through `c994f2a`.** Reviewed all 146 TypeScript modules under `src/`, including files with no complexity warning. Changed 92. The household question was whether a routine fits, whether the offer supports it, and which amounts can be compared. A 1 kW connection can rule out the original evening use yet allow a 3 kWh shift. The fixed refill still needs the full 6 kWh input. Neither an available routine nor a shortlist filter establishes permission.
-
-- Started with [routine feasibility](src/national/strategy.ts), [eligibility](src/eligibility.ts), and [catalogue validation](src/national/terms.ts). Separated an unavailable action from a feasible action with a held price. Kept Solar Savers tied to its exact revision, both clauses, and the inclusive inverter limit. Named the evidence required for sampled, scheduled, and dated prices.
-- Followed the comparison across the 24 national modules and 38 historical household modules. Clarified half-hour windows, reserve, refill order, tier sharing, and seasonal totals. Historical refills and solar sales share [one calculation](src/home/day.ts). After two 95% conversions, the later value must strictly exceed the present cost. In [national purchases](src/national/dispatch.ts), a missing excess price holds dollars while some other holds also prevent attributing quantities.
-- Reviewed the 38 ingestion and six interpretation modules. Grouped offer identities with the source, date, and clauses that justify their use. Separated import and export warnings, benefit leads, approval, and release decisions. Left the reviewed tables, source strings, generated sunlight data, and independent expectations intact.
-- Reviewed the 11 root modules, billing, dispatch, comparison, components, opportunities, and reports. Distinguished elapsed time from tariff time, clarified physical limits, and separated common meter checks from evidence for purchases and direct exports. Kept the order of reasons, held amounts, and report fields. No new rule or module.
-
-**Equivalence against `f163888`.** Used the original tests in isolation and checked the committed source separately with the additional solar-location assertions from `0c2e36c`. The separate regional defaults in `379e3e0` arrived during the first Perth run. The new test saw 4 kWh instead of 2.4 kWh. Repeated all zones in isolation on `c994f2a`. The results below apply to the readability changes only. Private inputs and results remain ignored.
-
-- Matched 49,848 records at 43 operations, including 651 throws. Compared SHA-256 digests of complete serialised results by test file and operation, including bigint values, undefined fields, and thrown names, messages, and issues. All 119 [regional results](test/region-results.mjs) matched byte for byte.
-- Matched 5,445 additional schema and strategy records, including 3,907 rejections and 108 throws. The probe caught a different failure when a malformed price and clock occurred together. Restored the original validation order in `9502048`. Another 37,147 equipment, access, and visibility records matched byte for byte, including unknown answers, the inverter boundary, refusals, and invalid schedules.
-- The [priced selection](audit/market/prices.md#reproduction) matched the baseline release hash. All 11,936 digests of complete first visits matched, including listings. All four homes on 2,984 supplies matched Chromium. The [independent ledger](audit/market/verify.mjs) checked 31,802 annual estimates, 6,018 withheld amounts, seasonal prices, and picks. It rejected a changed amount, a wrong leader, and zero in place of a hold.
-- The [market diagnostic](audit/market/results.md#reproduction) matched across 93 groups and 372 comparisons after excluding elapsed times. Both oversized releases were rejected. The [earlier inventory](audit/market/website.md#replay) passed separately on all 11,936 visits. Each selection passed 112 rendered cases across two widths. In the [original selection](audit/national/private.md#private-acceptance), households with solar still had at least two annual estimates on 27 of 34 supplies. Households without solar had them on 22.
-- All 18 [historical replay outputs](TESTING.md#private-replays) and the separate timed and export component outputs matched the baseline. Repeated regional builds and three candidate validations agreed. Offline Chromium matched 82 import components or holds and all twelve reserved, manual, and disputed revisions.
-
-**Checks on the final source.** Node 26.15.1 via mise passed `check`, coverage (2,120 tests each, 99.52% lines, 96.20% branches, and 99.59% functions in isolation), and all 2,120 tests with seed 47 in each of eight host zones. The update and recovery suites passed 54 tests each. Advisory lint skipped the ignored archive. Lint, both advisory reviews, and the Storybook build passed in a clean temporary tree. Passed worker parity, both builds, release isolation, 150 site cases, and 485 Storybook cases including setup. Chromium ran outside the filesystem sandbox.
-
-**Limits.** Longer names, spacing, and explanations grew the source from 23,911 to 24,795 lines. Reviewed conditions at 80 columns and kept the project formatter. Long source patterns, identifiers, and some calculations still exceed that width. The comparisons cover exercised inputs. The private CLI has lower portable coverage. Malformed decimal text can still throw from `safeParse`, and the historical worker still suggests disputed Flow access. Preserved both behaviours. No physical device testing, live refresh, approval, publication, or P13e work.
-
-## Open a plan from its summary row
-
-**1 January 2027 UTC · focused interaction change from `d519b67`.** On the [2040 preview](http://127.0.0.1:4178/#postcode=2040&solar=10&battery=32), click or tap a price, a timeline band, or empty space to open or close that exact plan. The [name button](site/ui/PlanRow.svelte) retains keyboard control. Starring, dragging across prices to select text, and using the panel are independent. Multiple plans can stay open.
-
-- The [wrapped name check](test/site/conditions.spec.ts) initially measured a 127 px gap in the fictional example. The private 1300 px comparison placed the arrow about 120 px beyond “Earner”. The final arrow sits about 5 px after it, open or closed. Widened the minimum name column and adjusted the mobile focus outline after seeing the ring touch Buy. The [interaction test](test/site/access.spec.ts) uses the built page for real click targets, selection, keyboard focus, and taps.
-- Compared the old and restarted preview on five widths offline. Checked all three 2040 plans at 18 widths from 320 to 1434 px with normal and doubled text. All 108 measurements kept the arrow on the final line without clipping or overlapping the rates. An emulated swipe across the timeline scrolled without opening the row. Worker bytes unchanged. No catalogue, pricing, or release change. P13e remains next.
-- Node 26 via mise passed `check` (2,120 tests), both Svelte workspaces, both builds, release isolation, 150 site cases, and 485 Storybook cases including setup. Coverage passed before the final spacing and focus test changes. The initial interaction test omitted the site fixture and timed out before entry. Corrected the setup and reran both browser suites. Chromium ran outside the filesystem sandbox. No official Svelte MCP, physical phone, or separate worker replay.
-
-## Stable prices in the three picks
-
-**1 January 2027 UTC · focused layout change from `6638945`.** The [three prices](design/eucalyptus.md#comparison-layout) stay beside the period headings on desktop and immediately below them on phones. Each full plan name wraps independently. Previously switching routines could put the annual, summer, and winter prices on three different lines.
-
-- The [built layout test](test/site/conditions.spec.ts) reproduced a 60–65 px spread when a $233.11 cost became a $1,440.48 credit and the winter pick changed. It now requires one line per price and at most 1 px of vertical movement at 320, 390, 1024, and 1300 px. This needs the rendered grid, fonts, and routine switch.
-- Compared [2040](http://127.0.0.1:4178/#postcode=2040&solar=10&battery=32) on the old and restarted private previews. At 1300 px the annual amount moved down 29 px on Maximise earnings before the fix. Afterward the three prices stayed level across all three presets. Checked 66 combinations of preset, width, and normal or doubled type for clipping and overlap, including the stacked layout. Worker bytes matched. No calculation, catalogue, or release change. P13e remains next.
-- Node 26 via mise passed `check`, `test:coverage` (2,120 tests), both Svelte workspaces, both builds, release isolation, 146 site cases, and 485 Storybook cases including setup. No official Svelte MCP available. Used Chromium outside the filesystem sandbox. No physical phone or separate worker replay.
-
-## Practical guidance for reviewed offers
-
-**1 January 2027 UTC · focused change from `5087c86`.** Follow the [owner decision](DECISIONS.md#expanded-plan-summaries) and [2040 example](site/README.md#evening-exports-in-2040). Keep one general availability note above the comparison. Show specific conditions in the expanded row and shortlist. Keep actual restrictions, held prices, and questions about missing terms. A reviewed battery export now gives practical guidance. The worker still treats household permissions as unknown. This supersedes the earlier P13d eligibility wording.
-
-- Reproduced the extra status and generic retailer warning for Origin Battery Earner on Ausgrid. The [schedule tests](test/site/scheduled.test.ts) failed before the fix. They distinguish a single daily price from shared tiers, variable schedules, missing terms, and disabled sales. The [browser checks](test/site/scheduled.spec.ts) separate the instruction from the rate offline. Savings explain when either plan relies on stored solar.
-- The first Storybook run found an extra line above the filters in standalone examples that obscured the first annual cost on a phone. Moved the fallback notice below the results for examples without a catalogue. Production keeps the note with the catalogue. No change to the visibility test.
-- Restarted the [private preview on 4178](http://127.0.0.1:4178/#postcode=2040&solar=10&battery=32). Compared the original and revised 2040 result on 390 and 1434 px Chromium. Checked the instruction, condition text, Plan info, and shortlist offline. With 10 kW solar and 32 kWh usable, prices stayed at $27.33 with Balanced and $552.31 when only the sale share fell to zero. The worker matched the original bytes. No changes to catalogue evidence, eligibility logic, or dispatch. No public release. P13e remains next.
-- Node 26.15.1 via mise passed `check`, `test:coverage` (2,120 tests, 99.55% lines, and 96.80% branches), both Svelte workspaces, readability, both builds, release isolation, 144 built site cases, and 485 Storybook cases including setup. The full rerun passed the original phone layout assertion. Checked local links and anchors. Chromium required execution outside the filesystem sandbox. No official Svelte MCP available. No separate worker parity replay or physical device test.
-
-## One Sell row for matching export rates
-
-**1 January 2027 UTC · focused change from `a11ae14`.** The [timeline](design/eucalyptus.md#price-bands) shows a matching credit once. Open [3105 with solar and a battery](http://127.0.0.1:4178/#postcode=3105&solar=10&battery=32) on United Energy. Under FOUR4FREE, eligible battery exports share the 16:00–23:00 credit and the first 30 kWh with direct solar. **Hours and rates** keeps that condition. The shortlist and calculations retain separate sources.
-
-- Reproduced duplicate rows in the [clock](test/showcase/clock.test.ts) and [schedule](test/site/scheduled.test.ts) checks. Keep distinct overlapping rows for unequal or unconfirmed rates, different dates, or separate allowances. The [built example](test/site/scheduled.spec.ts) checks one visible and accessible rate, the shared cap, and battery hours offline. An initial Svelte check caught the missing optional track field in the inferred type. Made the type explicit.
-- Across 4,517 reviewed rows with stored schedules, the eight distinct export schedules all showed two export rows before the change and one after on the June example. Compared the old and restarted private previews at 390 and 1434 px. Timelines for four offers in 3105 and 2311 dropped from 93 to 63 px. The picks and costs matched, including $337.48 for FOUR4FREE in 3105 and $378.41 for Origin in 2311. Worker bytes matched. No new collection, billing change, or rollout. P13e remains next.
-- Node 26.15.1 via mise passed `check`, `test:coverage` (2,117 tests, 99.55% lines, and 96.80% branches), both Svelte workspaces, readability, both builds, release isolation, 142 site cases, and 485 Storybook cases including setup. Chromium required execution outside the filesystem sandbox. No official Svelte MCP available. No separate worker parity rerun.
-
-## Display precision
-
-**1 January 2027 UTC · focused change from `396caf8`.** Follow the [display decision](DECISIONS.md#tariff-schedules). Rounded prices, supply charges, and battery amounts now use at most two decimal places. The editor and calculations keep full precision. [Rate](test/showcase/prices.test.ts) and [supply](test/showcase/lookup.test.ts) cases failed first. Browser checks cover the bill preview, saved rates, slider text, and delivered energy after losses. A 6 kWh refill delivers 5.415 kWh in the calculation and displays as 5.42 kWh.
-
-- Rechecked GloBird’s United Energy [CLASSIC](https://www.globirdenergy.com.au/shared-assets/Energy_Fact_Sheets/Victorian_Energy_Fact_Sheet_GLO820137MR_Electricity_CZ_6.pdf) and [FOUR4FREE](https://www.globirdenergy.com.au/shared-assets/Energy_Fact_Sheets/Victorian_Energy_Fact_Sheet_GLO820248MR_Electricity_CZ_6.pdf) fact sheets against the 31 December captures. Both hashes matched. CLASSIC shows 0.10¢ for $0.001/kWh and 0.00¢ for $0.000001/kWh. The latter also appears outside the FOUR4FREE evening window. Display `<0.01¢/kWh` for that tiny positive feed value. The printed precision cannot establish how bills settle it.
-- Compared both versions offline at 390 and 1434 px on 3105. The $7.74 Nectr lead still becomes a $2.23 GloBird lead at 19 kWh. The worker bytes matched. Repeated the check on the restarted [private preview](http://127.0.0.1:4178/#postcode=3105&solar=10&battery=0) using the device clock. No catalogue refresh or change to billing, eligibility, or rollout. P13e remains next.
-- Node 26.15.1 via mise passed `check`, `test:coverage` (2,115 tests, 99.55% lines, and 96.79% branches), both Svelte workspaces, readability, both builds, release isolation, 140 site cases, and 485 Storybook cases including setup. Chromium required execution outside the filesystem sandbox. No official Svelte MCP available. No worker changes or separate worker parity rerun.
-
-## Flexible catalogue refreshes
-
-On `7c868a4` plus this focused change, adopted [owner-directed refreshes](DECISIONS.md#catalogue-maintenance). Regular updates, possibly monthly, have no enforced interval. This supersedes earlier weekly, January, and February maintenance instructions throughout the checkpoints. No schedule was created. Reload the [private comparison on 4178](http://127.0.0.1:4178/#postcode=3105&solar=10&battery=0) for the new worker. Other running previews retain their earlier builds.
-
-- A first visit and offline edits keep applicable rates, timers, and exact references past an internal review date. National editions can omit maintenance dates. Preserve old committed bytes. The [operator](src/ingest/update.ts) reports `firstOfferEnd` for inspection. Age alone cannot block an approved transition. Withdrawals, genuine offer and benefit dates, failed collection checks, and explicit permission limits remain effective. A seven-day cache decision only refetches details during a requested collection. Matching [advisory notes](review/README.md#handoff-to-a-local-reviewer) need no expiry.
-- First reproduced the lost price and timer, rejected undated build, and blocked transitions. [Price](src/national/recurring.test.ts), [choice](src/national/compare.test.ts), [age](src/freshness.test.ts), and [operator](src/ingest/update.test.ts) tests cover separate rules. The [built shortlist](test/site/scheduled.spec.ts) checks the worker and rendered amounts together offline. The older component test initially still expected an age hold. Retained independent tests for future captures, changed bytes, and expired permissions.
-- Node 26.15.1 via mise passed `check`, `test:coverage` (2,114 tests, 99.55% lines, and 96.80% branches), both Svelte checks, readability, both builds, release isolation, 140 site cases, 483 Storybook cases including setup, worker parity, and 1,501 affected cases per zone across eight time zones with seed 47. Replayed the private national editions, original worker, reserved twelve, and 82 components or holds. The separate historical join still suggests disputed Flow access. Chromium required execution outside the filesystem sandbox. No official Svelte MCP available.
-- Ignored `.enket/no-deadlines/replay.mjs` grouped 9,455 private rows across 2,913 supplies into 36 sets by network, site assumptions, and terms excluding postcode and key. Compared all four homes per set immediately before and at 1 February 2027 UTC. All results matched. Weighting by supply retained 8,838 annual estimates with solar and 7,063 without. This was a grouped replay. The earlier 11,936-visit study was not rerun. On both widths `age.mjs` verified offline edits on 3105, 2311, 6000, and 4810 at the cutoff. At a simulated 59 days old, 3105 still reversed at 19 kWh. These checks establish continuity only. They cannot confirm rates have remained unchanged. No live collection, approval, hosting, or release. P13e remains open.
-
-## P13d experience
-
-1. `ce4e34d` from clean `a71bcd9` fixed the initial and return focus, namesake stars, and listing search. Explained the leading gap independently of the bill reference, kept credit caveats, and exposed the worker's existing daily refill alternatives. [Portable expectations](test/site/routines.test.ts) check the close flag and [lookup](test/showcase/lookup.test.ts) keeps IDs exact. The [limited tests](test/site/limited.spec.ts) check the rendered mapping from the [separately tested worker](src/national/strategy.test.ts). Navigation and accessible control names require the rendered versions. No dispatch, evidence, or catalogue changes.
-2. Node 26.15.1 via mise passed `check`, `test:coverage` (2,113 tests, 99.58% lines, and 96.84% branches), both Svelte checks, readability, both builds, release isolation, 132 built site cases, and 483 Storybook cases including setup. The [private walkthrough](audit/market/experience.md#local-review) passed 44 visits and two coverage gaps. The separate P13c page replay passed 112 visits plus unsupported 0872 on both widths, and the original private recovery and routine examples passed. The worker matched baseline bytes. Rechecked the prior independent ledger and 80 routine examples. Local Chromium needed execution outside the filesystem sandbox. No official Svelte MCP available. No physical device, screen-reader listening, household timing, hosting, or release.
-3. On `ce4e34d` plus the [catalogue wording and acceptance checks](audit/market/experience.md#catalogue-and-recovery-checks), verified the beta, private, fictional, and unknown labels through six destinations. Only isolated tests used the beta marker. The current private preview on this Mac uses [4178](http://127.0.0.1:4178/#postcode=3105&solar=10&battery=0). It runs ignored `.enket/p13d/preview.mjs` with the same data as [4177](site/README.md#real-plans-on-this-mac). Earlier listeners on 4176 and 4177 were left alone. Try moving winter midday use from 18.8 to 19 kWh. The separate hourly calculation confirmed the $7.74 Nectr lead becoming a $2.23 GloBird lead.
-4. Final Node 26.15.1 checks via mise passed `check`, `test:coverage` (2,113 tests, 99.58% lines, and 96.85% branches), both Svelte workspaces, readability, both builds, release isolation, 140 site cases, and 483 Storybook cases including setup. Repeated the private walkthrough with bookmark and retry at both widths, the live loopback 3105 reversal offline, and the original private worker and page replays with 136 confirmed visits per width plus unsupported 0872 and extra recovery checks. No new worker or time rules. No new 11,936-visit worker replay, live collection, source renewal, distribution decision, hosting, activation, push, or release. The January boundary was still ahead.
-
-## P13c price and household checks
-
-1. `6181e5e` from clean `0ee40a5` froze the [sample and sensitivity](audit/market/prices.md#frozen-design). Reproduced missing July hours on both widths. Show each current date once and keep the seasonal holds. A constrained short offer exposed inappropriate timer language. Rechecked eligibility wording and the three dated rows in Storybook. [Rendered tests](test/site/limited.spec.ts) protect the handoff because the worker already supplied the correct hours. Both builds, release isolation, 124 site cases, and 483 Storybook cases including setup passed. No official Svelte MCP available.
-2. `dd68565` added [5,868 scoped prices](audit/market/prices.md#new-price-evidence). The [mapping tests](test/integration/audit/market-expansion.test.ts) require both a reviewed row and the matching feed detail. The [portable comparison](src/national/compare.test.ts) checks a refusal and missing excess. No dispatch changes. Verified 24 market revisions live, ten new Victorian sheets, and the earlier sheet variants. Retained the 12:32 capture and used 23:04 UTC for the new comparison. The independent Python projections, both temporary stores, and the loopback server agreed. The final guard preserving existing site records rebuilt the same commitments.
-3. On `dd68565` plus the [independent verifier](audit/market/verify.mjs) and handover, all 11,936 first visits matched in Node and built Chromium. Checked 124 offline references, 374 additional visits, 112 rendered visits, unsupported 0872, and the live local 2311 reversal on both widths. [Reviewed discrepancies](audit/market/prices.md#independent-checks) were in the sensitivity driver and independent ledger. All corrected amounts, holds, and choices agreed. Detected three deliberately wrong answers. Every previous annual amount survived. A separate [baseline comparison](audit/market/prices.md#which-shortlist-changed) accounts for all annual and seasonal changes.
-
-**Verification.** Node 26.15.1 via mise passed `check`, `test:coverage` (2,111 tests, 99.58% lines, and 96.85% branches), both Svelte checks, the probe, readability, 438 cases per zone across eight zones with seed 47, and worker parity. The final private verifier and port change did not change the built UI. Replayed interpretation, eligibility, strategies, the dated national join, draw, both editions, 82 components or holds, the reserved twelve, and original independent billing. Original private worker, 136 page checks per width, and manual routines passed. The historical join still suggests disputed Flow access. Keep it separate. Local Chromium required execution outside the filesystem sandbox. No physical device, screen-reader listening, household observation, human review measurement, hosting, signing, push, or release.
-
-## P13b private website
-
-1. `9f05b28` from `c1f5ebb` delivered the [complete Ausgrid proof](audit/market/website.md#ausgrid-first). Regional-8 groups unpriced listings without manufacturing review metadata or running dispatch. Verified independent commitments, 912 first visits, incompatible and oversized refreshes, offline search, paging, and the Endeavour boundary. First UI pass exposed lost access to later pages. Fixed disclosure state and checked every 2113 listing on both widths. The fictional reset and private operator reject incompatible or uncleared data. Passed 2,100 Node tests, eight zones, worker parity, both builds, 120 site cases, and 483 Storybook cases including setup.
-2. On `9f05b28` plus the expanded comparison and handover, [two independent stores and the loopback server](audit/market/website.md#verification) matched. The [full replay](audit/market/website.mjs) checked all 11,936 confirmed visits in Node and the built Chromium worker. Checked 112 rendered visits, plus unsupported 0872 at both widths. Confirmed an offline edit on the device clock and an exact 5006 reference reversal at the replay instant. Kept the existing 4175 process untouched. All 100 earlier scoped rows, including manual examples, survived exactly. The separate Python reconstruction checked 3,487 new scopes against exact sources and committed the projections and annual keys. No answer count fell against P13a. No new collection. Rechecked supplementary access, including the Rimfire promotion. The simulated January boundary removed all twelve scheduled ends. It cannot establish live successors.
-
-**Checks.** Node 26.15.1 via mise. `check` and `test:coverage` passed 2,108 tests (99.58% lines and 96.80% branches). Both Svelte checks, the probe, readability, eight zones with seed 47 and 437 cases each, worker parity, the fictional release check, both builds, 120 site cases, and 483 Storybook cases including setup passed. A concurrent rebuild removed assets during six Storybook checks. Reran the suite alone. No official Svelte MCP available. Chromium needed execution outside the filesystem sandbox. [Scope mapping](test/integration/audit/market-expansion.test.ts) checks the exact source, postcode, and revision key together. [Paging](test/site/listings.spec.ts) needs the rendered disclosure. Original interpretation, eligibility, strategies, dated national join, draw, both editions, 82 components or holds, the reserved twelve, and independent billing replays passed. Historical Flow access remains disputed. Original private worker and all 136 page visits at each width passed independently. No observed household, hardware benchmark, hosting, signing, or release.
-
-## P13a diagnostic
-
-**[Verified locally](audit/market/results.md) through `33135da`.** A solar and battery household has annual estimates from different retailers on 16 of 2,981 feed supplies. Without solar it has 11. Declining stored sales changes the leader on eight of 27 paired routes with both systems. Overlapping Essential labels count separately. The unpriced options prevent a market-wide winner. The preview still used the original selection at that revision.
-
-1. `b3f9be6` from `a247983` reconciled [76 endpoints and manual sources](audit/market/README.md) at 12:32:13.454 UTC. All 11,664 residential details matched their listings. Of these, 10,835 were in date. Checked raw pages and fields independently against the earlier passes. WA and NT have additional conditional, legacy, and remote schedules outside the reviewed localities. Missing seller, address, and durable source evidence remains explicit. Node 26.15.1 `check` and `test:coverage` passed 2,089 tests.
-2. On `b3f9be6` plus the diagnostic and handover, the independent scope digest matched all 2,851,437 candidate combinations. The [four-home replay](audit/market/results.md#household-answers) kept unreviewed terms on hold and found 2,949 feed supplies with no supported answer. No new prices, review decisions, catalogue format, packaging, or site changes. The expanded diagnostic exceeds 4 MiB on every feed network. [Dense comparisons](audit/market/results.md#dense-comparisons) took 2.16 s on Ausgrid and 1.85 s on Energex for the first local worker reply. No page rendering or device claim.
-
-**Verification.** Node 26.15.1 via mise. `check` and `test:coverage` passed 2,092 tests with 99.58% source line and 96.79% branch coverage. Both Svelte checks, the probe, readability, `test:browser`, the fictional build, and release isolation passed. The [portable diagnostic cases](test/integration/audit/market-comparison.test.ts) use the source, eligibility reader, projection, builder, and comparison together because the risk is a price crossing those boundaries. Corrected a test fixture missing daily rates and solar yield before accepting positive amounts. The two grouped runs agreed on population, size, access, seasonal, and annual counts. Count limited actions only when the equipment supports them.
-
-Replayed interpretation, eligibility, strategies, the dated national join, draw, both editions, 82 components or holds, and the reserved twelve. The historical worker still suggests disputed Flow access. The national diagnostic retains the dispute. The independent billing script redirected its candidate to ignored `.enket/p13a/` and matched the original selection byte for byte. The [private checks](TESTING.md#private-website) passed in the built worker and across all 136 cases at each of 1434 and 390 px, including offline changes. Chromium required execution outside the filesystem sandbox after a launch failure. No full fictional Playwright or Storybook rerun for audit-only work. No physical device, household observation, human review timing, hosting, signing, or release. Original evidence and samples remain unchanged.
-
-## Small tidy
-
-Based on `cb62570`, removed the unused `limits` and `describePeriod` exports and shared the [32 kWh example](site/model.ts) between the settings panel and reserve calculation. The [preview guide](README.md#what-works-today) now separates fictional plans, the private selection, and public release. Preserved the original stream evidence and marked the briefs historical. No pricing, catalogue, or launch changes.
-
-Node 26.15.1 `check` and `test:coverage` each passed 2,086 tests. Both Svelte checks, readability, release isolation, 118 built-site cases, and 483 Storybook cases including setup passed. The fictional 5000 system settings screenshots matched the original build byte for byte at 390 and 1434 px. The private Adelaide replay passed all four homes at both widths, including the offline sales reversal. Checked local links and the diff. No engine changes or wider catalogue replay.
-
-## Roadmap and repository review
-
-The [launch sequence](ROADMAP.md#phases-and-completion-criteria) starts with a full-market diagnostic. The [repository review](audit/20261231-repository-review.md) at `99563b4` found a size risk in repeating terms by postcode, two unused UI exports, outdated guidance, and fixed seasonal timer dates. Checked the saved inventory, in-memory module graphs, a synthetic July timer, local links, and the documentation diff. Passed 61 focused Node 26 tests covering national comparison, timers, private selection, rate display, and module boundaries. Documentation only. No code changes, file removals, or new collection. The full suites below refer to the earlier implementation.
-
-## Private comparisons
-
-1. `64846a0` from `386bac0` added the separate loopback website and [Adelaide comparison](audit/national/private.md#adelaide). Origin leads by $137.06 with Balanced. Keep direct exports and set the stored share to zero for GloBird to lead by $174.43. Check access, the meter, credits, payment conditions, and export rights. Shared-tier regression failed first. Passed 2,081 tests, site isolation and 116 cases, worker parity, the Storybook build, and 483 cases including setup. Rebuilt after a source rename overlapped the initial isolation check.
-2. `0cce5b4` extended the comparison across [18 network labels](audit/national/private.md#network-selection). Positive outside credit and the missing on-screen limited-supply conditions failed first. Verified seasonal purchases, fixed and local clocks, shared exports, and independent billing on the worker’s flows. At 2648 the confirmed tariff area matters. One Standard offer covers 2830 only of those two towns. The estimates use city solar examples. Private choices are conditional and the separate energy fixtures remain essential.
-3. Final [acceptance replay](audit/national/private.mjs) on `0cce5b4` plus the replay and handover. Of 44 revisions, 29 support a year. With solar, 27 of 34 routes have at least two yearly estimates, including 16 with different retailers. Without solar, 22 have two, including 11 with different retailers. [Results and gaps](audit/national/private.md#private-acceptance) are separate from the historical 109 and twelve. No population or launch claim.
-
-**Verification.** Node 26.15.1 via mise. Final `check`, `test:coverage` (2,086 tests, 99.58% lines, and 96.82% branches), both Svelte workspaces, and readability passed. Worker parity, seed 47 across 428 cases in each of eight host zones, and release isolation with 118 site cases passed on the network changes. Limited-supply text is tested in the rendered site. No further shared showcase changes. Replayed the historical strategy and national join, both national editions, the original twelve, and 82 components or holds in the relevant Node and Chromium checks. Historical Flow access remains disputed and outside this selection.
-
-The [private checks](TESTING.md#private-website) exercised all 136 route and home combinations at each of 1434 and 390 px, plus unsupported 0872. Verified network and town answers, an offline star on every visit, the solar sale slider, exact annual amounts, a failed download and retry, the shortlist, and private labels. The shipped worker matched Node through offline refusals and a disposable same-ID replacement. The independently priced schedules matched to the cent after grouping overnight use with the preceding evening and counting one supply charge per day through clock changes. Rechecked 76 listings, 23 prior details, 39 selected feed revisions, and 16 Victorian fact sheets. Horizon still rejected direct retrieval. The [manual source limits](audit/national/20261231-sources.md#supplementary-supply) stand. No physical phone, household observation, human review timing, or signing exercise.
-
-## Website integration
-
-The original five milestones through `2a078f7` connected the [shared comparison](site/ComparisonView.svelte) to the national worker. Subsequent changes added [routine controls](design/eucalyptus.md#battery-preferences), [three-field bookmarks](site/README.md#bookmark-a-home), [privacy notices](DECISIONS.md#privacy-and-transparency), and [All rates and controlled load](design/eucalyptus.md#usage-rates). The [frontend triage](audit/20261231-frontend-triage.md) records the baseline at `34b2185`. Earlier run logs are in `3a3674f`.
-
-## Combined verification
-
-Reviewed the three branches from clean `3a3674f`, including commit history, changed files, private data boundaries, and acceptance evidence. Merged [catalogue](#catalogue) `ca7d1fa` in `b2821f3`, [operations](#release-readiness) `c04b545` in `8817bf8`, and [frontend](#frontend) `21d4be0` in `ece7eb2`. The first two together passed 315 ingestion, interpretation, and static checks. The only shared change was this file. All three original checkpoints follow. Their handoff instructions are superseded by [Next steps](#next-steps).
-
-On `ece7eb2` with Node 26.15.1 via `mise exec --`, the [combined checks](TESTING.md#running-the-checks) passed.
-
-- `check` and `test:coverage` each passed 2,076 tests. Both Svelte workspaces had zero warnings and errors. The scoped probe, readability review, and type-aware lint passed. Source coverage was 99.57% of lines and 96.74% of branches. Separate site TypeScript coverage was 90.31% and 88.66%. It excludes Svelte and browser execution. Routine advice and shortlist breakdowns still depend partly on browser tests.
-- `test:browser` matched Node in Chromium, including 81 annual estimates, 97 Australian journeys, and the interrupted reset. The 51 [update](TESTING.md#national-updates) and 48 [recovery](TESTING.md#worker-recovery) cases passed separately. Seed 47 passed 1,714 affected cases per [host zone](TESTING.md#time) across all eight zones. The [disposable operator rehearsal](review/README.md#rehearse-a-failed-update) reproduced both snapshot identifiers and the change report, with no active pointer. An isolated locked install reproduced the same results with only the allowed worker, builder, and operator modules.
-- `test:site` built the site and passed 116 cases. The [release check](test/site/release.mjs) verified both module graphs, exact rebuilt bytes, font, licence, and file inventory. The build excluded fixtures, Storybook, and private inputs. `build:storybook` and `npx playwright test` passed 482 cases plus setup. The [four homes](test/helpers/households.ts) retained the outcomes below offline in both clients at desktop and phone widths. With both systems and winter solar at zero, the extra paid timer explains Base’s $118.76 difference. At a 1 kW import limit, moving 3 kWh still allows a $4.80 example day when the usual evening cannot fit.
-- [Private replays](TESTING.md#private-replays) ran from isolated copies of both `3a3674f` and `ece7eb2`. All 24 Node outputs matched byte for byte, including interpretation, eligibility, readiness, discovery, managed review, SAPN studies, workload, route checks, the draw, and both editions. Summary, register, national counts, and matrix matched independent expectations. The [119-result checksum](audit/regional/publication.md#starting-point) stayed at `138071ba…`. Repeated portable regional builds and validations matched. The staged historical join validated at `de8612b3…` and the national pair reproduced `06ce61dd…` and `2ebfd3e9…`. Interpretations matched across 1,827 archived captures including repeats, and separately across 121 saved 31 December details. Original private input inventories and content hashes matched after replay.
-- Intercepted Chromium outputs matched across both revisions for 82 components or holds, the 17-route historical join, and the twelve national examples. The [historical worker](audit/national/draw.md) still suggests disputed Flow access. The [national worker](audit/national/validation.md#acceptance-review) permits inspection only. Keep these populations separate. Chromium needed permission to launch outside the workspace sandbox on macOS. Its own sandbox stayed enabled.
-
-[R-19, R-05, R-20, and R-17](audit/findings.md#remediation-review-follow-ups) are fixed. Keep R-25 for the next seasonal calculation change. The [distribution inventory](review/release-readiness.md#distribution-holds) now reflects the final catalogue report, including the recovered NT order, the separate Synergy rights check, and missing direct Horizon evidence. No new live collection, device or hosted test, household observation, human review timing, signed approval, activation, push, publication, or deployment during integration.
-
-## Parallel checkpoints
-
-### Frontend
-
-[Stream A](STREAMS.md#a-frontend) started clean at `3a3674f` on codex/frontend. Only fictional plans, local Chromium, and emulated touch. Each check below used Node 26.15.1. Browser cases cover interactions between controls, worker replies, navigation, and focus. No physical device, screen-reader listening, observation, hosted checks, or private replays.
-
-1. Based on `3a3674f`, the delayed 2113 test accepted Endeavour while waiting for Ausgrid. Lock the submitted network or town answer, show progress, and allow Change home to cancel. Ausgrid retains its January hours. Passed `check`, coverage (2,012 tests), 84 built cases, and 476 Storybook cases plus setup, including axe on supply, gap, and limited views.
-
-2. Based on `21f0b3b`, reverting a failed Single rate edit used to leave Reward and Export disabled. All rates now restores comparison locally. Both layouts identify unapplied edits in main content and focus a 44 px retry. Tested refresh online, offline, and after worker loss, plus axe on failure and withdrawal. Passed `check`, coverage (2,012 tests), 94 built cases, and 476 Storybook cases plus setup.
-
-3. Based on `500d405`, Base’s $118.76 difference with winter solar at zero came with a misleading sales label. Show the paid timer in both directions, combine changed actions, isolate Custom sales, and withhold blocked advice. The timer browser case uses Space on the visually hidden radio after a direct click timed out. Passed `check`, coverage (2,015 tests), 96 built cases, and 476 Storybook cases plus setup.
-
-4. Based on `e9ee99e`, a delayed pair had a blank panel, and restored columns started at 1 while the indicator said 2–3. Focus stays on Head to head during loading. Reopening or reselecting checks the ordered versions, viewport, and both arrows. Axe passed on the pair. Passed `check`, coverage (2,015 tests), 100 built cases, and 476 Storybook cases plus setup.
-
-5. Based on `30d8c83`, Evening boost hid both remaining examples after the last recurring offer disappeared. Ignore all hidden display filters in limited requests. Keep the exact reference, stars, and vetoes. Tests cover mismatched replies, cancellation, and ordered pairs. Passed `check`, coverage (2,018 tests), and 102 built cases. No component changes or Storybook rerun.
-
-6. Based on `71762ae`, a 1 kW limit hid a $4.80 day. Moving 3 kWh now has its own result beside the blocked evening. Zero import holds both. Missing units permit only a conditional comparison, and two unavailable dates give no timer advice. Mixed details close back to their heading. Replaced a deprecated class directive found by Svelte. Passed `check`, coverage (2,020 tests), 106 built cases, and 476 Storybook cases plus setup.
-
-7. Based on `6ffe83f`, the 11:00–15:00 example hid both the allowance and the 12¢ direct credit behind the 4¢ default. At 25% winter solar, only the uncapped offer supports a yearly cost. Separate overlapping credits, date variable terms, and keep household-only limits beside their windows. Passed `check`, coverage (2,022 tests), and 108 built cases. Storybook passed 475 including setup. Two old clock expectations failed. Updated them for separate direct and stored rows and unlisted hours, then passed all 20 clock cases.
-
-8. Based on `5f429b7`, Done and submit focused From for unrelated errors. Each error now identifies its field. Changing 0¢ to 15¢ clears No cap on save and reopen. Deliberate paid tiers survive. Passed `check`, coverage (2,024 tests), and 108 built cases. Storybook passed 481 including setup. After isolating invalid hours from a blank rate in two failing tests, all six focused cases passed.
-
-9. Based on `1cbfbf4`, both clients now separate equipment limits from refusals and preserve unknown checks. Remove empty home sections and zero discount clauses, keep the on-time condition, and identify duplicate sources by version. Passed `check` and coverage (2,027 tests). The first runs passed 114 built cases and 482 Storybook cases including setup. After scoping Plan info to Reward when two plans were open, the affected journey passed on both widths in both clients.
-
-**[P12c local acceptance](ROADMAP.md#p12c-correct-the-frontend) passed on the final review of `48a3aaa` and the band readability change.** Splitting the [band description](site/ui/household.ts) from interval grouping preserved all 36 compared outputs across days, solar ownership, allowance types, and overlapping credits. The readability report no longer flags the site. Compared the original and final delayed 2113 lookup and overlapping credits at 1434 and 390 px. The worker bytes match `3a3674f`. No worker discrepancy or cross-stream change.
-
-- The [four journeys](test/helpers/households.ts) passed offline on desktop and phone in the built site and Storybook. With both systems, Export led for the year and Reward cost $101.15 less in winter. Storage alone left 5.2 kWh after household use. With solar alone, zero export reversed a $586.09 saving to $40.15 more. With neither, Free covered 4 and 18.8 kWh on the two days. These examples do not establish eligibility or a saving from switching twice.
-- Node 26 `check`, `test:coverage` (2,027 tests), `test:site` (116 cases), `build:storybook`, and full Playwright (482 cases plus setup) passed. Both Svelte workspaces were clean. Verified isolation, privacy, keyboard, touch, focus, 44 px targets, and 320 px reflow with doubled text. Axe covered supply, gaps, limited offers, the shortlist, failure, and withdrawal. These checks require rendered controls, the bundled worker, or the test origin. No separate worker parity rerun.
-- Engine coverage was 99.57% of lines and 96.71% of branches. The separate [site TypeScript check](audit/20261231-frontend-triage.md#verification-and-gaps) measured 90.31% and 88.66%, respectively, against 76.27% and 91.64% at triage. This excludes Svelte and browser execution. Routine advice, seasonal pairs, and shortlist breakdowns still rely partly on browser checks. The CI scope is unchanged.
-
-[The P13d decision](DECISIONS.md#regional-evidence-and-rollout) supersedes the earlier household sessions. Keep selection persistence unchanged.
-
-### Catalogue
-
-**[Stream B](STREAMS.md#b-catalogue) complete locally from clean `3a3674f`.** The [31 December source check](audit/national/20261231-sources.md) found ten Victorian listings gone and twelve new 1 January expiries, including two historical SA examples. All 76 endpoints completed. No changed postcode candidate sets. All 121 selected live details agreed with their listings. The NT order was recovered in the browser. Horizon closure was readable online but direct capture failed. No review dates renewed or pins changed.
-
-On `d7d4441`, [R-19](test/integration/ingest/snapshot.test.ts) reproduced a legacy business withdrawal failing after an unrelated refresh. Removal checks now follow the original retailer collection for both current and retained changes. Confirmation times stay strict. Archive coverage is integration-only because the listing, parent manifest, and refreshed evidence must agree. Node 26 `check`, `test:coverage` (2,018 tests), and the focused archive and CLI tests passed. Managed and workload output matched baseline.
-
-On `393f6cd`, all four [R-05 clauses](src/interpret/vpp.test.ts) and the [household refusal](test/integration/ingest/interpret.test.ts) failed first. Required continued membership, battery connection to the VPP, and prohibitions on opting out now contradict a scoped optional finding. Other equipment and billing duties remain separate. Node 26 `check`, `test:coverage` (2,030 tests), and 86 focused tests passed. Interpretation and eligibility reports matched, as did full interpretation digests for 1,827 historical captures across the separate archives, including repeats.
-
-On `6c153a1`, [R-20](src/interpret/rules.test.ts) reproduced unsupported purchase prices in both text fields and both [catalogue families](test/integration/ingest/catalogue.test.ts). Estimated or spot-linked electricity rates now hold purchases with the source path in private review. Independent feed-in rates survive. Node 26 `check`, `test:coverage` (2,057 tests), 301 focused ingestion and interpretation tests, readability, and `test:browser` passed. All 1,827 archived interpretation digests and both national editions matched baseline. Wording remains a review aid.
-
-Final review on `a17acf4` matched the [private replays](TESTING.md#private-replays) byte for byte against baseline, including independent expectations, the 17-route join, and the twelve national examples in Chromium. No changed interpretation on the live captures. Verified all 18 [network rows and the unique feed total](audit/national/20261231-networks.md). No network clears the proposed minimums. No human review timing, live approval, publication, or site work. The historical worker still suggests disputed Flow access. The national sample keeps both versions for inspection only.
-
-A second complete listing confirmed the ten Victorian absences. See the [clearance handoff](audit/national/20261231-networks.md#handoff-to-release-readiness) and [current source checks](ROADMAP.md#source-checks-throughout-p13).
-
-### Release readiness
-
-At `3a3674f`, [R-17](audit/findings.md#at-the-next-maintenance-pass-on-each-path) left three extra objects per collision in both empty and populated stores. An oversized snapshot left two objects. An oversized second network left one. In `f4fee91`, [staging](src/ingest/edition.ts) rejects these before writing. [Tests](src/ingest/edition.test.ts) compare file inventories and digests, including the pointer and review state, and reject independently stored collisions on reopen. No cleanup of retained evidence. The [disposable rehearsal](review/README.md#rehearse-a-failed-update) and an isolated locked install reproduced both original snapshot IDs and the private diff byte for byte.
-
-In the fictional four-home reset, a failed update preserved Timed at $4 for shifting appliances. On retry it rose to $6.40 and Flat at $5.20 led. A disposable Node and Chromium probe retained the previous comparison offline through a rehashed older schema and unknown rules. [Operator tests](src/ingest/update.test.ts) held expired evidence and rollback across a withdrawal, then recovered a damaged later edition at sequence 4 without restoring the withdrawn offer.
-
-Node 26.15.1 `check`, `test:coverage` (2,016 tests, 99.57% lines, and 96.67% branches), readability, 51 update checks, 48 recovery checks, `test:browser`, and `test:site` (release check and 80 cases) passed on the fix. With seed 47, 420 national, update, recovery, and isolation cases passed in each of eight host zones. No private archive replay, real authority, or hosted test.
-
-The [release checklist](review/release-readiness.md) in `1a7858f` compares two static hosts and proposes cache, timing, privacy, alert, and rollback checks. The local Node benchmark on `f4fee91` took 44.68 ms for the first synthetic comparison, excluding network, messaging, and rendering. The [distribution inventory](review/release-readiness.md#distribution-holds) incorporates B's source summary at `d7d4441`. Check ZEROHERO again at 00:00 UTC on 1 January 2027. Keep the [5 January review](audit/national/editions.md#sources-and-dates), WA and NT evidence gaps, and all distribution holds open.
-
-**[Stream C](STREAMS.md#c-release-readiness) complete locally.** Checked the documentation against the implementation, synthetic results, provider references, available terms, and local links. No code changes since `f4fee91`. No real approvals, hosting, phone measurements, household trial, or human review timings. Resolve the [owner questions](review/release-readiness.md#questions-for-the-owner) before any separately authorised hosted trial. Public release remains held.
+From `f163888` through `c994f2a`, reviewed all 146 production modules
+and changed 92. Started with [routine feasibility](src/national/strategy.ts),
+[eligibility](src/eligibility.ts), and [reviewed terms](src/national/terms.ts).
+Separated a routine that cannot fit from a feasible one with no price.
+Clarified time windows, storage losses, thresholds, and offer identities
+from collection through billing and reports.
+
+**Equivalence on that revision.** Isolated the comparison from subsequent
+regional changes. Matched 49,848 records at 43 operations, including
+651 throws, all 119 regional results, 5,445 schema and strategy probes,
+and 37,147 equipment, access, and visibility records. A malformed rate
+and clock exposed a changed failure order. Restored it in `9502048`.
+
+All 11,936 [priced first visits](audit/market/prices.md#reproduction)
+matched the baseline. The independent ledger checked 31,802 annual
+estimates and 6,018 withheld amounts. The 2,120 tests passed in eight
+host zones. Worker parity, both builds, 150 site cases, and 485 Storybook
+cases passed. See `git show e2db821:PROGRESS.md` for coverage and replays.
+
+**Limits.** Some source patterns and calculations exceed 80 columns.
+The private CLI has lower portable coverage. Malformed decimal text can
+still throw from `safeParse`. The historical worker still suggests
+disputed Flow access. Neither behaviour changed in the refactor.
+
+## Earlier results
+
+Use the [evidence index](audit/README.md#choose-the-right-comparison) to
+choose the right study. Counts from different selections overlap.
+The detailed checkpoint before this edit is available with
+`git show 002258d:PROGRESS.md`. Earlier preview ports, deadlines, and
+handover prompts in that record are historical.
+
+| Question | Evidence |
+| --- | --- |
+| What did the frozen inventory cover? | [P13a diagnostic](audit/market/results.md) and [P13b website](audit/market/website.md) |
+| Which amounts were independently checked? | [P13c prices](audit/market/prices.md) and [the separate hourly comparison](audit/market/whole-day.md#check-a-new-selection) |
+| What changed a household’s choice? | [P13d close result and limited supply](audit/market/experience.md), [battery size](audit/market/battery-sizes.md), and [timing](audit/market/flexible-use.md) |
+| What should the page show now? | [Price display and interaction](design/eucalyptus.md#comparison-layout), [export advice](site/README.md#evening-exports-in-2040), and [bookmarks](site/README.md#bookmark-a-home) |
+| Can an old price still appear? | [Refresh policy](DECISIONS.md#catalogue-maintenance). Show age, respect actual end dates, and honour withdrawals. |
+
+### Small tidy
+
+The [repository review](audit/20261231-repository-review.md) at `99563b4`
+identified two unused UI exports. The follow-up removed `limits` and
+`describePeriod` and shared the 32 kWh example. The 5000 settings
+screenshots matched at 390 and 1434 px.
+
+### Private comparisons
+
+The [original local selection](audit/national/private.md#private-acceptance)
+through `99563b4` covered 44 revisions on 34 supplies. At least two annual
+estimates were available on 27 supplies with solar and 22 without.
+This predates the larger private inventory.
+
+### Combined verification
+
+At `ece7eb2`, all three streams passed together. The 2,076 Node tests,
+116 built site cases, 482 Storybook cases plus setup, and 24 private
+Node output comparisons passed. Release isolation excluded fixtures,
+Storybook, and private inputs. Engine coverage was 99.57% of lines and
+96.74% of branches. [Separate site TypeScript coverage](audit/20261231-frontend-triage.md#verification-and-gaps)
+was 90.31% and 88.66%, excluding Svelte and browser execution.
+
+### Parallel checkpoints
+
+The [original stream briefs](STREAMS.md) from `3a3674f` are closed.
+
+#### Frontend
+
+[All nine P12c corrections](ROADMAP.md#p12c-correct-the-frontend) passed
+locally. Verified the four homes offline on desktop and emulated phone,
+including keyboard, touch, focus, and 320 px reflow. Keep the
+[remaining findings](audit/findings.md) separate from completed fixes.
+
+#### Catalogue
+
+The [31 December source check](audit/national/20261231-sources.md)
+covered 76 endpoints. The catalogue stream fixed retained withdrawals,
+contradictory VPP requirements, and unsupported import estimates.
+The historical replays preserved the independent expectations.
+
+#### Release readiness
+
+`f4fee91` rejected key collisions and oversized editions before storage.
+The [release checklist](review/release-readiness.md) records local evidence,
+proposed hosted checks, unresolved rights, and owner questions.
+Local verification grants no authority to publish.
 
 ## Next steps
 
-**Next roadmap assignment · [P13e only](ROADMAP.md#p13e-keep-plans-current-and-confirm-distribution-rights).** Can a household still trust the shortlist after rates change? Start with the source changes below and the [national edition pass](review/README.md#national-edition-pass). Preserve the ignored `.enket/market-dec31/`, P13a–d, beta, and original archive inputs. Read [private replay dependencies](TESTING.md#private-website) before collecting into new stores.
+**[P13e only](ROADMAP.md#p13e-keep-plans-current-and-confirm-distribution-rights).
+Can households trust the shortlist after rates change?**
 
-1. Rehearse a quiet refresh and a substantial reset. Reconcile exact updated, ended, withdrawn, and returning revisions. Compare the change report and all four homes independently. Check safe rejection, retry, and rollback with no revived withdrawal.
-2. Record actual review effort and exceptions separately from collection and engineering. Respect the owner’s flexible refresh timing. Identify responsibility and how to handle failed collections. Keep manual approval.
-3. Complete the [distribution inventory](review/release-readiness.md#distribution-holds), credits, and explanations. Hold uncleared material, and recheck household coverage and caveats on what remains. Verify [regional hourly profiles and source credits](audit/market/whole-day.md#check-a-new-selection) separately from the fixed historical price checks. Record missing evidence and owner decisions explicitly. No additional household testing. Stop before P13f, hosting, signing a real transition, sharing, or release.
+1. Read the [private dependencies](TESTING.md#private-website) and
+   [source checks](ROADMAP.md#source-checks-throughout-p13). Start with
+   the missing Victorian listings, scheduled GloBird ends, same-ID
+   changes, successors, and Rimfire access. Use fresh private stores.
+   Preserve `.enket/market-dec31/`, P13a–d, beta, and original archives.
+2. Follow the [national edition procedure](review/README.md#national-edition-pass)
+   for a quiet refresh and a substantial reset. Reconcile changed, ended,
+   withdrawn, and returning revisions. Independently check the report,
+   all four homes, rejection, retry, and rollback without reviving a
+   withdrawal.
+3. Record human review time and exceptions separately from engineering,
+   collection, and waiting. Identify who handles failed collections.
+   Keep [refresh timing flexible](DECISIONS.md#catalogue-maintenance)
+   and approval manual.
+4. Complete the [distribution inventory](review/release-readiness.md#distribution-holds),
+   credits, and explanations. Check [hourly profiles](audit/market/whole-day.md#check-a-new-selection)
+   separately from fixed historical prices. Withhold uncleared material,
+   recheck the remaining coverage, and record missing evidence and owner
+   decisions. No further [household sessions](ROADMAP.md#household-observation).
 
-**At the next refresh**, use fresh private stores. Check the ten missing Victorian listings, twelve scheduled GloBird ends on 1 January 2027 UTC, same-ID updates, successors, Rimfire promotion access, and [other listed ends](audit/market/README.md#feed-reconciliation). Confirm actual terms before extending benefits. Follow the [updated source guidance](ROADMAP.md#source-checks-throughout-p13). No fixed maintenance dates.
-
-> Read AGENTS.md, PROGRESS.md, and TESTING.md. Complete P13e only. Show whether households can still trust the shortlist after a quiet refresh and a substantial reset. Use fresh private stores, verify the four homes, check recovery and distribution rights, and document unresolved decisions. Verify and commit each milestone locally. Stop before P13f, real signing, hosting, sharing, or release.
+> Read AGENTS.md, PROGRESS.md, and TESTING.md. Complete P13e only.
+> Show whether households can trust the shortlist after a quiet refresh
+> and a substantial reset. Use fresh private stores, verify the four
+> homes, check recovery and distribution rights, and document unresolved
+> decisions. Verify and commit each milestone locally. Stop before P13f,
+> real signing, hosting, sharing, or release.

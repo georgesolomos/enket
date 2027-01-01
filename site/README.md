@@ -123,11 +123,26 @@ the daily averages, edit any of the four periods, or choose **Reset usage**.
 Other hours retain regional estimates. Earlier price studies use separate
 fixed inputs. Changing just the two midday sliders cannot recreate them.
 
-Try [2311 on Essential Energy Standard](../audit/market/prices.md#choices-to-try) with both systems. Compare keeping stored solar with selling it, then try a zero export limit. In Victoria try 3000 with solar alone. Try **5006** with solar and a battery. Compare [the same two Adelaide offers](../audit/national/private.md#adelaide) with stored sales enabled and then declined. At **2113**, confirm Ausgrid or Endeavour. Check **2109** on Ausgrid for possible offers with no reviewed comparison. In the unpriced list, search by retailer, name, or ID. Page through the results offline. These listings have no reviewed rates or switching advice. They stay visible independently of the reviewed plan filters. Use rates from a bill for an unreviewed reference where manual entry is available.
+### Which private example should I try?
 
-For a close result try 3105 on United Energy with solar alone. Compare the Nectr flat and timed rates at the starting settings. For a long list try [2321 on Essential Energy Standard](../audit/market/experience.md#finding-the-right-version). The listing search accepts spaces in a hyphenated retailer name. Only a reviewed version can supply a catalogue reference.
+| Household question | Where to look |
+| --- | --- |
+| Does selling help? | [2311, Essential Energy Standard](../audit/market/prices.md#choices-to-try), both systems. Compare keeping and selling stored solar. Then set the export limit to zero. |
+| What does refusing a stored sale change? | [5006, Adelaide](../audit/national/private.md#adelaide), both systems. Compare the two offers with stored sales enabled and declined. |
+| Is a timed plan worth it with solar alone? | Try 3000 in Victoria or compare Nectr’s flat and timed rates at 3105 on United Energy. |
+| Does my network matter? | In 2113, choose Ausgrid or Endeavour. In 2109, check the Ausgrid listings without reviewed prices. |
+| Which version matches my bill? | [2321, Essential Energy Standard](../audit/market/experience.md#finding-the-right-version). Search by retailer, name, or ID. Spaces can replace a hyphen in the retailer name. |
+| What if switching is limited? | Try 6000, 6725 with town confirmation, or 0800. A town tariff cannot price a remote service. |
 
-The [31 December capture](../audit/market/README.md) does not establish address eligibility. Some network labels overlap. Check independent and embedded sellers, local solar conditions, and whether the meter permits the routine. Use **6000**, **6725** with town confirmation, or **0800** for limited-supply examples and other tariffs to check. A town comparison cannot price a remote service. The device clock controls expiry and may differ from the replay instant.
+Page through unpriced listings offline. Filters for reviewed plans leave
+these listings visible. They carry no reviewed rate or switching advice.
+Only a reviewed version can supply a catalogue reference. For an unreviewed
+plan, enter bill rates where that option is available.
+
+The [31 December capture](../audit/market/README.md) cannot establish
+address eligibility. Network labels can overlap. Check independent and
+embedded sellers, solar conditions, and meter permissions. The device
+clock controls expiry and may differ from the replay instant.
 
 ### Limited-supply routines
 

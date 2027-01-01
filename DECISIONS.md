@@ -6,40 +6,79 @@ The choices below are **accepted**. Some constrain future work. See the [checkpo
 
 ## Privacy and transparency
 
-**Keep the core comparison open source, static and account-free.** Resolve postcodes and calculate in the browser. Once the app and relevant public catalogue load, households must be able to change assumptions and recalculate offline. Keep bills, readings, preferences, and results on the device.
+**Keep the core comparison open source, static, and account-free.** Resolve postcodes and calculate in the browser. Once the app and relevant public catalogue load, households must be able to change assumptions and recalculate offline. Keep bills, readings, preferences, and results on the device.
 
 **Bookmark the starting home.** The owner approved a narrow exception to keeping all household data out of URLs. The old rule limited exposure through browser history but required re-entry even to share a starting comparison. Allow only the submitted postcode, solar kW, and usable battery kWh in the website’s [URL fragment](site/README.md#bookmark-a-home). Browsers omit the [fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) from HTTP requests. Anyone with the link can read these values, and browsers can retain or sync them. Explain this to households. Never put household inputs into paths, query strings, network requests, analytics, logs, or error reports.
 
-Collect and publish independently of visits. A retailer outage should leave the last good catalogue usable with its age visible. Explain that the host still sees ordinary requests, including the regional file downloaded. Any proposed service must describe its household benefit, data exposure and running cost, and remain optional.
+Collect and publish independently of visits. A retailer outage should leave the last good catalogue usable with its age visible. Explain that the host still sees ordinary requests, including the regional file downloaded. Any proposed service must describe its household benefit, data exposure, and running cost, and remain optional.
 
 Publish the collection and calculation code. Make assumptions inspectable through explanations and portable examples. Keep credentials, raw retailer responses, household data, and private review history out of Git and public releases.
 
 ## First comparison
 
-**Make the choice and the action clear.** Compare annual and seasonal results together. Show local buy, charge and sell times, limits and conditions even where the yearly estimate is unavailable. See the [comparison layout](design/eucalyptus.md#comparison-layout).
+**Show what the household can do.** Compare the year and both seasons
+together. Keep local buy, charge, and sell times visible with their
+limits and conditions, even when a yearly estimate is unavailable.
+See the [comparison layout](design/eucalyptus.md#comparison-layout).
 
-Give households one entry action, **Compare plans**. With so little to enter, a separate example would add an unnecessary choice. Keep fictional scenarios in Storybook. Require only [postcode and two ownership answers](design/eucalyptus.md#first-visit). Keep example sizes editable. The current plan, meter details, and historical readings are optional. Start battery homes on Balanced. Offer Set and forget and Maximise earnings without re-entry. Show how timers, automation, winter reserve, stability, and income affect effort and trade-offs. Respect vetoes. Households with identical equipment can prefer different routines. Avoid universal winners, scores, and predictions of actual bills.
+Use one entry action, **Compare plans**. A second example button would
+add a choice before the household sees a result. Keep fictional
+scenarios in Storybook. Ask for [postcode and two ownership answers](design/eucalyptus.md#first-visit).
+Sizes stay editable. A current plan, meter details, and historical
+readings are optional.
 
-**Ask about supply only when the postcode is ambiguous.** The owner approved a [follow-up in the entry panel](design/eucalyptus.md#network-and-town-confirmation) after **Compare plans**. A shared postcode can lead to different offers. A single distributor can still require confirmation of town supply. Show every candidate, leave choices blank, and let the household correct the postcode without re-entering equipment.
+The owner approved different responses to uncertainty.
 
-**Explain what Enket covers.** The owner approved [one panel](design/eucalyptus.md#coverage-panel) for two gaps. Ask households to check the supply postcode for an unsupported area or the distributor for a listed network without reviewed plans. Keep **Change home** as the single action. A missing price unit leaves the offer visible so the household can check the rate.
+| What happened? | What the household can do |
+| --- | --- |
+| [Supply needs confirmation](design/eucalyptus.md#network-and-town-confirmation) | Choose from all candidates or correct the postcode without re-entering equipment. Leave choices blank. Even a single distributor can require town confirmation. |
+| [No coverage](design/eucalyptus.md#coverage-panel) | Use **Change home**. Check the postcode for an unsupported area or the distributor for a listed network with no reviewed plans. |
+| Missing price unit | Inspect the offer and check the rate. Keep it visible. |
+| [Download failed](design/eucalyptus.md#update-recovery) | Keep editing offline if this session can still calculate for the submitted supply. Show the catalogue age. Otherwise preserve the answers for retry. A failure cannot establish a coverage gap. |
 
-**Keep comparing when an update fails.** The owner approved [two recovery states](design/eucalyptus.md#update-recovery). If the same session can still calculate for the submitted supply, keep the catalogue age visible and let the household edit offline. Otherwise, preserve the answers and let the household retry. A failed download cannot establish a coverage gap.
+Start battery homes on Balanced. Offer Set and forget and Maximise
+earnings without re-entry. Explain the effort and trade-offs in timers,
+automation, winter reserve, stability, and income. Respect vetoes.
+Households with identical equipment can prefer different routines.
+Avoid universal winners, scores, and predictions of actual bills.
 
 ## Approximate yearly costs
 
-**31 December 2026 · Compare one year at the listed rates.** The owner wants a practical annual comparison even when Enket reviews offers more frequently. The former [365-day review requirement](src/national/recurring.ts) aimed to prevent reliance on expired evidence. It also hid a $113.09 advantage on the day of comparison merely because a review would expire in January. The [same home](src/national/compare.test.ts) loses $40.15 instead when export falls to zero. Both results help a household decide.
+**31 December 2026 UTC · Compare 365 days at the listed rates.** Apply the
+schedule, including seasonal bands, and explain that actual rates can
+change. A known offer end within the year, a credit that ends before use,
+or an unsupported charge can still limit the [estimate](src/national/recurring.test.ts).
+Rechecking a source cannot extend the offer.
 
-**Updated 31 December 2026 UTC.** The [maintenance decision](#catalogue-maintenance) supersedes automatic expiry of a review. Illustrate 365 days using the listed schedule, including seasonal bands. Explain that actual rates can change. A known offer end within the year, a credit ending before it is needed, or an unsupported charge still limits the estimate. Rechecking the source does not extend the offer. See [yearly calculations](src/national/recurring.test.ts).
+The [maintenance decision](#catalogue-maintenance) supersedes the former
+requirement that a review cover the whole year. That safeguard aimed to
+avoid expired evidence. It also hid a $113.09 advantage because a review
+was due in January. In the [same example](src/national/compare.test.ts),
+zero export makes switching cost $40.15 more. Both outcomes help the
+household decide.
 
-The [AEMC](https://www.aemc.gov.au/energy-system/electricity/electricity-market/spot-and-contract-markets) describes annual changes as typical for stable retail prices. Use that as a working assumption only. Follow [revision evidence](#evidence-and-corrections) throughout the year. The [December check](audit/national/20261231-sources.md#live-feed) found twelve existing IDs with new end dates.
+The [AEMC](https://www.aemc.gov.au/energy-system/electricity/electricity-market/spot-and-contract-markets)
+describes annual changes as typical for stable retail prices. Treat that
+as a working assumption. Follow [revision evidence](#evidence-and-corrections)
+throughout the year. The [December check](audit/national/20261231-sources.md#live-feed)
+found twelve existing IDs with new end dates.
 
-Keep precise arithmetic in the shared engine and show rounded, indicative costs under stated assumptions. Two separate decisions use $50 a year.
+### What does $50 a year mean?
 
-- **Modelling target.** Aim for each simplified yearly estimate to be within ±$50 of an independent, more detailed calculation using the same tariff, household assumptions and period. Report discrepancies and whether they change the choice. A postcode and ownership answers cannot predict a real bill to that tolerance.
-- **Close comparisons.** By default, describe two comparable estimates as financially close when the absolute difference before display rounding is **below $50 a year**. Make this threshold configurable in the engine. Preserve exact ties, order and crossover calculations. Explain seasonal trade-offs, effort and assumptions that could reverse the result. A larger gap alone establishes no confidence guarantee. Missing amounts stay held.
+Keep exact arithmetic in the engine and round only for display.
+Two separate decisions use the same number.
 
-For the [Battery Rewards and SolarMax example](test/plan-comparison.md#p9-household-api-mapping), the $1.89 gap counts as close. The summer export crossover and winter advantage still help the owner choose a strategy.
+| Question | Rule | At exactly $50 |
+| --- | --- | --- |
+| Does the simplified estimate agree with a detailed calculation? | Aim for ±$50 against an independent calculation with the same tariff, household, and period. Report the error and any changed choice. | Within the modelling target |
+| Are two estimates financially close? | Compare the absolute [unrounded difference](src/national/difference.ts) with a configurable threshold. The default is strictly below $50. | Outside the default close range |
+
+The modelling target cannot predict a real bill from ownership and
+postcode. A larger gap gives no confidence guarantee. Keep missing
+amounts held. Preserve exact ties, order, and crossover calculations.
+In the [Battery Rewards and SolarMax example](test/plan-comparison.md#p9-household-api-mapping),
+a $1.89 gap is close. The summer export crossover and winter advantage
+still help the household choose a routine.
 
 ## Uncertain offers and control
 
@@ -53,7 +92,7 @@ Treat participation as required on VPP-labelled offers unless clearly optional o
 
 **Resolve discrepancies one fact at a time.** A matching name, standing status or similar hours cannot establish regulatory coverage. Apply verified requirements within their exact scope and effective dates. Preserve independently verified retailer benefits above the minimum. A daily allowance establishes neither an excess price nor battery access. See [Solar Sharer](audit/sapn/solar-sharer.md#regulated-solar-sharer-evidence) and [Origin’s named rate](audit/sapn/daily.md#origin-standing-excess-rate).
 
-**A valid manual catalogue override is authoritative within its scope.** Apply the resolved fact consistently in filters, prices and explanations. A refresh must never silently undo it or extend it to changed evidence. Retain original observations and correction history privately. The [Free 4 experiment](audit/p8b.md#reproduce-the-experiment) shows how correcting applicability can change a household's choice. It grants no live approval.
+**A valid manual catalogue override is authoritative within its scope.** Apply the resolved fact consistently in filters, prices, and explanations. A refresh must never silently undo it or extend it to changed evidence. Retain original observations and correction history privately. The [Free 4 experiment](audit/p8b.md#reproduce-the-experiment) shows how correcting applicability can change a household's choice. It grants no live approval.
 
 The [AER plan data guide](https://www.aer.gov.au/energy-product-reference-data) describes a changed version number within the plan ID or a new ID for a new iteration. Use the full opaque ID as the primary revision signal. Check endpoint, update, network and postcode as well. Reuse research for a new target and require fresh approval before applying an override.
 
@@ -170,21 +209,44 @@ Include WA and NT through [supplementary tariff sources](ROADMAP.md#p11c-nationw
 
 ## Catalogue maintenance
 
-**31 December 2026 UTC · Show age and let the owner choose when to refresh.** The owner expects regular refreshes, possibly monthly. There is no compulsory interval. This supersedes the earlier weekly checks, monthly deadlines, and automatic catalogue and review cutoffs. Those controls aimed to limit reliance on outdated prices. The [private comparison](audit/market/prices.md#household-results) gave all 9,455 reviewed entries the same internal 1 February date. A missed review could therefore remove every estimate together, even on unchanged tariffs. A single old listing could also block an otherwise approved update or rollback.
+**31 December 2026 UTC · Show age and let the owner choose when to refresh.**
+The owner expects regular updates, possibly monthly. No interval is
+compulsory. Collection and publication remain manual.
 
-Keep the last verified comparison available. Show its age, source observations, and failed checks. A price may have changed since collection. Recheck the exact terms when refreshing, and keep withdrawals, actual offer periods, credit dates, and regulatory conditions effective. The [operator](src/ingest/update.ts) reports the earliest listed offer end for planning. Neither age nor a maintenance date determines activation. A failed collection still cannot replace a verified edition. Respect explicit limits on signed release authority and individual corrections. Keep manual activation approval. No automated collection or publication schedule is enabled.
+| Evidence | Consequence |
+| --- | --- |
+| Age, source observation, or review date | Show it with the last verified comparison. Warn that prices may have changed. Age alone cannot block activation. |
+| Failed collection | Show the failure. Keep the verified edition and hold the replacement. |
+| Offer end, credit dates, withdrawal, or regulatory limit | Apply the actual boundary to that revision or benefit. Recheck the exact terms on refresh. |
+| Time limit on a signed permission or individual correction | Respect its explicit scope and dates. |
 
-**Superseded** · P11 previously required a scheduled build to demonstrate repeatable delivery. The [regional review](audit/discovery/regional.md#local-performance) measured local comparisons but left national review effort unknown. The owner accepted a [tested manual release path](ROADMAP.md#p11d-static-publication) so automation can follow the workload. This may mean longer gaps between discoveries. Keep the same validation, expiry, failed refresh and rollback checks for both paths.
+The [operator](src/ingest/update.ts) reports the earliest listed offer end
+for planning. Manual activation still requires approval.
+
+**Why automatic cutoffs were retired.** Weekly checks, monthly deadlines,
+and automatic review expiry aimed to limit reliance on stale prices.
+All 9,455 entries in the [private price comparison](audit/market/prices.md#household-results)
+shared an internal 1 February date. One missed review could hide every
+estimate, including unchanged tariffs. One old listing could also block
+an otherwise approved update or rollback.
+
+**Why scheduling can wait.** P11 originally required a scheduled build
+to demonstrate repeatable delivery. The [regional review](audit/discovery/regional.md#local-performance)
+measured local comparisons but left national review effort unknown.
+The owner accepted the [tested manual path](ROADMAP.md#p11d-static-publication)
+despite potentially longer gaps between discoveries. Retain validation,
+applicable expiry checks, failed refresh handling, and rollback checks
+if automation follows.
 
 ### Manual static publication
 
-Use [two separate checks](review/README.md#monthly-catalogue-pass) for local releases. A code-reviewed snapshot fixes the exact public projection, including routes and attribution. A human signs the change from the observed pointer with references to private reuse evidence. This prevents a new digest, test decision or collection run alone from changing the catalogue. The cost is key custody, a fresh decision even on rollback and an explicit update of the reviewed pins when coverage changes.
+Use [two separate checks](review/README.md#monthly-catalogue-pass) for local releases. A code-reviewed snapshot fixes the exact public projection, including routes and attribution. A human signs the change from the observed pointer with references to private reuse evidence. This prevents a new digest, test decision, or collection run alone from changing the catalogue. The cost is key custody, a fresh decision even on rollback, and an explicit update of the reviewed pins when coverage changes.
 
 Trust the controlled static origin for the pointer. The browser checks compatibility and integrity, with no signing key or private approval in the worker. Reuse clearance remains outstanding. Local tests do not establish a hosting provider, public key infrastructure, schedule or public launch.
 
 ## Static checks
 
-We chose [Oxlint](.oxlintrc.json) for fast local feedback, built-in TypeScript rules and a small configuration. No ESLint-specific plugins are required. Its current parser and scope checks can miss a discarded refresh promise that strict TypeScript also accepts.
+We chose [Oxlint](.oxlintrc.json) for fast local feedback, built-in TypeScript rules, and a small configuration. No ESLint-specific plugins are required. Its current parser and scope checks can miss a discarded refresh promise that strict TypeScript also accepts.
 
 **Keep [type-aware linting](TESTING.md#type-aware-lint-review) advisory.** In the trial based on `87852c3`, Oxlint 1.99.0 with `oxlint-tsgolint` 7.1.2000 caught a deliberately unawaited catalogue refresh. The promise rule was clean on 145 non-test files in `src/`. Median wall time over five local runs was 299 ms for this rule alone and 51 ms for ordinary lint on the same files.
 

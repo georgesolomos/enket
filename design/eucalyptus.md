@@ -1,6 +1,6 @@
 # Eucalyptus · Enket comparison design
 
-**Which plan suits my home in summer, in winter or across the year?** Give all three choices equal weight. Let people change a routine, see the matching plans together and check what might reverse the choice.
+**Which plan suits my home in summer, in winter, or across the year?** Give all three choices equal weight. Let people change a routine, see the matching plans together, and check what might reverse the choice.
 
 [Working examples](#component-showcase) · [Household journeys](../test/plan-comparison.md#four-household-acceptance-cases) · [Decisions](../DECISIONS.md#comparison-layout-and-sorting) · [Adelaide reference](README.md#historical-prototype)
 
@@ -21,22 +21,50 @@ The website and [Storybook](#component-showcase) share the [comparison controls]
 | Home and reference | [HouseholdSettings](../site/ui/HouseholdSettings.svelte), [SystemSettings](../site/ui/SystemSettings.svelte), [CurrentPlan](../site/ui/CurrentPlan.svelte) | Keep household use, system limits, and the optional current plan together by the home summary. Open the lookup or bill editor from the current plan. |
 | Battery routine | [RoutineChoice](../site/ui/RoutineChoice.svelte), [BatteryPreferences](../site/ui/BatteryPreferences.svelte) | Ask how the household wants to use its battery. Keep the four choices above the live charging and sale settings. Open the editor directly below them. Omit this group without storage. |
 | Three picks | [RoutineSummary](../site/ui/RoutineSummary.svelte), [SavingsSummary](../site/ui/SavingsSummary.svelte), [saving calculations](../site/ui/savings.ts) | Give Annual, Summer, and Winter equal space in one compact green strip. Align each price with its period heading on desktop and directly below it on narrow screens. Keep the amount and unit together above the full plan name. Show its own difference from the reference when supported. Open Calculations to see all three differences for one alternative. |
-| Quick filters | [PlanFilters](../site/ui/PlanFilters.svelte) | Put No required VPP, Free charging, Evening boost and Shortlist immediately above the table. Keep Clear and the count compact. No help text, settings, recommendations or warnings between the controls and the table. |
-| Comparable rows | [PlanTable](../site/ui/PlanTable.svelte), [PlanRow](../site/ui/PlanRow.svelte), [PlanCosts](../site/ui/PlanCosts.svelte), [Timeline](../site/ui/Timeline.svelte) | Use sortable headings, one shared time axis, aligned Buy and Sell bands and the price key. Keep daily seasonal costs, annual total and the annual difference underneath that total. |
-| Expanded plan | [PlanDetails](../site/ui/PlanDetails.svelte), [ChargingInstructions](../site/ui/ChargingInstructions.svelte), [RetailerCheck](../site/ui/RetailerCheck.svelte) | Let each pick open its matching plan. Put the timer, shared allowance, paid top-ups and specific retailer questions there. Keep disqualifying conditions visible on the row. Preserve Plan info and Calculations. |
+| Quick filters | [PlanFilters](../site/ui/PlanFilters.svelte) | Put No required VPP, Free charging, Evening boost, and Shortlist immediately above the table. Keep Clear and the count compact. No help text, settings, recommendations, or warnings between the controls and the table. |
+| Comparable rows | [PlanTable](../site/ui/PlanTable.svelte), [PlanRow](../site/ui/PlanRow.svelte), [PlanCosts](../site/ui/PlanCosts.svelte), [Timeline](../site/ui/Timeline.svelte) | Use sortable headings, one shared time axis, aligned Buy and Sell bands, and the price key. Keep daily seasonal costs, annual total, and the annual difference underneath that total. |
+| Expanded plan | [PlanDetails](../site/ui/PlanDetails.svelte), [ChargingInstructions](../site/ui/ChargingInstructions.svelte), [RetailerCheck](../site/ui/RetailerCheck.svelte) | Let each pick open its matching plan. Put the timer, shared allowance, paid top-ups, and specific retailer questions there. Keep disqualifying conditions visible on the row. Preserve Plan info and Calculations. |
 | Below the table | [Cost by season](#cost-by-season) | Compare daily costs on one scale, then weigh a whole season’s price difference against switching twice. |
 
-**Sorting.** Open on **Total cost**, cheapest annual estimate first. Select **Summer** or **Winter** for the lowest daily cost that season, or **Plan name** for A–Z. Select the same heading again to reverse direction. Use unrounded amounts, consistent ties, and missing estimates last in either direction. Keep the chosen order across filters and household edits. Sorting leaves the picks, savings, and selected pair unchanged. Provide keyboard and touch targets and announce the active order.
+### How does the household read the prices?
 
-**Open a plan.** Click or tap the [summary row](../site/ui/PlanRow.svelte), including the timeline, prices, or empty space, to toggle details. Keep the arrow beside the final word of the name when it wraps. The name button remains the keyboard control and reports the expanded state. The star only changes the shortlist. Dragging to select text leaves the row unchanged. Keep the panel open while someone reads the terms or uses the controls inside it. **Close** returns focus to the name. Other open plans stay open.
+- The table shows typical daily costs for Summer and Winter. Each pick
+  labels its [reference difference](../src/national/difference.ts) for
+  the full season or year. Never subtract rounded daily figures.
+  The annual choice is independent of both seasonal choices.
+- Put the gap between the leading pair beside the picks. Keep it separate
+  from savings against the current plan. Show exact ties, close results,
+  reasons for missing amounts, and advice to stay when staying costs less.
+- For a close pair, invite a change to winter midday use. In the
+  [historical example](../audit/market/experience.md#choosing-between-two-close-estimates),
+  one slider step changes the order. A credit on first visit needs a
+  refund check. With a reference, keep that check in Calculations.
+- Switching routines can turn a bill into a credit. Put the wrapping
+  plan name on its own line so a sign or extra digit cannot move the
+  price. Keep notes with the relevant pick. The [layout check](../test/site/conditions.spec.ts)
+  switches routines offline at four widths.
 
-**Current plan position.** The table follows the [worker’s matching order](../src/national/README.md#can-i-inspect-this-option-or-switch). Highlight the exact current revision in its sorted position. When filters exclude it, the compact selector shows Outside filters and keeps the reference available.
+### What changes when I sort or open a plan?
 
-**Keep prices steady.** Switching battery routines can turn a bill into a credit. Give the name its own line so a sign, extra digit, or longer winter plan can’t displace the price. Allow names to wrap. Keep savings, ties, and other notes with the relevant pick. The [layout check](../test/site/conditions.spec.ts) switches routines offline at four widths.
+Open on **Total cost**, cheapest annual estimate first. **Summer** and
+**Winter** sort by daily cost. **Plan name** sorts A–Z. A second selection
+reverses the column. Support keyboard and touch, and announce the order.
 
-**Compare like periods.** In the table, Summer and Winter are typical daily costs. The [worker’s reference differences](../src/national/difference.ts) cover a season or the full year. Label those periods explicitly in the picks. Never subtract rounded daily figures or present a seasonal saving as a daily amount. Keep the annual choice independent of the two seasonal choices. Preserve close results, exact ties, reasons for missing prices and the advice to stay when the reference is cheaper.
+Follow the [worker’s order](../src/national/README.md#can-i-inspect-this-option-or-switch).
+Use exact amounts, stable ties, and missing prices last in both directions.
+Keep the sort after edits and filtering. Sorting cannot change the picks,
+savings, or selected pair. Highlight the current revision in its sorted
+position. When excluded, keep the reference and show **Outside filters**.
 
-**Close choices.** Keep the difference between the leading pair beside the picks, separate from any difference against the current plan. For a close pair, invite a change to winter midday use in Household settings. [One slider step](../audit/market/experience.md#choosing-between-two-close-estimates) can change the order. A first-visit credit needs a refund check. With a reference, keep that check in Calculations so the first row stays beside the filters. Distinguish namesakes by retailer, ID, and version through the stars, picks, and return from the shortlist.
+Click or tap the [summary row](../site/ui/PlanRow.svelte), including its
+timeline, prices, and empty space, to toggle details. Keep the arrow by
+the final word of the name. The name button reports the expanded state
+and supports keyboard use. **Close** returns focus to that button.
+
+The star only changes the shortlist. Text selection and controls inside
+the panel leave the row open. Other open plans stay open. Distinguish
+namesakes by retailer, ID, and version across picks, stars, and the
+return from the shortlist.
 
 ## Component showcase
 
@@ -201,7 +229,7 @@ With exports enabled, Export credits 39.72 kWh per summer day directly from the 
 
 ### Current plan
 
-The selector opens [lookup by retailer, plan name or exact ID](../site/ui/PlanLookup.svelte), including suffixes, dates and versions outside filters. There is no general search box in the comparison list. Keep the current reference, retained versions and shortlist independent. Only explicit selection or removal changes the reference. Cancel returns focus to the opener.
+The selector opens [lookup by retailer, plan name, or exact ID](../site/ui/PlanLookup.svelte), including suffixes, dates, and versions outside filters. There is no general search box in the comparison list. Keep the current reference, retained versions and shortlist independent. Only explicit selection or removal changes the reference. Cancel returns focus to the opener.
 
 ### Household rates
 
@@ -219,7 +247,7 @@ Use [exact differences](../site/ui/savings.ts) for the same household and revisi
 
 ### Expanded plan details
 
-Storybook uses [example descriptions](../showcase/plan-guide.ts). When integrating the worker, follow the [plan summary decision](../DECISIONS.md#expanded-plan-summaries). For example, if the main offer is a free midday window, the key condition might be that the home and battery share a 24 kWh daily allowance. If the same plan also offers an evening export boost, check which benefit matters for a home that cannot export.
+Storybook uses [example descriptions](../showcase/plan-guide.ts). The website follows the [plan summary decision](../DECISIONS.md#expanded-plan-summaries). For example, if the main offer is a free midday window, the key condition might be that the home and battery share a 24 kWh daily allowance. If the same plan also offers an evening export boost, check which benefit matters for a home that cannot export.
 
 Show the address, meter, and network tariff caveat once in the catalogue notice. Keep genuine restrictions such as a closed offer, a required VPP, or a declined action visible beside the plan. Leave the status area empty when there is no status to show. The [2040 example](../site/README.md#evening-exports-in-2040) shows how a published credit becomes practical advice. Display the sale window and price in ordinary text. Use **Check first** for a specific unknown that affects the estimate, such as the price above a shared allowance. A modelled sale alone never triggers a retailer question.
 
