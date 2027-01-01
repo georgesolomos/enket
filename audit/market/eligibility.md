@@ -281,3 +281,46 @@ Of 10,838 January revisions, 56 Origin and 49 EnergyAustralia records
 move out of Restricted with unchanged rates. In 5024 with no controlled
 load this includes Origin Battery Charge and two Solar Max versions.
 Solar Partner Plus still needs a qualifying purchase.
+
+## Ordinary sign-up follow-up
+
+At `52237b2`, replayed the January snapshot `754d420b` at its generation
+time, 13:20:18.672 UTC on 1 January 2027. Used the website's
+[opening settings](../../site/comparison.ts) and no controlled load.
+These are household examples, separate from the date-bounded ledger.
+
+**Could a household miss a cheaper switch?** Yes. At 5024 with neither
+system, 1st Emerald - Time of Use leads at $2,200.60. The restricted
+Sumo Summer Saver estimates for SUM1228263MRE1 and SUM1228261MRE1
+(both @EME) are $2,155.67 and $2,190.96. The first is $44.93 lower.
+At 2321 on Essential Energy Standard the same test finds $2,245.05
+for SUM1229978MRE1@EME against $2,253.64 for 1st Emerald - Single Rate.
+A Seniors Card changes the leader to $2,229.04. The exact card offer
+also works as a current reference with the box off. These comparisons
+establish a reason to review access. They cannot establish eligibility.
+
+**What needs review?** Count each plan ID once across network labels.
+Select non-empty sign-up lists containing only new customer requirements
+and, where present, a channel flagged as online without a third-party
+flag. Of 181 IDs, 92 had just the new customer flag and 89 had both.
+Checked the eligibility fields in the matching private January details.
+
+- Start with 123 Sumo IDs. The captured wording requires a new residential
+  account and satisfactory credit check. Some also require the retailer
+  website. Confirm any further exclusions and treatment of returning
+  customers before changing how the conditions are presented.
+- Check 38 ActewAGL IDs separately. The records include both direct web
+  offers and offers limited to phone or in-person enquiries.
+- All 20 AGL IDs mention Westpac. A new customer flag alone loses that
+  distinction. Keep the partner check explicit, including in the reason.
+
+At 5024 with both systems, none of the four Sumo candidates in this
+screen had a supported annual price. Changing just the classification
+would not change the opening pick. With 10 kW solar and 32 kWh usable,
+the 187 matches and 153 restricted offers become 199 and 141 with both
+opt-ins. Solar Partner Plus remains restricted. At 2113 on Ausgrid the
+battery-only leader remains SolarMax at $799.39 without an EV.
+
+This screen is a starting point. Free text and other combinations
+still need review. Preserve original evidence and verify applicable
+terms before each change. See [P13e.5](../../ROADMAP.md#p13e5-remaining-national-pricing-coverage).

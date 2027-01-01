@@ -98,7 +98,7 @@ conditions a household can answer. Put them beside payment discounts in
 default. Keep bespoke restrictions visible for inspection.
 
 **Pass when** offers with unresolved sign-up restrictions stay out of
-annual and seasonal picks, suggestions, and switching savings. Show an
+annual and seasonal picks and switching savings. Show an
 ordinary alternative or explain why none qualifies. Test confirmed,
 unknown, and ineligible cases, including multiple requirements. Check
 opting in and out offline. Preserve inspection and exact bill lookup.
@@ -109,9 +109,11 @@ Verify a current customer's reference separately from new sign-up access.
 **In 5024, should I keep ZEROHERO if I manage my own battery?**
 Check the [20 new IDs](audit/market/refresh.md#what-changed-overnight)
 against their own terms. Compare 10 kW solar and 32 kWh usable storage
-with Origin Battery Earner, SolarMax, FOUR4FREE, and ordinary alternatives
-where available. Use the [older model](src/home/recurring.md#standard-zerohero)
-as a regression reference only.
+with Flow Happy Hour Plus, Origin Battery Earner, Battery Charge,
+[AGL Battery Rewards](audit/market/battery-rewards.md), SolarMax,
+FOUR4FREE, and ordinary alternatives where available. Use the
+[older model](src/home/recurring.md#standard-zerohero) as a regression
+reference only.
 
 Model shared free allowances, hourly qualification, daily rewards, and
 capped export premiums in the national engine. Verify whether credits
@@ -168,6 +170,15 @@ still lack an estimate, including any dependence on wholesale prices.
 ##### P13e.5. Remaining national pricing coverage
 
 **Would another plan cost less once the introductory credit ends?**
+Start with the [ordinary sign-up review](audit/market/eligibility.md#ordinary-sign-up-follow-up).
+At 5024 and 2321 with neither system, check whether a cheaper Sumo
+offer is open to an ordinary switch. Include broadly available new
+customer and direct online offers in Matches with the actual conditions
+under What to check. Verify the exact terms first. Preserve partner,
+move-in, and other special restrictions. Test returning customers,
+existing accounts, mixed conditions, and exact bill references.
+Report changed picks across the four homes. Add no new checkbox.
+
 Work through the [remaining terms](audit/market/counts.md#outstanding-terms)
 in household impact order. Prioritise verified solar profiles, export
 tiers, conflicting free hours and caps, additional fees, and recurring
@@ -181,8 +192,10 @@ before adding complex demand or expiry calculations.
 
 **Pass when** every revision has a traceable outcome on each supply
 for each home. Compare the first year with ongoing costs where a credit
-can reverse the choice. Keep supported usage costs separate. Retain
-shorter examples without annualising a price that expires within the year.
+can reverse the choice. Keep supported usage costs separate. Keep
+shorter examples in the strict study. On the website, [estimate active
+rates for a year](DECISIONS.md#approximate-yearly-costs), show the end
+date, and never assume a successor price.
 Record the reason, evidence, date, and scope of each exclusion.
 Unresolved terms stay open for final reconciliation.
 

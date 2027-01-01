@@ -4,6 +4,29 @@
 passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
 The comparison remains private.**
 
+## Milestone review
+
+**1 January 2027 UTC · reviewed 52237b2.** Ready for P13e.2 locally.
+With 10 kW solar and 32 kWh usable in 5024, lowering only the export
+limit from 10 to 5 kW still changes the annual pick from Flow Happy Hour
+Plus to Origin Battery Earner. Test battery incentives next, including
+which payments a household managing its own battery can rely on.
+
+**Scheduled follow-up.** [P13e.5](ROADMAP.md#p13e5-remaining-national-pricing-coverage)
+now includes [ordinary sign-up conditions](audit/market/eligibility.md#ordinary-sign-up-follow-up).
+At 5024 without solar or a battery, the lowest Sumo candidate is $44.93
+below the ordinary pick. Confirm access before changing the ranking.
+The 181 candidate IDs include partner offers. No additional control.
+
+**Checks in this review.** Passed 87 focused tests via mise and Node 26.
+Replayed 754d420b for all four 5024 homes, both opt-ins separately and
+together for the solar and battery home, 2113 battery only, and 2321
+neither, including a card offer as a bill reference. No blocked sign-up
+entered the ranked candidates or seasonal picks in these runs. Checked
+the 181 captured details. Prior build, browser, and coverage evidence
+below was reviewed, not repeated. No live retailer verification, pricing
+or interface changes, publication, push, or outstanding source edits.
+
 ## Comparing export windows and identifying retailers
 
 **1 January 2027 UTC · from 77bb944.** A household comparing offers
