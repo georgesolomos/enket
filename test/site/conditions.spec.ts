@@ -160,3 +160,42 @@ test('Pick prices stay aligned as a bill becomes a four-digit credit and a long 
     expect(Math.max(...offsets) - Math.min(...offsets)).toBeLessThanOrEqual(1)
   }
 })
+
+test('The disclosure arrow follows the last word of a wrapped plan name', async ({
+  page,
+  site,
+}) => {
+  const name = 'Evening Battery Saver'
+  const plan = { ...recurring(area), name }
+  for (const [path, body] of await localEdition([plan])) site.catalogue.set(path, body)
+  await enter(page, '5000')
+  const trigger = button(page, name)
+  await expect(trigger).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  await trigger.press('Space')
+  await expect(trigger).toBeFocused()
+  for (const width of [1300, 960, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 })
+    const gap = await trigger.evaluate((el) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+      const text = walker.nextNode()!
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      const last = Array.from(range.getClientRects()).at(-1)!
+      const arrow = el.querySelector('svg')!.getBoundingClientRect()
+      const nameBox = el.getBoundingClientRect()
+      const buy = el.closest('article')!.querySelector('.track')!.getBoundingClientRect()
+      const style = getComputedStyle(el)
+      const ring = parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth)
+      return {
+        clearsRates: nameBox.right + ring <= buy.left || nameBox.bottom + ring <= buy.top,
+        x: arrow.left - last.right,
+        y: arrow.top + arrow.height / 2 - last.top - last.height / 2,
+      }
+    })
+    expect(gap.clearsRates, 'Focus ring at ' + width + ' px').toBe(true)
+    expect(gap.x).toBeGreaterThanOrEqual(0)
+    expect(gap.x).toBeLessThan(10)
+    expect(Math.abs(gap.y)).toBeLessThan(3)
+  }
+})

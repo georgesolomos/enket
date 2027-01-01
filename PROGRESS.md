@@ -2,6 +2,14 @@
 
 **31 December 2026 UTC · [P13d verified locally](ROADMAP.md#p13d-prove-the-experience-with-real-choices).** One step on the winter midday slider changes a solar-only choice on United Energy. See the [review](audit/market/experience.md). The [owner decision](DECISIONS.md#regional-evidence-and-rollout) supersedes separate household sessions. Feedback will come from sharing the beta in private groups and with friends and coworkers. No user study, observation requirement, or permission to share private files.
 
+## Open a plan from its summary row
+
+**1 January 2027 UTC · focused interaction change from `d519b67`.** On the [2040 preview](http://127.0.0.1:4178/#postcode=2040&solar=10&battery=32), click or tap a price, a timeline band, or empty space to open or close that exact plan. The [name button](site/ui/PlanRow.svelte) retains keyboard control. Starring, dragging across prices to select text, and using the panel are independent. Multiple plans can stay open.
+
+- The [wrapped name check](test/site/conditions.spec.ts) initially measured a 127 px gap in the fictional example. The private 1300 px comparison placed the arrow about 120 px beyond “Earner”. The final arrow sits about 5 px after it, open or closed. Widened the minimum name column and adjusted the mobile focus outline after seeing the ring touch Buy. The [interaction test](test/site/access.spec.ts) uses the built page for real click targets, selection, keyboard focus, and taps.
+- Compared the old and restarted preview on five widths offline. Checked all three 2040 plans at 18 widths from 320 to 1434 px with normal and doubled text. All 108 measurements kept the arrow on the final line without clipping or overlapping the rates. An emulated swipe across the timeline scrolled without opening the row. Worker bytes unchanged. No catalogue, pricing, or release change. P13e remains next.
+- Node 26 via mise passed `check` (2,120 tests), both Svelte workspaces, both builds, release isolation, 150 site cases, and 485 Storybook cases including setup. Coverage passed before the final spacing and focus test changes. The initial interaction test omitted the site fixture and timed out before entry. Corrected the setup and reran both browser suites. Chromium ran outside the filesystem sandbox. No official Svelte MCP, physical phone, or separate worker replay.
+
 ## Stable prices in the three picks
 
 **1 January 2027 UTC · focused layout change from `6638945`.** The [three prices](design/eucalyptus.md#comparison-layout) stay beside the period headings on desktop and immediately below them on phones. Each full plan name wraps independently. Previously switching routines could put the annual, summer, and winter prices on three different lines.

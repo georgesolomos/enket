@@ -30,6 +30,18 @@
   } = $props()
   const id = $props.id()
   let trigger: HTMLButtonElement
+  // Delegate pointer clicks to the existing disclosure without covering
+  // the rate tooltips, preventing selection, or adding another tab stop.
+  function toggleSummary(event: MouseEvent & { currentTarget: HTMLDivElement }) {
+    if (event.defaultPrevented || !(event.target instanceof Element)) return
+    if (event.target.closest('button, a, input, select, textarea, label, summary')) return
+    const selection = window.getSelection()
+    if (selection && !selection.isCollapsed && selection.containsNode(event.currentTarget, true))
+      return
+    trigger.focus({ preventScroll: true })
+    trigger.click()
+  }
+
   function closeDetails() {
     expanded = false
     trigger.focus()
@@ -37,55 +49,58 @@
 </script>
 
 <article aria-label={row.label} class={{ current: row.saved.pin }} data-plan={row.facts.key}>
-  <div class="identity">
-    <ShortlistStar plan={row.label} bind:starred={() => starred, onstar} />
-    <div class="title">
-      <h3>
-        <button
-          class="name"
-          bind:this={trigger}
-          type="button"
-          aria-expanded={!!expanded}
-          aria-controls={id}
-          onclick={() => (expanded = !expanded)}
-        >
-          {row.label}
-          <svg
-            viewBox="0 0 16 16"
-            stroke="currentColor"
-            stroke-width="2"
-            fill="none"
-            aria-hidden="true"
+  <div class="overview" role="presentation" onclick={toggleSummary}>
+    <div class="identity">
+      <ShortlistStar plan={row.label} bind:starred={() => starred, onstar} />
+      <div class="title">
+        <h3>
+          <button
+            class="name"
+            bind:this={trigger}
+            type="button"
+            aria-expanded={!!expanded}
+            aria-controls={id}
+            onclick={() => (expanded = !expanded)}
           >
-            <path d="m5 2 6 6-6 6" />
-          </svg>
-        </button>
-      </h3>
-      <PlanStatus
-        saved={{ ...row.saved, starred }}
-        visible={row.visible}
-        switching={row.switching}
-        status={row.status}
-      />
+            <span>{row.label}</span><svg
+              viewBox="0 0 16 16"
+              stroke="currentColor"
+              stroke-width="2"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path d="m5 2 6 6-6 6" />
+            </svg>
+          </button>
+        </h3>
+        <PlanStatus
+          saved={{ ...row.saved, starred }}
+          visible={row.visible}
+          switching={row.switching}
+          status={row.status}
+        />
+      </div>
     </div>
+    <div class="hours">
+      <Timeline {bands} showBuyGap />
+      <p>{@render description(row)}</p>
+    </div>
+    {#if period === 'winter'}
+      <PlanCosts
+        summer={row.summer?.netAUD ?? null}
+        winter={row.winter?.netAUD ?? null}
+        annual={row.annualAUD}
+        saving={reference?.status === 'indicative' ? savingFor(reference, row) : undefined}
+        inTable
+      />
+    {:else}
+      <strong class="held">
+        {period === 'controlled'
+          ? 'Controlled load · whole-home cost unavailable'
+          : 'Price disputed'}
+      </strong>
+    {/if}
   </div>
-  <div class="hours">
-    <Timeline {bands} showBuyGap />
-    <p>{@render description(row)}</p>
-  </div>
-  {#if period === 'winter'}
-    <PlanCosts
-      summer={row.summer?.netAUD ?? null}
-      winter={row.winter?.netAUD ?? null}
-      annual={row.annualAUD}
-      saving={reference?.status === 'indicative' ? savingFor(reference, row) : undefined}
-      inTable
-    />
-  {:else}
-    <strong class="held">
-      {period === 'controlled' ? 'Controlled load · whole-home cost unavailable' : 'Price disputed'}
-    </strong>
-  {/if}
   <div class="detail" {id} hidden={!expanded}>
     {#if expanded}
       {@render details(row, closeDetails)}
@@ -98,26 +113,27 @@
     display: grid;
     grid-template-columns: subgrid;
     grid-column: 1/-1;
-    align-items: center;
-    row-gap: 0.6rem;
-    padding: 0.8rem var(--inset);
     border-top: 1px solid var(--rule);
+  }
+  .overview {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1/-1;
+    align-items: center;
+    cursor: pointer;
+    padding: 0.8rem var(--inset);
   }
   .identity {
     display: flex;
     align-items: flex-start;
     gap: 0.25rem;
     margin-left: -0.55rem;
+    margin-right: 0.625rem;
   }
-  button {
-    min-height: 2.75rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 0.4rem;
-  }
-  button:hover {
-    background: var(--tint);
+  @media (hover: hover) {
+    .overview:hover:not(:has(:global(.star:hover))) {
+      background: color-mix(in srgb, var(--green) 4%, transparent);
+    }
   }
   .title {
     min-width: 0;
@@ -127,12 +143,21 @@
   }
   .name {
     text-align: left;
-    gap: 0.35rem;
+    min-height: 2.75rem;
     max-width: 100%;
+    border-radius: 0.4rem;
+    position: relative;
+  }
+  /* Reserve space on the final line so the arrow stays beside the name. */
+  .name span {
+    padding-inline-end: 1.15rem;
   }
   .name svg {
+    position: absolute;
+    margin-inline-start: -0.85rem;
     width: 0.85rem;
-    flex: none;
+    height: 0.85rem;
+    margin-block-start: calc((1lh - 0.85rem) / 2);
   }
   .name[aria-expanded='true'] svg {
     transform: rotate(90deg);
@@ -157,13 +182,14 @@
   .detail {
     grid-column: 1/-1;
     min-width: 0;
+    margin: 0 var(--inset) 0.8rem;
     background: var(--tint);
     border-radius: 0.6rem;
     font-size: 0.9375rem;
   }
 
   @container (max-width:55rem) {
-    article {
+    .overview {
       grid-template-columns: minmax(0, 1fr);
       gap: 0.3rem;
       padding: 0.16rem var(--inset) 0.62rem;
@@ -176,6 +202,10 @@
     }
     .identity {
       margin-left: -0.42rem;
+      margin-right: 0;
+    }
+    .name:focus-visible {
+      outline-offset: 1px;
     }
     .title {
       flex: 1;

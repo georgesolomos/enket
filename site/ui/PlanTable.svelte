@@ -89,7 +89,8 @@
   .plans {
     --inset: 1.25rem;
     display: grid;
-    grid-template-columns: minmax(10rem, 0.38fr) minmax(0, 1fr) 6rem 6rem 9rem;
+    /* Leave room for the star, wrapped name, and focus ring before Buy. */
+    grid-template-columns: minmax(11.25rem, 0.38fr) minmax(0, 1fr) 6rem 6rem 9rem;
     border-top: 1px solid var(--rule);
   }
   .head {

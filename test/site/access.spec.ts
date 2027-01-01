@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import { accessible, textSizes } from '../showcase/fixture.ts'
 import { test, button, enter } from './fixture.ts'
 
@@ -136,5 +136,58 @@ test('The rates note leaves the shortlist and clear actions unobstructed', async
       await expect(page.getByRole('article')).toHaveCount(filter === 'Free charging' ? 6 : 9)
     }
   }
+  expect(page.url()).toBe(site.url + '#postcode=5000&solar=10&battery=32')
+})
+
+test('The summary toggles details while stars, selected prices, and panel controls stay independent', async ({
+  page,
+  site,
+}, info) => {
+  await enter(page, '5000')
+  const row = page.getByRole('article', { name: 'Reward', exact: true })
+  const trigger = button(page, 'Reward')
+  const star = button(page, 'Shortlist Reward')
+  const price = row.locator('dl.column dd strong').last()
+  const band = row.locator('.band.boost')
+  const activate = (target: Locator) => (info.project.use.hasTouch ? target.tap() : target.click())
+  await expect(trigger).toBeVisible()
+  await page.context().setOffline(true)
+  await activate(star.locator('svg'))
+  await expect(star).toHaveAttribute('aria-pressed', 'true')
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  if (!info.project.use.hasTouch) {
+    await price.scrollIntoViewIfNeeded()
+    const box = (await price.boundingBox())!
+    await page.mouse.move(box.x + 1, box.y + box.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width - 1, box.y + box.height / 2, { steps: 8 })
+    await page.mouse.up()
+    expect(await page.evaluate(() => getSelection()?.toString())).toMatch(/\d/)
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    await page.evaluate(() => getSelection()?.removeAllRanges())
+  }
+  await activate(price)
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  await expect(trigger).toBeFocused()
+  await activate(star)
+  await expect(star).toHaveAttribute('aria-pressed', 'false')
+  await activate(row.getByText('Plan features', { exact: true }))
+  await activate(button(page, 'Plan info'))
+  await expect(row.getByLabel('Plan information')).toBeVisible()
+  await activate(button(page, 'Calculations'))
+  await expect(row.getByRole('table', { name: 'Average daily costs' })).toBeVisible()
+  await expect(band).toHaveAttribute('title', /15¢/)
+  await activate(band)
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  const padding = { position: { x: 3, y: 3 } }
+  if (info.project.use.hasTouch) await row.tap(padding)
+  else await row.click(padding)
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  await button(page, 'Close details for Reward').press('Enter')
+  await expect(trigger).toBeFocused()
+  await trigger.press('Space')
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true')
+  await trigger.press('Enter')
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false')
   expect(page.url()).toBe(site.url + '#postcode=5000&solar=10&battery=32')
 })

@@ -28,6 +28,8 @@ The website and [Storybook](#component-showcase) share the [comparison controls]
 
 **Sorting.** Open on **Total cost**, cheapest annual estimate first. Select **Summer** or **Winter** for the lowest daily cost that season, or **Plan name** for A–Z. Select the same heading again to reverse direction. Use unrounded amounts, consistent ties, and missing estimates last in either direction. Keep the chosen order across filters and household edits. Sorting leaves the picks, savings, and selected pair unchanged. Provide keyboard and touch targets and announce the active order.
 
+**Open a plan.** Click or tap the [summary row](../site/ui/PlanRow.svelte), including the timeline, prices, or empty space, to toggle details. Keep the arrow beside the final word of the name when it wraps. The name button remains the keyboard control and reports the expanded state. The star only changes the shortlist. Dragging to select text leaves the row unchanged. Keep the panel open while someone reads the terms or uses the controls inside it. **Close** returns focus to the name. Other open plans stay open.
+
 **Current plan position.** The table follows the [worker’s matching order](../src/national/README.md#can-i-inspect-this-option-or-switch). Highlight the exact current revision in its sorted position. When filters exclude it, the compact selector shows Outside filters and keeps the reference available.
 
 **Keep prices steady.** Switching battery routines can turn a bill into a credit. Give the name its own line so a sign, extra digit, or longer winter plan can’t displace the price. Allow names to wrap. Keep savings, ties, and other notes with the relevant pick. The [layout check](../test/site/conditions.spec.ts) switches routines offline at four widths.
