@@ -4,6 +4,29 @@
 passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
 The comparison remains private.**
 
+## Checking an offer and its selected cost
+
+**1 January 2027 UTC · from c9ad61c.** [Battery Rewards](audit/market/battery-rewards.md)
+has no listing in the January feed. AGL supplies documents on request.
+Owner quotes show **Unavailable** for Plan ID and remain searchable by
+name. Battery Rewards links to AGL without sending household fields.
+Plan info capitalises permissions. [Calculations](design/comparison.md)
+retains the daily breakdown and the selected yearly total. Change the
+routine to see its effect. Battery-only winter advice still compares
+timers. No changes to eligibility, estimates, or ranking.
+
+**Verification.** Node 26 via mise passed check and coverage (2,243
+tests each), then static checks and nine targeted tests including the
+added lookup case. Both builds and release checks passed. Svelte MCP
+reported no issues. Retained the effect for asynchronous winter advice
+and existing focus bindings. Full site and Storybook runs exposed stale
+lowercase and timer assertions. Corrected them and reran the affected
+journeys. All 26 site and four Storybook rechecks passed. Replayed
+754d420b offline at 5024 on desktop and phone,
+including reflow, the AGL link, and the $394.25 estimated credit.
+Address-specific rates still need confirmation. No outstanding edits,
+activation, publication, or push.
+
 ## Browsing plans and checking rates
 
 **1 January 2027 UTC · from b15c2df.** [Matches and Restricted](design/comparison.md#browsing-plans)
@@ -21,8 +44,8 @@ estimate, ranking, source terms, and daily supply display are unchanged.
 
 **Verification.** Node 26 via mise passed check and coverage (2,244
 tests each), Svelte checks, both builds, 250 site tests, and 487
-Storybook tests. Svelte MCP reported no
-issues. Retained component and focus bindings and deliberate spaces.
+Storybook tests. Svelte MCP reported no issues.
+Retained component and focus bindings and deliberate spaces.
 The private 754d420b replay checked tab counts, search, paging, EV,
 Seniors Card, and plan details offline at 1434 and 390 px. Checked
 320 px reflow and doubled text. Narrow search now stacks when needed.

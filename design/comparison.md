@@ -125,6 +125,17 @@ Expand a real Energy Made Easy offer to see
 The link explains which postcode goes to the new tab. Opening it
 requires a connection. The comparison remains available offline.
 Other sources and fictional examples have no Energy Made Easy link.
+For owner quotes, display **Unavailable** in place of the internal ID.
+[Battery Rewards](../audit/market/battery-rewards.md) links directly
+to AGL without household fields. Request the applicable plan document
+from AGL to confirm the rates.
+
+**Calculations** shows the daily breakdown and one yearly total for the
+selected settings. The previous two-row comparison helped explain timer
+costs, but omitted other settings and made the selected price harder to
+find. [Change the routine](../test/site/offers.spec.ts) to compare its
+effect on the same plan. Winter advice can still flag a different pick
+for a battery-only home.
 
 ## Comparison layout
 

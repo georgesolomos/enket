@@ -54,7 +54,8 @@ descriptions and scenarios in [showcase/](../showcase/).
 - For similar names, check [short titles](ui/names.ts) against the exact
   ID and dates in [current-plan lookup](ui/CurrentPlan.svelte).
   [PlanLink](ui/PlanLink.svelte) lets the household open Energy Made Easy
-  with its postcode and the public plan ID. Never prefetch the link.
+  with its postcode and the public plan ID. Battery Rewards uses a fixed
+  AGL link without household data. Never prefetch either link.
 - For an unexpected headline, follow [offers.ts](offers.ts) and
   [routines.ts](routines.ts) from the exact version to its
   [main benefit and condition](../design/comparison.md#main-offer-and-key-condition).

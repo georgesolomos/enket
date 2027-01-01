@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planIdLabel } from './plan-link.ts'
   import { availability, catalogueLabel } from '../catalogue.js'
   import type { Response } from '../../src/national/worker.ts'
   import { nameIndex } from './savings.ts'
@@ -70,7 +71,7 @@
           <div>
             <dt>
               {label ? label(row) : row.label}
-              <small>{row.facts.planId} · {dates.get(row.facts.key)}</small>
+              <small>{planIdLabel(row.facts.planId)} · {dates.get(row.facts.key)}</small>
             </dt>
             <dd>{sourceStatus(sources?.[row.facts.key])}</dd>
           </div>

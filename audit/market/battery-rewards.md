@@ -5,7 +5,8 @@ listing. [AGL](https://www.agl.com.au/residential/energy/compare-plans/battery-r
 lists residential customers with a battery and digital meter in NSW,
 Queensland, SA, and Victoria. Enrolment in a VPP is separate. The
 [retailer explanation](https://www.agl.com.au/discover/home/home-batteries-rewards)
-describes a 25¢/kWh premium on the state rate. The general product
+describes a 25¢/kWh premium on the state rate and says plan documents
+are available on request. No public plan ID was found in this feed. The general product
 page displays NSW prices. [Solar terms](https://www.agl.com.au/rates-contracts/information-for-solar-customers)
 specify inverter or export limits and exclude government scheme
 recipients. Confirm the actual address and tariff before relying on

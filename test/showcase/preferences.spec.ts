@@ -119,7 +119,7 @@ test('Winter · switch from Balanced to Custom without losing the current plan o
   await page.getByRole('button', { name: 'Timed', exact: true }).click()
   const panel = page.getByRole('region', { name: 'Details for Timed' })
   await panel.getByRole('button', { name: 'Calculations' }).click()
-  await expect(panel).toContainText('Two timers')
+  await expect(panel).toContainText('Paid top-up 3.66 kWh at 04:00–06:00')
   await page.getByRole('button', { name: 'Adjust preferences' }).click()
   await expect(page.getByRole('slider')).toHaveCount(0)
   const free = page.getByRole('radio', { name: 'Free hours only' })
@@ -140,12 +140,12 @@ test('Winter · switch from Balanced to Custom without losing the current plan o
   await expect(savings).toContainText('$281.21 more')
   await expect(page.getByRole('main')).toContainText('battery stays idle')
   await page.getByRole('button', { name: 'Reset to defaults' }).click()
-  await expect(panel).toContainText('Two timers')
+  await expect(panel).toContainText('Paid top-up 3.66 kWh at 04:00–06:00')
   await expect(savings).toContainText('$103.89 less')
   offline()
 })
 
-test('Solar · preserve stored sales across changes to grid charging and reprice both routines', async ({
+test('Solar · preserve stored sales across changes to grid charging and reprice the selected routine', async ({
   page,
 }) => {
   const offline = await open(page, 'plan-comparison--against-current')
@@ -153,7 +153,7 @@ test('Solar · preserve stored sales across changes to grid charging and reprice
   await page.getByRole('button', { name: 'Shortlist Evening Boost' }).click()
   await boost.getByRole('button', { name: 'Evening Boost', exact: true }).click()
   await boost.getByRole('button', { name: 'Calculations' }).click()
-  const annual = boost.getByLabel('Yearly estimates', { exact: true })
+  const annual = boost.locator('.basis dd strong')
   const sales = page.getByRole('slider')
   const active = page.getByRole('radio', { name: 'Maximise earnings' })
   await active.press('Space')
@@ -165,10 +165,10 @@ test('Solar · preserve stored sales across changes to grid charging and reprice
   await expect(boost).toContainText('Summer · Sell 15 kWh')
   const never = page.getByRole('radio', { name: 'Never' })
   await never.check()
-  await expect(annual.getByRole('definition')).toHaveText(['$296.19 cost', '$884.99 cost'])
+  await expect(annual).toHaveText('$296.19')
   await expect(boost).toContainText('$17.92 less')
   await sales.press('Home')
-  await expect(annual).toHaveCount(0)
+  await expect(annual).toBeVisible()
   await expect(boost).toContainText('Evening sales are off')
   await expect(boost).toContainText('Direct solar exports')
   await expect(page.getByRole('note')).toHaveCount(0)

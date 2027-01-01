@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planIdLabel } from './plan-link.ts'
   import { friendlyName } from './names.ts'
   import { catalogueLabel } from '../catalogue.js'
   import type { Snippet } from 'svelte'
@@ -270,7 +271,9 @@
             <th scope="col" bind:offsetWidth={columnWidth}>
               {friendlyName(row.facts)}
               {#if row.saved.pin}<small>Current plan</small>{/if}
-              <small>{row.facts.planId} <span class="date">{dates.get(row.facts.key)}</span></small>
+              <small>
+                {planIdLabel(row.facts.planId)} <span class="date">{dates.get(row.facts.key)}</span>
+              </small>
             </th>
           {/each}
         </tr>

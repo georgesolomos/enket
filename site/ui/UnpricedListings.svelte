@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planIdLabel } from './plan-link.ts'
   import { friendlyName, retailerName } from './names.ts'
   import { tick, untrack } from 'svelte'
   import type { Listing } from '../../src/national/regions.ts'
@@ -87,7 +88,9 @@
       {#each matches.slice(start, start + size) as offer (offer)}
         <li>
           <strong>{friendlyName({ name: offer.name, distributor })}</strong>
-          <span>{retailerName(offer.endpoint)} · {offer.planId} · {offer.offerType}</span>
+          <span>
+            {retailerName(offer.endpoint)} · {planIdLabel(offer.planId)} · {offer.offerType}
+          </span>
           <span>
             {offer.controlledLoad ? 'Controlled load listed' : 'Check circuit'} · Updated {offer.lastUpdated}
           </span>

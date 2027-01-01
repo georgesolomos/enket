@@ -163,7 +163,7 @@ Overall, the frontend codebase is unusually disciplined: zero legacy Svelte 4 sy
 
 ### A11. [Medium] `site/routines.ts` `planAdvice()` skips `solarAdvice` when winter is held, and `site/routine-costs.ts` mislabels `Custom` and `Paid top-ups` comparisons
 
-- **Files:** [`site/routines.ts`](../site/routines.ts#L76-L89), [`site/routine-costs.ts`](../site/routine-costs.ts#L10-L43)
+- **Files:** [`site/routines.ts`](../site/routines.ts#L76-L89), [`site/routine-costs.ts`](https://github.com/georgesolomos/enket/blob/34b21854fa5c0d40bd264d0be84ca89917a735eddb3ddce5b2aeb7bd6fcb0cbd/site/routine-costs.ts#L10-L43)
 - **What happens:**
   1. In `site/routines.ts:81–88`, `planAdvice()` checks `row.winter` first and returns `undefined` if `row.winter.netAUD.status === 'held'` (for any reason other than `unknown-excess`, such as `import-limit`). For a solar + battery home whose summer day is still indicative (or whose `exportLimitKW === 0`), `solarAdvice()` is skipped entirely.
   2. In `site/routine-costs.ts:12`, when `strategy === 'custom'`, `other` is set to `'custom'`, so `PlanDetails.svelte:144` renders two rows both labelled **`Custom`** (`Custom · selected · Evening sales` and `Custom · No evening sales`).
@@ -293,7 +293,7 @@ The following production modules in `site/` have either **no unit test suite** o
 | Module | Untested exports / branches | Recommended test file |
 | --- | --- | --- |
 | [`site/routines.ts`](../site/routines.ts) | **Entire module has no unit tests:** `planPicks`, `planAdvice`, `otherRoutine`, `winterNote`, `solarAdvice`, `incompletePicks` | `test/site/routines.test.ts` |
-| [`site/routine-costs.ts`](../site/routine-costs.ts) | **Entire module has no unit tests:** `routineCosts` (solar vs. winter, custom routine, held/mismatched alternative, unchanged action omission) | `test/site/routines.test.ts` |
+| [`site/routine-costs.ts`](https://github.com/georgesolomos/enket/blob/34b21854fa5c0d40bd264d0be84ca89917a735eddb3ddce5b2aeb7bd6fcb0cbd/site/routine-costs.ts) | **Entire module has no unit tests:** `routineCosts` (solar vs. winter, custom routine, held/mismatched alternative, unchanged action omission) | `test/site/routines.test.ts` |
 | [`site/comparison.ts`](../site/comparison.ts) | `calculate()` (snapshot/distributor mismatch throw, cancellation mid-sequence, `!editable` filter handling, 3rd-plan `seasonalPairs`, multi-leader tie fan-out in `leaders()`, `shortlist()`), `alternative()` | `test/site/comparison.test.ts` |
 | [`site/session.ts`](../site/session.ts) | `destination()` (`clockBehind`, `network-mismatch` → `choose-network`, missing result online vs. offline) | `test/site/session.test.ts` |
 | [`site/offers.ts`](../site/offers.ts) | `restrictions()` (equipment exclusions grammar, slugs, enrolment, VPP, retailer control, owner conflicts, held reasons), `storedWindow()`, scheduled `freeWindow()` (`uncapped` / `null`), scheduled `sell.periods` | `test/site/offers.test.ts` |

@@ -195,7 +195,7 @@ export function householdJourneys(open?: (page: Page) => Promise<() => void>) {
     await expect(reward.getByRole('note')).toHaveCount(0)
     await button(page, 'Plan info').click()
     await expect(reward.getByLabel('Plan information')).toContainText(
-      'battery access and export agreement',
+      'Battery access and export agreement',
     )
     await button(page, 'Calculations').click()
     const sales = reward.getByRole('row', { name: /Stored solar sold/ })
@@ -275,7 +275,7 @@ export function householdJourneys(open?: (page: Page) => Promise<() => void>) {
     await expect(requirements).not.toContainText('You declined')
     await plan(page, 'Reward').getByRole('button', { name: 'Plan info' }).click()
     const information = plan(page, 'Reward').getByLabel('Plan information')
-    await expect(information).not.toContainText(/battery access|export agreement/)
+    await expect(information).not.toContainText(/battery access|export agreement/i)
     await expect(
       page.getByText('Plan availability depends on your address, meter, and network tariff.'),
     ).toHaveCount(1)

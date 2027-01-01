@@ -81,9 +81,6 @@ export type PlanGuide = {
   household: { label: string; value: string }[]
   /** Only when the retailer can resolve a specific gap that affects this home. */
   question?: string
-  routines?:
-    | { routine: string; value: string; kind: 'credit' | 'cost'; action: string }[]
-    | undefined
 }
 
 /** Keep an optional programme distinct from a required action. Silence in

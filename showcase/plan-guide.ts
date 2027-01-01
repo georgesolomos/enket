@@ -1,11 +1,10 @@
 import type { Row } from '../site/model.ts'
 import { energy, conditions } from '../site/format.ts'
 import type { DetailHome, PlanGuide } from '../site/ui/details.ts'
-import { defaultPayment, type Payment, type Routine } from '../site/ui/preferences.ts'
-import { routineCosts } from '../site/routine-costs.ts'
+import { defaultPayment, type Payment } from '../site/ui/preferences.ts'
 import { examples, features, simpleVersions } from './generated/cases.ts'
 
-function winterGuide(row: Row, strategy: Routine, alternative: Row | undefined): PlanGuide {
+function winterGuide(row: Row): PlanGuide {
   const day = row.winter!
   const tier = row.timeline
     .find((t) => t.period === 'winter')
@@ -25,16 +24,10 @@ function winterGuide(row: Row, strategy: Routine, alternative: Row | undefined):
             },
             { label: 'Evening imports', value: energy(day.peakKWh) + ' per winter day' },
           ],
-    routines: steady ? undefined : routineCosts(row, 'winter', strategy, alternative),
   }
 }
 
-function solarGuide(
-  row: Row,
-  strategy: Routine,
-  alternative: Row | undefined,
-  salesOff: boolean,
-): PlanGuide {
+function solarGuide(row: Row, salesOff: boolean): PlanGuide {
   const summer = row.summer!
   const noSale = salesOff ? 'Evening sales are off' : 'No stored solar sold'
   if (row.facts.kind === 'recurring' && !row.facts.schedule?.stored && !row.facts.sale)
@@ -56,7 +49,6 @@ function solarGuide(
           : noSale,
       },
     ],
-    routines: routineCosts(row, 'solar', strategy, alternative),
   }
 }
 
@@ -108,9 +100,7 @@ export function discountGuide(payment: Payment): PlanGuide {
 export function guideFor(
   row: Row,
   home: DetailHome,
-  strategy: Routine,
-  alternative: Row | undefined,
-  salesOff = strategy === 'set-and-forget',
+  salesOff: boolean,
   payment = defaultPayment,
 ): PlanGuide {
   const key = row.facts.key
@@ -120,15 +110,11 @@ export function guideFor(
       condition: 'For inspection only',
       household: [{ label: 'Requirements not met', value: conditions(row.exclusions) }],
     }
-  if (examples.winter.balanced.versions[key]) return winterGuide(row, strategy, alternative)
-  if (examples.solar.balanced.versions[key]) return solarGuide(row, strategy, alternative, salesOff)
+  if (examples.winter.balanced.versions[key]) return winterGuide(row)
+  if (examples.solar.balanced.versions[key]) return solarGuide(row, salesOff)
   if (examples.payment.versions[key]) {
-    if (row.facts.kind === 'recurring' && row.facts.payment)
-      return {
-        ...discountGuide(payment),
-        routines: routineCosts(row, 'solar', strategy, alternative),
-      }
-    if (home.solar) return solarGuide(row, strategy, alternative, salesOff)
+    if (row.facts.kind === 'recurring' && row.facts.payment) return discountGuide(payment)
+    if (home.solar) return solarGuide(row, salesOff)
   }
   if (examples.filters.versions[key]) {
     const known = additional[row.facts.planId]
@@ -161,7 +147,7 @@ export function guideFor(
           },
         ],
       }
-    return solarGuide(row, strategy, alternative, salesOff)
+    return solarGuide(row, salesOff)
   }
   const timer = row.datedExamples?.june
   if (

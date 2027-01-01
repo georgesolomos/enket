@@ -79,3 +79,13 @@ it('uses a full-year supply charge and flags charges that depend on dates', () =
   assert.equal(supplyLabel(plan), 'Daily charge varies')
   assert.equal(supplyLabel(timer(), true), 'unknown')
 })
+
+it('finds an owner quote by name and keeps its key out of public ID searches', () => {
+  const facts = { endpoint: 'agl', planId: 'owner-agl-battery-rewards' }
+  const row = { label: 'Battery Rewards', facts }
+  const listing = { ...facts, name: row.label }
+  assert.equal(listingMatches(listing, 'battery rewards'), true)
+  assert.equal(listingMatches(listing, facts.planId), false)
+  assert.deepEqual(matches([row], 'agl', 'name', 'rewards'), [row])
+  assert.deepEqual(matches([row], 'agl', 'id', facts.planId), [])
+})

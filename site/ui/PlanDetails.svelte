@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planIdLabel } from './plan-link.ts'
   import { friendlyName, retailerName } from './names.ts'
   import type { Snippet } from 'svelte'
   import type { Row } from '../model.ts'
@@ -184,7 +185,7 @@
   </div>
   <div id={id + '-plan'} hidden={more !== 'plan'} class="identity">
     <dl aria-label="Plan information">
-      {@render entry('Plan ID', facts.planId)}
+      {@render entry('Plan ID', planIdLabel(facts.planId))}
       {@render entry('Retailer', retailerName(facts.endpoint))}
       {#if friendlyName(facts) !== facts.name}{@render entry('Listed name', facts.name)}{/if}
       {@render entry('Network', facts.distributor)}
@@ -195,28 +196,18 @@
       {@render entry('From', planDate(facts.effectiveFrom, home.zone))}
       {#if facts.effectiveTo}{@render entry('Until', planDate(facts.effectiveTo, home.zone))}{/if}
       {@render entry('Reviewed', planDate(facts.reviewedAt, home.zone))}
-      {#if connections.length}{@render entry('Permissions needed', conditions(connections))}{/if}
+      {#if connections.length}{@render entry(
+          'Permissions needed',
+          capitalise(conditions(connections)),
+        )}{/if}
     </dl>
   </div>
   {#if !controlled && facts.kind === 'recurring' && row.summer && row.winter}
     <div id={id + '-costs'} hidden={more !== 'costs'} class="calculation">
-      {#if guide.routines}
-        <h4>Yearly estimates on {row.label}</h4>
-        <dl class="routines" aria-label="Yearly estimates">
-          {#each guide.routines as option, i (option.action)}
-            <div>
-              <dt>
-                {option.routine}{i === 0 ? ' · selected' : ''} · {option.action}
-              </dt>
-              <dd>{option.value} {option.kind}</dd>
-            </div>
-          {/each}
-        </dl>
-      {/if}
       {#if more === 'costs'}{@render comparison?.()}{/if}
       <DailyBreakdown {facts} summer={row.summer} winter={row.winter} {home} />
       <div class="basis">
-        {#if !guide.routines}<CostDisplay estimate={row.annualAUD} period="annual" />{/if}
+        <CostDisplay estimate={row.annualAUD} period="annual" />
         <div>
           {#if row.period}<p>Year from {row.period.from} to {row.period.through}.</p>{/if}
           {#if row.annualAUD.status === 'indicative'}
@@ -368,13 +359,6 @@
   .guide dd {
     text-wrap: pretty;
   }
-  .routines {
-    margin-bottom: 0.9rem;
-  }
-  .routines div {
-    grid-template-columns: minmax(0, 22rem) auto;
-    justify-content: start;
-  }
   .basis {
     display: flex;
     align-items: center;
@@ -427,12 +411,6 @@
     button {
       font-size: 0.8125rem;
       gap: 0.3rem;
-    }
-    .routines div {
-      grid-template-columns: 1fr;
-    }
-    .routines dd {
-      grid-column: 1;
     }
   }
   @container (max-width:14rem) {

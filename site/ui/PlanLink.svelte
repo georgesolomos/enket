@@ -1,15 +1,16 @@
 <script lang="ts">
   import { realPlans } from '../catalogue.js'
-  import { energyMadeEasy } from './plan-link.ts'
+  import { energyMadeEasy, retailerPage } from './plan-link.ts'
 
   let { planId, postcode }: { planId: string; postcode: string } = $props()
-  let href = $derived(realPlans && energyMadeEasy(planId, postcode))
+  let retailer = $derived(retailerPage(planId))
+  let href = $derived(realPlans && (retailer ?? energyMadeEasy(planId, postcode)))
 </script>
 
 {#if href}
   <div class="source">
     <a {href} target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">
-      View on Energy Made Easy
+      {retailer ? 'View Battery Rewards on AGL' : 'View on Energy Made Easy'}
       <svg
         viewBox="0 0 20 20"
         fill="none"
@@ -20,7 +21,14 @@
         <path d="M8 4H4v12h12v-4M10 3h7v7M17 3l-9 9" />
       </svg>
     </a>
-    <span>Opens in a new tab with your postcode ({postcode}) and the plan ID.</span>
+    {#if retailer}
+      <span>
+        Enket has no public listing for this plan. Ask AGL for the Basic Plan Information Document
+        or Victorian Energy Fact Sheet.
+      </span>
+    {:else}
+      <span>Opens in a new tab with your postcode ({postcode}) and the plan ID.</span>
+    {/if}
   </div>
 {/if}
 

@@ -269,14 +269,7 @@
     {onclose}
     home={model.assumptions}
     bands={prices(row)}
-    guide={guideFor(
-      row,
-      model.assumptions,
-      preferences.routine,
-      alternative?.versions[row.facts.key],
-      preferences.share === 0,
-      payment,
-    )}
+    guide={guideFor(row, model.assumptions, preferences.share === 0, payment)}
   >
     {#snippet comparison()}
       {#if saving}<SavingsSummary summary={saving} />{/if}

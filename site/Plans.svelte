@@ -11,7 +11,6 @@
   import { savingsSummary } from './ui/savings.ts'
   import { planPicks, planAdvice } from './routines.ts'
   import { startingUsage } from './ui/usage.ts'
-  import { routineCosts } from './routine-costs.ts'
   import { listedPrices, offerGuide, restrictions } from './offers.ts'
 
   let {
@@ -42,7 +41,8 @@
     view.focusHeading()
   }
   let { model, options } = $derived(results)
-  let inspecting = $derived(Object.values(navigation.expanded).some(Boolean))
+  let winterPick = $derived(model.comparison.winterPick)
+  let inspecting = $derived(!home.solar && winterPick && navigation.expanded[winterPick])
   let routine = $state.raw<{ results: Results; model?: Model }>()
   let alternative = $derived(routine?.results === results ? routine.model : undefined)
 
@@ -76,17 +76,6 @@
   )
   function prices(row: Row) {
     return listedPrices(row, model.assumptions)
-  }
-  function guide(row: Row) {
-    return {
-      ...offerGuide(row, model.assumptions),
-      routines: routineCosts(
-        row,
-        home.solar ? 'solar' : 'winter',
-        options.preferences.routine,
-        alternative?.versions[row.facts.key],
-      ),
-    }
   }
 </script>
 
@@ -149,7 +138,7 @@
     {:else if row.facts.kind !== 'recurring'}
       <LimitedOffer {row} home={model.assumptions} {onclose} />
     {:else}
-      {#if routine?.results === results && !alternative && !updating && !failure}
+      {#if winterPick === row.facts.key && routine?.results === results && !alternative && !updating && !failure}
         <p class="update" role="status">Other routine unavailable.</p>
       {/if}
       <PlanDetails
@@ -159,7 +148,7 @@
         {onclose}
         home={model.assumptions}
         bands={prices(row)}
-        guide={guide(row)}
+        guide={offerGuide(row, model.assumptions)}
       >
         {#snippet comparison()}
           {#if saving}<SavingsSummary summary={saving} />{/if}

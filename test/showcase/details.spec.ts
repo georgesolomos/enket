@@ -206,12 +206,9 @@ test('Two expanded plans keep their own routines, star and current-plan savings'
   await expect(panel.locator('.rates')).not.toContainText('Direct solar')
   await expect(panel).toContainText('18:00–21:00 · 26¢/kWh for the first 15 kWh, then 4¢/kWh')
   await calculations(panel).press('Enter')
-  const annual = panel.getByLabel('Yearly estimates', { exact: true })
-  await expect(annual.getByRole('term')).toHaveText([
-    'Balanced · selected · Evening sales',
-    'Set and forget · No evening sales',
-  ])
-  await expect(annual.getByRole('definition')).toHaveText(['−$64.85 credit', '$236.62 cost'])
+  const annual = panel.locator('.basis dd strong')
+  await expect(panel.getByText(/Yearly estimates on/)).toHaveCount(0)
+  await expect(annual).toHaveText('−$64.85')
   await dailyPair(panel, 'Stored solar sold', '7.68 kWh', '0 kWh')
   const sun = page.getByRole('button', { name: 'Sun Saver', exact: true })
   await sun.press('Enter')
@@ -226,7 +223,7 @@ test('Two expanded plans keep their own routines, star and current-plan savings'
   await expect(entry(panel, 'Summer exports')).toHaveText('15 kWh/day from battery')
   await expect(calculations(panel)).toHaveAttribute('aria-expanded', 'true')
   await dailyPair(panel, 'Stored solar sold', '15 kWh', '0 kWh')
-  await expect(annual.getByRole('definition').first()).toHaveText('−$352.18 credit')
+  await expect(annual).toHaveText('−$352.18')
   await expect(boost).toContainText('$209.64 less')
   await accessible(page)
   await boost.getByRole('button', { name: 'Close details for Evening Boost' }).press('Enter')
@@ -252,12 +249,9 @@ test('The winter breakdown separates listed prices from chosen charging and incl
   await expect(panel).toContainText('Paid top-up 3.66 kWh at 04:00–06:00')
   await expect(panel).toContainText('No rate shown for 06:00–11:00')
   await calculations(panel).press('Enter')
-  const annual = panel.getByLabel('Yearly estimates', { exact: true })
-  await expect(annual.getByRole('term')).toHaveText([
-    'Balanced · selected · Two timers',
-    'Set and forget · Midday timer only',
-  ])
-  await expect(annual.getByRole('definition')).toHaveText(['$1,212.26 cost', '$1,334.24 cost'])
+  const annual = panel.locator('.basis dd strong')
+  await expect(panel.getByText(/Yearly estimates on/)).toHaveCount(0)
+  await expect(annual).toHaveText('$1,212.26')
   await dailyPair(panel, 'Supply', '$2.07', '$2.07')
   await dailyPair(panel, 'Net per day', '$2.07', '$4.57')
   await page.getByRole('radio', { name: 'Balanced' }).press('ArrowLeft')

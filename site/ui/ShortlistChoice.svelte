@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planIdLabel } from './plan-link.ts'
   import { friendlyName, retailerName } from './names.ts'
   import type { Row } from '../model.ts'
   import { versionDates } from './lookup.ts'
@@ -40,7 +41,9 @@
         />
         <span>
           <strong>{friendlyName(row.facts)}</strong>
-          {retailerName(row.facts.endpoint)} · {row.facts.planId} · {dates.get(row.facts.key)}
+          {retailerName(row.facts.endpoint)} · {planIdLabel(row.facts.planId)} · {dates.get(
+            row.facts.key,
+          )}
         </span>
       </label>
     {/each}

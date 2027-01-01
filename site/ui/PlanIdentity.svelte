@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { planIdLabel } from './plan-link.ts'
   import { friendlyName, retailerName } from './names.ts'
   import type { Row } from '../model.ts'
   import { supplyLabel } from './lookup.ts'
@@ -12,7 +13,7 @@
     {#if choose}Use {friendlyName(facts)} <span aria-hidden="true">→</span>
     {:else}{retailerName(facts.endpoint)} · {friendlyName(facts)}{/if}
   </strong>
-  <span>{facts.planId} · From {date}</span>
+  <span>{planIdLabel(facts.planId)} · From {date}</span>
   <span>{facts.distributor} · {facts.controlledLoad ? 'Controlled load' : 'General supply'}</span>
   <span>{supplyLabel(facts)}</span>
   {#if facts.enrolment === 'closed'}

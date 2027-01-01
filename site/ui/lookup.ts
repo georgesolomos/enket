@@ -1,3 +1,4 @@
+import { publicPlanId } from './plan-link.ts'
 import { retailerName, tidyName } from './names.ts'
 import { amount } from '../format.ts'
 import { inclusive } from './prices.ts'
@@ -15,7 +16,7 @@ export function listingMatches(
   const seller = text.replace(/[\s-]+/g, '')
   return (
     tidyName(listing.name).toLowerCase().includes(text) ||
-    listing.planId.toLowerCase().includes(text) ||
+    publicPlanId(listing.planId)?.toLowerCase().includes(text) ||
     retailerName(listing.endpoint).toLowerCase().includes(text) ||
     listing.endpoint.toLowerCase().includes(text) ||
     (!!seller &&
@@ -39,7 +40,7 @@ export function matches<T extends Searchable>(
     ({ label, facts }) =>
       facts.endpoint === retailer &&
       (method === 'id'
-        ? facts.planId === text
+        ? publicPlanId(facts.planId) === text
         : tidyName(label).toLowerCase().includes(tidyName(text).toLowerCase())),
   )
 }
