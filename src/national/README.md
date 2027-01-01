@@ -60,11 +60,11 @@ Read the matching [reply](worker.ts) in this order.
    `current`, `starredKeys`, and `keptKeys`. A name cannot restore a key.
    Only a refresh can fetch another network file.
 
-**Unreviewed listings.** Show [private inventory](../../audit/market/website.md)
-entries in `c.listings` separately, including separate circuits. Search by
+**Unpriced listings.** Show `c.listings` separately, including separate
+circuits. An approved file can contain offers awaiting price review. Search by
 endpoint, full ID, or name. Retain the update and source observation.
 Without a reviewed key, a listing cannot be pinned, shortlisted, priced,
-or recommended. Show `c.gaps` beside limited routines. A review gap says
+or recommended. Show `c.gaps` on both comparison layouts. A review gap says
 nothing about how many retailers serve that address.
 
 ## What the first visit assumes

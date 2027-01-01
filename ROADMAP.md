@@ -98,9 +98,9 @@ for both. Keep refresh timing flexible and activation manual.
 
 **What to do now · 1 January 2027.** The [January pass](audit/market/refresh.md)
 found changes outside the priced shortlist. Keep those alternatives
-visible. First examine how the [operator](src/ingest/update.ts) could
-carry reviewed listings and coverage warnings without admitting
-unsupported prices. Apply the [independence and reuse checks](review/release-readiness.md#independence-and-reuse)
+visible. The [local operator checks](src/ingest/update.test.ts) cover
+reviewed files with unpriced listings and coverage warnings.
+Apply the [independence and reuse checks](review/release-readiness.md#independence-and-reuse)
 to common API fields together and review exceptions separately.
 Measure human effort on the changed families and a real price reset.
 The invented reset established recovery behaviour only.

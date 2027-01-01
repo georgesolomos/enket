@@ -26,10 +26,13 @@ storage. Preserve the evidence, inspect the diagnostic, and verify the
 pointer before retrying. Never delete unreferenced objects automatically.
 
 **What can reach a household?** Building leaves the active comparison
-unchanged. The operator can validate inspection-only listings but refuses
-activation of candidates with listing groups, site gap notes, or failed
-collections. Keep the [release checklist](release-readiness.md) separate
-from local verification.
+unchanged. Reviewed files may include unpriced listings and site-specific
+tariff gaps. Inspect their text, scope, dates, and changes alongside
+the rates. Exclude private notes. A removal notice and a listing for
+the same revision at the same supply conflict. Check the source and
+correct the selection before retrying. Failed collections still block
+activation. The [release checklist](release-readiness.md) applies to
+every file, including files with no priced rows.
 
 ### When collection fails
 

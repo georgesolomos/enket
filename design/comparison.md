@@ -25,6 +25,11 @@ can still calculate for this supply. Show its age. If an edit fails,
 make clear which settings produced the figures still on screen.
 See [website visits](../ARCHITECTURE.md#website-visits).
 
+Show [other tariffs](../site/ui/OtherTariffs.svelte) beside both
+annual comparisons and limited routines, including when the household
+narrows its shortlist. Keep unpriced offers searchable separately.
+The [offline tests](../test/site/listings.spec.ts) check both layouts.
+
 ### How Enket works
 
 The [guide](../site/ui/HowItWorks.svelte) opens as a full-page native

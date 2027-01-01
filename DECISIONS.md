@@ -281,6 +281,24 @@ despite potentially longer gaps between discoveries. Retain validation,
 applicable expiry checks, failed refresh handling, and rollback checks
 if automation follows.
 
+### Showing alternatives without a price
+
+**1 January 2027 · Keep gaps visible in approved editions.** A household
+may find a cheaper plan among the listings Enket cannot yet price.
+The original restriction kept private inspection material out of
+releases. Every network file in the January rehearsal triggered that
+restriction. Even a signed and independently reviewed edition would
+have failed. Dropping the warnings would have made the remaining
+estimates look more complete than they were.
+
+Review names and gap text for public display as part of the exact
+[edition](review/editions.md#national-edition-pass). Keep raw material
+private. Approval to display a listing grants no price, eligibility,
+or permission to switch. The [operator tests](src/ingest/update.test.ts)
+exercise this distinction with disposable authority. The
+[removal check](src/ingest/edition.test.ts) protects an exact withdrawn
+revision even if it comes back without a price.
+
 ### Manual static publication
 
 Use [two separate checks](review/README.md#catalogue-checks) for local releases. A code-reviewed snapshot fixes the exact public projection, including routes and attribution. A human signs the change from the observed pointer with references to private reuse evidence. This prevents a new digest, test decision, or collection run alone from changing the catalogue. The cost is key custody, a fresh decision even on rollback, and an explicit update of the reviewed pins when coverage changes.

@@ -3,6 +3,7 @@
   import { tick, type Snippet } from 'svelte'
   import ShortlistChoice from './ui/ShortlistChoice.svelte'
   import ShortlistComparison from './ui/ShortlistComparison.svelte'
+  import OtherTariffs from './ui/OtherTariffs.svelte'
   import EnketHeader from './ui/EnketHeader.svelte'
   import CurrentPlan from './ui/CurrentPlan.svelte'
   import { planName, savingsSummary } from './ui/savings.ts'
@@ -61,7 +62,9 @@
     home: EntryHome
     distributor: string
     editable: Model | null
-    model: Pick<Model, 'versions' | 'comparison' | 'listings'> & { assumptions: DetailHome }
+    model: Pick<Model, 'versions' | 'comparison' | 'listings' | 'gaps'> & {
+      assumptions: DetailHome
+    }
     summary: ComponentProps<typeof RoutineSummary> | null
     example?: typeof defaultUsage
     profile: SolarProfile | undefined
@@ -261,6 +264,7 @@
     {:else}
       {@render summaryHome()}
     {/if}
+    {#if model.gaps}<OtherTariffs gaps={model.gaps} />{/if}
     {#if editable && filters.shortlistOnly}
       <ShortlistChoice
         bind:this={chooser}

@@ -307,8 +307,12 @@ The ordered projection commitment covers both and any site-specific notes about
 other tariffs. Reject repeated identities, unrouted sites, overlap, or a
 changed commitment. The worker returns only active local listings and copies
 only the local reviewed rows before calculation.
-[The operator](src/ingest/update.ts) refuses activation of these private
-inventories.
+The [operator](src/ingest/update.ts) applies the same independent review,
+distribution evidence, and signed decision to the entire edition.
+The [edition checks](src/ingest/edition.ts) reconstruct listing keys
+only at postcodes with removal notices. The exact removed revision
+cannot reappear there as an unpriced option. Other supplies and new
+revisions retain their own scope.
 
 For the [priced private comparison](audit/market/prices.md#new-price-evidence),
 each additional review specifies one distributor and an explicit postcode list.

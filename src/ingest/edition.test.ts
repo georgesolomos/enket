@@ -94,6 +94,49 @@ describe('National edition changes', () => {
     assert.equal(comparison.versions[prior.key], undefined)
     assert.equal(comparison.versions[key]?.label, prior.name)
   })
+  it('keeps a removed revision out of listings only at the affected postcode', async (t) => {
+    const root = createTempDirectory(t)
+    const input = structuredClone(after)
+    const { projection } = input.networks[0]!
+    const { distributor } = projection
+    const offer = {
+      endpoint: 'example',
+      planId: 'OTHER',
+      name: 'Other offer',
+      offerType: 'MARKET' as const,
+      lastUpdated: before.generatedAt,
+      observedAt: after.generatedAt,
+      effectiveFrom: before.generatedAt,
+      effectiveTo: null,
+      sha256: hash('other'),
+      controlledLoad: false,
+    }
+    const postcode = '6100'
+    const scope = {
+      distributor,
+      postcode,
+      endpoint: offer.endpoint,
+      planId: offer.planId,
+      lastUpdated: offer.lastUpdated,
+    }
+    const key = hash(canonical([scope, offer.sha256]))
+    projection.notices.push({ postcode, key, reason: 'withdrawn' })
+    input.locations.push({ postcode: '6101', networks: [distributor] })
+    projection.sites.push({ ...projection.sites[0]!, postcode: '6101' })
+    const postcodes = ['6101']
+    const stage = () => {
+      const p = { ...projection, listings: [{ postcodes, offers: [offer] }] }
+      const networks = [{ projection: p, termsSha256: hash(canonical(p)) }]
+      return stageEdition(root, { ...input, networks })
+    }
+    await stage()
+    postcodes.push(postcode)
+    await assert.rejects(stage(), /Removed revision in listings/)
+    offer.lastUpdated = after.generatedAt
+    offer.sha256 = hash('new terms')
+    await stage()
+  })
+
   it('reports an unchanged rebuild without accepting different terms at the same instant', async (t) => {
     const store = createTempDirectory(t)
     const id = await stageEdition(store, after)

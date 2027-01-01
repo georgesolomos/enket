@@ -1,10 +1,16 @@
 import { objectLimit } from '../static.ts'
 import { z } from 'zod'
 import { buildRegionalRelease } from '../national/build.ts'
-import { manifest, projection, verifiedRegion, type Projection } from '../national/regions.ts'
+import {
+  manifest,
+  projection,
+  scopeOf,
+  verifiedRegion,
+  type Projection,
+} from '../national/regions.ts'
 import { snapshot } from '../national/snapshot.ts'
 import { digest, instant } from '../national/terms.ts'
-import { canonical, decodeText, put, read } from './store.ts'
+import { canonical, decodeText, hash, put, read } from './store.ts'
 
 const inputs = z.strictObject({
   generatedAt: instant,
@@ -18,9 +24,28 @@ function readObject(root: string, id: string) {
   return decodeText(read(root, id, objectLimit))
 }
 
+// Listings have no stored revision key. Recreate it only for postcodes
+// with a removal notice, so a withdrawn offer cannot return as unpriced.
+function checkRemovedListings({ distributor, notices, listings }: Projection) {
+  if (!listings || !notices.length) return
+  const affected = new Set(notices.map((n) => n.postcode))
+  const removed = new Set(notices.map((n) => n.key))
+  for (const { postcodes, offers } of listings) {
+    for (const postcode of postcodes) {
+      if (!affected.has(postcode)) continue
+      for (const offer of offers) {
+        const scope = scopeOf({ ...offer, distributor, postcode })
+        if (removed.has(hash(canonical([scope, offer.sha256]))))
+          throw Error('Removed revision in listings')
+      }
+    }
+  }
+}
+
 function checkHistoryKeys(networks: Projection[]) {
   const keys = networks.flatMap((p) => [...p.rows, ...p.notices].map((r) => r.key))
   if (new Set(keys).size !== keys.length) throw Error('Ambiguous regional history')
+  for (const network of networks) checkRemovedListings(network)
 }
 
 /** Recheck every object, including the independent projection digest and exact scope keys. */

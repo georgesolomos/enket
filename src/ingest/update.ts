@@ -42,8 +42,6 @@ function operator(authority: string, root: string) {
       else editionChanges(prior, candidate)
     },
     checkEvidence(candidate) {
-      if (candidate.networks.some((p) => p.listings || p.sites.some((s) => s.gaps)))
-        throw Error('Inspection-only inventory')
       if (recheck(candidate).failed) throw Error('Check collection failures')
     },
   })

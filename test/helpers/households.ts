@@ -305,6 +305,8 @@ export function householdJourneys(open?: (page: Page) => Promise<() => void>) {
   test('Solar alone compares direct exports against a starred current plan', async ({ page }) => {
     const done = await start(page, true, false, await open?.(page))
     await pin(page, 'Base')
+    // Pinning Base adds the savings comparison above the stars.
+    await expect(plan(page, 'Export')).toContainText('$586.09 less')
     await button(page, 'Shortlist Export').click()
     await button(page, 'Shortlist Base').click()
     await button(page, 'Shortlist · 2').click()

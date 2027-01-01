@@ -291,13 +291,13 @@ describe('National operator', () => {
   })
 })
 
-it('keeps unreviewed listing groups private even in a fresh edition', async (t) => {
-  const { run, build, review, decide } = setup(t)
+it('publishes an approved listing without ranking it or extending its end', async (t) => {
+  const { run, build, review, decide, site } = setup(t)
   const offer = {
     endpoint: 'test',
     planId: 'NEW',
     name: 'New',
-    offerType: 'MARKET',
+    offerType: 'MARKET' as const,
     sha256: hash('new'),
     observedAt: before.generatedAt,
     lastUpdated: before.generatedAt,
@@ -315,20 +315,63 @@ it('keeps unreviewed listing groups private even in a fresh edition', async (t) 
     ((await run('validate', id)) as { firstOfferEnd: string }).firstOfferEnd,
     '2027-01-01T00:00:00.000Z',
   )
-  review(id)
-  await decide(id, 'publish')
-  await assert.rejects(run('publish', id), /Inspection-only/)
+  await decide(id)
+  review(first)
+  await assert.rejects(run('publish', id), /Unreviewed national/)
   assert.equal(await run('verify'), null)
+  review(id)
+  await run('publish', id)
+
+  const catalogue = createStaticCatalogue(async (path) =>
+    readFileSync(join(site, '..', path), 'utf8'),
+  )
+  await catalogue.refresh('6100')
+  for (const solar of [true, false]) {
+    for (const battery of [true, false]) {
+      const home = { postcode: '6100', solar, battery }
+      const visit = (at: string) => catalogue.compare({ at, home }).result!.comparison
+      const active = visit(before.generatedAt)
+      assert.deepEqual(active.listings, [offer])
+      assert.deepEqual(
+        Object.keys(active.versions),
+        projection.rows.map((r) => r.key),
+      )
+      assert.equal(active.comparison.dailyOrder.shifted[0], projection.rows[1]!.key)
+      assert.equal(active.comparison.annualPick, null)
+      assert.deepEqual(visit(offer.effectiveTo).listings, [])
+    }
+  }
 })
 
-it('keeps local tariff notes out of an activation even without feed listings', async (t) => {
-  const { run, build, review, decide } = setup(t)
+it('keeps the approved tariff warning through an update and signed rollback', async (t) => {
+  const { run, build, review, decide, site } = setup(t)
   const input = structuredClone(before)
   const network = input.networks[0]!
-  network.projection.sites[0]!.gaps = ['Check prepayment']
+  const gaps = ['Check prepayment']
+  network.projection.sites[0]!.gaps = gaps
   network.termsSha256 = hash(canonical(network.projection))
-  const id = await build('notes', input)
-  review(id)
-  await decide(id, 'publish')
-  await assert.rejects(run('publish', id), /Inspection-only/)
+  const prior = await build('notes', input)
+  const next = await build('next', { ...before, generatedAt: after.generatedAt })
+  review(prior, next)
+  await decide(prior)
+  await run('publish', prior)
+  const catalogue = createStaticCatalogue(async (path) =>
+    readFileSync(join(site, '..', path), 'utf8'),
+  )
+  const home = { postcode: '6100', solar: true, battery: true }
+  const compare = () => catalogue.compare({ home, at: after.generatedAt }).result!.comparison
+  await catalogue.refresh(home.postcode)
+  const original = compare()
+  assert.deepEqual(original.gaps, gaps)
+
+  t.mock.timers.setTime(Date.parse(after.generatedAt))
+  await decide(next)
+  await run('publish', next)
+  assert.deepEqual(compare().gaps, gaps)
+  await catalogue.refresh(home.postcode)
+  assert.equal(compare().gaps, undefined)
+  await decide(prior, 'rollback')
+  await run('rollback', prior)
+  await catalogue.refresh(home.postcode)
+  assert.deepEqual(compare(), original)
 })

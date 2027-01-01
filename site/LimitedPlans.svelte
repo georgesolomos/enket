@@ -2,6 +2,7 @@
   import { planName } from './ui/savings.ts'
   import { availability, catalogueLabel } from './catalogue.js'
   import type { Snippet } from 'svelte'
+  import OtherTariffs from './ui/OtherTariffs.svelte'
   import EnketHeader from './ui/EnketHeader.svelte'
   import type { Model } from './model.ts'
   import type { Row } from './model.ts'
@@ -46,15 +47,7 @@
       ? home.usableKWh + ' kWh usable battery'
       : 'No battery'}
   </p>
-  {#if comparison.gaps}
-    <aside aria-label="Other tariffs">
-      <h2>Other tariffs to check</h2>
-      <p>These options are outside the cost comparison.</p>
-      <ul>
-        {#each comparison.gaps as gap}<li>{gap}</li>{/each}
-      </ul>
-    </aside>
-  {/if}
+  {#if comparison.gaps}<OtherTariffs gaps={comparison.gaps} />{/if}
   {@render reference?.()}
   {#each comparison.comparison.matchingKeys as key (key)}
     {let version = $derived(comparison.versions[key]!)}
@@ -72,21 +65,6 @@
 </main>
 
 <style>
-  aside {
-    padding: 1rem;
-    background: var(--tint);
-    border-radius: var(--radius);
-    margin-block: 1rem;
-  }
-  aside h2 {
-    font-size: 1.05rem;
-  }
-  ul {
-    padding-left: 1.1rem;
-  }
-  li {
-    margin-top: 0.5rem;
-  }
   main {
     max-width: 40rem;
     margin: 3rem auto;

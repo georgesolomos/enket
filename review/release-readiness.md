@@ -156,14 +156,14 @@ retest. For the next selection, apply the [current review](#independence-and-reu
 across networks. Isolate exceptions, then recheck the four homes and
 coverage messages wherever exclusions could change the choice.
 
-There is a separate engineering constraint. All 15 feed files have
-inspection listings and the other three have site gaps. The
-[operator](../src/ingest/update.ts) rejects either at activation.
-Even full clearance would leave this candidate blocked. Preserve the
-[rejection tests](../src/ingest/update.test.ts). Establish how reviewed,
-cleared warnings and listings can travel safely before proposing a
-change to that protection. Dropping warnings to pass the check would
-hide uncertainty from households.
+All 15 feed files had inspection listings and the other three had
+site gaps. The [operator](../src/ingest/update.ts) now accepts these
+fields under the [same release checks](#evidence-and-authority-for-each-transition).
+Before approval, verify each scope in the report, including removed
+listings and edited warnings. Check that an unpriced offer stays out
+of the ranking and that warnings survive a visit to the shortlist.
+The [fictional tests](../src/ingest/update.test.ts) grant no authority
+for this private rehearsal.
 
 ### Evidence and authority for each transition
 

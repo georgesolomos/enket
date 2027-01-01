@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test'
 import { buildRegionalRelease } from '../../src/national/build.ts'
-import { dates, network, mixed, coast } from '../fixtures/national.ts'
+import { dates, network, mixed, coast, recurring, strategy } from '../fixtures/national.ts'
 import { edition } from '../helpers/edition.ts'
 import { test, button, enter } from './fixture.ts'
 
@@ -66,3 +66,31 @@ test('Unreviewed names remain searchable to the final listing offline without su
   await region.getByRole('searchbox').fill('')
   await expect(region.getByRole('status')).toContainText('1–25 of 26')
 })
+
+for (const [layout, row] of [
+  ['annual', recurring()],
+  ['limited', strategy()],
+] as const) {
+  test('Other tariffs stay visible offline with ' + layout + ' results', async ({ site, page }) => {
+    const p = mixed([row])
+    const warning = 'Ask about a separate prepayment tariff.'
+    p.sites[0]!.gaps = [warning]
+    const release = await buildRegionalRelease({
+      ...dates,
+      locations: [{ postcode: coast.postcode, networks: [coast.distributor] }],
+      networks: [network(p)],
+    })
+    for (const [path, raw] of edition(release)) site.catalogue.set(path, raw)
+    await enter(page, coast.postcode, false, false)
+    const notes = page.getByRole('complementary', { name: 'Other tariffs' })
+    await expect(notes).toBeVisible()
+    await expect(notes.getByRole('listitem')).toHaveText(warning)
+    await page.context().setOffline(true)
+    await expect(page.getByRole('article')).toHaveCount(1)
+    if (layout === 'annual') {
+      await button(page, 'Shortlist BUY').click()
+      await button(page, 'Shortlist · 1').click()
+      await expect(notes).toContainText(warning)
+    }
+  })
+}

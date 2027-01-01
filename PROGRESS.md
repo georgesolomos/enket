@@ -3,18 +3,56 @@
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
 [P13e is underway](#next-steps). Public release remains held.**
 
-## Independent comparisons
+## Unpriced alternatives in approved catalogues
 
-From `45bfc8e`, recorded the [owner’s direction](DECISIONS.md#independent-plan-comparisons)
-to use factual terms and plain-text identifiers without retailer
-branding or implied endorsement. The earlier hold counted approvals.
-It overstated the need for retailer-by-retailer review. Focus next on
-keeping unpriced alternatives visible through a safe update.
+**1 January 2027 · From `a1d71db`.** The [operator](src/ingest/update.ts)
+previously rejected a whole edition if any supply had unpriced listings
+or a note about another tariff. All 18 private files triggered that rule.
+An approved edition can now show both. A household can look up an
+alternative that might cost less. Enket withholds its price and ranking.
+The [tariff warning](site/ui/OtherTariffs.svelte) stays visible with
+annual results, shortlists, and limited routines. The
+[independence policy](DECISIONS.md#independent-plan-comparisons) still applies.
 
-Documentation only. Checked the site and the private January files,
-ran the release bundle check via mise, and checked links and the diff.
-No UI, catalogue, or activation changes. No full suite rerun or other
-outstanding edits.
+Reproduced the rejection with disposable approvals. Also reproduced
+a missing warning on annual results and a removed revision returning
+as an unpriced listing. The [edition check](src/ingest/edition.test.ts)
+now detects that conflict for the exact supply and source revision.
+A new revision or a neighbouring postcode can still be listed.
+The [operator tests](src/ingest/update.test.ts) cover all four homes,
+the offer end, a missing review pin, refresh, and signed rollback.
+The [browser tests](test/site/listings.spec.ts) need the worker reply,
+layout selection, and offline shortlist together.
+
+### Checks for this change
+
+Node 26 via mise passed `check` and coverage (2,135 tests each),
+101 overlapping operator and recovery cases, worker parity, both
+UI checks, and both builds. Ten focused cases passed in each of
+eight host zones with seed 47. Fixed a Svelte MCP finding about
+list keys. Retained the existing focus bindings and explicit spacing.
+Checked fictional warnings visually and with axe at 1434 and 390 px,
+plus 320 px reflow at doubled text. The private walkthrough passed
+at both widths with current display names and the daily controls,
+including offline listing search, limited supplies, and retry.
+
+The first site run timed out in the Firefox phone solar-only shortlist.
+The trace showed a click before the new reference savings appeared.
+Five isolated repeats passed. The [shared journey](test/helpers/households.ts)
+now waits for the $586.09 saving before starring Export. This changed
+test timing only. All 232 site cases and five further Firefox phone
+repeats passed. The 485 Storybook checks including setup passed
+before the timing edit. Repeated the affected desktop and phone
+stories afterwards. Local browser checks ran outside the filesystem
+sandbox with loopback or intercepted data.
+
+Repeated the disposable two-store reset. Rebuilt the two private
+[January comparison inputs](audit/market/refresh.md#can-we-reproduce-the-change)
+in a fresh store. Both snapshot IDs, the report, and every stored
+object matched. No active pointer. No pricing rules or file format
+changed. The earlier 11,936 paired comparisons below remain a separate
+check. Verified local links and reviewed the diff. No fresh collection,
+physical device, real signing, hosting, release, or outstanding edits.
 
 ## January refresh
 
@@ -35,8 +73,7 @@ private rehearsal. No real signing, sharing, hosting, or activation.
   reset. The retained star, reference, and report need the edition and
   comparison together.
 - **What can ship** — The [January candidate](review/release-readiness.md#january-distribution-review)
-  remains private. The operator blocks inspection listings and gap notes.
-  George Solomos handles
+  remains private. George Solomos handles
   [failed collections and corrections](review/editions.md#when-collection-fails).
   Active human review minutes remain unknown. Collection took about
   four minutes. Engineering and test runs are separate.
@@ -338,20 +375,19 @@ Local verification grants no authority to publish.
 
 **[P13e only](ROADMAP.md#p13e-keep-plans-current-and-confirm-distribution-rights).**
 A second refresh with unchanged reviewed prices cannot answer the
-remaining questions. Prioritise safe updates and
+remaining questions. Prioritise measured review effort and
 [source exceptions](review/release-readiness.md#independence-and-reuse).
 The [January inventory](audit/market/refresh.md) is private.
 Keep `.enket/market-dec31/`, `.enket/market-jan01/`,
 `.enket/p13a/` through `.enket/p13e/`, beta, and older archives intact.
 
 > Read AGENTS.md, PROGRESS.md, TESTING.md, and the P13e roadmap.
-> Keep unpriced alternatives and coverage warnings visible when a
-> household compares plans after a refresh. First trace the rejection
-> in src/ingest/update.ts and its tests. Verify the proposed treatment
-> with fictional editions and get owner approval for changes to release
-> safeguards. Apply review/release-readiness.md to the private January
-> inventory. Check common API facts together, avoid retailer branding
-> and implied endorsement, and isolate any restricted material.
+> Show which households can still rely on their shortlist after a
+> real price reset. First use audit/market/refresh.md and the private
+> January captures to identify changed families for human review.
+> Apply review/release-readiness.md to common API facts together and
+> isolate source exceptions. Check warnings, credits, and offer names
+> without retailer branding or implied endorsement.
 > Measure active human minutes and exceptions for the quiet pass and
 > a substantial price reset separately from engineering and collection.
 > Use fresh private stores and review/editions.md. Verify source changes,
