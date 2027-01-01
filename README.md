@@ -1,8 +1,13 @@
 # Enket
 
-Enket helps Australian households compare electricity plans for a home
-battery, rooftop solar, or both. It shows how much each plan could cost
-over a year, what changes in winter, and when to charge or sell power.
+Enket helps Australian households compare electricity plans with or
+without solar and a battery. See what each plan could cost over a year,
+what changes in winter, and when to charge or sell power.
+
+**Available locally.** The [national comparison](src/national/README.md)
+runs in your browser. The public beta hasn’t launched. The
+[roadmap](ROADMAP.md#phases-and-completion-criteria) starts the next
+round of price checks with separate hot-water circuits.
 
 ## Start Enket
 
@@ -27,9 +32,10 @@ mise exec -- npm ci
 mise exec -- npm start
 ```
 
-A fresh checkout uses clearly labelled fictional plans. Real plan files
-stay on the computer where they were collected while we check
-[distribution rights](review/release-readiness.md#distribution-holds).
+A fresh checkout uses clearly labelled fictional plans. A computer with
+a completed private catalogue can compare real offers locally. See the
+[January coverage report](audit/market/counts.md) for the offers that
+reached an annual estimate and the remaining gaps.
 
 ### First comparison
 
@@ -39,10 +45,15 @@ stay on the computer where they were collected while we check
 3. Compare the year and winter. If you have solar, try setting
    **Grid export** to zero under **System settings**.
    A plan with cheaper imports may beat one with a higher solar credit.
+4. Check your bill for a separate circuit, such as off-peak hot water.
+   **Controlled load** starts at **No**. Select **Yes** in **Household
+   settings** if you have one. Where supported, the list matches your
+   circuit. A missing extra daily charge can prevent a whole-home estimate.
 
 When many plans match, **Suggested** shows up to 12 options for your
 home. Open **All matches** to search by retailer, name, or plan ID.
-Star any plan to keep it in your shortlist, even if your settings change.
+Star a plan to keep it in your shortlist when your settings change.
+Listings awaiting price review are available for inspection only.
 
 For an example, [try 5000 with both systems](http://127.0.0.1:4177/#postcode=5000&solar=10&battery=32).
 The [comparison guide](audit/market/preview.md) explains why some plans
@@ -59,8 +70,10 @@ plan or enter rates from a bill to compare potential savings.
 Yearly estimates apply the listed rates and time windows over 365 days.
 Actual usage and prices can change. When the evidence supports a charging
 window but leaves a price unknown, Enket shows the window and withholds
-the cost. Check eligibility, metering, and export permissions with the
-retailer before switching.
+the cost. Some battery rewards and subscription allowances still need
+verification. Wholesale pricing is outside the beta. Check the exact
+plan ID, eligibility, metering, and export permissions with the retailer
+before switching.
 
 See the [calculation guide](src/national/calculation.md) for model assumptions
 and the [price study](audit/market/prices.md) for independent checks

@@ -119,4 +119,27 @@ for finding the original evidence. They do not define retailer rules.
 | purchase tier reset | 5 | 5 | 5 | 5 | `DOD1109070SRE2@EME` |
 | adjusted-imports | 2 | 0 | 0 | 0 | `FP11199047MRE2@EME` |
 | disputed | 2 | 0 | 0 | 0 | `FP11199047MRE2@EME` |
+
+### Which daily charge is missing?
+
+**1 January 2027 · Field check at `4201b97`.** A hot-water circuit can
+have a separate daily fee. All 1,661 unranked solar-and-battery revisions
+flagged `missing-supply` included the main daily charge on every
+non-demand tariff period. In 1,659, at least one single-rate controlled
+load omitted its own `dailySupplyCharge`. The other two were disputed
+Flow Power offers. Keep their disputes separate.
+
+For 1,294 of the 1,659, this was the only hold on at least one supply.
+These are potential gains. The [parser](../../src/ingest/controlled.ts)
+keeps an omitted fee unknown and the [calculation](../../src/national/recurring.ts)
+withholds the combined total. Check exact tariff and meter schedules
+before drawing conclusions about zero or bundled fees.
+
+To repeat, group the final private ledger by endpoint, ID, update, and
+digest as in [coverage.mjs](coverage.mjs). For the first home, omit
+revisions ranked anywhere and inspect non-excluded matches carrying
+this reason. Match each [archived detail](replay.mjs) by digest and
+revision. Compare `tariffPeriod[].dailySupplyCharge` with
+`controlledLoad[].singleRate.dailySupplyCharge`. Count each revision
+once, even when several supplies match.
 | demand-charge | 1 | 1 | 1 | 1 | `MOM1162908MRE2@EME` |

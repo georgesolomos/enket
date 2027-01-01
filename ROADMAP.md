@@ -6,211 +6,214 @@
 
 ## Phases and completion criteria
 
-**Goal.** A public Australian beta where a household can start with a
-postcode and two ownership answers, find options for its supply, and
-understand the cost, the routine, and what could reverse the choice.
-Compare every applicable residential electricity plan, including
-ordinary market, standing, regulated, and battery offers. On
-limited supplies, explain which tariffs or routines could help.
-
-**[P13d](audit/market/experience.md) verified locally.**
-[P13e](#p13e-keep-plans-current-and-confirm-distribution-rights) is open.
-[Plan coverage](#compare-every-applicable-plan) comes first.
-Public release remains held. The owner will gather [informal feedback](#household-observation)
-when sharing the beta.
-
-The [P13c study](audit/market/prices.md#household-results) checked four
-homes on 2,981 feed supplies and three additional WA and NT supplies.
-On 2,559 feed supplies, households could compare annual estimates from
-different retailers. On 71, only unverified listings were available.
-Ordinary offers changed 11 prior Victorian solar-only shortlists.
-Keep those dated results separate from the [current regional examples](audit/market/whole-day.md),
-[original private selection](audit/national/private.md#private-acceptance),
-and [older twelve](audit/national/validation.md#reserved-answers).
+**Next · [P13e.1 — Controlled loads and supply charges](#p13e1-controlled-loads-and-supply-charges).**
+P13a–d passed locally on dated selections. The national comparison is
+private. [January’s reconciliation](audit/market/counts.md) accounted
+for 10,838 residential feed revisions. For a home with solar and a
+battery, 5,319 reached an annual estimate on at least one supply.
+Coverage varies by supply.
 
 ### P13. Harden and run a public beta
 
-| Phase | What the household gains | Evidence needed to finish |
+Start with a postcode and two ownership answers. Help the household
+compare credible alternatives, understand the routine behind the price,
+and see what might reverse the choice. Where switching is limited,
+compare feasible tariffs or routines, including finding no benefit.
+Report missing answers separately.
+
+| Order | Household question | Status |
 | --- | --- | --- |
-| [P13a](#p13a-measure-the-whole-market) | An explanation for missing offers | Full inventory, comparison gaps, and size measurements |
-| [P13b](#p13b-expand-the-website) | Useful options for the confirmed supply | Supported offers and gaps checked against the inventory |
-| [P13c](#p13c-verify-prices-and-household-choices) | Trustworthy prices and clear limits | Independent checks of costs, decisions, and withheld amounts |
-| [P13d](#p13d-prove-the-experience-with-real-choices) | A shortlist and routine people can explain | Realistic local journeys, accessibility checks, and retesting |
-| [P13e](#p13e-keep-plans-current-and-confirm-distribution-rights) | Compare all applicable plans at current rates | Full inventory reconciliation, comparable prices, specific exclusions, repeatable updates, and reuse checks |
-| [P13f](#p13f-verify-the-release-candidate) | Reliable comparisons on supported devices | Hosted trials, recovery drills, and release review |
-| [P13g](#p13g-deploy-the-public-beta) | Public access | Authorised deployment and live verification |
+| [P13a](audit/market/results.md) | Which plans are missing? | Complete locally |
+| [P13b](audit/market/website.md) | Which options can I see for my supply? | Complete locally |
+| [P13c](audit/market/prices.md) | Can I trust the price and its limits? | Complete locally |
+| [P13d](audit/market/experience.md) | Can I explain the shortlist and the routine? | Complete locally |
+| [P13e.1 · Controlled loads and supply charges](#p13e1-controlled-loads-and-supply-charges) | What does my hot-water circuit add? | Next |
+| [P13e.2 · Eligibility and restricted offers](#p13e2-eligibility-and-restricted-offers) | Can I switch with my existing equipment? | Planned |
+| [P13e.3 · Battery incentives, VPPs, and ZEROHERO](#p13e3-battery-incentives-vpps-and-zerohero) | Which rewards can I earn while managing my battery? | Planned |
+| [P13e.4 · Subscription plans](#p13e4-subscription-plans) | What if I exceed the allowance? | Planned |
+| [P13e.5 · Remaining national pricing coverage](#p13e5-remaining-national-pricing-coverage) | Could another tariff cost less after introductory credits end? | Planned |
+| [P13e.6 · Recommendation quality and sensitivity](#p13e6-recommendation-quality-and-sensitivity) | What would change my choice? | Planned |
+| [P13e.7 · Comparison clarity and usability](#p13e7-comparison-clarity-and-usability) | Which similar offers differ in ways that matter? | Planned |
+| [P13e.8 · Catalogue maintenance and final acceptance](#p13e8-catalogue-maintenance-and-final-acceptance) | Can I rely on the comparison after a price reset? | Planned |
+| [P13f · Verify the release candidate](#p13f-verify-the-release-candidate) | Will the comparison work on my phone after an interrupted update? | Planned |
+| [P13g · Deploy the public beta](#p13g-deploy-the-public-beta) | Can I reproduce the verified choice from the public link? | Planned |
 
-**What counts as useful?** Apply the [coverage decision](DECISIONS.md#regional-evidence-and-rollout). A household can compare credible alternatives for its supply, understand what to do differently, and see what could reverse the result. Where switching is limited, comparing feasible tariffs or routines can help, including showing when a change brings no benefit. Report these outcomes separately from missing answers. Counts of listings or postcodes alone cannot measure people helped.
+**P0** spans P13e.2–4 and covers restricted sign-ups, optional export
+premiums, reward frequency by plan, and subscriptions. **P1** spans
+P13e.5–7 and covers additional discounts and one-off credits, export
+break-even guidance, overnight timing, overnight charge guidance, and
+grouping offers with identical prices.
 
-**What counts as covered?** Follow the [owner decision](DECISIONS.md#regional-evidence-and-rollout).
-Account for each revision, supply, and home. Only count an annual switch
-option when it enters the comparison. Preserve exact IDs and conditions
-when grouping variants. Show what remains uncertain beside the decision
-and avoid claims about the cheapest plan across an incomplete market.
+Each numbered P13e milestone, P13f, and P13g is a separate assignment.
+Follow the table in order. Verify and commit locally, update the
+[handover](PROGRESS.md#next-steps), and stop at the assigned boundary.
+Record specific barriers where evidence runs out. Keep
+[deferred ideas](BACKLOG.md) outside the beta.
 
-**Delivery order.** P13a–d established the inventory, website,
-price checks, and local journeys on dated selections. Start the remaining
-P13e work with [all plans](#compare-every-applicable-plan), then repeat
-the refresh and release checks on the expanded candidate. Keep hosting
-work light until P13f. Require all previous exit evidence before P13g.
-Each subphase is a separate assignment. Use [source checks](#source-checks-throughout-p13)
-when refreshing the catalogue.
-
-| Work that can proceed together | Outcome to share |
-| --- | --- |
-| Catalogue and comparison | The inventory, price gaps, and complete private editions drive [P13a](#p13a-measure-the-whole-market) through [P13c](#p13c-verify-prices-and-household-choices). |
-| Product and validation | Check realistic choices against independent expectations, including large lists and [limited supply](#household-observation). |
-| Maintenance and clearance | Track exceptions, update effort, and reuse evidence during development. Defer provider configuration and incident drills to [P13f](#p13f-verify-the-release-candidate). |
-
-#### P13a. Measure the whole market
-
-**Which plans are we missing for my supply, and why?** Run a private diagnostic before choosing new calculations. Keep reusable collection and classification code in the repository with portable tests. Keep raw responses, review notes, and selections private. Start with the [31 December inventory](audit/national/20261231-sources.md), [network queue](audit/national/20261231-networks.md), and [scale finding](audit/20261231-repository-review.md#catalogue-scale). Keep one writer per fresh private store and the original captures read-only.
-
-1. Record the comparison time and verify the current retailer directory, complete listings, exact details, and independent WA and NT source inventories. Track missing retailers, unavailable endpoints, pagination failures, withdrawals, successor IDs, and known future starts or ends. A failed fetch cannot establish absence.
-2. Reconcile unique source revisions by endpoint, opaque ID, and update. Separately count postcode and distributor scopes after exclusions. Include shared postcodes, town confirmation, remote and embedded supply, and unmapped neighbours. Record which addresses need additional checks. A postcode mention establishes a candidate only.
-3. Attempt each in-scope revision through existing interpretation, projection, and comparison paths. Count explicit failures at each stage, including unsupported structures and missing evidence. Test the [four homes](test/plan-comparison.md#four-household-acceptance-cases) using postcode and ownership answers alone. Shared calculations may be reused only for demonstrably equivalent scopes. Measure actual data duplication, file limits, build time, and comparison cost on dense networks. Keep failed cases in the denominator.
-
-**Exit evidence.** A repeatable private run, an independently reconciled inventory, and a per-network report. Show collected, in date, excluded with reason, uncertain, accessible subject to checks, and unreviewed totals with clear denominators. Cross-tabulate annual pairs, distinct retailers, seasonal estimates, limited actions, and missing answers by home and supply. Explain overlaps. Verify representative successes and rejections against source fields. Record the time spent on evidence review separately from engineering. Rank the remaining work by affected homes, potential changes of leader, and review effort. Flag incomplete sources explicitly. Stop before changing price rules, building another curated sample, or provisioning hosting.
-
-#### P13b. Expand the website
-
-**What can I compare for my supply, and what might be missing?** Turn the diagnostic into a repeatable private build. Start with the [dense network measurements](audit/market/results.md#dense-comparisons). Separate packaging from pricing changes. Reuse reviewed facts within their exact scope and retain original evidence privately.
-
-- Address duplication in one current format. Prove a dense comparison through the builder, worker, and built site. Preserve independent commitments, local postcode resolution, exact references, and offline edits. Keep household inputs out of requests. Exercise incompatible editions and bounded downloads.
-- Expand where an additional ordinary or battery offer gives a household a choice, adds a competing retailer, or could reverse the result. Include limited-supply options such as the WA and NT routines. Show the difference between missing evidence and limited choice. Check neighbours, exclusions, revised offers, and failed refreshes.
-
-**Exit evidence.** Show which households gained alternatives against [P13a](audit/market/results.md#household-answers). At a stated comparison instant, reconcile the intended selection with Enket for all four homes on each supported route. Verify independent builds, sizes, rejection, recovery, and clear gaps at unsupported boundaries. Investigate silent losses from truncation, filters, or failed sources. Record deferred coverage and its likely effect on decisions. Keep examples available on a fresh checkout and real plans out of public distribution.
-
-#### P13c. Verify prices and household choices
-
-**Would an ordinary offer beat the battery plan once I follow its rules?** Implement missing price and access rules in order of household impact from P13a. For each new structure, require a complete positive example and a case where the result must be withheld. For the supported scope, test flat, timed, and seasonal rates, controlled loads, demand charges, discounts, free allowances, excess rates, export tiers, rewards, subscriptions, wholesale exposure, and retailer control where present. For deferred structures, test that unsupported amounts stay withheld. Use evidence for the exact class, version, network, and period. Preserve verified benefits and separate equipment, consent, eligibility, and permission.
-
-1. Give every offer the same needs and flexibility. [Vary one assumption](DECISIONS.md#modelling-scope) before adding household questions or refining dispatch. Test battery sale and grid charging refusals, winter demand, export limits, and cases where a change offers no benefit. Check very low costs, credits, and reversals individually.
-2. Verify new and changed terms independently. Derive expected energy, prices, and holds outside the implementation. Reprice observed flows separately from validating dispatch. Use the [test matrix](#p11f-representative-australian-tests), reserve unseen cases, and demonstrate a deliberately wrong answer is detected. Investigate every changed choice and error outside the [±$50 modelling target](DECISIONS.md#approximate-yearly-costs). Keep the separate financial closeness threshold and exact ties.
-3. Reconcile all four first visits on every supported route, starting with 10 kW solar and 32 kWh usable storage when installed. Verify annual and seasonal comparisons and exact current references. On limited supply, compare two feasible routines or tariff options with the same needs. Test losses, refusals, and cases with no benefit. Compare Node and Chromium, including calendar boundaries, daylight saving, expiry, withdrawals, and offline edits. Test offers starting after the [fixed timer examples](audit/20261231-repository-review.md#dated-timer-examples).
-
-**Exit evidence.** Report results privately by network, tariff structure, and household. Show how many have multiple comparable offers from different retailers, how many can only compare tariffs or routines, and which estimates remain held. Explain all discrepancies and their effect on a shortlist. Carry forward a dated list of unresolved evidence and owner decisions. No unsupported amounts, silent assumptions of access, or unqualified winners.
-
-#### P13d. Prove the experience with real choices
-
-**Can I make a useful shortlist quickly, even with hundreds of offers?** Test the largest real lists, similarly named variants, empty filters, and single-supplier areas. Check search, sorting, current-plan entry, bookmarks, shortlists, seasonal differences, timers, and recovery. Preserve exact versions and explain what could change a close result. Test keyboard, touch, focus, reflow, doubled text, and offline use on desktop and phone. Follow the [design review process](DECISIONS.md#frontend-and-identity) for changes.
-
-##### Household observation
-
-The [owner will share the beta informally](DECISIONS.md#regional-evidence-and-rollout) in private groups and with friends and coworkers. No separate household or user testing is planned. A useful shortlist in 15 seconds remains a design goal. Automated timings cannot establish it. Revisit selection persistence if feedback warrants it.
-
-**Exit evidence.** Record local results across regions, including limited-choice areas. Show how to check a timer, recognise a restriction, revise one assumption, and explain a close seasonal trade-off. Verify focus and accessible names during routine, filter, and reference edits. Record limitations, fix material issues, and retest. Check the beta wording locally on entry, recovery, coverage, limited supply, results, and shortlist screens. Identify the catalogue, eligibility conditions, and limits of the estimates. Preserve accurate fictional and private labels. Repeat the [release checks](review/release-readiness.md#household-acceptance) on the exact candidate, including device and screen-reader checks under P13f.
-
-#### P13e. Keep plans current and confirm distribution rights
-
-**Can I still rely on the shortlist after a price reset?** Run the
-[review procedure](review/editions.md#national-edition-pass) for a quiet
-refresh and a substantial price change. Follow the [source checks](#source-checks-throughout-p13)
-for both. Keep refresh timing flexible and activation manual.
+#### P13e. Complete the private comparison
 
 ##### Compare every applicable plan
 
-**Could a plan outside my shortlist cost less?** The [January baseline](audit/market/breadth.md)
-shows the scale of the gap. Treat every active residential offer as a
-candidate. A small priced sample cannot establish readiness.
+Follow the [coverage decision](DECISIONS.md#regional-evidence-and-rollout).
+Account for each revision, supply, and home across market, standing,
+regulated, and specialist offers. Include subscriptions. Defer wholesale
+pricing, keep those listings visible, and report the exclusion separately.
+Preserve the narrower tariff and routine comparisons in WA and the NT.
 
-The [January reconciliation](audit/market/nation.md#final-reconciliation)
-covers the entire private feed. A home with both systems has 5,319
-potential annual revisions nationally. Missing charges, end dates,
-demand rules, and other [open terms](audit/market/counts.md#outstanding-terms)
-still prevent complete comparison. Keep this acceptance criterion open.
+For each pricing change, check primary evidence for the exact class,
+revision, network, and dates. Apply shared rules to every matching offer.
+Keep verified benefits, conditional estimates, and unknown terms distinct.
+Exercise a supported case and a case where the amount must be withheld.
+Compare against independent expectations and the [four first visits](test/plan-comparison.md#four-household-acceptance-cases).
+Check a changed household choice through the private site, including
+offline edits. Report gains, losses, and remaining gaps by supply and home.
 
-Follow the [national register](audit/market/nation.md) from the expanded
-baseline through shared terms, automatic interpretation, website
-comparisons, collection alerts, and final verification. Prove unchanged
-comparisons before adding prices. Reconcile actual annual and partial
-results separately after each step.
+##### P13e.1. Controlled loads and supply charges
 
-1. **Account for the inventory.** Reconcile [feed revisions](audit/market/breadth.mjs),
-   supplementary sources, and known source gaps separately. For each home
-   and supply distinguish comparable annual prices, specific exclusions,
-   and unresolved cases, including unreviewed listings. Record shorter
-   comparisons separately. Check exact versions, dates, networks, and
-   exclusions. Show gaps on shared, remote, and embedded supplies.
-2. **Price common structures across retailers.** Start with timed
-   purchases and single rates, including the documented unit default.
-   Apply deterministic rules to every matching revision. Check daily
-   charges, tax, clocks, credits, fees, benefits, eligibility, and access.
-   Isolate conflicts for review. Keep independent evidence for each
-   decision. Prove an additional household choice through the private
-   site, then repeat for the whole family. Test dense files and offline
-   comparisons before extending the same approach to other families.
-3. **Close the remaining gaps.** Cover the [P13c structures](#p13c-verify-prices-and-household-choices),
-   including controlled loads, demand, and battery offers. Check the
-   [new January IDs](audit/market/refresh.md#what-changed-overnight)
-   against their own terms. A circuit flag alone cannot exclude a plan.
-   Record scope, evidence, reason, and date for each exclusion. Retain
-   conditional comparisons when the price is supported. Keep uncertain
-   terms, unavailable sources, and unsupported calculations open.
-4. **Prove the result.** Repeat independent price checks and all four
-   journeys. Report distinct revisions and supply matches by class,
-   network, and home, plus changed leaders and the effect of changing
-   one assumption. Investigate lost options at each refresh. Reconcile
-   every gap before claiming complete coverage. Retain the narrower
-   tariff and routine checks in WA and the NT.
+**Does switching still save money with off-peak hot water?** Start with
+the [January circuit charges](audit/market/counts.md#which-daily-charge-is-missing).
+Compare an omitted additional charge with explicit zero and positive
+charges against tariff sheets and meter schedules. Check installation-dependent
+meter fees, circuit dates, operating days, and supported rate structures.
+Keep the main daily fee distinct from the extra circuit fee.
 
-##### Verify the expanded catalogue
+**Pass when** independent examples agree on whole-home costs with and
+without controlled load. Show the specific missing term and retain
+supported usage costs where the total is uncertain. Reconcile all 1,294
+potential gains in the ledger. An absent field alone cannot establish
+that a circuit is free.
 
-The [January pass](audit/market/refresh.md) found changes outside the
-priced shortlist. The [operator](src/ingest/update.test.ts) can retain
-unpriced listings and coverage warnings. Apply [reuse checks](review/release-readiness.md#independence-and-reuse)
-to common API fields together and review exceptions separately.
-Measure human effort on changed families and a real price reset.
-The invented reset established recovery behaviour only.
+##### P13e.2. Eligibility and restricted offers
 
-**Exit evidence**
+**Can I keep my panels and switch?** Start with
+[Origin Solar Partner Plus in 5024](PROGRESS.md#controlled-load).
+Verify purchase, installer, membership, and equipment restrictions.
+The [installer wording check](src/ingest/conditions.ts) cannot establish
+how the household bought its system.
 
-- **Which plans can I compare?** Reconcile the expanded catalogue against
-  the full inventory above. Demonstrate comparable choices across offer
-  classes. List specific exclusions separately from remaining gaps and
-  explain their effect on the proposed beta. A sample or an unexplained
-  omission fails this check.
-- **What changed?** Verify new, changed, expired, withdrawn, and returning
-  revisions. Reproduce the change report, actual offer ends, and effects
-  on the four homes. Reuse familiar terms only where supported.
-- **What happens if the refresh fails?** Keep unchanged offers usable
-  across missed refreshes. Demonstrate rejection, retry, and rollback
-  without reviving a withdrawal. Identify who handles collection failures
-  and what they do.
-- **How much human review is needed?** Isolate exceptions. Record minutes
-  and item counts separately from waiting, engineering, and collection.
-- **What can be distributed?** Complete the [rights review](review/release-readiness.md#distribution-holds)
-  for every route, offer, adapted source, and asset to be published.
-  Cover downloads, caching, offline copies, and retention. Check credits
-  and publishable explanations of methodology, privacy, freshness,
-  uncertainty, and corrections. Withhold uncleared material and recheck
-  comparisons and coverage notices for the remaining selection.
-- **Can a household understand the recommendation?** Build and verify the
-  [How Enket works page](#how-enket-works) against the candidate catalogue.
+**Pass when** an ordinary switch remains identifiable even if a restricted
+offer costs less. Keep the restriction visible before a household relies
+on a pick. Test confirmed eligibility, unknown access, and ineligibility
+separately, including inspection and current-plan lookup.
 
-##### How Enket works
+##### P13e.3. Battery incentives, VPPs, and ZEROHERO
 
-The [local guide](site/ui/HowItWorks.svelte) opens from the first visit
-and results. Preserve [offline return](test/site/guide.spec.ts) and
-check sources, dates, and the worked example against the final selection.
+**In 5024, should I keep ZEROHERO if I manage my own battery?**
+Check the [January revisions](audit/market/refresh.md#what-changed-overnight)
+against their own terms. Compare 10 kW solar and 32 kWh usable storage
+with Origin Battery Earner, SolarMax, FOUR4FREE, and ordinary alternatives
+where available. Use the [older model](src/home/recurring.md#standard-zerohero)
+as a regression reference only.
 
-1. **Why Enket exists.** Show how a new tariff can change when a battery
-   charges or sells. Explain why replaying old grid readings can hide
-   opportunities and why Enket does not require a NEM12 file.
-2. **How a comparison works.** Follow one household from postcode and
-   network through local demand, solar, and battery assumptions to two
-   competing plans. Show what stays equal and what each routine changes.
-   Walk through one price reversal, including the effort it requires.
-   Help readers find total home use and generation in their energy app.
-3. **Where the estimate can be wrong.** Explain average days, missing
-   offers, limited areas including WA and the NT, tariff changes, and
-   costs Enket cannot price. Explain reserve, losses, export limits,
-   eligibility, and retailer control. List what to check before switching.
-   Include sources, update dates, privacy, and how to report a correction.
+Model shared free allowances, hourly qualification, daily rewards, and
+capped export premiums in the national engine. Verify whether credits
+include the base rate or add to it. Separate permission to sell stored
+energy, VPP membership, dispatch consent, and event payments. Test exact
+thresholds and each side of them against the [recorded uncertainties](audit/market/nation.md#remaining-decisions).
 
-Verify the worked amounts independently. Check keyboard navigation,
-phone layout, offline reading, and return to the same shortlist. Keep
-decision-changing warnings beside the relevant results as well.
+**Pass when** the same rules work across matching offers. Show which
+benefits enter the estimate and which require confirmation. Vary one
+plan’s reward frequency on qualifying days, then separately remove its
+export premium. Check whether either change reverses the choice. Test a
+replacement ID without carrying over unsupported rights.
+
+##### P13e.4. Subscription plans
+
+**Would a subscription still save money if I exceeded the allowance?**
+Inventory residential subscriptions. Check recurring fees, included
+energy, reset periods, excess rates, equipment, battery charging,
+exports, and control conditions.
+
+**Pass when** comparable subscriptions and conventional plans serve the
+same needs. Check costs below, at, and above the limit and across a reset.
+Explain the excess cost. Identify the missing terms on subscriptions that
+still lack an estimate, including any dependence on wholesale prices.
+
+##### P13e.5. Remaining national pricing coverage
+
+**Would another plan cost less once the introductory credit ends?**
+Work through the [remaining terms](audit/market/counts.md#outstanding-terms)
+in household impact order. Check expiry and successor terms, demand
+units and intervals, missing solar profiles, export structures, free
+hours and caps, additional fees, and recurring discounts. Keep one-off
+credits separate from ongoing costs.
+
+**Pass when** every revision has a traceable outcome on each supply
+for each home. Compare the first year with ongoing costs where a credit
+can reverse the choice. Retain shorter examples when prices expire.
+Record the reason, evidence, date, and scope of each exclusion.
+Unresolved terms stay open for final reconciliation.
+
+##### P13e.6. Recommendation quality and sensitivity
+
+**How much spare solar or overnight charge would change the pick?**
+Verify the current-plan revision against the bill or clearly identify
+the household’s own rates. A new listing with the same name can have
+different terms. Test the same overnight kWh spread across 8 pm–6 am
+and midnight–4 am. Hold needs and flexibility equal across offers.
+
+**Pass when** a household can explain a close result. Check the
+[export break-even calculation](src/national/calculation.md#how-much-would-change-the-leader)
+for two shortlisted plans and the overnight charge needed above reserve
+after evening sales. Count overnight use once. Show when timing or reward
+frequency changes the recommendation and explain uncertainty when only
+the amount moves. [Vary one assumption](DECISIONS.md#modelling-scope)
+before adding inputs.
+
+##### P13e.7. Comparison clarity and usability
+
+**Which of these similar offers can I use?** Match the circuit first.
+Group a retailer’s genuinely identical tariffs only after checking supply,
+usage, allowances, discounts, and export terms. Use the two Origin Battery
+Earner controlled-load tariffs in 5024 as a counterexample. Their main
+price bars match, but the circuit rates differ.
+
+**Pass when** every exact version, restriction, and shortlist action
+remains accessible. Verify search, current references, and unpriced
+alternatives on desktop and phone. Check keyboard navigation, focus,
+touch, reflow, doubled text, and offline return. Keep decision-changing
+conditions beside the result.
+
+###### How Enket works
+
+Finalise the existing [guide](site/ui/HowItWorks.svelte) against the
+expanded catalogue. Walk through one independently verified reversal,
+including effort, equal household needs, and where to find usage and
+generation. Explain why old grid readings can hide a new routine and
+why no NEM12 file is needed. Cover losses, reserve, export limits,
+control, eligibility, average days, missing prices, and limited supply.
+Check sources, dates, privacy, corrections, and
+[offline return to the same shortlist](test/site/guide.spec.ts).
+
+##### P13e.8. Catalogue maintenance and final acceptance
+
+**Can I trust the same shortlist after a price reset?** Repeat the
+[national procedure](review/editions.md#national-edition-pass) on the
+expanded candidate for a quiet refresh and a real substantial price
+change. The [January refresh](audit/market/refresh.md) and synthetic
+reset cover only part of this evidence.
+
+- Reconcile the directory, listings, detail bytes, supplementary sources,
+  and gaps. Track new, changed, expired, withdrawn, and returning offers.
+  Investigate lost choices even on unchanged records. Measure human review
+  minutes and item counts separately from collection, waiting, and engineering.
+- Repeat [independent price checks](#p13c-verify-prices-and-household-choices)
+  and all four journeys on every supply. Report annual and partial outcomes,
+  exclusions, gaps, and changed leaders by network, class, and home.
+  Check shared, remote, embedded, and neighbouring supplies. Preserve the
+  [distinct study populations](ARCHITECTURE.md#regional-evidence).
+- Verify dense files, performance, privacy, offline edits, missed updates,
+  rejection, retry, and rollback without reviving withdrawals. Confirm
+  who handles [collection failures](review/editions.md#when-collection-fails).
+- Apply the agreed [independence and source checks](review/release-readiness.md#independence-and-reuse)
+  to the actual output. Check credits, assets, exceptions, methodology,
+  freshness, and corrections. Recheck coverage after any removal.
+
+**Pass when** the private candidate can be reproduced and maintained,
+with every applicable offer compared or specifically excluded under
+the agreed scope. Report unresolved evidence or owner decisions as
+blockers. A small sample, an unexplained omission, or a list of names
+cannot establish acceptance. Stop before hosting or activation.
 
 #### P13f. Verify the release candidate
 
@@ -219,7 +222,7 @@ Prefer simple, low-cost static hosting. Choose a host, spending limit,
 supported devices, and performance budgets from measured needs. Use the
 [hosted checklist](review/release-readiness.md#hosted-verification) in an
 authorised non-production environment. Start with synthetic data where
-needed. Require clearance before sharing real files.
+needed. Keep real files private until authorised for the hosted trial.
 
 **Exit evidence**
 
@@ -240,7 +243,13 @@ needed. Require clearance before sharing real files.
 
 #### P13g. Deploy the public beta
 
-**Can a household open the public link and reproduce the verified choice?** Require explicit production authorisation, current distribution clearance, and a separate [signed decision](DECISIONS.md#manual-static-publication) for the exact transition. Deploy the verified assets and catalogue. Verify the live version, critical journeys, and recovery checks. Stop or recover safely on a mismatch. The [beta is public from day one](DECISIONS.md#regional-evidence-and-rollout). The owner will share the link in private groups and with friends and coworkers. Keep voluntary feedback separate from visits. Track coverage losses separately from genuine lack of choice.
+**Can I reproduce the verified choice from the public link?** Require
+explicit production authorisation and a [signed decision](DECISIONS.md#manual-static-publication)
+for the exact transition. Deploy the verified site and catalogue. Check
+the live version, critical journeys, and recovery. Stop or recover
+safely on a mismatch. The [beta is public from day one](DECISIONS.md#regional-evidence-and-rollout).
+Keep informal feedback separate from visits. Monitor corrections and
+distinguish coverage losses from a genuine lack of choice.
 
 #### Source checks throughout P13
 
@@ -262,11 +271,59 @@ requirement.
 
 ## Effort and open decisions
 
-Use the diagnostic to estimate remaining work. No launch date, provider, paid plan, or automatic publication is agreed. Keep [feature ideas](BACKLOG.md), additional modelling detail, and [retailer-specific settlement](DECISIONS.md#modelling-scope) outside the launch sequence unless a demonstrated household decision requires them. Keep [R-25](audit/findings.md#at-the-next-maintenance-pass-on-each-path) for historical seasonal maintenance. Track the [remaining launch issues](audit/20261231-repository-review.md#launch-issues) in their respective phases.
+No launch date, provider, paid plan, or automatic publication is agreed.
+Keep [R-25](audit/findings.md#at-the-next-maintenance-pass-on-each-path)
+for historical seasonal maintenance. Track [launch issues](audit/20261231-repository-review.md#launch-issues)
+in their respective phases.
 
 ## Completed work
 
 Historical checks protect the reasoning behind a decision. Old products, quotes, prices and local counts have no privileged place in national acceptance. Keep [study populations](ARCHITECTURE.md#regional-evidence), independent billing, dispatch and private file replay available for investigation.
+
+### P13a–d. Local evidence
+
+These checks passed for the original selections. Repeat the relevant
+checks on the expanded catalogue. The [P13c study](audit/market/prices.md#household-results)
+found annual comparisons between retailers on 2,559 of 2,981 feed
+supplies. On 71 supplies, only unverified listings were available.
+Ordinary offers changed 11 prior Victorian solar-only shortlists.
+Keep the three additional WA and NT supplies separate.
+
+#### P13a. Measure the whole market
+
+The [inventory](audit/market/inventory.md) and [diagnostic](audit/market/results.md)
+separated source revisions from postcode and distributor matches.
+Recheck pagination failures, incomplete sources, and unmapped neighbours
+before treating a missing listing as a withdrawal.
+
+#### P13b. Expand the website
+
+The [website reconciliation](audit/market/website.md) checked the
+private selection by route. Retain [dense network checks](audit/market/results.md#dense-comparisons),
+independent builds, bounded downloads, incompatible editions, and local
+postcode resolution when adding offers.
+
+#### P13c. Verify prices and household choices
+
+**Would an ordinary offer beat the battery plan once I follow its rules?**
+The [independent study](audit/market/prices.md) checked a dated selection.
+Repeat the following checks as coverage expands.
+
+1. Give every offer the same needs and flexibility. [Vary one assumption](DECISIONS.md#modelling-scope) before adding household questions or refining dispatch. Test battery sale and grid charging refusals, winter demand, export limits, and cases where a change offers no benefit. Check very low costs, credits, and reversals individually.
+2. Verify new and changed terms independently. Derive expected energy, prices, and holds outside the implementation. Reprice observed flows separately from validating dispatch. Use the [test matrix](#p11f-representative-australian-tests), reserve unseen cases, and demonstrate a deliberately wrong answer is detected. Investigate every changed choice and error outside the [±$50 modelling target](DECISIONS.md#approximate-yearly-costs). Keep the separate financial closeness threshold and exact ties.
+3. Reconcile all four first visits on every supported route, starting with 10 kW solar and 32 kWh usable storage when installed. Verify annual and seasonal comparisons and exact current references. On limited supply, compare two feasible routines or tariff options with the same needs. Test losses, refusals, and cases with no benefit. Compare Node and Chromium, including calendar boundaries, daylight saving, expiry, withdrawals, and offline edits. Test offers starting after the [fixed timer examples](audit/20261231-repository-review.md#dated-timer-examples).
+
+**Exit evidence.** Report results privately by network, tariff structure, and household. Show how many have multiple comparable offers from different retailers, how many can only compare tariffs or routines, and which estimates remain held. Explain all discrepancies and their effect on a shortlist. Carry forward a dated list of unresolved evidence and owner decisions. No unsupported amounts, silent assumptions of access, or unqualified winners.
+
+#### P13d. Prove the experience with real choices
+
+**Can I make a useful shortlist quickly, even with hundreds of offers?** Test the largest real lists, similarly named variants, empty filters, and single-supplier areas. Check search, sorting, current-plan entry, bookmarks, shortlists, seasonal differences, timers, and recovery. Preserve exact versions and explain what could change a close result. Test keyboard, touch, focus, reflow, doubled text, and offline use on desktop and phone. Follow the [design review process](DECISIONS.md#frontend-and-identity) for changes.
+
+##### Household observation
+
+The [owner will share the beta informally](DECISIONS.md#regional-evidence-and-rollout) in private groups and with friends and coworkers. No separate household or user testing is planned. A useful shortlist in 15 seconds remains a design goal. Automated timings cannot establish it. Revisit selection persistence if feedback warrants it.
+
+**Exit evidence.** Record local results across regions, including limited-choice areas. Show how to check a timer, recognise a restriction, revise one assumption, and explain a close seasonal trade-off. Verify focus and accessible names during routine, filter, and reference edits. Record limitations, fix material issues, and retest. Check the beta wording locally on entry, recovery, coverage, limited supply, results, and shortlist screens. Identify the catalogue, eligibility conditions, and limits of the estimates. Preserve accurate fictional and private labels. Repeat the [release checks](review/release-readiness.md#household-acceptance) on the exact candidate, including device and screen-reader checks under P13f.
 
 ### Completed through P8d
 

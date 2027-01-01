@@ -15,8 +15,10 @@ city data in this directory and how the worker assigns it to local hours.
 
 ## Automatic comparison details
 
-A household with a separate circuit may know the energy price before
-it knows the daily meter charge. [Plan details](../site/ui/PlanDetails.svelte)
+[Controlled load](../site/ui/ControlledLoad.svelte) starts at **No**.
+A household choosing **Yes** can know the main daily charge and the
+hot-water energy rate while the additional circuit fee remains unknown.
+[Plan details](../site/ui/PlanDetails.svelte)
 can show annual purchases alone beside the missing terms. Only a
 complete indicative year can enter the picks. Check the conditions
 on the row, including EV rates and averaged credits. The

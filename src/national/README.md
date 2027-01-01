@@ -22,6 +22,21 @@ The walkthrough and portable tests use fictional prices. Keep the
 [original twelve conditional examples](../../audit/national/editions.md#regional-measures),
 and [earlier regional files](../home/README.md) separate.
 
+## When a listed plan has no annual price
+
+Trace the [national projection](../ingest/market.ts) through
+[access](access.ts) and [recurring costs](recurring.ts). A
+`missing-supply` hold can mean the main daily price is known while an
+additional circuit fee is missing. The [circuit reader](../ingest/controlled.ts)
+preserves explicit zero and absence separately. See the
+[January check](../../audit/market/counts.md#which-daily-charge-is-missing).
+
+The [earlier ZEROHERO model](../home/recurring.md#standard-zerohero)
+doesn’t configure national offers. Check the [exact participation review](../interpret/participation-reviews.ts)
+and [pricing holds](../ingest/compile.ts) before interpreting a displayed
+rate as a yearly estimate. The [roadmap](../../ROADMAP.md#phases-and-completion-criteria)
+covers reward and subscription work still to come.
+
 ## Make a first visit
 
 Send the [worker](worker.ts) a message like this

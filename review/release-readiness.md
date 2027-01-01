@@ -1,8 +1,8 @@
 # Public beta release checklist
 
-**1 January 2027 · Hold public release.** A household can keep comparing an already loaded supply through a failed refresh. It cannot learn of a new withdrawal while offline. The [P13 gates](../ROADMAP.md#p13-harden-and-run-a-public-beta) apply before anyone gets a public link, including friends and coworkers. No host, device matrix, budgets, or distribution rights have been approved here.
+**1 January 2027 · Hold public release.** A household can keep comparing an already loaded supply through a failed refresh. It cannot learn of a new withdrawal while offline. The [P13 gates](../ROADMAP.md#p13-harden-and-run-a-public-beta) apply before anyone gets a public link, including friends and coworkers. The [owner’s direction on public tariff facts](../DECISIONS.md#independent-plan-comparisons) applies. Hosting, devices, budgets, and the exact release still need decisions.
 
-[Local evidence](#local-evidence) · [Hosting options](#choose-a-static-origin) · [Hosted checks](#hosted-verification) · [Household acceptance](#household-acceptance) · [Distribution holds](#distribution-holds) · [Owner questions](#questions-for-the-owner)
+[Local evidence](#local-evidence) · [Hosting options](#choose-a-static-origin) · [Hosted checks](#hosted-verification) · [Household acceptance](#household-acceptance) · [Source checks](#independence-and-reuse) · [Owner questions](#questions-for-the-owner)
 
 ## Local evidence
 
@@ -33,7 +33,7 @@ These advisory timings exclude network, worker messaging, and rendering. The sta
 
 All boxes below remain open. Use synthetic profiles on a separately authorised test origin first. Keep traces private. Record the build revision, expected and observed pointer, object hashes, UTC times, browser, device, network, and pass or failure for each run.
 
-- [ ] **Before any public upload**, clear [reuse and attribution](#distribution-holds) for all outputs, confirm coverage, and obtain independent review and [signed owner approval](editions.md#review-a-national-candidate) for the exact transition. A digest URL can be fetched even before the pointer changes.
+- [ ] **Before any public upload**, check [reuse and attribution](#independence-and-reuse) for all outputs, confirm coverage, and obtain independent review and [signed owner approval](editions.md#review-a-national-candidate) for the exact transition. A digest URL can be fetched even before the pointer changes.
 - [ ] **Release only reviewed bytes.** Match the rebuilt [site allowlist](../test/site/release.mjs), then add only `/v1/latest.json` and the digest objects of authorised snapshots. Exclude archives, authority, diagnostics, reports, fixtures, and development servers. Check HTTPS, same origin, module and font media types, and real errors on missing files. Reject redirects and HTML fallbacks for data.
 - [ ] **Files first.** Upload hashed assets and immutable objects without replacement. Fetch and hash the decoded bytes through multiple edges before changing the pointer. Retain older assets and objects for in-flight reads and authorised rollback. Cache hashed files as immutable only within approved retention. Revalidate entry HTML on every visit. Require `Cache-Control: no-store` for the pointer and disable edge caching and stale fallback. Inspect actual headers and age at each edge. Check warm, cold, offline, and previously missing paths. Stop on mixed bytes.
 - [ ] **Clients next.** Test previous and current page and worker builds against both editions, including an open tab mid-download, a fresh visit, and an old bookmark. Ship a compatible reader before changing data. A fresh incompatible reader must show recovery. A loaded one must retain its last compatible comparison and age. Block incompatible changes until the old client can recover by reloading. Never silently substitute a network.
@@ -58,19 +58,19 @@ Agree or revise these trial thresholds after measuring the smallest, largest, an
 ## Household acceptance
 
 - [ ] Repeat the [local journeys](../audit/market/experience.md) on supported devices, including screen-reader checks for routine, filter, and reference edits. Before real activation, check entry, recovery, coverage, limited supply, results, and shortlist text against the actual catalogue. Verify the [beta marker and wording](../ARCHITECTURE.md#catalogue-wording) in the exact reviewed HTML. Reject unmarked, fictional, or private pages for release. Keep the [availability note](../site/ui/CatalogueNotice.svelte) visible once across comparisons. Check the specific conditions in the expanded plan and the shortlist. Check credits offline.
-- [ ] Check the [beta scope](../ROADMAP.md#p13-harden-and-run-a-public-beta) against the inventory. Verify the household can see known limits before relying on a ranking. Apply the [all-plan coverage decision](../DECISIONS.md#regional-evidence-and-rollout). Reconcile each revision, supply, and home against the [coverage report](../audit/market/breadth.md). Separate evidenced exclusions from unresolved gaps. A small priced sample cannot pass this check. Correct or withhold any affected result that would mislead. Keep the [private 44](../audit/national/private.md#private-acceptance) and [original twelve](../audit/national/editions.md#regional-measures) as separate regression checks. Recheck exact access, dates, and prices independently for new and changed offers. Report comparable alternatives per competitive supply, feasible routine or tariff changes on limited supply, and unsupported locations separately. Separate lost coverage from genuine lack of choice.
+- [ ] Check the [beta scope](../ROADMAP.md#p13-harden-and-run-a-public-beta) against the inventory. Verify the household can see known limits before relying on a ranking. Apply the [all-plan coverage decision](../DECISIONS.md#regional-evidence-and-rollout). Reconcile each revision, supply, and home against the [coverage report](../audit/market/counts.md). Check subscription offers and report deferred wholesale pricing separately from unresolved gaps. A small priced sample cannot pass this check. Correct or withhold any affected result that would mislead. Keep the [private 44](../audit/national/private.md#private-acceptance) and [original twelve](../audit/national/editions.md#regional-measures) as separate regression checks. Recheck exact access, dates, and prices independently for new and changed offers. Report comparable alternatives per competitive supply, feasible routine or tariff changes on limited supply, and unsupported locations separately. Separate lost coverage from genuine lack of choice.
 - [ ] Repeat the [four homes](../test/plan-comparison.md#four-household-acceptance-cases) on every advertised route, jurisdiction, and boundary on the final hosted build. Start with postcode and ownership alone. Test shared networks, town confirmation, absent neighbours, seasonal reversals, and withdrawals. Compare against independent expectations.
 - [ ] Check [regional assumptions and coverage](../audit/market/national-scope.md) on the remaining selection. Compare the clock, representative solar city, and monthly generation with the reviewed site for each supply. Keep missing profiles unknown. Report annual alternatives, limited comparisons, and gaps by network so gains in one region cannot hide losses elsewhere. Try lower winter use and higher summer use separately. Check whether a household can see and change the assumption behind a different pick.
 - [ ] Only after all gates and separate approval, follow the [public rollout](../DECISIONS.md#regional-evidence-and-rollout). The owner will share with private groups, friends, and coworkers. No separate user study is planned. Keep feedback separate from site requests.
 
-## Distribution holds
+## Release sources and attribution
 
 ### Independence and reuse
 
 Apply the [owner’s direction](../DECISIONS.md#independent-plan-comparisons)
-to each proposed release. The [January inventory](#january-distribution-review)
-held the whole sample while reuse was unresolved. That counted approved
-files. It established no prohibition on using public tariff facts.
+to each candidate. The inventories below record earlier reviews. Keep
+[signed approval](#evidence-and-authority-for-each-transition) separate
+from the decision to use public tariff facts.
 
 - Document the common basis for factual API fields once and link it to
   the affected outputs. Include local downloads and retained copies.
@@ -91,7 +91,7 @@ cannot establish rights in every string or assess a future design.
 
 ### December inventory
 
-**Every proposed real output remains held.** This inventory extends the [rights register](../audit/regional/publication.md#source-and-rights-review). A successful download, a verified number, and a valid test signature each answer a different question. None establishes permission to distribute an adapted tariff or retain old editions.
+**Historical snapshot.** The December inventory held all proposed outputs. It extends the [rights register](../audit/regional/publication.md#source-and-rights-review). A successful download, a verified number, and a valid test signature each answer a different question. None establishes permission to distribute an adapted tariff or retain old editions.
 
 The [31 December source check](../audit/national/20261231-sources.md) found ten Victorian ZEROHERO listings absent and twelve changed listings ending at 00:00 UTC on 1 January 2027. See the [midnight comparison](../audit/market/refresh.md#did-the-cutoff-change-a-pick). Do not roll forward old exceptions or infer contract cancellation. The 2,221 unchanged feed candidate sets establish neither address eligibility nor reuse permission. Keep the disputed SA Flow offers for inspection only. The [final network report](../audit/national/20261231-networks.md#handoff-to-release-readiness) covers all 18 networks. Its six source categories are covered below. Check retailer fact sheets, regulatory evidence, membership, closure, and disputed access separately from feed terms. Include adapted restrictions and removal notices even for neighbours without offers.
 
@@ -167,7 +167,7 @@ for this private rehearsal.
 
 ### Evidence and authority for each transition
 
-1. Record publisher, source URL, revision, class, network, effective period, capture digest, review date, reviewer, and decision privately. Attach dated terms or specific permission and document the scope of any exception. Cover adaptation, public downloads, CDN copies, offline use, historical access, rollback, expiry, and revocation. Agree retention and takedown handling, including deploy permalinks and caches. Offline copies cannot be recalled.
+1. Record publisher, source URL, revision, class, network, effective period, capture digest, review date, reviewer, and decision privately. Reference the common basis for public tariff facts. For exceptions, record the applicable terms or specific permission and its scope. Cover adaptation, public downloads, CDN copies, offline use, historical access, rollback, expiry, and revocation. Agree retention and takedown handling, including deploy permalinks and caches. Offline copies cannot be recalled.
 2. Compare the [draft credits](../audit/national/editions.mjs) with required wording, links, modification notices, and placement. The [snapshot](../src/national/snapshot.ts) carries text entries of up to 300 characters each. [Catalogue details](../site/ui/CatalogueNotice.svelte) joins them as plain text. Test the exact credits on small screens and offline. Check whether separate network downloads also need credits. If the format or placement cannot meet a condition, hold the output. Rebuild and independently review changed bytes. Inspect names and free text for private material.
 3. Follow the [national procedure](editions.md#review-a-national-candidate). An independent reviewer checks the full projection. The trusted operator records the exact reviewed snapshot pin separately from the builder. Bind the snapshot and every advertised file digest to current private evidence in the owner's decision. The [publisher](../src/ingest/release.ts) checks binding, signature, pointer, and time. It cannot assess permission or recall published bytes. Keep the signing key off the build host. Require a new human signature for each activation or rollback and retain the private receipt. Verify the resulting pointer separately.
 

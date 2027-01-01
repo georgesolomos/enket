@@ -23,7 +23,7 @@ No scheduled job or AI call runs here.
    A change of revision can end the correction while the wording stays valid.
 4. **Can a household see the new version?** Check the
    [national candidate](editions.md#review-a-national-candidate) and
-   [distribution holds](release-readiness.md#distribution-holds).
+   [source and attribution checks](release-readiness.md#independence-and-reuse).
    A successful build leaves the active edition unchanged.
 
 The historical [flat charge](components.md), [timed import](timed.md),
@@ -46,7 +46,12 @@ synthetic price reset.
 The [owner chooses when to refresh](../DECISIONS.md#catalogue-maintenance).
 A monthly review is one option.
 
-**Distribution remains [on hold](release-readiness.md#distribution-holds).**
+**The current comparison is private.** Follow the
+[independent comparison decision](../DECISIONS.md#independent-plan-comparisons).
+Review factual API fields together. Check exceptions, supplementary
+sources, assets, and credits separately. Use Enket’s own wording and
+avoid retailer branding or implied endorsement.
+
 The two operators use separate stores relative to the working directory.
 `ENKET_HOME` affects the collector CLI only. In either store `verify` reopens
 the active snapshot and files. Expect JSON null before first activation.
@@ -74,7 +79,7 @@ the active snapshot and files. Expect JSON null before first activation.
    [national](../audit/national/editions.md#recovery-and-household-outcomes) or
    [historical](../audit/regional/browser.md) results. Replaying historical
    inputs cannot renew evidence.
-4. Require clearance and a new owner decision for a transition. If no
+4. Check the actual output and obtain a signed owner decision. If no
    replacement is safe, retain the verified release with its age, respect the
    scope of any permissions, and address known withdrawals. Recheck the pointer
    and household result after changes. Rehearse signed transitions only in

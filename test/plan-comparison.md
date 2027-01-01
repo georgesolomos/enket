@@ -73,8 +73,8 @@ to locate a failure.
 Simulated phones and accessibility checks cannot establish how quickly
 someone can explain a shortlist unaided. The owner chose
 [informal feedback at beta](../ROADMAP.md#household-observation).
-Keep the [distribution holds](../review/release-readiness.md#distribution-holds)
-in place.
+Check the [actual candidate](../review/release-readiness.md#household-acceptance)
+before release, including visible conditions, coverage limits, and credits.
 
 ## Historical regression cases
 

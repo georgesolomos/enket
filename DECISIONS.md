@@ -272,8 +272,16 @@ retailer, or a sample passing price tests cannot close that work.
 Prioritise by household impact within the full inventory. This costs more
 in interpretation, review, and delivery. Check [coverage](ROADMAP.md#compare-every-applicable-plan)
 at each refresh. Keep limited comparisons and supply gaps explicit,
-including WA and the NT. No percentage target or blanket tariff exclusion
-has been agreed.
+including WA and the NT. No percentage target applies.
+
+**1 January 2027 · Beta scope.** The owner deferred wholesale pricing
+and retained [subscriptions](ROADMAP.md#p13e4-subscription-plans).
+A wholesale estimate would depend on an agreed interval price series
+and period. Keep these offers visible and count the pricing exclusion
+separately. A household may have cheaper options outside the ranking.
+Keep subscription allowances, excess, fees, and control in scope.
+Test that unsupported amounts stay out of recommendations.
+[Other deferred features](BACKLOG.md) stay outside the launch sequence.
 
 Keep the [four journeys](test/plan-comparison.md#four-household-acceptance-cases), [supply checks](test/site/supply.spec.ts), and independent price checks. An unsupported supply needs an honest gap message. Withhold a misleading result or exclude the affected scope while other verified comparisons proceed. The [release checks](review/release-readiness.md#household-acceptance) and separate production approval still apply.
 
@@ -382,7 +390,11 @@ revision even if it comes back without a price.
 
 Use [two separate checks](review/README.md#catalogue-checks) for local releases. A code-reviewed snapshot fixes the exact public projection, including routes and attribution. A human signs the change from the observed pointer with references to private reuse evidence. This prevents a new digest, test decision, or collection run alone from changing the catalogue. The cost is key custody, a fresh decision even on rollback, and an explicit update of the reviewed pins when coverage changes.
 
-Trust the controlled static origin for the pointer. The browser checks compatibility and integrity, with no signing key or private approval in the worker. Reuse clearance remains outstanding. Local tests do not establish a hosting provider, public key infrastructure, schedule or public launch.
+Trust the controlled static origin for the pointer. The browser checks
+compatibility and integrity, with no signing key or private approval in
+the worker. Apply the [independent comparison decision](#independent-plan-comparisons)
+to the reviewed output. Local tests do not establish a hosting provider,
+public key infrastructure, schedule, or public launch.
 
 ## Static checks
 

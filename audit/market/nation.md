@@ -535,16 +535,17 @@ calendar and arithmetic. Maximum absolute discrepancy below $0.0000001.
 
 ### Remaining decisions
 
-These are ranked by the number of unranked revisions for a home with
-both systems, with overlapping counts in the [register](counts.md#outstanding-terms).
+The [roadmap](../../ROADMAP.md#phases-and-completion-criteria) sets the
+delivery order. This diagnostic ranks gaps by the number of unranked
+revisions for a home with both systems. [Counts overlap](counts.md#outstanding-terms).
 When several supplies report different holds, counting the shortest
 list of reasons once per revision identifies some particularly useful
 questions. These are potential gains only.
 
-1. **What is the second meter costing me?** A missing supply price
-   affects 1,661. It is the sole hold on a best supply for 1,294.
-   The optional daily field carries no zero default. Another 928 have
-   a circuit hold. Confirm valid dates, operating days, and service
+1. **What is the second meter costing me?** The [daily fee check](counts.md#which-daily-charge-is-missing)
+   found the main charge on all 1,661 flagged revisions. The additional
+   circuit fee was omitted on 1,659. An omission cannot establish zero.
+   A circuit hold affects 928 revisions. Confirm valid dates, operating days, and service
    availability. Of the 32 unsupported circuit structures, some omit
    days and others ended by 31 December. Time labels alone cannot
    establish access. Installation-dependent metering affects 999,
@@ -566,9 +567,9 @@ questions. These are potential gains only.
    power also needs a supported power factor or kVA series.
 4. **Would the battery actually earn the benefit?** Separate wholesale
    purchases (284), adjusted prices (230), and unresolved purchase
-   bases (173). Obtain the applicable formula, interval prices, and
-   pass-through charges. A historical wholesale scenario needs an
-   agreed price period. Keep retailer-specific settlement paused.
+   bases (173). Keep wholesale pricing [deferred](../../BACKLOG.md#pricing).
+   Check the applicable formula and charges for the remaining bases.
+   Keep retailer-specific settlement paused.
    For 31 subscription holds obtain the allowance, excess, and dispatch
    agreement. For 40 control or reward holds resolve participation and
    stacking. Retain the earlier ZEROHERO threshold disagreement.

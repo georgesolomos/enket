@@ -8,16 +8,13 @@ working timer establishes neither eligibility nor permission to charge or sell.
 
 ## Find the evidence for a change
 
-- **A missing offer** — Check the [market evidence](market/README.md),
-  [coverage diagnostic](market/results.md), and
-  [earlier network gaps](national/20261231-networks.md).
-  Compare the [source recheck](national/20261231-sources.md) with the
-  [distribution holds](../review/release-readiness.md#distribution-holds).
-- **A plan with no price** — Compare
-  [saved plan rules](national/validation.md#acceptance-review)
-  with the
-  [four journeys](../test/plan-comparison.md#four-household-acceptance-cases)
-  and [frontend verification](../PROGRESS.md#frontend).
+- **A missing offer** — Check the [market evidence](market/README.md)
+  and [January refresh](market/refresh.md). Distinguish a changed ID
+  from a withdrawal, a circuit mismatch, or a gap on this supply.
+- **A plan with no price** — Start with the [outstanding terms](market/counts.md#outstanding-terms)
+  and [daily charge check](market/counts.md#which-daily-charge-is-missing).
+  Compare the [four journeys](../test/plan-comparison.md#four-household-acceptance-cases)
+  with the [national register](market/nation.md#final-reconciliation).
 - **A different routine** — Start with
   [regional hourly use](market/whole-day.md).
   Check [timing](market/flexible-use.md), [storage](market/battery-sizes.md),

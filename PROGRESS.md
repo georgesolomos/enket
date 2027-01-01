@@ -1,7 +1,26 @@
 # Enket · current work
 
-**1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
-[P13e is underway](#next-steps). Public release remains held.**
+**1 January 2027 UTC · [P13a–d passed locally](ROADMAP.md#phases-and-completion-criteria).
+[P13e.1 is next](#next-steps). The comparison remains private.**
+
+## Public beta roadmap
+
+**Documentation from `4201b97`.** The [eight P13e assignments](ROADMAP.md#phases-and-completion-criteria)
+start with hot-water circuits. Restricted sign-ups, ZEROHERO, and
+subscriptions follow. The [backlog](BACKLOG.md) keeps deferred work,
+including wholesale pricing. Apply the [agreed approach to factual data](DECISIONS.md#independent-plan-comparisons)
+during normal release checks. Hosting and activation remain separate.
+
+**Finding.** Rechecked the [January ledger](audit/market/counts.md#which-daily-charge-is-missing)
+against archived detail digests and revisions. All 1,661 flagged offers
+had main daily charges. Of these, 1,659 omitted an additional circuit
+fee and two were disputed. Whether the omitted fee is bundled, zero,
+or payable separately remains open.
+
+**Verification.** Checked local links, anchors, and the diff against
+the current code and private findings. Documentation only. No price or
+eligibility changes. Skipped fresh collection and the engine and browser
+suites. No release, push, or unrelated edits at handover.
 
 ## Settings panels
 
@@ -65,8 +84,9 @@ Origin Battery Earner offers share the main rates. **No** leaves the
 general offer with an estimated $457.28 annual credit. **Yes** shows
 the flat and timed controlled loads with $429.60 and $405.69 credits.
 Check the meter and actual overnight use before relying on those amounts.
-The separate [sign-up and grouping ideas](BACKLOG.md#pricing-and-eligibility)
-remain open. The January Solar Partner Plus records require a qualifying
+[P13e.2](ROADMAP.md#p13e2-eligibility-and-restricted-offers) covers sign-up
+and [P13e.7](ROADMAP.md#p13e7-comparison-clarity-and-usability) covers grouping.
+The January Solar Partner Plus records require a qualifying
 purchase through an approved installer. An installer check alone does
 not establish that the household can switch.
 
@@ -627,19 +647,21 @@ Local verification grants no authority to publish.
 
 ## Next steps
 
-> Continue [P13e](ROADMAP.md#compare-every-applicable-plan) so a home
-> with a separate hot-water circuit can tell whether switching helps.
-> Read the [outstanding terms](audit/market/counts.md#outstanding-terms)
-> and inspect the sole missing-supply holds in .enket/nation/complete/ledger
-> against .enket/market-jan01. Use .enket/market-baseline.json and retain
-> .enket/nation/confirmed.json. First obtain primary evidence for the
-> exact daily charges, meter configurations, and circuit dates. Then
-> implement supported families in src/ingest and src/national with
-> independent price tests. Work through the [other holds](audit/market/nation.md#remaining-decisions)
-> in household impact order. Repeat audit/market/refresh.mjs into a
-> fresh private store. Reconcile every revision and supply for all four
-> homes, explain losses, and check choices, timing, privacy, offline
-> edits, and recovery. Verify locally under TESTING.md and commit each
-> milestone. Stop at full private comparison or specific external
-> evidence and owner barriers. No inferred zeroes, new settlement
-> commitments, hosting, activation, publication, or push.
+> Complete [P13e.1](ROADMAP.md#p13e1-controlled-loads-and-supply-charges)
+> so a home with a separate hot-water circuit can tell whether switching helps.
+> First reproduce the [daily fee check](audit/market/counts.md#which-daily-charge-is-missing)
+> using .enket/nation/complete/ledger and .enket/market-jan01. Compare
+> omitted, explicit zero, and positive circuit charges against current
+> primary evidence for the exact offer, meter, network, and dates.
+> Keep .enket/market-baseline.json and .enket/nation/confirmed.json intact.
+> Trace src/ingest/controlled.ts and src/ingest/compile.ts through
+> src/national/recurring.ts.
+> Distinguish main and additional fees, implement supported circuit and
+> metering rules, then reconcile all 1,294 potential gains and remaining
+> holds. Check independent whole-home costs with and without controlled
+> load, all four first visits, changed choices, and offline edits.
+> Verify locally under [TESTING.md](TESTING.md#running-the-checks) and
+> commit each milestone with a handover. Stop at P13e.1 acceptance or
+> documented evidence barriers after independent work. No inferred zeroes,
+> P13e.2 work, wholesale pricing, settlement changes, hosting, activation,
+> publication, or push.

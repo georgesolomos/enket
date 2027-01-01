@@ -44,6 +44,16 @@ and advice to [ComparisonView](ComparisonView.svelte). Keep the layout
 and controls shared with Storybook here and in [ui/](ui/). Keep fictional
 descriptions and scenarios in [showcase/](../showcase/).
 
+- For a missing plan, check [circuit matching](comparison.ts) and
+  [Controlled load](ui/ControlledLoad.svelte). The default is **No**.
+  Where the worker models a separate circuit, the table and chart omit
+  mismatches. Current-plan lookup retains every version. [Suggested](ui/suggestions.ts)
+  includes up to 12 comparable plans, with at most two per retailer
+  endpoint. Use **All matches** for the full matching list.
+- For similar names, check [short titles](ui/names.ts) against the exact
+  ID and dates in [current-plan lookup](ui/CurrentPlan.svelte).
+  [PlanLink](ui/PlanLink.svelte) lets the household open Energy Made Easy
+  with its postcode and the public plan ID. Never prefetch the link.
 - For an unexpected headline, follow [offers.ts](offers.ts) and
   [routines.ts](routines.ts) from the exact version to its
   [main benefit and condition](../design/comparison.md#main-offer-and-key-condition).

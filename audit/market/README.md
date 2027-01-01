@@ -9,6 +9,11 @@ See [which plans reached a comparison](counts.md) and the
 [January refresh](refresh.md) for returning plan names, changed
 IDs, and the effect on the shortlist.
 
+For a missing whole-home estimate, check the [additional circuit fee](counts.md#which-daily-charge-is-missing)
+separately from the main supply charge. The [national register](nation.md#remaining-decisions)
+counts overlapping reasons. The [roadmap](../../ROADMAP.md#phases-and-completion-criteria)
+sets the order of work.
+
 Use [automatic processing](processing.md) to extract rates from every
 current revision and identify where the engine needs work.
 
@@ -33,4 +38,4 @@ current revision and identify where the engine needs work.
 Keep the [dated replays](../../test/replays.md#market-diagnostic) separate.
 Never combine counts across selections. Keep captures, review material,
 and detailed output private. A replay cannot establish address eligibility
-or [distribution rights](../../review/release-readiness.md#distribution-holds).
+or [authorise a release](../../review/release-readiness.md#evidence-and-authority-for-each-transition).
