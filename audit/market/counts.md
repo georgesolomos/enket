@@ -84,6 +84,46 @@ measure how many households can switch.
 | Solar | 1,477,984 | 1,139,357 | 90,986 | 143,403 |
 | Neither | 1,474,506 | 1,077,017 | 225,625 | 74,582 |
 
+## Which picks need an eligibility check?
+
+**1 January 2027 · `49238ee` at snapshot `1e8dc5ca`.** With a battery
+alone on Ausgrid in 2113, the [opening request](../../site/comparison.ts)
+ranked 285 plans. CovaU SolarMax led at $799.39 a year. The detail
+names an EV overnight band but lists only a smart meter under eligibility.
+Check [access to that rate](nation.md#completing-the-price-checks).
+With neither system on Essential Energy Standard in 2321, NSW Seniors
+Offer led at $2,229.04. Check both the card and organisation membership.
+Neither example establishes access at the address.
+
+The [private ledger](outcomes.mjs) uses the engine’s **Unsure** default.
+It ranked 796 offers across circuit types for the battery-only home in
+2113. The website starts at **No**. Nationally, of 5,319 revisions ranked
+somewhere for a home with both systems, 2,740 were general supply and
+2,579 had controlled load. Recheck actual **No** and **Yes** requests
+separately when measuring the effect on households.
+
+Across 2,981 feed supplies, count a postcode and network pair once if
+it has an annual general-supply price for that home. The last two columns
+count pairs where **every** lowest-priced general offer carries that
+check. One tariff can lead on many supplies. These figures help choose
+questions to investigate. They cannot measure household prevalence.
+
+| Home | Supplies with an estimate | EV overnight rate | Seniors Card |
+| --- | ---: | ---: | ---: |
+| Solar and battery | 2,910 | 11 | 0 |
+| Battery only | 2,979 | 1,126 | 0 |
+| Solar only | 2,910 | 333 | 201 |
+| Neither | 2,979 | 66 | 834 |
+
+To repeat, join the final ledger to the projection by endpoint, ID,
+update, digest, distributor, and postcode, including
+[shared areas](../../src/national/regions.ts).
+Keep annual rows without controlled load. Compare prices at the saved
+12-decimal precision within each supply and home, retaining ties. Inspect
+the [checks](../../src/ingest/conditions.ts) for
+`electric vehicle eligibility for the overnight rate` and either Seniors
+Card label. Keep the eight supplementary examples separate.
+
 ## Outstanding terms
 
 The [gap register](coverage.mjs) separates unranked revisions from holds
@@ -119,6 +159,14 @@ for finding the original evidence. They do not define retailer rules.
 | purchase tier reset | 5 | 5 | 5 | 5 | `DOD1109070SRE2@EME` |
 | adjusted-imports | 2 | 0 | 0 | 0 | `FP11199047MRE2@EME` |
 | disputed | 2 | 0 | 0 | 0 | `FP11199047MRE2@EME` |
+| demand-charge | 1 | 1 | 1 | 1 | `MOM1162908MRE2@EME` |
+
+**Follow-up at `49238ee` · both systems.** Only 30 of the 605 solar
+gaps had missing yield as the sole hold on any supply. Verify the
+location and generation evidence before filling one. All 31 revisions
+flagged for subscription review required both systems. The
+[zero-price check](../../src/ingest/market.ts) alone cannot establish
+how many subscriptions exist.
 
 ### Which daily charge is missing?
 
@@ -142,4 +190,19 @@ this reason. Match each [archived detail](replay.mjs) by digest and
 revision. Compare `tariffPeriod[].dailySupplyCharge` with
 `controlledLoad[].singleRate.dailySupplyCharge`. Count each revision
 once, even when several supplies match.
-| demand-charge | 1 | 1 | 1 | 1 | `MOM1162908MRE2@EME` |
+
+### Which other charges need checking?
+
+**1 January 2027 · `49238ee` · both systems.** Using the same match
+and exclusion rules for each reason, inspect the archived controlled
+load structures and metering fields separately.
+
+- Of 928 controlled-load holds, 894 had single rates and 34 had timed
+  rates. All 34 reported explicit zero daily fees. The
+  [timed reader](../../src/ingest/controlled.ts)
+  rejects omitted and positive fees, but neither explains these cases.
+  Check days, date coverage, and the hours available to the household.
+- Of 999 metering holds, 985 reported a minimum without a maximum or
+  period. Only 14 gave a daily range. General supply accounted for 400
+  of the 999. A household without controlled load can still need a
+  [meter fee check](../../src/ingest/compile.ts).

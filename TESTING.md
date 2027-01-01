@@ -232,6 +232,24 @@ Check the [representative dates](src/national/dispatch.test.ts) against
 all 365 dates before relying on a faster run. Check a missing yield,
 a short circuit period, and a zero export limit separately.
 
+For [P13e](ROADMAP.md#p13e-complete-the-private-comparison), compare
+prices and access separately. Keep the
+[combined ledger](audit/market/counts.md#which-picks-need-an-eligibility-check)
+and replay the [website opening request](site/comparison.ts) for each
+home. Check **No** and **Yes** separately where circuits are supported.
+Verify an unanswered restriction, an opt-in, its removal, and any other
+conditions on the same offer. Check the annual and seasonal picks,
+suggestions, and savings alongside an exact current reference.
+
+At each milestone record the largest decoded snapshot or network object
+against the [4 MiB limit](src/static.ts), including its wrapper. Repeat
+cold visits on a dense supply such as 2113 Ausgrid. Keep the home and
+device fixed. Report edition, browser, device, individual timings, and
+variation from final supply submission to usable picks. Compare with
+the previous milestone.
+[Hosted trials](review/release-readiness.md#hosted-verification)
+set separate device and network conditions.
+
 ### Automatic comparison replay
 
 Repeat the [private assessment](audit/market/processing.md#repeat-a-private-comparison)

@@ -120,11 +120,37 @@ still help the household choose a routine.
 
 ## Uncertain offers and control
 
+**1 January 2027 · Recommend an ordinary switch first.** Previously a
+condition on a row let the household check eligibility after comparing
+prices. In
+[2113 and 2321](audit/market/counts.md#which-picks-need-an-eligibility-check)
+the opening pick itself could rely on an unanswered question. The owner
+chose to keep restricted offers out of default annual and seasonal picks,
+suggestions, and switching savings. This can leave fewer choices or none.
+Explain the gap and keep the exact offer available for inspection and
+bill lookup. A current customer may have access that a new customer lacks.
+
+For [P13e.1](ROADMAP.md#p13e1-eligibility-and-restricted-offers), review
+which conditions recur and which a household can answer. Offer those
+opt-ins alongside payment discounts, initially off. No extra entry
+questions. Keep answers in memory and out of bookmarks. Check all
+applicable terms before including a restricted offer. An opt-in cannot
+prove eligibility or grant consent. Keep bespoke purchase and membership
+restrictions out of ordinary picks. If only one rate is restricted,
+preserve any verified ordinary alternative on that plan.
+
 **Preserve each useful part of a comparison.** A free refill can matter without a bill. An export schedule can matter with algorithmic purchase prices. Separate imports, exports and rewards. A timed rate alone establishes no premium. Label conditional estimates, state what would change them and hold only amounts that depend on unsupported terms.
 
 Keep advertised terms, eligibility, physical limits, owner willingness, contractual permissions and calculated results distinct. A grid veto may remove the battery refill while retaining the house share. A missing allowance leaves the split unknown. See [FREELUNCH](src/home/dated.md#freelunch-hours).
 
 Treat participation as required on VPP-labelled offers unless clearly optional or specifically reviewed. [Standard ZEROHERO](audit/sapn/README.md#zerohero) allows self-scheduling. Check retailer control, reward access and battery export rights separately. A strategy cannot enrol the owner.
+
+**1 January 2027 · Explain rewards without more controls.** Test a
+change in reward frequency or an optional export premium for one plan
+at a time in the [national engine](src/national/request.ts). Show which
+benefits enter the estimate and the conditions behind them. Recheck
+[replacement offers](audit/market/refresh.md#what-changed-overnight)
+individually. The earlier ZEROHERO example cannot establish their terms.
 
 ## Evidence and corrections
 
@@ -214,6 +240,14 @@ See [mainOffer](site/offers.ts) for the priority and the [zero-export case](test
 
 ## Modelling scope
 
+**1 January 2027 · Bound demand and expiry work.** Prioritise clear
+rules that change a choice. Preserve supported components when a peak
+charge is unclear. Keep shorter examples when rates expire. Never
+assume a successor rate. Seek an owner decision before adding complex
+demand or expiry rules, with evidence of a widespread effect on choices.
+These [unresolved terms](audit/market/nation.md#remaining-decisions)
+still need a traceable outcome.
+
 **Test whether the choice holds up.** A household may adapt its use to a plan or battery size. Compare the same needs and flexibility across offers and let prices and equipment change the routine. Vary one plausible assumption at a time. Explain which plan or timer still suits the home, what could change the answer and which terms remain uncertain. Add detail only when it changes a meaningful decision, such as whether an evening sale is worth the effort. Keep [exact comparisons and evidence checks](#approximate-yearly-costs) even when the advice is approximate.
 
 **1 January 2027 · Start with a whole day of regional use.** The [midday example](audit/market/household-use.md)
@@ -273,6 +307,15 @@ Prioritise by household impact within the full inventory. This costs more
 in interpretation, review, and delivery. Check [coverage](ROADMAP.md#compare-every-applicable-plan)
 at each refresh. Keep limited comparisons and supply gaps explicit,
 including WA and the NT. No percentage target applies.
+
+**1 January 2027 · Describe the actual limits.** The selected-plan
+label protected readers of an earlier sample. With every applicable
+offer in scope, the owner chose to retire that label and the blanket
+partial-coverage warning in
+[P13e.7](ROADMAP.md#p13e7-comparison-clarity-and-usability).
+Keep the beta identifiable. Explain gaps by supply, offer, and home.
+Accounting for every offer cannot establish a price or eligibility for
+each one. Preserve the private and fictional labels.
 
 **1 January 2027 · Beta scope.** The owner deferred wholesale pricing
 and retained [subscriptions](ROADMAP.md#p13e4-subscription-plans).
@@ -338,6 +381,13 @@ older replays, and damaged files. Local access grants no right to
 distribute offers.
 
 ## Catalogue maintenance
+
+**1 January 2027 · Price-reset evidence remains open.** At the start of
+[P13e.8](ROADMAP.md#p13e8-catalogue-maintenance-and-final-acceptance),
+show the owner what changed between real captures, what a multi-retailer
+rehearsal tested, and how much human review each required. Decide then
+whether the evidence is sufficient. Keep the real substantial price
+change requirement until the owner approves a replacement.
 
 **31 December 2026 UTC · Show age and let the owner choose when to refresh.**
 The owner expects regular updates, possibly monthly. No interval is

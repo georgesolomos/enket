@@ -6,8 +6,9 @@ what changes in winter, and when to charge or sell power.
 
 **Available locally.** The [national comparison](src/national/README.md)
 runs in your browser. The public beta hasn’t launched. The
-[roadmap](ROADMAP.md#phases-and-completion-criteria) starts the next
-round of price checks with separate hot-water circuits.
+[next milestone](ROADMAP.md#p13e1-eligibility-and-restricted-offers)
+checks whether a household can switch to the recommended plan and
+use the rates behind its estimate.
 
 ## Start Enket
 

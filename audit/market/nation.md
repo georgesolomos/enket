@@ -497,6 +497,9 @@ Keep the eight supplementary one-day routines separate. The 10,146
 purchase and 10,282 direct credit schedules are extracted tracks,
 before scoped corrections. The circuit reader still requires supply
 fees and date coverage. The largest projection was 2,681,427 bytes.
+Including the wrapper, the Essential Energy Standard object occupied
+2,681,525 decoded bytes (2.56 MiB, 63.9% of the [limit](../../src/static.ts)).
+The stored object already includes offers without annual prices.
 
 | Home | Annual | Partial | Excluded | Gap | Brands with annual prices | Networks |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

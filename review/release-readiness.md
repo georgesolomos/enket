@@ -173,6 +173,11 @@ for this private rehearsal.
 
 ### Questions for the owner
 
+- At [P13e.8](../ROADMAP.md#p13e8-catalogue-maintenance-and-final-acceptance),
+  what did the real market changes and the multi-retailer rehearsal
+  each establish? Record the decision on
+  [price-reset evidence](../DECISIONS.md#catalogue-maintenance)
+  before accepting a substitute for substantial real repricing.
 - Which gaps could still change a household’s choice? Which devices and performance budgets should the hosted trial test? Which host, spending cap, and retention window are acceptable, including when an older edition must be taken down?
 - Who reviews permissions, checks the independent pins, holds the signing key, operates the release, and handles alerts or emergency takedowns? Agree backup coverage, key loss, and revocation procedures while preserving [manual approval](../DECISIONS.md#manual-static-publication).
 - How much human time is available for a quiet pass and a price reset? Measure minutes and item counts for source reconciliation, new structures, variants, disputes, rights, approval, and rollback separately from waiting, collection, and engineering. Human effort remains unmeasured.

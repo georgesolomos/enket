@@ -148,11 +148,21 @@ unavailable until the household chooses another.
 
 [Static HTML](site/catalogue.js) controls the label. The normal build,
 Storybook, and unknown markers use fictional wording. The loopback
-server sets `data-catalogue="private"` for **Real plans for local use**. Only
-`data-catalogue="beta"` says **Enket beta · Selected plans only**.
-A bookmark cannot change it. The [built test](test/site/catalogue-copy.spec.ts)
-uses fictional files. No live beta is enabled. Check the label against
-the cleared files during
+server sets `data-catalogue="private"` for **Real plans for local use**.
+Only `data-catalogue="beta"` identifies the public beta. A bookmark
+cannot change it. The [built test](test/site/catalogue-copy.spec.ts)
+uses fictional files. No live beta is enabled.
+
+At `49238ee` the beta label still says **Enket beta · Selected plans only**
+and [details](site/ui/CatalogueNotice.svelte) say **Partial coverage**.
+[P13e.7](ROADMAP.md#p13e7-comparison-clarity-and-usability) replaces these
+labels and the fixed `partial` value. Keep catalogue identity separate
+from inventory coverage, price support, and access. Trace the change
+from the [candidate](src/ingest/candidate.ts), [edition](src/ingest/edition.ts),
+[snapshot](src/national/snapshot.ts), [shared loader](src/static.ts), and
+[comparison](src/national/compare.ts). Preserve historical readers and
+the distinction between an unsupported area and a failed download.
+Check the exact output at
 [release review](review/release-readiness.md#household-acceptance).
 
 ### Component review
@@ -488,6 +498,13 @@ format. Both headers must match. Compile fresh development examples when these
 identifiers change. [Validation](src/national/regions.ts) still checks
 canonical bytes, source identity, review digest, and scope. A new projection
 needs its own commitment.
+
+For each change, check whether a previous reader or catalogue could
+silently give a different household answer. Change the relevant format
+or rules identifier when versions would be incompatible. Keep one
+current development format. Rebuild examples, test rejection and
+recovery with the last compatible pair, and replay frozen studies with
+their independent expectations intact.
 
 Recurring terms can supply an explicit schedule or
 [selected observations](src/national/purchases.ts). Both feed the same dated

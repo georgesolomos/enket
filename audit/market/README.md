@@ -9,6 +9,11 @@ See [which plans reached a comparison](counts.md) and the
 [January refresh](refresh.md) for returning plan names, changed
 IDs, and the effect on the shortlist.
 
+Before recommending a switch, check
+[who can use the rate](counts.md#which-picks-need-an-eligibility-check).
+The January EV and Seniors Card examples show why a low annual price
+can still need confirmation.
+
 For a missing whole-home estimate, check the [additional circuit fee](counts.md#which-daily-charge-is-missing)
 separately from the main supply charge. The [national register](nation.md#remaining-decisions)
 counts overlapping reasons. The [roadmap](../../ROADMAP.md#phases-and-completion-criteria)

@@ -26,6 +26,11 @@ before adding questions or calculations.
 
 ## Pricing
 
+- **Export break-even on scheduled plans.** Revisit if changing the
+  share of stored solar sold leaves a household unable to choose between
+  two plans. Check whole-day demand, shared caps, and all ties before
+  reporting a threshold. Preserve the [calculation](src/national/crossover.ts)
+  and the [decision to omit curves](DECISIONS.md#comparison-layout-and-sorting).
 - **Wholesale pricing.** Revisit when a household could reasonably prefer
   wholesale exposure to a predictable tariff. Agree on a price period,
   interval data, pass-through costs, and risk assumptions before estimating

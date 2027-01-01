@@ -6,7 +6,7 @@
 
 ## Phases and completion criteria
 
-**Next · [P13e.1 — Controlled loads and supply charges](#p13e1-controlled-loads-and-supply-charges).**
+**Next · [P13e.1](#p13e1-eligibility-and-restricted-offers) · Eligibility.**
 P13a–d passed locally on dated selections. The national comparison is
 private. [January’s reconciliation](audit/market/counts.md) accounted
 for 10,838 residential feed revisions. For a home with solar and a
@@ -27,9 +27,9 @@ Report missing answers separately.
 | [P13b](audit/market/website.md) | Which options can I see for my supply? | Complete locally |
 | [P13c](audit/market/prices.md) | Can I trust the price and its limits? | Complete locally |
 | [P13d](audit/market/experience.md) | Can I explain the shortlist and the routine? | Complete locally |
-| [P13e.1 · Controlled loads and supply charges](#p13e1-controlled-loads-and-supply-charges) | What does my hot-water circuit add? | Next |
-| [P13e.2 · Eligibility and restricted offers](#p13e2-eligibility-and-restricted-offers) | Can I switch with my existing equipment? | Planned |
-| [P13e.3 · Battery incentives, VPPs, and ZEROHERO](#p13e3-battery-incentives-vpps-and-zerohero) | Which rewards can I earn while managing my battery? | Planned |
+| [P13e.1 · Eligibility and restricted offers](#p13e1-eligibility-and-restricted-offers) | Can I switch and use the rate behind the estimate? | Next |
+| [P13e.2 · Battery incentives, VPPs, and ZEROHERO](#p13e2-battery-incentives-vpps-and-zerohero) | Which rewards can I earn while managing my battery? | Planned |
+| [P13e.3 · Controlled loads and supply charges](#p13e3-controlled-loads-and-supply-charges) | What does my hot-water circuit add? | Planned |
 | [P13e.4 · Subscription plans](#p13e4-subscription-plans) | What if I exceed the allowance? | Planned |
 | [P13e.5 · Remaining national pricing coverage](#p13e5-remaining-national-pricing-coverage) | Could another tariff cost less after introductory credits end? | Planned |
 | [P13e.6 · Recommendation quality and sensitivity](#p13e6-recommendation-quality-and-sensitivity) | What would change my choice? | Planned |
@@ -38,11 +38,10 @@ Report missing answers separately.
 | [P13f · Verify the release candidate](#p13f-verify-the-release-candidate) | Will the comparison work on my phone after an interrupted update? | Planned |
 | [P13g · Deploy the public beta](#p13g-deploy-the-public-beta) | Can I reproduce the verified choice from the public link? | Planned |
 
-**P0** spans P13e.2–4 and covers restricted sign-ups, optional export
-premiums, reward frequency by plan, and subscriptions. **P1** spans
-P13e.5–7 and covers additional discounts and one-off credits, export
-break-even guidance, overnight timing, overnight charge guidance, and
-grouping offers with identical prices.
+**P0 · P13e.1–4** covers access, battery benefits, circuit and meter
+charges, and subscriptions. **P1 · P13e.5–7** covers remaining prices,
+recommendation quality, and comparison clarity. **P13e.8** checks the
+private candidate before hosted verification and deployment.
 
 Each numbered P13e milestone, P13f, and P13g is a separate assignment.
 Follow the table in order. Verify and commit locally, update the
@@ -68,38 +67,46 @@ Compare against independent expectations and the [four first visits](test/plan-c
 Check a changed household choice through the private site, including
 offline edits. Report gains, losses, and remaining gaps by supply and home.
 
-##### P13e.1. Controlled loads and supply charges
+At each milestone [check size and speed](TESTING.md#whole-market-comparison).
+Investigate regressions early. Keep hosted budgets and device acceptance
+in P13f.
 
-**Does switching still save money with off-peak hot water?** Start with
-the [January circuit charges](audit/market/counts.md#which-daily-charge-is-missing).
-Compare an omitted additional charge with explicit zero and positive
-charges against tariff sheets and meter schedules. Check installation-dependent
-meter fees, circuit dates, operating days, and supported rate structures.
-Keep the main daily fee distinct from the extra circuit fee.
+Check [formats](ARCHITECTURE.md#scheduled-regional-terms-and-household-rates)
+when extending terms or rules. Track
+[sources and credits](review/release-readiness.md#independence-and-reuse)
+as the catalogue changes, including supplementary tariffs, demand and
+solar profiles, and artwork. Recheck the actual output at P13e.8.
 
-**Pass when** independent examples agree on whole-home costs with and
-without controlled load. Show the specific missing term and retain
-supported usage costs where the total is uncertain. Reconcile all 1,294
-potential gains in the ledger. An absent field alone cannot establish
-that a circuit is free.
+##### P13e.1. Eligibility and restricted offers
 
-##### P13e.2. Eligibility and restricted offers
+**Can I switch and use the rate behind the estimate?** Reproduce the
+[January picks](audit/market/counts.md#which-picks-need-an-eligibility-check)
+for a battery-only home in 2113 and a home with neither system in 2321.
+Verify access to the EV overnight rate and the Seniors Card offer.
+Check the purchase terms for [Solar Partner Plus](PROGRESS.md#controlled-load)
+in 5024.
+An [installer mention](src/ingest/conditions.ts) cannot prove a purchase.
 
-**Can I keep my panels and switch?** Start with
-[Origin Solar Partner Plus in 5024](PROGRESS.md#controlled-load).
-Verify purchase, installer, membership, and equipment restrictions.
-The [installer wording check](src/ingest/conditions.ts) cannot establish
-how the household bought its system.
+Audit the inventory for restrictions on joining, using a rate, or earning
+a benefit. Distinguish equipment and ordinary address checks. Where a
+special rate is uncertain, use an independently verified ordinary rate
+on that offer if available. Otherwise withhold the affected result.
+Offer [opt-ins](DECISIONS.md#uncertain-offers-and-control) only for common
+conditions a household can answer. Put them beside payment discounts in
+[Household settings](site/ui/HouseholdSettings.svelte), unchecked by
+default. Keep bespoke restrictions visible for inspection.
 
-**Pass when** an ordinary switch remains identifiable even if a restricted
-offer costs less. Keep the restriction visible before a household relies
-on a pick. Test confirmed eligibility, unknown access, and ineligibility
-separately, including inspection and current-plan lookup.
+**Pass when** offers with unresolved sign-up restrictions stay out of
+annual and seasonal picks, suggestions, and switching savings. Show an
+ordinary alternative or explain why none qualifies. Test confirmed,
+unknown, and ineligible cases, including multiple requirements. Check
+opting in and out offline. Preserve inspection and exact bill lookup.
+Verify a current customer's reference separately from new sign-up access.
 
-##### P13e.3. Battery incentives, VPPs, and ZEROHERO
+##### P13e.2. Battery incentives, VPPs, and ZEROHERO
 
 **In 5024, should I keep ZEROHERO if I manage my own battery?**
-Check the [January revisions](audit/market/refresh.md#what-changed-overnight)
+Check the [20 new IDs](audit/market/refresh.md#what-changed-overnight)
 against their own terms. Compare 10 kW solar and 32 kWh usable storage
 with Origin Battery Earner, SolarMax, FOUR4FREE, and ordinary alternatives
 where available. Use the [older model](src/home/recurring.md#standard-zerohero)
@@ -108,21 +115,49 @@ as a regression reference only.
 Model shared free allowances, hourly qualification, daily rewards, and
 capped export premiums in the national engine. Verify whether credits
 include the base rate or add to it. Separate permission to sell stored
-energy, VPP membership, dispatch consent, and event payments. Test exact
-thresholds and each side of them against the [recorded uncertainties](audit/market/nation.md#remaining-decisions).
+energy, VPP membership, dispatch consent, and event payments. Check which
+imports count from 6 pm to 9 pm and which clock applies. Test below,
+at, and above 0.03 kWh per hour. Withhold benefits that depend on
+[unresolved terms](audit/market/nation.md#remaining-decisions).
+The [zero-import example](src/national/dispatch.ts) uses 4 pm to 8 pm.
 
 **Pass when** the same rules work across matching offers. Show which
-benefits enter the estimate and which require confirmation. Vary one
-plan’s reward frequency on qualifying days, then separately remove its
-export premium. Check whether either change reverses the choice. Test a
-replacement ID without carrying over unsupported rights.
+benefits enter the estimate and which need confirmation in details and
+the shortlist. In engine requests only, vary one plan’s reward frequency
+on qualifying days, then separately remove its export premium. Check
+for a reversal and unchanged costs on other plans. Add no new controls.
+Test replacement IDs without carrying over unsupported rights.
+
+##### P13e.3. Controlled loads and supply charges
+
+**Does switching still save money with off-peak hot water?** Compare
+an [omitted circuit fee](audit/market/counts.md#which-daily-charge-is-missing)
+with explicit zero and positive fees against tariff and meter schedules.
+Distinguish missing main fees, additional circuit fees, and meter fees
+that depend on installation, including on general supply. Never infer
+a free circuit from an absent field.
+
+Check operating days, dates, and usable hours for single and timed rates.
+Test whether choosing the first full-year circuit or diverting half of
+midnight–4 am use changes the choice. Keep total household needs fixed.
+
+**Pass when** independent examples agree on whole-home costs with and
+without controlled load. Identify the missing term and retain supported
+usage costs where totals are uncertain. Reconcile the original 1,294
+potential gains for homes with **both** systems, including remaining holds.
+Keep the combined private ledger. Report separate **No** and **Yes**
+outcomes for each supply and all four homes, including unsupported
+circuits. Distinguish newly priced offers from changes to the picks.
 
 ##### P13e.4. Subscription plans
 
 **Would a subscription still save money if I exceeded the allowance?**
-Inventory residential subscriptions. Check recurring fees, included
-energy, reset periods, excess rates, equipment, battery charging,
-exports, and control conditions.
+Inventory residential subscriptions across all offers. Start with the
+[31 revisions flagged in January](audit/market/counts.md#outstanding-terms).
+The [mapper](src/ingest/market.ts) recognises zero-priced purchase
+schedules. Check for other structures and verify recurring fees, included
+energy, reset periods, excess rates, equipment, battery charging, exports,
+and control conditions.
 
 **Pass when** comparable subscriptions and conventional plans serve the
 same needs. Check costs below, at, and above the limit and across a reset.
@@ -133,14 +168,20 @@ still lack an estimate, including any dependence on wholesale prices.
 
 **Would another plan cost less once the introductory credit ends?**
 Work through the [remaining terms](audit/market/counts.md#outstanding-terms)
-in household impact order. Check expiry and successor terms, demand
-units and intervals, missing solar profiles, export structures, free
-hours and caps, additional fees, and recurring discounts. Keep one-off
-credits separate from ongoing costs.
+in household impact order. Prioritise verified solar profiles, export
+tiers, conflicting free hours and caps, additional fees, and recurring
+discounts. Confirm supply boundaries, clocks, and generation before
+assigning a city. Separate one-off credits from ongoing costs.
+
+Check demand units, intervals, resets, expiry, and successor terms.
+Apply straightforward supported rules. Keep ambiguous amounts held.
+Bring evidence of a widespread change in household choices to the owner
+before adding complex demand or expiry calculations.
 
 **Pass when** every revision has a traceable outcome on each supply
 for each home. Compare the first year with ongoing costs where a credit
-can reverse the choice. Retain shorter examples when prices expire.
+can reverse the choice. Keep supported usage costs separate. Retain
+shorter examples without annualising a price that expires within the year.
 Record the reason, evidence, date, and scope of each exclusion.
 Unresolved terms stay open for final reconciliation.
 
@@ -149,28 +190,41 @@ Unresolved terms stay open for final reconciliation.
 **How much spare solar or overnight charge would change the pick?**
 Verify the current-plan revision against the bill or clearly identify
 the household’s own rates. A new listing with the same name can have
-different terms. Test the same overnight kWh spread across 8 pm–6 am
-and midnight–4 am. Hold needs and flexibility equal across offers.
+different terms. For two shortlisted plans, vary only the share of
+stored solar sold. Keep [scheduled break-even curves](BACKLOG.md#pricing)
+deferred and preserve the [existing tests](src/national/crossover.test.ts).
 
-**Pass when** a household can explain a close result. Check the
-[export break-even calculation](src/national/calculation.md#how-much-would-change-the-leader)
-for two shortlisted plans and the overnight charge needed above reserve
-after evening sales. Count overnight use once. Show when timing or reward
-frequency changes the recommendation and explain uncertainty when only
-the amount moves. [Vary one assumption](DECISIONS.md#modelling-scope)
-before adding inputs.
+Separately test the same overnight kWh spread across 8 pm–6 am and
+midnight–4 am. Compare against the whole-day profile. Check fallback
+profiles and controlled-load allocation separately. Hold needs and
+flexibility equal across offers. Start with a sensitivity study, leaving
+the existing daily inputs and reserve unchanged.
+
+**Pass when** a household can explain a close result and the overnight
+charge needed above reserve after evening sales. Count overnight use
+once. Show when sales, timing, or reward frequency changes the plan or
+timer. [Vary one assumption](DECISIONS.md#modelling-scope) and explain
+uncertainty when only the amount changes.
 
 ##### P13e.7. Comparison clarity and usability
 
 **Which of these similar offers can I use?** Match the circuit first.
 Group a retailer’s genuinely identical tariffs only after checking supply,
-usage, allowances, discounts, and export terms. Use the two Origin Battery
-Earner controlled-load tariffs in 5024 as a counterexample. Their main
-price bars match, but the circuit rates differ.
+usage, allowances, discounts, restrictions, and export terms. The two
+Origin Battery Earner controlled-load tariffs in 5024 have matching main
+price bars, but their circuit rates differ. Keep them separate.
 
-**Pass when** every exact version, restriction, and shortlist action
-remains accessible. Verify search, current references, and unpriced
-alternatives on desktop and phone. Check keyboard navigation, focus,
+Replace the [blanket catalogue labels](ARCHITECTURE.md#catalogue-wording)
+and the fixed coverage value in the snapshot and comparison. Distinguish
+which offers are listed, which can be priced, and who can switch. Keep
+fictional and private labels. Show wholesale exclusions, WA and NT limits,
+and missing terms where they affect a choice.
+
+**Pass when** every exact version, restriction, star, offer link, and
+shortlist action remains accessible. Check catalogue wording from entry
+through recovery, gaps, limited supply, results, and the shortlist.
+Verify search, current references, and unpriced alternatives on
+desktop and phone. Check keyboard navigation, focus,
 touch, reflow, doubled text, and offline return. Keep decision-changing
 conditions beside the result.
 
@@ -187,8 +241,14 @@ Check sources, dates, privacy, corrections, and
 
 ##### P13e.8. Catalogue maintenance and final acceptance
 
-**Can I trust the same shortlist after a price reset?** Repeat the
-[national procedure](review/editions.md#national-edition-pass) on the
+**Can I trust the same shortlist after a price reset?** At entry, present
+actual changes between captures, a multi-retailer reset rehearsal, and
+measured human review effort separately. Distinguish scheduled ends from
+repricing. Ask the owner then whether the evidence suffices. Until that
+decision, retain the real price change requirement. This question does
+not block P13e.1–7.
+
+Repeat the [national procedure](review/editions.md#national-edition-pass) on the
 expanded candidate for a quiet refresh and a real substantial price
 change. The [January refresh](audit/market/refresh.md) and synthetic
 reset cover only part of this evidence.
@@ -200,6 +260,8 @@ reset cover only part of this evidence.
 - Repeat [independent price checks](#p13c-verify-prices-and-household-choices)
   and all four journeys on every supply. Report annual and partial outcomes,
   exclusions, gaps, and changed leaders by network, class, and home.
+  Report the opening circuit answer and separate-circuit results
+  alongside the combined private study. Recheck opt-ins and bill references.
   Check shared, remote, embedded, and neighbouring supplies. Preserve the
   [distinct study populations](ARCHITECTURE.md#regional-evidence).
 - Verify dense files, performance, privacy, offline edits, missed updates,
@@ -273,8 +335,13 @@ requirement.
 
 No launch date, provider, paid plan, or automatic publication is agreed.
 Keep [R-25](audit/findings.md#at-the-next-maintenance-pass-on-each-path)
-for historical seasonal maintenance. Track [launch issues](audit/20261231-repository-review.md#launch-issues)
-in their respective phases.
+for historical seasonal maintenance. Since the
+[December review](audit/20261231-repository-review.md#launch-issues),
+[shared terms](audit/market/nation.md#shared-terms),
+[repeatable processing](audit/market/processing.md), and the
+[current timer display](site/LimitedOffer.svelte) have local evidence.
+Recheck scale and recovery on the final candidate. Public wording and
+coverage reporting remain open in P13e.7.
 
 ## Completed work
 
