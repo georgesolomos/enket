@@ -118,3 +118,20 @@ Shared limits count direct and stored exports together. Withhold a fixed export
 instruction for variable windows, unknown terms, blocked choices, and held
 years. The [savings summary](../../site/ui/savings.ts) explains sales in the
 alternative and the reference independently.
+
+## January comparisons
+
+With the [expanded private edition](processing.md#do-the-new-offers-change-a-choice)
+on this Mac, run the following from the repository root.
+
+```sh
+mise exec -- npm run preview:private -- .enket/automatic/one \
+  9fe4aaad60d98008fe62204d4c506c8a4058f98b9e64a47af0f30ea74322cbac
+```
+
+Open [the January comparison](http://127.0.0.1:4181/). Try 2113 on
+Ausgrid with a battery alone. Choose **Adjust preferences**, then
+**Never** for grid charging. Compare the leading plan and the runner-up.
+Return to 2113 and try Endeavour. The server only exposes the selected
+snapshot and its network files alongside the site. The trial pointer
+exists in memory. Stop with Ctrl+C. The December preview remains separate.

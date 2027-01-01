@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
 import { electricityPlans } from '../../../src/ingest/snapshot.ts'
-import { exactDetail, territory } from '../../../audit/market/inventory.ts'
+import { exactDetail, sameOfferPeriod, territory } from '../../../audit/market/inventory.ts'
 
 const at = '2026-12-31T12:00:00Z'
 const plan = {
@@ -64,4 +64,15 @@ it('rejects changed scope and raw identity before using normalised terms', () =>
     { lastUpdated: '2026-12-30T00:00:00Z' },
   ])
     assert.throws(() => exactDetail(plan, encode({ ...data, ...patch })), /mismatch/)
+})
+
+it('permits later price reviews only within the same inventory period', () => {
+  const later = '2026-12-31T13:00:00Z'
+  sameOfferPeriod([{ plan }], at, later)
+  assert.throws(() => sameOfferPeriod([{ plan }], later, at), /predates/)
+  for (const field of ['effectiveFrom', 'effectiveTo']) {
+    const rows = [{ plan: { ...plan, [field]: later } }]
+    assert.throws(() => sameOfferPeriod(rows, at, later), /period changed/)
+    sameOfferPeriod(rows, later, later)
+  }
 })

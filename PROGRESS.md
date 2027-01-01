@@ -3,6 +3,27 @@
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
 [P13e is underway](#next-steps). Public release remains held.**
 
+## First automatic comparisons
+
+From `4114d75`, the [review path](review/editions.md#process-ordinary-offers)
+rebuilds domestic rates from archived v3 details. A separate check
+binds the results. The [private preview](audit/market/preview.md#january-comparisons)
+adds 14 revisions on 1,215 supplies. At 2113 on Ausgrid, a battery-only
+home refusing grid charging can see Alinta $309.95 below the previous
+Nectr leader. Verify meter and tariff. [Annual coverage](audit/market/processing.md#household-evidence)
+is now 55 revisions with solar and 49 without. Most plans remain
+unpriced. No real activation.
+
+Node 26 via mise passed `check` and coverage (2,146 tests), worker
+parity, and the production build. Repeated 15 cases in eight zones,
+seed 47. The proposal and two private stores matched. Independently
+repriced 112 new scenarios using engine flows. Checked 24 private
+Chromium visits at 390 and 1434 px on loopback, including all four
+homes, offline edits, and selected axe and reflow checks. The December
+preview occupied 4177. Verified the new private snapshot on 4181 with
+request recording disabled. No UI edits, physical device, measured
+human review, real signing, or publication.
+
 ## Automatic extraction
 
 From `a135c21`, the [private processor](audit/market/processing.md)
@@ -421,7 +442,7 @@ Local verification grants no authority to publish.
 ## Next steps
 
 **[P13e](ROADMAP.md#compare-every-applicable-plan) remains open.**
-Next, apply the extracted schedules to verified scopes in a private edition.
+Next, use the engine gap report to expand automatic processing.
 Keep the original studies and archives intact. Use fresh private output.
 
 > Read AGENTS.md, PROGRESS.md, TESTING.md, and the [P13e roadmap](ROADMAP.md#compare-every-applicable-plan).

@@ -27,6 +27,8 @@ exactly. It did not run new offers through a general pricing process.
 Allowing unpriced listings through the operator only changed which
 catalogues could pass that check.
 
+For the subsequent expansion see [the new comparisons](processing.md#do-the-new-offers-change-a-choice).
+
 ## January baseline
 
 At 03:39:16.109 UTC, the complete [feed capture](refresh.md#can-we-reproduce-the-change)
@@ -134,8 +136,8 @@ mise exec -- node audit/market/breadth.mjs market-jan01 \
   > "$out" && head -1 "$out"
 ```
 
-The [offline reader](breadth.mjs) requires a complete capture at the
-edition instant. A missing endpoint, detail, or scope fails the check.
+The [offline reader](breadth.mjs) requires a complete capture with
+no known starts or ends before the edition instant. A missing endpoint, detail, or scope fails the check.
 Record the failure as an open gap. Keep the output private. The first
 line summarises the pass. Each subsequent line records one revision,
 its purchase flags, and its exact supply sets. For each distributor,

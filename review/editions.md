@@ -161,3 +161,41 @@ Retain private originals in case the live copy fails. Rollback needs
 a fresh signature and valid distribution authority for the predecessor.
 It must preserve confirmed withdrawals. If restoring the predecessor
 would revive a withdrawn plan, prepare a new reviewed edition.
+
+## Process ordinary offers
+
+Start with [automatic processing](../audit/market/processing.md).
+A reviewer checks the exact source, fees, benefits, signup terms, meter,
+clock, tax, and solar entitlement. The [review input](../src/ingest/automatic-review.ts)
+has no price fields. Supply `generatedAt` and an array of `reviews`.
+Each binds an endpoint, ID, update, source digest, network, postcode
+list, review instant, evidence reference, and publishable checks to the
+ordinary general-use decision. Group confirmed postcodes on the same
+network. Keep private references out of the checks. Resolve any conflict
+before proceeding. Retain unanswered cases in the listing set.
+
+For the January rehearsal with its ignored inputs, run from the root.
+
+```sh
+out=$(mktemp .enket/proposal.XXXXXXXX)
+mise exec -- node audit/market/propose.mjs market-jan01 \
+  .enket/p13e/one/national \
+  bc1bb5672c19d50498243efbf0f689dd995a6e5466e4b0c5823136d10b689cb5 \
+  .enket/automatic/decisions.json > "$out"
+```
+
+The [proposal](../audit/market/propose.mjs) recomputes terms from the
+archive. It omits review pins deliberately. Independently reconcile
+the output against the original projection, raw details, and decisions.
+Check all included and excluded postcodes, key and schedule construction,
+and the remaining listings. Only then supply each `termsSha256` from the
+separate check. Use [fresh stores](#review-a-national-candidate) and
+repeat the [coverage check](../audit/market/breadth.md#repeat-the-check).
+A later review can reuse the capture only within the same known
+offer period. It cannot establish that a retailer has made no changes.
+
+For this rehearsal, private helpers in `.enket/automatic/` include
+`verify.py` for the proposal and commitments, `stage.mjs` for the two
+stores, and `compare.mjs` and `prices.py` for household comparisons
+and independent repricing. Use fresh output paths on replay. The
+exercise gives no authority to activate or share the catalogue.

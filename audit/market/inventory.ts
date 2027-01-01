@@ -41,3 +41,18 @@ export function exactDetail(plan: Listing, raw: Buffer) {
   const listing = page.shape.data.shape.plans.element.parse(plan)
   return parseDetail(raw, listing)
 }
+
+// A later private review may have a later build time. Reuse this capture
+// only if no known start or end falls between collection and comparison.
+export function sameOfferPeriod(rows: { plan: Listing }[], capturedAt: string, at: string) {
+  const start = date.parse(capturedAt)
+  const end = date.parse(at)
+  if (end < start) throw Error('Comparison predates capture')
+  for (const { plan } of rows) {
+    for (const field of ['effectiveFrom', 'effectiveTo']) {
+      if (plan[field] === undefined) continue
+      const bound = date.parse(plan[field])
+      if (start < bound && bound <= end) throw Error('Offer period changed')
+    }
+  }
+}

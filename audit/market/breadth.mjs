@@ -6,19 +6,20 @@ import { read } from '../../src/ingest/store.ts'
 import { openRegion } from '../../src/national/compare.ts'
 import { objectLimit } from '../../src/static.ts'
 import { homes } from './classify.ts'
-import { exactDetail } from './inventory.ts'
+import { exactDetail, sameOfferPeriod } from './inventory.ts'
 import { inventory } from './replay.mjs'
 import { annualTotals, reconcileNetwork, reviewQueue } from './breadth.ts'
 
 const [, , capture, root, snapshot] = process.argv
-const { at, rows, failed, read: response } = await inventory(capture)
+const { at: capturedAt, rows, failed, read: response } = await inventory(capture)
 assert.deepEqual(failed, [], 'Incomplete feed')
 assert.ok(
   rows.every((r) => !r.error),
   'Missing or mismatched detail',
 )
 const { manifest, networks } = await openEdition(root, snapshot)
-assert.equal(manifest.generatedAt, at)
+const at = manifest.generatedAt
+sameOfferPeriod(rows, capturedAt, at)
 const current = rows.filter((r) => r.status === 'current')
 const sources = current.map(({ endpoint, plan, codes, networks, sha }) => {
   const { raw } = response(detailRequest(endpoint, plan.planId))
@@ -56,6 +57,7 @@ const unreviewed = ledger.filter((r) => r.supplies.every((s) => !s.rows.length))
 const summary = {
   capture,
   snapshot,
+  ...(at !== capturedAt && { capturedAt }),
   at,
   dates: counts(rows, (r) => r.status),
   revisionsByClass: counts(ledger, (r) => r.type),
