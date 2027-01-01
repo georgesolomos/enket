@@ -75,7 +75,13 @@ The [earlier comparisons](src/home/README.md) now separate the pilot,
 recurring bills, dated actions, and regional files. Ran the documented
 national (376) and pilot (1,131) tests with overlap. Reproduced the
 hypothetical $281.2106 Free 4 difference and the $422.81 AGL quote.
-Continue with the scenario modules, operator procedures, and evidence.
+
+The [scenario modules](ARCHITECTURE.md#trace-simulation-and-private-files)
+explain how to compare the same trace and value remaining charge.
+Ran all eight offline examples and the report CSV on `c57bda8`.
+Confirmed 18 modelled and nine unresolved rows. At 23¢ per stored kWh,
+selective export wins the winter example by 5¢. At 25¢, scheduled
+charging wins by 5¢. Continue with review procedures and evidence.
 See `git show 146171b:PROGRESS.md` for previous documentation checks.
 
 ## Production readability review
