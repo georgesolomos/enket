@@ -13,6 +13,7 @@
     expanded = $bindable({}),
     prices,
     period,
+    usageFiltered,
     reference,
     starred,
     toggleStar,
@@ -25,6 +26,7 @@
     expanded?: Record<string, boolean>
     prices: (row: Row) => PriceBand[]
     period: 'winter' | 'june' | 'controlled'
+    usageFiltered: boolean
     reference: Model['reference']
     starred: string[]
     toggleStar: (key: string) => void
@@ -97,6 +99,7 @@
       bind:expanded={expanded[row.facts.key]}
       bands={prices(row)}
       {period}
+      {usageFiltered}
       {reference}
       starred={starred.includes(row.facts.key)}
       onstar={() => toggleStar(row.facts.key)}

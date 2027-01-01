@@ -31,7 +31,7 @@
   let rows = $derived(Object.values(versions))
   let dates = $derived(versionDates(rows, zone))
   let selected = $derived(typeof current === 'string' ? versions[current] : undefined)
-  let selectedName = $derived(selected && planName({ versions }, selected))
+  let selectedName = $derived(selected && planName({ versions, assumptions: { zone } }, selected))
   let household = $derived(
     current && typeof current === 'object' && sameSupply(current, supply) ? current : undefined,
   )

@@ -87,10 +87,18 @@ function usage(r: Revision) {
     return r.timing === 'time-of-use' ? 'timed' : 'single'
   }
   if (r.kind !== 'recurring') return null
+  // Match the Buy label even if equal TOU prices collapse into one band
+  // or a single tariff has a daily volume step.
+  if (r.pricingModel === 'SINGLE_RATE') return 'single'
+  if (r.pricingModel === 'TIME_OF_USE') return 'timed'
   if (r.schedule) {
     const { periods, default: ordinary } = r.schedule.buy
     // One confirmed exception establishes timed pricing. A single rate
     // needs complete prices, even where all known values are equal.
+    if (periods.length && periods.every((p) => p.from === '00:00' && p.until === '24:00'))
+      return periods.every((p) => p.price !== null && p.days === 'daily' && !p.season)
+        ? 'single'
+        : null
     const varies = periods.some(({ price, allowance }) => {
       if (price === null) return false
       if (ordinary === null || rate(price) !== rate(ordinary)) return true

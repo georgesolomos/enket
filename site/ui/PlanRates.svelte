@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tariffLabel } from './names.ts'
   import type { Row } from '../model.ts'
   import { amount } from '../format.ts'
   import { supplyLabel } from './lookup.ts'
@@ -90,7 +91,10 @@
       </p>{/if}
   {/if}
   {#if buy}
-    <h5>Buy</h5>
+    <h5>
+      Buy{#if tariffLabel(facts)}
+        · {tariffLabel(facts)}{/if}
+    </h5>
     <ul>
       {#each buy.periods as band, i (i)}{@render rate(band)}{/each}
     </ul>
