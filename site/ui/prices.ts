@@ -1,4 +1,4 @@
-import type { Band } from '../model.ts'
+import type { Band, Row } from '../model.ts'
 
 export type PriceBand = Pick<Band, 'from' | 'until' | 'priceAUDPerKWh' | 'tier'> & {
   track: 'buy' | 'sell'
@@ -53,4 +53,29 @@ export function describePrice(band: PriceBand) {
   return (
     rate + ' for the first ' + tier.firstKWh + ' kWh' + (tier.shared ? shared : '') + ', ' + tail
   )
+}
+
+type PurchaseGST = Extract<Row['facts'], { kind: 'recurring' }>['purchaseGST']
+
+/** Apply GST to a validated, non-negative purchase price in AUD. Keep every
+ * decimal place until formatting, even for rates smaller than a cent. */
+export function inclusive(price: string | null, gst: PurchaseGST) {
+  if (price === null || gst === 'included') return price
+  const [whole, fraction = ''] = price.split('.')
+  const digits = (BigInt(whole + fraction) * 11n).toString().padStart(fraction.length + 2, '0')
+  const point = digits.length - fraction.length - 1
+  return (digits.slice(0, point) + '.' + digits.slice(point)).replace(/\.?0+$/, '')
+}
+
+/** Convert both buy tiers before the timeline chooses its colours or rounds
+ * labels. Feed-in credits retain the retailer's listed amounts. */
+export function inclusiveBands(bands: PriceBand[], gst: PurchaseGST): PriceBand[] {
+  if (gst === 'included') return bands
+  return bands.map((band) => {
+    if (band.track === 'sell') return band
+    const buy = { ...band, priceAUDPerKWh: inclusive(band.priceAUDPerKWh, gst) }
+    const tier = band.tier
+    if (tier) buy.tier = { ...tier, excessAUDPerKWh: inclusive(tier.excessAUDPerKWh, gst) }
+    return buy
+  })
 }

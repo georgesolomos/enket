@@ -4,6 +4,27 @@
 passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
 The comparison remains private.**
 
+## Comparing rates with a bill
+
+At `90e61b2`, Timed showed 29.59¢/kWh before GST for the early refill
+while the daily estimate already included GST. The [timeline and
+details](site/ui/prices.ts) now show 32.55¢/kWh and $2.07/day supply.
+Narrow bands round to whole cents. A second timer can still change
+the winter pick. Unknown excess rates stay unknown, discounts remain
+separate, and export credits, source data, and estimates are unchanged.
+
+The [built comparison](test/site/scheduled.spec.ts) checks the mapping
+from a mixed set of fees to the visible charges. Inspected the winter
+timeline and details at 390 and 1434 px. Svelte MCP found no issues.
+Retained the existing worker effect in Plans. Node 26 via mise passed
+check and coverage (2,223 tests each), both builds, Svelte checks,
+485 Storybook cases, and 246 site cases. Repeated the extended fee
+case at both widths. No private replay, outstanding edits, or push.
+
+Integrated `fd644ec` with `2c5d7aa`. The combined build, 24 focused
+Node tests, and 26 desktop and phone cases for schedules and restricted
+offers passed. Full suites above predate integration.
+
 ## Matches and short offers
 
 **1 January 2027 UTC · owner decision from `5ca6e30`.** In 5024, a

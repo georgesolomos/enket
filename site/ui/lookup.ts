@@ -1,5 +1,6 @@
 import { retailerName, tidyName } from './names.ts'
 import { amount } from '../format.ts'
+import { inclusive } from './prices.ts'
 import type { Row } from '../model.ts'
 
 type Searchable = { label: string; facts: Pick<Row['facts'], 'endpoint' | 'planId'> }
@@ -43,11 +44,10 @@ export function matches<T extends Searchable>(
   )
 }
 
-/** Round the listed daily charge and retain its GST basis. */
+/** Include GST before rounding the daily charge. */
 export function supplyLabel(plan: Row['facts']) {
   if (plan.kind === 'recurring' && plan.supplyAUD !== null) {
-    const tax = plan.purchaseGST === 'add-10-percent' ? ' plus GST' : ''
-    return amount(plan.supplyAUD, '/day') + tax
+    return amount(inclusive(plan.supplyAUD, plan.purchaseGST), '/day')
   }
   if (plan.kind === 'strategy' && plan.rates) {
     const option = plan.rates.nightOption

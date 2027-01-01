@@ -32,8 +32,8 @@ at 11–15. Decline charging and keep the household allocation.
 **Solar only** — EXPORT saves $586.09 against BASE. At zero export it costs
 $40.15 more. Direct sales remain inspectable without storage controls.
 
-**Neither** — FREE covers 4 kWh in summer and 18.8 in winter. Inspect the $1
-supply and 40¢ peak rate before GST. Only purchases appear.
+**Neither** — FREE covers 4 kWh in summer and 18.8 in winter. Inspect the $1.10
+daily supply and 44¢/kWh peak rate including GST. Only purchases appear.
 
 [Worker parity](worker/australia.mjs) exercises the full replies separately from these
 interactions.

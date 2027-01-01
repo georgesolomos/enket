@@ -115,7 +115,7 @@ test('Winter · changing the routine updates the pick, costs and early charge to
   await expect(timed).toContainText('3.66 kWh')
   await expect(timed.locator('.track')).toHaveCount(1)
   await expect(timed).toMatchAriaSnapshot(`- article "Timed":
-    - text: /04:00–06:00.*29.59¢/`)
+    - text: /04:00–06:00.*32.55¢/`)
   await layout(page)
   await expect(expand).toBeFocused()
   await expect(timed.getByRole('button', { name: 'Calculations' })).toBeVisible()

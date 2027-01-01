@@ -1,6 +1,13 @@
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
-import { cents, describePrice, priceStyle, type PriceBand } from '../../site/ui/prices.ts'
+import {
+  inclusive,
+  inclusiveBands,
+  cents,
+  describePrice,
+  priceStyle,
+  type PriceBand,
+} from '../../site/ui/prices.ts'
 
 const buy: PriceBand = { track: 'buy', from: '11:00', until: '15:00', priceAUDPerKWh: '0' }
 it('assigns price colours before rounding, separating missing prices from known zero', () => {
@@ -61,4 +68,28 @@ it('reserves gold for a priced export boost and keeps the tier limit and tail', 
     describePrice({ ...buy, tier: { firstKWh: 24, shared: true, excessAUDPerKWh: null } }),
     '11:00–15:00 · 0¢/kWh for the first 24 kWh shared daily, excess price unknown',
   )
+})
+
+it('includes GST before choosing a colour, rounding, or describing a shared allowance', () => {
+  const gst = 'add-10-percent'
+  assert.equal(inclusive(null, gst), null)
+  assert.equal(inclusive('0.00', gst), '0')
+  assert.equal(inclusive('0.000000000000000001', gst), '0.0000000000000000011')
+  assert.equal(inclusive('1', gst), '1.1')
+  const tier = { firstKWh: 24, shared: true, excessAUDPerKWh: '0.2959' }
+  const bands: PriceBand[] = [
+    { ...buy, tier },
+    { ...buy, priceAUDPerKWh: '0.46' },
+    { ...buy, track: 'sell', priceAUDPerKWh: '0.15', tier },
+  ]
+  const taxed = inclusiveBands(bands, gst)
+  assert.equal(
+    describePrice(taxed[0]!),
+    '11:00–15:00 · 0¢/kWh for the first 24 kWh shared daily, then 32.55¢/kWh',
+  )
+  assert.equal(priceStyle(taxed[1]!), 'peak')
+  assert.equal(cents(taxed[1]!.priceAUDPerKWh, true), '51¢')
+  assert.deepEqual(taxed[2], bands[2])
+  assert.equal(tier.excessAUDPerKWh, '0.2959')
+  assert.deepEqual(inclusiveBands(bands, 'included'), bands)
 })

@@ -23,9 +23,9 @@ it('matches the exact retailer and ID without choosing among revisions', () => {
     assert.deepEqual(matches(versions, 'A', 'id', id), [])
 })
 
-it('keeps missing supply distinct from zero and rounds the listed charge before labelling GST', () => {
+it('keeps missing supply distinct from zero and includes GST before rounding', () => {
   const plan = recurring()
-  assert.equal(supplyLabel({ ...plan, supplyAUD: '1.8823' }), '$1.88/day plus GST')
+  assert.equal(supplyLabel({ ...plan, supplyAUD: '1.8823' }), '$2.07/day')
   assert.equal(supplyLabel({ ...plan, supplyAUD: '0', purchaseGST: 'included' }), '$0.00/day')
   for (const row of [{ ...plan, supplyAUD: null }, timer(), strategy()])
     assert.equal(supplyLabel(row), 'Daily charge unknown')

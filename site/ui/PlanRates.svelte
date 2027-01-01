@@ -3,7 +3,7 @@
   import { amount } from '../format.ts'
   import { supplyLabel } from './lookup.ts'
   import { priceTracks } from './clock.ts'
-  import { cents, describePrice, priceStyle, type PriceBand } from './prices.ts'
+  import { cents, inclusive, describePrice, priceStyle, type PriceBand } from './prices.ts'
   import type { DetailHome } from './details.ts'
   let { row, bands, home }: { row: Row; bands: PriceBand[]; home: DetailHome } = $props()
   let facts = $derived(row.facts)
@@ -39,8 +39,9 @@
     {#if facts.automatic?.changes}
       {#each facts.automatic.changes as change (change.from)}
         <p>
-          Supply {change.from} to {change.through} (month–day) · {amount(change.price)}/day before
-          GST
+          Supply {change.from} to {change.through} (month–day) · {amount(
+            inclusive(change.price, facts.purchaseGST),
+          )}/day
         </p>
       {/each}
     {:else}
@@ -48,23 +49,23 @@
     {/if}
     {#if row.summer?.circuit}
       <p>
-        Dedicated use · {cents(row.summer.circuit.unitPrice)}/kWh plus {amount(
-          row.summer.circuit.supplyAUD,
-        )}/day before GST
+        Dedicated use · {cents(inclusive(row.summer.circuit.unitPrice, facts.purchaseGST))}/kWh plus {amount(
+          inclusive(row.summer.circuit.supplyAUD, facts.purchaseGST),
+        )}/day
       </p>
     {/if}
     {#if facts.automatic?.peak}
       {let peak = $derived(facts.automatic.peak)}
       <p>
-        Monthly peak · {amount(peak.price)}/kW per day before GST, {peak.from}–{peak.until}
+        Monthly peak · {amount(inclusive(peak.price, facts.purchaseGST))}/kW per day, {peak.from}–{peak.until}
         {facts.clock === 'AEST' ? 'AEST' : 'local time'}. Half-hour peaks can be higher than this
         hourly example.
       </p>
     {/if}
     {#if facts.schedule?.rebate}
       <p>
-        General usage rebate · {cents(facts.schedule.rebate.price)}/kWh including GST from {facts
-          .schedule.rebate.from} to {facts.schedule.rebate.until}
+        General usage rebate · {cents(facts.schedule.rebate.price)}/kWh from {facts.schedule.rebate
+          .from} to {facts.schedule.rebate.until}
         {facts.clock === 'AEST' ? 'AEST' : 'local time'}.
       </p>
     {/if}
@@ -79,21 +80,17 @@
       </p>
     {/if}
     {#if facts.automatic?.membership}<p>
-        Membership · {amount(facts.automatic.membership)}/year including GST
+        Membership · {amount(facts.automatic.membership)}/year
       </p>{/if}
     {#if facts.automatic?.greenDaily}
-      <p>GreenPower · {cents(facts.automatic.greenDaily)}/day including GST</p>
+      <p>GreenPower · {cents(facts.automatic.greenDaily)}/day</p>
     {/if}
     {#if facts.automatic?.metering}<p>
-        Meter · {amount(facts.automatic.metering)}/day before GST
+        Meter · {amount(inclusive(facts.automatic.metering, facts.purchaseGST))}/day
       </p>{/if}
   {/if}
   {#if buy}
-    <h5>
-      {facts.kind === 'recurring' && facts.purchaseGST === 'add-10-percent'
-        ? 'Buy · before GST'
-        : 'Buy'}
-    </h5>
+    <h5>Buy</h5>
     <ul>
       {#each buy.periods as band, i (i)}{@render rate(band)}{/each}
     </ul>

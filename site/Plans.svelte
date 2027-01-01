@@ -122,7 +122,7 @@
   bind:comparing={draft.comparing}
 >
   {#snippet caption(boost: boolean)}
-    See rates for GST and discounts.
+    Buy rates include GST and exclude discounts.
     {#if boost}*Higher export rate. See plan details for limits.{/if}
   {/snippet}
   {#snippet description(row: Row)}
