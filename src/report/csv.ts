@@ -3,9 +3,11 @@ import { importReport, limits, type Report } from './files.ts'
 // Quoting alone can leave text executable as a spreadsheet formula. Prefix risky text while
 // keeping validated negative amounts numeric. Strip line breaks so each run occupies one
 // physical line.
+const formulaPrefix = /^[\s\p{Cf}]*[=+@-]/u
+
 function text(value: string) {
   const cleaned = value.replace(/[\p{Cc}\u2028\u2029]/gu, ' ')
-  const prefix = /^[\s\p{Cf}]*[=+@-]/u.test(cleaned.normalize('NFKC')) ? "'" : ''
+  const prefix = formulaPrefix.test(cleaned.normalize('NFKC')) ? "'" : ''
   return '"' + prefix + cleaned.replaceAll('"', '""') + '"'
 }
 
@@ -55,6 +57,7 @@ export function summaryCSV(json: string) {
   let bytes = 0
   const lines: string[] = []
   function append(line: string) {
+    // Include the two CRLF bytes appended to every line.
     bytes += encoder.encode(line).length + 2
     if (bytes > limits.csvBytes) throw Error('CSV exceeds byte limit')
     lines.push(line)

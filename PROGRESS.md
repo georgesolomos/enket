@@ -20,6 +20,8 @@ The ignored `.enket/read/` harness records SHA-256 of complete serialised result
 
 5. From `9502048`, reviewed the trace engine, offer and preference inputs, billing, dispatch, opportunities, and comparison modules. Kept the meter’s elapsed time separate from wall minutes. Reused the tariff clock conversions and trace ceiling. Named the physical limits on charging and selling, the evidence needed for a daily block, and the loss-adjusted refill threshold. Preserved null amounts and the full order of holds. Both baseline files matched after `check`, coverage, and readability. Next finish the private component and report review, then verify the entire tree.
 
+6. On the production tree from `ab0eb6c`, reviewed both timed component checks, flat components, approval scope, report formats, and CSV output. Separated common meter qualifications from the distinct purchase and direct-solar evidence. Made report limits and policy identity explicit. Both [timed](review/timed.md) and [export](review/exports.md) archive outputs matched the original, as did the portable record and regional comparisons. Passed `check`, coverage, and readability. Two isolated regional builds and all three portable candidate validations matched. Next revisit the longest conditions at 80 columns and finish acceptance.
+
 ## Open a plan from its summary row
 
 **1 January 2027 UTC · focused interaction change from `d519b67`.** On the [2040 preview](http://127.0.0.1:4178/#postcode=2040&solar=10&battery=32), click or tap a price, a timeline band, or empty space to open or close that exact plan. The [name button](site/ui/PlanRow.svelte) retains keyboard control. Starring, dragging across prices to select text, and using the panel are independent. Multiple plans can stay open.

@@ -18,7 +18,8 @@ import {
   type ReadEvidence,
 } from './decisions.ts'
 import {
-  eligibility,
+  supportedService,
+  onlyQualification,
   rate,
   window,
   timedFields,
@@ -94,6 +95,9 @@ const entry = z.strictObject({
   description: z.string().optional(),
   tariffUType: z.literal('timeVaryingTariffs'),
 })
+// SolarMax in review/exports.md. The two 18:00–21:00 entries
+// describe successive tiers only for this rehearsal. Keep the first
+// 30 kWh separate and verify the outside price against the tail.
 const peak = z.strictObject({
   type: z.literal('PEAK'),
   displayName: z.string().optional(),
@@ -115,27 +119,18 @@ const entries = z.tuple([
 function supported(offer: NormalisedOffer) {
   const c = offer.detail.electricityContract
   const parsed = entries.safeParse(c['solarFeedInTariff'])
-  const holds = offer.blockers.filter((b) => b.affects === 'exports')
-  if (
-    !parsed.success ||
-    c['timeZone'] !== 'AEST' ||
-    c['pricingModel'] !== 'TIME_OF_USE' ||
-    c.tariffPeriod.some((p) => p['timeZone'] !== undefined) ||
-    !Array.isArray(c['paymentOption']) ||
-    !c['paymentOption'].includes('DIRECT_DEBIT') ||
-    !eligibility.safeParse(c['eligibility']).success ||
-    offer.interpretation.exports.basis !== 'published' ||
-    offer.blockers.some(
-      (b) =>
-        b.affects === 'benefits' ||
-        (b.affects === 'total' && b.path !== '/electricityContract/fees'),
-    ) ||
-    holds.length !== 4 ||
-    holds.filter((b) => !b.code && b.path === root).length !== 2 ||
-    !holds.some((b) => b.code === 'tier' && b.path === path(0)) ||
-    !holds.some((b) => b.code === 'feed-in-entitlement' && b.path === root)
-  )
-    return null
+  if (!parsed.success || !supportedService(offer)) return null
+  if (c.tariffPeriod.some((period) => period['timeZone'] !== undefined)) return null
+  if (offer.interpretation.exports.basis !== 'published') return null
+
+  // The exercise can clear exactly the two overlap warnings, the
+  // first tier, and the entitlement question. Preserve every other hold.
+  const holds = offer.blockers.filter((hold) => hold.affects === 'exports')
+  const overlap = holds.filter((hold) => !hold.code && hold.path === root)
+  if (holds.length !== 4 || overlap.length !== 2) return null
+  if (!holds.some((hold) => hold.code === 'tier' && hold.path === path(0))) return null
+  if (!holds.some((hold) => hold.code === 'feed-in-entitlement' && hold.path === root)) return null
+
   const [firstEntry, tailEntry, outsideEntry] = parsed.data
   const { startDate, endDate } = firstEntry
   if (
@@ -226,10 +221,12 @@ export function rehearseExports(
     remainingHolds: originalHolds,
     exports: { status: 'held' as const, reason, decision: null, amountAUD: null, days: null },
   })
+
   if (stale) return stop('stale-archive')
   if (register == null) return stop('unresolved-overlap')
   const parsed = records.safeParse(register)
   if (!parsed.success) return stop('invalid-export-register')
+
   const review = verifyRecords('exports', parsed.data.exports, {
     mode: 'test',
     source,
@@ -240,15 +237,11 @@ export function rehearseExports(
     read,
   })
   if (typeof review === 'string') return stop(review)
-  const { decision: d, approval: a } = review
+
+  const { decision, approval } = review
   if (!conditions.safeParse(answers).success) return stop('unconfirmed-services')
-  if (
-    outstanding.length !== 1 ||
-    outstanding[0]!.status !== 'needs-confirmation' ||
-    outstanding[0]!.code !== 'qualifications' ||
-    outstanding[0]!.path !== d.qualification
-  )
-    return stop('eligibility')
+  if (!onlyQualification(outstanding, decision.qualification)) return stop('eligibility')
+
   const terms = supported(offer)
   if (!terms) return stop('unsupported-contract')
   if (
@@ -258,11 +251,13 @@ export function rehearseExports(
     benefits.some((b, i) => b.path !== root + '/' + i || b.status !== 'needs-confirmation')
   )
     return stop('benefit-eligibility')
+
   const range = exportRange(offer, { start, end, timeZone: home.site.timeZone })
   if (!range) return stop('outside-revision')
   const originHold = checkOrigin(trace)
   if (originHold) return stop(originHold)
-  const result = settleExportBlock(range, d.clock, terms.block, {
+
+  const result = settleExportBlock(range, decision.clock, terms.block, {
     intervalMinutes: trace.intervalMinutes,
     readings: trace.readings.map(({ start, solarToGrid, batteryToGrid }) => ({
       start,
@@ -284,17 +279,17 @@ export function rehearseExports(
       ...result,
       dailyWh: terms.block.dailyWh,
       decision: {
-        id: d.id,
-        decisionSha256: a.decisionSha256,
-        expiresAt: a.expiresAt,
-        clock: d.clock,
-        path: d.path,
-        tailPath: d.tailPath,
-        outsidePath: d.outsidePath,
-        origin: d.origin,
-        tax: d.tax,
-        reset: d.reset,
-        effect: d.effect,
+        id: decision.id,
+        decisionSha256: approval.decisionSha256,
+        expiresAt: approval.expiresAt,
+        clock: decision.clock,
+        path: decision.path,
+        tailPath: decision.tailPath,
+        outsidePath: decision.outsidePath,
+        origin: decision.origin,
+        tax: decision.tax,
+        reset: decision.reset,
+        effect: decision.effect,
       },
     },
   }

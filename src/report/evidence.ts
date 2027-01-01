@@ -2,12 +2,17 @@ import { z } from 'zod'
 import { windows as sourceWindows } from '../interpret/bands.ts'
 import { checkCode } from '../eligibility.ts'
 
+// Private v1 file limits. Keep labels and decimal strings bounded
+// before validating links and converting any prices to exact units.
+export const maxLabelLength = 1024
+export const maxPriceLength = 80
+
 export const instant = z.iso.datetime({ offset: true })
-export const label = z.string().min(1).max(1024)
+export const label = z.string().min(1).max(maxLabelLength)
 export const path = label.regex(/^\/[A-Za-z0-9/]+$/)
 export const amount = z
   .string()
-  .max(80)
+  .max(maxPriceLength)
   .regex(/^-?\d+(?:\.\d+)?$/)
 export const revision = z.strictObject({ brand: label, planId: label, lastUpdated: instant })
 export const hold = z.strictObject({
@@ -44,14 +49,16 @@ const price = {
   volume: z.number().positive().nullable(),
 }
 export const basis = z.enum(['published', 'adjusted', 'wholesale', 'unresolved'])
-const pricing = (feedIn = false) =>
+// Only export evidence can have absolute dates as well as MM-DD
+// seasons. An expired credit cannot recur automatically next year.
+const pricing = (direction: 'imports' | 'exports') =>
   z.strictObject({
     basis,
     source: path,
     bands: z.array(
       z.strictObject({
         ...windowTerms,
-        ...(feedIn
+        ...(direction === 'exports'
           ? { startDate: boundary.or(z.iso.date()), endDate: boundary.or(z.iso.date()) }
           : {}),
         windows: windows.nullable(),
@@ -85,8 +92,8 @@ export const evidence = revision.extend({
   fixed: z.boolean().nullable(),
   variationPresent: z.boolean(),
   supply: z.array(z.strictObject({ ...season, dailyAUD: amount.nullable(), single: z.boolean() })),
-  imports: pricing(),
-  exports: pricing(true),
+  imports: pricing('imports'),
+  exports: pricing('exports'),
   freeImport: z.array(
     z.strictObject({
       ...windowTerms,

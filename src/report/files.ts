@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { minutesPerDay } from '../billing/clock.ts'
+import { maxTraceMinutes } from '../billing/schedule.ts'
 import { priceUnits } from '../billing/money.ts'
 import { capture, type Candidate } from '../comparison/compare.ts'
 import {
@@ -14,10 +16,21 @@ import { policy, scenario, scenarioRange } from '../dispatch/scenario.ts'
 import { scenario as dayInput } from '../opportunities/bounds.ts'
 import { checkDayInputs, opportunityTerms } from '../opportunities/day.ts'
 import { profile } from '../profile.ts'
-import { amount, evidence, instant, label, revision, screen } from './evidence.ts'
+import {
+  maxLabelLength,
+  maxPriceLength,
+  amount,
+  evidence,
+  instant,
+  label,
+  revision,
+  screen,
+} from './evidence.ts'
 import { count, day, focus as focusField, range, run, summary } from './results.ts'
 
-/** Byte and work limits for private files, including every offer, policy and case. */
+/** Private file budgets from README.md. A five-minute year with three
+ * offers and three policies fits. Interval and day budgets limit total
+ * work across the whole selection, even when the input file is small. */
 export const limits = {
   profileBytes: 64 * 1024,
   reportBytes: 8 * 1024 * 1024,
@@ -38,11 +51,11 @@ const household = profile.strict().extend({
 })
 const reference = z.strictObject({ offerIndex: count, policyIndex: count })
 const fileScenario = scenario.safeExtend({
-  provenance: scenario.shape.provenance.max(1024),
-  label: scenario.shape.label.max(1024),
-  id: scenario.shape.id.max(1024),
+  provenance: scenario.shape.provenance.max(maxLabelLength),
+  label: scenario.shape.label.max(maxLabelLength),
+  id: scenario.shape.id.max(maxLabelLength),
 })
-const fileDay = dayInput.extend({ label: dayInput.shape.label.max(1024) })
+const fileDay = dayInput.extend({ label: dayInput.shape.label.max(maxLabelLength) })
 const study = z.strictObject({
   at: instant,
   profile: household,
@@ -111,23 +124,28 @@ function checkBytes(json: string, max: number) {
 }
 // Reject oversized collections before accumulating per-element validation
 // errors. Only the two meter-independent input series can be large.
+const maxNesting = 24
+const maxCollectionSize = 4096
+
 function checkCollections(value: unknown, depth = 0, key = '') {
-  if (depth > 24) throw Error('Excessive nesting')
+  if (depth > maxNesting) throw Error('Excessive nesting')
   if (Array.isArray(value)) {
     if (key === 'loadWh' || key === 'solarWh') {
-      if (value.length > 367 * 1440 || value.some((n) => !Number.isSafeInteger(n) || n < 0))
+      if (value.length > maxTraceMinutes || value.some((n) => !Number.isSafeInteger(n) || n < 0))
         throw Error('Invalid energy series')
-    } else {
-      if (value.length > 4096) throw Error('Collection too large')
-      for (const item of value) checkCollections(item, depth + 1)
+      return
     }
-  } else if (value && typeof value === 'object') {
-    let count = 0
-    for (const name in value) {
-      if (!Object.hasOwn(value, name)) continue
-      if (++count > 4096) throw Error('Collection too large')
-      checkCollections((value as Record<string, unknown>)[name], depth + 1, name)
-    }
+    if (value.length > maxCollectionSize) throw Error('Collection too large')
+    for (const item of value) checkCollections(item, depth + 1)
+    return
+  }
+
+  if (!value || typeof value !== 'object') return
+  let count = 0
+  for (const name in value) {
+    if (!Object.hasOwn(value, name)) continue
+    if (++count > maxCollectionSize) throw Error('Collection too large')
+    checkCollections((value as Record<string, unknown>)[name], depth + 1, name)
   }
 }
 function read(json: string, max: number): unknown {
@@ -168,6 +186,20 @@ function selection(candidates: readonly Candidate[]): Selection {
   )
 }
 
+// Equal numeric prices describe the same policy even when the
+// original strings have different numbers of decimal places.
+function policyKey(policy: Study['policies'][number]) {
+  if (policy.kind === 'self-consumption') return policy.kind
+  const { charge } = policy
+  if (charge && charge.maxAUDPerKWh.length > maxPriceLength) throw Error('Price too long')
+  return JSON.stringify([
+    policy.kind,
+    charge?.targetWh,
+    charge && String(priceUnits(charge.maxAUDPerKWh)),
+    policy.kind === 'selective-export' && policy.keepWh,
+  ])
+}
+
 // Bound both the dispatch loop and schedule compilation before running either.
 function checkWork(input: Study, selected: Selection) {
   const { profile: home, cases, policies, reference } = input
@@ -185,25 +217,14 @@ function checkWork(input: Study, selected: Selection) {
     cases.map((c) => c.scenario.id),
     'scenario ID',
   )
-  unique(
-    policies.map((p) => {
-      if (p.kind === 'self-consumption') return p.kind
-      if (p.charge && p.charge.maxAUDPerKWh.length > 80) throw Error('Price too long')
-      return JSON.stringify([
-        p.kind,
-        p.charge?.targetWh,
-        p.charge && String(priceUnits(p.charge.maxAUDPerKWh)),
-        p.kind === 'selective-export' && p.keepWh,
-      ])
-    }),
-    'policy',
-  )
-  let intervals = 0,
-    days = 0
+  unique(policies.map(policyKey), 'policy')
+
+  let intervals = 0
+  let days = 0
   for (const { scenario: s } of cases) {
     intervals += s.loadWh.length
-    days += Math.ceil((s.loadWh.length * s.intervalMinutes) / 1440)
-    if ((s.terminalValueAUDPerKWh?.length ?? 0) > 80) throw Error('Price too long')
+    days += Math.ceil((s.loadWh.length * s.intervalMinutes) / minutesPerDay)
+    if ((s.terminalValueAUDPerKWh?.length ?? 0) > maxPriceLength) throw Error('Price too long')
   }
   const multiplier = selected.length * policies.length
   if (
@@ -301,18 +322,23 @@ function checkDays(file: Report, offer: ReportOffer, imports: RateIndex, exports
   )
   for (const [caseIndex, { day }] of offer.days.entries()) {
     if (!day) continue
-    if (
-      !cases[caseIndex]!.day ||
-      screen.status !== 'shortlisted' ||
-      day.range.start !== cases[caseIndex]!.scenario.start ||
-      day.range.timeZone !== profile.site.timeZone ||
-      Date.parse(day.range.end) <= Date.parse(day.range.start) ||
-      Date.parse(day.range.end) > Date.parse(comparison.cases[caseIndex]!.range.end) ||
-      day.charge.windows.some((w) => imports.get(w.path) !== w.unitPrice) ||
-      day.export.windows.some(
-        (w) => exports.get(w.path) !== w.unitPrice || w.path !== assumptions?.export.ratePath,
-      )
+    // A day belongs to the beginning of this exact scenario. It cannot
+    // borrow either a price or export permission from a different run.
+    const input = cases[caseIndex]!
+    const { start, end, timeZone } = day.range
+    const matchesCase =
+      input.day &&
+      screen.status === 'shortlisted' &&
+      start === input.scenario.start &&
+      timeZone === profile.site.timeZone
+    const withinTrace =
+      Date.parse(end) > Date.parse(start) &&
+      Date.parse(end) <= Date.parse(comparison.cases[caseIndex]!.range.end)
+    const importsMatch = day.charge.windows.every((w) => imports.get(w.path) === w.unitPrice)
+    const exportsMatch = day.export.windows.every(
+      (w) => exports.get(w.path) === w.unitPrice && w.path === assumptions?.export.ratePath,
     )
+    if (!matchesCase || !withinTrace || !importsMatch || !exportsMatch)
       throw Error('Invalid day reference')
   }
 }

@@ -1,7 +1,8 @@
 // Private, historical rehearsal only. No live register or dispatch entry point.
 import { z } from 'zod'
 import {
-  eligibility,
+  supportedService,
+  onlyQualification,
   rate,
   window,
   timedFields,
@@ -25,6 +26,8 @@ import {
   type ReadEvidence,
 } from './decisions.ts'
 
+// SolarMax in review/timed.md. The fourth band holds the two midday
+// prices. No other import hold can be cleared by this exercise.
 const midday = '/electricityContract/tariffPeriod/0/timeOfUseRates/3'
 const conditions = service.extend({
   circuit: z.literal('general-supply'),
@@ -68,6 +71,13 @@ const band = z.strictObject({
   period: z.literal('P1D'),
   rates: z.tuple([rate]),
 })
+// Only the first 50 kWh from 11:00 to 14:00 are free. The second
+// price must match the observed off-peak price before splitting a day.
+const freeTier = z.strictObject({
+  measureUnit: z.literal('KWH'),
+  volume: z.literal(50),
+  unitPrice: z.literal('0.00'),
+})
 const period = z.strictObject({
   startDate: z.literal('01-01'),
   endDate: z.literal('12-31'),
@@ -89,36 +99,16 @@ const period = z.strictObject({
     band.extend({
       type: z.literal('SHOULDER1'),
       timeOfUse: z.tuple([window('11:00', '13:59')]),
-      rates: z.tuple([
-        z.strictObject({
-          measureUnit: z.literal('KWH'),
-          volume: z.literal(50),
-          unitPrice: z.literal('0.00'),
-        }),
-        rate,
-      ]),
+      rates: z.tuple([freeTier, rate]),
     }),
   ]),
 })
 function supported(offer: NormalisedOffer) {
   const c = offer.detail.electricityContract
   const tariff = period.safeParse(c.tariffPeriod[0])
-  if (
-    !tariff.success ||
-    c.tariffPeriod.length !== 1 ||
-    c['timeZone'] !== 'AEST' ||
-    c['pricingModel'] !== 'TIME_OF_USE' ||
-    !Array.isArray(c['paymentOption']) ||
-    !c['paymentOption'].includes('DIRECT_DEBIT') ||
-    !eligibility.safeParse(c['eligibility']).success ||
-    offer.interpretation.imports.basis !== 'published' ||
-    offer.blockers.some(
-      (b) =>
-        b.affects === 'benefits' ||
-        (b.affects === 'total' && b.path !== '/electricityContract/fees'),
-    )
-  )
-    return null
+  if (!tariff.success || c.tariffPeriod.length !== 1) return null
+  if (!supportedService(offer) || offer.interpretation.imports.basis !== 'published') return null
+
   const bands = tariff.data.timeOfUseRates
   const [first, tail] = bands[3].rates
   const holds = offer.blockers.filter((b) => b.affects === 'imports')
@@ -163,6 +153,7 @@ function amount(
       day = { date: segment.date, unusedWh: dailyWh, charges: [] }
       days.push(day)
     }
+
     const { path: source, unitPrice } = segment.imports!
     let volume = 0
     for (let i = first; i < end; i++) volume += trace.importWh[i]!
@@ -237,10 +228,12 @@ export function rehearseTimed(
       days: null,
     },
   })
+
   if (stale) return stop('stale-archive')
   if (register == null) return stop('clock-unresolved')
   const parsed = records.safeParse(register)
   if (!parsed.success) return stop('invalid-timed-register')
+
   const review = verifyRecords('imports', parsed.data.imports, {
     mode: 'test',
     source,
@@ -251,18 +244,15 @@ export function rehearseTimed(
     read,
   })
   if (typeof review === 'string') return stop(review)
-  const { decision: d, approval: a } = review
+
+  const { decision, approval } = review
   if (!conditions.safeParse(answers).success) return stop('unconfirmed-services')
-  if (
-    outstanding.length !== 1 ||
-    outstanding[0]!.status !== 'needs-confirmation' ||
-    outstanding[0]!.code !== 'qualifications' ||
-    outstanding[0]!.path !== d.qualification
-  )
-    return stop('eligibility')
+  if (!onlyQualification(outstanding, decision.qualification)) return stop('eligibility')
+
   const terms = supported(offer)
   if (!terms) return stop('unsupported-contract')
   if (trace.exportWh.some((wh) => wh !== 0)) return stop('exports')
+
   const range = billingRange.safeParse({ start, end, timeZone: home.site.timeZone })
   if (
     !range.success ||
@@ -279,14 +269,14 @@ export function rehearseTimed(
     {
       ...offer,
       blockers: remainingHolds,
-      interpretation: { ...offer.interpretation, clock: d.clock },
+      interpretation: { ...offer.interpretation, clock: decision.clock },
     },
     range.data,
     {
       brand: data.brand,
       planId: data.planId,
       lastUpdated: data.lastUpdated,
-      windowEnd: d.windowEnd,
+      windowEnd: decision.windowEnd,
       exportOption: 'disabled',
     },
   )
@@ -306,12 +296,12 @@ export function rehearseTimed(
       ...priced,
       dailyWh: terms.dailyWh,
       decision: {
-        id: d.id,
-        decisionSha256: a.decisionSha256,
-        expiresAt: a.expiresAt,
-        clock: d.clock,
-        path: d.path,
-        tax: d.tax,
+        id: decision.id,
+        decisionSha256: approval.decisionSha256,
+        expiresAt: approval.expiresAt,
+        clock: decision.clock,
+        path: decision.path,
+        tax: decision.tax,
       },
     },
   }

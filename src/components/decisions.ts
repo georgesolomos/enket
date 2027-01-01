@@ -163,25 +163,31 @@ export function verifyRecords<
     Date.parse(context.start) >= Date.parse(context.end)
   )
     return 'invalid-instant'
+
   const now = Date.parse(context.at)
   const ids = records.map((r) => r.decision.id)
   if (new Set(ids).size !== ids.length) return 'conflict'
-  const current = records.filter(
-    ({ approval: a }) =>
-      a.kind === mode &&
-      a.state === 'approved' &&
-      Date.parse(a.approvedAt) <= now &&
-      now < Date.parse(a.expiresAt),
-  )
+  // Only a matching purpose can authorise this exercise. Expiry is exclusive.
+  const current = records.filter(({ approval }) => {
+    if (approval.kind !== mode || approval.state !== 'approved') return false
+    return Date.parse(approval.approvedAt) <= now && now < Date.parse(approval.expiresAt)
+  })
   if (!current.length) return 'no-current-approval'
   if (current.length !== 1) return 'conflict'
-  const { decision: d, approval: a } = current[0]!
-  if (d.purpose !== mode || d.component !== component || hash(canonical(d)) !== a.decisionSha256)
+
+  const { decision, approval } = current[0]!
+  if (
+    decision.purpose !== mode ||
+    decision.component !== component ||
+    hash(canonical(decision)) !== approval.decisionSha256
+  )
     return 'decision-mismatch'
-  const mismatch = scopeMismatch(d, context, now)
+  const mismatch = scopeMismatch(decision, context, now)
   if (mismatch) return mismatch
-  for (const doc of d.evidence) {
-    if (Date.parse(doc.retrievedAt) > Date.parse(a.approvedAt)) return 'evidence-after-approval'
+
+  for (const doc of decision.evidence) {
+    if (Date.parse(doc.retrievedAt) > Date.parse(approval.approvedAt))
+      return 'evidence-after-approval'
     try {
       if (hash(read(doc.sha256)) !== doc.sha256) return 'evidence-mismatch'
     } catch {

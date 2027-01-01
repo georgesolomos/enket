@@ -66,6 +66,7 @@ function withImportUnit(offer: NormalisedOffer) {
     (b) => b.affects === 'imports' && b.path === singlePath && !b.code && b.reason === missingUnit,
   )
   if (!block.success || !hold) return null
+
   const copy = structuredClone(offer.detail)
   copy.electricityContract.tariffPeriod[0]!['singleRate'] = {
     ...block.data,
@@ -193,6 +194,7 @@ function evaluate(
     remainingHolds: originalHolds,
   })
   if (sourceHold) return stop(sourceHold)
+
   const registered = register.safeParse(records)
   if (!registered.success) return stop('missing-or-invalid-register')
   if (!answers.success) return stop('unconfirmed-services')
@@ -203,9 +205,12 @@ function evaluate(
   if (hold) return stop(hold)
 
   const reviewContext = { ...context, site: home.site, read: readEvidence }
+  // Each approval covers one component. The decision on the missing
+  // import unit cannot change which daily supply amount is supported.
   const daily = review('supply', registered.data.supply, reviewContext)
   const usage = review('imports', registered.data.imports, reviewContext)
   const change = typeof usage === 'string' ? null : withImportUnit(offer)
+
   const schedule = compileSchedule(
     change?.adjusted ?? offer,
     { start, end, timeZone: home.site.timeZone },

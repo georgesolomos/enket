@@ -86,6 +86,9 @@ const settled = {
     totalAUD: cents,
   }),
 }
+// A run can lack a comparison price before or after settlement. A
+// settled bill survives a missing terminal value, while an unsettled
+// export carries its quantity and a null credit.
 const unpriced = { status: z.literal('unpriced'), issues }
 const infeasible = { status: z.literal('infeasible'), reason: label }
 const result = z.union([

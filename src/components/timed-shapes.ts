@@ -1,8 +1,9 @@
 import { z } from 'zod'
+import type { NormalisedOffer } from '../offer.ts'
 import { approval, common } from './decisions.ts'
 
 // Both timed exercises require a test decision and an explicit clock.
-// Keep the conflict order, tax treatment and origin rules in each adapter.
+// Keep the conflict order, tax treatment, and origin rules in each adapter.
 export const testApproval = approval.extend({ kind: z.literal('test') })
 export const timedFields = {
   purpose: z.literal('test'),
@@ -51,3 +52,31 @@ export const eligibility = z.tuple([
     description: z.string().trim().min(1),
   }),
 ])
+
+/** Check the service assumptions common to the two SolarMax exercises
+ * in review/timed.md and review/exports.md. Neither resolves fees or
+ * authorises any benefit outside the reviewed component. */
+export function supportedService(offer: NormalisedOffer) {
+  const contract = offer.detail.electricityContract
+  if (contract['timeZone'] !== 'AEST' || contract['pricingModel'] !== 'TIME_OF_USE') return false
+
+  const payments = contract['paymentOption']
+  if (!Array.isArray(payments) || !payments.includes('DIRECT_DEBIT')) return false
+  if (!eligibility.safeParse(contract['eligibility']).success) return false
+
+  return !offer.blockers.some(({ affects, path }) => {
+    if (affects === 'benefits') return true
+    return affects === 'total' && path !== '/electricityContract/fees'
+  })
+}
+
+/** Only the reviewed meter qualification can be outstanding. An
+ * additional condition would change the scope of the test approval. */
+export function onlyQualification(
+  outstanding: { status: string; code: string; path: string }[],
+  path: string,
+) {
+  const [condition] = outstanding
+  if (outstanding.length !== 1 || condition?.status !== 'needs-confirmation') return false
+  return condition.code === 'qualifications' && condition.path === path
+}
