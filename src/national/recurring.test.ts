@@ -306,3 +306,30 @@ it('shares the export allowance across the calendar quarter only when stated', (
   // Only January exports. February and March add 59 × 8 kWh to the upper tier.
   assert.equal(Number(cost(3)) - Number(cost(1)), 42.48)
 })
+
+it('includes stored exports in a metered monthly tier and credits both tracks only once', () => {
+  const home = settings({ solarYieldKWhPerKW: 6 })
+  const band = {
+    days: 'daily' as const,
+    from: '18:00',
+    until: '21:00',
+    price: '0.11',
+    allowance: { firstKWh: 10, excess: '0.03' },
+  }
+  const terms = {
+    ...tariff,
+    creditDates: 'revision' as const,
+    automatic: { ...automatic, averageMonths: 1 as const },
+    schedule: {
+      ...tariff.schedule,
+      sell: { default: '0.03', periods: [band] },
+      stored: { default: null, periods: [structuredClone(band)] },
+      sharedExportTier: 'direct-first' as const,
+    },
+  }
+  const costs = recurringCosts(terms, home, '2027-01-01', Date.parse(at))
+  const summer = costs.summer.result
+  assert.ok(Number(summer.storedSolarKWh) > 0)
+  const expected = Number(summer.storedSolarKWh) * 0.11 + Number(summer.directSolarKWh) * 0.03
+  assert.ok(Math.abs(Number(summer.creditAUD) - expected) < 1e-9)
+})

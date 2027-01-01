@@ -82,7 +82,11 @@ function sales(f: Facts, days: Day[], home: DetailHome): Benefit | undefined {
     const hours = sale.from + '–' + sale.until
     const feature = 'Stored solar · ' + cents(sale.first) + '/kWh'
     if (sale.firstKWh === null) return { feature, condition: hours + ' daily' }
-    const first = 'First ' + sale.firstKWh + ' kWh daily'
+    const average = f.automatic?.averageMonths
+    const first =
+      'First ' +
+      sale.firstKWh +
+      (average ? ' kWh/day averaged per ' + (average === 1 ? 'month' : 'quarter') : ' kWh daily')
     const limit = f.schedule?.sharedExportTier
       ? hours + ' · ' + first + ' shared with direct solar'
       : first + ' at ' + hours

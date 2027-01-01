@@ -84,7 +84,7 @@ function saving(r: Tariff, s: Settings, supply: bigint | null, usage: bigint | n
 
 // Metered exports share a volume across one calendar billing example.
 // Quarters align with both season boundaries. The two ends of a rolling
-// year use the same month's profile. Never apply this to stored sales.
+// year use the same month's profile. Include stored sales only on a verified shared meter.
 function averagedCredit(r: Tariff, samples: Sample[], months: 1 | 3) {
   const periods = r.schedule!.sell.periods
   const [p] = periods
@@ -105,8 +105,8 @@ function averagedCredit(r: Tariff, samples: Sample[], months: 1 | 3) {
     const bucket = buckets.get(id) ?? { exported: 0n, limit: 0n }
     bucket.limit += energy(tier.firstKWh) * weight
     for (const x of activity.rows) {
-      if (!x.direct) continue
-      if (x.sell.source === p) bucket.exported += x.direct * weight
+      if (!x.direct && !x.sold) continue
+      if (x.sell.source === p) bucket.exported += (x.direct + x.sold) * weight
       else if (x.sell.price !== null) credit += x.direct * rate(x.sell.price) * weight
       else return null
     }

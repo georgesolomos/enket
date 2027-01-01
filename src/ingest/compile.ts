@@ -84,6 +84,33 @@ function solarRates(c: Detail['electricityContract']) {
   const credit = exportTrack(raw, daily)
   let averageMonths: 1 | 3 | undefined
   let qualification: string | undefined
+  // Some timed cards put both the volume and the billing reset only
+  // in the descriptions. Require the exact hours, first price, daily
+  // volume, and an explicit excess link to the off-peak rate.
+  const band = credit.value?.sell.periods[0]
+  if (
+    average &&
+    band &&
+    !band.allowance &&
+    /daily export limit of 10 kWh is reached during Peak hours between 6pm to 9pm all days/i.test(
+      words,
+    )
+  ) {
+    const tail = credit.value!.sell.default
+    if (
+      !tail ||
+      band.from !== '18:00' ||
+      band.until !== '21:00' ||
+      band.price !== '0.11' ||
+      !/above the Peak hour daily export, and all export during Off-Peak hours/i.test(words)
+    )
+      return {
+        credit: { value: null, gap: 'billing period' },
+        averageMonths: undefined,
+        qualification: undefined,
+      }
+    band.allowance = { firstKWh: 10, excess: tail }
+  }
   const tier = credit.value?.sell.periods.find((p) => p.allowance)
   if (average && tier) {
     const bills = c['billFrequency']

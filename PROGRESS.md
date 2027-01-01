@@ -3,6 +3,22 @@
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
 [P13e is underway](#next-steps). Public release remains held.**
 
+## Complementary product evidence
+
+From `c313800`, [verified free usage and corrected a metered export
+limit](audit/market/nation.md#additional-product-evidence). The new
+battery condition can remove a solar-only pick. Fixed reuse across
+distributors, rechecked 157 exact details, and repriced 35 network
+examples independently. In `.enket/nation/`, discard `resolved`.
+Use `complete`, `repeat.json`, `confirmed.json`, and `jan12`.
+The whole inventory replay is still running. No public authority.
+
+Node 26 passed check, coverage (2,201 each), both UI checks, build,
+worker parity, 440 tests per zone with seed 47, 234 site tests, 485 Storybook checks, and the
+four private browser journeys. Svelte MCP found no issues. All the
+older browser replays completed with updated private driver copies.
+Review the new losses and the complex source rules before sign-off.
+
 ## National verification
 
 From `51f00af`, [checked the annual and shorter outcomes](audit/market/counts.md).
@@ -14,8 +30,8 @@ inference failure. The first layout test used the wrong runner config.
 Repeated it in the site suite. Node 26 passed check, coverage (2,195
 each), 431 tests per zone with seed 47, UI checks, both builds, worker
 parity, and 234 site checks. Svelte MCP found no issues. Storybook and
-the older dense replay are completing. Check additional allowances and
-a missing timed export threshold before final acceptance. No activation.
+the older dense replay are completing. The following pass adds allowances and a missing timed
+export threshold. No activation.
 
 ## Dense browser
 
@@ -552,8 +568,8 @@ Local verification grants no authority to publish.
 ## Next steps
 
 > Continue [P13e](ROADMAP.md#compare-every-applicable-plan) to help
-> households compare every applicable offer. Check missing caps and timed
-> export limits in src/ingest/compile.ts against the January primary evidence. Use .enket/nation/supp and supp-id
+> households compare every applicable offer. Check the loss report under
+> .enket/nation/complete against the confirmed equipment requirements. Use .enket/nation/supp and supp-id
 > from .enket/automatic/one. Preserve previous captures and
 > stores. Process .enket/market-jan01 across all families, build private
 > comparisons, check refresh alerts, and reconcile all four homes.

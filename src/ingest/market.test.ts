@@ -75,3 +75,14 @@ it('compares purchases without an export credit only when no energy is sold', ()
   assert.equal(unmapped.summer.result.fixedAUD, null)
   assert.ok(unmapped.holds.has('missing-solar-yield'))
 })
+it('keeps corrected terms private to the matching network, even when the source is reused', () => {
+  const first = marketRow(offer, coast.distributor, coast.postcode, at, compiled, (r) => {
+    r.schedule!.buy.default = '0.1'
+    r.requires.push('battery')
+  })
+  const next = marketRow(offer, 'Neighbour', coast.postcode, at, compiled)
+  assert.ok(first.kind === 'recurring' && next.kind === 'recurring')
+  assert.equal(first.schedule!.buy.default, '0.1')
+  assert.equal(next.schedule!.buy.default, '0.2')
+  assert.deepEqual(next.requires, [])
+})

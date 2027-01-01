@@ -8,6 +8,7 @@ const decision = z.strictObject({
   distributor: label,
   sha256: digest,
   evidence: z.url(),
+  requiresBattery: z.literal(true).optional(),
   // The archived volume can be an annual figure under a daily label.
   // Only exact checked bytes may replace that contradictory observation.
   shared: z
@@ -105,6 +106,10 @@ export function storedBenefits(value: unknown, changed?: Set<string>) {
     if (d.shared) {
       schedule.sharedExportTier = 'direct-first'
       r.checks.push('check meter, contract clock, and shared direct and battery export limit')
+    }
+    if (d.requiresBattery) {
+      if (!r.requires.includes('battery')) r.requires.push('battery')
+      if (!r.checks.includes('smart meter')) r.checks.push('smart meter')
     }
     schedule.stored = { default: null, periods: [{ ...period }] }
     r.checks = r.checks.filter((c) => c !== 'direct exports only, no government scheme')

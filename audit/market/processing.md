@@ -272,3 +272,29 @@ mise exec -- node audit/market/refresh.mjs market-jan01 \
   another route or a replacement ID still ranks. Investigate absences
   before accepting any removal. Keep the previous baseline until the
   new one reconciles. No step approves or activates a public edition.
+
+### Checking a saved exception
+
+The optional benefit file is a private array of exact observations.
+[Free allowances](../../src/ingest/allowances.ts) bind the retailer,
+ID, source bytes, update, class, distributor, local hours, free quantity,
+review time, source URL, equipment requirement, and whether the excess
+is explicitly tied to an overnight price. A false `overnightExcess` leaves
+the excess unknown. Keep the proof for each decision. Matching a whole
+week may require complementary weekday and weekend terms. Verify the
+hours in every season. Each distributor receives a separate copy.
+
+[Stored export decisions](../../src/ingest/benefits.ts) require an exact
+profitable window and matching control conditions. For a shared tier,
+verify the first and tail prices, cap, clock, and whether the archive
+contains a contradictory volume. Allow a correction only for an otherwise
+unresolved credit with that exact evidence. Keep both the retailer note
+and original fields. Reconfirm any changed dependency. A count of lost
+scopes includes the disappearance of partial costs as well as annual
+ranks. The previous partial status is flagged separately. Check the
+cause against the archived details before accepting a changed exclusion.
+A repeat on unchanged source bytes cannot clear a pending correction.
+
+The [January counts](counts.md) use trimmed brand names and separate
+endpoint totals. Keep both when an endpoint carries more than one
+brand or the same brand appears under several endpoints.

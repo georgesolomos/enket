@@ -157,3 +157,39 @@ it('prices a precise bundled daily fee once and flags eligibility embedded in a 
     '300.00',
   )
 })
+it('requires matching full terms before applying a billing average described outside the volume field', () => {
+  const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
+  const entry = (description: string, startTime: string, endTime: string, unitPrice: string) => ({
+    payerType: 'RETAILER',
+    scheme: 'OTHER',
+    tariffUType: 'timeVaryingTariffs',
+    description,
+    timeVaryingTariffs: [
+      { timeVariations: [{ days, startTime, endTime }], rates: [{ unitPrice }] },
+    ],
+  })
+  const credit = (tail: string) =>
+    compilePlan({
+      ...detail,
+      electricityContract: {
+        ...detail.electricityContract,
+        timeZone: 'LOCAL',
+        billFrequency: ['P1M'],
+        solarFeedInTariff: [
+          entry(
+            'A daily export limit of 10 kWh is reached during Peak hours between 6pm to 9pm all days. The daily export limit is averaged across your billing period.',
+            '18:00',
+            '20:59',
+            '0.11',
+          ),
+          entry(tail, '21:00', '17:59', '0.03'),
+        ],
+      },
+    })
+  const named = credit(
+    'For any amount above the Peak hour daily export, and all export during Off-Peak hours',
+  )
+  assert.equal(named.averageMonths, 1)
+  assert.deepEqual(named.credit?.sell.periods[0]?.allowance, { firstKWh: 10, excess: '0.03' })
+  assert.equal(credit('Outside the window only').credit, null)
+})

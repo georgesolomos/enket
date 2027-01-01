@@ -106,6 +106,13 @@
   {/if}
   {#if facts.kind === 'recurring' && home.solar}
     <h5>Sell</h5>
+    {#if facts.automatic?.averageMonths}
+      <p>
+        The daily allowance is averaged over each calendar {facts.automatic.averageMonths === 1
+          ? 'month'
+          : 'quarter'}. Your bill dates can change the credit.
+      </p>
+    {/if}
     {#if facts.schedule && !facts.schedule.sell.periods.length}
       <p>
         Direct solar · {facts.schedule.sell.default === null
@@ -135,7 +142,11 @@
       <p>
         {sell.batteryHours} · Same rate for eligible battery exports.
         {#if facts.schedule.sharedExportTier}
-          Direct solar and battery exports share the daily limit.
+          {#if facts.automatic?.averageMonths}
+            Direct solar and battery exports share the allowance over the billing period.
+          {:else}
+            Direct solar and battery exports share the daily limit.
+          {/if}
         {/if}
       </p>
     {:else if facts.schedule && stored.length}

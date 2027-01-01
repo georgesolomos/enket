@@ -426,3 +426,61 @@ changing the sale slider. Repeated the four visits, offline circuit
 answers, page expansion, sale refusal, and selected narrow reflow.
 Inspected the corrected desktop and phone pages. First visits took
 12.75–19.28 seconds with concurrent work.
+
+## Additional product evidence
+
+On 1 January, checked 147 further details across six complete
+retailer listings and ten Victorian Battery Charge details separately.
+Each matched its archived SHA-256. Reconsidered the initial conservative
+hold on every missing free quantity. Some retailers specify the limit
+outside the price array. Bind that evidence to the exact class, revision,
+distributor, and matching local hours. Keep unverified excess costs held.
+If all the household’s use fits within the known limit, the missing
+excess need not hide the annual estimate.
+
+* [OVO Free 4](https://pages.ovoenergy.com.au/the-free-4-plan) describes
+  eligible use up to 24 kWh a day. The [fair use policy](https://www.ovoenergy.com.au/terms-fair-use)
+  addresses repeated excess. It gives no marginal excess rate. Use
+  eligible household energy first. Keep separate load outside it.
+  The [standing Solar Sharer](https://helpdesk.ovoenergy.com.au/HelpCentre/s/article/What-is-Solar-Sharer-20260930)
+  and [Victorian Midday Power Saver](https://helpdesk.ovoenergy.com.au/HelpCentre/s/article/What-is-Midday-Power-Saver-20261001)
+  have separate three-hour windows. The two OVO help pages were
+  available through indexed retailer text. Direct requests returned
+  application shells. The archive retains the applicable rate cards.
+* [Origin Standing Solar Sharer](https://www.originenergy.com.au/electricity-gas/plans/origin-standing-solar-sharer/)
+  and [Powershop Midday Power Saver](https://www.powershop.com.au/about-midday-power-saver-in-victoria)
+  also describe a 24 kWh daily allowance. Confirm the smart meter,
+  exact local window, and excess. Do not transfer the terms to a
+  similarly named market plan or to another seller.
+* [Origin Battery Charge](https://www.originenergy.com.au/solar/battery-plans/origin-battery-charge/)
+  gives the battery owner a 28 kWh allowance, a link to the overnight
+  price, and a choice to manage exports. The detailed card pays
+  11 cents per kWh between 6 and 9 pm for up to 10 kWh per day averaged
+  over a bill. Its description specifies the excess even on revisions
+  missing a numeric volume. Previously the missing numeric field left
+  a flat peak credit and the eligibility fields missed the battery
+  requirement. Check the battery and meter on all 32 revisions. Preserve
+  the net solar requirement where stated. On the verified shared meter
+  budget the sale daily, then settle both export sources over the
+  calendar billing example. The actual billing dates can change the
+  credit. Direct local requests for the Origin product pages returned
+  404. The current public browser index supplied both retailer pages
+  separately from the API observations.
+
+The first assessment flagged 18 revisions. Weekday and weekend entries
+can describe the same daily window. Check every day within each
+season. Also, attaching an allowance altered the input to another
+network using the same detail. Isolated the [local copy](../../src/ingest/market.test.ts)
+and [tested a partial week](../../src/ingest/allowances.test.ts).
+Discarded the first build as evidence of household coverage.
+
+The corrected proposal changed exactly 124 revisions against `0cfbcc6c`,
+with every key and supply intact. This covers 65 OVO, 49 Origin, and
+10 Powershop revisions. Confirmed the 28 kWh free tranche, shared
+meter, and battery requirement across all 32 Battery Charge revisions.
+Independently repriced the 35 priced network examples (27 revisions)
+with calendar month or quarter settlement and interval energy checks.
+Five Victorian separate circuit revisions still lack daily supply.
+The repeated private walkthrough retained the Ausgrid and Essential
+Energy Standard leaders, including the stored sale reversal. Timings
+ranged from 12.24 to 19.58 seconds on loopback under load.

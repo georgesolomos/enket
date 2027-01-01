@@ -1,5 +1,6 @@
 // Private offline build. No operator pins, approvals, or active pointer.
 import assert from 'node:assert/strict'
+import { dailyAllowances } from '../../src/ingest/allowances.ts'
 import { storedBenefits } from '../../src/ingest/benefits.ts'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { openEdition, stageEdition } from '../../src/ingest/edition.ts'
@@ -21,7 +22,20 @@ assert.equal(summary.missingDetails, 0)
 const sources = new Map(records.map((r) => [r.sha256, r]))
 assert.equal(sources.size, records.length)
 const changed = new Set()
-const approve = storedBenefits(benefits ? JSON.parse(readFileSync(benefits)) : [], changed)
+const decisions = benefits ? JSON.parse(readFileSync(benefits)) : []
+assert.ok(Array.isArray(decisions))
+const stored = storedBenefits(
+  decisions.filter((d) => !('overnightExcess' in d)),
+  changed,
+)
+const daily = dailyAllowances(
+  decisions.filter((d) => 'overnightExcess' in d),
+  changed,
+)
+const approve = (r) => {
+  daily(r)
+  stored(r)
+}
 const known = new Set(networks.map((p) => p.distributor))
 assert.ok(
   records.every((r) => r.networks.length && r.networks.every((n) => known.has(n))),

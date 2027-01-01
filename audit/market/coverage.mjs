@@ -77,6 +77,9 @@ function totals(entries) {
   return {
     revisions: ids.size,
     endpoints: new Set(entries.map((r) => r.endpoint)).size,
+    // Formatting whitespace can differ within a single retailer. A brand
+    // can also appear on two feeds. Keep the original source unchanged.
+    brands: new Set([...ids].map((k) => expected.get(k).plan.brand.trim())).size,
     networks: new Set(entries.map((r) => r.distributor)).size,
     market: count('MARKET'),
     standing: count('STANDING'),
@@ -89,6 +92,8 @@ console.log(
     at: manifest.generatedAt,
     capture,
     revisions: expected.size,
+    endpoints: new Set(current.map((r) => r.endpoint)).size,
+    brands: new Set(current.map((r) => r.plan.brand.trim())).size,
     supplementary,
   }),
 )

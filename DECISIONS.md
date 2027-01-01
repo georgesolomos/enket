@@ -392,3 +392,20 @@ test. In the verified evening window, reserve direct exports against
 the cap first. Offer only profitable remaining storage from earlier
 solar. Preserve the existing profitable-tail rule for other offers.
 Keep exact corrections scoped to the reviewed source and network.
+
+### Reading a free allowance beside the rate card
+
+An unknown free allowance can prevent the household from estimating even
+ordinary daytime use. [Current product evidence](audit/market/nation.md#additional-product-evidence)
+can establish a first tranche on a matching version when the rate array
+omits the quantity. Price household use first. Withhold a required excess
+price unless the terms identify it. Never use a fair use warning alone
+as a marginal rate. A separate register, an automated charge, and an
+export instruction each need their own checks.
+
+An evening export allowance expressed as a daily average over a bill
+includes direct and stored exports on the same meter. Previously a
+rate block lacking a numeric volume could hide that limit. Use the
+matching description and excess rate. Budget the timer daily and
+[calculate the bill](src/national/recurring.test.ts) with the shared
+average. Different actual bill dates may change the result.

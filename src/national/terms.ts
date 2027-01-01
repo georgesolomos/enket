@@ -175,7 +175,9 @@ const recurring = z
     if (
       r.automatic &&
       (!r.schedule ||
-        (r.schedule.stored && r.automatic.averageMonths !== undefined) ||
+        (r.schedule.stored &&
+          r.automatic.averageMonths !== undefined &&
+          r.schedule.sharedExportTier !== 'direct-first') ||
         r.purchaseGST !== 'add-10-percent' ||
         (r.automatic.guaranteed && r.payment) ||
         (!r.controlledLoad && r.automatic.circuits.length))

@@ -93,8 +93,11 @@ export function marketRow(
     reward: null,
     payment: charges.discount?.payment ?? null,
   }
-  approve?.(row)
-  return revision.parse({ ...row, key: hash(keyInput(row, postcode)) })
+  // Source components can be shared by several distributors. A scoped
+  // decision must never mutate the input seen by the next network.
+  const scoped = approve ? structuredClone(row) : row
+  approve?.(scoped)
+  return revision.parse({ ...scoped, key: hash(keyInput(scoped, postcode)) })
 }
 
 type Source = {
