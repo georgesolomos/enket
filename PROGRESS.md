@@ -146,7 +146,8 @@ was 90.31% and 88.66%, excluding Svelte and browser execution.
 
 ### Parallel checkpoints
 
-The [original stream briefs](STREAMS.md) from `3a3674f` are closed.
+All three streams are closed. To read the original briefs, run
+`git show 3a3674f:STREAMS.md`.
 
 #### Frontend
 
