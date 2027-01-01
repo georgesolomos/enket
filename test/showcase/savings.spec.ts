@@ -50,7 +50,7 @@ for (const [story, heading, annual, summer, winter] of [
   ],
   [
     'earlier-version',
-    /1 Dec 2026 vs .*1 July 2026/,
+    'Wattle · Sun Saver · Option 1 vs Wattle · Sun Saver · Option 2',
     '$1,922.17 less a year',
     '$706.68 less',
     '$1,215.49 less',

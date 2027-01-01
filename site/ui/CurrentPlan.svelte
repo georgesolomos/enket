@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { friendlyName, retailerName } from './names.ts'
+  import { planName } from './savings.ts'
   import { tick } from 'svelte'
   import type { Model } from '../model.ts'
   import HouseholdRateEditor from './HouseholdRateEditor.svelte'
@@ -31,7 +31,7 @@
   let rows = $derived(Object.values(versions))
   let dates = $derived(versionDates(rows, zone))
   let selected = $derived(typeof current === 'string' ? versions[current] : undefined)
-  let selectedName = $derived(selected && friendlyName(selected.facts))
+  let selectedName = $derived(selected && planName({ versions }, selected))
   let household = $derived(
     current && typeof current === 'object' && sameSupply(current, supply) ? current : undefined,
   )
@@ -80,14 +80,7 @@
       {#if current}
         <span><span class="visually-hidden">Change{' '}</span>Current plan</span>
         {#if selected}
-          <strong>
-            {selectedName}
-            {#if rows.some((row) => row !== selected && friendlyName(row.facts) === selectedName)}
-              · {retailerName(selected.facts.endpoint)} · {selected.facts.planId} · {dates.get(
-                selected.facts.key,
-              )}
-            {/if}
-          </strong>
+          <strong>{selectedName}</strong>
           {#if !selected.visible}<small>Outside filters</small>{/if}
         {:else if household}<strong>{household.name}</strong>
         {:else}<small>Unavailable here</small>{/if}

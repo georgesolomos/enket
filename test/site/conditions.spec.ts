@@ -18,12 +18,19 @@ test('The exact source distinguishes two offers with the same friendly name', as
   const sources = page.getByRole('complementary', { name: 'Plan catalogue' }).locator('dt')
   await expect(sources).toHaveCount(2)
   for (const id of ['FIRST1@EME', 'SECOND1@EME'])
-    await expect(sources.filter({ hasText: id })).toContainText(
-      'Example · Shared name · ' + id + ' · 1 Dec 2026',
-    )
+    await expect(sources.filter({ hasText: id })).toContainText(id + ' · 1 Dec 2026')
   await page.context().setOffline(true)
-  const first = 'Example · Shared name · FIRST1@EME · 1 Dec 2026'
-  const second = 'Example · Shared name · SECOND1@EME · 1 Dec 2026'
+  const first = 'Example · Shared name · Option 1'
+  const second = 'Example · Shared name · Option 2'
+  await expect(page.locator('article h3')).not.toContainText([/@EME|2026/])
+  await button(page, 'Add my current plan').click()
+  await page.getByRole('combobox', { name: 'Retailer' }).selectOption({ label: 'Example' })
+  await button(page, 'Find by plan ID').click()
+  await page.getByRole('textbox', { name: 'Exact plan ID' }).fill('SECOND1@EME')
+  await page.getByRole('button', { name: /Use Shared name/ }).click()
+  await expect(
+    page.getByRole('button', { name: /Change Current plan/i }).locator('strong'),
+  ).toHaveText(second)
   await button(page, 'Shortlist ' + second).press('Space')
   await button(page, 'Shortlist ' + first).press('Space')
   await button(page, 'Shortlist · 2').click()
@@ -33,6 +40,7 @@ test('The exact source distinguishes two offers with the same friendly name', as
   await expect(button(page, first)).toHaveAttribute('aria-expanded', 'false')
   await expect(button(page, second)).toHaveAttribute('aria-expanded', 'true')
   await button(page, 'Plan info').click()
+  await expect(page.getByLabel('Plan information')).toContainText('SECOND1@EME')
   await expect(page.getByLabel('Plan information')).toContainText('Shared name - SA Power Networks')
   await accessible(page)
 })

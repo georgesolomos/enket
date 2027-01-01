@@ -31,10 +31,15 @@ export function tidyName(name: string) {
   return name.trim().replace(/\s+/g, ' ').replace(/ +\)/g, ')')
 }
 
-/** Only remove a complete, separate network suffix for this supply.
- * Keep internal network references, dates, tariff terms, and product casing. */
+// A separated edition month is common on Nectr plans. Keep tariff hours,
+// standalone numbers, and dates in conditions such as "join before May 2027".
+const edition =
+  / +[-–—] +(?:\d{1,2} )?(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?) (?:20\d{2})$/i
+
+/** Drop a trailing edition and a separate network suffix for this supply. */
 export function friendlyName({ name, distributor }: { name: string; distributor: string }) {
-  const title = tidyName(name)
+  const original = tidyName(name)
+  const title = original.replace(edition, '') || original
   const network = tidyName(distributor)
   if (!network || !title.toLowerCase().endsWith(network.toLowerCase())) return title
   const prefix = title.slice(0, -network.length)

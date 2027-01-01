@@ -157,6 +157,10 @@
         browser may save or sync it. Reloading loses local edits and your shortlist.
       </p>
       <p>
+        Opening an Energy Made Easy link sends your postcode and the plan ID to that site. Your
+        system sizes and usage stay here.
+      </p>
+      <p>
         Spotted an error? Email George Solomos at
         <a href="mailto:enket@georgesolomos.com">enket@georgesolomos.com</a>
         with the public offer ID, rate, and effective date. Include the public fact sheet if available.

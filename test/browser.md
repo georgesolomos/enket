@@ -197,6 +197,10 @@ and response bodies.
   [retry](showcase/recovery.spec.ts).
 - Built site — [Bookmarks](site/home-link.spec.ts),
   [privacy](site/privacy.spec.ts), and [withdrawals](site/recovery.spec.ts).
+- The [Energy Made Easy check](site/catalogue-copy.spec.ts) intercepts
+  only the expected plan URL. Check the postcode, ID, absent referrer,
+  separate tab, and retained comparison. Expanding a plan alone must
+  make no external request.
 
 **Narrow the list or change equipment**
 

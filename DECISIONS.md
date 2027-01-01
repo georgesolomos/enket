@@ -8,7 +8,7 @@ The choices below are **accepted**. Some constrain future work. See the [checkpo
 
 **Keep the core comparison open source, static, and account-free.** Resolve postcodes and calculate in the browser. Once the app and relevant public catalogue load, households must be able to change assumptions and recalculate offline. Keep bills, readings, preferences, and results on the device.
 
-**Bookmark the starting home.** The owner approved a narrow exception to keeping all household data out of URLs. The old rule limited exposure through browser history but required re-entry even to share a starting comparison. Allow only the submitted postcode, solar kW, and usable battery kWh in the website’s [URL fragment](#bookmark-a-home). Browsers omit the [fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) from HTTP requests. Anyone with the link can read these values, and browsers can retain or sync them. Explain this to households. Never put household inputs into paths, query strings, network requests, analytics, logs, or error reports.
+**Bookmark the starting home.** The owner approved a narrow exception to keeping all household data out of URLs. The old rule limited exposure through browser history but required re-entry even to share a starting comparison. Allow only the submitted postcode, solar kW, and usable battery kWh in the website’s [URL fragment](#bookmark-a-home). Browsers omit the [fragment](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment) from HTTP requests. Anyone with the link can read these values, and browsers can retain or sync them. Explain this to households. Keep household inputs out of Enket paths, query strings, network requests, analytics, logs, and error reports. The only external exception is the [explicit offer link](#check-an-offer-on-energy-made-easy).
 
 Collect and publish independently of visits. A retailer outage should leave the last good catalogue usable with its age visible. Explain that the host still sees ordinary requests, including the regional file downloaded. Any proposed service must describe its household benefit, data exposure, and running cost, and remain optional.
 
@@ -27,6 +27,22 @@ Confirm the network or town again if asked. No bill, reference plan,
 filters, shortlist, or other preferences travel with it. An invalid
 [fragment](site/home-link.ts) leaves the form blank without requesting
 plans. The local address works only while the server runs on that device.
+
+### Check an offer on Energy Made Easy
+
+The owner approved a direct [plan link](site/ui/PlanLink.svelte).
+The earlier rule kept every household input out of all query strings.
+Testing Origin Battery Earner confirmed the ID alone leads to a postcode
+prompt. Adding the submitted postcode opens the detailed offer. The
+trade-off is that Energy Made Easy receives the postcode and offer ID
+and the address can appear in browser history.
+
+Show the postcode beside the link. Only follow it when the household
+chooses to leave Enket. Use the public ID without the catalogue suffix
+and the four-digit postcode. Omit the referrer, home fragment, usage,
+and equipment. Never prefetch the page or send data on expansion.
+Check the [destination](test/site/plan-link.test.ts) and
+[new tab](test/site/catalogue-copy.spec.ts) independently.
 
 ## First comparison
 

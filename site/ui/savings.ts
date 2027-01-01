@@ -1,7 +1,6 @@
 import { friendlyName, retailerName } from './names.ts'
 import type { Model, Row } from '../model.ts'
 import { amount, words, list } from '../format.ts'
-import { versionDates } from './lookup.ts'
 
 type Reference = NonNullable<Model['reference']>
 type Gap = Extract<Reference, { status: 'indicative' }>['differences'][string]
@@ -55,33 +54,46 @@ function routine(row: Row) {
   return list(steps)
 }
 
-/** Distinguish duplicate plan names with the same revision dates as the current-plan dialog. */
-export function nameIndex(
-  model: Pick<Model, 'versions'> & { assumptions: Pick<Model['assumptions'], 'zone'> },
-) {
-  const rows = Object.values(model.versions)
-  const groups = Object.groupBy(rows, (r) => friendlyName(r.facts))
-  const dates = versionDates(rows, model.assumptions.zone)
-  return (row: Row) => {
-    const name = friendlyName(row.facts)
-    if ((groups[name]?.length ?? 0) < 2) return name
-    const { endpoint, planId, key } = row.facts
-    return [retailerName(endpoint), name, planId, dates.get(key)].join(' · ')
+// Give identical titles stable labels within this catalogue, independent
+// of price order, filtering, and the order in which plans were starred.
+function displayNames(rows: Row[]) {
+  const groups = Map.groupBy(rows, (row) => friendlyName(row.facts))
+  const names = new Map<string, string>()
+  for (const [name, group] of groups) {
+    if (group.length < 2) continue
+    const variants = Map.groupBy(group, ({ facts }) => {
+      const retailer = retailerName(facts.endpoint)
+      const title = name.toLowerCase().startsWith(retailer.toLowerCase() + ' ')
+        ? name
+        : retailer + ' · ' + name
+      return facts.controlledLoad ? title + ' · Controlled load' : title
+    })
+    for (const [title, offers] of variants) {
+      offers.sort(
+        (a, b) =>
+          a.facts.planId.localeCompare(b.facts.planId, 'en-AU') ||
+          a.facts.key.localeCompare(b.facts.key, 'en-AU'),
+      )
+      offers.forEach(({ facts }, i) =>
+        names.set(facts.key, offers.length > 1 ? title + ' · Option ' + (i + 1) : title),
+      )
+    }
   }
+  return (row: Row) => names.get(row.facts.key) ?? friendlyName(row.facts)
 }
 
-export function planName(
-  model: Pick<Model, 'versions'> & { assumptions: Pick<Model['assumptions'], 'zone'> },
-  row: Row,
-) {
+type NamedPlans = Pick<Model, 'versions'>
+
+export function nameIndex(model: NamedPlans) {
+  return displayNames(Object.values(model.versions))
+}
+
+export function planName(model: NamedPlans, row: Row) {
   const name = friendlyName(row.facts)
   const matches = Object.values(model.versions).filter(
     (other) => friendlyName(other.facts) === name,
   )
-  if (matches.length < 2) return name
-  const dates = versionDates(matches, model.assumptions.zone)
-  const { endpoint, planId, key } = row.facts
-  return [retailerName(endpoint), name, planId, dates.get(key)].join(' · ')
+  return displayNames(matches)(row)
 }
 
 /** Describe the specified alternative against the household's exact plan or

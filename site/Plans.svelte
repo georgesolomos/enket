@@ -3,6 +3,7 @@
   import type { EntryHome, Model, Row } from './model.ts'
   import { hasCircuitExamples } from './comparison.ts'
   import type { Results, Settings, Navigation } from './comparison.ts'
+  import PlanLink from './ui/PlanLink.svelte'
   import LimitedOffer from './LimitedOffer.svelte'
   import ComparisonView from './ComparisonView.svelte'
   import PlanDetails from './ui/PlanDetails.svelte'
@@ -140,13 +141,14 @@
         : undefined,
     )}
     {let saving = $derived(savingsSummary(model, row))}
+    <PlanLink planId={row.facts.planId} postcode={home.postcode} />
     {#if row.status === 'review-inactive'}
-      <p>Review newer than comparison. Check current terms with the retailer.</p>
+      <p class="update">Review newer than comparison. Check current terms with the retailer.</p>
     {:else if row.facts.kind !== 'recurring'}
       <LimitedOffer {row} home={model.assumptions} {onclose} />
     {:else}
       {#if results.loadAlternative && !alternative && !updating && !failure}
-        <p role="status">
+        <p class="update" role="status">
           {routine?.results === results
             ? 'Other routine unavailable.'
             : 'Comparing battery routines…'}
@@ -168,3 +170,11 @@
     {/if}
   {/snippet}
 </ComparisonView>
+
+<style>
+  .update {
+    padding: 0.65rem 1rem 0;
+    color: var(--secondary);
+    font-size: 0.875rem;
+  }
+</style>

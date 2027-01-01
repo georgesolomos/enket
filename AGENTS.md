@@ -56,10 +56,12 @@ unfinished one in [delivery order](ROADMAP.md#phases-and-completion-criteria).
   regulatory minima.
 - Keep Enket open source, static, and account-free. Resolve postcodes
   and calculate in the browser. Preserve offline recalculation.
-  Keep household data out of requests, analytics, logs, and error reports.
-  Only the [URL fragment](DECISIONS.md#bookmark-a-home) may contain
-  household data, limited to the submitted postcode, solar capacity,
-  and usable battery capacity.
+  Keep household data out of Enket requests, analytics, logs, and error
+  reports. Limit the [URL fragment](DECISIONS.md#bookmark-a-home) to
+  the submitted postcode, solar capacity, and usable battery capacity.
+  Only the household following an [Energy Made Easy link](DECISIONS.md#check-an-offer-on-energy-made-easy)
+  shares the postcode with that site alongside the public plan ID.
+  Never prefetch these links.
   Collect and publish independently of visits. Keep raw responses and
   review material private.
 

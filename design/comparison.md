@@ -82,15 +82,24 @@ where known. Otherwise, capitalise words and replace hyphens with spaces.
 
 For plan titles, tidy spacing and remove a final network name only when
 it matches the full distributor for the supply and follows a space or
-dash. Keep dates, tariff descriptions, controlled-load terms, and
-shortened network references. Show the network separately and keep the
-listed name in plan information when the title changes.
+dash. Remove a final edition date such as “- August 2026” before
+checking the network. Keep tariff hours, dates in conditions, and
+controlled-load terms. Plan info retains the listed name, ID, and dates.
 
 [Search](../site/ui/lookup.ts) accepts both versions. When friendly names
-coincide, [distinguish the offers](../site/ui/savings.ts) by retailer,
-plan ID, and date, including revisions outside the filters. Check the
+coincide, [distinguish the offers](../site/ui/savings.ts) by retailer
+and controlled load. Number remaining options in ID and version key
+order across the catalogue so sorting, filters, and stars cannot
+renumber them. Option numbers can change with a new catalogue.
+Match a bill using the exact ID and date. Check the
 [naming rules](../test/showcase/names.test.ts) and
 [shortlist journey](../test/site/conditions.spec.ts).
+
+Expand a real Energy Made Easy offer to see
+[View on Energy Made Easy](../site/ui/PlanLink.svelte) above the rates.
+The link explains which postcode goes to the new tab. Opening it
+requires a connection. The comparison remains available offline.
+Other sources and fictional examples have no Energy Made Easy link.
 
 ## Comparison layout
 

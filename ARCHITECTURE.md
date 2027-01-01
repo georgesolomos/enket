@@ -128,6 +128,12 @@ missing price unit need different responses.
   Changing home clears it and keeps the draft. A new link cancels pending
   work and clears saved choices. The worker receives the typed home only.
   A link cannot confirm a network, town, or permission.
+- **Check a public offer.** Expanding a plan creates a local
+  [link](site/ui/PlanLink.svelte) for real Energy Made Easy offers.
+  Following it opens a separate tab with only the public plan ID
+  and submitted postcode. Suppress the referrer and opener. Keep
+  [this exception](DECISIONS.md#check-an-offer-on-energy-made-easy)
+  separate from catalogue requests and offline calculations.
 
 A submission, supply confirmation, or retry requests the latest pointer,
 snapshot, and relevant regional file as needed. The host can infer the

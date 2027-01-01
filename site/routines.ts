@@ -113,11 +113,11 @@ function incompletePicks(matches: Row[], importLimitKW: number | undefined) {
 }
 
 // This comparison is between the two leading matches, independently of the bill reference.
-function closePair({ comparison, versions, assumptions }: Comparison) {
+function closePair({ comparison, versions }: Comparison) {
   const pair = comparison.leadingPair
   if (pair.status !== 'indicative' || pair.tie || !pair.close) return
   const [first, next] = pair.keys
-  const runnerUp = planName({ versions, assumptions }, versions[next]!)
+  const runnerUp = planName({ versions }, versions[next]!)
   const seasonal = pair.seasonalTradeOff ? ' The cheaper plan changes with the season.' : ''
   return describeDifference(pair, first) + ' than ' + runnerUp + ' for the year.' + seasonal
 }
@@ -131,7 +131,7 @@ export function planPicks({
   const { annualPick, summerPick, winterPick, leadingPair: pair } = comparison
   const matches = Object.values(versions).filter((row) => row.visible)
   function partial() {
-    const name = nameIndex({ versions, assumptions })
+    const name = nameIndex({ versions })
     const rows = matches.map((row) => ({ ...row, label: name(row) }))
     return incompletePicks(rows, assumptions.importLimitKW)
   }
@@ -159,7 +159,7 @@ export function planPicks({
     const key = row.facts.key
     return {
       label,
-      value: planName({ versions, assumptions }, row),
+      value: planName({ versions }, row),
       key,
       cost,
       saving: pickSaving(reference, key, period),

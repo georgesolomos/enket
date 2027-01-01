@@ -22,11 +22,17 @@ it('removes only a separate trailing distributor for the chosen supply', () => {
     distributor,
     'My' + distributor,
     title + ' Powercor',
-    title + ' - AusNet - October 2026',
+    title + ' - join before October 2026',
     title + ' ' + distributor + ' With CL',
   ]) {
     assert.equal(friendlyName({ name, distributor }), name)
   }
+})
+
+it('omits the edition month without dropping tariff hours or the original name', () => {
+  const facts = { name: 'Flex 1600-2000 - Ausgrid - October 2026', distributor: 'Ausgrid' }
+  assert.equal(friendlyName(facts), 'Flex 1600-2000')
+  assert.equal(facts.name, 'Flex 1600-2000 - Ausgrid - October 2026')
 })
 
 it('finds both the bill name and the displayed name without changing the record', () => {

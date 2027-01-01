@@ -2,6 +2,7 @@
   import { availability, catalogueLabel } from '../catalogue.js'
   import type { Response } from '../../src/national/worker.ts'
   import { nameIndex } from './savings.ts'
+  import { versionDates } from './lookup.ts'
   import HowItWorks from './HowItWorks.svelte'
   import ActionButton from './ActionButton.svelte'
   import { catalogueAge, catalogueTime, sourceStatus } from './catalogue.ts'
@@ -28,6 +29,7 @@
   let age = $derived(catalogueAge(freshness.ageMs))
   let label = $derived(response.result && nameIndex(response.result.comparison))
   let rows = $derived(Object.values(response.result?.comparison.versions ?? {}))
+  let dates = $derived(versionDates(rows, response.result?.comparison.assumptions.zone ?? null))
   let sources = $derived(response.result?.sources)
   let checkSources = $derived(rows.some((row) => sources?.[row.facts.key]?.stale !== false))
   let warning = $derived(offline || checkSources)
@@ -66,7 +68,10 @@
       <dl>
         {#each rows as row (row.facts.key)}
           <div>
-            <dt>{label ? label(row) : row.label}</dt>
+            <dt>
+              {label ? label(row) : row.label}
+              <small>{row.facts.planId} · {dates.get(row.facts.key)}</small>
+            </dt>
             <dd>{sourceStatus(sources?.[row.facts.key])}</dd>
           </div>
         {/each}
@@ -151,6 +156,10 @@
     border-top: 1px solid var(--rule);
     min-height: 2.75rem;
     align-content: center;
+  }
+  dt small {
+    display: block;
+    font-weight: 600;
   }
   dt {
     overflow-wrap: anywhere;

@@ -9,9 +9,9 @@ function label() {
   return 'Fictional example'
 }
 
+export const realPlans = marker === 'private' || marker === 'beta'
 export const catalogueLabel = label()
 export const availability = 'Plan availability depends on your address, meter, and network tariff.'
-export const entryNotice =
-  marker === 'private' || marker === 'beta'
-    ? catalogueLabel + '. Estimates can change.'
-    : 'Fictional plans only.'
+export const entryNotice = realPlans
+  ? catalogueLabel + '. Estimates can change.'
+  : 'Fictional plans only.'

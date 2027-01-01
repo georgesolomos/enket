@@ -92,3 +92,34 @@ test('Reloading the same address picks up the new page and its plan files togeth
   expect(() => site.replace(pageFiles)).toThrow(/Missing real plans/)
   expect(await page.evaluate(async (url) => (await fetch(url)).text(), path)).toBe(files.get(path))
 })
+
+test('Only opening the external link shares the postcode and offer ID', async ({ page, site }) => {
+  const link = page.getByRole('link', { name: 'View on Energy Made Easy' })
+  await enter(page, '5000')
+  await button(page, 'Reward').click()
+  await expect(link).toHaveCount(0)
+  await page.route(site.url, async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({
+      response,
+      body: (await response.text()).replace('<html ', '<html data-catalogue="private" '),
+    })
+  })
+  await page.reload()
+  await button(page, 'Reward').click()
+  const url = 'https://www.energymadeeasy.gov.au/plan?id=REWARD1&postcode=5000'
+  await expect(link).toHaveAttribute('href', url)
+  await expect(link).toBeVisible()
+  await expect(page.getByRole('article', { name: 'Reward' })).toContainText('your postcode (5000)')
+  await accessible(page)
+  await page.context().route(url, async (route) => {
+    expect(route.request().headers()['referer']).toBeUndefined()
+    await route.fulfill({ contentType: 'text/html', body: 'Plan page' })
+  })
+  const opened = page.waitForEvent('popup')
+  await link.click()
+  const external = await opened
+  await expect(external).toHaveURL(url)
+  await external.close()
+  await expect(button(page, 'Reward')).toHaveAttribute('aria-expanded', 'true')
+})

@@ -3,6 +3,37 @@
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
 [P13e is underway](#next-steps). Public release remains held.**
 
+## Plan names and Energy Made Easy
+
+**1 January 2027 · from `c184863`.** A household in 5024 can open
+Origin Battery Earner and check the exact public offer. The ID alone
+led to a postcode prompt. The ID and postcode opened the full plan.
+Eligibility and the rates available at the address still need checking.
+
+**Website.** [Short titles](design/comparison.md#friendly-names) keep
+the retailer, circuit, and option number where needed. Catalogue details
+and bill lookup retain exact identifiers. The [external link](site/ui/PlanLink.svelte)
+appears on expansion for real Energy Made Easy plans. The owner approved
+[sending the postcode](DECISIONS.md#check-an-offer-on-energy-made-easy)
+alongside the public plan ID when following the link. No referrer or
+system sizes. No change to pricing, enrolment, or the number of offers.
+
+**Verification.** Checked the direct Origin page and the local bookmark
+at 1434 and 390 px. The [link test](test/site/catalogue-copy.spec.ts)
+needs the catalogue marker, rendered row, and intercepted new tab
+together. The [duplicate-name test](test/site/conditions.spec.ts)
+follows the exact choice through lookup, stars, comparison, and return.
+The private walkthrough passed at both widths with the shorter Nectr
+title in an ignored copy. Retained the original ID and price checks.
+The first Storybook run passed 483 checks and caught two expectations
+for dates in savings titles. Updated the expectations and passed all 97
+checks in the affected suites including setup. Node 26 via mise passed
+check and coverage (2,212 tests each), and 242 website cases passed.
+Checked local links and the diff. Both builds and Svelte
+checks passed. Kept the existing worker effect, spacing, and focus
+bindings. No physical phone, publication, or push. A separate edit to
+SystemSettings.svelte appeared during testing and is outside this change.
+
 ## Controlled load
 
 **1 January 2027 · from `abb2e03`.** The [owner’s decision](DECISIONS.md#first-comparison)

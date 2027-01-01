@@ -72,6 +72,10 @@ The browser resolves the postcode and calculates costs locally. The
 server can infer the region from the catalogue file requested on refresh.
 Bill rates, preferences, and shortlisted plans stay on the device.
 
+Expand a plan and choose **View on Energy Made Easy** where available.
+The new tab sends your postcode and the plan ID to Energy Made Easy
+so you can check the rates and eligibility for your area.
+
 A [bookmark](DECISIONS.md#bookmark-a-home) stores the postcode, solar
 capacity, and usable battery capacity in the URL fragment. Anyone with
 the link can read those values. Reopening the link downloads the current
