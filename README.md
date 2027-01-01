@@ -1,106 +1,114 @@
 # Enket
 
-**Which electricity plan makes my battery more useful?** Enket helps Australian households compare when to buy, charge, or sell electricity. A free afternoon refill can help in winter. A higher evening credit can be worth less than it looks once storage losses and forgone daytime sales count.
+Enket helps Australian households compare electricity plans for a home
+battery, rooftop solar, or both. It shows how much each plan could cost
+over a year, what changes in winter, and when to charge or sell power.
 
-[Architecture](ARCHITECTURE.md) · [Current work](PROGRESS.md) · [Roadmap](ROADMAP.md) · [Feature backlog](BACKLOG.md) · [Decisions](DECISIONS.md) · [Testing](TESTING.md) · [Agent guide](AGENTS.md)
+**[Run the local demo](#setup-and-checks)** with fictional plans.
+Enket is open source and in active development. The catalogue of real
+offers remains [private](site/README.md#real-plans-on-this-mac) while we
+verify the update process and [distribution rights](review/release-readiness.md#distribution-holds)
+ahead of a public beta.
 
 ## What works today
 
-The [website](site/README.md) compares plans on your device. Start with
-fictional plans. The [private preview](site/README.md#real-plans-on-this-mac)
-needs archived evidence. [Public distribution](review/release-readiness.md#distribution-holds)
-remains on hold.
+In this Adelaide example, **Export** pays 10¢/kWh for surplus solar and
+costs the least over the year. **Reward** comes out ahead in winter.
+It offers a credit for avoiding evening grid purchases.
+
+![The fictional Adelaide comparison shows Export leading for the year and summer, and Reward leading in winter.](design/plan-comparison.png)
 
 ## Setup and checks
 
-From the repository root, use [mise](mise.toml) to install Node 26 and the
-locked dependencies. The [standard checks](TESTING.md#running-the-checks)
-need no browser or private files.
+Use Node.js 26.14.0 or later in the 26.x series. From the repository root,
+run these commands with [mise](mise.toml). If you already have a compatible
+Node.js and npm, skip `mise install` and omit `mise exec --`.
 
 ```sh
 mise install
 mise exec -- npm ci
-mise exec -- npm run check
-```
-
-Use Node 26.14.0 or later within Node 26. If mise selects an older version,
-run `mise upgrade node`. With compatible Node and npm on your path, you can
-omit `mise exec --`. Source files use native ESM TypeScript, explicit `.ts`
-imports, and erasable syntax.
-
-## First comparison
-
-```sh
 mise exec -- npm run preview:site
 ```
 
-Open the [fictional preview](http://127.0.0.1:4174/). Enter **5000**, choose
-**Yes** for solar and **No** for a battery, and select **Compare plans**.
-Leave the size blank to use the example.
+Open [the demo](http://127.0.0.1:4174/). No account, API key, or private
+files are needed. Stop the server with Ctrl+C.
 
-**Would a higher solar credit cover a higher daily charge?**
+### First comparison
 
-1. Select **Add my current plan**, choose retailer **example**, and use
-   **Base**. The **Export** row shows a saving of $586.09 a year.
-2. Open **System settings** and set **Grid export in kW** to zero.
-   With no credit to offset the extra 11¢ a day, Export costs $40.15 more.
+1. Enter **5000**, answer **Yes** to both ownership questions, and leave
+   the sizes blank for 10 kW of solar and 32 kWh of usable storage.
+   Select **Compare plans**.
+2. Open **Export** and **Reward** to compare their buying and selling
+   hours and the conditions for each credit.
+3. Open **System settings** and set **Grid export in kW** to zero.
+   With exports disabled, **Reward** now leads for the year too. Try
+   this offline once the plans have loaded.
 
-The [worked test](ARCHITECTURE.md#trace-a-comparison) fixes the date so
-you can repeat the calculation offline. The preview uses the device
-clock. Stop the server with Ctrl+C.
+You can also [try the same postcode with solar alone](ARCHITECTURE.md#trace-a-comparison),
+choose between networks at **2113**, or compare midday routines at **6000**.
 
-Try **2113** to choose a network or **6000** to compare midday routines.
-[Coverage varies](audit/market/national-scope.md). You may see seasonal
-prices, a daily example, or listings without a reviewed price. Check the
-address, meter, and network tariff before relying on an offer.
+## How the comparison works
 
-With [private evidence](site/README.md#real-plans-on-this-mac), run
-`mise exec -- npm run preview:private` and open the
-[real-plan preview](http://127.0.0.1:4177/). Start with **4000** on Energex
-and both systems. See the [worked winter choice](audit/market/whole-day.md#what-moved-in-the-comparison)
-for the assumptions behind the result.
+Enket uses an example of household demand and solar generation, so you
+can start without uploading a bill. Every plan gets the same household
+demand, equipment, and limits. Adjust usage, battery reserve, or
+charging preferences to see what changes the shortlist. Add your current
+plan or enter rates from a bill to compare potential savings.
 
-### What stays on the device?
+Yearly estimates apply the listed rates and time windows over 365 days.
+Actual usage and prices can change. When the evidence supports a charging
+window but leaves a price unknown, Enket shows the window and withholds
+the cost. Check eligibility, metering, and export permissions with the
+retailer before switching.
 
-The [worker](src/national/README.md) resolves the postcode locally. The host
-can infer the region from the catalogue file requested on refresh. Keep
-the page open to edit settings offline. Anyone with a [bookmark](site/README.md#bookmark-a-home)
-can read the postcode, solar capacity, and usable battery capacity.
-See [privacy commitments](DECISIONS.md#privacy-and-transparency) and the
-[MIT licence](LICENSE).
+See the [calculation guide](src/national/README.md) for model assumptions
+and the [price study](audit/market/prices.md) for independent checks
+against archived offers.
+
+## Privacy
+
+The browser resolves the postcode and calculates costs locally. The
+server can infer the region from the catalogue file requested on refresh.
+Bill rates, preferences, and shortlisted plans stay on the device.
+
+A [bookmark](site/README.md#bookmark-a-home) stores the postcode, solar
+capacity, and usable battery capacity in the URL fragment. Anyone with
+the link can read those values. Reopening the link downloads the current
+catalogue and starts a new comparison.
+
+## Development
+
+Enket uses TypeScript, Svelte 5, and a browser worker. The static site
+and catalogue are built separately. `npm run build` replaces `dist/` with
+the site alone. Use `preview:site` for a working comparison.
 
 ### Working on the interface
 
-For [browser checks](TESTING.md#running-the-checks), install Chromium after
-`npm ci`. These commands check worker parity, the built site, and Storybook
-on desktop and emulated phone.
+Run `mise exec -- npm run check` to verify the installation.
+Use `mise exec -- npm run <script>` for the other tasks below.
 
-```sh
-mise exec -- npx playwright install --only-shell chromium
-mise exec -- npm run test:browser
-mise exec -- npm run test:site
-mise exec -- npx playwright test
-```
-
-Use `mise exec -- npm run <script>` for local development.
-
-| Script | What it serves or builds |
+| Script | Purpose |
 | --- | --- |
-| `dev` | Website with live updates |
-| `build`, then `preview` | Static site in `dist/`, without plans. Building replaces that directory. |
-| `storybook` | [Live examples](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit). Restart after changing [example generation](showcase/prepare.ts). |
-| `preview:storybook` | Rebuilt examples on the same port. Stop the other server first. |
-| `build:storybook` | [Offline examples](TESTING.md#playwright-component-checks) in `.enket/storybook/` without a server |
+| `dev` | Edit the site with live updates |
+| `storybook` | Develop [components with fictional plans](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit) |
+| `preview:storybook` | Serve a static build of the examples on the same port |
+| `check` | Check formatting, lint, types, and portable tests |
+| `test:coverage` | Measure engine coverage |
 
-Use [local benchmarks](TESTING.md#local-benchmarks) to compare performance
-and [type-aware lint](TESTING.md#type-aware-lint-review) to review promises.
+The [testing guide](TESTING.md#running-the-checks) lists the checks for
+each type of change. For browser tests, install the Chromium shell with
+`mise exec -- npx playwright install --only-shell chromium`.
 
-## Where to look next
+### Contributing
 
-| Question | Start here |
-| --- | --- |
-| Why can I see a timer without a price? | [Read the worker response](src/national/README.md#why-can-i-see-a-timer-or-daily-price-but-no-yearly-saving) |
-| What happens to my shortlist if refresh fails? | [Recovery and withdrawal](src/national/README.md#what-happens-if-an-update-stalls) |
-| Which evidence survives a price change? | [Review a changed credit](review/README.md#when-a-credit-changes) and [find the original study](audit/README.md) |
-| What should each household see? | [Comparison design](design/eucalyptus.md) and [four journeys](test/plan-comparison.md#four-household-acceptance-cases) |
-| Can the battery follow the schedule over several days? | [Dispatch](src/dispatch/README.md), [matched scenarios](src/comparison/README.md#matched-scenarios), and [local reports](src/report/README.md) |
+Start with the [roadmap](ROADMAP.md) and [architecture](ARCHITECTURE.md).
+For a change to the calculation, include a worked example showing which
+household decision could change. Keep expected results independent of
+the implementation. Use fictional household data and keep personal
+details and raw retailer responses out of contributions.
+
+[Design guide](design/eucalyptus.md) · [Evidence and review](audit/README.md) · [Project decisions](DECISIONS.md) · [Current work](PROGRESS.md)
+
+## Licence
+
+[MIT](LICENSE) © George Solomos

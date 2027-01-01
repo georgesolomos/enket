@@ -40,11 +40,19 @@ earlier builds.
 
 ## Documentation review
 
+On the source at `08d5766`, revised the [main README](README.md) around
+the fictional battery comparison. Captured the [screenshot](design/plan-comparison.png)
+with the site fixture’s fixed clock. In a clean archive with no private
+inputs, verified `preview:site` on the device clock in Chromium. At 5000
+with both systems, disabling exports offline changed the annual pick from
+Export to Reward. Node 26 `check` passed all 2,127 tests. Checked links
+and anchors. No application changes.
+
 Reviewed the documentation from `e2db821`, including the regional
 changes in `b05420f`. No application code, catalogues, owner commitments,
 or independent test expectations changed in this review.
 
-- `26ae4da` follows the [solar-only home in 5000](README.md#first-comparison)
+- `26ae4da` follows the [solar-only home in 5000](test/helpers/australian-gaps.ts)
   from the first visit to the [worker calculation](ARCHITECTURE.md#trace-a-comparison).
   The focused test confirmed that zero export turns a $586.09 annual
   saving into a $40.15 extra cost.
