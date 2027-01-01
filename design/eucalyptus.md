@@ -48,8 +48,6 @@ Open [Landing page → First visit](http://127.0.0.1:6006/?path=/story/examples-
 
 Enter **5000** and answer both ownership questions. Start with both unselected. Preserve leading zeroes and focus the first invalid input. **Yes** reveals an optional size. Leave it blank for 10 kW solar or 32 kWh usable storage. **No** keeps the draft out of the comparison. **Change home** returns focus to the postcode and restores the draft. Resizing keeps the chosen [minimum percentage](#minimum-battery-charge). Hidden equipment filters do not narrow the results.
 
-Check whether a household can find the assumed battery size and correct it. In the fictional 5000 example, compare just Base, Reward, and Discount on Balanced. Repeat with 14 kWh using **Change home**. The annual pick should move from Reward to Base. In the [separate Adelaide retailer sample](../audit/market/battery-sizes.md), even 24 kWh and 16 kWh favour different plans.
-
 On the [website](../site/README.md#bookmark-a-home), tell households beside **Compare plans** which three values the link contains and that their browser may save or sync it. Explain separately that the server sees which regional plan file they download. A valid bookmark opens the comparison or its supply question. **Change home** restores those sizes for editing and clears the link until the next submission. Storybook keeps its story address.
 
 Try the [four household journeys](../test/plan-comparison.md#four-household-acceptance-cases). With solar alone, choose Base as the current plan. Export saves $586.09 a year. Set grid export to zero and Export costs $40.15 more. Without solar, inspect what the home uses in Free’s midday window. A battery can use the remaining allowance if the plan permits it.
