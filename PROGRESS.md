@@ -4,6 +4,21 @@
 passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
 The comparison remains private.**
 
+## Opening a battery plan
+
+At `5ca6e30`, a temporary status pushed the details down until the
+second routine arrived. [Plans](site/Plans.svelte) now compares it
+quietly and still reports failure. Prices and picks are unchanged.
+The [browser test](test/site/choices.spec.ts) pauses the worker to
+check the first expansion on desktop and phone. It failed before the
+change and passed afterwards.
+
+Verified this change separately on `5ca6e30` with Node 26 via mise.
+Check and coverage passed (2,222 tests), as did both builds, Svelte
+checks, and all 246 site cases. A shared workspace run had 11 site
+failures during concurrent edits. Those edits remain separate.
+No private replay or push.
+
 ## Ordinary switches and restricted offers
 
 **Findings from `fe4a261`.** The

@@ -148,12 +148,8 @@
     {:else if row.facts.kind !== 'recurring'}
       <LimitedOffer {row} home={model.assumptions} {onclose} />
     {:else}
-      {#if results.loadAlternative && !alternative && !updating && !failure}
-        <p class="update" role="status">
-          {routine?.results === results
-            ? 'Other routine unavailable.'
-            : 'Comparing battery routines…'}
-        </p>
+      {#if routine?.results === results && !alternative && !updating && !failure}
+        <p class="update" role="status">Other routine unavailable.</p>
       {/if}
       <PlanDetails
         {row}

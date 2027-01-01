@@ -26,6 +26,10 @@ on the row, including EV rates and averaged credits. The
 rebates, and tier limits. The [private journeys](../audit/market/nation.md)
 use the same comparison on desktop and phone.
 
+When a household opens a plan, [Plans](../site/Plans.svelte) checks
+the alternative battery routine in the background. Keep the rates and
+controls in place while it runs. Show a warning if the comparison fails.
+
 ## Historical prototype
 
 **Plan evidence for [household.html](household.html)** is in the

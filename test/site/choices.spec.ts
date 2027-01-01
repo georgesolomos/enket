@@ -189,11 +189,7 @@ async function shortlist(page: Page, names: string[]) {
   return launch
 }
 
-test('The pair heading keeps focus while the exact selection is loading', async ({
-  page,
-  site,
-}) => {
-  const launch = await shortlist(page, ['Reward', 'Export'])
+async function pauseNextComparison(page: Page) {
   await page.evaluate(() => {
     const send = Worker.prototype.postMessage
     Worker.prototype.postMessage = function (message) {
@@ -201,6 +197,33 @@ test('The pair heading keeps focus while the exact selection is loading', async 
       window.addEventListener('resume-comparison', () => this.postMessage(message), { once: true })
     }
   })
+  return () => page.evaluate(() => window.dispatchEvent(new Event('resume-comparison')))
+}
+
+test('Opening a plan shows the details without a routine loading message', async ({
+  page,
+  site,
+}) => {
+  await enter(page, '5000')
+  const base = button(page, 'Base')
+  await expect(base).toBeVisible()
+  const resume = await pauseNextComparison(page)
+  await base.click()
+  try {
+    await expect(button(page, 'Calculations')).toBeVisible()
+    await expect(page.getByText('Comparing battery routines…')).toHaveCount(0)
+  } finally {
+    await resume()
+  }
+  expect(page.url()).toContain(site.url)
+})
+
+test('The pair heading keeps focus while the exact selection is loading', async ({
+  page,
+  site,
+}) => {
+  const launch = await shortlist(page, ['Reward', 'Export'])
+  const resume = await pauseNextComparison(page)
   await launch.press('Enter')
   const heading = page.getByRole('heading', { name: 'Head to head' })
   try {
@@ -208,7 +231,7 @@ test('The pair heading keeps focus while the exact selection is loading', async 
     await expect(page.getByText('Comparing selected plans…')).toBeVisible()
     await expect(page.getByRole('table')).toHaveCount(0)
   } finally {
-    await page.evaluate(() => window.dispatchEvent(new Event('resume-comparison')))
+    await resume()
   }
   await expect(page.getByRole('table')).toContainText('$343.13 less')
   await expect(heading).toBeFocused()
