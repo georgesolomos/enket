@@ -3,6 +3,20 @@
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
 [P13e is underway](#next-steps). Public release remains held.**
 
+## National verification
+
+From `51f00af`, [checked the annual and shorter outcomes](audit/market/counts.md).
+The [overnight sensitivity](audit/market/nation.md#which-change-matters)
+changes the solar-only choice. The January store in `.enket/nation/final`
+has 5,319 annual revisions with both systems. Rechecked 6,643 no-system
+examples and 24 full-flow cases. Fixed a desktop overlap and a TypeScript
+inference failure. The first layout test used the wrong runner config.
+Repeated it in the site suite. Node 26 passed check, coverage (2,195
+each), 431 tests per zone with seed 47, UI checks, both builds, worker
+parity, and 234 site checks. Svelte MCP found no issues. Storybook and
+the older dense replay are completing. Check additional allowances and
+a missing timed export threshold before final acceptance. No activation.
+
 ## Dense browser
 
 From `63b2002`, [verified postcode preparation](audit/market/nation.md#dense-worker-replay)
@@ -538,8 +552,8 @@ Local verification grants no authority to publish.
 ## Next steps
 
 > Continue [P13e](ROADMAP.md#compare-every-applicable-plan) to help
-> households compare every applicable offer. Resolve split export tiers in
-> src/ingest/tracks.ts, then check the worker on dense networks. Use .enket/nation/supp and supp-id
+> households compare every applicable offer. Check missing caps and timed
+> export limits in src/ingest/compile.ts against the January primary evidence. Use .enket/nation/supp and supp-id
 > from .enket/automatic/one. Preserve previous captures and
 > stores. Process .enket/market-jan01 across all families, build private
 > comparisons, check refresh alerts, and reconcile all four homes.

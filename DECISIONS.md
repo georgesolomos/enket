@@ -367,3 +367,28 @@ The two-argument `compareHome` has no independent membership input. Removing fro
 The [P11f failures](audit/national/draw.md#household-discrepancies-at-p11f) superseded `regional-5` for new comparisons. One file type per network tied recurring offers to a postcode and hid other useful examples. Mixed terms require fresh projection and review. No prices, enrolment, quotes or approvals transfer automatically.
 
 Keep [scoped VPP evidence](#uncertain-offers-and-control) and flag contradictory compulsory wording. Refusal or disputed enrolment blocks switching while preserving inspection. Rank examples for one day separately from years. [Validation](audit/national/validation.md#acceptance-review) retains historical differences.
+
+### Conditional prices and partial costs
+
+A comparison can change when a home has a separate hot-water circuit
+or qualifies for an EV rate. The [January replay](audit/market/nation.md#revised-comparisons)
+found reversals under both conditions. Preserve the same consumption
+and available storage. Treat the overnight split as a sensitivity,
+withhold the whole bill when its supply price is unknown, and show
+known metered purchases separately. Exclude those amounts from picks,
+savings, and annual gaps. No scenario confirms a tariff or permission.
+
+An annual card period can conflict with an explicit daily quantity.
+Previously the reader withheld every such tier to avoid inventing daily
+free energy. Require the quantity to match the free block, the stated
+hours, the local clock, and a separate excess price. Generic daily
+availability cannot prove a reset. Keep the raw period, the exception,
+and its [boundary tests](src/ingest/tracks.test.ts).
+
+The [stored sale calculation](src/national/dispatch.test.ts) previously
+required even the excess price to beat the forgone direct credit.
+A shared premium may be worthwhile even when the excess fails that
+test. In the verified evening window, reserve direct exports against
+the cap first. Offer only profitable remaining storage from earlier
+solar. Preserve the existing profitable-tail rule for other offers.
+Keep exact corrections scoped to the reviewed source and network.

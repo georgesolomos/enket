@@ -62,3 +62,18 @@ it('holds only an affected automatic row and keeps identical evidence on reobser
   apply({ ...r, observedAt: '2026-12-29T01:00:00Z', reviewedAt: '2026-12-29T01:00:00Z' })
   assert.ok(r.schedule?.stored)
 })
+
+it('limits a source-bound volume correction to its daily metered window', () => {
+  const { r, decision } = sample()
+  const d = {
+    ...decision,
+    from: '18:00',
+    shared: { clock: 'LOCAL', price: '0.15', tail: '0.05', firstKWh: 30, correctVolume: true },
+  }
+  r.schedule!.sell = { default: null, periods: [] }
+  r.creditDates = null
+  storedBenefits([d])(r)
+  assert.equal(r.schedule!.sharedExportTier, 'direct-first')
+  assert.deepEqual(r.schedule!.stored?.periods[0]?.allowance, { firstKWh: 30, excess: '0.05' })
+  assert.equal(r.creditDates, 'revision')
+})

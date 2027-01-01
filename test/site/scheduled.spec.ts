@@ -121,3 +121,35 @@ test('A reviewed daily export rate gives a usable timer until the household stop
   await expect(plan.locator('.rates')).toContainText('29¢/kWh')
   await expect(plan.getByRole('note')).toHaveCount(0)
 })
+
+test('A separate circuit keeps its explanation below the settings and shows the known usage cost', async ({
+  page,
+  site,
+}) => {
+  const plan = scheduled('uncapped')
+  plan.controlledLoad = true
+  plan.purchaseGST = 'add-10-percent'
+  plan.automatic = {
+    holds: [],
+    circuits: [{ index: 0, unitPrice: '0.10', supplyAUD: null, from: null, through: null }],
+    membership: null,
+    metering: null,
+    changes: null,
+    guaranteed: null,
+  }
+  for (const [path, body] of await localEdition([plan, scheduled(null)]))
+    site.catalogue.set(path, body)
+  await enter(page, '5000')
+  const note = page.getByText(/Both circuit types are shown/)
+  await expect(note).toBeVisible()
+  const top = await note.boundingBox()
+  const settings = await button(page, 'Household settings').boundingBox()
+  expect(top!.y).toBeGreaterThanOrEqual(settings!.y + settings!.height)
+  await page.context().setOffline(true)
+  await button(page, 'Open hours').click()
+  await button(page, 'Plan info').click()
+  const details = page.getByRole('region', { name: 'Details for Open hours' })
+  await expect(details).toContainText('Electricity bought only')
+  await expect(details).toContainText('Yearly cost')
+  await expect(details).toContainText('Unavailable')
+})

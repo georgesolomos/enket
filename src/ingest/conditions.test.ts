@@ -112,3 +112,48 @@ it('applies a stated per-kWh rebate independently of an estimated percentage', (
   })
   assert.ok(price(description.replace('4pm daily', '3pm daily')).holds.length)
 })
+
+it('prices a precise bundled daily fee once and flags eligibility embedded in a band', () => {
+  const c = detail.electricityContract
+  const terms = (include: boolean) =>
+    compilePlan({
+      ...detail,
+      electricityContract: {
+        ...c,
+        tariffPeriod: c.tariffPeriod.map((p) => ({ ...p, displayName: 'EV Off-Peak' })),
+        fees: [
+          {
+            type: 'OTHER',
+            term: 'FIXED',
+            amount: '0.14',
+            description: 'GreenPower accredited program a daily charge of 14.28c (inc GST)',
+          },
+        ],
+        greenPowerCharges: [
+          {
+            type: 'FIXED_PER_DAY',
+            scheme: 'GREENPOWER',
+            tiers: [{ amount: '0.1428', percentGreen: '1' }],
+          },
+        ],
+        incentives: include
+          ? [{ eligibility: '100% of your electricity will be matched with GreenPower' }]
+          : [],
+      },
+    })
+  assert.equal(terms(true).charges.greenDaily, '0.1428')
+  assert.ok(terms(true).checks.some((x) => x.includes('electric vehicle')))
+  assert.deepEqual(terms(true).holds, [])
+  assert.ok(terms(false).holds.includes('additional fees unresolved'))
+  assert.equal(
+    feeTerms([
+      {
+        type: 'MEMBERSHIP',
+        term: 'FIXED',
+        amount: '300.00',
+        description: 'Membership of $25 per month (inc. GST) to access these wholesale rates.',
+      },
+    ]).annual,
+    '300.00',
+  )
+})

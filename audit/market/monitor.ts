@@ -57,7 +57,17 @@ export function lostComparisons(before: Record[], after: Record[]) {
       const next = current.get(key(r))?.get(postcode)
       const lost = r.homes.flatMap((a, i) => {
         const b = next?.homes[i]
-        if (a.status !== 'annual' || b?.status === 'annual') return []
+        if (b?.status === 'annual') return []
+        if (a.status === 'partial' && b?.status !== 'partial')
+          return [
+            {
+              home: i,
+              previous: 'partial',
+              status: b?.status ?? 'absent',
+              reasons: b?.reasons ?? [],
+            },
+          ]
+        if (a.status !== 'annual') return []
         return [{ home: i, status: b?.status ?? 'absent', reasons: b?.reasons ?? [] }]
       })
       if (lost.length)

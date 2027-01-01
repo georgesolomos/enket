@@ -8,7 +8,11 @@ import { creditApplies, offered } from './sales.ts'
 
 type Conditions = Pick<Recurring, 'creditDates' | 'purchaseGST' | 'key' | 'reward' | 'importHold'>
 type Circuit = NonNullable<Recurring['automatic']>['circuits'][number]
-type Pool = { remaining: bigint; excess: string | null }
+type Pool = {
+  remaining: bigint
+  excess: string | null
+  second?: { remaining: bigint; tail: string }
+}
 type Pools = Map<Period | number, Map<string, Pool>>
 
 // Each reviewed period owns one allowance per opening date. The
@@ -25,6 +29,8 @@ function pool(pools: Pools, { source, reset }: Flow['buy']) {
   let bucket = dates.get(reset!)
   if (!bucket) {
     bucket = { remaining: energy(tier.firstKWh), excess: tier.excess }
+    if (tier.second)
+      bucket.second = { remaining: energy(tier.second.nextKWh), tail: tier.second.tail }
     dates.set(reset!, bucket)
   }
   return bucket
@@ -311,11 +317,26 @@ function directCredit(x: Flow, pools: Pools) {
   const first = min(x.direct, tier?.remaining ?? x.direct)
   if (tier) tier.remaining -= first
   if (first < x.direct && tier?.excess == null) return null
-  return first * rate(x.sell.price) + (x.direct - first) * rate(tier?.excess ?? '0')
+  const next = min(x.direct - first, tier?.second?.remaining ?? x.direct - first)
+  if (tier?.second) tier.second.remaining -= next
+  return (
+    first * rate(x.sell.price) +
+    next * rate(tier?.excess ?? '0') +
+    (x.direct - first - next) * rate(tier?.second?.tail ?? '0')
+  )
 }
-function exportsFor(a: Activity, s: Settings, r: Conditions, pools: Pools) {
+function exportsFor(a: Activity, s: Settings, r: Conditions, pools: Pools, directFirst: boolean) {
   const sources = store(a)
   const active = creditApplies(r, a.date)
+  // These direct exports cannot fund a later sale (solarSources excludes
+  // tiered displacement). Reserve their premium before deciding whether
+  // the marginal stored kWh covers losses and the forgone direct credit.
+  const reserved = new Map<Flow, bigint | null>()
+  if (directFirst)
+    for (const x of a.rows) {
+      if (x.sell.source && x.sell.source === x.stored.source)
+        reserved.set(x, directCredit(x, pools))
+    }
   const sale = active ? sellStored(a, s, pools, sources) : { credit: 0n, displaced: 0n }
   let credit = sale.credit
   let direct = 0n
@@ -323,7 +344,7 @@ function exportsFor(a: Activity, s: Settings, r: Conditions, pools: Pools) {
   let curtailed = 0n
   let unknown = false
   for (const x of a.rows) {
-    const amount = directCredit(x, pools)
+    const amount = reserved.has(x) ? reserved.get(x)! : directCredit(x, pools)
     if (amount === null || (!active && x.direct)) unknown = true
     credit += amount ?? 0n
     direct += x.direct
@@ -388,7 +409,7 @@ export function dispatch(
       day: today.day,
       weight: BigInt(today.occurrences ?? elapsed / dayMs),
       buys: purchases(today, home, terms, [...daytime, ...night]),
-      exports: exportsFor(today, home, terms, pools),
+      exports: exportsFor(today, home, terms, pools, schedule.sharedExportTier === 'direct-first'),
     }
   })
 }

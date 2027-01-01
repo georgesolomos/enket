@@ -133,3 +133,77 @@ it('links split hours from one daily volume without joining separate blocks', ()
     [0, undefined, 0],
   )
 })
+
+it('joins only explicitly related export steps within matching windows', () => {
+  function part(
+    description: string,
+    unitPrice: string,
+    volume?: number,
+    startTime = '17:00',
+    endTime = '19:59',
+  ) {
+    return {
+      payerType: 'RETAILER',
+      scheme: 'OTHER',
+      description,
+      tariffUType: 'timeVaryingTariffs',
+      timeVaryingTariffs: [
+        {
+          period: 'P1D',
+          rates: [{ unitPrice, volume }],
+          timeVariations: [{ days, startTime, endTime }],
+        },
+      ],
+    }
+  }
+  const outside = part('Off peak', '0', undefined, '20:00', '16:59')
+  const first = part('First 8 kWh', '0.15', 8)
+  const second = part('Next 16 kWh', '0.09', 16)
+  const last = part('No payment above 24 kWh', '0')
+  const result = exportTrack([first, second, last, outside])
+  assert.deepEqual(result.value?.sell.periods[0]?.allowance, {
+    firstKWh: 8,
+    excess: '0.09',
+    second: { nextKWh: 16, tail: '0' },
+  })
+  assert.equal(exportTrack([first, second, outside]).value, null)
+  assert.equal(
+    exportTrack([first, part('Balance', '0.07', undefined, '18:00'), outside]).value,
+    null,
+  )
+  assert.deepEqual(
+    exportTrack([first, part('Balance', '0.07'), outside]).value?.sell.periods[0]?.allowance,
+    { firstKWh: 8, excess: '0.07' },
+  )
+})
+
+it('requires the stated local daily free limit before correcting an annual card period', () => {
+  const read = (volume: number, words: string, clock = 'LOCAL') =>
+    purchaseTrack(
+      [
+        {
+          ...year,
+          rateBlockUType: 'timeOfUseRates',
+          timeOfUseRates: [
+            {
+              period: 'P1Y',
+              rates: [{ unitPrice: '0', volume }, { unitPrice: '0.28' }],
+              timeOfUse: [{ days, startTime: '11:00', endTime: '14:00' }],
+            },
+            {
+              rates: [{ unitPrice: '0.28' }],
+              timeOfUse: [{ days, startTime: '14:00', endTime: '11:00' }],
+            },
+          ],
+        },
+      ],
+      'TIME_OF_USE',
+      clock,
+      words,
+    )
+  const limit = 'reasonable use cap of 24kWh/day'
+  assert.equal(read(24, limit).value?.buy.periods[0]?.price, '0')
+  assert.equal(read(25, limit).gap, 'tier reset')
+  assert.equal(read(24, limit, 'AEST').gap, 'tier reset')
+  assert.equal(read(24, 'free every day').gap, 'tier reset')
+})

@@ -127,6 +127,7 @@ const automatic = z.strictObject({
     .nullable(),
   metering: price.nullable(),
   membership: price.nullable(),
+  greenDaily: positive.optional(),
 })
 
 const recurring = z
@@ -166,6 +167,7 @@ const recurring = z
         band.days !== 'daily' ||
         band.season ||
         band.allowance.excess === null ||
+        band.allowance.second ||
         band.price === null
       )
         return false

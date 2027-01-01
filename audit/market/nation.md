@@ -319,3 +319,110 @@ are observations on an emulated phone and Mac desktop. The initial
 delay still matters. Kept the 15-second download and verification
 budget distinct from calculation and display time. All coverage counts
 and prices from the maintenance replay still apply.
+
+## Completing the price checks
+
+**1 January 2027, private only.** Rechecked 90 exact CovaU and ENGIE
+details against complete current listings. The [SolarMax product
+terms](https://www.covau.com.au/solar-battery/) specify a 30 kWh
+premium between 6 and 9 pm, then 5 cents. The five Victorian details
+put 10,950 under a daily label. Use the product’s 30 kWh daily cap
+on those exact revisions. The five eastern feed variants already
+give that daily quantity in separate time blocks. Keep those AEST
+clocks, the Victorian local clocks, and the original dates. Direct
+solar goes first. Allow only profitable additional stored solar up to
+the shared limit unless the excess price also justifies a sale.
+This treatment is bound to 12 network decisions, including three
+Essential Energy labels. Confirm the meter, hours, battery rights,
+and EV overnight eligibility. The $799.39 example uses that EV rate.
+
+The 80 Victorian GreenPower packages state a fixed daily $0.1428
+inclusive charge and describe the same amount as 14.28 cents beside
+a rounded $0.14 fee. Use the precise charge once, separately from the
+usage and supply discount. For example, see `ENG818970MR@VEC`.
+A matching $25 monthly membership and $300 fee establish an annual
+access charge on 25 wholesale offers. Neither establishes spot costs.
+Joined metered export tiers only across matching hours, dates, and
+schemes. The first revision of the new reader missed a third tier.
+Checked the second volume and explicit excess separately.
+
+The `fdcfbbfb` pass took 10,103 purchase schedules and 10,282
+direct credit schedules (8,377 market, 1,876 standing, and 29
+regulated across 32 endpoints and 15 networks), before the five
+volume corrections. It reached 5,280 / 5,081 / 5,277 / 5,078 annual
+prices in both / battery / solar / neither order. The earlier
+separate enrolment and equipment counts held. No lost annual scopes.
+
+### Conflicting free allowances
+
+Rechecked all 48 exact details with yearly or omitted periods beside
+free purchase steps. The initial Red Energy pages repeated an ID.
+Repeating at 950 entries per page gave a complete unique listing.
+All details matched. The [AGL offer](https://www.agl.com.au/residential/energy/solar-sharer-offer)
+and matching incentives confirm the daily cap. Across all brands,
+43 details specify the daily volume and suitable hours. The remaining
+five Dodo offers state daily availability and an annual block. The
+[determination](../sapn/solar-sharer.md) ends before the full year.
+Check the continuing reset and excess charge. Do not transfer the
+guarantee to unrelated plans.
+
+At `5d93d02d` the full replay reached 5,299 / 5,104 / 5,296 / 5,101
+annual prices. No annual or partial coverage disappeared on any supply.
+The [controlled load schema](https://consumerdatastandardsaustralia.github.io/standards/#energyplancontrolledloadv2)
+specifies a kWh default. It gives no default price or applicable days.
+Checked 25 further ENGIE details on SA Power Networks. A single AEST
+price covering 11 pm to 6 am covers local midnight to 4 am throughout
+the supported zones. Restricted this rule to undated rates. Some other
+plans omit days on the after-midnight window or have already ended.
+Do not assume a running appliance can use a specific circuit.
+
+### Which change matters?
+
+Using the same 5,457.849 kWh of household demand on Ausgrid 2113,
+the solar-only home favoured general Nectr at $810.35 when a quarter of
+midnight to 4 am use ran on a separate circuit. The separate Nectr
+example cost $812.07. At half it became cheaper at $807.52. At three
+quarters ENGIE took the lead at $791.85. Confirm usage on the second
+register. None of these differences clears the $50 close threshold.
+With both systems, changing the split changed the dedicated estimate,
+while Origin remained ahead on general supply. Declining stored sales
+alone changed the general lead from a $602.71 Origin credit to a $6.40
+GloBird credit. An assumed sale is never a permission.
+
+The private independent calculation in `.enket/nation/leaders11.mjs`
+uses every day of dispatch, reassigns prices on the contract clock,
+recalculates tiers, supply, discounts, and tax, and checks each
+interval’s energy balance, simultaneous charging and discharge, reserve,
+inverter, export limit, efficiency, and night carry. This verifies
+physical consistency on modelled flows. It cannot establish actual load
+shape, weather, equipment response, eligibility, or retailer settlement.
+
+### Full verification before complementary allowances
+
+The `0cfbcc6c` pass at 05:27:40 UTC reached 5,319 / 5,124 / 5,316 /
+5,121 annual estimates. Exactly one projection changed from `5d93d02d`
+after accounting for the build time on the same local date. Reran that
+network and reconciled all 18 against the feed. No annual or partial
+losses. The [per-pass counts](counts.md) distinguish strong results
+anywhere from conditions on each supply. The direct export reader
+mapped 10,282 tracks before corrections. The 10,146 purchase schedules
+comprised 8,041 market, 2,076 standing, and 29 regulated across 36
+endpoints and 15 networks. Rechecked all calendars against raw fields.
+
+Repriced 6,643 no-system examples across 5,073 automatic revisions
+independently. All agreed within $0.0000001. The 24 full-flow examples
+at 2113 on Ausgrid and 2321 on Essential Energy Standard included ties,
+each circuit leader, and the CovaU sale. All balanced and matched.
+The no-system 2321 lead at $2,229.04 requires the Seniors Card check.
+The first visit with solar alone gave $1,048.72 on general supply.
+These checks use the 2027 reference demand, not a prediction for a
+specific meter.
+
+Initial desktop inspection found the circuit explanation overlapping
+the catalogue. Separated its layout from the chart caption and added a
+[regression](../../test/site/scheduled.spec.ts) for desktop and phone.
+The private walkthrough needed the preferences panel open before
+changing the sale slider. Repeated the four visits, offline circuit
+answers, page expansion, sale refusal, and selected narrow reflow.
+Inspected the corrected desktop and phone pages. First visits took
+12.75–19.28 seconds with concurrent work.

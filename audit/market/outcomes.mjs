@@ -25,7 +25,7 @@ function result(model, key, ranked) {
     v.day
   return { status: component ? 'partial' : 'gap', reasons }
 }
-export function outcomes(p, run, at) {
+export async function outcomes(p, run, at) {
   const areas = sharedAreas(p)
   const index = new Map()
   for (const r of p.rows)
@@ -46,6 +46,7 @@ export function outcomes(p, run, at) {
   const { distributor } = p
   for (const { codes, local } of groups.values()) {
     const postcode = codes[0]
+    await run.prepare?.(postcode)
     const answers = homes.map((home) => {
       const m = run({ at, home: { ...home, postcode } }, distributor).comparison
       assert.equal(Object.keys(m.versions).length, local.length)
@@ -78,9 +79,9 @@ if (import.meta.main) {
   const { manifest } = JSON.parse(read(id))
   const f = manifest.files[Number(number)]
   const raw = read(f.sha256)
-  const run = await openRegion(manifest, raw)
+  const run = await openRegion(manifest, raw, true)
   const p = JSON.parse(raw).projection
-  const records = outcomes(p, run, manifest.generatedAt)
+  const records = await outcomes(p, run, manifest.generatedAt)
   console.log(
     JSON.stringify({
       id,

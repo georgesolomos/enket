@@ -59,6 +59,7 @@ export function marketRow(
     guaranteed: charges.discount?.guaranteed ?? null,
     changes: charges.changes,
     metering: charges.metering,
+    ...(charges.greenDaily && { greenDaily: charges.greenDaily }),
     membership: charges.membership,
   }
   const row: Recurring = {

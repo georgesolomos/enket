@@ -61,12 +61,13 @@ function dailyFees(r: Tariff, samples: Sample[], count: bigint, circuit?: Circui
   return fixed * kWh * (r.purchaseGST === 'included' ? 10n : 11n)
 }
 function otherCharges(r: Tariff, count: bigint, winter: boolean) {
-  const { metering, membership } = r.automatic ?? {}
+  const { metering, membership, greenDaily } = r.automatic ?? {}
   // Annual GST-inclusive membership spread across the same 365 days.
   const annual = membership ? rate(membership) * kWh * 10n : 0n
   const meter = metering ? rate(metering) * kWh * 11n : 0n
   return (
-    meter * count + (winter ? annual - (annual * (365n - count)) / 365n : (annual * count) / 365n)
+    (meter + (greenDaily ? rate(greenDaily) * kWh * 10n : 0n)) * count +
+    (winter ? annual - (annual * (365n - count)) / 365n : (annual * count) / 365n)
   )
 }
 function saving(r: Tariff, s: Settings, supply: bigint | null, usage: bigint | null) {
@@ -161,6 +162,7 @@ function season(
 ) {
   const samples = days.filter((x) => isWinter(x.activity.month) === (period === 'winter'))
   const holds = seasonHolds(r, s, samples)
+  if (r.automatic && r.controlledLoad && !circuit) holds.add('controlled-load')
   const count = samples.reduce((n, row) => n + row.weight, 0n)
 
   // A missing amount on even one represented date holds its mean.
@@ -307,7 +309,36 @@ export function recurringCosts(tariff: Tariff, home: Settings, date: string, at:
     holds.size || summer.net === null || winter.net === null ? null : summer.net + winter.net
   const annualBreakdownAUD =
     annual === null ? null : annualBreakdown(summer.charges, winter.charges)
-  return { summer, winter, annual, annualBreakdownAUD, holds, period: { from: date, through } }
+  // Preserve supported metered energy across a held year. Do not
+  // annualise an expiring price, missing circuit, or disputed purchase.
+  const purchases = [summer.charges.purchases, winter.charges.purchases] as const
+  const eligible =
+    tariff.automatic &&
+    annual === null &&
+    [...holds].every((reason) =>
+      [
+        'missing-supply',
+        'meter charge depends on installation',
+        'additional fees unresolved',
+        'confirm peak demand units, hours, and billing period',
+        'retailer-end',
+        'export-price',
+        'discount basis or timing unresolved',
+      ].includes(reason),
+    )
+  const usageOnlyAUD =
+    eligible && purchases[0] !== null && purchases[1] !== null
+      ? aud(purchases[0] + purchases[1])
+      : undefined
+  return {
+    summer,
+    winter,
+    annual,
+    annualBreakdownAUD,
+    usageOnlyAUD,
+    holds,
+    period: { from: date, through },
+  }
 }
 
 function seasonHolds(r: Tariff, s: Settings, samples: Sample[]) {

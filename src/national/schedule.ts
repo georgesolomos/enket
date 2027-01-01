@@ -28,6 +28,12 @@ const period = z
         z.strictObject({
           firstKWh: z.number().positive().max(10000).multipleOf(0.01),
           excess: money.nullable(),
+          second: z
+            .strictObject({
+              nextKWh: z.number().positive().max(10000).multipleOf(0.01),
+              tail: money,
+            })
+            .optional(),
         }),
       ])
       .optional(),
@@ -100,7 +106,11 @@ function profitableTier(first: string | null, tail: string | null, outside: stri
   const excess = priceUnits(lower)!
   return priceUnits(upper)! >= excess && excess * retained > priceUnits(direct)! * supplied
 }
-function sameDailyTier(sell: z.infer<typeof track>, stored?: z.infer<typeof track>) {
+function sameDailyTier(
+  sell: z.infer<typeof track>,
+  stored: z.infer<typeof track> | undefined,
+  directFirst: boolean,
+) {
   if (stored?.default !== null || sell.periods.length !== 1) return false
 
   // Both tracks must describe the same daily, same-date evening window.
@@ -110,7 +120,18 @@ function sameDailyTier(sell: z.infer<typeof track>, stored?: z.infer<typeof trac
 
   const tier = period.allowance
   if (!tier || tier === 'uncapped') return false
-  if (!profitableTier(period.price, tier.excess, sell.default)) return false
+  if (directFirst) {
+    // Entire contract window stays on one local date in the covered zones.
+    if (
+      period.from < '18:00' ||
+      period.until > '21:00' ||
+      !period.price ||
+      !tier.excess ||
+      !sell.default ||
+      priceUnits(period.price)! < priceUnits(tier.excess)!
+    )
+      return false
+  } else if (!profitableTier(period.price, tier.excess, sell.default)) return false
   return JSON.stringify(sell.periods) === JSON.stringify(stored.periods)
 }
 
@@ -124,11 +145,18 @@ export const schedule = z
     buy: track,
     sell: track,
     stored: track.optional(),
-    sharedExportTier: z.literal(true).optional(),
+    sharedExportTier: z.union([z.literal(true), z.literal('direct-first')]).optional(),
   })
   .superRefine(({ buy, sell, stored, sharedExportTier, clock }, ctx) => {
-    if (sharedExportTier && (clock !== 'LOCAL' || !sameDailyTier(sell, stored)))
+    if (
+      sharedExportTier &&
+      ((sharedExportTier === true && clock !== 'LOCAL') ||
+        !sameDailyTier(sell, stored, sharedExportTier === 'direct-first'))
+    )
       ctx.addIssue({ code: 'custom', message: 'Check the shared daily export tier' })
+    for (const p of [...buy.periods, ...(stored?.periods ?? [])])
+      if (p.allowance && p.allowance !== 'uncapped' && p.allowance.second)
+        ctx.addIssue({ code: 'custom', message: 'Three steps apply only to direct exports' })
     const pools = new Map<number, string>()
     for (const p of buy.periods) {
       if (p.pool === undefined) continue

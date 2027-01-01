@@ -205,6 +205,12 @@ it('moves half the same overnight load onto the separate meter before battery se
   assert.deepEqual(year.summer.result.netAUD, { status: 'indicative', value: '6.16' })
   assert.equal(year.annualBreakdownAUD?.supply, '481.8')
   assert.equal(cost(null, null, null).annual, null)
+  // Metered purchases remain known without the second supply fee.
+  const partial = cost(null, null, null)
+  assert.ok(partial.usageOnlyAUD)
+  assert.equal(partial.usageOnlyAUD, year.annualBreakdownAUD?.purchases)
+  assert.equal(cost(null, '2027-12-30', '0').usageOnlyAUD, undefined)
+  assert.equal(cost(null, '2027-12-30', '0').summer.result.netAUD.status, 'held')
   assert.ok(cost(null, '2027-12-30', '0').holds.has('controlled-load'))
   assert.ok(cost('2027-01-02', null, '0').holds.has('controlled-load'))
 })

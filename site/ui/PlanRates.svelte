@@ -81,6 +81,9 @@
     {#if facts.automatic?.membership}<p>
         Membership · {amount(facts.automatic.membership)}/year including GST
       </p>{/if}
+    {#if facts.automatic?.greenDaily}
+      <p>GreenPower · {cents(facts.automatic.greenDaily)}/day including GST</p>
+    {/if}
     {#if facts.automatic?.metering}<p>
         Meter · {amount(facts.automatic.metering)}/day before GST
       </p>{/if}

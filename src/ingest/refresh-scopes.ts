@@ -33,7 +33,11 @@ export function refreshScopes(p: Projection, current: Current[], changed: Set<st
     const source = sources.get(id(r))
     const manual = r.offerType === 'manual'
     const retained = manual || r.kind !== 'recurring' || !r.automatic
-    if (source && retained && source.sha256 !== r.sha256) changed.add(source.sha256)
+    // A second unchanged capture cannot clear an unresolved review.
+    const unresolved =
+      r.kind === 'recurring' && r.automatic?.holds.includes('recheck changed reviewed terms')
+    if (source && (unresolved || (retained && source.sha256 !== r.sha256)))
+      changed.add(source.sha256)
     const active = []
     if (!retained && source?.sha256 === r.sha256 && old.every((c) => remaining.get(id(r))?.has(c)))
       continue

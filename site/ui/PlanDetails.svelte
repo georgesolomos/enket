@@ -2,7 +2,7 @@
   import { friendlyName, retailerName } from './names.ts'
   import type { Snippet } from 'svelte'
   import type { Row } from '../model.ts'
-  import { words, conditions, energy } from '../format.ts'
+  import { words, conditions, energy, amount } from '../format.ts'
   import type { PriceBand } from './prices.ts'
   import ChargingInstructions from './ChargingInstructions.svelte'
   import RetailerCheck from './RetailerCheck.svelte'
@@ -128,6 +128,15 @@
                 <dt>Yearly cost</dt>
                 <dd>Unavailable · {words(row.annualAUD.reasons)}</dd>
               </div>
+              {#if row.usageOnlyAUD !== undefined && !row.blocks.length}
+                <div>
+                  <dt>Electricity bought only</dt>
+                  <dd>
+                    {amount(row.usageOnlyAUD)}/year including GST. Excludes supply, other charges,
+                    discounts, and credits.
+                  </dd>
+                </div>
+              {/if}
             {/if}
           </dl>
         {/if}

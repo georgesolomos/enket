@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { normalise } from '../offer.ts'
 import { monthlyPeak } from './peak.ts'
 import { controlledRates, overnightRate } from './controlled.ts'
-import { accessTerms, discounts, feeTerms, daytimeRebate } from './conditions.ts'
+import { bundledFees, accessTerms, discounts, feeTerms, daytimeRebate } from './conditions.ts'
 import { purchaseTrack, exportTrack } from './tracks.ts'
 import type { Detail } from './source.ts'
 
@@ -25,7 +25,9 @@ const meter = z.tuple([
 
 function costs(detail: Detail, holds: Set<string>, checks: string[]) {
   const c = detail.electricityContract
-  const fees = feeTerms(c['fees'])
+  const { remaining, greenDaily } = bundledFees(c)
+  const fees = feeTerms(remaining)
+  if (greenDaily) checks.push('100% GreenPower includes a daily fee')
   if (fees.hold) holds.add('additional fees unresolved')
   if (fees.annual) checks.push('annual membership includes GST')
   const discount = discounts(c['discounts'], c['benefitPeriod'])
@@ -34,7 +36,7 @@ function costs(detail: Detail, holds: Set<string>, checks: string[]) {
   if (discount?.extra || c['incentives'] !== undefined)
     checks.push('incentives and extra conditional credits excluded')
   if (c['fees'] !== undefined) checks.push('electronic bills and fee-free payment')
-  if (c['greenPowerCharges'] !== undefined) checks.push('no optional GreenPower')
+  if (!greenDaily && c['greenPowerCharges'] !== undefined) checks.push('no optional GreenPower')
   let metering: string | null = null
   if (detail['meteringCharges'] !== undefined) {
     const m = meter.safeParse(detail['meteringCharges']).data?.[0]
@@ -56,7 +58,7 @@ function costs(detail: Detail, holds: Set<string>, checks: string[]) {
   const changes = seasonal
     ? supply!.map((p) => ({ from: p.startDate, through: p.endDate, price: p.dailySupplyCharge }))
     : null
-  return { daily, changes, metering, membership: fees.annual, discount, rebate }
+  return { daily, changes, metering, greenDaily, membership: fees.annual, discount, rebate }
 }
 function demandCheck(detail: Detail, holds: Set<string>) {
   for (const p of detail.electricityContract.tariffPeriod) {
@@ -114,11 +116,17 @@ export function compilePlan(detail: Detail, offer = normalise(detail)) {
   const { checks, requires, enrolment } = accessTerms(detail)
   const holds = new Set<string>()
   const { imports, exports, vpp } = offer.interpretation
-  const purchase = purchaseTrack(
-    c.tariffPeriod.filter((p) => p.rateBlockUType !== 'demandCharges'),
-    c['pricingModel'],
-    c['timeZone'],
-  )
+  const ordinary = c.tariffPeriod.filter((p) => p.rateBlockUType !== 'demandCharges')
+  let purchase = purchaseTrack(ordinary, c['pricingModel'], c['timeZone'])
+  if (purchase.gap === 'tier reset') {
+    purchase = purchaseTrack(
+      ordinary,
+      c['pricingModel'],
+      c['timeZone'],
+      JSON.stringify(c['incentives'] ?? []),
+    )
+    if (purchase.value) checks.push('daily reset from the stated free usage limit')
+  }
   const { credit, averageMonths, qualification } = solarRates(c)
   if (qualification) checks.push(qualification)
   const buyGap = imports.basis === 'published' ? purchase.gap : imports.basis

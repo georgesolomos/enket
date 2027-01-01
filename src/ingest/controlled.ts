@@ -48,7 +48,10 @@ export function controlledRates(value: unknown) {
 
 // Only the overnight part is consumed in the automatic household.
 // Check every contract half-hour overlapping local midnight to 04:00,
-// on a local clock. Fixed clocks need a site-specific date conversion.
+// including previous-date carry. The supported zones range from UTC+8
+// to UTC+11. A single AEST rate from 23:00 to 06:00 covers the whole
+// local example through clock changes. A dated rate needs further
+// evidence if those dates could start or end inside the local night.
 const timed = z
   .array(
     z.object({
@@ -83,10 +86,15 @@ const timed = z
  * No meter fee can be missing, doubled, or inferred from a second band. */
 export function overnightRate(value: unknown, clock: unknown) {
   const entries = timed.safeParse(value).data
-  if (!entries || clock !== 'LOCAL') return
+  if (!entries || (clock !== 'LOCAL' && clock !== 'AEST')) return
+  const fixed = clock === 'AEST'
+  if (fixed && entries.some((e) => e.startDate || e.endDate)) return
+  const start = fixed ? -60 : 0
+  const end = fixed ? 360 : 240
   const chosen = new Set<number>()
-  for (let minute = 15; minute < 240; minute += 30) {
-    const time = '0' + Math.floor(minute / 60) + ':' + (minute % 60)
+  for (let minute = start + 15; minute < end; minute += 30) {
+    const local = (minute + 1440) % 1440
+    const time = String(Math.floor(local / 60)).padStart(2, '0') + ':' + (local % 60)
     const matches = entries.flatMap((e, index) =>
       e.timeOfUseRates[0].timeOfUse.flatMap((w) => {
         const { startTime: a, endTime: b } = w

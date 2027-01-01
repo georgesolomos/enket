@@ -43,10 +43,13 @@ export function describePrice(band: PriceBand) {
   if (!tier) return rate
   if (tier.firstKWh === null) return rate + ' · Allowance unknown'
   const shared = band.exampleDate ? ' shared' : ' shared daily'
-  const tail =
+  let tail =
     tier.excessAUDPerKWh === null
       ? 'excess price unknown'
       : 'then ' + cents(tier.excessAUDPerKWh) + '/kWh'
+  if (tier.second)
+    tail +=
+      ' for the next ' + tier.second.nextKWh + ' kWh, then ' + cents(tier.second.tail) + '/kWh'
   return (
     rate + ' for the first ' + tier.firstKWh + ' kWh' + (tier.shared ? shared : '') + ', ' + tail
   )

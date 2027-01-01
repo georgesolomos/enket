@@ -142,3 +142,22 @@ keep the same overnight 4 kWh spread evenly over 12 hours. A separate
 11 pm to 6 am rate affects seven hours. An included overnight allowance
 requires its own daily charge. Neither changes the available midday
 refill or establishes access to a vehicle or community programme.
+
+### Private automatic comparison
+
+[Source components](../ingest/compile.ts) remain independent through
+[ranking](compare.ts). The [cost model](recurring.ts) can return
+`usageOnlyAUD` when annual metered purchases are supported but a fee,
+demand rule, discount, or export price holds the net. This amount
+includes GST and precedes supply, other charges, and credits. Keep it
+out of recommendations. An expired circuit cannot establish a whole
+season or a whole year. Automatic offers price the first applicable
+listed circuit using half of midnight to 4 am demand. The battery
+cannot buy on that circuit.
+
+[Direct credits](dispatch.ts) can step twice within a daily export
+window. In a shared evening window marked `direct-first`, direct solar
+uses the premium first. Storage can use the remainder when losses and
+the displaced credit justify it. The separate billing average uses the
+calendar month or quarter from the rate example. Actual bill dates,
+meter eligibility, and permission still need confirmation.

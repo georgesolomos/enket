@@ -20,7 +20,12 @@ type Band = {
   basis: 'routine' | 'alternative' | 'component' | 'physical-only'
   priceAUDPerKWh: string | null
   kWh: string | null
-  tier?: { firstKWh: number | null; excessAUDPerKWh: string | null; shared: boolean }
+  tier?: {
+    firstKWh: number | null
+    excessAUDPerKWh: string | null
+    shared: boolean
+    second?: { nextKWh: number; tail: string }
+  }
   excessKWh?: string | null
 }
 type Period = {
@@ -339,6 +344,7 @@ function datedBands(row: Flow | Interval, s: Settings, current: boolean) {
     if (cap !== 'uncapped' && cap !== undefined)
       band.tier = {
         firstKWh: cap?.firstKWh ?? null,
+        ...(priced && cap?.second && { second: cap.second }),
         excessAUDPerKWh: priced ? (cap?.excess ?? null) : null,
         shared: track !== 'sell' || row.sell.source === row.stored.source,
       }

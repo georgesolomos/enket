@@ -41,3 +41,20 @@ it('rekeys a retained neighbour and identifies each lost postcode independently'
   assert.throws(() => refreshScopes(p, [{ ...source, codes: ['9999'] }], new Set()), /supply/)
   assert.throws(() => refreshScopes(p, [source, source], new Set()), /supply/)
 })
+
+it('does not clear a correction hold merely because a second capture agrees with the first', () => {
+  const held = recurring()
+  held.automatic = {
+    holds: ['recheck changed reviewed terms'],
+    circuits: [],
+    membership: null,
+    metering: null,
+    guaranteed: null,
+    changes: null,
+  }
+  const changed = new Set<string>()
+  const next = refreshScopes({ ...p, rows: [held] }, [source], changed)
+  assert.deepEqual([...changed], [source.sha256])
+  assert.deepEqual(next.listings?.[0]?.postcodes, source.codes)
+  assert.equal(next.rows.length, 0)
+})

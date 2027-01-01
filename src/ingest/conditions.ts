@@ -63,6 +63,8 @@ export function accessTerms(detail: Detail) {
   }
   if (/seniors/i.test(detail.displayName)) checks.add('confirm Seniors Card requirements')
   if (/\bEV\b|EASYEV/i.test(detail.displayName)) checks.add('electric vehicle requirements')
+  if (/\bEV[ -]off[ -]?peak/i.test(JSON.stringify(c.tariffPeriod)))
+    checks.add('electric vehicle eligibility for the overnight rate')
   const conflict = requires.has('solar') && requires.has('no-solar')
   const enrolment: Recurring['enrolment'] =
     conflict || !result.success ? 'disputed' : closed ? 'closed' : 'conditional'
@@ -155,6 +157,37 @@ const fees = z
     }),
   )
   .default([])
+// A rounded OTHER fee and a precise fixed daily GreenPower tier
+// describe the same inclusive charge. Use it once on the bundled offer.
+const green = z.tuple([
+  z.object({
+    type: z.literal('FIXED_PER_DAY'),
+    scheme: z.literal('GREENPOWER'),
+    tiers: z.tuple([z.object({ amount: z.literal('0.1428'), percentGreen: z.literal('1') })]),
+  }),
+])
+/** Reconcile a 100% GreenPower package with the matching 14.28 c/day
+ * inclusive fee. Return the other fees untouched on a mismatch. */
+export function bundledFees(c: Detail['electricityContract']) {
+  const items = fees.safeParse(c['fees']).data
+  const charges = items?.filter(
+    (x) =>
+      x.type === 'OTHER' &&
+      x.term === 'FIXED' &&
+      x.amount === '0.14' &&
+      /GreenPower accredited program a daily charge of 14\.28c \(inc GST\)/.test(x.description),
+  )
+  if (
+    !items ||
+    charges?.length !== 1 ||
+    !green.safeParse(c['greenPowerCharges']).success ||
+    !/100% of your electricity will be matched with GreenPower/.test(
+      JSON.stringify(c['incentives'] ?? []),
+    )
+  )
+    return { remaining: c['fees'] }
+  return { remaining: items.filter((x) => x !== charges[0]), greenDaily: '0.1428' }
+}
 const incidental = new Set([
   'CONNECTION',
   'DISCONNECTION',
@@ -182,6 +215,16 @@ export function feeTerms(value: unknown) {
       amount &&
       /^\d+(?:\.\d{1,2})?$/.test(amount) &&
       /inc(?:luding|l)?\.?\s*GST/i.test(description) &&
+      !annual
+    ) {
+      annual = amount
+      continue
+    }
+    if (
+      type === 'MEMBERSHIP' &&
+      term === 'FIXED' &&
+      amount === '300.00' &&
+      description === 'Membership of $25 per month (inc. GST) to access these wholesale rates.' &&
       !annual
     ) {
       annual = amount

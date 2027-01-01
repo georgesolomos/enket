@@ -36,7 +36,7 @@ it('keeps dated circuit prices, absent fees, explicit zeroes, and malformed neig
   assert.equal(controlledRates([]), null)
 })
 it('checks each dedicated half hour before using a local overnight price', () => {
-  const read = (endTime: string, clock = 'LOCAL') =>
+  const read = (endTime: string, clock = 'LOCAL', startTime = '23:30') =>
     overnightRate(
       [
         {
@@ -47,7 +47,7 @@ it('checks each dedicated half hour before using a local overnight price', () =>
               rates: [{ unitPrice: '0.12' }],
               timeOfUse: [
                 {
-                  startTime: '23:30',
+                  startTime,
                   endTime,
                   days: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'],
                 },
@@ -61,4 +61,7 @@ it('checks each dedicated half hour before using a local overnight price', () =>
   assert.equal(read('03:59')?.rate.unitPrice, '0.12')
   assert.equal(read('03:29'), undefined)
   assert.equal(read('03:59', 'AEST'), undefined)
+  assert.equal(read('06:00', 'AEST', '23:00')?.rate.unitPrice, '0.12')
+  assert.equal(read('06:00', 'AEST', '23:30'), undefined)
+  assert.equal(read('05:30', 'AEST', '23:00'), undefined)
 })

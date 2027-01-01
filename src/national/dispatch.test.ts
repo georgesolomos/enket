@@ -353,3 +353,54 @@ it('uses one paid allowance across split purchase windows', () => {
   // Six at 10 cents, six at 30 cents, and four midday at 30 cents.
   assert.equal(year(terms).summer.result.purchasesAUD, '3.6')
 })
+
+it('charges direct exports cumulatively across three daily steps', () => {
+  const s = settings({ battery: false, solarYieldKWhPerKW: 0.5 })
+  const tariff = plan()
+  tariff.sell = {
+    default: null,
+    periods: [
+      {
+        ...peak,
+        from: '00:00',
+        until: '24:00',
+        price: '0.2',
+        allowance: { firstKWh: 0.5, excess: '0.1', second: { nextKWh: 1, tail: '0.02' } },
+      },
+    ],
+  }
+  const result = year(tariff, s).summer.result
+  assert.equal(result.directSolarKWh, '2')
+  assert.equal(result.creditAUD, '0.21')
+})
+it('reserves the shared premium for direct exports before funding a stored sale', () => {
+  const s = {
+    ...settings({ solarYieldKWhPerKW: 6 }),
+    solarCity: 'Adelaide' as const,
+    zone: 'Australia/Adelaide' as const,
+    solarYieldKWhPerKW: 6,
+  }
+  const band = {
+    ...peak,
+    from: '18:00',
+    until: '21:00',
+    price: '0.15',
+    allowance: { firstKWh: 1, excess: '0.05' },
+  }
+  const tariff: Schedule = {
+    ...plan(),
+    sell: { default: '0.05', periods: [band] },
+    stored: { default: null, periods: [structuredClone(band)] },
+    sharedExportTier: 'direct-first',
+  }
+  const sample = dispatch(s, tariff, date, conditions)[0]!
+  const premium = sample.activity.rows
+    .filter((x) => x.from >= 1080 && x.from < 1260)
+    .reduce((sum, x) => sum + x.direct + x.sold, 0n)
+  assert.ok(premium >= kWh)
+  assert.equal(
+    sample.exports.credit,
+    (sample.exports.direct + sample.exports.sold) * 500000000000000000n +
+      kWh * 1000000000000000000n,
+  )
+})

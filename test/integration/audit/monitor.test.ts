@@ -55,3 +55,11 @@ it('detects a new charge structure independently of a change in price or retaile
   assert.equal(investigation('meter charge depends on installation').work, 'evidence')
   assert.equal(investigation('unknown rule').work, 'engine')
 })
+it('tracks the loss of a partial cost separately from losing an annual rank', () => {
+  const partial = { ...row, codes: ['2113'], homes: [{ status: 'partial' }, ...row.homes.slice(1)] }
+  const held = { ...partial, homes: [{ status: 'gap' }, ...row.homes.slice(1)] }
+  assert.deepEqual(lostComparisons([partial], [held])[0]?.lost, [
+    { home: 0, previous: 'partial', status: 'gap', reasons: [] },
+  ])
+  assert.equal(lostComparisons([partial], [row]).length, 0)
+})

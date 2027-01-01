@@ -274,7 +274,7 @@
       {@render summaryHome()}
     {/if}
     {#if separate && circuit !== 'no'}
-      <p class="caption">
+      <p class="circuit-note">
         {#if circuit === 'unsure'}Both circuit types are shown. Check your bill before choosing.{/if}
         On separate tariffs, half the same midnight–4 am use goes to a dedicated circuit. Your battery
         cannot use that rate. Confirm the circuit, hours, and charge.
@@ -436,7 +436,11 @@
     letter-spacing: -0.042em;
     line-height: 1.18;
   }
+  .circuit-note {
+    margin-block: 0.65rem;
+  }
   .home,
+  .circuit-note,
   .caption,
   .footer {
     color: var(--secondary);

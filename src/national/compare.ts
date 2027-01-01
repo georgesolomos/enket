@@ -173,6 +173,7 @@ function evaluate(r: Revision, q: Query, s: Settings, date: string, at: number, 
     annual: plan?.costs.annual ?? null,
     result: {
       ...result,
+      ...(plan?.costs.usageOnlyAUD !== undefined && { usageOnlyAUD: plan.costs.usageOnlyAUD }),
       ...permissions,
       facts: r,
       label: r.name,

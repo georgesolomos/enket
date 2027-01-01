@@ -8,6 +8,17 @@ const decision = z.strictObject({
   distributor: label,
   sha256: digest,
   evidence: z.url(),
+  // The archived volume can be an annual figure under a daily label.
+  // Only exact checked bytes may replace that contradictory observation.
+  shared: z
+    .strictObject({
+      clock: z.enum(['LOCAL', 'AEST']),
+      firstKWh: z.int().positive().max(10000),
+      price: z.string(),
+      tail: z.string(),
+      correctVolume: z.boolean(),
+    })
+    .optional(),
   reviewedAt: instant,
   from: z.string().regex(/^(?:1[6-9]|2[0-2]):00$/),
   until: z.string().regex(/^(?:1[7-9]|2[0-3]):00$/),
@@ -26,7 +37,29 @@ export function storedBenefits(value: unknown, changed?: Set<string>) {
     const d = index.get(identity(r))
     if (!d) return
     const schedule = r.schedule
-    const bands = schedule?.sell.periods
+    const correction =
+      d.shared?.correctVolume &&
+      schedule &&
+      !schedule.sell.periods.length &&
+      schedule.sell.default === null &&
+      r.creditDates === null
+    let sell = schedule?.sell
+    if (correction && d.shared) {
+      const { price, tail, firstKWh } = d.shared
+      sell = {
+        default: tail,
+        periods: [
+          {
+            days: 'daily',
+            from: d.from,
+            until: d.until,
+            price,
+            allowance: { firstKWh, excess: tail },
+          },
+        ],
+      }
+    }
+    const bands = sell?.periods
     const period = bands?.[0]
     if (
       d.lastUpdated !== r.lastUpdated ||
@@ -36,23 +69,42 @@ export function storedBenefits(value: unknown, changed?: Set<string>) {
       r.vpp !== 'not-indicated' ||
       r.retailerControl !== 'not-indicated' ||
       !schedule ||
-      schedule.clock !== 'LOCAL' ||
+      schedule.clock !== (d.shared?.clock ?? 'LOCAL') ||
       !period ||
       bands.length !== 1 ||
-      period.allowance !== undefined ||
+      (d.shared
+        ? !period.allowance ||
+          period.allowance === 'uncapped' ||
+          period.allowance.firstKWh !== d.shared.firstKWh ||
+          period.price !== d.shared.price ||
+          period.allowance.excess !== d.shared.tail ||
+          sell?.default !== d.shared.tail ||
+          !!period.allowance.second
+        : period.allowance !== undefined) ||
       period.days !== 'daily' ||
       period.season ||
       d.from !== period.from ||
       d.until !== period.until ||
       d.from >= d.until ||
       period.price === null ||
-      schedule.sell.default === null ||
-      Number(period.price) <= Number(schedule.sell.default)
+      !sell ||
+      sell.default === null ||
+      Number(period.price) <= Number(sell.default)
     ) {
       if (!changed || !r.automatic) throw Error('Changed stored export evidence')
       changed.add(r.sha256)
       r.automatic.holds.push('recheck changed stored export evidence')
       return
+    }
+    if (correction) {
+      schedule.sell = sell
+      r.creditDates = 'revision'
+      r.checks = r.checks.filter((c) => c !== 'export credit unresolved')
+      r.checks.push('daily export limit from the current product terms')
+    }
+    if (d.shared) {
+      schedule.sharedExportTier = 'direct-first'
+      r.checks.push('check meter, contract clock, and shared direct and battery export limit')
     }
     schedule.stored = { default: null, periods: [{ ...period }] }
     r.checks = r.checks.filter((c) => c !== 'direct exports only, no government scheme')

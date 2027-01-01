@@ -54,6 +54,17 @@ function charge(b: Block, buy: boolean): Pick<Period, 'price' | 'allowance' | 'p
     if (buy && priceUnits(price) === 0n) return { price, allowance: null }
     return { price }
   }
+  const third = b.rates[2]
+  if (!buy && third && first!.volume && tail.volume && b.period === 'P1D') {
+    return {
+      price,
+      allowance: {
+        firstKWh: first!.volume,
+        excess: tail.unitPrice,
+        second: { nextKWh: tail.volume, tail: third.unitPrice },
+      },
+    }
+  }
   if (!first!.volume || tail.volume !== undefined) return reject('tier order')
   if (priceUnits(price) === priceUnits(tail.unitPrice) && priceUnits(price) !== 0n) return { price }
   if (
@@ -153,10 +164,54 @@ function attempt<T>(run: () => T) {
   }
 }
 
+// January v3 details sometimes put the card period (or its P1Y
+// default) on a free window. Interpret only an explicit daily quantity
+// for this exact local period, never a generic free-hours claim.
+function dailyReset(b: Block, words: string): Block {
+  const [first, tail] = b.rates
+  if (
+    b.period !== 'P1Y' ||
+    !first?.volume ||
+    !tail ||
+    tail.volume !== undefined ||
+    priceUnits(first.unitPrice) !== 0n ||
+    b.timeOfUse?.length !== 1
+  )
+    return b
+  const w = b.timeOfUse[0]!
+  if (new Set(w.days).size !== 7) return b
+  const start = w.startTime,
+    end = w.endTime
+  const v = first.volume
+  const threeHours =
+    (start === '11:00' && ['13:59', '14:00'].includes(end ?? '')) ||
+    (start === '12:00' && ['14:59', '15:00'].includes(end ?? ''))
+  const explicit =
+    threeHours &&
+    v === 24 &&
+    (/reasonable use cap of 24kWh\/day/i.test(words) ||
+      (/3 hour free primary load electricity usage period daily up to 24kWh from 11am to 2pm/i.test(
+        words,
+      ) &&
+        start === '11:00') ||
+      (/11am-2pm all days for up to 24kwh per day, shoulder rates thereafter/i.test(
+        b.description ?? '',
+      ) &&
+        start === '11:00'))
+  const fiveHours =
+    v === 15 &&
+    start === '11:00' &&
+    end === '16:00' &&
+    /5 hour free primary load electricity usage period daily \(up to 15kWh\) between 11am and 4pm/i.test(
+      words,
+    )
+  return explicit || fiveHours ? { ...b, period: 'P1D' } : b
+}
+
 /** Compile one complete v3 general circuit, including daily steps.
  * Return the contract clock and pre-GST AUD/kWh. A gap holds purchases
  * independently of daily fees, separate circuits, and direct credits. */
-export function purchaseTrack(value: unknown, model: unknown, zone: unknown) {
+export function purchaseTrack(value: unknown, model: unknown, zone: unknown, dailyTerms = '') {
   return attempt(() => {
     const periods = z.array(tariff).min(1).max(24).parse(value)
     const clock = z.enum(['LOCAL', 'AEST']).default('AEST').parse(zone)
@@ -174,7 +229,13 @@ export function purchaseTrack(value: unknown, model: unknown, zone: unknown) {
       if (flat !== !!p.singleRate || flat === !!p.timeOfUseRates) return reject('mixed blocks')
       const rows = flat
         ? [{ ...daily, ...charge(p.singleRate!, true) }]
-        : week(p.timeOfUseRates!, true, i * 1000)
+        : week(
+            p.timeOfUseRates!.map((b) =>
+              (p.timeZone ?? clock) === 'LOCAL' && dailyTerms ? dailyReset(b, dailyTerms) : b,
+            ),
+            true,
+            i * 1000,
+          )
       return periods.length === 1 ? rows : rows.map((r) => ({ ...r, season: seasons[i]! }))
     })
     return { clock: periods[0]!.timeZone ?? clock, buy: encode(bands) }
@@ -191,16 +252,67 @@ const fit = z.object({
   description: z.string().optional(),
 })
 type Fit = z.infer<typeof fit>
+// AER also publishes a single metered step as adjoining retailer
+// entries with identical hours. Require explicit correspondence. Never
+// infer an excess from an unrelated flat price or an incomplete week.
+function timedCredits(entries: Fit[]) {
+  const blocks: Block[] = []
+  for (let i = 0; i < entries.length; i++) {
+    const a = entries[i]!,
+      b = entries[i + 1]
+    const single = a.timeVaryingTariffs ?? reject('timed credit')
+    const first = single[0]!
+    const volume = first.rates[0]?.volume
+    if (!b || !volume || first.rates.length !== 1 || single.length !== 1) {
+      blocks.push(...single)
+      continue
+    }
+    const tail = b.timeVaryingTariffs?.[0]
+    const prose = [a.description, b.description].join(' ')
+    const daily = first.period === 'P1D' || /first [\d.]+\s*kwh\/day/i.test(prose)
+    if (
+      !daily ||
+      /average|billing period/i.test(prose) ||
+      a.scheme !== b.scheme ||
+      b.timeVaryingTariffs?.length !== 1 ||
+      !tail ||
+      tail.rates.length !== 1 ||
+      JSON.stringify(first.timeVariations) !== JSON.stringify(tail.timeVariations) ||
+      !/balance|thereafter|export over|kwh\+|next |above /i.test(prose)
+    )
+      return reject('missing excess')
+    const next = tail.rates[0]!
+    if (next.volume !== undefined) {
+      const c = entries[i + 2],
+        last = c?.timeVaryingTariffs?.[0]
+      if (
+        !c ||
+        !last ||
+        a.scheme !== c.scheme ||
+        c.timeVaryingTariffs?.length !== 1 ||
+        JSON.stringify(first.timeVariations) !== JSON.stringify(last.timeVariations) ||
+        last.rates.length !== 1 ||
+        last.rates[0]!.volume !== undefined ||
+        !b.description?.includes('Next ' + next.volume + ' kWh') ||
+        !c.description?.includes('above ' + (volume + next.volume) + ' kWh')
+      )
+        return reject('missing excess')
+      blocks.push({ ...first, period: 'P1D', rates: [first.rates[0]!, next, last.rates[0]!] })
+      i += 2
+    } else {
+      blocks.push({ ...first, period: 'P1D', rates: [first.rates[0]!, next] })
+      i++
+    }
+  }
+  return week(blocks, false)
+}
+
 function salePeriods(entries: Fit[], interpretDaily: boolean) {
   const single = entries.filter((e) => e.tariffUType === 'singleTariff')
   const timed = entries.filter((e) => e.tariffUType === 'timeVaryingTariffs')
   if (entries.some((e) => e.scheme === 'PREMIUM' || !!e.singleTariff === !!e.timeVaryingTariffs))
     return reject('scheme')
-  if (!single.length)
-    return week(
-      timed.flatMap((f) => f.timeVaryingTariffs ?? reject('timed credit')),
-      false,
-    )
+  if (!single.length) return timedCredits(timed)
   if (single.length === 2 && !timed.length) {
     const [a, b] = single as [Fit, Fit]
     const first = a.singleTariff,
