@@ -67,6 +67,7 @@
     paymentExample ? { summerDailyKWh: 21, winterDailyKWh: 35.8 } : defaultUsage,
   )
   let usage = $derived(example)
+  let includeOffers = $state({ seniors: false, ev: false })
   let payment = $state(defaultPayment)
   let filters = $state(clearFilters)
   let starred = $state<string[]>([])
@@ -89,6 +90,7 @@
           usage,
           system,
           payment,
+          includeOffers,
           filters: applicable,
           starredKeys,
           exportPair,
@@ -179,6 +181,7 @@
   bind:current
   bind:usage
   bind:payment
+  bind:includeOffers
   bind:filters
   bind:starred
   bind:system

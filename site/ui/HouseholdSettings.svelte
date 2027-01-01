@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Query } from '../../src/national/request.ts'
   import DailyEnergy from './DailyEnergy.svelte'
   import { solarRange, type UsageRegion } from '../../src/national/usage.ts'
   import ControlledLoad from './ControlledLoad.svelte'
@@ -14,6 +15,8 @@
 
   let {
     payment = $bindable(defaultPayment),
+    offerOptions,
+    includeOffers = $bindable({ seniors: false, ev: false }),
     discounts = false,
     usageRegion,
     example = defaultUsage,
@@ -26,6 +29,8 @@
   }: {
     discounts?: boolean
     payment?: Payment
+    offerOptions?: Query['includeOffers'] | undefined
+    includeOffers?: Query['includeOffers']
     usageRegion?: UsageRegion | undefined
     example?: Usage
     value?: Usage
@@ -86,7 +91,7 @@
     {/if}
     {#if open}
       <button class="reset" type="button" onclick={() => (value = example)}> Reset usage </button>
-    {:else if changed || paymentChanged || circuit !== defaultTariff.circuit}
+    {:else if changed || paymentChanged || includeOffers.ev || includeOffers.seniors || circuit !== defaultTariff.circuit}
       <span class="badge">Edited</span>
     {/if}
   </div>
@@ -145,6 +150,27 @@
         {/if}
       </div>
       <div class="tariff-options"><ControlledLoad {separate} bind:circuit /></div>
+      {#if offerOptions?.seniors || offerOptions?.ev}
+        <fieldset aria-describedby={id + '-offers'}>
+          <legend>Include restricted offers</legend>
+          {#if offerOptions.seniors}
+            <label>
+              <input type="checkbox" bind:checked={includeOffers.seniors} />I hold a current Seniors
+              Card for my state
+            </label>
+          {/if}
+          {#if offerOptions.ev}
+            <label>
+              <input type="checkbox" bind:checked={includeOffers.ev} />I own an electric vehicle and
+              charge it at home
+            </label>
+          {/if}
+          <p id={id + '-offers'}>
+            Check the exact card, vehicle, and plan terms with the retailer. These choices only
+            change the comparison.
+          </p>
+        </fieldset>
+      {/if}
       {#if discounts}
         <fieldset aria-describedby={id + '-discounts'}>
           <legend>Payment discounts</legend>

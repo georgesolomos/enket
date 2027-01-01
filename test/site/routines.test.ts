@@ -128,3 +128,25 @@ it('separates a close pair from a tie, a held price, and a wider gap', () => {
   assert.equal(planPicks(model).closePair, undefined)
   assert.equal(planPicks(plans(balanced, 0, 0).model).closePair, undefined)
 })
+
+it('never promotes inspection prices when only restricted or ineligible plans remain', () => {
+  const { model } = plans(balanced)
+  const rows = Object.values(model.versions)
+  for (const row of rows) row.blocks = ['restricted sign-up']
+  rows[0]!.blocks = ['battery']
+  model.comparison.annualPick = null
+  const facts = planPicks(model).facts
+  assert.equal(facts[0].value, 'No ordinary switch')
+  assert.ok(facts.every((f) => !f.key && !f.cost))
+})
+
+it('keeps a usable summer day when the import limit only blocks winter', () => {
+  const options = initialSettings()
+  options.system.importLimitKW = 0
+  const query = queryFor({ postcode: '5000', solar: true, battery: true }, options, at)
+  const model = catalogue.compare(query).result!.comparison
+  const [year, summer, winter] = planPicks(model).facts
+  assert.equal(year.value, 'Unavailable')
+  assert.equal(summer.value, 'Some daily costs available')
+  assert.match(winter.value, /Demand exceeds import limit/)
+})

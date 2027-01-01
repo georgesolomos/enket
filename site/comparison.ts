@@ -42,6 +42,7 @@ export function initialSettings(baseline?: Model) {
     usage: baseline ? startingUsage(baseline.assumptions) : { ...defaultUsage },
     preferences: { ...defaults },
     payment: { ...defaultPayment },
+    includeOffers: { seniors: false, ev: false },
     filters: { ...clearFilters },
     current: null as Reference,
     starred: [] as string[],
@@ -71,6 +72,7 @@ export function queryFor(
   return {
     at,
     ...comparisonChoices(withSystem(withUsage(home, usage), system), preferences, payment),
+    includeOffers: options.includeOffers,
     usage: rates,
     circuit,
     ...order,

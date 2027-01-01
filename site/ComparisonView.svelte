@@ -51,6 +51,7 @@
     current = $bindable(),
     usage = $bindable(),
     payment = $bindable(),
+    includeOffers = $bindable(),
     filters = $bindable(),
     starred = $bindable(),
     system = $bindable(),
@@ -158,6 +159,10 @@
     if (key) await table?.openPlan(key)
     else (launch ?? shortlistButton)?.focus()
   }
+  let offerOptions = $derived.by(() => {
+    const terms = new Set(Object.values(model.versions).flatMap(({ facts }) => facts.signUp ?? []))
+    return { seniors: terms.has('Seniors Card'), ev: terms.has('electric vehicle') }
+  })
   let discounts = $derived(
     model.comparison.displayKeys.some((key) => {
       const facts = model.versions[key]?.facts
@@ -272,6 +277,8 @@
         bind:usage
         {discounts}
         bind:payment
+        {offerOptions}
+        bind:includeOffers
         bind:system
         bind:preferences
         {separate}
@@ -296,6 +303,15 @@
       <p class="circuit-note">
         On separate tariffs, half the same midnight–4 am use goes to a dedicated circuit. Your
         battery cannot use that rate. Confirm the circuit, hours, and charge.
+      </p>
+    {/if}
+    {#if shown.some((row) => row.blocks.includes('restricted sign-up'))}
+      <p class="circuit-note">
+        {#if !priced}No yearly switch qualifies here.{/if}
+        Plans with unconfirmed sign-up conditions are for review only.
+        {#if offerOptions.seniors || offerOptions.ev}
+          Compare restricted offers in Household settings.
+        {/if}
       </p>
     {/if}
     {#if model.gaps}<OtherTariffs gaps={model.gaps} />{/if}

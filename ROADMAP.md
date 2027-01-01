@@ -6,12 +6,13 @@
 
 ## Phases and completion criteria
 
-**Next · [P13e.1](#p13e1-eligibility-and-restricted-offers) · Eligibility.**
+**Next · [P13e.2](#p13e2-battery-incentives-vpps-and-zerohero) · Battery incentives.**
 P13a–d passed locally on dated selections. The national comparison is
 private. [January’s reconciliation](audit/market/counts.md) accounted
 for 10,838 residential feed revisions. For a home with solar and a
 battery, 5,319 reached an annual estimate on at least one supply.
-Coverage varies by supply.
+The [sign-up review](audit/market/eligibility.md) kept 2,203 in the
+ordinary ranking. Coverage varies by supply.
 
 ### P13. Harden and run a public beta
 
@@ -27,8 +28,8 @@ Report missing answers separately.
 | [P13b](audit/market/website.md) | Which options can I see for my supply? | Complete locally |
 | [P13c](audit/market/prices.md) | Can I trust the price and its limits? | Complete locally |
 | [P13d](audit/market/experience.md) | Can I explain the shortlist and the routine? | Complete locally |
-| [P13e.1 · Eligibility and restricted offers](#p13e1-eligibility-and-restricted-offers) | Can I switch and use the rate behind the estimate? | Next |
-| [P13e.2 · Battery incentives, VPPs, and ZEROHERO](#p13e2-battery-incentives-vpps-and-zerohero) | Which rewards can I earn while managing my battery? | Planned |
+| [P13e.1 · Eligibility and restricted offers](#p13e1-eligibility-and-restricted-offers) | Can I switch and use the rate behind the estimate? | [Complete locally](audit/market/eligibility.md) |
+| [P13e.2 · Battery incentives, VPPs, and ZEROHERO](#p13e2-battery-incentives-vpps-and-zerohero) | Which rewards can I earn while managing my battery? | Next |
 | [P13e.3 · Controlled loads and supply charges](#p13e3-controlled-loads-and-supply-charges) | What does my hot-water circuit add? | Planned |
 | [P13e.4 · Subscription plans](#p13e4-subscription-plans) | What if I exceed the allowance? | Planned |
 | [P13e.5 · Remaining national pricing coverage](#p13e5-remaining-national-pricing-coverage) | Could another tariff cost less after introductory credits end? | Planned |

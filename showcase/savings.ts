@@ -41,6 +41,7 @@ type Edits = HouseholdTariff & {
   usage: typeof defaultUsage
   system: typeof defaultSystem
   payment: typeof defaultPayment
+  includeOffers: Query['includeOffers']
   filters: typeof clearFilters
   starredKeys: string[]
   exportPair: Query['exportPair']
@@ -77,6 +78,7 @@ export function compare(
       typeof routine === 'string' ? preset(routine) : routine,
       payment,
     ),
+    includeOffers: edits.includeOffers,
     usage: rates,
     circuit,
     ...order,

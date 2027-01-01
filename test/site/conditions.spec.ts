@@ -212,3 +212,33 @@ test('The disclosure arrow follows the last word of a wrapped plan name', async 
     expect(Math.abs(gap.y)).toBeLessThan(3)
   }
 })
+
+test('An offline opt-in changes the picks without unlocking bespoke purchases', async ({
+  page,
+  site,
+}) => {
+  const card = recurring(area, 'CARD')
+  card.name = 'Card plan'
+  card.signUp = ['Seniors Card']
+  const purchase = recurring(area, 'PURCHASE')
+  purchase.name = 'Installer plan'
+  purchase.signUp = ['qualifying solar purchase']
+  purchase.supplyAUD = '0'
+  for (const [path, body] of await localEdition([card, purchase])) site.catalogue.set(path, body)
+  await enter(page, '5000', false, false)
+  const picks = page.getByRole('region', { name: 'Plan picks' })
+  await expect(picks).toContainText('No ordinary switch')
+  await expect(page.getByText('To join · qualifying solar purchase')).toBeVisible()
+  const before = site.requests.length
+  await page.context().setOffline(true)
+  await button(page, 'Household settings').click()
+  const seniors = page.getByRole('checkbox', { name: /current Seniors Card/ })
+  await expect(seniors).not.toBeChecked()
+  await seniors.check()
+  await expect(picks).toContainText('Card plan')
+  await expect(picks).not.toContainText('Installer plan')
+  await accessible(page)
+  await seniors.uncheck()
+  await expect(picks).toContainText('No ordinary switch')
+  expect(site.requests.length).toBe(before)
+})

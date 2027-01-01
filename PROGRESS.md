@@ -1,7 +1,7 @@
 # Enket · current work
 
 **1 January 2027 UTC · [P13e.1](ROADMAP.md#p13e1-eligibility-and-restricted-offers)
-engine verified. [Interface acceptance](#next-steps) is in progress.
+passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
 The comparison remains private.**
 
 ## Ordinary switches and restricted offers
@@ -15,11 +15,15 @@ $2,253.64 on Essential Energy Standard. A NSW Seniors Card can put
 EnergyAustralia ahead by $24.60. Check the exact tariff before acting.
 All seven Solar Partner Plus variants in 5024 need a qualifying purchase.
 
-**Implementation.** The [compiler](src/ingest/conditions.ts) separates
+**Implementation.** At `6199db5`, the
+[compiler](src/ingest/conditions.ts) separates
 joining, overnight rates, and excluded credits. Unknown clauses may
 keep ordinary plans out until reviewed. The [worker](src/national/access.ts)
 checks every joining condition. Keep restricted rows inspectable,
 including the [exact bill reference](src/national/compare.ts).
+[Household settings](site/ui/HouseholdSettings.svelte) offers initially
+unchecked card and EV scenarios. No extra entry answers, bookmark
+fields, inferred consent, or change to consumption.
 
 **Private inputs.** Preserve `.enket/market-baseline.json`,
 `.enket/nation/complete/`, and `.enket/nation/confirmed.json`.
@@ -43,7 +47,8 @@ matched every price term, source, and supply across 2,851,730 feed
 matches for each home. The latest private assessment is `8871a65e`
 at 05:35:36 UTC. No activation, publication, or push.
 
-**Frozen P13c comparison.** The [private verifier](audit/market/prices.md#reproduction)
+**Frozen P13c comparison at `bf15b2e`.** The
+[private verifier](audit/market/prices.md#reproduction)
 can check the rebuilt worker without overwriting the historical study.
 From `6199db5`, independently reproduced both snapshot IDs with the
 same projections and different rules headers. The original price,
@@ -51,6 +56,28 @@ hold, and leader checks passed on all 11,936 household comparisons.
 The fresh replay rejected the archived header. Node 26 via mise passed
 the verifier, formatting, and lint. This audit command does not change
 the site. The historical selection cannot establish January access.
+
+**Interface verification.** Node 26 via mise passed check and coverage
+(2,222 tests each), both Svelte workspaces, both builds, worker parity,
+244 built site cases, and 485 component checks including setup.
+The [shortlist test](test/site/conditions.spec.ts) needs the controls,
+worker response, visible picks, and offline requests together. A wider
+filter initially hid the missing subscription allowance, then a
+supported summer day when winter exceeded the connection limit.
+Kept both explanations and repeated the suites. Svelte MCP reported
+no issues. Kept existing worker effects, spacing, and focus bindings.
+
+Replayed both circuit answers, all four opening comparisons, and
+[offline card and EV changes](audit/market/eligibility.md#what-can-i-change-offline)
+on desktop and emulated phone. Checked accessibility and 320 px reflow.
+The private walkthrough passed before the fallback adjustments.
+Final P13b and P13c replays each checked 2,984 supplies for all four
+homes and 112 rendered cases at two widths. The priced run also
+checked 124 exact references. See [size and timings](audit/market/eligibility.md#size-and-first-visit).
+Repeated the original national selection, frozen studies, and the
+discovery, draw, validation, editions, and dense inventory checks.
+No fresh collection, physical phone, hosted test, release, or push.
+No outstanding edits at handover.
 
 ## Parallel browser checks
 
@@ -724,13 +751,30 @@ Local verification grants no authority to publish.
 
 ## Next steps
 
-> Finish [P13e.1](ROADMAP.md#p13e1-eligibility-and-restricted-offers)
-> so households can opt into card and vehicle comparisons offline.
-> First review the uncommitted changes in site/, showcase/, test/site/,
-> and design/comparison.md. Recheck the shortlist with no ordinary
-> switch and a missing monthly allowance. Verify the four first visits
-> using .enket/access/final/store and store-id, compare the dense timings
-> with .enket/access/cold-base2, and finish the historical replays.
-> Follow [Testing](TESTING.md#running-the-checks), verify locally, and
-> commit the interface and handover. Stop after P13e.1 acceptance.
-> No additional pricing, hosting, activation, publication, or push.
+> Complete [P13e.2](ROADMAP.md#p13e2-battery-incentives-vpps-and-zerohero).
+> Help a household in 5024 decide whether to keep ZEROHERO if it manages
+> its own 32 kWh usable battery with 10 kW solar. First reproduce the
+> ordinary and restricted options with openingQuery in site/comparison.ts
+> at 05:35:36 UTC on 1 January 2027 against store and store-id in
+> .enket/access/final/. Inspect its ledger, .enket/market-jan01, and the
+> [20 replacement IDs](audit/market/refresh.md#what-changed-overnight).
+> Use .enket/access/baseline.json for fresh private replays. Preserve the
+> original market baseline, captures, and .enket/nation/confirmed.json.
+>
+> Verify exact primary terms and permissions. Compare Battery Earner,
+> SolarMax, FOUR4FREE, and ordinary alternatives where available.
+> Check shared allowances, qualifying imports by hour and clock,
+> daily rewards, and export premium caps through src/ingest/compile.ts
+> and src/national/dispatch.ts. Test both sides and equality at
+> 0.03 kWh per hour. Vary reward frequency on qualifying days and
+> remove the premium separately in engine requests only. Verify a
+> reversal or explain why none occurs. Keep other plans unchanged.
+> Show included and withheld benefits in details and the shortlist.
+>
+> Verify all four first visits, changed picks, losses, gains, offline
+> changes, dense timings, and file sizes. Follow the
+> [required checks](TESTING.md#running-the-checks) locally and commit
+> each milestone with handover updates. Stop at P13e.2 acceptance or
+> documented evidence barriers after independent work. No new controls,
+> inherited rights, inferred consent, wholesale pricing, later phases,
+> hosting, activation, publication, or push.

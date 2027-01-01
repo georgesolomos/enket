@@ -132,7 +132,33 @@ export function planPicks({
   const matches = Object.values(versions).filter((row) => row.visible)
   function partial() {
     const name = nameIndex({ versions })
-    const rows = matches.map((row) => ({ ...row, label: name(row) }))
+    // Inspection prices are never fallback picks, even on a shortlist.
+    const available = matches.filter((row) => {
+      if (row.blocks.includes('restricted sign-up')) return false
+      // A held example can still explain its missing allowance.
+      if (
+        row.annualAUD.status === 'held' &&
+        row.summer?.netAUD.status !== 'indicative' &&
+        row.winter?.netAUD.status !== 'indicative'
+      )
+        return true
+      // A connection limit can hold winter while leaving summer intact.
+      return row.blocks.every((block) => block === 'import-limit')
+    })
+    if (!available.length) {
+      const reason = matches.some((row) => row.blocks.includes('restricted sign-up'))
+        ? 'Sign-up conditions apply'
+        : 'Check the plan requirements'
+      return {
+        title: 'Plan picks',
+        facts: [
+          { label: 'Annual', value: 'No ordinary switch' },
+          { label: 'Summer', value: reason },
+          { label: 'Winter', value: reason },
+        ],
+      } satisfies Summary
+    }
+    const rows = available.map((row) => ({ ...row, label: name(row) }))
     return incompletePicks(rows, assumptions.importLimitKW)
   }
   if (!annualPick || (pair.status !== 'indicative' && matches.length > 1)) return partial()

@@ -73,6 +73,9 @@
             </svg>
           </button>
         </h3>
+        {#if row.facts.signUp?.length}
+          <span class="restriction">To join · {row.facts.signUp.join(', ')}</span>
+        {/if}
         <PlanStatus
           saved={{ ...row.saved, starred }}
           visible={row.visible}
@@ -109,6 +112,12 @@
 </article>
 
 <style>
+  .restriction {
+    color: var(--check);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
   article {
     display: grid;
     grid-template-columns: subgrid;

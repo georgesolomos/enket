@@ -74,6 +74,21 @@ leaves the other half alone. The comparison cannot capture a heater
 that runs only in a particular free window. Let plans differ in charging
 and exports while using the same household demand.
 
+### Restricted offers
+
+Beside payment discounts, [Household settings](../site/ui/HouseholdSettings.svelte)
+offers separate Seniors Card and EV comparisons where relevant.
+Start with both off. Keep the answers in memory, outside the bookmark.
+Reset usage leaves these choices alone. Check that the vehicle and
+card match the retailer's terms. The comparison assumes the same
+household use on every plan.
+
+A household in 2321 can [save an estimated $24.60](../audit/market/eligibility.md)
+with the right card. Open **All matches** to inspect a restricted plan,
+star it, or find it by ID for the current bill. Read **To join** beside
+the name. If no ordinary switch qualifies, explain the missing comparison.
+Keep restricted amounts out of picks even on a one-plan shortlist.
+
 ## Friendly names
 
 When matching a bill, use the [retailer name](../site/ui/names.ts) in

@@ -158,3 +158,49 @@ use before relying on **Yes**.
 | 2113 Ausgrid | Battery only | $799.39 | $966.01 |
 | 2321 Essential Energy Standard | Solar only | $1,048.72 | $1,094.46 |
 | 2321 Essential Energy Standard | Neither | $2,253.64 | $2,259.46 |
+
+## What can I change offline?
+
+For the home with neither system in 2321, the EV scenario alone added
+two annual candidates to the original 159, without changing first place.
+Clearing it restored 159. The Seniors Card box stayed unchecked.
+[OVO](https://www.ovoenergy.com.au/the-ev-plan) describes a household
+tariff for vehicle owners. [GloBird](https://www.globirdenergy.com.au/energy-saver/easy-ev/)
+also mentions regular access to a vehicle. The common scenario asks
+about ownership and charging at home. A driver with regular access
+alone can still inspect EASYEV and ask GloBird. Check meter suitability
+and proof of access. No EV energy is added to the consumption estimate.
+
+On the same supply the card scenario changed the annual pick and
+clearing it restored 1st Emerald. Both edits worked offline on desktop
+and emulated phone. Neither sent a request or changed the bookmark.
+The [built test](../../test/site/conditions.spec.ts) also covers an
+inspection-only shortlist where no ordinary plan qualifies.
+
+## Size and first visit
+
+Largest decoded object including its wrapper, Essential Energy Standard,
+rose from 2,681,525 to 2,727,267 bytes. The limit is 4,194,304 bytes.
+Reopened all 20 local responses. The extra eligibility information
+stays in the regional file and in memory.
+
+Local Chromium 161.0.8219.4 on the same Mac, fresh page per visit,
+844 px high. Milliseconds from submission through automated supply
+confirmation to rendered picks. The 390 px viewport emulates touch.
+These are individual observations. Another private replay was running
+during the revised measurements.
+
+| Supply and home | 1434 px before | 1434 px revised | 390 px before | 390 px revised |
+| --- | ---: | ---: | ---: | ---: |
+| 2113 battery only | 2,935, 2,935 | 2,946, 2,937 | 3,006, 3,011 | 3,001, 3,001 |
+| 2113 both | 2,945 | 3,048 | 3,034 | 3,512 |
+| 2321 solar only | 3,433 | 3,449 | 3,507 | 3,699 |
+| 2321 neither | 2,921 | 2,936 | 3,006 | 3,064 |
+
+Repeated after the other tests finished, phone layout first. In 2113
+with both systems the 390 px visits took 3,093 and 3,076 ms, and the
+1434 px visits took 2,979 and 3,005 ms. The slower 3,512 ms visit did
+not recur. Battery only took 3,005 and 2,929 ms respectively. In 2321
+the solar-only visits took 3,518 and 3,429 ms, and neither system took
+3,020 and 2,943 ms. All picks matched. No physical device timing or
+hosted performance claim.

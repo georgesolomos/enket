@@ -113,6 +113,7 @@
   bind:current={draft.current}
   bind:usage={draft.usage}
   bind:payment={draft.payment}
+  bind:includeOffers={draft.includeOffers}
   bind:filters={draft.filters}
   bind:starred={draft.starred}
   bind:system={draft.system}

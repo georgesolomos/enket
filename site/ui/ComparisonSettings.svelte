@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Query } from '../../src/national/request.ts'
   import type { UsageRegion } from '../../src/national/usage.ts'
   import type { Snippet } from 'svelte'
   import { defaultPayment, defaults, type Payment, type Preferences } from './preferences.ts'
@@ -28,6 +29,8 @@
     usage = $bindable(example),
     system = $bindable(defaultSystem),
     payment = $bindable(defaultPayment),
+    offerOptions,
+    includeOffers = $bindable({ seniors: false, ev: false }),
     preferences = $bindable(defaults),
     separate = false,
     circuit = $bindable(defaultTariff.circuit),
@@ -45,6 +48,8 @@
     usage?: Usage
     system?: System
     payment?: Payment
+    offerOptions?: Query['includeOffers'] | undefined
+    includeOffers?: Query['includeOffers']
     preferences?: Preferences
     separate?: boolean
     circuit?: HouseholdTariff['circuit']
@@ -60,6 +65,8 @@
   let invalid = $state<Partial<Record<Limit, boolean>>>({})
   let changed = $derived({
     household:
+      includeOffers.ev ||
+      includeOffers.seniors ||
       circuit !== defaultTariff.circuit ||
       (discounts && (!payment.directDebit || !payment.payOnTime)) ||
       usageChanged(usage, example, !!solar),
@@ -130,6 +137,8 @@
   bind:value={usage}
   {discounts}
   bind:payment
+  {offerOptions}
+  bind:includeOffers
   {separate}
   bind:circuit
 />
