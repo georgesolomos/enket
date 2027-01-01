@@ -53,7 +53,14 @@ The [website guide](site/README.md) follows an export edit. Separated
 [private examples](audit/market/preview.md), [prototype evidence](design/prototype.md),
 and [solar inputs](audit/national/solar.md). Checked local targets,
 historical lines, and scripts. All 30 portable site tests passed.
-Continue with the engine guides, operator procedures, and evidence.
+
+On the engine sources at `6f7bc93`, checked the [national contract](src/national/README.md),
+[energy calculations](src/national/calculation.md), and [result interpretation](src/national/results.md).
+The [earlier comparisons](src/home/README.md) now separate the pilot,
+recurring bills, dated actions, and regional files. Ran the documented
+national (376) and pilot (1,131) tests with overlap. Reproduced the
+hypothetical $281.2106 Free 4 difference and the $422.81 AGL quote.
+Continue with the scenario modules, operator procedures, and evidence.
 See `git show 146171b:PROGRESS.md` for previous documentation checks.
 
 ## Production readability review

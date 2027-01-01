@@ -98,7 +98,7 @@ still help the household choose a routine.
 
 **Preserve each useful part of a comparison.** A free refill can matter without a bill. An export schedule can matter with algorithmic purchase prices. Separate imports, exports and rewards. A timed rate alone establishes no premium. Label conditional estimates, state what would change them and hold only amounts that depend on unsupported terms.
 
-Keep advertised terms, eligibility, physical limits, owner willingness, contractual permissions and calculated results distinct. A grid veto may remove the battery refill while retaining the house share. A missing allowance leaves the split unknown. See [FREELUNCH](src/home/README.md#freelunch-hours).
+Keep advertised terms, eligibility, physical limits, owner willingness, contractual permissions and calculated results distinct. A grid veto may remove the battery refill while retaining the house share. A missing allowance leaves the split unknown. See [FREELUNCH](src/home/dated.md#freelunch-hours).
 
 Treat participation as required on VPP-labelled offers unless clearly optional or specifically reviewed. [Standard ZEROHERO](audit/sapn/README.md#zerohero) allows self-scheduling. Check retailer control, reward access and battery export rights separately. A strategy cannot enrol the owner.
 
@@ -275,9 +275,9 @@ The wider trial flagged 1,450 Node test registrations. The companion could not l
 | Change | Why the previous approach fell short | Replacement and cost |
 | --- | --- | --- |
 | P9 embedded tables → `regional-2` | At `77b5572` even a synthetic new standing revision failed `reviewedKeys` after rebinding its digest. Each addition needed a new worker. | Move completeness checks to [release review](audit/discovery/regional.md) with `timers-1+adelaide-39`. Keep [loader checks](src/home/regions.test.ts) for the data boundary. |
-| P11a → `regional-3` | Adelaide needed source bindings and daily reviews. | Bind reviewed terms including holds separately from transport bytes. [Review both inputs](src/home/README.md#adelaide-evidence) and preserve the inner result. |
+| P11a → `regional-3` | Adelaide needed source bindings and daily reviews. | Bind reviewed terms including holds separately from transport bytes. [Review both inputs](src/home/regional.md#adelaide-evidence) and preserve the inner result. |
 | P11b → `regional-4` | A file date hid older details and could outlive a correction. | Store per-key observations, credit bounds and fallbacks with `timers-2` and unchanged `adelaide-39`. Extra bytes let [offline edits](test/integration/ingest/managed.test.ts) warn on age, enforce cutoff and retain a pin until removal. |
-| P11c → `regional-5` | [Broome and Darwin](audit/regional/tariffs.md#household-choices) needed town confirmation and manual schedules. | A new loader supports [small timing comparisons](src/home/README.md#national-strategy-examples) under their own evidence and deadlines. Missing units permit energy differences only. Annual coverage stayed unchanged. |
+| P11c → `regional-5` | [Broome and Darwin](audit/regional/tariffs.md#household-choices) needed town confirmation and manual schedules. | A new loader supports [small timing comparisons](src/home/regional.md#national-strategy-examples) under their own evidence and deadlines. Missing units permit energy differences only. Annual coverage stayed unchanged. |
 
 ### Adelaide compatibility
 

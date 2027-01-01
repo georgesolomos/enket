@@ -40,7 +40,7 @@ Each supplement network contributes eight estimates. Each ownership group contri
 
 The [offline journeys](../../test/helpers/australian-journeys.ts) use the same illustrative Adelaide terms. Neither system installed, the 16 kWh allowance with a payment discount beats Base by $99.2948 at 4.7 kW winter heating. At 6 kW the house takes 24 kWh over four hours. The extra 8 × $0.22 × 90% × 183 costs $289.872, more than the $200.75 annual discount on common charges. Base now saves $89.122. Free ties Base but requires a participation check.
 
-With panels alone, the 10¢ direct credit wins on the supplied profile. At zero yield, paying its higher supply buys no export benefit. Discount now saves $139.4448 against it. With both systems, an adjusted import price and disputed entry can still leave 8.25 summer kWh to inspect for a conditional 18–21 sale. No enrolment, access or switch follows. The [worker guide](../../src/national/README.md#when-can-i-act) describes rates, periods and gaps.
+With panels alone, the 10¢ direct credit wins on the supplied profile. At zero yield, paying its higher supply buys no export benefit. Discount now saves $139.4448 against it. With both systems, an adjusted import price and disputed entry can still leave 8.25 summer kWh to inspect for a conditional 18–21 sale. No enrolment, access or switch follows. The [worker guide](../../src/national/results.md#when-can-i-act) describes rates, periods and gaps.
 
 ## Financial comparisons
 

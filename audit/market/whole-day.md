@@ -58,7 +58,7 @@ where possible. A bill can omit consumption met directly by solar.
    all other hours. This explains small differences from the unrounded
    [research examples](flexible-use.md). Average all 24 hours by day
    across each reporting period and display to 0.1 kWh/day.
-4. The [worker](../../src/national/README.md#dated-tariff-schedules)
+4. The [worker](../../src/national/calculation.md#dated-tariff-schedules)
    uses the actual dates for billing. Check charge through breakfast,
    supply limits, late solar, and the season boundary before changing
    the demand or solar hours.

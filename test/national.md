@@ -88,7 +88,7 @@ These are advisory Node timings. They exclude fixture generation, network latenc
 
 ## Historical regional checks
 
-Use [`regional-5`](../src/home/README.md#static-regional-sample) fixtures and temporary stores. Never supply a real decision.
+Use [`regional-5`](../src/home/regional.md#static-regional-sample) fixtures and temporary stores. Never supply a real decision.
 
 1. Run `mise exec -- node audit/discovery/build-regions.mjs` twice. Compare manifest and object hashes. For [publication](../audit/regional/publication.md#build-and-validate) repeat all portable builds and validate each digest.
 2. Include `test/integration/ingest/catalogue.test.ts`, `test/integration/ingest/managed.test.ts`, `"src/home/*.test.ts"`, `"test/integration/home/*.test.ts"`, and `src/ingest/{regional-release,candidate,publication}.test.ts` in the [zone checks](../TESTING.md#time). Exercise [rehashed changes](../src/home/regions.test.ts), [midnight and successors](../src/home/rollover.test.ts), [exact areas](integration/home/national.test.ts), [authority](../src/home/strategy-region.test.ts), and [storage](../src/home/strategy-day.test.ts).

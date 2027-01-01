@@ -47,7 +47,7 @@ winner stayed the same.
 For seasonal averages, keep 00:00–04:00 with the previous evening.
 Grouping by calendar midnight shifted $0.37444 between seasons in the
 winter example and obscured an exact summer tie. Prices, allowances, and
-elapsed time still follow the [contract clock](../src/national/README.md#which-clock-should-i-use).
+elapsed time still follow the [contract clock](../src/national/calculation.md#which-clock-should-i-use).
 
 Timed leads winter at $4.57 with both timers. Remove paid top-ups and
 Steady leads at $5.13 against $5.23.
@@ -61,7 +61,7 @@ Never infer an excess rate or permission to sell stored energy.
 [Reviewed schedules](../ARCHITECTURE.md#scheduled-regional-terms-and-household-rates)
 can use seasons and fixed AEST. The [bill editor](eucalyptus.md#household-rates)
 uses local hours for every day, weekdays, or weekends. It accepts neither
-seasonal dates nor a stored-sale offer. [Dated examples](../src/national/README.md#dated-tariff-schedules)
+seasonal dates nor a stored-sale offer. [Dated examples](../src/national/calculation.md#dated-tariff-schedules)
 show a weekday and weekend per season. General schedules withhold
 break-even curves. Fixed-tier examples retain them.
 

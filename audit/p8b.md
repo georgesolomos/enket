@@ -2,7 +2,7 @@
 
 26 December 2026 · Postcode 5000 · [Prototype journeys](../design/prototype.md#p8a3d-worked-journeys)
 
-The [probe](p8b.mjs) tests an illustrative credit at one instant. No correction was authorised. For the implemented paths see [effective credits](../src/home/README.md#private-build), [review history](../review/README.md#managed-decisions) and [refresh evidence](regional/refresh.md). The [national contract](../src/national/README.md) supersedes the draft page API.
+The [probe](p8b.mjs) tests an illustrative credit at one instant. No correction was authorised. For the implemented paths see [effective credits](../src/home/pilot.md#private-build), [review history](../review/README.md#managed-decisions) and [refresh evidence](regional/refresh.md). The [national contract](../src/national/README.md) supersedes the draft page API.
 
 ## Start with the decision that changes
 

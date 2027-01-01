@@ -12,13 +12,13 @@ Keep possible additions here until we need an issue tracker. These ideas have no
 ## Reading and comparing plans
 
 - **Interactive time cursor.** Can someone check the exact Buy and Sell prices at 6 pm in the [bill preview](site/ui/RatePreview.svelte)? If narrow bands are hard to read, try selecting a time by touch, keyboard, or pointer. Keep the static overview.
-- **Reward frequency by plan.** Would Reward still be worth choosing if the household earned its evening reward less often? Try Free charging and Evening boost together, then vary only [one plan’s frequency](src/national/README.md#local-edits-and-household-prices). Show the assumption beside the plan. Keep eligibility, qualifying days, and frequency distinct.
-- **Export break-even guidance.** How much spare solar would make a higher supply charge worthwhile? If the seasonal comparison leaves this unclear, try a sentence about two shortlisted plans using the [existing calculation](src/national/README.md#how-much-would-change-the-leader). The owner [set aside a second chart](DECISIONS.md#comparison-layout-and-sorting).
+- **Reward frequency by plan.** Would Reward still be worth choosing if the household earned its evening reward less often? Try Free charging and Evening boost together, then vary only [one plan’s frequency](src/national/results.md#local-edits-and-household-prices). Show the assumption beside the plan. Keep eligibility, qualifying days, and frequency distinct.
+- **Export break-even guidance.** How much spare solar would make a higher supply charge worthwhile? If the seasonal comparison leaves this unclear, try a sentence about two shortlisted plans using the [existing calculation](src/national/calculation.md#how-much-would-change-the-leader). The owner [set aside a second chart](DECISIONS.md#comparison-layout-and-sorting).
 - **Overnight charge guidance.** How much charge should remain after evening sales to cover the night? Explain how much energy stays available above the [protected minimum](design/eucalyptus.md#minimum-battery-charge). Count overnight demand once.
 
 ## Testing different household routines
 
-- **Overnight timing.** Would spreading the same consumption across 8 pm–6 am change a sale or refill compared with [midnight–4 am](src/national/README.md#dated-tariff-schedules)? Test hours separately from total kWh.
+- **Overnight timing.** Would spreading the same consumption across 8 pm–6 am change a sale or refill compared with [midnight–4 am](src/national/calculation.md#dated-tariff-schedules)? Test hours separately from total kWh.
 - **Flexible appliances.** Would moving a load to midday help more than filling the battery? Extend [example-day comparisons](audit/regional/comparison.md) to annual estimates only with the same needs and flexibility on every plan.
 - **Meter history and household questions.** Could an optional meter history or more detail about usage change the shortlist? [Past grid readings](DECISIONS.md#modelling-scope) reflect the old controller and cannot establish gross household demand on their own.
 - **Weather and solar variability.** Try cloudy sequences only if the existing seasonal adjustments miss a change in plan or timer. Keep the same weather across offers.

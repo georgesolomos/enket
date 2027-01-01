@@ -129,7 +129,7 @@ Only the nested catalogue has the consumer shape. The report stays private. No s
 
 ### Regional findings
 
-Run `mise exec -- node src/ingest/cli.ts regional "$archive/region.json"` after collection. Supply an object with `scope` in the same format as above and a local example `date` such as `2027-01-12`. Use the [exact pins](../src/ingest/regional-reviews.ts) and check the [underlying primary evidence](../audit/discovery/regional.md). The journal accepts only these three findings against their independently pinned original detail. The private preview runs the existing battery-only example. The [dated release](../src/home/README.md#static-regional-sample) packages independently reviewed projections. Journal entries and preview results cannot change its membership.
+Run `mise exec -- node src/ingest/cli.ts regional "$archive/region.json"` after collection. Supply an object with `scope` in the same format as above and a local example `date` such as `2027-01-12`. Use the [exact pins](../src/ingest/regional-reviews.ts) and check the [underlying primary evidence](../audit/discovery/regional.md). The journal accepts only these three findings against their independently pinned original detail. The private preview runs the existing battery-only example. The [dated release](../src/home/regional.md#static-regional-sample) packages independently reviewed projections. Journal entries and preview results cannot change its membership.
 
 | Finding | What can be used | What remains open |
 | --- | --- | --- |

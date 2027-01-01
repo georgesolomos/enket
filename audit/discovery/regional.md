@@ -45,7 +45,7 @@ Keep the verified file resident in the worker. The P9 dated files transferred on
 
 ## P11a local release comparison
 
-On 29 December 2026 the [benchmark](../../test/region-benchmark.ts) ran in fresh processes on the same M1 Pro and Node 26.15.1, first at `77b5572` and then with the `dd91ac2` engine. The inputs and sampling method above stayed fixed. The 941-byte compact manifest includes the SA pilot. The [dated-only disk build](../../src/home/README.md#build-the-local-sample) omits SA and writes a formatted manifest.
+On 29 December 2026 the [benchmark](../../test/region-benchmark.ts) ran in fresh processes on the same M1 Pro and Node 26.15.1, first at `77b5572` and then with the `dd91ac2` engine. The inputs and sampling method above stayed fixed. The 941-byte compact manifest includes the SA pilot. The [dated-only disk build](../../src/home/regional.md#build-the-local-sample) omits SA and writes a formatted manifest.
 
 | Network | File bytes before → after | Gzip before → after | First result bytes, both | Parse ms | Open ms | Edit ms | Result echo ms |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

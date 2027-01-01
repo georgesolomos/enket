@@ -6,7 +6,7 @@ Compare direct and stored exports separately. A linked refill can free solar for
 
 ## EASYEV sale timing
 
-**Sell at 4 pm if the kWh is already spare.** [Both market revisions](#evidence-for-the-nine-revisions) list 2¢/kWh from 16:00 through 22:59 every day, Adelaide local time. On 12 January and 12 June 2027, 1 kWh directly earns 2¢ and 0.9025 kWh at 20:30 earns 1.805¢. This [household example](../../src/home/README.md#globird-easyev) needs no price before 16:00. Keep the 960 missing minutes separate from the listed 23:00–23:59 zero. Both P1Y bands omit dates and volumes. Assume the listed rate for this sale within the revision. The [noon sensitivity](#when-to-sell-spare-solar) remains audit-only.
+**Sell at 4 pm if the kWh is already spare.** [Both market revisions](#evidence-for-the-nine-revisions) list 2¢/kWh from 16:00 through 22:59 every day, Adelaide local time. On 12 January and 12 June 2027, 1 kWh directly earns 2¢ and 0.9025 kWh at 20:30 earns 1.805¢. This [household example](../../src/home/dated.md#globird-easyev) needs no price before 16:00. Keep the 960 missing minutes separate from the listed 23:00–23:59 zero. Both P1Y bands omit dates and volumes. Assume the listed rate for this sale within the revision. The [noon sensitivity](#when-to-sell-spare-solar) remains audit-only.
 
 **Checked 28 December 2026** · The [Energy Made Easy feed](https://www.aer.gov.au/energy-product-reference-data) GloBird v1 listing page and both v3 details matched the 26 December capture byte for byte. Both listings and details cover postcode 5000, SA Power Networks, residential market electricity from 30 November 2026 at 00:00 UTC with no listed end. Both list variable rates and Type 4 only.
 
@@ -21,7 +21,7 @@ Compare direct and stored exports separately. A linked refill can free solar for
 
 ## Linked sale reviews
 
-**Checked 28 December 2026** · The [EME feed](https://www.aer.gov.au/energy-product-reference-data) v1 page 1 for AGL and Origin (1,000 and 950 page sizes) and all five v3 details matched the 26 December capture byte for byte. Each [exact review](combined.ts) covers residential market electricity on SA Power Networks including 5000, Type 4 and 4a, local time and no listed end. All starts below are midnight UTC. Retain the [original study](#free-charging-or-keeping-solar-for-evening-exports) separately from the [household implementation](../../src/home/README.md#keeping-or-selling-morning-solar).
+**Checked 28 December 2026** · The [EME feed](https://www.aer.gov.au/energy-product-reference-data) v1 page 1 for AGL and Origin (1,000 and 950 page sizes) and all five v3 details matched the 26 December capture byte for byte. Each [exact review](combined.ts) covers residential market electricity on SA Power Networks including 5000, Type 4 and 4a, local time and no listed end. All starts below are midnight UTC. Retain the [original study](#free-charging-or-keeping-solar-for-evening-exports) separately from the [household implementation](../../src/home/dated.md#keeping-or-selling-morning-solar).
 
 | ID before @EME | Updated UTC on start date | Start | Separate circuit |
 | --- | --- | --- | --- |
@@ -39,7 +39,7 @@ Compare direct and stored exports separately. A linked refill can free solar for
 
 ## Flow sale reviews
 
-**What is the next export worth on an existing plan?** [The household comparison](../../src/home/README.md#flow-sale-comparisons) tests three balances on 12 January and 12 June 2027. After the first 15 kWh of qualifying exports per day, Happy Hour and Plus both give 9.025¢ for 0.9025 kWh. The higher Plus price matters only while a balance remains. These eight examples preserve the earlier exclusions. No linked charging or import price follows.
+**What is the next export worth on an existing plan?** [The household comparison](../../src/home/recurring.md#flow-sale-comparisons) tests three balances on 12 January and 12 June 2027. After the first 15 kWh of qualifying exports per day, Happy Hour and Plus both give 9.025¢ for 0.9025 kWh. The higher Plus price matters only while a balance remains. These eight examples preserve the earlier exclusions. No linked charging or import price follows.
 
 **Checked 28 December 2026** · The [Energy Made Easy feed](https://www.aer.gov.au/energy-product-reference-data) Flow Power v1 page 1 and eight v3 details matched the 26 December archive byte for byte. Each is residential market electricity on SAPN including 5000, with no controlled load. All end at 00:00 UTC on 31 July 2027. Starts below are midnight UTC. Use the complete IDs, updates and digests in the [six export reviews](surplus.ts) and [two combined reviews](combined.ts).
 

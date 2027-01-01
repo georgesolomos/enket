@@ -161,7 +161,7 @@ stay at `ask`.
   falls outside the annual leading pair, [compare it with the annual pick](site/ui/seasonal.ts)
   using `selectedPair`. Keep the reference and stars unchanged.
 
-[Household use](src/national/README.md#recurring-purchases-and-sales)
+[Household use](src/national/calculation.md#recurring-purchases-and-sales)
 travels in the existing home query. A reviewed `usageRegion` selects
 [hourly demand](audit/market/whole-day.md) independently of equipment.
 Require the matching solar city and clock. Both the website totals and
@@ -202,7 +202,7 @@ One network file can contain different kinds of [reviewed terms](src/national/te
 | Move appliances or refill the battery? | `strategy` → [evaluateStrategy](src/national/strategy.ts) | Alternative routines for the same day’s demand |
 | Is noon cheaper than the evening? | `shift` → [shiftDay](src/national/shift.ts) | Two individual energy charges, with amounts withheld if units are missing |
 
-[`access`](src/national/access.ts) separates equipment constraints, unanswered questions, and refusals from display filters. For example, a household may inspect its closed plan as a reference even though it cannot switch to it. A preset grants no permission. The [matching rules](src/national/README.md#can-i-inspect-this-option-or-switch) keep a filtered current plan for inspection and exact reference differences while omitting it from all three rankings. The VPP filter covers compulsory remote control as well as VPP membership.
+[`access`](src/national/access.ts) separates equipment constraints, unanswered questions, and refusals from display filters. For example, a household may inspect its closed plan as a reference even though it cannot switch to it. A preset grants no permission. The [matching rules](src/national/results.md#can-i-inspect-this-option-or-switch) keep a filtered current plan for inspection and exact reference differences while omitting it from all three rankings. The VPP filter covers compulsory remote control as well as VPP membership.
 
 Within `result.comparison`, use `comparison.matchingKeys` to order rows in `versions`. The inspection list `comparison.displayKeys` also retains a filtered current revision and puts it first. The table sends `sort` and `descending` to the comparison so it can order exact amounts before serialisation. The worker derives the [timeline](src/national/timeline.ts) from the same flows it prices. It computes picks, savings, and [export crossovers](src/national/crossover.ts) independently of display order. This keeps the chart and costs consistent when the household edits a limit, and stops a change of sort from changing the winner.
 
@@ -243,7 +243,7 @@ The [bundle checks](test/bundle.ts) inspect imports before tree shaking. The nat
 | If maintaining… | Follow this path |
 | --- | --- |
 | Adelaide pilot | [buildCatalogue](src/ingest/catalogue.ts) → [compareHome](src/home/compare.ts) → [household guide](src/home/README.md). The direct pilot embeds [frozen revision tables](src/home/pilot-daily.ts). |
-| Historical `regional-5` | [publish.ts](src/ingest/publish.ts) → [historical session](src/home/snapshot.ts) → [regional loader](src/home/regions.ts). Reads [reviewed facts](src/home/README.md#adelaide-evidence) from files. It shares transport with `regional-8` but uses a separate release store and approvals. |
+| Historical `regional-5` | [publish.ts](src/ingest/publish.ts) → [historical session](src/home/snapshot.ts) → [regional loader](src/home/regions.ts). Reads [reviewed facts](src/home/regional.md#adelaide-evidence) from files. It shares transport with `regional-8` but uses a separate release store and approvals. |
 | UI | [App](site/App.svelte) connects to the [worker](src/national/worker.ts) through the [session](site/session.ts). The [site](site/Plans.svelte) and [Storybook](showcase/Comparison.svelte) share [ComparisonView](site/ComparisonView.svelte) and the [four journeys](test/plan-comparison.md#four-household-acceptance-cases). |
 
 For historical credit corrections, follow the [private review history](src/ingest/history.ts) through [managed builds](src/ingest/managed.ts) to [credit resolution](src/ingest/credits.ts). Resolve an approved fact before deriving prices or explanations so both use the same value. A correction can change a catalogue while the underlying capture stays the same. Its [scope](DECISIONS.md#evidence-and-corrections) cannot authorise another revision.
@@ -279,4 +279,4 @@ For national changes, [Node](test/integration/home/australia.test.ts) and [Chrom
 
 The [builder](src/national/build.ts) uses a single regional-8 / household-2 format. Both headers must match. Compile fresh development examples when these identifiers change. [Validation](src/national/regions.ts) still checks canonical bytes, source identity, review digest and scope. A new projection needs its own commitment. Recurring terms can supply an explicit schedule or [selected observations](src/national/purchases.ts). Both feed the same dated calculation. A price at noon never implies a price at 10 am. The [private replay](audit/national/editions.mjs) checks that substituting only the former header reproduces the frozen study identifiers. Dated, strategy and shift evidence stay in separate groups.
 
-[Worker validation](src/national/request.ts) accepts either the old daily evening field or separate arrays of local Buy and direct Sell periods. Supply, permissions, and exact plan identity remain separate. A [scheduled estimate](src/national/README.md#dated-tariff-schedules) participates in exact annual and seasonal differences. The original export curve assumes common volumes and fixed tiers, so pairs with scheduled terms withhold just that curve.
+[Worker validation](src/national/request.ts) accepts either the old daily evening field or separate arrays of local Buy and direct Sell periods. Supply, permissions, and exact plan identity remain separate. A [scheduled estimate](src/national/calculation.md#dated-tariff-schedules) participates in exact annual and seasonal differences. The original export curve assumes common volumes and fixed tiers, so pairs with scheduled terms withhold just that curve.

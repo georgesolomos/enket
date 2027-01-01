@@ -60,7 +60,7 @@ sizes preserves them. Reset example values restores both.
 
 One-off credits are excluded. The historical browser check tested a temporary
 note on one version. The current catalogue carries no such field. See the
-[historical 4.4 kW reversal](../src/home/README.md#four4free).
+[historical 4.4 kW reversal](../src/home/recurring.md#four4free).
 
 ## First comparison
 
@@ -81,7 +81,7 @@ experiment.
 
 These assumptions describe the [original guide](guide.js) at `e4d50ff`. For the
 current model see
-[national energy flows](../src/national/README.md#can-i-refill-or-export).
+[national energy flows](../src/national/calculation.md#can-i-refill-or-export).
 
 - **Demand** · Every plan serves 4 kWh from midnight to 4 am, 4 kWh from 11 am
   to 3 pm and 8 kWh from 4 to 8 pm. Winter adds 3.7 kW of heating from 11 am to
@@ -141,7 +141,7 @@ gaps. See
 
 ### Evidence and assumptions
 
-The [pilot calculations](../src/home/README.md#worked-recurring-comparisons)
+The [pilot calculations](../src/home/recurring.md#worked-recurring-comparisons)
 explain the clocks, tier assumptions, limits, and prices. Preserve the
 [intentional differences](../test/plan-comparison.md#differences-to-retain).
 The page prices SolarMax locally and leaves Dodo’s missing controlled allowance
@@ -170,7 +170,7 @@ quote. The SA retailer page confirmed 26¢ total at 17–21 and 1¢ otherwise.
 Request the Basic Plan Information Document to confirm address rates. No street
 address, gas product, benchmark, controlled circuit, or regulator ID enters the
 quote. Keep household scheduling separate from VPP enrolment. See the
-[midnight peak calculation](../src/home/README.md#agl-battery-rewards).
+[midnight peak calculation](../src/home/recurring.md#agl-battery-rewards).
 
 The three
 [Origin Battery Earner](https://www.originenergy.com.au/solar/battery-plans/origin-battery-earner/)
@@ -178,7 +178,7 @@ records collected on 26 December began 27 October 2026. Before uplift, supply
 is $1.673/day, peak 53.6¢, and other imports 30¢. The
 [SA export window](https://www.originenergy.com.au/solar/battery-plans/) pays
 27¢ at 17–21 and the records give 2¢ otherwise. See
-[exact circuits and peak overlap](../src/home/README.md#origin-battery-earner).
+[exact circuits and peak overlap](../src/home/recurring.md#origin-battery-earner).
 
 ## P8a.3a Free 4 worked case
 

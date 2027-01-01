@@ -104,7 +104,7 @@ Open on **Total cost**, cheapest annual estimate first. **Summer** and
 reverses the column. Support keyboard and touch, and announce the order.
 
 Follow the
-[worker’s order](../src/national/README.md#can-i-inspect-this-option-or-switch).
+[worker’s order](../src/national/results.md#can-i-inspect-this-option-or-switch).
 Use exact amounts, stable ties, and missing prices last in both directions.
 Keep the sort after edits and filtering. Sorting cannot change the picks,
 savings, or selected pair. Highlight the current revision in its sorted
@@ -483,7 +483,7 @@ difference.
 The [note](../site/ui/seasonal.ts) compares the lowest yearly estimate with the
 next lowest, then each cheaper seasonal choice with the year-round plan. Those
 can be different pairs. Use the
-[exact differences](../src/national/README.md#is-it-worth-switching) even when
+[exact differences](../src/national/results.md#is-it-worth-switching) even when
 daily amounts look identical. Keep savings against the current plan separate.
 
 ### Compare shortlisted plans
@@ -538,7 +538,7 @@ Reward’s $151.55 in credits and $248.20 in assumed rewards.
 
 **Try one change.** Start at 5000 with solar and a battery, the example sizes,
 and Balanced. Compare EXPORT1@EME and REWARD1@EME from 1 December 2026. Use the
-[worker’s selected pair](../src/national/README.md#is-it-worth-switching) for
+[worker’s selected pair](../src/national/results.md#is-it-worth-switching) for
 every difference. The displayed credit of $312.88 and cost of $30.26 would give
 a gap one cent too large if added after rounding.
 

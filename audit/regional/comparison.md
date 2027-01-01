@@ -6,9 +6,9 @@ At `a215f07` on 29 December 2026 the regional worker loaded useful examples on 1
 
 | Historical observation | Where to check the decision now |
 | --- | --- |
-| [A zero export limit reversed the choice](#1-respect-household-limits) | [Physical limits and consent](../../src/national/README.md#can-i-refill-or-export) |
+| [A zero export limit reversed the choice](#1-respect-household-limits) | [Physical limits and consent](../../src/national/calculation.md#can-i-refill-or-export) |
 | [Active plans appeared unavailable](#2-make-every-result-discoverable) | [Saved plans and coverage](../national/validation.md#acceptance-review) |
-| [Enrolment was disputed or refused](#3-separate-switching-from-inspecting) | [Inspection and switching](../../src/national/README.md#can-i-inspect-this-option-or-switch) |
+| [Enrolment was disputed or refused](#3-separate-switching-from-inspecting) | [Inspection and switching](../../src/national/results.md#can-i-inspect-this-option-or-switch) |
 | [A small gap hid seasonal reversals](#4-explain-the-selected-action-and-uncertainty) | [Exact gaps and annual accuracy](../national/annual.md#financial-comparisons) |
 | [A stalled request prevented recovery](#recovery-and-local-data) | [Worker recovery](../../TESTING.md#worker-recovery) and [frontend checks](../findings.md#p12b-frontend-review) |
 | [Coverage was narrow and time-limited](#coverage-and-release-readiness) | [National update evidence](../national/editions.md#regional-measures) |
@@ -80,7 +80,7 @@ This is a deliberately selected pair. SolarMax leads the broader default compari
 
 **Regional alternatives.** On all 12 strategy routes the example day was identical for Balanced and Set and forget with both systems. [The fixed-load calculation](../../src/home/strategy-day.ts) tests alternatives. At 6000, Midday Saver still shows $4.44 for a paid grid refill under Set and forget and $4.12 for moving appliances versus $6.90 unchanged. An explicit grid refusal removes the refill. Show alternatives as what-if cases or mark the actions selected by the preset. Explain inactive controls. Never promote the paid alternative as the household's selected free-only routine.
 
-**Timeline.** Supply local start and end, date or season, applicable clock, import and export rates, allowance owner and reset, excess, access, evidence status and an explanation of unknowns in the worker. Include cross-midnight bands and partial-day gaps. The [guide](../../src/home/README.md#explaining-the-comparison) already distinguishes highlights from a cost explanation. A browser should not infer hours from the family name, fill gaps with zero or add mutually exclusive sale and refill amounts.
+**Timeline.** Supply local start and end, date or season, applicable clock, import and export rates, allowance owner and reset, excess, access, evidence status and an explanation of unknowns in the worker. Include cross-midnight bands and partial-day gaps. The [guide](../../src/home/pilot.md#explaining-the-comparison) already distinguishes highlights from a cost explanation. A browser should not infer hours from the family name, fill gaps with zero or add mutually exclusive sale and refill amounts.
 
 ## Recovery and local data
 

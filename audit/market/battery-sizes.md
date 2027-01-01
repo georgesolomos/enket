@@ -8,7 +8,7 @@ The [September quarter report, figures 3.2–3.6](https://cer.gov.au/markets/rep
 
 ## One Adelaide household
 
-Start with **5000 on SA Power Networks**, solar and battery both **Yes**, and both sizes blank. Keep 10 kW solar, Balanced, the 10% minimum charge, and the same [household needs](../../src/national/README.md#recurring-purchases-and-sales) on every plan. Change only usable battery capacity. These are annual estimates at the [31 December 2026 sample rates](prices.md#new-price-evidence).
+Start with **5000 on SA Power Networks**, solar and battery both **Yes**, and both sizes blank. Keep 10 kW solar, Balanced, the 10% minimum charge, and the same [household needs](../../src/national/calculation.md#recurring-purchases-and-sales) on every plan. Change only usable battery capacity. These are annual estimates at the [31 December 2026 sample rates](prices.md#new-price-evidence).
 
 On Origin Battery Earner, Balanced sells up to half the spare stored solar after allowing for evening use, overnight use, and the minimum charge. The table shows average daily sales from the battery, excluding direct solar exports.
 

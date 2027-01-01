@@ -69,7 +69,7 @@ The baseline at `d1b0eb7` already rejected duplicate and incomplete listings, dr
 
 ### Five independent clocks
 
-The [regional-4 contract](../../src/home/README.md#static-regional-sample) at `577bb9f` adds source observations and bounded credits. `1d35599` adds [standing review periods](../../src/home/README.md#regulatory-rollover). Use the matching worker and trusted manifest. The direct historical pilot stays frozen.
+The [regional-4 contract](../../src/home/regional.md#static-regional-sample) at `577bb9f` adds source observations and bounded credits. `1d35599` adds [standing review periods](../../src/home/regional.md#regulatory-rollover). Use the matching worker and trusted manifest. The direct historical pilot stays frozen.
 
 | Clock | Household consequence |
 | --- | --- |

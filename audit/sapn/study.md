@@ -73,7 +73,7 @@ The measures overlap. Hardware, conditional splits, household examples, permissi
 | Four OVO Free 4 versions | Conditional charging with a 24 kWh example. Stale retailer credit dates hold the seasonal and annual nets. |
 | Flow 4Free and two Happy Hour versions | Conditional sales survive adjusted imports. Net costs stay unpriced. |
 
-The other two examples have flat usage and no recognised window. AGL Standing Offer supplies seasonal and annual estimates. Future X Anytime supplies seasonal nets and ends within the example year. The [AGL Battery Rewards quote](../../src/home/README.md#agl-battery-rewards) has no archived revision and contributes to none of these counts.
+The other two examples have flat usage and no recognised window. AGL Standing Offer supplies seasonal and annual estimates. Future X Anytime supplies seasonal nets and ends within the example year. The [AGL Battery Rewards quote](../../src/home/recurring.md#agl-battery-rewards) has no archived revision and contributes to none of these counts.
 
 **73 window records lack a recurring example in the frozen study.** In this study, “unmatched” refers to those 73, including the [dated examples](#additional-dated-coverage). Of these, 57 have only a timed zero tier, nine only timed exports and seven both. The [same shape check](../discovery/population.ts) as the earlier study finds 38 daily 24 kWh noon tiers and two weekend 15 kWh tiers. Another 24 have other import or combined patterns. Matching schedules cannot settle circuit scope, clocks, allowance resets, excess prices or battery rights. The JSON retains these records, their bands and the pilot screen even when the household result is null.
 
@@ -130,7 +130,7 @@ The single July–June general-use schedule has four P1D bands, no separate circ
 
 **Engineering** · At `e23d843` the daily endpoint list rejected Amber and the [historical interpretation](../../src/interpret/rules.ts) withheld both schedules. The [exact revision](../../src/home/daily.ts) now permits a separate fixed-price review. [Projection](../../src/ingest/daily.ts) requires the historical brand screen in both directions and checks the fixed flag, full variation, credit structure, billing and payment fields. It checks the raw import schedule using the existing daily rules. The reviewed digest is supplied separately for pricing and the allowance. The [expanded replay](study.mjs) uses the [archive review](amber.ts) and cross-checks both days against the independent audit. [Portable inputs](../../test/fixtures/offers/solar-sharer.ts) have their own digest.
 
-One exact reference, one new explanation of exposure and effort, no new timer or calculation. The [worker](../../src/home/catalogue.ts) rejects a substituted meter, inconsistent credit or split without a pricing review. See [withdrawal behaviour](../../src/home/README.md#amber-fixed-standing). The pilot exclusion, automatic collection policy and two frozen selections are unchanged. About 70 seconds through the first expanded replay and another three minutes through checks and review, excluding documentation and commit.
+One exact reference, one new explanation of exposure and effort, no new timer or calculation. The [worker](../../src/home/catalogue.ts) rejects a substituted meter, inconsistent credit or split without a pricing review. See [withdrawal behaviour](../../src/home/dated.md#amber-fixed-standing). The pilot exclusion, automatic collection policy and two frozen selections are unchanged. About 70 seconds through the first expanded replay and another three minutes through checks and review, excluding documentation and commit.
 
 ## Regional outcomes
 
@@ -170,7 +170,7 @@ The [selection refactor](../../src/home/selection.ts) preserved complete outputs
 
 ### Consumer API
 
-[Regional contract](../../src/home/README.md#static-regional-sample) · The UI can show matching and retained versions, exclusions, star and pin status, retailer diversity, suggestions, display and pick order, signed savings, crossover points, held reasons, clock differences, quantities and unknown permissions. A postcode or network change cannot substitute a same-name reference. The [inventory](../../test/plan-comparison.md#coverage-gaps-and-separate-checks) keeps interaction, editable scenarios, search, timeline rendering and usability for P12. Preserve prototype checks until replaced.
+[Regional contract](../../src/home/regional.md#static-regional-sample) · The UI can show matching and retained versions, exclusions, star and pin status, retailer diversity, suggestions, display and pick order, signed savings, crossover points, held reasons, clock differences, quantities and unknown permissions. A postcode or network change cannot substitute a same-name reference. The [inventory](../../test/plan-comparison.md#coverage-gaps-and-separate-checks) keeps interaction, editable scenarios, search, timeline rendering and usability for P12. Preserve prototype checks until replaced.
 
 ### National gaps
 
