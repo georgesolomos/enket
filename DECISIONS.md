@@ -33,11 +33,11 @@ plans. The local address works only while the server runs on that device.
 **Show what the household can do.** Compare the year and both seasons
 together. Keep local buy, charge, and sell times visible with their
 limits and conditions, even when a yearly estimate is unavailable.
-See the [comparison layout](design/eucalyptus.md#comparison-layout).
+See the [comparison layout](design/comparison.md#comparison-layout).
 
 Use one entry action, **Compare plans**. A second example button would
 add a choice before the household sees a result. Keep fictional
-scenarios in Storybook. Ask for [postcode and two ownership answers](design/eucalyptus.md#first-visit).
+scenarios in Storybook. Ask for [postcode and two ownership answers](design/comparison.md#first-visit).
 Sizes stay editable. A current plan, meter details, and historical
 readings are optional.
 
@@ -45,10 +45,10 @@ The owner approved different responses to uncertainty.
 
 | What happened? | What the household can do |
 | --- | --- |
-| [Supply needs confirmation](design/eucalyptus.md#network-and-town-confirmation) | Choose from all candidates or correct the postcode without re-entering equipment. Leave choices blank. Even a single distributor can require town confirmation. |
-| [No coverage](design/eucalyptus.md#coverage-panel) | Use **Change home**. Check the postcode for an unsupported area or the distributor for a listed network with no reviewed plans. |
+| [Supply needs confirmation](site/ui/SupplyChoice.svelte) | Choose from all candidates or correct the postcode without re-entering equipment. Leave choices blank. Even a single distributor can require town confirmation. |
+| [No coverage](site/ui/CoveragePanel.svelte) | Use **Change home**. Check the postcode for an unsupported area or the distributor for a listed network with no reviewed plans. |
 | Missing price unit | Inspect the offer and check the rate. Keep it visible. |
-| [Download failed](design/eucalyptus.md#update-recovery) | Keep editing offline if this session can still calculate for the submitted supply. Show the catalogue age. Otherwise preserve the answers for retry. A failure cannot establish a coverage gap. |
+| [Download failed](test/showcase/recovery.spec.ts) | Keep editing offline if this session can still calculate for the submitted supply. Show the catalogue age. Otherwise preserve the answers for retry. A failure cannot establish a coverage gap. |
 
 Start battery homes on Balanced. Offer Set and forget and Maximise
 earnings without re-entry. Explain the effort and trade-offs in timers,
@@ -132,23 +132,23 @@ See [the changed credit procedure](review/collector.md#when-a-credit-changes) fo
 
 **Keep detailed household choices in memory for this visit.** The [bookmark exception](#privacy-and-transparency) supersedes the original memory-only choice for postcode and equipment. Revisit this choice if households struggle to re-enter detailed settings.
 
-**Build from reviewed components.** The owner approved the [Storybook experience](design/eucalyptus.md#comparison-layout) for [P12 production integration](ROADMAP.md#p12-build-the-website). The built site passed local checks for the [fictional preview](PROGRESS.md#frontend) and [private real plans](audit/national/private.md#private-acceptance). Use the [local journey checks](ROADMAP.md#household-observation) for P13d. Use Svelte, strict TypeScript, the green and gold Eucalyptus identity, and locally bundled Nunito Sans. Preserve the sliders and validation from reviewed controls. Use Storybook for development and the [Adelaide prototype](design/prototype.md#try-the-historical-prototype) for interaction comparisons. Neither ships with the website.
+**Build from reviewed components.** The owner approved the [Storybook experience](showcase/Comparison.stories.ts) for [P12 production integration](ROADMAP.md#p12-build-the-website). The built site passed local checks for the [fictional preview](PROGRESS.md#frontend) and [private real plans](audit/national/private.md#private-acceptance). Use the [local journey checks](ROADMAP.md#household-observation) for P13d. Use Svelte, strict TypeScript, the green and gold Eucalyptus identity, and locally bundled Nunito Sans. Preserve the sliders and validation from reviewed controls. Use Storybook for development and the [Adelaide prototype](design/prototype.md#try-the-historical-prototype) for interaction comparisons. Neither ships with the website.
 
-**Use the Balanced version of [Day shift](design/eucalyptus.md#day-shift).** The owner chose the stepped sun and custom lowercase lettering. The steps echo changes in electricity prices through the day. Keep the same mark from first visit through comparison, whatever battery routine the household chooses.
+**Use the Balanced version of [Day shift](design/eucalyptus.md#day-shift).** Enket takes **en** from *energy* and **ket** from *market*, inspired by Japanese shortenings. The owner chose the stepped sun and custom lowercase lettering. The steps echo changes in electricity prices through the day. Keep the same mark from first visit through comparison, whatever battery routine the household chooses.
 
 ### Comparison layout and sorting
 
 **Keep three equally visible choices.** A household may switch seasonally. Summer export credits and winter purchases can favour different plans. The annual estimate assumes one plan all year. Two seasonal picks cannot establish that switching twice is possible or what it would save.
 
-**Keep one full-width [seasonal chart](design/eucalyptus.md#cost-by-season) below the table.** The owner preferred the Adelaide daily bars and a short switching comparison. Reading the export crossover curves required interpreting both the price scale and the amount of spare solar offered. A second sale control duplicated Battery preferences. Leave the curves out of the interface and preserve the engine’s crossover results and tests.
+**Keep one full-width [seasonal chart](design/comparison.md#cost-by-season) below the table.** The owner preferred the Adelaide daily bars and a short switching comparison. Reading the export crossover curves required interpreting both the price scale and the amount of spare solar offered. A second sale control duplicated Battery preferences. Leave the curves out of the interface and preserve the engine’s crossover results and tests.
 
 **Show matching export rates once.** The earlier [timeline](design/eucalyptus.md#price-bands) split every overlap to keep different prices readable. Across the eight distinct export schedules with battery rates in the 31 December sample, this repeated the same evening credit and made one payment look like two. The owner chose one Sell row for matching terms. Check the expanded plan for battery hours and shared limits. Preserve separate export quantities, eligibility checks, and billing rules.
 
 **Put quick filters beside the results.** In the owner’s recording, Free charging took nine rows to six with all three picks unchanged. The rows were out of view. Keep filters directly above the timelines. One matching set drives picks, savings, timers and rows. A filtered current plan remains the reference. Filtering grants no consent.
 
-**Compare from the [shortlist](design/eucalyptus.md#compare-shortlisted-plans).** The owner chose to keep the main comparison compact. Reserve the action for at least two matching stars. Keep the shortlist uncapped and compare two to four exact versions at a time. Give two plans precise differences and larger selections a lowest estimate for each period. Choosing a subset must preserve the stars, reference, and household settings.
+**Compare from the [shortlist](design/comparison.md#compare-shortlisted-plans).** The owner chose to keep the main comparison compact. Reserve the action for at least two matching stars. Keep the shortlist uncapped and compare two to four exact versions at a time. Give two plans precise differences and larger selections a lowest estimate for each period. Choosing a subset must preserve the stars, reference, and household settings.
 
-**Start with the cheapest annual cost.** This supersedes retailer-first ordering and the separate sort menu. Sort directly from the headings so a household can compare seasons quickly. Drop general results search. Show the current plan in its normal sorted position. Keep its selector and supported differences available outside the filters. Retain exact [current-plan lookup](design/eucalyptus.md#current-plan) and manual rates for comparison with a bill.
+**Start with the cheapest annual cost.** This supersedes retailer-first ordering and the separate sort menu. Sort directly from the headings so a household can compare seasons quickly. Drop general results search. Show the current plan in its normal sorted position. Keep its selector and supported differences available outside the filters. Retain exact [current-plan lookup](site/ui/PlanLookup.svelte) and manual rates for comparison with a bill.
 
 ### Expanded plan summaries
 
@@ -156,13 +156,13 @@ See [the changed credit procedure](review/collector.md#when-a-credit-changes) fo
 
 **Pair the benefit with the condition that could change the choice.** During production integration, derive **Main offer** and **Key condition** from reviewed, structured terms for the exact plan version. Use a consistent priority to select the benefit most relevant to the household and the condition that affects it. Omit either field if the evidence does not support it. Keep eligibility warnings and unresolved terms visible separately.
 
-The [design guide](design/eucalyptus.md#main-offer-and-key-condition) records the implementation priority and what changes when the home cannot export. The [Storybook descriptions](showcase/plan-guide.ts) apply only to fictional examples.
+See [mainOffer](site/offers.ts) for the priority and the [zero-export case](test/site/offers.test.ts) for how the headline changes. The [Storybook descriptions](showcase/plan-guide.ts) apply only to fictional examples.
 
 ## Tariff schedules
 
 **Help a household choose a shortlist.** The owner wants a guide using explainable example days. Give each plan the same underlying household needs, solar and flexibility. A plan can change when electricity is bought, stored or sold. Charging already responds to prices. Keep ordinary appliance timing fixed in annual estimates until we can explain how much a household can reasonably move and when. A flat bill needs no timer. A blank Sell default means unknown, while an explicit zero prices that use.
 
-**Match the units on the clock.** The owner chose cents per kWh in the [Svelte bill editor](design/eucalyptus.md#household-rates) for ordinary, timed, and excess rates. Daily supply stays in dollars. Keep the worker’s rates in AUD. The [conversion tests](test/showcase/bill-input.test.ts) protect six decimal places in cents, equivalent to eight in dollars.
+**Match the units on the clock.** The owner chose cents per kWh in the [Svelte bill editor](site/ui/HouseholdRateEditor.svelte) for ordinary, timed, and excess rates. Daily supply stays in dollars. Keep the worker’s rates in AUD. The [conversion tests](test/showcase/bill-input.test.ts) protect six decimal places in cents, equivalent to eight in dollars.
 
 **Cap displayed figures at two decimal places.** The owner wants shorter labels. Earlier details showed every digit to help match a bill. Keep that precision in editable fields, source prices, and calculations. Two displayed rates can now look alike while their annual estimates differ. The [rate labels](design/eucalyptus.md#price-bands) distinguish a tiny positive credit from zero and an unknown credit.
 
@@ -176,7 +176,7 @@ The [design guide](design/eucalyptus.md#main-offer-and-key-condition) records th
 
 **Protect the minimum battery charge at all times.** The comparison leaves this energy untouched even when the house needs power overnight. Protect 10% of usable capacity by default. A fixed 2 kWh treated small batteries very differently from large ones. Apply losses only to energy actually moved.
 
-**Keep the chosen minimum percentage when resizing.** The owner chose a [percentage slider](design/eucalyptus.md#minimum-battery-charge). Keep that percentage, including 0%, and show the corresponding kWh for each battery size. A smaller battery will protect fewer kWh. Recalculate from the chosen percentage on each resize to avoid rounding drift.
+**Keep the chosen minimum percentage when resizing.** The owner chose a [percentage slider](site/ui/SystemSettings.svelte). Keep that percentage, including 0%, and show the corresponding kWh for each battery size. A smaller battery will protect fewer kWh. Recalculate from the chosen percentage on each resize to avoid rounding drift.
 
 ## Modelling scope
 
@@ -193,11 +193,11 @@ demand for all plans. The owner declined additional options for moving
 consumption. Leave appliance use in place. Keep the three-window example
 for historical checks and unassigned supplies.
 
-**Count overnight needs once.** Use one editable, year-round household total for a typical night. Allow for occasional heating or cooling in that estimate. Avoid appliance schedules, weather scenarios and questions about how many nights the air conditioner runs. Protect the minimum charge, then prioritise evening and overnight use before selling spare stored solar. Any suggestion for how much charge to leave after selling belongs in [routine guidance](design/eucalyptus.md#minimum-battery-charge). Asking for a second reserve could count the same overnight use twice.
+**Count overnight needs once.** Use one editable, year-round household total for a typical night. Allow for occasional heating or cooling in that estimate. Avoid appliance schedules, weather scenarios and questions about how many nights the air conditioner runs. Protect the minimum charge, then prioritise evening and overnight use before selling spare stored solar. Any suggestion for how much charge to leave after selling belongs in [routine guidance](design/comparison.md#battery-preferences). Asking for a second reserve could count the same overnight use twice.
 
 **Start with editable monthly examples.** Historical NEM12 flows reflect the old controller. They cannot uniquely recover gross demand, solar production and battery behaviour under a different plan. Keep [trace simulation](src/comparison/README.md) optional. Compare ending charge as well as cash flows. In the [winter example](src/dispatch/blocks.md), selling 6 kWh earns 90¢ but saves only about 8¢ on net energy and leaves 3.6 kWh less stored.
 
-The owner paused retailer-specific settlement after the [P7g exercise](review/exports.md). Resume only when a concrete household choice depends on it. Keep [supported recurring discounts](design/eucalyptus.md#payment-discounts) separate from one-off credits. See [feature backlog](BACKLOG.md).
+The owner paused retailer-specific settlement after the [P7g exercise](review/exports.md). Resume only when a concrete household choice depends on it. Keep [supported recurring discounts](site/ui/HouseholdSettings.svelte) separate from one-off credits. See [feature backlog](BACKLOG.md).
 
 ## Regional evidence and rollout
 

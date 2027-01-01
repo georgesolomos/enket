@@ -29,7 +29,7 @@ eligibility.
 ## Explaining the battery assumptions
 
 The prototype had separate switches for charging, free charging, and sales. The
-[current controls](eucalyptus.md#battery-preferences) group grid charging into
+[current controls](../site/ui/preferences.ts) group grid charging into
 one choice.
 
 ## Why these plans appear by default

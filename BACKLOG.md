@@ -14,7 +14,7 @@ Keep possible additions here until we need an issue tracker. These ideas have no
 - **Interactive time cursor.** Can someone check the exact Buy and Sell prices at 6 pm in the [bill preview](site/ui/RatePreview.svelte)? If narrow bands are hard to read, try selecting a time by touch, keyboard, or pointer. Keep the static overview.
 - **Reward frequency by plan.** Would Reward still be worth choosing if the household earned its evening reward less often? Try Free charging and Evening boost together, then vary only [one plan’s frequency](src/national/results.md#local-edits-and-household-prices). Show the assumption beside the plan. Keep eligibility, qualifying days, and frequency distinct.
 - **Export break-even guidance.** How much spare solar would make a higher supply charge worthwhile? If the seasonal comparison leaves this unclear, try a sentence about two shortlisted plans using the [existing calculation](src/national/calculation.md#how-much-would-change-the-leader). The owner [set aside a second chart](DECISIONS.md#comparison-layout-and-sorting).
-- **Overnight charge guidance.** How much charge should remain after evening sales to cover the night? Explain how much energy stays available above the [protected minimum](design/eucalyptus.md#minimum-battery-charge). Count overnight demand once.
+- **Overnight charge guidance.** How much charge should remain after evening sales to cover the night? Explain how much energy stays available above the [protected minimum](site/ui/system.ts). Count overnight demand once.
 
 ## Testing different household routines
 
@@ -26,7 +26,7 @@ Keep possible additions here until we need an issue tracker. These ideas have no
 
 ## Pricing and eligibility
 
-- **Additional discounts and one-off credits.** Would an introductory credit change the first-year choice? Separate it from [recurring discounts](design/eucalyptus.md#payment-discounts) and check what happens after it ends.
+- **Additional discounts and one-off credits.** Would an introductory credit change the first-year choice? Separate it from [recurring discounts](site/ui/HouseholdSettings.svelte) and check what happens after it ends.
 - **Optional export premiums.** Would losing the [prototype’s ZEROHERO premium](design/prototype.md#suggested-days) reverse the choice? Verify access separately from the evening reward before offering a switch.
 - **Wholesale and subscription plans.** When would either beat a fixed tariff? Establish a defensible price basis, allowances, and control terms before showing amounts.
 - **Retailer-specific settlement is paused.** Resume only when a concrete decision depends on the [extra settlement detail](review/exports.md).

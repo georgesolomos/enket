@@ -22,12 +22,27 @@ An isolated WebKit timeout produced a valid trace archive. Both passing
 suites retained none. Hosted uploads and physical Safari remain unverified. [P13f](ROADMAP.md#p13f-verify-the-release-candidate)
 now calls for repeatable browser timings before choosing limits.
 
-## Documentation review complete
+## Eucalyptus design system
 
-Reviewed all 17 READMEs and their surrounding guides from `146171b`.
+Starting from `ed44106`, reduced [Eucalyptus](design/eucalyptus.md) to
+the shared visual rules. The [comparison guide](design/comparison.md)
+explains decisions across components. Use the linked controls, stories,
+and tests for behaviour. Earlier walkthroughs remain at
+`git show ed44106:design/eucalyptus.md`.
+
+Checked the fictional 5000 comparison at 1 kW of export and the
+[GST reversal](design/tariff-schedules.md#why-the-gst-reminder-matters)
+against the national calculation. All 118 portable site and showcase
+tests passed. Checked local links, historical source ranges, Storybook
+IDs, and the diff. No UI changes or browser runs for this edit.
+
+## Earlier documentation review
+
+Reviewed all 17 READMEs and their surrounding guides from `146171b` through
+`5b8bb9c`.
 The baseline had 81 Markdown files (173,640 words), including 40,332
-words in READMEs. The same 17 entry points now contain 12,404 words.
-There are 96 Markdown files in total. Counts use `wc -w` and include
+words in READMEs. The same 17 entry points then contained 12,404 words.
+There were 96 Markdown files in total. Counts use `wc -w` and include
 the separate bookmark work in `c57bda8`.
 
 - **First visit** — The [demo](README.md#first-comparison) leads to

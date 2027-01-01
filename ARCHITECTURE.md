@@ -148,14 +148,14 @@ the cleared files during
 
 The [website](site/Plans.svelte) and [Storybook](showcase/Comparison.svelte)
 share the [comparison view](site/ComparisonView.svelte). The website explains
-[structured offer terms](design/eucalyptus.md#main-offer-and-key-condition).
+[structured offer terms](design/comparison.md#main-offer-and-key-condition).
 The showcase supplies fictional descriptions and fixed-time examples.
 
 **Keep the examples isolated.** [Preparation](showcase/prepare.ts) builds
 fixtures in Node. [Editable stories](showcase/savings.ts) compare bundled
 strings in memory. The [landing story](showcase/LandingPage.svelte) keeps
 the editable 5000 result separate from
-[supply follow-ups](design/eucalyptus.md#network-and-town-confirmation)
+[supply follow-ups](site/ui/SupplyChoice.svelte)
 at 0872, 2113, 2648, and 6725. Only `unsupported` and `no-reviewed-plans`
 open the [coverage panel](site/ui/CoveragePanel.svelte).
 [Limited results](site/LimitedPlans.svelte)
@@ -178,7 +178,7 @@ stay at `ask`.
 - [Battery choices](site/ui/preferences.ts) give a grid veto precedence
   over free-only charging. Custom uses Balanced with explicit settings.
   Hold the grid choice fixed when comparing selling with keeping solar.
-- [Shortlists](design/eucalyptus.md#compare-shortlisted-plans) use two to
+- [Shortlists](design/comparison.md#compare-shortlisted-plans) use two to
   four matching stars in selection order. Narrow only that request.
   Send `exportPair` for two versions. For larger sets, use the returned
   picks and [exact pair differences](site/ui/shortlist.ts) to identify ties.

@@ -1,7 +1,7 @@
 # Household journeys and regression checks
 
 Use the [four cases](#four-household-acceptance-cases) for the current
-website and [Storybook](../design/eucalyptus.md#component-showcase).
+website and [Storybook](../README.md#working-on-the-interface).
 Run the [built site checks](../TESTING.md#built-website) separately.
 These expected prices use fictional national offers.
 
@@ -259,7 +259,7 @@ and supply by 10%.
 [browser-free household tests](integration/home/free4.test.ts), including the
 unrounded costs, unknown permission, vetoes, and circuit holds.
 [Worker parity](browser.mjs) checks the same household results in Chromium. The
-[national winter reversal](../design/eucalyptus.md#review-the-winter-choice)
+[national winter reversal](../design/tariff-schedules.md#which-day-owns-the-overnight-load)
 uses a single 29.59¢ overnight price and buys only enough to cover the 3.307
 kWh peak shortfall.
 
@@ -270,7 +270,7 @@ tariff.
 ### First comparison
 
 Historical walkthrough at `e4d50ff`. For the current comparison use the
-[component examples](../design/eucalyptus.md#component-showcase).
+[component examples](../showcase/Comparison.stories.ts).
 
 Choose **5000**, **Yes**, and **Yes** or try the Adelaide example. Leave 10 kW
 solar and 32 kWh usable storage. Choose **Any** under Usage rates for Future X.

@@ -20,7 +20,8 @@ a bill entered with A’s prices ties A and stays outside the rankings.
 
 ### When should the battery refill?
 
-In the eight battery-only Timed examples, the [independent ledger](../test/helpers/year-ledger.ts)
+In the eight battery-only Timed examples, the
+[independent ledger](../test/helpers/year-ledger.ts)
 originally assumed a paid refill before dawn at 20¢/kWh. Every plan should
 also get the chance to refill at midday. Timed charges 10¢/kWh then.
 These examples include $1 daily supply.
@@ -47,7 +48,8 @@ winner stayed the same.
 For seasonal averages, keep 00:00–04:00 with the previous evening.
 Grouping by calendar midnight shifted $0.37444 between seasons in the
 winter example and obscured an exact summer tie. Prices, allowances, and
-elapsed time still follow the [contract clock](../src/national/calculation.md#which-clock-should-i-use).
+elapsed time still follow the
+[contract clock](../src/national/calculation.md#which-clock-should-i-use).
 
 Timed leads winter at $4.57 with both timers. Remove paid top-ups and
 Steady leads at $5.13 against $5.23.
@@ -59,23 +61,50 @@ allowance resets when its period starts. The house draws on it first.
 Never infer an excess rate or permission to sell stored energy.
 
 [Reviewed schedules](../ARCHITECTURE.md#scheduled-regional-terms-and-household-rates)
-can use seasons and fixed AEST. The [bill editor](eucalyptus.md#household-rates)
+can use seasons and fixed AEST. The
+[bill editor](../site/ui/HouseholdRateEditor.svelte)
 uses local hours for every day, weekdays, or weekends. It accepts neither
-seasonal dates nor a stored-sale offer. [Dated examples](../src/national/calculation.md#dated-tariff-schedules)
+seasonal dates nor a stored-sale offer.
+[Dated examples](../src/national/calculation.md#dated-tariff-schedules)
 show a weekday and weekend per season. General schedules withhold
 break-even curves. Fixed-tier examples retain them.
 
 ## What the household should see
 
-Keep the [current-plan lookup](eucalyptus.md#current-plan). Selecting an exact catalogue version keeps its reviewed terms. For **Enter or edit rates**, start with the plan name, daily supply charge, default Buy price and, for solar homes, default Sell credit. Offer **Add time period** separately on each track. Each row has From, Until, Rate, and Days, initially Every day. Allow editing and removal. Show the next day explicitly for overnight periods.
+The [current-plan lookup](../site/ui/PlanLookup.svelte) keeps the exact
+revision and its terms. For a household bill, use the
+[editor](../site/ui/HouseholdRateEditor.svelte) and
+[validation cases](../test/showcase/household.spec.ts). Preserve the
+last valid reference when an edit fails.
 
-An illustrative bill might look like this. Prices below are cents per kWh. Enter 30¢ as `30` in [Storybook](eucalyptus.md#household-rates) and store it as `0.30` AUD/kWh in the worker query.
+### Why the GST reminder matters
 
-| Direction | All other times | Exceptions |
-| --- | --- | --- |
-| Buy | 30¢ | 15¢ from midnight to 6 am daily, 0¢ from 11 am to 2 pm daily for the first 24 kWh then 30¢, 55¢ from 4 to 9 pm weekdays |
-| Sell | 5¢ | 25¢ from 6 to 9 pm daily for eligible exports |
+In the fictional 5000 home with neither system, entering $1/day and
+17¢/kWh from the before-GST column makes staying look $89.98 cheaper
+than Discount for the year. Enter the same bill’s inclusive $1.10/day
+and 18.7¢/kWh and Discount leads by $91.85. The worker uses the prices
+as entered. See the [fictional offers](../test/fixtures/australia.ts)
+and [manual comparison](../src/national/manual.ts).
 
-Preview the selected day using the [coloured Buy and Sell timeline](eucalyptus.md#price-legend-and-time-axis) and an exact text alternative. Let someone compare a weekday with a weekend. Wednesday at 7 pm shows 55¢ to buy and 25¢ to sell. Saturday at 7 pm shows 30¢ and 25¢. At 9 pm both revert to their defaults. The display alone confers no right to sell stored energy.
+### Check a weekday and a weekend
 
-Keep bill entry optional. The first visit still needs only a postcode and the two ownership answers. Keep units visible and the dialog usable by keyboard and touch. Show an incomplete or conflicting row where it occurs. Keep the last valid reference until the user applies a valid edit. Preserve cancellation, clearing, re-editing, and the distinction between household rates and offers to join.
+Enter 30¢ as `30`. The worker receives `0.30` AUD/kWh. Try these rates
+in cents per kWh.
+
+- **Buy** at 30¢ by default. Charge 15¢ from midnight to 6 am daily
+  and 55¢ from 4 to 9 pm on weekdays. From 11 am to 2 pm every day,
+  the first 24 kWh are free and the rest cost 30¢.
+- **Sell** at 5¢ by default and 25¢ from 6 to 9 pm daily for eligible
+  exports.
+
+Preview the selected day using the
+[coloured Buy and Sell timeline](eucalyptus.md#price-legend-and-time-axis) and
+an exact text alternative. Let someone compare a weekday with a weekend.
+Wednesday at 7 pm shows 55¢ to buy and 25¢ to sell. Saturday at 7 pm shows 30¢
+and 25¢. At 9 pm both revert to their defaults. The display alone confers no
+right to sell stored energy.
+
+A switch from a free period to a paid one clears **No cap**. Preserve
+a deliberate paid tier. Switching back to free hours requires an explicit
+allowance choice. Check [input conversion](../test/showcase/bill-input.test.ts)
+independently of the displayed rate.

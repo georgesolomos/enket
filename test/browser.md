@@ -18,8 +18,7 @@ on a private port. Fictional files stay outside `dist/`. The browser runs
 the Vite worker. Only the [test page](site/fixture.ts) fixes time.
 The [preview](../README.md#setup-and-checks) uses the device clock.
 Keep [worker parity](../TESTING.md#national-comparison-and-validation) and
-esbuild
-isolation independent.
+esbuild isolation independent.
 
 To isolate the phone journeys, run
 `mise exec -- npm run test:site -- landing.spec.ts --project=phone`.
@@ -44,9 +43,9 @@ remain in date in the demo.
 
 | Postcode | What to check |
 | --- | --- |
-| 2113 | [Choose between two networks](../design/eucalyptus.md#network-and-town-confirmation) |
+| 2113 | [Choose between two networks](showcase/supply.spec.ts) |
 | 6725 | Confirm the town before comparing |
-| 0872 | Keep the leading zero and explain the [coverage gap](../design/eucalyptus.md#coverage-panel) |
+| 0872 | Keep the leading zero and explain the [coverage gap](site/supply.spec.ts) |
 | 2648 | Two coverage gaps and one offer with a missing unit |
 | 0800 | Limited results outside the landing story’s five postcodes |
 
@@ -58,37 +57,26 @@ review date. An [older review](../DECISIONS.md#catalogue-maintenance) still
 supports a comparison. A genuine offer end or missing credit can limit the
 estimate.
 
-Enter **5000** with both systems and leave both sizes blank. Compare Export
-with Reward, open the winter pick, and inspect Calculations. The two displayed
-sale quantities belong to different seasons. Change **System settings** to 1 kW
-grid export and then zero. The [four journeys](helpers/households.ts) check the
-independent worked expectations in both the site and Storybook.
+In the [four journeys](plan-comparison.md#four-household-acceptance-cases),
+try 5000 with both systems. Star Export and Reward and compare them
+side by side. Change only the grid export limit to 1 kW. Reward now
+costs $75.04 less for the year, while Export costs $23.32 less for
+summer. At zero, Reward leads both seasons. The
+[pair checks](showcase/shortlist.spec.ts) compare the same two plans
+even if a third moves up the full list.
 
-The [rate menu](../design/eucalyptus.md#usage-rates) beside the plan count
-starts on **All rates**. The fictional Adelaide example shows nine plans with
-five yearly estimates. Selecting **Time of use** leaves six plans with the same
-five estimates. Select **No controlled load** in the home summary to check the
-assumption. Choosing **Yes** removes whole-home estimates and picks.
+With the original settings, change one assumption at a time.
 
-To try the
-[battery routines example](../design/eucalyptus.md#battery-preferences), start
-with the same home at its default limits. Star Base, Reward, and Discount, then
-choose **Shortlist · 3**. Switch presets and watch the charging preference,
-stored solar sale limit, and annual pick change together. Open **Adjust
-preferences** to vary one setting at a time.
-
-On Base, change only winter solar generation to 0%. **Calculations** compares
-Balanced ($420.92 per year) with Set and forget ($539.68). Both use free
-charging. The $118.76 difference depends on setting an extra paid top-up timer.
-Neither sells stored solar. At 100% winter generation that extra timer drops
-out.
-
-Use **Add my current plan** to find an exact ID or enter prices including GST.
-A filtered reference still supports differences. An unsupported reference
-cannot supply a saving. Star plans and open **Shortlist** to compare two to
-four. The [built checks](site/choices.spec.ts) cover the sixteen filter
-combinations, a seasonal winner outside the annual pair, joint leaders, and
-changing supply. Check the [paid winter timer](site/offers.spec.ts) separately.
+- **Controlled load** — Choosing Yes removes whole-home estimates and
+  picks. Returning to No leaves separate circuits available to inspect.
+- **Battery routine** — Use the [three starred plans](../showcase/Comparison.stories.ts)
+  in Battery routines. Check that the presets change the annual pick.
+  [Household assertions](helpers/households.ts) give the expected costs.
+- **Winter solar** — On Base, lower generation to zero. The extra
+  [paid timer](site/offers.spec.ts) saves $118.76 a year. It drops out
+  when winter generation returns to 100%.
+- **Bill entry** — Check the [GST reversal](../design/tariff-schedules.md#why-the-gst-reminder-matters)
+  before testing a timed bill.
 
 ### Limited offers
 
@@ -100,6 +88,27 @@ calculation. At 0 kW neither routine fits.
 
 With missing units, compare hourly rates only on the condition that both
 are per kWh. Neither example establishes a yearly cost.
+
+## Comparison review checks
+
+Run [Storybook](../README.md#working-on-the-interface) and check the
+[shared view](../site/ComparisonView.svelte) on desktop and phone.
+Check the shared interactions on the built site with its own fixtures.
+Use the [Adelaide prototype](../design/prototype.md) to compare
+interactions. Its prices use older assumptions.
+
+- In [Quick filters](http://127.0.0.1:6006/?path=/story/plan-comparison--quick-filters),
+  choose Free charging. The match count must visibly change even when
+  all three picks stay put. Check that the first timelines stay in view.
+- In [Winter](http://127.0.0.1:6006/?path=/story/plan-comparison--winter),
+  open the winter pick and switch to Set and forget. The paid timer
+  disappears, the listed rate stays, and
+  [the leader changes](../design/tariff-schedules.md#which-day-owns-the-overnight-load).
+  Compare the [disputed window](site/offers.spec.ts), which supports
+  physical room alone.
+- Return from a shortlist with the keyboard. Check focus, open plans,
+  and the reference after filtering and sorting. Repeat the
+  [layout checks](#layout-and-accessibility) with the settings open.
 
 ## Playwright component checks
 

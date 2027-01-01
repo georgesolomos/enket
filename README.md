@@ -113,7 +113,7 @@ household decision could change. Keep expected results independent of
 the implementation. Use fictional household data and keep personal
 details and raw retailer responses out of contributions.
 
-[Design guide](design/eucalyptus.md) · [Evidence and review](audit/README.md) · [Project decisions](DECISIONS.md) · [Current work](PROGRESS.md)
+[Design guide](design/README.md) · [Evidence and review](audit/README.md) · [Project decisions](DECISIONS.md) · [Current work](PROGRESS.md)
 
 ## Licence
 

@@ -78,7 +78,7 @@ allowance. A noon start leaves the preceding hour at the shoulder rate.
 
 A grid charging veto stops both free and paid charging. Declining free charging
 alone leaves paid replenishment available. The separate
-[free-hours-only choice](../../design/eucalyptus.md#battery-preferences) sets
+[free-hours-only choice](../../site/ui/preferences.ts) sets
 `home.freeCharging` to `only`. Keep eligible zero-price refills within the
 remaining allowance.
 

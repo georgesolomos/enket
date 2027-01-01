@@ -40,7 +40,7 @@ descriptions and scenarios in [showcase/](../showcase/).
 
 - For an unexpected headline, follow [offers.ts](offers.ts) and
   [routines.ts](routines.ts) from the exact version to its
-  [main benefit and condition](../design/eucalyptus.md#main-offer-and-key-condition).
+  [main benefit and condition](../design/comparison.md#main-offer-and-key-condition).
 - For an unexpected amount, check [model.ts](model.ts) against the worker
   reply before changing [format.ts](format.ts). A missing amount, zero,
   and a fraction of a cent need different labels.

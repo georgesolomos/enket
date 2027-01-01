@@ -1,0 +1,82 @@
+# Designing the plan comparison
+
+A household needs to know which plan fits, what it would have to do,
+and what could change the choice. The
+[shared view](../site/ComparisonView.svelte)
+defines the screen order. Use [Eucalyptus](eucalyptus.md) for visual
+rules and the
+[household journeys](../test/plan-comparison.md#four-household-acceptance-cases)
+to check a change.
+
+## First visit
+
+Ask for the postcode and both ownership answers. Leave room for the
+household to correct its supply without starting over. On a phone,
+put the question and action before the illustration.
+
+The [landing stories](../showcase/LandingPage.stories.ts) illustrate
+the [reasons a comparison might stop](../DECISIONS.md#first-comparison).
+Ask for confirmation when the network or town matters. A missing file
+calls for retry. A confirmed coverage gap calls for a bill check.
+A plan with an unknown price may still have useful hours to inspect.
+
+On a failed refresh, keep the comparison usable only if the worker
+can still calculate for this supply. Show its age. If an edit fails,
+make clear which settings produced the figures still on screen.
+See [website visits](../ARCHITECTURE.md#website-visits).
+
+## Comparison layout
+
+Give the annual, summer, and winter choices equal prominence. Keep the
+home and routine close to those choices. Put filters immediately above
+the table with the match count in view. A filter can remove several
+plans without changing a single pick.
+
+An edit changes the same household for every plan. A filter changes
+which plans compete. Sorting changes only their order. Preserve these
+distinctions when keeping a current plan outside the filters or
+returning to an earlier selection.
+
+### Battery preferences
+
+Show the chosen routine alongside what each plan actually uses.
+Protect the reserve and meet household demand before selling spare solar.
+The [presets](../site/ui/preferences.ts) change charging and sales
+independently of payment choices and permissions. For example,
+a household can skip paid top-ups and still sell spare solar. Keep the
+listed credit visible even when the sale stops.
+
+### Main offer and key condition
+
+Lead with the action that matters for this home. Pair it with the
+condition that could change the choice. At zero export, Reward’s
+evening purchase condition becomes more useful than its stored sale
+rate. Follow [mainOffer](../site/offers.ts) and the
+[worked cases](../test/site/offers.test.ts) for the priority rules.
+
+Keep restrictions visible on the row. Explain the timer, shared limits,
+and any paid top-up when the plan opens. A question for the retailer
+should identify a specific gap the household can resolve. Keep the
+[general availability note](../site/ui/CatalogueNotice.svelte) above
+the comparison.
+
+### Cost by season
+
+Compare each cheaper seasonal option with the year-round pick. The
+winter winner can be third for the year. The
+[seasonal examples](../test/showcase/seasonal.spec.ts)
+show why comparing only the first two rows can miss that choice.
+Remind households to check fees, eligibility, and the ability to return
+before switching twice.
+
+### Compare shortlisted plans
+
+Stars record interest. The comparison uses only matching stars and
+keeps the current plan as a separate reference. On first opening, show
+two to four matching versions together. For more, let the household choose a
+subset without losing stars.
+
+Keep **Plan features** separate from **What you’d do**. Someone who
+stops selling can still compare the offered rates. Retain the exact
+versions, open details, and focus when returning to the list. See the
+[shortlist journeys](../test/showcase/shortlist.spec.ts).

@@ -25,7 +25,7 @@ below. Run package scripts with `mise exec -- npm run <script>`. Install the
 | --- | --- |
 | Shared engine | `test:browser` for [Node and worker parity](test/browser.mjs), including invalid inputs |
 | Dates or clocks | [Boundary cases in eight host zones](#time) |
-| Shared components or showcase | [Playwright component checks](#playwright-component-checks) and a [visual comparison](design/eucalyptus.md#component-showcase) on desktop and phone |
+| Shared components or showcase | [Playwright component checks](#playwright-component-checks) and a [visual comparison](test/browser.md#comparison-review-checks) on desktop and phone |
 | Site, shared comparison UI, or release configuration | `test:site` for [release isolation and built journeys](#built-website) |
 | National results, files, or worker | [Prices, isolation, updates, and recovery](#national-comparison-and-validation) |
 | Research or catalogue coverage | Portable expectations and available [private replays](#private-replays) |
