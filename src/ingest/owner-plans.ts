@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { revision, label, postcode, instant } from '../national/terms.ts'
-import { keyInput, type Projection } from '../national/regions.ts'
+import { keyInput, sharedAreas, type Projection } from '../national/regions.ts'
 import { canonical, hash } from './store.ts'
 
 const owner = z
@@ -9,6 +9,7 @@ const owner = z
     evidence: label,
     distributor: label,
     postcode,
+    additionalPostcodes: z.array(postcode).optional(),
     reviewedAt: instant,
   })
   .passthrough()
@@ -16,7 +17,7 @@ const prefix = 'owner-'
 
 function readPlan(value: unknown, at: string) {
   const input = owner.parse(value)
-  const { id, evidence, ...fields } = input
+  const { id, evidence, additionalPostcodes = [], ...fields } = input
   const supplied = [
     'key',
     'sha256',
@@ -56,10 +57,51 @@ function readPlan(value: unknown, at: string) {
   if (row.kind !== 'recurring' || !row.schedule || row.automatic || !row.supplyAUD)
     throw Error('Expected owner schedule')
   row.key = hash(keyInput(row, row.postcode))
-  return row
+  return { row, codes: [row.postcode, ...additionalPostcodes] }
 }
-function identity(r: Projection['rows'][number]) {
-  return canonical([r.distributor, r.postcode, r.planId])
+type Entry = ReturnType<typeof readPlan>
+type Row = Projection['rows'][number]
+function identity(r: Row, code: string) {
+  return canonical([r.distributor, code, r.planId])
+}
+
+function replacePlans(p: Projection, plans: Entry[]) {
+  const sites = new Set(p.sites.map((s) => s.postcode))
+  const index = new Map<string, string>()
+  const removed = new Set(p.notices.map((n) => n.key))
+  for (const { row, codes } of plans) {
+    for (const code of codes) {
+      if (!sites.has(code)) throw Error('Unknown owner postcode')
+      const id = identity(row, code)
+      if (index.has(id)) throw Error('Duplicate owner plan')
+      const key = hash(keyInput(row, code))
+      if (removed.has(key)) throw Error('Review withdrawn owner terms again')
+      index.set(id, key)
+    }
+  }
+  const areas = sharedAreas(p)
+  const notices = [...p.notices]
+  const previous = new Set<string>()
+  const rows = p.rows.filter((r) => {
+    if (r.offerType !== 'manual' || !r.planId.startsWith(prefix)) return true
+    previous.add(r.key)
+    for (const code of [r.postcode, ...(areas.get(r.key) ?? [])]) {
+      const next = index.get(identity(r, code))
+      const key = hash(keyInput(r, code))
+      if (next !== key)
+        notices.push({ postcode: code, key, reason: next ? 'replaced' : 'withdrawn' })
+    }
+    return false
+  })
+  const { shared: groups, ...base } = p
+  const shared = (groups ?? [])
+    .map((g) => ({ ...g, keys: g.keys.filter((k) => !previous.has(k)) }))
+    .filter((g) => g.keys.length)
+  for (const { row, codes } of plans) {
+    rows.push(row)
+    if (codes.length > 1) shared.push({ keys: [row.key], postcodes: codes.slice(1) })
+  }
+  return { ...base, rows, notices, ...(shared.length && { shared }) }
 }
 
 /** Apply the owner's complete private list of general-supply quotes to
@@ -72,28 +114,12 @@ export function ownerPlans(networks: Projection[], input: unknown, at: string) {
     .array(z.unknown())
     .parse(input)
     .map((item) => readPlan(item, at))
-  const index = new Map(plans.map((r) => [identity(r), r]))
-  if (index.size !== plans.length) throw Error('Duplicate owner plan')
-  const result = networks.map((p) => {
-    const notices = [...p.notices]
-    const rows = p.rows.filter((r) => {
-      if (r.offerType !== 'manual' || !r.planId.startsWith(prefix)) return true
-      if (p.shared?.some((g) => g.keys.includes(r.key)))
-        throw Error('Owner plans must have one explicit postcode')
-      const next = index.get(identity(r))
-      if (next?.key !== r.key)
-        notices.push({ postcode: r.postcode, key: r.key, reason: next ? 'replaced' : 'withdrawn' })
-      return false
-    })
-    for (const row of plans) {
-      if (row.distributor !== p.distributor) continue
-      if (!p.sites.some((s) => s.postcode === row.postcode)) throw Error('Unknown owner postcode')
-      if (notices.some((n) => n.key === row.key)) throw Error('Review withdrawn owner terms again')
-      rows.push(row)
-      index.delete(identity(row))
-    }
-    return { ...p, rows, notices }
-  })
-  if (index.size) throw Error('Unknown owner network')
-  return result
+  const known = new Set(networks.map((p) => p.distributor))
+  if (plans.some(({ row }) => !known.has(row.distributor))) throw Error('Unknown owner network')
+  return networks.map((p) =>
+    replacePlans(
+      p,
+      plans.filter(({ row }) => row.distributor === p.distributor),
+    ),
+  )
 }

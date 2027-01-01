@@ -22,7 +22,12 @@ const rules: Record<string, string> = {
 
 // January feed review in audit/market/eligibility.md. Match ordinary
 // clauses narrowly. An unknown qualification stays inspectable.
+// Assume the standard retailer tariff unless the household needs a
+// legacy credit. Do not discard a second condition in the same clause.
 const ordinary = [
+  /^Not be receiving a feed-in tariff under any government scheme\.\uFFFD?$/i,
+  /^Offer available to residential customers with a smart\/digital meter and not receiving a feed-in tariff under a government scheme\. Origin can help arrange a meter upgrade if required\.$/i,
+  /^To be eligible for this offer your solar PV system must be net metered and must not be receiving a government funded feed-in tariff\. If you remove your solar PV system from the supply address during the benefit period the offer will continue but you won’t receive the feed-in tariff\.$/i,
   /^This offer is available to (?:customers on a residential tariff|residential customers) with a smart meter, currently within the [a-z ]+ distribution zone with applicable network tariff\. (?:For more information contact (?:131 806|1300 115 866)|To take up this offer, call Red Energy on 131 806 or request a call back from www\.redenergy\.com\.au\/plans)\.$/i,
   /^Available to Residential customers in the [a-z ]+ distribution area\. Offer subject to the having the necessary metering system configuration\.$/i,
   /^Eligibility and availability criteria apply, including that this offer is only for residential customers who are located within the relevant distribution area with the appropriate network tariff\(s\) and metering installation and configuration\.$/i,
@@ -198,6 +203,16 @@ function equipmentOrAddress(type: string, text: string) {
     /^Usage price estimate based on a typical household solar system of \d+kW\.$/.test(text)
   )
     return true
+  if (
+    type === 'EXISTING_SOLAR' &&
+    (/^Solar Max is for electricity only and is available to eligible residential solar customers not receiving any Government feed-in-tariff\.$/i.test(
+      text,
+    ) ||
+      /^For further information see https:\/\/www\.energyaustralia\.com\.au\/home\/electricity-and-gas\/compare-electricity-and-gas-plans\/solar-max\.$/.test(
+        text,
+      ))
+  )
+    return true
   if (type === 'EXISTING_SMART_METER' && (!text || meterOnly.some((p) => p.test(text)))) return true
   if (
     /^EXISTING_(SOLAR|BATTERY)$/.test(type) &&
@@ -244,7 +259,11 @@ function inspectEquipment(
   if (term === 'Seniors Card' || /seniors? card/i.test(text)) checks.add('Seniors Card')
   if (/home business/i.test(text)) checks.add('home business customers only')
   if (/inverter/i.test(text)) checks.add('inverter capacity')
-  if (/government|premium feed/i.test(text)) checks.add('government feed-in scheme restrictions')
+  if (/government|premium feed/i.test(text))
+    checks.add(
+      'Assumes no government feed-in tariff. If you receive one, check eligibility before switching.',
+    )
+  if (/must be net metered/i.test(text)) checks.add('net metering')
   if (/installer/i.test(text)) checks.add('approved installer')
   if (/internet/i.test(text)) checks.add('reliable internet')
 }

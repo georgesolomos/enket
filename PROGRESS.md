@@ -4,6 +4,32 @@
 passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
 The comparison remains private.**
 
+## Battery Rewards and legacy feed-in schemes
+
+**1 January 2027 UTC · from ccfba0e.** For 5024 with 10 kW solar,
+32 kWh usable, Balanced, and no controlled load, [Battery Rewards](audit/market/battery-rewards.md)
+estimates $394.25 annual credit using the 5000 quote. Flow Happy Hour
+Plus still leads. Check the address rate and export limit. Added 12
+private network entries for 2,498 explicit supplies. Queensland uses
+a reported rate card, and NSW and Victorian purchases and supply use
+local AGL Smart Saver estimates. [Owner input](review/owner-plans.md)
+remains private in .enket/owner-plans.json. Preserve this file on refresh.
+
+The [legacy tariff assumption](audit/market/eligibility.md#legacy-feed-in-schemes)
+moves 105 feed revisions into ordinary consideration. In 5024 this adds
+Origin Battery Charge and two Solar Max versions. With Battery Rewards,
+187 matches, 153 restricted, 131 annual estimates, and 15 priced
+evening offers. Solar Partner Plus remains restricted.
+
+**Verification.** Node 26 via mise passed check and coverage (2,244 tests).
+Replayed market-jan01 from fe5daaca to 754d420b, retaining all 10,838
+feed revisions, unchanged feed prices, and no lost scopes. Reopened
+20 files (largest 2,749,024 bytes). Tested all four homes at 5024 and
+a battery and solar home on every added network. Private two-tab preview
+verified offline at 1320, 390, and 320 px, including the assumptions and
+filter counts. No production UI or worker edits. Full browser suites
+not repeated. No outstanding source edits, activation, publication, or push.
+
 ## Three for Free
 
 **1 January 2027 UTC · from 4c00980.** Removed the historical hours
@@ -36,17 +62,6 @@ assumptions. Node 26 via mise passed check and coverage (2,238
 tests each). No production UI or worker edits, full browser suites
 not repeated. Preview and owner file remain private and untracked.
 No activation, publication, push, or outstanding source edits.
-
-## Offers missing from the feed
-
-**1 January 2027 UTC · from eb4f2e7.** An [owner quote](review/owner-plans.md)
-can enter the comparison for an explicit network and postcode. The
-private baseline accepts an ownerPlans JSON path. The example is
-fictional. A 5000 Battery Rewards quote cannot price a switch in 5024.
-The portable test builds and reopens the schedule, checks equipment,
-replacement and withdrawal, and keeps the evidence reference private.
-No real offer added. Node 26 check and coverage passed with 2,238 tests
-including the concurrent AGL and Flow work. See the replay above. No activation or push.
 
 ## Keeping peak export rates and supply in the original row height
 
@@ -912,14 +927,14 @@ Local verification grants no authority to publish.
 > Help a household in 5024 decide whether to keep ZEROHERO if it manages
 > its own 32 kWh usable battery with 10 kW solar. First reproduce the
 > ordinary and restricted options with openingQuery in site/comparison.ts
-> at 13:09:02.054 UTC on 1 January 2027 against store and store-id in
-> .enket/estimate/reviewed/. Inspect its ledger, .enket/market-jan01, and the
+> at 13:20:18.672 UTC on 1 January 2027 against store and store-id in
+> .enket/rewards/catalogue/. Inspect its ledger, .enket/market-jan01, and the
 > [20 replacement IDs](audit/market/refresh.md#what-changed-overnight).
-> Use .enket/estimate/baseline.json and .enket/owner-plans.json. Preserve the
+> Use .enket/rewards/baseline.json and .enket/owner-plans.json. Preserve the
 > original market baseline, captures, and .enket/nation/confirmed.json.
 >
 > Verify exact primary terms and permissions. Compare Happy Hour Plus, Battery Earner,
-> SolarMax, FOUR4FREE, and ordinary alternatives where available.
+> Battery Rewards, Battery Charge, SolarMax, and FOUR4FREE where available.
 > Check shared allowances, qualifying imports by hour and clock,
 > daily rewards, and export premium caps through src/ingest/compile.ts
 > and src/national/dispatch.ts. Test both sides and equality at

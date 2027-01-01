@@ -263,3 +263,21 @@ solar alone took 3,891 and 3,787 ms, and neither system took 3,230 and
 3,243 ms. All four picks matched the earlier visits on these supplies.
 These individual timings include confirmation and do not isolate the
 cost of the new options.
+
+## Legacy feed-in schemes
+
+**1 January 2027 follow-up.** An ordinary comparison assumes no
+government feed-in tariff. [SA distinguishes the retailer payment
+from the older 44¢ distributor scheme](https://www.sa.gov.au/topics/energy-and-environment/energy-bills/solar-feed-in-payments).
+A plan can exclude recipients altogether. Confirm access before
+switching. No grandfathered credit enters the estimate.
+
+The [joining rules](../../src/ingest/conditions.ts) recognise the
+reviewed standalone condition, including a damaged trailing character
+in Origin's records, and its ordinary meter variants. Keep actual
+purchase, inverter, partner, and additional tariff restrictions.
+[Tests](../../src/ingest/conditions.test.ts) cover mixed clauses.
+Of 10,838 January revisions, 56 Origin and 49 EnergyAustralia records
+move out of Restricted with unchanged rates. In 5024 with no controlled
+load this includes Origin Battery Charge and two Solar Max versions.
+Solar Partner Plus still needs a qualifying purchase.

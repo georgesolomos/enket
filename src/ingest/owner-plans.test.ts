@@ -61,3 +61,24 @@ it('rejects wider scope, duplicates, unreviewed prices, and unsupported fields',
   ])
     assert.throws(() => add([{ ...offer, ...patch }]))
 })
+
+it('retains only explicitly listed supplies and keeps independent removal history', () => {
+  const network = mixed([])
+  network.sites.push({ ...network.sites[0]!, postcode: '2114' })
+  const extra = { ...offer, additionalPostcodes: ['2114'] }
+  const previous = ownerPlans([network], [extra], observedAt)
+  assert.deepEqual(previous[0]?.shared, [
+    { keys: [previous[0]?.rows[0]?.key], postcodes: ['2114'] },
+  ])
+  const next = ownerPlans(previous, [offer], observedAt)
+  assert.deepEqual(next[0]?.rows, previous[0]?.rows)
+  assert.equal(next[0]?.shared, undefined)
+  assert.equal(next[0]?.notices.length, 1)
+  assert.equal(next[0]?.notices[0]?.postcode, '2114')
+  assert.throws(() => ownerPlans(next, [extra], observedAt), /withdrawn/)
+  assert.throws(
+    () => ownerPlans(previous, [extra, { ...offer, postcode: '2114' }], observedAt),
+    /Duplicate/,
+  )
+  assert.throws(() => add([extra]), /Unknown owner postcode/)
+})

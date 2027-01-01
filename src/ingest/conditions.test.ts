@@ -286,3 +286,37 @@ it('treats the export register and smart meter as checks even when a battery is 
   assert.deepEqual(terms.requires, [])
   assert.ok(terms.checks.includes('export register'))
 })
+
+it('assumes ordinary retailer credits without bypassing a qualifying purchase or an unrelated clause', () => {
+  const read = (...eligibility: object[]) =>
+    accessTerms({ ...detail, electricityContract: { ...detail.electricityContract, eligibility } })
+  const legacy = {
+    type: 'OTHER',
+    information: 'Net metered Solar PV system',
+    description: 'Not be receiving a feed-in tariff under any government scheme.\uFFFD',
+  }
+  const meter = { type: 'OTHER', description: 'Your solar PV system must be net metered' }
+  const ordinary = read(meter, legacy)
+  assert.deepEqual(ordinary.signUp, [])
+  assert.deepEqual(ordinary.requires, ['solar'])
+  assert.ok(ordinary.checks.some((c) => c.includes('Assumes no government')))
+  assert.deepEqual(
+    read(legacy, {
+      type: 'OTHER',
+      description:
+        'Must purchase an eligible solar PV system from an Origin approved solar installer',
+    }).signUp,
+    ['qualifying solar purchase'],
+  )
+  assert.deepEqual(read({ ...legacy, description: legacy.description + ' Members only.' }).signUp, [
+    'other sign-up conditions',
+  ])
+  assert.deepEqual(
+    read({
+      type: 'EXISTING_SOLAR',
+      description:
+        'Solar Max is for electricity only and is available to eligible residential solar customers not receiving any Government feed-in-tariff.',
+    }).signUp,
+    [],
+  )
+})

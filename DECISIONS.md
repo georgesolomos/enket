@@ -563,3 +563,18 @@ can enter annual and seasonal comparisons. Previously the unknown
 monthly adjustment held the entire bill. Explain the assumptions and
 possible meter costs in the details. The example cannot predict
 wholesale settlement or establish permission to control a battery.
+
+## Statewide estimates and legacy solar credits
+
+**1 January 2027.** The owner wants [Battery Rewards](audit/market/battery-rewards.md)
+included beyond the quoted address. Previously the quote was held
+to 5000 because other addresses lack a verified price. Preserve the
+quote and identify the assumptions in each estimated owner offer.
+Only explicitly listed postcodes share terms. Unlisted areas remain
+outside the comparison. Keep evidence private and honour changed
+or withdrawn scopes.
+
+Assume no [legacy government feed-in tariff](audit/market/eligibility.md#legacy-feed-in-schemes)
+in standard results. Retain the condition in details, alongside separate
+meter requirements. Never count a legacy payment or waive another
+qualification.

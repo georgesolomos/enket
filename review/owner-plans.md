@@ -7,7 +7,10 @@ involved.
 
 1. Copy [the fictional example](../examples/owner-plans.json) into
    `.enket/owner-plans.json`. Replace the example with one object per
-   offer and postcode. Keep evidence and previous versions privately.
+   offer and network. Use `postcode` for the first supply. Optional
+   `additionalPostcodes` is an explicit array of four-digit strings
+   with identical terms on that network. Omission covers only the first
+   postcode. Keep evidence and previous versions privately.
    Use a short private reference in `evidence`. Never include personal
    details. Names, conditions, postcodes, and rates reach the comparison.
 2. Set `ownerPlans` to `".enket/owner-plans.json"` in the private
@@ -36,6 +39,8 @@ one general circuit, without separate discounts or rewards. Keep
 `signUp` conditions separate from `checks`, which explain terms
 without blocking a plan.
 
-A quote for postcode 5000 does not establish rates at 5024. Keep
-the historical [Battery Rewards quote](../design/prototype.md#agl-and-origin-evening-exports)
-in its original scope. Never manufacture an Energy Made Easy ID.
+When estimating beyond a quote, identify the source, scope, and
+assumptions in the details and mark the offer as an estimate.
+See [Battery Rewards](../audit/market/battery-rewards.md).
+The historical quote remains unchanged. Never manufacture an Energy
+Made Easy ID.
