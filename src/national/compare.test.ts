@@ -739,3 +739,29 @@ it('a flat offer beats the free window only after a charging refusal', async () 
   })
   assert.deepEqual(colder.comparison.comparableKeys, [flat.key])
 })
+
+it('keeps a restricted bill reference separate from ordinary switches and savings', async () => {
+  const card = recurring(coast, 'CARD')
+  card.signUp = ['Seniors Card']
+  const ordinary = { ...recurring(), supplyAUD: '1.10' }
+  const compare = await open([card, ordinary])
+  const q = { at, home, current: ordinary.key, lookup: { planId: card.planId } }
+  const first = compare(q).comparison
+  assert.deepEqual(first.lookup, [card.key])
+  assert.equal(first.reference?.status, 'indicative')
+  assert.deepEqual(first.reference.savingsAUD, {})
+  assert.deepEqual(first.recommendations.suggestedKeys, [])
+  const pin = compare({ ...q, current: card.key }).comparison
+  assert.equal(pin.reference?.status, 'indicative')
+  assert.equal(pin.reference.savingsAUD[ordinary.key], '-40.15')
+  const only = compare({ ...q, shortlistOnly: true, starredKeys: [card.key] }).comparison
+  const opted = compare({ ...q, includeOffers: { seniors: true, ev: false } }).comparison
+  assert.equal(opted.reference?.status, 'indicative')
+  assert.equal(opted.reference.savingsAUD[card.key], '40.15')
+  for (const pick of ['annualPick', 'summerPick', 'winterPick'] as const) {
+    assert.equal(first.comparison[pick], ordinary.key)
+    assert.equal(only.comparison[pick], null)
+    assert.equal(opted.comparison[pick], card.key)
+    assert.equal(compare(q).comparison.comparison[pick], ordinary.key)
+  }
+})

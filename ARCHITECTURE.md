@@ -493,11 +493,19 @@ both runtimes share. See [required checks](TESTING.md#running-the-checks) and
 
 ### Scheduled regional terms and household rates
 
-The [builder](src/national/build.ts) uses a single regional-8 / household-2
+The [builder](src/national/build.ts) uses a single regional-8 / household-3
 format. Both headers must match. Compile fresh development examples when these
 identifiers change. [Validation](src/national/regions.ts) still checks
 canonical bytes, source identity, review digest, and scope. A new projection
 needs its own commitment.
+
+The previous household-2 reader could rank a members-only plan. A
+catalogue built before the eligibility audit lacks the sign-up terms
+needed to prevent that. Reject the old pair, including an otherwise
+valid manifest. Recompile each source and retain reviewed prices on
+matching bytes. A header change alone cannot supply missing restrictions.
+The scoped identity remains stable for [bill lookup](src/national/results.md).
+See [January access evidence](audit/market/eligibility.md).
 
 For each change, check whether a previous reader or catalogue could
 silently give a different household answer. Change the relevant format

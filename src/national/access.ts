@@ -45,6 +45,12 @@ export function access(r: Revision, home: Settings, circuit: Query['circuit']) {
   if (r.controlledLoad) checks.push('controlled-load')
 
   const blocks = [...ownerConflicts, ...exclusions]
+  for (const term of r.signUp ?? []) {
+    if (term === 'Seniors Card' && home.includeOffers.seniors) continue
+    if (term === 'electric vehicle' && home.includeOffers.ev) continue
+    blocks.push('restricted sign-up')
+    break
+  }
   if (r.enrolment !== 'conditional') blocks.push(r.enrolment)
   if (circuit !== 'unsure' && (circuit === 'yes') !== r.controlledLoad)
     blocks.push('circuit-mismatch')

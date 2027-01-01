@@ -1,3 +1,4 @@
+import { allUsage } from './overnight.ts'
 import { keyInput, type Listing, type Projection } from '../national/regions.ts'
 import { revision, type Recurring } from '../national/terms.ts'
 import { hash } from './store.ts'
@@ -20,10 +21,19 @@ export function marketRow(
 ) {
   const { purchase, credit, charges, requires, enrolment, vpp } = t
   const clock = purchase?.clock ?? 'AEST'
-  const buy = purchase?.buy ?? unknown
-  const checks = [...t.checks]
+  const unresolved = t.overnight && !allUsage(offer, distributor, reviewedAt)
+  // The named window can be the default in a compressed schedule.
+  // Do not invent an alternative from another time or another plan.
+  const buy = unresolved ? unknown : (purchase?.buy ?? unknown)
+  const checks = t.checks.filter((c) => c !== 'electric vehicle eligibility for the overnight rate')
   const holds = [...t.holds]
+  if (unresolved) {
+    checks.push('confirm access to the overnight EV rate')
+    holds.push('overnight rate eligibility unresolved')
+  } else if (t.overnight)
+    checks.push('all usage qualifies overnight with a smart meter and no controlled load')
   if (
+    !unresolved &&
     purchase &&
     !Number(buy.default) &&
     buy.periods.every(
@@ -71,6 +81,7 @@ export function marketRow(
     checks,
     failed: false,
     enrolment,
+    ...(t.signUp.length && { signUp: t.signUp }),
     vpp,
     requires,
     retailerControl: t.control ? 'assumed-required' : 'not-indicated',
@@ -121,7 +132,16 @@ export function priceListings(
   approve?: ReturnType<typeof storedBenefits>,
 ): Projection {
   const { listings, ...base } = p
-  const rows = [...p.rows]
+  // A reviewed price does not override a joining restriction on the
+  // same source bytes. Keep the identity and all reviewed costs.
+  const rows = p.rows.map((row) => {
+    const source = byDigest.get(row.sha256)
+    const signUp = source?.compiled.signUp
+    if (!signUp?.length || row.offerType === 'manual' || !source?.networks.includes(p.distributor))
+      return row
+    const terms = [...new Set([...(row.signUp ?? []), ...signUp])]
+    return { ...row, signUp: terms, checks: [...new Set([...row.checks, ...terms])] }
+  })
   const shared = [...(p.shared ?? [])]
   for (const g of listings ?? []) {
     const [postcode, ...postcodes] = g.postcodes

@@ -27,6 +27,26 @@ filters. Inspect `checks`, `exclusions`, `ownerQuestions`, `ownerConflicts`,
 and `blocks` separately. Equipment can fit even when the owner declines a
 requirement. Both `ask` and `allow` leave permissions unknown.
 
+### Who can join?
+
+The [compiler](../ingest/conditions.ts) records additional joining
+conditions in `signUp`. Absence means no extra condition identified.
+Ordinary address and meter checks still apply. An unrecognised clause
+stays under review. Malformed eligibility leaves enrolment disputed.
+
+[Access](access.ts) checks every term. The optional `includeOffers`
+request contains two booleans, `seniors` and `ev`, both false by
+default. These scenarios change ranking only. They cannot remove a
+purchase requirement, approve a rate, answer an equipment question,
+or authorise control. Keep special rates with unresolved evidence
+out of the calculation even when the household supplies a plan ID.
+
+A restricted row can still have an indicative price. Inspect it or use
+its exact revision as the current bill. [References](compare.ts) ignore
+joining blocks for that bill only. Keep other blocks, including a
+mismatched circuit or a refusal. No restricted destination appears in
+switching savings. Check the [worked examples](../../audit/market/eligibility.md).
+
 ### Find a saved plan
 
 Within `result.comparison`, use the exact version keys to read `versions`.

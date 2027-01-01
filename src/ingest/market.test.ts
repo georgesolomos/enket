@@ -86,3 +86,34 @@ it('keeps corrected terms private to the matching network, even when the source 
   assert.equal(next.schedule!.buy.default, '0.2')
   assert.deepEqual(next.requires, [])
 })
+
+it('withholds unverified overnight imports without replacing them with a daytime price', () => {
+  const input = { ...compiled, overnight: true }
+  const row = marketRow(offer, coast.distributor, '2113', at, input)
+  assert.equal(row.kind, 'recurring')
+  assert.deepEqual(row.schedule?.buy, { default: null, periods: [] })
+  assert.equal(row.supplyAUD, '1')
+  assert.equal(input.purchase?.buy.default, '0.2')
+  assert.equal(recurringCosts(row, settings(), '2027-01-01', Date.parse(at)).annual, null)
+})
+
+it('retains a reviewed price but carries the same revision’s membership condition', () => {
+  const r = recurring()
+  const source = {
+    ...offer,
+    type: 'MARKET',
+    compiled: compilePlan({
+      ...detail,
+      electricityContract: { ...detail.electricityContract, eligibility: [{ type: 'ORG_MEMBER' }] },
+    }),
+    codes: ['2113'],
+    networks: [coast.distributor],
+  }
+  const result = priceListings(mixed([r]), new Map([[r.sha256, source]]), at)
+  assert.deepEqual(result.rows[0], {
+    ...r,
+    signUp: ['membership'],
+    checks: [...r.checks, 'membership'],
+  })
+  assert.equal(r.signUp, undefined)
+})

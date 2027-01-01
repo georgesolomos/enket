@@ -1,7 +1,47 @@
 # Enket · current work
 
-**1 January 2027 UTC · [P13a–d passed locally](ROADMAP.md#phases-and-completion-criteria).
-[P13e.1 · Eligibility is next](#next-steps). The comparison remains private.**
+**1 January 2027 UTC · [P13e.1](ROADMAP.md#p13e1-eligibility-and-restricted-offers)
+engine verified. [Interface acceptance](#next-steps) is in progress.
+The comparison remains private.**
+
+## Ordinary switches and restricted offers
+
+**Findings from `fe4a261`.** The
+[January evidence](audit/market/eligibility.md) confirms that a
+battery-only home on Ausgrid in 2113 can still model $799.39 on
+SolarMax without an EV. Confirm the smart meter, general residential
+tariff, and clock. In 2321, neither system, 1st Emerald leads at
+$2,253.64 on Essential Energy Standard. A NSW Seniors Card can put
+EnergyAustralia ahead by $24.60. Check the exact tariff before acting.
+All seven Solar Partner Plus variants in 5024 need a qualifying purchase.
+
+**Implementation.** The [compiler](src/ingest/conditions.ts) separates
+joining, overnight rates, and excluded credits. Unknown clauses may
+keep ordinary plans out until reviewed. The [worker](src/national/access.ts)
+checks every joining condition. Keep restricted rows inspectable,
+including the [exact bill reference](src/national/compare.ts).
+
+**Private inputs.** Preserve `.enket/market-baseline.json`,
+`.enket/nation/complete/`, and `.enket/nation/confirmed.json`.
+The old baseline uses household-2. It cannot seed a current build
+directly. Opened and verified the old store before the rules change,
+restaged its projections privately with the same commitments, and
+matched the old ledger headers to the new seed ID. Recompiled every
+automatic source against that seed with the unchanged benefits file.
+Use `.enket/access/final/` and `.enket/access/baseline.json` for
+current work. The private launcher follows the latest assessment.
+Do not serve the migration seed or use intermediate runs `jan` and
+`review`. A future collection needs a compatible baseline selection.
+
+**Engine verification.** Node 26 via mise passed check and coverage
+(2,221 tests each with the interface work), worker parity, the two-store
+reset, and 449 cases per host zone across eight zones with seed 47.
+The first check caught old reset pins. Reproduced both original IDs
+independently and updated the pair and diff report for household-3.
+The [national replay](audit/market/eligibility.md#what-changed-across-supplies)
+matched every price term, source, and supply across 2,851,730 feed
+matches for each home. The latest private assessment is `8871a65e`
+at 05:35:36 UTC. No activation, publication, or push.
 
 ## Parallel browser checks
 
@@ -675,30 +715,13 @@ Local verification grants no authority to publish.
 
 ## Next steps
 
-> Complete [P13e.1](ROADMAP.md#p13e1-eligibility-and-restricted-offers)
-> so a household can find an ordinary switch and see which rates need
-> confirmation. First reproduce the
-> [January picks](audit/market/counts.md#which-picks-need-an-eligibility-check)
-> at 05:35:33 UTC on 1 January 2027 using openingQuery in site/comparison.ts
-> against store and store-id in .enket/nation/complete/. Check 2113 Ausgrid
-> with a battery only and 2321 Essential Energy Standard with neither.
-> Use .enket/nation/complete/ledger and .enket/market-jan01. Preserve
-> .enket/market-baseline.json and .enket/nation/confirmed.json.
->
-> Audit restrictions across the inventory, including Solar Partner Plus
-> in 5024. Verify exact terms against current primary sources. Separate
-> sign-up, rate, and benefit conditions in src/ingest/conditions.ts.
-> Protect picks, suggestions, savings, and exact bill references through
-> src/national/access.ts and src/national/compare.ts. Add only common,
-> answerable opt-ins beside discounts in site/ui/HouseholdSettings.svelte.
-> Keep bespoke offers inspectable and opt-ins off by default.
->
-> Check independent expectations for confirmed, unknown, and ineligible
-> cases, combined conditions, no ordinary alternative, and offline changes.
-> Verify all four first visits, report gains, losses, and changed picks,
-> and check dense timings and object sizes. Run the
-> [required checks](TESTING.md#running-the-checks) locally and commit
-> each milestone with a handover. Stop at P13e.1
-> acceptance or documented evidence barriers after independent work.
-> No inferred access or consent, later milestones, wholesale pricing,
-> settlement changes, hosting, activation, publication, or push.
+> Finish [P13e.1](ROADMAP.md#p13e1-eligibility-and-restricted-offers)
+> so households can opt into card and vehicle comparisons offline.
+> First review the uncommitted changes in site/, showcase/, test/site/,
+> and design/comparison.md. Recheck the shortlist with no ordinary
+> switch and a missing monthly allowance. Verify the four first visits
+> using .enket/access/final/store and store-id, compare the dense timings
+> with .enket/access/cold-base2, and finish the historical replays.
+> Follow [Testing](TESTING.md#running-the-checks), verify locally, and
+> commit the interface and handover. Stop after P13e.1 acceptance.
+> No additional pricing, hosting, activation, publication, or push.

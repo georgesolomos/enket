@@ -193,3 +193,96 @@ it('requires matching full terms before applying a billing average described out
   assert.deepEqual(named.credit?.sell.periods[0]?.allowance, { firstKWh: 10, excess: '0.03' })
   assert.equal(credit('Outside the window only').credit, null)
 })
+
+it('separates sign-up requirements from ordinary meters and excluded credits', () => {
+  const read = (eligibility: unknown, terms = '') =>
+    accessTerms({
+      ...detail,
+      electricityContract: { ...detail.electricityContract, eligibility, terms },
+    })
+  const card = {
+    type: 'ORG_MEMBER',
+    information: 'NSW Seniors',
+    description: 'You must be a NSW Seniors cardholder',
+  }
+  assert.deepEqual(read([card]).signUp, ['Seniors Card'])
+  assert.deepEqual(read([card, { type: 'ORG_MEMBER' }]).signUp, ['Seniors Card', 'membership'])
+  assert.deepEqual(read([{ type: 'OTHER', description: 'Must own an electric vehicle.' }]).signUp, [
+    'electric vehicle',
+  ])
+  assert.deepEqual(
+    read([
+      { type: 'EXISTING_SMART_METER' },
+      {
+        type: 'OTHER',
+        description:
+          "Credit will only be applied if you haven't received a credit in the previous 12 months",
+      },
+    ]).signUp,
+    [],
+  )
+  assert.deepEqual(
+    read([
+      {
+        type: 'OTHER',
+        information:
+          'Must purchase an eligible solar PV system from an Origin approved solar installer',
+      },
+    ]).signUp,
+    ['qualifying solar purchase'],
+  )
+  for (const clause of [
+    { type: 'OTHER', description: 'Ask an approved installer' },
+    { type: 'UNKNOWN' },
+    { type: 'SENIOR_CARD', description: 'Must also be a bank customer' },
+  ]) {
+    assert.deepEqual(read([clause]).signUp, ['other sign-up conditions'])
+  }
+  assert.equal(read([{}]).enrolment, 'disputed')
+  assert.deepEqual(read([], 'You must hold an active ABN.').signUp, ['home business'])
+  assert.deepEqual(read([{ type: 'THIRD_PARTY_ONLY' }, { type: 'NEW_CUSTOMER' }]).signUp, [
+    'special sign-up channel',
+    'new customers only',
+  ])
+})
+
+it('retains ordinary Victorian smart meter and network checks on Red Power5', () => {
+  const information =
+    'This offer is available to customers on a residential tariff with a smart meter, currently within the Powercor distribution zone with applicable network tariff. For more information contact 131 806.'
+  const read = (extra: string) =>
+    accessTerms({
+      ...detail,
+      electricityContract: {
+        ...detail.electricityContract,
+        eligibility: [{ type: 'OTHER', information: information + extra }],
+      },
+    })
+  assert.deepEqual(read('').signUp, [])
+  assert.ok(read('').checks.includes('smart meter'))
+  assert.deepEqual(read(' Conditions for members apply.').signUp, ['other sign-up conditions'])
+})
+it('treats the export register and smart meter as checks even when a battery is suggested', () => {
+  const terms = accessTerms({
+    ...detail,
+    electricityContract: {
+      ...detail.electricityContract,
+      eligibility: [
+        {
+          type: 'OTHER',
+          information: 'Smart Meter',
+          description:
+            'You must have a smart meter installed at your property. Properties with an MRAM, MRIM or Basic meter will not be eligible for this plan.',
+        },
+        {
+          type: 'OTHER',
+          information: 'Export Register',
+          description:
+            'This plan is best suited to properties with a battery. You must have an export register to access this plan.',
+        },
+      ],
+    },
+  })
+  assert.deepEqual(terms.signUp, [])
+  assert.deepEqual(terms.requires, [])
+  assert.ok(terms.checks.includes('export register'))
+})

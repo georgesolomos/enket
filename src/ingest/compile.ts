@@ -235,7 +235,7 @@ function creditGap(
  * No result authorises switching, stored exports, or publication. */
 export function compilePlan(detail: Detail, offer = normalise(detail)) {
   const c = detail.electricityContract
-  const { checks, requires, enrolment } = accessTerms(detail)
+  const { checks, requires, enrolment, signUp, overnight } = accessTerms(detail)
   const holds = new Set<string>()
   const { imports, exports, vpp } = offer.interpretation
   const purchase = general(c, checks)
@@ -277,6 +277,8 @@ export function compilePlan(detail: Detail, offer = normalise(detail)) {
     checks,
     requires,
     enrolment,
+    signUp,
+    overnight,
     vpp: vpp.participation,
     control,
     holds: [...holds],

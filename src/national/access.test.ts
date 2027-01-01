@@ -127,3 +127,21 @@ it('filters scheduled prices independently without inventing an evening premium'
   })
   assert.equal(filter({ usage: 'timed', freeHoursOnly: true }), true)
 })
+
+it('requires every opt-in without inferring eligibility, equipment, or consent', () => {
+  const r = recurring()
+  r.signUp = ['Seniors Card', 'electric vehicle']
+  const q = request.parse({ at, home })
+  assert.deepEqual(inspect(r, q).blocks, ['restricted sign-up'])
+  for (const ev of [false, true]) {
+    const result = inspect(r, { ...q, includeOffers: { seniors: true, ev } })
+    assert.deepEqual(result.blocks, ev ? [] : ['restricted sign-up'])
+    assert.equal(result.eligibility, 'needs-confirmation')
+    assert.equal(result.retailerControlPermission, 'unknown')
+  }
+  const both = { ...q, includeOffers: { seniors: true, ev: true } }
+  r.signUp.push('qualifying solar purchase')
+  assert.deepEqual(inspect(r, both).blocks, ['restricted sign-up'])
+  r.requires = ['solar']
+  assert.deepEqual(inspect(r, both).blocks, ['solar', 'restricted sign-up'])
+})

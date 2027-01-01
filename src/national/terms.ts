@@ -24,6 +24,19 @@ const percent = z.int().min(0).max(100)
 const dailyAllowanceKWh = z.int().positive().max(10_000)
 const participation = z.enum(['not-indicated', 'required', 'assumed-required', 'optional'])
 
+const signUp = z.enum([
+  'Seniors Card',
+  'electric vehicle',
+  'qualifying solar purchase',
+  'membership',
+  'new customers only',
+  'special sign-up channel',
+  'home business',
+  'moving house',
+  'other sign-up conditions',
+])
+export type SignUp = z.infer<typeof signUp>
+
 const identity = {
   key: digest,
   sha256: digest,
@@ -42,6 +55,7 @@ const identity = {
   // Retain earlier review metadata in the committed bytes. Only effectiveTo ends an offer.
   expiresAt: instant.nullable().optional(),
   checks: z.array(label).min(1),
+  signUp: z.array(signUp).min(1).optional(),
   enrolment: z.enum(['conditional', 'closed', 'disputed']),
   vpp: participation,
   retailerControl: participation,

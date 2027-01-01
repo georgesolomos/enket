@@ -17,7 +17,7 @@ import {
 } from './terms.ts'
 
 const unique = (items: string[]) => new Set(items).size === items.length
-export const format = { schema: 'regional-8', rulesId: 'household-2' } as const
+export const format = { schema: 'regional-8', rulesId: 'household-3' } as const
 const header = {
   schema: z.literal(format.schema),
   rulesId: z.literal(format.rulesId),

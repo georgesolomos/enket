@@ -2,6 +2,9 @@
 
 [Household choices and evidence](nation.md) · [Repeat the assessment](processing.md#repeat-a-private-comparison)
 
+These tables predate the [sign-up review](eligibility.md).
+Keep price coverage separate from the offers a household can rank.
+
 On 1 January 2027, every pass considered 10,838 distinct residential
 revisions across 37 retailer endpoints and 15 feed network labels.
 The 39 raw brand strings give 38 names after trimming surrounding

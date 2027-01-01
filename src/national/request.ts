@@ -141,6 +141,9 @@ export const request = z
     vpp: willingness,
     retailerControl: willingness,
     strategy: z.enum(['balanced', 'set-and-forget', 'maximise-earnings']).default('balanced'),
+    includeOffers: z
+      .strictObject({ seniors: z.boolean(), ev: z.boolean() })
+      .default({ seniors: false, ev: false }),
     payment: z
       .strictObject({ payOnTime: z.boolean(), directDebit: z.boolean() })
       .default({ payOnTime: true, directDebit: true }),
@@ -228,6 +231,7 @@ export function assumptions(q: Query, site: Site | undefined) {
     efficiencyEachWay: 0.95,
     saleSharePercent: q.saleSharePercent,
     rewardPercent: q.rewardPercent,
+    includeOffers: q.includeOffers,
     strategy: home.battery ? strategy : null,
     gridCharging,
     storedSales,

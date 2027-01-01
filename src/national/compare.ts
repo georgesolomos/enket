@@ -195,7 +195,9 @@ function reference(q: Query, rows: Row[], missing: (key: string) => string) {
   if (pin.result.annualAUD.status === 'held') return { key, ...pin.result.annualAUD }
   if (q.circuit === 'yes' && !pin.plan?.facts.automatic) return { key, ...held('controlled-load') }
   // A closed or disputed plan can still be the household's current tariff.
-  const conflicts = pin.result.blocks.filter((b) => b !== 'closed' && b !== 'disputed')
+  const conflicts = pin.result.blocks.filter(
+    (b) => b !== 'closed' && b !== 'disputed' && b !== 'restricted sign-up',
+  )
   if (conflicts.length) return { key, ...held(...conflicts) }
   return differencesFrom(key, pin.plan!, pin.result.annualAUD.value, q, rows)
 }

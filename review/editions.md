@@ -66,9 +66,9 @@ scratch=$(mktemp -d "$root/.enket/reset.XXXXXXXX")
 trap 'rm -rf "$scratch"' EXIT
 cd "$scratch"
 node "$root/examples/reset.ts"
-before=499a690c6a10b93d79da2dcef2f902b8245cc87a06f20e370ce5f936516eeca0
-after=7986be76cfa182ac00e23776a6c9597f5b8d06f51d91a8f503fe4da7b6e735ed
-report=de2b736e6869d01de869aa6ac25c2d7a9859b8168dcfd981496e9dda18590eb9
+before=487ac346a2f8983d8c5481e08fba5d8627907929d20e371af6a81d290f14bd3a
+after=5d6d2e0df88d483b8bbb6b886a51393d9818ee355c6503a01d7cd64e17d6d21d
+report=83c0a222e9b73e0938f254a53da555226504168033c1a9db96e187ce56e29da0
 operator() { node "$root/src/ingest/update.ts" "$@"; }
 for pass in one two; do
   mkdir -p "$scratch/$pass/.enket"

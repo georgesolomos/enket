@@ -254,6 +254,13 @@ mise exec -- node audit/market/refresh.mjs market-jan01 \
   .enket/nation/baseline.json .enket/nation/repeat 2027-01-01T05:10:30Z
 ```
 
+The January command above documents the earlier study. Use a verified
+`household-3` baseline for current runs. Reprocess the captured details
+to establish [joining conditions](eligibility.md). Never distribute a
+relabelled old store. Keep the previous ledger and its exact source
+commitments for comparison. For the current private replay see
+[Progress](../../PROGRESS.md#next-steps).
+
 * Inspect `build` and the private processing header for changed conditions.
   New supplies outside the routing evidence stop the build. Never infer a
   supply from its neighbours. Reprice every matching automatic row.

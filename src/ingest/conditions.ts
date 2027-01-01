@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Recurring } from '../national/terms.ts'
+import type { Recurring, SignUp } from '../national/terms.ts'
 import type { Detail } from './source.ts'
 
 const restriction = z.object({
@@ -19,6 +19,236 @@ const rules: Record<string, string> = {
   SPORT_CLUB_MEMBER: 'sports club membership',
   EXISTING_CUST: 'existing customers only',
 }
+
+// January feed review in audit/market/eligibility.md. Match ordinary
+// clauses narrowly. An unknown qualification stays inspectable.
+const ordinary = [
+  /^This offer is available to (?:customers on a residential tariff|residential customers) with a smart meter, currently within the [a-z ]+ distribution zone with applicable network tariff\. (?:For more information contact (?:131 806|1300 115 866)|To take up this offer, call Red Energy on 131 806 or request a call back from www\.redenergy\.com\.au\/plans)\.$/i,
+  /^Available to Residential customers in the [a-z ]+ distribution area\. Offer subject to the having the necessary metering system configuration\.$/i,
+  /^Eligibility and availability criteria apply, including that this offer is only for residential customers who are located within the relevant distribution area with the appropriate network tariff\(s\) and metering installation and configuration\.$/i,
+  /^Offer is only available to smart meters\. Available to residential customers whose premises are connected to the distribution network in which this offer is published\.$/i,
+  /^The details in this fact sheet are for residential customers located in the distribution area outlined with an eligible smart meter\.$/i,
+  /^The details presented in this fact sheet are for a residential customers located in the distribution area outlined with a metering configuration as described$/i,
+  /^This Energy Plan is available to eligible residential customers with an applicable network tariff\. Select existing customers can sign up through MyAccount or the Alinta Energy app\.$/i,
+  /^This Energy Plan is only available to residential customers with a smart meter and an applicable network tariff\.$/i,
+  /^This offer applies to customers with (?:a smart meter and )?an applicable network tariff(?: and a smart meter)?\.(?: For (?:full eligibility criteria, or for )?further information about the terms and conditions applicable to this energy offer, please contact AGL on 131 245 or visit agl\.com\.au\.)?$/i,
+  /^This offer is available to residential customers with a smart meter in Victoria on an applicable network tariff\.$/i,
+  /^To be eligible for this plan the Premises must be in Victoria and have a smart meter on site\. This plan is restricted to residential customers only\.$/i,
+  /^You agree to move to time-of-use pricing\. If you do not have a smart meter we will install one for you\.$/i,
+
+  /^You must have a smart meter installed at your property\. Properties with an MRAM, MRIM or Basic meter will not be eligible for this plan\.$/i,
+  /^A smart\/digital meter is required to access this Energy Plan\. Origin can help arrange a meter upgrade if you don't have one already\.$/i,
+  /^This is a Smart meter plan\. Customer must agree to the installation of a smart meter if a smart meter is not already installed at the premises\.$/i,
+  /^This Energy Plan is available to residential customers only\. Your supply address must have a compatible smart meter(?: that can be read remotely)?\.$/i,
+  /^This offer applies to residential customers with a communicating smart meter on an applicable network tariff\.$/i,
+  /^Not available for all areas or property types$/i,
+  /^The details in this fact sheet are for residential customers located in the distribution area outlined with the meter configuration described\.$/i,
+  /^Available to residential customers whose premises are connected to the distribution network in which this offer is published\. No other eligibility conditions apply\.?$/i,
+  /^This offer is only available to residential electricity customers with an applicable network tariff\.(?: Monthly e-billing required\.)?$/i,
+  /^This offer is available to customers within the [a-z ]+ distribution zone with the applicable network tariff and meter configuration\.$/i,
+  /^This offer is available to residential customers (?:currently )?within the [a-z ]+ distribution zone with applicable network tariff\. (?:For more information contact (?:131 806|1300 115 866)|To take up this offer or for more information you will need to phone Red Energy on 131 ?806 or visit https:\/\/www\.redenergy\.com\.au\/products)\.?$/i,
+  /^To be eligible for this plan you must be a residential customer; communicate with us and receive your bills electronically; and is subject to having the necessary metering system configuration\.$/i,
+  /^Offer only available to customers with solar panels, battery and smart meter\. Usage price estimate based on a typical household solar system of 5kW and battery system of 12\.5kWh\.$/i,
+  /^Offer only available to residential customers\. Only available to premises already on a TOU 5 day tariff\.$/i,
+  /^This standing offer is available to customers in [a-z ]+'s distribution region (?:on a smart meter and on|who have a smart meter and are on) the regulated residential time of use tariff(?: with controlled load 1)?\.$/i,
+
+  /^This plan is available to residential customers with an eligible electricity smart meter\. Other conditions apply - call 133456 to check if you are eligible\.$/i,
+  /^This offer is available to customers with an applicable network tariff\. If you are not sure which network tariff you have, please contact us or sign-up online to check this offer is available to you\.$/i,
+  /^Customers must have an interval meter, and single-site\.$/i,
+  /^Available to all customers on the applicable network tariff code\.?$/i,
+  /^This Energy Plan is available to eligible residential customers with an applicable network tariff\.$/i,
+  /^You are not eligible for this offer if you have Solar installed at the premise\.$/i,
+  /^Usage price estimate based on a typical household solar system of 5kW and battery system of 12\.5kWh\.$/i,
+  /^The pricing estimate is for households without a solar or battery system\.?$/i,
+
+  /^(?:generally available|offer only available to residential customers|available to new and existing Sumo residential customers)\.?$/i,
+  /^(?:you must have a smart \(remotely-read advanced\) meter|if you do not have a smart meter we will install one for you|this offer is available to residential customers who have a smart meter)\.?$/i,
+  /^(?:this (?:energy plan|offer) is (?:only )?available to (?:residential )?customers with an applicable network tariff|this offer is available to customers within the relevant distribution zone with the applicable network tariff and meter type)\.?$/i,
+  /^This offer is available to residential customers who are located within the relevant distribution area with the appropriate network tariff\(s\) and metering installation and configuration\. For more details about the eligibility criteria, please contact CovaU on 1300 689 866\.$/i,
+  /^Offer available to residential customers with eligible network tariff\. Call us on 13 24 61 to determine eligibility and available tariff options\.$/i,
+  /^This plan is best suited to properties with a battery\. You must have an export register to access this plan\.$/i,
+  /^(?:To be eligible for this offer )?your solar PV system must be net metered(?: and must not be receiving a (?:premium|government funded) feed-in tariff)?\.?$/i,
+  /^Your solar PV system must not exceed 50 ?kW of inverter capacity or must be limited to 50 ?kW of export\.$/i,
+  /^You have solar panels and your solar system is net metered\.$/i,
+  /^(?:customer must agree to electronic billing|only available to customers who opt to receive e-billing\/correspondence via email on sign up \(but can cancel these at any time and still receive the offer\))\.?$/i,
+]
+
+const meterOnly = [
+  ...ordinary,
+  /^(?:Customer must have an existing smart meter|Offer only available to customers who have a Smart Meter|You must have a remotely read interval meter \(smart meter\)|Smart meter \(no sub-meter\)|Available to customers with an eligible smart meter only|You must have an eligible smart meter|A compatible smart meter is required)\.?$/i,
+  /^(?:This time of use plan is available to eligible customers|This plan is available to residential customers) with a compatible smart meter\.$/i,
+  /^This is a (?:Market|Standing) Offer available to residential customers in the \[[a-z ]+\] Network\. Must have a smart meter\.$/i,
+]
+function benefitOnly(text: string) {
+  return (
+    text ===
+      "Credit will only be applied if you haven't received a credit in the previous 12 months" ||
+    /^To be eligible to receive the sign-up credit (?:associated with|for) this plan, you must be a residential customer who has not held an electricity market contract with Powershop for the premises within the previous 12 months\. For full terms, see https:\/\/www\.powershop\.com\.au\/customer-terms-and-conditions\/energy-offers-terms-and-conditions$/.test(
+      text,
+    )
+  )
+}
+// Only known short field captions can accompany an ordinary description.
+const labels = new Set([
+  'You are a residential customer',
+  'Smart meter installation',
+  'Solar System',
+  'Smart Meter',
+  'Smart or Digital Meter',
+  'Area Availability',
+  'Residential with smart meter',
+  'Electricity meter requirement',
+  'EV/price estimate',
+  'SOHO',
+  'Net metered Solar PV system',
+  'Net metered Solar system',
+  'Solar PV system',
+  'Tariff',
+  'Export Register',
+  'Electric Vehicle requirement',
+  'Price estimate',
+  'Electronic-billing requirement',
+  'Smart Meter Installation',
+  'No Solar or Battery',
+  'Non-Solar Eligibility',
+  'Eligibility criteria applies',
+  'Credit Time Frame',
+  'Efulfillment',
+  'Other',
+  'You are eligible',
+  'Moving house',
+  'Comparators only',
+  'New AGL Customers (only)',
+  'New to AGL & Move-in customers',
+  'New and Moving Customers Only',
+  'Everyday Rewards Membership',
+])
+function qualification(e: z.infer<typeof restriction>): SignUp | undefined {
+  const text = (e.description || e.information || '').trim().replace(/\s+/g, ' ')
+  if (e.type === 'EXISTING_CUST') return
+  if (e.type === 'NEW_CUSTOMER') return 'new customers only'
+  if (e.type === 'THIRD_PARTY_ONLY' || e.type === 'ONLINE_ONLY') return 'special sign-up channel'
+  if (
+    e.type === 'ORG_MEMBER' &&
+    text === 'You must be a NSW Seniors cardholder' &&
+    e.information === 'NSW Seniors'
+  )
+    return 'Seniors Card'
+  if (['ORG_MEMBER', 'LOYALTY_MEMBER', 'SPORT_CLUB_MEMBER'].includes(e.type)) return 'membership'
+  if (e.type === 'SENIOR_CARD' && !text) return 'Seniors Card'
+  if (e.type === 'SENIOR_CARD' && /electric vehicle|must own an EV/i.test(text))
+    return 'other sign-up conditions'
+  if (e.description && e.information && !labels.has(e.information))
+    return 'other sign-up conditions'
+  if (
+    ![
+      'SENIOR_CARD',
+      'OTHER',
+      'EXISTING_SMART_METER',
+      'EXISTING_SOLAR',
+      'EXISTING_BATTERY',
+    ].includes(e.type)
+  )
+    return 'other sign-up conditions'
+  if (e.type === 'OTHER' && benefitOnly(text)) return
+  return statedCondition(e.type, text)
+}
+function statedCondition(type: string, text: string): SignUp | undefined {
+  if (/available to new customers|new AGL customers/i.test(text)) return 'new customers only'
+  if (
+    /must purchase an eligible solar PV system from an Origin approved solar installer/i.test(text)
+  )
+    return 'qualifying solar purchase'
+  if (/home business|hold an active ABN/i.test(text)) return 'home business'
+  if (/moving house|new supply address/i.test(text)) return 'moving house'
+  if (/only available (?:by signing up with|when signing up through|through)/i.test(text))
+    return 'special sign-up channel'
+  if (/third party|one big switch|residential connections/i.test(text))
+    return 'special sign-up channel'
+  if (/membership|rewards member|member of/i.test(text)) return 'membership'
+  if (
+    /^(?:Offer available to customers with a Seniors Card only|To be eligible for this offer you must be a current Seniors Card member\. If you are no longer eligible for this offer, we can end your energy plan\.|The details in this fact sheet are for residential customers located in the distribution area outlined with the meter configuration described\. Must be a VIC Seniors cardholder\.?)$/i.test(
+      text,
+    )
+  )
+    return 'Seniors Card'
+  if (
+    /^Offer only available to customers with Seniors Card and an applicable network tariff\. This offer applies to customers with an applicable network tariff\. For solar feed-in tariff eligibility, or for further information about the terms and conditions applicable to this energy offer, please contact AGL on 131 245 or visit agl.com.au\.$/i.test(
+      text,
+    )
+  )
+    return 'Seniors Card'
+  if (
+    /^(?:Customer must have an EV|Offer only available to customers with solar panels, battery, EV and smart meter)\. Usage price estimate based on a typical household solar system of 5kW, battery system of 12\.5kWh and an EV with an average driving distance of 13,800km per vehicle per year, with a conversion of 20kWh per 100km$/.test(
+      text,
+    ) ||
+    /^You must have an Electric Vehicle charging at your property\. You must have an eligible smart meter\. For eligibility criteria call 133456\.$/.test(
+      text,
+    ) ||
+    /^(?:Must own an electric vehicle|This offer applies to residential customers with an electric vehicle and a communicating smart meter on an applicable network tariff|You must have an electric vehicle \(EV\), either fully electric or plug-in Hybrid \(PHEV\) and a smart \(remotely-read advanced\) meter)\.$/i.test(
+      text,
+    )
+  )
+    return 'electric vehicle'
+  return equipmentOrAddress(type, text) ? undefined : 'other sign-up conditions'
+}
+function equipmentOrAddress(type: string, text: string) {
+  if (
+    type === 'EXISTING_SOLAR' &&
+    /^Usage price estimate based on a typical household solar system of \d+kW\.$/.test(text)
+  )
+    return true
+  if (type === 'EXISTING_SMART_METER' && (!text || meterOnly.some((p) => p.test(text)))) return true
+  if (
+    /^EXISTING_(SOLAR|BATTERY)$/.test(type) &&
+    (!text || /^Customer must have existing (solar panels|battery)$/i.test(text))
+  )
+    return true
+  if (
+    type === 'OTHER' &&
+    text.split(/(?<=\.)(?=Your )/).every((part) => ordinary.some((pattern) => pattern.test(part)))
+  )
+    return true
+  return false
+}
+
+function inspectEquipment(
+  type: string,
+  text: string,
+  requires: Set<Recurring['requires'][number]>,
+  checks: Set<string>,
+  term: SignUp | undefined,
+) {
+  if (/in the process of|or installing/i.test(text)) checks.add('solar installation and timing')
+  else if (
+    type === 'EXISTING_SOLAR' ||
+    /must be net metered|only available to customers with (?:a )?solar|you have solar panels|available to eligible residential solar customers/i.test(
+      text,
+    )
+  )
+    requires.add('solar')
+  if (
+    type === 'EXISTING_BATTERY' ||
+    /only available to customers with solar panels, battery/i.test(text)
+  )
+    requires.add('battery')
+  if (/not eligible for this offer if you have solar installed/i.test(text))
+    requires.add('no-solar')
+  if (/\bEV\b|electric vehicle/i.test(text)) checks.add('electric vehicle requirements')
+  if (/must have installed an eligible battery and solar-PV/i.test(text)) {
+    requires.add('solar')
+    requires.add('battery')
+  }
+  if (/smart meter|smart\/digital meter/i.test(text)) checks.add('smart meter')
+  if (/must have an export register/i.test(text)) checks.add('export register')
+  if (term === 'Seniors Card' || /seniors? card/i.test(text)) checks.add('Seniors Card')
+  if (/home business/i.test(text)) checks.add('home business customers only')
+  if (/inverter/i.test(text)) checks.add('inverter capacity')
+  if (/government|premium feed/i.test(text)) checks.add('government feed-in scheme restrictions')
+  if (/installer/i.test(text)) checks.add('approved installer')
+  if (/internet/i.test(text)) checks.add('reliable internet')
+}
+
 /** Interpret explicit equipment and switching conditions only. Installation
  * in progress, customer identity, and non-equipment answers need confirmation. */
 export function accessTerms(detail: Detail) {
@@ -27,48 +257,46 @@ export function accessTerms(detail: Detail) {
   const requires = new Set<Recurring['requires'][number]>()
   const checks = new Set(['network-tariff', 'confirm-meter', 'confirm-eligibility'])
   if (detail['type'] !== 'MARKET') checks.add('access to the standing or regulated tariff')
+  const signUp = new Set<SignUp>()
   let closed = false
   for (const e of result.data ?? []) {
     const text = [e.information, e.description].join(' ')
-    if (Object.hasOwn(rules, e.type)) checks.add(rules[e.type]!)
+    const term = qualification(e)
+    if (term) signUp.add(term)
+    if (term !== 'Seniors Card' && Object.hasOwn(rules, e.type)) checks.add(rules[e.type]!)
     if (e.type === 'EXISTING_CUST') closed = true
-    if (/in the process of|or installing/i.test(text)) checks.add('solar installation and timing')
-    else if (
-      e.type === 'EXISTING_SOLAR' ||
-      /must be net metered|only available to customers with (?:a )?solar|you have solar panels|available to eligible residential solar customers/i.test(
-        text,
-      )
-    )
-      requires.add('solar')
-    if (
-      e.type === 'EXISTING_BATTERY' ||
-      /only available to customers with solar panels, battery/i.test(text)
-    )
-      requires.add('battery')
-    if (/not eligible for this offer if you have solar installed/i.test(text))
-      requires.add('no-solar')
-    if (/\bEV\b|electric vehicle/i.test(text)) checks.add('electric vehicle requirements')
-    if (/must have installed an eligible battery and solar-PV/i.test(text)) {
-      requires.add('solar')
-      requires.add('battery')
-    }
-    if (/smart meter|smart\/digital meter/i.test(text)) checks.add('smart meter')
-    if (/must have an export register/i.test(text)) checks.add('export register')
-    if (/seniors? card/i.test(text)) checks.add('Seniors Card')
-    if (/home business/i.test(text)) checks.add('home business customers only')
-    if (/inverter/i.test(text)) checks.add('inverter capacity')
-    if (/government|premium feed/i.test(text)) checks.add('government feed-in scheme restrictions')
-    if (/installer/i.test(text)) checks.add('approved installer')
-    if (/internet/i.test(text)) checks.add('reliable internet')
+    inspectEquipment(e.type, text, requires, checks, term)
   }
-  if (/seniors/i.test(detail.displayName)) checks.add('confirm Seniors Card requirements')
+  const terms = String(c['terms'] ?? '')
+  if (/hold an active ABN/i.test(terms)) signUp.add('home business')
+  if (/NAB personal banking customer/i.test(terms)) signUp.add('membership')
+  if (/sign up a new supply address/i.test(terms)) signUp.add('moving house')
+  if (/electric vehicle charging at your property/i.test(terms)) signUp.add('electric vehicle')
+  // A title can flag missing evidence, never establish the terms.
+  if (/seniors/i.test(detail.displayName) && !signUp.has('Seniors Card')) {
+    checks.add('confirm Seniors Card requirements')
+    signUp.add('other sign-up conditions')
+  }
+  if (/home business/i.test(detail.displayName)) signUp.add('home business')
+  if (/for current FIRST/i.test(detail.displayName)) signUp.add('membership')
+  if (/solar partner plus/i.test(detail.displayName) && !signUp.has('qualifying solar purchase'))
+    signUp.add('other sign-up conditions')
+  if (/\bEV\b|EASYEV/i.test(detail.displayName) && !signUp.has('electric vehicle'))
+    signUp.add('other sign-up conditions')
   if (/\bEV\b|EASYEV/i.test(detail.displayName)) checks.add('electric vehicle requirements')
-  if (/\bEV[ -]off[ -]?peak/i.test(JSON.stringify(c.tariffPeriod)))
-    checks.add('electric vehicle eligibility for the overnight rate')
+  const overnight = /\bEV[ -]off[ -]?peak/i.test(JSON.stringify(c.tariffPeriod))
+  if (overnight) checks.add('electric vehicle eligibility for the overnight rate')
+  for (const term of signUp) checks.add(term)
   const conflict = requires.has('solar') && requires.has('no-solar')
   const enrolment: Recurring['enrolment'] =
     conflict || !result.success ? 'disputed' : closed ? 'closed' : 'conditional'
-  return { checks: [...checks], requires: conflict ? [] : [...requires], enrolment }
+  return {
+    signUp: [...signUp],
+    overnight,
+    checks: [...checks],
+    requires: conflict ? [] : [...requires],
+    enrolment,
+  }
 }
 
 const percent = z.object({ rate: z.string().regex(/^(?:0(?:\.\d{1,2}0*)?|1(?:\.0+)?)$/) })

@@ -179,10 +179,10 @@ it('binds new schedules to new review digests and matching version pairs', async
   )
   const { manifest, files } = await build(p)
   assert.equal(manifest.schema, 'regional-8')
-  assert.equal(manifest.rulesId, 'household-2')
+  assert.equal(manifest.rulesId, 'household-3')
   const raw = files[coast.distributor]!
-  await assert.rejects(verifiedRegion({ ...manifest, rulesId: 'household-1' }, raw))
-  const old = { schema: 'regional-7', rulesId: 'household-2' }
+  await assert.rejects(verifiedRegion({ ...manifest, rulesId: 'household-2' }, raw))
+  const old = { schema: 'regional-8', rulesId: 'household-2' }
   const body = canonical({ ...JSON.parse(raw), ...old })
   manifest.files[0]!.sha256 = hash(body)
   await assert.rejects(verifiedRegion({ ...manifest, ...old }, body), ZodError)
