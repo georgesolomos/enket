@@ -2,6 +2,16 @@
 
 **31 December 2026 UTC · [P13d verified locally](ROADMAP.md#p13d-prove-the-experience-with-real-choices).** One step on the winter midday slider changes a solar-only choice on United Energy. See the [review](audit/market/experience.md). The [owner decision](DECISIONS.md#regional-evidence-and-rollout) supersedes separate household sessions. Feedback will come from sharing the beta in private groups and with friends and coworkers. No user study, observation requirement, or permission to share private files.
 
+## Editable regional midday use
+
+**1 January 2027 · focused change from `c994f2a`.** [Try 4000](http://127.0.0.1:4179/#postcode=4000&solar=10&battery=32) on Energex with both systems. In Household settings, change winter midday use from 3.2 to 18.8 kWh. GloBird replaces Origin for winter. Reset restores the QLD example. The [review](audit/market/household-use.md) supersedes the uniform midday assumption in the regional comparison below. The old price studies, fictional examples, and WA and NT daily routines retain their inputs.
+
+The [preview](audit/market/preview.mjs) applies separately checked regional assignments to 2,910 supplies. A missing assignment preserves the previous example. Use the worker reply for both the first comparison and reset. Keep the [new source and old client checks](review/release-readiness.md#distribution-holds) in the release review. No tariff updates, real approval, public release, or hosted test.
+
+Node 26 via mise passed `check` and coverage (2,122 tests each), both Svelte workspaces, readability, the site build, release isolation, 152 site cases, and worker parity. The isolated Storybook build and 485 cases passed with the same UI before the worker helper extraction. Seed 47 passed 40 focused cases per host zone. The first request test used a widened clock string. Validating the test site fixed the type error. The [browser reversal](test/site/regional-usage.spec.ts) needs the loaded supply, visible controls, and worker result together.
+
+Independent [price checks](audit/market/household-use.md#check-a-new-selection) matched 400 annual and 824 seasonal amounts. Checked all six regional examples offline in local Chromium at 1434 and 390 px, including all four homes on Energex, first at the study instant and then on the device clock with the final build. The new preview used 4179 because 4177 and 4178 were occupied. The old previews remain unchanged. Chromium ran outside the filesystem sandbox. No official Svelte MCP, physical phone, complete private browser sweep, or human review timing.
+
 ## Australia-wide comparison review
 
 **1 January 2027 · [Regional findings](audit/market/national-scope.md).** Only SA Power Networks used the Adelaide profile in the private selection. The winter-heavy starting example applies everywhere. Reducing winter midday use changed the Energex winter pick while the annual battery choice held. Keep [regional coverage and assumptions](review/release-readiness.md#household-acceptance) visible in the launch review. No change to prices, settings, or rollout scope.
@@ -208,10 +218,10 @@ The [release checklist](review/release-readiness.md) in `1a7858f` compares two s
 
 ## Next steps
 
-**Next roadmap assignment after the readability pass · [P13e only](ROADMAP.md#p13e-keep-plans-current-and-confirm-distribution-rights).** Can a household still trust the shortlist after rates change? Start with the source changes below and the [national edition pass](review/README.md#national-edition-pass). Preserve the ignored `.enket/market-dec31/`, P13a–d, beta, and original archive inputs. Read [private replay dependencies](TESTING.md#private-website) before collecting into new stores.
+**Next roadmap assignment · [P13e only](ROADMAP.md#p13e-keep-plans-current-and-confirm-distribution-rights).** Can a household still trust the shortlist after rates change? Start with the source changes below and the [national edition pass](review/README.md#national-edition-pass). Preserve the ignored `.enket/market-dec31/`, P13a–d, beta, and original archive inputs. Read [private replay dependencies](TESTING.md#private-website) before collecting into new stores.
 
 1. Rehearse a quiet refresh and a substantial reset. Reconcile exact updated, ended, withdrawn, and returning revisions. Compare the change report and all four homes independently. Check safe rejection, retry, and rollback with no revived withdrawal.
 2. Record actual review effort and exceptions separately from collection and engineering. Respect the owner’s flexible refresh timing. Identify responsibility and how to handle failed collections. Keep manual approval.
-3. Complete the [distribution inventory](review/release-readiness.md#distribution-holds), credits, and explanations. Hold uncleared material, and recheck household coverage and caveats on what remains. Record missing evidence and owner decisions explicitly. No additional household testing. Stop before P13f, hosting, signing a real transition, sharing, or release.
+3. Complete the [distribution inventory](review/release-readiness.md#distribution-holds), credits, and explanations. Hold uncleared material, and recheck household coverage and caveats on what remains. Verify [regional midday assignments and source credits](audit/market/household-use.md#check-a-new-selection) separately from the fixed historical price checks. Record missing evidence and owner decisions explicitly. No additional household testing. Stop before P13f, hosting, signing a real transition, sharing, or release.
 
 **At the next refresh**, use fresh private stores. Check the ten missing Victorian listings, twelve scheduled GloBird ends on 1 January 2027 UTC, same-ID updates, successors, Rimfire promotion access, and [other listed ends](audit/market/README.md#feed-reconciliation). Confirm actual terms before extending benefits. Follow the [updated source guidance](ROADMAP.md#source-checks-throughout-p13). No fixed maintenance dates.

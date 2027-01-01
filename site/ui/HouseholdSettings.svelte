@@ -14,6 +14,7 @@
   let {
     payment = $bindable(defaultPayment),
     discounts = false,
+    usageRegion,
     example = defaultUsage,
     value = $bindable(example),
     solar,
@@ -23,6 +24,7 @@
   }: {
     discounts?: boolean
     payment?: Payment
+    usageRegion?: string | undefined
     example?: Usage
     value?: Usage
     solar?: SolarProfile | undefined
@@ -139,6 +141,10 @@
         {/if}
       </div>
       <p class="basis">
+        {#if usageRegion}
+          Midday use starts with an estimate for {usageRegion}. Adjust it for heating, cooling, and
+          other daytime use.
+        {/if}
         Daily use counts the three periods shown, before any solar or battery contribution.
         {#if generation}Solar shows estimated generation before inverter limits.{/if}
       </p>

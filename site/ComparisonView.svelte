@@ -237,6 +237,7 @@
         {battery}
         usableKWh={editable.assumptions.usableKWh}
         {example}
+        usageRegion={editable.assumptions.usageRegion}
         solar={profile}
         bind:usage
         {discounts}

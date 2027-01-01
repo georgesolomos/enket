@@ -11,7 +11,7 @@ import {
   type Preferences,
 } from './ui/preferences.ts'
 import { defaultSystem, withSystem } from './ui/system.ts'
-import { defaultTariff, defaultUsage, withUsage } from './ui/usage.ts'
+import { defaultTariff, defaultUsage, startingUsage, withUsage } from './ui/usage.ts'
 import { shortlistLeaders } from './ui/shortlist.ts'
 import type { SupplyAnswer } from './ui/supply.ts'
 
@@ -21,12 +21,12 @@ export type Navigation = {
   expanded: Record<string, boolean>
 }
 
-export function initialSettings() {
+export function initialSettings(baseline?: Model) {
   return {
     order: { sort: 'annual', descending: false } as TableOrder,
     ...defaultTariff,
     system: { ...defaultSystem },
-    usage: { ...defaultUsage },
+    usage: baseline ? startingUsage(baseline.assumptions) : { ...defaultUsage },
     preferences: { ...defaults },
     payment: { ...defaultPayment },
     filters: { ...clearFilters },

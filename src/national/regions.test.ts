@@ -19,6 +19,18 @@ import type { Dated } from './terms.ts'
 const locations = [{ postcode: coast.postcode, networks: [coast.distributor, 'Neighbour'] }]
 const build = (p: Projection) =>
   buildRegionalRelease({ ...dates, locations, networks: [network(p)] })
+it('rejects a neighbouring household example even when its clock matches', async () => {
+  const p = mixed()
+  const site = p.sites[0]!
+  site.solarCity = 'Sydney'
+  site.usageRegion = 'NSW'
+  await build(p)
+  site.usageRegion = 'ACT'
+  await assert.rejects(build(p), /Household region mismatch/)
+  delete site.solarCity
+  await assert.rejects(build(p), /Household region mismatch/)
+})
+
 describe('Independent review and transport', () => {
   it('keeps three decisions in one network alongside a neighbour without terms', async () => {
     const { manifest, files } = await build(mixed())

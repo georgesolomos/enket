@@ -26,6 +26,16 @@ export const defaultUsage: Usage = {
   winterSolarPercent: 100,
 }
 
+// The first worker reply has resolved the reviewed site, even without panels.
+// Use the same example for initial display and Reset usage, never the edited reply.
+export function startingUsage(home: { summerMiddayKWh: number; heatingKW: number }): Usage {
+  return {
+    ...defaultUsage,
+    summerMiddayKWh: home.summerMiddayKWh,
+    winterMiddayKWh: home.heatingKW * 4,
+  }
+}
+
 /** The winter input is a four-hour total in 0.2 kWh steps, exactly
  * representable by the worker's average kW in hundredths. */
 export function withUsage(home: HomeRequest['home'], usage: Usage) {

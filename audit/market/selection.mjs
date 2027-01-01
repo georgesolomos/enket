@@ -222,3 +222,45 @@ export async function marketSelection({ prices = false } = {}) {
   const generatedAt = prices ? '2026-12-31T23:04:00Z' : at
   return { generatedAt, reviewAfter: '2027-01-01T00:00:00Z', locations: routes, networks }
 }
+
+// Apply the separately checked usage mapping to the private preview only.
+// The original P13c study retains its fixed household and price expectations.
+export async function regionalHouseholds() {
+  const input = await marketSelection({ prices: true })
+  await buildRegionalRelease(input)
+  const pins = {}
+  // Reviewed distributor groups for this selection. No inferred mapping for
+  // a new distributor, a clock exclusion, or an unpriced neighbour.
+  const groups = {
+    NSW: [
+      'Ausgrid',
+      'Endeavour',
+      'Essential Energy',
+      'Essential Energy Standard',
+      'Essential Energy Far West',
+    ],
+    VIC: ['AusNet Services (electricity)', 'Citipower', 'Jemena', 'Powercor', 'United Energy'],
+    ACT: ['Evoenergy'],
+    QLD: ['Energex', 'Ergon'],
+    SA: ['SA Power Networks'],
+    TAS: ['TasNetworks'],
+  }
+  for (const entry of input.networks) {
+    const { distributor, sites } = entry.projection
+    const region = Object.keys(groups).find((key) => groups[key].includes(distributor))
+    // The reserved sites also belong to the original study in this process.
+    if (region)
+      entry.projection.sites = sites.map((site) =>
+        site.solarCity ? { ...site, usageRegion: region } : site,
+      )
+    pins[distributor] = hash(canonical(entry.projection))
+  }
+  // Independent reconstruction from raw listings and site profiles.
+  // See household-use.md. Check the complete set before binding any entry.
+  assert.equal(
+    hash(canonical(pins)),
+    '7fc7b8a391e0373f78ebd622f2d8031a7527021966cf627a19bed27871171965',
+  )
+  for (const entry of input.networks) entry.termsSha256 = pins[entry.projection.distributor]
+  return input
+}

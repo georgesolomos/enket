@@ -1,6 +1,8 @@
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
 import { assumptions, request } from './request.ts'
+import { sunlight } from './sunlight.ts'
+import { projection } from './regions.ts'
 const home = { postcode: '7000', solar: true, battery: true }
 const at = '2026-12-29T04:00:00Z'
 it('never borrows another city’s yields or accepts product switches', () => {
@@ -90,5 +92,43 @@ it('accepts zero use or generation but rejects invalid magnitudes and precision'
     const limit = field.endsWith('Percent') ? 150 : 100
     assert.doesNotThrow(() => parse(limit))
     assert.throws(() => parse(limit + 1))
+  }
+})
+
+it('uses the reviewed midday example with or without panels and keeps each explicit edit', () => {
+  // Independent 2027 RBS results in kWh over 11–15. The winter request uses average kW.
+  for (const [usageRegion, postcode, solarCity, summer, winter] of [
+    ['ACT', '2600', 'Canberra', 2.4, 2.8],
+    ['NSW', '2040', 'Sydney', 2.8, 2.8],
+    ['QLD', '4000', 'Brisbane', 3.6, 3.2],
+    ['SA', '5000', 'Adelaide', 2.6, 2.2],
+    ['TAS', '7000', 'Hobart', 3, 3.6],
+    ['VIC', '3105', 'Melbourne', 2.4, 2],
+  ] as const) {
+    const { zone, daily } = sunlight[solarCity]
+    const site = projection.shape.sites.element.parse({
+      postcode,
+      zone,
+      solarCity,
+      solarYield: daily,
+      usageRegion,
+    })
+    for (const solar of [true, false]) {
+      const start = { ...home, postcode, solar }
+      const settings = assumptions(request.parse({ at, home: start }), site)
+      assert.equal(settings.summerMiddayKWh, summer)
+      assert.equal(settings.heatingKW * 4, winter)
+      assert.equal(settings.usageRegion, usageRegion)
+      assert.equal(settings.eveningKWh, 8)
+      assert.equal(settings.overnightKWh, 4)
+
+      const edit = assumptions(request.parse({ at, home: { ...start, heatingKW: 0 } }), site)
+      assert.equal(edit.heatingKW, 0)
+      assert.equal(edit.summerMiddayKWh, summer)
+
+      const other = assumptions(request.parse({ at, home: { ...start, summerMiddayKWh: 0 } }), site)
+      assert.equal(other.summerMiddayKWh, 0)
+      assert.equal(other.heatingKW * 4, winter)
+    }
   }
 })

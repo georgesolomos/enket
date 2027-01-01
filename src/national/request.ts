@@ -1,7 +1,7 @@
 import { schedule, type Schedule } from './schedule.ts'
 import { z } from 'zod'
 import { digest, instant, label, postcode } from './terms.ts'
-import { adjustedYield, exampleUse } from './usage.ts'
+import { adjustedYield, exampleUse, regionalMidday } from './usage.ts'
 import type { Site } from './regions.ts'
 
 // First-visit examples from README.md. Capacity applies only to equipment
@@ -27,8 +27,9 @@ const home = z
     reserveKWh: z.number().min(0).max(100).multipleOf(0.001).optional(),
     importLimitKW: quantity.optional(),
     exportLimitKW: quantity.default(exampleExportLimitKW),
-    heatingKW: quantity.default(exampleUse.heatingKW),
-    summerMiddayKWh: quantity.default(exampleUse.summerMiddayKWh),
+    // Resolve each blank after supply confirmation. Zero is an explicit edit.
+    heatingKW: quantity.optional(),
+    summerMiddayKWh: quantity.optional(),
     eveningKWh: quantity.default(exampleUse.eveningKWh),
     overnightKWh: quantity.default(exampleUse.overnightKWh),
     summerSolarPercent: solarPercent,
@@ -169,9 +170,25 @@ export type Query = z.output<typeof request>
 export function reserveFor(usableKWh: number) {
   return Math.round(usableKWh * 100) / 1000
 }
-/** Apply sizes only to installed equipment. Missing site yield holds solar-dependent examples. */
+
+function middayUse(home: Query['home'], usageRegion: Site['usageRegion']) {
+  const example = usageRegion && regionalMidday[usageRegion]
+  // The winter input is average kW over 11–15. Summer takes the full kWh.
+  const winterKW = example ? example.winterKWh / 4 : exampleUse.heatingKW
+  const summerKWh = example?.summerKWh ?? exampleUse.summerMiddayKWh
+  return {
+    ...(usageRegion && { usageRegion }),
+    summerMiddayKWh: home.summerMiddayKWh ?? summerKWh,
+    heatingKW: home.heatingKW ?? winterKW,
+  }
+}
+
+/** Resolve missing midday amounts from the reviewed site independently of
+ * ownership. Apply sizes only to installed equipment. A missing solar yield
+ * still holds solar-dependent examples. */
 export function assumptions(q: Query, site: Site | undefined) {
   const { home, strategy, gridCharging, storedSales, vpp, retailerControl, payment } = q
+
   const usableKWh = home.battery ? (home.usableKWh ?? exampleBatteryKWh) : 0
   const solarKW = home.solar ? (home.solarKW ?? exampleSolarKW) : 0
   let solarYield = site?.solarYield ?? null
@@ -180,6 +197,7 @@ export function assumptions(q: Query, site: Site | undefined) {
   if (!solarKW) solarYield = Array<number>(12).fill(0)
   return {
     ...home,
+    ...middayUse(home, site?.usageRegion),
     usableKWh,
     solarKW,
     reserveKWh: home.reserveKWh ?? reserveFor(usableKWh),

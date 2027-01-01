@@ -21,6 +21,7 @@
     solar,
     battery,
     usableKWh,
+    usageRegion,
     example = defaultUsage,
     usage = $bindable(example),
     system = $bindable(defaultSystem),
@@ -36,6 +37,7 @@
     solar?: SolarProfile | undefined
     battery: boolean
     usableKWh: number
+    usageRegion?: string | undefined
     example?: Usage
     usage?: Usage
     system?: System
@@ -121,6 +123,7 @@
   panelId={id + 'household'}
   open={active === 'household'}
   {example}
+  {usageRegion}
   {solar}
   bind:value={usage}
   {discounts}

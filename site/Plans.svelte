@@ -8,6 +8,7 @@
   import SavingsSummary from './ui/SavingsSummary.svelte'
   import { savingsSummary } from './ui/savings.ts'
   import { planPicks, planAdvice } from './routines.ts'
+  import { startingUsage } from './ui/usage.ts'
   import { routineCosts } from './routine-costs.ts'
   import { listedPrices, offerGuide, restrictions } from './offers.ts'
 
@@ -74,6 +75,7 @@
   editable={model}
   {summary}
   {profile}
+  example={startingUsage(baseline.assumptions)}
   selection={results.selection}
   pairFor={results.pairFor}
   {prices}
