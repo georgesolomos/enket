@@ -89,12 +89,16 @@ const shortBrands = new Map([
   ['sumo-power', 'Sumo'],
 ])
 
-/** Identify the seller once, even if its name follows a state or product name. */
+/** Keep the listed wording when the first words already identify the seller. */
 export function withRetailer(title: string, endpoint: string) {
   const brand = retailerName(endpoint)
-  const words = (text: string) => ' ' + text.toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' '
+  const words = (text: string) =>
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim() + ' '
   const short = shortBrands.get(endpoint)
   const name = words(title)
-  if (name.includes(words(brand)) || (short && name.includes(words(short)))) return title
+  if (name.startsWith(words(brand)) || (short && name.startsWith(words(short)))) return title
   return brand + ' · ' + title
 }

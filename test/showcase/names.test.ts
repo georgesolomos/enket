@@ -49,15 +49,26 @@ it('finds both the bill name and the displayed name without changing the record'
   assert.equal(row.facts.name, label)
 })
 
-it('adds the retailer to unbranded plans without doubling existing brands', () => {
+it('puts the retailer first unless the title starts with its brand', () => {
+  assert.equal(
+    withRetailer('Freedom Switched On 2.3!', 'flipped'),
+    'Flipped · Freedom Switched On 2.3!',
+  )
+  assert.equal(
+    withRetailer('SolarMax SA Residential TOU', 'covau'),
+    'CovaU · SolarMax SA Residential TOU',
+  )
   assert.equal(withRetailer('4Free', 'flow-power'), 'Flow Power · 4Free')
   assert.equal(
     withRetailer('Battery Evening Export TOU', 'nectr'),
     'Nectr · Battery Evening Export TOU',
   )
   assert.equal(withRetailer('AGL Battery Rewards', 'agl'), 'AGL Battery Rewards')
-  assert.equal(withRetailer('SA - ENGIE Saver', 'engie'), 'SA - ENGIE Saver')
+  assert.equal(withRetailer('SA - ENGIE Saver', 'engie'), 'ENGIE · SA - ENGIE Saver')
   assert.equal(withRetailer('OVO EV', 'ovo-energy'), 'OVO EV')
+  assert.equal(withRetailer('Go with Flow', 'flow-power'), 'Flow Power · Go with Flow')
+  assert.equal(withRetailer('FLOW-Saver', 'flow-power'), 'FLOW-Saver')
+  assert.equal(withRetailer('Redwood', 'red-energy'), 'Red Energy · Redwood')
   assert.equal(withRetailer('Overflow', 'flow-power'), 'Flow Power · Overflow')
 })
 
