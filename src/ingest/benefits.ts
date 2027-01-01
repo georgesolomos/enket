@@ -18,7 +18,7 @@ const identity = (r: Pick<Recurring, 'endpoint' | 'distributor' | 'planId'>) =>
 /** Bind self-scheduled stored solar to the exact checked source and local
  * evening window. Refuse changes to the evidence or scope. This cannot
  * override enrolment, a control hold, or a household veto. */
-export function storedBenefits(value: unknown) {
+export function storedBenefits(value: unknown, changed?: Set<string>) {
   const decisions = z.array(decision).parse(value)
   const index = new Map(decisions.map((r) => [identity(r), r]))
   if (index.size !== decisions.length) throw Error('Duplicate benefit')
@@ -31,7 +31,6 @@ export function storedBenefits(value: unknown) {
     if (
       d.lastUpdated !== r.lastUpdated ||
       d.sha256 !== r.sha256 ||
-      Date.parse(d.reviewedAt) < Date.parse(r.observedAt) ||
       Date.parse(d.reviewedAt) > Date.parse(r.reviewedAt) ||
       r.offerType !== 'MARKET' ||
       r.vpp !== 'not-indicated' ||
@@ -49,8 +48,12 @@ export function storedBenefits(value: unknown) {
       period.price === null ||
       schedule.sell.default === null ||
       Number(period.price) <= Number(schedule.sell.default)
-    )
-      throw Error('Changed stored export evidence')
+    ) {
+      if (!changed || !r.automatic) throw Error('Changed stored export evidence')
+      changed.add(r.sha256)
+      r.automatic.holds.push('recheck changed stored export evidence')
+      return
+    }
     schedule.stored = { default: null, periods: [{ ...period }] }
     r.checks = r.checks.filter((c) => c !== 'direct exports only, no government scheme')
     r.checks.push('confirm self-scheduled solar battery exports and no government scheme')

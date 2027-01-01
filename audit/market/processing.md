@@ -226,3 +226,49 @@ Read the [national register](nation.md#automatic-components) for the
 extended `compiled` field. The earlier flags describe the ordinary
 adapter. A flag there can coexist with a supported component here.
 Keep source timing, fees, participation, and actual rankings separate.
+
+## Repeat a private comparison
+
+For a new household comparison, start with a complete [market capture](inventory.md#private-replay).
+Every capture writes `processing.ndjson`. Use `compiledPurchases`,
+`compiledCredits`, and `componentGaps` for the current compiler. The
+earlier `engine` and `evidence` counts remain for historical comparisons.
+A structure fingerprint includes discriminator values, units, and periods.
+The separate dependency report checks every changed source digest even
+when the structure stayed the same. An absent ID needs investigation.
+
+On a machine with the verified private inputs, configure the ignored
+`.enket/market-baseline.json` with the last reconciled `store` path,
+snapshot `id`, numbered `ledger` directory, `report` path, and optional
+`benefits` decision file. Paths are relative to the repository under
+`.enket/`. The [collector](collect.mjs) runs the [assessment](refresh.mjs)
+after a complete collection. An incomplete capture or missing baseline
+leaves comparison change unknown. A previous report alone can identify
+structural changes but cannot establish household losses.
+
+To replay independently, use a new destination and a later build instant
+within the same offer period. For example, with the January inputs:
+
+```sh
+mise exec -- node audit/market/refresh.mjs market-jan01 \
+  .enket/nation/baseline.json .enket/nation/repeat 2027-01-01T05:10:30Z
+```
+
+* Inspect `build` and the private processing header for changed conditions.
+  New supplies outside the routing evidence stop the build. Never infer a
+  supply from its neighbours. Reprice every matching automatic row.
+  Preserve scoped reviewed rows and previously checked stored benefits
+  only on matching bytes. Changed dependencies hold the affected terms.
+* Require `complete.json`. Read the [coverage](coverage.mjs) rows in
+  [household order](classify.ts). For each home the gap register ranks
+  reasons by distinct revisions without an annual price anywhere, then
+  all affected revisions. Each reason includes an example, the kind of
+  work, and its consequence. Terms tasks need both source reconciliation
+  and a rule or test. Inspect the numbered ledger to trace any individual
+  postcode, source digest, amount, exclusion, or combination of holds.
+  Overlapping reasons never sum to the inventory.
+* Inspect `losses.ndjson` by endpoint, ID, network, postcode, and home.
+  An annual result missing from that same supply is a loss even if
+  another route or a replacement ID still ranks. Investigate absences
+  before accepting any removal. Keep the previous baseline until the
+  new one reconciles. No step approves or activates a public edition.

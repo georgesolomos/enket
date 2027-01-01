@@ -4,7 +4,7 @@ import { storedBenefits } from '../../src/ingest/benefits.ts'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { openEdition, stageEdition } from '../../src/ingest/edition.ts'
 import { canonical, hash } from '../../src/ingest/store.ts'
-import { shareTerms } from '../../src/ingest/share.ts'
+import { refreshScopes } from '../../src/ingest/refresh-scopes.ts'
 import { priceListings } from '../../src/ingest/market.ts'
 import { processMarket } from './process.mjs'
 import { inventory } from './replay.mjs'
@@ -20,13 +20,29 @@ assert.deepEqual(summary.failed, [])
 assert.equal(summary.missingDetails, 0)
 const sources = new Map(records.map((r) => [r.sha256, r]))
 assert.equal(sources.size, records.length)
-const approve = storedBenefits(benefits ? JSON.parse(readFileSync(benefits)) : [])
+const changed = new Set()
+const approve = storedBenefits(benefits ? JSON.parse(readFileSync(benefits)) : [], changed)
+const known = new Set(networks.map((p) => p.distributor))
+assert.ok(
+  records.every((r) => r.networks.length && r.networks.every((n) => known.has(n))),
+  'Unmapped network',
+)
+
 const proposal = networks.map((p) => {
-  const projection = priceListings(p.shared ? p : shareTerms(p), sources, generatedAt, approve)
+  const pending = new Set()
+  const base = refreshScopes(p, records, pending)
+  const projection = priceListings(base, sources, generatedAt, approve)
+  for (const row of projection.rows) {
+    if (!pending.has(row.sha256)) continue
+    assert.ok(row.automatic)
+    row.automatic.holds.push('recheck changed reviewed terms')
+    changed.add(row.sha256)
+  }
   const bytes = canonical(projection)
   console.log(p.distributor, projection.rows.length, Buffer.byteLength(bytes))
   return { projection, termsSha256: hash(bytes) }
 })
+console.log('Changed dependencies', JSON.stringify([...changed]))
 const input = { generatedAt, locations: manifest.locations, attribution, networks: proposal }
 const id = await stageEdition(destination, input)
 writeFileSync(destination + '-id', id, { flag: 'wx' })

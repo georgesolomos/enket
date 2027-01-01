@@ -1,6 +1,7 @@
 // Offline only. Preserve every current ID, including missing details and
 // partial collections. A draft is never an independently reviewed edition.
 import { readFileSync } from 'node:fs'
+import { structureOf, changesSince, componentGaps } from './monitor.ts'
 import { processingChanges } from './processing-changes.ts'
 import { processPlan } from '../../src/ingest/automatic.ts'
 import { detailRequest } from '../../src/ingest/source.ts'
@@ -19,7 +20,18 @@ export async function processMarket(capture) {
     const { raw, entry } = read(detailRequest(endpoint, planId))
     const detail = exactDetail(plan, raw)
     const terms = processPlan(detail)
-    return { ...identity, observedAt: entry.time, ...terms }
+    return {
+      ...identity,
+      observedAt: entry.time,
+      ...terms,
+      name: detail.displayName,
+      effectiveFrom: plan.effectiveFrom,
+      effectiveTo: plan.effectiveTo ?? null,
+      controlledLoad: detail.electricityContract.controlledLoad !== undefined,
+      offerType: type,
+      structure: structureOf(detail),
+      gaps: componentGaps(terms.compiled),
+    }
   })
   // Concurrent collection can finish retailers in a different order.
   records.sort((a, b) => compareText(a.endpoint, b.endpoint) || compareText(a.planId, b.planId))
@@ -37,6 +49,10 @@ export async function processMarket(capture) {
     failed,
     current: current.length,
     missingDetails: current.length - drafts.length,
+    structures: new Set(drafts.map((r) => r.structure)).size,
+    compiledPurchases: drafts.filter((r) => r.compiled.purchase).length,
+    compiledCredits: drafts.filter((r) => r.compiled.credit).length,
+    componentGaps: count('gaps'),
     purchases: drafts.filter((r) => r.purchase).length,
     withDirectCredit: drafts.filter((r) => r.purchase && r.direct).length,
     generalOnSeparatePlans: drafts.filter((r) => r.general).length,
@@ -57,6 +73,7 @@ export async function processingReport(capture, previous) {
       .trim()
       .split('\n')
       .map((line) => JSON.parse(line))
+    summary.dependencies = changesSince(rows, records)
     summary.changes = processingChanges({ header, rows }, { header: summary, rows: records })
   }
   const lines = [summary, ...records].map((row) => JSON.stringify(row))

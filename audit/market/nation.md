@@ -288,3 +288,19 @@ Checked original fields visually, calculated the three daily totals
 separately, and checked all 12 first visits on loopback in Chromium
 with network access disabled after load. The initial test selected
 both hidden and visible page roots. Scoped it to results and repeated.
+
+## Maintenance replay
+
+The [new collector check](processing.md#repeat-a-private-comparison)
+found 2,627 structural signatures in January, 18 absent from December.
+Against December’s 10,835 current revisions, 68 January IDs appeared
+or changed source and 65 earlier IDs were absent. Check these before
+inferring withdrawal. No December household pricing was assumed.
+
+Rebuilt every January scope from `045b5c7d` in a separate store at
+05:10:30 UTC. The resulting `4e04be91` had zero lost annual comparisons.
+All 18 network ledgers matched exactly after sorting and excluding
+snapshot headers. This includes every amount, partial result, reason,
+and scope. The [revised counts](#revised-comparisons) and eight manual
+examples apply unchanged. This checks deterministic reuse. The portable
+tests exercise real losses in simulated updates.

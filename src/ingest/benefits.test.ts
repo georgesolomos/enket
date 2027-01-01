@@ -39,3 +39,26 @@ it('confines the retained sale to the checked window, revision, and supply', () 
   assert.throws(() => apply({ ...r, vpp: 'required' }), /Changed/)
   assert.throws(() => storedBenefits([decision, decision]), /Duplicate/)
 })
+
+it('holds only an affected automatic row and keeps identical evidence on reobservation', () => {
+  const { r, decision } = sample()
+  const changed = new Set<string>()
+  const apply = storedBenefits([decision], changed)
+  const row = {
+    ...r,
+    automatic: {
+      holds: [] as string[],
+      circuits: [],
+      guaranteed: null,
+      changes: null,
+      metering: null,
+      membership: null,
+    },
+  }
+  apply({ ...row, sha256: 'b'.repeat(64) })
+  assert.equal(changed.size, 1)
+  assert.deepEqual(row.automatic.holds, ['recheck changed stored export evidence'])
+  assert.equal(row.schedule?.stored, undefined)
+  apply({ ...r, observedAt: '2026-12-29T01:00:00Z', reviewedAt: '2026-12-29T01:00:00Z' })
+  assert.ok(r.schedule?.stored)
+})

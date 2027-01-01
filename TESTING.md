@@ -231,3 +231,14 @@ Compare annual membership, partial costs, exclusions, and gaps separately.
 Check the [representative dates](src/national/dispatch.test.ts) against
 all 365 dates before relying on a faster run. Check a missing yield,
 a short circuit period, and a zero export limit separately.
+
+### Automatic comparison replay
+
+Repeat the [private assessment](audit/market/processing.md#repeat-a-private-comparison)
+against the last reconciled store and numbered ledger. Check the source
+changes, matching sets, and losses independently. Compare every ownership
+case on actual switchable keys. Check a same-byte rerun for zero losses,
+a changed source for held corrections, a narrower supply for lost local
+keys, and a new structure for a separate alert. See the
+[refresh tests](src/ingest/refresh-scopes.test.ts) and
+[monitor tests](test/integration/audit/monitor.test.ts).

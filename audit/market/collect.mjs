@@ -1,4 +1,5 @@
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { baseline, refresh } from './refresh.mjs'
+import { existsSync, appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { electricityPlans } from '../../src/ingest/snapshot.ts'
 import { detailRequest, httpReader } from '../../src/ingest/source.ts'
 import { hash } from '../../src/ingest/store.ts'
@@ -65,10 +66,18 @@ log({ finished: queue.length, failedDetails: failed })
 
 // Keep the finished capture intact even if interpretation needs an update.
 // A previous private report is optional. Never infer a withdrawal here.
-const { summary, text } = await processingReport(process.argv[2], process.argv[3])
+const config = '.enket/market-baseline.json'
+const prior = existsSync(config) ? baseline(config) : null
+const { summary, text } = await processingReport(process.argv[2], process.argv[3] ?? prior?.report)
 writeFileSync(root + '/processing.ndjson', text, { flag: 'wx', mode: 0o600 })
 console.log('Private processing report', root + '/processing.ndjson')
-console.log('Calculation gaps', summary.engine)
+console.log('Component gaps', summary.componentGaps)
 if (summary.changes) console.log('New or changed gaps', summary.changes.alerts.length)
 if (summary.failed.length || summary.missingDetails)
   console.log('Incomplete capture, check sources before comparison')
+else if (prior)
+  await refresh(process.argv[2], prior, root + '/assessment', new Date().toISOString())
+else
+  console.log(
+    'Coverage change unknown. Supply a reconciled private baseline for the household replay.',
+  )

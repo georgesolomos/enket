@@ -1,0 +1,57 @@
+import { it } from 'node:test'
+import assert from 'node:assert/strict'
+import {
+  changesSince,
+  structureOf,
+  lostComparisons,
+  investigation,
+} from '../../../audit/market/monitor.ts'
+import { recurring } from '../../fixtures/national.ts'
+const source = { ...recurring(), lastUpdated: '2027-01-01T00:00:00Z' }
+const row = {
+  ...source,
+  codes: ['2113', '2114'],
+  homes: Array.from({ length: 4 }, () => ({ status: 'annual' })),
+}
+it('flags a lost ranking only for the affected site and ownership, even with an unchanged tariff', () => {
+  const next = {
+    ...row,
+    codes: ['2113'],
+    homes: [{ status: 'partial', reasons: ['meter'] }, ...row.homes.slice(1)],
+  }
+  const losses = lostComparisons([row], [next, { ...row, codes: ['2114'] }])
+  assert.equal(losses.length, 1)
+  assert.equal(losses[0]?.postcode, '2113')
+  assert.equal(losses[0]?.sameSource, true)
+  assert.deepEqual(losses[0]?.lost, [{ home: 0, status: 'partial', reasons: ['meter'] }])
+  assert.equal(lostComparisons([row], [])[0]?.lost.length, 4)
+  assert.throws(() => lostComparisons([row, row], []), /Duplicate/)
+  assert.throws(() => lostComparisons([row], [{ ...row, homes: [] }]), /Incomplete/)
+})
+it('detects a new charge structure independently of a change in price or retailer words', () => {
+  const shape = (price: string, unit: string) =>
+    structureOf({
+      ...source,
+      brand: 'Test',
+      displayName: 'Name',
+      customerType: 'RESIDENTIAL',
+      fuelType: 'ELECTRICITY',
+      electricityContract: {
+        tariffPeriod: [{ rateBlockUType: 'singleRate', rates: [{ price, measureUnit: unit }] }],
+      },
+    })
+  const structure = shape('1', 'KWH')
+  assert.equal(structure, shape('2', 'KWH'))
+  assert.notEqual(structure, shape('1', 'KVA'))
+  const result = changesSince(
+    [{ ...source, structure }],
+    [
+      { ...source, structure, sha256: 'new' },
+      { ...source, planId: 'other', structure: shape('1', 'KVA') },
+    ],
+  )
+  assert.equal(result.changes.length, 2)
+  assert.equal(result.newStructures.length, 1)
+  assert.equal(investigation('meter charge depends on installation').work, 'evidence')
+  assert.equal(investigation('unknown rule').work, 'engine')
+})

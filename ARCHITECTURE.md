@@ -492,3 +492,15 @@ permissions, and exact plan identity remain separate. A
 participates in exact annual and seasonal differences. The original export
 curve assumes common volumes and fixed tiers, so pairs with scheduled terms
 withhold just that curve.
+
+### Private refresh boundary
+
+The [comparison replay](audit/market/processing.md#repeat-a-private-comparison)
+joins current exact source observations to [explicit supply scopes](src/ingest/refresh-scopes.ts).
+It rebuilds automatic interpretations, carries the independent reviewed
+decisions only within scope, and compares the resulting household ledger
+on each network. An unchanged rate does not establish unchanged access.
+A new, missing, or changed detail is observable independently of the
+calculation type and the household result. Keep this state and the gap
+register out of the static application. A completed private assessment
+confers no authority to change a publication pointer.

@@ -3,6 +3,16 @@
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
 [P13e is underway](#next-steps). Public release remains held.**
 
+## Automatic refresh
+
+From `b4b6274`, [repeated the inventory](audit/market/nation.md#maintenance-replay).
+A new comparable plan elsewhere cannot cancel a loss on the household’s
+supply. All January ledgers matched. Node 26 passed check and coverage
+(2,186 each). December and January processing reports are in
+`.enket/nation/{dec7,jan7}`. Private assessment in `refresh7`.
+No public change. Earlier historical browser scripts need updated
+selectors. Verify these separately from the current build.
+
 ## Supplementary examples
 
 From `01b4ef9`, [checked WA and NT](audit/market/nation.md#supplementary-supply).
@@ -520,11 +530,11 @@ Local verification grants no authority to publish.
 ## Next steps
 
 > Continue [P13e](ROADMAP.md#compare-every-applicable-plan) to help
-> households compare every applicable offer. Start with audit/market/process.mjs
-> and automate exception reporting. Use .enket/nation/supp and supp-id
+> households compare every applicable offer. Resolve split export tiers in
+> src/ingest/tracks.ts, then check the worker on dense networks. Use .enket/nation/supp and supp-id
 > from .enket/automatic/one. Preserve previous captures and
 > stores. Process .enket/market-jan01 across all families, build private
-> comparisons, automate refresh alerts, and reconcile all four homes.
+> comparisons, check refresh alerts, and reconcile all four homes.
 > Verify independent amounts, scope, privacy, offline use, and recovery.
 > Run required checks and commit each milestone locally. Stop at complete
 > private comparison or specific external evidence or owner barriers.

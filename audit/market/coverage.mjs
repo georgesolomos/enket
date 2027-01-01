@@ -3,6 +3,7 @@
 // every different local outcome and the exact scope in the input ledger.
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { investigation } from './monitor.ts'
 import { inventory } from './replay.mjs'
 import { sameOfferPeriod } from './inventory.ts'
 import { homes } from './classify.ts'
@@ -111,8 +112,10 @@ for (const [i, { entries, all, reasons }] of groups.entries()) {
     .map(([reason, ids]) => ({
       reason,
       count: ids.size,
+      unranked: [...ids].filter((k) => all.get(k) !== 'annual').length,
+      ...investigation(reason),
       example: expected.get(ids.values().next().value).plan.planId,
     }))
-    .sort((a, b) => b.count - a.count)
+    .sort((a, b) => b.unranked - a.unranked || b.count - a.count)
   console.log(JSON.stringify({ home: homes[i], counts, networks, gaps }))
 }
