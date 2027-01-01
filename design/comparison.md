@@ -26,6 +26,13 @@ town question, keep the choices in view and mark the submit button
 busy. The [spinner](../site/ui/ProgressSpinner.svelte) stays still when
 the device requests reduced motion.
 
+When a household changes a tariff filter or battery routine, keep
+the previous results in place. Announce **Updating comparison…**
+immediately. Show the same message and spinner after 120 ms so quick
+edits don’t flash. Keep the controls usable and clear the message when
+the latest edit finishes or the household restores the previous settings.
+See the [offline edit checks](../test/site/choices.spec.ts).
+
 On a failed refresh, keep the comparison usable only if the worker
 can still calculate for this supply. Show its age. If an edit fails,
 make clear which settings produced the figures still on screen.

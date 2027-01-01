@@ -200,6 +200,35 @@ async function pauseNextComparison(page: Page) {
   return () => page.evaluate(() => window.dispatchEvent(new Event('resume-comparison')))
 }
 
+test('Offline edits show progress until restored or applied', async ({ page, site }) => {
+  await enter(page, '5000')
+  const rates = page.getByRole('combobox', { name: 'Usage rates' })
+  await expect(rates).toBeVisible()
+  await page.context().setOffline(true)
+  const before = site.requests.length
+  const progress = page.getByRole('status').filter({ hasText: 'Updating comparison…' })
+  const routine = page.getByRole('radio', { name: 'Set and forget' })
+
+  const releaseRates = await pauseNextComparison(page)
+  await rates.selectOption('single')
+  await expect(progress).toBeInViewport()
+  await expect(progress).toHaveCSS('opacity', '1')
+  await rates.selectOption('any')
+  await expect(progress).toHaveCount(0)
+  await releaseRates()
+
+  const releaseRoutine = await pauseNextComparison(page)
+  await routine.press('Space')
+  await expect(progress).toBeInViewport()
+  await expect(progress).toHaveCSS('opacity', '1')
+  await expect(routine).toBeFocused()
+  await releaseRoutine()
+  await expect(page.getByRole('status').filter({ hasText: 'Comparison updated.' })).toHaveCount(1)
+  await expect(progress).toHaveCount(0)
+  await expect(routine).toBeChecked()
+  expect(site.requests).toHaveLength(before)
+})
+
 test('Opening a plan shows the details without a routine loading message', async ({
   page,
   site,

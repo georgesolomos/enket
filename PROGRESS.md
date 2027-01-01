@@ -4,6 +4,28 @@
 passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
 The comparison remains private.**
 
+## Feedback while comparing plans
+
+**1 January 2027 UTC · from 813a95f.** Offline in Chromium at 5024
+with 10 kW solar and 32 kWh usable, switching to single rates took
+1.33 seconds and choosing Set and forget took 1.32 seconds on 754d420b.
+The live message occupied one hidden pixel. Timings vary by device.
+
+[Comparison edits](design/comparison.md#first-visit) now show the
+existing status and spinner after 120 ms. The household can change its
+mind while the previous figures remain visible. Calculation time,
+prices, and ranking are unchanged. P13e.2 remains next.
+
+**Verification.** The message appeared within 138–164 ms in four
+offline desktop and phone layout checks on the same catalogue.
+Node 26 via mise passed check and coverage (2,245 tests each), both
+Svelte checks, and both builds. Svelte MCP reported no issues. Kept
+the worker effect and focus bindings. An initial test omitted the site
+fixture. Reused the [worker pause](test/site/choices.spec.ts) to check
+restoration, completion, and focus. All 252 site tests passed on rerun.
+No shared component changes, Storybook browser run, outstanding edits,
+publication, or push.
+
 ## Milestone review
 
 **1 January 2027 UTC · reviewed 52237b2.** Ready for P13e.2 locally.

@@ -316,7 +316,10 @@
     <button type="button" onclick={onchangehome}>Change home</button>
   </main>
 {:else}
-  <p class="visually-hidden" role="status">{status}</p>
+  <p class={calculating ? 'updating' : 'visually-hidden'} role="status">
+    {#if calculating}<ProgressSpinner />{/if}
+    {status}
+  </p>
 {/if}
 <!-- Keep the entry draft separate from the last submitted home, including blank sizes. -->
 <div class="entry" hidden={!!active || waiting}>
@@ -398,6 +401,34 @@
 {/if}
 
 <style>
+  .updating {
+    --spinner-size: 1.15em;
+    --spinner-border: 0.2em;
+    position: fixed;
+    z-index: 3;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    inset-inline: 0;
+    margin: 0 auto;
+    width: fit-content;
+    max-width: calc(100% - 2rem);
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.65rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--green);
+    border-radius: var(--radius);
+    box-shadow: 0 3px 12px #123d3826;
+    font-weight: 800;
+    pointer-events: none;
+    /* Skip flashes on quick edits without delaying the live announcement. */
+    animation: reveal 120ms step-end;
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0;
+    }
+  }
   .loading {
     display: grid;
     place-items: center;
