@@ -1,6 +1,11 @@
 import type { Window } from '../model.ts'
 
 export const minuteMs = 60_000
+// Wall-clock positions use a nominal day. Elapsed minutes can differ
+// across a clock change. AEST stays UTC+10 throughout the year.
+export const minutesPerDay = 24 * 60
+const aestOffsetMinutes = 10 * 60
+
 /** Format whole minutes since the Unix epoch as a UTC instant. */
 export const iso = (minute: number) => new Date(minute * minuteMs).toISOString()
 
@@ -16,7 +21,7 @@ export function civilDay(date: string) {
 
 // Start from real instants so a skipped local time never becomes a billable minute.
 function offsetReader(clock: 'AEST' | 'LOCAL', zone: string) {
-  if (clock === 'AEST') return () => 600
+  if (clock === 'AEST') return () => aestOffsetMinutes
   const format = new Intl.DateTimeFormat('en-AU', {
     timeZone: zone,
     year: 'numeric',
@@ -30,17 +35,16 @@ function offsetReader(clock: 'AEST' | 'LOCAL', zone: string) {
     const parts = Object.fromEntries(
       format.formatToParts(minute * minuteMs).map((p) => [p.type, Number(p.value)]),
     )
-    return (
-      Date.UTC(
-        parts['year']!,
-        parts['month']! - 1,
-        parts['day']!,
-        parts['hour']!,
-        parts['minute']!,
-      ) /
-        minuteMs -
-      minute
+    // Interpret local components as UTC to measure the offset from
+    // the real instant. Date.UTC numbers months from zero.
+    const wallTime = Date.UTC(
+      parts['year']!,
+      parts['month']! - 1,
+      parts['day']!,
+      parts['hour']!,
+      parts['minute']!,
     )
+    return wallTime / minuteMs - minute
   }
 }
 
@@ -55,25 +59,25 @@ export function* clockSpans(start: number, end: number, clock: 'AEST' | 'LOCAL',
   while (cursor < end) {
     const offset = offsetAt(cursor)
     const local = cursor + offset
-    const startMinute = ((local % 1440) + 1440) % 1440
-    let stop = Math.min(end, cursor + 1440 - startMinute)
+    const day = Math.floor(local / minutesPerDay)
+    const startMinute = local - day * minutesPerDay
+    let stop = Math.min(end, cursor + minutesPerDay - startMinute)
     // Australian clocks change at most once per day, so the endpoint offsets
     // tell us whether to search this span for a transition.
     if (offsetAt(stop - 1) !== offset) {
-      let lo = cursor
-      while (stop - lo > 1) {
-        const mid = Math.floor((lo + stop) / 2)
-        if (offsetAt(mid) === offset) lo = mid
-        else stop = mid
+      let beforeChange = cursor
+      while (stop - beforeChange > 1) {
+        const middle = Math.floor((beforeChange + stop) / 2)
+        if (offsetAt(middle) === offset) beforeChange = middle
+        else stop = middle
       }
     }
     // Midnight can be skipped or repeated. Only a change of date resets a day.
-    const day = Math.floor(local / 1440)
     yield {
-      startsDay: Math.floor((cursor - 1 + offsetAt(cursor - 1)) / 1440) !== day,
-      endsDay: Math.floor((stop + offsetAt(stop)) / 1440) !== day,
+      startsDay: Math.floor((cursor - 1 + offsetAt(cursor - 1)) / minutesPerDay) !== day,
+      endsDay: Math.floor((stop + offsetAt(stop)) / minutesPerDay) !== day,
       date: iso(local).slice(0, 10),
-      previousDate: iso(local - 1440).slice(0, 10),
+      previousDate: iso(local - minutesPerDay).slice(0, 10),
       offset,
       startMinute,
       endMinute: startMinute + stop - cursor,

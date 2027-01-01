@@ -29,12 +29,14 @@ function hardware(home: Profile, day: ScenarioDay, selling: boolean, minutes: nu
   if (!battery) return unavailable('No battery')
   if (!selling) return chargeBound(site, battery, day.charge, 'uncapped', minutes)
   const net = day.export.netLoadW
-  if (
-    net !== null &&
-    ((site.exportLimitW !== null && -net > site.exportLimitW) ||
-      (site.totalInverterW != null && -net > site.totalInverterW))
-  )
-    return unavailable('Existing solar exports exceed a site limit')
+  if (net !== null) {
+    // Negative net demand represents solar already using export capacity.
+    const exporting = -net
+    const exceedsGrid = site.exportLimitW !== null && exporting > site.exportLimitW
+    const exceedsInverter = site.totalInverterW != null && exporting > site.totalInverterW
+    if (exceedsGrid || exceedsInverter)
+      return unavailable('Existing solar exports exceed a site limit')
+  }
   return exportBound(site, battery, day.export, 'uncapped', minutes)
 }
 

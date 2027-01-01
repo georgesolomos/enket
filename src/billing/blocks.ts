@@ -1,21 +1,24 @@
 import { z } from 'zod'
-import { clockSpans, iso, minuteMs } from './clock.ts'
+import { clockSpans, iso, minuteMs, minutesPerDay } from './clock.ts'
 import { displayAUD, priceUnits, scale } from './money.ts'
-import { billingRange, type BillingRange } from './schedule.ts'
+import { billingRange, maxTraceMinutes, type BillingRange } from './schedule.ts'
 
 const wh = z.int().nonnegative()
 const price = z.string().regex(/^-?\d+(?:\.\d{1,18})?$/)
 const window = z
   .strictObject({
-    startMinute: z.int().min(0).max(1439),
-    endMinute: z.int().min(1).max(1440),
+    startMinute: z
+      .int()
+      .min(0)
+      .max(minutesPerDay - 1),
+    endMinute: z.int().min(1).max(minutesPerDay),
   })
   .refine((w) => w.startMinute < w.endMinute, 'Split overnight windows at midnight')
 
 // One shared daily allowance per direction. All three prices are complete
 // rates. An inclusive incentive replaces the base credit for its first Wh.
 const block = z.strictObject({
-  windows: window.array().min(1).max(1440),
+  windows: window.array().min(1).max(minutesPerDay),
   dailyWh: wh,
   firstAUDPerKWh: price,
   tailAUDPerKWh: price,
@@ -31,7 +34,7 @@ type Block = z.infer<typeof block>
 export type BlockTerms = z.infer<typeof blockTerms>
 
 const trace = z.strictObject({
-  intervalMinutes: z.int().positive().max(1440),
+  intervalMinutes: z.int().positive().max(minutesPerDay),
   readings: z
     .array(
       z.strictObject({
@@ -43,7 +46,7 @@ const trace = z.strictObject({
       }),
     )
     .min(1)
-    .max(367 * 1440),
+    .max(maxTraceMinutes),
 })
 export type FlowTrace = z.infer<typeof trace>
 
@@ -54,7 +57,7 @@ function add(a: number, b: number) {
 }
 
 function membership(terms: Block) {
-  const active = new Uint8Array(1440)
+  const active = new Uint8Array(minutesPerDay)
   for (const { startMinute, endMinute } of terms.windows) {
     for (let i = startMinute; i < endMinute; i++) {
       if (active[i]) throw Error('Overlapping daily block windows')
@@ -134,9 +137,10 @@ function direction(
   from: number,
   to: number,
 ) {
-  const first = bucket(),
-    tail = bucket(),
-    outside = bucket()
+  const first = bucket()
+  const tail = bucket()
+  const outside = bucket()
+
   let unusedWh = terms.dailyWh
   let exhaustedIn: string | null = null
   let totalWh = 0
@@ -151,6 +155,9 @@ function direction(
     if (!volume) continue
     totalWh = add(totalWh, volume)
     batteryWh += battery
+
+    // Keep counting physical energy after a crossing. A meter interval
+    // spanning two bands cannot be assigned a defensible tier price.
     const inside = active[minutes[i]!]
     for (let j = i + 1; j < i + step; j++) {
       if (active[minutes[j]!] !== inside) {
@@ -163,16 +170,18 @@ function direction(
       allocate(outside, volume, battery, battery)
       continue
     }
+
     // Meter readings do not reveal which load used the last Wh within an interval. Bound the
     // battery’s share there. Later intervals cannot reclaim that allowance.
     const used = Math.min(unusedWh, volume)
-    const min = Math.max(0, used - existing)
-    const max = Math.min(used, battery)
-    allocate(first, used, min, max)
-    allocate(tail, volume - used, battery - max, battery - min)
+    const minimumBatteryWh = Math.max(0, used - existing)
+    const maximumBatteryWh = Math.min(used, battery)
+    allocate(first, used, minimumBatteryWh, maximumBatteryWh)
+    allocate(tail, volume - used, battery - maximumBatteryWh, battery - minimumBatteryWh)
     unusedWh -= used
     if (used && !unusedWh) exhaustedIn = r.start
   }
+
   const totals = { totalWh, batteryWh, existingWh: totalWh - batteryWh }
   if (crossing)
     return {
@@ -189,19 +198,19 @@ function direction(
         amountAUD: null,
       },
     }
-  const a = describe(first, terms.firstAUDPerKWh)
-  const b = describe(tail, terms.tailAUDPerKWh)
-  const c = describe(outside, terms.outsideAUDPerKWh)
-  const amount = a.amount + b.amount + c.amount
+  const firstTier = describe(first, terms.firstAUDPerKWh)
+  const excessTier = describe(tail, terms.tailAUDPerKWh)
+  const outsideWindow = describe(outside, terms.outsideAUDPerKWh)
+  const amount = firstTier.amount + excessTier.amount + outsideWindow.amount
   return {
     amount,
     value: {
       ...totals,
       status: 'priced' as const,
       crossing: null,
-      first: a.value,
-      tail: b.value,
-      outside: c.value,
+      first: firstTier.value,
+      tail: excessTier.value,
+      outside: outsideWindow.value,
       unusedWh,
       exhaustedIn,
       amountAUD: display(amount),

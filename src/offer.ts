@@ -26,25 +26,34 @@ export type Blocker = Issue & {
   affects: 'imports' | 'exports' | 'supply' | 'benefits' | 'total'
 }
 
-// Research holds from audit/sample.md. These only add restrictions, never approve a rate.
+// Research holds from audit/sample.md. Each key includes the brand,
+// full ID, and exact update. Only these captured revisions inherit
+// the conflict. A match adds a hold and cannot approve a price.
+const reviewed = {
+  threeForFree: 'agl/AGL1175228MRE2@EME/2026-12-09T04:45:24.881Z',
+  solarSavers: 'agl/AGL1067273MRE3@EME/2026-12-09T04:45:50.864Z',
+  zerohero: 'globird/GLO1127666MRE2@EME/2026-07-03T07:56:29.600Z',
+  alintaDemand: 'alinta/ALI1115536MRE8@EME/2026-11-23T14:05:22.426Z',
+}
+
 function auditHolds(d: Detail, block: (item: Blocker) => void) {
   const key = [d.brand, d.planId, d.lastUpdated].join('/')
   switch (key) {
-    case 'agl/AGL1175228MRE2@EME/2026-12-09T04:45:24.881Z':
+    case reviewed.threeForFree:
       block({
         affects: 'imports',
         path: root + '/tariffPeriod',
         reason: 'Published free hours conflict with the product page. Confirm the SA window.',
       })
       break
-    case 'agl/AGL1067273MRE3@EME/2026-12-09T04:45:50.864Z':
+    case reviewed.solarSavers:
       block({
         affects: 'exports',
         path: root + '/solarFeedInTariff',
         reason: 'Reconcile the billing-period average with the published P1Y blocks.',
       })
       break
-    case 'globird/GLO1127666MRE2@EME/2026-07-03T07:56:29.600Z':
+    case reviewed.zerohero:
       block({
         affects: 'imports',
         path: root + '/tariffPeriod',
@@ -57,7 +66,7 @@ function auditHolds(d: Detail, block: (item: Blocker) => void) {
           'The evening credit includes the base FiT. Check low-import equality, the duplicate annual discount and event enrolment.',
       })
       break
-    case 'alinta/ALI1115536MRE8@EME/2026-11-23T14:05:22.426Z':
+    case reviewed.alintaDemand:
       block({
         affects: 'imports',
         path: root + '/tariffPeriod/0/demandCharges',
@@ -136,39 +145,16 @@ function taxStatements(d: Detail) {
   return taxEvidence
 }
 
-/**
- * Preserve the full validated detail and separate blockers by the amounts
- * they affect. This private record contains evidence that must stay out of
- * the published catalogue.
- */
-export function normalise(d: Detail) {
-  const interpretation = interpret(d)
-  const c = d.electricityContract
-  const blockers: Blocker[] = []
-  const block = (item: Blocker) => blockers.push(item)
-  const constraints = householdConstraints(d)
-  const supply = c.tariffPeriod.map((p, i) => {
-    const path = root + '/tariffPeriod/' + i
-    const dailyAUD = amount.safeParse(p['dailySupplyCharge']).data ?? null
-    if (dailyAUD === null || p['dailySupplyChargeType'] !== 'SINGLE')
-      block({
-        affects: 'supply',
-        path: path + '/dailySupplyCharge',
-        reason: 'Missing or unsupported daily supply charge',
-      })
-    return {
-      path,
-      dailyAUD,
-      type: text(p['dailySupplyChargeType']),
-      startDate: text(p['startDate']),
-      endDate: text(p['endDate']),
-    }
-  })
-  checkPrices(interpretation, block)
-  const benefits = (['solarFeedInTariff', 'incentives', 'discounts'] as const).flatMap((kind) => {
-    if (c[kind] === undefined) return []
+// Preserve every offered benefit for inspection. Even a unique feed-in
+// entry needs a separate entitlement and energy-origin decision.
+function benefitConditions(
+  contract: Detail['electricityContract'],
+  block: (item: Blocker) => void,
+) {
+  return (['solarFeedInTariff', 'incentives', 'discounts'] as const).flatMap((kind) => {
+    if (contract[kind] === undefined) return []
     const path = root + '/' + kind
-    const items = records.safeParse(c[kind]).data
+    const items = records.safeParse(contract[kind]).data
     const affects = kind === 'solarFeedInTariff' ? 'exports' : 'benefits'
     if (!items) block({ affects, path, reason: 'Malformed benefit conditions' })
     if (kind === 'solarFeedInTariff' && items && items.length > 1)
@@ -198,6 +184,40 @@ export function normalise(d: Detail) {
       scheme: text(item['scheme']),
     }))
   })
+}
+
+/**
+ * Preserve the full validated detail and separate blockers by the amounts
+ * they affect. This private record contains evidence that must stay out of
+ * the published catalogue.
+ */
+export function normalise(d: Detail) {
+  const interpretation = interpret(d)
+  const c = d.electricityContract
+  const blockers: Blocker[] = []
+  const block = (item: Blocker) => blockers.push(item)
+  const constraints = householdConstraints(d)
+  const supply = c.tariffPeriod.map((p, i) => {
+    const path = root + '/tariffPeriod/' + i
+    const dailyAUD = amount.safeParse(p['dailySupplyCharge']).data ?? null
+    if (dailyAUD === null || p['dailySupplyChargeType'] !== 'SINGLE')
+      block({
+        affects: 'supply',
+        path: path + '/dailySupplyCharge',
+        reason: 'Missing or unsupported daily supply charge',
+      })
+    return {
+      path,
+      dailyAUD,
+      type: text(p['dailySupplyChargeType']),
+      startDate: text(p['startDate']),
+      endDate: text(p['endDate']),
+    }
+  })
+
+  // Preserve reason order across supply, energy, benefits, and extras.
+  checkPrices(interpretation, block)
+  const benefits = benefitConditions(c, block)
 
   for (const [key, reason] of [
     ['controlledLoad', 'Confirm controlled load applicability and separate consumption'],

@@ -2,6 +2,8 @@ import { z } from 'zod'
 import { preferences } from './preferences.ts'
 
 const label = z.string().trim().min(1)
+// Require a named zone so local tariff dates follow seasonal clock
+// changes. Some Intl implementations also accept bare numeric offsets.
 export const timeZone = label.refine((zone) => {
   try {
     new Intl.DateTimeFormat('en', { timeZone: zone })

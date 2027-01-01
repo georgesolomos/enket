@@ -1,14 +1,12 @@
 import { z } from 'zod'
-import { minuteMs } from '../billing/clock.ts'
+import { maxTraceMinutes } from '../billing/schedule.ts'
+import { minuteMs, minutesPerDay } from '../billing/clock.ts'
 
 const wh = z.int().nonnegative()
 const price = z.string().regex(/^-?\d+(?:\.\d{1,18})?$/)
 const positivePrice = price.refine((v) => !v.startsWith('-') && /[1-9]/.test(v))
 const label = z.string().trim().min(1)
-const series = z
-  .array(wh)
-  .min(1)
-  .max(367 * 1440)
+const series = z.array(wh).min(1).max(maxTraceMinutes)
 
 // AC-side household demand and available solar before dispatch. Both series
 // start at the same UTC instant, including across a change of contract clock.
@@ -18,7 +16,7 @@ export const scenario = z
     label,
     provenance: label,
     start: z.iso.datetime().refine((t) => Date.parse(t) % minuteMs === 0 && !/\.\d*[1-9]/.test(t)),
-    intervalMinutes: z.int().positive().max(1440),
+    intervalMinutes: z.int().positive().max(minutesPerDay),
     loadWh: series,
     solarWh: series,
     // Source array and optional evidence of available AC output before the
@@ -37,7 +35,7 @@ export const scenario = z
   })
   .refine((s) => s.loadWh.length === s.solarWh.length, 'Load and solar lengths differ')
   .refine(
-    (s) => s.loadWh.length * s.intervalMinutes <= 367 * 1440,
+    (s) => s.loadWh.length * s.intervalMinutes <= maxTraceMinutes,
     'Scenario exceeds billing horizon',
   )
 

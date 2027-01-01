@@ -97,10 +97,12 @@ export function summarise(runs: { scenarioId: string; result: Outcome }[], incom
   if (missing.length || incompatible.length)
     return { coverage, range: null, minimumEveningWh: null }
 
-  const extreme = (highest: boolean) => {
-    const selected = costs.reduce((a, b) =>
-      (highest ? a.cost >= b.cost : a.cost <= b.cost) ? a : b,
-    )
+  // Retain every tied scenario even though one row supplies the display price.
+  const extreme = (side: 'worst' | 'best') => {
+    const selected = costs.reduce((current, next) => {
+      if (side === 'worst') return next.cost > current.cost ? next : current
+      return next.cost < current.cost ? next : current
+    })
     return {
       comparisonAUD: selected.comparisonAUD,
       scenarioIds: costs.filter((c) => c.cost === selected.cost).map((c) => c.scenarioId),
@@ -108,7 +110,7 @@ export function summarise(runs: { scenarioId: string; result: Outcome }[], incom
   }
   return {
     coverage,
-    range: { worst: extreme(true), best: extreme(false) },
+    range: { worst: extreme('worst'), best: extreme('best') },
     minimumEveningWh: completeEvenings ? minimumEveningWh : null,
   }
 }
@@ -169,17 +171,17 @@ export function compareScenarios(input: ScenarioSet, candidates: readonly Candid
   const { cases, policies, reference } = input
   if (!cases.length || !policies.length || !candidates.length)
     throw Error('Provide cases, policies and offers')
-  if (
-    reference &&
-    (!Number.isInteger(reference.offerIndex) ||
-      !candidates[reference.offerIndex] ||
-      !Number.isInteger(reference.policyIndex) ||
-      !policies[reference.policyIndex])
-  )
-    throw Error('Unknown reference offer or policy')
+  if (reference) {
+    const { offerIndex, policyIndex } = reference
+    const knownOffer = Number.isInteger(offerIndex) && candidates[offerIndex]
+    const knownPolicy = Number.isInteger(policyIndex) && policies[policyIndex]
+    if (!knownOffer || !knownPolicy) throw Error('Unknown reference offer or policy')
+  }
   if (new Set(cases.map(({ scenario }) => scenario.id.trim())).size !== cases.length)
     throw Error('Duplicate scenario ID')
+
   const home = profile.parse(input.profile)
+
   // The independent day assessment does not depend on the dispatch policy.
   // Compute it just once per offer and scenario.
   const matrix = policies.map((policy, i) =>
@@ -196,6 +198,9 @@ export function compareScenarios(input: ScenarioSet, candidates: readonly Candid
       ),
     ),
   )
+
+  // Every policy has the same cases and offers in the same order.
+  // The first policy also carries the separate day assessments.
   const first = matrix[0]!
   const incompatible = incompatibleInputs(first)
   const offers = first[0]!.rows.map((row, offerIndex) => {

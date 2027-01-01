@@ -1,11 +1,11 @@
 import { z } from 'zod'
 import type { Schedule } from './schedule.ts'
-import { minuteMs } from './clock.ts'
+import { minuteMs, minutesPerDay } from './clock.ts'
 import { displayAUD, priceUnits, scale } from './money.ts'
 
 const series = z.array(z.int().nonnegative()).min(1)
 export const meterTrace = z.strictObject({
-  intervalMinutes: z.int().positive().max(1440),
+  intervalMinutes: z.int().positive().max(minutesPerDay),
   importWh: series,
   exportWh: series,
   allocation: z.enum(['uniform', 'exact']).default('exact'),
@@ -37,10 +37,13 @@ export function settle(schedule: Schedule, input: MeterTrace) {
   if (disabled && exportWh.some((wh) => wh !== 0)) throw Error('Trace contains disabled exports')
 
   const blockers = [...schedule.blockers]
+  // A reading is Wh across the full interval. Keep the fraction of
+  // each interval and the Wh-to-kWh conversion in one denominator.
   const multiplier = 1000n * BigInt(intervalMinutes)
   const denominator = scale * multiplier
   const blocked = (side: 'imports' | 'exports' | 'supply') =>
     !schedule.segments.length || blockers.some((b) => b.affects === side)
+
   function energy(side: 'imports' | 'exports', readings: number[]) {
     if (blocked(side)) return null
     if (side === 'exports' && disabled) return 0n
@@ -51,12 +54,10 @@ export function settle(schedule: Schedule, input: MeterTrace) {
       let cursor = (Date.parse(segment.start) - start) / minuteMs
       const stop = (Date.parse(segment.end) - start) / minuteMs
       const first = Math.floor(cursor / intervalMinutes)
-      if (
-        allocation === 'exact' &&
-        cursor % intervalMinutes &&
-        price !== previous &&
-        readings[first]
-      ) {
+      // Exact allocation is still possible for a zero reading or an
+      // unchanged price across an internal schedule boundary.
+      const splitsReading = cursor % intervalMinutes !== 0 && readings[first] !== 0
+      if (allocation === 'exact' && splitsReading && price !== previous) {
         blockers.push({
           affects: side,
           path: segment[side]!.path,
@@ -67,6 +68,7 @@ export function settle(schedule: Schedule, input: MeterTrace) {
         })
         return null
       }
+
       while (cursor < stop) {
         const index = Math.floor(cursor / intervalMinutes)
         const until = Math.min(stop, (index + 1) * intervalMinutes)
@@ -77,6 +79,7 @@ export function settle(schedule: Schedule, input: MeterTrace) {
     }
     return sum
   }
+
   const supply = blocked('supply')
     ? null
     : schedule.days.reduce((sum, day) => sum + priceUnits(day.supply!.unitPrice)! * multiplier, 0n)

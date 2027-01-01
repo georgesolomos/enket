@@ -59,14 +59,11 @@ function operatingIssues(
   if (strategy.kind === 'selective-export') {
     const hold = permission(home, 'batteryExport', terms.export)
     if (hold) issues.push(...hold.reasons)
-    if (
-      !schedule.segments.some(
-        (s) =>
-          s.exports &&
-          s.exports.path === terms.export.ratePath &&
-          priceUnits(s.exports.unitPrice)! > 0n,
-      )
-    )
+    const activeExport = schedule.segments.some(({ exports }) => {
+      if (!exports || exports.path !== terms.export.ratePath) return false
+      return priceUnits(exports.unitPrice)! > 0n
+    })
+    if (!activeExport)
       issues.push('Select an authorised positive export rate active in this scenario')
   }
   return issues
@@ -141,6 +138,7 @@ export function dispatch(
     information: 'current-interval' as const,
   }
   if (screen.status !== 'shortlisted') return { ...context, status: screen.status }
+
   const schedule = compileSchedule(offer, scenarioRange(trace, home.site.timeZone), terms.billing)
   const issues = dispatchIssues(schedule, trace, home, screen, terms)
   const { free, paid } = checkAllowances(schedule, terms, issues)
@@ -176,13 +174,16 @@ export function dispatch(
   }
   if (!finish.meetsMinimum)
     return { ...result, status: 'infeasible' as const, reason: 'Terminal minimum not met' }
+
   const needsValue = finish.delta !== 0n && !trace.terminalValueAUDPerKWh
   if (needsValue)
     issues.push('End charge differs from start. Specify a common stored energy value to compare.')
-  if (
-    (free && terms.charge.dailyWh !== 'uncapped') ||
-    (paid && terms.export.dailyWh !== 'uncapped')
-  ) {
+
+  // A feasible trace can respect a volume cap without establishing
+  // the price of the next tier. Preserve flows in that case.
+  const cappedPurchases = free && terms.charge.dailyWh !== 'uncapped'
+  const cappedSales = paid && terms.export.dailyWh !== 'uncapped'
+  if (cappedPurchases || cappedSales) {
     issues.push('Daily caps constrain dispatch only. Tier settlement is unresolved.')
     return { ...result, status: 'unpriced' as const, issues }
   }

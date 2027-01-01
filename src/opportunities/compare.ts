@@ -15,6 +15,8 @@ const demand = z.strictObject({
   alternativeWindowAUDPerKWh: price.or(z.literal('exclude')),
 })
 export type Demand = z.infer<typeof demand>
+// Work in watt-minutes to retain fractional Wh of direct consumption.
+// One kWh is 60,000 watt-minutes, with prices on the billing scale.
 const denominator = 60n * 1000n * scale
 
 function outcome(margin: bigint) {
@@ -58,14 +60,14 @@ export function compareShortfall(result: DayAssessment, input: Demand) {
   const windowPrice = assumptions.alternativeWindowAUDPerKWh
   const directSaving = windowSaving(result, charge.minutes, windowPrice)
   if (typeof directSaving !== 'bigint') return directSaving
-  const difference =
-    60n *
-      (BigInt(shortfallWh) * (candidate - alternative) +
-        1000n * priceUnits(assumptions.extraDailyAUD)!) -
-    directSaving
+
+  const extraUsage = BigInt(shortfallWh) * (candidate - alternative)
+  const extraSupply = 1000n * priceUnits(assumptions.extraDailyAUD)!
+  const difference = 60n * (extraUsage + extraSupply) - directSaving
   const perWh = 60n * candidate
   const threshold = difference <= 0n ? 0n : (difference + perWh - 1n) / perWh
   const possible = threshold <= BigInt(shortfallWh)
+
   let deliveredWh = 0
   if (shortfallWh && charge.status !== 'unavailable') {
     if (charge.status !== 'bounded') return unresolved(...charge.reasons)
@@ -99,16 +101,18 @@ export function compareRefill(result: DayAssessment, refillAUDPerKWh: string) {
   const sale = result.alternatives?.export
   if (sale?.status !== 'bounded' || !sale.wh || !result.battery)
     return unresolved('A positive, available battery export is required')
-  const buy = ratio(result.battery.chargeEfficiency)
-  const sell = ratio(result.battery.dischargeEfficiency)
-  const fit = priceUnits(sale.windows[0]!.unitPrice)!
-  const n = fit * buy.n * sell.n
-  const d = buy.d * sell.d
-  const margin = n - pricePaid * d
+
+  // The break-even price values only the output that survives both losses.
+  const charge = ratio(result.battery.chargeEfficiency)
+  const discharge = ratio(result.battery.dischargeEfficiency)
+  const salePrice = priceUnits(sale.windows[0]!.unitPrice)!
+  const retainedValue = salePrice * charge.n * discharge.n
+  const denominator = charge.d * discharge.d
+  const margin = retainedValue - pricePaid * denominator
   return {
     status: 'compared' as const,
     refillAUDPerKWh,
-    breakEvenRefillAUDPerKWh: displayAUD(n, scale * d, 12),
+    breakEvenRefillAUDPerKWh: displayAUD(retainedValue, scale * denominator, 12),
     outcome: outcome(margin),
   }
 }

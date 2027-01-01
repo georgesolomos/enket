@@ -15,11 +15,14 @@ function controller(policy: Policy, terms: OpportunityTerms, segment: Segment) {
   const selected = selling > 0n && segment.exports?.path === terms.export.ratePath
   const keep = policy.kind === 'selective-export' && selected ? policy.keepWh : null
   const charge = policy.kind === 'self-consumption' ? null : policy.charge
-  const target =
-    keep === null && charge && buying <= priceUnits(charge.maxAUDPerKWh)! ? charge.targetWh : null
+  // A selected sale takes precedence over a simultaneous cheap import.
+  const affordable = charge && buying <= priceUnits(charge.maxAUDPerKWh)!
+  const target = keep === null && affordable ? charge.targetWh : null
   return { keep, target, free: buying === 0n, selected, sellSolar: selling > 0n }
 }
 
+// Callers have already rejected unknown limits for active free or
+// premium windows. Inactive windows never spend their counter.
 function remaining(allowance: OpportunityTerms['charge']['dailyWh']) {
   return typeof allowance === 'number' ? allowance : Infinity
 }
@@ -93,38 +96,45 @@ export function createPlant(home: Profile, scenario: Scenario) {
         shortfallWh: gridToLoad - importLimit,
       }
 
-    const gridToBattery =
-      mode.target === null || batteryToLoad || solarToGrid
-        ? 0
-        : Math.min(
-            charger - solarToBattery,
-            spare,
-            importLimit - gridToLoad,
-            Math.max(0, store.room(mode.target) - solarToBattery),
-            Math.max(0, cheapImport - gridToLoad),
-          )
-    const batteryToGrid =
-      mode.keep === null || gridToLoad || solarToBattery
-        ? 0
-        : Math.min(
-            discharger - batteryToLoad,
-            spare - batteryToLoad,
-            Math.max(0, Math.min(sellLimit, mode.priorityWh) - solarToGrid),
-            Math.max(0, store.available(mode.keep) - batteryToLoad),
-          )
+    // Avoid charging while discharging and importing while exporting.
+    // The house has first use of both cheap imports and inverter power.
+    let gridToBattery = 0
+    if (mode.target !== null && !batteryToLoad && !solarToGrid) {
+      const targetRoom = Math.max(0, store.room(mode.target) - solarToBattery)
+      const cheapLeft = Math.max(0, cheapImport - gridToLoad)
+      gridToBattery = Math.min(
+        charger - solarToBattery,
+        spare,
+        importLimit - gridToLoad,
+        targetRoom,
+        cheapLeft,
+      )
+    }
+
+    let batteryToGrid = 0
+    if (mode.keep !== null && !gridToLoad && !solarToBattery) {
+      const priorityLimit = Math.min(sellLimit, mode.priorityWh)
+      const saleRoom = Math.max(0, priorityLimit - solarToGrid)
+      const aboveFloor = Math.max(0, store.available(mode.keep) - batteryToLoad)
+      batteryToGrid = Math.min(
+        discharger - batteryToLoad,
+        spare - batteryToLoad,
+        saleRoom,
+        aboveFloor,
+      )
+    }
+
     const charging = solarToBattery + gridToBattery
     const discharging = batteryToLoad + batteryToGrid
     const imported = gridToLoad + gridToBattery
     const exported = solarToGrid + batteryToGrid
-    if (
-      (imported && exported) ||
-      imported > importLimit ||
-      exported > exportLimit ||
-      charging > charger ||
-      discharging > discharger ||
-      solarUsed + gridToBattery + discharging > inverter ||
-      imported + solarUsed + discharging !== load + charging + exported
-    )
+
+    const opposingFlows = imported > 0 && exported > 0
+    const connectionExceeded = imported > importLimit || exported > exportLimit
+    const batteryExceeded = charging > charger || discharging > discharger
+    const inverterExceeded = solarUsed + gridToBattery + discharging > inverter
+    const balanced = imported + solarUsed + discharging === load + charging + exported
+    if (opposingFlows || connectionExceeded || batteryExceeded || inverterExceeded || !balanced)
       throw Error('Interval energy invariant failed')
 
     const batteryWh = store.step(charging, discharging)
@@ -186,11 +196,13 @@ export function simulate(
           'Use finer intervals aligned to the schedule boundary at ' +
           (Number.isInteger(first) ? segment.end : segment.start),
       }
+
     if (date !== segment.date) {
       date = segment.date
       freeLeft = remaining(terms.charge.dailyWh)
       premiumLeft = remaining(terms.export.dailyWh)
     }
+
     const mode = controller(policy, terms, segment)
     // The selected band can also receive passive solar exports. Track
     // those even when the policy never discharges to the grid.
@@ -210,6 +222,7 @@ export function simulate(
       const { gridToLoad, gridToBattery, solarToGrid, batteryToGrid } = result.flow
       const imported = gridToLoad + gridToBattery
       const exported = solarToGrid + batteryToGrid
+
       if (mode.free) {
         freeHouseholdWh += Math.min(freeLeft, gridToLoad)
         freeLeft = Math.max(0, freeLeft - imported)

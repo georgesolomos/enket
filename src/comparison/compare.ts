@@ -55,6 +55,8 @@ function firstDay(range: BillingRange, clock: string | null) {
   return null
 }
 
+// The reserve checkpoint in README.md is always 20:00 at the home,
+// including when the contract itself stays on AEST.
 const eveningHour = 20
 export const eveningLocalTime = `${eveningHour}:00` as const
 
@@ -174,6 +176,7 @@ export function compareScenario(input: ComparisonInput, candidates: readonly Can
         },
       }
     }
+
     const run = dispatch(offer, home, terms, trace, strategy, at)
     const dayRange =
       day && run.screen.status === 'shortlisted' ? firstDay(range, facts.clock) : null

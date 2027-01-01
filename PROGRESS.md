@@ -18,6 +18,8 @@ The ignored `.enket/read/` harness records SHA-256 of complete serialised result
 
    The extra schema probe caught an early return introduced in `97dd550` for a malformed rate with a nonlocal clock. Restored price conversion before the clock check. The existing exception from decimal conversion can still escape `safeParse`. Preserved this behaviour. Rechecked 20 focused tests and all 5,445 probe records (278 valid, 3,907 rejected, 108 throws, and 1,152 routine outcomes). Full checks and private replays to repeat after the scenario pass.
 
+5. From `9502048`, reviewed the trace engine, offer and preference inputs, billing, dispatch, opportunities, and comparison modules. Kept the meter’s elapsed time separate from wall minutes. Reused the tariff clock conversions and trace ceiling. Named the physical limits on charging and selling, the evidence needed for a daily block, and the loss-adjusted refill threshold. Preserved null amounts and the full order of holds. Both baseline files matched after `check`, coverage, and readability. Next finish the private component and report review, then verify the entire tree.
+
 ## Open a plan from its summary row
 
 **1 January 2027 UTC · focused interaction change from `d519b67`.** On the [2040 preview](http://127.0.0.1:4178/#postcode=2040&solar=10&battery=32), click or tap a price, a timeline band, or empty space to open or close that exact plan. The [name button](site/ui/PlanRow.svelte) retains keyboard control. Starring, dragging across prices to select text, and using the panel are independent. Multiple plans can stay open.

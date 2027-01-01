@@ -4,15 +4,30 @@ import type { Blocker, NormalisedOffer } from '../offer.ts'
 import type { Rate, Window } from '../model.ts'
 import { timeZone } from '../profile.ts'
 import { appliesOn, inSeason, rateAtMinute } from '../rates.ts'
-import { civilDay, clockSpans, iso, minuteMs } from './clock.ts'
+import {
+  civilDay,
+  clockSpans,
+  iso,
+  minuteMs,
+  minutesPerDay,
+  minuteOfDay,
+  weekdays,
+} from './clock.ts'
 import { priceUnits } from './money.ts'
 
+// Scenario files and billing share the same elapsed-time ceiling.
+// Allow a leap year plus a margin for local day boundaries. This is
+// a resource limit, independent of the household's 365-day illustration.
+export const maxTraceMinutes = 367 * minutesPerDay
+
+// ISO timestamps with nonzero fractional seconds can round down to a
+// whole minute in Date.parse. Check the original fraction as well.
 const utc = z.iso.datetime().refine((t) => Date.parse(t) % minuteMs === 0 && !/\.\d*[1-9]/.test(t))
 export const billingRange = z
   .strictObject({ start: utc, end: utc, timeZone })
   .refine(({ start, end }) => {
     const duration = Date.parse(end) - Date.parse(start)
-    return duration > 0 && duration <= 367 * 86400000
+    return duration > 0 && duration <= maxTraceMinutes * minuteMs
   }, 'Expected a positive range of at most 367 days')
 
 // These are explicit scenario assumptions supplied by trusted code. No review
@@ -63,14 +78,10 @@ type Segment = {
   exports: Price | null
 }
 type SupplyDay = { date: string; supply: Price | null }
-const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const
 const allDays: Window['days'] = [1, 2, 3, 4, 5, 6, 7]
 const validDate = (s: string) => z.iso.date().safeParse('2000-' + s).success
 function season(from?: string | null, through?: string | null) {
   return from && through && validDate(from) && validDate(through) ? { from, through } : null
-}
-function minute(time: string) {
-  return Number(time.slice(0, 2)) * 60 + Number(time.slice(3))
 }
 
 type ScheduledRate = Rate & { path: string; carry: boolean }
@@ -101,25 +112,22 @@ function rates(
       result.push({ path, unitPrice, carry, window: { ...range, days, startMinute, endMinute } })
     }
     if (!band.windows) {
-      add(allDays, 0, 1440)
+      add(allDays, 0, minutesPerDay)
       continue
     }
     for (const w of band.windows) {
-      const start = minute(w.startTime)
-      const end = minute(w.endTime) + (convention === 'inclusive' ? 1 : 0)
-      if (
-        !convention ||
-        start >= 1440 ||
-        end > 1440 ||
-        (start === end && convention === 'exclusive')
-      ) {
+      const start = minuteOfDay(w.startTime)
+      const end = minuteOfDay(w.endTime) + (convention === 'inclusive' ? 1 : 0)
+      const outsideDay = start >= minutesPerDay || end > minutesPerDay
+      const emptyWindow = start === end && convention === 'exclusive'
+      if (!convention || outsideDay || emptyWindow) {
         block(side, path, 'Confirm the end-minute convention or ambiguous window')
         continue
       }
       const days = w.days.map((d) => (weekdays.indexOf(d) + 1) as Window['days'][number])
       if (start < end) add(days, start, end)
       else {
-        add(days, start, 1440)
+        add(days, start, minutesPerDay)
         if (end > 0) add(days, 0, end, true)
       }
     }
@@ -249,6 +257,7 @@ export function compileSchedule(offer: NormalisedOffer, range: BillingRange, inp
     if (!blockers.some((b) => b.affects === affects && b.path === path && b.reason === reason))
       blockers.push({ affects, path, reason, ...(code ? { code } : {}) })
   }
+
   const result = { start, end, timeZone, clock: plan.clock, terms, days, segments, blockers }
   const first = Date.parse(start)
   const last = Date.parse(end)
@@ -275,11 +284,15 @@ export function compileSchedule(offer: NormalisedOffer, range: BillingRange, inp
     exports: !disabled && !blocked('exports'),
     supply: !blocked('supply'),
   }
+
+  const firstMinute = first / minuteMs
+  const lastMinute = last / minuteMs
   let complete = true
-  for (const span of clockSpans(first / minuteMs, last / minuteMs, clock, timeZone)) {
+  for (const span of clockSpans(firstMinute, lastMinute, clock, timeZone)) {
     const { date, previousDate, startMinute, endMinute, midnight, offset } = span
-    if (midnight + startMinute === first / minuteMs && !span.startsDay) complete = false
-    if (midnight + endMinute === last / minuteMs && !span.endsDay) complete = false
+    if (midnight + startMinute === firstMinute && !span.startsDay) complete = false
+    if (midnight + endMinute === lastMinute && !span.endsDay) complete = false
+
     const today = civilDay(date)
     if (days.at(-1)?.date !== date)
       days.push(
@@ -291,11 +304,15 @@ export function compileSchedule(offer: NormalisedOffer, range: BillingRange, inp
           block,
         ),
       )
+
     // A window crossing midnight retains its starting weekday and season.
     const yesterday = civilDay(previousDate)
     const active = (r: ScheduledRate) => appliesOn(r.window, r.carry ? yesterday : today)
     const daily = { imports: imports.filter(active), exports: exports.filter(active) }
     const boundaries = rateBoundaries(startMinute, endMinute, daily)
+
+    // A gap or overlap invalidates this direction for the entire trace,
+    // including intervals visited before the first ambiguous minute.
     function lookup(side: Direction, minute: number): Price | null {
       if (!canPrice[side]) return null
       const match = rateAtMinute(daily[side], minute)
@@ -307,18 +324,19 @@ export function compileSchedule(offer: NormalisedOffer, range: BillingRange, inp
       }
       return { path: match.rate.path, unitPrice: match.rate.unitPrice }
     }
+
     for (let i = 1; i < boundaries.length; i++) {
-      const a = boundaries[i - 1]!
-      const b = boundaries[i]!
+      const from = boundaries[i - 1]!
+      const until = boundaries[i]!
       segments.push({
-        start: iso(midnight + a),
-        end: iso(midnight + b),
+        start: iso(midnight + from),
+        end: iso(midnight + until),
         date,
         offsetMinutes: offset,
-        startMinute: a,
-        endMinute: b,
-        imports: lookup('imports', a),
-        exports: lookup('exports', a),
+        startMinute: from,
+        endMinute: until,
+        imports: lookup('imports', from),
+        exports: lookup('exports', from),
       })
     }
   }

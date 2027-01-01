@@ -34,7 +34,9 @@ export type OpportunityTerms = z.infer<typeof opportunityTerms>
 function windows(schedule: Schedule, side: 'imports' | 'exports', path?: string | null) {
   const selected = schedule.segments.flatMap((s) => {
     const price = s[side]
-    if (!price || (side === 'imports' ? !zero(price.unitPrice) : price.path !== path)) return []
+    if (!price) return []
+    const selected = side === 'imports' ? zero(price.unitPrice) : price.path === path
+    if (!selected) return []
     return [
       { start: s.start, end: s.end, startMinute: s.startMinute, endMinute: s.endMinute, ...price },
     ]
@@ -121,6 +123,7 @@ export function assessDay(
     const issues = blockers.filter((b) => b.affects === side)
     return issues.length ? unresolved(...issues.map((b) => b.reason)) : null
   }
+
   function charging() {
     const stop = hold('imports')
     if (stop) return stop

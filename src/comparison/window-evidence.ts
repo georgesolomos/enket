@@ -44,10 +44,10 @@ function toWholeWh(kWh: string) {
 function localMinute(t: string) {
   const match = /^(1[0-2]|[1-9])(?::([0-5]\d))?([ap])m$/i.exec(t)
   if (!match) return null
-  return (
-    ((Number(match[1]) % 12) + (match[3]!.toLowerCase() === 'p' ? 12 : 0)) * 60 +
-    Number(match[2] ?? 0)
-  )
+  // 12 am is midnight and 12 pm is noon. Preserve half-hour starts.
+  const hour = Number(match[1]) % 12
+  const afternoon = match[3]!.toLowerCase() === 'p'
+  return (hour + (afternoon ? 12 : 0)) * 60 + Number(match[2] ?? 0)
 }
 
 // Only a recognised whole clause can supply an inclusive reward hypothesis.
@@ -114,8 +114,10 @@ export function resolveWindow(
   if (!band) return null
   const window = onDate(band, date, end, selling)
   const rate = band.rates[0]!
-  if (!window || (selling ? (priceUnits(rate.unitPrice) ?? 0n) <= 0n : !zero(rate.unitPrice)))
-    return null
+  if (!window) return null
+  const usable = selling ? (priceUnits(rate.unitPrice) ?? 0n) > 0n : zero(rate.unitPrice)
+  if (!usable) return null
+
   const first = { path: q.path + '/rates/0', unitPrice: rate.unitPrice }
   const hardwareOnly = {
     ...window,
@@ -124,14 +126,17 @@ export function resolveWindow(
     dailyWh: null,
     basis: q.allowance === 'daily' ? ('unresolved-block' as const) : q.allowance,
   }
-  if (
-    q.allowance !== 'daily' ||
-    rate.volume === undefined ||
-    rate.measureUnit !== 'KWH' ||
-    band.period !== 'P1D' ||
-    (!selling && !plan.freeImport.some((f) => f.path === first.path && f.status === 'listed'))
-  )
-    return hardwareOnly
+
+  // A recognised time alone supports a physical ceiling. Only daily
+  // kWh evidence and a matching tail can establish the priced block.
+  if (q.allowance !== 'daily' || band.period !== 'P1D') return hardwareOnly
+  if (rate.volume === undefined || rate.measureUnit !== 'KWH') return hardwareOnly
+  if (!selling) {
+    const listed = plan.freeImport.some(
+      (item) => item.path === first.path && item.status === 'listed',
+    )
+    if (!listed) return hardwareOnly
+  }
   const dailyWh = toWholeWh(String(rate.volume))
   if (!dailyWh) return hardwareOnly
 

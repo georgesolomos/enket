@@ -69,11 +69,11 @@ function simulateBlocks(
 ) {
   const { home, terms, trace, calendar } = context
   const { imports, exports } = terms.pricing
-  const max = charge && priceUnits(charge.maxAUDPerKWh)
-  const min = sale && priceUnits(sale.minAUDPerKWh)
-  const buy = allowance(imports, (p) => max !== null && p <= max)
-  const select = allowance(exports, (p) => min !== null && p >= min)
-  const passive = allowance(exports, (p) => p > 0n)
+  const maxBuyPrice = charge && priceUnits(charge.maxAUDPerKWh)
+  const minSalePrice = sale && priceUnits(sale.minAUDPerKWh)
+  const buy = allowance(imports, (price) => maxBuyPrice !== null && price <= maxBuyPrice)
+  const prioritySale = allowance(exports, (price) => minSalePrice !== null && price >= minSalePrice)
+  const passive = allowance(exports, (price) => price > 0n)
   const plant = createPlant(home, trace)
   const intervals = []
   const readings = []
@@ -88,7 +88,9 @@ function simulateBlocks(
       const minute = calendar.minutes[offset]!
       const buying = !!calendar.buying[minute]
       const selling = !!calendar.selling[minute]
-      const priorityWh = selling ? select(true, exportLeft) : 0
+      // A selected sale displaces charging. Other solar can still earn
+      // the passive export credit after the battery takes its share.
+      const priorityWh = selling ? prioritySale(true, exportLeft) : 0
       const cheapWh = priorityWh ? 0 : buy(buying, importLeft)
       const result = plant.step(trace.loadWh[i]!, trace.solarWh[i]!, {
         keep: priorityWh && sale ? sale.keepWh : null,

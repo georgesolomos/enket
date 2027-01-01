@@ -1,5 +1,13 @@
 import { z } from 'zod'
-import { civilDay, clockSpans, iso, minuteMs, minuteOfDay, weekdays } from '../billing/clock.ts'
+import {
+  civilDay,
+  clockSpans,
+  iso,
+  minuteMs,
+  minuteOfDay,
+  minutesPerDay,
+  weekdays,
+} from '../billing/clock.ts'
 import { inSeason } from '../rates.ts'
 import type { Band } from '../interpret/bands.ts'
 
@@ -39,7 +47,7 @@ export function onDate(
   if (!w.days.includes(weekdays[day - 1]!)) return null
   const startMinute = minuteOfDay(w.startTime)
   const endMinute = minuteOfDay(w.endTime) + (end === 'inclusive' ? 1 : 0)
-  return startMinute < endMinute && endMinute <= 1440 ? { startMinute, endMinute } : null
+  return startMinute < endMinute && endMinute <= minutesPerDay ? { startMinute, endMinute } : null
 }
 
 function localTime(at: number, zone: string) {
@@ -58,7 +66,11 @@ export function timingFor(
   window: { startMinute: number; endMinute: number },
 ) {
   const utc = Date.parse(date + 'T00:00:00Z') / minuteMs
-  const spans = [...clockSpans(utc - 1440, utc + 2880, clock, zone)].filter((s) => s.date === date)
+  // Include a UTC day on either side so local midnight and offset
+  // changes are inside the search even when the two dates differ.
+  const from = utc - minutesPerDay
+  const until = utc + 2 * minutesPerDay
+  const spans = [...clockSpans(from, until, clock, zone)].filter((span) => span.date === date)
   const parts = spans
     .map((s) => ({
       start: s.midnight + Math.max(s.startMinute, window.startMinute),
