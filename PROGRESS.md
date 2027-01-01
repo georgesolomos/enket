@@ -2,6 +2,16 @@
 
 **31 December 2026 UTC · [P13d verified locally](ROADMAP.md#p13d-prove-the-experience-with-real-choices).** One step on the winter midday slider changes a solar-only choice on United Energy. See the [review](audit/market/experience.md). The [owner decision](DECISIONS.md#regional-evidence-and-rollout) supersedes separate household sessions. Feedback will come from sharing the beta in private groups and with friends and coworkers. No user study, observation requirement, or permission to share private files.
 
+## Documentation review
+
+From `e2db821`, checked the entry points for the fictional, private, and
+historical comparisons. Follow the [solar-only example](README.md#first-comparison)
+from the reference plan to the [worker calculation](ARCHITECTURE.md#trace-a-comparison).
+The zero-export test passed with Node 26. Verified the [worker guide](src/national/README.md)
+against routing, saved keys, ranking, and recovery. Checked local links,
+anchors, and package scripts across 78 Markdown files. Next review the
+test and evidence guides, then streamline the handover. No P13e work.
+
 ## Household timing research
 
 **1 January 2027 · [Recommendations on `379e3e0`](audit/market/flexible-use.md).** In the Canberra June example, moving from a half-year average to the study's winter demand removed the solar surplus available for evening sales. Test four seasonal days of hourly use before adding appliance questions. No product change, owner decision, or change to [Next steps](#next-steps).

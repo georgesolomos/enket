@@ -1,12 +1,20 @@
 # Enket interface
 
-[Open the comparison in Storybook](../design/eucalyptus.md#component-showcase) · [UI plan](../design/eucalyptus.md#comparison-layout) · [Household journeys](../test/plan-comparison.md#four-household-acceptance-cases)
+Use [the fictional site](#local-private-preview) for a first comparison
+or [the private preview](#real-plans-on-this-mac) for archived real offers.
+Both use the [same components](ui/) and [national worker](../src/national/worker.ts).
+The [build](../vite.config.ts) includes local artwork and Nunito Sans.
 
-The reusable [Svelte components](ui/) are the active interface. [Comparison.svelte](../showcase/Comparison.svelte) combines them for review with fictional plans. The [website](main.js) mounts the same entry form. The [shared configuration](../vite.config.ts) bundles local artwork, Nunito Sans, and the national module worker. See [local commands](../README.md#working-on-the-interface).
+For a single interaction, [start Storybook](../README.md#working-on-the-interface)
+and choose a [fictional example](../showcase/Comparison.svelte).
 
-[Start with a blank home](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit). Use **5000** and either answer for each ownership question. [Change home](../design/eucalyptus.md#first-visit) lets you revise the same comparison. Try **2113** or **6725** for [network and town confirmation](../design/eucalyptus.md#network-and-town-confirmation). Compare **0872** and **2648** for [coverage gaps](../design/eucalyptus.md#coverage-panel).
-
-[Compare without a current plan](http://127.0.0.1:6006/?path=/story/plan-comparison--without-current-plan) or [start with Base](http://127.0.0.1:6006/?path=/story/plan-comparison--quick-filters). Change a heading to reorder matching rows. Open a pick to inspect the exact plan and check the timer before changing a routine.
+- [Start with a blank home](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit).
+  Enter **5000** and answer both ownership questions. [Change home](../design/eucalyptus.md#first-visit)
+  lets you revise the comparison.
+- [Compare without a current plan](http://127.0.0.1:6006/?path=/story/plan-comparison--without-current-plan)
+  or [start with Base](http://127.0.0.1:6006/?path=/story/plan-comparison--quick-filters).
+  Choose a heading to reorder the rows. Open a pick to inspect the
+  exact version and the timer it needs.
 
 ## What stays local
 
@@ -17,9 +25,22 @@ The reusable [Svelte components](ui/) are the active interface. [Comparison.svel
 
 ## Local private preview
 
-After [setup](../README.md#setup-and-checks), run `mise exec -- npm run preview:site`. Open [the local site](http://127.0.0.1:4174/) and stop with Ctrl+C. The command rebuilds the site. The [loopback harness](../test/site/server.ts) serves a [fictional national catalogue](../test/fixtures/australia.ts) separately. Normal `preview` serves only the site, so without catalogue files a comparison reaches recovery. No real data or approval is involved.
+Follow the [first comparison](../README.md#first-comparison) to run
+`preview:site` on port 4174. The [server](../test/site/server.ts) supplies a
+[fictional catalogue](../test/fixtures/australia.ts) separately from the build.
+Plain `preview` serves only the site. Without a catalogue it opens recovery.
 
-The site uses the device clock. Examples generated on 28 December 2026 show their age. Only applicable offers remain visible. The [browser tests](../test/site/fixture.ts) fix 29 December 2026 at 04:00 UTC for reproducible prices. Try **2113** for two different networks, **6725** for town confirmation, **0872** for unsupported supply, and **2648** for two coverage gaps and an offer with a missing unit. **0800** works beyond the landing story’s list.
+The site uses the device clock. The examples were generated on 28 December
+2026. Only applicable offers remain visible. [Browser tests](../test/site/fixture.ts)
+fix the clock at 04:00 UTC on 29 December 2026.
+
+| Postcode | What to check |
+| --- | --- |
+| 2113 | [Choose between two networks](../design/eucalyptus.md#network-and-town-confirmation) |
+| 6725 | Confirm the town before comparing |
+| 0872 | Keep the leading zero and explain the [coverage gap](../design/eucalyptus.md#coverage-panel) |
+| 2648 | Two coverage gaps and one offer with a missing unit |
+| 0800 | Limited results outside the landing story’s five postcodes |
 
 ### Catalogue wording
 

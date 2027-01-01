@@ -16,12 +16,33 @@ const query = {
 worker.postMessage({ id: crypto.randomUUID(), staticVisit: { query, refresh: true } })
 ```
 
-1. **Resolve the route.** Handle [failure](#what-happens-if-an-update-stalls) first. Otherwise read `route`, `freshness`, `attribution` and `coverage` even if `result` is null. For `choose-network` show every candidate and repeat the refresh with the household’s exact `choice`. A town condition needs explicit confirmation, even for a single distributor. Clear a mismatched choice. A gap in the catalogue says nothing about how many plans the retailer sells.
-2. **Find the offer.** For a loaded result let `c = result.comparison`. Follow `c.comparison.matchingKeys` into `c.versions[key]` for the table. Read `result.sources[key]` for that revision’s age. Use `query.lookup` with the full `planId` and optional `endpoint` to get active keys in `c.lookup`. Resend the exact `current`, `starredKeys` and `keptKeys` on edits. A name cannot restore a missing key.
-3. **Explain the action.** Read the row’s `kind`, `status` and [timeline](#when-can-i-act) alongside [access checks](access.ts). Inspect `annualAUD.status` before showing a yearly amount. For `held` explain `reasons` and show any independent quantities. Only `indicative` supplies a `value`. A zero flow or price is a result in its own right.
-4. **Recalculate locally.** Keep the same worker and confirmed choice. Send the complete [query](request.ts) with `refresh: false`. A change of postcode may require another network file. Only a refresh may download it.
+Read the matching [reply](worker.ts) in this order.
 
-**Inspection only.** For the [private inventory](../../audit/market/website.md), also show `c.listings` independently of the table. These are unreviewed candidates on the confirmed supply, including separate circuits. Search by endpoint, full ID, or name. Keep the exact update and source observation. They have no reviewed key, so they cannot be pinned, shortlisted, priced, or recommended. Show any site-specific `c.gaps` beside the limited routines. A missing reviewed comparison says nothing about the number of available retailers.
+1. **Can the worker compare this supply?** Handle [errors](#what-happens-if-an-update-stalls)
+   first. Read `route`, `freshness`, `attribution`, and `coverage` even when
+   `result` is null. For `choose-network`, show all candidates. Refresh
+   with the exact `choice`. Confirm any town condition explicitly, even
+   for one distributor. Clear a mismatched answer.
+2. **Which version is this?** For a loaded result, let
+   `c = result.comparison`. Follow `c.comparison.matchingKeys` into
+   `c.versions[key]` for each row and `result.sources[key]` for its age.
+   For lookup, send the full `planId` and optional `endpoint` in
+   `query.lookup`. Read the active keys in `c.lookup`.
+3. **What can the home do?** Read the row’s `kind`, `status`, [timeline](#when-can-i-act),
+   and [access checks](access.ts). Only `annualAUD.status: 'indicative'`
+   supplies a yearly `value`. For `held`, show the `reasons` and any
+   supported quantities. A confirmed zero is still a result.
+4. **What changed?** Send the complete [query](request.ts) to the same
+   worker with `refresh: false` and the confirmed choice. Retain the exact
+   `current`, `starredKeys`, and `keptKeys`. A name cannot restore a key.
+   Only a refresh can fetch another network file.
+
+**Unreviewed listings.** Show [private inventory](../../audit/market/website.md)
+entries in `c.listings` separately, including separate circuits. Search by
+endpoint, full ID, or name. Retain the update and source observation.
+Without a reviewed key, a listing cannot be pinned, shortlisted, priced,
+or recommended. Show `c.gaps` beside limited routines. A review gap says
+nothing about how many retailers serve that address.
 
 ### Why can I see a timer or daily price but no yearly saving?
 
@@ -33,9 +54,26 @@ worker.postMessage({ id: crypto.randomUUID(), staticVisit: { query, refresh: tru
 
 ## What happens if an update stalls?
 
-Use a boolean for `refresh` and either a distributor name or an exact `{ distributor, confirmArea }` answer for `choice`. The worker validates the entire message before downloading. Invalid edits fail even on an unavailable route or a clock behind generation. A valid visit can still return a route or clock warning with a null result.
+The worker validates the entire message before downloading. Supply a
+boolean `refresh` and, when needed, a distributor name or an exact
+`{ distributor, confirmArea }` as `choice`. Invalid edits fail even if
+the route is unavailable or the device clock is behind generation.
 
-Use one active visit per worker. A newer visit cancels an unfinished refresh, including when an offline edit arrives. Superseded visits have no reply. Generate a new UUIDv4 per visit and accept only the latest matching `{ id, response }` or `{ id, error }`. The safe categories are `input`, `download` and `comparison`. A download failure includes verification failures. Neither URLs nor validation details are returned. Untagged callers retain the original response and `{ failed: true }` contract. After a failed visit, submit a valid request with `refresh: false` to inspect the last compatible pair. It exists only in that worker's memory. If no compatible file has loaded, show the gap or initial failure. After a new prompt the [session](snapshot.ts) can fall back to the whole previous pair only when both routes agree on the distributor and town condition. A verified loss of coverage clears that fallback.
+Use a new UUIDv4 per visit. A newer visit cancels an unfinished refresh,
+even for an offline edit. Superseded visits receive no reply. Accept only
+the latest matching ID.
+
+| Reply | What to do |
+| --- | --- |
+| `{ id, response }` | Check the route and clock before reading the result. A valid response can have a null result. |
+| `{ id, error }` | Distinguish `input`, `download` (including verification), and `comparison`. No URL or validation detail is returned. |
+| Untagged call | Legacy callers receive the response directly or `{ failed: true }`. |
+
+After a failure, send a valid request with `refresh: false` to the same
+[session](snapshot.ts). The previous snapshot and network file can be
+reused only as a pair. After a new prompt, both routes must agree on
+the distributor and town condition. Verified loss of coverage clears
+the fallback. Without a compatible pair, show the gap or initial failure.
 
 **Trace a saved plan.** The [portability test](../../test/integration/home/portability.test.ts) runs [this sequence](../../test/helpers/portability.ts) through the same session as the worker.
 
@@ -92,13 +130,62 @@ Both use the higher of 24 kWh and a separately verified daily allowance. Neither
 
 ## Can I inspect this option or switch?
 
-The [comparison](compare.ts) evaluates each active revision before filtering. Inspect `checks`, `exclusions`, `ownerQuestions`, `ownerConflicts` and `blocks` separately. A household can decline a requirement even with compatible equipment. `ask` and `allow` both leave permissions unknown.
+The [comparison](compare.ts) evaluates each active revision before applying
+filters. Inspect `checks`, `exclusions`, `ownerQuestions`, `ownerConflicts`,
+and `blocks` separately. Equipment can fit even when the owner declines a
+requirement. Both `ask` and `allow` leave permissions unknown.
 
-- Render `comparison.matchingKeys` in order, looking up each row in `versions`. A matching current plan takes its normal position. For inspection, `comparison.displayKeys` retains the active current pin first, even outside the filters. Keep current-plan lookup separate from the table. Use `filters.retained` for a separate inspection list of filtered stars and kept keys. Skip the pin there. Neither saved flag restores a filtered alternative or overrides a veto. Shortlist-only matches stars. Require an explicit reviewed notice for withdrawal or replacement.
-- The four quick filters intersect. `noVppOnly` excludes required and assumed-required participation in either a VPP or retailer control. Optional participation alone still matches. This filter never changes the household’s separate willingness answers or grants permission. `freeHoursOnly` selects a listed free window, independent of how much energy the home can store. `eveningBoostOnly` selects evening premiums and `shortlistOnly` selects exact starred versions.
-- [Equipment exclusions](access.ts) hold annual and seasonal nets together, including their exact values. Components and actions remain inspectable with the other hold reasons. An annual-only hold such as a known offer end leaves supported seasonal examples in their own price sorts. Sort by retailer then plan name, by name then retailer, or by exact cost with missing values last. Resolve equal costs by retailer, name and exact key. The table requests `sort: "annual"` initially, then `name`, `summer`, `winter` or `annual` with optional `descending: true` to reverse that column. Keep missing estimates last and tie order stable. The worker still defaults to retailer order for callers that omit `sort`.
-- Annual and seasonal picks and the default chart pair use matching, unblocked recurring rows with annual estimates, including an eligible current pin only when it matches. A filtered pin remains a reference and cannot fill an empty result. `summerTie` and `winterTie` compare the two lowest exact costs in each season, which can differ from the annual leading pair. A display sort never decides a tie. Daily examples and dated actions stay separate. [Switching](compare.ts) still needs confirmation. A pin, refusal, closed offer or disputed enrolment cannot be a switch suggestion.
-- Positive pin savings favour a matching alternative. A closed or disputed **current** revision with supported costs may supply savings and an explicit `exportPair` for inspection only. It cannot enter the default pair or picks. Refusing a requirement, incompatible equipment, a missing or expired version and unsupported controlled load still block comparison. A sale veto also blocks the stored-sale curve, even when the annual comparison can use direct exports alone.
+### Find a saved plan
+
+| Field | Which versions it includes |
+| --- | --- |
+| `comparison.matchingKeys` | Visible rows in table order, including a matching current plan in its normal position |
+| `comparison.displayKeys` | The active current plan first, even outside the filters, then the other matches |
+| `filters.retained` | Status for every starred or kept key. When listing filtered choices separately, skip the current plan. |
+
+Keep lookup separate. Saving a version cannot override a refusal or
+restore a filtered alternative. A withdrawal or replacement needs an
+explicit reviewed notice.
+
+### Narrow the table
+
+All selected quick filters must match.
+
+- `noVppOnly` excludes offers where virtual power plant (VPP) membership
+  or retailer control is required or assumed required. Optional participation
+  still matches. Willingness and permissions stay unchanged.
+- `freeHoursOnly` finds a listed free window even if the battery is full.
+- `eveningBoostOnly` finds evening premiums.
+- `shortlistOnly` matches exact starred versions.
+
+The table starts with `sort: "annual"`. Omitting `sort` selects retailer
+order. Use `descending: true` to reverse `name`, `summer`, `winter`, or
+`annual`. Retailer order stays ascending. Prices sort by exact cost,
+with missing values last. Retailer and name sorts use each other as the
+second field. Equal costs resolve by retailer, name, and exact key.
+
+### Decide what can win
+
+[Equipment exclusions](access.ts) withhold annual and seasonal net costs,
+including exact amounts. Components and actions remain inspectable.
+An annual hold alone, such as a known offer end, can leave a seasonal
+amount available for sorting.
+
+Annual picks, seasonal picks, and the default chart pair all require
+matching, unblocked recurring rows with annual estimates. A matching
+current plan can win. A filtered one stays a reference only. `summerTie`
+and `winterTie` use each season’s two lowest exact costs. Changing the
+table order cannot decide a tie.
+
+**Switching still needs confirmation.** The worker never suggests the
+current plan, a refused requirement, a closed offer, or a disputed
+enrolment. Positive savings favour the matching alternative.
+
+A closed or disputed current plan with supported costs can still supply
+savings and an explicit `exportPair` for inspection. Refused requirements,
+incompatible equipment, a missing or expired version, and unsupported
+controlled load still block comparison. Refusing stored sales blocks
+the sale curve even if direct exports alone support an annual result.
 
 The daily orders compare identical general-use loads before and after shifting. Each order omits only the prices held for that routine among the matching, unblocked examples. No ranking crosses the boundary between a recurring bill, an example day and [isolated hours](shift.ts). An hourly comparison moves up to 6 kWh, limited by residual evening demand and the import connection. A missing unit permits only a conditional comparison of listed numbers. A demand charge can reverse an energy saving. Neither the house nor the battery gets an unlimited free allowance.
 
