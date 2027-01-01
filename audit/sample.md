@@ -41,7 +41,7 @@ A homeowner prioritising backup may prefer to retain the energy needed to cover 
 
 ## Extraction boundaries
 
-Preserve exact bytes, including prose and nested demand fields. Amber’s brand has trailing whitespace. Use the endpoint and opaque plan ID for identity. Check demand independently of `pricingModel`. A flat rate can still be an estimate. See [interpretation](../src/interpret/README.md) and [review scope](../review/README.md#managed-decisions) before enabling a rule.
+Preserve exact bytes, including prose and nested demand fields. Amber’s brand has trailing whitespace. Use the endpoint and opaque plan ID for identity. Check demand independently of `pricingModel`. A flat rate can still be an estimate. See [interpretation](../src/interpret/README.md) and [review scope](../review/collector.md#managed-decisions) before enabling a rule.
 
 ## Reproduce
 

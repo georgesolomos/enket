@@ -63,7 +63,7 @@ Wording combines available labels, information, descriptions and incentive eligi
 
 ## Decisions at the discovery checkpoint
 
-The [local collector](../../review/README.md) retains the last good snapshot on partial failure. [Interpretation](../../src/interpret/README.md) preserves source paths for free charging and timed exports and identifies uncertain claims for review. Keep wholesale-linked offers visible without modelling returns.
+The [local collector](../../review/collector.md#cache-and-replay) retains the last good snapshot on partial failure. [Interpretation](../../src/interpret/README.md) preserves source paths for free charging and timed exports and identifies uncertain claims for review. Keep wholesale-linked offers visible without modelling returns.
 
 ## Replay with Node 26
 

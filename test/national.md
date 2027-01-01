@@ -64,7 +64,7 @@ mise exec -- node --test src/ingest/edition.test.ts src/ingest/update.test.ts sr
 
 [Edition tests](../src/ingest/edition.test.ts) compare independent stores and multibyte text at both 4 MiB limits. The [operator](../src/ingest/update.test.ts) runs with temporary keys. Check unchanged prices after a missed refresh, activation and rollback with older observations, and rejection of failed collections or lost withdrawals. Verify explicit permission limits separately. [Reset](reset.mjs) repeats all four visits after recovery.
 
-For operator isolation add only `src/ingest/{edition,release,store,update}.ts` to the clean build above. Supply the two JSON inputs from the [manual rehearsal](../review/README.md#national-edition-pass). Rebuild both digests and the private diff twice without tests, examples, or approvals.
+For operator isolation add only `src/ingest/{edition,release,store,update}.ts` to the clean build above. Supply the two JSON inputs from the [manual rehearsal](../review/editions.md#national-edition-pass). Rebuild both digests and the private diff twice without tests, examples, or approvals.
 
 ## Worker recovery
 

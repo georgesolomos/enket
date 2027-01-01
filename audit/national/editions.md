@@ -1,6 +1,6 @@
 # P11h · Repeatable catalogue updates
 
-**Historical identifiers.** The [development format](../../ARCHITECTURE.md#scheduled-regional-terms-and-household-rates) has changed. Use the [current reset identifiers](../../review/README.md#national-edition-pass) for reproduction. The [private inventory check](editions.mjs) also verifies the original snapshot hashes by substituting the historical headers on a separate copy in memory. This grants no approval.
+**Historical identifiers.** The [development format](../../ARCHITECTURE.md#scheduled-regional-terms-and-household-rates) has changed. Use the [current reset identifiers](../../review/editions.md#national-edition-pass) for reproduction. The [private inventory check](editions.mjs) also verifies the original snapshot hashes by substituting the historical headers on a separate copy in memory. This grants no approval.
 
 ## Baseline and price reset
 
@@ -14,7 +14,7 @@ The [portable reset](../../examples/reset.ts) contains invented terms and indepe
 
 ## Operator rehearsal
 
-[Isolated commands](../../src/ingest/update.test.ts) exercised the [manual pass](../../review/README.md#national-edition-pass) with temporary Ed25519 keys and dummy evidence only. A rehearsal baseline produced a private diff. The active baseline produced the same decisions. A separately signed but incomplete selection and a failed collection flag both held the pointer. A signed rollback that would resurrect the withdrawal failed. After a third edition changed the deadline, damage to that edition still allowed rollback to the second with its original dates at sequence four. Old signatures failed.
+[Isolated commands](../../src/ingest/update.test.ts) exercised the [manual pass](../../review/editions.md#national-edition-pass) with temporary Ed25519 keys and dummy evidence only. A rehearsal baseline produced a private diff. The active baseline produced the same decisions. A separately signed but incomplete selection and a failed collection flag both held the pointer. A signed rollback that would resurrect the withdrawal failed. After a third edition changed the deadline, damage to that edition still allowed rollback to the second with its original dates at sequence four. Old signatures failed.
 
 At the monthly fallback on 29 January the rebuilt 4 January edition still missed its 11 January deadline. On the separate failed-update path the 29 December observation remained 31 days old. The conditional day disappeared at review expiry on 1 February. The [collector tests](../../test/integration/ingest/snapshot.test.ts) cover actual failure and last-success retention separately. Human review still connects collected evidence to a new projection.
 

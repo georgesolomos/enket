@@ -81,7 +81,14 @@ explain how to compare the same trace and value remaining charge.
 Ran all eight offline examples and the report CSV on `c57bda8`.
 Confirmed 18 modelled and nine unresolved rows. At 23¢ per stored kWh,
 selective export wins the winter example by 5¢. At 25¢, scheduled
-charging wins by 5¢. Continue with review procedures and evidence.
+charging wins by 5¢.
+
+The [review procedure](review/README.md) separates collector evidence,
+advisory wording, human corrections, and release decisions. On `cce74df`
+the 114 ingest tests passed, the exported proposal schema matched, and
+the [disposable rehearsal](review/editions.md#rehearse-a-failed-update)
+matched both snapshot IDs and the report twice without activation.
+Continue with audit navigation and final verification.
 See `git show 146171b:PROGRESS.md` for previous documentation checks.
 
 ## Production readability review
@@ -185,7 +192,7 @@ Can households trust the shortlist after rates change?**
    the missing Victorian listings, scheduled GloBird ends, same-ID
    changes, successors, and Rimfire access. Use fresh private stores.
    Preserve `.enket/market-dec31/`, P13a–d, beta, and original archives.
-2. Follow the [national edition procedure](review/README.md#national-edition-pass)
+2. Follow the [national edition procedure](review/editions.md#national-edition-pass)
    for a quiet refresh and a substantial reset. Reconcile changed, ended,
    withdrawn, and returning revisions. Independently check the report,
    all four homes, rejection, retry, and rollback without reviving a

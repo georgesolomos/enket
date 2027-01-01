@@ -1,6 +1,6 @@
 # P2 · Can this household take the offer?
 
-Run locally on an existing [cache](../review/README.md). The final argument is an explicit instant with an offset. This reads the latest cached revision and checks availability at that instant. It does not retrieve a historical snapshot.
+Run locally on an existing [cache](../review/collector.md#cache-and-replay). The final argument is an explicit instant with an offset. This reads the latest cached revision and checks availability at that instant. It does not retrieve a historical snapshot.
 
 ```sh
 node src/ingest/cli.ts assess globird 'GLO1127666MRE2@EME' examples/home.json 2026-12-24T06:00:00Z

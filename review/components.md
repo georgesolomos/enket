@@ -1,19 +1,31 @@
-# P7c · Reviewed supply and flat imports
+# Reviewed supply and flat imports
 
-[Check the adapter](../src/components/flat.ts) against the [portable tests](../test/integration/components/flat.test.ts) or replay the pinned [Future X example](../audit/sapn/README.md#first-flat-component-check) with the private archive.
+[Check the adapter](../src/components/flat.ts) against the
+[portable tests](../test/integration/components/flat.test.ts) or replay the
+pinned [Future X example](../audit/sapn/README.md#first-flat-component-check)
+with the private archive.
 
 ```sh
 mise exec -- node --test test/integration/components/flat.test.ts
 mise exec -- node audit/sapn/report.mjs --components
 ```
 
-The historical result uses **test decisions** and an invented network tariff. For 26 December 2026 in Adelaide, 4 kWh of metered imports and zero exports give $1.63682909 in daily supply and $1.52401092 for imports. The subtotal is $3.16084001 ex GST and $3.48 with the illustrative 10% conversion. The fee and feed-in holds survive. No actual retailer approval has been created.
+The historical result uses **test decisions** and an invented network tariff.
+For 26 December 2026 in Adelaide, 4 kWh of metered imports and zero exports
+give $1.63682909 in daily supply and $1.52401092 for imports. The subtotal is
+$3.16084001 ex GST and $3.48 with the illustrative 10% conversion. The fee and
+feed-in holds survive. No actual retailer approval has been created.
 
-The [timed import rehearsal](timed.md) shares verification code and uses its own test-only register. The flat adapter accepts no timed decision.
+The [timed import rehearsal](timed.md) shares verification code and uses its
+own test-only register. The flat adapter accepts no timed decision.
 
 ## Household inputs
 
-The Node API accepts one local request. Use the [v1 profile](../src/profile.ts) for postcode, distributor, network tariff, site clock and metering. Supply the extra service answers beside it, as in the [historical exercise](../audit/sapn/components.ts). The v1 profile and report formats are unchanged.
+The Node API accepts one local request. Use the [v1 profile](../src/profile.ts)
+for postcode, distributor, network tariff, site clock and metering. Supply the
+extra service answers beside it, as in the
+[historical exercise](../audit/sapn/components.ts). The v1 profile and report
+formats are unchanged.
 
 ```ts
 const result = await checkCachedFlat(root, endpoint, planId, {
@@ -32,18 +44,48 @@ const result = await checkCachedFlat(root, endpoint, planId, {
 })
 ```
 
-Those answers describe the only configuration this first adapter supports. Ask for them explicitly. Do not preselect them. Unknown or incompatible answers withhold both components and return the field names in `serviceChecks`. The site must have a Type 4 smart meter and a confirmed network tariff matching the decision. The ordinary plan eligibility screen must pass. The offer must support direct debit and one local single-rate tariff period. Supply complete contract days and a fixed meter trace with no exports. No battery action is requested or authorised.
+Those answers describe the only configuration this first adapter supports. Ask
+for them explicitly. Do not preselect them. Unknown or incompatible answers
+withhold both components and return the field names in `serviceChecks`. The
+site must have a Type 4 smart meter and a confirmed network tariff matching the
+decision.
+
+The ordinary plan eligibility screen must pass. The offer must support direct
+debit and one local single-rate tariff period. Supply complete contract days
+and a fixed meter trace with no exports. No battery action is requested or
+authorised.
 
 ## Two entry points
 
-- `rehearseFlat` takes archived bytes, their listing and archive date, a test instant, the request, a test register and a supporting document reader. The archive date is measured from UTC midnight to reject future evidence. The discovery archive lacks per-response fetch times. The exercise hashes a local test note and labels all results `mode: 'test'`. That note cannot verify the actual tariff or customer terms.
-- `checkCachedFlat` uses the current system clock and the trusted local archive. It [verifies](../src/ingest/snapshot.ts) the latest snapshot, checks for a changed snapshot during verification and rereads the referenced detail by digest. A retailer error or a future timestamp holds both amounts. Age alone does not invalidate a matching capture. Full snapshot verification on every call is deliberately conservative for the private pilot and needs measurement before wider use. A missing capture, corrupt archive, malformed JSON or invalid request raises an error.
+- `rehearseFlat` takes archived bytes, their listing and archive date, a test
+  instant, the request, a test register and a supporting document reader. The
+  archive date is measured from UTC midnight to reject future evidence. The
+  discovery archive lacks per-response fetch times. The exercise hashes a local
+  test note and labels all results `mode: 'test'`. That note cannot verify the
+  actual tariff or customer terms.
+- `checkCachedFlat` uses the current system clock and the trusted local
+  archive. It [verifies](../src/ingest/snapshot.ts) the latest snapshot, checks
+  for a changed snapshot during verification and rereads the referenced detail
+  by digest. A retailer error or a future timestamp holds both amounts. Age
+  alone does not invalidate a matching capture. Full snapshot verification on
+  every call is deliberately conservative for the private pilot and needs
+  measurement before wider use. A missing capture, corrupt archive, malformed
+  JSON or invalid request raises an error.
 
-The local reviewer controls the archive and decision files. The [advisory review queue](README.md), household request, imported report and model output cannot supply a live approval. File access is the trust boundary. Hashes detect changes against the trusted record. They cannot authenticate a reviewer or prove that a cited document supports the interpretation. Keep the register private and separate from any automated writer.
+The local reviewer controls the archive and decision files. The
+[advisory review queue](collector.md#handoff-to-a-local-reviewer), household
+request, imported report and model output cannot supply a live approval. File
+access is the trust boundary. Hashes detect changes against the trusted record.
+They cannot authenticate a reviewer or prove that a cited document supports the
+interpretation. Keep the register private and separate from any automated
+writer.
 
 ## Decision register
 
-The trusted path is `<root>/components/<raw-detail-sha256>.json`. Read it afresh for each evaluation. The [schemas and verifier](../src/components/decisions.ts) implement the following contract.
+The trusted path is `<root>/components/<raw-detail-sha256>.json`. Read it
+afresh for each evaluation. The
+[schemas and verifier](../src/components/decisions.ts) implement the following
+contract.
 
 | Field group | Rule |
 | --- | --- |
@@ -55,10 +97,26 @@ The trusted path is `<root>/components/<raw-detail-sha256>.json`. Read it afresh
 | Dates | Use UTC instants for approval, expiry, sign-up and component bounds. Approval and sign-up windows include their start and exclude their end. The full priced range must fit inside the component interval and source revision. Approval must be current at evaluation. |
 | Interpretation | The only clock is LOCAL. Each component requires `exclusive-assume-10-percent`. Paths and actions are fixed by the schema. No replacement price, free-form expression, alternative source unit, fee waiver or benefit permission is accepted. |
 
-The [test register builder](../audit/sapn/components.ts) illustrates the structure. Its service evidence, document, reviewer and dates are synthetic. Live authoring and revocation currently require trusted local file management. There is no approval UI or connection to an AI reviewer.
+The [test register builder](../audit/sapn/components.ts) illustrates the
+structure. Its service evidence, document, reviewer and dates are synthetic.
+Live authoring and revocation currently require trusted local file management.
+There is no approval UI or connection to an AI reviewer.
 
 ## Effect and audit trail
 
-Supply uses the source's single daily charge. For imports the only supported decision supplies the missing KWH unit for a single unbounded P1D rate on a private copy. The [CDR EnergyPlanTariffPeriodV2 schema](https://consumerdatastandardsaustralia.github.io/standards/index.html#energy-apis) specifies this default and the GST-exclusive basis for these fields. The adapter checks that re-normalisation removes only the exact missing-unit hold. Explicit units, other period shapes and quota or tier pricing need separate support.
+Supply uses the source's single daily charge. For imports the only supported
+decision supplies the missing KWH unit for a single unbounded P1D rate on a
+private copy. The
+[CDR EnergyPlanTariffPeriodV2 schema](https://consumerdatastandardsaustralia.github.io/standards/index.html#energy-apis)
+specifies this default and the GST-exclusive basis for these fields. The
+adapter checks that re-normalisation removes only the exact missing-unit hold.
+Explicit units, other period shapes and quota or tier pricing need separate
+support.
 
-Each component is `checked` with a decision reference and amount or `held` with a reason. Preserve `originalHolds`, the resolved subset and `remainingHolds`. Unknown imports leave supply visible and vice versa. Both amounts are required for a subtotal. The [settlement engine](../src/billing/bill.ts) exposes exact internal numerators so the illustrative conversion rounds once. The result cannot clear fees, apply export credits, simulate dispatch or produce a bill. `totalAUD` is always null.
+Each component is `checked` with a decision reference and amount or `held` with
+a reason. Preserve `originalHolds`, the resolved subset and `remainingHolds`.
+Unknown imports leave supply visible and vice versa. Both amounts are required
+for a subtotal. The [settlement engine](../src/billing/bill.ts) exposes exact
+internal numerators so the illustrative conversion rounds once. The result
+cannot clear fees, apply export credits, simulate dispatch or produce a bill.
+`totalAUD` is always null.

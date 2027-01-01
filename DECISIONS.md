@@ -118,9 +118,9 @@ The [AER plan data guide](https://www.aer.gov.au/energy-product-reference-data) 
 | Withdrawal or expiry of a correction | Recompute from current evidence. Retain the history. |
 | Complete listing confirms the plan disappeared | Remove it from current offers. Preserve the historical reference and explain its unavailability. |
 
-Prefer deterministic extraction. AI may suggest cited interpretations privately. A [wording review](review/README.md#what-survives-a-rate-change) can cover several IDs and prices, so even human approval of that note grants no pricing or dispatch authority. Keep household rate edits local and separate from catalogue corrections.
+Prefer deterministic extraction. AI may suggest cited interpretations privately. A [wording review](review/collector.md#what-survives-a-rate-change) can cover several IDs and prices, so even human approval of that note grants no pricing or dispatch authority. Keep household rate edits local and separate from catalogue corrections.
 
-See [the changed credit procedure](review/README.md#when-a-credit-changes) for the journal. Check [participation and purchase terms](audit/findings.md#before-relying-on-newly-interpreted-offers) against the exact revision even when automated checks find no conflict.
+See [the changed credit procedure](review/collector.md#when-a-credit-changes) for the journal. Check [participation and purchase terms](audit/findings.md#before-relying-on-newly-interpreted-offers) against the exact revision even when automated checks find no conflict.
 
 ## Shared engine and production frontend
 
@@ -254,7 +254,7 @@ if automation follows.
 
 ### Manual static publication
 
-Use [two separate checks](review/README.md#monthly-catalogue-pass) for local releases. A code-reviewed snapshot fixes the exact public projection, including routes and attribution. A human signs the change from the observed pointer with references to private reuse evidence. This prevents a new digest, test decision, or collection run alone from changing the catalogue. The cost is key custody, a fresh decision even on rollback, and an explicit update of the reviewed pins when coverage changes.
+Use [two separate checks](review/README.md#catalogue-checks) for local releases. A code-reviewed snapshot fixes the exact public projection, including routes and attribution. A human signs the change from the observed pointer with references to private reuse evidence. This prevents a new digest, test decision, or collection run alone from changing the catalogue. The cost is key custody, a fresh decision even on rollback, and an explicit update of the reviewed pins when coverage changes.
 
 Trust the controlled static origin for the pointer. The browser checks compatibility and integrity, with no signing key or private approval in the worker. Reuse clearance remains outstanding. Local tests do not establish a hosting provider, public key infrastructure, schedule or public launch.
 

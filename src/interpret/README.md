@@ -15,7 +15,7 @@ the difference between a published price and a usable action.
 
 ## Try it
 
-From the repository root, use a [cached snapshot](../../review/README.md) and a
+From the repository root, use a [cached snapshot](../../review/collector.md#cache-and-replay) and a
 plan ID from that snapshot. The profile argument is optional. Only operating
 preferences and priorities are read at this stage.
 

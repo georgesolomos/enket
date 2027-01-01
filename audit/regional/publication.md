@@ -1,6 +1,6 @@
 # P11d · Static publication
 
-This is the historical `regional-5` procedure. For the national worker use the [national edition pass](../../review/README.md#national-edition-pass). The [distribution holds](#source-and-rights-review) apply to both paths.
+This is the historical `regional-5` procedure. For the national worker use the [national edition pass](../../review/editions.md#national-edition-pass). The [distribution holds](#source-and-rights-review) apply to both paths.
 
 ## Starting point
 

@@ -92,7 +92,7 @@ The [owner will share the beta informally](DECISIONS.md#regional-evidence-and-ro
 #### P13e. Keep plans current and confirm distribution rights
 
 **Can I still rely on the shortlist after a price reset?** Run the
-[review procedure](review/README.md#national-edition-pass) for a quiet
+[review procedure](review/editions.md#national-edition-pass) for a quiet
 refresh and a substantial price change. Follow the [source checks](#source-checks-throughout-p13)
 for both. Keep refresh timing flexible and activation manual.
 

@@ -232,7 +232,7 @@ Building valid files gives no authority to publish them. The [publisher](src/ing
 
 The browser trusts the static origin for the pointer. Signing authority stays private. The [session](src/static.ts) rejects older sequences, so a rollback to the previous snapshot advances the sequence. It requires fresh approval and cannot undo a confirmed withdrawal.
 
-[Catalogue age](DECISIONS.md#catalogue-maintenance) describes the evidence. Optional `reviewAfter` and `expiresAt` values on national snapshots and rows preserve earlier commitments for reproducibility. Neither expires the comparison or prevents activation. Rebuilding cannot change source observation times. A household edit still applies the listed start and end, credit dates, and regulatory period to each exact offer. Offline edits cannot discover new withdrawals. See the [national operator procedure](review/README.md#national-edition-pass).
+[Catalogue age](DECISIONS.md#catalogue-maintenance) describes the evidence. Optional `reviewAfter` and `expiresAt` values on national snapshots and rows preserve earlier commitments for reproducibility. Neither expires the comparison or prevents activation. Rebuilding cannot change source observation times. A household edit still applies the listed start and end, credit dates, and regulatory period to each exact offer. Offline edits cannot discover new withdrawals. See the [national operator procedure](review/editions.md#national-edition-pass).
 
 ## Other entry points
 

@@ -60,7 +60,7 @@ government credit.
 
 The test supplies active corrections on each build. Rebuilding with an
 empty set restores the latest observations. For persisted decisions,
-follow the [managed history](../../review/README.md#managed-decisions) and
+follow the [managed history](../../review/collector.md#managed-decisions) and
 [regional release](regional.md#adelaide-evidence).
 
 **What reaches the browser?** [buildCatalogue](../ingest/catalogue.ts)

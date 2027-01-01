@@ -29,7 +29,7 @@ below. Run package scripts with `mise exec -- npm run <script>`. Install the
 | Site, shared comparison UI, or release configuration | `test:site` for [release isolation and built journeys](#built-website) |
 | National results, files, or worker | [Prices, isolation, updates, and recovery](#national-comparison-and-validation) |
 | Research or catalogue coverage | Portable expectations and available [private replays](#private-replays) |
-| Historical pilot or regional release | [Regional checks](test/national.md#historical-regional-checks) with the [matching store](review/README.md#monthly-catalogue-pass) |
+| Historical pilot or regional release | [Regional checks](test/national.md#historical-regional-checks) with the [matching store](review/README.md#catalogue-checks) |
 | Hypothetical credit correction | [Pilot expectations](test/integration/home/free4.test.ts) and the scoped Free 4 probe |
 
 To isolate a failure, run a file or select a named case.
