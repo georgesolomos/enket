@@ -63,8 +63,11 @@ Keep shared UI in [site/ui](site/ui/) and [ComparisonView](site/ComparisonView.s
 
 ## Readability
 
-Make the household decision easy to trace from evidence to result. Use the [readability report](TESTING.md#readability-review) to guide review. Treat these as prompts for judgment.
+**Optimise for reading.** Someone familiar with the domain should be able to trace a household decision from evidence to result without decoding abbreviations, untangling Boolean expressions, or hunting for the meaning of a literal. Review the code even where the [readability report](TESTING.md#readability-review) is quiet.
 
+- Separate distinct thoughts with blank lines. Keep related declarations together, and give independent rules room to stand out. Check how expressions read in an 80-column pane. Simplify dense lines before rewrapping them.
+- Separate fixed assumptions, thresholds, time windows, patterns, and reviewed offer identities from the logic that applies them. Give meaningful constants domain names with units where relevant. Group them near the rule they govern. Share a definition across modules only when the values must change together. Keep independent test expectations and evidence checks separate.
+- Document constants where they are defined. Explain why a value applies, its scope, and any boundary or exception that a reader could miss. Link reviewed values to their source or decision, including the revision and dates where relevant. Preserve exact source strings. Leave obvious literals inline when an alias would add no meaning.
 - Prefer descriptive domain names, early returns, and named decisions over nested ternaries. Keep straightforward conditions together. Consider named options when a boolean argument hides the choice. Check the invariant behind each non-null assertion.
 - Aim for complexity around 10 or less. Look again above 15, beyond three levels of nesting, or around 50 lines. Keep a coherent calculation intact when splitting it would obscure the reasoning. Avoid helpers that only move branches elsewhere.
 - Document every exported production function in `src/` with JSDoc at its definition, including callable constants. Keep simple contracts brief. Describe relevant units, dates, preconditions, assumptions, and what zero, missing, or held values mean. Use inline comments for the reasons behind decisions, exceptions, and assumptions that the code cannot express. Let TypeScript describe the types. Link longer worked examples to the module guide.
