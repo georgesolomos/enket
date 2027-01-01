@@ -2,32 +2,53 @@ import { aud, capacity, energy, kWh, min, output, quantity, rate } from './day.t
 import type { Settings } from './request.ts'
 import type { Strategy } from './terms.ts'
 
+// Fixed residual-load example only (README.md, fixed midday example).
+// Split 09:00–15:00 equally. Ordinary use and a shift or refill never
+// compete for the same import capacity. Keep night use fixed at 21:00–09:00.
+const middayKWh = 2
+const nightKWh = 4
+const middayUse = energy(middayKWh)
+const nightUse = energy(nightKWh)
+const hoursPerMiddayTask = 3n
+const eveningHours = 6n
+const nightHours = 12n
+
+// Compare the same 2 kW × 3 hours of appliances or charging. Appliances
+// can move in part. Both charging options require the full input.
+const refillKW = 2
+const refillKWh = refillKW * Number(hoursPerMiddayTask)
+const refillInput = energy(refillKWh)
+const delivered = output(refillInput)
+
 function held(priceBasis: 'held-missing-unit' | 'held-import-limit') {
   return { exact: null, price: { priceBasis, purchasesAUD: null } }
 }
 
-/** Compare mutually exclusive uses of a fixed residual load. Reserve three
- * midday hours for the shift and the other three for the home's 2 kWh.
- * Six spare solar kWh are a separate conditional example, never a forecast.
- * Null refill options are unavailable. Each remaining routine carries its
- * own daily AUD basis or hold, even when the unchanged load cannot fit. */
-export function evaluateStrategy(s: Settings, rates: Strategy['rates']) {
-  const base = 2n * kWh
-  const evening = energy(s.eveningKWh)
-  const limit = s.importLimitKW === undefined ? null : energy(s.importLimitKW)
-  const move = min(evening, limit === null ? 6n * kWh : min(6n * kWh, limit * 3n))
-  function cost(change: bigint, avoided: bigint) {
+function dailyCosts(home: Settings, rates: Strategy['rates']) {
+  const evening = energy(home.eveningKWh)
+  const limit = home.importLimitKW === undefined ? null : energy(home.importLimitKW)
+  const middayRoom = limit === null ? refillInput : limit * hoursPerMiddayTask
+  const moved = min(evening, min(refillInput, middayRoom))
+
+  function cost(extraMidday: bigint, avoidedEvening: bigint) {
     if (!rates) return held('held-missing-unit')
-    if (
-      limit !== null &&
-      (base > 3n * limit || evening - avoided > 6n * limit || 4n * kWh > 12n * limit)
-    )
-      return held('held-import-limit')
+
+    // A shift can rescue an evening that would exceed the connection limit.
+    const remaining = evening - avoidedEvening
+    if (limit !== null) {
+      const fits =
+        middayUse <= middayRoom &&
+        remaining <= limit * eveningHours &&
+        nightUse <= limit * nightHours
+      if (!fits) return held('held-import-limit')
+    }
+
     const gross =
       rate(rates.dailyAUD) * kWh +
-      (base + change) * rate(rates.middayAUDPerKWh) +
-      (evening - avoided) * rate(rates.eveningAUDPerKWh) +
-      4n * kWh * rate(rates.nightAUDPerKWh)
+      (middayUse + extraMidday) * rate(rates.middayAUDPerKWh) +
+      remaining * rate(rates.eveningAUDPerKWh) +
+      nightUse * rate(rates.nightAUDPerKWh)
+    // These prices already include GST. Match the denominator in aud().
     const exact = 10n * gross
     const price = {
       priceBasis: 'indicative-including-supply-and-gst' as const,
@@ -35,53 +56,66 @@ export function evaluateStrategy(s: Settings, rates: Strategy['rates']) {
     }
     return { exact, price }
   }
-  const input = 6n * kWh
-  const delivered = output(input)
-  const canStore = capacity(s) >= input && s.inverterKW >= 2 && evening >= delivered
-  // The fixed midday example has a positive price or no verified unit.
-  const grid =
-    canStore &&
-    s.gridCharging !== 'decline' &&
-    s.freeCharging !== 'only' &&
-    (limit === null || limit * 3n >= input)
-  const spare =
-    canStore &&
-    s.solarKW >= 2 &&
-    (s.solarYieldKWhPerKW === undefined ||
-      energy(s.solarYieldKWhPerKW) * energy(s.solarKW) >= input * kWh)
-  const unchanged = cost(0n, 0n)
-  const shifted = cost(move, move)
-  const refill = grid ? cost(input, delivered).price : null
-  const solar = spare ? cost(0n, delivered).price : null
+
+  const canRefill =
+    capacity(home) >= refillInput && home.inverterKW >= refillKW && evening >= delivered
+
+  // The fixed midday price is positive or unverified, never proven free.
+  const gridAllowed = home.gridCharging !== 'decline' && home.freeCharging !== 'only'
+  const grid = canRefill && gridAllowed && middayRoom >= refillInput
+  const solar = canRefill && canSupplySpareSolar(home)
+
+  return {
+    moved,
+    unchanged: cost(0n, 0n),
+    shifted: cost(moved, moved),
+    refill: grid ? cost(refillInput, delivered).price : null,
+    spare: solar ? cost(0n, delivered).price : null,
+  }
+}
+
+function canSupplySpareSolar({ solarKW, solarYieldKWhPerKW }: Settings) {
+  if (solarKW < refillKW) return false
+  // Spare production is hypothetical unless a stated yield rules it out.
+  if (solarYieldKWhPerKW === undefined) return true
+  return energy(solarYieldKWhPerKW) * energy(solarKW) >= refillInput * kWh
+}
+
+/** Compare mutually exclusive routines on one conditional day. Null
+ * options are unavailable. Each feasible routine keeps its own daily
+ * AUD basis or hold, even when the unchanged load cannot fit. */
+export function evaluateStrategy(home: Settings, rates: Strategy['rates']) {
+  const { moved, unchanged, shifted, refill, spare } = dailyCosts(home, rates)
   const unchangedPriceBasis = unchanged.price.priceBasis
-  const mixed = [shifted.price, refill, solar].some(
-    (p) => p && p.priceBasis !== unchangedPriceBasis,
+  const mixed = [shifted.price, refill, spare].some(
+    (option) => option && option.priceBasis !== unchangedPriceBasis,
   )
+
   const day = {
     localHours: {
       midday: ['09:00', '15:00'],
       evening: ['15:00', '21:00'],
       night: ['21:00', '09:00'],
     } as const,
-    generalUseKWh: { midday: 2, evening: s.eveningKWh, night: 4 },
+    generalUseKWh: { midday: middayKWh, evening: home.eveningKWh, night: nightKWh },
     priceBasis: mixed ? 'mixed' : unchangedPriceBasis,
     unchangedPriceBasis,
     unchangedAUD: unchanged.price.purchasesAUD,
-    moveAppliances: { kWh: quantity(move), ...shifted.price, selected: false },
+    moveAppliances: { kWh: quantity(moved), ...shifted.price, selected: false },
     gridRefill: refill
       ? {
-          inputKWh: 6,
+          inputKWh: refillKWh,
           deliveredKWh: quantity(delivered),
-          extraImportsKWh: quantity(input - delivered),
+          extraImportsKWh: quantity(refillInput - delivered),
           ...refill,
           selected: false,
         }
       : null,
-    spareSolar: solar
+    spareSolar: spare
       ? {
-          inputKWh: 6,
+          inputKWh: refillKWh,
           deliveredKWh: quantity(delivered),
-          ...solar,
+          ...spare,
           forgoneCreditAUD: null,
           selected: false,
         }

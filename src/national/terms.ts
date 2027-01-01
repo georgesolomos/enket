@@ -3,6 +3,8 @@ import { z } from 'zod'
 import { inSeason } from '../rates.ts'
 import { priceUnits } from '../billing/money.ts'
 
+// Regional-8 wire format. Preserve leading postcode zeroes and require
+// lowercase SHA-256 hex. Labels are bounded, single-line display text.
 export const instant = z.iso.datetime({ offset: true })
 export const digest = z.string().regex(/^[0-9a-f]{64}$/)
 export const postcode = z.string().regex(/^\d{4}$/)
@@ -11,11 +13,17 @@ export const label = z
   .min(1)
   .max(150)
   .refine((s) => s.trim() === s && !/[\r\n]/.test(s))
+
+// Match billing/money.ts exactly. A positive decimal must contain at
+// least one nonzero digit, even if it rounds to zero cents.
 const price = z.string().regex(/^\d+(?:\.\d{1,18})?$/)
 const positive = price.regex(/[1-9]/)
 const percent = z.int().min(0).max(100)
-const daily = z.int().positive().max(10000)
+// Catalogue validation ceiling in whole kWh per day. A missing allowance
+// stays unknown and never defaults to this ceiling.
+const dailyAllowanceKWh = z.int().positive().max(10_000)
 const participation = z.enum(['not-indicated', 'required', 'assumed-required', 'optional'])
+
 const identity = {
   key: digest,
   sha256: digest,
@@ -40,9 +48,17 @@ const identity = {
   requires: z.array(z.enum(['battery', 'solar', 'no-solar', 'grid-charging', 'stored-sales'])),
   controlledLoad: z.boolean(),
 }
+
 // Repeating local example. Midday covers 11–15, evening 16–20,
-// overnight 00–04. Shoulder covers 11–12 before a noon window.
+// and overnight 00–04. Shoulder covers 11–12 before a noon window.
 // Optional paid refills use the night price for two hours after the overnight load.
+const freeWindow = z.strictObject({
+  from: z.enum(['11:00', '12:00']),
+  until: z.literal('15:00'),
+  dailyKWh: dailyAllowanceKWh.nullable(),
+  excessAUDPerKWh: price.nullable(),
+})
+
 const imports = z
   .strictObject({
     unit: z.literal('KWH'),
@@ -50,16 +66,40 @@ const imports = z
     peak: price,
     night: positive,
     shoulder: price,
-    window: z
-      .strictObject({
-        from: z.enum(['11:00', '12:00']),
-        until: z.literal('15:00'),
-        dailyKWh: daily.nullable(),
-        excessAUDPerKWh: price.nullable(),
-      })
-      .nullable(),
+    window: freeWindow.nullable(),
   })
-  .refine((r) => (priceUnits(r.midday) === 0n) === (r.window !== null))
+  .refine(({ midday, window }) => {
+    const freeMidday = priceUnits(midday) === 0n
+    return freeMidday === (window !== null)
+  })
+
+// A direct credit follows either the revision or its own inclusive dates.
+const creditDates = z
+  .strictObject({ from: z.iso.date(), through: z.iso.date() })
+  .refine((d) => d.from <= d.through)
+  .or(z.literal('revision'))
+
+// The sampled 18:00–21:00 stored sale pays a first tier, then no more
+// than that rate. Both prices already fit the exact decimal scale.
+const storedSale = z
+  .strictObject({
+    from: z.literal('18:00'),
+    until: z.literal('21:00'),
+    firstKWh: dailyAllowanceKWh,
+    first: price,
+    tail: price,
+  })
+  .refine((t) => priceUnits(t.first)! >= priceUnits(t.tail)!)
+
+// This illustration pays for avoiding evening imports.
+const reward = z.strictObject({ noEveningImportsAUD: positive, examplePercent: percent })
+
+// Both payment discounts apply to the same base. Together they cannot
+// exceed the entire charge.
+const payment = z
+  .strictObject({ onTime: percent, debit: percent })
+  .refine((p) => p.onTime + p.debit <= 100)
+
 const recurring = z
   .strictObject({
     ...identity,
@@ -72,29 +112,19 @@ const recurring = z
     importHold: z.enum(['adjusted-imports', 'import-terms', 'subscription']).nullable(),
     directAUDPerKWh: price.nullable(),
     directAllDay: z.literal(true).optional(),
-    creditDates: z
-      .strictObject({ from: z.iso.date(), through: z.iso.date() })
-      .refine((d) => d.from <= d.through)
-      .or(z.literal('revision'))
-      .nullable(),
-    sale: z
-      .strictObject({
-        from: z.literal('18:00'),
-        until: z.literal('21:00'),
-        firstKWh: daily,
-        first: price,
-        tail: price,
-      })
-      .refine((t) => priceUnits(t.first)! >= priceUnits(t.tail)!)
-      .nullable(),
-    reward: z.strictObject({ noEveningImportsAUD: positive, examplePercent: percent }).nullable(),
-    payment: z
-      .strictObject({ onTime: percent, debit: percent })
-      .refine((p) => p.onTime + p.debit <= 100)
-      .nullable(),
+    creditDates: creditDates.nullable(),
+    sale: storedSale.nullable(),
+    reward: reward.nullable(),
+    payment: payment.nullable(),
   })
   .refine((r) => {
-    if (!r.schedule) return r.clock === 'LOCAL' && (r.imports === null) === (r.importHold !== null)
+    // The sampled model needs exactly one of import prices or a hold.
+    if (!r.schedule) {
+      if (r.clock !== 'LOCAL') return false
+      return r.imports ? r.importHold === null : r.importHold !== null
+    }
+
+    // A schedule owns both sides of the meter. Reject a second price source.
     return (
       r.clock === r.schedule.clock &&
       r.imports === null &&
@@ -104,13 +134,14 @@ const recurring = z
       r.sale === null
     )
   })
+
 const strategy = z
   .strictObject({
     ...identity,
     kind: z.literal('strategy'),
     clock: z.enum(['LOCAL', 'AEST']).nullable(),
     timing: z.enum(['no-time-discount', 'time-of-use']),
-    // GST inclusive, local 09–15, 15–21 and 21–09. No inference from retailer or zone.
+    // GST inclusive, local 09–15, 15–21, and 21–09. No inference from retailer or zone.
     rates: z
       .strictObject({
         dailyAUD: positive,
@@ -121,13 +152,18 @@ const strategy = z
       .nullable(),
   })
   .refine((r) => {
-    if (!r.rates) return r.timing === 'no-time-discount' && r.checks.includes('missing-import-unit')
+    if (!r.rates) {
+      return r.timing === 'no-time-discount' && r.checks.includes('missing-import-unit')
+    }
+    if (r.clock !== 'LOCAL') return false
+
     const { middayAUDPerKWh, eveningAUDPerKWh, nightAUDPerKWh } = r.rates
     const flat =
       priceUnits(middayAUDPerKWh) === priceUnits(eveningAUDPerKWh) &&
       priceUnits(eveningAUDPerKWh) === priceUnits(nightAUDPerKWh)
-    return r.clock === 'LOCAL' && flat === (r.timing === 'no-time-discount')
+    return flat === (r.timing === 'no-time-discount')
   })
+
 // The reviewed AEST listing changes by calendar month, independently of
 // daylight saving and the local benefit. See audit/discovery/regional.md.
 export const middayPowerSaverPeriod = Object.freeze({ from: '2026-10-01', through: '2027-06-30' })
@@ -138,11 +174,14 @@ function listedSeason(from: string, through: string, start: '10:00' | '11:00') {
     start: z.literal(start),
   })
 }
+
+// Calendar months in AEST. The winter change moves only the start.
 const seasonalStarts = z.tuple([
   listedSeason('01-01', '04-30', '10:00'),
   listedSeason('05-01', '09-30', '11:00'),
   listedSeason('10-01', '12-31', '10:00'),
 ])
+
 const dated = z
   .strictObject({
     ...identity,
@@ -151,12 +190,13 @@ const dated = z
     clock: z.enum(['LOCAL', 'AEST']),
     from: z.enum(['10:00', '11:00', '12:00']).or(seasonalStarts),
     until: z.enum(['14:00', '15:00']),
-    retailerDailyKWh: daily.nullable(),
+    retailerDailyKWh: dailyAllowanceKWh.nullable(),
     unit: z.enum(['KWH', 'missing']),
     listedPrice: price,
   })
   .refine((r) => {
     if (Array.isArray(r.from) !== (r.basis === 'midday-power-saver')) return false
+    // A disputed listing can show the source price but cannot promise a tier.
     if (r.basis === 'disputed') return r.retailerDailyKWh === null
     if (priceUnits(r.listedPrice) !== 0n) return false
     if (r.basis === 'listed') return r.unit === 'KWH'
@@ -164,6 +204,7 @@ const dated = z
     if (r.basis === 'midday-power-saver') return r.until === '14:00' && r.clock === 'AEST'
     return r.unit === 'KWH'
   })
+
 // One inspected pair of hourly general-use components. No inference
 // about the rest of the day, controlled circuit, demand charges or tax.
 const shift = z.strictObject({
@@ -179,14 +220,25 @@ const shift = z.strictObject({
 export type Shift = z.infer<typeof shift>
 export const revision = z
   .discriminatedUnion('kind', [recurring, dated, strategy, shift])
-  .refine(
-    (r) =>
-      (r.lastUpdated === null) === (r.offerType === 'manual') &&
-      (!r.lastUpdated || Date.parse(r.lastUpdated) <= Date.parse(r.observedAt)) &&
-      Date.parse(r.observedAt) <= Date.parse(r.reviewedAt) &&
-      (!r.effectiveTo || Date.parse(r.effectiveFrom) < Date.parse(r.effectiveTo)) &&
-      !(r.requires.includes('solar') && r.requires.includes('no-solar')),
-  )
+  .refine((revision) => {
+    const { lastUpdated, observedAt, reviewedAt, effectiveFrom, effectiveTo } = revision
+
+    // Manual evidence alone has no feed timestamp. Collection and review
+    // may coincide, but an offer must have a nonempty effective interval.
+    const manual = revision.offerType === 'manual'
+    if (manual !== (lastUpdated === null)) return false
+    const collected = Date.parse(observedAt)
+    const sourceExisted = !lastUpdated || Date.parse(lastUpdated) <= collected
+    const reviewedAfterCollection = collected <= Date.parse(reviewedAt)
+    if (!sourceExisted || !reviewedAfterCollection) return false
+
+    const validPeriod = !effectiveTo || Date.parse(effectiveFrom) < Date.parse(effectiveTo)
+    if (!validPeriod) return false
+
+    const { requires } = revision
+    return !(requires.includes('solar') && requires.includes('no-solar'))
+  })
+
 export type Revision = z.infer<typeof revision>
 export type Recurring = z.infer<typeof recurring>
 export type Strategy = z.infer<typeof strategy>

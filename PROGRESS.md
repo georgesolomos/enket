@@ -2,6 +2,14 @@
 
 **31 December 2026 UTC · [P13d verified locally](ROADMAP.md#p13d-prove-the-experience-with-real-choices).** One step on the winter midday slider changes a solar-only choice on United Energy. See the [review](audit/market/experience.md). The [owner decision](DECISIONS.md#regional-evidence-and-rollout) supersedes separate household sessions. Feedback will come from sharing the beta in private groups and with friends and coworkers. No user study, observation requirement, or permission to share private files.
 
+## Production readability review
+
+**In progress from clean `f163888` · stop before P13e.** Inventory of 146 production TypeScript files (23,911 lines). The starting readability report was silent. Review by household decision, including the historical comparison and collection paths. Keep catalogue data, tests, and independent evidence fixed.
+
+The ignored `.enket/read/` harness records SHA-256 of complete serialised results at selected boundaries during the portable suites, including bigint quantities, holds, and thrown names, messages, and issues. Compare sorted records by test file and operation, plus the complete [regional output](test/region-results.mjs) byte for byte. Run the ordinary checks separately without instrumentation.
+
+1. From `f163888`, separated [routine feasibility and price holds](src/national/strategy.ts), [equipment and Solar Savers eligibility](src/eligibility.ts), and [catalogue validation](src/national/terms.ts). A 1 kW limit can block the original evening yet allow a 3 kWh shift. The full refill has separate requirements. Node 26.15.1 via mise passed `check`, `test:coverage` (2,120 tests each), and readability. All 49,848 captured records, including 651 throws, and regional bytes matched. Next review the national comparison, remaining historical modules, and collection, then run the full acceptance replays.
+
 ## Open a plan from its summary row
 
 **1 January 2027 UTC · focused interaction change from `d519b67`.** On the [2040 preview](http://127.0.0.1:4178/#postcode=2040&solar=10&battery=32), click or tap a price, a timeline band, or empty space to open or close that exact plan. The [name button](site/ui/PlanRow.svelte) retains keyboard control. Starring, dragging across prices to select text, and using the panel are independent. Multiple plans can stay open.
@@ -190,9 +198,3 @@ The [release checklist](review/release-readiness.md) in `1a7858f` compares two s
 3. Complete the [distribution inventory](review/release-readiness.md#distribution-holds), credits, and explanations. Hold uncleared material, and recheck household coverage and caveats on what remains. Record missing evidence and owner decisions explicitly. No additional household testing. Stop before P13f, hosting, signing a real transition, sharing, or release.
 
 **At the next refresh**, use fresh private stores. Check the ten missing Victorian listings, twelve scheduled GloBird ends on 1 January 2027 UTC, same-ID updates, successors, Rimfire promotion access, and [other listed ends](audit/market/README.md#feed-reconciliation). Confirm actual terms before extending benefits. Follow the [updated source guidance](ROADMAP.md#source-checks-throughout-p13). No fixed maintenance dates.
-
-### Focused readability pass before P13e
-
-From `620232d`, updated the [reading and constants guidance](AGENTS.md#readability) and checked the documentation diff and links. No code or formatter changes. The earlier inspection found dense rules even below the complexity threshold. The full scan and fixes remain open. Use portable fixtures and follow [affected-area checks](TESTING.md#running-the-checks) for any private replay dependencies.
-
-> Read AGENTS.md, PROGRESS.md, and TESTING.md. Complete a behaviour-preserving readability pass across production code in src/. Start with src/national/strategy.ts, src/eligibility.ts, and src/national/terms.ts. Make it easy to see which household routines fit, who qualifies, and why a price is withheld. Scan every module, including files the readability report misses. Fix dense expressions, ambiguous names, crowded schemas, and tangled conditions. Review at 80 columns with the existing formatter. Separate meaningful constants from logic, group them by rule, and document their units, rationale, scope, and evidence at the definition. Preserve exact source values and independent expectations. Compare complete outputs and rejections against the starting revision, run required checks, and commit each verified milestone locally. Record coverage of the scan, trade-offs, and remaining risks in PROGRESS.md. Stop before P13e. Leave behaviour, catalogue data, and release settings unchanged.
