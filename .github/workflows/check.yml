@@ -41,7 +41,7 @@ jobs:
       - run: npm ci
       - &chromium
         run: npx --no playwright install --with-deps --only-shell chromium
-      - run: npx --no playwright install --with-deps webkit
+      - run: npx --no playwright install --with-deps webkit firefox
       - run: npm run test:browser
       - run: npm run test:site
       - uses: actions/upload-artifact@v6

@@ -97,12 +97,27 @@ test('A new link replaces a stalled visit and clears private choices even offlin
   page,
   site,
 }) => {
-  const gate = site.holdPointer()
-  await page.goto(site.url + '#postcode=2113&solar=0&battery=0')
-  await gate.requested
-  await page.goto(site.url + '#postcode=5000&solar=10&battery=32')
-  await expect(page.locator('.home')).toContainText('10 kW solar')
-  gate.release()
+  // Firefox serialises intercepted requests to the same URL when the server
+  // stalls. Hold the first request before forwarding it to the fixture instead.
+  const requested = Promise.withResolvers<void>()
+  const release = Promise.withResolvers<void>()
+  await page.context().route(
+    site.url + 'v1/latest.json',
+    async (route) => {
+      requested.resolve()
+      await release.promise
+      await route.fallback()
+    },
+    { times: 1 },
+  )
+  try {
+    await page.goto(site.url + '#postcode=2113&solar=0&battery=0')
+    await requested.promise
+    await page.goto(site.url + '#postcode=5000&solar=10&battery=32')
+    await expect(page.locator('.home')).toContainText('10 kW solar')
+  } finally {
+    release.resolve()
+  }
   await button(page, 'Shortlist Reward').click()
   await page.getByRole('radio', { name: 'Maximise earnings' }).press('Space')
   await page.context().setOffline(true)

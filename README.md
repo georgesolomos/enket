@@ -97,11 +97,11 @@ Use `mise exec -- npm run <script>` for the other tasks below.
 
 The [testing guide](TESTING.md#running-the-checks) lists the checks for
 each type of change. Install Chromium’s headless shell for browser tests
-and WebKit for the built website.
+and both WebKit and Firefox for the built website.
 
 ```sh
 mise exec -- npx playwright install --only-shell chromium
-mise exec -- npx playwright install webkit
+mise exec -- npx playwright install webkit firefox
 ```
 
 ### Contributing

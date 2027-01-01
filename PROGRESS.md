@@ -11,16 +11,20 @@ private comparison, host it, or activate a release has been granted.
 
 ## Browser checks
 
-The [built site](test/browser.md#site) now repeats 16 cases at each WebKit
-size, including all four homes and the solar-only reversal at zero export.
-Chromium retains the full suite. The site and Storybook keep
-[failure traces](test/browser.md#finding-a-failure) for fictional visits.
+The [built site](test/browser.md#site) repeats 16 cases on desktop and
+emulated phone in both Firefox and WebKit, including all four homes and
+the solar-only reversal at zero export. Chromium retains the full suite.
 
-On the browser changes against `5b8bb9c`, `check`, coverage (2,127 tests),
-184 site cases, and 485 Storybook checks including setup passed locally.
-An isolated WebKit timeout produced a valid trace archive. Both passing
-suites retained none. Hosted uploads and physical Safari remain unverified. [P13f](ROADMAP.md#p13f-verify-the-release-candidate)
-now calls for repeatable browser timings before choosing limits.
+Against `bb202b9`, `check`, coverage (2,127 tests), and all 216 site cases
+passed locally. Firefox stalled on the second bookmark only with request
+interception. Verified the original server delay without interception at
+390 px, then held the first request in Playwright for all six projects.
+The new home must appear before release. Production code is unchanged.
+
+The [failure traces](test/browser.md#finding-a-failure) helped isolate the
+stall. Storybook was unchanged and last passed at the WebKit milestone.
+Hosted runs and physical devices remain unverified. [P13f](ROADMAP.md#p13f-verify-the-release-candidate)
+calls for repeatable browser timings before choosing limits.
 
 ## Eucalyptus design system
 

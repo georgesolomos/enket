@@ -22,11 +22,20 @@ esbuild isolation independent.
 
 To isolate the phone journeys, run
 `mise exec -- npm run test:site -- landing.spec.ts --project=phone`.
-To run both WebKit sizes, use
-`mise exec -- npm run test:site -- --project='webkit-*'`.
 The [site projects](site/playwright.config.ts) repeat the four household
-types, offline changes, bookmarked visits, and privacy checks in WebKit.
-Keep physical Safari checks in the [release review](../ROADMAP.md#p13f-verify-the-release-candidate).
+types, offline changes, bookmarked visits, and privacy checks in WebKit
+and Firefox. Run either browser at both sizes with the matching command.
+
+```sh
+mise exec -- npm run test:site -- --project='webkit-*'
+mise exec -- npm run test:site -- --project='firefox-*'
+```
+
+The [stalled bookmark test](site/home-link.spec.ts) pauses the first
+catalogue request before forwarding it. With Playwright interception in
+Firefox, delaying the server response can block the next request for the
+same URL. The new home must still appear before the first request resumes.
+Keep physical device checks in the [release review](../ROADMAP.md#p13f-verify-the-release-candidate).
 
 The [release check](site/release.mjs) inspects both Vite module graphs,
 compares rebuilt bytes with served files, verifies the font and licence,

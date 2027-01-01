@@ -130,8 +130,8 @@ See [focused runs](test/browser.md#playwright-component-checks) and
 
 `mise exec -- npm run test:site` builds the site, checks the release files,
 and exercises the Vite worker offline with fictional data. Chromium runs
-the full suite. WebKit repeats the shared household journeys, bookmarks,
-and privacy checks on desktop and emulated phone. Use the
+the full suite. WebKit and Firefox repeat the shared household journeys,
+bookmarks, and privacy checks on desktop and emulated phone. Use the
 [failure guide](test/browser.md#finding-a-failure) to locate a case. For
 interface changes, repeat the [private walkthrough](#private-website) when available.
 

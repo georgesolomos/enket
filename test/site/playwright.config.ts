@@ -6,15 +6,17 @@ const chromium = shared
   .map((project) => ({ ...project, dependencies: [] }))
 
 // Repeat the household decisions, bookmarks, and privacy checks at both sizes.
-const webkit = chromium.map(({ name, use }) => ({
-  name: 'webkit-' + name,
-  testMatch: ['**/landing.spec.ts', '**/home-link.spec.ts', '**/privacy.spec.ts'],
-  use: { ...use, browserName: 'webkit' as const, launchOptions: {} },
-}))
+function householdProjects(browserName: 'webkit' | 'firefox') {
+  return chromium.map(({ name, use }) => ({
+    name: browserName + '-' + name,
+    testMatch: ['**/landing.spec.ts', '**/home-link.spec.ts', '**/privacy.spec.ts'],
+    use: { ...use, browserName, launchOptions: {} },
+  }))
+}
 
 export default defineConfig({
   ...shared,
   testDir: '.',
   outputDir: '../../.enket/site-results',
-  projects: [...chromium, ...webkit],
+  projects: [...chromium, ...householdProjects('webkit'), ...householdProjects('firefox')],
 })
