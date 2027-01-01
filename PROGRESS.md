@@ -3,6 +3,18 @@
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
 [P13e is underway](#next-steps). Public release remains held.**
 
+## Source rule review
+
+From `275e1c0`, separated source identity, correction scope, tier
+matching, billing periods, and circuit checks. A line break after
+return broke the daily cap proof. The test caught it and the report
+changed. Fixed it and supplied explicit TypeScript returns. The full
+January report and rebuilt `1e8dc5ca` snapshot matched. Node 26 passed
+check, coverage (2,201 each), and 440 cases in each of eight zones,
+seed 47. No browser code or tariff changes in this refactor.
+The national replay finished. Reconcile the handover against
+`.enket/nation/complete` and `repeat15`. No activation.
+
 ## Complementary product evidence
 
 From `c313800`, [verified free usage and corrected a metered export
@@ -11,7 +23,7 @@ battery condition can remove a solar-only pick. Fixed reuse across
 distributors, rechecked 157 exact details, and repriced 35 network
 examples independently. In `.enket/nation/`, discard `resolved`.
 Use `complete`, `repeat.json`, `confirmed.json`, and `jan12`.
-The whole inventory replay is still running. No public authority.
+The whole inventory replay completed. No public authority.
 
 Node 26 passed check, coverage (2,201 each), both UI checks, build,
 worker parity, 440 tests per zone with seed 47, 234 site tests, 485 Storybook checks, and the
@@ -30,7 +42,7 @@ inference failure. The first layout test used the wrong runner config.
 Repeated it in the site suite. Node 26 passed check, coverage (2,195
 each), 431 tests per zone with seed 47, UI checks, both builds, worker
 parity, and 234 site checks. Svelte MCP found no issues. Storybook and
-the older dense replay are completing. The following pass adds allowances and a missing timed
+the older dense replay passed. The following pass adds allowances and a missing timed
 export threshold. No activation.
 
 ## Dense browser

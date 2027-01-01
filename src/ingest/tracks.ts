@@ -164,6 +164,30 @@ function attempt<T>(run: () => T) {
   }
 }
 
+function threeHourLimit(
+  start: string | undefined,
+  end: string | undefined,
+  v: number,
+  words: string,
+  b: Block,
+) {
+  const threeHours =
+    (start === '11:00' && ['13:59', '14:00'].includes(end ?? '')) ||
+    (start === '12:00' && ['14:59', '15:00'].includes(end ?? ''))
+  return (
+    threeHours &&
+    v === 24 &&
+    (/reasonable use cap of 24kWh\/day/i.test(words) ||
+      (/3 hour free primary load electricity usage period daily up to 24kWh from 11am to 2pm/i.test(
+        words,
+      ) &&
+        start === '11:00') ||
+      (/11am-2pm all days for up to 24kwh per day, shoulder rates thereafter/i.test(
+        b.description ?? '',
+      ) &&
+        start === '11:00'))
+  )
+}
 // January v3 details sometimes put the card period (or its P1Y
 // default) on a free window. Interpret only an explicit daily quantity
 // for this exact local period, never a generic free-hours claim.
@@ -183,21 +207,7 @@ function dailyReset(b: Block, words: string): Block {
   const start = w.startTime,
     end = w.endTime
   const v = first.volume
-  const threeHours =
-    (start === '11:00' && ['13:59', '14:00'].includes(end ?? '')) ||
-    (start === '12:00' && ['14:59', '15:00'].includes(end ?? ''))
-  const explicit =
-    threeHours &&
-    v === 24 &&
-    (/reasonable use cap of 24kWh\/day/i.test(words) ||
-      (/3 hour free primary load electricity usage period daily up to 24kWh from 11am to 2pm/i.test(
-        words,
-      ) &&
-        start === '11:00') ||
-      (/11am-2pm all days for up to 24kwh per day, shoulder rates thereafter/i.test(
-        b.description ?? '',
-      ) &&
-        start === '11:00'))
+  const explicit = threeHourLimit(start, end, v, words, b)
   const fiveHours =
     v === 15 &&
     start === '11:00' &&
@@ -252,6 +262,46 @@ const fit = z.object({
   description: z.string().optional(),
 })
 type Fit = z.infer<typeof fit>
+function nextRate(a: Fit, b: Fit, first: Block) {
+  const tail = b.timeVaryingTariffs?.[0]
+  const prose = [a.description, b.description].join(' ')
+  const daily = first.period === 'P1D' || /first [\d.]+\s*kwh\/day/i.test(prose)
+  if (
+    !daily ||
+    /average|billing period/i.test(prose) ||
+    a.scheme !== b.scheme ||
+    b.timeVaryingTariffs?.length !== 1 ||
+    !tail ||
+    tail.rates.length !== 1 ||
+    JSON.stringify(first.timeVariations) !== JSON.stringify(tail.timeVariations) ||
+    !/balance|thereafter|export over|kwh\+|next |above /i.test(prose)
+  )
+    return reject('missing excess')
+  return tail.rates[0]!
+}
+function thirdRate(
+  a: Fit,
+  b: Fit,
+  c: Fit | undefined,
+  first: Block,
+  volume: number,
+  second: number,
+) {
+  const last = c?.timeVaryingTariffs?.[0]
+  if (
+    !c ||
+    !last ||
+    a.scheme !== c.scheme ||
+    c.timeVaryingTariffs?.length !== 1 ||
+    JSON.stringify(first.timeVariations) !== JSON.stringify(last.timeVariations) ||
+    last.rates.length !== 1 ||
+    last.rates[0]!.volume !== undefined ||
+    !b.description?.includes('Next ' + second + ' kWh') ||
+    !c.description?.includes('above ' + (volume + second) + ' kWh')
+  )
+    return reject('missing excess')
+  return last.rates[0]!
+}
 // AER also publishes a single metered step as adjoining retailer
 // entries with identical hours. Require explicit correspondence. Never
 // infer an excess from an unrelated flat price or an incomplete week.
@@ -267,37 +317,10 @@ function timedCredits(entries: Fit[]) {
       blocks.push(...single)
       continue
     }
-    const tail = b.timeVaryingTariffs?.[0]
-    const prose = [a.description, b.description].join(' ')
-    const daily = first.period === 'P1D' || /first [\d.]+\s*kwh\/day/i.test(prose)
-    if (
-      !daily ||
-      /average|billing period/i.test(prose) ||
-      a.scheme !== b.scheme ||
-      b.timeVaryingTariffs?.length !== 1 ||
-      !tail ||
-      tail.rates.length !== 1 ||
-      JSON.stringify(first.timeVariations) !== JSON.stringify(tail.timeVariations) ||
-      !/balance|thereafter|export over|kwh\+|next |above /i.test(prose)
-    )
-      return reject('missing excess')
-    const next = tail.rates[0]!
+    const next = nextRate(a, b, first)
     if (next.volume !== undefined) {
-      const c = entries[i + 2],
-        last = c?.timeVaryingTariffs?.[0]
-      if (
-        !c ||
-        !last ||
-        a.scheme !== c.scheme ||
-        c.timeVaryingTariffs?.length !== 1 ||
-        JSON.stringify(first.timeVariations) !== JSON.stringify(last.timeVariations) ||
-        last.rates.length !== 1 ||
-        last.rates[0]!.volume !== undefined ||
-        !b.description?.includes('Next ' + next.volume + ' kWh') ||
-        !c.description?.includes('above ' + (volume + next.volume) + ' kWh')
-      )
-        return reject('missing excess')
-      blocks.push({ ...first, period: 'P1D', rates: [first.rates[0]!, next, last.rates[0]!] })
+      const last = thirdRate(a, b, entries[i + 2], first, volume, next.volume)
+      blocks.push({ ...first, period: 'P1D', rates: [first.rates[0]!, next, last] })
       i += 2
     } else {
       blocks.push({ ...first, period: 'P1D', rates: [first.rates[0]!, next] })

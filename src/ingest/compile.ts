@@ -23,26 +23,16 @@ const meter = z.tuple([
   z.object({ period: z.literal('P1D'), minimumValue: amount, maximumValue: amount }),
 ])
 
-function costs(detail: Detail, holds: Set<string>, checks: string[]) {
-  const c = detail.electricityContract
-  const { remaining, greenDaily } = bundledFees(c)
-  const fees = feeTerms(remaining)
-  if (greenDaily) checks.push('100% GreenPower includes a daily fee')
-  if (fees.hold) holds.add('additional fees unresolved')
-  if (fees.annual) checks.push('annual membership includes GST')
-  const discount = discounts(c['discounts'], c['benefitPeriod'])
-  const rebate = daytimeRebate(c['discounts'])
-  if (!discount && !rebate) holds.add('discount basis or timing unresolved')
-  if (discount?.extra || c['incentives'] !== undefined)
-    checks.push('incentives and extra conditional credits excluded')
-  if (c['fees'] !== undefined) checks.push('electronic bills and fee-free payment')
-  if (!greenDaily && c['greenPowerCharges'] !== undefined) checks.push('no optional GreenPower')
+function meterCharge(detail: Detail, holds: Set<string>) {
   let metering: string | null = null
   if (detail['meteringCharges'] !== undefined) {
     const m = meter.safeParse(detail['meteringCharges']).data?.[0]
     if (m && m.minimumValue === m.maximumValue) metering = m.minimumValue
     else holds.add('meter charge depends on installation')
   }
+  return metering
+}
+function dailySupply(c: Contract, holds: Set<string>) {
   const supply = supplies.safeParse(
     c.tariffPeriod.filter((p) => p.rateBlockUType !== 'demandCharges'),
   ).data
@@ -58,6 +48,24 @@ function costs(detail: Detail, holds: Set<string>, checks: string[]) {
   const changes = seasonal
     ? supply!.map((p) => ({ from: p.startDate, through: p.endDate, price: p.dailySupplyCharge }))
     : null
+  return { daily, changes }
+}
+function costs(detail: Detail, holds: Set<string>, checks: string[]) {
+  const c = detail.electricityContract
+  const { remaining, greenDaily } = bundledFees(c)
+  const fees = feeTerms(remaining)
+  if (greenDaily) checks.push('100% GreenPower includes a daily fee')
+  if (fees.hold) holds.add('additional fees unresolved')
+  if (fees.annual) checks.push('annual membership includes GST')
+  const discount = discounts(c['discounts'], c['benefitPeriod'])
+  const rebate = daytimeRebate(c['discounts'])
+  if (!discount && !rebate) holds.add('discount basis or timing unresolved')
+  if (discount?.extra || c['incentives'] !== undefined)
+    checks.push('incentives and extra conditional credits excluded')
+  if (c['fees'] !== undefined) checks.push('electronic bills and fee-free payment')
+  if (!greenDaily && c['greenPowerCharges'] !== undefined) checks.push('no optional GreenPower')
+  const metering = meterCharge(detail, holds)
+  const { daily, changes } = dailySupply(c, holds)
   return { daily, changes, metering, greenDaily, membership: fees.annual, discount, rebate }
 }
 function demandCheck(detail: Detail, holds: Set<string>) {
@@ -68,6 +76,37 @@ function demandCheck(detail: Detail, holds: Set<string>) {
       holds.add('confirm peak demand units, hours, and billing period')
   }
 }
+
+function describedTier(credit: ReturnType<typeof exportTrack>, words: string) {
+  // Some timed cards put both the volume and the billing reset only
+  // in the descriptions. Require the exact hours, first price, daily
+  // volume, and an explicit excess link to the off-peak rate.
+  const band = credit.value?.sell.periods[0]
+  if (
+    band &&
+    !band.allowance &&
+    /daily export limit of 10 kWh is reached during Peak hours between 6pm to 9pm all days/i.test(
+      words,
+    )
+  ) {
+    const tail = credit.value!.sell.default
+    if (
+      !tail ||
+      band.from !== '18:00' ||
+      band.until !== '21:00' ||
+      band.price !== '0.11' ||
+      !/above the Peak hour daily export, and all export during Off-Peak hours/i.test(words)
+    )
+      return false
+    band.allowance = { firstKWh: 10, excess: tail }
+  }
+  return true
+}
+const missingAverage = () => ({
+  credit: { value: null, gap: 'billing period' },
+  averageMonths: undefined,
+  qualification: undefined,
+})
 
 // Explicit daily language can identify split first and subsequent
 // entries even on annual rate cards. An average is a different contract
@@ -84,33 +123,7 @@ function solarRates(c: Detail['electricityContract']) {
   const credit = exportTrack(raw, daily)
   let averageMonths: 1 | 3 | undefined
   let qualification: string | undefined
-  // Some timed cards put both the volume and the billing reset only
-  // in the descriptions. Require the exact hours, first price, daily
-  // volume, and an explicit excess link to the off-peak rate.
-  const band = credit.value?.sell.periods[0]
-  if (
-    average &&
-    band &&
-    !band.allowance &&
-    /daily export limit of 10 kWh is reached during Peak hours between 6pm to 9pm all days/i.test(
-      words,
-    )
-  ) {
-    const tail = credit.value!.sell.default
-    if (
-      !tail ||
-      band.from !== '18:00' ||
-      band.until !== '21:00' ||
-      band.price !== '0.11' ||
-      !/above the Peak hour daily export, and all export during Off-Peak hours/i.test(words)
-    )
-      return {
-        credit: { value: null, gap: 'billing period' },
-        averageMonths: undefined,
-        qualification: undefined,
-      }
-    band.allowance = { firstKWh: 10, excess: tail }
-  }
+  if (average && !describedTier(credit, words)) return missingAverage()
   const tier = credit.value?.sell.periods.find((p) => p.allowance)
   if (average && tier) {
     const bills = c['billFrequency']
@@ -122,11 +135,7 @@ function solarRates(c: Detail['electricityContract']) {
       tier.days !== 'daily' ||
       tier.season
     )
-      return {
-        credit: { value: null, gap: 'billing period' },
-        averageMonths: undefined,
-        qualification: undefined,
-      }
+      return missingAverage()
     qualification =
       averageMonths === 1
         ? 'export allowance averaged over each calendar month'
@@ -135,14 +144,10 @@ function solarRates(c: Detail['electricityContract']) {
   return { credit, averageMonths, qualification }
 }
 
-/** Private, source-bound components for an indicative year. Preserve
- * unresolved costs, access conditions, and independent price tracks.
- * No result authorises switching, stored exports, or publication. */
-export function compilePlan(detail: Detail, offer = normalise(detail)) {
-  const c = detail.electricityContract
-  const { checks, requires, enrolment } = accessTerms(detail)
-  const holds = new Set<string>()
-  const { imports, exports, vpp } = offer.interpretation
+type Contract = Detail['electricityContract']
+type Purchase = ReturnType<typeof purchaseTrack>
+type Charges = ReturnType<typeof costs>
+function general(c: Contract, checks: string[]) {
   const ordinary = c.tariffPeriod.filter((p) => p.rateBlockUType !== 'demandCharges')
   let purchase = purchaseTrack(ordinary, c['pricingModel'], c['timeZone'])
   if (purchase.gap === 'tier reset') {
@@ -154,23 +159,9 @@ export function compilePlan(detail: Detail, offer = normalise(detail)) {
     )
     if (purchase.value) checks.push('daily reset from the stated free usage limit')
   }
-  const { credit, averageMonths, qualification } = solarRates(c)
-  if (qualification) checks.push(qualification)
-  const buyGap = imports.basis === 'published' ? purchase.gap : imports.basis
-  let sellGap: string | null = exports.basis === 'published' ? credit.gap : exports.basis
-  if (buyGap) holds.add('purchase ' + buyGap)
-  if (
-    offer.blockers.some(
-      (b) =>
-        b.affects === 'imports' && /free period|hourly cap|free hours conflict/i.test(b.reason),
-    )
-  )
-    holds.add('conflicting free period or hourly cap')
-  const peak = monthlyPeak(c)
-  if (!peak) demandCheck(detail, holds)
-  else checks.push('monthly maximum half-hour demand, check interval peaks')
-
-  const charges = costs(detail, holds, checks)
+  return purchase
+}
+function checkRebate(charges: Charges, purchase: Purchase, holds: Set<string>, checks: string[]) {
   if (charges.rebate) {
     const p = purchase.value?.buy
     const minimum = Number(charges.rebate.price) / 1.1
@@ -183,6 +174,8 @@ export function compilePlan(detail: Detail, offer = normalise(detail)) {
       holds.add('check daytime rebate against purchase rates')
     } else checks.push('daytime usage rebate on the contract clock')
   }
+}
+function meteredCircuits(c: Contract, holds: Set<string>) {
   const overnight = overnightRate(c['controlledLoad'], c['timeZone'])
   const circuits = overnight ? [overnight] : controlledRates(c['controlledLoad'])
   if (
@@ -190,18 +183,16 @@ export function compilePlan(detail: Detail, offer = normalise(detail)) {
     (!circuits && c['controlledLoad'] !== undefined)
   )
     holds.add('circuit structure unresolved')
-  const control =
-    /control (?:of )?your battery|remotely (?:operate|control)|dispatch your battery/i.test(
-      JSON.stringify(c),
-    )
-  if (control || vpp.participation === 'assumed-required')
-    holds.add('confirm control and reward terms')
-  if (
-    purchase.value &&
-    credit.value?.sell.periods.length &&
-    purchase.value.clock !== (c['timeZone'] ?? 'AEST')
-  )
-    sellGap = 'different purchase and sale clocks'
+
+  return circuits
+}
+function explain(
+  c: Contract,
+  checks: string[],
+  purchase: Purchase,
+  credit: ReturnType<typeof solarRates>['credit'],
+  sellGap: string | null,
+) {
   const incentives = JSON.stringify(c['incentives'] ?? [])
   if (/imports are 0\.03 kWh\/hour or less, between 6pm-9pm/i.test(incentives)) {
     checks.push(
@@ -224,6 +215,56 @@ export function compilePlan(detail: Detail, offer = normalise(detail)) {
   if (purchase.value?.buy.periods.some((p) => p.allowance))
     checks.push('confirm daily allowance and battery access')
   if (!c['timeZone']) checks.push('AEST default')
+}
+function creditGap(
+  c: Contract,
+  purchase: Purchase,
+  credit: ReturnType<typeof solarRates>['credit'],
+  basis: string,
+) {
+  if (
+    purchase.value &&
+    credit.value?.sell.periods.length &&
+    purchase.value.clock !== (c['timeZone'] ?? 'AEST')
+  )
+    return 'different purchase and sale clocks'
+  return basis === 'published' ? credit.gap : basis
+}
+/** Private, source-bound components for an indicative year. Preserve
+ * unresolved costs, access conditions, and independent price tracks.
+ * No result authorises switching, stored exports, or publication. */
+export function compilePlan(detail: Detail, offer = normalise(detail)) {
+  const c = detail.electricityContract
+  const { checks, requires, enrolment } = accessTerms(detail)
+  const holds = new Set<string>()
+  const { imports, exports, vpp } = offer.interpretation
+  const purchase = general(c, checks)
+  const { credit, averageMonths, qualification } = solarRates(c)
+  if (qualification) checks.push(qualification)
+  const buyGap = imports.basis === 'published' ? purchase.gap : imports.basis
+  const sellGap = creditGap(c, purchase, credit, exports.basis)
+  if (buyGap) holds.add('purchase ' + buyGap)
+  if (
+    offer.blockers.some(
+      (b) =>
+        b.affects === 'imports' && /free period|hourly cap|free hours conflict/i.test(b.reason),
+    )
+  )
+    holds.add('conflicting free period or hourly cap')
+  const peak = monthlyPeak(c)
+  if (!peak) demandCheck(detail, holds)
+  else checks.push('monthly maximum half-hour demand, check interval peaks')
+
+  const charges = costs(detail, holds, checks)
+  checkRebate(charges, purchase, holds, checks)
+  const circuits = meteredCircuits(c, holds)
+  const control =
+    /control (?:of )?your battery|remotely (?:operate|control)|dispatch your battery/i.test(
+      JSON.stringify(c),
+    )
+  if (control || vpp.participation === 'assumed-required')
+    holds.add('confirm control and reward terms')
+  explain(c, checks, purchase, credit, sellGap)
   return {
     peak,
     averageMonths: sellGap ? undefined : averageMonths,
