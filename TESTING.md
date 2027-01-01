@@ -6,23 +6,47 @@ Start with the household choice that could change. Test the rule with an indepen
 
 ## Running the checks
 
-Follow [setup](README.md#setup-and-checks) first. From the root use `mise exec -- npm run <script>`. Combine the relevant rows. After installing dependencies and the Chromium shell, all CI checks run offline without archives. The [scripts](package.json) and [CI workflow](.github/workflows/check.yml) define what actually runs.
+For **documentation only**, check claims against the implementation and
+available results, resolve local links and anchors, and review the diff.
 
-| Change | Verification |
+For **code**, follow [setup](README.md#setup-and-checks) and run from the
+repository root. The [scripts](package.json) and [CI workflow](.github/workflows/check.yml)
+use portable inputs. No private archive is needed.
+
+```sh
+mise exec -- npm run check
+mise exec -- npm run test:coverage
+```
+
+`check` runs formatting, lint, TypeScript, both Svelte workspaces, portable
+Node tests, and the [Free 4 probe](audit/p8b.md#reproduce-the-experiment).
+Run coverage for changes to source or tests. Review uncovered behaviour
+by the risk to the household.
+
+**Add every applicable row.** Use `mise exec -- npm run <script>` for
+script names. Install the [Chromium shell](README.md#working-on-the-interface)
+before running browser checks.
+
+| Affected area | Additional checks |
 | --- | --- |
-| Documentation only | Check claims against implementation and available results, resolve local links and anchors, review the diff. |
-| Code | `check` runs formatting, lint, all TypeScript and Svelte checks, portable Node tests, and the reduced [Free 4 probe](audit/p8b.md#reproduce-the-experiment). No browser or archive required. |
-| Source or tests | Also run `test:coverage`. Review uncovered behaviour by risk. |
-| Shared engine | Run `test:browser` for [Node and Chromium worker parity](test/browser.mjs), including rejection of invalid inputs. |
-| Time-sensitive rules | Exercise real clock boundaries and [vary host time zones](#time). |
-| Eucalyptus components or showcase | Run `mise exec -- npx playwright test` and compare affected [components and examples](design/eucalyptus.md#component-showcase) with the original on desktop and phone. |
-| Website, shared comparison UI, or release configuration | Run [`test:site`](#built-website) for release isolation and the built journeys. |
-| Hypothetical credit correction | Run the [pilot expectations](test/integration/home/free4.test.ts) and [scoped probe](audit/p8b.md#reproduce-the-experiment). |
-| Research or catalogue coverage | Use portable expectations and the relevant [private replays](#private-replays) when available. Identify skipped checks and missing inputs. |
-| National results, catalogue files, or worker | Include [annual checks](#annual-prices-and-local-bands), [isolation](#national-comparison-and-validation), [updates](#national-updates) and [recovery](#worker-recovery) for the affected paths. |
-| Historical pilot or regional release | Use [regional checks](#historical-regional-checks) and the matching [store](review/README.md#monthly-catalogue-pass). |
+| Shared engine | `test:browser` for [Node and worker parity](test/browser.mjs), including invalid inputs |
+| Dates or clocks | Exercise real boundaries and [vary host time zones](#time) |
+| Shared components or showcase | `mise exec -- npx playwright test` and [compare examples](design/eucalyptus.md#component-showcase) with the original on desktop and phone |
+| Website, shared comparison UI, or release configuration | [`test:site`](#built-website) for release isolation and built journeys |
+| National results, files, or worker | [Annual amounts](#annual-prices-and-local-bands), [isolation](#national-comparison-and-validation), [updates](#national-updates), and [recovery](#worker-recovery) |
+| Research or catalogue coverage | Portable expectations and available [private replays](#private-replays). Identify skipped checks and missing inputs. |
+| Historical pilot or regional release | [Regional checks](#historical-regional-checks) with the [matching store](review/README.md#monthly-catalogue-pass) |
+| Hypothetical credit correction | [Pilot expectations](test/integration/home/free4.test.ts) and the [scoped probe](audit/p8b.md#reproduce-the-experiment) |
 
-For a quick diagnosis run the relevant group with `mise exec -- node --test "src/**/*.test.ts"` or `mise exec -- node --test "test/integration/**/*.test.ts"`. The separate helper suite lives under `test/helpers/`. Run an individual suite with `mise exec -- node --test src/rates.test.ts`. For pilot changes see [household tests](src/home/README.md#compatibility).
+For diagnosis, run a single suite or narrow by location. The two globs
+below omit the separate helper suite in `test/helpers/`. See also the
+[pilot compatibility checks](src/home/README.md#compatibility).
+
+```sh
+mise exec -- node --test src/rates.test.ts
+mise exec -- node --test "src/**/*.test.ts"
+mise exec -- node --test "test/integration/**/*.test.ts"
+```
 
 ### Coverage and CI
 
@@ -64,47 +88,133 @@ Use Playwright’s isolated page per case, role and label locators for controls,
 
 The [accessibility helper](test/showcase/fixture.ts) runs axe’s WCAG A and AA checks through 2.2 and explicitly enables `target-size`. Keep the independent 44 px control checks. When changing the helper, verify that two adjacent 14 px buttons fail and that enlarging both to 44 px passes. Continue keyboard, focus, and zoom checks alongside axe.
 
-The suite runs the [entry controls](test/showcase/entry.spec.ts), [comparison controls](test/showcase/filters.spec.ts), [current plan](test/showcase/lookup.spec.ts), [household rates](test/showcase/household.spec.ts), [savings](test/showcase/savings.spec.ts), [expanded plan details](test/showcase/details.spec.ts), [costs and plan status](test/showcase/costs.spec.ts), [price legend and time axis](test/showcase/clock.spec.ts), [routine summaries](test/showcase/routine.spec.ts), and [comparison examples](test/showcase/comparison.spec.ts) under the [desktop and phone settings](playwright.config.ts). The [shared fixture](test/showcase/fixture.ts) fulfils requests from local build files and checks for further requests after going offline. The entry checks exercise the isolated controls, including the four ownership combinations, leading zeroes, invalid and restored drafts, and native form values. The [landing checks](test/showcase/landing.spec.ts) start each household from a blank form, compare the fictional Adelaide offers offline, and exercise validation, focus, and returning to change equipment. Check that hidden equipment cannot leave a filter or error active. Check the [household tariff defaults](design/eucalyptus.md#household-settings), equipment-specific options, independent toggles, clearing filters, touch targets, and focus after removing a shortlisted row. Check the annual, summer, and winter picks, routine reversal, missing price, fixed price bands, clock alignment, text alternatives, focus and axe results.
+Use the [shared fixture](test/showcase/fixture.ts) to serve local build files
+and detect requests after going offline. Run on [desktop and phone](playwright.config.ts).
+Start each [household journey](test/plan-comparison.md#four-household-acceptance-cases)
+with a blank form. Check keyboard and touch, focus order, accessible text,
+and axe throughout. Use the sections below to find the test for a failure.
 
-The [recovery journeys](test/showcase/recovery.spec.ts) use the [landing stories](showcase/LandingPage.stories.ts). Each failure number interrupts that refresh at the pointer. Verify a retry without re-entry, a move without the new network file, and a successful retry that leaves the same catalogue age. Check the offline export reversal, focus order, and 44 px targets. The [session tests](test/showcase/visits.test.ts) cover superseded replies and withdrawals. The [age checks](test/showcase/catalogue.test.ts) keep source failures and UTC review times separate from the age of the catalogue.
+#### Can the household reach its supply?
 
-The [supply tests](test/showcase/supply.test.ts) distinguish entry follow-ups from mismatched answers and available routes. Require a matching distributor and any explicit area confirmation. The [supply journeys](test/showcase/supply.spec.ts) start from the blank form. Check both networks in 2113, the unconfirmed town in 6725, and a changed postcode. Wait for the named control or heading before measuring the [review stories](showcase/LandingPage.stories.ts) because their setup also uses radio buttons.
+- [Entry](test/showcase/entry.spec.ts) and [landing](test/showcase/landing.spec.ts).
+  Check four ownership combinations, leading zeroes, native values,
+  invalid and restored drafts, and changing equipment. Hidden controls
+  must leave no active error or filter.
+- [Routing](test/showcase/supply.test.ts) and [confirmation](test/showcase/supply.spec.ts).
+  Require a matching distributor and any explicit town confirmation.
+  Test both networks in 2113, an unconfirmed town in 6725, and a new
+  postcode. Wait for the named control or heading because [story setup](showcase/LandingPage.stories.ts)
+  also uses radio buttons.
+- [Coverage](design/eucalyptus.md#coverage-panel). Distinguish 0872 from
+  malformed input and the 0800 preview limit. Check all three choices in
+  2648, the network in each gap, the missing unit, and the restored draft.
+  Return to the Adelaide reference, shortlist, and winter difference
+  offline. Keep [route expectations](test/helpers/australian-journeys.ts) independent.
+- [Recovery](test/showcase/recovery.spec.ts). Each failure number interrupts
+  that pointer refresh. Retry without re-entry, move without a new file,
+  and retry successfully at the same catalogue age. Check the offline
+  export reversal, focus, and 44 px targets. Check [superseded replies and withdrawals](test/showcase/visits.test.ts)
+  separately from [failed sources, UTC review times, and catalogue age](test/showcase/catalogue.test.ts).
 
-For [coverage gaps](design/eucalyptus.md#coverage-panel), keep 0872 distinct from malformed input and the 0800 preview limit. Exercise all three 2648 choices. Check the exact network in each gap, the visible offer with a missing price unit, and the restored draft. Return to the Adelaide reference, shortlist, and winter difference offline. Preserve the [independent route expectations](test/helpers/australian-journeys.ts).
+#### Which plans remain comparable?
 
-The [combined comparison checks](test/showcase/order.spec.ts) exercise all four headings in both directions, exact references outside filters, three separate savings, panel changes, and a controlled load. At 320, 390, 1280, and 1434 px start on All rates and verify that Free charging changes the count while the headings, first timeline, and annual total stay in view. Check that the [rate menu](design/eucalyptus.md#usage-rates) and Clear have separate targets. The [shared journeys](test/helpers/households.ts) combine rate and quick filters and open the selected controlled load answer from the home summary. The [worker cases](src/national/compare.test.ts) include different exact costs that serialise to the same amount.
+- [Settings](design/eucalyptus.md#household-settings), [controls](test/showcase/filters.spec.ts),
+  and [ordering](test/showcase/order.spec.ts). Check defaults, independent
+  toggles, equipment options, a controlled load, and all four headings
+  in both directions. Keep three separate savings and a reference outside
+  filters when changing panels. At 320, 390, 1280, and 1434 px, start on
+  All rates. Free charging changes the count while the headings, first
+  timeline, and annual total stay visible. The [rate menu](design/eucalyptus.md#usage-rates)
+  and Clear need separate targets. [Shared journeys](test/helpers/households.ts)
+  combine rate and quick filters and open the circuit answer from the
+  home summary. [Worker tests](src/national/compare.test.ts) distinguish
+  exact costs that display the same amount.
+- [Quick filters](test/showcase/quick.spec.ts). Try all 16 combinations on
+  nine offers. Check names, picks, exact savings, no matches, held
+  amounts, clearing, star removal, and an open plan after offline edits. Narrow without unpinning. Keep a
+  cheaper reference available outside the filters. [Payment changes](test/showcase/payments.spec.ts)
+  affect both routines and any hidden reference. Check conditional
+  visibility and persistence across usage resets.
+- [System settings](test/showcase/system.spec.ts). Resize with a fixed reserve
+  percentage, including zero. Check [whole Wh conversion](test/showcase/system.test.ts),
+  invalid drafts, clearing limits, and all four homes. In [connected examples](test/showcase/limits.spec.ts)
+  reverse a pick with minimum charge alone. Check both routines, the
+  reference, the open row, and the shortlist. Reduce the import limit,
+  then clear it offline. Preserve daily prices. [Partial results](test/showcase/partial.test.ts)
+  distinguish a limit from a missing excess rate. One price cannot win
+  by default.
 
-The [quick filter checks](test/showcase/quick.spec.ts) cycle through all 16 combinations on the nine-offer Adelaide example. Compare visible names, picks and exact reference savings, including when a filtered current plan costs less. Verify no match, missing prices, star removal, restoring an open row, focus and offline edits. The [payment checks](test/showcase/payments.spec.ts) cover conditional visibility in Household settings, repricing both routines, keeping a hidden reference discount and preserving choices across usage resets.
+#### Would switching save money?
 
-Check the [annual components](src/national/recurring.test.ts) against independent supply, purchase, and discount amounts. The [shortlist rows](test/showcase/shortlist-lines.test.ts) distinguish missing rates, unknown allowances, and inactive routines. In [both review stories](design/eucalyptus.md#compare-shortlisted-plans), compare the same rows across plans, vary one input, and check the listed terms separately from quantities and credits.
+- [Lookup](test/showcase/lookup.test.ts) and [dialog](test/showcase/lookup.spec.ts).
+  Check retailer scope, name fragments, suffixes, local dates, and price
+  basis. Switch from a closed July version to December under the same ID.
+  Reopen immediately after Escape. Keep drafts separate. Test cancellation,
+  clearing, and a missing reference. Failed search can request bill entry
+  without applying prices.
+- [Bill entry](test/showcase/household.spec.ts). Enter rates offline, change
+  an invalid price, confirm a zero credit, and cancel an edit. Recover the
+  exact version after a failed search with a pin. Check [schedules, precision, supply, and hidden credits](test/showcase/household.test.ts)
+  separately from [worker costs](src/national/manual.test.ts).
+- [Savings rules](test/showcase/savings.test.ts) and [rendered savings](test/showcase/savings.spec.ts).
+  Distinguish exact ties, rounded gaps, close flags, and missing comparisons.
+  In [Storybook](design/eucalyptus.md#savings-against-the-current-plan), reverse
+  the reference, compare a closed version both ways, and change routines.
+  Compare seasonal totals separately from daily amounts. Distinguish blank
+  credit from zero. Filter to a star and clear the reference.
+- [Seasonal rules](test/showcase/seasonal.test.ts) and [chart](test/showcase/seasonal.spec.ts).
+  Check the shared zero, ties, close results, held differences, and a third
+  plan. Make the winter pick third for the year. Check the whole winter
+  difference against the annual pick after sorting. Update the filters,
+  sale share, and missing winter estimate offline. Compare [both widths](design/eucalyptus.md#cost-by-season)
+  against the original daily bars.
+- [Shortlist](test/showcase/shortlist.spec.ts). Try two to five matching stars,
+  all four homes, sticky headings, cancellation, filtered versions, reopening,
+  compact labels, and focus after removal. With a missing reference, compare
+  two alternatives and reverse their order at zero export. Check [labels](test/showcase/shortlist.test.ts)
+  for credit direction, exact ties, close results, and missing estimates.
+  In both [review stories](design/eucalyptus.md#compare-shortlisted-plans),
+  vary one input and check listed terms separately from [quantities, allowances, and inactive routines](test/showcase/shortlist-lines.test.ts).
+  Verify [annual supply, purchases, and discounts](src/national/recurring.test.ts)
+  against independent amounts.
 
-The [shortlist label tests](test/showcase/shortlist.test.ts) check credit direction, close results, exact ties, and missing estimates. The [browser checks](test/showcase/shortlist.spec.ts) cover two to five matching stars, narrowing without unpinning, cancellation, filtered versions, sticky headings, and restoring the list. Run the [four entry journeys](test/showcase/landing.spec.ts) through the shortlist too. Check that a missing current price still permits comparing two alternatives and that a zero export limit can reverse their order.
+#### Can the household act on the price?
 
-The [seasonal tests](test/showcase/seasonal.test.ts) cover the shared zero, ties, close estimates, held differences, and a third plan. In the [chart checks](test/showcase/seasonal.spec.ts), change the routine until the winter pick ranks third for the year. Verify its whole-season difference against the annual pick after sorting. Check that filters, a change to the sale share, and a missing winter estimate update the chart offline. Compare [both widths](design/eucalyptus.md#cost-by-season) with the original daily bars.
+- [Details](test/showcase/details.spec.ts) and [terms](test/showcase/details.test.ts).
+  Open two rows, change routines, and keep each star, saving, and calculation
+  with its version. Check local dates, signed credits, optional participation,
+  required control, missing terms, and stored sales versus export boosts.
+  Show GST labels only for pre-tax prices and ask only about material gaps.
+  Switch from Plan info to Calculations without moving focus. Check alignment,
+  height, visible terms, focus return, and season labels at high zoom.
+- [Routines](test/showcase/routine.spec.ts) and [charging](test/showcase/charging.test.ts).
+  Open a winter pick that differs from the annual pick. Check focus, version,
+  timer, shared allowance, paid top-ups, and specific retailer checks.
+  A disputed window can show room without recommending a timer. Changing
+  routines updates one polite live region without moving focus.
+- [Costs](test/showcase/costs.spec.ts), [formatting](test/showcase/costs.test.ts),
+  and [price bands](test/showcase/prices.test.ts). Distinguish sub-cent charges
+  and credits, zero, and missing prices. Check period, sign, reasons, rounding,
+  tiers, saved versions, and a current plan outside filters. Verify [comparison examples](test/showcase/comparison.spec.ts)
+  against annual, summer, and winter picks and the routine reversal.
+- [Clock rules](test/showcase/clock.test.ts) and [timeline](test/showcase/clock.spec.ts).
+  Check midnight, gaps, disputed hours, tick positions on both tracks,
+  both free-window edges, and the accessible title with the full allowance.
+  Filter to one plan and check the visible price key.
 
-At 320 px, check the full example ID and every native menu in plan lookup and household rates. The [showcase fixture](test/showcase/fixture.ts) compares each visible select with a copy sized to its longest option. A clipped select can report no overflow. Use 16 and 32 px root text with Nunito Sans on desktop. The phone checks block the font and repeat both sizes with the system fallback and a wider stack preferring Verdana on macOS and DejaVu Sans on Linux. Keep the 44 px target checks and the one-pixel rounding tolerance.
+#### Will the controls still fit?
 
-The [timeline check](test/showcase/clock.spec.ts) measures both edges of the free-window label and checks that the full allowance remains in the title and text alternative. The [comparison checks](test/showcase/comparison.spec.ts) exercise both fallback fonts in the actual table. At 900 px with doubled text, check Reward’s three-hour window as well as the wider four-hour windows.
+At 320 px, check the full ID and every native menu in lookup and household
+rates. A clipped select can report no overflow. The [fixture](test/showcase/fixture.ts)
+compares each visible select with a copy sized for its longest option.
+Keep the 44 px target checks and one-pixel rounding tolerance.
 
-The [lookup tests](test/showcase/lookup.test.ts) protect retailer scope, name fragments, exact suffixes, local revision dates and the supply price basis. In the [dialog checks](test/showcase/lookup.spec.ts), select the closed July version outside filters and switch to December using the same ID. Check immediate reopening after Escape, focus return, separate drafts, cancellation, clearing and a missing reference. A failed search can request rate entry without applying prices.
-
-The [household rate tests](test/showcase/household.test.ts) cover compatible schedules, decimal precision, optional prices, supply identity and hidden credits. In the [editor](test/showcase/household.spec.ts), enter a bill offline, confirm a zero credit, correct invalid prices and cancel a change. Exercise failed searches with an existing pin and return to an exact version. The [worker tests](src/national/manual.test.ts) cover the effect of those inputs on costs.
-
-The [savings tests](test/showcase/savings.test.ts) distinguish exact ties from rounded gaps, follow the worker’s close flag and withhold missing comparisons. In [Storybook](design/eucalyptus.md#savings-against-the-current-plan), reverse the current plan, compare a closed version in each direction and change the routine. Verify seasonal totals separately from daily estimates. Enter household rates offline, distinguish a blank credit from zero, cancel an edit, filter to a starred alternative and clear the reference.
-
-The [row interaction check](test/site/access.spec.ts) covers clicks and taps on prices, rates, and padding. Check keyboard focus, star independence, text selection, and controls inside the open panel. The [wrapped name check](test/site/conditions.spec.ts) measures the gap between the last line and the arrow.
-
-The [details tests](test/showcase/details.test.ts) check the GST basis of supply, signed credits, local dates, battery control and the distinction between stored solar and an export boost. In [expanded rows](test/showcase/details.spec.ts), check two plans together, switch routines and keep the star, savings and open calculation attached to the same version. Check that GST labels appear only on pre-tax prices and that only material gaps prompt “Ask the retailer”. Check label alignment and panel height at the default viewports. Open and close Plan info, then switch to Calculations without moving focus. Keep plan features, conditions and rates readable while the secondary detail changes. Compare daily amounts and test optional participation, required control, missing prices, keyboard and touch, focus return and visible season labels at high zoom.
-
-Check [percentage conversion](test/showcase/system.test.ts) at the worker’s whole Wh precision. In the [System settings stories](test/showcase/system.spec.ts), resize without changing the chosen percentage, including zero. Check the four homes, invalid drafts, clearing limits, keyboard, touch, axe, narrow layouts and enlarged fallback text.
-
-The [partial summary tests](test/showcase/partial.test.ts) separate an import limit from a missing excess rate and keep the only priced plan visible without declaring a winner. In the [connected examples](test/showcase/limits.spec.ts), change only the minimum charge to reverse a pick. Check both routine estimates, the exact reference, the open row and shortlist. Reduce the import limit until a winter estimate becomes unavailable, then clear it offline. Preserve daily prices and restore the comparison.
-
-The [schedule tests](test/site/scheduled.test.ts) distinguish a daily battery credit from a shared tier, variable hours, an unpriced window, and a disabled sale. On the [built page](test/site/scheduled.spec.ts), turn sales off offline. The instruction should disappear and the listed price should remain. Check that [availability appears once](test/site/catalogue-copy.spec.ts) across catalogue labels, the shortlist, and limited results. Preserve the specific [conditions](test/site/conditions.spec.ts), refusal, and equipment labels. Compare a [reference selling stored solar](test/site/routines.test.ts) with an alternative that keeps it. A confirmed rate should never trigger a generic retailer question.
-
-The [charging tests](test/showcase/charging.test.ts) check which prepared bands can supply instructions. In the browser, open the winter pick and verify focus, the exact version, its timer and its retailer checks when the annual pick differs. Switching routines should update one polite live region without moving focus. Verify the shared allowance appears without a generic retailer warning. A disputed listing can show physical room but must withhold a timer recommendation.
-
-The [cost tests](test/showcase/costs.test.ts) distinguish sub-cent charges and credits from zero and missing estimates. In the browser, check the period, credit label, reasons, saved versions and current plan outside filters. The [price tests](test/showcase/prices.test.ts) check the visual thresholds, rounding and tier text separately. The [clock tests](test/showcase/clock.test.ts) check midnight, gaps and disputed hours per plan and direction. Verify tick positions against both tracks and filter to one plan to check the visible key. Try 320 px and 200% text with the chosen and fallback fonts. These examples exercise rendering and interaction. See [worker coverage and remaining page checks](#how-the-plan-comparison-check-works).
+- Desktop uses Nunito Sans at 16 and 32 px root text.
+- On phones, block the font and repeat both sizes with the system fallback
+  and a wider stack preferring Verdana on macOS and DejaVu Sans on Linux.
+  Check both fallbacks in the actual table.
+- At 900 px with doubled text, check Reward’s three-hour window alongside
+  the four-hour windows. See [worker and page checks](#how-the-plan-comparison-check-works).
 
 ### GitHub Actions
 
@@ -130,24 +240,24 @@ For a refactor, compare the same inputs on both revisions. Check whole outputs, 
 
 ## Choosing what to test
 
-Name the mistake and its consequence. Protect changes in reserve, efficiency, price, eligibility, consent, privacy and time. Reproduce bugs at the smallest boundary. A refactor should usually preserve the test. When consolidating, identify where each risk is still checked. Skip tests that only repeat code or raise coverage.
+Name the mistake and its consequence. Protect reserve, efficiency, price, eligibility, consent, privacy, and time. Reproduce bugs at the smallest boundary. A refactor should usually preserve the test. When consolidating, identify where each risk is still checked. Skip tests that only repeat code or raise coverage.
 
 For example, 1 kWh AC at 95% efficiency each way delivers 902.5 Wh. Assert that value independently of the production converter. Keep retailer-specific mapping and [journey tests](test/plan-comparison.md) focused on what differs.
 
 ## Choosing the test boundary
 
-Review every new module and changed rule. Identify the input that could change the decision and where a failure should point. Choose the smallest public operation of the module that expresses that decision. A unit test can use real value types, arithmetic and clocks. Keep private helpers private.
+Review every new module and changed rule. Identify the input that could change the decision and where a failure should point. Choose the smallest public operation of the module that expresses that decision. A unit test can use real value types, arithmetic, and clocks. Keep private helpers private.
 
-- **Independent rule** · Add or update a colocated test in the same milestone. Start with a small typed input. Prove a decision with a worked value, then vary the decisive input. At a threshold check equality and the nearest meaningful change on either side. Consider missing, zero, invalid and conflicting evidence separately. Assert which amounts or actions remain available as well as which ones are held.
-- **Offer mapping or workflow** · Trace a reduced source through the actual boundary. Check the exact revision, distinctive terms and household consequence. Include a rejection or withdrawal when changed evidence could confer a benefit. Reuse the shared rule's tests for its remaining permutations.
-- **Composition only** · Keep wiring, shared schemas, archive round trips and worker compatibility at the boundary that can actually fail. When retaining integration-only coverage, name the interaction and the test that protects it. Avoid manufacturing a second implementation of the catalogue, dispatch or settlement to isolate a call.
+- **Independent rule** · Add or update a colocated test in the same milestone. Start with a small typed input. Prove a decision with a worked value, then vary the decisive input. At a threshold check equality and the nearest meaningful change on either side. Consider missing, zero, invalid, and conflicting evidence separately. Assert which amounts or actions remain available as well as which ones are held.
+- **Offer mapping or workflow** · Trace a reduced source through the actual boundary. Check the exact revision, distinctive terms, and household consequence. Include a rejection or withdrawal when changed evidence could confer a benefit. Reuse the shared rule's tests for its remaining permutations.
+- **Composition only** · Keep wiring, shared schemas, archive round trips, and worker compatibility at the boundary that can actually fail. When retaining integration-only coverage, name the interaction and the test that protects it. Avoid manufacturing a second implementation of the catalogue, dispatch, or settlement to isolate a call.
 
 | Decision | Focused rule | Integration evidence |
 | --- | --- | --- |
 | Would an export limit reverse the choice? | [Direct and stored sales](src/national/sales.test.ts) and [unrounded differences](src/national/difference.test.ts) | [Zero export](test/helpers/australian-gaps.ts) through the [static catalogue](test/integration/home/australia.test.ts) |
 | Will a paid refill beat buying later? | [Loss threshold and energy delivered](src/home/day.test.ts) | [Free 4 winter choice and strategy reversal](test/integration/home/free4.test.ts) |
-| Can the home use the listed tier? | [Hours and volume](src/ingest/windows.test.ts), [revision conflicts](src/home/daily.test.ts) and [house-first allocation](src/home/midday.test.ts) | [Review, withdrawal and circuit mapping](test/integration/home/daily.test.ts) |
-| Which version should I inspect? | [Circuit preference, holds and exact ties](src/home/filters.test.ts) | [Import classification and a retained pin](test/integration/home/filters.test.ts) |
+| Can the home use the listed tier? | [Hours and volume](src/ingest/windows.test.ts), [revision conflicts](src/home/daily.test.ts), and [house-first allocation](src/home/midday.test.ts) | [Review, withdrawal, and circuit mapping](test/integration/home/daily.test.ts) |
+| Which version should I inspect? | [Circuit preference, holds, and exact ties](src/home/filters.test.ts) | [Import classification and a retained pin](test/integration/home/filters.test.ts) |
 | Would switching save money? | [Annual support](src/home/season.test.ts) and [signed differences before rounding](src/home/reference.test.ts) | [Exact identity and withdrawal](test/integration/home/reference.test.ts) and [four households](test/integration/home/first-visit.test.ts) |
 
 Before adding another full comparison, identify what it can catch that the focused tests cannot. [Mixed catalogue isolation](test/integration/home/isolation.test.ts) compares each recurring family alone and alongside the others. Keep independent expected prices in the worked examples. Avoid rebuilding every earlier catalogue size in each new retailer suite. Review the balance by failure diagnosis and distinct risks, without targeting a ratio or a test count.
@@ -163,15 +273,29 @@ Use `node:test` and `node:assert/strict`. Choose the location by the behaviour b
 | Reusable inputs and helpers | `test/fixtures/` and `test/helpers/`. Keep single-use setup in its suite. |
 | Browser and worker checks | Keep separate from the Node suites. Reserve `*.spec.ts` for the [P12 Playwright tests](ROADMAP.md#p12-build-the-website). |
 
-Group related behaviour with `describe` and name each `it` case by its observable outcome. Keep nesting shallow. Separate arrangement, action and assertions with blank lines where helpful. Comments are optional. Explain why an expectation matters when it is hard to derive from the example.
+Group related behaviour with `describe` and name each `it` case by its observable outcome. Keep nesting shallow. Separate arrangement, action, and assertions with blank lines where helpful. Comments are optional. Explain why an expectation matters when it is hard to derive from the example.
 
 Check one behaviour per case. Related assertions can stay together. Give distinct parameterised scenarios their own names so a failure identifies the relevant input and the other cases still run.
 
-## Fixtures, factories and helpers
+## Fixtures, factories, and helpers
 
 Start with a literal for a one-off input. Use a typed function with named overrides for repeated setup. Share immutable constants and mechanics. Return fresh nested arrays and objects so removing Sunday from one band affects only that case. Avoid random defaults, generic deep merges and implicit eligibility or consent. Omit a decisive value only to test its default.
 
-For national cases, [ask](test/helpers/australian-journeys.ts) supplies a fixed time and ownership. Exercise [in-memory files](test/fixtures/australia.ts) through the same [session](src/national/snapshot.ts) as the worker. Keep expected answers independent of the data builder. The four first visits on each fictional route check the clock, the assigned city, and [January and June generation](design/solar-kwh-per-kw-day.csv). Keep a missing solar profile distinct from zero production without panels. Check [actual supply coverage](audit/market/national-scope.md) separately. For regional consumption, check [individual overrides](src/national/request.test.ts), [region and profile agreement](src/national/regions.test.ts), and the [offline price reversal and reset](test/site/regional-usage.spec.ts). Keep the [regional preview](audit/market/household-use.md#check-a-new-selection) separate from fixed P13c price expectations.
+For national comparisons, [ask](test/helpers/australian-journeys.ts)
+supplies a fixed instant and ownership. Pass [in-memory files](test/fixtures/australia.ts)
+through the worker’s [catalogue session](src/national/snapshot.ts).
+Keep expected answers independent of the builder.
+
+- **Solar.** On every fictional route, check all four homes against the
+  clock, assigned city, and [January and June generation](design/solar-kwh-per-kw-day.csv).
+  Missing yield differs from zero production without panels. Check
+  [actual coverage](audit/market/national-scope.md) separately.
+- **Consumption.** Check [hourly demand](src/national/demand.test.ts),
+  [individual overrides](src/national/request.test.ts), and [region and profile agreement](src/national/regions.test.ts).
+  The [built journey](test/site/regional-usage.spec.ts) needs the supply,
+  controls, and offline price reversal and reset together. Compare the
+  [regional preview](audit/market/whole-day.md#check-a-new-selection)
+  separately from fixed P13c price expectations.
 
 For historical pilot cases use these helpers.
 
@@ -195,7 +319,7 @@ assert.equal(offer.summer.creditAUD, '3.075')
 assert.equal(offer.summer.purchasesAUD, null)
 ```
 
-## Mocking, isolation and determinism
+## Mocking, isolation, and determinism
 
 Exercise real calculation, validation, hashing and persistence when their interaction matters. Replace external I/O at its boundary. Return synthetic bytes or a real `Response`, record retry pauses and reject unexpected requests. Never sleep or contact retailers. Check both the [collector’s](src/ingest/snapshot.ts) failure cause and resulting state.
 
@@ -372,8 +496,25 @@ The check requires an empty context without service workers. It intercepts the s
 
 ## Built website
 
-Run `mise exec -- npm run test:site` for site changes. This builds the website and runs [Playwright](test/site/playwright.config.ts) independently of Storybook. Each test uses a fresh browser context and a [loopback server](test/site/server.ts) on a private port. The server holds fictional catalogue files separately from `dist/`. The browser runs the Vite module worker. Only the [test page](test/site/fixture.ts) fixes time. See [preview instructions](site/README.md#local-private-preview) to explore with the device clock. Keep [worker parity](#national-comparison-and-validation) and the esbuild dependency checks independent.
+Run `mise exec -- npm run test:site` for site changes. This builds the
+website and runs [Playwright](test/site/playwright.config.ts) independently
+of Storybook. Each test uses a fresh context and a [loopback server](test/site/server.ts)
+on a private port. Fictional files stay outside `dist/`. The browser runs
+the Vite worker. Only the [test page](test/site/fixture.ts) fixes time.
+The [preview](site/README.md#local-private-preview) uses the device clock.
+Keep [worker parity](#national-comparison-and-validation) and esbuild
+isolation independent.
 
+- [Opening a row](test/site/access.spec.ts). Click and tap prices, bands,
+  and padding. Check keyboard focus, the star, text selection, panel
+  controls, and [the arrow after a wrapped name](test/site/conditions.spec.ts).
+- [Scheduled sales](test/site/scheduled.test.ts). Distinguish a daily
+  credit, shared tier, variable window, missing price, and disabled sale.
+  [Turn sales off offline](test/site/scheduled.spec.ts). Remove the instruction
+  and keep the listed rate. Show [availability once](test/site/catalogue-copy.spec.ts),
+  retain the [specific conditions and refusals](test/site/conditions.spec.ts),
+  and avoid generic questions about a confirmed price. Compare [selling in the reference](test/site/routines.test.ts)
+  with keeping the solar in the alternative.
 - The [release check](test/site/release.mjs) inspects the Vite page and worker module graphs, compares rebuilt bytes with the served files, checks the font and licence, and rejects unexpected files. Keep [esbuild isolation](test/bundle.ts) separate.
 - [Supply](test/site/supply.spec.ts) and [offer](test/site/offers.spec.ts) cases distinguish a coverage gap, a missing unit, a disputed price, and a usable partial result. [Interaction checks](test/site/choices.spec.ts) include exact lookup, GST-inclusive bill entry, all sixteen filters, a seasonal leader outside the annual pair, and tie labels for a subset of the shortlist.
 - [Home link tests](test/site/home-link.test.ts) cover the three permitted fields, explicit example sizes, leading zeroes, and malformed fragments. [Built navigation](test/site/home-link.spec.ts) covers direct visits, reloads, changed equipment, supply prompts, offline reuse, and late replies. Verify that the address changes only for the submitted home and that [requests and referrers](test/site/privacy.spec.ts) contain no fragment or household values.

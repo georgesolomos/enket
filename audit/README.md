@@ -7,7 +7,7 @@ Start with the [current assignment](../PROGRESS.md#next-steps) and [national wor
 | Household question | Read first | Check against |
 | --- | --- | --- |
 | Can I still find a plan if its bill is unknown? | [National decisions and saved plans](national/validation.md#acceptance-review) | [Four journeys](../test/plan-comparison.md#four-household-acceptance-cases) and [frontend verification](../PROGRESS.md#frontend) |
-| What changes when household use moves to a different time? | [Regional midday assumptions](market/household-use.md) | [Timing research](market/flexible-use.md) and [limits of the earlier national example](market/national-scope.md) |
+| What changes when household use moves to a different time? | [Regional hourly use](market/whole-day.md) and [earlier midday example](market/household-use.md) | [Timing research](market/flexible-use.md) and [limits of the earlier national example](market/national-scope.md) |
 | How much stored solar could I sell in the evening? | [Battery sizes and seasonal exports](market/battery-sizes.md) | [Household use and reserve](../src/national/README.md#can-i-refill-or-export) |
 | Could heating, solar, or a timer change my choice? | [Local actions](national/annual.md#local-actions) and [regional clock evidence](discovery/regional.md) | [Worker journeys](../test/helpers/australian-journeys.ts) |
 | Is the saving meaningful? | [Independent annual answers](national/annual.md#independent-annual-answers) and [close comparisons](national/annual.md#financial-comparisons) | [Daily ledger](../test/helpers/year-ledger.ts) and [annual integration tests](../test/integration/home/annual.test.ts) |

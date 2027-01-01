@@ -7,9 +7,9 @@ A new listing can change the best time to charge without establishing a price or
 | What changed since collection? | Collector snapshot and private queue | [Cache and replay](#cache-and-replay) |
 | Does this wording need investigation? | Advisory proposal and optional approval limit | [Reviewer handoff](#handoff-to-a-local-reviewer) |
 | Can a specific field override the listing? | Journal and receipt for the exact scope | [Managed decisions](#managed-decisions) |
-| Can a household see this revision? | Reviewed edition, rights evidence and signed transition | [Monthly catalogue pass](#monthly-catalogue-pass) |
+| Can a household see this revision? | Reviewed edition, rights evidence, and signed transition | [National edition pass](#national-edition-pass) |
 
-Run commands from the root after [setup](../README.md#setup-and-checks). Keep raw responses, queues, proposals, decisions and reports private. No scheduled job or AI call runs here. The [P7c component register](components.md) has its own authority.
+Run commands from the root after [setup](../README.md#setup-and-checks). Keep raw responses, queues, proposals, decisions, and reports private. No scheduled job or AI call runs here. The [P7c component register](components.md) has its own authority.
 
 ## Rehearse without network access
 
@@ -150,9 +150,9 @@ Monthly is a possible rhythm for a manual pass. Run it whenever useful. The [own
 | [National `regional-8`](#national-edition-pass) | `mise exec -- node src/ingest/update.ts verify` | `national/` and `national-authority/` |
 | [Historical `regional-5`](#historical-release) | `mise exec -- node src/ingest/publish.ts verify` | `publication/` and `release-authority/` |
 
-1. Record the active pointer. Look for source changes, actual offer ends, and regulatory changes since the last pass. During a reset, measure human work on completeness, new structures, variants, documents, individual findings, outstanding queries, permissions and release separately. Exclude pauses, machine time and engineering.
-2. Follow [collection](#cache-and-replay) once. Compare complete listing sets, including exclusions, network labels and deferred details needed for selected offers. Check [manual sources](../audit/regional/tariffs.md#wa-review) separately.
-3. Reconcile exact evidence, clocks and coverage before changing projections or pins. Run [source checks](../TESTING.md#private-replays), build twice, validate and test the [national](../audit/national/editions.md#recovery-and-household-outcomes) or [historical](../audit/regional/browser.md) results. Replaying historical inputs cannot renew evidence.
+1. Record the active pointer. Look for source changes, actual offer ends, and regulatory changes since the last pass. During a reset, measure human work on completeness, new structures, variants, documents, individual findings, outstanding queries, permissions, and release separately. Exclude pauses, machine time, and engineering.
+2. Follow [collection](#cache-and-replay) once. Compare complete listing sets, including exclusions, network labels, and deferred details needed for selected offers. Check [manual sources](../audit/regional/tariffs.md#wa-review) separately.
+3. Reconcile exact evidence, clocks, and coverage before changing projections or pins. Run [source checks](../TESTING.md#private-replays), build twice, validate, and test the [national](../audit/national/editions.md#recovery-and-household-outcomes) or [historical](../audit/regional/browser.md) results. Replaying historical inputs cannot renew evidence.
 4. Require clearance and a new owner decision for a transition. If no replacement is safe, retain the verified release with its age, respect the scope of any permissions, and address known withdrawals. Recheck the pointer and household result after changes. Rehearse signed transitions only in temporary storage with test authority.
 
 ### Historical release
@@ -161,11 +161,27 @@ Use [publish.ts](../src/ingest/publish.ts) for the [pinned historical builds](..
 
 ## National edition pass
 
-Run the national [operator](../src/ingest/update.ts) for `regional-8` from a private working directory. Its store is relative to that directory. Keep the [public release checklist](release-readiness.md) separate from local verification. A build grants no approval and cannot change the active comparison. Use UTF-8 JSON without a byte order mark for selections, review pins, and signed decisions.
+Run the [national operator](../src/ingest/update.ts) for `regional-8` from
+a private working directory. The store is relative to that directory.
+Use UTF-8 JSON without a byte order mark for selections, review pins, and
+signed decisions.
 
-The operator refuses activation of inspection-only listing groups. Validation checks their observation and end dates separately from collection failures.
+**What does a successful build establish?** [Staging](../src/ingest/edition.ts)
+checks that every key appears once across rows and notices. Before writing
+any object it checks the encoded size of the snapshot and each network
+file against **4 MiB per object**. Private inputs can be larger. The
+[pointer](../src/static.ts) must fit 4,096 bytes.
 
-Before writing any object, [staging](../src/ingest/edition.ts) checks that each key appears only once across all rows and notices and that the snapshot and each network file fit **4 MiB each** in encoded bytes. Private inputs can be larger. The [pointer](../src/static.ts) must fit 4,096 bytes. Staging then reopens every stored object and rechecks the digests, terms, and history before returning the snapshot ID. An I/O failure or damaged existing object can still interrupt storage. Retain evidence, inspect the private diagnostic, and verify the pointer before retrying. Never delete unreferenced objects automatically.
+Staging reopens every stored object and checks digests, terms, and history
+before returning an ID. A damaged object or an I/O failure can interrupt
+storage. Preserve the evidence, inspect the diagnostic, and verify the
+pointer before retrying. Never delete unreferenced objects automatically.
+
+**What can reach a household?** Building leaves the active comparison
+unchanged. The operator can validate inspection-only listings but refuses
+activation of candidates with listing groups, site gap notes, or failed
+collections. Keep the [release checklist](release-readiness.md) separate
+from local verification.
 
 ### Rehearse a failed update
 
@@ -181,7 +197,7 @@ cd "$scratch"
 node "$root/examples/reset.ts"
 before=499a690c6a10b93d79da2dcef2f902b8245cc87a06f20e370ce5f936516eeca0
 after=7986be76cfa182ac00e23776a6c9597f5b8d06f51d91a8f503fe4da7b6e735ed
-report=c59cdcde4274411942653979970f9fdb8fb0a9cfb0229a66dc5a324948a05c8f
+report=de2b736e6869d01de869aa6ac25c2d7a9859b8168dcfd981496e9dda18590eb9
 operator() { node "$root/src/ingest/update.ts" "$@"; }
 for pass in one two; do
   mkdir -p "$scratch/$pass/.enket"
@@ -200,14 +216,66 @@ diff -r one/.enket/national two/.enket/national
 SH
 ```
 
-Expect `firstOfferEnd: null`, no failed collections, and no differences. The internal review dates in these fixtures have no effect on activation. The two-digest comparison is private and bypasses the active baseline.
+Both passes should report `firstOfferEnd: null` and `failed: false`.
+The final file comparison should print nothing. The two-digest comparison
+uses a staged baseline and leaves the active pointer empty.
+
+The snapshot IDs come from the [operator tests](../src/ingest/update.test.ts).
+The report digest covers the [change report](../src/ingest/update.ts) too.
+In `396caf8`, `firstOfferEnd` replaced the catalogue-wide `deadline` under
+the [refresh policy](../DECISIONS.md#catalogue-maintenance). This changed
+the report bytes while both fixture snapshots stayed identical.
 
 Run [national updates](../TESTING.md#national-updates) and [worker recovery](../TESTING.md#worker-recovery) next. The [collision tests](../src/ingest/edition.test.ts) require unchanged inventories in empty and populated stores. The [operator tests](../src/ingest/update.test.ts) exercise disposable signatures. The [four-home reset](../test/reset.mjs) keeps the old comparison during a failed download, then switches the cheaper daily routine from Timed to Flat after a verified retry. The age of a predecessor cannot block rollback. Restoring a withdrawn offer still fails even with fresh approval.
 
 ### Review a national candidate
 
-After [monthly checks](#monthly-catalogue-pass), follow these steps in the national store.
+After the [catalogue checks](#monthly-catalogue-pass), work in the national
+store. The commands below are arguments to [update.ts](../src/ingest/update.ts).
 
-1. Supply a complete reviewed selection under `.enket/editions/<name>.json` (lowercase letters, digits and hyphens). Include the exact sites, other candidates, attribution, generation and source review timestamps, and each [projection](../src/national/regions.ts) with its independently checked canonical SHA-256. Keep all prior notices and add explicit scoped reasons for removals. Retain an empty rows list and the site for withdrawals. Never infer withdrawal from absence. On failed collection mark affected rows failed with original last-success times and hold the update.
-2. Use `build <name>`, then `validate <digest>`. Validation checks the bytes and reports `firstOfferEnd` and the collection failure flag. The earliest listed end across the selection may already be past. An absent end is null. Each offer leaves the comparison on its own terms. Omit `reviewAfter` on new national editions and `expiresAt` on new rows. Existing metadata can stay in pinned files. It grants no authority. Use `diff <digest>` for the actual active baseline (empty on first activation). The optional second digest compares against a staged rehearsal only. Inspect `.enket/national/reports/objects/<report>` privately for exact before and after rows, order, clocks, notices, coverage and acknowledgements. Check all fields against source evidence, including text leakage. On error inspect the latest `.enket/national/diagnostic.json`. A failed pass leaves the pointer in place. Verify it before retrying.
-3. Keep real releases held. Only after independent code review of the exact snapshot and all outputs, a trusted operator can list its digest in the JSON array `.enket/national-authority/reviewed.json`. Keep existing valid pins there. The builder cannot approve outputs. Apply the separate [human decision and rights procedure](../audit/regional/publication.md#manual-release-procedure) using that national authority directory, the [same decision format](../src/ingest/release.ts), `src/ingest/update.ts` and `.enket/national/` for storage. Use `verify`, then separately signed `publish <digest>` or `rollback <previous>`, then `verify` again. Retain private originals, including the current edition for comparison if its site copy fails. Rollback requires a fresh signature and valid distribution authority for the predecessor. It must preserve confirmed withdrawals. Prepare a fresh reviewed update if the previous selection is unsafe.
+#### Prepare the selection
+
+Save `.enket/editions/<name>.json` using lowercase letters, digits, and
+hyphens for the name. Include sites, other candidates, attribution,
+generation and review times, and the independently checked canonical
+SHA-256 of each [network projection](../src/national/regions.ts).
+
+Keep prior notices. For a withdrawal, keep the site even if its row list
+becomes empty. Record an explicit reason for each removed revision and
+scope. Absence alone cannot establish withdrawal. If collection fails,
+mark affected rows failed, keep their last successful observation times,
+and hold the update.
+
+#### Inspect the candidate
+
+1. Run `build <name>`, then `validate <digest>`. Check the stored bytes,
+   failed collections, and `firstOfferEnd`. This is the earliest listed
+   end, possibly in the past, or null if none is listed. Each revision
+   ends independently. Omit `reviewAfter` and row `expiresAt` on new
+   editions. Legacy metadata in pinned files grants no authority.
+2. Run `diff <digest>` against the active edition. The first activation
+   has an empty baseline. Only a rehearsal uses a second digest to
+   select a different staged baseline.
+3. Inspect `.enket/national/reports/objects/<report>` privately. Compare
+   the before and after rows, order, clocks, notices, coverage, and
+   acknowledgements with the source. Check every field for leaked text.
+   On failure, inspect `.enket/national/diagnostic.json` and verify the
+   unchanged pointer before retrying.
+
+#### Keep real transitions on hold
+
+After independent code review of the exact snapshot and all outputs,
+a trusted operator can add the digest to the JSON array in
+`.enket/national-authority/reviewed.json`. Keep existing valid pins.
+The builder cannot approve its outputs.
+
+Follow the [human decision and rights procedure](../audit/regional/publication.md#manual-release-procedure)
+with the national authority directory, [decision format](../src/ingest/release.ts),
+and `.enket/national/` store. Verify the active edition with `verify`
+before and after any authorised, separately signed `publish <digest>`
+or `rollback <previous>`.
+
+Retain private originals in case the live copy fails. Rollback needs
+a fresh signature and valid distribution authority for the predecessor.
+It must preserve confirmed withdrawals. If restoring the predecessor
+would revive a withdrawn plan, prepare a new reviewed edition.

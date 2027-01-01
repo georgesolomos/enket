@@ -57,7 +57,7 @@ address, meter, and network tariff before relying on an offer.
 With [private evidence](site/README.md#real-plans-on-this-mac), run
 `mise exec -- npm run preview:private` and open the
 [real-plan preview](http://127.0.0.1:4177/). Start with **4000** on Energex
-and both systems. See the [worked winter choice](audit/market/household-use.md#try-the-winter-choice)
+and both systems. See the [worked winter choice](audit/market/whole-day.md#what-moved-in-the-comparison)
 for the assumptions behind the result.
 
 ### What stays on the device?

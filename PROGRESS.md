@@ -9,8 +9,16 @@ historical comparisons. Follow the [solar-only example](README.md#first-comparis
 from the reference plan to the [worker calculation](ARCHITECTURE.md#trace-a-comparison).
 The zero-export test passed with Node 26. Verified the [worker guide](src/national/README.md)
 against routing, saved keys, ranking, and recovery. Checked local links,
-anchors, and package scripts across 78 Markdown files. Next review the
-test and evidence guides, then streamline the handover. No P13e work.
+anchors, and package scripts across the initial 78 Markdown files.
+
+After `b05420f`, linked the hourly demand guide and separated browser,
+worker, and evidence checks. The [update rehearsal](review/README.md#rehearse-a-failed-update)
+still expected the report from `7c868a4`. Compared both snapshots and
+the complete report before and after `396caf8` and at `e2db821`. Only
+`deadline` changed to `firstOfferEnd`. Corrected the documented digest.
+The disposable rehearsal passed twice, as did the link check on 79 guides.
+All 350 focused Node tests passed. Next streamline the handover and
+review the remaining guide references. No P13e work.
 
 ## Whole-day household use
 
