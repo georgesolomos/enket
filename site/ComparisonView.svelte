@@ -499,6 +499,7 @@
           {:else}
             <PlanTable
               {group}
+              {usageFiltered}
               bind:this={table}
               bind:order
               bind:expanded={navigation.expanded}

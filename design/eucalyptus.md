@@ -86,7 +86,9 @@ label. Keep the hours, rates, and limits in the text alternative.
 Describe an overnight window as one interval even when the drawing
 splits it at midnight.
 
-Fit **Single** or **TOU** beneath Buy in the existing label column.
+With **All rates**, fit **Single** or **TOU** beneath Buy in the
+existing label column. When the household selects a tariff type,
+omit that repeated label. Keep plan names and expanded details stable.
 Keep the full rail width for prices. Spell out the tariff for screen
 readers and in Hours and rates. Use the listed general tariff even if
 the displayed day has one price. A private quote with an explicit

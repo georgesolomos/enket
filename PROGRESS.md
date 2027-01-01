@@ -4,6 +4,20 @@
 passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
 The comparison remains private.**
 
+## Buy labels with a tariff selected
+
+**1 January 2027 UTC · from 8f6265c.** Select Single rate or Time of
+use to hide the repeated [Buy label](design/eucalyptus.md#price-legend-and-time-axis).
+All rates restores it. Plan names, details, prices, and eligibility
+stay unchanged. Missing tariff evidence still leaves the label blank.
+
+**Verification.** Node 26 via mise passed check and coverage (2,249
+tests each), both builds, release checks, 28 site tests, and 63 Storybook
+cases. Svelte MCP reported no issues. Kept existing bindings and spacing.
+Checked SOLARPLUS offline on the running 27163223 preview at 1434 and
+390 px through both filters and back to All rates. Full browser suites
+not repeated. No catalogue changes, outstanding edits, or push.
+
 ## Filtering by the Buy tariff
 
 **1 January 2027 UTC · from 8e2655f.** [Usage rates](src/national/access.ts)
