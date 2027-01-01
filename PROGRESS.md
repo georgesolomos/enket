@@ -2,6 +2,12 @@
 
 **31 December 2026 UTC · [P13d verified locally](ROADMAP.md#p13d-prove-the-experience-with-real-choices).** One step on the winter midday slider changes a solar-only choice on United Energy. See the [review](audit/market/experience.md). The [owner decision](DECISIONS.md#regional-evidence-and-rollout) supersedes separate household sessions. Feedback will come from sharing the beta in private groups and with friends and coworkers. No user study, observation requirement, or permission to share private files.
 
+## Australia-wide comparison review
+
+**1 January 2027 · [Regional findings](audit/market/national-scope.md).** Only SA Power Networks used the Adelaide profile in the private selection. The winter-heavy starting example applies everywhere. Reducing winter midday use changed the Energex winter pick while the annual battery choice held. Keep [regional coverage and assumptions](review/release-readiness.md#household-acceptance) visible in the launch review. No change to prices, settings, or rollout scope.
+
+Checked the saved private results and ran 480 Node comparisons on `ddfcfe1`. The [journey checks](test/helpers/australian-journeys.ts) need the mapping from a submitted supply through the catalogue to the returned clock and solar profile. On isolated `dd79434` with the test change, Node 26 via mise passed `check`, coverage (2,120 tests each), worker parity, and 122 cases in each of eight host zones. The isolated build on `ddfcfe1` passed release isolation after replacing a dependency symlink with a local copy. No new private browser sweep, live refresh, or hosted checks. The separate readability pass and P13e handover stand.
+
 ## Production readability review
 
 **In progress from clean `f163888` · stop before P13e.** Inventory of 146 production TypeScript files (23,911 lines). The starting readability report was silent. Review by household decision, including the historical comparison and collection paths. Keep catalogue data, tests, and independent evidence fixed.

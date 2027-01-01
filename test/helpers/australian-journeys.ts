@@ -44,25 +44,73 @@ export function timed(c: Comparison) {
   return rows[0]!
 }
 
-// These answers are independent of the generated manifest and the review rows.
-const routes: [string, string, Choice?][] = [
-  ['2601', 'Evoenergy'],
-  ['2113', 'Ausgrid', 'Ausgrid'],
-  ['2113', 'Endeavour', 'Endeavour'],
-  ['2648', 'Essential Energy Far West', 'Essential Energy Far West'],
-  ['4005', 'Energex'],
-  ['4810', 'Ergon'],
-  ['5000', 'SA Power Networks'],
-  ['7004', 'TasNetworks'],
-  ['3062', 'AusNet Services (electricity)', 'AusNet Services (electricity)'],
-  ['3002', 'Citipower'],
-  ['3040', 'Jemena'],
-  ['3350', 'Powercor'],
-  ['3150', 'United Energy'],
-  ['6000', 'Western Power'],
-  ['6725', 'Horizon Power', town],
-  ['0800', 'Power and Water'],
+// Independent of the fictional catalogue builder. A clock alone cannot
+// select a solar profile. Canberra and Sydney share one but differ in yield.
+type Route = [
+  postcode: string,
+  network: string,
+  clock: string,
+  solarCity: keyof typeof solarExamples | null,
+  choice?: Choice,
 ]
+const routes: Route[] = [
+  ['2601', 'Evoenergy', 'Sydney', 'Canberra'],
+  ['2113', 'Ausgrid', 'Sydney', 'Sydney', 'Ausgrid'],
+  ['2113', 'Endeavour', 'Sydney', 'Sydney', 'Endeavour'],
+  ['2648', 'Essential Energy Far West', 'Broken_Hill', null, 'Essential Energy Far West'],
+  ['4005', 'Energex', 'Brisbane', 'Brisbane'],
+  ['4810', 'Ergon', 'Brisbane', null],
+  ['5000', 'SA Power Networks', 'Adelaide', 'Adelaide'],
+  ['7004', 'TasNetworks', 'Hobart', 'Hobart'],
+  [
+    '3062',
+    'AusNet Services (electricity)',
+    'Melbourne',
+    'Melbourne',
+    'AusNet Services (electricity)',
+  ],
+  ['3002', 'Citipower', 'Melbourne', 'Melbourne'],
+  ['3040', 'Jemena', 'Melbourne', 'Melbourne'],
+  ['3350', 'Powercor', 'Melbourne', null],
+  ['3150', 'United Energy', 'Melbourne', 'Melbourne'],
+  ['6000', 'Western Power', 'Perth', 'Perth'],
+  ['6725', 'Horizon Power', 'Perth', null, town],
+  ['0800', 'Power and Water', 'Darwin', 'Darwin'],
+]
+
+// January and June kWh per kW per day from design/solar-kwh-per-kw-day.csv.
+// Check the values as well as the name displayed to the household.
+const solarExamples = {
+  Adelaide: [6.31, 1.95],
+  Brisbane: [5.5, 2.59],
+  Canberra: [5.83, 2.13],
+  Darwin: [3.89, 3.94],
+  Hobart: [5.7, 1.23],
+  Melbourne: [5.68, 1.49],
+  Perth: [6.52, 2.14],
+  Sydney: [5.36, 2.08],
+}
+
+function checkLocation(
+  home: Comparison['assumptions'],
+  clock: string,
+  city: keyof typeof solarExamples | null,
+) {
+  assert.equal(home.zone, 'Australia/' + clock)
+  if (!home.solar) {
+    assert.equal(home.solarCity, undefined)
+    assert.deepEqual(home.solarYield, Array(12).fill(0))
+    return
+  }
+  assert.equal(home.solarCity, city ?? undefined)
+  if (!city) {
+    assert.equal(home.solarYield, null)
+    return
+  }
+  assert.ok(home.solarYield)
+  assert.deepEqual([home.solarYield[0], home.solarYield[5]], solarExamples[city])
+}
+
 function checkDay(c: Comparison, postcode: string, home: HomeRequest['home']) {
   assert.equal(c.coverage, 'partial')
   const pair = postcode === '6000' || postcode === '0800'
@@ -164,7 +212,7 @@ function checkRecurring(c: Comparison, home: HomeRequest['home']) {
 }
 
 function firstVisits(): Journey[] {
-  return routes.flatMap(([postcode, network, choice]) =>
+  return routes.flatMap(([postcode, network, clock, city, choice]) =>
     [both, storage, { solar: true, battery: false }, neither].map((home) => ({
       name: network + ' · solar ' + home.solar + ', battery ' + home.battery,
       async run(visit: Visit) {
@@ -180,6 +228,7 @@ function firstVisits(): Journey[] {
         assert.ok('result' in response && response.result)
         assert.equal(response.result.distributor, network)
         const c = response.result.comparison
+        checkLocation(c.assumptions, clock, city)
         assert.equal(c.reference, null)
         assert.equal(c.assumptions.solarKW, home.solar ? 10 : 0)
         assert.equal(c.assumptions.usableKWh, home.battery ? 32 : 0)

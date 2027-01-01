@@ -137,6 +137,8 @@ The owner paused retailer-specific settlement after the [P7g exercise](review/ex
 
 ## Regional evidence and rollout
 
+**1 January 2027 · Design for households across Australia.** Adelaide is the original worked example. Give its plans, climate, and household routine no special weight in the national comparison or in deciding which gaps to tackle. Compare [what households can do on each supply](audit/market/national-scope.md), including places where changing a routine is the practical choice. Check how different seasonal use affects the result before treating an example as representative. Keep the same household needs across competing plans.
+
 **31 December 2026 · Launch with useful comparisons and visible gaps.** The owner accepts partial coverage at beta. Prioritise work that gives a household a meaningful choice or could change its decision. There is no percentage target, geographic quota, or requirement to clear each gap individually. Keep expanding national coverage after launch.
 
 This supersedes the earlier requirement to include every residential offer at launch. That requirement protected against overlooking an ordinary plan that beats a battery offer. [P13a](audit/market/results.md#household-answers) found that 2,949 candidate supplies still lack an answer, while [some households can already see a choice reverse](audit/market/results.md#independent-checks-and-priorities). Waiting for every exception would delay those comparisons. Keep the inventory to expose omissions. An omitted alternative could change the result, so describe what was compared and limit claims to that set.
