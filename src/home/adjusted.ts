@@ -34,7 +34,9 @@ export function refill(offer: AdjustedVersion, sample: Sample) {
   if (window === 'none')
     return { freeHouse: 0n, freeCharge: 0n, delivered: outputFor(sample.solarCharge) }
   const couldRefill = sample.needed > 0n && sample.room > 0n
-  if (!window && (sample.midday > 0n || couldRefill)) return { hold: 'free-window' } as const
+  const needsWindow = sample.midday > 0n || couldRefill
+  if (!window && needsWindow) return { hold: 'free-window' } as const
+
   // Identical hours let us enforce the cap four times without inventing an hourly load
   // profile.
   const hours = Array.from({ length: 4 }, () => ({

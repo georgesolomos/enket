@@ -62,9 +62,12 @@ function peakAction(days: Example, solar: boolean, plan: Plan) {
 function windowAction(plan: Plan, days: Example) {
   const charge = use(days, 'freeChargeKWh')
   const house = use(days, 'freeHouseKWh')
-  if (plan === 'solarmax' && use(days, 'paidChargeKWh') === 'used')
-    return action('overnight-refill')
-  if (plan === 'dodo' && use(days, 'paidChargeKWh') === 'used') return action('paid-refill')
+  // A paid top-up changes the advice even when the home uses free hours.
+  if (use(days, 'paidChargeKWh') === 'used') {
+    if (plan === 'solarmax') return action('overnight-refill')
+    if (plan === 'dodo') return action('paid-refill')
+  }
+
   if (charge === 'used') return action('charge-in-free-hours')
   if (house === 'used') return action('use-free-hours')
   if (charge === 'unknown' || house === 'unknown') return action('check-window')
@@ -77,9 +80,9 @@ function adjustedAction(plan: Plan, days: Example, sale: 'unknown' | 'idle') {
   if (plan === 'happy-hour' || plan === 'happy-hour-ev')
     return omit(sale === 'unknown' ? 'sale-unknown' : 'no-stored-sale')
   const window = windowAction(plan, days)
-  if (window.action === 'use-free-hours' || window.action === 'charge-in-free-hours') return window
-  if (window.action === 'check-window' || sale === 'unknown')
-    return omit('free-use-or-sale-unknown')
+  const { action } = window
+  if (action === 'use-free-hours' || action === 'charge-in-free-hours') return window
+  if (action === 'check-window' || sale === 'unknown') return omit('free-use-or-sale-unknown')
   return omit('no-free-use-or-sale')
 }
 

@@ -76,20 +76,24 @@ function matchesAllowance(review: DailyRevision, window: DailyFacts['freeWindow'
     )
 
   // An incomplete listing can retain its physical window only on a hold.
-  if (review.offerType !== 'STANDING' || window.reviewedSolarSharer === undefined) return false
-  if (window.period !== rule.period || window.assumption !== null) return false
-  if (window.listedDailyKWh !== null) return false
+  if (review.offerType !== 'STANDING') return false
+  const { reviewedSolarSharer, listedBlockKWh, excessAUDPerKWh } = window
+  if (reviewedSolarSharer === undefined || window.period !== rule.period) return false
+  if (window.assumption !== null || window.listedDailyKWh !== null) return false
 
-  const incomplete = rule.retainIncompleteTier === true && !window.reviewedSolarSharer
-  const matchesBlock = (window.listedBlockKWh ?? null) === rule.listedBlockKWh
-  if (!matchesBlock && !(incomplete && window.listedBlockKWh === undefined)) return false
-  return window.excessAUDPerKWh === review.tail || (incomplete && window.excessAUDPerKWh === null)
+  const incomplete = rule.retainIncompleteTier === true && !reviewedSolarSharer
+  const omittedBlock = incomplete && listedBlockKWh === undefined
+  if (!omittedBlock && (listedBlockKWh ?? null) !== rule.listedBlockKWh) return false
+  if (incomplete && excessAUDPerKWh === null) return true
+  return excessAUDPerKWh === review.tail
 }
 
 function matchesHours(review: DailyRevision, window: DailyFacts['freeWindow']) {
   // A reviewed market tier can only support the single-day hypothesis.
-  if (review.marketHours === 'listed')
-    return window.hoursHold === null && window.reviewedMarketTerms === (window.assumption !== null)
+  if (review.marketHours === 'listed') {
+    const hasAssumption = window.assumption !== null
+    return window.hoursHold === null && window.reviewedMarketTerms === hasAssumption
+  }
   if (window.reviewedMarketTerms !== undefined) return false
   if (review.offerType === 'STANDING') return window.hoursHold === null
   // Losing a disputed incentive must never unlock the structured hours.
@@ -128,15 +132,14 @@ export function createDailyLookup(revisions: readonly DailyRevision[]) {
       if (facts.fixedOffer === null && window.reviewedSolarSharer) return undefined
     } else if (facts.fixedOffer !== undefined) return undefined
 
-    if (!matchesHours(review, window) || !matchesCircuit(review, facts)) return undefined
-    if (facts.effectiveFrom !== review.effectiveFrom || facts.effectiveTo !== review.effectiveTo)
-      return undefined
+    if (!matchesHours(review, window)) return undefined
+    if (!matchesCircuit(review, facts)) return undefined
+    if (facts.effectiveFrom !== review.effectiveFrom) return undefined
+    if (facts.effectiveTo !== review.effectiveTo) return undefined
+
     if (window.clock !== review.clock) return undefined
-    if (
-      window.season.from !== review.season.from ||
-      window.season.through !== review.season.through
-    )
-      return undefined
+    if (window.season.from !== review.season.from) return undefined
+    if (window.season.through !== review.season.through) return undefined
     return matchesAllowance(review, window) ? review : undefined
   }
 }

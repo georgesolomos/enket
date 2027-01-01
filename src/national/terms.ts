@@ -202,12 +202,14 @@ const dated = z
     if (priceUnits(r.listedPrice) !== 0n) return false
     if (r.basis === 'listed') return r.unit === 'KWH'
     if (r.offerType !== 'STANDING') return false
-    if (r.basis === 'midday-power-saver') return r.until === '14:00' && r.clock === 'AEST'
+    if (r.basis === 'midday-power-saver') {
+      return r.until === '14:00' && r.clock === 'AEST'
+    }
     return r.unit === 'KWH'
   })
 
 // One inspected pair of hourly general-use components. No inference
-// about the rest of the day, controlled circuit, demand charges or tax.
+// about the rest of the day, controlled circuit, demand charges, or tax.
 const shift = z.strictObject({
   ...identity,
   kind: z.literal('shift'),
@@ -233,8 +235,10 @@ export const revision = z
     const reviewedAfterCollection = collected <= Date.parse(reviewedAt)
     if (!sourceExisted || !reviewedAfterCollection) return false
 
-    const validPeriod = !effectiveTo || Date.parse(effectiveFrom) < Date.parse(effectiveTo)
-    if (!validPeriod) return false
+    if (effectiveTo) {
+      const endsLater = Date.parse(effectiveFrom) < Date.parse(effectiveTo)
+      if (!endsLater) return false
+    }
 
     const { requires } = revision
     return !(requires.includes('solar') && requires.includes('no-solar'))
@@ -248,7 +252,10 @@ export type Dated = z.infer<typeof dated>
 /** Listed wall time on the contract date, before any conversion or local
  * guarantee. An unsupported Victorian calendar cannot supply a start. */
 export function listedStart(r: Dated, date: string) {
-  if (r.basis !== 'midday-power-saver') return typeof r.from === 'string' ? r.from : null
-  const seasons = seasonalStarts.safeParse(r.from).data
-  return seasons?.find((season) => inSeason(season, date.slice(5)))?.start ?? null
+  const { basis, from } = r
+  if (basis !== 'midday-power-saver') return typeof from === 'string' ? from : null
+
+  const seasons = seasonalStarts.safeParse(from).data
+  const monthDay = date.slice(5)
+  return seasons?.find((season) => inSeason(season, monthDay))?.start ?? null
 }

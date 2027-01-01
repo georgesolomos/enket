@@ -6,7 +6,7 @@ import type {
   SolarMaxVersion,
   ZeroheroVersion,
 } from './terms.ts'
-import { creditFor, inputFor, kWh, min, type household } from './day.ts'
+import { worthStoring, creditFor, inputFor, kWh, min, type household } from './day.ts'
 
 type Sample = Pick<ReturnType<typeof household>, 'offered' | 'direct'>
 type SingleWindow = Extract<Offer['retailer'], { pricing: 'single-per-window' }>
@@ -19,7 +19,7 @@ type Tiers = Omit<NonNullable<Tiered['evening']>, 'from' | 'until'>
 // To deliver one stored kWh, forgo 400/361 kWh of direct exports.
 // At equality leave the energy for direct sale.
 const worthwhile = (price: string, displaced: string) =>
-  priceUnits(price)! * 361n > priceUnits(displaced)! * 400n
+  worthStoring(priceUnits(displaced)!, priceUnits(price)!)
 
 /**
  * Price the first tier before the remaining volume. The stored sale must beat the lost
@@ -39,10 +39,12 @@ export function eveningSale(
   const { firstAUDPerKWh: first, tailAUDPerKWh: tail } = tiers
   if (first === null) return { hold: 'first-price' } as const
   if (!worthwhile(first, displaced)) return none
+
   const block = BigInt(tiers.firstKWh) * kWh * multiplier
   const base = min(block, offered)
   const credit = creditFor(base, first)
   if (offered === base) return { sold: base, credit }
+
   if (tail === null) return { hold: 'tail-price' } as const
   if (!worthwhile(tail, displaced)) return { sold: base, credit }
   return { sold: offered, credit: credit + creditFor(offered - base, tail) }

@@ -76,8 +76,11 @@ function importFilters(request: Query, facts: Offer) {
   const reasons: Reason[] = []
   if (request.usage !== 'any' && usage !== request.usage) reasons.push('usage')
   // The quote covers general use only. No separate terms were supplied.
-  if (request.circuit !== 'unsure' && (controlledLoad === true) !== (request.circuit === 'yes'))
-    reasons.push('circuit')
+  if (request.circuit !== 'unsure') {
+    const needsCircuit = request.circuit === 'yes'
+    const hasCircuit = controlledLoad === true
+    if (hasCircuit !== needsCircuit) reasons.push('circuit')
+  }
   if (request.freeHoursOnly && freeHours !== 'listed')
     reasons.push(freeHours === 'absent' ? 'no-free-hours' : 'uncertain-free-hours')
   return { usage, controlledLoad, freeHours, reasons }
@@ -114,9 +117,10 @@ function screen(request: Query, result: Row['result'], stars: Set<string>) {
  * also uses the same pricing families for separately reviewed EV products.
  */
 export function reviewedPlan(facts: Offer): Offer['family'] | 'happy-hour-ev' | 'flow-4free-ev' {
-  if (facts.family === 'happy-hour' && facts.requires.includes('ev')) return 'happy-hour-ev'
-  if (facts.family === 'flow-4free' && facts.requires.includes('ev')) return 'flow-4free-ev'
-  return facts.family
+  const { family } = facts
+  if (family !== 'happy-hour' && family !== 'flow-4free') return family
+  if (!facts.requires.includes('ev')) return family
+  return family === 'happy-hour' ? 'happy-hour-ev' : 'flow-4free-ev'
 }
 
 type Match = ReturnType<typeof screen>

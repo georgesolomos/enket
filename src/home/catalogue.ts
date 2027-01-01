@@ -34,48 +34,40 @@ export const dailyEndpoint = z.enum([
 // allowances and evening premium quantities are distinct, even when
 // their numerical values coincide. Preserve missing terms as holds.
 const zerohero = terms.zerohero.refine((v) => {
-  const {
-    noonWindow,
-    retailer: { inclusive },
-    lowImport,
-  } = v
-  return (
-    (noonWindow?.listedDailyKWh == null || noonWindow.listedDailyKWh === 50) &&
-    (!inclusive || (inclusive.firstKWh === 15 && inclusive.audPerKWh === '0.10')) &&
-    (!lowImport || lowImport.audPerDay === '1')
-  )
+  const dailyKWh = v.noonWindow?.listedDailyKWh
+  if (dailyKWh != null && dailyKWh !== 50) return false
+  const { inclusive } = v.retailer
+  if (inclusive && inclusive.firstKWh !== 15) return false
+  if (inclusive && inclusive.audPerKWh !== '0.10') return false
+  return !v.lowImport || v.lowImport.audPerDay === '1'
 })
-const four4free = terms.four4free.refine((v) => {
-  const {
-    freeWindow,
-    retailer: { evening },
-    payment,
-  } = v
-  return (
-    (freeWindow?.listedDailyKWh == null || freeWindow.listedDailyKWh === 30) &&
-    (!evening || evening.firstKWh === 30) &&
-    (payment.onTimePercent === null || payment.onTimePercent === 2) &&
-    (payment.additionalOnTimeDebitPercent === null || payment.additionalOnTimeDebitPercent === 1)
-  )
+
+const four4free = terms.four4free.refine(({ freeWindow, retailer, payment }) => {
+  const dailyKWh = freeWindow?.listedDailyKWh
+  if (dailyKWh != null && dailyKWh !== 30) return false
+  if (retailer.evening && retailer.evening.firstKWh !== 30) return false
+
+  const { onTimePercent, additionalOnTimeDebitPercent } = payment
+  if (onTimePercent !== null && onTimePercent !== 2) return false
+  return additionalOnTimeDebitPercent === null || additionalOnTimeDebitPercent === 1
 })
-const solarmax = terms.solarmax.refine(
-  (v) =>
-    (v.freeWindow?.listedDailyKWh == null || v.freeWindow.listedDailyKWh === 50) &&
-    (!v.retailer.evening || v.retailer.evening.firstKWh === 30),
-)
+
+const solarmax = terms.solarmax.refine(({ freeWindow, retailer }) => {
+  const dailyKWh = freeWindow?.listedDailyKWh
+  if (dailyKWh != null && dailyKWh !== 50) return false
+  return !retailer.evening || retailer.evening.firstKWh === 30
+})
+
 // The Flow 4Free hourly and whole-window caps describe the same
 // reviewed window in the purchase and sale records (pilot-access.ts).
 const flowWindow = { hourlyKWh: 8, totalKWh: 32 }
 const adjusted = terms.adjusted
   .refine((v) => !v.retailer.evening || v.retailer.evening.firstKWh === 15)
   .refine((v) => {
-    const w = v.freeWindow
-    return (
-      !w ||
-      w === 'none' ||
-      ((w.hourlyKWh === null || w.hourlyKWh === flowWindow.hourlyKWh) &&
-        (w.totalKWh === null || w.totalKWh === flowWindow.totalKWh))
-    )
+    if (!v.freeWindow || v.freeWindow === 'none') return true
+    const { hourlyKWh, totalKWh } = v.freeWindow
+    if (hourlyKWh !== null && hourlyKWh !== flowWindow.hourlyKWh) return false
+    return totalKWh === null || totalKWh === flowWindow.totalKWh
   })
   .refine((v) => {
     if (v.endpoint !== 'flow-power') return false
@@ -215,6 +207,9 @@ export const easyEV = terms.easyEV
     ),
   )
 
+// Historical ENGIE standing variants in audit/sapn/charging.md.
+// Each row fixes ID, update, effective day, controlled-load block
+// count, meter count, and the home-business restriction.
 const timerRevisions = [
   ['ENG1118352SRE2@EME', '2026-07-01T23:13:19.116Z', '2026-07-02', 0, 4, false],
   ['ENG1118351SRE2@EME', '2026-07-01T23:13:19.027Z', '2026-07-02', 3, 4, false],
@@ -241,6 +236,7 @@ export const seasonalTimer = terms.seasonalTimer
     ),
   )
 
+// Paired purchase and export observations in audit/sapn/sales.md.
 const linkedRevisions = [
   {
     endpoint: 'agl',

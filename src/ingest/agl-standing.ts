@@ -54,42 +54,42 @@ export function aglStandingTerms(
   o: Observation,
   active: readonly CreditCorrection[],
 ): AglStandingTerms {
-  const d = o.detail,
-    c = d.electricityContract
-  const i = interpret(d)
+  const contract = o.detail.electricityContract
+  const terms = interpret(o.detail)
   const revision = aglStandingRevision.safeParse(o.scope).data
-  const meterTypes = aglMeters.safeParse(c['meterTypes']).data
+  const meterTypes = aglMeters.safeParse(contract['meterTypes']).data
   if (
     !revision ||
     !meterTypes ||
-    c['eligibility'] !== undefined ||
-    i.vpp.participation !== 'not-indicated'
+    contract['eligibility'] !== undefined ||
+    terms.vpp.participation !== 'not-indicated'
   )
     throw Error('Unreviewed AGL Standing Offer revision or requirements')
 
-  const period = c.tariffPeriod[0]!
-  const b =
-    i.clock === 'LOCAL' &&
-    c.tariffPeriod.length === 1 &&
+  const period = contract.tariffPeriod[0]!
+  const localFlat =
+    terms.clock === 'LOCAL' &&
+    contract.tariffPeriod.length === 1 &&
     period['timeZone'] === undefined &&
     period['demandCharges'] === undefined &&
     period['timeOfUseRates'] === undefined
-      ? blocks(i.imports)
-      : null
-  const greenPower = option.safeParse(c['greenPowerCharges']).success
+  const tariff = localFlat ? blocks(terms.imports) : null
+  const greenPower = option.safeParse(contract['greenPowerCharges']).success
     ? ({ audPerKWh: '0.011', treatment: 'excluded' } as const)
     : null
+  const singleRate = tariff && greenPower && equalAnnualPrice(tariff)
+  const purchases = singleRate ? flatPurchases(tariff.firstAUDPerKWh, tariff.unit) : null
+
   return {
     ...revision,
     family: 'agl-standing',
     controlledLoad: false,
     meterTypes,
     fairUseExampleKWh: null,
-    annualBlocks: b,
+    annualBlocks: tariff,
     greenPower,
-    purchases:
-      b && greenPower && equalAnnualPrice(b) ? flatPurchases(b.firstAUDPerKWh, b.unit) : null,
-    retailer: standingCredit(o, active, i.exports),
+    purchases,
+    retailer: standingCredit(o, active, terms.exports),
     government: [],
   }
 }

@@ -1,5 +1,5 @@
 import { displayAUD, scale } from '../billing/money.ts'
-import { creditFor, kWh, storedSaleVeto, type household } from './day.ts'
+import { retained, creditFor, kWh, storedSaleVeto, type household } from './day.ts'
 import type { evaluate } from './recurring.ts'
 import type { RecurringContext } from './season.ts'
 import { solarSale } from './sales.ts'
@@ -31,7 +31,7 @@ function bounds(pair: Pair, months: Month[], incentive: boolean) {
   })
   const limits = new Set(months.map(({ sample }) => sample.available))
   const bends = []
-  let units = 2n * 361n
+  let units = 2n * retained
   for (const available of limits) {
     for (const tier of tiers) {
       if (tier >= available) continue

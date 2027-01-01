@@ -43,6 +43,8 @@ type Proposal = z.infer<typeof proposal>
 // The positive Victorian tier in audit/discovery/regional.md illustrates
 // why $0.000001 cannot be treated as ordinary pricing or rounded to zero.
 const nearZeroAUD = 0.000001
+// A grouping marker cannot serve as a verbatim quotation from a plan.
+const priceMarker = '[positive rate]'
 const tariff = /^\/electricityContract\/(tariffPeriod|solarFeedInTariff)\/\d+\//
 const priceField = /\/(rates\/\d+\/unitPrice|dailySupplyCharge)$/
 const prose =
@@ -74,7 +76,7 @@ export function analyse(endpoint: string, d: Detail) {
       /^-?\d+(\.\d+)?$/.test(v)
     ) {
       prices[path] = v
-      if (Number(v) > nearZeroAUD) return '[positive rate]'
+      if (Number(v) > nearZeroAUD) return priceMarker
     }
     if (prose.test(path)) wording[path] = v
     else if (tariff.test(path) || path.endsWith('/timeZone')) schedule[path] = v
@@ -110,21 +112,29 @@ function file(root: string, id: string) {
   return join(root, 'approved', id + '.json')
 }
 
+// Decode each RFC 6901 token only after splitting on literal slashes.
+// A reviewer can quote a source string but never an inherited property.
+function evidenceAt(evidence: unknown, pointer: string) {
+  const invalidEscape = /~(?![01])/.test(pointer)
+  if (!pointer.startsWith('/') || invalidEscape) throw Error('Invalid JSON pointer')
+  let target = evidence
+  for (const token of pointer.slice(1).split('/')) {
+    const key = token.replaceAll('~1', '/').replaceAll('~0', '~')
+    if (!target || typeof target !== 'object' || !Object.hasOwn(target, key))
+      throw Error('Unknown evidence pointer ' + pointer)
+    target = (target as Record<string, unknown>)[key]
+  }
+  return target
+}
+
 function validate(scope: Pick<Scope, 'reviewId' | 'evidence'>, input: unknown) {
   const result = proposal.parse(input)
   if (result.reviewId !== scope.reviewId) throw Error('Review mismatch')
   if (!result.findings.length && !result.questions.length) throw Error('Empty proposal')
   for (const item of result.findings) {
     for (const { pointer, quote } of item.evidence) {
-      let target: unknown = scope.evidence
-      if (!pointer.startsWith('/') || /~(?![01])/.test(pointer)) throw Error('Invalid JSON pointer')
-      for (const part of pointer.slice(1).split('/')) {
-        const k = part.replaceAll('~1', '/').replaceAll('~0', '~')
-        if (!target || typeof target !== 'object' || !Object.hasOwn(target, k))
-          throw Error('Unknown evidence pointer ' + pointer)
-        target = (target as Record<string, unknown>)[k]
-      }
-      if (typeof target !== 'string' || target === '[positive rate]' || !target.includes(quote))
+      const target = evidenceAt(scope.evidence, pointer)
+      if (typeof target !== 'string' || target === priceMarker || !target.includes(quote))
         throw Error('Unmatched quote at ' + pointer)
     }
   }

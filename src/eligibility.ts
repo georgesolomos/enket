@@ -68,21 +68,24 @@ function availability(constraints: NormalisedOffer['constraints'], now: number):
       },
     ]
 
+  const startReason = start ? 'Available from ' + start : 'Confirm missing or invalid start instant'
   const reasons: Reason[] = [
     {
-      status: !start ? confirm : eligibilityStatus(now >= Date.parse(start)),
+      status: start ? eligibilityStatus(now >= Date.parse(start)) : confirm,
       code: 'availability',
       path: '/effectiveFrom',
-      reason: start ? 'Available from ' + start : 'Confirm missing or invalid start instant',
+      reason: startReason,
     },
   ]
-  if (end)
-    reasons.push({
-      status: end === 'invalid' ? confirm : eligibilityStatus(now < Date.parse(end)),
-      code: 'availability',
-      path: '/effectiveTo',
-      reason: end === 'invalid' ? 'Confirm invalid end instant' : 'Available until ' + end,
-    })
+  if (!end) return reasons
+
+  const invalid = end === 'invalid'
+  reasons.push({
+    status: invalid ? confirm : eligibilityStatus(now < Date.parse(end)),
+    code: 'availability',
+    path: '/effectiveTo',
+    reason: invalid ? 'Confirm invalid end instant' : 'Available until ' + end,
+  })
   return reasons
 }
 
@@ -99,12 +102,20 @@ function planReasons() {
     value: string | null | undefined,
   ) => {
     const code = label === 'meter type' ? 'meter' : label
-    if (!values) add(confirm, path, code, 'Confirm accepted ' + label + ' values with the retailer')
-    else if (!value) add(confirm, path, code, 'Confirm household ' + label)
-    else {
-      const found = values.some((x) => x.toLowerCase() === value.toLowerCase())
-      test(found, path, code, label + ' ' + value + (found ? ' is listed' : ' is not listed'))
+    if (!values) {
+      const message = 'Confirm accepted ' + label + ' values with the retailer'
+      add(confirm, path, code, message)
+      return
     }
+    if (!value) {
+      add(confirm, path, code, 'Confirm household ' + label)
+      return
+    }
+
+    const expected = value.toLowerCase()
+    const found = values.some((listed) => listed.toLowerCase() === expected)
+    const result = found ? ' is listed' : ' is not listed'
+    test(found, path, code, label + ' ' + value + result)
   }
   return { reasons, add, test, match }
 }
@@ -185,7 +196,8 @@ function solarSaversChecks(
   { description, path }: Condition,
   { add, test }: Checks,
 ) {
-  if (detail.brand !== solarSavers.brand || detail.planId !== solarSavers.planId) return
+  if (detail.brand !== solarSavers.brand) return
+  if (detail.planId !== solarSavers.planId) return
   if (detail.lastUpdated !== solarSavers.lastUpdated) return
   if (!description.includes(solarSavers.inverterClause)) return
   if (!description.includes(solarSavers.feedInClause)) return
@@ -250,8 +262,9 @@ function checkCondition(
   const equipment = requiredEquipment(type, home)
   if (equipment) {
     const { label, present, code } = equipment
-    const mayInstall =
-      pendingInstallation.test(description) || (code === 'smart-meter' && meterOffer)
+    // A separate meter installation offer cannot satisfy solar or battery conditions.
+    const offersMeter = code === 'smart-meter' && meterOffer
+    const mayInstall = offersMeter || pendingInstallation.test(description)
     if (!present && mayInstall)
       add(
         confirm,

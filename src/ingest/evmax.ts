@@ -4,6 +4,9 @@ import { interpret } from '../interpret/rules.ts'
 import type { Observation } from './credits.ts'
 import { daily, timed } from './windows.ts'
 
+// CovaU EVMax, audit/sapn/sales.md. A price on either side of
+// 16:00 AEST needs the same inclusive dates on both records.
+const smartMeter = z.tuple([z.object({ type: z.literal('EXISTING_SMART_METER') })])
 const entries = z
   .array(
     timed('P1D', 'any').element.extend({
@@ -21,8 +24,7 @@ export function evMaxTerms({ detail: d }: Observation) {
   const c = d.electricityContract
   const i = interpret(d)
   if (
-    !z.tuple([z.object({ type: z.literal('EXISTING_SMART_METER') })]).safeParse(c['eligibility'])
-      .success ||
+    !smartMeter.safeParse(c['eligibility']).success ||
     i.vpp.participation !== 'not-indicated' ||
     i.clock !== 'AEST' ||
     c.tariffPeriod.some((p) => p['timeZone'] !== undefined)
@@ -40,6 +42,7 @@ export function evMaxTerms({ detail: d }: Observation) {
     throw Error('Unreviewed EVMax export schedule')
 
   const { from, through } = peak
+  const sharedDates = from === outside.from && through === outside.through
   const published = i.exports.basis === 'published'
   return evMaxFields.parse({
     family: 'evmax',
@@ -54,10 +57,7 @@ export function evMaxTerms({ detail: d }: Observation) {
       clock: i.clock,
       period: peak.period,
       days: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'],
-      applies:
-        from && through && from <= through && from === outside.from && through === outside.through
-          ? { from, through }
-          : null,
+      applies: sharedDates && from && through && from <= through ? { from, through } : null,
       from: '16:00',
       until: '23:00',
       audPerKWh: published ? (peak.rates[0].unitPrice ?? null) : null,

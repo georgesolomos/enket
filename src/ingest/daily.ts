@@ -171,14 +171,17 @@ function dailyPricing(observation: Observation, profile: Profile, reviews: Revie
   const screened = profile?.fixedPriceReview
   if (!screened && reviews.fixedPriceSha256 !== undefined)
     throw Error('Unexpected fixed price review')
-  if (
-    screened
-      ? [interpretation.imports, interpretation.exports].some(
-          (p) => p.basis !== 'wholesale' || p.source !== '/brand',
-        )
-      : interpretation.imports.basis !== 'published'
-  )
+  const { imports, exports } = interpretation
+  if (screened) {
+    // The fixed-price exception only addresses a brand-level hold.
+    const brandHold = [imports, exports].every(
+      (side) => side.basis === 'wholesale' && side.source === '/brand',
+    )
+    if (!brandHold) throw Error('Unreviewed daily pricing')
+  } else if (imports.basis !== 'published') {
     throw Error('Unreviewed daily pricing')
+  }
+
   const fixed = screened ? fixedOffer(observation, reviews.fixedPriceSha256) : undefined
   // The brand screen withholds executable prices. The listing can still support a physical
   // example while the pricing review is pending.
@@ -187,33 +190,42 @@ function dailyPricing(observation: Observation, profile: Profile, reviews: Revie
   return { bands, issues, fixed, interpretation }
 }
 
+// An incomplete named excess price need not hold the quantity. This
+// exception covers a missing unit on the referenced shoulder alone.
+function supportedShoulder(
+  schedule: NonNullable<ReturnType<typeof noonSchedule>>,
+  issues: ReturnType<typeof dailyPricing>['issues'],
+  rule: NonNullable<Profile>['solarSharer'],
+) {
+  if (!rule?.namedExcess) return !issues.length && !!schedule.shoulderPrice
+  return issues.every(
+    ({ reason, path }) => reason === missingUnit && path === schedule.shoulder.path,
+  )
+}
+
 function reviewedSchedule(observation: Observation, profile: Profile, reviews: Reviews) {
   const { bands, issues, fixed, interpretation } = dailyPricing(observation, profile, reviews)
   const rule = profile?.solarSharer
   const contract = observation.detail.electricityContract
   const schedule = noonSchedule(contract, bands)
-  const named = rule?.namedExcess
-  const missingUnreviewedVolume =
-    rule?.retainIncompleteTier &&
-    schedule?.first.volume === undefined &&
-    reviews.solarSharerSha256 !== observation.sha256
-  if (
-    !schedule ||
-    interpretation.vpp.participation !== 'not-indicated' ||
-    (interpretation.clock !== 'LOCAL' && interpretation.clock !== 'AEST') ||
-    // An incomplete named excess price need not hold the quantity.
-    issues.some(
-      (issue) => !named || issue.path !== schedule.shoulder.path || issue.reason !== missingUnit,
-    ) ||
-    (!named && !schedule.shoulderPrice) ||
-    bands.some((b) => b.period !== (rule?.period ?? 'P1D')) ||
-    (rule && !missingUnreviewedVolume && (schedule.first.volume ?? null) !== rule.listedBlockKWh)
-  )
-    throw Error('Unreviewed daily requirements or schedule')
+  const invalid = 'Unreviewed daily requirements or schedule'
+  if (!schedule || interpretation.vpp.participation !== 'not-indicated') throw Error(invalid)
+  const { clock } = interpretation
+  if (clock !== 'LOCAL' && clock !== 'AEST') throw Error(invalid)
+
+  if (!supportedShoulder(schedule, issues, rule)) throw Error(invalid)
+  const expectedPeriod = rule?.period ?? 'P1D'
+  if (bands.some((band) => band.period !== expectedPeriod)) throw Error(invalid)
+  const { volume } = schedule.first
+  if (rule && (volume ?? null) !== rule.listedBlockKWh) {
+    const unreviewed = reviews.solarSharerSha256 !== observation.sha256
+    if (!rule.retainIncompleteTier || volume !== undefined || !unreviewed) throw Error(invalid)
+  }
+
   return {
     schedule,
     fixed,
-    clock: interpretation.clock,
+    clock,
     listed: interpretation.freeImport[0]?.status === 'listed',
   }
 }
@@ -311,6 +323,10 @@ function chargingWindow(
   const { period, first, tail } = schedule
   const { reviewedMarketTerms, hoursHold, supported } = incentive
   const listedDailyKWh = !rule && first.volume === 24 ? 24 : null
+  // A listed tier supports the single-day hypothesis only when the
+  // excess price, incentives, and hours all survive their own checks.
+  const completeTier = listedDailyKWh !== null && !!tail && listed
+  const usable = supported && !hoursHold && reviewedMarketTerms !== false
   const freeWindow: DailyVersion['freeWindow'] = {
     circuit: 'general',
     clock,
@@ -328,10 +344,7 @@ function chargingWindow(
     firstAUDPerKWh: first.unitPrice,
     listedDailyKWh,
     excessAUDPerKWh: tail?.unitPrice ?? null,
-    assumption:
-      listedDailyKWh && tail && listed && supported && !hoursHold && reviewedMarketTerms !== false
-        ? 'shared-daily-house-first'
-        : null,
+    assumption: completeTier && usable ? 'shared-daily-house-first' : null,
   }
   return freeWindow
 }

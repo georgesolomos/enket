@@ -10,6 +10,21 @@ function controlFit(plan: Interpretation, preferences: Preferences['operatingPre
     : 'check-control'
 }
 
+// Scheduling one direction does not grant consent for the other.
+// Allowing an action and agreeing to schedule it are separate choices.
+function scheduleFit(
+  side: Interpretation['effort'][number]['appliesTo'],
+  preferences: Preferences['operatingPreferences'],
+) {
+  const buying = side === 'imports'
+  const consent = buying ? preferences?.gridCharging : preferences?.batteryExport
+  if (consent === 'decline') {
+    return buying ? 'skip-grid-charging' : 'skip-battery-export'
+  }
+  const scheduled = preferences?.willingness.includes('scheduled')
+  return consent === 'allow' && scheduled ? 'schedule-acceptable' : 'consider'
+}
+
 /**
  * Distinguish mandatory exposure from optional actions. A preference can rule out an
  * action without establishing whether the household qualifies for the plan.
@@ -23,12 +38,8 @@ export function assessEffort(plan: Interpretation, profile: Preferences) {
       return { ...factor, fit: appliesTo === 'imports' ? 'conflict' : 'check-export-exposure' }
     if (kind === 'control') return { ...factor, fit: controlFit(plan, preferences) }
     if (kind === 'schedule') {
-      const buying = appliesTo === 'imports'
-      const consent = buying ? preferences?.gridCharging : preferences?.batteryExport
-      if (consent === 'decline')
-        return { ...factor, fit: buying ? 'skip-grid-charging' : 'skip-battery-export' }
-      if (consent === 'allow' && preferences?.willingness.includes('scheduled'))
-        return { ...factor, fit: 'schedule-acceptable' }
+      const fit = scheduleFit(appliesTo, preferences)
+      return { ...factor, fit }
     }
     if (simple && ['market', 'events', 'threshold', 'demand'].includes(kind))
       return { ...factor, fit: 'extra-attention' }

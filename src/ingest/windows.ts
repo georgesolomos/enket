@@ -75,19 +75,17 @@ export function noonSchedule(c: Detail['electricityContract'], bands: readonly B
   const peak = singleRate(bands, '06:00-09:59', '16:00-23:59')
   const shoulder = bands.find((b) => daily(b.windows, '10:00-11:59', '15:00-15:59'))
   const [first, tail, extra] = bands.find((b) => daily(b.windows, '12:00-14:59'))?.rates ?? []
-  if (
-    !midnightTo6 ||
-    !peak ||
-    !shoulder ||
-    !first ||
-    !zero(first.unitPrice) ||
-    extra ||
-    Number(midnightTo6) <= 0 ||
-    Number(peak) <= 0 ||
-    shoulder.rates.some((r) => Number(r.unitPrice) <= 0) ||
-    (tail && (tail.volume !== undefined || tail.unitPrice !== shoulder.rates[0]!.unitPrice))
-  )
-    return null
+  if (!midnightTo6 || !peak || !shoulder) return null
+  if (Number(midnightTo6) <= 0 || Number(peak) <= 0) return null
+  if (shoulder.rates.some((rate) => Number(rate.unitPrice) <= 0)) return null
+
+  // A missing excess tier can leave a physical example. When present
+  // it must revert to the shoulder price without a further threshold.
+  if (!first || !zero(first.unitPrice) || extra) return null
+  if (tail) {
+    if (tail.volume !== undefined) return null
+    if (tail.unitPrice !== shoulder.rates[0]!.unitPrice) return null
+  }
   return { period, midnightTo6, peak, shoulder, shoulderPrice: singlePrice(shoulder), first, tail }
 }
 

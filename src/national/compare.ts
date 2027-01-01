@@ -245,6 +245,21 @@ function householdPin(q: Query, distributor: string, rows: Row[], s: Settings, d
   if (costs.annual === null) return { key, ...days, ...held(...costs.holds) }
   return { ...days, ...differencesFrom(key, { facts: { key }, costs }, aud(costs.annual), q, rows) }
 }
+
+// Saved versions remain inspectable after filtering. A review that
+// postdates the decision takes precedence over the filter status.
+function retainedChoices(query: Query, rows: Row[], missing: (key: string) => string) {
+  const { starredKeys, keptKeys } = query
+  const saved = new Set([...starredKeys, ...keptKeys])
+  return [...saved].map((key) => {
+    const row = rows.find((r) => r.key === key)
+    let status = missing(key)
+    if (row) status = row.shown ? 'active' : 'filtered'
+    if (row?.result.status === 'review-inactive') status = 'review-inactive'
+    return { key, status, starred: starredKeys.includes(key), kept: keptKeys.includes(key) }
+  })
+}
+
 function selection(
   distributor: string,
   q: Query,
@@ -254,7 +269,8 @@ function selection(
   missing: (key: string) => string,
 ) {
   // Keep the pin for inspection and exact differences even outside the results.
-  const retainedRows = rows.filter((r) => r.pin || r.shown).sort((a, b) => order(a, b, 'retailer'))
+  const retainedRows = rows.filter((row) => row.pin || row.shown)
+  retainedRows.sort((a, b) => order(a, b, 'retailer'))
   const matches = retainedRows.filter((r) => r.shown)
   // Use exact costs before serialisation. The inspection list keeps its pin,
   // while the table shows only matches, including the pin at its sorted position.
@@ -264,8 +280,11 @@ function selection(
 
   // Suggestions exclude the pin. A comparable pin may still win on cost.
   const eligible = matches.filter((r) => !r.blocked && !r.pin)
-  const comparable =
-    q.circuit === 'yes' ? [] : matches.filter((r) => r.annual !== null && !r.blocked)
+  // A separate circuit has no annual consumption estimate.
+  const comparable = matches.filter((row) => {
+    if (q.circuit === 'yes') return false
+    return row.annual !== null && !row.blocked
+  })
   const keys = (list: Row[]) => list.map((r) => r.key)
   const ranked = comparable.toSorted((a, b) => order(a, b, 'annual'))
   const summer = seasonLeaders(comparable, 'summer')
@@ -274,21 +293,13 @@ function selection(
   const current = q.manual
     ? householdPin(q, distributor, retainedRows, s, date)
     : reference(q, retainedRows, missing)
-  const referencePlan =
-    current?.status === 'indicative' ? retainedRows.find((r) => r.pin)?.plan : undefined
+  const referencePlan = current?.status === 'indicative' ? pin?.plan : undefined
   const selected = selectedPlans(q, ranked, referencePlan)
 
-  const retained = [...new Set([...q.starredKeys, ...q.keptKeys])].map((key) => {
-    const row = rows.find((r) => r.key === key)
-    let status = missing(key)
-    if (row) status = row.shown ? 'active' : 'filtered'
-    if (row?.result.status === 'review-inactive') status = 'review-inactive'
-    return { key, status, starred: q.starredKeys.includes(key), kept: q.keptKeys.includes(key) }
-  })
   return {
     reference: current,
     filters: {
-      retained,
+      retained: retainedChoices(q, rows, missing),
       byKey: Object.fromEntries(
         rows.map((r) => [r.key, { vppParticipation: r.result.facts.vpp, visible: r.shown }]),
       ),

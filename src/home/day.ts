@@ -80,12 +80,23 @@ const sun = {
 }
 // Historical repeating year, January to December, without a leap day.
 export const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+// With 95% efficiency on each conversion, every 400 AC input units
+// yield 361 output units. Keep both factors in the common scale.
+export const retained = 361n
+const supplied = 400n
+
+/** Compare exact price units per AC kWh, including both storage losses.
+ * A tie leaves energy for direct use or sale. */
+export function worthStoring(costNow: bigint, valueLater: bigint) {
+  return costNow * supplied < valueLater * retained
+}
+
 /**
  * Integer units per AC kWh. Preserve hundredths in sizes, generation and
  * shares, then both directions of the 361/400 round trip and percentage
  * discounts without intermediate rounding.
  */
-export const kWh = 1_000_000n * 361n * 400n * 100n
+export const kWh = 1_000_000n * retained * supplied * 100n
 
 // Pilot load in audit/sapn/README.md. The midday load is uniform
 // over 11:00–15:00. The later loads cover 16:00–20:00 and 00:00–04:00.
@@ -99,9 +110,9 @@ const energy = (n: number) => (BigInt(Math.round(n * 100)) * kWh) / 100n
 export const min = (a: bigint, b: bigint) => (a < b ? a : b)
 const positive = (a: bigint) => (a > 0n ? a : 0n)
 /** AC input needed for a given AC output at 95% efficiency each way, in scaled kWh. */
-export const inputFor = (delivered: bigint) => (delivered * 400n) / 361n
+export const inputFor = (delivered: bigint) => (delivered * supplied) / retained
 /** AC energy delivered after charging and discharging, in scaled kWh. */
-export const outputFor = (input: bigint) => (input * 361n) / 400n
+export const outputFor = (input: bigint) => (input * retained) / supplied
 /** Convert a scaled energy total to mean daily kWh over a positive day count. */
 export const quantity = (value: bigint, count: number) => displayAUD(value, kWh * BigInt(count), 12)
 /** Format an exact cost as decimal AUD, optionally averaged over a positive day count. */
@@ -113,9 +124,10 @@ export const aud = (value: bigint, count = 1) =>
  * model conditional actions but cannot grant consent or site permission.
  */
 export function example(input: Input) {
-  const solarKW = input.home.solar ? (input.home.solarKW ?? pilot.solarKW) : 0
-  const usableKWh = input.home.battery ? (input.home.usableKWh ?? pilot.usableKWh) : 0
-  const inverterKW = input.home.inverterKW ?? pilot.inverterKW
+  const { home } = input
+  const solarKW = home.solar ? (home.solarKW ?? pilot.solarKW) : 0
+  const usableKWh = home.battery ? (home.usableKWh ?? pilot.usableKWh) : 0
+  const inverterKW = home.inverterKW ?? pilot.inverterKW
   return {
     solarKW,
     usableKWh,
@@ -125,7 +137,7 @@ export function example(input: Input) {
     exportLimitKW: pilot.exportLimitKW,
     importLimitKW: pilot.importLimitKW,
     efficiencyEachWay: 0.95,
-    strategy: input.home.battery ? input.strategy : null,
+    strategy: home.battery ? input.strategy : null,
     gridCharging: input.gridCharging,
     storedSales: input.storedSales,
     vpp: input.vpp,
@@ -227,8 +239,14 @@ export const hourlyHouse = (f: Day) => f.midday / 4n
  * from midnight so a shifted tariff can reuse the same load profile.
  */
 export function middaySlot(sample: Day, slot: number) {
-  if (slot >= 22 && slot < 30) return { house: sample.midday / 8n, room: sample.room / 8n }
-  const room = slot < 22 ? sample.tenTo11Room : sample.shoulderRoom - sample.tenTo11Room
+  // Only the eight half-hours from 11:00 to 15:00 share midday demand.
+  const first = 11 * 2
+  const until = 15 * 2
+  if (slot >= first && slot < until) {
+    return { house: sample.midday / 8n, room: sample.room / 8n }
+  }
+  const { tenTo11Room, shoulderRoom } = sample
+  const room = slot < first ? tenTo11Room : shoulderRoom - tenTo11Room
   return { house: 0n, room: room / 2n }
 }
 
@@ -428,11 +446,14 @@ function paidRefills(
   const { quoted, peak, night, shoulder, midday } = rates
   let remaining = sample.needed - freeCharge
   let storedInput = sample.solarCharge + freeCharge
-  let paidCharge = 0n,
-    paidCost = 0n
+  let paidCharge = 0n
+  let paidCost = 0n
+
   const topUp = (rate: bigint, room: bigint) => {
-    if (!sample.paid || rate * 400n >= peak * 361n) return
-    const load = rate * 400n < night * 361n ? sample.peakTarget + sample.nightTarget : peakTarget
+    if (!sample.paid || !worthStoring(rate, peak)) return
+    const coversNight = worthStoring(rate, night)
+    const bothTargets = sample.peakTarget + sample.nightTarget
+    const load = coversNight ? bothTargets : peakTarget
     const add = min(room, min(remaining, positive(inputFor(load) - storedInput)))
     paidCharge += add
     paidCost += add * rate
@@ -444,9 +465,12 @@ function paidRefills(
   const middayCharge = paidCharge
   // Dodo can also use 11–12 after household imports and PV.
   if (offer.family === 'dodo') topUp(shoulder, sample.shoulderRoom + sample.room / 4n)
-  if (offer.family === 'free4' && shoulder < night) topUp(shoulder, sample.shoulderRoom)
+
+  // Free 4 uses the cheaper refill first. Night wins a tie.
+  const free4 = offer.family === 'free4'
+  if (free4 && shoulder < night) topUp(shoulder, sample.shoulderRoom)
   topUp(night, sample.nightRoom)
-  if (offer.family === 'free4' && shoulder >= night) topUp(shoulder, sample.shoulderRoom)
+  if (free4 && shoulder >= night) topUp(shoulder, sample.shoulderRoom)
   return { storedInput, paidCharge, paidCost, middayCharge }
 }
 

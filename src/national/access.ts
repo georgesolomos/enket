@@ -48,7 +48,9 @@ export function access(r: Revision, home: Settings, circuit: Query['circuit']) {
   if (r.enrolment !== 'conditional') blocks.push(r.enrolment)
   if (circuit !== 'unsure' && (circuit === 'yes') !== r.controlledLoad)
     blocks.push('circuit-mismatch')
-  if (r.kind !== 'recurring' || r.importHold === 'subscription') blocks.push('example-only')
+  const exampleOnly = r.kind !== 'recurring' || r.importHold === 'subscription'
+  if (exampleOnly) blocks.push('example-only')
+
   return {
     checks,
     ownerQuestions,
@@ -75,7 +77,9 @@ export function visible(r: Revision, q: Query) {
   return name.includes(q.search.trim().toLowerCase())
 }
 function usage(r: Revision) {
-  if (r.kind === 'strategy' && r.rates) return r.timing === 'time-of-use' ? 'timed' : 'single'
+  if (r.kind === 'strategy' && r.rates) {
+    return r.timing === 'time-of-use' ? 'timed' : 'single'
+  }
   if (r.kind !== 'recurring') return null
   if (r.schedule) {
     const { periods, default: ordinary } = r.schedule.buy
@@ -92,7 +96,9 @@ function usage(r: Revision) {
   }
   if (!r.imports) return null
   const { midday, peak, night } = r.imports
-  return rate(midday) === rate(peak) && rate(night) === rate(peak) ? 'single' : 'timed'
+  const peakRate = rate(peak)
+  const flat = rate(midday) === peakRate && rate(night) === peakRate
+  return flat ? 'single' : 'timed'
 }
 function freeHours(r: Revision) {
   if (r.kind === 'dated') return r.basis !== 'disputed'

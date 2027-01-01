@@ -90,8 +90,10 @@ function imports(rates: NonNullable<Recurring['imports']>, means: Means, home: S
 export function recurringTimeline(r: Recurring, costs: Costs, s: Settings, date: string): Period[] {
   // The repeating chart only has a paid refill band from 04:00 to
   // 06:00. Use actual intervals if a positive charge falls later.
-  const paidLater = (row: Flow) =>
-    row.charge && row.from >= nightRateEnd && row.buy.price !== null && rate(row.buy.price) > 0n
+  function paidLater({ charge, from, buy }: Flow) {
+    if (!charge || from < nightRateEnd) return false
+    return buy.price !== null && rate(buy.price) > 0n
+  }
   const needsIntervals =
     r.schedule ||
     (s.solarCity && !r.directAllDay) ||
@@ -194,17 +196,19 @@ export function timerPeriod(
     result.gaps.push(day.reason)
     if (!('window' in day)) return result
   }
-  const c = day.status === 'held' ? day.window : day.charging
+  const window = day.status === 'held' ? day.window : day.charging
   const split = day.status === 'held' ? null : day.charging.conditional
   const disputed = r.basis === 'disputed'
   if (disputed) result.gaps.push('conflicting-price')
-  else if (c.dailyKWh === null) result.gaps.push('missing-fair-use')
+  else if (window.dailyKWh === null) result.gaps.push('missing-fair-use')
   if (r.unit === 'missing') result.gaps.push('missing-listing-unit')
   if (split && split.excessHouseKWh !== '0') result.gaps.push('unknown-excess')
-  const tier = { firstKWh: c.dailyKWh, excessAUDPerKWh: null, shared: true }
-  const common = { from: c.from, until: c.until, tier, priceAUDPerKWh: disputed ? null : '0' }
+  const tier = { firstKWh: window.dailyKWh, excessAUDPerKWh: null, shared: true }
   result.bands.push({
-    ...common,
+    from: window.from,
+    until: window.until,
+    tier,
+    priceAUDPerKWh: disputed ? null : '0',
     track: 'buy',
     action: 'allowance',
     basis: disputed ? 'physical-only' : 'component',
@@ -328,8 +332,11 @@ function datedBands(row: Flow | Interval, s: Settings, current: boolean) {
       priceAUDPerKWh: null,
       kWh: quantity(flow.solarForHouse),
     })
-  if (flow?.charge)
-    add('charge', rate(row.buy.price!) === 0n ? 'free-refill' : 'paid-refill', flow.charge, row.buy)
+  if (flow?.charge) {
+    // Dispatch excludes rows with unpriced imports before charging.
+    const free = rate(row.buy.price!) === 0n
+    add('charge', free ? 'free-refill' : 'paid-refill', flow.charge, row.buy)
+  }
   if (s.solar) add('sell', 'direct', flow?.direct ?? null, row.sell)
   if (s.battery && row.stored.price !== null)
     add('sell', 'stored-sale', flow?.sold ?? null, row.stored)

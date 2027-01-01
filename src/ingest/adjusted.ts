@@ -64,33 +64,26 @@ export function freeWindow(
   if (!bands) return null
   const midday = bands.find((b) => daily(b.windows, '11:00-14:59'))
   const outside = bands.find((b) => daily(b.windows, '00:00-10:59', '15:00-23:59'))
-  if (
-    !midday ||
-    !outside ||
-    midday.period !== 'P1D' ||
-    outside.period !== 'P1D' ||
-    midday.rates.length !== 2 ||
-    outside.rates.length !== 1 ||
-    !zero(midday.rates[0]!.unitPrice) ||
-    midday.rates[1]!.volume !== undefined ||
-    outside.rates[0]!.volume !== undefined ||
-    Number(midday.rates[1]!.unitPrice) <= 0 ||
-    Number(outside.rates[0]!.unitPrice) <= 0
-  )
-    return null
+  if (!midday || !outside) return null
+  if (midday.period !== 'P1D' || outside.period !== 'P1D') return null
+  if (midday.rates.length !== 2 || outside.rates.length !== 1) return null
+
+  const [first, excess] = midday.rates
+  if (!zero(first!.unitPrice)) return null
+  for (const paid of [excess!, outside.rates[0]!]) {
+    if (paid.volume !== undefined || Number(paid.unitPrice) <= 0) return null
+  }
+
   // Only the reviewed variation clause supports the hourly example. A matching number
   // elsewhere could describe a different benefit.
-  const caps = terms.filter((t) => t.kind === 'hourly-cap')
+  const caps = terms.filter((term) => term.kind === 'hourly-cap')
+  const [cap] = caps
+  const reviewedCap = caps.length === 1 && cap?.path === '/electricityContract/variation'
   return {
     from: '11:00',
     until: '15:00',
-    hourlyKWh:
-      caps.length === 1 &&
-      caps[0]!.path === '/electricityContract/variation' &&
-      caps[0]!.kWhPerHour === '8'
-        ? 8
-        : null,
-    totalKWh: midday.rates[0]!.volume === 32 ? 32 : null,
+    hourlyKWh: reviewedCap && cap.kWhPerHour === '8' ? 8 : null,
+    totalKWh: first!.volume === 32 ? 32 : null,
   }
 }
 

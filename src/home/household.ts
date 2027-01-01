@@ -20,6 +20,23 @@ function isDated(version: Version) {
   )
 }
 
+// This summary describes all active versions. A single fixed-clock
+// example prevents labelling the comparison as entirely local.
+function usesFixedClock(version: Version, solarMaxClock: 'LOCAL' | 'AEST') {
+  switch (version.family) {
+    case 'evmax':
+    case 'seasonal-timer':
+    case 'managed-subscription':
+      return true
+    case 'solarmax':
+      return solarMaxClock === 'AEST'
+    case 'daily-24kWh':
+      return version.freeWindow.clock === 'AEST'
+    default:
+      return false
+  }
+}
+
 /** Evaluate validated Adelaide facts and request with their own daily evidence. */
 export function evaluateHome(
   catalogue: Catalogue,
@@ -33,6 +50,7 @@ export function evaluateHome(
   const samples = days.map((_, month) => household(settings, month))
   const context = { samples, at, date, request, settings }
   const active = catalogue.versions.filter((version) => supported && activeAt(version, at))
+
   const recurring: ReturnType<typeof evaluate>[] = []
   const results = active.map((version) => {
     if (version.family === 'managed-subscription')
@@ -50,9 +68,12 @@ export function evaluateHome(
     recurring.push(row)
     return row
   })
+
   const quote = supported && catalogue.quote ? evaluate(catalogue.quote, context) : null
   if (quote) recurring.push(quote)
-  const baseline = reference(request, catalogue, quote ? [...results, quote] : results)
+  const inspected = quote ? [...results, quote] : results
+  const baseline = reference(request, catalogue, inspected)
+
   return {
     version: release.version,
     catalogueId: catalogue.catalogueId,
@@ -63,14 +84,7 @@ export function evaluateHome(
       ...settings,
       payment: request.payment,
       zerohero: { ...request.zerohero, rewardBasis: 'no-evening-imports' },
-      localHours: !active.some(
-        (version) =>
-          version.family === 'evmax' ||
-          version.family === 'seasonal-timer' ||
-          version.family === 'managed-subscription' ||
-          (version.family === 'solarmax' && request.solarMaxClock === 'AEST') ||
-          (version.family === 'daily-24kWh' && version.freeWindow.clock === 'AEST'),
-      ),
+      localHours: !active.some((row) => usesFixedClock(row, request.solarMaxClock)),
       solarMaxClock: request.solarMaxClock,
       archivedPurchaseUpliftPercent: 10,
       constantFixedRates: true,

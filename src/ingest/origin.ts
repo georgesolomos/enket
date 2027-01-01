@@ -11,6 +11,9 @@ import { interpret, type Interpretation } from '../interpret/rules.ts'
 import type { Detail } from './source.ts'
 import { daily, singleRate, timed } from './windows.ts'
 
+// The three Adelaide Battery Earner revisions in home/catalogue.ts
+// share the 17:00–21:00 window. EME includes the last minute, while
+// the projected clock excludes its end. See audit/sapn/README.md.
 const peak = '17:00-20:59'
 const outside = '21:00-16:59'
 const hours = { from: '17:00', until: '21:00' } as const
@@ -122,6 +125,11 @@ function circuit(
 
 // The OTHER condition needs a separate interpretation for each reviewed revision. Its
 // presence alone cannot exclude a household.
+const requiredClauses = [
+  /must be net metered and must not be receiving a premium feed-in tariff/i,
+  /must not exceed 50kW of inverter capacity or must be limited to 50kW of export/i,
+  /\beligible network tariff\b/i,
+]
 const conditions = z
   .array(z.object({ type: z.literal('OTHER'), description: z.string() }))
   .length(3)
@@ -131,48 +139,39 @@ const conditions = z
  * load terms for inspection without treating that circuit as a battery charging source.
  */
 export function originTerms(d: Detail, controlledLoad: boolean): OriginTerms {
-  const c = d.electricityContract,
-    i = interpret(d)
+  const contract = d.electricityContract
+  const terms = interpret(d)
   const revision = originRevisions.find(
     (r) => r.planId === d.planId && r.lastUpdated === d.lastUpdated,
   )
   const meterTypes = z
     .tuple([z.literal('Type 4'), z.literal('Type 4a')])
-    .safeParse(c['meterTypes']).data
-  const checks = conditions.safeParse(c['eligibility']).data
-  if (
-    !revision ||
-    controlledLoad !== (revision.kind !== 'general') ||
-    !meterTypes ||
-    i.vpp.participation !== 'not-indicated' ||
-    !checks?.some((e) =>
-      /must be net metered and must not be receiving a premium feed-in tariff/i.test(e.description),
-    ) ||
-    !checks.some((e) =>
-      /must not exceed 50kW of inverter capacity or must be limited to 50kW of export/i.test(
-        e.description,
-      ),
-    ) ||
-    !checks.some((e) => /\beligible network tariff\b/i.test(e.description))
-  )
-    throw Error('Unreviewed Origin revision or requirements')
-  const period = c.tariffPeriod[0]!
+    .safeParse(contract['meterTypes']).data
+  const checks = conditions.safeParse(contract['eligibility']).data
+  const supported =
+    checks &&
+    requiredClauses.every((clause) => checks.some(({ description }) => clause.test(description)))
+  const invalid = 'Unreviewed Origin revision or requirements'
+  if (!revision || !meterTypes || !supported) throw Error(invalid)
+  if (controlledLoad !== (revision.kind !== 'general')) throw Error(invalid)
+  if (terms.vpp.participation !== 'not-indicated') throw Error(invalid)
+
+  const period = contract.tariffPeriod[0]!
+  const localSchedule =
+    terms.clock === 'LOCAL' &&
+    contract.tariffPeriod.length === 1 &&
+    period['timeZone'] === undefined &&
+    period['demandCharges'] === undefined &&
+    period['singleRate'] === undefined
   return {
     family: 'origin',
     controlledLoad,
-    circuit: circuit(revision.kind, c['controlledLoad']),
+    circuit: circuit(revision.kind, contract['controlledLoad']),
     meterTypes,
     inverterOrExportLimitKW: 50,
     fairUseExampleKWh: null,
     government: [],
-    purchases:
-      i.clock === 'LOCAL' &&
-      c.tariffPeriod.length === 1 &&
-      period['timeZone'] === undefined &&
-      period['demandCharges'] === undefined &&
-      period['singleRate'] === undefined
-        ? imports(i.imports)
-        : null,
-    retailer: exportsFor(c, i),
+    purchases: localSchedule ? imports(terms.imports) : null,
+    retailer: exportsFor(contract, terms),
   }
 }

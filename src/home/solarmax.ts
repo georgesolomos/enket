@@ -2,7 +2,16 @@ import { zone } from './calendar.ts'
 import { clockSpans, minuteMs } from '../billing/clock.ts'
 import { priceUnits } from '../billing/money.ts'
 import type { SolarMaxVersion } from './terms.ts'
-import { inputFor, kWh, min, middaySlot, outputFor, sharedWindow, type household } from './day.ts'
+import {
+  worthStoring,
+  inputFor,
+  kWh,
+  min,
+  middaySlot,
+  outputFor,
+  sharedWindow,
+  type household,
+} from './day.ts'
 
 // COV1117616MRE3, audit/sapn/README.md, SolarMax. The tariff uses
 // half-hour slots from midnight. Its free and sale windows each run
@@ -79,59 +88,69 @@ export function importsFor(offer: SolarMaxVersion, imports: Groups) {
  * that beats a later home purchase after losses is worth buying.
  */
 export function solarMaxDay(
-  v: SolarMaxVersion,
-  f: ReturnType<typeof household>,
-  s: ReturnType<typeof schedule>,
+  offer: SolarMaxVersion,
+  sample: ReturnType<typeof household>,
+  tariff: ReturnType<typeof schedule>,
 ) {
-  const p = v.purchases
-  if (!p) return { hold: 'import-terms' } as const
-  const g: Groups = { midnightTo6: 0n, peak: 0n, shoulder: 0n, midday: 0n }
-  let room = 0n,
-    nightRoom = 0n
+  const prices = offer.purchases
+  if (!prices) return { hold: 'import-terms' } as const
+  const imports: Groups = { midnightTo6: 0n, peak: 0n, shoulder: 0n, midday: 0n }
+  let room = 0n
+  let nightRoom = 0n
+
   // 00–04 load, 04–06 top-up. In summer 00:00 can still be on the
   // previous contract day's shoulder. In winter cheap power ends at 05:30.
-  for (let slot = 0; slot < 8; slot++) g[s.buy(slot)] += kWh / 2n
+  for (let slot = 0; slot < 8; slot++) imports[tariff.buy(slot)] += kWh / 2n
   for (let slot = 8; slot < 12; slot++)
-    if (s.buy(slot) === 'midnightTo6') nightRoom += f.nightRoom / 4n
-  const shoulderLoad = g.shoulder
+    if (tariff.buy(slot) === 'midnightTo6') nightRoom += sample.nightRoom / 4n
+  const shoulderLoad = imports.shoulder
   // The winter timer can begin at 10:30. Keep the PV-only half hour
   // clear if it already has a surplus. Heating runs 11–15 regardless.
   for (let slot = 21; slot < 30; slot++) {
-    const band = s.buy(slot)
-    const halfHour = middaySlot(f, slot)
-    g[band] += halfHour.house
+    const band = tariff.buy(slot)
+    const halfHour = middaySlot(sample, slot)
+    imports[band] += halfHour.house
     if (band === 'midday') room += halfHour.room
   }
-  const limit = v.freeWindow!.listedDailyKWh
+
+  // The catalogue pairs purchases with a free window. Its daily
+  // quantity can still be absent.
+  const limit = offer.freeWindow!.listedDailyKWh
+  const allowance = limit === null ? null : BigInt(limit) * kWh
   const window = sharedWindow(
     true,
-    limit === null ? null : BigInt(limit) * kWh,
-    // Only the covered share is free. importsFor prices the rest of g.midday.
-    limit === null ? g.midday : min(g.midday, BigInt(limit) * kWh),
-    min(room, f.needed),
+    allowance,
+    // Only the covered share is free. importsFor prices the rest of imports.midday.
+    allowance === null ? imports.midday : min(imports.midday, allowance),
+    min(room, sample.needed),
   )
   if (window.hold === 'missing-fair-use') return { hold: 'daily-tier-unconfirmed' } as const
   if (window.hold) return window
   const { freeHouse, freeCharge } = window
-  g.midday += freeCharge
-  const stored = f.solarCharge + freeCharge
+  imports.midday += freeCharge
+  const stored = sample.solarCharge + freeCharge
+
   // All 16–20 demand is peak under either clock. Supply that first,
   // then the dearer part of 00–04. Never buy a refill to resell.
-  const peak = f.peakTarget
-  const shoulderTarget = (shoulderLoad * f.nightTarget) / (4n * kWh)
-  const refill = priceUnits(p.midnightTo6)! * 400n
+  const peak = sample.peakTarget
+  const shoulderTarget = (shoulderLoad * sample.nightTarget) / (4n * kWh)
+  const refill = priceUnits(prices.midnightTo6)!
   let target = 0n
-  if (refill < priceUnits(p.shoulder)! * 361n) target = peak + shoulderTarget
-  else if (refill < priceUnits(p.peak)! * 361n) target = peak
+  if (worthStoring(refill, priceUnits(prices.shoulder)!)) target = peak + shoulderTarget
+  else if (worthStoring(refill, priceUnits(prices.peak)!)) target = peak
+
+  const required = inputFor(target)
   const paidCharge =
-    f.paid && inputFor(target) > stored
-      ? min(nightRoom, min(f.needed - freeCharge, inputFor(target) - stored))
+    sample.paid && required > stored
+      ? min(nightRoom, min(sample.needed - freeCharge, required - stored))
       : 0n
+
   const delivered = outputFor(stored + paidCharge)
   const peakUsed = min(delivered, peak)
   const shoulderUsed = min(delivered - peakUsed, shoulderTarget)
-  g.peak += 8n * kWh - peakUsed
-  g.shoulder -= shoulderUsed
-  g.midnightTo6 += paidCharge - (delivered - peakUsed - shoulderUsed)
-  return { freeHouse, freeCharge, paidCharge, delivered, purchases: importsFor(v, g)! }
+  imports.peak += 8n * kWh - peakUsed
+  imports.shoulder -= shoulderUsed
+  imports.midnightTo6 += paidCharge - (delivered - peakUsed - shoulderUsed)
+  const purchases = importsFor(offer, imports)!
+  return { freeHouse, freeCharge, paidCharge, delivered, purchases }
 }

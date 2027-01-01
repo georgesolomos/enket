@@ -97,6 +97,8 @@ function hourlyPrices(bands: Band[]) {
   return hours
 }
 
+// OVO Free 4, audit/sapn/README.md. These are the observed whole
+// hours. The import adapter checks the price at every hour of the day.
 function free4Band(hour: number) {
   if (hour < 6) return 'midnightTo6'
   if (hour === 10 || hour === 15) return 'shoulder'
@@ -178,14 +180,18 @@ function matchesBrand(
   { daily, linked }: ProductKind,
 ) {
   const { brand } = detail
-  if ((scope.endpoint === 'radian') !== (family === 'radian')) return false
-  if (brand !== (family === 'radian' ? 'io-energy' : scope.endpoint)) return false
+  const radian = family === 'radian'
+  if (radian !== (scope.endpoint === 'radian')) return false
+  const expectedBrand = radian ? 'io-energy' : scope.endpoint
+  if (brand !== expectedBrand) return false
+
   if (!daily && !linked) {
     if ((brand === 'origin') !== (family === 'origin')) return false
     if ((brand === 'agl') !== (family === 'agl-standing')) return false
   }
   if ((brand === 'dodo') !== (family === 'dodo')) return false
-  if (!daily && (brand === 'covau') !== (family === 'solarmax' || family === 'evmax')) return false
+  const covauProduct = family === 'solarmax' || family === 'evmax'
+  if (!daily && (brand === 'covau') !== covauProduct) return false
   return daily || brand !== 'amber'
 }
 
@@ -193,34 +199,48 @@ function matchesPricing(detail: Observation['detail'], selection: Selection, kin
   const { family, controlledLoad, fairUseExampleKWh } = selection
   const flat = fixedSingleRate(family)
   // The daily family contains both market and standing revisions.
-  const standing = flat || kind.timer || family === 'dodo' || (kind.daily && !kind.marketDaily)
+  const dailyStanding = kind.daily && !kind.marketDaily
+  const standing = flat || kind.timer || family === 'dodo' || dailyStanding
   if (detail['type'] !== (standing ? 'STANDING' : 'MARKET')) return false
-  if (kind.adjusted || kind.sale) return !controlledLoad && fairUseExampleKWh === null
+  if (kind.adjusted || kind.sale) {
+    return !controlledLoad && fairUseExampleKWh === null
+  }
+
   if (!kind.daily) {
     if (detail.brand === 'flow-power') return false
     const globird = family === 'zerohero' || family === 'four4free' || family === 'easyev'
     if ((detail.brand === 'globird') !== globird) return false
   }
   const timed = controlledLoad ? 'TIME_OF_USE_CONT_LOAD' : 'TIME_OF_USE'
-  return detail.electricityContract['pricingModel'] === (flat ? 'SINGLE_RATE' : timed)
+  const expectedModel = flat ? 'SINGLE_RATE' : timed
+  return detail.electricityContract['pricingModel'] === expectedModel
 }
 
 function checkReviews(selection: Selection, kind: ProductKind) {
   const { family, scope } = selection
   const { daily, marketDaily, linked, sale, adjusted, timer } = kind
-  if (!adjusted && !sale && !daily && selection.accessReview)
-    throw Error('Unexpected access review')
-  if (!daily && selection.excessBand !== undefined) throw Error('Unexpected excess band review')
+  // Reject unrelated evidence before examining the supplied prices.
+  // Access reviews concern equipment. Market evidence covers the
+  // selected revision's terms and cannot stand in for a clock review.
+  const acceptsAccessReview = adjusted || sale || daily
+  if (!acceptsAccessReview && selection.accessReview) throw Error('Unexpected access review')
+  if (selection.excessBand !== undefined && !daily) {
+    throw Error('Unexpected excess band review')
+  }
+
   const lumoDaily = daily && scope.endpoint === 'lumo'
   if (selection.primaryLoadSha256 !== undefined && !lumoDaily)
     throw Error('Unexpected primary load review')
+
   const acceptsMarketReview = marketDaily || linked || sale || family === 'easyev'
   if (!acceptsMarketReview && selection.marketTermsSha256 !== undefined)
     throw Error('Unexpected market review')
   if (selection.conflictingHoursSha256 !== undefined && !marketDaily && !timer)
     throw Error('Unexpected hours review')
-  if (selection.subscriptionSha256 !== undefined && family !== 'managed-subscription')
-    throw Error('Unexpected subscription review')
+
+  if (selection.subscriptionSha256 !== undefined) {
+    if (family !== 'managed-subscription') throw Error('Unexpected subscription review')
+  }
 }
 
 function reviewedIdentity(observation: Observation, selection: Selection, kind: ProductKind) {

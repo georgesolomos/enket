@@ -6,7 +6,8 @@ import { kWh, outputFor, quantity, type Settings } from './day.ts'
 // each take three hours at 2 kW. Only charging incurs a conversion loss.
 const taskKW = 2
 const taskKWh = 3 * taskKW
-const storageHundredths = taskKWh * 95
+// Charging at 95% stores 5.70 kWh. Compare in hundredths of kWh.
+const requiredStorage = taskKWh * 95
 const generalUse = { midday: 2, evening: 8, night: 4 }
 
 type Purchases = {
@@ -37,8 +38,7 @@ export function strategyDay(settings: Settings, rates: Purchases | null) {
   const delivered = outputFor(input)
   const roomHundredths =
     Math.round(settings.usableKWh * 100) - Math.round(settings.reserveKWh * 100)
-  // At 95% charge efficiency 6 kWh needs 5.70 kWh above reserve.
-  const canStore = roomHundredths >= storageHundredths && settings.inverterOperatingKW >= taskKW
+  const canStore = roomHundredths >= requiredStorage && settings.inverterOperatingKW >= taskKW
   const grid = canStore && settings.gridCharging !== 'decline'
   const base = BigInt(generalUse.midday) * kWh
   const evening = BigInt(generalUse.evening) * kWh

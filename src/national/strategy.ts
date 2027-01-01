@@ -26,7 +26,8 @@ function held(priceBasis: 'held-missing-unit' | 'held-import-limit') {
 
 function dailyCosts(home: Settings, rates: Strategy['rates']) {
   const evening = energy(home.eveningKWh)
-  const limit = home.importLimitKW === undefined ? null : energy(home.importLimitKW)
+  const { importLimitKW } = home
+  const limit = importLimitKW === undefined ? null : energy(importLimitKW)
   const middayRoom = limit === null ? refillInput : limit * hoursPerMiddayTask
   const moved = min(evening, min(refillInput, middayRoom))
 
@@ -57,11 +58,15 @@ function dailyCosts(home: Settings, rates: Strategy['rates']) {
     return { exact, price }
   }
 
-  const canRefill =
-    capacity(home) >= refillInput && home.inverterKW >= refillKW && evening >= delivered
+  // The example uses the entire discharge that evening. A smaller
+  // shortfall cannot justify a partial version of the fixed refill.
+  const hasRoom = capacity(home) >= refillInput
+  const fitsBattery = hasRoom && home.inverterKW >= refillKW
+  const canRefill = fitsBattery && evening >= delivered
 
   // The fixed midday price is positive or unverified, never proven free.
-  const gridAllowed = home.gridCharging !== 'decline' && home.freeCharging !== 'only'
+  const { gridCharging, freeCharging } = home
+  const gridAllowed = gridCharging !== 'decline' && freeCharging !== 'only'
   const grid = canRefill && gridAllowed && middayRoom >= refillInput
   const solar = canRefill && canSupplySpareSolar(home)
 

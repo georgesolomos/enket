@@ -91,14 +91,20 @@ function chargingConditions(facts: ChargingVersion, profile: DailyRevision | und
 }
 
 function splitHold(v: ChargingVersion) {
-  if (v.family === 'daily-24kWh' && v.freeWindow.reviewedSolarSharer !== undefined) {
-    if (v.fixedOffer === null) return 'unverified-pricing'
-    if (v.freeWindow.reviewedSolarSharer) return 'regulatory-scope'
-    if (v.freeWindow.clock === 'AEST') return 'unverified-hours'
-    if (v.freeWindow.period === 'P1Y') return 'unverified-reset'
-    return v.freeWindow.listedBlockKWh === undefined ? 'missing-volume' : 'unverified-allowance'
+  if (v.family === 'daily-24kWh') {
+    const window = v.freeWindow
+    // Standing checks take precedence over the generic market checks.
+    if (window.reviewedSolarSharer !== undefined) {
+      if (v.fixedOffer === null) return 'unverified-pricing'
+      if (window.reviewedSolarSharer) return 'regulatory-scope'
+      if (window.clock === 'AEST') return 'unverified-hours'
+      if (window.period === 'P1Y') return 'unverified-reset'
+      if (window.listedBlockKWh === undefined) return 'missing-volume'
+      return 'unverified-allowance'
+    }
+    if (window.hoursHold) return window.hoursHold.reason
   }
-  if (v.family === 'daily-24kWh' && v.freeWindow.hoursHold) return v.freeWindow.hoursHold.reason
+
   if (v.freeWindow.listedDailyKWh === null) return 'missing-volume'
   if (v.freeWindow.excessAUDPerKWh === null) return 'missing-excess-price'
   if (v.family === 'daily-24kWh' && v.freeWindow.reviewedMarketTerms === false)

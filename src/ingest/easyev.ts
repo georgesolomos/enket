@@ -3,6 +3,10 @@ import { interpret } from '../interpret/rules.ts'
 import type { Observation } from './credits.ts'
 import { daily, timed } from './windows.ts'
 
+// GloBird Easy EV, audit/sapn/sales.md. The 26¢ monthly block
+// belongs only to the separate circuit. Neither it nor the one-hour
+// late credit can fill the export gap from midnight to 16:00.
+const unpricedMinutes = 16 * 60
 const separate = z.tuple([
   z.object({
     rateBlockUType: z.literal('singleRate'),
@@ -44,8 +48,8 @@ export function easyEVTerms(
     .map((e) => e.timeVaryingTariffs[0])
   const evening = bands.find((b) => daily(b.timeVariations, '16:00-22:59'))
   const late = bands.find((b) => daily(b.timeVariations, '23:00-23:59'))
-  if (!evening || !late || bands.some((b) => b.rates[0].volume !== undefined))
-    throw Error('Unreviewed EASYEV export schedule')
+  const tiered = bands.some((band) => band.rates[0].volume !== undefined)
+  if (!evening || !late || tiered) throw Error('Unreviewed EASYEV export schedule')
 
   const published = i.exports.basis === 'published'
   return {
@@ -66,7 +70,7 @@ export function easyEVTerms(
         until: '24:00',
         audPerKWh: published ? (late.rates[0].unitPrice ?? null) : null,
       },
-      gapMinutes: 960,
+      gapMinutes: unpricedMinutes,
       outsideAUDPerKWh: null,
     },
   }
