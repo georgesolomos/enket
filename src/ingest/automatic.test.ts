@@ -91,7 +91,7 @@ it('keeps demand, dedicated circuits, tiers and price conflicts out of ordinary 
     examplePlan({ controlledLoad: [], discounts: [], eligibility: [], fees: [] }),
   )
   assert.deepEqual(mixed.engine, ['controlled-load', 'discounts'])
-  assert.deepEqual(mixed.evidence, ['fees', 'eligibility'])
+  assert.deepEqual(mixed.evidence, ['circuit-structure', 'fees', 'eligibility'])
   assert.equal(mixed.purchase, null)
 })
 
@@ -141,4 +141,39 @@ it('requires every timed hour and preserves the local contract clock', () => {
   assert.equal(read('00:00').purchase?.clock, 'AEST')
   assert.equal(read('01:00').purchase, null)
   assert.equal(read('00:30').purchase, null)
+})
+
+it('keeps an observed controlled circuit separate from the ordinary purchase and credit', () => {
+  const result = processPlan(
+    examplePlan({
+      pricingModel: 'SINGLE_RATE_CONT_LOAD',
+      controlledLoad: [
+        { rateBlockUType: 'singleRate', singleRate: { rates: [{ unitPrice: '0.12' }] } },
+        { rateBlockUType: 'timeOfUseRates' },
+      ],
+    }),
+  )
+  assert.ok('general' in result)
+  assert.equal(result.purchase, null)
+  assert.equal(result.general?.buy.default, '0.23123456789')
+  assert.equal(result.controlled?.[0]?.rate?.unitPrice, '0.12')
+  assert.deepEqual(result.engine, ['controlled-load', 'controlled-rate'])
+  assert.deepEqual(result.evidence, ['circuit-supply', 'circuit-choice'])
+  assert.equal(result.direct?.unitPrice, '0.00')
+})
+
+it('keeps a current-scheme credit conditional even when the price is clear', () => {
+  const result = processPlan(
+    examplePlan({
+      solarFeedInTariff: [
+        {
+          ...fit,
+          scheme: 'CURRENT',
+          singleTariff: { rates: [{ unitPrice: '0.0004' }] },
+        },
+      ],
+    }),
+  )
+  assert.deepEqual(result.direct, { unitPrice: '0.0004', dates: 'revision', defaultKWh: true })
+  assert.deepEqual(result.evidence, ['current-scheme'])
 })

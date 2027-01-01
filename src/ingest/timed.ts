@@ -126,3 +126,45 @@ function fillHours(week: string[][], w: z.infer<typeof window>, price: string) {
     }
   }
 }
+
+// EnergyPlanTariffPeriodV2, CDR detail v3 (checked 1 January 2027).
+// Require one consistent convention across the entire contract. For
+// touching boundaries the only gap-free, non-overlapping reading is
+// [start, end). Check that interpretation against the offer separately.
+const boundary = window.extend({
+  endTime: z.string().regex(/^(?:(?:[01]\d|2[0-3]):(?:00|59)|24:00)$/),
+})
+const candidate = tariff.extend({
+  singleRate: z.never().optional(),
+  timeOfUseRates: z
+    .array(
+      z.object({
+        rates: z.tuple([
+          purchaseRate.extend({ measureUnit: z.literal('KWH').default('KWH') }).strict(),
+        ]),
+        timeOfUse: z.array(boundary).min(1),
+      }),
+    )
+    .min(1),
+})
+
+/**
+ * Read a private v3 general tariff, applying the omitted kWh default
+ * only on a copy. Reject mixed end minutes, ambiguous full days, and
+ * incomplete weeks. An inferred exclusive boundary still needs review.
+ */
+export function timedDraft(periods: unknown) {
+  const tariffPeriod = z.array(candidate).min(1).max(12).parse(periods)
+  const windows = tariffPeriod.flatMap((p) => p.timeOfUseRates.flatMap((r) => r.timeOfUse))
+  const exclusive = windows[0]!.endTime.endsWith(':00')
+  for (const w of windows) {
+    if (w.endTime.endsWith(':00') !== exclusive || w.endTime === w.startTime)
+      throw new PurchaseScheduleError('Ambiguous hour boundary')
+    if (exclusive) {
+      const end = Number(w.endTime.slice(0, 2))
+      w.endTime = String((end + 23) % 24).padStart(2, '0') + ':59'
+    }
+  }
+  const buy = timedPurchases({ pricingModel: 'TIME_OF_USE', tariffPeriod })
+  return { buy, exclusive }
+}

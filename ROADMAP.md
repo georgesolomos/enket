@@ -232,6 +232,11 @@ needed. Require clearance before sharing real files.
 
 #### Source checks throughout P13
 
+Review the [automatic processing report](audit/market/processing.md#when-to-update-the-engine)
+at each collection. Record where the engine needs extending, which
+household choices could change, and which cases need source evidence.
+Check losses on unchanged bytes separately from genuine tariff changes.
+
 The owner expects regular refreshes, possibly monthly, with
 [no enforced review interval](DECISIONS.md#catalogue-maintenance).
 The [December review](audit/national/20261231-sources.md#independent-baseline-and-deadlines)

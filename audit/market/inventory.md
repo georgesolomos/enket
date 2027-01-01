@@ -18,6 +18,12 @@ Investigate any difference before collection. Use Node 26 via mise. For a new
 pass run `mise exec -- node audit/market/collect.mjs market-NEW` with a fresh
 identifier.
 
+The collector writes a private [processing report](processing.md) after
+the capture. Pass the previous report path after the fresh identifier
+for [new calculation gaps](processing.md#when-to-update-the-engine).
+If processing fails after collection, keep the capture intact and
+replay it offline once the problem is resolved.
+
 This makes thousands of public requests, independent of visits. Six readers
 share one writer in a new ignored directory. Never write into a prior run. Keep
 event metadata, bytes, independent checks, and review material private. A fresh

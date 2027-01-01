@@ -4,12 +4,16 @@ A home at 2113 on Ausgrid might save with a simple flat plan. First
 read the supply charge and every purchase rate. Then check the meter,
 other costs, and export terms before comparing it with the battery plan.
 
-Run the [processor](process.mjs) on the complete private
-[capture](inventory.md#private-replay). Preserve the output outside Git.
+The [collector](collect.mjs) runs the [processor](process.mjs) automatically
+on completion. Find `processing.ndjson` beside the private event log.
+To replay existing [captures](inventory.md#private-replay) offline,
+supply the earlier report as an optional second argument.
 
 ```sh
+base=$(mktemp .enket/processing.XXXXXXXX)
 out=$(mktemp .enket/processing.XXXXXXXX)
-mise exec -- node audit/market/process.mjs market-jan01 > "$out" && head -1 "$out"
+mise exec -- node audit/market/process.mjs market-dec31 > "$base"
+mise exec -- node audit/market/process.mjs market-jan01 "$base" > "$out"
 ```
 
 The first line counts failures and overlapping gaps. The rest identify
@@ -23,13 +27,23 @@ to check actual choices before and after each change.
 
 [Processing](../../src/ingest/automatic.ts) preserves decimal strings in
 AUD/day and AUD/kWh. The [v3 schema](https://consumerdatastandardsaustralia.github.io/standards/#energyplantariffperiodv2)
-defines a missing single-rate measure as KWH and gives GST-exclusive
+defines an omitted usage measure as KWH and gives GST-exclusive
 purchase charges. Track each omitted unit privately. Check a full leap
 calendar for gaps and overlaps. Keep the contract clock for seasonal
 changes. A constant rate has no time boundary. For timed purchases use
-the [hourly reader](../../src/ingest/timed.ts) with explicit units,
-inclusive final minutes, and a complete week. Keep original holds in
-historical replays.
+the [hourly reader](../../src/ingest/timed.ts) with a complete week.
+The private draft also handles adjacent bands ending on the hour. Treat
+those ends as exclusive only if every hour is covered exactly once and
+flag them for confirmation. Reject mixed end conventions and equal start
+and end times. Keep the original explicit units and inclusive final
+minutes required for historical replays.
+
+[Separate circuits](../../src/ingest/controlled.ts) retain their own
+source indices, rates, dates, and daily charges. An absent charge stays
+unknown. The general schedule on these plans is in `general`, never
+`purchase`. A cheap hot-water circuit gives no battery charging right.
+A separate circuit year still needs supported circuit consumption,
+applicable dates, and tariff choice. Keep the amount out of the ranking.
 
 A single unstepped retailer credit can supply a direct rate with dates
 or for the revision. Preserve an explicit zero. Missing terms supply
@@ -38,6 +52,16 @@ eligibility, and costs even when no flags appear. A purchase schedule,
 a direct credit, and a comparable household year are separate outcomes.
 
 ## When to update the engine
+
+With a previous report, inspect `changes.alerts` in the header.
+[Compare](processing-changes.ts) the endpoint and full plan ID for
+new calculation flags, new evidence flags, and lost purchase, credit,
+or general schedules. A loss on unchanged source bytes warrants a
+regression check. A new ID starts its own review. This diagnostic
+does not transfer terms or identify withdrawals. Check the separate
+[edition report](../../review/editions.md#review-a-national-candidate)
+for actual catalogue changes. A missing endpoint or detail suppresses
+the comparison. Preserve the capture and retry after investigation.
 
 **Every collection** produces an `engine` list per revision for structures
 outside the automatic path, and an `evidence` list for checks against
@@ -59,10 +83,11 @@ Reuse those calculations before adding new ones.
 | Demand | 1,099 | Resolve units, windows, and demand measurements |
 | Metering charges | 1,002 | Distinguish required recurring amounts from events |
 | Free windows | 976 | Check allowance and excess before scheduling |
-| Purchase calendar | 736 | Check omitted timed units, clock conventions, gaps, and overlaps |
+| Purchase calendar | 192 | Check omitted timed units, clock conventions, gaps, and overlaps |
 | Wholesale or adjusted imports | 284 and 230 | Keep uncertain prices out of the ranking |
+| Controlled circuit rate | 113 | Check timed or unsupported dedicated rates |
 | Participation | 188 | Check compulsory actions, rewards, and control |
-| Seasonal supply | 2 | Represent changes in the daily charge |
+| Seasonal supply | 5 | Represent changes in the daily charge |
 
 These counts overlap across the entire inventory, including reviewed
 offers. A flag means inspect the structure. An apparent defect in the
@@ -73,17 +98,44 @@ source may need evidence instead of code. In particular, a fee field
 
 Against the [January inventory](refresh.md#can-we-reproduce-the-change),
 10,838 current revisions, no missing details or failed endpoints.
-Read 1,976 purchase schedules and 4,114 simple direct credits. Only 820
-had both. Among the [1,945 initial candidates](breadth.md#which-rules-to-tackle-first),
-all purchases mapped, 808 had both sides, and 480 of those had no further
-engine flags. Evidence checks still apply.
+The first pass at `4114d75` read 1,976 purchase schedules and 4,114
+simple direct credits. Only 820 had both. The extended reader adds
+adjacent windows and treats a single retailer `CURRENT` credit as a
+candidate subject to scheme checks. Compare the same January bytes.
 
-The separate private reader in `.enket/automatic/validate.py` compared
-each constant or seasonal rate on every leap-year date, each timed price
-at every weekday and hour in each month, daily charges, and all extracted
-direct rates and dates against raw details. All matched. The
-[portable tests](../../src/ingest/automatic.test.ts) cover missing units,
-zero credits, calendar boundaries, and independent holds.
+| Result | First pass | Extended reader |
+| --- | ---: | ---: |
+| General-use plans with purchase terms | 1,976 | 2,621 |
+| Of these, also a direct credit | 820 | 1,777 |
+| Direct credit across all plans | 4,114 | 6,684 |
+| General schedule on a separate-circuit plan | 0 | 4,297 |
+| Separate circuit rate observations | 0 | 7,552 |
+
+All [1,945 initial candidates](breadth.md#which-rules-to-tackle-first)
+have purchase schedules. The number with direct credits rose from 808
+to 1,239. Of those, 812 have no engine flag. All need evidence checks.
+The new circuit reader found 997 rate entries with an end before
+1 January 2027. These are historical observations. No renewal assumed.
+
+Separate private readers in `.enket/automatic/` compared each flat rate
+on every leap-year date, each timed price at every weekday and hour
+in each month, daily charges, direct rates and dates, and individual
+controlled rates against the raw details. All matched. See
+`validate.py` and `verify-extended.py`. The
+[portable tests](../../src/ingest/automatic.test.ts) protect missing
+units, zero credits, calendars, and separate circuits. The
+[review path](../../src/ingest/automatic-review.ts) still withholds
+unresolved schemes and inferred end times. Rechecked the NSW proposal
+below unchanged.
+
+Across the December and January captures the report identified all
+68 new revisions. **53** had engine flags (all 20 GloBird and 33
+Origin), and 15 Origin revisions had evidence flags alone. None lost
+a mapped component on an unchanged ID. Replayed the full collector
+with all 11,755 responses supplied offline in a fresh ignored directory.
+All outcomes and alerts matched after ordering by endpoint and full ID,
+apart from capture identity and observation times. Never use the
+simulated collection to establish freshness.
 
 ## Do the new offers change a choice?
 

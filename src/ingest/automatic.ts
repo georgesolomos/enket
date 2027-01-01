@@ -3,7 +3,8 @@ import { missingUnit } from '../interpret/bands.ts'
 import { normalise } from '../offer.ts'
 import { track } from '../national/schedule.ts'
 import type { Detail } from './source.ts'
-import { PurchaseScheduleError, timedPurchases } from './timed.ts'
+import { PurchaseScheduleError, timedDraft } from './timed.ts'
+import { controlledRates } from './controlled.ts'
 
 type Offer = ReturnType<typeof normalise>
 type Contract = Detail['electricityContract']
@@ -64,11 +65,13 @@ function dayNumber(date: string) {
   return (Date.parse(value) - Date.UTC(2000, 0, 1)) / 86_400_000
 }
 
-function purchases(c: Contract) {
+function purchases(c: Contract, evidence: Set<string>) {
   if (c['pricingModel'] === 'SINGLE_RATE') return flatPurchases(c)
-  if (c.tariffPeriod.some((p) => p['singleRate'] !== undefined)) return null
+  if (c['pricingModel'] !== 'TIME_OF_USE') return null
   try {
-    return timedPurchases(c)
+    const { buy, exclusive } = timedDraft(c.tariffPeriod)
+    if (exclusive) evidence.add('exclusive-end')
+    return buy
   } catch (error) {
     if (error instanceof z.ZodError || error instanceof PurchaseScheduleError) return null
     throw error
@@ -76,9 +79,7 @@ function purchases(c: Contract) {
 }
 
 function importGaps(offer: Offer, engine: Set<string>, evidence: Set<string>) {
-  const c = offer.detail.electricityContract
   const { imports, effort, freeImport } = offer.interpretation
-  if (c['controlledLoad'] !== undefined) engine.add('controlled-load')
   if (effort.some((e) => e.kind === 'demand')) engine.add('demand')
   if (imports.basis === 'adjusted' || imports.basis === 'wholesale') engine.add(imports.basis)
   if (imports.basis === 'unresolved') evidence.add('purchase-basis')
@@ -91,10 +92,9 @@ function importGaps(offer: Offer, engine: Set<string>, evidence: Set<string>) {
   }
 }
 
-function purchaseTerms(offer: Offer, engine: Set<string>, evidence: Set<string>) {
+function purchaseTerms(offer: Offer, c: Contract, engine: Set<string>, evidence: Set<string>) {
   importGaps(offer, engine, evidence)
   if (engine.size || evidence.size) return null
-  const c = offer.detail.electricityContract
   const periods = z.array(period).min(1).safeParse(c.tariffPeriod)
   if (!periods.success) {
     evidence.add('supply-or-clock')
@@ -105,7 +105,7 @@ function purchaseTerms(offer: Offer, engine: Set<string>, evidence: Set<string>)
     engine.add('seasonal-supply')
     return null
   }
-  const buy = track.safeParse(purchases(c))
+  const buy = track.safeParse(purchases(c, evidence))
   if (!buy.success) {
     engine.add('purchase-calendar')
     return null
@@ -122,7 +122,7 @@ function purchaseTerms(offer: Offer, engine: Set<string>, evidence: Set<string>)
 
 const credit = z.object({
   payerType: z.literal('RETAILER'),
-  scheme: z.literal('OTHER'),
+  scheme: z.enum(['OTHER', 'CURRENT']),
   tariffUType: z.literal('singleTariff'),
   timeVaryingTariffs: z.never().optional(),
   singleTariff: z.object({
@@ -147,7 +147,8 @@ function directCredit(offer: Offer, engine: Set<string>, evidence: Set<string>) 
     evidence.add('direct-credit')
     return null
   }
-  const [{ startDate: from, endDate: through, singleTariff }] = result.data
+  const [{ scheme, startDate: from, endDate: through, singleTariff }] = result.data
+  if (scheme === 'CURRENT') evidence.add('current-scheme')
   if (Boolean(from) !== Boolean(through) || (from && through && from > through)) {
     evidence.add('credit-dates')
     return null
@@ -155,6 +156,26 @@ function directCredit(offer: Offer, engine: Set<string>, evidence: Set<string>) 
   const dates = from && through ? { from, through } : ('revision' as const)
   const { unitPrice, measureUnit } = singleTariff.rates[0]
   return { dates, unitPrice, defaultKWh: measureUnit === undefined }
+}
+
+function readCircuits(offer: Offer, engine: Set<string>, evidence: Set<string>) {
+  const c = offer.detail.electricityContract
+  const model = c['pricingModel']
+  const separate = typeof model === 'string' && model.endsWith('_CONT_LOAD')
+  if (c['controlledLoad'] === undefined && !separate)
+    return { purchase: purchaseTerms(offer, c, engine, evidence) }
+  const pricingModel = separate ? model.slice(0, -'_CONT_LOAD'.length) : null
+  const general = pricingModel
+    ? purchaseTerms(offer, { ...c, pricingModel }, engine, evidence)
+    : null
+  engine.add('controlled-load')
+  const controlled = controlledRates(c['controlledLoad'])
+  if (!controlled || !separate) evidence.add('circuit-structure')
+  if (controlled?.some((b) => !b.rate)) engine.add('controlled-rate')
+  if (controlled?.some((b) => b.rate?.supplyAUD === null)) evidence.add('circuit-supply')
+  if (controlled?.some((b) => b.rate?.from || b.rate?.through)) evidence.add('circuit-dates')
+  if (controlled && controlled.length > 1) evidence.add('circuit-choice')
+  return { purchase: null, general, controlled }
 }
 
 /**
@@ -169,7 +190,7 @@ export function processPlan(detail: Detail) {
   const offer = normalise(detail)
   const engine = new Set<string>()
   const evidence = new Set<string>()
-  const purchase = purchaseTerms(offer, engine, evidence)
+  const circuits = readCircuits(offer, engine, evidence)
   const direct = directCredit(offer, engine, evidence)
   const c = detail.electricityContract
   if (c['discounts'] !== undefined) engine.add('discounts')
@@ -183,5 +204,5 @@ export function processPlan(detail: Detail) {
   const defaultKWh = offer.interpretation.imports.issues
     .filter((i) => i.reason === missingUnit)
     .map((i) => i.path)
-  return { purchase, direct, defaultKWh, engine: [...engine], evidence: [...evidence] }
+  return { ...circuits, direct, defaultKWh, engine: [...engine], evidence: [...evidence] }
 }

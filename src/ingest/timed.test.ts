@@ -1,6 +1,6 @@
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
-import { timedPurchases } from './timed.ts'
+import { timedDraft, timedPurchases } from './timed.ts'
 
 const weekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI']
 const weekend = ['SAT', 'SUN']
@@ -90,4 +90,28 @@ it('keeps summer across New Year without extending it into autumn or accepting m
   })
   for (const change of [{ startDate: '05-01' }, { startDate: '03-01' }, { endDate: '10-30' }])
     assert.throws(() => purchase(change))
+})
+
+it('reads adjacent exclusive hours only as a complete draft without changing the source', () => {
+  const intervals = [
+    period(all, '00:00', '11:00', '0.3'),
+    period(all, '11:00', '16:00', '0.2'),
+    period(all, '16:00', '00:00', '0.3'),
+  ]
+  for (const b of intervals) Reflect.deleteProperty(b.rates[0]!, 'measureUnit')
+  const original = structuredClone(intervals)
+  const read = () => timedDraft(plan(...intervals).tariffPeriod)
+  assert.deepEqual(read(), {
+    exclusive: true,
+    buy: {
+      default: '0.3',
+      periods: [{ from: '11:00', until: '16:00', days: 'daily', price: '0.2' }],
+    },
+  })
+  assert.deepEqual(intervals, original)
+  assert.throws(() => timedPurchases(plan(...intervals)))
+  for (const endTime of ['15:59', '11:00', '15:00', '17:00']) {
+    intervals[1]!.timeOfUse[0]!.endTime = endTime
+    assert.throws(read)
+  }
 })

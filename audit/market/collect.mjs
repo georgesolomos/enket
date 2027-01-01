@@ -2,6 +2,7 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { electricityPlans } from '../../src/ingest/snapshot.ts'
 import { detailRequest, httpReader } from '../../src/ingest/source.ts'
 import { hash } from '../../src/ingest/store.ts'
+import { processingReport } from './process.mjs'
 
 const endpoints = readFileSync('audit/discovery/endpoints.txt', 'utf8').trim().split('\n')
 const root = '.enket/' + process.argv[2]
@@ -61,3 +62,13 @@ await pool(queue, async (spec) => {
   }
 })
 log({ finished: queue.length, failedDetails: failed })
+
+// Keep the finished capture intact even if interpretation needs an update.
+// A previous private report is optional. Never infer a withdrawal here.
+const { summary, text } = await processingReport(process.argv[2], process.argv[3])
+writeFileSync(root + '/processing.ndjson', text, { flag: 'wx', mode: 0o600 })
+console.log('Private processing report', root + '/processing.ndjson')
+console.log('Calculation gaps', summary.engine)
+if (summary.changes) console.log('New or changed gaps', summary.changes.alerts.length)
+if (summary.failed.length || summary.missingDetails)
+  console.log('Incomplete capture, check sources before comparison')

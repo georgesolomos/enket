@@ -3,6 +3,35 @@
 **1 January 2027 UTC · [P13d passed locally](audit/market/experience.md).
 [P13e is underway](#next-steps). Public release remains held.**
 
+## Automatic gap reporting
+
+**1 January 2027 · from `1335544`.** Each [market collection](audit/market/inventory.md#private-replay)
+now processes every current revision. Supply the previous report to
+flag new engine gaps and evidence checks. The [January replay](audit/market/processing.md#january-replay)
+found 53 new revisions needing calculation work and 15 with evidence
+checks only. No earlier ID lost a mapped component. A household with
+a separate hot-water circuit still cannot assume its battery can use
+that rate. Keep the charge, dates, and applicability separate.
+
+All 2,621 general-use schedules, 4,297 general schedules on separate
+plans, 7,552 dedicated rate observations, and 6,684 direct credit
+candidates matched raw fields independently. No new prices in this
+extension. The [NSW comparison](audit/market/processing.md#do-the-new-offers-change-a-choice)
+remains the latest private candidate. Prioritise removing repeated
+terms in network files before expanding more families. Keep the
+4 MiB limit and explicit supply checks.
+
+Node 26 via mise passed `check` and coverage (2,152 tests each),
+plus 21 tests per host zone with seed 47. Repeated `check` after
+wiring the report into collection. Matched the previous NSW proposal
+byte for byte. Replayed both captures and the collector offline.
+Concurrent completion changed report order. Confirmed equivalence by
+ID, stopped the oversized order-only diff, sorted the output, and
+matched the entire replay apart from capture metadata. Checked local
+links and the diff. No further UI or worker edits, browser runs, live
+collection, or approval. Human review minutes and real reset evidence
+remain open.
+
 ## First automatic comparisons
 
 From `4114d75`, the [review path](review/editions.md#process-ordinary-offers)
@@ -442,26 +471,25 @@ Local verification grants no authority to publish.
 ## Next steps
 
 **[P13e](ROADMAP.md#compare-every-applicable-plan) remains open.**
-Next, use the engine gap report to expand automatic processing.
+The next expansion needs room for more prices on dense networks.
 Keep the original studies and archives intact. Use fresh private output.
 
 > Read AGENTS.md, PROGRESS.md, TESTING.md, and the [P13e roadmap](ROADMAP.md#compare-every-applicable-plan).
-> Help a household compare every applicable plan, including ordinary
-> alternatives that could beat a battery offer. First repeat the
-> audit/market/breadth.md baseline with .enket/market-jan01/ and
-> .enket/p13e/one/national. Preserve .enket/market-dec31/, beta,
-> .enket/p13a/ through .enket/p13e/, and older inputs. Use
-> src/ingest/timed.ts and src/national/terms.ts to turn common purchase
-> structures into reviewed comparisons across the inventory. Start
-> with all 943 timed candidates and the 1,002 single-rate unit cases.
-> Check current primary sources, exact scope, eligibility, tax, fees,
-> benefits, credits, and conflicts. Verify independent positive and
-> withheld examples. Measure dense files and prove additional options
-> in the private site. Repeat for remaining structures and supplementary
-> sources. Report annual choices, shorter comparisons, specific exclusions,
-> unresolved gaps, and changes of leader for all four homes. Vary one
-> assumption. Recheck refresh, recovery, measured human effort, reuse,
-> and the guide against the expanded catalogue. Preserve manual approval,
-> offline operation, and household privacy. Verify and commit milestones
-> locally. Report remaining blockers and stop before P13f, real signing,
-> sharing, hosting, or release.
+> Help households compare every applicable plan, with specific exclusions.
+> First run audit/market/processing.md and the annual coverage check on
+> .enket/market-jan01/ and .enket/automatic/one using its one-id file.
+> Preserve .enket/automatic/, .enket/p13a/ through .enket/p13e/, beta,
+> and previous captures. Measure file growth for the next families.
+> Share repeated terms across explicitly checked postcodes if needed.
+> Keep exact source keys, independent review, one current format, and
+> the 4 MiB limit. Verify storage changes separately from price changes.
+> Use src/ingest/automatic.ts and automatic-review.ts to expand comparable
+> prices across the inventory. Verify source conditions, add positive
+> and held cases, and record engine gaps and evidence exceptions at each
+> refresh. Reconcile all four homes, specific exclusions, annual choices,
+> shorter comparisons, changed leaders, and one-assumption reversals.
+> Check fresh stores, independent prices, offline journeys, real reset,
+> human effort, rejection, recovery, reuse, and the guide. Preserve
+> household privacy and manual activation. Verify and commit milestones
+> locally. Record blockers and stop before P13f, signing, sharing,
+> hosting, or release.
