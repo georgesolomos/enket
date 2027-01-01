@@ -113,8 +113,10 @@ controlled-load terms. Plan info retains the listed name, ID, and dates.
 
 Show the retailer even for unique real plan names. For example, show
 **Flow Power · 4Free** and **Nectr · Battery Evening Export TOU**.
-Keep an existing brand such as AGL or OVO without repeating it. Use
-the same titles for picks, results, and shortlist column headings.
+Put the retailer first unless the title starts with its full brand or
+a recognised short form such as OVO. Match whole words regardless of
+case. Keep later mentions intact so the name still matches the bill.
+Use the same titles for picks, results, and shortlist column headings.
 The results search also accepts the displayed title.
 
 [Search](../site/ui/lookup.ts) accepts both versions. When friendly names

@@ -4,6 +4,27 @@
 passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
 The comparison remains private.**
 
+## Retailers first in comparison titles
+
+**1 January 2027 UTC · from 813a95f.** A household matching a bill can
+scan [comparison titles](design/comparison.md) by retailer. Previously a
+brand anywhere in the name suppressed the prefix to avoid repetition.
+A state or product could then come first. Keep the bill wording and add
+the retailer unless the opening words already give its full or recognised
+short name. A later mention can repeat. Prices and rankings are unchanged.
+
+**Findings.** On fresh loads at 5024 with 10 kW solar and 32 kWh usable,
+the local preview (27163223) and this build (754d420b) both showed
+Flipped · Freedom Switched On 2.3! and CovaU · SolarMax SA Residential TOU.
+Could not reproduce the missing prefixes for these two offers. Checked
+offline search by listed and displayed names at 1434 and 390 px.
+The [naming tests](test/showcase/names.test.ts) reproduced the misplaced
+brand for SA - ENGIE Saver before the change.
+
+**Verification.** Node 26 via mise passed check and coverage (2,245
+tests each), both Svelte checks, both builds, 250 site cases, and
+487 Storybook cases. No outstanding edits, activation, or push.
+
 ## Milestone review
 
 **1 January 2027 UTC · reviewed 52237b2.** Ready for P13e.2 locally.
