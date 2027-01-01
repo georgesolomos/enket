@@ -221,3 +221,13 @@ in production TypeScript under `src/`. Check how callers handle rejection.
 above 20. Both reviews are advisory. Apply the [reading guidance](AGENTS.md#readability)
 throughout. For refactors, compare [whole outputs](audit/sapn/baselines.md#comparison-baseline)
 on identical inputs, including holds and reasons, alongside independent expectations.
+
+## Whole-market comparison
+
+Repeat the [private build](review/editions.md#build-the-private-automatic-comparison)
+after pricing changes. Keep every network in the ledger, including
+supplies with a single routine and unassigned solar examples.
+Compare annual membership, partial costs, exclusions, and gaps separately.
+Check the [representative dates](src/national/dispatch.test.ts) against
+all 365 dates before relying on a faster run. Check a missing yield,
+a short circuit period, and a zero export limit separately.

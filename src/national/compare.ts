@@ -35,7 +35,45 @@ const januaryExample = '2027-01-12'
 const juneExample = '2027-06-12'
 
 const held = (...reasons: string[]) => ({ status: 'held' as const, reasons })
-function evaluation(r: Revision, s: Settings, date: string, at: number) {
+type Prices = {
+  costs: ReturnType<typeof recurringCosts>
+  timeline: ReturnType<typeof recurringTimeline>
+}
+type Cache = Map<string, Prices>
+
+// Within a single household visit, identical schedules and cost conditions
+// need one ledger. Keep enrolment, refusals, and revision identity separate.
+function ledger(r: Recurring, s: Settings, date: string, at: number, cache: Cache) {
+  const signature =
+    r.automatic && !r.reward
+      ? JSON.stringify([
+          r.automatic,
+          r.requires,
+          r.effectiveTo,
+          r.schedule,
+          r.creditDates,
+          r.supplyAUD,
+          r.controlledLoad,
+          r.payment,
+        ])
+      : null
+  if (signature) {
+    const found = cache.get(signature)
+    if (found) return found
+  }
+  const costs = recurringCosts(r, s, date, at)
+  const timeline = recurringTimeline(r, costs, s, date)
+  // Scheduled offers cannot use the sampled export curve. Drop thousands
+  // of interval objects once their timeline and exact totals are known.
+  if (r.schedule) {
+    costs.summer.samples = []
+    costs.winter.samples = []
+  }
+  const result = { costs, timeline }
+  if (signature) cache.set(signature, result)
+  return result
+}
+function evaluation(r: Revision, s: Settings, date: string, at: number, cache: Cache) {
   // A historical query cannot use evidence from the future. Older reviews remain usable.
   if (at < Date.parse(r.reviewedAt))
     return {
@@ -84,7 +122,7 @@ function evaluation(r: Revision, s: Settings, date: string, at: number) {
     }
   }
 
-  const costs = recurringCosts(r, s, date, at)
+  const { costs, timeline } = ledger(r, s, date, at, cache)
   const annualAUD =
     costs.annual === null
       ? held(...costs.holds)
@@ -96,7 +134,7 @@ function evaluation(r: Revision, s: Settings, date: string, at: number) {
     annualAUD,
     annualBreakdownAUD: costs.annualBreakdownAUD,
     period: costs.period,
-    timeline: recurringTimeline(r, costs, s, date),
+    timeline,
     summer: costs.summer.result,
     winter: costs.winter.result,
     plan: { facts: r, costs },
@@ -114,9 +152,10 @@ function recurringAction(plan: Recurring) {
   return 'compare-purchases'
 }
 
-function evaluate(r: Revision, q: Query, s: Settings, date: string, at: number) {
+function evaluate(r: Revision, q: Query, s: Settings, date: string, at: number, cache: Cache) {
   const permissions = access(r, s, q.circuit)
-  const { plan, exact, ...result } = evaluation(r, s, date, at)
+  const { plan, exact, ...data } = evaluation(r, s, date, at, cache)
+  const result = r.kind === 'recurring' && r.automatic ? structuredClone(data) : data
   if (result.status === 'review-inactive') permissions.blocks.push('review-inactive')
   if (plan?.costs.holds.has('import-limit')) permissions.blocks.push('import-limit')
   const blocked = permissions.blocks.length > 0
@@ -153,7 +192,7 @@ function reference(q: Query, rows: Row[], missing: (key: string) => string) {
   const pin = rows.find((r) => r.pin)
   if (!pin) return { key, ...held(missing(key)) }
   if (pin.result.annualAUD.status === 'held') return { key, ...pin.result.annualAUD }
-  if (q.circuit === 'yes') return { key, ...held('controlled-load') }
+  if (q.circuit === 'yes' && !pin.plan?.facts.automatic) return { key, ...held('controlled-load') }
   // A closed or disputed plan can still be the household's current tariff.
   const conflicts = pin.result.blocks.filter((b) => b !== 'closed' && b !== 'disputed')
   if (conflicts.length) return { key, ...held(...conflicts) }
@@ -283,7 +322,7 @@ function selection(
   const eligible = matches.filter((r) => !r.blocked && !r.pin)
   // A separate circuit has no annual consumption estimate.
   const comparable = matches.filter((row) => {
-    if (q.circuit === 'yes') return false
+    if (q.circuit === 'yes' && !row.plan?.facts.automatic) return false
     return row.annual !== null && !row.blocked
   })
   const keys = (list: Row[]) => list.map((r) => r.key)
@@ -331,7 +370,7 @@ function selection(
     crossovers: curves(selected, s, date),
   }
 }
-function local(p: Projection, q: Query, localRows: Revision[]) {
+function local(p: Projection, q: Query, localRows: Revision[], caches: Map<string, Cache>) {
   const at = Date.parse(q.at)
   const code = q.home.postcode
   const site = p.sites.find((s) => s.postcode === code)
@@ -345,7 +384,14 @@ function local(p: Projection, q: Query, localRows: Revision[]) {
   const listings = p.listings?.flatMap((g) =>
     g.postcodes.includes(code) ? g.offers.filter(effective).map((r) => ({ ...r })) : [],
   )
-  const rows = active.map((r) => evaluate(r, q, settings, date, at))
+  const { postcode, ...inputs } = settings
+  const signature = JSON.stringify([at, inputs])
+  const cache: Cache = caches.get(signature) ?? new Map()
+  if (!caches.has(signature)) {
+    if (caches.size >= 4) caches.clear()
+    caches.set(signature, cache)
+  }
+  const rows = active.map((r) => evaluate(r, q, settings, date, at, cache))
 
   function missing(key: string) {
     if (revisions.some((r) => r.key === key)) return 'outside-effective-dates'
@@ -403,6 +449,7 @@ async function indexRows(p: Projection) {
 export async function openRegion(source: unknown, raw: string) {
   const { index, projection, sha256 } = await verifiedRegion(source, raw)
   const rowsFor = await indexRows(projection)
+  const caches = new Map<string, Cache>()
   return (input: HomeRequest, choice?: string) => {
     const q = request.parse(input)
     const route = routeFor(index, q.home.postcode, choice)
@@ -417,7 +464,7 @@ export async function openRegion(source: unknown, raw: string) {
       sha256,
       distributor: route.distributor,
       sources,
-      comparison: local(projection, q, localRows),
+      comparison: local(projection, q, localRows, caches),
     }
   }
 }

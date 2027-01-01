@@ -134,3 +134,67 @@ admits exactly that interpretation. Adjacent half-hours must cover the
 week without gaps or overlaps. A sole standard retailer option assumes
 no government scheme or network export variant. Require confirmation.
 Preserve the earlier narrow reader for historical checks.
+
+## First private household pass
+
+**Diagnostic only.** Snapshot `4d07f13e` at 04:46 UTC in
+`.enket/nation/full`. The [builder](automatic.mjs) preserves existing
+reviews and replaces the remaining listings with conditional costs or
+specific holds. Its calculated commitments check integrity only.
+No independent approval, publication pin, signature, or pointer.
+
+In 2113 on Ausgrid the first comparison with both systems showed
+730 annual estimates. Origin Battery Earner still led at a $602.71
+credit. Selecting a separate circuit alone changed the leading cost
+to $155.79. That pass lacked independently verified battery export
+rights on newly processed variants. Recheck before relying on it.
+
+[Network results](outcomes.mjs) and [scope reconciliation](coverage.mjs)
+accounted for all 2,851,730 supply matches and all four homes.
+Count a revision once by its strongest result across supplies. Partial
+means an energy cost or shorter comparison without an annual rank.
+Count an equipment or enrolment exclusion ahead of any partial result
+on that same supply. An annual result still requires confirmation.
+The five WA and NT strategy rows are separate from the feed.
+
+| Home | Annual market / standing / regulated | Annual total | Endpoints | Networks | Partial | Excluded | Gap |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Both | 3,865 / 819 / 6 | 4,690 | 26 | 15 | 6,048 | 70 | 30 |
+| Battery | 4,129 / 904 / 6 | 5,039 | 29 | 15 | 4,263 | 930 | 606 |
+| Solar | 3,865 / 819 / 6 | 4,690 | 26 | 15 | 5,219 | 376 | 553 |
+| Neither | 4,126 / 904 / 6 | 5,036 | 29 | 15 | 4,253 | 943 | 606 |
+
+The component counts above still apply. The largest projection took
+2,625,071 bytes on Essential Energy Standard. Ausgrid took 2,584,051.
+A first Chromium visit on loopback at 1434 px took 16.6 seconds
+including network confirmation. An offline circuit change took 1.8
+seconds. Checked the second batch of rows and both circuit answers.
+The first sweep exposed a division by zero on sites without a yield.
+Guarded the mean, reran the affected four networks, and reconciled
+the whole inventory again. The correction holds the absent average.
+
+**Review flags.** Rechecked 172 exact details across 12 complete
+retailer listings. All matched January bytes. The
+[AER hours](https://www.aer.gov.au/system/files/2026-05/AER%20-%20Solar%20Sharer%20Offer%20fact%20sheet%20-%20DMO%208%20final%20determination.pdf#page=3)
+are local. The [ENGIE description](https://engie.com.au/help-centre/understanding-the-solar-sharer-offer)
+mentions three hours, yet the Ausgrid standing detail
+`ENG1118321SRE2@EME` has four hours in AEST. Check the extra hour,
+access, and reset before ranking. Origin Battery Charge has billing
+period wording beside daily export steps. The source of the energy
+matters on [Battery Evening Export](https://nectr.com.au/battery-evening-export/)
+and [Battery Earner](https://www.originenergy.com.au/solar/battery-plans/origin-battery-earner/).
+The [new ZEROHERO terms](https://www.globirdenergy.com.au/energy-saver/zerohero/)
+allow self-scheduling but retain participation conditions. The
+threshold at exactly 0.03 kWh and the treatment of other export credits
+need care. Preserve that uncertainty.
+
+A separate calculation in `.enket/nation/independent.mjs` used the
+published regional Wh profiles and staged schedules for households
+without either system. Rebuilt clock intervals, seasonal demand,
+dedicated consumption, step balances, daily charges, tax, membership,
+and discount bases without the engine. The initial check differed by
+less than 0.04 cents on two SA offers. The AEST allowance was already
+partly used on the previous local day. Including that usage reconciled
+all 6,596 region and revision examples across 4,988 automatic revisions
+within $0.0000001. This is separate from the raw purchase check and
+does not verify battery dispatch.

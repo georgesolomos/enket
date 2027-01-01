@@ -163,3 +163,86 @@ it('reports the annual charges before discounts, keeping zero credits distinct f
   offer.effectiveTo = '2027-03-01T00:00:00Z'
   assert.equal(bill().annualBreakdownAUD, null)
 })
+
+const automatic = {
+  holds: [],
+  changes: null,
+  metering: null,
+  membership: null,
+  guaranteed: null,
+  circuits: [],
+}
+const tariff = {
+  ...recurring(),
+  automatic,
+  supplyAUD: '1',
+  imports: null,
+  purchaseGST: 'add-10-percent' as const,
+  schedule: {
+    clock: 'LOCAL' as const,
+    buy: { default: '0.30', periods: [] },
+    sell: { default: '0.03', periods: [] },
+  },
+}
+it('moves half the same overnight load onto the separate meter before battery service', () => {
+  const home = settings({ solar: false, battery: false })
+  const circuit = { index: 0, from: null, through: null, unitPrice: '0.10', supplyAUD: '0.20' }
+  const cost = (from: string | null, through: string | null, supplyAUD: string | null) =>
+    recurringCosts(
+      {
+        ...tariff,
+        controlledLoad: true,
+        automatic: { ...automatic, circuits: [{ ...circuit, from, through, supplyAUD }] },
+      },
+      home,
+      '2027-01-01',
+      Date.parse(at),
+    )
+  const year = cost('2027-01-01', '2027-12-31', '0.20')
+  assert.equal(year.summer.result.dedicatedKWh, '2')
+  assert.equal(year.summer.result.overnightKWh, '2')
+  // 14 kWh general, 2 kWh dedicated, plus $1.20 supply, before GST.
+  assert.deepEqual(year.summer.result.netAUD, { status: 'indicative', value: '6.16' })
+  assert.equal(year.annualBreakdownAUD?.supply, '481.8')
+  assert.equal(cost(null, null, null).annual, null)
+  assert.ok(cost(null, '2027-12-30', '0').holds.has('controlled-load'))
+  assert.ok(cost('2027-01-02', null, '0').holds.has('controlled-load'))
+})
+it('applies guaranteed discounts only to their stated base and bills additional fees once', () => {
+  const home = settings(
+    { solar: false, battery: false },
+    { payment: { payOnTime: false, directDebit: false } },
+  )
+  function read(usage: number, bill: number) {
+    return recurringCosts(
+      {
+        ...tariff,
+        automatic: {
+          ...automatic,
+          guaranteed: { usage, bill, supply: 0 },
+          membership: '300',
+          metering: '0.10',
+        },
+      },
+      home,
+      '2027-01-01',
+      Date.parse(at),
+    )
+  }
+  assert.equal(read(10, 0).summer.result.paymentDiscountAUD, '0.528')
+  assert.equal(read(0, 10).summer.result.paymentDiscountAUD, '0.638')
+  assert.equal(read(10, 0).annualBreakdownAUD?.supply, '741.65')
+})
+it('adds each seasonal daily price only on its own dates', () => {
+  const changes = [
+    { from: '10-01', through: '03-31', price: '1.25' },
+    { from: '04-01', through: '09-30', price: '0.50' },
+  ]
+  const year = recurringCosts(
+    { ...tariff, automatic: { ...automatic, changes } },
+    settings({ solar: false }),
+    '2027-01-01',
+    Date.parse(at),
+  )
+  assert.equal(year.annualBreakdownAUD?.supply, '350.9')
+})

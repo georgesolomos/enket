@@ -100,12 +100,38 @@ const payment = z
   .strictObject({ onTime: percent, debit: percent })
   .refine((p) => p.onTime + p.debit <= 100)
 
+const circuit = z
+  .strictObject({
+    index: z.int().nonnegative(),
+    unitPrice: price,
+    supplyAUD: price.nullable(),
+    from: z.iso.date().nullable(),
+    through: z.iso.date().nullable(),
+  })
+  .refine((c) => !c.from || !c.through || c.from <= c.through)
+const monthDay = z.string().refine((s) => z.iso.date().safeParse('2000-' + s).success)
+const automatic = z.strictObject({
+  holds: z.array(label),
+  circuits: z.array(circuit),
+  guaranteed: z
+    .strictObject({ bill: percent, usage: percent, supply: percent })
+    .refine((p) => p.bill + p.usage + p.supply <= 100)
+    .nullable(),
+  changes: z
+    .array(z.strictObject({ from: monthDay, through: monthDay, price }))
+    .min(1)
+    .nullable(),
+  metering: price.nullable(),
+  membership: price.nullable(),
+})
+
 const recurring = z
   .strictObject({
     ...identity,
     kind: z.literal('recurring'),
     clock: z.enum(['LOCAL', 'AEST']),
     schedule: schedule.optional(),
+    automatic: automatic.optional(),
     supplyAUD: price.nullable(),
     purchaseGST: z.enum(['included', 'add-10-percent']),
     imports: imports.nullable(),
@@ -118,6 +144,15 @@ const recurring = z
     payment: payment.nullable(),
   })
   .refine((r) => {
+    if (
+      r.automatic &&
+      (!r.schedule ||
+        r.schedule.stored ||
+        r.purchaseGST !== 'add-10-percent' ||
+        (r.automatic.guaranteed && r.payment) ||
+        (!r.controlledLoad && r.automatic.circuits.length))
+    )
+      return false
     // The sampled model needs exactly one of import prices or a hold.
     if (!r.schedule) {
       if (r.clock !== 'LOCAL') return false

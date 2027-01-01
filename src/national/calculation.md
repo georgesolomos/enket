@@ -263,3 +263,23 @@ spends the first tier once. Earlier zero-value solar can still fund an eligible
 sale at the lower price. Other schedules keep separate allowances. The flag
 never establishes export permission. See the
 [Adelaide comparison](../../audit/national/private.md#adelaide).
+
+## Automatic household examples
+
+For a separately metered tariff, the first [private example](../../audit/market/nation.md#first-private-household-pass)
+takes half of the same demand between midnight and 4 am for a
+dedicated load. This is a sensitivity example for overnight hot water.
+It is not an estimate of typical appliance use. The other half remains
+on the main circuit. The [activity calculation](activity.ts) removes
+the dedicated portion from battery service before charging and checks
+both imports against one connection limit. Confirm the meter, hours,
+and applicable circuit before relying on it. Use the first listed
+supported circuit covering the full year. Missing daily charges
+withhold the whole bill.
+
+[Recurring costs](recurring.ts) include seasonal supply, the second
+circuit charge, applicable metering, and membership. Apply discounts
+to their own base. Compare a continuing year of electronic bills and
+fee-free payment, without one-off acquisition credits or optional
+extras. An unanswered recurring charge holds the net independently of
+usage. Check the actual local term and circuit dates before ranking.

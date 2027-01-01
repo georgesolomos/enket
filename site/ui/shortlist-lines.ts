@@ -17,7 +17,7 @@ export function yearlyLines(rows: Row[], solar: boolean) {
     const values = rows.map(({ facts, annualBreakdownAUD: bill }) => {
       if (!bill || facts.kind !== 'recurring') return unavailable
       if (field === 'reward' && !facts.reward) return '—'
-      if (field === 'discount' && !facts.payment) return '—'
+      if (field === 'discount' && !facts.payment && !facts.automatic?.guaranteed) return '—'
       return lineAmount(bill[field], kind)
     })
     return { label, values }
@@ -26,14 +26,15 @@ export function yearlyLines(rows: Row[], solar: boolean) {
     line('Supply charges', 'supply', 'charge'),
     line('Electricity bought', 'purchases', 'charge'),
   ]
-  const payment = rows.some((r) => r.facts.kind === 'recurring' && r.facts.payment)
+  const guaranteed = rows.some((r) => r.facts.kind === 'recurring' && r.facts.automatic?.guaranteed)
+  const payment = guaranteed || rows.some((r) => r.facts.kind === 'recurring' && r.facts.payment)
   const reward = rows.some((r) => r.facts.kind === 'recurring' && r.facts.reward)
   if (solar || payment || reward)
     lines.push({
       ...line(payment ? 'Before discounts and credits' : 'Before credits', 'gross', 'charge'),
       subtotal: true,
     })
-  if (payment) lines.push(line('Payment discount', 'discount', 'credit'))
+  if (payment) lines.push(line(guaranteed ? 'Discount' : 'Payment discount', 'discount', 'credit'))
   if (solar) lines.push(line('Export credits', 'exports', 'credit'))
   if (reward) lines.push(line('Evening reward', 'reward', 'credit'))
   // Use the worker's net even when rounded lines differ by a cent.

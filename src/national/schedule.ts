@@ -227,6 +227,7 @@ export function resolveDays(
   count: number,
   zone: string,
   mode: 'all' | 'repeating' = 'all',
+  selected?: ReadonlyMap<string, number>,
 ) {
   const key = [zone, date, count].join('/')
   if (previous?.key !== key) {
@@ -235,6 +236,7 @@ export function resolveDays(
   }
   const days = new Map<string, Interval[]>()
   for (const local of mode === 'repeating' ? previous.examples : previous.local) {
+    if (selected && !selected.has(local.date)) continue
     const intervals = days.get(local.date) ?? []
     const first = local.midnight + local.startMinute,
       last = local.midnight + local.endMinute

@@ -27,11 +27,18 @@ export type Navigation = {
   expanded: Record<string, boolean>
 }
 
+export function hasCircuitExamples(model: Model) {
+  return Object.values(model.versions).some(
+    ({ facts }) => facts.kind === 'recurring' && facts.controlledLoad && !!facts.automatic,
+  )
+}
+
 export function initialSettings(baseline?: Model) {
   return {
     solarKW: baseline?.assumptions.solarKW,
     order: { sort: 'annual', descending: false } as TableOrder,
     ...defaultTariff,
+    ...(baseline && hasCircuitExamples(baseline) && { circuit: 'unsure' as const }),
     system: { ...defaultSystem },
     usage: baseline ? startingUsage(baseline.assumptions) : { ...defaultUsage },
     preferences: { ...defaults },

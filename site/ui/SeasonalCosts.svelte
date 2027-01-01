@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Model, Row, Season } from '../model.ts'
   import { amount } from '../format.ts'
-  import { planName } from './savings.ts'
+  import { nameIndex } from './savings.ts'
   import { costScale, seasonalChoice } from './seasonal.ts'
 
   let {
@@ -13,6 +13,7 @@
   } = $props()
   const id = $props.id()
   const seasons = ['summer', 'winter'] as const
+  let limit = $state(40)
   let comparison = $derived(model.comparison)
   let comparable = $derived(new Set(comparison.comparableKeys))
 
@@ -22,8 +23,9 @@
     if (net?.status !== 'indicative') throw Error('Missing daily cost for a comparable plan')
     return { season, value: Number(net.value), label: amount(net.value) }
   }
+  let label = $derived(nameIndex(model))
   function name(key: string) {
-    return planName(model, model.versions[key]!)
+    return label(model.versions[key]!)
   }
   let plans = $derived(
     comparison.matchingKeys
@@ -55,12 +57,12 @@
     <span style:left="var(--zero)">$0</span>
   </div>
   <ul>
-    {#each plans as plan (plan.key)}
+    {#each plans.slice(0, limit) as plan (plan.key)}
       <li>
         <strong>
           {plan.name}{#if plan.current}<small>Current plan</small>{/if}
         </strong>
-        {#each plan.days as day}
+        {#each plan.days as day (day.season)}
           {let bar = $derived(scale.bar(day.value))}
           <div class="plot" aria-hidden="true">
             <i class={day.season} style:left={bar.left + '%'} style:width={bar.width + '%'}></i>
@@ -74,6 +76,11 @@
       </li>
     {/each}
   </ul>
+  {#if plans.length > limit}
+    <button type="button" onclick={() => (limit += 40)}>
+      Show more seasonal costs · {plans.length - limit} remaining
+    </button>
+  {/if}
   {#if choice}
     <p class="choice" aria-live="polite" aria-atomic="true">
       <strong>{choice.year}</strong>
@@ -83,6 +90,14 @@
 </section>
 
 <style>
+  button {
+    min-height: 44px;
+    width: 100%;
+    color: var(--green);
+    background: var(--tint);
+    border: 0;
+    font-weight: 700;
+  }
   section {
     --summer-bar: #c77800;
     --winter-bar: #327cb0;

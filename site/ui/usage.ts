@@ -4,7 +4,7 @@ import type { HomeRequest, Query } from '../../src/national/request.ts'
 
 export type HouseholdTariff = {
   rates: Query['usage']
-  circuit: 'yes' | 'no'
+  circuit: 'yes' | 'no' | 'unsure'
 }
 export const defaultTariff: HouseholdTariff = { rates: 'any', circuit: 'no' }
 

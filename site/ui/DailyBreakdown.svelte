@@ -23,6 +23,7 @@
       { label: 'Solar stored for home', values: days.map((d) => d.solarChargeKWh) },
       { label: 'Battery to home', values: days.map((d) => d.deliveredKWh) },
       { label: 'Evening purchases', values: days.map((d) => d.peakKWh) },
+      { label: 'Dedicated circuit', values: days.map((d) => d.dedicatedKWh ?? '0') },
       { label: 'Overnight purchases', values: days.map((d) => d.overnightKWh) },
       { label: 'Direct solar exports', values: days.map((d) => d.directSolarKWh) },
       { label: 'Stored solar sold', values: days.map((d) => d.storedSolarKWh) },
@@ -38,7 +39,7 @@
 {#snippet line(label: string, values: string[], total = false)}
   <tr class={{ total }}>
     <th scope="row">{label}</th>
-    {#each values as value, i}
+    {#each values as value, i (i)}
       <td><span aria-hidden="true">{i === 0 ? 'Summer' : 'Winter'}</span>{value}</td>
     {/each}
   </tr>
@@ -49,14 +50,17 @@
     <table aria-label="Average daily costs">
       {@render headings('Cost per day')}
       <tbody>
-        {@render line('Supply', [supply, supply])}
+        {@render line(
+          'Supply',
+          days.map((d) => (d.fixedAUD === undefined ? supply : lineAmount(d.fixedAUD, 'charge'))),
+        )}
         {@render line(
           'Electricity bought',
           days.map((d) => lineAmount(d.purchasesAUD, 'charge')),
         )}
-        {#if facts.payment}
+        {#if facts.payment || facts.automatic?.guaranteed}
           {@render line(
-            'Payment discount',
+            facts.payment ? 'Payment discount' : 'Guaranteed discount',
             days.map((d) => lineAmount(d.paymentDiscountAUD, 'credit')),
           )}
         {/if}
@@ -82,7 +86,7 @@
       <table aria-label="Average daily energy">
         {@render headings('Energy per day')}
         <tbody>
-          {#each activity as item}
+          {#each activity as item (item.label)}
             {@render line(
               item.label,
               item.values.map((value) => energy(value)),

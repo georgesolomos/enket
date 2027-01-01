@@ -199,3 +199,31 @@ For this rehearsal, private helpers in `.enket/automatic/` include
 stores, and `compare.mjs` and `prices.py` for household comparisons
 and independent repricing. Use fresh output paths on replay. The
 exercise gives no authority to activate or share the catalogue.
+
+## Build the private automatic comparison
+
+Use the entire reviewed supply inventory and a complete capture from
+the same period. Work in a fresh ignored directory. Set `base` and
+`id` to the input store and snapshot. Set `at` to the comparison instant
+after generation of the inventory. The [January pass](../audit/market/nation.md#first-private-household-pass)
+used `.enket/nation/packed` and its adjacent `packed-id`.
+
+```sh
+out=$(mktemp -d .enket/automatic-XXXXXXXX)
+root="$out/store"
+mise exec -- node --max-old-space-size=8192 audit/market/automatic.mjs \
+  market-jan01 "$base" "$id" "$root" "$at"
+snapshot=$(cat "$root-id")
+mkdir "$out/ledger"
+for network in $(seq 0 17)
+do
+  mise exec -- node audit/market/outcomes.mjs "$root" "$snapshot" "$network" \
+    > "$out/ledger/$network" || break
+done
+mise exec -- node audit/market/coverage.mjs market-jan01 "$root" "$snapshot" \
+  "$out/ledger" > "$out/coverage"
+```
+
+Check the number of files against the manifest before changing captures.
+Reconcile every location. Preserve the original files and earlier
+ledger. A generated projection hash cannot authorise a release.

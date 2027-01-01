@@ -19,6 +19,7 @@
     example = defaultUsage,
     value = $bindable(example),
     solar,
+    separate = false,
     circuit = $bindable(defaultTariff.circuit),
     panelId,
     open = $bindable(false),
@@ -29,6 +30,7 @@
     example?: Usage
     value?: Usage
     solar?: SolarProfile | undefined
+    separate?: boolean
     circuit?: HouseholdTariff['circuit']
     panelId?: string
     open?: boolean
@@ -84,7 +86,7 @@
     {/if}
     {#if open}
       <button class="reset" type="button" onclick={() => (value = example)}> Reset usage </button>
-    {:else if changed || paymentChanged || circuit !== defaultTariff.circuit}
+    {:else if changed || paymentChanged || circuit !== (separate ? 'unsure' : defaultTariff.circuit)}
       <span class="badge">Edited</span>
     {/if}
   </div>
@@ -142,7 +144,7 @@
           </div>
         {/if}
       </div>
-      <div class="tariff-options"><ControlledLoad bind:circuit /></div>
+      <div class="tariff-options"><ControlledLoad {separate} bind:circuit /></div>
       {#if discounts}
         <fieldset aria-describedby={id + '-discounts'}>
           <legend>Payment discounts</legend>

@@ -271,6 +271,17 @@ default. Check specific restrictions, other sources, and credits
 [separately](review/release-readiness.md#independence-and-reuse).
 The [manual release decision](#manual-static-publication) still applies.
 
+### Automatic private comparison
+
+The owner wants all matching terms processed automatically. Individual
+plan and postcode approvals protected against extrapolating a correction
+but held back ordinary source facts on millions of matches. Apply the
+same [general calculation](src/national/calculation.md#automatic-household-examples)
+to each exact scope. Require evidence for exceptions and the existing
+manual approval for publication. Keep estimates conditional, including
+circuit use and tariff access. The private scenarios do not establish
+enrolment, actual consumption, or permission.
+
 ## Catalogue maintenance
 
 **31 December 2026 UTC · Show age and let the owner choose when to refresh.**

@@ -1,3 +1,4 @@
+import { inSeason } from '../rates.ts'
 import { comparisonDays, dayMs, isWinter } from './usage.ts'
 import { dispatch } from './dispatch.ts'
 import type { Schedule } from './schedule.ts'
@@ -24,6 +25,7 @@ type Tariff = Pick<
   | 'controlledLoad'
   | 'effectiveTo'
   | 'payment'
+  | 'automatic'
 > & { schedule?: Schedule | undefined }
 
 function discountPercent(r: Tariff, s: Settings) {
@@ -42,7 +44,50 @@ function routineRequirements(samples: Sample[]) {
   return actions
 }
 
-function season(r: Tariff, s: Settings, period: 'summer' | 'winter', days: Sample[]) {
+type Circuit = NonNullable<Recurring['automatic']>['circuits'][number]
+function dailyFees(r: Tariff, samples: Sample[], count: bigint, circuit?: Circuit) {
+  if (r.supplyAUD === null || circuit?.supplyAUD === null) return null
+  const extra = r.automatic
+  let fixed = rate(r.supplyAUD) * count
+  if (extra?.changes) {
+    fixed = 0n
+    for (const { activity, weight } of samples) {
+      const terms = extra.changes.filter((c) => inSeason(c, activity.date.slice(5)))
+      if (terms.length !== 1) return null
+      fixed += rate(terms[0]!.price) * weight
+    }
+  }
+  if (circuit?.supplyAUD) fixed += rate(circuit.supplyAUD) * count
+  return fixed * kWh * (r.purchaseGST === 'included' ? 10n : 11n)
+}
+function otherCharges(r: Tariff, count: bigint, winter: boolean) {
+  const { metering, membership } = r.automatic ?? {}
+  // Annual GST-inclusive membership spread across the same 365 days.
+  const annual = membership ? rate(membership) * kWh * 10n : 0n
+  const meter = metering ? rate(metering) * kWh * 11n : 0n
+  return (
+    meter * count + (winter ? annual - (annual * (365n - count)) / 365n : (annual * count) / 365n)
+  )
+}
+function saving(r: Tariff, s: Settings, supply: bigint | null, usage: bigint | null) {
+  if (supply === null || usage === null) return null
+  const guarantee = r.automatic?.guaranteed
+  const bill = guarantee?.bill ?? discountPercent(r, s)
+  return (
+    (BigInt(bill) * (supply + usage) +
+      BigInt(guarantee?.usage ?? 0) * usage +
+      BigInt(guarantee?.supply ?? 0) * supply) /
+    100n
+  )
+}
+
+function season(
+  r: Tariff,
+  s: Settings,
+  period: 'summer' | 'winter',
+  days: Sample[],
+  circuit?: Circuit,
+) {
   const samples = days.filter((x) => isWinter(x.activity.month) === (period === 'winter'))
   const holds = seasonHolds(r, s, samples)
   const count = samples.reduce((n, row) => n + row.weight, 0n)
@@ -58,19 +103,18 @@ function season(r: Tariff, s: Settings, period: 'summer' | 'winter', days: Sampl
     }
     return sum
   }
-  const mean = (v: bigint | null) => (v === null ? null : aud(v, count))
+  const mean = (v: bigint | null) => (!count || v === null ? null : aud(v, count))
   const flow = (get: (x: Sample) => bigint | null) => {
     const v = total(get)
     return v === null ? null : displayAUD(v, count * kWh, 12)
   }
 
   const grossUsage = total((x) => x.buys.cost ?? null)
-  const supply =
-    r.supplyAUD === null
-      ? null
-      : rate(r.supplyAUD) * kWh * count * (r.purchaseGST === 'included' ? 10n : 11n)
+  const fixed = dailyFees(r, samples, count, circuit)
+  if (fixed === null && r.supplyAUD !== null) holds.add('missing-supply')
+  const supply = fixed === null ? null : fixed + otherCharges(r, count, period === 'winter')
   const gross = grossUsage === null || supply === null ? null : grossUsage + supply
-  const discount = gross === null ? null : (gross * BigInt(discountPercent(r, s))) / 100n
+  const discount = saving(r, s, fixed, grossUsage)
   const reward = total((x) => x.buys.reward ?? null)
   const credit = total((x) => x.exports.credit)
   const beforeExports =
@@ -80,6 +124,11 @@ function season(r: Tariff, s: Settings, period: 'summer' | 'winter', days: Sampl
 
   const result = {
     effort: routineRequirements(samples),
+    ...(r.automatic && {
+      fixedAUD: mean(supply),
+      circuit: circuit ?? null,
+      dedicatedKWh: flow((x) => x.activity.rows.reduce((n, y) => n + y.dedicated, 0n)),
+    }),
     overnightKWh: flow((x) => x.buys.night ?? null),
     peakKWh: flow((x) => x.buys.peak ?? null),
     middayKWh: flow((x) => x.day.midday),
@@ -142,14 +191,30 @@ export function recurringCosts(tariff: Tariff, home: Settings, date: string, at:
   // credit cannot change in the middle of a run.
   const dates = tariff.creditDates
   const stable = !dates || dates === 'revision' || (dates.from <= date && dates.through >= through)
-  const mode = !tariff.schedule && stable ? 'repeating' : 'all'
-  const days = dispatch(home, pricesFor(tariff), date, tariff, mode)
-  const summer = season(tariff, home, 'summer', days)
-  const winter = season(tariff, home, 'winter', days)
+  const circuit = tariff.automatic?.circuits.find(
+    (c) => (!c.from || c.from <= date) && (!c.through || c.through >= through),
+  )
+  const schedule = pricesFor(tariff)
+  let mode: 'all' | 'repeating' | 'matched' = !tariff.schedule && stable ? 'repeating' : 'all'
+  if (tariff.automatic && stable && !tariff.automatic.changes) {
+    const periods = [...schedule.buy.periods, ...schedule.sell.periods]
+    if (
+      !periods.some(
+        (p) =>
+          p.allowance &&
+          (p.from > p.until ||
+            (schedule.clock !== 'LOCAL' && (p.from < '04:00' || p.until > '21:00'))),
+      )
+    )
+      mode = 'matched'
+  }
+  const days = dispatch(home, schedule, date, tariff, mode, circuit)
+  const summer = season(tariff, home, 'summer', days, circuit)
+  const winter = season(tariff, home, 'winter', days, circuit)
 
   // Eligibility for a full year is stricter than pricing each season.
   const holds = new Set([...summer.holds, ...winter.holds])
-  if (tariff.controlledLoad) holds.add('controlled-load')
+  if (tariff.controlledLoad && !circuit) holds.add('controlled-load')
   if (tariff.effectiveTo && Date.parse(tariff.effectiveTo) < at + comparisonDays * dayMs)
     holds.add('offer-end')
   const annual =
@@ -160,7 +225,7 @@ export function recurringCosts(tariff: Tariff, home: Settings, date: string, at:
 }
 
 function seasonHolds(r: Tariff, s: Settings, samples: Sample[]) {
-  const holds = new Set<string>()
+  const holds = new Set<string>(r.automatic?.holds)
   if (equipmentExclusions(r, s).length) holds.add('equipment')
   if (!samples.length) holds.add('missing-solar-yield')
   if (r.supplyAUD === null) holds.add('missing-supply')

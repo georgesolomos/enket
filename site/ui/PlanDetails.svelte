@@ -93,7 +93,18 @@
         {#if terms}{@render entry('Plan conditions', terms)}{/if}
         {@render entry('Virtual power plant', participation(facts.vpp))}
         {@render entry('Retailer control', participation(facts.retailerControl))}
-        {#if facts.controlledLoad}{@render entry('Separate circuit', 'Excluded from estimate')}{/if}
+        {#if facts.controlledLoad}
+          {#if row.summer?.circuit}
+            {@render entry(
+              'Separate circuit',
+              'Listed circuit ' +
+                (row.summer.circuit.index + 1) +
+                ' · half of midnight–4 am use. Confirm the circuit and hours.',
+            )}
+          {:else}
+            {@render entry('Separate circuit', 'Excluded from estimate')}
+          {/if}
+        {/if}
         {#if facts.enrolment === 'closed'}{@render entry('Enrolment', 'Closed to new customers')}
         {:else if facts.enrolment === 'disputed'}{@render entry('Enrolment', 'Unconfirmed')}{/if}
         {#if row.ownerConflicts.length}{@render entry(

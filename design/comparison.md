@@ -141,3 +141,16 @@ Keep **Plan features** separate from **What you’d do**. Someone who
 stops selling can still compare the offered rates. Retain the exact
 versions, open details, and focus when returning to the list. See the
 [shortlist journeys](../test/showcase/shortlist.spec.ts).
+
+## Dense comparisons and separate circuits
+
+Where separate circuit examples are available, begin with **Unsure**.
+Check the controlled load on the bill. Compare both scenarios using
+the [same consumption](../src/national/calculation.md#automatic-household-examples).
+Selecting **Yes** or **No** narrows eligibility. It grants no access.
+
+The [table](../site/ui/PlanTable.svelte) and
+[seasonal chart](../site/ui/SeasonalCosts.svelte) start with 40 rows
+each. Load further rows without a request. Open a pick beyond the
+initial batch directly. All matching estimates still participate in
+sorting and selection, including those outside the visible batch.

@@ -315,3 +315,26 @@ it('keeps the house first in a free window and separates late use from the eveni
   assert.ok(late.activity.late.some((row) => row.house > 0n))
   assert.equal(aud(late.buys.reward!), '1')
 })
+
+it('matches every calendar day across weekday changes, the cyclic night, and both clock transitions', () => {
+  const s = settings({ battery: true, solar: true, solarYieldKWhPerKW: 1.2 })
+  const tariff = plan(
+    { ...free, days: 'weekdays' },
+    { ...peak, season: { from: '02-29', through: '10-31' } },
+  )
+  for (const clock of ['LOCAL', 'AEST'] as const) {
+    function totals(mode: 'all' | 'matched') {
+      const days = dispatch(s, { ...tariff, clock }, '2027-12-30', conditions, mode)
+      const sum = (read: (d: (typeof days)[number]) => bigint) =>
+        days.reduce((n, d) => n + d.weight * read(d), 0n)
+      return [
+        sum(() => 1n),
+        sum((d) => d.buys.cost!),
+        sum((d) => d.buys.freeCharge!),
+        sum((d) => d.exports.direct),
+        sum((d) => d.activity.opening),
+      ]
+    }
+    assert.deepEqual(totals('matched'), totals('all'))
+  }
+})

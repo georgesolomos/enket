@@ -28,8 +28,12 @@
     details: Snippet<[Row, () => void]>
   } = $props()
 
+  // Keep the complete ranking and all stars. Mount long lists in batches.
+  const batch = 40
+  let limit = $state(batch)
   let list: HTMLElement
   export async function openPlan(key: string) {
+    limit = Math.max(limit, rows.findIndex((row) => row.facts.key === key) + 1)
     expanded[key] = true
     await tick()
     const button = list.querySelector<HTMLButtonElement>(
@@ -70,7 +74,7 @@
       </span>
     {/if}
   </div>
-  {#each rows as row (row.facts.key)}
+  {#each rows.slice(0, limit) as row (row.facts.key)}
     <PlanRow
       {row}
       bind:expanded={expanded[row.facts.key]}
@@ -83,9 +87,22 @@
       {details}
     />
   {/each}
+  {#if rows.length > limit}
+    <button type="button" class="more" onclick={() => (limit += batch)}>
+      Show {Math.min(batch, rows.length - limit)} more plans · {rows.length - limit} remaining
+    </button>
+  {/if}
 </div>
 
 <style>
+  .more {
+    min-height: 44px;
+    width: 100%;
+    font-weight: 700;
+    color: var(--green);
+    background: var(--tint);
+    border: 0;
+  }
   .plans {
     --inset: 1.25rem;
     display: grid;

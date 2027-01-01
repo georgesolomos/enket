@@ -6,7 +6,7 @@
   import OtherTariffs from './ui/OtherTariffs.svelte'
   import EnketHeader from './ui/EnketHeader.svelte'
   import CurrentPlan from './ui/CurrentPlan.svelte'
-  import { planName, savingsSummary } from './ui/savings.ts'
+  import { nameIndex, savingsSummary } from './ui/savings.ts'
   import ComparisonSettings from './ui/ComparisonSettings.svelte'
   import { defaultUsage } from './ui/usage.ts'
   import PlanFilters from './ui/PlanFilters.svelte'
@@ -106,9 +106,7 @@
       .filter((key) => !disputed || !filters.shortlistOnly || starred.includes(key))
       .map((key) => model.versions[key]!),
   )
-  function nameFor(row: Row) {
-    return planName(model, row)
-  }
+  let nameFor = $derived(nameIndex(model))
   let chooser = $state<ShortlistChoice>()
   let launch = $state<HTMLButtonElement>()
   let sideBySide = $state<ShortlistComparison>()
@@ -145,9 +143,15 @@
   )
   let usageFiltered = $derived(!disputed && rates !== 'any')
   let activeFilters = $derived(Object.values(applicable).some(Boolean))
+  let separate = $derived(
+    Object.values(model.versions).some(
+      ({ facts }) => facts.kind === 'recurring' && facts.automatic && facts.controlledLoad,
+    ),
+  )
+  let unsupportedCircuit = $derived(circuit === 'yes' && !separate)
   let period = $derived.by<'winter' | 'controlled' | 'june'>(() => {
     if (disputed) return 'june'
-    if (circuit === 'yes') return 'controlled'
+    if (unsupportedCircuit) return 'controlled'
     return 'winter'
   })
   let total = $derived(Object.keys(model.versions).length)
@@ -183,7 +187,7 @@
   }
   let routineHint = $derived.by(() => {
     const { grid, routine } = preferences
-    if (!battery || !editable || !shown.length || circuit === 'yes') return ''
+    if (!battery || !editable || !shown.length || unsupportedCircuit) return ''
     const { inverterKW, reserveKWh, usableKWh, exportLimitKW } = editable.assumptions
     if (!editable.comparison.annualPick && shown.some((row) => row.blocks.includes('import-limit')))
       return 'Check grid import in System settings and the amounts in Household settings.'
@@ -226,7 +230,11 @@
             aria-expanded={navigation.panel === 'household'}
             onclick={() => editCircuit(panelId)}
           >
-            {circuit === 'yes' ? 'Controlled load' : 'No controlled load'}
+            {circuit === 'unsure'
+              ? 'Check controlled load'
+              : circuit === 'yes'
+                ? 'Controlled load'
+                : 'No controlled load'}
           </button>
         {:else}
           · Local time
@@ -247,6 +255,7 @@
         bind:payment
         bind:system
         bind:preferences
+        {separate}
         bind:circuit
         hint={routineHint}
       >
@@ -263,6 +272,13 @@
       </ComparisonSettings>
     {:else}
       {@render summaryHome()}
+    {/if}
+    {#if separate && circuit !== 'no'}
+      <p class="caption">
+        {#if circuit === 'unsure'}Both circuit types are shown. Check your bill before choosing.{/if}
+        On separate tariffs, half the same midnight–4 am use goes to a dedicated circuit. Your battery
+        cannot use that rate. Confirm the circuit, hours, and charge.
+      </p>
     {/if}
     {#if model.gaps}<OtherTariffs gaps={model.gaps} />{/if}
     {#if editable && filters.shortlistOnly}
@@ -281,7 +297,7 @@
           {selected}
           {failure}
           home={editable.assumptions}
-          controlled={circuit === 'yes'}
+          controlled={unsupportedCircuit}
           missing={outside.map((key) =>
             model.versions[key] ? nameFor(model.versions[key]) : 'Unavailable version',
           )}
@@ -328,7 +344,7 @@
               <b>
                 {shown.length} of {total}
                 {model.listings?.length ? 'reviewed plans' : 'plans'}
-              </b>{' '}{#if priced !== undefined && circuit !== 'yes'}
+              </b>{' '}{#if priced !== undefined && !unsupportedCircuit}
                 <span>{priced} yearly {priced === 1 ? 'estimate' : 'estimates'}</span>{/if}
             </p>
             {#if editable && !comparing}<RateFilter bind:rates />{/if}

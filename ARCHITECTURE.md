@@ -288,8 +288,11 @@ A successful fetch cannot settle conflicting conditions or approve an offer.
 
 The [offline processor](audit/market/processing.md) reads the entire feed
 independently of household visits. It reports unsupported calculations
-and evidence checks separately. Extracted rates remain private until
-reviewed for the exact scope.
+and evidence checks separately. The [private household build](review/editions.md#build-the-private-automatic-comparison)
+uses a verified listing inventory. Each listing group can acquire
+automatic terms within the exact capture. Prior manual decisions take
+precedence on their reviewed postcodes. Every network must reconcile
+independently. Keep private integrity digests outside publication pins.
 
 For a national edition, a reviewer supplies an explicit selection of locations,
 sites, tariff rows, and removal notices. This step also accommodates manually

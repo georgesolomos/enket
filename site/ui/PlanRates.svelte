@@ -36,7 +36,39 @@
     <p>Example hours for {example}. Check other days before setting a timer.</p>
   {/if}
   {#if facts.kind === 'recurring'}
-    <p>Supply <strong>{supplyLabel(facts)}</strong></p>
+    {#if facts.automatic?.changes}
+      {#each facts.automatic.changes as change (change.from)}
+        <p>
+          Supply {change.from} to {change.through} (month–day) · {amount(change.price)}/day before
+          GST
+        </p>
+      {/each}
+    {:else}
+      <p>Supply <strong>{supplyLabel(facts)}</strong></p>
+    {/if}
+    {#if row.summer?.circuit}
+      <p>
+        Dedicated use · {cents(row.summer.circuit.unitPrice)}/kWh plus {amount(
+          row.summer.circuit.supplyAUD,
+        )}/day before GST
+      </p>
+    {/if}
+    {#if facts.automatic?.guaranteed}
+      {let discount = $derived(facts.automatic.guaranteed)}
+      <p>
+        Guaranteed discount · {discount.bill || discount.usage || discount.supply}% off {discount.bill
+          ? 'usage and supply'
+          : discount.usage
+            ? 'usage'
+            : 'supply'}
+      </p>
+    {/if}
+    {#if facts.automatic?.membership}<p>
+        Membership · {amount(facts.automatic.membership)}/year including GST
+      </p>{/if}
+    {#if facts.automatic?.metering}<p>
+        Meter · {amount(facts.automatic.metering)}/day before GST
+      </p>{/if}
   {/if}
   {#if buy}
     <h5>
@@ -45,7 +77,7 @@
         : 'Buy'}
     </h5>
     <ul>
-      {#each buy.periods as band}{@render rate(band)}{/each}
+      {#each buy.periods as band, i (i)}{@render rate(band)}{/each}
     </ul>
     {#if home.battery && buy.periods.some((b) => b.tier?.shared && b.tier.firstKWh !== null)}
       <p>The allowance covers your home first, then battery charging.</p>
@@ -65,7 +97,7 @@
     {:else if facts.schedule && sell}
       <p>Direct solar</p>
       <ul>
-        {#each sell.periods.filter((b) => !b.stored) as band}{@render rate(band)}{/each}
+        {#each sell.periods.filter((b) => !b.stored) as band, i (i)}{@render rate(band)}{/each}
       </ul>
     {:else}
       <p>
@@ -91,7 +123,7 @@
     {:else if facts.schedule && stored.length}
       <p>Stored solar only</p>
       <ul>
-        {#each stored as band}{@render rate(band)}{/each}
+        {#each stored as band, i (i)}{@render rate(band)}{/each}
       </ul>
     {:else if home.battery && facts.schedule?.stored?.periods.length}
       <p>Stored solar rates vary. Check other dates.</p>

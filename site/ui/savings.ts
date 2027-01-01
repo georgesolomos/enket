@@ -56,6 +56,20 @@ function routine(row: Row) {
 }
 
 /** Distinguish duplicate plan names with the same revision dates as the current-plan dialog. */
+export function nameIndex(
+  model: Pick<Model, 'versions'> & { assumptions: Pick<Model['assumptions'], 'zone'> },
+) {
+  const rows = Object.values(model.versions)
+  const groups = Object.groupBy(rows, (r) => friendlyName(r.facts))
+  const dates = versionDates(rows, model.assumptions.zone)
+  return (row: Row) => {
+    const name = friendlyName(row.facts)
+    if ((groups[name]?.length ?? 0) < 2) return name
+    const { endpoint, planId, key } = row.facts
+    return [retailerName(endpoint), name, planId, dates.get(key)].join(' · ')
+  }
+}
+
 export function planName(
   model: Pick<Model, 'versions'> & { assumptions: Pick<Model['assumptions'], 'zone'> },
   row: Row,

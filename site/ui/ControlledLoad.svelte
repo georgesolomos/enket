@@ -3,8 +3,10 @@
   import SegmentedSelector from './SegmentedSelector.svelte'
 
   let {
+    separate = false,
     circuit = $bindable(defaultTariff.circuit),
   }: {
+    separate?: boolean
     circuit?: HouseholdTariff['circuit']
   } = $props()
 </script>
@@ -13,15 +15,14 @@
   <SegmentedSelector
     name="circuit"
     label="Controlled load"
-    options={[
-      ['yes', 'Yes'],
-      ['no', 'No'],
-    ]}
+    options={[...(separate ? [['unsure', 'Unsure'] as const] : []), ['yes', 'Yes'], ['no', 'No']]}
     bind:value={circuit}
     hint="Do you have a separate circuit for something like off-peak hot water? Check your bill for a controlled load charge."
   />
   <p role="status">
-    {circuit === 'yes' ? 'We can’t compare whole-home costs with a controlled load.' : ''}
+    {circuit === 'yes' && !separate
+      ? 'We can’t compare whole-home costs with a controlled load.'
+      : ''}
   </p>
 </div>
 

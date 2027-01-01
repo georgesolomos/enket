@@ -29,6 +29,7 @@
     system = $bindable(defaultSystem),
     payment = $bindable(defaultPayment),
     preferences = $bindable(defaults),
+    separate = false,
     circuit = $bindable(defaultTariff.circuit),
     discounts,
     hint,
@@ -45,6 +46,7 @@
     system?: System
     payment?: Payment
     preferences?: Preferences
+    separate?: boolean
     circuit?: HouseholdTariff['circuit']
     discounts: boolean
     hint: string
@@ -58,7 +60,7 @@
   let invalid = $state<Partial<Record<Limit, boolean>>>({})
   let changed = $derived({
     household:
-      circuit !== defaultTariff.circuit ||
+      circuit !== (separate ? 'unsure' : defaultTariff.circuit) ||
       (discounts && (!payment.directDebit || !payment.payOnTime)) ||
       usageChanged(usage, example, !!solar),
     system:
@@ -128,6 +130,7 @@
   bind:value={usage}
   {discounts}
   bind:payment
+  {separate}
   bind:circuit
 />
 <SystemSettings

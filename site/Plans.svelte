@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import type { EntryHome, Model, Row } from './model.ts'
+  import { hasCircuitExamples } from './comparison.ts'
   import type { Results, Settings, Navigation } from './comparison.ts'
   import LimitedOffer from './LimitedOffer.svelte'
   import ComparisonView from './ComparisonView.svelte'
@@ -45,8 +46,11 @@
       ? { solarKW: baseline.assumptions.solarKW, monthly: baseline.assumptions.solarYield }
       : undefined,
   )
+  let separate = $derived(hasCircuitExamples(model))
   let summary = $derived(
-    model.comparison.matchingKeys.length && options.circuit !== 'yes' ? planPicks(model) : null,
+    model.comparison.matchingKeys.length && (options.circuit !== 'yes' || separate)
+      ? planPicks(model)
+      : null,
   )
   function prices(row: Row) {
     return listedPrices(row, model.assumptions)
@@ -104,7 +108,7 @@
       Grid export is zero. No solar sales in this comparison.{/if}
   {/snippet}
   {#snippet details(row: Row, onclose: () => void)}
-    {let controlled = $derived(options.circuit === 'yes')}
+    {let controlled = $derived(options.circuit === 'yes' && !separate)}
     {let advice = $derived(
       !row.blocks.length && !controlled
         ? planAdvice(

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { availability, catalogueLabel } from '../catalogue.js'
   import type { Response } from '../../src/national/worker.ts'
-  import { planName } from './savings.ts'
+  import { nameIndex } from './savings.ts'
   import HowItWorks from './HowItWorks.svelte'
   import ActionButton from './ActionButton.svelte'
   import { catalogueAge, catalogueTime, sourceStatus } from './catalogue.ts'
@@ -26,6 +26,7 @@
   }
   let freshness = $derived(response.freshness)
   let age = $derived(catalogueAge(freshness.ageMs))
+  let label = $derived(response.result && nameIndex(response.result.comparison))
   let rows = $derived(Object.values(response.result?.comparison.versions ?? {}))
   let sources = $derived(response.result?.sources)
   let checkSources = $derived(rows.some((row) => sources?.[row.facts.key]?.stale !== false))
@@ -65,7 +66,7 @@
       <dl>
         {#each rows as row (row.facts.key)}
           <div>
-            <dt>{response.result ? planName(response.result.comparison, row) : row.label}</dt>
+            <dt>{label ? label(row) : row.label}</dt>
             <dd>{sourceStatus(sources?.[row.facts.key])}</dd>
           </div>
         {/each}

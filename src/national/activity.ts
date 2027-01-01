@@ -80,6 +80,7 @@ function flows(day: Day, home: Settings, intervals: Interval[]) {
         solarForHouse: 0n,
         charge: 0n,
         served: 0n,
+        dedicated: 0n,
         sold: 0n,
         free: 0n,
         excess: 0n,
@@ -87,11 +88,29 @@ function flows(day: Day, home: Settings, intervals: Interval[]) {
     })
 }
 export type Flow = ReturnType<typeof flows>[number]
-function activity(s: Settings, date: string, intervals: Interval[]) {
+function activity(
+  s: Settings,
+  date: string,
+  intervals: Interval[],
+  separate: boolean,
+  months: Map<number, Day>,
+) {
   const month = Number(date.slice(5, 7)) - 1
-  const day = balance(s, month)
-  if (!day) return null
+  const base = months.get(month) ?? balance(s, month)
+  if (!base) return null
+  months.set(month, base)
+  const day = { ...base }
   const rows = flows(day, s, intervals)
+  // Separate hot-water example. Divert half the same midnight–04:00
+  // demand before sizing the battery target. No extra household energy,
+  // inverter access, or import headroom comes from the second circuit.
+  if (separate)
+    for (const row of rows) {
+      if (row.from >= nightEnd) continue
+      row.dedicated = row.house / 2n
+      row.house -= row.dedicated
+      row.deliverable = min(row.deliverable, row.house)
+    }
   const night = rows.filter((x) => x.from < day.sun.morningEnd * 60)
   const late = rows.filter((x) => x.from >= eveningEnd)
   const evening = rows.filter((x) => x.from >= eveningStart && x.from < eveningEnd)
@@ -109,6 +128,81 @@ function activity(s: Settings, date: string, intervals: Interval[]) {
   }
 }
 export type Activity = NonNullable<ReturnType<typeof activity>>
+// A priced day depends on the previous refill and the next morning.
+// Retain both neighbours of every representative, including the cyclic
+// seam. Zero-weight neighbours supply context only. Use this mode only
+// for stable credits and allowances contained in one local day.
+function matches(calendar: ReturnType<typeof resolveDays>) {
+  const sources = new Map<unknown, number>()
+  const id = (p: unknown) => {
+    if (!sources.has(p)) sources.set(p, sources.size)
+    return sources.get(p)
+  }
+  const days = calendar.map(
+    ({ date, intervals }) =>
+      date.slice(5, 7) +
+      '/' +
+      intervals
+        .map((x) =>
+          [x.from, x.until, id(x.buy.source), id(x.sell.source), id(x.stored.source)].join(','),
+        )
+        .join('/'),
+  )
+  const last = calendar.length - 1
+  const weights = new Map<number, number>()
+  weights.set(0, 0)
+  const seen = new Map<string, number>()
+  for (let i = 1; i <= last; i++) {
+    const prev = i === 1 ? last : i - 1
+    const next = i === last ? 1 : i + 1
+    const weekend = new Date(calendar[i]!.date).getUTCDay() % 6 === 0
+    const key = [days[prev], days[i], days[next], weekend].join('|')
+    const index = seen.get(key) ?? i
+    seen.set(key, index)
+    if (index === i) {
+      if (!weights.has(prev)) weights.set(prev, 0)
+      if (!weights.has(next)) weights.set(next, 0)
+    }
+    weights.set(index, (weights.get(index) ?? 0) + 1)
+  }
+  return new Map([...weights].map(([i, n]) => [calendar[i]!.date, n]))
+}
+
+// Reuse only calendar positions across the same pattern of bands.
+// Never retain prices, load, or household settings in this cache.
+const calendars = new Map<string, Map<string, number>>()
+function datedIntervals(
+  schedule: Schedule,
+  date: string,
+  zone: string,
+  mode: 'all' | 'repeating' | 'matched',
+) {
+  const shape = (p: Schedule['buy']) =>
+    p.periods.map(({ from, until, season, days }) => [from, until, season, days])
+  const key = JSON.stringify([
+    zone,
+    date,
+    schedule.clock,
+    shape(schedule.buy),
+    shape(schedule.sell),
+  ])
+  let weights = mode === 'matched' ? calendars.get(key) : undefined
+  const calendar = resolveDays(
+    schedule,
+    date,
+    comparisonDays + 1,
+    zone,
+    mode === 'repeating' ? mode : 'all',
+    weights,
+  )
+  if (mode === 'matched' && !weights) {
+    weights = matches(calendar)
+    if (calendars.size >= 128) calendars.clear()
+    calendars.set(key, weights)
+  }
+  return { calendar, weights }
+}
+
 /** Match each day's charging target to the coming evening and following
  * night. Index zero seeds allowances only. The last charge supplies the
  * first priced morning in this cyclic year. */
@@ -116,15 +210,21 @@ export function activities(
   s: Settings,
   schedule: Schedule,
   date: string,
-  mode: 'all' | 'repeating',
+  mode: 'all' | 'repeating' | 'matched',
+  separate = false,
 ) {
   if (!s.solarYield || !s.zone) return []
   // Include the previous date to establish how much of an overnight
   // allowance has already been spent when the illustration begins.
   const previous = new Date(Date.parse(date) - dayMs).toISOString().slice(0, 10)
-  const days = resolveDays(schedule, previous, comparisonDays + 1, s.zone, mode).map(
-    (x) => activity(s, x.date, x.intervals)!,
-  )
+  const { calendar, weights } = datedIntervals(schedule, previous, s.zone, mode)
+  const months = new Map<number, Day>()
+  const days = calendar.flatMap((x) => {
+    if (weights && !weights.has(x.date)) return []
+    return [
+      { ...activity(s, x.date, x.intervals, separate, months)!, occurrences: weights?.get(x.date) },
+    ]
+  })
   for (const [i, { day, late }] of days.entries()) {
     const next = days[i + 1] ?? days[1]!
     const night = [...late, ...next.night].reduce((n, x) => n + x.deliverable, 0n)

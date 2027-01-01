@@ -7,6 +7,7 @@ import type { Recurring } from './terms.ts'
 import { creditApplies, offered } from './sales.ts'
 
 type Conditions = Pick<Recurring, 'creditDates' | 'purchaseGST' | 'key' | 'reward' | 'importHold'>
+type Circuit = NonNullable<Recurring['automatic']>['circuits'][number]
 type Pool = { remaining: bigint; excess: string | null }
 type Pools = Map<Period, Map<string, Pool>>
 
@@ -87,12 +88,14 @@ function refill(activity: Activity, home: Settings, pools: Pools) {
   }
 }
 
-function buy(row: Flow, pools: Pools) {
+function buy(row: Flow, pools: Pools, circuit?: Circuit) {
   const purchased = row.house + row.charge
-  if (!purchased) return { cost: 0n }
+  const dedicated = circuit ? row.dedicated * rate(circuit.unitPrice) : 0n
+  if (row.connection !== null && purchased + row.dedicated > row.connection)
+    return { hold: 'import-limit' }
+  if (!purchased) return { cost: dedicated }
 
-  const { connection, buy: tariff } = row
-  if (connection !== null && purchased > connection) return { hold: 'import-limit' }
+  const { buy: tariff } = row
   if (tariff.price === null) return { hold: 'import-terms' }
   if (tariff.source?.allowance === null) return { hold: 'missing-fair-use' }
 
@@ -103,7 +106,7 @@ function buy(row: Flow, pools: Pools) {
 
   const firstRate = rate(tariff.price)
   if (firstRate === 0n) row.free = min(first, row.house)
-  const firstCost = first * firstRate
+  const firstCost = first * firstRate + dedicated
   if (tier?.excess == null) {
     if (row.excess) return { hold: 'unknown-excess' }
     return { cost: firstCost }
@@ -340,9 +343,10 @@ export function dispatch(
   schedule: Schedule,
   date: string,
   terms: Conditions,
-  mode: 'all' | 'repeating' = 'all',
+  mode: 'all' | 'repeating' | 'matched' = 'all',
+  circuit?: Circuit,
 ) {
-  const days = activities(home, schedule, date, mode)
+  const days = activities(home, schedule, date, mode, !!circuit)
 
   // Reserve all household demand first, including later rows in the
   // same window. Actual billing below uses a fresh set of allowances.
@@ -364,9 +368,12 @@ export function dispatch(
   // Spend allowances on the actual contract dates before grouping nights.
   // Assign 00–04 to the preceding evening, including the cyclic first night.
   const pools: Pools = new Map()
-  const priced = days.map(({ rows }) => rows.map((flow) => ({ flow, amount: buy(flow, pools) })))
+  const priced = days.map(({ rows }) =>
+    rows.map((flow) => ({ flow, amount: buy(flow, pools, circuit) })),
+  )
 
-  return days.slice(1).map((today, i) => {
+  return days.slice(1).flatMap((today, i) => {
+    if (today.occurrences === 0) return []
     const daytime = priced[i + 1]!.filter((x) => x.flow.from >= nightEnd)
     const night = (priced[i + 2] ?? priced[1]!).filter((x) => x.flow.from < nightEnd)
     const next = days[i + 2]
@@ -375,7 +382,7 @@ export function dispatch(
     return {
       activity: today,
       day: today.day,
-      weight: BigInt(elapsed / dayMs),
+      weight: BigInt(today.occurrences ?? elapsed / dayMs),
       buys: purchases(today, home, terms, [...daytime, ...night]),
       exports: exportsFor(today, home, terms, pools),
     }
