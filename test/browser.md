@@ -145,7 +145,7 @@ shortcut.
 - Run the phone entry journeys using
   `mise exec -- npx playwright test landing.spec.ts --project=phone`. Project
   and file filters still build fresh examples.
-- Reproduce a CI shard using `mise exec -- npx playwright test --shard=2/4`.
+- Reproduce a CI shard using `mise exec -- npx playwright test --shard=2/6`.
   Compare the combined desktop and phone listings against the full list after
   changing the matrix. Include project names and duplicates. Expect one setup
   case on each shard.
@@ -177,7 +177,7 @@ results directory. Use the path in the failure output under
 mise exec -- npx playwright show-trace path/to/trace.zip
 ```
 
-In GitHub Actions, download and unpack the failing `site-<browser>-traces` or
+In GitHub Actions, download and unpack the failing `site-<group>-traces` or
 `showcase-<shard>-traces` artifact within seven days. Open the inner
 `trace.zip` locally to inspect actions, page snapshots, and requests.
 Keep these runs on fictional fixtures. Traces can contain form values

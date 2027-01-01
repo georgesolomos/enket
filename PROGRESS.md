@@ -5,19 +5,19 @@
 
 ## Parallel browser checks
 
-**From `e69728e`.** The [last combined job](https://github.com/georgesolomos/enket/actions/runs/53089294334)
-took 5 min 17 s. The [workflow](.github/workflows/check.yml) now checks
-desktop and phone journeys in parallel across Chromium, Firefox, and
-WebKit. Each keeps its own failure traces. Worker parity runs once in
-Chromium. No change to how a home compares plans or edits them offline.
+**From `fe4a261`.** The [nine-job run](https://github.com/georgesolomos/enket/actions/runs/53131136957)
+took 2 min 58 s. Chromium took 2 min 55 s, including worker parity.
+The [13-job workflow](.github/workflows/check.yml) separates the worker,
+desktop Chromium, and phone Chromium, and uses six Storybook shards.
+Firefox and WebKit still check both sizes. No change to how households
+compare plans or edit them offline.
 
-**Local verification.** Node 26 passed `check` (2,212 tests), worker
-parity, and all three filtered site runs (170, 36, and 36 cases).
-The sorted lists matched the full suite exactly. Checked the expanded
-workflow with actionlint, excluding its outdated runner label check.
-Skipped coverage and Storybook because source and suites are unchanged.
-No push. Compare hosted timings after the next push. The unrelated
-untracked roadmap review remains outside this commit.
+**Local verification.** Node 26 passed `check` (2,212 tests). The matrix
+listings matched all 242 site and 484 component cases exactly, plus
+one Storybook setup per shard. Checked the expanded workflow with
+actionlint, excluding its outdated runner label check. Left browser
+execution and coverage to the branch run. Compare its elapsed time
+with the nine-job run before drawing conclusions about the split.
 
 ## Public beta roadmap
 

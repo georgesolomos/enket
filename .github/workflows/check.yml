@@ -32,8 +32,18 @@ jobs:
       - run: npm ci
       - run: npm run test:coverage
 
+  worker:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - *checkout
+      - *node
+      - run: npm ci
+      - run: &chromium npx --no playwright install --with-deps --only-shell chromium
+      - run: npm run test:browser
+
   browser:
-    name: browser (${{ matrix.browser }})
+    name: browser (${{ matrix.group }})
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     strategy:
@@ -41,26 +51,30 @@ jobs:
       matrix:
         include:
           - browser: chromium
-            projects: --project=desktop --project=phone
+            group: chromium-desktop
+            projects: --project=desktop
+          - browser: chromium
+            group: chromium-phone
+            projects: --project=phone
           - browser: webkit
+            group: webkit
             projects: --project=webkit-desktop --project=webkit-phone
           - browser: firefox
+            group: firefox
             projects: --project=firefox-desktop --project=firefox-phone
     steps:
       - *checkout
       - *node
       - run: npm ci
       - if: matrix.browser == 'chromium'
-        run: &chromium npx --no playwright install --with-deps --only-shell chromium
+        run: *chromium
       - if: matrix.browser != 'chromium'
         run: npx --no playwright install --with-deps ${{ matrix.browser }}
-      - if: matrix.browser == 'chromium'
-        run: npm run test:browser
       - run: npm run test:site -- ${{ matrix.projects }}
       - uses: actions/upload-artifact@v6
         if: failure()
         with:
-          name: site-${{ matrix.browser }}-traces
+          name: site-${{ matrix.group }}-traces
           path: .enket/site-results/**/trace.zip
           include-hidden-files: true
           if-no-files-found: ignore
@@ -72,7 +86,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - *checkout
       - *node
