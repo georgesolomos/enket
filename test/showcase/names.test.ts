@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
-import { friendlyName, retailerName } from '../../site/ui/names.ts'
+import { recurring } from '../fixtures/national.ts'
+import { friendlyName, retailerName, tariffLabel } from '../../site/ui/names.ts'
 import { matches } from '../../site/ui/lookup.ts'
 
 it('displays retailer brands and spaces unfamiliar directory keys', () => {
@@ -46,4 +47,30 @@ it('finds both the bill name and the displayed name without changing the record'
   for (const query of [display, label, 'Example Network'])
     assert.deepEqual(matches([row], 'sample', 'name', query), [row])
   assert.equal(row.facts.name, label)
+})
+
+it('labels estimated seasonal hours without inferring a listed tariff from one day', () => {
+  const period = {
+    days: 'daily' as const,
+    from: '15:00',
+    until: '21:00',
+    season: { from: '06-01', through: '08-31' },
+  }
+  function quote(price: string | null, hours = period) {
+    return {
+      ...recurring(),
+      planId: 'owner-example',
+      offerType: 'manual' as const,
+      schedule: {
+        clock: 'LOCAL' as const,
+        buy: { default: '0.2', periods: [{ ...hours, price }] },
+        sell: { default: null, periods: [] },
+      },
+    }
+  }
+  assert.equal(tariffLabel(quote('0.4')), 'Time of use (estimate)')
+  assert.equal(tariffLabel(quote('0.20')), undefined)
+  assert.equal(tariffLabel(quote(null)), undefined)
+  assert.equal(tariffLabel(quote('0.4', { ...period, from: '00:00', until: '24:00' })), undefined)
+  assert.equal(tariffLabel({ ...quote('0.4'), offerType: 'MARKET' }), undefined)
 })

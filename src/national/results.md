@@ -155,10 +155,13 @@ version. An empty span says nothing about prices there.
 - For recurring offers, optional `facts.pricingModel` identifies the
   listed general tariff. The [compiler](../ingest/compile.ts) keeps
   `SINGLE_RATE` or `TIME_OF_USE` separately from controlled load. Equal
-  rates can share a band without changing that classification. Missing
-  metadata, including flexible models and earlier files, leaves the
-  type unknown. Never infer it from the band count or use it to price
-  a missing interval.
+  rates can share a band without changing that classification.
+  [Reviewed offers](../ingest/market.ts) retain their prices and take
+  the general tariff from the matching source revision on that network.
+  Missing metadata, including flexible models and earlier files, leaves
+  the listed type unknown. The [quote label](../../site/ui/names.ts)
+  describes estimated timed purchases separately. Never infer the tariff
+  from the band count or use the label to price a missing interval.
 - Summer (October–March) and winter (April–September) show mean daily flows. A
   dated timeline shows actual example intervals. An undated timeline summarises
   repeating bands. Use `facts.purchaseGST` for listed buy rates, before payment

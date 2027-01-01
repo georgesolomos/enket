@@ -89,8 +89,13 @@ splits it at midnight.
 Fit **Single** or **TOU** beneath Buy in the existing label column.
 Keep the full rail width for prices. Spell out the tariff for screen
 readers and in Hours and rates. Use the listed general tariff even if
-the displayed day has one price. Leave the label off when the source
-does not identify either type. A missing price still needs a gap.
+the displayed day has one price. A private quote with an explicit
+part-day price different from its base rate can show **TOU** with
+**Time of use (estimate)** in the details. For example, the Ausgrid
+[Battery Rewards estimate](../audit/market/battery-rewards.md) has
+seasonal peaks outside April. A flat April example cannot establish a
+single rate. Leave other unclassified tariffs unlabelled. A missing
+price still needs a gap.
 
 Show the GST-inclusive daily supply charge with the
 [plan name](../site/ui/PlanRow.svelte). Use the space below the name

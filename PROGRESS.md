@@ -4,6 +4,24 @@
 passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
 The comparison remains private.**
 
+## Reviewed tariffs and seasonal estimates
+
+**1 January 2027 UTC · from 4de016a.** Earlier checks covered the
+automatically priced Happy Hour pair. Retained reviewed prices bypassed
+that path. [Restore the exact source tariff](src/ingest/market.ts) on
+74 more rows, including Ausgrid Origin Battery Earner. On the same
+network, [AGL Battery Rewards](audit/market/battery-rewards.md) uses
+estimated timed purchases even though the April example has one price.
+Confirm address terms. Other missing labels remain possible.
+
+**Verification.** Rebuilt market-jan01 in .enket/reviewed-tariffs/
+as 27163223, selected by the private local preview. All 18 network
+ledgers matched ee0d45a8 for all four homes. No lost scopes or price
+changes. Verified the three reported offers offline at 2000. Node 26
+via mise passed check and coverage (2,248 tests), both builds, worker
+parity, 20 site tests, and 87 Storybook cases. Filter work follows
+separately. No production activation, publication, or push.
+
 ## Matching a bill to the Buy timeline
 
 **1 January 2027 UTC · from 77bb944.** On Ausgrid, Flow Power Happy

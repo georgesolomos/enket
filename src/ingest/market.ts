@@ -141,9 +141,23 @@ export function priceListings(
   // same source bytes. Keep the identity and all reviewed costs.
   const rows = p.rows.map((row) => {
     const source = byDigest.get(row.sha256)
-    const signUp = source?.compiled.signUp
-    if (!signUp?.length || row.offerType === 'manual' || !source?.networks.includes(p.distributor))
+    if (!source || row.offerType === 'manual' || !source.networks.includes(p.distributor))
       return row
+
+    const { pricingModel, signUp } = source.compiled
+    // Reviewed rows bypass marketRow. Restore the source label even when
+    // there are no additional sign-up terms, keeping reviewed prices intact.
+    if (
+      pricingModel &&
+      row.kind === 'recurring' &&
+      row.planId === source.planId &&
+      row.endpoint === source.endpoint &&
+      row.lastUpdated === source.lastUpdated &&
+      row.offerType === source.type
+    )
+      row = { ...row, pricingModel }
+
+    if (!signUp.length) return row
     const terms = [...new Set([...(row.signUp ?? []), ...signUp])]
     return { ...row, signUp: terms, checks: [...new Set([...row.checks, ...terms])] }
   })

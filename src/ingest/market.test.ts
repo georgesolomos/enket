@@ -140,6 +140,22 @@ it('withholds unverified overnight imports without replacing them with a daytime
   assert.equal(recurringCosts(row, settings(), '2027-01-01', Date.parse(at)).annual, null)
 })
 
+it('restores a reviewed tariff without changing prices or borrowing another revision', () => {
+  const row = { ...recurring(), lastUpdated: observedAt }
+  const source = {
+    ...offer,
+    type: 'MARKET',
+    compiled,
+    codes: ['2113'],
+    networks: [coast.distributor],
+  }
+  const read = (lastUpdated: string) =>
+    priceListings(mixed([row]), new Map([[row.sha256, { ...source, lastUpdated }]]), at).rows[0]
+  assert.deepEqual(read(observedAt), { ...row, pricingModel: 'SINGLE_RATE' })
+  assert.deepEqual(read(at), row)
+  assert.equal(row.pricingModel, undefined)
+})
+
 it('retains a reviewed price but carries the same revision’s membership condition', () => {
   const r = recurring()
   const source = {
