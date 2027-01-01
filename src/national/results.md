@@ -12,9 +12,9 @@ and an offer the household can switch to are separate findings.
   `conflicting-price` and a null `charging.conditional`. Even a priced timer
   would still be a `dated-example`.
 
-- [SHORT](compare.test.ts) — A supported winter day sorts first. The offer ends
-  on 1 January 2027. [Recurring costs](recurring.ts) return `offer-end`. The
-  plan cannot win even the winter pick because picks require a comparable year.
+- [SHORT](compare.test.ts) — The website compares an active short
+  offer over 365 days at listed rates. A date-bounded study can still
+  report `offer-end` and show the supported winter day separately.
 
 - [Older review](compare.ts) — Applicable prices, actions, and exact references
   remain available with the original source age. A historical query before the
@@ -89,7 +89,7 @@ returns all matches and makes no new eligibility assumptions.
 
 [Equipment exclusions](access.ts) withhold annual and seasonal net costs,
 including exact amounts. Components and actions remain inspectable.
-An annual hold alone, such as a known offer end, can leave a seasonal
+An annual hold alone, such as a missing separate circuit, can leave a seasonal
 amount available for sorting.
 
 Annual picks, seasonal picks, and the default chart pair all require
@@ -120,8 +120,15 @@ gets an unlimited free allowance.
 
 [Reviewed terms](terms.ts) must state whether an export price covers the
 revision or has local dates. A null applicability holds a positive sale.
-Without exports the credit is zero. Known offer and credit ends can stop an
-annual comparison. Use the current timer separately from January and June
+Without exports the credit is zero. Both opening and edited website
+requests set `estimateAtListedRates` to true. An active offer can
+then contribute a full year at today's schedule. Repeat only a credit
+covering the local decision date, and only a single current circuit
+ending with the offer. Use those rates for dispatch, comparisons,
+and savings. `projectedEnds` identifies the affected offer or credit.
+Read its original dates from `facts`. No new permission follows.
+Omitting the option retains the date-bounded assessment used by
+the private coverage ledger. Use the current timer separately from January and June
 examples after a regulatory cutoff. Reject an unrecognised release or changed
 scope and keep the last compatible comparison.
 

@@ -228,7 +228,12 @@ test('An offline opt-in changes the picks without unlocking bespoke purchases', 
   await enter(page, '5000', false, false)
   const picks = page.getByRole('region', { name: 'Plan picks' })
   await expect(picks).toContainText('No ordinary switch')
+  await expect(button(page, 'All matches · 0')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('article')).toHaveCount(0)
+  await button(page, 'Restricted · 2').click()
   await expect(page.getByText('To join · qualifying solar purchase')).toBeVisible()
+  await expect(button(page, 'Card plan')).toBeVisible()
+  await button(page, 'All matches · 0').click()
   const before = site.requests.length
   await page.context().setOffline(true)
   await button(page, 'Household settings').click()
@@ -237,8 +242,38 @@ test('An offline opt-in changes the picks without unlocking bespoke purchases', 
   await seniors.check()
   await expect(picks).toContainText('Card plan')
   await expect(picks).not.toContainText('Installer plan')
+  await expect(button(page, 'All matches · 1')).toBeVisible()
+  await expect(button(page, 'Restricted · 1')).toBeVisible()
+  await expect(button(page, 'Card plan')).toBeVisible()
+  await expect(button(page, 'Installer plan')).toHaveCount(0)
   await accessible(page)
   await seniors.uncheck()
+  await expect(page.getByRole('article')).toHaveCount(0)
   await expect(picks).toContainText('No ordinary switch')
   expect(site.requests.length).toBe(before)
+})
+
+test('An active short offer can lead for the year and explains both end dates offline', async ({
+  page,
+  site,
+}) => {
+  const base = recurring(area, 'Base')
+  const short = recurring(area, 'Short')
+  short.effectiveTo = '2027-03-01T00:00:00Z'
+  short.creditDates = { from: '2026-12-01', through: '2027-02-28' }
+  short.supplyAUD = '0.50'
+  for (const [path, body] of await localEdition([base, short])) site.catalogue.set(path, body)
+  await enter(page, '5000', true, false)
+  const picks = page.getByRole('region', { name: 'Plan picks' })
+  await expect(picks.getByRole('definition').first()).toContainText('Short')
+  await page.context().setOffline(true)
+  await button(page, 'Short').click()
+  const details = page.getByRole('region', { name: 'Details for Short' })
+  await expect(details).toContainText('The offer ends on 1 Mar 2027.')
+  await expect(details).toContainText('The listed export credit runs through 28 Feb 2027.')
+  await expect(details).toContainText('We assume today’s rates continue for the full year.')
+  await button(page, 'Household settings').click()
+  await page.getByRole('slider', { name: 'Winter consumption' }).fill('25')
+  await expect(page.locator('.matches')).toContainText('2 yearly estimates')
+  await expect(details).toContainText('Check what applies afterwards.')
 })

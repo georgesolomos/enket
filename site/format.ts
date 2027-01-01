@@ -81,7 +81,7 @@ const reasons: Record<string, string> = {
   'paid-refill': 'schedule paid charging',
   'stored-sale': 'schedule evening sales',
   'avoid-evening-imports': 'avoid evening imports',
-  'retailer-end': 'Credit ends during the year',
+  'retailer-end': 'Export credit does not cover the comparison year',
   'offer-end': 'Offer ends during the year',
   'demand-charge': 'Demand charge unresolved',
   revision: 'Outside verified dates',

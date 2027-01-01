@@ -399,9 +399,15 @@ preserve earlier commitments for reproducibility. Neither expires the
 comparison or prevents activation. Rebuilding cannot change source observation
 times.
 
-A household edit still applies the listed start and end, credit dates, and
-regulatory period to each exact offer. Offline edits cannot discover new
-withdrawals. See the
+A household edit still applies the listed start and end to availability.
+For active recurring offers the [website request](site/comparison.ts)
+sets `estimateAtListedRates`. The [worker](src/national/compare.ts)
+projects the current schedule for 365 days and reports which dates
+it passed. Keep the original evidence on the row. Cache separately
+from date-bounded historical requests. The optional request field
+leaves the regional format and previous requests unchanged.
+Regulatory examples keep their own periods. Offline edits cannot
+discover new withdrawals. See the
 [national operator procedure](review/editions.md#national-edition-pass).
 
 ## Other entry points

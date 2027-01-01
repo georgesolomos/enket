@@ -119,3 +119,30 @@ export function planDate(value: string, zone: DetailHome['zone']) {
     }).format(new Date(value)) + (zone ? '' : ' UTC')
   )
 }
+
+/** Explain only the dates passed by this projection. The original
+ * credit end is inclusive and already expressed in local calendar days. */
+export function rateAssumption(row: Row, home: DetailHome) {
+  const { facts, projectedEnds } = row
+  if (!projectedEnds || facts.kind !== 'recurring') return
+  const notes = []
+  if (projectedEnds.offer && facts.effectiveTo)
+    notes.push('The offer ends on ' + planDate(facts.effectiveTo, home.zone) + '.')
+  if (
+    projectedEnds.credit &&
+    home.solar &&
+    home.exportLimitKW > 0 &&
+    facts.creditDates &&
+    facts.creditDates !== 'revision'
+  )
+    notes.push(
+      'The listed export credit runs through ' +
+        planDate(facts.creditDates.through + 'T00:00:00Z', home.zone) +
+        '.',
+    )
+  if (!notes.length) return
+  return (
+    notes.join(' ') +
+    ' We assume today’s rates continue for the full year. Check what applies afterwards.'
+  )
+}

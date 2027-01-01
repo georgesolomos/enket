@@ -71,6 +71,7 @@ export function queryFor(
   const { system, usage, payment, rates, circuit, order, filters, current, starred } = options
   return {
     at,
+    estimateAtListedRates: true,
     ...comparisonChoices(withSystem(withUsage(home, usage), system), preferences, payment),
     includeOffers: options.includeOffers,
     usage: rates,
@@ -90,6 +91,7 @@ export function queryFor(
 export function openingQuery(home: EntryHome, at: string): HomeRequest {
   return {
     at,
+    estimateAtListedRates: true,
     ...comparisonChoices(withSystem(home, defaultSystem), defaults, defaultPayment),
     sort: 'annual',
     descending: false,

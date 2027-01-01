@@ -83,11 +83,20 @@ Reset usage leaves these choices alone. Check that the vehicle and
 card match the retailer's terms. The comparison assumes the same
 household use on every plan.
 
-A household in 2321 can [save an estimated $24.60](../audit/market/eligibility.md)
-with the right card. Open **All matches** to inspect a restricted plan,
-star it, or find it by ID for the current bill. Read **To join** beside
-the name. If no ordinary switch qualifies, explain the missing comparison.
-Keep restricted amounts out of picks even on a one-plan shortlist.
+Open **Restricted** to search and inspect plans outside the current
+sign-up choices. Read **To join** beside each name. Including an offer
+moves it into **All matches** only when all joining conditions allow it.
+The number of yearly estimates can be smaller than the number of
+matches. Preserve exact bill lookup and existing stars across edits.
+A restricted plan cannot win even on a one-plan shortlist.
+
+### When the offer ends
+
+Open [plan details](../site/ui/PlanDetails.svelte) or the shortlist
+to see the offer end or the last day of a current export credit.
+An estimate at today's rates can cover a longer period. Check what
+the retailer will charge after that date. See the
+[decision](../DECISIONS.md#approximate-yearly-costs).
 
 ## Friendly names
 
@@ -200,8 +209,8 @@ by annual cost. Sorting changes their order without choosing new plans.
 The [table](../site/ui/PlanTable.svelte) and
 [seasonal chart](../site/ui/SeasonalCosts.svelte) follow the same view.
 The picks still cover every filtered match. Opening a pick can reveal it
-outside the suggestions. **All matches** includes incomplete prices and
-plans for inspection. Search this list locally or load 40 more rows at
+outside the suggestions. **All matches** includes incomplete prices.
+Use **Restricted** to inspect offers with unmet sign-up conditions. Search this list locally or load 40 more rows at
 a time. A search narrows the list only. Filters can change the picks.
 
 Show short lists, shortlists, and lists without comparable annual costs

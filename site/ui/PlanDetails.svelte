@@ -9,6 +9,7 @@
   import { winterCharging } from './charging.ts'
   import {
     participation,
+    rateAssumption,
     planConditions,
     planDate,
     type DetailHome,
@@ -40,6 +41,7 @@
   const id = $props.id()
   let more = $state<'plan' | 'costs' | null>(null)
   let facts = $derived(row.facts)
+  let assumption = $derived(rateAssumption(row, home))
   let terms = $derived(planConditions(row.checks))
   let connections = $derived(
     row.checks.filter(
@@ -87,6 +89,7 @@
     <div class="guide">
       <h4>Plan features</h4>
       <dl aria-label="Plan features">
+        {#if assumption}{@render entry('Yearly estimate', assumption)}{/if}
         {#if guide.feature}{@render entry('Main offer', guide.feature)}{/if}
         {#if guide.condition}{@render entry('Key condition', guide.condition)}{/if}
         {#if facts.requires.length}{@render entry('Requires', conditions(facts.requires))}{/if}

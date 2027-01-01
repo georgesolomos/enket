@@ -104,28 +104,51 @@
     eveningBoostOnly: solar && battery && filters.eveningBoostOnly,
   })
   let reference = $derived(editable?.reference ?? null)
-  let shown = $derived(
+  let filtered = $derived(
     model.comparison.matchingKeys
       .filter((key) => !disputed || !filters.shortlistOnly || starred.includes(key))
       .map((key) => model.versions[key]!),
   )
-  let all = $state(false)
-  let search = $state('')
-  let browse = $derived(!!editable && !filters.shortlistOnly && needsSuggestions(shown.length))
-  let suggested = $derived(
-    browse && editable ? suggestions(editable.comparison, editable.versions) : null,
+  // A deliberate shortlist keeps stars inspectable when access changes.
+  // Joining conditions never add an unchecked plan to All matches.
+  let restricted = $derived(
+    filters.shortlistOnly
+      ? []
+      : filtered.filter((row) => row.blocks.includes('restricted sign-up')),
   )
-  let curated = $derived(!!suggested?.size && !all)
+  let shown = $derived(
+    restricted.length
+      ? filtered.filter((row) => !row.blocks.includes('restricted sign-up'))
+      : filtered,
+  )
+  let list = $state<'suggested' | 'matches' | 'restricted'>('suggested')
+  let search = $state('')
+  let browse = $derived(
+    !!editable &&
+      !filters.shortlistOnly &&
+      (needsSuggestions(shown.length) || restricted.length > 0),
+  )
+  let suggested = $derived(
+    browse && editable && needsSuggestions(shown.length)
+      ? suggestions(editable.comparison, editable.versions)
+      : null,
+  )
+  let curated = $derived(!!suggested?.size && list === 'suggested')
+  let reviewing = $derived(restricted.length > 0 && list === 'restricted')
   let searching = $derived(browse && !curated && !!search.trim())
   let displayed = $derived.by(() => {
     if (curated) return shown.filter((row) => suggested?.has(row.facts.key))
-    if (searching) return shown.filter((row) => listingMatches(row.facts, search))
-    return shown
+    const rows = reviewing ? restricted : shown
+    if (searching) return rows.filter((row) => listingMatches(row.facts, search))
+    return rows
   })
+  function showList(choice: typeof list) {
+    list = choice
+    search = ''
+  }
   async function openPick(key: string) {
     if (!displayed.some((row) => row.facts.key === key)) {
-      all = true
-      search = ''
+      showList('matches')
       await tick()
     }
     await table?.openPlan(key)
@@ -305,12 +328,12 @@
         battery cannot use that rate. Confirm the circuit, hours, and charge.
       </p>
     {/if}
-    {#if shown.some((row) => row.blocks.includes('restricted sign-up'))}
+    {#if restricted.length}
       <p class="circuit-note">
         {#if !priced}No yearly switch qualifies here.{/if}
-        Plans with unconfirmed sign-up conditions are for review only.
+        Restricted plans are separate from your matches.
         {#if offerOptions.seniors || offerOptions.ev}
-          Compare restricted offers in Household settings.
+          Include offers that apply to you in Household settings.
         {/if}
       </p>
     {/if}
@@ -382,7 +405,7 @@
             </p>
             {#if editable && !comparing}<RateFilter bind:rates />{/if}
           </div>
-          {#if shown.length}<div class="key"><PriceLegend {schedules} /></div>{/if}
+          {#if displayed.length}<div class="key"><PriceLegend {schedules} /></div>{/if}
           <div class="buttons">
             {#if disputed}
               <ShortlistFilter
@@ -421,14 +444,33 @@
         </div>
         {#if browse}
           <div class="suggestions">
-            {#if suggested?.size}
+            {#if suggested?.size || restricted.length}
               <div class="switch" role="group" aria-label="Plans to show">
-                <button type="button" aria-pressed={curated} onclick={() => (all = false)}>
-                  Suggested · {suggested.size}
-                </button>
-                <button type="button" aria-pressed={!curated} onclick={() => (all = true)}>
+                {#if suggested?.size}
+                  <button
+                    type="button"
+                    aria-pressed={curated}
+                    onclick={() => showList('suggested')}
+                  >
+                    Suggested · {suggested.size}
+                  </button>
+                {/if}
+                <button
+                  type="button"
+                  aria-pressed={!curated && !reviewing}
+                  onclick={() => showList('matches')}
+                >
                   All matches · {shown.length}
                 </button>
+                {#if restricted.length}
+                  <button
+                    type="button"
+                    aria-pressed={reviewing}
+                    onclick={() => showList('restricted')}
+                  >
+                    Restricted · {restricted.length}
+                  </button>
+                {/if}
               </div>
             {/if}
             {#if curated}
@@ -439,7 +481,7 @@
             {:else}
               <input
                 type="search"
-                aria-label="Search matching plans"
+                aria-label={reviewing ? 'Search restricted plans' : 'Search matching plans'}
                 placeholder="Retailer, plan name, or ID"
                 bind:value={search}
               />
@@ -468,7 +510,7 @@
           </p>
         {/if}
       </section>
-      {#if editable && editable.comparison.comparableKeys.length >= 2}
+      {#if !reviewing && editable && editable.comparison.comparableKeys.length >= 2}
         <SeasonalCosts model={editable} keys={displayed.map((row) => row.facts.key)} {pairFor} />
       {/if}
       <p class="footer">

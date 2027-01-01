@@ -765,3 +765,113 @@ it('keeps a restricted bill reference separate from ordinary switches and saving
     assert.equal(compare(q).comparison.comparison[pick], ordinary.key)
   }
 })
+
+it('compares active prices for a year without extending sign-up or expired credits', async () => {
+  const base = recurring()
+  const short = {
+    ...recurring(coast, 'SHORT'),
+    supplyAUD: '1.10',
+    directAUDPerKWh: '0.10',
+    effectiveTo: '2027-01-01T00:00:00Z',
+    creditDates: { from: '2026-12-29', through: '2026-12-29' },
+  }
+  const compare = await open([base, short])
+  const q = {
+    at,
+    home: { ...home, battery: false, solar: true, solarYieldKWhPerKW: 6, exportLimitKW: 1 },
+    current: base.key,
+  }
+  const estimate = compare({ ...q, estimateAtListedRates: true }).comparison
+  const row = estimate.versions[short.key]!
+  assert.deepEqual(row.projectedEnds, { offer: true, credit: true })
+  assert.deepEqual(row.facts, short)
+  assert.equal(estimate.comparison.annualPick, short.key)
+  assert.equal(estimate.reference?.status, 'indicative')
+  // 2,554 kWh at 6 cents more, less 365 days of 11 cents extra supply.
+  assert.equal(estimate.reference.savingsAUD[short.key], '113.09')
+  assert.equal(compare(q).comparison.versions[short.key]?.annualAUD.status, 'held')
+  const later = compare({
+    ...q,
+    estimateAtListedRates: true,
+    at: '2026-12-30T04:00:00Z',
+  }).comparison
+  assert.equal(later.versions[short.key]?.annualAUD.status, 'held')
+  assert.equal(later.versions[short.key]?.projectedEnds?.credit, false)
+  const ended = compare({ ...q, estimateAtListedRates: true, at: short.effectiveTo }).comparison
+  assert.equal(ended.versions[short.key], undefined)
+})
+it('respects the 365-day boundary and keeps missing prices unknown in a projection', async () => {
+  const last = {
+    ...recurring(),
+    effectiveTo: '2027-12-29T04:00:00Z',
+    creditDates: { from: '2026-01-01', through: '2027-12-28' },
+  }
+  const early = {
+    ...recurring(coast, 'EARLY'),
+    effectiveTo: '2027-12-29T03:59:59Z',
+    supplyAUD: null,
+  }
+  const future = {
+    ...recurring(coast, 'FUTURE'),
+    creditDates: { from: '2027-01-01', through: '2027-02-01' },
+  }
+  const compare = await open([last, early, future])
+  const { versions } = compare({
+    at,
+    home: { ...home, solar: true, solarYieldKWhPerKW: 6 },
+    estimateAtListedRates: true,
+  }).comparison
+  assert.equal(versions[last.key]?.projectedEnds, undefined)
+  assert.deepEqual(versions[early.key]?.projectedEnds, { offer: true, credit: false })
+  assert.equal(versions[early.key]?.annualAUD.status, 'held')
+  assert.equal(versions[future.key]?.projectedEnds, undefined)
+  assert.equal(versions[future.key]?.annualAUD.status, 'held')
+})
+
+it('projects a single active circuit that ends with the offer but never supplies a missing charge', async () => {
+  const circuit = {
+    index: 0,
+    from: '2026-07-01',
+    through: '2027-06-30',
+    unitPrice: '0.10',
+    supplyAUD: '0.20',
+  }
+  const offer = {
+    ...recurring(),
+    effectiveTo: '2027-06-30T00:00:00Z',
+    controlledLoad: true,
+    imports: null,
+    directAUDPerKWh: null,
+    creditDates: 'revision' as const,
+    schedule: {
+      clock: 'LOCAL' as const,
+      buy: { default: '0.30', periods: [] },
+      sell: { default: '0.03', periods: [] },
+    },
+    automatic: {
+      holds: [],
+      changes: null,
+      metering: null,
+      membership: null,
+      guaranteed: null,
+      circuits: [circuit],
+    },
+  }
+  const q = {
+    at,
+    home: { ...home, battery: false, heatingKW: 1 },
+    circuit: 'yes' as const,
+    estimateAtListedRates: true,
+  }
+  const compare = await open([offer])
+  const row = compare(q).comparison.versions[offer.key]!
+  // 14 kWh general, 2 kWh dedicated, and $1.20 supply plus GST each day.
+  assert.deepEqual(row.annualAUD, { status: 'indicative', value: '2248.4' })
+  assert.deepEqual(row.facts, offer)
+  for (const change of [{ supplyAUD: null }, { through: '2027-01-03' }, { from: '2027-01-01' }]) {
+    const run = await open([
+      { ...offer, automatic: { ...offer.automatic, circuits: [{ ...circuit, ...change }] } },
+    ])
+    assert.equal(run(q).comparison.versions[offer.key]?.annualAUD.status, 'held')
+  }
+})

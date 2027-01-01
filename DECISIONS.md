@@ -82,11 +82,23 @@ Avoid universal winners, scores, and predictions of actual bills.
 
 ## Approximate yearly costs
 
-**31 December 2026 UTC · Compare 365 days at the listed rates.** Apply the
-schedule, including seasonal bands, and explain that actual rates can
-change. A known offer end within the year, a credit that ends before use,
-or an unsupported charge can still limit the [estimate](src/national/recurring.test.ts).
-Rechecking a source cannot extend the offer.
+**1 January 2027 UTC · Estimate 365 days at current rates.** The
+31 December decision withheld the year if a listed offer or a credit
+ended before the comparison did. That avoided assuming a renewal but
+hid useful choices. For a battery-only home in 5024 it kept Diamond
+Everyday - Daylight out of the picks because of a July end.
+
+The owner chose to [compare active offers](src/national/compare.ts)
+using their current schedules for a full year. Show the listed end and
+the assumption in plan details. Include an active export credit and a
+single current circuit rate ending with the offer. Preserve seasonal
+bands and limits. An estimated saving can disappear if rates change.
+
+Keep real sign-up dates. Never reopen an ended offer or assume a new
+price for an expired credit. A [verified data correction](audit/market/ovo-ev.md)
+can establish current terms for an exact revision. Missing prices,
+charges, and permissions remain unresolved. Preserve the original
+[date coverage tests](src/national/recurring.test.ts) for strict studies.
 
 The [maintenance decision](#catalogue-maintenance) supersedes the former
 requirement that a review cover the whole year. That safeguard aimed to
@@ -129,6 +141,13 @@ chose to keep restricted offers out of default annual and seasonal picks,
 suggestions, and switching savings. This can leave fewer choices or none.
 Explain the gap and keep the exact offer available for inspection and
 bill lookup. A current customer may have access that a new customer lacks.
+
+**1 January 2027 · Separate restricted offers from All matches.**
+Showing every plan together preserved inspection, but switching on
+a card or EV comparison left the same list count. The owner expects
+the unchecked offers outside All matches. Keep them searchable under
+**Restricted**. A saved star and a bill lookup survive a settings edit
+without granting access. See the [offline check](test/site/conditions.spec.ts).
 
 For [P13e.1](ROADMAP.md#p13e1-eligibility-and-restricted-offers), review
 which conditions recur and which a household can answer. Offer those

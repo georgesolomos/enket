@@ -4,9 +4,50 @@
 passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
 The comparison remains private.**
 
+## Matches and short offers
+
+**1 January 2027 UTC · owner decision from `5ca6e30`.** In 5024, a
+solar and battery home used to see 339 matching plans with or without
+the opt-ins. [All matches and Restricted](design/comparison.md#restricted-offers)
+now separate them. With both options off, 183 match and 156 are
+restricted. The card adds four matches. EV adds eight. After
+[the two OVO corrections](audit/market/ovo-ev.md) at `6fcb6c8`,
+there are 112 yearly estimates by default and 118 with both options.
+The $457.28 Origin Battery Earner credit still leads. Check the
+network tariff and terms. A star or exact bill lookup grants no access.
+
+**Website.** [Estimate active rates for a full year](DECISIONS.md#approximate-yearly-costs)
+even when the offer or a current export credit ends sooner. Explain
+the date in details and the shortlist. At 5024 with a battery alone,
+Diamond Everyday - Daylight can now lead at $753.38. Check the July
+reset. Keep expired offers out, hold missing rates, and preserve
+date-bounded study requests. The [national sensitivity](audit/market/eligibility.md#date-sensitivity)
+changed 1,117 general battery-only minima. No previously ranked
+amount changed.
+
+**Verification.** Node 26 via mise passed check and coverage (2,228
+tests each), both builds, both Svelte workspaces, and worker parity.
+452 cases passed in each of eight zones with seed 47. The initial
+circuit example assumed equal seasonal demand but used winter heating.
+Set 1 kW explicitly to verify $2,248.40. The [browser cases](test/site/conditions.spec.ts)
+need offline worker replies, settings, and displayed details together.
+Checked opt-ins, search, original end dates, reflow, and accessibility
+in private Chromium at 1434 and 390 px. The private script needed
+the Australian July label and the Edited state of the settings button.
+Svelte MCP reported no issues. Retained focus bindings and explicit
+spacing. The separate loading-message work landed at `90e61b2`.
+
+All 485 Storybook checks including setup passed. All 248 website
+cases passed before the circuit and OVO changes. On the final build
+245 passed and three Firefox phone cases timed out. All 18 Firefox
+phone cases passed separately with one worker and unchanged timeouts.
+Reopened all 20 catalogue responses and repeated the private
+walkthrough, all four first visits, and dense timings on both layouts.
+No physical phone, hosted test, publication, push, or pending edits.
+
 ## OVO EV credit in South Australia
 
-**1 January 2027 UTC · current private assessment.** The two
+**1 January 2027 UTC · `6fcb6c8`.** The two
 [SA EV revisions](audit/market/ovo-ev.md) in 5024 now use the verified
 1¢/kWh retailer credit for direct solar. The owner approved correcting
 these two records. Their feed dates ended in June 2024, before either
@@ -791,14 +832,30 @@ Local verification grants no authority to publish.
 
 ## Next steps
 
-> Finish the active website change for a household in 5024 choosing
-> an EV or Seniors Card plan. Review the remaining edits in site/,
-> src/national/, test/site/conditions.spec.ts, and the guides.
-> Keep unchecked offers separate from All matches and estimate active
-> rates through a full year with end dates in details. Use
-> .enket/annual-switch/ovo/store and store-id. Compare 5024 with and
-> without the opt-ins offline, verify the four visits and national
-> changes, and run the [required checks](TESTING.md#running-the-checks)
-> locally. Commit the milestone and handover. Stop before
-> [P13e.2](ROADMAP.md#p13e2-battery-incentives-vpps-and-zerohero).
-> No further overrides, collection, hosting, publication, or push.
+> Complete [P13e.2](ROADMAP.md#p13e2-battery-incentives-vpps-and-zerohero).
+> Help a household in 5024 decide whether to keep ZEROHERO if it manages
+> its own 32 kWh usable battery with 10 kW solar. First reproduce the
+> ordinary and restricted options with openingQuery in site/comparison.ts
+> at 12:11:30 UTC on 1 January 2027 against store and store-id in
+> .enket/annual-switch/ovo/. Inspect its ledger, .enket/market-jan01, and the
+> [20 replacement IDs](audit/market/refresh.md#what-changed-overnight).
+> Use .enket/annual-switch/baseline.json for fresh private replays. Preserve the
+> original market baseline, captures, and .enket/nation/confirmed.json.
+>
+> Verify exact primary terms and permissions. Compare Battery Earner,
+> SolarMax, FOUR4FREE, and ordinary alternatives where available.
+> Check shared allowances, qualifying imports by hour and clock,
+> daily rewards, and export premium caps through src/ingest/compile.ts
+> and src/national/dispatch.ts. Test both sides and equality at
+> 0.03 kWh per hour. Vary reward frequency on qualifying days and
+> remove the premium separately in engine requests only. Verify a
+> reversal or explain why none occurs. Keep other plans unchanged.
+> Show included and withheld benefits in details and the shortlist.
+>
+> Verify all four first visits, changed picks, losses, gains, offline
+> changes, dense timings, and file sizes. Follow the
+> [required checks](TESTING.md#running-the-checks) locally and commit
+> each milestone with handover updates. Stop at P13e.2 acceptance or
+> documented evidence barriers after independent work. No new controls,
+> inherited rights, inferred consent, wholesale pricing, later phases,
+> hosting, activation, publication, or push.

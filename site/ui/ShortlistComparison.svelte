@@ -13,7 +13,7 @@
     yearlyLines,
     type Line,
   } from './shortlist-lines.ts'
-  import { planConditions, type DetailHome } from './details.ts'
+  import { rateAssumption, planConditions, type DetailHome } from './details.ts'
   import { versionDates } from './lookup.ts'
   import type { PriceBand } from './prices.ts'
   import { pairLabel, shortlistCost, type shortlistLeaders } from './shortlist.ts'
@@ -150,6 +150,7 @@
 {#snippet conditions(row: Row)}
   {const terms = $derived(planConditions(row.checks))}
   {@render description(row)}
+  {#if rateAssumption(row, home)}<p>{rateAssumption(row, home)}</p>{/if}
   {#if controlled || row.annualAUD.status !== 'indicative'}
     {#if row.annualAUD.status === 'held' && row.annualAUD.reasons.includes('monthly-allowance-and-retailer-control')}Ask
       what the monthly allowance covers and what you pay above it.{/if}

@@ -204,3 +204,62 @@ not recur. Battery only took 3,005 and 2,929 ms respectively. In 2321
 the solar-only visits took 3,518 and 3,429 ms, and neither system took
 3,020 and 2,943 ms. All picks matched. No physical device timing or
 hosted performance claim.
+
+## Separate matches and estimate active rates
+
+**1 January 2027 UTC · follow-up.** The previous counts above describe
+the original eligibility pass. The owner chose to show unchecked plans
+in **Restricted**, separately from **All matches**. The website now
+[estimates current prices for a year](../../DECISIONS.md#approximate-yearly-costs).
+Keep the date-bounded coverage ledger for independent comparisons.
+
+At 5024 on SA Power Networks with 10 kW solar, 32 kWh usable, and
+no controlled load, 339 plans matched the circuit. The old comparison
+showed all 339 together and ranked 93 by default. Using active rates
+adds 19 yearly estimates. After the [OVO correction](ovo-ev.md),
+the private catalogue gives these results.
+
+| Household settings | All matches | Restricted | Yearly estimates |
+| --- | ---: | ---: | ---: |
+| Neither option | 183 | 156 | 112 |
+| Seniors Card | 187 | 152 | 116 |
+| EV | 191 | 148 | 114 |
+| Both options | 195 | 144 | 118 |
+
+Origin Battery Earner still leads with an estimated $457.28 credit.
+A household with a battery alone can now see Diamond Everyday - Daylight
+lead at $753.38. The listed offer ends on 1 July 2027. What follows is
+unknown. For Freedom Switched On 2.3! the current export credit runs
+through 24 November 2027. Each detail explains the projection.
+
+### Date sensitivity
+
+On the original January eligibility snapshot, varied only the request
+to estimate at listed rates. Compared all 2,851,730 feed matches per
+home, separating the two circuit answers. The 15 Ergon revisions with
+a circuit end on the offer date were checked for a
+single active rate. Missing charges remained unknown.
+
+| Household | Extra annual matches, No | Extra annual matches, Yes | Lower minimum, No | Lower minimum, Yes |
+| --- | ---: | ---: | ---: | ---: |
+| Both systems | 44,989 | 25,980 | 0 | 0 |
+| Battery only | 40,173 | 32,283 | 1,117 | 760 |
+| Solar only | 44,989 | 25,980 | 0 | 0 |
+| Neither system | 40,173 | 32,283 | 0 | 0 |
+
+Count each additional offer on each supply, but count a lower minimum
+once per postcode and network. No existing annual cost changed and no
+supply gained or lost its only annual option. The new battery-only
+leaders were Diamond Everyday - Daylight and Freedom Switched On 2.1!
+Midday Power variants. They can change again when actual rates reset.
+The OVO correction affects opt-ins only and was checked separately.
+
+On the corrected private snapshot `cc6b86b7`, the largest decoded file
+remained 2,727,267 bytes. Repeated fresh visits on the same Mac with
+Chromium 161.0.8219.4 during other checks. The 2113 battery-only home
+took 3,309 and 3,251 ms at 1434 px and 3,199 and 3,319 ms at 390 px.
+With both systems it took 3,577 and 3,665 ms respectively. In 2321
+solar alone took 3,891 and 3,787 ms, and neither system took 3,230 and
+3,243 ms. All four picks matched the earlier visits on these supplies.
+These individual timings include confirmation and do not isolate the
+cost of the new options.

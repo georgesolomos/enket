@@ -141,6 +141,9 @@ export const request = z
     vpp: willingness,
     retailerControl: willingness,
     strategy: z.enum(['balanced', 'set-and-forget', 'maximise-earnings']).default('balanced'),
+    // The website compares today's prices. Historical studies require
+    // explicit coverage of every priced day unless they opt in.
+    estimateAtListedRates: z.boolean().optional(),
     includeOffers: z
       .strictObject({ seniors: z.boolean(), ev: z.boolean() })
       .default({ seniors: false, ev: false }),
@@ -231,6 +234,7 @@ export function assumptions(q: Query, site: Site | undefined) {
     efficiencyEachWay: 0.95,
     saleSharePercent: q.saleSharePercent,
     rewardPercent: q.rewardPercent,
+    ...(q.estimateAtListedRates && { estimateAtListedRates: true }),
     includeOffers: q.includeOffers,
     strategy: home.battery ? strategy : null,
     gridCharging,

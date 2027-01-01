@@ -1,3 +1,4 @@
+import { comparisonDays, dayMs } from './usage.ts'
 import { manualCosts } from './manual.ts'
 import {
   scheduleTimeline,
@@ -73,6 +74,46 @@ function ledger(r: Recurring, s: Settings, date: string, at: number, cache: Cach
   if (signature) cache.set(signature, result)
   return result
 }
+
+// A separate circuit can share the offer end. Only repeat a single
+// active rate with that same end, retaining any missing supply charge.
+function listedCircuit(r: Recurring, date: string, zone: Settings['zone']) {
+  const rates = r.automatic?.circuits
+  if (!r.automatic || !r.effectiveTo || !zone || rates?.length !== 1) return r.automatic
+  const circuit = rates[0]!
+  if (!circuit.through || circuit.through < date || (circuit.from && circuit.from > date))
+    return r.automatic
+  const end = Date.parse(r.effectiveTo)
+  if (
+    circuit.through !== decisionDate(end, zone) &&
+    circuit.through !== decisionDate(end - 1, zone)
+  )
+    return r.automatic
+  return { ...r.automatic, circuits: [{ ...circuit, through: null }] }
+}
+
+// Only active revisions reach evaluation. Repeat a current export
+// credit through the last local day, never a past or future credit.
+// Preserve the original dates in the public facts and in the catalogue.
+function listedYear(r: Recurring, date: string, at: number, zone: Settings['zone']): Recurring {
+  const offer = r.effectiveTo && Date.parse(r.effectiveTo) < at + comparisonDays * dayMs
+  const credit = r.creditDates
+  const last = Date.parse(date) + (comparisonDays - 1) * dayMs
+  const extend =
+    credit &&
+    credit !== 'revision' &&
+    credit.from <= date &&
+    date <= credit.through &&
+    Date.parse(credit.through) < last
+  if (!offer && !extend) return r
+  return {
+    ...r,
+    ...(offer && r.automatic && { automatic: listedCircuit(r, date, zone) }),
+    effectiveTo: offer ? null : r.effectiveTo,
+    creditDates: extend ? ('revision' as const) : credit,
+  }
+}
+
 function evaluation(r: Revision, s: Settings, date: string, at: number, cache: Cache) {
   // A historical query cannot use evidence from the future. Older reviews remain usable.
   if (at < Date.parse(r.reviewedAt))
@@ -122,7 +163,8 @@ function evaluation(r: Revision, s: Settings, date: string, at: number, cache: C
     }
   }
 
-  const { costs, timeline } = ledger(r, s, date, at, cache)
+  const priced = s.estimateAtListedRates ? listedYear(r, date, at, s.zone) : r
+  const { costs, timeline } = ledger(priced, s, date, at, cache)
   const annualAUD =
     costs.annual === null
       ? held(...costs.holds)
@@ -137,7 +179,7 @@ function evaluation(r: Revision, s: Settings, date: string, at: number, cache: C
     timeline,
     summer: costs.summer.result,
     winter: costs.winter.result,
-    plan: { facts: r, costs },
+    plan: { facts: priced, costs },
   }
 }
 
@@ -175,6 +217,14 @@ function evaluate(r: Revision, q: Query, s: Settings, date: string, at: number, 
       ...result,
       ...(plan?.costs.usageOnlyAUD !== undefined && { usageOnlyAUD: plan.costs.usageOnlyAUD }),
       ...permissions,
+      ...(plan &&
+        plan.facts !== r &&
+        r.kind === 'recurring' && {
+          projectedEnds: {
+            offer: plan.facts.effectiveTo !== r.effectiveTo,
+            credit: plan.facts.creditDates !== r.creditDates,
+          },
+        }),
       facts: r,
       label: r.name,
       kind: r.kind,
