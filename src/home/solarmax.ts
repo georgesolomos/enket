@@ -4,9 +4,20 @@ import { priceUnits } from '../billing/money.ts'
 import type { SolarMaxVersion } from './terms.ts'
 import { inputFor, kWh, min, middaySlot, outputFor, sharedWindow, type household } from './day.ts'
 
+// COV1117616MRE3, audit/sapn/README.md, SolarMax. The tariff uses
+// half-hour slots from midnight. Its free and sale windows each run
+// for three hours. Test both the AEST and local clock readings.
+const slotsPerDay = 48
+const aestOffsetMinutes = 10 * 60
+const freeStart = 11 * 2
+const saleStart = 18 * 2
+const windowSlots = 3 * 2
+const peakStart = 15 * 2
+const peakEnd = 21 * 2
+
 function shiftAt(utcMinute: number) {
   const [span] = clockSpans(utcMinute, utcMinute + 1, 'LOCAL', zone)
-  return (span!.offset - 600) / 30
+  return (span!.offset - aestOffsetMinutes) / 30
 }
 const time = (slot: number) =>
   String(Math.floor(slot / 2)).padStart(2, '0') + (slot % 2 ? ':30' : ':00')
@@ -17,20 +28,27 @@ const time = (slot: number) =>
  */
 export function schedule(clock: 'LOCAL' | 'AEST', date: string) {
   const utc = Date.parse(date) / minuteMs
-  const shift = clock === 'LOCAL' ? 0 : shiftAt(utc + 120)
+  // Probe noon AEST and 23:00 AEST the night before, on opposite
+  // sides of any daylight saving transition.
+  const shift = clock === 'LOCAL' ? 0 : shiftAt(utc + 2 * 60)
   const midnight = clock === 'LOCAL' ? 0 : shiftAt(utc - 11 * 60)
-  const window = (start: number) => ({ from: time(start + shift), until: time(start + 6 + shift) })
-  const evening = (slot: number) => slot >= 36 + shift && slot < 42 + shift
+  const window = (start: number) => ({
+    from: time(start + shift),
+    until: time(start + windowSlots + shift),
+  })
+  const evening = (slot: number) =>
+    slot >= saleStart + shift && slot < saleStart + windowSlots + shift
   return {
-    windows: { free: window(22), evening: window(36) },
+    windows: { free: window(freeStart), evening: window(saleStart) },
     // Evening demand runs until 20:00, sharing the inverter.
     sharedSaleSlots: [32, 33, 34, 35, 36, 37, 38, 39].filter(evening).length,
     evening,
     buy(slot: number) {
-      const h = (slot - (slot === 0 ? midnight : shift) + 48) % 48
-      if (h < 12) return 'midnightTo6'
-      if (h >= 22 && h < 28) return 'midday'
-      if (h >= 30 && h < 42) return 'peak'
+      const offset = slot === 0 ? midnight : shift
+      const contractSlot = (slot - offset + slotsPerDay) % slotsPerDay
+      if (contractSlot < 6 * 2) return 'midnightTo6'
+      if (contractSlot >= freeStart && contractSlot < freeStart + windowSlots) return 'midday'
+      if (contractSlot >= peakStart && contractSlot < peakEnd) return 'peak'
       return 'shoulder'
     },
   }
@@ -42,16 +60,16 @@ type Groups = Record<'midnightTo6' | 'peak' | 'shoulder' | 'midday', bigint>
  * Price imports on one contract day. Only midday use above the allowance pays the excess
  * rate. An unknown allowance blocks pricing only if the home imports at midday.
  */
-export function importsFor(v: SolarMaxVersion, g: Groups) {
-  const p = v.purchases
-  const w = v.freeWindow
-  if (!p || !w || (g.midday > 0n && w.listedDailyKWh === null)) return null
-  const excess = g.midday - min(g.midday, BigInt(w.listedDailyKWh ?? 0) * kWh)
+export function importsFor(offer: SolarMaxVersion, imports: Groups) {
+  const prices = offer.purchases
+  const window = offer.freeWindow
+  if (!prices || !window || (imports.midday > 0n && window.listedDailyKWh === null)) return null
+  const excess = imports.midday - min(imports.midday, BigInt(window.listedDailyKWh ?? 0) * kWh)
   return (
-    (g.midnightTo6 * priceUnits(p.midnightTo6)! +
-      g.peak * priceUnits(p.peak)! +
-      g.shoulder * priceUnits(p.shoulder)! +
-      excess * priceUnits(w.excessAUDPerKWh)!) *
+    (imports.midnightTo6 * priceUnits(prices.midnightTo6)! +
+      imports.peak * priceUnits(prices.peak)! +
+      imports.shoulder * priceUnits(prices.shoulder)! +
+      excess * priceUnits(window.excessAUDPerKWh)!) *
     11n
   )
 }

@@ -161,11 +161,10 @@ type Adelaide = z.infer<z.ZodObject<typeof adelaide>>
 
 // The pilot alias predates content keys. Only the original complete quote can
 // keep that alias. Changes and partial quotes need their own content identity.
+const originalQuoteDigest = '06f83c3d85d3ec9a73f14c694985e703639e1c09856809129e9e7c917a5d8407'
+
 async function checkQuote({ key, ...terms }: Quote) {
-  const expected =
-    key === 'agl-battery-rewards-5000'
-      ? '06f83c3d85d3ec9a73f14c694985e703639e1c09856809129e9e7c917a5d8407'
-      : key
+  const expected = key === 'agl-battery-rewards-5000' ? originalQuoteDigest : key
   if ((await sha256Of(canonical(terms))) !== expected)
     throw Error('Supplementary quote key mismatch')
 }

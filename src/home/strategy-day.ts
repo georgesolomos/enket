@@ -1,6 +1,14 @@
 import { displayAUD, priceUnits, scale } from '../billing/money.ts'
 import { kWh, outputFor, quantity, type Settings } from './day.ts'
 
+// Historical strategy files use the fixed post-solar day described
+// in audit/regional/tariffs.md. The appliance shift and battery refill
+// each take three hours at 2 kW. Only charging incurs a conversion loss.
+const taskKW = 2
+const taskKWh = 3 * taskKW
+const storageHundredths = taskKWh * 95
+const generalUse = { midday: 2, evening: 8, night: 4 }
+
 type Purchases = {
   dailyAUD: string
   middayAUDPerKWh: string
@@ -15,7 +23,7 @@ function cost(rates: Purchases | null, midday: bigint, evening: bigint) {
     priceUnits(rates.dailyAUD)! * kWh +
     midday * priceUnits(rates.middayAUDPerKWh)! +
     evening * priceUnits(rates.eveningAUDPerKWh)! +
-    4n * kWh * priceUnits(rates.nightAUDPerKWh)!
+    BigInt(generalUse.night) * kWh * priceUnits(rates.nightAUDPerKWh)!
   return displayAUD(total, scale * kWh, 12)
 }
 
@@ -25,29 +33,30 @@ function cost(rates: Purchases | null, midday: bigint, evening: bigint) {
  * preserves direct use when the home lacks room, declines charging or has no battery.
  */
 export function strategyDay(settings: Settings, rates: Purchases | null) {
-  const input = 6n * kWh
+  const input = BigInt(taskKWh) * kWh
   const delivered = outputFor(input)
-  const room = Math.round(settings.usableKWh * 100) - Math.round(settings.reserveKWh * 100)
+  const roomHundredths =
+    Math.round(settings.usableKWh * 100) - Math.round(settings.reserveKWh * 100)
   // At 95% charge efficiency 6 kWh needs 5.70 kWh above reserve.
-  const canStore = room >= 570 && settings.inverterOperatingKW >= 2
+  const canStore = roomHundredths >= storageHundredths && settings.inverterOperatingKW >= taskKW
   const grid = canStore && settings.gridCharging !== 'decline'
-  const base = 2n * kWh
-  const evening = 8n * kWh
+  const base = BigInt(generalUse.midday) * kWh
+  const evening = BigInt(generalUse.evening) * kWh
   return {
     localHours: {
       midday: ['09:00', '15:00'],
       evening: ['15:00', '21:00'],
       night: ['21:00', '09:00'],
     },
-    generalUseKWh: { midday: 2, evening: 8, night: 4 },
+    generalUseKWh: { ...generalUse },
     priceBasis: rates
       ? ('indicative-including-supply-and-gst' as const)
       : ('held-missing-unit' as const),
     unchangedAUD: cost(rates, base, evening),
-    moveAppliances: { kWh: 6, purchasesAUD: cost(rates, base + input, evening - input) },
+    moveAppliances: { kWh: taskKWh, purchasesAUD: cost(rates, base + input, evening - input) },
     gridRefill: grid
       ? {
-          inputKWh: 6,
+          inputKWh: taskKWh,
           extraImportsKWh: quantity(input - delivered, 1),
           deliveredKWh: quantity(delivered, 1),
           purchasesAUD: cost(rates, base + input, evening - delivered),
@@ -55,9 +64,9 @@ export function strategyDay(settings: Settings, rates: Purchases | null) {
       : null,
     // Six additional kWh otherwise curtailed. Sale proceeds are deliberately unknown.
     spareSolar:
-      settings.solarKW >= 2 && canStore
+      settings.solarKW >= taskKW && canStore
         ? {
-            inputKWh: 6,
+            inputKWh: taskKWh,
             deliveredKWh: quantity(delivered, 1),
             purchasesAUD: cost(rates, base, evening - delivered),
             forgoneCreditAUD: null,

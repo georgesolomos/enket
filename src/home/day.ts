@@ -3,8 +3,23 @@ import { solarSharerWindow } from './solar-sharer.ts'
 import { displayAUD, priceUnits, scale } from '../billing/money.ts'
 import { instant, referenceKey, type Offer, type ZeroheroVersion } from './terms.ts'
 
+// Frozen pilot settings (README.md, Compatibility). The 2 kWh reserve
+// and fixed 6 kW connection belong to this example only. A larger
+// nameplate still matters for eligibility above the operating ceiling.
+const pilot = {
+  solarKW: 10,
+  usableKWh: 32,
+  reserveKWh: 2,
+  inverterKW: 10,
+  maxOperatingKW: 10,
+  exportLimitKW: 10,
+  importLimitKW: 6,
+}
+
 const size = z.number().positive().max(100).multipleOf(0.01)
 const preference = z.enum(['ask', 'allow', 'decline']).default('ask')
+// The 85% reward share is a scenario assumption for eligible days.
+// It cannot determine whether the household receives the incentive.
 const zerohero = z
   .strictObject({
     eveningIncentive: z.boolean().default(true),
@@ -63,6 +78,7 @@ const sun = {
   Sydney: [536, 504, 392, 335, 254, 208, 241, 309, 416, 481, 553, 577],
   Adelaide: [631, 580, 466, 337, 240, 195, 215, 285, 393, 495, 569, 641],
 }
+// Historical repeating year, January to December, without a leap day.
 export const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 /**
  * Integer units per AC kWh. Preserve hundredths in sizes, generation and
@@ -70,6 +86,9 @@ export const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
  * discounts without intermediate rounding.
  */
 export const kWh = 1_000_000n * 361n * 400n * 100n
+
+// Pilot load in audit/sapn/README.md. The midday load is uniform
+// over 11:00–15:00. The later loads cover 16:00–20:00 and 00:00–04:00.
 export const winterMiddayKW = 4.7
 const eveningDemand = 8n * kWh
 const overnightDemand = 4n * kWh
@@ -94,19 +113,17 @@ export const aud = (value: bigint, count = 1) =>
  * model conditional actions but cannot grant consent or site permission.
  */
 export function example(input: Input) {
-  const solarKW = input.home.solar ? (input.home.solarKW ?? 10) : 0
-  const usableKWh = input.home.battery ? (input.home.usableKWh ?? 32) : 0
-  const inverterKW = input.home.inverterKW ?? 10
+  const solarKW = input.home.solar ? (input.home.solarKW ?? pilot.solarKW) : 0
+  const usableKWh = input.home.battery ? (input.home.usableKWh ?? pilot.usableKWh) : 0
+  const inverterKW = input.home.inverterKW ?? pilot.inverterKW
   return {
     solarKW,
     usableKWh,
-    reserveKWh: Math.min(2, usableKWh),
+    reserveKWh: Math.min(pilot.reserveKWh, usableKWh),
     inverterKW,
-    // Keep the pilot's 10 kW operating ceiling. A larger nameplate can
-    // still affect contract conditions independently of actual output.
-    inverterOperatingKW: Math.min(inverterKW, 10),
-    exportLimitKW: 10,
-    importLimitKW: 6,
+    inverterOperatingKW: Math.min(inverterKW, pilot.maxOperatingKW),
+    exportLimitKW: pilot.exportLimitKW,
+    importLimitKW: pilot.importLimitKW,
     efficiencyEachWay: 0.95,
     strategy: input.home.battery ? input.strategy : null,
     gridCharging: input.gridCharging,
@@ -147,15 +164,19 @@ export function household(
 ) {
   if (!Number.isInteger(month) || month < 0 || month >= 12) throw Error('Invalid solar month')
   const winter = month >= 3 && month <= 8
-  const production =
-    (energy(settings.solarKW) * BigInt(sun[settings.solarCity ?? 'Adelaide'][month]!)) / 100n
+  const monthlyYield = sun[settings.solarCity ?? 'Adelaide'][month]!
+  const production = (energy(settings.solarKW) * BigInt(monthlyYield)) / 100n
   const load = energy(middayKW ?? (winter ? winterMiddayKW : 1))
-  const inverter = energy(settings.inverterOperatingKW),
-    connection = energy(settings.importLimitKW)
+  const inverter = energy(settings.inverterOperatingKW)
+  const connection = energy(settings.importLimitKW)
+
+  // Four midday hours get 80% of winter or 60% of summer generation.
+  // Each remaining shoulder hour gets 10%, before inverter clipping.
   const pv = min(inverter, (production * (winter ? 20n : 15n)) / 100n)
-  const side = min(inverter, production / 10n)
+  const shoulderPV = min(inverter, production / 10n)
   const imports = positive(load - pv)
-  const surplus = positive(pv - load) * 4n + side * (winter ? 2n : 4n)
+  const surplus = positive(pv - load) * 4n + shoulderPV * (winter ? 2n : 4n)
+
   const capacity = energy(settings.usableKWh) - energy(settings.reserveKWh)
   const inputRoom = (capacity * 20n) / 19n
   const gridRoom = min(inverter, connection)
@@ -164,6 +185,7 @@ export function household(
   const target = min(inputRoom, inputFor(peakTarget + nightTarget))
   const solarCharge = min(surplus, target)
   const canCharge = settings.gridCharging !== 'decline' && target > solarCharge
+
   // The three-hour sale shares the inverter with 2 kW of demand until
   // 20:00. SolarMax may move the timer by half an hour.
   const limit = energy(settings.exportLimitKW)
@@ -173,9 +195,10 @@ export function household(
     2n
   const available = min(saleRoom, outputFor(min(surplus - solarCharge, inputRoom - solarCharge)))
   const offered = offeredForSale(settings, available)
+
   // Without shoulder generation both hours are clear. Winter PV ends at 15:00.
   let unusedShoulderHours = winter ? 1n : 0n
-  if (side === 0n) unusedShoulderHours = 2n
+  if (shoulderPV === 0n) unusedShoulderHours = 2n
   return {
     available,
     offered,
@@ -188,7 +211,7 @@ export function household(
     needed: canCharge ? target - solarCharge : 0n,
     room: pv > load ? 0n : 4n * min(inverter - pv, connection - imports),
     // In the model, surplus solar precludes a simultaneous grid refill.
-    tenTo11Room: side === 0n ? gridRoom : 0n,
+    tenTo11Room: shoulderPV === 0n ? gridRoom : 0n,
     shoulderRoom: gridRoom * unusedShoulderHours,
     nightRoom: gridRoom * 2n,
     paid: settings.strategy !== 'set-and-forget',
@@ -335,12 +358,12 @@ function middayAllocation(
 ) {
   // The four identical midday hours begin at 11. Noon plans buy the
   // first hour at shoulder price and share only the last three.
-  const dodo = offer.family === 'dodo'
-  const noon = offer.family === 'zerohero' || dodo
+  const noon = offer.family === 'zerohero' || offer.family === 'dodo'
   const before = noon ? hourlyHouse(sample) : 0n
   const room = noon ? (sample.room * 3n) / 4n : sample.room
   const listedTier = noon || offer.family === 'four4free'
   const limit = dailyLimit(offer, assumeDailyTier, localDate)
+
   const house = sample.midday - before
   const excess = limit === null ? 0n : positive(house - energy(limit))
   let excessCost = 0n
@@ -349,6 +372,7 @@ function middayAllocation(
     if (rate == null) return { hold: 'unknown-excess' } as const
     excessCost = excess * priceUnits(rate)!
   }
+
   const window = sharedWindow(
     listedTier || offer.family === 'free4',
     limit === null ? null : energy(limit),
@@ -363,10 +387,10 @@ function middayAllocation(
 
 function purchaseRates(prices: PurchaseRates) {
   const quoted = 'oneTo6' in prices
-  const peak = priceUnits(prices.peak)!,
-    night = priceUnits(quoted ? prices.oneTo6 : prices.midnightTo6)!,
-    midday = priceUnits(prices.midday)!,
-    shoulder = quoted ? midday : priceUnits(prices.shoulder)!
+  const peak = priceUnits(prices.peak)!
+  const night = priceUnits(quoted ? prices.oneTo6 : prices.midnightTo6)!
+  const midday = priceUnits(prices.midday)!
+  const shoulder = quoted ? midday : priceUnits(prices.shoulder)!
   return { quoted, peak, night, midday, shoulder }
 }
 

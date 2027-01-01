@@ -1,4 +1,4 @@
-// Historical Adelaide access reviews only. Matching a row grants neither
+// Historical Adelaide access reviews only (audit/sapn/sales.md). Matching a row grants neither
 // selection nor tier order. Check enrolment separately from equipment.
 const equipment = ['solar', 'battery', 'smart-meter'] as const
 const ev = [...equipment, 'ev'] as const
@@ -48,6 +48,8 @@ export function isFlowSaleId(planId: string) {
   return saleReviews.some(([id]) => planId === id)
 }
 
+// AUD/kWh and effective dates for the sale revisions above. These
+// prices do not establish how often the premium balance resets.
 function salePrices(four: boolean, plus: boolean) {
   if (four) return { start: '2026-10-01', first: '0.20', tail: '0.05' }
   if (plus) return { start: '2026-11-04', first: '0.40', tail: '0.10' }

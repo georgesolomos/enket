@@ -76,17 +76,14 @@ function matchesAllowance(review: DailyRevision, window: DailyFacts['freeWindow'
     )
 
   // An incomplete listing can retain its physical window only on a hold.
+  if (review.offerType !== 'STANDING' || window.reviewedSolarSharer === undefined) return false
+  if (window.period !== rule.period || window.assumption !== null) return false
+  if (window.listedDailyKWh !== null) return false
+
   const incomplete = rule.retainIncompleteTier === true && !window.reviewedSolarSharer
-  return (
-    review.offerType === 'STANDING' &&
-    window.reviewedSolarSharer !== undefined &&
-    window.period === rule.period &&
-    window.assumption === null &&
-    window.listedDailyKWh === null &&
-    ((window.listedBlockKWh ?? null) === rule.listedBlockKWh ||
-      (incomplete && window.listedBlockKWh === undefined)) &&
-    (window.excessAUDPerKWh === review.tail || (incomplete && window.excessAUDPerKWh === null))
-  )
+  const matchesBlock = (window.listedBlockKWh ?? null) === rule.listedBlockKWh
+  if (!matchesBlock && !(incomplete && window.listedBlockKWh === undefined)) return false
+  return window.excessAUDPerKWh === review.tail || (incomplete && window.excessAUDPerKWh === null)
 }
 
 function matchesHours(review: DailyRevision, window: DailyFacts['freeWindow']) {
@@ -125,20 +122,21 @@ export function createDailyLookup(revisions: readonly DailyRevision[]) {
     const review = findRevision(revisions, facts)
     if (!review) return undefined
     const window = facts.freeWindow
-    const matches =
-      facts.offerType === review.offerType &&
-      (review.fixedPriceReview
-        ? facts.fixedOffer !== undefined &&
-          (facts.fixedOffer !== null || !window.reviewedSolarSharer)
-        : facts.fixedOffer === undefined) &&
-      matchesHours(review, window) &&
-      facts.effectiveFrom === review.effectiveFrom &&
-      facts.effectiveTo === review.effectiveTo &&
-      matchesCircuit(review, facts) &&
-      window.clock === review.clock &&
-      window.season.from === review.season.from &&
-      window.season.through === review.season.through &&
-      matchesAllowance(review, window)
-    return matches ? review : undefined
+    if (facts.offerType !== review.offerType) return undefined
+    if (review.fixedPriceReview) {
+      if (facts.fixedOffer === undefined) return undefined
+      if (facts.fixedOffer === null && window.reviewedSolarSharer) return undefined
+    } else if (facts.fixedOffer !== undefined) return undefined
+
+    if (!matchesHours(review, window) || !matchesCircuit(review, facts)) return undefined
+    if (facts.effectiveFrom !== review.effectiveFrom || facts.effectiveTo !== review.effectiveTo)
+      return undefined
+    if (window.clock !== review.clock) return undefined
+    if (
+      window.season.from !== review.season.from ||
+      window.season.through !== review.season.through
+    )
+      return undefined
+    return matchesAllowance(review, window) ? review : undefined
   }
 }

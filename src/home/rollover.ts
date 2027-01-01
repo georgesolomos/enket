@@ -86,13 +86,13 @@ export function standingTargets(
 
 function checkSuccessor(target: Target | undefined, next: Successor, generatedAt: string) {
   if (!target || target.basis !== next.basis) throw Error('Wrong successor scope')
-  const sa = target.zone === zone
-  if (
-    next.from !== (sa ? '12:00' : '11:00') ||
-    next.until !== (sa ? '15:00' : '14:00') ||
-    next.dailyKWh < 24
-  )
+  // The historical rehearsal supports only the existing local hours
+  // and at least 24 kWh. A successor still needs an independent review.
+  const hours =
+    target.zone === zone ? { from: '12:00', until: '15:00' } : { from: '11:00', until: '14:00' }
+  if (next.from !== hours.from || next.until !== hours.until || next.dailyKWh < 24)
     throw Error('Unsupported successor terms')
+
   if (Date.parse(next.reviewedAt) < Date.parse(target.lastUpdated))
     throw Error('Successor review before revision')
   if (Date.parse(next.reviewedAt) > Date.parse(generatedAt))

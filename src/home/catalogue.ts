@@ -1,4 +1,7 @@
-// Frozen home-39 membership. Regional comparisons import only the shared terms.
+// Frozen home-39 membership. See audit/sapn/revisions.md for the
+// historical selection and audit/sapn/study.md for the household scope.
+// The independent private adapter checks the original bytes. Regional
+// comparisons import only the shared terms, never these offer identities.
 import { z } from 'zod'
 import * as terms from './terms.ts'
 import { adjustedAccess, flowSaleReview, isFlowSaleId } from './pilot-access.ts'
@@ -27,6 +30,9 @@ export const dailyEndpoint = z.enum([
 ])
 // The pilot's supported offer values stay frozen even when the regional
 // calculation can handle a reviewed change in quantity or price.
+// GloBird and CovaU examples in audit/sapn/README.md. Daily import
+// allowances and evening premium quantities are distinct, even when
+// their numerical values coincide. Preserve missing terms as holds.
 const zerohero = terms.zerohero.refine((v) => {
   const {
     noonWindow,
@@ -57,6 +63,9 @@ const solarmax = terms.solarmax.refine(
     (v.freeWindow?.listedDailyKWh == null || v.freeWindow.listedDailyKWh === 50) &&
     (!v.retailer.evening || v.retailer.evening.firstKWh === 30),
 )
+// The Flow 4Free hourly and whole-window caps describe the same
+// reviewed window in the purchase and sale records (pilot-access.ts).
+const flowWindow = { hourlyKWh: 8, totalKWh: 32 }
 const adjusted = terms.adjusted
   .refine((v) => !v.retailer.evening || v.retailer.evening.firstKWh === 15)
   .refine((v) => {
@@ -64,20 +73,18 @@ const adjusted = terms.adjusted
     return (
       !w ||
       w === 'none' ||
-      ((w.hourlyKWh === null || w.hourlyKWh === 8) && (w.totalKWh === null || w.totalKWh === 32))
+      ((w.hourlyKWh === null || w.hourlyKWh === flowWindow.hourlyKWh) &&
+        (w.totalKWh === null || w.totalKWh === flowWindow.totalKWh))
     )
   })
   .refine((v) => {
+    if (v.endpoint !== 'flow-power') return false
     const access = adjustedAccess(v)
-    return (
-      v.endpoint === 'flow-power' &&
-      access !== undefined &&
-      v.requires.length === access.length &&
-      access.every((item, i) => v.requires[i] === item) &&
-      (v.family === 'flow-4free'
-        ? v.freeWindow !== 'none'
-        : v.freeWindow === null || v.freeWindow === 'none')
-    )
+    if (!access || v.requires.length !== access.length) return false
+    if (!access.every((item, i) => v.requires[i] === item)) return false
+
+    if (v.family === 'flow-4free') return v.freeWindow !== 'none'
+    return v.freeWindow === null || v.freeWindow === 'none'
   })
 
 /**
@@ -99,20 +106,22 @@ export function dodoRevision(controlledLoad: boolean) {
 }
 
 const dodo = terms.dodo.refine((v) => {
-  const { controlledLoad } = v
-  const revision = dodoRevision(controlledLoad)
-  if (
-    (v.freeWindow?.listedDailyKWh != null && v.freeWindow.listedDailyKWh !== 24) ||
-    (v.creditLimits && (v.creditLimits.panelsKW !== 10 || v.creditLimits.inverterKW !== 10)) ||
-    v.planId !== revision.planId ||
-    v.lastUpdated !== revision.lastUpdated ||
-    v.effectiveFrom !== revision.effectiveFrom ||
-    v.effectiveTo !== null
-  )
-    return false
-  return true
+  const revision = dodoRevision(v.controlledLoad)
+  if (v.planId !== revision.planId || v.lastUpdated !== revision.lastUpdated) return false
+  if (v.effectiveFrom !== revision.effectiveFrom || v.effectiveTo !== null) return false
+
+  // Dodo Solar Sharer, audit/sapn/solar-sharer.md. These are the
+  // reviewed limits for the credit, independent of free purchases.
+  const dailyKWh = v.freeWindow?.listedDailyKWh
+  if (dailyKWh != null && dailyKWh !== 24) return false
+  if (!v.creditLimits) return true
+  return v.creditLimits.panelsKW === 10 && v.creditLimits.inverterKW === 10
 })
-export const annualBlocks = terms.annualBlocks.extend({ firstKWh: z.literal(4000) })
+
+// The following standing revision lists an annual block. It supplies
+// no independent daily allowance (audit/sapn/study.md).
+const aglAnnualFirstKWh = 4_000
+export const annualBlocks = terms.annualBlocks.extend({ firstKWh: z.literal(aglAnnualFirstKWh) })
 export const aglStandingRevision = z.object({
   endpoint: z.literal('agl'),
   planId: z.literal('AGL15385SRE34@EME'),
@@ -122,8 +131,11 @@ export const aglStandingRevision = z.object({
 export type AglStandingTerms = terms.AglStandingTerms & z.infer<typeof aglStandingRevision>
 const aglStanding = terms.aglStanding
   .safeExtend(aglStandingRevision.shape)
-  .refine((v) => !v.annualBlocks || v.annualBlocks.firstKWh === 4000)
+  .refine((v) => !v.annualBlocks || v.annualBlocks.firstKWh === aglAnnualFirstKWh)
   .refine((v) => !v.greenPower || v.greenPower.audPerKWh === '0.011')
+
+// Battery Earner circuit variants in audit/sapn/revisions.md. The
+// general revision cannot inherit either controlled-load schedule.
 export const originRevisions = [
   { planId: 'ORI1214874MRE1@EME', lastUpdated: '2026-10-27T02:32:35.800Z', kind: 'general' },
   { planId: 'ORI1206310MRE1@EME', lastUpdated: '2026-10-27T02:32:35.846Z', kind: 'flat' },
@@ -142,6 +154,7 @@ const origin = terms.origin
     ),
   )
 
+// Weekend charging examples only. See audit/sapn/coverage.md.
 const radianRevisions = [
   { planId: 'IOR1219569MRE1@EME', lastUpdated: '2026-11-18T04:53:15.978Z', controlledLoad: false },
   { planId: 'IOR1219570MRE1@EME', lastUpdated: '2026-11-18T04:53:16.438Z', controlledLoad: true },
@@ -158,6 +171,13 @@ const radian = terms.radian
     ),
   )
 
+// EVMax and Easy EV support the dated sale in audit/sapn/sales.md.
+// Their 2¢ observations do not establish a full-day export schedule.
+const evMaxRevision = {
+  planId: 'COV1117615MRE3@EME',
+  lastUpdated: '2026-09-30T14:08:00.190Z',
+  effectiveFrom: '2026-10-01T00:00:00.000Z',
+}
 export const evMaxFields = terms.evMaxFields.extend({
   retailer: terms.evMaxFields.shape.retailer.extend({
     audPerKWh: z.literal('0.02').nullable(),
@@ -171,9 +191,9 @@ const evMax = terms.evMax
   .safeExtend(evMaxFields.shape)
   .refine(
     (v) =>
-      v.planId === 'COV1117615MRE3@EME' &&
-      v.lastUpdated === '2026-09-30T14:08:00.190Z' &&
-      v.effectiveFrom === '2026-10-01T00:00:00.000Z',
+      v.planId === evMaxRevision.planId &&
+      v.lastUpdated === evMaxRevision.lastUpdated &&
+      v.effectiveFrom === evMaxRevision.effectiveFrom,
   )
 
 const easyEVRevisions = [
@@ -329,21 +349,22 @@ export const flowSale = terms.flowSale
   .refine((offer) => {
     const rule = flowSaleReview(offer)
     if (!rule) return false
-    return (
-      (!offer.freeWindow ||
-        (offer.freeWindow.hourlyKWh === 8 && offer.freeWindow.totalKWh === 32)) &&
-      rule.usage === offer.usage &&
-      rule.product === offer.product &&
-      offer.effectiveFrom === rule.start + 'T00:00:00.000Z' &&
-      offer.joinBy === (rule.plus ? '2026-12-31' : null) &&
-      offer.meterTypes[0] === (rule.vehicle ? 'Type 4' : 'Type 0') &&
-      offer.importBasis === (rule.vehicle ? 'adjusted' : 'unresolved') &&
-      Boolean(offer.freeWindow) === rule.four &&
-      matchesSaleAccess(offer, rule) &&
-      matchesSalePrices(offer.retailer, rule)
-    )
+    if (offer.usage !== rule.usage || offer.product !== rule.product) return false
+    if (offer.effectiveFrom !== rule.start + 'T00:00:00.000Z') return false
+    if (offer.joinBy !== (rule.plus ? '2026-12-31' : null)) return false
+
+    const window = offer.freeWindow
+    if (Boolean(window) !== rule.four) return false
+    if (window && window.hourlyKWh !== flowWindow.hourlyKWh) return false
+    if (window && window.totalKWh !== flowWindow.totalKWh) return false
+
+    if (offer.meterTypes[0] !== (rule.vehicle ? 'Type 4' : 'Type 0')) return false
+    if (offer.importBasis !== (rule.vehicle ? 'adjusted' : 'unresolved')) return false
+    return matchesSaleAccess(offer, rule) && matchesSalePrices(offer.retailer, rule)
   })
 
+// ENGIE subscription variants. The buffer is a plan condition, never
+// an independent refill allowance (audit/sapn/study.md).
 const subscriptions = [
   { planId: 'ENG1230062MRE1@EME', lastUpdated: '2026-12-16T00:54:55.424Z', controlledLoad: false },
   { planId: 'ENG1230061MRE1@EME', lastUpdated: '2026-12-16T00:54:55.538Z', controlledLoad: true },
@@ -366,6 +387,8 @@ export const subscription = terms.subscription
       ),
   )
 
+// The supplementary Battery Rewards quote in audit/sapn/README.md
+// applies only to the quoted supply. It has no feed revision.
 const quote = z.strictObject({
   key: z.literal('agl-battery-rewards-5000'),
   family: z.literal('agl-rewards'),

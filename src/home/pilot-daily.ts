@@ -1,7 +1,9 @@
 import { createDailyLookup, findRevision, type DailyRevision, type Identity } from './daily.ts'
 
-// Exact historical offers. Matching hours do not establish a
-// regulated entitlement, a shared allowance or a right to charge.
+// Exact historical offers in audit/sapn/daily.md and solar-sharer.md.
+// Matching hours do not establish a regulated entitlement, a shared
+// allowance, or a right to charge. Preserve calendar and July-to-June
+// year labels separately even when both cover every day.
 const january = { from: '01-01', through: '12-31' }
 const july = { from: '07-01', through: '06-30' }
 const juneEnd = '2027-06-30T00:00:00.000Z'

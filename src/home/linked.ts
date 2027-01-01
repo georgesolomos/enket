@@ -2,7 +2,7 @@ import type { LinkedVersion } from './terms.ts'
 import { localWindow } from './calendar.ts'
 import type { Settings } from './day.ts'
 import { chargingDay, diversion } from './midday.ts'
-import { storedSaleHold, surplusKWh } from './surplus.ts'
+import { salePowerKW, storedSaleHold, surplusKWh } from './surplus.ts'
 
 // Each case compares the same solar input. The quantities for an unavailable
 // stored route must not become a proposed export, even at a zero price.
@@ -33,8 +33,10 @@ function saleCases(v: LinkedVersion, stored: boolean) {
   // No default price or fresh midnight allowance. The 3c excess is only
   // a hypothesis, separate from the two competing outside prices.
   const { listedOutsideAUDPerKWh, describedOutsideAndExcessAUDPerKWh: tailAUDPerKWh } = v.retailer
+  // Vary the premium balance from a full example input to none.
+  const remainingBalancesWh = [1000, 500, 0]
   return [listedOutsideAUDPerKWh, tailAUDPerKWh].flatMap((directAUDPerKWh) =>
-    (stored ? [1000, 500, 0] : [null]).map((remainingWh) => ({
+    (stored ? remainingBalancesWh : [null]).map((remainingWh) => ({
       directAUDPerKWh,
       remainingWh,
       ...credit(
@@ -46,7 +48,7 @@ function saleCases(v: LinkedVersion, stored: boolean) {
 }
 
 function spareSale(v: LinkedVersion, settings: Settings) {
-  if (settings.solarKW < 2 || settings.inverterOperatingKW < 2)
+  if (settings.solarKW < salePowerKW || settings.inverterOperatingKW < salePowerKW)
     return {
       status: 'inapplicable' as const,
       reason: settings.solarKW ? 'power-limit' : 'no-solar',

@@ -29,20 +29,24 @@ export function cappedRefill(
  * Estimate energy delivered despite unpriced imports. A confirmed absence of free hours
  * leaves stored solar available. An unknown window can prevent the refill estimate.
  */
-export function refill(v: AdjustedVersion, f: Sample) {
-  const w = v.freeWindow
-  if (w === 'none') return { freeHouse: 0n, freeCharge: 0n, delivered: outputFor(f.solarCharge) }
-  if (!w && (f.midday > 0n || (f.needed > 0n && f.room > 0n)))
-    return { hold: 'free-window' } as const
+export function refill(offer: AdjustedVersion, sample: Sample) {
+  const window = offer.freeWindow
+  if (window === 'none')
+    return { freeHouse: 0n, freeCharge: 0n, delivered: outputFor(sample.solarCharge) }
+  const couldRefill = sample.needed > 0n && sample.room > 0n
+  if (!window && (sample.midday > 0n || couldRefill)) return { hold: 'free-window' } as const
   // Identical hours let us enforce the cap four times without inventing an hourly load
   // profile.
-  const hours = Array.from({ length: 4 }, () => ({ house: hourlyHouse(f), room: f.room / 4n }))
+  const hours = Array.from({ length: 4 }, () => ({
+    house: hourlyHouse(sample),
+    room: sample.room / 4n,
+  }))
   const result = cappedRefill(
     hours,
-    f.needed,
-    w?.hourlyKWh != null ? BigInt(w.hourlyKWh) * kWh : null,
-    w?.totalKWh != null ? BigInt(w.totalKWh) * kWh : null,
+    sample.needed,
+    window?.hourlyKWh != null ? BigInt(window.hourlyKWh) * kWh : null,
+    window?.totalKWh != null ? BigInt(window.totalKWh) * kWh : null,
   )
   if (result.hold) return result
-  return { ...result, delivered: outputFor(f.solarCharge + result.freeCharge) }
+  return { ...result, delivered: outputFor(sample.solarCharge + result.freeCharge) }
 }

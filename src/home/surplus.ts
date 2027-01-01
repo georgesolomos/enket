@@ -11,6 +11,10 @@ import {
   type Settings,
 } from './day.ts'
 
+// The dated sale examples move one spare kWh over a single half-hour.
+// Both panel and inverter power must support this before comparing prices.
+export const salePowerKW = 2
+
 /**
  * Check whether the home can store one spare AC kWh above reserve. Passing this check
  * leaves permission to export unresolved.

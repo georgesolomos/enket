@@ -101,14 +101,9 @@ export const fixed = identity
   .refine(({ family, purchases: p, controlledLoad, fairUseExampleKWh }) => {
     if (family === 'anytime')
       return !controlledLoad && fairUseExampleKWh === null && (!p || flat(p))
-    return (
-      !p ||
-      (p.unit === 'KWH' &&
-        Number(p.midday) === 0 &&
-        Number(p.peak) > 0 &&
-        Number(p.shoulder) > 0 &&
-        Number(p.midnightTo6) > 0)
-    )
+    if (!p) return true
+    if (p.unit !== 'KWH' || Number(p.midday) !== 0) return false
+    return Number(p.peak) > 0 && Number(p.shoulder) > 0 && Number(p.midnightTo6) > 0
   })
 const requires = z.tuple([z.literal('solar'), z.literal('battery'), z.literal('smart-meter')])
 
@@ -151,18 +146,17 @@ export const adjusted = identity
   })
   .refine((v) => {
     if (v.endpoint !== 'flow-power') return false
-    const vehicle = v.requires[3] === 'ev'
     const standard = v.requires.length === 3
-    if (v.family === 'flow-4free')
-      return (
-        v.usage === 'TIME_OF_USE' &&
-        v.freeWindow !== 'none' &&
-        (standard || (vehicle && v.requires.length === 4))
-      )
-    return (
-      (standard || (vehicle && v.requires[4] === 'existing-customer' && v.requires.length === 5)) &&
-      (v.freeWindow === null || v.freeWindow === 'none')
-    )
+    const vehicle = v.requires[3] === 'ev'
+    if (v.family === 'flow-4free') {
+      if (v.usage !== 'TIME_OF_USE' || v.freeWindow === 'none') return false
+      return standard || (vehicle && v.requires.length === 4)
+    }
+
+    // Only the Happy Hour EV variant requires an existing account.
+    if (v.freeWindow !== null && v.freeWindow !== 'none') return false
+    if (standard) return true
+    return vehicle && v.requires[4] === 'existing-customer' && v.requires.length === 5
   })
 const globirdPurchases = purchases
   .refine(
@@ -224,6 +218,43 @@ export const zerohero = identity
   .refine((v) => (v.purchases === null) === (v.noonWindow === null))
 export type ZeroheroVersion = z.infer<typeof zerohero>
 export type ZeroheroTerms = Omit<ZeroheroVersion, keyof z.infer<typeof identity>>
+// Apply both discounts to the same gross bill. Either percentage can
+// be missing. Only the sum of published percentages is bounded here.
+const four4freePayment = z
+  .strictObject({
+    basis: z.literal('gross-supply-and-usage'),
+    onTimePercent: z.int().min(0).max(100).nullable(),
+    additionalOnTimeDebitPercent: z.int().min(0).max(100).nullable(),
+  })
+  .refine((p) => (p.onTimePercent ?? 0) + (p.additionalOnTimeDebitPercent ?? 0) <= 100)
+
+// The reviewed 23:00–24:00 zero cannot establish a daytime rate.
+// Keep the listed hour and any supported outside price separate.
+const four4freeExports = z
+  .strictObject({
+    basis: z.literal('timed'),
+    listedPeriod: z.literal('P1Y').nullable(),
+    listedOutside: z
+      .strictObject({
+        from: z.literal('23:00'),
+        until: z.literal('24:00'),
+        audPerKWh: price.regex(/^0+(?:\.0+)?$/),
+      })
+      .nullable(),
+    outsideAUDPerKWh: price.regex(/^0+(?:\.0+)?$/).nullable(),
+    evening: z
+      .strictObject({
+        from: z.literal('16:00'),
+        until: z.literal('23:00'),
+        firstKWh: quantity,
+        firstAUDPerKWh: price.nullable(),
+        tailAUDPerKWh: price.nullable(),
+        dailyOrder: z.literal('volume-first').nullable(),
+      })
+      .nullable(),
+  })
+  .refine((r) => r.outsideAUDPerKWh === null || r.outsideAUDPerKWh === r.listedOutside?.audPerKWh)
+
 // FOUR4FREE can serve a home without solar or storage. The separate circuit cannot supply a
 // general-use battery refill.
 export const four4free = identity
@@ -241,13 +272,7 @@ export const four4free = identity
         excessAUDPerKWh: price,
       })
       .nullable(),
-    payment: z
-      .strictObject({
-        basis: z.literal('gross-supply-and-usage'),
-        onTimePercent: z.int().min(0).max(100).nullable(),
-        additionalOnTimeDebitPercent: z.int().min(0).max(100).nullable(),
-      })
-      .refine((p) => (p.onTimePercent ?? 0) + (p.additionalOnTimeDebitPercent ?? 0) <= 100),
+    payment: four4freePayment,
     signupNote: z
       .strictObject({
         aud: price,
@@ -255,32 +280,7 @@ export const four4free = identity
         treatment: z.literal('excluded'),
       })
       .nullable(),
-    retailer: z
-      .strictObject({
-        basis: z.literal('timed'),
-        listedPeriod: z.literal('P1Y').nullable(),
-        listedOutside: z
-          .strictObject({
-            from: z.literal('23:00'),
-            until: z.literal('24:00'),
-            audPerKWh: price.regex(/^0+(?:\.0+)?$/),
-          })
-          .nullable(),
-        outsideAUDPerKWh: price.regex(/^0+(?:\.0+)?$/).nullable(),
-        evening: z
-          .strictObject({
-            from: z.literal('16:00'),
-            until: z.literal('23:00'),
-            firstKWh: quantity,
-            firstAUDPerKWh: price.nullable(),
-            tailAUDPerKWh: price.nullable(),
-            dailyOrder: z.literal('volume-first').nullable(),
-          })
-          .nullable(),
-      })
-      .refine(
-        (r) => r.outsideAUDPerKWh === null || r.outsideAUDPerKWh === r.listedOutside?.audPerKWh,
-      ),
+    retailer: four4freeExports,
   })
   .refine((v) => (v.purchases === null) === (v.freeWindow === null))
 export type Four4freeVersion = z.infer<typeof four4free>
@@ -371,10 +371,9 @@ export const dodo = identity
     const { purchases: p, freeWindow: w, controlledLoad } = v
     if (!p || !w) return p === null && w === null
     if (controlledLoad) return w.listedDailyKWh === null && w.excessAUDPerKWh === null
-    return (
-      (!w.reviewedSolarSharer || (w.listedDailyKWh !== null && w.excessAUDPerKWh !== null)) &&
-      (w.excessAUDPerKWh === null || w.excessAUDPerKWh === p.shoulder)
-    )
+    const completeTier = w.listedDailyKWh !== null && w.excessAUDPerKWh !== null
+    if (w.reviewedSolarSharer && !completeTier) return false
+    return w.excessAUDPerKWh === null || w.excessAUDPerKWh === p.shoulder
   })
 export type DodoTerms = Omit<z.infer<typeof dodo>, keyof z.infer<typeof identity>>
 
@@ -417,13 +416,11 @@ export const aglStanding = identity
     government: z.tuple([]),
   })
   .refine(
-    ({ annualBlocks: b, purchases: p, greenPower }) =>
-      !p ||
-      (!!b &&
-        !!greenPower &&
-        equalAnnualPrice(b) &&
-        p.peak === b.firstAUDPerKWh &&
-        p.unit === b.unit),
+    ({ annualBlocks, purchases, greenPower }) => {
+      if (!purchases) return true
+      if (!annualBlocks || !greenPower || !equalAnnualPrice(annualBlocks)) return false
+      return purchases.peak === annualBlocks.firstAUDPerKWh && purchases.unit === annualBlocks.unit
+    },
     { when: ({ issues }) => issues.length === 0 },
   )
 export type AglStandingTerms = Omit<z.infer<typeof aglStanding>, keyof z.infer<typeof identity>> &
@@ -536,25 +533,41 @@ const allWeek = z.tuple([
   z.literal('SAT'),
   z.literal('SUN'),
 ])
+// Amber standing offer exception in audit/sapn/solar-sharer.md. Keep
+// the listed billing interval distinct from the retailer clarification.
+const fixedOfferReview = z
+  .strictObject({
+    marketExposure: z.literal(false),
+    smartShift: z.literal(false),
+    retailerApp: z.literal(false),
+    subscription: z.literal(false),
+    optIn: z.literal('required'),
+    listedBilling: z.literal('P1M'),
+    retailerBilling: z.literal('quarterly'),
+  })
+  .nullable()
+  .optional()
+
+// Keep disputed incentive times visible alongside the noon listing.
+// An unverified incentive supplies no alternative hours.
+const dailyHoursHold = z
+  .discriminatedUnion('reason', [
+    z.strictObject({
+      reason: z.literal('conflicting-hours'),
+      incentiveFrom: z.enum(['11:00', '23:00']),
+      incentiveUntil: z.literal('14:00'),
+    }),
+    z.strictObject({ reason: z.literal('unverified-hours') }),
+  ])
+  .nullable()
+
 const dailyFacts = dated.extend({
   family: z.literal('daily-24kWh'),
   endpoint: dailyEndpoint,
   offerType: z.enum(['STANDING', 'MARKET']),
   meterTypes: z.array(z.string()),
-  // Only the independently reviewed exception can replace the brand screen.
   // Null keeps the published window for a physical example pending review.
-  fixedOffer: z
-    .strictObject({
-      marketExposure: z.literal(false),
-      smartShift: z.literal(false),
-      retailerApp: z.literal(false),
-      subscription: z.literal(false),
-      optIn: z.literal('required'),
-      listedBilling: z.literal('P1M'),
-      retailerBilling: z.literal('quarterly'),
-    })
-    .nullable()
-    .optional(),
+  fixedOffer: fixedOfferReview,
   controlledLoadBlocks: z.int().nonnegative(),
   controlledLoadDates: dates.optional(),
   freeWindow: chargingTier
@@ -575,16 +588,7 @@ const dailyFacts = dated.extend({
       clock: z.enum(['LOCAL', 'AEST']),
       season: z.strictObject({ from: z.string(), through: z.string() }),
       days: allWeek,
-      hoursHold: z
-        .discriminatedUnion('reason', [
-          z.strictObject({
-            reason: z.literal('conflicting-hours'),
-            incentiveFrom: z.enum(['11:00', '23:00']),
-            incentiveUntil: z.literal('14:00'),
-          }),
-          z.strictObject({ reason: z.literal('unverified-hours') }),
-        ])
-        .nullable(),
+      hoursHold: dailyHoursHold,
       from: z.literal('12:00'),
       until: z.literal('15:00'),
       listedDailyKWh: z.literal(24).nullable(),
@@ -957,6 +961,7 @@ const quote = z
   )
 export type Quote = z.infer<typeof quote>
 
+// Family validation precedes the effective-date and release checks.
 const version = z
   .union([
     fixed,
@@ -993,13 +998,11 @@ export const adelaideTerms = z
     quote: quote.nullable(),
   })
   .refine(({ versions, quote }) => versions.length > 0 || quote !== null, 'Empty catalogue')
-  .refine(
-    ({ versions }) =>
-      new Set(versions.map((v) => v.key)).size === versions.length &&
-      new Set(versions.map((v) => [v.endpoint, v.planId, v.lastUpdated].join('/'))).size ===
-        versions.length,
-    'Duplicate catalogue revision',
-  )
+  .refine(({ versions }) => {
+    const keys = new Set(versions.map((v) => v.key))
+    const revisions = new Set(versions.map((v) => [v.endpoint, v.planId, v.lastUpdated].join('/')))
+    return keys.size === versions.length && revisions.size === versions.length
+  }, 'Duplicate catalogue revision')
 /** Supported regional shapes before checking the exact release evidence. */
 export type Catalogue = z.infer<typeof adelaideTerms>
 export type Version = z.infer<typeof version>

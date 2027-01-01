@@ -5,6 +5,11 @@ import { chargingDay } from './midday.ts'
 import { solarSharerWindow } from './solar-sharer.ts'
 import type { RegionalReview } from './regional-review.ts'
 
+// Historical AusNet standing review in audit/discovery/regional.md.
+// The local 24 kWh guarantee comes from the Victorian Pricing Order
+// independently of the missing unit in the AEST listing.
+const ausNetReview = { from: '2026-10-01', through: '2027-06-30' }
+
 type Season = { from: string; through: string; start?: string }
 
 /** Reviewed standing hours for one local date. Excludes disputed market claims. */
@@ -15,8 +20,7 @@ export function entitlement(review: RegionalReview, date: string) {
       date,
     )
   if (review.basis !== 'midday-power-saver') return null
-  // Victoria has its own Order, independent of the missing unit in VEC.
-  if (date < '2026-10-01' || date > '2027-06-30') return null
+  if (date < ausNetReview.from || date > ausNetReview.through) return null
   return {
     basis: 'midday-power-saver-2026-27',
     clock: 'LOCAL',

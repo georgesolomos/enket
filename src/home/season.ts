@@ -286,6 +286,12 @@ function season(offer: Offer, period: keyof typeof seasons, pricing: Pricing) {
   return { count, timer, excluded, examples, ...imports, supply, ...sales, ...net, holds }
 }
 
+// This comparison needs 365 days of offer coverage from the decision
+// instant. Inclusive credit dates need only reach the start of day 365.
+const dayMs = 86_400_000
+const yearMs = 365 * dayMs
+const lastDayOffset = yearMs - dayMs
+
 /**
  * Listed credit dates include their final local day. Only homes exporting
  * solar depend on the rate lasting through day 365 of this comparison.
@@ -294,7 +300,7 @@ function creditEndsEarly(retailer: Offer['retailer'], { date, samples, credit }:
   if (credit.price === null || !('applies' in retailer)) return false
   const dates = retailer.applies
   if (!dates || dates === 'revision') return false
-  const lastDay = new Date(Date.parse(date) + 364 * 86400000).toISOString().slice(0, 10)
+  const lastDay = new Date(Date.parse(date) + lastDayOffset).toISOString().slice(0, 10)
   return dates.through < lastDay && samples.some((sample) => sample.direct > 0n)
 }
 
@@ -303,11 +309,12 @@ function creditEndsEarly(retailer: Offer['retailer'], { date, samples, credit }:
 function needsExpiredAllowance(offer: Offer, { date, samples }: Pricing) {
   if (offer.family !== 'dodo') return false
   const window = dodoAllowance(offer, date)
-  if (!window || window.retailerDailyKWh === null || window.retailerDailyKWh >= window.dailyKWh)
-    return false
+  if (!window || window.retailerDailyKWh === null) return false
+  if (window.retailerDailyKWh >= window.dailyKWh) return false
+
   const listed = BigInt(window.retailerDailyKWh) * kWh
-  const last = Date.parse(date) + 364 * 86400000
-  const next = new Date(Date.parse(solarSharerPeriod.through) + 86400000)
+  const last = Date.parse(date) + lastDayOffset
+  const next = new Date(Date.parse(solarSharerPeriod.through) + dayMs)
   while (next.getTime() <= last) {
     const use = day(offer, samples[next.getUTCMonth()]!, true, date)
     if (!use.hold && use.freeHouse + use.freeCharge > listed) return true
@@ -337,11 +344,7 @@ export function recurringCosts(
   const summer = season(offer, 'summer', pricing)
   const winter = season(offer, 'winter', pricing)
   const holds = new Set([...summer.holds, ...winter.holds, ...annualHolds])
-  if (
-    'effectiveTo' in offer &&
-    offer.effectiveTo &&
-    Date.parse(offer.effectiveTo) < at + 365 * 86400000
-  )
+  if ('effectiveTo' in offer && offer.effectiveTo && Date.parse(offer.effectiveTo) < at + yearMs)
     holds.add('offer-end')
   if (creditEndsEarly(offer.retailer, pricing)) holds.add('retailer-end')
   if (!holds.size && needsExpiredAllowance(offer, pricing)) holds.add('solar-sharer-end')

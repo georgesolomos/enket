@@ -6,10 +6,13 @@ import type { DailyRevision } from './daily.ts'
 import type { Settings } from './day.ts'
 import { flowSaleAccess, flowSaleExample } from './flow-sale.ts'
 import { linkedChecks, linkedExample } from './linked.ts'
-import { storedSaleHold, surplusKWh } from './surplus.ts'
+import { salePowerKW, storedSaleHold, surplusKWh } from './surplus.ts'
 import { chargingDay, chargingPair } from './midday.ts'
 import { solarSharerReference, solarSharerWindow, type SolarSharerTerms } from './solar-sharer.ts'
 
+// A summer comparison and three consecutive winter dates distinguish
+// weekend access, rollover, and Monday availability (audit/sapn/charging.md).
+const january = '2027-01-12'
 const saturday = '2027-06-12'
 const sunday = '2027-06-13'
 const monday = '2027-06-14'
@@ -174,7 +177,7 @@ function saleExample(v: SurplusVersion, settings: Settings, date: string) {
   // The early hours of this AEST day depend on the previous overnight band.
   if (applies !== 'revision' && (!applies || date <= applies.from || date > applies.through))
     return { ...window, status: 'held' as const, reason: 'retailer-applicability' as const }
-  if (settings.solarKW < 2 || settings.inverterOperatingKW < 2)
+  if (settings.solarKW < salePowerKW || settings.inverterOperatingKW < salePowerKW)
     return {
       ...window,
       status: 'inapplicable' as const,
@@ -209,12 +212,12 @@ function saleExample(v: SurplusVersion, settings: Settings, date: string) {
 // Isolate the Adelaide clock changes from the AEST tariff boundaries.
 // Independent days, holding the load constant and varying the solar profile.
 const timerDates = [
-  '2027-01-12',
+  january,
   '2027-04-03',
   '2027-04-04',
   '2027-04-30',
   '2027-05-01',
-  '2027-06-12',
+  saturday,
   '2027-07-12',
   '2027-08-12',
   '2027-09-30',
@@ -240,6 +243,23 @@ function timerExample(v: TimerVersion, settings: Settings, date: string) {
     following: chargingDay(settings, hours, month),
     fixed: chargingDay(settings, { ...hours, timer }, month),
   }
+}
+
+function timerChecks(facts: TimerVersion) {
+  return [
+    'smart-meter',
+    'network-tariff',
+    'solar-sharer-opt-in',
+    'solar-sharer-review',
+    'fixed-aest',
+    'conflicting-hours',
+    'shared-free-window',
+    'grid-charging',
+    'overnight-rollover',
+    ...(facts.homeBusinessOnly ? ['home-business-only', 'residential-account'] : []),
+    'fees',
+    ...(facts.controlledLoad ? ['controlled-load'] : []),
+  ]
 }
 
 /**
@@ -271,7 +291,7 @@ export function datedResult(
       facts,
       exampleKind: 'tiered-sale' as const,
       directExportPermission: 'unknown',
-      datedExamples: { january: sample('2027-01-12'), june: sample(saturday) },
+      datedExamples: { january: sample(january), june: sample(saturday) },
     }
   }
   if (facts.family === 'linked-sale')
@@ -288,20 +308,7 @@ export function datedResult(
       ...common,
       facts,
       exampleKind: 'timer' as const,
-      checks: [
-        'smart-meter',
-        'network-tariff',
-        'solar-sharer-opt-in',
-        'solar-sharer-review',
-        'fixed-aest',
-        'conflicting-hours',
-        'shared-free-window',
-        'grid-charging',
-        'overnight-rollover',
-        ...(facts.homeBusinessOnly ? ['home-business-only', 'residential-account'] : []),
-        'fees',
-        ...(facts.controlledLoad ? ['controlled-load'] : []),
-      ],
+      checks: timerChecks(facts),
       datedExamples: timerDates.map((date) => timerExample(facts, settings, date)),
     }
   if (facts.family === 'evmax' || facts.family === 'easyev')
@@ -324,8 +331,8 @@ export function datedResult(
       ],
       directExportPermission: 'unknown',
       datedExamples: {
-        january: saleExample(facts, settings, '2027-01-12'),
-        june: saleExample(facts, settings, '2027-06-12'),
+        january: saleExample(facts, settings, january),
+        june: saleExample(facts, settings, saturday),
       },
     }
 

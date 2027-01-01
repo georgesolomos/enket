@@ -1,7 +1,7 @@
 import { localWindow } from './calendar.ts'
 import type { FlowSaleVersion } from './terms.ts'
 import type { Settings } from './day.ts'
-import { storedSaleHold, surplusKWh } from './surplus.ts'
+import { salePowerKW, storedSaleHold, surplusKWh } from './surplus.ts'
 
 /**
  * Keep the historical pilot exclusion separate from the current household’s equipment
@@ -59,7 +59,7 @@ export function flowSaleExample(
   if (!timing) return { date, status: 'held' as const, reason: 'revision' }
   const window = { date, ...timing, directAt: '16:00', storedAt: '20:30' }
   if (excluded) return { ...window, status: 'inapplicable' as const, reason: 'equipment' }
-  if (settings.solarKW < 2 || settings.inverterOperatingKW < 2)
+  if (settings.solarKW < salePowerKW || settings.inverterOperatingKW < salePowerKW)
     return {
       ...window,
       status: 'inapplicable' as const,
@@ -67,7 +67,10 @@ export function flowSaleExample(
     }
   const { outsideAUDPerKWh, firstAUDPerKWh, tailAUDPerKWh } = v.retailer
   const storedHold = storedSaleHold(settings)
-  const cases = (storedHold ? [null] : [15000, 500, 0]).map((remainingWh) => {
+  // Test the whole 15 kWh premium, a partial last sale, and an
+  // exhausted tier. None of these cases assumes a fresh daily reset.
+  const balancesWh = [15_000, 500, 0]
+  const cases = (storedHold ? [null] : balancesWh).map((remainingWh) => {
     const sale = surplusKWh(
       outsideAUDPerKWh,
       remainingWh === null ? null : { remainingWh, firstAUDPerKWh, tailAUDPerKWh },
