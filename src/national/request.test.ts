@@ -1,3 +1,4 @@
+import { balance, kWh } from './day.ts'
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
 import { assumptions, request } from './request.ts'
@@ -136,4 +137,42 @@ it('uses the reviewed whole-day example with or without panels and keeps each ex
       assert.equal(other.heatingKW * 4, winter)
     }
   }
+})
+
+it('applies the edited daily average to the whole season and restores the exact local example', () => {
+  const site = projection.shape.sites.element.parse({
+    postcode: '3056',
+    solarCity: 'Melbourne',
+    usageRegion: 'VIC',
+    zone: 'Australia/Melbourne',
+    solarYield: sunlight.Melbourne.daily,
+  })
+  const read = (edits: Record<string, number>) =>
+    assumptions(request.parse({ at, home: { ...home, postcode: site.postcode, ...edits } }), site)
+  const defaults = read({})
+  const reset = read({
+    summerDailyKWh: 11.3,
+    winterDailyKWh: 11.1,
+    summerSolarKWh: 49.7,
+    winterSolarKWh: 22.3,
+  })
+  for (let month = 0; month < 12; month++)
+    assert.deepEqual(balance(defaults, month), balance(reset, month))
+  const edit = read({ winterDailyKWh: 25, summerSolarKWh: 0 })
+  assert.equal(balance(edit, 0)!.sun.production, 0n)
+  const june = balance(edit, 5)!
+  assert.equal(june.sun.production, balance(defaults, 5)!.sun.production)
+  // The VIC Apr–Sep average includes 61 autumn, 92 winter, and 30 spring days.
+  const wh = 61 * 10081 + 92 * 11919 + 30 * 10923
+  for (const hour of [1, 7, 12, 18, 22]) {
+    const load = balance(defaults, 5)!.sun.hours[hour]!.load
+    const targetWh = Math.round((Number((load * 1000n) / kWh) * 25000 * 183) / wh)
+    assert.equal(june.sun.hours[hour]!.load, (BigInt(targetWh) * kWh) / 1000n)
+  }
+  const zero = read({ summerDailyKWh: 0 })
+  assert.ok(balance(zero, 0)!.sun.hours.every((x) => x.load === 0n))
+  assert.deepEqual(balance(zero, 5), balance(defaults, 5))
+  assert.throws(() => read({ winterSolarKWh: 20, winterSolarPercent: 50 }))
+  assert.throws(() => read({ summerDailyKWh: 100.1 }))
+  assert.throws(() => read({ winterSolarKWh: 20.01 }))
 })

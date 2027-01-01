@@ -6,7 +6,7 @@ import { area, shift, appliances, localEdition } from './editions.ts'
 import { recurring } from '../fixtures/national.ts'
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { initialSettings, queryFor } from '../../site/comparison.ts'
+import { initialSettings, queryFor, restoreSettings } from '../../site/comparison.ts'
 import { at } from '../fixtures/national.ts'
 
 describe('One household per comparison', () => {
@@ -171,4 +171,23 @@ it('keeps selected keys in order and stops before a filtered or cancelled pair r
   assert.equal(await run(true), undefined)
   options.filters.eveningBoostOnly = true
   assert.equal((await run())?.selection, undefined)
+})
+
+it('keeps daily use but clears solar generation edits after a panel resize', async () => {
+  const files = await localEdition([recurring(area, 'PLAIN')])
+  const catalogue = createStaticCatalogue(async (path) => files.get(path)!)
+  await catalogue.refresh(area.postcode)
+  const load = (solarKW: number) =>
+    catalogue.compare({
+      at,
+      home: { postcode: area.postcode, solar: true, battery: true, solarKW },
+    }).result!.comparison
+  const start = restoreSettings(load(10))
+  start.usage.winterDailyKWh = 19
+  start.usage.summerSolarKWh = 60
+  assert.equal(restoreSettings(load(10), start), start)
+  const next = restoreSettings(load(5), start)
+  assert.equal(next.usage.winterDailyKWh, 19)
+  assert.equal(next.usage.summerSolarKWh, undefined)
+  assert.equal(start.usage.summerSolarKWh, 60)
 })

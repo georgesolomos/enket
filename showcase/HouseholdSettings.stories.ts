@@ -14,13 +14,13 @@ export default meta
 type Story = StoryObj<typeof meta>
 export const SolarAndBattery: Story = { args: { solar } }
 export const Collapsed: Story = { args: { open: false, solar } }
-export const BatteryOnly: Story = { args: { value: { ...defaultUsage, winterMiddayKWh: 14.8 } } }
+export const BatteryOnly: Story = { args: { value: { ...defaultUsage, winterDailyKWh: 24 } } }
 export const SolarOnly: Story = {
-  args: { solar, value: { ...defaultUsage, winterSolarPercent: 60 } },
+  args: { solar, value: { ...defaultUsage, winterSolarKWh: 10.2 } },
 }
 export const Neither: Story = {}
-export const HigherOvernightUse: Story = {
-  args: { solar, value: { ...defaultUsage, overnightKWh: 12 } },
+export const HigherWinterUse: Story = {
+  args: { solar, value: { ...defaultUsage, winterDailyKWh: 45 } },
 }
 export const UnknownGeneration: Story = {
   args: { solar: { solarKW: solar.solarKW, monthly: null } },

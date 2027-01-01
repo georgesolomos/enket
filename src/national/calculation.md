@@ -31,15 +31,30 @@ Willingness leaves contractual permissions unknown.
 
 ### Recurring purchases and sales
 
-The [request](request.ts) accepts `summerSolarPercent` for October–March and
-`winterSolarPercent` for April–September. Both start at 100. Scale each month
-independently by 0–150%, rounding to the nearest 0.01 kWh/kW/day (half up) and
-limiting yield to 24. The base is either the local profile or an explicit
-constant daily yield. Missing generation stays unknown. Solar adjustments leave
-the hourly distribution intact. A home without panels produces zero.
+The [website controls](../../design/comparison.md#household-settings)
+use average kWh per day. Summer covers October–March and winter covers
+April–September. Reset uses the original profile, including the precision
+behind the displayed amounts.
 
-The summer midday and overnight edits affect the recurring comparison and
-household rates. [Standalone timers](#charging-on-a-specific-date) still
+- `summerDailyKWh` and `winterDailyKWh` describe consumption before
+  solar or battery flows. Divide the target by the unrounded mean demand
+  in that half-year. Apply the ratio to every underlying hourly amount
+  (each window total for the fallback), rounding to Wh. The same edit
+  applies across every recurring plan and the household's own prices.
+  Zero removes demand for that season. Keep the original timing.
+- `summerSolarKWh` and `winterSolarKWh` describe total panel generation
+  before inverter limits. Each target scales the monthly profile for
+  that half-year. Preserve hourly timing. Use the reference calendar
+  for both sets of estimates and actual dates for bills. The maximum
+  keeps scaling within 150% of typical production and each monthly
+  yield within 24 kWh/kW/day. Edited yields retain four decimal places.
+  Missing generation stays unknown. Without panels, production is zero.
+- Existing callers can still supply `summerSolarPercent` or
+  `winterSolarPercent` (whole percentages from 0 to 150, default 100).
+  These scale the original monthly series to hundredths of a kWh/kW/day.
+  A non-default percentage and an absolute target cannot share a season.
+
+[Standalone timers](#charging-on-a-specific-date) still
 isolate one midday load. [Fixed residual examples](#comparing-fixed-routines)
 retain their separate hours and quantities.
 
@@ -51,9 +66,10 @@ Clip generation at the inverter and meet coincident demand first.
 - Where the reviewed site supplies `usageRegion`, [hourly demand](demand.ts)
   covers each local day, with or without solar. The
   [four seasonal profiles](../../audit/market/whole-day.md)
-  use the same regional assumptions across offers. The controls scale
-  average use within their windows. An explicit zero clears just that
-  window. Other hours retain their regional demand.
+  use the same regional assumptions across offers. The original window
+  values below define the starting shape. Only the whole-day averages
+  are editable on the website.
+
 - Without an assignment, use the original three windows. Midday starts
   at 4 kWh in summer and 18.8 in winter, evening at 8, and overnight at
   4. Other hours add no household demand.

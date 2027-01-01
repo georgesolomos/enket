@@ -1,8 +1,8 @@
 import { schedule, type Schedule } from './schedule.ts'
 import { z } from 'zod'
 import { digest, instant, label, postcode } from './terms.ts'
-import { regionalUse } from './demand.ts'
-import { adjustedYield, exampleUse } from './usage.ts'
+import { demandScale, regionalUse } from './demand.ts'
+import { solarForHome, exampleUse } from './usage.ts'
 import type { Site } from './regions.ts'
 
 // First-visit examples from README.md. Capacity applies only to equipment
@@ -29,6 +29,12 @@ const home = z
     importLimitKW: quantity.optional(),
     exportLimitKW: quantity.default(exampleExportLimitKW),
     // Resolve each blank after supply confirmation. Zero is an explicit edit.
+    // Mean daily kWh over Oct–Mar or Apr–Sep. Solar is bounded again
+    // after resolving the panel size and the reviewed monthly yields.
+    summerDailyKWh: quantity.optional(),
+    winterDailyKWh: quantity.optional(),
+    summerSolarKWh: z.number().min(0).max(2400).multipleOf(0.1).optional(),
+    winterSolarKWh: z.number().min(0).max(2400).multipleOf(0.1).optional(),
     heatingKW: quantity.optional(),
     summerMiddayKWh: quantity.optional(),
     eveningKWh: quantity.optional(),
@@ -39,6 +45,8 @@ const home = z
     // 'only' excludes paid refills without changing the household's sale strategy.
     freeCharging: willingness.unwrap().or(z.literal('only')).default('ask'),
   })
+  .refine((h) => h.summerSolarKWh === undefined || h.summerSolarPercent === 100)
+  .refine((h) => h.winterSolarKWh === undefined || h.winterSolarPercent === 100)
   .refine(({ reserveKWh, battery, usableKWh }) => {
     if (reserveKWh === undefined) return true
     const installedKWh = battery ? (usableKWh ?? exampleBatteryKWh) : 0
@@ -177,12 +185,22 @@ function householdUse(home: Query['home'], usageRegion: Site['usageRegion']) {
   // The winter input is average kW over 11–15. Summer takes the full kWh.
   const winterKW = example ? example.winterMiddayKWh / 4 : exampleUse.heatingKW
   const summerKWh = example?.summerMiddayKWh ?? exampleUse.summerMiddayKWh
-  return {
+  const base = {
     ...(usageRegion && { usageRegion }),
     summerMiddayKWh: home.summerMiddayKWh ?? summerKWh,
     heatingKW: home.heatingKW ?? winterKW,
     eveningKWh: home.eveningKWh ?? (example ?? exampleUse).eveningKWh,
     overnightKWh: home.overnightKWh ?? (example ?? exampleUse).overnightKWh,
+  }
+  if (home.summerDailyKWh === undefined && home.winterDailyKWh === undefined)
+    return { ...base, dailyScale: undefined }
+  const use = { ...base, winterMiddayKWh: base.heatingKW * 4 }
+  return {
+    ...base,
+    dailyScale: {
+      summer: demandScale(usageRegion, use, false, home.summerDailyKWh),
+      winter: demandScale(usageRegion, use, true, home.winterDailyKWh),
+    },
   }
 }
 
@@ -204,7 +222,7 @@ export function assumptions(q: Query, site: Site | undefined) {
     usableKWh,
     solarKW,
     reserveKWh: home.reserveKWh ?? reserveFor(usableKWh),
-    solarYield: adjustedYield(solarYield, home),
+    solarYield: solarForHome(solarYield, solarKW, home),
     solarCity: solarKW ? site?.solarCity : undefined,
     zone: site?.zone ?? null,
     efficiencyEachWay: 0.95,

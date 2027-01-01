@@ -25,6 +25,27 @@ can still calculate for this supply. Show its age. If an edit fails,
 make clear which settings produced the figures still on screen.
 See [website visits](../ARCHITECTURE.md#website-visits).
 
+## Household settings
+
+Start with [local examples](../audit/market/whole-day.md). Show daily
+household consumption for summer (October–March) and winter (April–September).
+Homes with panels and a known yield also get solar generation for both
+periods. Give each value a slider and a field in kWh/day. Use total home
+consumption and panel generation from the energy app. Grid imports can
+miss self-consumption, and exports can miss energy kept at home.
+
+Enter or leave the field to apply a valid number. Escape cancels a draft.
+An invalid entry leaves the last accepted amount in the comparison.
+The consumption sliders cover 0 to 60 kWh/day and extend for typed
+values up to 100. The [solar range](../src/national/usage.ts) depends
+on the array and local generation. Reset usage restores the local
+values without changing discounts, circuit answers, or battery choices.
+
+Changing one total preserves the hourly pattern in that half-year and
+leaves the other half alone. The comparison cannot capture a heater
+that runs only in a particular free window. Let plans differ in charging
+and exports while using the same household demand.
+
 ## Friendly names
 
 When matching a bill, use the [retailer name](../site/ui/names.ts) in

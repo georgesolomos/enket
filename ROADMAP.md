@@ -113,6 +113,31 @@ for both. Keep refresh timing flexible and activation manual.
   and publishable explanations of methodology, privacy, freshness,
   uncertainty, and corrections. Withhold uncleared material and recheck
   comparisons and coverage notices for the remaining selection.
+- **Can a household understand the recommendation?** Build and verify the
+  [How Enket works page](#how-enket-works) against the candidate catalogue.
+
+##### How Enket works
+
+Add a substantial, plain-language page linked from the first visit and
+results. Let readers return to their comparison without losing edits.
+
+1. **Why Enket exists.** Show how a new tariff can change when a battery
+   charges or sells. Explain why replaying old grid readings can hide
+   opportunities and why Enket does not require a NEM12 file.
+2. **How a comparison works.** Follow one household from postcode and
+   network through local demand, solar, and battery assumptions to two
+   competing plans. Show what stays equal and what each routine changes.
+   Walk through one price reversal, including the effort it requires.
+   Help readers find total home use and generation in their energy app.
+3. **Where the estimate can be wrong.** Explain average days, missing
+   offers, limited areas including WA and the NT, tariff changes, and
+   costs Enket cannot price. Explain reserve, losses, export limits,
+   eligibility, and retailer control. List what to check before switching.
+   Include sources, update dates, privacy, and how to report a correction.
+
+Verify the worked amounts independently. Check keyboard navigation,
+phone layout, offline reading, and return to the same shortlist. Keep
+decision-changing warnings beside the relevant results as well.
 
 #### P13f. Verify the release candidate
 

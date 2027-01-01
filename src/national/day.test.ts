@@ -52,3 +52,14 @@ it('keeps energy for an edited overnight load before offering spare solar', () =
   // 28.8 kWh above reserve delivers 27.36 kWh, less 8 evening and 7 overnight.
   assert.equal(d.available, (1236n * kWh) / 100n)
 })
+
+it('scales every part of the fallback day together, including overnight', () => {
+  const home = settings({ solar: false, summerDailyKWh: 24, winterDailyKWh: 0 })
+  const summer = balance(home, 0)!
+  assert.deepEqual(
+    [summer.midday, summer.evening, summer.night].map((v) => v / kWh),
+    [6n, 12n, 6n],
+  )
+  const winter = balance(home, 5)!
+  assert.equal(winter.midday + winter.evening + winter.night, 0n)
+})

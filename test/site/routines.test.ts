@@ -14,7 +14,7 @@ const catalogue = createStaticCatalogue(async (path) => files.get(path)!)
 await catalogue.refresh('5000')
 function plans(preferences: Preferences, winterSolarPercent = 0, importLimitKW?: number) {
   const options = initialSettings()
-  options.usage.winterSolarPercent = winterSolarPercent
+  if (winterSolarPercent === 0) options.usage.winterSolarKWh = 0
   options.system.importLimitKW = importLimitKW
   const query = queryFor({ postcode: '5000', solar: true, battery: true }, options, at, preferences)
   const model = catalogue.compare(query).result!.comparison

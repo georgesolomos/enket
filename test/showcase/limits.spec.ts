@@ -108,29 +108,32 @@ test('A shared import limit reduces free charging, then withholds winter and rec
   offline()
 })
 
-test('Only Timed can meet high evening use on a constrained connection', async ({ page }) => {
+test('Only Timed can meet high summer use on a constrained connection', async ({ page }) => {
   const offline = await open(page, 'plan-comparison--winter')
   await button(page, 'Household settings').click()
-  const evening = page.getByRole('slider', { name: /Evening/ })
-  await evening.fill('20')
+  const summer = page.getByRole('slider', { name: /Summer consumption/ })
+  await summer.fill('56')
   await button(page, 'System settings').click()
   await limit(page, 'Grid import').fill('4.7')
   await expect(summary(page)).toContainText('Only yearly estimate')
-  await expect(summary(page)).toContainText('Timed $3,411.78 per year')
+  await expect(summary(page)).toContainText('Timed $4,461.91 per year')
   await expect(summary(page)).toContainText('Steady · Demand exceeds import limit')
   await button(page, 'Timed').click()
-  await expect(page.getByRole('article', { name: 'Timed' })).toContainText('Paid top-up 9.4 kWh')
+  await button(page, 'Calculations').click()
+  // Summer needs the full two-hour top-up. Winter still serves 8 kWh after losses.
+  const topUp = page.getByRole('row', { name: /Paid top-up/ })
+  await expect(topUp.getByRole('cell')).toHaveText([/9.4 kWh/, /8.86 kWh/])
   await expect(summary(page)).not.toContainText(/pick ·|costs less|Annual pick|Winter pick/i)
   await expect(page.getByRole('article')).toHaveCount(2)
   await button(page, 'Reset settings').click()
   await button(page, 'Household settings Edited').click()
-  await expect(evening).toHaveValue('20')
+  await expect(summer).toHaveValue('56')
   await button(page, 'System settings').click()
   await expect(summary(page)).toContainText('Annual')
   await limit(page, 'Inverter').fill('0')
   await expect(page.getByLabel('Charging instructions')).toHaveCount(0)
   await expect(page.getByRole('article', { name: 'Timed' })).toContainText(
-    'Buy 20 kWh in the evening',
+    'Buy 8 kWh in the evening',
   )
   await expect(page.getByText(/inverter is off/)).toBeVisible()
   offline()

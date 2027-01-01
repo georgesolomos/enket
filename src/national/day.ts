@@ -60,17 +60,35 @@ function cycle(hours: { surplus: bigint; imports: bigint }[], regional: boolean)
   }
 }
 
-function solar(s: Settings, month: number, yieldPerKW: number, heatingKW?: number) {
-  const regional =
-    s.usageRegion && heatingKW === undefined
-      ? householdWh(s.usageRegion, month, { ...s, winterMiddayKWh: s.heatingKW * 4 })
-      : undefined
+// The standalone timer uses a fixed midday example. All recurring
+// offers and manual rates share one seasonal multiplier, before solar.
+function household(s: Settings, month: number, heatingKW?: number) {
   const winter = isWinter(month)
-  const production = (energy(s.solarKW) * energy(yieldPerKW)) / kWh
-  // Standalone timer comparisons deliberately use one load for both dates.
+  const factor = heatingKW === undefined ? (s.dailyScale?.[winter ? 'winter' : 'summer'] ?? 1) : 1
+  if (s.usageRegion && heatingKW === undefined) {
+    const hours = householdWh(s.usageRegion, month, { ...s, winterMiddayKWh: s.heatingKW * 4 })
+    return {
+      regional: true,
+      load: (hour: number) => (BigInt(Math.round(hours[hour]! * factor)) * kWh) / 1000n,
+    }
+  }
+  // Only the original three windows have demand in the fallback example.
   const middayKW = heatingKW ?? (winter ? s.heatingKW : undefined)
-  const midday = middayKW === undefined ? energy(s.summerMiddayKWh) / 4n : energy(middayKW)
-  const evening = energy(s.eveningKWh)
+  const middayKWh = middayKW === undefined ? s.summerMiddayKWh : middayKW * 4
+  const scaled = (value: number) => (BigInt(Math.round(value * factor * 1000)) * kWh) / 1000n
+  const midday = scaled(middayKWh) / 4n
+  const evening = scaled(s.eveningKWh)
+  return {
+    regional: false,
+    load: (hour: number) => demand(hour, midday, evening),
+    night: scaled(s.overnightKWh),
+  }
+}
+
+function solar(s: Settings, month: number, yieldPerKW: number, heatingKW?: number) {
+  const { regional, load: loadAt, night } = household(s, month, heatingKW)
+  const winter = isWinter(month)
+  const production = (energy(s.solarKW) * BigInt(Math.round(yieldPerKW * 10000))) / 10000n
   const inverter = energy(s.inverterKW)
   const connection = s.importLimitKW === undefined ? null : energy(s.importLimitKW)
   const limit = energy(s.exportLimitKW)
@@ -78,7 +96,7 @@ function solar(s: Settings, month: number, yieldPerKW: number, heatingKW?: numbe
   const hours = Array.from({ length: 24 }, (_, hour) => {
     const share = shares?.[hour] ?? exampleShare(hour, winter)
     const pv = min(inverter, (production * BigInt(share)) / 10000n)
-    const load = regional ? (BigInt(regional[hour]!) * kWh) / 1000n : demand(hour, midday, evening)
+    const load = loadAt(hour)
     const imports = positive(load - pv)
     const surplus = positive(pv - load)
     const direct = min(limit, surplus)
@@ -93,11 +111,11 @@ function solar(s: Settings, month: number, yieldPerKW: number, heatingKW?: numbe
     const saleRoom = min(limit - direct, sparePower - deliverable)
     return { pv, load, imports, surplus, direct, room, deliverable, saleRoom }
   })
-  const { morningEnd, storageEnd } = cycle(hours, !!regional)
+  const { morningEnd, storageEnd } = cycle(hours, regional)
   const sum = (from: number, until: number, field: keyof (typeof hours)[number]) =>
     hours.slice(from, until).reduce((v, h) => v + h[field], 0n)
   return {
-    wholeDay: !!regional,
+    wholeDay: regional,
     hours,
     production,
     clipped: production - sum(0, 24, 'pv'),
@@ -108,7 +126,7 @@ function solar(s: Settings, month: number, yieldPerKW: number, heatingKW?: numbe
     afterEvening: regional ? 0n : sum(20, 24, 'surplus'),
     afterDirect: sum(storageEnd, 24, 'direct'),
     lateCurtailment: regional ? sum(storageEnd, 24, 'surplus') - sum(storageEnd, 24, 'direct') : 0n,
-    overnight: regional ? sum(0, 4, 'load') : energy(s.overnightKWh),
+    overnight: night ?? sum(0, 4, 'load'),
     laterDemand: sum(20, 24, 'deliverable') + sum(0, morningEnd, 'deliverable'),
     peakTarget: sum(16, 20, 'deliverable'),
     midday: sum(11, 15, 'imports'),

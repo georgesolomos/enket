@@ -22,6 +22,31 @@ export function isWinter(month: number) {
   return month >= 3 && month <= 8
 }
 
+// Reference calendar for the household and solar averages shown on
+// entry. Bills continue to follow the actual local comparison dates.
+export const monthDays = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31] as const
+
+/** Mean kWh/day and upper slider bound for one six-month solar example.
+ * Preserve the 150% limit and stay below 24 kWh/kW/day in every month.
+ * Missing data stays unknown. A known zero has no upward adjustment. */
+export function solarRange(monthly: readonly number[] | null, solarKW: number, winter: boolean) {
+  if (!monthly) return null
+  let sum = 0,
+    count = 0,
+    peak = 0
+  for (const [month, days] of monthDays.entries()) {
+    if (isWinter(month) !== winter) continue
+    const yieldPerKW = monthly[month]!
+    sum += Math.round(yieldPerKW * 100) * days
+    count += days
+    peak = Math.max(peak, yieldPerKW)
+  }
+  const average = (sum * solarKW) / (100 * count)
+  const start = Math.round(average * 10) / 10
+  const limit = peak ? Math.min(1.5, 24 / peak) : 0
+  return { average, start, max: Math.max(start, Math.floor(average * limit * 10 + 1e-8) / 10) }
+}
+
 // Only reviewed supplies with the matching solar city and clock can
 // select a regional household, even when the home has no panels.
 export const regionCity = {
@@ -59,4 +84,33 @@ export function adjustedYield(
     const hundredths = Math.round(base * 100)
     return Math.min(24, Math.round((hundredths * percent) / 100) / 100)
   })
+}
+
+/** Apply absolute daily solar edits to the original monthly shape. A
+ * missing yield remains unknown. Keep four decimals for edited months
+ * so even a 100 kW array resolves a tenth of a kWh/day. */
+export function solarForHome(
+  monthly: readonly number[] | null,
+  solarKW: number,
+  edits: {
+    summerSolarKWh?: number | undefined
+    winterSolarKWh?: number | undefined
+    summerSolarPercent: number
+    winterSolarPercent: number
+  },
+) {
+  const yields = adjustedYield(monthly, edits)
+  if (!monthly || !yields || !solarKW) return yields
+  for (const winter of [false, true]) {
+    const target = winter ? edits.winterSolarKWh : edits.summerSolarKWh
+    if (target === undefined) continue
+    const range = solarRange(monthly, solarKW, winter)!
+    if (target > range.max) throw new RangeError('Solar generation outside the local range')
+    if (target === range.start && target !== 0) continue
+    const factor = range.average ? target / range.average : 0
+    for (const [month, base] of monthly.entries()) {
+      if (isWinter(month) === winter) yields[month] = Math.round(base * factor * 10000) / 10000
+    }
+  }
+  return yields
 }

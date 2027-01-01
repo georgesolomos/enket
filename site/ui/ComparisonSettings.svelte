@@ -3,6 +3,7 @@
   import type { Snippet } from 'svelte'
   import { defaultPayment, defaults, type Payment, type Preferences } from './preferences.ts'
   import {
+    usageChanged,
     defaultUsage,
     defaultTariff,
     type HouseholdTariff,
@@ -59,9 +60,7 @@
     household:
       circuit !== defaultTariff.circuit ||
       (discounts && (!payment.directDebit || !payment.payOnTime)) ||
-      (Object.keys(example) as (keyof Usage)[]).some(
-        (key) => (solar || !key.endsWith('SolarPercent')) && usage[key] !== example[key],
-      ),
+      usageChanged(usage, example, !!solar),
     system:
       (battery && system.minimumPercent !== defaultSystem.minimumPercent) ||
       (!!(solar || battery) && system.inverterKW !== undefined) ||
@@ -76,7 +75,7 @@
 <div class="line">
   <div>{@render home(id + 'household')}</div>
   <div class="settings" role="group" aria-label="Comparison settings">
-    {#each panels as panel}
+    {#each panels as panel (panel)}
       <button
         type="button"
         aria-expanded={active === panel}

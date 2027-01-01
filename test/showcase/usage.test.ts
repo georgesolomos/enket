@@ -1,48 +1,43 @@
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
-import { dailySolar, dailyUse, defaultUsage, withUsage } from '../../site/ui/usage.ts'
+import { startingUsage, defaultUsage, withUsage, usageChanged } from '../../site/ui/usage.ts'
+import { exampleUse } from '../../src/national/usage.ts'
 import { request } from '../../src/national/request.ts'
+import { regionalUse } from '../../src/national/demand.ts'
 
-it('adds the three household loads once in each season, independently of generation', () => {
-  assert.deepEqual(dailyUse(defaultUsage), { summer: 16, winter: 30.8 })
-  const change = {
-    ...defaultUsage,
-    summerMiddayKWh: 0,
-    eveningKWh: 7.2,
-    overnightKWh: 0,
-    winterSolarPercent: 0,
-  }
-  assert.deepEqual(dailyUse(change), { summer: 7.2, winter: 26 })
+it('starts at the supply’s daily means, preserving the unmapped example', () => {
+  assert.deepEqual(defaultUsage, { summerDailyKWh: 16, winterDailyKWh: 30.8 })
+  const usage = regionalUse('VIC')
+  const start = startingUsage({
+    ...usage,
+    usageRegion: 'VIC',
+    heatingKW: usage.winterMiddayKWh / 4,
+  })
+  assert.deepEqual(start, { summerDailyKWh: 11.3, winterDailyKWh: 11.1 })
+  assert.deepEqual(startingUsage({ ...exampleUse, overnightKWh: 9 }), {
+    summerDailyKWh: 21,
+    winterDailyKWh: 35.8,
+  })
+  assert.equal(usageChanged(start, start, true), false)
+  assert.equal(usageChanged({ ...start, winterSolarKWh: 0 }, start, true), true)
+  assert.equal(usageChanged({ ...start, winterSolarKWh: 0 }, start, false), false)
 })
-it('maps four-hour winter totals to average power across all four homes', () => {
-  for (const solar of [true, false])
-    for (const battery of [true, false]) {
-      const home = { postcode: '5000', solar, battery }
+
+it('sends independent seasonal edits and ignores hidden solar data across the four homes', () => {
+  for (const solar of [false, true])
+    for (const battery of [false, true]) {
       const usage = {
-        ...defaultUsage,
-        winterMiddayKWh: 14.8,
-        summerMiddayKWh: 6.2,
-        overnightKWh: 0,
-        summerSolarPercent: 80,
-        winterSolarPercent: 0,
+        summerDailyKWh: 0,
+        winterDailyKWh: 23.2,
+        summerSolarKWh: 37.8,
+        winterSolarKWh: 0,
       }
-      const parsed = request.parse({
-        at: '2026-12-29T04:00:00Z',
-        home: withUsage(home, usage),
-      }).home
-      assert.equal(parsed.heatingKW, 3.7)
-      assert.equal(parsed.summerMiddayKWh, 6.2)
-      assert.equal(parsed.overnightKWh, 0)
-      assert.equal(parsed.summerSolarPercent, solar ? 80 : 100)
-      assert.equal(parsed.winterSolarPercent, solar ? 0 : 100)
+      const home = withUsage({ postcode: '5000', solar, battery }, usage)
+      const parsed = request.parse({ at: '2026-12-29T04:00:00Z', home }).home
+      assert.equal(parsed.summerDailyKWh, 0)
+      assert.equal(parsed.winterDailyKWh, 23.2)
+      assert.equal(parsed.summerSolarKWh, solar ? 37.8 : undefined)
+      assert.equal(parsed.winterSolarKWh, solar ? 0 : undefined)
+      assert.equal(parsed.heatingKW, undefined)
     }
-})
-it('shows average pre-inverter kWh per day and keeps missing output distinct from zero', () => {
-  const profile = { solarKW: 10, monthly: [6, 6, 6, 1.7, 1.7, 1.7, 1.7, 1.7, 1.7, 6, 6, 6] }
-  const usage = { ...defaultUsage, summerSolarPercent: 50, winterSolarPercent: 0 }
-  assert.deepEqual(dailySolar(profile, usage), { summer: 30, winter: 0 })
-  assert.equal(dailySolar({ ...profile, monthly: null }, usage), null)
-  // Production only in February and April, weighted over 182 and 183 days.
-  const uneven = { ...profile, monthly: [0, 5, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0] }
-  assert.deepEqual(dailySolar(uneven, defaultUsage), { summer: 7.7, winter: 8.2 })
 })

@@ -108,7 +108,7 @@ test('Exact ID, manual GST-inclusive prices, payment choices, and household use 
   await button(page, 'Household settings').click()
   await page.getByRole('checkbox', { name: 'Use direct debit' }).uncheck()
   await expect(row).not.toContainText('$41.44 less')
-  const winter = page.getByRole('slider', { name: /Winter midday/ })
+  const winter = page.getByRole('slider', { name: /Winter consumption/ })
   await winter.fill('14.8')
   await page.getByRole('button', { name: /Change Current plan/i }).click()
   await button(page, 'Enter or edit rates').click()

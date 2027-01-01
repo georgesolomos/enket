@@ -277,7 +277,7 @@ export function householdJourneys(open?: (page: Page) => Promise<() => void>) {
     await button(page, 'Household settings').click()
     await expect(page.getByRole('combobox', { name: 'Usage rates' })).toHaveValue('any')
     await expect(page.getByRole('radio', { name: 'No', exact: true })).toBeChecked()
-    await expect(page.getByRole('slider')).toHaveCount(4)
+    await expect(page.getByRole('slider')).toHaveCount(2)
     await accessible(page)
     done()
   })

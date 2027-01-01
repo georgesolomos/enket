@@ -13,6 +13,7 @@
   import {
     calculate,
     initialSettings,
+    restoreSettings,
     type Settings,
     type Results,
     type Navigation,
@@ -186,7 +187,7 @@
         outcome.result.distributor,
         typeof choice === 'object' ? choice.confirmArea : null,
       ])
-      const options = saved[scope] ?? initialSettings(outcome.result.comparison)
+      const options = restoreSettings(outcome.result.comparison, saved[scope])
       try {
         const results = await calculate(visits, outcome, home, choice, $state.snapshot(options), at)
         if (!results || id !== revision) return

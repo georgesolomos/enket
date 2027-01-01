@@ -1,5 +1,11 @@
 # How much can the household keep or sell?
 
+> The window controls and worked midday edit below describe `b05420f`.
+> The [current website](preview.md#real-plans-on-this-mac) keeps these starting
+> profiles and lets households scale the whole day. The original browser
+> driver targets the old controls. Use the [daily controls test](../../test/site/regional-usage.spec.ts)
+> for the current interface.
+
 **1 January 2027 · Regional household examples.** On a first visit, enter
 **2600** and answer **Yes** twice. The June example uses 25.88 kWh with
 21.3 kWh of solar. Even with 32 kWh of usable storage, this example needs

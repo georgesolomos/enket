@@ -67,7 +67,13 @@ export function compare(
   const { result } = (edits.edition ?? catalogues[scenario]).compare({
     at: edits.edition?.at ?? at,
     ...comparisonChoices(
-      withSystem(withUsage(home, usage), system),
+      withSystem(
+        withUsage(
+          scenario === 'payment' && edits.usage ? { ...home, overnightKWh: 9 } : home,
+          usage,
+        ),
+        system,
+      ),
       typeof routine === 'string' ? preset(routine) : routine,
       payment,
     ),

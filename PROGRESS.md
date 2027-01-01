@@ -9,6 +9,37 @@ after a price reset and determine which data can be distributed.
 Show gaps that could change the choice. No permission to share the
 private comparison, host it, or activate a release has been granted.
 
+## Daily household estimates
+
+**1 January 2027 · focused change from `5426d34`.** [Try 3056](http://127.0.0.1:4180/#postcode=3056&solar=10&battery=40)
+with 10 kW of panels and 40 kWh usable. Change winter consumption from
+11.1 to 25 kWh/day. CLASSIC replaces FOUR4FREE by $28.83 a year in
+the [private sample](audit/market/preview.md#does-winter-consumption-change-the-annual-pick).
+Reset restores the original estimate. The owner chose daily averages
+and no extra options for moving consumption. The [new controls](design/comparison.md#household-settings)
+preserve the timing of demand and sunlight. They cannot isolate a heater
+or other load at a particular time. Changing panel size clears solar
+edits. The [explainer page](ROADMAP.md#how-enket-works) is planned for
+P13e. No page built or release authorised.
+
+Checked all 128 starting comparisons against the previous regional
+answers. All picks and priced amounts matched. Verified the 3056
+example independently and in local Chromium at 1434 and 390 px with
+offline edits, reset, and the same bookmark. Private helpers in
+`.enket/daily/` use the previous whole-day inputs and archives.
+The [regional browser test](test/site/regional-usage.spec.ts) needs
+the supply, controls, worker result, and offline return together.
+
+Node 26 via mise passed `check` and coverage (2,133 tests each), UI
+checks, both builds, worker parity, 216 site cases, 485 Storybook
+checks including setup, and 453 cases per host zone with seed 47.
+Corrected a test using October's spring demand
+for September, stale control counts, a routine expectation, and a
+hidden calculation table in the constrained connection test.
+Svelte MCP found no outstanding issues. Kept the worker effect and
+focus bindings. Local browser checks ran outside the filesystem
+sandbox. No physical device, live refresh, hosted test, or deployment.
+
 ## Friendly plan names
 
 Against `6610ce6`, the [display rules](design/comparison.md#friendly-names)
@@ -165,36 +196,16 @@ at both widths using a temporary copy with current catalogue wording and
 5.42 kWh display precision. Historical files and price expectations stayed
 unchanged.
 
-## Whole-day household use
+## Regional demand
 
-On `b05420f`, try **4000** in the
-[private preview](audit/market/preview.md#real-plans-on-this-mac)
-on Energex with both systems. Raise winter midday use from 3.2 to 18.8 kWh.
-FOUR4FREE narrowly replaces Origin for winter. Origin still leads for
-the year. Reset restores the local example. The
-[hourly profiles](audit/market/whole-day.md) supersede the
-[midday-only example](audit/market/household-use.md) on 2,910 reviewed
-supplies. The owner declined additional options for moving consumption.
-The four controls adjust the same needs across all plans. Keep the WA
-and NT routines, unassigned examples, and historical replays separate.
-
-The [research](audit/market/flexible-use.md) identified a winter shortfall
-in Canberra. Rechecked all four homes using the 31 December prices.
-The annual battery choices held across the 29 groups with alternatives.
-Three Jemena groups changed winter choice. A separate calculation matched
-400 annual and 824 seasonal amounts. Keep the [source and older client
-checks](review/release-readiness.md#distribution-holds) open.
-
-On `b05420f`, Node 26 via mise passed `check` and coverage (2,127 tests
-each), both Svelte checks, readability, type-aware lint, 438 tests per host zone
-with seed 47, worker parity, site isolation, 152 site cases, and 485
-Storybook cases. The [regional browser test](test/site/regional-usage.spec.ts)
-needs the supply, controls, annual result, and offline reset together.
-Checked all six regions and the four Energex homes in local Chromium
-at 1434 and 390 px. Chromium ran outside the filesystem sandbox.
-No official Svelte MCP, physical device, full private browser sweep,
-live refresh, hosted test, or release. Other local previews retain their
-earlier builds.
+The [whole-day profiles](audit/market/whole-day.md) at `b05420f` replaced
+the midday-only example for 2,910 reviewed supplies. The four home
+journeys use the same demand across plans. The ACT, NSW, Queensland,
+SA, Tasmania, and Victoria have seasonal estimates. Preserve the WA
+and NT routines, unassigned examples, and fixed historical comparisons.
+See the [price checks](audit/market/whole-day.md#check-a-new-selection)
+for the original selection. The daily controls above supersede that
+review's midday edit.
 
 ## Earlier results
 
@@ -283,10 +294,14 @@ Can households trust the shortlist after rates change?**
    separately from fixed historical prices. Withhold uncleared material,
    recheck the remaining coverage, and record missing evidence and owner
    decisions. No further [household sessions](ROADMAP.md#household-observation).
+5. Build the [How Enket works page](ROADMAP.md#how-enket-works). Verify
+   the worked example, caveats, offline access, and return to the same
+   comparison on desktop and phone.
 
 > Read AGENTS.md, PROGRESS.md, and TESTING.md. Complete P13e only.
 > Show whether households can trust the shortlist after a quiet refresh
 > and a substantial reset. Use fresh private stores, verify the four
-> homes, check recovery and distribution rights, and document unresolved
-> decisions. Verify and commit each milestone locally. Stop before P13f,
-> real signing, hosting, sharing, or release.
+> homes, check recovery and distribution rights, build and test the
+> explainer page, and document unresolved decisions. Verify and commit
+> each milestone locally. Stop before P13f, real signing, hosting,
+> sharing, or release.

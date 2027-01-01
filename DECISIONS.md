@@ -187,13 +187,24 @@ kept a common evening and overnight allowance because three literal
 four-hour windows would omit half the day. The [timing review](audit/market/flexible-use.md)
 found that this could change plan choices and hide a winter shortfall.
 Use [four seasonal profiles](audit/market/whole-day.md) for mapped supplies
-with or without panels. Keep the four existing controls, including one
-typical overnight amount. Preserve explicit zeros and use the same
-demand for all plans. The owner declined additional options for moving
-consumption. Leave appliance use in place. Keep the three-window example
-for historical checks and unassigned supplies.
+with or without panels. Keep the three-window example for historical
+checks and unassigned supplies.
 
-**Count overnight needs once.** Use one editable, year-round household total for a typical night. Allow for occasional heating or cooling in that estimate. Avoid appliance schedules, weather scenarios and questions about how many nights the air conditioner runs. Protect the minimum charge, then prioritise evening and overnight use before selling spare stored solar. Any suggestion for how much charge to leave after selling belongs in [routine guidance](design/comparison.md#battery-preferences). Asking for a second reserve could count the same overnight use twice.
+**1 January 2027 · Edit daily averages.** The original sliders isolated
+midday heating, evening use, and one overnight allowance. Once the
+[whole day](audit/market/whole-day.md) mattered, those controls left
+twelve hours fixed and made the totals difficult to reconcile. The owner
+chose [seasonal consumption and generation](design/comparison.md#household-settings)
+in kWh/day. Scale each half-year's underlying hours together. Users can
+enter totals from an energy app. They lose the ability to isolate an
+unusual time of use. Keep estimates conditional and compare identical
+demand across plans. No new appliance scheduling or meter history input.
+
+**Count overnight needs once.** The daily total includes typical overnight
+heating and cooling. Protect the minimum charge, then allow for later
+household demand before selling stored solar. Keep the charge floor
+separate from consumption in [battery preferences](design/comparison.md#battery-preferences).
+A second overnight reserve could count the same demand twice.
 
 **Start with editable monthly examples.** Historical NEM12 flows reflect the old controller. They cannot uniquely recover gross demand, solar production and battery behaviour under a different plan. Keep [trace simulation](src/comparison/README.md) optional. Compare ending charge as well as cash flows. In the [winter example](src/dispatch/blocks.md), selling 6 kWh earns 90¢ but saves only about 8¢ on net energy and leaves 3.6 kWh less stored.
 

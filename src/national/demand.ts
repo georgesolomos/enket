@@ -1,9 +1,6 @@
 import { hourlyWh } from './demand-data.ts'
-import { isWinter, type UsageRegion } from './usage.ts'
+import { isWinter, monthDays, type UsageRegion } from './usage.ts'
 
-// Use the source year's calendar for both the sliders and the example totals.
-// The bill still applies the local tariff to each actual comparison date.
-const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 const seasons = ['summer', 'autumn', 'winter', 'spring'] as const
 function profile(region: UsageRegion, month: number) {
   const season = seasons[Math.floor(((month + 1) % 12) / 3)]!
@@ -17,12 +14,12 @@ type Use = {
   overnightKWh: number
 }
 
-// Each control represents a four-hour mean total. Evening and overnight
+// The reviewed example uses four-hour mean totals. Evening and overnight
 // span the full year. Each midday control spans just its half of the year.
 function average(region: UsageRegion, start: number, winter?: boolean) {
   let wh = 0
   let count = 0
-  for (const [month, weight] of days.entries()) {
+  for (const [month, weight] of monthDays.entries()) {
     if (winter !== undefined && isWinter(month) !== winter) continue
     const hours = profile(region, month)
     wh += weight * hours.slice(start, start + 4).reduce((a, b) => a + b, 0)
@@ -43,7 +40,7 @@ const means = new Map(
   (Object.keys(hourlyWh) as UsageRegion[]).map((region) => [region, windows(region)]),
 )
 
-/** Round regional window means in Wh once to the existing 0.2 kWh controls. */
+/** Round regional window means in Wh once to the original 0.2 kWh steps. */
 export function regionalUse(region: UsageRegion): Use {
   const mean = means.get(region)!
   const slider = (wh: number) => Math.round(wh / 200) / 5
@@ -72,17 +69,41 @@ export function householdWh(region: UsageRegion, month: number, use: Use) {
   return hours
 }
 
-/** Average gross kWh per day for the same two periods as the solar guide. */
-export function dailyDemand(region: UsageRegion, use: Use) {
-  function half(winter: boolean) {
-    let wh = 0
-    let count = 0
-    for (const [month, weight] of days.entries()) {
-      if (isWinter(month) !== winter) continue
-      wh += weight * householdWh(region, month, use).reduce((a, b) => a + b, 0)
-      count += weight
-    }
-    return Math.round(wh / count / 100) / 10
+// Keep individual months distinct. The comparison's reference year
+// supplies the weights for both the displayed mean and the edit ratio.
+function meanWh(region: UsageRegion | undefined, use: Use, winter: boolean) {
+  if (!region) {
+    const midday = winter ? use.winterMiddayKWh : use.summerMiddayKWh
+    return Math.round((midday + use.eveningKWh + use.overnightKWh) * 1000)
   }
+  let wh = 0,
+    count = 0
+  for (const [month, weight] of monthDays.entries()) {
+    if (isWinter(month) !== winter) continue
+    wh += weight * householdWh(region, month, use).reduce((a, b) => a + b, 0)
+    count += weight
+  }
+  return wh / count
+}
+
+/** Average gross kWh per day for the same two periods as the solar guide. */
+export function dailyDemand(region: UsageRegion | undefined, use: Use) {
+  const half = (winter: boolean) => Math.round(meanWh(region, use, winter) / 100) / 10
   return { summer: half(false), winter: half(true) }
+}
+
+/** Scale all hours in the edited half-year by the same ratio. Matching
+ * the displayed default restores the original Wh. Zero removes all use. */
+export function demandScale(
+  region: UsageRegion | undefined,
+  use: Use,
+  winter: boolean,
+  target: number | undefined,
+) {
+  if (target === undefined) return 1
+  if (target === 0) return 0
+  const mean = meanWh(region, use, winter)
+  if (!mean) throw new RangeError('Missing household demand profile')
+  if (target === Math.round(mean / 100) / 10) return 1
+  return (target * 1000) / mean
 }

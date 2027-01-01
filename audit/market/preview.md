@@ -17,12 +17,43 @@ built site and reduced catalogue objects reach the browser. Missing captures,
 inconsistent scopes, or changed commitments stop startup. Nothing goes into the
 fictional catalogue or a signed release.
 
-Start with [4000 on Energex](whole-day.md#what-moved-in-the-comparison).
-The private preview includes regional hourly examples for the ACT, NSW,
-Queensland, SA, Tasmania, and Victoria. In **Household settings**, check
-the daily averages, edit any of the four periods, or choose **Reset usage**.
-Other hours retain regional estimates. Earlier price studies use separate
-fixed inputs. Changing just the two midday sliders cannot recreate them.
+Try **3056** with 10 kW of solar and 40 kWh of usable storage. Confirm
+the network if asked. In **Household settings**, the Victorian example
+starts at 11.3 kWh/day in summer and 11.1 in winter. Melbourne solar
+starts at 49.7 and 22.3 kWh/day. Enter 25 for winter household
+consumption. Check both the annual and winter picks, then choose **Reset usage**.
+The [initial estimates](whole-day.md) are unchanged. The website now
+scales the whole day, so it cannot reproduce historical edits to midday
+alone. The ACT, NSW, Queensland, SA, Tasmania, and Victoria have regional
+profiles.
+
+### Does winter consumption change the annual pick?
+
+For the 3056 CitiPower home above, keep Balanced and edit only winter
+consumption. Use the [31 December sample](prices.md#new-price-evidence)
+and the [whole-day profiles](whole-day.md#reproduce-the-profiles).
+Each row gives annual costs in AUD. Both GloBird offers were reviewed
+on this network as part of the Victorian price checks.
+
+| Winter kWh/day | FOUR4FREE | CLASSIC | Nectr flat | Nectr timed |
+| ---: | ---: | ---: | ---: | ---: |
+| 11.1 starting example | $241.18 | $286.91 | $353.72 | $353.72 |
+| 25 | $592.96 | $564.13 | $625.26 | $597.83 |
+
+FOUR4FREE leads at the regional estimate. At 25 kWh/day, CLASSIC leads
+by $28.83. A different spread of demand within the day could matter
+at that margin. Check actual use and the network tariff before switching.
+
+To repeat the independent hourly calculation, use the four CitiPower
+revisions GLO820131MR, GLO820224MR, NEC802173MR, and NEC802183MR
+from the Victorian sample. With 40 kWh usable and 10% protected, the
+battery can deliver 34.2 kWh after discharge losses. Keep the original
+hourly amounts for October–March. For the second row, multiply each
+April–September hour by 25 divided by the unrounded mean kWh/day for
+those 183 days. Round each hour to Wh before netting solar. Retain the
+same solar production, tariff hours, and percentages for stored sales.
+The independent ledger and the browser agreed on both annual leaders
+to the cent. These are conditional examples at the archived rates.
 
 ## Which private example should I try?
 

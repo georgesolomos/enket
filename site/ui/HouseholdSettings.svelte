@@ -1,9 +1,9 @@
 <script lang="ts">
-  import type { UsageRegion } from '../../src/national/usage.ts'
+  import DailyEnergy from './DailyEnergy.svelte'
+  import { solarRange, type UsageRegion } from '../../src/national/usage.ts'
   import ControlledLoad from './ControlledLoad.svelte'
   import {
-    dailySolar,
-    dailyUse,
+    usageChanged,
     defaultUsage,
     defaultTariff,
     type HouseholdTariff,
@@ -34,40 +34,14 @@
     open?: boolean
   } = $props()
   const id = $props.id()
-  let totals = $derived(dailyUse(value, usageRegion))
-  let generation = $derived(solar && dailySolar(solar, value))
+  let summer = $derived(solar && solarRange(solar.monthly, solar.solarKW, false))
+  let winter = $derived(solar && solarRange(solar.monthly, solar.solarKW, true))
   let paymentChanged = $derived(discounts && (!payment.payOnTime || !payment.directDebit))
   function changePayment(choice: Partial<Payment>) {
     payment = { ...payment, ...choice }
   }
-  let changed = $derived(
-    (Object.keys(example) as (keyof Usage)[]).some((key) => value[key] !== example[key]),
-  )
+  let changed = $derived(usageChanged(value, example, !!solar))
 </script>
-
-{#snippet slider(key: keyof Usage, label: string, period: string, production?: number)}
-  <div class="measure">
-    <label for={id + key}>
-      {label}{#if key.endsWith('MiddayKWh')}<span class="visually-hidden">
-          midday use, 11 am to 3 pm
-        </span>{/if}
-      <span aria-hidden={production !== undefined}>{period}</span>
-    </label>
-    <strong>{value[key]}{production === undefined ? ' kWh' : '%'}</strong>
-    <input
-      type="range"
-      id={id + key}
-      min="0"
-      max={production === undefined ? 32 : 150}
-      step={production === undefined ? 0.2 : 5}
-      aria-valuetext={production === undefined
-        ? value[key] + ' kWh'
-        : value[key] + '%, about ' + production + ' kWh per day'}
-      value={value[key]}
-      oninput={(event) => (value = { ...value, [key]: event.currentTarget.valueAsNumber })}
-    />
-  </div>
-{/snippet}
 
 <div class="usage" hidden={!!panelId && !open}>
   <div class="header">
@@ -92,14 +66,22 @@
         </svg>
         Household settings
       </button>{/if}
-    <div class="totals" aria-live="polite" aria-atomic="true">
-      <span>Summer <b>{totals.summer} kWh/day</b></span>
-      <span>Winter <b>{totals.winter} kWh/day</b></span>
-      {#if discounts && !open}
-        {#if !payment.payOnTime}<span>No payment discount</span>
-        {:else}<span>{payment.directDebit ? 'On time + direct debit' : 'On time only'}</span>{/if}
-      {/if}
-    </div>
+    {#if !open}
+      <div class="totals">
+        <span>Summer <b>{value.summerDailyKWh} kWh/day</b></span>
+        <span>Winter <b>{value.winterDailyKWh} kWh/day</b></span>
+        {#if discounts}
+          {#if !payment.payOnTime}<span>No payment discount</span>
+          {:else}<span>{payment.directDebit ? 'On time + direct debit' : 'On time only'}</span>{/if}
+        {/if}
+      </div>
+    {:else}
+      <span class="hint">
+        Use daily averages from your energy app or keep {usageRegion
+          ? 'the ' + usageRegion + ' estimates'
+          : 'the example values'}.
+      </span>
+    {/if}
     {#if open}
       <button class="reset" type="button" onclick={() => (value = example)}> Reset usage </button>
     {:else if changed || paymentChanged || circuit !== defaultTariff.circuit}
@@ -110,47 +92,56 @@
     <div class="panel">
       <div class={['fields', { panels: !!solar }]}>
         <div class="group">
-          <h3>Midday use <span>11 am–3 pm</span></h3>
-          {@render slider('summerMiddayKWh', 'Summer', 'Oct–Mar')}
-          {@render slider('winterMiddayKWh', 'Winter', 'Apr–Sep')}
-        </div>
-        <div class="group">
-          <h3>Evening & overnight <span>All year</span></h3>
-          {@render slider('eveningKWh', 'Evening', '4–8 pm')}
-          {@render slider('overnightKWh', 'Overnight', 'Midnight–4 am')}
+          <h3>Household consumption</h3>
+          <DailyEnergy
+            season="Summer"
+            kind="consumption"
+            amount={value.summerDailyKWh}
+            maximum={100}
+            onchange={(summerDailyKWh) => (value = { ...value, summerDailyKWh })}
+          />
+          <DailyEnergy
+            season="Winter"
+            kind="consumption"
+            amount={value.winterDailyKWh}
+            maximum={100}
+            onchange={(winterDailyKWh) => (value = { ...value, winterDailyKWh })}
+          />
+          <p>
+            Use total home consumption, including electricity supplied by solar or a battery. Grid
+            purchases alone can be lower.
+          </p>
         </div>
         {#if solar}
           <div class="group">
             <h3>Solar generation <span>{solar.solarKW} kW system</span></h3>
-            {#if generation}
-              {@render slider(
-                'summerSolarPercent',
-                'Summer solar',
-                generation.summer + ' kWh/day',
-                generation.summer,
-              )}
-              {@render slider(
-                'winterSolarPercent',
-                'Winter solar',
-                generation.winter + ' kWh/day',
-                generation.winter,
-              )}
+            {#if summer && winter}
+              <DailyEnergy
+                season="Summer"
+                kind="solar"
+                amount={value.summerSolarKWh ?? summer.start}
+                maximum={summer.max}
+                onchange={(n) =>
+                  (value = { ...value, summerSolarKWh: n === summer?.start ? undefined : n })}
+              />
+              <DailyEnergy
+                season="Winter"
+                kind="solar"
+                amount={value.winterSolarKWh ?? winter.start}
+                maximum={winter.max}
+                onchange={(n) =>
+                  (value = { ...value, winterSolarKWh: n === winter?.start ? undefined : n })}
+              />
+              <p>
+                Use all the electricity your panels generate, including what you use at home. Enket
+                applies inverter limits separately.
+              </p>
             {:else}
               <p>No solar estimate is available for this location.</p>
             {/if}
           </div>
         {/if}
       </div>
-      <p class="basis">
-        {#if usageRegion}
-          Daily use includes all 24 hours, using seasonal estimates for {usageRegion}. The sliders
-          adjust average use in the hours shown. Other hours keep the regional estimates.
-        {:else}
-          Daily use counts the three periods shown.
-        {/if}
-        Totals are before solar and battery use.
-        {#if generation}Solar shows estimated generation before inverter limits.{/if}
-      </p>
       <div class="tariff-options"><ControlledLoad bind:circuit /></div>
       {#if discounts}
         <fieldset aria-describedby={id + '-discounts'}>
@@ -206,8 +197,7 @@
   }
   .header,
   button,
-  .totals,
-  .measure {
+  .totals {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
@@ -268,12 +258,16 @@
     border-radius: var(--radius);
     padding: 1rem 1.25rem 0.8rem;
   }
-  .fields {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .hint {
+    color: var(--secondary);
+    font-size: 0.875rem;
+  }
+  .fields:not(.panels) {
+    max-width: 38rem;
   }
   .panels {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .group {
     min-width: 0;
@@ -291,38 +285,12 @@
     color: var(--green);
     margin-bottom: 0.65rem;
   }
-  h3 span,
-  label span:not(.visually-hidden) {
-    color: var(--secondary);
+  h3 span {
     font-size: 0.8125rem;
     font-weight: 600;
     display: inline-block;
-    margin-left: 0.2rem;
-  }
-  label {
-    font-weight: 700;
-  }
-  .measure {
-    justify-content: space-between;
-    gap: 0 0.4rem;
-  }
-  .measure + .measure {
-    margin-top: 0.25rem;
-  }
-  strong {
-    font-size: 1rem;
-    color: var(--green);
-    font-weight: 850;
-  }
-  .measure input {
-    display: block;
-    flex: 0 0 100%;
-    accent-color: var(--green);
-    margin: 0;
-    width: 100%;
-    min-width: 0;
-    height: 2.75rem;
-    cursor: pointer;
+    color: var(--secondary);
+    margin-left: 0.25rem;
   }
   p {
     color: var(--secondary);
@@ -372,34 +340,6 @@
       column-gap: 0.85rem;
     }
   }
-  .basis {
-    border-top: 1px solid var(--rule);
-    padding-top: 0.6rem;
-    margin-top: 0.2rem;
-  }
-  @container (max-width: 63rem) {
-    .panels {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .panels .group:nth-child(2) {
-      padding-right: 0;
-    }
-    .panels .group:nth-child(3) {
-      grid-column: 1/-1;
-      padding: 0.75rem 0 0;
-      border-left: 0;
-      border-top: 1px solid var(--rule);
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0 2.5rem;
-    }
-    .panels .group:nth-child(3) h3 {
-      grid-column: 1/-1;
-    }
-    .panels .group:nth-child(3) .measure {
-      margin-top: 0;
-    }
-  }
   @container (max-width:42rem) {
     .header {
       gap: 0 0.6rem;
@@ -420,8 +360,7 @@
     .group:not(:last-child) {
       padding-right: 0;
     }
-    .group + .group,
-    .panels .group:nth-child(3) {
+    .group + .group {
       display: block;
       border: 0;
       border-top: 1px solid var(--rule);
@@ -429,9 +368,6 @@
     }
     h3 {
       margin-bottom: 0.4rem;
-    }
-    .measure + .measure {
-      margin: 0;
     }
   }
 </style>

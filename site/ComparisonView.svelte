@@ -54,7 +54,7 @@
     preferences = $bindable(),
     selected = $bindable(),
     comparing = $bindable(),
-  }: Settings & {
+  }: Omit<Settings, 'solarKW'> & {
     navigation?: Navigation
     updating?: boolean
     failure?: boolean

@@ -195,10 +195,14 @@ travels in the existing home query. A reviewed `usageRegion` selects
 [hourly demand](audit/market/whole-day.md) independently of equipment.
 Require the matching solar city and clock. Both the website totals and
 the worker use the same [regional calculation](src/national/demand.ts).
-Resolve all four missing amounts independently after supply selection.
-The initial worker reply seeds the settings and Reset usage. Without a
-region, retain the three-window example. The worker resolves both solar
-adjustments (initially 100%) before pricing any offer or bill reference.
+The initial worker reply seeds the daily averages and Reset usage.
+The two consumption targets scale all the hours in their respective
+half-years. Without a region, retain the three-window example and scale
+its three loads together. The worker scales monthly solar yields to
+the requested kWh/day before pricing any offer or bill reference.
+Changing panel capacity clears generation edits for the previous size.
+Consumption stays with the confirmed supply.
+
 Standalone timers and fixed residual examples retain their own scope.
 
 [System settings](site/ui/system.ts) keeps the percentage in the component and

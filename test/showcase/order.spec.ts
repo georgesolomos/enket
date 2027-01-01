@@ -194,7 +194,7 @@ test('Open settings fit beside edited badges at phone width with doubled text', 
   const offline = await open(page, story, info.project.use.hasTouch)
   await page.setViewportSize({ width: 320, height: 844 })
   await button(page, 'Household settings').click()
-  await page.getByRole('slider', { name: /Overnight/ }).fill('12')
+  await page.getByRole('slider', { name: /Summer consumption/ }).fill('12')
   await page.getByRole('radio', { name: 'Custom' }).press('Space')
   await expect(button(page, 'Close preferences')).toHaveAttribute('aria-expanded', 'true')
   await expect(button(page, 'Household settings Edited')).toBeVisible()

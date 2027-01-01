@@ -31,7 +31,7 @@
 <section aria-label={title} aria-live="polite" aria-atomic="true">
   {#if notice}<p class="notice">{notice}</p>{/if}
   <dl>
-    {#each facts as fact, i}
+    {#each facts as fact, i (fact.label)}
       <div>
         <dt>{fact.label}</dt>
         <dd>
@@ -74,7 +74,7 @@
   {#if closePair}
     <p class="guidance">
       <b>Close yearly estimates</b> · {closePair}
-      Try changing winter midday use in Household settings to see if the order changes.
+      Try changing winter consumption in Household settings to see if the order changes.
     </p>
   {/if}
   <!-- Once there is a bill comparison, leave the refund check in the plan details. -->

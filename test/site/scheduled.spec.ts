@@ -13,7 +13,7 @@ test('A winter purchase needs a confirmed allowance and the direct credit depend
     site.catalogue.set(path, body)
   await enter(page, '5000')
   await button(page, 'Household settings').click()
-  await page.getByRole('slider', { name: 'Winter solar' }).fill('25')
+  await page.getByRole('slider', { name: 'Winter solar' }).fill('12.5')
   await expect(page.getByRole('region', { name: 'Plan picks' })).toContainText('at listed rates')
   for (const [name, term] of [
     ['Open hours', 'No cap'],
@@ -47,7 +47,7 @@ test('A winter purchase needs a confirmed allowance and the direct credit depend
   ])
   await page.context().setOffline(true)
   await page.clock.setFixedTime(new Date(open.expiresAt))
-  await page.getByRole('slider', { name: 'Winter solar' }).fill('30')
+  await page.getByRole('slider', { name: 'Winter solar' }).fill('15')
   await expect(page.getByRole('complementary', { name: 'Plan catalogue' })).toContainText(
     '35 days old',
   )

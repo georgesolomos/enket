@@ -11,7 +11,13 @@ import {
   type Preferences,
 } from './ui/preferences.ts'
 import { defaultSystem, withSystem } from './ui/system.ts'
-import { defaultTariff, defaultUsage, startingUsage, withUsage } from './ui/usage.ts'
+import {
+  consumptionOnly,
+  defaultTariff,
+  defaultUsage,
+  startingUsage,
+  withUsage,
+} from './ui/usage.ts'
 import { shortlistLeaders } from './ui/shortlist.ts'
 import type { SupplyAnswer } from './ui/supply.ts'
 
@@ -23,6 +29,7 @@ export type Navigation = {
 
 export function initialSettings(baseline?: Model) {
   return {
+    solarKW: baseline?.assumptions.solarKW,
     order: { sort: 'annual', descending: false } as TableOrder,
     ...defaultTariff,
     system: { ...defaultSystem },
@@ -37,6 +44,13 @@ export function initialSettings(baseline?: Model) {
   }
 }
 export type Settings = ReturnType<typeof initialSettings>
+/** Consumption follows the home. A change in panel size needs fresh generation estimates. */
+export function restoreSettings(baseline: Model, saved?: Settings): Settings {
+  if (!saved) return initialSettings(baseline)
+  const { solarKW } = baseline.assumptions
+  if (saved.solarKW === solarKW) return saved
+  return { ...saved, solarKW, usage: consumptionOnly(saved.usage) }
+}
 type Pair = Model['comparison']['selectedPair']
 type Keys = [string, string]
 type Ask = (query: HomeRequest) => Promise<Model | undefined>

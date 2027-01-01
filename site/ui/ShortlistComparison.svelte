@@ -216,7 +216,7 @@
         <p class="notice">
           Close yearly estimates.
           {#if selection.pair.seasonalTradeOff}The cheaper plan changes with the season.{/if}
-          Try changing winter midday use in Household settings. Each yearly estimate assumes one plan
+          Try changing winter consumption in Household settings. Each yearly estimate assumes one plan
           all year.
         </p>
       {/if}

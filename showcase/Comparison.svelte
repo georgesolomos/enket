@@ -63,7 +63,9 @@
     if (adelaide) return adelaideRates(row, home)
     return solar ? solarRates(row) : batteryRates(row)
   }
-  let example = $derived(paymentExample ? { ...defaultUsage, overnightKWh: 9 } : defaultUsage)
+  let example = $derived(
+    paymentExample ? { summerDailyKWh: 21, winterDailyKWh: 35.8 } : defaultUsage,
+  )
   let usage = $derived(example)
   let payment = $state(defaultPayment)
   let filters = $state(clearFilters)
@@ -222,7 +224,7 @@
     {:else if row.facts.reward}Optional VPP. Avoid evening purchases for the reward.
     {/if}
   {:else if solar && row.summer}
-    {#each prices(row).filter((b) => b.boost) as sale}
+    {#each prices(row).filter((b) => b.boost) as sale (sale.from + sale.until)}
       {cents(sale.priceAUDPerKWh)} for the first {sale.tier?.firstKWh} kWh of stored solar at
       <span class="hours">{sale.from}–{sale.until}</span>, then {cents(
         sale.tier?.excessAUDPerKWh ?? null,
