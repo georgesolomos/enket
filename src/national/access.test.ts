@@ -99,6 +99,42 @@ it('filters general purchases independently of timed sales and missing units', (
   assert.equal(visible({ ...r, imports: null, importHold: 'subscription' }, q), false)
 })
 
+it('filters by listed tariff even with equal TOU prices or an all-day volume step', () => {
+  const r = recurring()
+  r.imports = null
+  r.schedule = {
+    clock: 'LOCAL',
+    buy: { default: '0.375964', periods: [] },
+    sell: { default: '0', periods: [] },
+  }
+  const single = request.parse({ at, home, usage: 'single' })
+  const timed = request.parse({ at, home, usage: 'timed' })
+  r.pricingModel = 'TIME_OF_USE'
+  assert.equal(visible(r, timed), true)
+  assert.equal(visible(r, single), false)
+  r.schedule.buy = {
+    default: null,
+    periods: [
+      {
+        days: 'daily',
+        from: '00:00',
+        until: '24:00',
+        price: '0.412',
+        allowance: { firstKWh: 15, excess: '0.435' },
+      },
+    ],
+  }
+  r.pricingModel = 'SINGLE_RATE'
+  assert.equal(visible(r, timed), false)
+  assert.equal(visible(r, single), true)
+  delete r.pricingModel
+  assert.equal(visible(r, timed), false)
+  assert.equal(visible(r, single), true)
+  r.schedule.buy.periods[0]!.price = null
+  assert.equal(visible(r, single), false)
+  assert.equal(visible(r, timed), false)
+})
+
 it('filters scheduled prices independently without inventing an evening premium', () => {
   const r = recurring()
   r.imports = null

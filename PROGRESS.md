@@ -4,6 +4,22 @@
 passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
 The comparison remains private.**
 
+## Filtering by the Buy tariff
+
+**1 January 2027 UTC · from 8e2655f.** [Usage rates](src/national/access.ts)
+previously treated a daily 15 kWh step as timed and equal TOU prices
+as single. The listed general tariff now takes precedence. In Ausgrid
+choose Time of use for the Two Rate versions of SOLARPLUS, GLOHOME,
+and ULTRAEASY. Single rate shows their Flat Rate versions. Happy Hour
+Plus follows the listed type even at equal prices. Changing the filter
+can change the picks. Eligibility and prices remain unchanged.
+
+**Verification.** Node 26 via mise passed check and coverage (2,249
+tests each), worker parity, release checks, and 46 targeted site cases.
+Replayed both filters offline at 2000 on the local 27163223 preview
+with 10 kW solar and 32 kWh usable. Full browser suites not repeated.
+No outstanding source edits, production activation, publication, or push.
+
 ## Reviewed tariffs and seasonal estimates
 
 **1 January 2027 UTC · from 4de016a.** Earlier checks covered the

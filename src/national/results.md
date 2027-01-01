@@ -162,6 +162,11 @@ version. An empty span says nothing about prices there.
   the listed type unknown. The [quote label](../../site/ui/names.ts)
   describes estimated timed purchases separately. Never infer the tariff
   from the band count or use the label to price a missing interval.
+- [Usage filtering](access.ts) prefers the listed general tariff to the
+  price pattern. When only a schedule is available, an all-day daily
+  volume step with a known price fits Single rate. An incomplete,
+  seasonal, or weekday-only all-day schedule without a listed type
+  remains available under All rates.
 - Summer (October–March) and winter (April–September) show mean daily flows. A
   dated timeline shows actual example intervals. An undated timeline summarises
   repeating bands. Use `facts.purchaseGST` for listed buy rates, before payment

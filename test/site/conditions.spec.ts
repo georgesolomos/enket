@@ -32,6 +32,13 @@ test('The exact source distinguishes two offers with the same friendly name', as
     await expect(row.locator('.buy [title]')).toHaveText(label)
     await expect(row.locator('.buy')).toContainText(name.split(' · ').at(-1)!)
   }
+  const rates = page.getByRole('combobox', { name: 'Usage rates' })
+  await rates.selectOption('timed')
+  await expect(page.locator('article h3')).toHaveText([second])
+  await rates.selectOption('single')
+  await expect(page.locator('article h3')).toHaveText([first])
+  await rates.selectOption('any')
+  await expect(page.locator('article h3')).toHaveCount(2)
   await button(page, 'Add my current plan').click()
   await page.getByRole('combobox', { name: 'Retailer' }).selectOption({ label: 'Example' })
   await button(page, 'Find by plan ID').click()

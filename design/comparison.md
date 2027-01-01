@@ -119,6 +119,11 @@ have different tariff types. Keep both available to match a bill.
 For remaining collisions, use the public plan ID, then the local start
 date for revisions of the same ID. Keep private quote keys hidden.
 Use the full catalogue so filtering and shortlisting preserve names.
+The [usage filter](../src/national/access.ts) follows the same listed
+Buy tariff. A daily volume threshold can change the price without a
+change of tariff by hour. Equal peak and off-peak prices can still
+belong to a time-of-use tariff. Neither filter confirms eligibility.
+
 Match a bill using the exact ID and date. Check the
 [naming rules](../test/showcase/names.test.ts) and
 [shortlist journey](../test/site/conditions.spec.ts).
