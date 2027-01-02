@@ -61,6 +61,11 @@ checks the cost of all 365 days independently. The worked rates belong
 to the example. Keep conditions, age, and missing prices beside each
 live choice.
 
+Lead with the estimated price. Keep material fees and restrictions
+beside the result, with other conditions under **What to check** in
+[plan details](../site/ui/PlanDetails.svelte). A small price difference
+alone needs no extra warning or confidence rating.
+
 ## Household settings
 
 Start with [local examples](../audit/market/whole-day.md). Show daily

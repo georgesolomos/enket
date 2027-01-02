@@ -1699,6 +1699,14 @@ The [release checklist](review/release-readiness.md) records local evidence,
 proposed hosted checks, unresolved rights, and owner questions.
 Local verification grants no authority to publish.
 
+## Comparing close prices
+
+From 4094fa2, the owner chose prices and concise conditions for
+[P13e.6](ROADMAP.md#p13e6-recommendation-quality-and-sensitivity).
+Keep sensitivity analysis in the study. Checked the existing
+conditions display, links, and diff. Documentation only. No runtime
+checks or application changes. Tooling changes landed separately.
+
 ## Next steps
 
 > Complete [P13e.6](ROADMAP.md#p13e6-recommendation-quality-and-sensitivity).
@@ -1716,7 +1724,9 @@ Local verification grants no authority to publish.
 > profile. Check reserve, fallback profiles, controlled load, reward
 > frequency, and the point where the plan or timer changes. Count
 > each need once. Preserve equal flexibility, daily inputs, and
-> reserve defaults. Verify the four journeys, seasonal and annual
+> reserve defaults. Keep sensitivity analysis in the study. Show
+> prices and conditions without adding confidence labels or controls.
+> Verify the four journeys, seasonal and annual
 > choices, references, and offline edits. Run [local checks](TESTING.md#running-the-checks)
 > and applicable private replays. Commit each milestone locally.
 > Stop at P13e.6 acceptance or documented evidence barriers after

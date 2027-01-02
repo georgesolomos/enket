@@ -289,10 +289,16 @@ profiles and controlled-load allocation separately. Hold needs and
 flexibility equal across offers. Start with a sensitivity study, leaving
 the existing daily inputs and reserve unchanged.
 
+Keep sensitivity tests in the study. Lead with estimated prices
+and list the conditions that could change the bill. For example,
+show [Tango’s possible meter fee](audit/market/remaining.md#what-if-the-meter-fee-applies)
+beside the price. Add no confidence score, risk label, or extra
+controls for close results.
+
 **Pass when** a household can explain a close result and the overnight
 charge needed above reserve after evening sales. Count overnight use
-once. Show when sales, timing, or reward frequency changes the plan or
-timer. [Vary one assumption](DECISIONS.md#modelling-scope) and explain
+once. In the study, record when sales, timing, or reward frequency
+changes the plan or timer. [Vary one assumption](DECISIONS.md#modelling-scope) and explain
 uncertainty when only the amount changes.
 
 ##### P13e.7. Comparison clarity and usability
