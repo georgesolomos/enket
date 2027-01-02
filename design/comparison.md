@@ -145,8 +145,8 @@ Match a bill using the exact ID and date. Check the
 
 Expand a real Energy Made Easy offer to see
 [View on Energy Made Easy](../site/ui/PlanLink.svelte) above the rates.
-The link explains which postcode goes to the new tab. Opening it
-requires a connection. The comparison remains available offline.
+Opening the link sends the submitted postcode and public plan ID to
+Energy Made Easy. It requires a connection. The comparison remains available offline.
 Other sources and fictional examples have no Energy Made Easy link.
 For owner quotes, display **Unavailable** in place of the internal ID.
 [Battery Rewards](../audit/market/battery-rewards.md) links directly
@@ -214,6 +214,12 @@ Stars record interest. The comparison uses only matching stars and
 keeps the current plan as a separate reference. On first opening, show
 two to four matching versions together. For more, let the household choose a
 subset without losing stars.
+
+Use **Plan link** to check an offer in a new tab while keeping the
+comparison open. Each column uses the [same link](../site/ui/PlanLink.svelte)
+as plan details. Show **No link available** for an unlinked offer and
+omit the row for fictional examples. To review local hours and rates,
+choose **Back to shortlist** and expand the plan.
 
 Under **Plan features**, use one **Sell** row. Show each rate window
 on a new line. Show matching solar and battery rates once, retain shared

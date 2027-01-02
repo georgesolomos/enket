@@ -178,12 +178,10 @@
     await tick()
     sideBySide?.focusHeading()
   }
-  async function returnToList(key?: string) {
-    if (key) search = ''
+  async function returnToList() {
     comparing = false
     await tick()
-    if (key) await table?.openPlan(key)
-    else (launch ?? shortlistButton)?.focus()
+    ;(launch ?? shortlistButton)?.focus()
   }
   let offerOptions = $derived.by(() => {
     const terms = new Set(Object.values(model.versions).flatMap(({ facts }) => facts.signUp ?? []))
@@ -343,6 +341,7 @@
       {#if comparing}
         <ShortlistComparison
           bind:this={sideBySide}
+          postcode={home.postcode}
           bind:rates
           {selection}
           {nameFor}

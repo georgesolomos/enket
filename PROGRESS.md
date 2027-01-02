@@ -11,6 +11,27 @@ will establish whether that distinction changes the household’s options.
 Checked the access and display rules, local links, and diff. Documentation
 only. No runtime tests or catalogue replay.
 
+## Check an offer from the shortlist
+
+**2 January 2027 UTC · from 2caea17.** A household can open the exact
+offer in a new tab without leaving the [comparison](design/comparison.md#compare-shortlisted-plans).
+The **Plan link** row replaces the shortcut to the timeline. Return to
+the shortlist for local details offline. Keep the reviewed AGL exception,
+label missing links, and hide the row for examples. The owner removed
+the repeated postcode notice from both views. [How it works](site/ui/HowItWorks.svelte)
+still explains what opening a link shares. Prices and eligibility are unchanged.
+
+**Verification.** Node 26 via mise passed check and coverage (2,250
+tests each), both builds, and 487 Storybook checks. After the copy edit,
+rechecked formatting of affected files, lint, types, both Svelte workspaces,
+and both builds. All 254 site checks and 14 shortlist reruns passed.
+Svelte MCP found no issues. Kept existing focus bindings
+and spacing. Updated the [offline journey](test/site/conditions.spec.ts)
+that still used the removed shortcut. [Link tests](test/site/catalogue-copy.spec.ts)
+intercepted external navigation. Reviewed both layouts with fictional
+offers under the private label. No live offer check, private replay,
+outstanding edits, publication, or push. P13e.2 remains next.
+
 ## Keep Buy labels with the displayed plans
 
 **1 January 2027 UTC · from 89803d8.** Switching from All rates hid

@@ -112,8 +112,8 @@ test('Only opening the external link shares the postcode and offer ID', async ({
   const url = 'https://www.energymadeeasy.gov.au/plan?id=REWARD1&postcode=5000'
   await expect(link).toHaveAttribute('href', url)
   await expect(link).toBeVisible()
-  await expect(page.getByRole('article', { name: 'Example · Reward' })).toContainText(
-    'your postcode (5000)',
+  await expect(page.getByRole('article', { name: 'Example · Reward' })).not.toContainText(
+    'Opens in a new tab',
   )
   await accessible(page)
   await page.context().route(url, async (route) => {
@@ -126,4 +126,20 @@ test('Only opening the external link shares the postcode and offer ID', async ({
   await expect(external).toHaveURL(url)
   await external.close()
   await expect(button(page, 'Example · Reward')).toHaveAttribute('aria-expanded', 'true')
+
+  for (const name of ['Reward', 'Export']) await button(page, 'Shortlist Example · ' + name).click()
+  await button(page, 'Shortlist · 2').click()
+  await button(page, 'Compare shortlisted plans').click()
+  const table = page.getByRole('table', { name: 'Shortlisted plans' })
+  const links = table.getByRole('link', { name: 'View on Energy Made Easy' })
+  await expect(links).toHaveCount(2)
+  await expect(links.first()).toHaveAttribute('href', url.replace('REWARD1', 'EXPORT1'))
+  await expect(links.last()).toHaveAttribute('href', url)
+  await expect(table).not.toContainText('Opens in a new tab')
+  const popup = page.waitForEvent('popup')
+  await links.last().click()
+  const offer = await popup
+  await expect(offer).toHaveURL(url)
+  await offer.close()
+  await expect(table).toBeVisible()
 })
