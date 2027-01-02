@@ -33,19 +33,29 @@
 
   <h2>What makes Enket different?</h2>
   <p>
-    Your last bill tells you what you paid. Enket also checks how changing when you use power could
-    save you money.
+    <strong>We built Enket to find savings your last bill can’t show you.</strong>
+    We model the same home on every plan. Dinner can stay at six. What changes is whether you cook with
+    power from the grid, your own stored solar, or electricity you bought earlier when it was cheap.
   </p>
   <p>
-    For example, a plan with expensive evenings could still be cheaper if you can charge your
-    battery for free at lunchtime and use that power at dinner.
+    Where regional data is available, Enket models electricity use and solar generation hour by hour
+    across the seasons. It checks each plan’s exact hours, rates, and caps against that pattern.
+  </p>
+  <p>
+    <strong>Free power at lunchtime?</strong> If the house and battery share a daily allowance, Enket
+    counts the house first. It checks how fast your battery can charge and how much energy is left for
+    dinner after charging and discharging losses.
+  </p>
+  <p>
+    <strong>Higher rates for selling power in the evening?</strong> Enket checks whether it pays to store
+    spare solar for later or sell it straight away, taking your backup reserve and export limit into account.
+  </p>
+  <p>
+    Try it in Enket. Choose <strong>Custom</strong>, set <strong>Grid charging</strong> to
+    <strong>Never</strong>, and see whether the same plan still wins.
   </p>
 
   <h2>How does Enket estimate my bill?</h2>
-  <p>
-    Enket starts with typical electricity use and sunlight in your area where available. It uses the
-    same home and equipment for every plan.
-  </p>
   <p>
     For each plan, Enket adds the daily fee and the cost of power you buy, then takes off discounts,
     rewards, and credits for power you send to the grid.

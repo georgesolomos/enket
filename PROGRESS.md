@@ -1,36 +1,30 @@
 # Enket · current work
 
-**2 January 2027 UTC · P13e.7 settings · Private comparison only**
+**2 January 2027 UTC · P13e.7 guide · Private comparison only**
 
 ## Checkpoint
 
-The owner approved [saving both household answers](DECISIONS.md#frontend-and-identity).
-A fictional offer requiring both a Seniors Card and home EV charging now
-remains a match on return. Uncheck either answer to restore the barrier.
-Confirm eligibility with the retailer. Older homes start with missing
-answers unchecked. Forget this home clears them. No consent or results saved.
+From `6c615cd`. [What makes Enket different?](site/ui/HowItWorks.svelte)
+explains how the same dinner can draw on the grid, stored solar, or
+cheaper earlier purchases. The free allowance may also cover the house.
+Charging losses, reserve, and export limits can change which plan wins.
+Try Custom and set Grid charging to Never to test that choice. Regional
+patterns are estimates. No competitor ranking or actual savings claim.
 
-All three panels restore together. A preset keeps the previous Custom
-routine available. A second edit during calculation previously lost a
-13% stored solar sale limit on reload, restoring 50%. Saving validated
-inputs independently of prices fixed that. Recheck the household’s
-limits before relying on a shortlist. Shared browsers expose these
-settings to other users. Old links still open separately.
-
-From `35b045b`. Verified in isolation from concurrent guide and engine
-work. Reproduced the three failures on phone. Passed four focused Node
-cases and 15 phone cases. On `ae9f53c` with these settings, check:coverage
-passed (2,315 tests, 99.42% lines, 95.31% branches, and four probes).
-Passed both Svelte checks and builds, release checks, 314 site tests,
-and 488 showcase tests with one desktop-only skip on phone. No shared
-engine change here, so skipped worker parity.
-
-With the newer guide and favicon, explained both stored answers and
-repeated static, build, and release checks. All 54 guide and storage cases passed.
+Guide copy only. Verified on isolated copies to preserve concurrent work.
+On `35b045b` with the expanded section, 23 dispatch tests, four focused
+phone guide cases, check:coverage (2,314 tests, 99.42% lines, 95.33%
+branches, and four probes), both Svelte checks and builds, release,
+and 308 site cases passed. Inspected desktop and phone layouts.
 The [private walkthrough](audit/market/experience.md#local-review)
-passed 22 cases per width, unsupported 0872, and retry. No changes to
-private inputs, selectors, or preview. Preserve separate guide, engine,
-and test edits in the checkout.
+passed 22 cases per width, unsupported 0872, and retry.
+
+With the saved-settings commit and final Custom wording, repeated
+static checks and the Storybook build. Stopped before another browser
+run at the owner’s request. Keep future copy-only checks focused.
+No shared UI or engine changes here. Skipped showcase journeys and
+worker parity. No private data or preview changes. Preserve concurrent
+offer, engine, documentation, and test edits.
 
 ## Next steps
 
