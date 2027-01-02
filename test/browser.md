@@ -8,6 +8,30 @@ alone. Compare the same home in [the built site](#site) and
 [worker replies](national.md#worker-recovery)
 separately. The retired TypeScript UI suite at `6d7708f` predates Svelte.
 
+## Local development
+
+Start with one spec and one project. For example, check whether the
+phone shortlist changes when a household stops exporting solar.
+
+```sh
+mise exec -- npm run test:site:dev -- landing.spec.ts --project=phone
+mise exec -- npm run test:showcase:dev -- landing.spec.ts --project=phone
+```
+
+Choose the affected surface. Both commands build fresh, use three
+workers, and skip tracing. Results stay in `.enket/scratch/playwright-dev/`
+so existing failure traces survive. Append `--workers=2` to leave more
+CPU available. Run one suite at a time.
+
+For **test-only** edits after a successful Storybook build, append
+`--no-deps` to the showcase command to reuse it. Rebuild whenever the
+examples, application, assets, or build inputs change.
+
+For a failure, remove `:dev` and `--no-deps` to [capture a trace](#finding-a-failure).
+For final verification, use the [required suites](../TESTING.md#running-the-checks)
+without filters. Append `-- --workers=2` to either standard npm script
+for a quieter run with all cases and failure traces.
+
 ## Site
 
 Run `mise exec -- npm run test:site` for site changes. This builds the
@@ -168,7 +192,7 @@ device or screen-reader usability.
 
 ## Finding a failure
 
-The site and Storybook suites retain a trace for each failed test, even
+The standard suites retain a trace for each failed test, even
 with zero retries. Open it before rerunning the suite, which clears its
 results directory. Use the path in the failure output under
 `.enket/site-results/` or `.enket/showcase-results/`.

@@ -3,6 +3,21 @@
 **2 January 2027 UTC · [P13e.5](audit/market/switching.md) passed
 locally. [P13e.6](#next-steps) is next. The comparison stays private.**
 
+## Local Playwright checks
+
+From deb7333, [development scripts](test/browser.md#local-development)
+use three workers without traces. Standard scripts and CI retain four
+workers and failure traces. On the phone entry journeys, including the
+solar export reversal, CPU seconds fell from 28.91 to 19.07 for Storybook
+and 22.23 to 15.09 for the site. Elapsed seconds were 5.91 to 5.48 and
+5.28 to 5.16 respectively. Single local samples with existing builds,
+using user plus system time. Full-suite savings remain unknown.
+
+Node 26 check passed (2,304 tests). Fresh development runs passed 11
+site and 14 showcase checks including setup. Reusing Storybook with
+two workers passed 13. Scripts and guides only. No coverage, full
+browser matrix, or private replay. No outstanding edits.
+
 ## Local Node checks
 
 From ceb2c14, verified the [zero-export reversal](TESTING.md#focused-node-tests)

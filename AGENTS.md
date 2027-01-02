@@ -75,6 +75,11 @@ stop any watchers before verification. For source or test changes, run
 [checks and replays](TESTING.md#running-the-checks). Fresh checkouts
 lack private archives.
 
+While editing the UI, [focus Playwright](test/browser.md#local-development)
+on one spec and project with `test:site:dev` or `test:showcase:dev`.
+Run browser suites sequentially. Use the standard scripts for final
+checks and failure traces, with `-- --workers=2` to limit local CPU use.
+
 Keep temporary logs, screenshots, and experiments together under
 `.enket/scratch/<task>/`. Keep replay inputs and reviewed editions
 outside scratch. Follow the [private comparison procedure](audit/market/processing.md#repeat-a-private-comparison)

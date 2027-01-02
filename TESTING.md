@@ -127,6 +127,10 @@ done
 
 ## How the plan comparison check works
 
+For [local development](test/browser.md#local-development), focus
+`test:site:dev` or `test:showcase:dev` on one spec and project.
+Use the standard scripts below for verification and failure traces.
+
 The site and Storybook share [household assertions](test/helpers/households.ts).
 `test:browser` compares full worker replies independently of the page.
 
