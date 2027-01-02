@@ -219,7 +219,9 @@ Playwright version, and browser. A fresh image starts cold.
 On a hit, copy the cached `.deb` files into APT’s archive directory.
 Playwright still refreshes the package index, installs dependencies,
 and downloads its pinned browser. APT can fetch missing or updated
-packages. Cache failures are optional. Installation and tests must pass.
+packages. A cache miss or outage allows a normal install. Installation
+and tests must pass.
+
 To check reuse, look for **Reuse Ubuntu packages** in each browser job
 and compare APT’s “Need to get” line with a cold run. Include cache
 steps when timing setup.

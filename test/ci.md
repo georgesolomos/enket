@@ -67,3 +67,40 @@ Three overlapping pushes with identical trees used the same workflow and npm scr
 The revised median wall time was 93 s against a 282 s baseline, saving **189 s (67%)**. The trade-off was 114 s more total runner time. Shard 2 had the longest job time in each run. Its Playwright step took 54–58 s, compared with 2–4 s per Storybook build across the matrix. Revisit the split if this imbalance grows. More shards would add browser installations and more checks to maintain.
 
 Main had no required checks or applicable branch rules at review. The [seven job names](../TESTING.md#github-actions) can be required directly. Keep push and pull request triggers, read-only contents access, checkout without persisted credentials, and a 15-minute limit per job. At the benchmark revision, only the two offline Chromium test steps received the hosted-runner sandbox opt-out.
+
+## Ubuntu package cache · 2 January 2027
+
+The [slow desktop run](https://github.com/georgesolomos/enket/actions/runs/53230091232/job/164840898946)
+spent 41 seconds refreshing APT indexes and 312 seconds fetching
+21.9 MB of Ubuntu packages, including fallback fonts. The Chromium
+shell took 2.3 seconds. Keep the original browser choice and font
+coverage so layout checks still exercise the same household decisions,
+including returning from a comparison to the shortlist.
+
+[Cache the Ubuntu archives](../TESTING.md#ubuntu-packages-for-playwright)
+across runs. This keeps all 13 jobs independent. The worker writes the
+Chromium cache without holding up the other eight Chromium jobs.
+The three compressed caches totalled about 215 MB on Ubuntu image
+`20261220.41.1` with Playwright 1.66.1.
+
+All 13 jobs passed on each push with the same tests and application as
+`f4edad0`.
+Wall time includes queueing. Setup includes the cache steps and Playwright
+installation across 11 jobs, excluding checkout, Node setup, and npm ci.
+GitHub reports whole seconds. Runs overlapped, so queueing, mirrors,
+and runner variation make the wall times unsuitable for predicting a
+fixed saving.
+
+| Run | Hits | Wall time | Median setup | Slowest setup | Total setup |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Baseline](https://github.com/georgesolomos/enket/actions/runs/53239722549) | — | 356 s | 20 s | 276 s | 603 s |
+| [Cold](https://github.com/georgesolomos/enket/actions/runs/53239838896) | 0 | 111 s | 15 s | 32 s | 207 s |
+| [Partly warm](https://github.com/georgesolomos/enket/actions/runs/53239946673) | 9 | 167 s | 21 s | 92 s | 294 s |
+| [Warm probe](https://github.com/georgesolomos/enket/actions/runs/53240020812) | 11 | 147 s | 14 s | 29 s | 171 s |
+
+In the warm probe, all 11 jobs confirmed APT reported zero bytes to
+fetch for package archives. The temporary check was removed because
+updated packages must remain installable. Two showcase jobs missed in
+the partly warm run and installed normally. A hit still took 92 seconds
+on Chromium desktop. The timings do not isolate the remaining delay.
+The index refresh and browser download still need the network.

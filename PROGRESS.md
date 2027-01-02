@@ -4,6 +4,20 @@
 passed locally. [P13e.3 · Controlled loads and supply](#next-steps)
 is next. The comparison remains private.**
 
+## Playwright setup on the CI branch
+
+**2 January 2027 UTC · from published `f4edad0`.**
+[Hosted measurements](test/ci.md#ubuntu-package-cache--2-january-2027)
+cover the same shortlist, comparison, and offline journeys. No change to
+household choices or test selection. The warm probe confirmed zero
+Ubuntu archive downloads on all 11 browser jobs. Mirror delays remain
+possible during the index refresh. The first run on a new image is cold.
+
+Local Node 26 via mise passed check and coverage (2,265 tests). The
+benchmark used portable fixtures. No private replays or UI edits.
+This branch is separate from ongoing market work. Review the workflow
+and timings before merging. Keep the current market handover on main.
+
 ## Comparing shortlisted plans
 
 **2 January 2027 UTC · from 5c2ef20.** Choose usage rates on the
