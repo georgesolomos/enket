@@ -4,7 +4,9 @@
 [why the list can be shorter than expected](preview.md#why-do-i-see-fewer-plans).
 At 2113, declining stored sales can change the annual pick. Check the
 [hourly inputs](whole-day.md) before comparing costs with a dated study.
-See [busy evenings](evening-use.md) for the SA heating and cooling test.
+Check [how much stored solar to sell](overnight.md) and what to keep
+for the morning. See [busy evenings](evening-use.md) for the SA heating
+and cooling test.
 
 See [which plans reached a comparison](counts.md) and the
 [January refresh](refresh.md) for returning plan names, changed

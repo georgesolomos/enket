@@ -1,7 +1,36 @@
 # Enket · current work
 
-**2 January 2027 UTC · [P13e.5](audit/market/switching.md) passed
-locally. [P13e.6](#next-steps) is underway. The comparison stays private.**
+**2 January 2027 UTC · [P13e.6](audit/market/overnight.md) passed
+locally. [P13e.7](#next-steps) is next. The comparison stays private.**
+
+## Selling solar and keeping enough overnight
+
+**Findings.** From deb7333, a2ad79a traces two changes of leader at
+5024. With 10 kW solar, 32 kWh usable, and winter use of 17 kWh/day,
+Flow leads by $2.47 at 50%. At 73%, moving the same overnight use
+to midnight–4 am puts Origin ahead by $2.30. At 74% Origin already
+leads. Check meter fees and July prices. On the May example, leave
+about 8.56 kWh at 9.30 pm including backup. Daily use already covers
+that night. Actual timing, eligibility, and rewards remain uncertain.
+
+**Implementation.** Study and handover only. The owner chose to keep
+the website simple. No new figures, controls, curves, or ranking rules.
+Separate Playwright work landed at f8cf410. Both selectors and the
+preview stayed unchanged. No activation, publication, push, or pending
+implementation edits.
+
+**Verification.** Node 26 via mise passed 43 focused tests including
+the original nine. Matched five captured revisions, 101 sale settings
+against the two plans, 24 full-year checks at boundaries and endpoints,
+and both circuit choices for all four homes at 5024 against the saved
+website groups. Checked the [timing, reserve, circuit, fallback, and
+reward examples](audit/market/overnight.md#reproduce-the-comparison).
+The reference used invented household rates. Verified offline edits,
+the shortlist, and conditions including Tango on the existing build
+at desktop and emulated phone widths with 320 px reflow. No physical
+device, new collection, national sweep, full suites, or rebuild for
+this documentation change. Evidence review covered the capture and
+terms. Engineering covered the private replays. No human timings.
 
 ## Local Playwright checks
 
@@ -1714,38 +1743,24 @@ The [release checklist](review/release-readiness.md) records local evidence,
 proposed hosted checks, unresolved rights, and owner questions.
 Local verification grants no authority to publish.
 
-## Comparing close prices
-
-From deb7333, [the 5024 shortlist](audit/market/overnight.md) favours
-Flow by $2.47 at 50% and Origin by $3.55 at 74%. Used illustrative
-household rates. Checked nine focused cases, 101 shares, 24 full years,
-and both circuit choices for four homes. Desktop and phone emulation
-passed offline. The owner wants a simple comparison. Keep overnight
-figures in the study. No site edits or activation. Separate Playwright
-work landed at f8cf410.
-
 ## Next steps
 
-> Complete [P13e.6](ROADMAP.md#p13e6-recommendation-quality-and-sensitivity).
-> Help a household decide how much stored solar to sell while keeping
-> enough energy overnight. Start with the verified 5024 shortlist
-> at 50% and 73% in audit/market/overnight.md.
-> Inspect src/national/crossover.ts, recurring.ts, demand.ts, and
-> site/comparison.ts. Use .enket/remaining/baseline.json with the
-> 8dc38cc5 store and ledger, .enket/remaining/split/, .enket/market-jan01,
-> .enket/owner-plans.json, and .enket/nation/confirmed.json. Preserve
-> both selectors and the preview. Work in .enket/scratch/p13e6/.
+> Complete [P13e.7](ROADMAP.md#p13e7-comparison-clarity-and-usability).
+> Help a household find offers it can use and keep its shortlist.
+> First replay 5024 and 2113 with 10 kW solar and 32 kWh usable.
+> Reconcile circuit, access, and price in src/national/access.ts,
+> site/ComparisonView.svelte, and audit/market/coverage.mjs. Use
+> .enket/remaining/baseline.json, the 8dc38cc5 store and ledger,
+> .enket/remaining/split/, .enket/market-jan01, .enket/owner-plans.json,
+> and .enket/nation/confirmed.json. Preserve selectors and the preview.
 >
-> Keep the sale share fixed within each timing test. Compare equal
-> overnight kWh across 8 pm–6 am, midnight–4 am, and the whole-day
-> profile. Check reserve, fallback profiles, controlled load, reward
-> frequency, and the point where the plan or timer changes. Count
-> each need once. Preserve equal flexibility, daily inputs, and
-> reserve defaults. Keep sensitivity analysis in the study. Show
-> prices and conditions without adding confidence labels or controls.
-> Verify the four journeys, seasonal and annual
-> choices, references, and offline edits. Run [local checks](TESTING.md#running-the-checks)
-> and applicable private replays. Commit each milestone locally.
-> Stop at P13e.6 acceptance or documented evidence barriers after
-> independent work. No scheduled curves, later phases, activation,
-> hosting, publication, or push.
+> Separate Matches, Restricted, and Unpriced. Audit missing prices,
+> group equivalent tariffs including ENGIE, and clarify coverage.
+> Verify exclusions before opt-in local preferences. Record the
+> visit-only exception before enabling storage. Finish How Enket works.
+> Check all roadmap criteria, exact references, conditions, privacy,
+> recovery, and all four homes offline on desktop and phone. Run
+> [local checks](TESTING.md#running-the-checks) and private replays.
+> Verify and commit each milestone locally. Stop at P13e.7 acceptance
+> or documented blockers after independent work. No scheduled curves,
+> P13e.8 work, activation, hosting, publication, or push.

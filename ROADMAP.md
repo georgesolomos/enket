@@ -6,7 +6,7 @@
 
 ## Phases and completion criteria
 
-**Next · [P13e.6](#p13e6-recommendation-quality-and-sensitivity) · Recommendation quality and sensitivity.**
+**Next · [P13e.7](#p13e7-comparison-clarity-and-usability) · Comparison clarity and usability.**
 P13a–d passed locally on dated selections. The national comparison is
 private. [January’s reconciliation](audit/market/counts.md) accounted
 for 10,838 residential feed revisions. For a home with solar and a
@@ -34,8 +34,8 @@ Report missing answers separately.
 | [P13e.3b · Controlled load coverage](#p13e3b-controlled-load-coverage) | Could a market offer beat a standing tariff? | [Complete locally](audit/market/sheets.md) |
 | [P13e.4 · Subscription plans](#p13e4-subscription-plans) | What if I exceed the allowance? | [Complete locally](audit/market/subscriptions.md) |
 | [P13e.5 · Remaining national pricing coverage](#p13e5-remaining-national-pricing-coverage) | Could another tariff cost less after introductory credits end? | [Complete locally](audit/market/switching.md) |
-| [P13e.6 · Recommendation quality and sensitivity](#p13e6-recommendation-quality-and-sensitivity) | What would change my choice? | Next |
-| [P13e.7 · Comparison clarity and usability](#p13e7-comparison-clarity-and-usability) | Which offers would I consider, and can I keep my choices? | Planned |
+| [P13e.6 · Recommendation quality and sensitivity](#p13e6-recommendation-quality-and-sensitivity) | What would change my choice? | [Complete locally](audit/market/overnight.md) |
+| [P13e.7 · Comparison clarity and usability](#p13e7-comparison-clarity-and-usability) | Which offers would I consider, and can I keep my choices? | Next |
 | [P13e.8 · Catalogue maintenance and final acceptance](#p13e8-catalogue-maintenance-and-final-acceptance) | Can I rely on the comparison after a price reset? | Planned |
 | [P13f · Verify the release candidate](#p13f-verify-the-release-candidate) | Will the comparison work on my phone after an interrupted update? | Planned |
 | [P13g · Deploy the public beta](#p13g-deploy-the-public-beta) | Can I reproduce the verified choice from the public link? | Planned |
@@ -300,6 +300,11 @@ charge needed above reserve after evening sales. Count overnight use
 once. In the study, record when sales, timing, or reward frequency
 changes the plan or timer. [Vary one assumption](DECISIONS.md#modelling-scope) and explain
 uncertainty when only the amount changes.
+
+**Passed locally.** On the [5024 shortlist](audit/market/overnight.md),
+Flow leads at 50% and Origin at 74%. At 73%, moving the same use
+to midnight–4 am reverses a 9¢ lead. Keep the overnight calculation
+in the study. Prices, conditions, and controls stay as they are.
 
 ##### P13e.7. Comparison clarity and usability
 
