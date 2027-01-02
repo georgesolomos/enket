@@ -307,3 +307,23 @@ leaves the same assumed stored sale access at the ordinary rate.
 The existing 4 pm to 8 pm zero-import example stays separate. Neither
 the catalogue nor the browser accepts study callbacks. The worker
 retains the hold, and the household sees the reasons.
+
+### Close battery choices
+
+[Evening demand](demand.ts) takes the rounded, scaled gross Wh before
+solar. The [regional shares](demand-data.ts) use the same 2027 workbook
+as the [hourly profiles](../../audit/market/whole-day.md). Within each
+season and hour from 4 pm to 10 pm, divide the weighted space conditioning
+rows by all weighted demand excluding generation. Round the shares to
+parts per million and changes to cumulative whole Wh. Add and subtract
+the same amount. This preserves each hour's mean.
+
+For battery homes with regional demand, [compare](difference.ts) eligible
+annual offers within the existing close threshold of the pick, including
+ties. Give half the weight to normal use, a quarter to no evening heating
+or cooling, and a quarter to double. These are sensitivity weights. They
+cannot predict weather. Price each case before combining. Skip missing
+prices, demand peaks, and monthly or quarterly export allowances because
+mixing separate years cannot reproduce a bill's extremes or pooled usage.
+Report a strictly cheaper alternative against the annual pick. Leave
+the rankings, savings, and bill reference at the original usage.

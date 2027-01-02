@@ -114,6 +114,17 @@ function incompletePicks(matches: Row[], importLimitKW: number | undefined) {
 
 // This comparison is between the two leading matches, independently of the bill reference.
 function closePair({ comparison, versions, assumptions }: Comparison) {
+  const change = comparison.eveningChange
+  if (change) {
+    const name = planName({ versions, assumptions }, versions[change.key]!)
+    return (
+      'With the same average use but varying evening heating and cooling, ' +
+      name +
+      ' could cost ' +
+      amount(change.savingAUD) +
+      ' less per year than the annual pick.'
+    )
+  }
   const pair = comparison.leadingPair
   if (pair.status !== 'indicative' || pair.tie || !pair.close) return
   const [first, next] = pair.keys

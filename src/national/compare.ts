@@ -12,7 +12,7 @@ import { sourceAge } from '../freshness.ts'
 import { decisionDate } from '../calendar.ts'
 import { access, visible } from './access.ts'
 import { exportCurve } from './crossover.ts'
-import { annualGap } from './difference.ts'
+import { annualGap, eveningChange } from './difference.ts'
 import { aud } from './day.ts'
 import { recurringCosts } from './recurring.ts'
 import { routeFor } from '../static.ts'
@@ -388,6 +388,13 @@ function selection(
     : reference(q, retainedRows, missing)
   const referencePlan = current?.status === 'indicative' ? pin?.plan : undefined
   const selected = selectedPlans(q, ranked, referencePlan)
+  const change = eveningChange(
+    ranked.map((row) => row.plan!),
+    s,
+    date,
+    Date.parse(q.at),
+    q.closeThresholdAUD,
+  )
 
   return {
     reference: current,
@@ -409,6 +416,7 @@ function selection(
       ),
       comparableKeys: keys(ranked),
       closeThresholdAUD: q.closeThresholdAUD,
+      ...(change && { eveningChange: change }),
       leadingPair: annualGap(ranked[0]?.plan, ranked[1]?.plan, q.closeThresholdAUD),
       selectedPair: annualGap(selected[0], selected[1], q.closeThresholdAUD),
       annualPick: ranked[0]?.key ?? null,

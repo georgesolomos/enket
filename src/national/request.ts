@@ -244,4 +244,7 @@ export function assumptions(q: Query, site: Site | undefined) {
     payment,
   }
 }
-export type Settings = ReturnType<typeof assumptions>
+// Internal cost check only. The request schema has no weather or appliance input.
+export type Settings = ReturnType<typeof assumptions> & {
+  eveningVariation?: 'mild' | 'busy'
+}

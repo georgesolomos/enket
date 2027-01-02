@@ -103,3 +103,15 @@ it('keeps a usable summer day when the import limit only blocks winter', () => {
   assert.equal(summer.value, 'Some daily costs available')
   assert.match(winter.value, /Demand exceeds import limit/)
 })
+
+it('names the cheaper evening alternative even if the leading tariffs tie', () => {
+  const { model, find } = plans(balanced)
+  const pair = model.comparison.leadingPair
+  assert.equal(pair.status, 'indicative')
+  model.comparison.leadingPair = { ...pair, tie: true, cheaperKey: null, differenceAUD: '0' }
+  model.comparison.eveningChange = { key: find('Reward').facts.key, savingAUD: '0.793' }
+  assert.match(
+    planPicks(model).closePair ?? '',
+    /evening heating and cooling, Reward could cost \$0.79 less/,
+  )
+})

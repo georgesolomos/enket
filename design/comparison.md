@@ -98,6 +98,14 @@ The number of yearly estimates can be smaller than the number of
 matches. Preserve exact bill lookup and existing stars across edits.
 A restricted plan cannot win even on a one-plan shortlist.
 
+### Close yearly estimates
+
+When evening heating and cooling could reverse a close battery choice,
+name the alternative and the possible annual difference under Plan picks.
+The same average demand still drives the main figures. The alternative
+can sit behind two tied versions of one tariff. See the
+[evening check](../audit/market/evening-use.md#follow-up-on-2-january).
+
 ### Battery credits and control
 
 Use **Battery credits** to compare stored solar included in a priced

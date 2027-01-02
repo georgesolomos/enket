@@ -1,5 +1,5 @@
 import { isWinter, retained, supplied } from './usage.ts'
-import { householdWh } from './demand.ts'
+import { eveningDemand, householdWh } from './demand.ts'
 import { sunlight } from './sunlight.ts'
 import { displayAUD, priceUnits, scale } from '../billing/money.ts'
 import type { Settings } from './request.ts'
@@ -77,9 +77,13 @@ function household(s: Settings, month: number, heatingKW?: number) {
   const factor = heatingKW === undefined ? (s.dailyScale?.[winter ? 'winter' : 'summer'] ?? 1) : 1
   if (s.usageRegion && heatingKW === undefined) {
     const hours = householdWh(s.usageRegion, month, { ...s, winterMiddayKWh: s.heatingKW * 4 })
+    const scaled = hours.map((wh) => Math.round(wh * factor))
+    const demandWh = s.eveningVariation
+      ? eveningDemand(scaled, s.usageRegion, month, s.eveningVariation)
+      : scaled
     return {
       regional: true,
-      load: (hour: number) => (BigInt(Math.round(hours[hour]! * factor)) * kWh) / 1000n,
+      load: (hour: number) => (BigInt(demandWh[hour]!) * kWh) / 1000n,
     }
   }
   // Only the original three windows have demand in the fallback example.

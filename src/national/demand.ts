@@ -1,4 +1,4 @@
-import { hourlyWh } from './demand-data.ts'
+import { conditioningPPM, hourlyWh } from './demand-data.ts'
 import { isWinter, monthDays, type UsageRegion } from './usage.ts'
 
 const seasons = ['summer', 'autumn', 'winter', 'spring'] as const
@@ -106,4 +106,28 @@ export function demandScale(
   if (!mean) throw new RangeError('Missing household demand profile')
   if (target === Math.round(mean / 100) / 10) return 1
   return (target * 1000) / mean
+}
+
+/** Vary only the estimated heating and cooling share of gross household
+ * Wh from 4–10 pm local time. Use scaled, whole Wh before solar. Month
+ * zero is January. Opposite movements preserve every hour's mean. */
+export function eveningDemand(
+  hours: number[],
+  region: UsageRegion,
+  month: number,
+  variation: 'mild' | 'busy',
+) {
+  const season = seasons[Math.floor(((month + 1) % 12) / 3)]!
+  const shares = conditioningPPM[region][season]
+  const result = [...hours]
+  let cumulative = 0
+  for (const [index, share] of shares.entries()) {
+    const hour = 16 + index
+    const load = hours[hour]!
+    const before = Math.round(cumulative)
+    cumulative += (load * share) / 1_000_000
+    const change = Math.round(cumulative) - before
+    result[hour] = variation === 'busy' ? load + change : load - change
+  }
+  return result
 }

@@ -311,6 +311,13 @@ available charge runs out. This can leave dearer purchases later.
 Keep the same reserve, refill, and sale rules on every plan. No forecast
 of when an individual controller decides to discharge.
 
+**2 January 2027 · Check close battery choices.** A single average
+can hide an expensive evening. In [5024](audit/market/evening-use.md),
+changing only the heating and cooling pattern reversed a close choice.
+Keep the daily controls, estimates, and rankings. Flag a cheaper
+alternative under the three-day mix without asserting how frequently
+such days occur. Do not add appliance settings or weather forecasts.
+
 **Count overnight needs once.** The daily total includes typical overnight
 heating and cooling. Protect the minimum charge, then allow for later
 household demand before selling stored solar. Keep the charge floor

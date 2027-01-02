@@ -126,3 +126,13 @@ chron.mjs and later.mjs isolate discharge order. check.py matched all
 hold, candidate IDs, and six unchanged baselines against the
 original engine. No live price refresh, human timing, or national
 validation of the proposed profiles.
+
+## Follow-up on 2 January
+
+The comparison now serves the house in time order. The separate
+[close choice check](../../src/national/calculation.md#close-battery-choices)
+uses only the heating and cooling experiment. Keep the tables above as
+pre-change observations. The 5024 home at 17 kWh/day in winter still
+gets the $0.79 warning. At 16 kWh/day the smaller experiment retains
+Flow. The wider 30% change could remove more than all evening heating
+on a mild day, so keep it out of the comparison.

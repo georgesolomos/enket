@@ -15,8 +15,16 @@ independent 7.6133025 kWh carry and the first shortfall after 8 am.
 Node 26 via mise passed check and coverage with 2,256 tests each.
 The old overnight assertion failed before the update. All 18
 ledgers retained their annual picks. Prices changed for 2,480 local
-comparisons with both systems. Worker checks, sensitivity, and SA
-ZEROHERO follow. Concurrent App edits excluded. No publication.
+comparisons with both systems. Concurrent App
+edits excluded. No publication.
+
+**From 7722ced.** The worker checks close battery estimates against
+varying evening heating and cooling in the six mapped regions. Original
+usage and ranking remain visible. Verified the $0.79 reversal at 17
+kWh/day in winter, reset, and reflow offline in Chromium at 1434,
+390, and 320 px on f88605ec. Node 26 via mise passed check and
+coverage (2,259 tests each) and build. SA incentives, the rules
+edition, and final browser checks follow.
 
 ## P8–P12 replay files
 
@@ -1366,10 +1374,9 @@ Local verification grants no authority to publish.
 
 > Finish the approved follow-up to [P13e.2](ROADMAP.md#p13e2-battery-incentives-vpps-and-zerohero).
 > Help a household in 5024 compare evening demand and self-managed
-> ZEROHERO. First check the chronological replay in
-> .enket/scratch/evening/chrono with .enket/catalogues/f88605ec.
-> Test close choices using the heating and cooling shares in
-> .enket/household-use/day.json and src/national/demand.ts. Implement
+> ZEROHERO. First inspect the pinned SA rows in
+> .enket/catalogues/f88605ec and .enket/scratch/evening/verified.json.
+> Preserve the chronological replay and evening checks. Implement
 > the conditional January SA estimates with src/ingest/market.ts and
 > src/national/dispatch.ts. Use .enket/market-baseline.json and
 > market-jan01. Verify all four homes, price boundaries, private ledgers,
