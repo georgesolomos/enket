@@ -15,7 +15,8 @@ Before recommending a switch, check
 The January EV and Seniors Card examples show why a low annual price
 can still need confirmation.
 
-For a missing whole-home estimate, check the [additional circuit fee](circuits.md)
+Check [subscription limits](subscriptions.md) before treating zero rates
+as free hours. For a missing whole-home estimate, check the [additional circuit fee](circuits.md)
 separately from the main supply charge. See [Victorian fact sheets](sheets.md)
 for the subsequent market comparison and estimates. The [national register](nation.md#remaining-decisions)
 counts overlapping reasons. The [roadmap](../../ROADMAP.md#phases-and-completion-criteria)

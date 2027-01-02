@@ -1,8 +1,22 @@
 # Enket · current work
 
-**2 January 2027 UTC · [P13e.3b](audit/market/sheets.md) passed locally.
-[P13e.4 · Subscription plans](#next-steps) is next. The comparison
-remains private.**
+**2 January 2027 UTC · P13e.4 in progress from af506f6.**
+
+## Subscription evidence
+
+At 185 kWh in February the [weekly fee](audit/market/subscriptions.md)
+alone comes out 50¢ ahead in the worked example. A reminder or a
+change of plan could erase that. Confirm retailer charging and carry.
+
+Matched 31 original holds to zero schedules across 11,667 details.
+Separated 240 wholesale memberships. Verified the examples, primary
+conditions, and both 4,002 kWh sums. Node 26 via mise passed check,
+coverage (2,277 tests), and the site build. Baseline Chromium 161 at
+2113 with both systems took 2,567, 2,555, and 2,579 ms on desktop,
+and 2,877, 2,585, and 2,563 ms on emulated phone. Largest object
+2,789,169 bytes. No production edits yet. Correct free-hour and
+control signals next, then run the private comparisons and browser
+checks below. No other outstanding edits.
 
 ## Comparing controlled load market offers
 
