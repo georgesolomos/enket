@@ -1,7 +1,7 @@
 <script lang="ts">
   import ActionButton from './ActionButton.svelte'
   import { catalogueTime } from './catalogue.ts'
-  import { catalogueLabel } from '../catalogue.ts'
+  import { realPlans } from '../catalogue.ts'
 
   let { generatedAt, back }: { generatedAt?: string | undefined; back?: () => void } = $props()
   const title = $props.id()
@@ -21,62 +21,60 @@
 <main class="reading">
   {@render returnLink()}
   <h1 id={title}>How Enket works</h1>
-  <p class="lead">
-    Enket estimates what the same home would pay on different electricity plans. Start with your
-    postcode and whether you have solar and a battery. Then check what you’d have to do each day to
-    get the lowest price.
-  </p>
+
+  {#if !realPlans}
+    <p class="kicker">Fictional example plans only</p>
+  {/if}
+  <h2>What does Enket do?</h2>
   <p>
-    <strong>{catalogueLabel}.</strong> A plan can be missing, unavailable at your address, or too uncertain
-    to price. Use the results to make a shortlist and confirm the offer with the retailer.
+    Enket helps you compare electricity plans for your home. Enter your postcode and tell us whether
+    you have solar and a battery. You can start without a bill or meter readings.
   </p>
 
-  <h2>What goes into the estimate?</h2>
+  <h2>What makes Enket different?</h2>
   <p>
-    Enket adds daily supply charges and the cost of electricity bought from the grid, then subtracts
-    applicable discounts, export credits, and rewards. If credits exceed costs, check whether the
-    retailer will pay out the balance.
+    Your last bill tells you what you paid. Enket also checks how changing when you use power could
+    save you money.
   </p>
   <p>
-    A yearly estimate uses listed rates for a year, even if the offer ends sooner. Read the warnings
-    beside the price. An unquoted meter fee may still apply. A small lead can disappear if rates
-    change.
-  </p>
-  <p>
-    Every plan gets the same household demand, equipment limits, and choices about charging and
-    selling. The hours when it pays to charge, buy, or sell can differ. Your old meter readings show
-    what you bought and sold under your old routine. They can miss electricity used straight from
-    the roof and won’t show what you could save by charging earlier. You can start without a NEM12
-    file of meter readings.
+    For example, a plan with expensive evenings could still be cheaper if you can charge your
+    battery for free at lunchtime and use that power at dinner.
   </p>
 
-  <h2>Which assumptions should I check first?</h2>
-  <ul>
+  <h2>How does Enket estimate my bill?</h2>
+  <p>
+    Enket starts with typical electricity use and sunlight in your area where available. It uses the
+    same home and equipment for every plan.
+  </p>
+  <p>
+    For each plan, Enket adds the daily fee and the cost of power you buy, then takes off discounts,
+    rewards, and credits for power you send to the grid.
+  </p>
+  <p>
+    The estimate assumes the listed rates last a year. Prices can change, and extra fees may apply.
+  </p>
+
+  <h2>What do the tabs mean?</h2>
+  <ul class="tabs">
     <li>
-      <strong>On your bill</strong> look for your distributor, which runs the wires and may differ
-      from your retailer. Confirm the network or town supply if asked. If hot water or another
-      appliance has a separate controlled load circuit, change
-      <strong>Controlled load</strong> from No to Yes.
+      <strong>Matches</strong> — You can compare yearly costs. Check with the retailer that you qualify.
     </li>
     <li>
-      <strong>For discounts</strong> Enket assumes you pay on time by direct debit. Change those settings
-      if you pay another way.
+      <strong>Restricted</strong> — A condition may stop you joining. Open the plan to see why.
     </li>
     <li>
-      <strong>For solar</strong> a blank size means 10 kW of panels if installed. Check your export limit.
-      A high feed-in rate may be worth very little if you can’t send much power to the grid.
-    </li>
-    <li>
-      <strong>For a battery</strong> a blank size means 32 kWh of usable storage if installed. Balanced
-      considers grid charging when worthwhile and offers up to half the eligible spare stored solar for
-      sale. A bigger backup reserve leaves less energy to use or sell. Your inverter limits how quickly
-      energy can move.
+      <strong>Unpriced</strong> — Enket can’t work out a full yearly cost. The plan could still be cheaper.
     </li>
   </ul>
+  <p>
+    Star the plans you like. Try changing one setting, such as when you charge your battery. Does
+    the same plan still come out ahead?
+  </p>
 
-  <section aria-labelledby={title + '-example'}>
+  <details>
+    <summary>How a charging timer can change the winner</summary>
     <p class="kicker">Worked example · Invented plans</p>
-    <h2 id={title + '-example'}>Would you set a charging timer?</h2>
+
     <p>
       Imagine a household in 2113 that confirms Ausgrid on its bill. The home has a 32 kWh battery,
       no solar, and a 3.2 kWh backup reserve. For this example it uses 16 kWh a day in summer (182
@@ -115,100 +113,141 @@
       <strong>Grid charging</strong> to <strong>Never</strong>. Set and forget still allows free
       charging.
     </p>
-  </section>
-
-  <h2>Replace the averages with your own</h2>
-  <p>
-    Where available, Enket starts with regional usage patterns and sunlight for a representative
-    city. In your energy app, look for <strong>home consumption</strong> and
-    <strong>solar generation</strong>. Include energy used directly from your panels. Grid imports
-    and exports alone leave that out. Divide each total in kWh by the number of days covered. Try
-    October to March for summer and April to September for winter.
-  </p>
-  <p>
-    Where daily estimates are available, enter those averages in Household settings. Try one change
-    at a time. Raising winter use scales the whole day, so it can miss a heater that runs only at
-    dinner. Average sunlight can hide cloudy weeks and roof shade.
-  </p>
-  <h2>How do I read the shortlist?</h2>
-  <p>
-    Check the circuit first. Where yearly comparisons are available, look across all three tabs.
-  </p>
-  <ul>
-    <li>
-      <strong>Matches</strong> have yearly estimates. Confirm you qualify before relying on a saving.
-    </li>
-    <li>
-      <strong>Restricted</strong> explains what could prevent you from joining. A restricted plan can
-      also have missing prices.
-    </li>
-    <li>
-      <strong>Unpriced</strong> includes offers with missing terms or charges Enket can’t calculate, such
-      as wholesale prices. Don’t compare a partial cost with a full bill. The missing charges or credits
-      could change the winner.
-    </li>
-  </ul>
-  <p>
-    Open the exact versions you’re considering and star them. Choose your current plan as a
-    reference to compare savings. Hiding a retailer can change the picks while keeping your
-    reference. Try changing just one setting. If the winner changes, check that assumption before
-    switching.
-  </p>
-  <h2>Before you switch</h2>
-  <ul>
-    <li>Check the exact offer ID, address, meter, network tariff, and any separate circuit.</li>
-    <li>Confirm the local hours, daily caps, discounts, feed-in rates, and end dates.</li>
-    <li>
-      Ask who can control your battery and whether you may sell stored energy. Choosing a routine
-      here never signs you up or gives anyone control.
-    </li>
-    <li>Look for fees, changing wholesale prices, and rewards that depend on performance.</li>
-  </ul>
-  <p>
-    Some areas have missing offers or only a daily comparison. In WA and the NT especially, check
-    the local supplier and whether switching is possible. A cheaper routine on an existing tariff
-    may be the useful choice.
-  </p>
-
-  <h2>Sources and updates</h2>
-  <p>
-    {#if generatedAt}
-      Catalogue generated {catalogueTime(generatedAt)}.
+  </details>
+  <details>
+    <summary>Check the settings for your home</summary>
+    <ul>
+      <li>
+        <strong>On your bill</strong> look for your distributor, which runs the wires and may differ
+        from your retailer. Confirm the network or town supply if asked. If hot water or another
+        appliance has a separate controlled load circuit, change
+        <strong>Controlled load</strong> from No to Yes.
+      </li>
+      <li>
+        <strong>For discounts</strong> Enket assumes you pay on time by direct debit. Change those settings
+        if you pay another way.
+      </li>
+      <li>
+        <strong>For solar</strong> a blank size means 10 kW of panels if installed. Check your export
+        limit. A high feed-in rate may be worth very little if you can’t send much power to the grid.
+      </li>
+      <li>
+        <strong>For a battery</strong> a blank size means 32 kWh of usable storage if installed. Balanced
+        considers grid charging when worthwhile and offers up to half the eligible spare stored solar
+        for sale. A bigger backup reserve leaves less energy to use or sell. Your inverter limits how
+        quickly energy can move.
+      </li>
+    </ul>
+  </details>
+  <details>
+    <summary>Why doesn’t Enket import NEM12 files?</summary>
+    <p>
+      A NEM12 file is a history of your meter readings. It can tell you when you bought power from
+      the grid or sent power back. That’s useful for checking an old bill.
+    </p>
+    <p>
+      But what if your panels made 5 kWh at lunchtime and your home used 3 kWh straight away? The
+      meter could show just 2 kWh going to the grid. From that reading alone, Enket can’t tell how
+      much you generated or how much you used.
+    </p>
+    <p>
+      Your routine could change too. If you used to buy power at dinner, applying new prices to
+      those readings would still charge you for that power. It would miss the chance to charge your
+      battery for free at lunchtime and use it at dinner.
+    </p>
+    <p>
+      Enket estimates what each plan could cost for the same household needs, allowing for the
+      charging and selling choices you make. You can use your own averages to improve the estimate.
+    </p>
+  </details>
+  <details>
+    <summary>Use your own electricity and solar figures</summary>
+    <p>
+      In your energy app, look for <strong>home consumption</strong> and
+      <strong>solar generation</strong>. Include energy used directly from your panels. Grid imports
+      and exports alone leave that out. Divide each total in kWh by the number of days covered. Try
+      October to March for summer and April to September for winter.
+    </p>
+    <p>
+      Where daily estimates are available, enter those averages in Household settings. Try one
+      change at a time. Raising winter use scales the whole day, so it can miss a heater that runs
+      only at dinner. Average sunlight can hide cloudy weeks and roof shade.
+    </p>
+  </details>
+  <details>
+    <summary>What to check before switching</summary>
+    <p>
+      Choose your current plan to compare savings. Hiding a retailer changes which plans you see,
+      but keeps your current plan as the reference.
+    </p>
+    <p>
+      Read the warnings beside each price. An unquoted meter fee may still apply. If credits exceed
+      costs, ask whether the retailer will pay out the balance. A restricted plan can also have
+      missing prices. Don’t compare a partial cost with a full bill.
+    </p>
+    <ul>
+      <li>Check the exact offer ID, address, meter, network tariff, and any separate circuit.</li>
+      <li>Confirm the local hours, daily caps, discounts, feed-in rates, and end dates.</li>
+      <li>
+        Ask who can control your battery and whether you may sell stored energy. Choosing a routine
+        here never signs you up or gives anyone control.
+      </li>
+      <li>Look for fees, changing wholesale prices, and rewards that depend on performance.</li>
+    </ul>
+    <p>
+      Some areas have missing offers or only a daily comparison. In WA and the NT especially, check
+      the local supplier and whether switching is possible. A cheaper routine on an existing tariff
+      may be the useful choice.
+    </p>
+  </details>
+  <details>
+    <summary>Where the figures come from</summary>
+    {#if realPlans}
+      <p>
+        Enket uses real electricity offers. Some plans may be missing or unavailable at your
+        address.
+      </p>
     {/if}
-    Open Catalogue details in your results for the edition and age of the plan sources. Rates are checked
-    separately from your visit. An offline comparison can’t discover a withdrawal. Confirm the latest
-    offer with the retailer.
-  </p>
-  <p>
-    Real-plan comparisons draw on Energy Made Easy, Victorian Energy Compare, and selected retailer
-    and government schedules. Regional use adapts EnergyConsult’s 2021 Residential Baseline Study
-    projections for 2027. Solar estimates combine Energy.gov.au city averages with 2016–2025
-    sunlight from NASA Langley Research Center’s POWER project, funded by NASA’s Earth Science
-    Division (Hourly API v2.10.6, local files dated 26 December 2026).
-  </p>
-
-  <h2>Privacy and corrections</h2>
-  <p>
-    You can share the guide or comparison address without sharing your home. Enket compares plans on
-    your device. The server can see the regional file you request.
-  </p>
-  <p>
-    This browser remembers your last home, settings, rates, and shortlist. Anyone using this browser
-    can see them. Enket recalculates prices when you return. Check your supply and eligibility
-    again. Choose <strong>Change home</strong> to edit your details or
-    <strong>Forget this home</strong>
-    to erase the saved comparison and start again.
-  </p>
-  <p>
-    Opening an Energy Made Easy link sends your postcode and the plan ID to that site. Your system
-    sizes and usage stay here.
-  </p>
-  <p>
-    Spotted an error? Email George Solomos at
-    <a href="mailto:enket@georgesolomos.com">enket@georgesolomos.com</a>
-    with the public offer ID, rate, and effective date. Include the public fact sheet if available. Leave
-    out your bill, home link, address, and account details.
-  </p>
+    <p>
+      {#if generatedAt}
+        Catalogue generated {catalogueTime(generatedAt)}.
+      {/if}
+      Open Catalogue details in your results for the edition and age of the plan sources. Rates are checked
+      separately from your visit. An offline comparison can’t discover a withdrawal. Confirm the latest
+      offer with the retailer.
+    </p>
+    <p>
+      Real-plan comparisons draw on Energy Made Easy, Victorian Energy Compare, and selected
+      retailer and government schedules. Regional use adapts EnergyConsult’s 2021 Residential
+      Baseline Study projections for 2027. Solar estimates combine Energy.gov.au city averages with
+      2016–2025 sunlight from NASA Langley Research Center’s POWER project, funded by NASA’s Earth
+      Science Division (Hourly API v2.10.6, local files dated 26 December 2026).
+    </p>
+  </details>
+  <details>
+    <summary>Privacy and corrections</summary>
+    <p>
+      You can share the guide or comparison address without sharing your home. Enket compares plans
+      on your device. The server can see the regional file you request.
+    </p>
+    <p>
+      This browser remembers your last home, settings, rates, and shortlist. Anyone using this
+      browser can see them. Enket recalculates prices when you return. Check your supply and
+      eligibility again. Choose <strong>Change home</strong> to edit your details or
+      <strong>Forget this home</strong>
+      to erase the saved comparison and start again.
+    </p>
+    <p>
+      Opening an Energy Made Easy link sends your postcode and the plan ID to that site. Your system
+      sizes and usage stay here.
+    </p>
+    <p>
+      Spotted an error? Email George Solomos at
+      <a href="mailto:enket@georgesolomos.com">enket@georgesolomos.com</a>
+      with the public offer ID, rate, and effective date. Include the public fact sheet if available.
+      Leave out your bill, home link, address, and account details.
+    </p>
+  </details>
   {#if back}
     <ActionButton {label} onclick={back} />
   {:else}
@@ -248,12 +287,9 @@
     margin-block: 1.15rem;
     font-size: clamp(2rem, 6vw, 3.2rem);
   }
-  .lead {
-    font-size: 1.2em;
-    font-weight: 650;
-  }
+
   h2 {
-    margin-block: 2rem 0.7rem;
+    margin-block: 1.5rem 0.5rem;
     font-size: 1.5rem;
   }
   p,
@@ -266,12 +302,21 @@
   li + li {
     margin-top: 0.45rem;
   }
-  section {
-    margin-block: 2rem;
-    background: var(--surface);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-    padding: clamp(0.85rem, 4vw, 1.65rem);
+  .tabs {
+    list-style: none;
+    padding: 0;
+  }
+  details {
+    border-top: 1px solid var(--rule);
+  }
+  details:last-of-type {
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 1.5rem;
+  }
+  summary {
+    color: var(--green);
+    font-weight: 800;
+    padding-block: 0.85rem;
   }
   .kicker {
     font-weight: 800;
@@ -279,9 +324,7 @@
     color: var(--secondary);
     margin-bottom: 0.45rem;
   }
-  section h2 {
-    margin-top: 0;
-  }
+
   dl {
     margin-bottom: 1rem;
   }
@@ -295,8 +338,5 @@
   }
   dt {
     font-weight: 850;
-  }
-  section p:last-child {
-    margin-bottom: 0;
   }
 </style>

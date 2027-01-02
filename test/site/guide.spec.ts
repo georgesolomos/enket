@@ -14,7 +14,16 @@ test('The guide explains the timer offline and preserves a partly entered home',
   await page.context().setOffline(true)
   await open.press('Enter')
   await expect(guide.getByRole('button').first()).toBeFocused()
-  await expect(guide).toContainText('Invented plans')
+  await expect(guide.getByRole('heading', { level: 2 })).toHaveText([
+    'What does Enket do?',
+    'What makes Enket different?',
+    'How does Enket estimate my bill?',
+    'What do the tabs mean?',
+  ])
+  await expect(guide.locator('details[open]')).toHaveCount(0)
+  await expect(guide.getByRole('listitem')).toHaveText([/^Matches/, /^Restricted/, /^Unpriced/])
+  await guide.getByText('How a charging timer can change the winner').press('Enter')
+  await expect(guide.getByText(/Invented plans/)).toBeVisible()
   // Independent of the tariff engine. This example has two daily loads and no solar.
   const flat = 365 + (182 * 16 + 183 * 30.8) * 0.2
   const fixed = 365 * 1.3
@@ -30,6 +39,10 @@ test('The guide explains the timer offline and preserves a partly entered home',
   await expect(choices.last()).toHaveText(
     'Flat stays at ' + money(flat) + '. Free hours rises to ' + money(noCharge) + '.',
   )
+  await guide.getByText('Why doesn’t Enket import NEM12 files?').press('Enter')
+  await expect(guide.getByText(/2 kWh going to the grid/)).toBeVisible()
+  await expect(guide.getByText(/applying new prices/)).toBeVisible()
+  await guide.getByText('Privacy and corrections').click()
   const email = 'enket@georgesolomos.com'
   await expect(guide.getByRole('link', { name: email })).toHaveAttribute('href', 'mailto:' + email)
   await accessible(page)
@@ -67,7 +80,8 @@ test('Return from the guide to the same offline shortlist and routine', async ({
   await expect(page).toHaveURL(bookmark)
   await expect(routine).toBeChecked()
   await page.goForward()
-  await expect(guide).toContainText('Catalogue generated 28 Dec 2026')
+  await guide.getByText('Where the figures come from').click()
+  await expect(guide.getByText(/Catalogue generated 28 Dec 2026/)).toBeVisible()
   await guide.getByRole('button', { name: 'Back to comparison' }).last().click()
   await expect(open).toBeFocused()
   await expect(routine).toBeChecked()
@@ -90,4 +104,23 @@ test('The guide opens directly and reloads without requesting a catalogue', asyn
   expect(site.requests.some((request) => request.path.startsWith('/v1/'))).toBe(false)
   await page.getByRole('link', { name: 'Compare plans' }).first().click()
   await expect(page.getByRole('textbox', { name: 'Postcode' })).toHaveValue('')
+})
+
+test('The private guide explains offer coverage with the sources', async ({ page, site }) => {
+  const url = site.url + 'how-enket-works.html'
+  await page.route(url, async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({
+      response,
+      body: (await response.text()).replace('<html ', '<html data-catalogue="private" '),
+    })
+  })
+  await page.goto(url)
+  const main = page.getByRole('main')
+  await expect(main).not.toContainText(/Real plans for local use|Fictional example/)
+  const coverage = main.getByText(/Enket uses real electricity offers/)
+  await expect(coverage).toBeHidden()
+  await main.getByText('Where the figures come from').click()
+  await expect(coverage).toBeVisible()
+  await main.getByRole('link', { name: 'Compare plans' }).first().click()
 })

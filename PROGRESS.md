@@ -1,38 +1,34 @@
 # Enket · current work
 
-**2 January 2027 UTC · P13e.7 return visits · Private comparison only**
+**2 January 2027 UTC · P13e.7 guide · Private comparison only**
 
 ## Checkpoint
 
-From `0f9058e`. The owner replaced footer opt-in and home fragments with
-[automatic local resume](DECISIONS.md#frontend-and-identity). A household
-can return to its chosen routine, bill, limits, and starred versions.
-Recalculate with the available catalogue. A changed export limit can
-reverse a choice. In the fictional solar-only home at 5000, Export saves
-$586.09 a year against Base, but costs $40.15 more at zero export.
-The reversal survives reload. Verify limits and current rates before switching.
+From `7ce5ff6`. [How Enket works](site/ui/HowItWorks.svelte) answers
+four questions before any optional detail. A home that can charge free
+at lunch may prefer a plan with expensive evenings. The worked example
+shows when that choice reverses. Check the timer, eligibility, and fees.
+The NEM12 FAQ explains why 2 kWh exported cannot reveal 5 kWh generated
+and 3 kWh used directly, or what a new routine might save.
 
-Keep one home per browser. Anyone sharing it can see the comparison.
-**Change home** edits the details. **Forget this home** clears the record
-and opens a blank form. [Old links](DECISIONS.md#bookmark-a-home) open
-separately and lose their fragment. A reload returns to the saved home.
-Confirm supply when asked. No eligibility, consent, or results saved.
-Offline resume needs a loaded catalogue. Reload still needs the server.
+The private guide explains offer coverage with the sources. Fictional
+builds retain a visible warning. Other preview labels are unchanged.
+[Saved homes](DECISIONS.md#frontend-and-identity) still resume in the
+same browser. Shared addresses omit household details. Reload needs the
+server. No pricing, storage, selector, baseline, or hosting changes here.
 
-Verified in isolation from concurrent guide and unpriced-offer edits.
-Focused Node and phone tests passed. check:coverage stopped at lint.
-After fixes, check:static, test:coverage (2,313 passed, 99.42% lines,
-95.31% branches), and four probes passed. Both Svelte checks and builds
-passed. Inspected desktop and phone headers. Release and 302 site tests
-passed. Shared component suite passed 488 with one desktop-only skip
-on phone. No shared engine change, so skipped worker parity.
+Verified in scratch copies to preserve concurrent edits. On `0f9058e`
+with the shorter guide, focused Node and phone cases, check:coverage
+(2,312 passed and four probes), both builds, release, and 298 site tests
+passed. Inspected desktop and phone layouts. The historical private
+walkthrough passed 22 cases per width, unsupported 0872, and retry.
+Those runs preceded the final FAQ, label, and automatic resume changes.
 
-[Private walkthrough](audit/market/experience.md#local-review) adapted
-for the clean address and restored settings. Passed 22 cases per width,
-unsupported 0872, and retry. At 2311 the saved refusal to sell spare
-solar kept the $839.27 estimate and star after supply confirmation.
-No private store, baseline, selector, or hosting changes. Separate guide
-and offer edits remain in the checkout. Preserve them.
+On `7ce5ff6` with final wording, check:static, both Svelte checks,
+both builds, release, and all 24 guide cases passed across three browsers
+at two widths. Skipped showcase journeys and worker parity for this
+site-only change. No household usability study. Unrelated offer and
+favicon edits remain in the checkout. Preserve them.
 
 ## Next steps
 
