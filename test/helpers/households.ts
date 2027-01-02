@@ -72,10 +72,7 @@ async function start(page: Page, solar: boolean, battery: boolean, offline?: () 
   )
   if (!solar) await expect(page.locator('.track strong').filter({ hasText: 'Sell' })).toHaveCount(0)
   return () => {
-    const fragment = offline
-      ? ''
-      : `#postcode=5000&solar=${solar ? 10 : 0}&battery=${battery ? 32 : 0}`
-    expect(page.url()).toBe(url + fragment)
+    expect(page.url()).toBe(url)
     offline?.()
   }
 }

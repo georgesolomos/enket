@@ -33,12 +33,7 @@ export async function withPreview(page: Page, use: (site: Site) => Promise<void>
     await page.goto(site.url)
     await use(site)
     expect(errors).toEqual([])
-    const current = new URL(page.url())
-    expect(current.hash).toMatch(
-      /^(?:#postcode=\d{4}&solar=\d+(?:\.\d{1,2})?&battery=\d+(?:\.\d{1,2})?)?$/,
-    )
-    current.hash = ''
-    expect(current.href).toBe(site.url)
+    expect(page.url()).toBe(site.url)
   } finally {
     site.close()
   }

@@ -1,8 +1,17 @@
 <script lang="ts">
   const logo = new URL('./enket.svg', import.meta.url).href
 
-  let { location, onchangehome }: { location?: string; onchangehome?: (() => void) | undefined } =
-    $props()
+  let {
+    location,
+    onchangehome,
+    onforget,
+    onresume,
+  }: {
+    location?: string
+    onresume?: (() => void) | undefined
+    onforget?: (() => void) | undefined
+    onchangehome?: (() => void) | undefined
+  } = $props()
 </script>
 
 <header>
@@ -10,11 +19,20 @@
     <img src={logo} alt="Enket" width="404" height="100" />
     {#if location}
       <span>{location}</span>
-      {#if onchangehome}
-        <button type="button" onclick={onchangehome}>Change home</button>
-      {:else}
-        <span class="example">Example home</span>
-      {/if}
+    {/if}
+    {#if onchangehome || onforget || onresume}
+      <span class="actions">
+        {#if onchangehome}
+          <button type="button" onclick={onchangehome}>Change home</button>
+        {:else if onresume}
+          <button type="button" onclick={onresume}>Resume saved home</button>
+        {/if}
+        {#if onforget}
+          <button type="button" onclick={onforget}>Forget this home</button>
+        {/if}
+      </span>
+    {:else if location}
+      <span class="example">Example home</span>
     {:else}
       <span class="privacy">
         <svg
@@ -55,6 +73,12 @@
     width: auto;
     margin-block: 0.25rem;
   }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1rem;
+    justify-content: space-between;
+  }
   .privacy {
     display: flex;
     align-items: center;
@@ -80,6 +104,12 @@
     div {
       font-size: 0.75rem;
       min-height: 2.75rem;
+    }
+    div:has(.actions) {
+      row-gap: 0;
+    }
+    .actions:has(button + button) {
+      width: 100%;
     }
     img {
       height: 1.35rem;

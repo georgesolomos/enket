@@ -24,7 +24,7 @@ for (const [code, network, expected] of [
       await expect(page.getByRole('banner')).toContainText(code + ' · ' + network)
       await expect(page.getByRole('article')).toHaveCount(1)
     }
-    expect(page.url()).toBe(site.url + `#postcode=${code}&solar=10&battery=32`)
+    expect(page.url()).toBe(site.url)
   })
 }
 
@@ -53,7 +53,7 @@ test('Town supply must be confirmed even with just one network', async ({ page, 
     '$3.52',
   ])
   await accessible(page)
-  expect(page.url()).toBe(site.url + `#postcode=6725&solar=10&battery=32`)
+  expect(page.url()).toBe(site.url)
 })
 
 test('Unsupported postcode keeps the draft, and another postcode can load outside the story', async ({
@@ -72,7 +72,7 @@ test('Unsupported postcode keeps the draft, and another postcode can load outsid
   await button(page, 'Compare plans').click()
   await expect(page.getByRole('banner')).toContainText('0800 · Power and Water')
   await expect(page.getByRole('article')).toHaveCount(2)
-  expect(page.url()).toBe(site.url + `#postcode=0800&solar=10&battery=32`)
+  expect(page.url()).toBe(site.url)
 })
 
 test('A delayed Ausgrid lookup keeps the submitted network and offers together', async ({

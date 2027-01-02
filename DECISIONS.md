@@ -34,18 +34,17 @@ out of Git and releases.
 
 ### Bookmark a home
 
-**Only the submitted postcode, solar kW, and usable battery kWh** can
-appear in the [fragment](site/home-link.ts). This narrow exception lets
-a household share a starting point without retyping it. Browsers omit
-[fragments](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Fragment)
-from requests. Explain that anyone with the link can read the values
-and that browsers may retain or sync them.
+**Keep household details out of the address.** The three-field fragment
+for sharing a starting point is **superseded** by [automatic local
+resume](#frontend-and-identity). Copying the address now shares only
+the site. A bookmark on another device cannot recreate the home.
 
-Compare plans fills blank installed sizes with 10 kW or 32 kWh. Zero
-means absent. Change home clears the fragment. A bookmark starts fresh
-with current offers and any supply questions. No bill, reference,
-filters, stars, or other preferences travel with it. Invalid links
-leave the form blank and request no plans.
+Accept [existing links](site/home-link.ts) with only a postcode, solar kW,
+and usable battery kWh. Zero means absent. Clear the fragment immediately.
+Start fresh with current offers and any supply questions. Do not load or
+replace local choices for that link. Invalid links leave the form blank
+and request no plans. Check [old links](test/site/home-link.spec.ts)
+and [request privacy](test/site/privacy.spec.ts).
 
 ### Check an offer on Energy Made Easy
 
@@ -296,15 +295,21 @@ out of the public catalogue. Keep the [pilot](#adelaide-compatibility) separate.
 
 ### Frontend and identity
 
-**Detailed choices stay in memory by default.** The [bookmark](#bookmark-a-home)
-carries only the submitted home. On 2 January 2027 the owner approved
-[Remember on this device](ROADMAP.md#remember-preferences-on-this-device)
-so a household can resume a shortlist without rebuilding it. With explicit
-opt-in, versioned local storage may keep one home, hidden retailers, custom
-rates, household limits, and exact starred versions. Warn that others using
-the browser could see them. Offer separate resume and fresh starts, and
-let the household erase the record and stop saving. Keep eligibility
-answers, consent, and results out of storage. Recalculate locally.
+**Remember one home in this browser.** On 2 January 2027 the owner
+approved [automatic saving](ROADMAP.md#remember-preferences-on-this-device).
+The footer opt-in protected people sharing a browser but was easy to miss,
+leaving households to rebuild a shortlist. It is **superseded**. Other
+users of the browser can now see the comparison. Explain this in the guide.
+Place **Forget this home** beside **Change home** to erase it and start
+with a blank form.
+
+After a successful comparison, versioned local storage retains the home,
+network, circuit, usage, system limits, battery routine, payment assumptions,
+filters, order, hidden retailers, bill rates or exact reference, and exact
+stars. Recheck supply where required. Recalculate locally using current
+offers. Never store results, consent, or eligibility answers. See the
+[storage rules](test/site/remember.test.ts) and [return, replacement, and
+removal checks](test/site/remember.spec.ts).
 
 The owner retired the first TypeScript page (`6d7708f`) to avoid two
 interfaces, accepting a temporary end-to-end coverage gap. Preserve

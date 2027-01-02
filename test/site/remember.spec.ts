@@ -3,21 +3,20 @@ import { test, button, enter } from './fixture.ts'
 
 for (const solar of [true, false])
   for (const battery of [true, false]) {
-    test(`Opt in and resume exact stars offline with solar ${solar} and battery ${battery}`, async ({
+    test(`Automatically resume exact stars offline with solar ${solar} and battery ${battery}`, async ({
       page,
       site,
     }) => {
       await enter(page, '5000', solar, battery)
-      const remember = page.getByRole('checkbox', { name: 'Remember on this device' })
-      await expect(remember).not.toBeChecked()
+      const forget = button(page, 'Forget this home')
+      await expect(page.getByRole('banner')).toContainText('Forget this home')
+      await expect(page.getByRole('checkbox', { name: 'Remember on this device' })).toHaveCount(0)
       await button(page, 'Shortlist Base').click()
       await button(page, 'System settings').click()
       await page.getByRole('spinbutton', { name: 'Grid import in kW' }).fill('7')
-      await remember.click()
-      await expect(page.getByText('Saved on this device.')).toBeVisible()
+      await expect(page.locator('.example')).toHaveAttribute('aria-busy', 'false')
       const link = page.url()
       await page.goto(site.url)
-      await button(page, 'Resume saved home').click()
       await expect(button(page, 'Shortlist Base')).toHaveAttribute('aria-pressed', 'true')
       await button(page, 'System settings Edited').click()
       await expect(page.getByRole('spinbutton', { name: 'Grid import in kW' })).toHaveValue('7')
@@ -25,16 +24,16 @@ for (const solar of [true, false])
       await button(page, 'Change home').click()
       await button(page, 'Resume saved home').click()
       await expect(button(page, 'Shortlist Base')).toHaveAttribute('aria-pressed', 'true')
-      await expect(remember).toBeChecked()
       await page.context().setOffline(false)
       await page.reload()
-      await expect(remember).not.toBeChecked()
-      await expect(button(page, 'Shortlist Base')).toHaveAttribute('aria-pressed', 'false')
+      await expect(button(page, 'Shortlist Base')).toHaveAttribute('aria-pressed', 'true')
       expect(page.url()).toBe(link)
-      await button(page, 'Forget this home').click()
-      await expect(button(page, 'Base')).toBeVisible()
-      await page.goto(site.url)
-      await expect(button(page, 'Resume saved home')).toHaveCount(0)
+      await forget.click()
+      await expect(forget).toHaveCount(0)
+      await expect(page.getByRole('textbox', { name: 'Postcode' })).toHaveValue('')
+      await expect(page.getByRole('radio', { checked: true })).toHaveCount(0)
+      await page.reload()
+      await expect(button(page, 'Compare plans')).toBeVisible()
       expect(await page.evaluate(() => localStorage.length)).toBe(0)
     })
   }
@@ -45,12 +44,17 @@ test('An unavailable star cannot select a new offer or a different home', async 
 }) => {
   await enter(page, '5000')
   await button(page, 'Shortlist Base').click()
-  await page.getByRole('checkbox', { name: 'Remember on this device' }).check()
-  await expect(page.getByText('Saved on this device.')).toBeVisible()
-  await button(page, 'Change home').click()
-  await enter(page, '6000', false, false)
-  await expect(page.getByRole('checkbox', { name: 'Remember on this device' })).not.toBeChecked()
+  const link = site.url + '#postcode=5000&solar=10&battery=32'
+  await page.goto('about:blank')
+  await page.goto(link)
+  await expect(button(page, 'Shortlist Base')).toHaveAttribute('aria-pressed', 'false')
+  await expect(button(page, 'Forget this home')).toHaveCount(0)
+  await button(page, 'Shortlist Reward').click()
+  await page.goto(site.url + '#postcode=6000&solar=0&battery=0')
+  await expect(page.getByRole('banner')).toContainText('6000')
   await page.goto(site.url)
+  await expect(button(page, 'Shortlist Base')).toHaveAttribute('aria-pressed', 'true')
+  await expect(button(page, 'Shortlist Reward')).toHaveAttribute('aria-pressed', 'false')
   await page.evaluate(() => {
     const record = JSON.parse(localStorage.getItem('enket.home')!)
     record.starred = ['a'.repeat(64)]
@@ -58,7 +62,6 @@ test('An unavailable star cannot select a new offer or a different home', async 
     localStorage.setItem('enket.home', JSON.stringify(record))
   })
   await page.reload()
-  await button(page, 'Resume saved home').click()
   await expect(
     page.getByText('A shortlisted version is no longer available for this supply.'),
   ).toBeVisible()
@@ -67,17 +70,14 @@ test('An unavailable star cannot select a new offer or a different home', async 
 
 test('A failed save leaves the comparison usable and reports failure', async ({ page, site }) => {
   await enter(page, '5000')
-  const remember = page.getByRole('checkbox', { name: 'Remember on this device' })
-  await expect(remember).not.toBeChecked()
   await page.evaluate(() => {
     Storage.prototype.setItem = () => {
       throw new DOMException('Full', 'QuotaExceededError')
     }
   })
-  await remember.click()
-  await expect(page.getByText(/Changes weren’t saved/)).toBeVisible()
-  await expect(remember).not.toBeChecked()
   await button(page, 'Shortlist Base').click()
+  await expect(page.getByText(/Changes weren’t saved/)).toBeVisible()
+
   await expect(button(page, 'Shortlist · 1')).toBeVisible()
   expect(page.url()).toContain(site.url)
 })
@@ -98,10 +98,8 @@ test('A stored exclusion and bill return together with the hidden star intact', 
   await button(page, 'Retailers').click()
   await page.getByRole('checkbox', { name: 'Example (8)' }).uncheck()
   await button(page, 'Done').click()
-  await page.getByRole('checkbox', { name: 'Remember on this device' }).check()
-  await expect(page.getByText('Saved on this device.')).toBeVisible()
+  await expect(page.locator('.example')).toHaveAttribute('aria-busy', 'false')
   await page.goto(site.url)
-  await button(page, 'Resume saved home').click()
   await expect(button(page, 'Retailers · 1 hidden')).toBeVisible()
   await expect(page.locator('.reference')).toContainText('Home tariff')
   await expect(page.getByRole('article')).toHaveCount(0)
@@ -126,10 +124,40 @@ for (const value of ['{', '{"version":99}', null]) {
       await expect(button(page, 'Resume saved home')).toHaveCount(0)
       await enter(page, '5000')
       await expect(button(page, 'Base')).toBeVisible()
-      await expect(
-        page.getByRole('checkbox', { name: 'Remember on this device' }),
-      ).not.toBeChecked()
-      await expect(page.getByText(/Saved preferences unavailable/)).toBeVisible()
+      if (value === null) await expect(page.getByText(/Changes weren’t saved/)).toBeVisible()
+      else await expect(button(page, 'Forget this home')).toBeVisible()
     },
   )
 }
+
+test('Forgetting also clears a comparison open in another tab', async ({ page, site, context }) => {
+  await enter(page, '5000')
+  await page.getByRole('radio', { name: 'Set and forget' }).press('Space')
+  await expect(page.locator('.example')).toHaveAttribute('aria-busy', 'false')
+  const other = await context.newPage()
+  await other.goto(site.url)
+  await expect(other.getByRole('radio', { name: 'Set and forget' })).toBeChecked()
+  await button(other, 'Forget this home').click()
+  await expect(page.getByRole('textbox', { name: 'Postcode' })).toHaveValue('')
+  await other.close()
+  await enter(page, '6000', false, false)
+  await expect(page.getByRole('banner')).toContainText('6000')
+  await page.reload()
+  await expect(page.getByRole('banner')).toContainText('6000')
+  await button(page, 'Forget this home').click()
+  await expect(page.getByRole('textbox', { name: 'Postcode' })).toHaveValue('')
+})
+
+test('A saved home still needs the network confirmed', async ({ page, site }) => {
+  await enter(page, '2113')
+  expect(page.url()).toBe(site.url)
+  await page.getByRole('radio', { name: 'Ausgrid' }).check()
+  await button(page, 'Compare plans').click()
+  await expect(button(page, 'Forget this home')).toBeVisible()
+  await page.reload()
+  await expect(button(page, 'Forget this home')).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'Ausgrid' })).not.toBeChecked()
+  await page.getByRole('radio', { name: 'Endeavour' }).check()
+  await button(page, 'Compare plans').click()
+  await expect(page.getByRole('banner')).toContainText('Endeavour')
+})

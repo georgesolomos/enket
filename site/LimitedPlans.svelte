@@ -16,6 +16,7 @@
     comparison,
     catalogueNotice,
     onchangehome,
+    onforget,
   }: {
     tools?: Snippet<[Row]>
     reference?: Snippet
@@ -24,6 +25,7 @@
     area?: string
     comparison: Model
     catalogueNotice?: Snippet
+    onforget?: (() => void) | undefined
     onchangehome: () => void
   } = $props()
   let heading: HTMLHeadingElement
@@ -34,7 +36,7 @@
   }
 </script>
 
-<EnketHeader location={postcode + ' · ' + distributor} {onchangehome} />
+<EnketHeader location={postcode + ' · ' + distributor} {onchangehome} {onforget} />
 <main>
   <h1 tabindex="-1" bind:this={heading}>
     {comparison.listings?.length && !Object.keys(comparison.versions).length

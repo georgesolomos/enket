@@ -31,13 +31,14 @@ Check the [entry stories](../showcase/LandingPage.stories.ts) and
 
 Share the [guide](../site/ui/HowItWorks.svelte) at
 `/how-enket-works.html`. Opening that page directly needs no household
-or catalogue. **Compare plans** leads to entry. Reloading needs the server.
+or catalogue. **Compare plans** opens the saved home or a blank form.
+Reloading needs the server.
 
 From entry or results, keep retry earlier in keyboard order after a
 failure. [Open the same guide](../site/ui/GuideLink.svelte) offline over
 the mounted comparison. Back, Escape, and both return buttons restore
 the previous address, focus, draft, routine, and shortlist. Forward
-reopens the guide. Only the comparison address carries a home fragment.
+reopens the guide. Both addresses omit household details.
 
 The [fictional 2113 example](../test/site/guide.spec.ts) shows why a
 timer matters. Winter use leaves 11.2 kWh of the midday allowance for
@@ -232,6 +233,6 @@ ID search, bill lookup, stars, and links.
 [P13e.7](../ROADMAP.md#p13e7-comparison-clarity-and-usability) adds
 **Unpriced** for missing annual prices without a known switching barrier.
 Restricted takes precedence when both apply. Group equivalent offers
-without losing the exact version. Retailer exclusions come before optional
-device storage. Keep detailed choices visit-only until the
-[opt-in exception](../DECISIONS.md#frontend-and-identity) is recorded.
+without losing the exact version. Keep **Forget this home** next to
+**Change home** so a household can clear the
+[automatically saved comparison](../DECISIONS.md#frontend-and-identity).

@@ -1,9 +1,15 @@
 <script lang="ts">
-  import { readSaved, saveHome, forgetHome, resumedSettings, type Remembered } from './remember.ts'
+  import {
+    savedHomeKey,
+    readSaved,
+    saveHome,
+    forgetHome,
+    resumedSettings,
+    type Remembered,
+  } from './remember.ts'
   import { catalogueLabel, entryNotice } from './catalogue.ts'
   import { onDestroy, tick, untrack } from 'svelte'
   import ProgressSpinner from './ui/ProgressSpinner.svelte'
-  import { onGuide } from './guide.ts'
   import GuideLink from './ui/GuideLink.svelte'
   import HouseholdEntry from './ui/HouseholdEntry.svelte'
   import CoveragePanel from './ui/CoveragePanel.svelte'
@@ -81,21 +87,33 @@
     saving = resuming = false
     try {
       forgetHome(localStorage)
-      remembered = undefined
-      storageMessage = 'Saved home removed.'
+      clearHome()
     } catch {
       storageMessage = 'Saving stopped. We couldn’t remove the saved home from this browser.'
     }
   }
+
+  function clearHome() {
+    remembered = undefined
+    resetHome()
+    void showView()
+  }
+
+  function changedElsewhere(event: StorageEvent) {
+    // An open tab must not recreate a home forgotten in another tab.
+    if (event.key !== savedHomeKey && event.key !== null) return
+    if (event.storageArea !== localStorage || event.newValue !== null) return
+    if (saving || (!active && !pending && remembered)) clearHome()
+    else remembered = undefined
+  }
+
   function resume() {
     if (!remembered) return
     const home = readHome(remembered.home)
     if (!home) return
-    saved = {}
-    screens = {}
-    link = { home }
-    resuming = true
-    compare(home)
+    resetHome(home)
+    saving = resuming = true
+    void visit(home)
   }
 
   $effect(() => {
@@ -108,7 +126,7 @@
         view.result.distributor,
         $state.snapshot(draft),
       )
-      storageMessage = 'Saved on this device.'
+      storageMessage = ''
     } catch {
       saving = false
       storageMessage = 'Changes weren’t saved. Check browser storage or continue without saving.'
@@ -204,47 +222,46 @@
     active = pending = undefined
   }
 
-  // Replace the current entry so normal edits don't accumulate household history.
-  let homeHash = ''
-  function setLink(home?: EntryHome) {
-    const url = new URL(location.href)
-    url.hash = home ? homeFragment(home) : ''
-    homeHash = url.hash
-    if (url.href !== location.href) history.replaceState(null, '', url)
-  }
-
   function onchangehome() {
     leaveComparison()
-    setLink()
     void showView()
   }
 
-  function compare(submitted: EntryHome) {
+  function submit(home: EntryHome) {
+    saving = true
     linkError = false
-    setLink(submitted)
-    void visit(submitted)
+    void visit(home)
     return undefined
   }
 
-  function openLink() {
+  function resetHome(home?: EntryHome) {
     leaveComparison()
-    // A different bookmark is a fresh comparison, even for the same postcode.
     saved = {}
     screens = {}
     draft = initialSettings()
     navigation = { panel: null, expanded: {} }
-    const home = readHome(location.hash)
     link = { home }
-    linkError = !!location.hash && !home
-    if (home) compare(home)
+    linkError = false
+  }
+
+  // Accept old bookmarks once, without exposing or replacing the local comparison.
+  function openLink() {
+    if (!location.hash) return
+    const home = readHome(location.hash)
+    history.replaceState(null, '', location.pathname + location.search)
+    resetHome(home)
+    if (home) void visit(home)
     else {
-      setLink()
+      linkError = true
       void showView()
     }
   }
 
-  // Resolve bookmarks before the first render so the entry form never flashes.
-  if (location.hash) openLink()
+  function start() {
+    if (location.hash) openLink()
+    else resume()
+  }
+  start()
 
   async function visit(home: EntryHome, choice?: SupplyAnswer) {
     if (busy) return
@@ -281,11 +298,7 @@
           'submit',
         )
         if (!results || id !== revision) return
-        if (resuming) {
-          saving = !!restore
-          if (!restore) storageMessage = 'Different supply. Starting without saved choices.'
-          resuming = false
-        }
+        resuming = false
         saved[scope] = options
         draft = saved[scope]!
         screens[scope] ??= { panel: null, expanded: {} }
@@ -308,13 +321,7 @@
   }
 </script>
 
-<svelte:window
-  onhashchange={() => {
-    // History traversal to the guide hides the bookmark. Returning restores
-    // its fragment without starting a new visit or losing offline edits.
-    if (!onGuide(location.pathname) && location.hash !== homeHash) openLink()
-  }}
-/>
+<svelte:window onhashchange={openLink} onstorage={changedElsewhere} />
 
 {#snippet catalogueNotice()}
   {#if active}
@@ -413,24 +420,16 @@
 {/if}
 <!-- Keep the entry draft separate from the last submitted home, including blank sizes. -->
 <div class="entry" hidden={!!active || waiting}>
-  {#if !pending && !active && !waiting}
-    {#if remembered}
-      <div class="remember">
-        <button type="button" onclick={resume}>Resume saved home</button>
-        <button type="button" onclick={forget}>Forget this home</button>
-        <p>Or start fresh below. Check your supply again if asked.</p>
-      </div>
-    {/if}
-    {#if storageMessage}<p role="status">{storageMessage}</p>{/if}
-  {/if}
+  {#if !active && storageMessage}<p class="remember" role="status">{storageMessage}</p>{/if}
   {#key link}
     <HouseholdEntry
       bind:this={entry}
       initial={link.home}
       {linkError}
-      note="Your link will include your postcode, solar capacity, and usable battery capacity. Your browser may save or sync it."
       illustration={rooftop}
-      oncompare={compare}
+      oncompare={submit}
+      onresume={!active && !pending && remembered ? resume : undefined}
+      onforget={!active && remembered && (!pending || resuming) ? forget : undefined}
       followUp={pending ? followUp : undefined}
     />
   {/key}
@@ -441,6 +440,7 @@
 </div>
 {#if active}
   <div class="example" aria-busy={calculating}>
+    {#if storageMessage}<p class="remember" role="status">{storageMessage}</p>{/if}
     {let model = $derived(active.results.model)}
     {#if active.results.editable}
       <Plans
@@ -455,6 +455,7 @@
         baseline={active.result.comparison}
         results={active.results}
         {onchangehome}
+        onforget={saving && remembered ? forget : undefined}
       />
     {:else}
       <LimitedPlans
@@ -465,6 +466,7 @@
         comparison={active.results.model}
         {...typeof active.choice === 'object' && { area: active.choice.confirmArea }}
         {onchangehome}
+        onforget={saving && remembered ? forget : undefined}
       >
         {#snippet reference()}
           {#if active && Object.keys(model.versions).length}
@@ -497,24 +499,6 @@
         {/snippet}
       </LimitedPlans>
     {/if}
-    <div class="remember">
-      <label>
-        <input
-          type="checkbox"
-          checked={saving}
-          onchange={(event) => {
-            if (event.currentTarget.checked) saving = true
-            else forget()
-          }}
-        /> Remember on this device
-      </label>
-      <p>
-        Anyone using this browser could see your home, circuit, limits, custom rates, hidden
-        retailers, and starred versions. Saving replaces any previously saved home.
-      </p>
-      {#if remembered}<button type="button" onclick={forget}>Forget this home</button>{/if}
-      {#if storageMessage}<p role="status">{storageMessage}</p>{/if}
-    </div>
   </div>
 {/if}
 
@@ -526,25 +510,6 @@
     max-width: 65rem;
     padding-inline: var(--gutter);
   }
-  .remember label,
-  .remember button {
-    min-height: 44px;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-right: 1rem;
-    color: var(--green);
-    font-weight: 750;
-  }
-  .remember button {
-    text-decoration: underline;
-  }
-  .remember input {
-    accent-color: var(--green);
-    width: 1.15rem;
-    height: 1.15rem;
-  }
-
   .updating {
     --spinner-size: 1.15em;
     --spinner-border: 0.2em;

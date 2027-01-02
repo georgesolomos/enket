@@ -1,12 +1,7 @@
 import { expect } from '@playwright/test'
 import { test, enter, button } from './fixture.ts'
 
-test('Only the three home fields reach the fragment and none reach the host', async ({
-  page,
-  site,
-  context,
-}) => {
-  const bookmark = site.url + '#postcode=5000&solar=10&battery=32'
+test('Home details stay out of the address and requests', async ({ page, site, context }) => {
   const marker = '<img src="private-marker">'
   const events: string[] = []
   page.on('console', (msg) => events.push(msg.text()))
@@ -25,7 +20,7 @@ test('Only the three home fields reach the fragment and none reach the host', as
   })
   page.on('websocket', () => unexpected.push('websocket'))
   page.on('framenavigated', (frame) => {
-    if (frame.url() !== site.url && frame.url() !== bookmark) unexpected.push('navigation')
+    if (frame.url() !== site.url) unexpected.push('navigation')
   })
   await expect(page.getByRole('banner')).toContainText('Your details are never sent to us')
   await expect(page.getByText('Enket compares plans entirely on your device.')).toBeVisible()
@@ -38,7 +33,7 @@ test('Only the three home fields reach the fragment and none reach the host', as
     page.getByText('The server can see which regional plan file you download.'),
   ).toBeVisible()
   await expect(button(page, 'Compare plans')).toHaveAccessibleDescription(
-    /postcode, solar capacity, and usable battery capacity.*save or sync/,
+    'No bill or account needed',
   )
   await enter(page, '5000')
   await page.getByRole('combobox', { name: 'Usage rates' }).selectOption('timed')
@@ -78,8 +73,12 @@ test('Only the three home fields reach the fragment and none reach the host', as
     if (!site.catalogue.has(path)) expect(path).toMatch(/^(\/|\/assets\/[\w-]+\.(js|css|woff2))$/)
   expect(unexpected).toEqual([])
   expect(events).toEqual([])
-  expect(page.url()).toBe(bookmark)
-  expect(await context.storageState({ indexedDB: true })).toEqual({ cookies: [], origins: [] })
+  expect(page.url()).toBe(site.url)
+  const state = await context.storageState({ indexedDB: true })
+  expect(state.cookies).toEqual([])
+  expect(state.origins).toHaveLength(1)
+  expect(state.origins[0]?.localStorage.map(({ name }) => name)).toEqual(['enket.home'])
+  expect(await page.evaluate(() => indexedDB.databases())).toEqual([])
   expect(
     await page.evaluate(async () => [sessionStorage.length, ...(await caches.keys())]),
   ).toEqual([0])

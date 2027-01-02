@@ -15,7 +15,7 @@ test('The disputed winter opening offers room without a price, timer, or saving'
   await expect(plan).not.toContainText(/\$|¢|11:00–14:00 conditional/)
   await expect(page.getByLabel('Charging instructions')).toHaveCount(0)
   await expect(page.getByRole('region', { name: 'Plan picks' })).toHaveCount(0)
-  expect(page.url()).toBe(site.url + '#postcode=3062&solar=0&battery=32')
+  expect(page.url()).toBe(site.url)
 })
 
 test('The offer and its condition follow the exact version, with restrictions still visible', async ({
@@ -36,7 +36,7 @@ test('The offer and its condition follow the exact version, with restrictions st
   await expect(page.getByRole('article', { name: 'Closed' })).toContainText(
     'Closed to new customers',
   )
-  expect(page.url()).toBe(site.url + '#postcode=5000&solar=10&battery=32')
+  expect(page.url()).toBe(site.url)
 })
 
 test('Base shows only the selected annual amount as winter solar and timers change', async ({

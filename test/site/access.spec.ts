@@ -62,7 +62,7 @@ test('Entry validation, pick focus, announcements, and controls remain usable of
   await accessible(page)
   await page.keyboard.press('Escape')
   await expect(button(page, 'Add my current plan')).toBeFocused()
-  expect(page.url()).toBe(site.url + '#postcode=5000&solar=10&battery=32')
+  expect(page.url()).toBe(site.url)
 })
 
 test('At 320 px the entry, results, and expanded plan reflow at twice normal size', async ({
@@ -76,7 +76,7 @@ test('At 320 px the entry, results, and expanded plan reflow at twice normal siz
   await button(page, 'Calculations').click()
   await checkReflow(page)
   await accessible(page)
-  expect(page.url()).toBe(site.url + '#postcode=5000&solar=10&battery=32')
+  expect(page.url()).toBe(site.url)
 })
 
 async function checkReflow(page: Page) {
@@ -133,7 +133,7 @@ test('The rates note leaves the shortlist and filters unobstructed', async ({ pa
       await expect(page.getByRole('article')).toHaveCount(expected)
     }
   }
-  expect(page.url()).toBe(site.url + '#postcode=5000&solar=10&battery=32')
+  expect(page.url()).toBe(site.url)
 })
 
 test('The summary toggles details while stars, selected prices, and panel controls stay independent', async ({
@@ -190,5 +190,5 @@ test('The summary toggles details while stars, selected prices, and panel contro
   await expect(trigger).toHaveAttribute('aria-expanded', 'true')
   await trigger.press('Enter')
   await expect(trigger).toHaveAttribute('aria-expanded', 'false')
-  expect(page.url()).toBe(site.url + '#postcode=5000&solar=10&battery=32')
+  expect(page.url()).toBe(site.url)
 })

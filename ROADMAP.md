@@ -162,26 +162,19 @@ plans without changing prices or access.
 
 #### Remember preferences on this device
 
-**Can I return without rebuilding my shortlist?** After exclusions work
-for one visit, offer **Remember on this device**, off by default. Explain
-what another user of this browser could see. Start with hidden brands,
-then cover custom rates, household limits, and starred plan versions.
-Use versioned `localStorage` for one home. Offer **Forget this home**
-to erase saved data and stop saving. Keep the current comparison usable.
+**Can I return without rebuilding my shortlist?** Automatically remember
+[one home and its settings](DECISIONS.md#frontend-and-identity) in this
+browser. Open Enket to recalculate the comparison. Keep household details
+out of the address and requests. Accept [older links](DECISIONS.md#bookmark-a-home)
+in isolation. **Change home** edits the home. **Forget this home** erases
+the saved record and opens a blank form.
 
-Offer to resume the saved home separately from starting fresh. Preserve
-[fresh bookmarks](DECISIONS.md#bookmark-a-home) and keep preferences out
-of links and requests. Reconfirm supply where needed. Keep eligibility
-answers, consent, and results out of storage. Record the opt-in exception
-to the [visit-only rule](DECISIONS.md#frontend-and-identity) before
-enabling persistence.
-
-**Pass when** a return visit restores opted-in choices offline with the
-loaded catalogue. Recalculate against current offers, flag unavailable
-stars, and never silently substitute another revision. Test a new brand,
-a different home, a shared link, and forgetting followed by reload.
-Check that declined, blocked, full, corrupt, or incompatible storage
-leaves comparison usable and never reports a failed save as successful.
+**Pass when** a return visit restores saved choices and an offline
+resume works with the loaded catalogue. Recalculate against current
+offers, flag unavailable stars, and never silently substitute another
+revision. Test a new brand, a different home, an older link, and
+forgetting followed by reload. Check that blocked, full, corrupt,
+or incompatible storage leaves comparison usable and reports failures.
 Verify both milestones on desktop and phone across the
 [four household journeys](test/plan-comparison.md#four-household-acceptance-cases).
 

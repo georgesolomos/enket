@@ -189,16 +189,15 @@
 
   <h2>Privacy and corrections</h2>
   <p>
-    You can share the guide link without sharing your home. The comparison runs on your device. The
-    server can see the regional file you request. After you submit, your comparison link includes
-    your postcode and system sizes. Anyone with the link can read them, and your browser may save or
-    sync it. A comparison bookmark starts fresh.
+    You can share the guide or comparison address without sharing your home. Enket compares plans on
+    your device. The server can see the regional file you request.
   </p>
   <p>
-    Choose Remember on this device to keep one home, its circuit, limits, custom rates, hidden
-    retailers, and exact stars in this browser. Other users of this browser can see them. Open Enket
-    without a bookmark and choose Resume saved home. Check your supply and eligibility again.
-    Results are recalculated. Forget this home stops saving and erases the record.
+    This browser remembers your last home, settings, rates, and shortlist. Anyone using this browser
+    can see them. Enket recalculates prices when you return. Check your supply and eligibility
+    again. Choose <strong>Change home</strong> to edit your details or
+    <strong>Forget this home</strong>
+    to erase the saved comparison and start again.
   </p>
   <p>
     Opening an Energy Made Easy link sends your postcode and the plan ID to that site. Your system

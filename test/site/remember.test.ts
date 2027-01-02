@@ -30,12 +30,18 @@ it('retains only explicit choices and recalculates without eligibility, consent,
     directAUDPerKWh: '0.02',
   }
   settings.includeOffers.ev = true
-  settings.preferences.share = 100
+  settings.preferences = { routine: 'custom', grid: 'never', share: 100 }
+  settings.usage.winterDailyKWh = 22
+  settings.filters.noVppOnly = true
+  settings.rates = 'timed'
+  settings.payment.directDebit = false
+  settings.order.descending = true
   settings.system.exportLimitKW = 0
   saveHome(storage, home, 'Local', settings)
   const record = readSaved(storage)!
   assert.deepEqual(Object.keys(record).sort(), [
     'circuit',
+    'comparison',
     'hiddenRetailers',
     'home',
     'manual',
@@ -49,7 +55,12 @@ it('retains only explicit choices and recalculates without eligibility, consent,
   assert.deepEqual(restored.starred, settings.starred)
   assert.deepEqual(restored.hiddenRetailers, ['other'])
   assert.equal(restored.includeOffers.ev, false)
-  assert.equal(restored.preferences.share, 50)
+  assert.deepEqual(restored.preferences, settings.preferences)
+  assert.deepEqual(restored.usage, settings.usage)
+  assert.deepEqual(restored.filters, settings.filters)
+  assert.deepEqual(restored.payment, settings.payment)
+  assert.deepEqual(restored.order, settings.order)
+  assert.equal(restored.rates, 'timed')
   assert.equal(restored.system.exportLimitKW, 0)
   forgetHome(storage)
   assert.equal(readSaved(storage), undefined)
@@ -67,4 +78,20 @@ it('never claims success for blocked, full, corrupt, incompatible, or silently d
     assert.throws(() => readSaved(storage))
   }
   assert.throws(() => forgetHome({ ...storage, removeItem: () => {} }))
+})
+
+it('restores an exact reference and reads earlier homes without comparison settings', () => {
+  const storage = device()
+  const settings = initialSettings()
+  settings.current = 'b'.repeat(64)
+  settings.starred = [settings.current]
+  const saved = saveHome(storage, home, 'Local', settings)
+  assert.equal(resumedSettings(initialSettings(), readSaved(storage)!).current, settings.current)
+  delete saved.comparison
+  delete saved.reference
+  storage.setItem('', JSON.stringify(saved))
+  const restored = resumedSettings(initialSettings(), readSaved(storage)!)
+  assert.deepEqual(restored.starred, settings.starred)
+  assert.equal(restored.current, null)
+  assert.deepEqual(restored.preferences, settings.preferences)
 })

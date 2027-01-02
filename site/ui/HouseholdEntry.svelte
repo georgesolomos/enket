@@ -13,12 +13,16 @@
     illustration,
     followUp,
     oncompare,
+    onresume,
+    onforget,
   }: {
     initial?: EntryHome | undefined
     note?: string
     linkError?: boolean
     illustration: string
     followUp?: Snippet | undefined
+    onresume?: (() => void) | undefined
+    onforget?: (() => void) | undefined
     oncompare: (home: EntryHome) => string | undefined
   } = $props()
 
@@ -60,7 +64,7 @@
   }
 </script>
 
-<EnketHeader />
+<EnketHeader {onresume} {onforget} />
 <main>
   <div class="spread">
     <div class={['welcome', { secondary: !!followUp }]}>

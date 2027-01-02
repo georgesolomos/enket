@@ -38,7 +38,7 @@ Try this with the fictional plans.
 
 1. Enter **5000** and answer **Yes** to solar and battery. Leave the
    sizes blank for 10 kW solar and 32 kWh usable storage. Choose
-   **Compare plans**, or [open this home directly](http://127.0.0.1:4177/#postcode=5000&solar=10&battery=32).
+   **Compare plans**.
 2. With **Balanced** selected, Export wins the year and Reward wins
    winter. Star both plans. Open **Shortlist**, then choose
    **Compare shortlisted plans**.
@@ -84,13 +84,12 @@ server can infer your region from the catalogue file it serves. Once
 your comparison loads, keep the page open to recalculate offline.
 Reloading needs the local server again.
 
-- A [bookmark](DECISIONS.md#bookmark-a-home) includes your postcode,
-  solar capacity, and usable battery capacity after the `#`. Anyone
-  with the link can read them. A bookmark starts fresh without saved preferences.
-- **Remember on this device** is off by default. Anyone using this
-  browser could see the [saved choices](DECISIONS.md#frontend-and-identity).
-  To return, open Enket without the bookmark and choose **Resume saved home**.
-  **Forget this home** erases the record and stops saving.
+- This browser automatically remembers [one home and its settings](DECISIONS.md#frontend-and-identity).
+  Anyone using the browser can see them. Return to Enket to recalculate
+  the comparison. **Change home** edits your details. **Forget this home**
+  clears the saved comparison and opens a blank form.
+- Copying the address shares the site without your household details.
+  [Older bookmarks](DECISIONS.md#bookmark-a-home) open separately.
 - Opening plan details stays local. If you choose **View on Energy Made
   Easy**, that site receives your postcode and the public plan ID.
 

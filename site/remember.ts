@@ -5,8 +5,36 @@ import { homeFragment, readHome } from './home-link.ts'
 import type { Settings } from './comparison.ts'
 import type { EntryHome } from './model.ts'
 
-const key = 'enket.home'
+export const savedHomeKey = 'enket.home'
 const limit = z.number().min(0).max(100).multipleOf(0.01).optional()
+const fields = request.shape
+const homeFields = fields.home.shape
+// Optional so a home saved before automatic saving keeps its stars and rates.
+const comparison = z.strictObject({
+  usage: z.strictObject({
+    summerDailyKWh: homeFields.summerDailyKWh.unwrap(),
+    winterDailyKWh: homeFields.winterDailyKWh.unwrap(),
+    summerSolarKWh: homeFields.summerSolarKWh,
+    winterSolarKWh: homeFields.winterSolarKWh,
+  }),
+  preferences: z.strictObject({
+    routine: fields.strategy.removeDefault().or(z.literal('custom')),
+    grid: z.enum(['never', 'free', 'worthwhile']),
+    share: fields.saleSharePercent.unwrap(),
+  }),
+  payment: fields.payment.removeDefault(),
+  rates: fields.usage.removeDefault(),
+  filters: z.strictObject({
+    noVppOnly: z.boolean(),
+    freeHoursOnly: z.boolean(),
+    eveningBoostOnly: z.boolean(),
+    shortlistOnly: z.boolean(),
+  }),
+  order: z.strictObject({
+    sort: fields.sort.removeDefault().exclude(['retailer']),
+    descending: z.boolean(),
+  }),
+})
 const record = z.strictObject({
   version: z.literal(1),
   home: z.string(),
@@ -20,18 +48,21 @@ const record = z.strictObject({
     importLimitKW: limit,
     exportLimitKW: limit,
   }),
-  manual: request.shape.manual,
+  manual: fields.manual,
+  reference: fields.current,
+  comparison: comparison.optional(),
 })
 export type Remembered = z.infer<typeof record>
 type Device = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 export function readSaved(device: Device) {
-  const raw = device.getItem(key)
+  const raw = device.getItem(savedHomeKey)
   if (raw === null) return
   const saved = record.parse(JSON.parse(raw))
   const home = readHome(saved.home)
   if (
     !home ||
+    (saved.manual && saved.reference) ||
     (saved.manual &&
       (saved.manual.postcode !== home.postcode || saved.manual.distributor !== saved.network))
   )
@@ -42,6 +73,7 @@ export function readSaved(device: Device) {
 // Explicit allowlist. Never serialise the whole request or the worker's reply.
 export function saveHome(device: Device, home: EntryHome, network: string, options: Settings) {
   const { current, system, hiddenRetailers, starred, circuit } = options
+  const { usage, preferences, payment, rates, filters, order } = options
   const saved = record.parse({
     version: 1,
     home: homeFragment(home),
@@ -50,20 +82,30 @@ export function saveHome(device: Device, home: EntryHome, network: string, optio
     system,
     hiddenRetailers,
     starred,
+    comparison: { usage, preferences, payment, rates, filters, order },
+    reference: typeof current === 'string' ? current : undefined,
     manual: current && typeof current === 'object' ? current : undefined,
   })
   const raw = JSON.stringify(saved)
-  device.setItem(key, raw)
-  if (device.getItem(key) !== raw) throw Error('Save unavailable')
+  device.setItem(savedHomeKey, raw)
+  if (device.getItem(savedHomeKey) !== raw) throw Error('Save unavailable')
   return saved
 }
 
 export function forgetHome(device: Device) {
-  device.removeItem(key)
-  if (device.getItem(key) !== null) throw Error('Removal unavailable')
+  device.removeItem(savedHomeKey)
+  if (device.getItem(savedHomeKey) !== null) throw Error('Removal unavailable')
 }
 
 export function resumedSettings(options: Settings, saved: Remembered): Settings {
   const { manual, system, hiddenRetailers, starred, circuit } = saved
-  return { ...options, current: manual ?? null, system, hiddenRetailers, starred, circuit }
+  return {
+    ...options,
+    ...saved.comparison,
+    current: manual ?? saved.reference ?? null,
+    system,
+    hiddenRetailers,
+    starred,
+    circuit,
+  }
 }

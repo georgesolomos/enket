@@ -12,10 +12,10 @@ is a separate reference.
 [App.svelte](App.svelte). App owns the entry form, supply answer,
 editable draft, navigation, and last complete result. It keeps settings
 for each supply in memory. [Device storage](remember.ts) separately
-validates one [opt-in record](../DECISIONS.md#frontend-and-identity).
+validates one [automatically saved home](../DECISIONS.md#frontend-and-identity).
 A failed write stops saving. A different supply starts fresh.
-[home-link.ts](home-link.ts) reads and writes
-only the [three bookmark fields](../DECISIONS.md#bookmark-a-home).
+[home-link.ts](home-link.ts) encodes the home in storage and reads
+[old bookmarks](../DECISIONS.md#bookmark-a-home). App clears the fragment.
 Submitting the form or opening a valid bookmark shows a
 [progress indicator](ui/ProgressSpinner.svelte) and “Checking for plans…”.
 Choose **Change home** to edit the saved sizes. A link still needs a
@@ -42,7 +42,7 @@ decision instant, supply, and set of version keys across the annual,
 seasonal, routine, and shortlist requests. A newer edit supersedes the
 whole sequence. Reverting to the last successful settings clears a failed
 edit offline. **Try again** refreshes and applies the draft. Opening a new
-bookmark cancels pending work and clears saved choices. See
+bookmark cancels pending work and leaves the saved home untouched. See
 [website visits](../ARCHITECTURE.md#website-visits).
 
 [How Enket works](how-enket-works.html) has its own static entry.

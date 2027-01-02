@@ -47,6 +47,7 @@
     caption,
     catalogueNotice,
     onchangehome,
+    onforget,
     order = $bindable(),
     rates = $bindable(),
     appliedRates,
@@ -84,6 +85,7 @@
     details: Snippet<[Row, () => void]>
     caption: Snippet<[boolean]>
     catalogueNotice?: Snippet | undefined
+    onforget?: (() => void) | undefined
     onchangehome?: (() => void) | undefined
   } = $props()
   let disputed = $derived(!editable)
@@ -297,7 +299,7 @@
 </script>
 
 <div class="enket">
-  <EnketHeader location={home.postcode + ' · ' + supply.distributor} {onchangehome} />
+  <EnketHeader location={home.postcode + ' · ' + supply.distributor} {onchangehome} {onforget} />
   <main class="wrap">
     {@render catalogueNotice?.()}
     {#snippet summaryHome(panelId?: string)}

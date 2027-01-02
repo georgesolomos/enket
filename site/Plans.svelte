@@ -24,6 +24,7 @@
     draft = $bindable(),
     catalogueNotice,
     onchangehome,
+    onforget,
   }: {
     navigation: Navigation
     updating: boolean
@@ -34,6 +35,7 @@
     results: Results
     draft: Settings
     catalogueNotice: Snippet
+    onforget?: (() => void) | undefined
     onchangehome: () => void
   } = $props()
   let view: ComparisonView
@@ -96,6 +98,7 @@
   {prices}
   {catalogueNotice}
   {onchangehome}
+  {onforget}
   bind:order={draft.order}
   bind:rates={draft.rates}
   appliedRates={options.rates}

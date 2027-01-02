@@ -1,40 +1,38 @@
 # Enket · current work
 
-**2 January 2027 UTC · P13e.7 guide follow-up · Private comparison only**
+**2 January 2027 UTC · P13e.7 return visits · Private comparison only**
 
 ## Checkpoint
 
-From `c9d911c`. [How Enket works](design/comparison.md#how-enket-works)
-has a shareable static address without household details. Direct visits
-need JavaScript and no catalogue. From a loaded home, use Back or Escape
-offline to keep the draft, routine, and stars. Reload needs the server.
+From `0f9058e`. The owner replaced footer opt-in and home fragments with
+[automatic local resume](DECISIONS.md#frontend-and-identity). A household
+can return to its chosen routine, bill, limits, and starred versions.
+Recalculate with the available catalogue. A changed export limit can
+reverse a choice. In the fictional solar-only home at 5000, Export saves
+$586.09 a year against Base, but costs $40.15 more at zero export.
+The reversal survives reload. Verify limits and current rates before switching.
 
-The fictional timer example favours Free hours with midday charging and
-Flat without it. Set and forget still allows free charging. Use Custom
-and Never to test refusal. Check controlled load, payment, export limits,
-and unquoted fees before switching. No pricing or consent changes.
-[Source rights and capture dates](review/release-readiness.md) still need
-confirmation before publication. No household usability study this turn.
+Keep one home per browser. Anyone sharing it can see the comparison.
+**Change home** edits the details. **Forget this home** clears the record
+and opens a blank form. [Old links](DECISIONS.md#bookmark-a-home) open
+separately and lose their fragment. A reload returns to the saved home.
+Confirm supply when asked. No eligibility, consent, or results saved.
+Offline resume needs a loaded catalogue. Reload still needs the server.
 
-[Previous household checks](audit/market/experience.md#switching-and-missing-prices)
-cover both circuits and all four homes. The previous local preview check
-verified `8dc38cc5`. The server was stopped and the baseline preserved.
-No selector, preview edition, or private store changes here.
+Verified in isolation from concurrent guide and unpriced-offer edits.
+Focused Node and phone tests passed. check:coverage stopped at lint.
+After fixes, check:static, test:coverage (2,313 passed, 99.42% lines,
+95.31% branches), and four probes passed. Both Svelte checks and builds
+passed. Inspected desktop and phone headers. Release and 302 site tests
+passed. Shared component suite passed 488 with one desktop-only skip
+on phone. No shared engine change, so skipped worker parity.
 
-Local checks included focused bookmark and guide tests. check:coverage
-stopped at a browser global in shared TypeScript. Passed the pathname
-in, then passed check:static, test:coverage (2,312 tests, 99.42% lines,
-95.32% branches), four probes, and both builds. Repeated static checks
-and Storybook after final copy and fixture edits. Site run passed 296
-of 298. Fixed the one-page replacement fixture at both widths. All 36
-guide, catalogue, and listing checks passed on rerun with release checks.
-Inspected desktop and phone layouts. No shared UI or engine changes,
-so skipped showcase journeys and worker parity.
-
-The obsolete private driver expected old names and controls. The
-[updated replay](audit/market/experience.md#local-review) passed all
-22 cases per width, unsupported 0872, and bookmark retry. No pending
-guide edits or blockers.
+[Private walkthrough](audit/market/experience.md#local-review) adapted
+for the clean address and restored settings. Passed 22 cases per width,
+unsupported 0872, and retry. At 2311 the saved refusal to sell spare
+solar kept the $839.27 estimate and star after supply confirmation.
+No private store, baseline, selector, or hosting changes. Separate guide
+and offer edits remain in the checkout. Preserve them.
 
 ## Next steps
 

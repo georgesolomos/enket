@@ -110,7 +110,7 @@ test('A paid refill can cost more on a flat tariff while shifting appliances sti
   await button(page, 'Shortlist Day saver').press('Enter')
   await expect(button(page, 'Shortlist Day saver')).toHaveAttribute('aria-pressed', 'true')
   await accessible(page)
-  expect(page.url()).toBe(site.url + '#postcode=6000&solar=0&battery=32')
+  expect(page.url()).toBe(site.url)
 })
 
 test('Town supply distinguishes otherwise wasted solar from a paid refill', async ({
@@ -127,7 +127,7 @@ test('Town supply distinguishes otherwise wasted solar from a paid refill', asyn
   await expect(plan).toContainText('lost export credit')
   await expect(plan).toContainText('Yearly estimate unavailable')
   await expect(plan).not.toContainText(/saving|refund/i)
-  expect(page.url()).toBe(site.url + '#postcode=6725&solar=10&battery=32')
+  expect(page.url()).toBe(site.url)
 })
 
 test('Without storage the example stops at appliance use', async ({ page, site }) => {
@@ -136,7 +136,7 @@ test('Without storage the example stops at appliance use', async ({ page, site }
     'Move 6 kWh to midday $4.20',
   )
   await expect(page.getByRole('main')).not.toContainText(/refill|Charge 6 kWh|5.42 kWh/)
-  expect(page.url()).toBe(site.url + '#postcode=0800&solar=10&battery=0')
+  expect(page.url()).toBe(site.url)
 })
 
 test('A battery restriction prevents even a partial day from suggesting a change', async ({
