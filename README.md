@@ -1,145 +1,130 @@
 # Enket
 
-Enket helps Australian households compare electricity plans with or
-without solar and a battery. See what each plan could cost over a year,
-what changes in winter, and when to charge or sell power.
+Enket helps Australian households compare electricity plans, with or
+without solar and a battery. See which plan could cost less over a year,
+whether the answer changes in winter, and when to charge or sell power.
 
-**Available locally.** The [national comparison](src/national/README.md)
-runs in your browser. The public beta hasn’t launched. See the
-[roadmap](ROADMAP.md#phases-and-completion-criteria) for the next
-household decision to check before release.
+**Enket is open source and runs locally.** The public beta hasn’t launched.
+A fresh checkout includes fictional plans. Comparing real offers requires
+a separate private catalogue.
+
+[Start Enket](#start-enket) · [Try an example](#first-comparison) ·
+[Privacy](#privacy) · [Contribute](#contributing)
 
 ## Start Enket
 
-Run `npm start` and open **[Enket](http://127.0.0.1:4177/)**.
-Keep that address bookmarked. Stop Enket with Ctrl+C.
+Already installed? Run `npm start` and [open Enket](http://127.0.0.1:4177/).
 
-Enket uses the latest code and the most recent completed set of plans
-on this computer. Reload the page after either changes. Starting Enket
-doesn’t contact retailers. Open **Catalogue details** on the results
-page to check when the plans were prepared.
+### Setup and checks
 
-## Setup and checks
-
-On first use, install Node.js 26.14.0 or later in the 26.x series and
-the locked dependencies. From the project folder with [mise](mise.toml),
-run the following commands. With Node 26 already active, just run
-`npm ci` once and then `npm start`.
+From the project folder, use Node.js 26.14.0 or later in the 26.x series
+and npm. Install the locked dependencies once, then start the local site.
 
 ```sh
-mise install
-mise exec -- npm ci
-mise exec -- npm start
+npm ci
+npm start
 ```
 
-A fresh checkout uses clearly labelled fictional plans. A computer with
-a completed private catalogue can compare real offers locally. See the
-[January coverage report](audit/market/counts.md) for the offers that
-reached an annual estimate and the remaining gaps.
+If you use [mise](mise.toml), run `mise install`, `mise exec -- npm ci`,
+and `mise exec -- npm start` instead.
+
+Open [Enket at 127.0.0.1:4177](http://127.0.0.1:4177/) when the address
+appears on this computer. Leave the terminal running. Press Ctrl+C to stop.
 
 ### First comparison
 
-1. Enter your postcode and say whether you have solar and a battery.
-   Blank sizes default to 10 kW of solar and 32 kWh of usable storage.
-2. Select **Compare plans**. Confirm the network or town if asked.
-3. Compare the year and winter. If you have solar, try setting
-   **Grid export** to zero under **System settings**.
-   A plan with cheaper imports may beat one with a higher solar credit.
-4. Check your bill for a separate circuit, such as off-peak hot water.
-   **Controlled load** starts at **No**. Select **Yes** in **Household
-   settings** if you have one. Where supported, the list matches your
-   circuit. A missing extra daily charge can prevent a whole-home estimate.
+**Is a high solar credit still worth paying a higher daily charge?**
+Try this with the fictional plans.
 
-The **Matches** and **Restricted** tabs share one search box and
-the same filters. Search all results by retailer, name, or plan ID.
-Use **Show 10 more** to keep browsing or **Back to 10** to collapse
-the list. Open a plan for **What to check** and **Estimate assumptions**.
-Star a plan to keep it in your shortlist when your settings change.
-Listings awaiting price review are available for inspection only.
+1. Enter **5000** and answer **Yes** to solar and battery. Leave the
+   sizes blank for 10 kW solar and 32 kWh usable storage. Choose
+   **Compare plans**, or [open this home directly](http://127.0.0.1:4177/#postcode=5000&solar=10&battery=32).
+2. With **Balanced** selected, Export wins the year and Reward wins
+   winter. Star both plans. Open **Shortlist**, then choose
+   **Compare shortlisted plans**.
+3. Under **System settings**, change **Grid export** from 10 kW to 1 kW.
+   Reward now costs **$75.04 less over the year**, while Export still
+   costs **$23.32 less over summer**.
 
-For an example, [try 5000 with both systems](http://127.0.0.1:4177/#postcode=5000&solar=10&battery=32).
-The [comparison guide](audit/market/preview.md) explains why some plans
-have no annual estimate.
+Export loses more credit under the lower limit. Reward’s lead depends
+on avoiding evening imports. [See what happens without the reward](src/national/README.md#reproduce-the-reversal).
+
+![Fictional 5000 comparison showing Export as the annual and summer pick and Reward as the winter pick before changing the export limit.](design/plan-comparison.png)
+
+[Phone view](design/plan-comparison-phone.png) ·
+[Try solar only, battery only, or neither](test/plan-comparison.md#four-household-acceptance-cases)
 
 ## How the comparison works
 
-Enket uses an example of household demand and solar generation, so you
-can start without uploading a bill. Every plan gets the same household
-demand, equipment, and limits. Adjust usage, battery reserve, or
-charging preferences to see what changes the shortlist. Add your current
-plan or enter rates from a bill to compare potential savings.
+Start with a postcode and two ownership answers. Confirm the network or
+town if asked. Every plan gets the same household demand, equipment, and
+limits. No account or bill upload is required.
 
-Yearly estimates apply the listed rates and time windows over 365 days.
-Actual usage and prices can change. When the evidence supports a charging
-window but leaves a price unknown, Enket shows the window and withholds
-the cost. Some battery rewards and subscription allowances still need
-verification. Wholesale pricing is outside the beta. Check the exact
-plan ID, eligibility, metering, and export permissions with the retailer
-before switching.
+- **Check the home.** Replace seasonal averages with your own usage and
+  generation. If your bill shows separately metered hot water, change
+  **Controlled load** from **No** to **Yes** in **Household settings**.
+- **Compare with your bill.** Add your exact current plan or enter your
+  rates. Check **Restricted** for joining conditions. A listed offer can
+  have useful hours or rates even when Enket can’t estimate the whole bill.
+- **Check the assumptions.** The annual estimate applies today’s listed
+  rates and time windows over 365 days. Prices can change. Confirm the
+  plan ID, eligibility, meter charges, reward conditions, and export
+  permissions before switching.
 
-See the [calculation guide](src/national/calculation.md) for model assumptions
-and the [price study](audit/market/prices.md) for independent checks
-against archived offers.
+Starting Enket doesn’t contact retailers. With a private catalogue,
+Enket loads the latest completed local assessment. Reload after an
+update and check **Catalogue details** for its age. Coverage varies by
+supply. Wholesale pricing is deferred. See [why a plan may be missing](audit/market/preview.md)
+and the [dated coverage report](audit/market/counts.md).
 
 ## Privacy
 
-The browser resolves the postcode and calculates costs locally. The
-server can infer the region from the catalogue file requested on refresh.
-Bill rates, preferences, and shortlisted plans stay on the device.
+Your browser resolves the postcode and calculates costs locally. The
+server can infer your region from the catalogue file it serves. Once
+your comparison loads, keep the page open to recalculate offline.
+Reloading needs the local server again.
 
-Expand a plan and choose **View on Energy Made Easy** where available.
-The new tab sends your postcode and the plan ID to Energy Made Easy
-so you can check the rates and eligibility for your area.
-
-A [bookmark](DECISIONS.md#bookmark-a-home) stores the postcode, solar
-capacity, and usable battery capacity in the URL fragment. Anyone with
-the link can read those values. Reopening the link downloads the current
-catalogue and starts a new comparison.
+- A [bookmark](DECISIONS.md#bookmark-a-home) includes your postcode,
+  solar capacity, and usable battery capacity after the `#`. Anyone
+  with the link can read them. It starts a fresh comparison. Bill rates,
+  preferences, and stars stay in memory for the visit.
+- Opening plan details stays local. If you choose **View on Energy Made
+  Easy**, that site receives your postcode and the public plan ID.
 
 ## Development
 
-Enket uses TypeScript, Svelte 5, and a browser worker. The static site
-and catalogue are built separately. `npm run build` replaces `dist/` with
-the site alone. Use `npm start` to compare plans.
-
-### Frontend prototype
-
-The [Adelaide prototype](design/prototype.md#try-the-historical-prototype)
-is a separate design reference. Open [household.html](design/household.html)
-directly to inspect it. It uses fixed examples and stays out of the
-Enket build.
+Enket uses TypeScript, Svelte 5, and a browser worker. The site and
+catalogue build separately. `npm run build` replaces `dist/` with the
+site alone. Use `npm start` for a working comparison.
 
 ### Working on the interface
 
-Run `mise exec -- npm run check` to verify the installation.
-Use `mise exec -- npm run <script>` for the other tasks below.
-
-| Script | Purpose |
-| --- | --- |
-| `storybook` | Develop [components with fictional plans](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit) |
-| `check` | Check formatting, lint, types, and portable tests |
-| `check:coverage` | Run the same checks with engine coverage |
-| `test:watch` | Rerun affected Node tests as files change |
-
-The [testing guide](TESTING.md#running-the-checks) lists the checks for
-each type of change. Install Chromium’s headless shell for browser tests
-and both WebKit and Firefox for the built website.
+Run `mise exec -- npm run storybook` for [fictional component examples](http://127.0.0.1:6006/?path=/story/examples-landing-page--first-visit).
+Install Chromium’s headless shell for browser checks. The built site
+suite also uses WebKit and Firefox.
 
 ```sh
 mise exec -- npx playwright install --only-shell chromium
 mise exec -- npx playwright install webkit firefox
 ```
 
+Follow the [design guide](design/README.md) and [browser checks](test/browser.md).
+The [Adelaide prototype](design/prototype.md#try-the-historical-prototype)
+is a historical reference outside the website build.
+
 ### Contributing
 
-Start with the [roadmap](ROADMAP.md) and [architecture](ARCHITECTURE.md).
-For frontend changes, follow an edit through the [website](site/README.md).
-For a change to the calculation, include a worked example showing which
-household decision could change. Keep expected results independent of
-the implementation. Use fictional household data and keep personal
-details and raw retailer responses out of contributions.
+Start with the [roadmap](ROADMAP.md#phases-and-completion-criteria) and
+[architecture](ARCHITECTURE.md). Explain which household decision your
+change could affect. Use fictional inputs, derive expected results
+independently, and keep personal details and raw retailer responses private.
 
-[Design guide](design/README.md) · [Evidence and review](audit/README.md) · [Project decisions](DECISIONS.md) · [Current work](PROGRESS.md)
+Run `mise exec -- npm run check` to verify an installation. For source
+or test changes, use `mise exec -- npm run check:coverage` instead and
+add the [checks for your change](TESTING.md#running-the-checks).
+
+[Website](site/README.md) · [Calculation engine](src/national/README.md) ·
+[Evidence](audit/README.md) · [Decisions](DECISIONS.md) · [Current work](PROGRESS.md)
 
 ## Licence
 

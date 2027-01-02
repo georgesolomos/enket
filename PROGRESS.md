@@ -23,6 +23,10 @@ At 73%, shifting the same overnight use to midnight–4 am put Origin
 ahead by $2.30. Check meter fees, July prices, eligibility, and rewards.
 The reference rates were illustrative. The website stayed unchanged.
 
+The [README example](README.md#first-comparison) passed in an isolated
+copy of `ac807f1` on desktop and emulated phone, including offline edits.
+Six local catalogue and bookmark tests passed. No application changes.
+
 For the later P13e.7 handover, start with 5024 and 2113 at 10 kW solar
 and 32 kWh usable. Retain .enket/remaining/baseline.json, the store and
 ledger in .enket/catalogues/8dc38cc5/, .enket/remaining/split/,
