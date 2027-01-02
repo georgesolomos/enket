@@ -6,6 +6,10 @@ import assert from 'node:assert/strict'
 // Inspect both full graphs independently of minification and the esbuild boundary tests.
 // Rebuild in memory and require the same bytes that Chromium will actually run.
 const checked = new Set()
+/**
+ * @param {'page' | 'worker'} target
+ * @returns {import('vite').Plugin}
+ */
 function boundary(target) {
   return {
     name: 'check-' + target,
@@ -15,6 +19,9 @@ function boundary(target) {
         const file = relative(process.cwd(), id).replaceAll('\\', '/')
         if (file.startsWith('node_modules/zod/')) continue
         if (target === 'worker') {
+          // The site consumes a prepared edition. Neither the private builder
+          // nor the hypothetical export study may run on a household device.
+          assert.doesNotMatch(file, /^src\/national\/(build|incentives)\.ts$/)
           assert.match(
             file,
             /^src\/(national\/[a-z-]+|billing\/(clock|money)|canonical|freshness|static|calendar|home\/solar-sharer|opportunities\/window|rates)\.ts$/,
@@ -43,6 +50,7 @@ assert.deepEqual(
   readFileSync('dist/' + files[0]),
   readFileSync('node_modules/@fontsource-variable/nunito-sans/LICENSE'),
 )
+assert.ok('output' in built, 'Expected one non-watching site build')
 for (const output of built.output) {
   const file = output.fileName
   assert.match(

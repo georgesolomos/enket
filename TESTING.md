@@ -232,6 +232,29 @@ Lint and both Svelte workspaces fail on warnings. See
 For a deliberate type error, explain why it should fail on the directive
 line. TypeScript reports an unused `@ts-expect-error` in checked files.
 
+### Type-checking scope
+
+Local checks and CI run `check:static` with the same
+[TypeScript and Svelte projects](test/browser.md#typescript-and-svelte).
+The showcase includes [Vite configuration](vite.config.ts). The site
+checks [main.js](site/main.js), but imports of [catalogue.js](site/catalogue.js)
+resolve to its [declaration](site/catalogue.d.ts). A broken implementation
+can pass until [P13e.7](ROADMAP.md#catalogue-wording-and-access) closes
+that gap. Keep the [built label checks](test/site/catalogue-copy.spec.ts).
+
+The [root project](tsconfig.json) explicitly checks the
+[Vite release script](test/site/release.mjs). Other standalone audit,
+benchmark, and test `.mjs` scripts receive ordinary lint. Checking all of
+them would require a wider migration. Run the relevant scripts to test
+their behaviour.
+
+The [bundle tests](test/integration/engine/boundary.test.ts) inspect runtime
+imports before tree shaking. The release script independently checks the
+Vite page and worker graphs and compares the output with the shipped files.
+The [private export study](src/national/incentives.ts) can supply a type
+to the comparison. Its hypothetical prices must stay out of both the
+catalogue builder and the household worker.
+
 ### GitHub Actions
 
 All [jobs](.github/workflows/check.yml) must pass. CI splits static checks

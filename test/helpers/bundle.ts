@@ -24,6 +24,8 @@ export async function browserBundle(
   for (const file of Object.keys(metafile.inputs)) {
     if (file === entry || file.startsWith('node_modules/zod/')) continue
     if (entry.startsWith('src/national/')) {
+      // Only the private study may load the hypothetical export prices.
+      assert.notEqual(file, 'src/national/incentives.ts')
       assert.match(
         file,
         /^src\/(national\/[a-z-]+|billing\/(clock|money)|canonical|freshness|static|calendar|home\/solar-sharer|opportunities\/window|rates)\.ts$/,

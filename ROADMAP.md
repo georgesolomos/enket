@@ -8,7 +8,7 @@ Finding no benefit is a useful answer. Missing evidence is a separate gap.
 
 ## Phases and completion criteria
 
-**Private comparison · Tighten static checks before P13e.7.**
+**Private comparison · P13e.7 is next.**
 A household in 5024 can see two Origin Battery Earner offers with the
 same main rates. Different hot-water charges can change the bill. The
 next comparison must help the household tell those offers apart and
@@ -18,7 +18,6 @@ keep the right one on its shortlist.
 
 | Order | Household question | Finish with |
 | --- | --- | --- |
-| [Static checks](#tighten-static-checks) | Will routine code edits leave my comparison intact? | Focused checks in the existing workflow |
 | [P13e.7](#p13e7-comparison-clarity-and-usability) | Which offers can I use and keep? | A tested shortlist on desktop and phone |
 | [P13e.8](#p13e8-catalogue-maintenance-and-final-acceptance) | Can I trust it after prices change? | A reproducible private catalogue and review |
 | [P13f](#p13f-verify-the-release-candidate) | Will it work on my phone after a failed update? | An authorised hosted trial and owner decision |
@@ -57,33 +56,6 @@ when extending terms or rules. Track
 [sources and credits](review/release-readiness.md#independence-and-reuse)
 as the catalogue changes, including supplementary tariffs, demand and
 solar profiles, and artwork. Recheck the actual output at P13e.8.
-
-### Tighten static checks
-
-**Could an edit silently drop a restriction or miss a failed refresh?**
-Spend one maintenance pass on checks that catch mistakes like these.
-Use the existing tools and CI jobs. Keep the comparison unchanged.
-
-- Trial Oxlint rules for explicit `any`, compiler suppressions, and unused
-  lint exceptions. Enable rules that pass cleanly or need only local fixes.
-  Check for unhandled and misused promises in production `src/`. Keep the
-  [current advisory status](DECISIONS.md#static-checks) unless the owner
-  approves a change.
-  Keep the [readability review](TESTING.md#readability-review) advisory.
-  Use a higher threshold for automated warnings than for
-  [manual review](AGENTS.md#readability) to limit noise.
-- Share one file list between Prettier’s write and check commands.
-  Include maintained configuration and site HTML. Align editor defaults
-  and preserve source evidence, private files, and generated output.
-- Check which maintained entry points escape type checking and what the
-  [browser boundary tests](test/integration/engine/boundary.test.ts)
-  already protect. Close small gaps here. Leave catalogue changes to
-  P13e.7 and P13e.8. Avoid a repository-wide migration or style rewrite.
-
-**Pass when** a temporary mistake demonstrates a new check, the
-[applicable checks](TESTING.md#running-the-checks) pass on clean inputs,
-and local and CI commands agree. Record material exceptions in the
-[testing guide](TESTING.md). Stop before changing household behaviour.
 
 ### P13e.7. Comparison clarity and usability
 
@@ -349,6 +321,15 @@ Recheck scale and recovery on the final candidate. Public wording and
 coverage reporting remain open in P13e.7.
 
 ## Completed work
+
+### Tighten static checks
+
+Local verification before P13e.7 covered the shared formatting list,
+ordinary lint, [advisory reviews](TESTING.md#type-aware-lint-review),
+and [entry points and browser boundaries](TESTING.md#type-checking-scope).
+Temporary mistakes demonstrated the checks. The existing CI jobs use
+the same commands. Catalogue implementation checks remain part of
+[the wording change](#catalogue-wording-and-access).
 
 ### P13a–d. Local evidence
 
