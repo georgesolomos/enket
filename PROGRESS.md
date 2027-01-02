@@ -1,25 +1,18 @@
 # Enket · current work
 
-**2 January 2027 UTC · P13e.7 retailer dialog · Private comparison only**
+**2 January 2027 UTC · P13e.7 guide questions · Private comparison only**
 
 ## Checkpoint
 
-From `a6c3925`. A household can search [Retailers](site/ui/Retailers.svelte)
-without losing its place when no names match. One focus outline marks
-the field. Plan counts align separately from the names. Show all retailers
-restores excluded brands. A hidden retailer can change the shortlist.
-No change to prices, eligibility, storage, or preview.
+From `f0636a2`. The [guide](site/ui/HowItWorks.svelte) groups its four
+collapsed sections under Other questions. The switching checklist comes
+first so households can confirm whether fees, meter requirements, or
+battery control could change their choice before signing up.
 
-Verified in isolation on `07ff38b` alongside separate guide edits.
-Both Svelte checks, builds, release checks, check:coverage (2,320 tests
-and four probes), 316 site cases, and 488 showcase cases passed with
-one phone skip. The [retailer test](test/site/retailers.spec.ts) covers
-focus on opening and stable search position through an empty result.
-Checked 27 fictional retailers at 1,280, 390, and 320 px, including
-keyboard scrolling, focus return, and accessibility. The
-[private walkthrough](audit/market/experience.md#local-review) passed
-22 cases per width, unsupported 0872, and retry. No engine changes,
-so skipped worker parity. Preserve concurrent guide edits.
+Formatting, diff review, site build, release checks, and four focused
+phone guide cases passed. The working tree included a separate privacy
+copy edit. Preserve that edit. No pricing, storage, or catalogue changes.
+Skipped wider suites and private replays per owner preference.
 
 ## Next steps
 

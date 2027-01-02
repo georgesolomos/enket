@@ -17,6 +17,7 @@ test('The guide opens offline and preserves a partly entered home', async ({ pag
     'What makes Enket different?',
     'How do I read my results?',
     'How does Enket protect my privacy?',
+    'Other questions',
   ])
   await expect(guide.locator('details[open]')).toHaveCount(0)
   await expect(guide.getByRole('listitem')).toHaveText([
@@ -28,8 +29,8 @@ test('The guide opens offline and preserves a partly entered home', async ({ pag
     /^Unpriced/,
   ])
   await expect(guide.locator('summary')).toHaveText([
-    'Why doesn’t Enket import NEM12 files?',
     'What to check before switching',
+    'Why doesn’t Enket import NEM12 files?',
     'Where the figures come from',
     'How to report an error',
   ])

@@ -126,22 +126,7 @@
     plans to earn revenue from it.
   </p>
 
-  <details>
-    <summary>Why doesn’t Enket import NEM12 files?</summary>
-    <p>
-      A NEM12 file is a history of your meter readings. It can tell you when you bought power from
-      the grid or sent power back. That’s useful for checking an old bill.
-    </p>
-    <p>
-      But what if your panels made 5 kWh at lunchtime and your home used 3 kWh straight away? The
-      meter could show just 2 kWh going to the grid. From that reading alone, Enket can’t tell how
-      much you generated or how much you used.
-    </p>
-    <p>
-      Your routine could change too. Simply applying new prices to old readings would miss the
-      chance to charge your battery at lunchtime and use that power at dinner.
-    </p>
-  </details>
+  <h2>Other questions</h2>
   <details>
     <summary>What to check before switching</summary>
     <p>Confirm the offer with the retailer before you switch.</p>
@@ -156,6 +141,22 @@
     <p>
       Enket never signs you up or gives anyone control of your battery. In some areas, especially in
       WA and the NT, switching may be limited.
+    </p>
+  </details>
+  <details>
+    <summary>Why doesn’t Enket import NEM12 files?</summary>
+    <p>
+      A NEM12 file is a history of your meter readings. It can tell you when you bought power from
+      the grid or sent power back. That’s useful for checking an old bill.
+    </p>
+    <p>
+      But what if your panels made 5 kWh at lunchtime and your home used 3 kWh straight away? The
+      meter could show just 2 kWh going to the grid. From that reading alone, Enket can’t tell how
+      much you generated or how much you used.
+    </p>
+    <p>
+      Your routine could change too. Simply applying new prices to old readings would miss the
+      chance to charge your battery at lunchtime and use that power at dinner.
     </p>
   </details>
   <details>
