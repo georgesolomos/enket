@@ -70,6 +70,25 @@ build and six affected cases on 858fa46. No pricing changes, private
 replay, Storybook browser rerun, or push. Separate incentive edits
 remain outside this commit.
 
+## Keep shortlist search beside Compare
+
+**1 January 2027 UTC · from 2caea17.** Opening a shortlist with two
+or more matching plans forced search onto a separate row. The
+[toolbar](site/ComparisonView.svelte) now shares the row on desktop,
+pairs Compare with search below the filters on tablets, and preserves
+the phone layout. No change to which plans qualify or how they rank.
+
+**Verification.** The [offline layout test](test/showcase/shortlist.spec.ts)
+failed on the old build and passed at 1434, 1152, and 768 px. Compared
+three starred offers at eight widths from 320 to 1434 px. The toolbar
+was 53 px shorter at 1434 px and identical at 390 and 320 px. Node 26
+via mise passed check and coverage (2,250 tests each), both Svelte
+checks, and both builds. Svelte MCP found no issues. Kept the existing
+focus bindings and spacing. Storybook passed 488 checks including setup,
+with the wide layout test skipped on the phone project. All 254 site
+cases passed, including 12 Firefox desktop timeouts rerun with one
+worker. No private catalogue replay, remaining edits, or push.
+
 ## Keep Buy labels with the displayed plans
 
 **1 January 2027 UTC · from 89803d8.** Switching from All rates hid

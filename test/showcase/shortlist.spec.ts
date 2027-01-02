@@ -11,6 +11,25 @@ async function shortlist(page: Page, names: string[]) {
   await button(page, 'Shortlist · ' + names.length).click()
 }
 
+test('Search stays beside Compare when the shortlist opens on wide screens', async ({
+  page,
+}, info) => {
+  test.skip(!!info.project.use.hasTouch)
+  const offline = await open(page, 'plan-comparison--quick-filters')
+  await shortlist(page, ['Export', 'Base', 'Reward'])
+  const search = page.getByRole('searchbox', { name: 'Search shortlist' })
+  for (const width of [1434, 1152, 768]) {
+    await page.setViewportSize({ width, height: 844 })
+    const action = await compare(page).boundingBox()
+    const field = await search.boundingBox()
+    if (!action || !field) throw new Error('Missing shortlist controls')
+    expect(field.y).toBeCloseTo(action.y, 0)
+    expect(field.x).toBeGreaterThan(action.x + action.width)
+    expect(field.x + field.width).toBeLessThanOrEqual(width)
+  }
+  offline()
+})
+
 test('Two stars compare the same home, then return to the open plan', async ({ page }, info) => {
   const offline = await open(page, 'plan-comparison--quick-filters')
   await button(page, 'Reward').click()
