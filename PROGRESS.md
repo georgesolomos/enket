@@ -3,30 +3,41 @@
 **2 January 2027 UTC · [P13e.5](audit/market/switching.md) passed
 locally. [P13e.6](#next-steps) is next. The comparison stays private.**
 
-## Conditional meter fees and free hours
+## Additional pricing coverage
 
-From d7f6ef5, [Tango's possible fee](audit/market/remaining.md)
-could reverse a $0.69 lead in 3061. The owner excluded it and
-approved no export income on prior flat zero Sumo offers. Reconciled
-free hours, direct export steps, and the existing CovaU correction.
-Node 26 check and coverage passed 2,303 tests. The first isolation
-run rejected a plan ID suffix in the worker. Bound the scenario to
-the January capture, offer class, and review date. Rechecked the
-prior edition hold. Private c46378e3 retained all scope. Built-site
-checks passed before the scope refinement. OVO date review and final
-replays follow. No selector changes or push.
+**2 January 2027 UTC · from e5239e4.** With 10 kW solar, 32 kWh
+usable, and general supply, 5024 gained 15 ranked offers and 2113
+on Ausgrid gained 18. The annual pick held for every solar case.
+At 3061 with neither system, check Tango’s possible $1,003.75 per
+meter per year before relying on a $0.69 lead. With a battery alone
+and controlled load, an extra 10¢/day reverses Flipped’s lead.
 
-## GreenPower and separate circuits
+**Implementation.** d7f6ef5 prices matching ENGIE bundles at
+14.28¢/day and flags the single controlled-load supply assumption.
+fccffaf reconciles free hours and export tiers. The owner excluded
+Tango’s conditional communications charge and approved a no-income
+scenario on 153 expired flat zero Sumo revisions. A worker isolation
+check caught a source ID suffix. Replaced it with scoped review and
+offer checks and tested earlier editions. The final step applies the
+[70 approved OVO corrections](audit/market/ovo-ev.md#other-october-revisions).
+Keep [unresolved terms](audit/market/remaining.md#remaining-evidence-gaps)
+open. No new demand, wholesale, or subscription calculations.
 
-From e5239e4, [GreenPower and circuit fees](audit/market/remaining.md)
-add $52.12 to two Ausgrid GreenPower examples over Everyday. At 3061
-with a battery alone, 10¢ extra per day could reverse the Flipped
-pick. The owner approved both rules. Check the circuit fee.
+**Verification.** Node 26 via mise passed check and coverage (2,304
+tests each), eight zones (512 each, seed 47), worker parity, recovery,
+both builds, and 260 site checks. Storybook passed 488 with one
+desktop-only skip before the final OVO reader addition. Verified all
+five retailer examples offline at desktop and emulated phone widths
+including 320 px reflow. Checked the archived historical ledger.
+No fresh historical browser sweep or physical phone.
 
-Private b15e8b00 retained all scope and previous annual prices.
-Node 26 check and coverage passed 2,294 tests each, both builds,
-and 260 site cases. Final browser checks and the remaining prices
-follow. No activation or push.
+The [private comparison](audit/market/remaining.md#results-against-918b1e2a)
+reconciled 81,787 combined records, 23,872 website cases, and 808
+full-year calculations. Saved .enket/catalogues/8dc38cc5/ and
+.enket/remaining/. Reviewed source terms and the pricing table
+separately from engineering and replays. No human timings. Preserved
+both selectors and the preview. No activation, publication, push,
+or outstanding edits.
 
 ## Metering notices
 
@@ -1684,8 +1695,8 @@ Local verification grants no authority to publish.
 > enough energy overnight. First reproduce a close two-plan shortlist
 > with an exact current bill or clearly identified household rates.
 > Inspect src/national/crossover.ts, recurring.ts, demand.ts, and
-> site/comparison.ts. Use .enket/metering/baseline.json with the
-> 918b1e2a store and ledger, .enket/metering/split/, .enket/market-jan01,
+> site/comparison.ts. Use .enket/remaining/baseline.json with the
+> 8dc38cc5 store and ledger, .enket/remaining/split/, .enket/market-jan01,
 > .enket/owner-plans.json, and .enket/nation/confirmed.json. Preserve
 > both selectors and the preview. Work in .enket/scratch/p13e6/.
 >

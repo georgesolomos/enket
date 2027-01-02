@@ -315,6 +315,14 @@ circuit has no separate fee. Keep that assumption visible for picks,
 references, and shortlisted offers. Include the bundled GreenPower
 daily charge outside usage and supply discounts.
 
+On the [January Sumo flat zero cases](../../audit/market/remaining.md),
+only the listed-year cash calculation assumes no export income.
+Retain the source expiry and unknown current price. Separate the
+cached result from any offer without that assumption. For the
+[verified OVO corrections](../../audit/market/ovo-ev.md#other-october-revisions),
+use each revision’s confirmed direct rate. Neither treatment grants
+permission to export stored energy.
+
 For [fixed memberships](../../audit/market/switching.md#does-membership-pay),
 count the ongoing GST-inclusive fee once across the two seasons.
 Check who may join separately. A first-year waiver can reverse the

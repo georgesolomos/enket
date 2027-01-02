@@ -46,3 +46,40 @@ and original eligibility requirements stayed intact.
 
 This is separate from [estimating beyond a future end](../../DECISIONS.md#approximate-yearly-costs).
 A credit that had already ended needs evidence before entering a price.
+
+## Other October revisions
+
+**2 January 2027 UTC · separate owner approval.** The earlier two
+SA corrections remain independent. For the remaining 70 October
+market revisions, the [retailer pricing table](https://www.ovoenergy.com.au/pricing)
+lists each base plan ID exactly once. Its links end in MRE, without
+the feed revision number. Match the network, plan family, usage
+prices, controlled rates, and total daily supply including any
+separate fee. Convert ex-GST purchase and supply amounts to inclusive
+cents and check to three decimals. Compare export credits excluding
+GST. All matched.
+
+- The One Plan had 28 matches, Free 4 had 22, and EV had 20.
+  Of the 70, 46 pay 1¢/kWh, six pay 2¢/kWh, and 18 pay 3¢/kWh.
+  They span Ausgrid, Endeavour, Essential Energy Standard, Energex,
+  and SA Power Networks. There were 46 with a separate circuit.
+- On Ausgrid, OVO704478MRE25@EME lists 29.491¢/kWh for general
+  purchases, 19.305¢/kWh on CL1, 136.631¢ per day, and 3¢/kWh for
+  direct solar. At 2,554 kWh exported the credit would be $76.62.
+  Use the current tariff for this comparison. Confirm any subsequent
+  change before switching.
+- Every original credit ran from 1 July 2023 to 30 June 2024,
+  entirely before the 1 October 2026 offer start. Treat each matched
+  credit as part of the revision. Never extend permission to sell
+  stored energy or bypass a sign-up or allowance question. The
+  [tests](../../src/ingest/ovo-credit.test.ts) cover mismatched terms.
+
+The private copy of the pricing page in .enket/remaining/ovo.html
+has SHA-256
+`4569faeffbfd2beb35587dc74a8784eccc50abe2df318ee69365347e6b859a80`.
+Keep matched.json with its table fields and scope arrays. The
+[reader](../../src/ingest/ovo-credit.ts) checks the endpoint, class,
+offer dates, old credit dates, and review time. Each additional digest
+covers the canonical array of full plan ID, original detail digest,
+last update, network, controlled-load flag, general supply in AUD/day,
+and direct price in AUD/kWh. Recheck changed records separately.

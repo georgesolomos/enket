@@ -101,3 +101,83 @@ A raw gap can already be corrected downstream. In particular, the
 five CovaU SolarMax Victorian records already had the [verified
 30 kWh daily limit](https://www.covau.com.au/wp-content/uploads/2026/09/CovaU_NonFixed_PricePlan_Onboarding_SM26-VIC_v2-04092026.pdf)
 in the catalogue. Retain it once.
+
+## Remaining evidence gaps
+
+Rechecked against the 1 January capture and retailer material on
+2 January 2027 UTC. Keep these open for final reconciliation.
+
+- [ENGIE’s general guidance](https://engie.com.au/help-centre/understanding-the-solar-sharer-offer)
+  describes at least three hours. ENG1118267SRE1@EME gives 10 am–2 pm
+  AEST and ENG1118351SRE2@EME specifies different four-hour AEST
+  windows by season. Confirm the actual timer before relying on
+  either. Do not discard a possible extra hour.
+- The remaining 10 Victorian ZEROHERO records have overlapping control
+  and incentive questions. The other GloBird free-hour corrections
+  apply to 50 source revisions. Five already have separate reviewed
+  catalogue terms. Keep their existing decisions.
+- Sumo Static in Energex previously paid 8.8¢/kWh on the first 8 kWh.
+  The 12 expired steps cannot use the zero-income rule. Six CovaU
+  TasNetworks offers have 2024 end dates on the retailer credit.
+  No verified successor was established for these positive rates.
+  Keep absent export prices unknown. The [OVO review](ovo-ev.md#other-october-revisions)
+  resolves 70 other dates independently.
+- The single missing GreenPower tier and 45 wholesale fee cases
+  retain an additional fee hold. The explicit Ergon metering ranges,
+  missing circuit structures, [unmapped solar profiles](switching.md#what-still-needs-evidence),
+  and unrelated access restrictions stay separate. No new demand,
+  wholesale, managed subscription, or successor model.
+
+## Reproducing the comparison
+
+Use the [private procedure](processing.md#repeat-a-private-comparison)
+without writing the local selectors. Compare .enket/metering/baseline.json
+and market-jan01 at 04:14 UTC on 2 January. Check the 18 ledgers and
+each exact source, offer class, network, postcode set, and household.
+Use .enket/remaining/baseline.json and split/ for future replays.
+The website replay fixes 06:00 UTC on the same day, expanding equal
+postcode groups over both circuit choices. It retains active prices
+for an illustrative year. Keep the strict study separate.
+
+At 5024 with 10 kW solar and 32 kWh usable and general supply, the
+number of ranked offers rose from 148 to 163. On Ausgrid at 2113,
+174 became 192. Happy Hour Plus and Origin Battery Earner respectively
+retained the lead. The private offline walkthrough tested Tango,
+Flipped, ENGIE, Sumo, and OVO in Chromium at 1434 and 390 px, with
+320 px reflow. The Flipped and OVO examples switch the circuit on
+offline. The largest wrapped object was 2,814,517 bytes. Full
+365-day checks on 808 representative tariffs and homes matched
+sampled seasonal charges and annual amounts with the offer end
+removed solely for calculation parity.
+
+### Results against 918b1e2a
+
+Private 8dc38cc5 retains all 10,838 source revisions across 81,787
+combined records. The strict ledger covers 2,851,730 revision and
+supply matches per home. It gained 60,272 annual amounts per solar
+case and 57,482 per non-solar case. No prior annual price changed
+or disappeared. No lost scope.
+
+In the separate 23,872 website cases, 372 distinct plan IDs gained
+at least one ranking. The 300,714 gains below count each plan once
+per supply and household case. An ID can therefore contribute to
+many gains. All previously ranked amounts matched.
+
+| Home | Controlled load | Added annual prices | Year pick changes | Summer | Winter |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Neither | No | 19,307 | 262 | 262 | 0 |
+| Neither | Yes | 47,356 | 262 | 262 | 0 |
+| Battery | No | 19,307 | 0 | 0 | 0 |
+| Battery | Yes | 47,356 | 784 | 784 | 784 |
+| Solar | No | 34,666 | 0 | 0 | 0 |
+| Solar | Yes | 48,043 | 0 | 460 | 0 |
+| Both | No | 35,068 | 0 | 0 | 0 |
+| Both | Yes | 49,611 | 0 | 0 | 0 |
+
+Tango gained the changed annual picks with neither system and
+Flipped gained those with a battery alone. CovaU gained the changed
+summer picks with solar alone. The [OVO corrections](ovo-ev.md#other-october-revisions)
+changed just the dates and checks of the 70 matched records from
+c46378e3, apart from review timestamps. Eighteen IDs gained 4,211
+rankings for each solar home on general supply. No picks changed at
+that step. Retain eligibility, export limits, and other price holds.

@@ -270,7 +270,9 @@ Unresolved terms stay open for final reconciliation.
 **Accepted locally on 2 January 2027.** The [switching replay](audit/market/switching.md)
 includes ordinary direct channels and checks two welcome credit
 reversals. Preserve ongoing membership costs and withhold unresolved
-GreenPower totals. Carry the remaining evidence gaps into P13e.8.
+GreenPower totals. The [later price review](audit/market/remaining.md)
+resolves matching bundles, circuit assumptions, and further tariffs.
+Carry the remaining evidence gaps into P13e.8.
 
 ##### P13e.6. Recommendation quality and sensitivity
 

@@ -75,3 +75,44 @@ it('does not transfer the review to a changed or ambiguous credit, supply, or ve
     assert.deepEqual(row, before)
   }
 })
+
+it('binds the January pricing-table correction to the actual network, rate, and circuit', () => {
+  const actual = () => {
+    const r = evPlan()
+    Object.assign(r, {
+      planId: 'OVO704478MRE25@EME',
+      sha256: '7ffad80b4b2eb49cc444dfe70767d5b6a7b1f3dd71aa6339de7ff9eb2157615b',
+      lastUpdated: '2026-09-30T14:07:42.089Z',
+      distributor: 'Ausgrid',
+      controlledLoad: true,
+      supplyAUD: '1.2421',
+      reviewedAt: '2027-01-02T04:13:00Z',
+      signUp: [],
+    })
+    r.schedule!.sell.default = '0.03'
+    return r
+  }
+  const row = actual()
+  applyOvoCredit(row)
+  assert.equal(row.creditDates, 'revision')
+  assert.match(row.checks.at(-1)!, /3¢\/kWh for direct solar on 2 Jan/)
+  assert.equal(row.schedule?.stored, undefined)
+  for (const change of [
+    { reviewedAt: '2027-01-02T04:12:59Z' },
+    { controlledLoad: false },
+    { distributor: 'Energex' },
+    { sha256: '1'.repeat(64) },
+    { supplyAUD: '1.24' },
+    { planId: 'OVO704478MRE26@EME' },
+    { lastUpdated: null },
+  ]) {
+    const changed = actual()
+    Object.assign(changed, change)
+    applyOvoCredit(changed)
+    assert.deepEqual(changed.creditDates, { from: '2023-07-01', through: '2024-06-30' })
+  }
+  const altered = actual()
+  altered.schedule!.sell.default = '0.01'
+  applyOvoCredit(altered)
+  assert.notEqual(altered.creditDates, 'revision')
+})

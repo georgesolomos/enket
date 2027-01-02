@@ -303,6 +303,11 @@ The [tariff-based estimate](../audit/market/remaining.md) uses the
 same warnings. Mention a fact sheet only for an individually matched
 sheet. Explain the daily GreenPower charge under **What to check**.
 
+Keep the [Tango communications fee and Sumo export assumption](../audit/market/remaining.md)
+beside the affected pick, offer, and reference. Show the applicable
+line in the shortlist. An unknown current feed-in rate stays unknown
+even when the comparison assumes no export income.
+
 ### Browsing plans
 
 **Planned for [P13e.7](../ROADMAP.md#separate-unpriced-plans).**
