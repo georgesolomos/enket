@@ -153,6 +153,7 @@ test('An early clock is flagged but an older catalogue remains usable without a 
   await expect(notice(page)).not.toContainText('due for review')
   await page.clock.setFixedTime(new Date('2027-01-04T00:00:00Z'))
   await button(page, 'Shortlist Base').click()
+  await button(page, 'Shortlist · 1').click()
   await expect(notice(page)).toContainText('Catalogue is 7 days old')
   await expect(notice(page)).not.toContainText(/due for review|Review due|Review needed/)
   await expect(button(page, 'Shortlist Base')).toHaveAttribute('aria-pressed', 'true')
@@ -222,15 +223,23 @@ async function checkEditNotice(page: Page) {
   await accessible(page)
 }
 
-test('An unapplied star can be retried on a limited supply', async ({ page, site }) => {
+test('A local star survives retrying the current plan on a limited supply', async ({
+  page,
+  site,
+}) => {
   await enter(page, '6000')
   const star = button(page, 'Shortlist Day saver')
   await expect(star).toBeVisible()
   await failEdit(page)
   await star.click()
+  await expect(star).toHaveAttribute('aria-pressed', 'true')
+  await button(page, 'Add my current plan').click()
+  await page.getByRole('combobox').selectOption({ label: 'West' })
+  await page.getByRole('button', { name: /Use Day saver/ }).click()
   await checkEditNotice(page)
   await retry(page).click()
   await expect(result(page)).toBeFocused()
+  await expect(page.locator('.reference')).toContainText('Day saver')
   await expect(star).toHaveAttribute('aria-pressed', 'true')
   expect(site.requests.filter((r) => r.path === latest)).toHaveLength(2)
 })

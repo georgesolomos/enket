@@ -65,12 +65,20 @@
   let failure = $state(false)
   let retry = $state<HTMLButtonElement>()
 
-  // Snapshot just the comparison inputs. Expanding a row or reading a source needs no calculation.
+  // Stars affect the picks only when the shortlist filters the results.
+  // An unchanged key also leaves an in-flight edit running.
+  function comparisonKey(options: Settings) {
+    return JSON.stringify({
+      ...options,
+      starred: options.filters.shortlistOnly ? options.starred : [],
+    })
+  }
+  let draftKey = $derived(comparisonKey(draft))
+
   $effect(() => {
     const view = active
     if (!view) return
-    const options = $state.snapshot(draft)
-    if (JSON.stringify(options) === JSON.stringify(view.results.options)) {
+    if (draftKey === comparisonKey(view.results.options)) {
       if (untrack(() => failure || calculating)) {
         revision++
         visits.cancel()
@@ -79,7 +87,7 @@
       }
       return
     }
-    untrack(() => void revise(view, options))
+    untrack(() => void revise(view, $state.snapshot(draft)))
   })
 
   async function revise(view: Visit, options: Settings) {

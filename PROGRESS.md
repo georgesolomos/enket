@@ -26,6 +26,30 @@ in .enket/p132/candidate without updating the private preview. All
 after their headers. Zero lost scopes. Full checks and interface work
 continue separately. Concurrent shortlist changes are excluded.
 
+## Save plans while browsing
+
+**2 January 2027 UTC · from 2caea17.** Starring and removing Base
+sent two worker requests in 5000 on desktop and phone. Both actions
+now stay local while browsing, even during a routine change. Opening
+the shortlist or removing a star within it can change the picks, so
+those actions still update the comparison. Catalogue age follows the
+latest calculation. Prices, eligibility, and supply boundaries are unchanged.
+
+**Verification.** Used an isolated copy of 2caea17 with these edits
+to exclude concurrent battery incentive work. The [offline browser
+test](test/site/choices.spec.ts) checks the Svelte and worker interaction
+directly. Both widths recorded zero extra messages and kept the star.
+The [recovery checks](test/site/recovery.spec.ts) now check catalogue age
+on opening the shortlist and retry a failed current plan change with
+a local star. Node 26 via mise passed check and coverage (2,250 tests
+each), both Svelte checks, and both builds. The local Svelte autofixer
+reported no issues. Kept the worker effect and focus bindings.
+All 256 site cases passed across runs, including four revised recovery
+cases and a single-worker Firefox rerun after timeouts. Rechecked the
+build and six affected cases on 858fa46. No pricing changes, private
+replay, Storybook browser rerun, or push. Separate incentive edits
+remain outside this commit.
+
 ## Keep Buy labels with the displayed plans
 
 **1 January 2027 UTC · from 89803d8.** Switching from All rates hid

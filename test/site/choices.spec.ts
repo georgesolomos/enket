@@ -189,6 +189,44 @@ async function shortlist(page: Page, names: string[]) {
   return launch
 }
 
+test('Stars outside the shortlist leave the worker alone, even during an edit', async ({
+  page,
+  site,
+}) => {
+  await enter(page, '5000')
+  const star = button(page, 'Shortlist Base')
+  await expect(star).toBeVisible()
+  await page.context().setOffline(true)
+  const before = site.requests.length
+  const messages = await page.evaluateHandle(() => {
+    const send = Worker.prototype.postMessage
+    const calls = { count: 0 }
+    Worker.prototype.postMessage = function (message) {
+      calls.count++
+      send.call(this, message)
+    }
+    return calls
+  })
+  await star.click()
+  await expect(button(page, 'Shortlist · 1')).toBeVisible()
+  await star.click()
+  await expect(star).toHaveAttribute('aria-pressed', 'false')
+  expect(await messages.jsonValue()).toEqual({ count: 0 })
+
+  const resume = await pauseNextComparison(page)
+  await page.getByRole('radio', { name: 'Set and forget' }).press('Space')
+  await expect(page.getByText('Updating comparison…')).toBeVisible()
+  await star.click()
+  await expect(star).toHaveAttribute('aria-pressed', 'true')
+  expect(await messages.jsonValue()).toEqual({ count: 0 })
+  await resume()
+  await expect(page.getByText('Comparison updated.')).toHaveCount(1)
+  await button(page, 'Shortlist · 1').click()
+  await expect(page.getByRole('article')).toHaveCount(1)
+  await expect(star).toHaveAttribute('aria-pressed', 'true')
+  expect(site.requests).toHaveLength(before)
+})
+
 test('Offline edits show progress until restored or applied', async ({ page, site }) => {
   await enter(page, '5000')
   const rates = page.getByRole('combobox', { name: 'Usage rates' })

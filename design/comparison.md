@@ -210,7 +210,12 @@ before switching twice.
 
 ### Compare shortlisted plans
 
-Stars record interest. The comparison uses only matching stars and
+Stars record interest. While browsing all plans, update the star and
+count immediately without starting or restarting a calculation. With
+the shortlist filter on, removing a star can change the recommended
+plan, so refresh the comparison.
+
+The comparison uses only matching stars and
 keeps the current plan as a separate reference. On first opening, show
 two to four matching versions together. For more, let the household choose a
 subset without losing stars.
