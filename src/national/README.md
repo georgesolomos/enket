@@ -1,197 +1,164 @@
 # National household comparison
 
-This is the current calculation for the [website](../../site/README.md).
-The [worker](worker.ts) combines a verified `regional-8` catalogue with
-the household’s equipment and choices. Node uses the same calculation.
+**Does a better solar credit justify a higher daily charge?** In the
+[fictional 5000 home](../../test/plan-comparison.md#does-the-shortlist-still-make-sense),
+Export wins the year with a 10 kW export limit. Lower only that limit
+to 1 kW and Reward wins the year. Export still wins summer.
 
-Follow the [solar-only example](../../ARCHITECTURE.md#trace-a-comparison).
-Setting export to zero turns an annual saving into an extra cost.
-The household can try this offline once the supply has loaded.
+The [browser worker](worker.ts) and Node use the same engine. Follow
+the decision in three steps.
 
-- To explain a result, check [access and ranking](results.md),
-  [timing](results.md#when-can-i-act), and
-  [savings](results.md#is-it-worth-switching).
-- To check the numbers, follow [household demand and storage](calculation.md)
-  through [tariff periods](calculation.md#dated-tariff-schedules).
-- For a missing edition or a withdrawn plan, follow
-  [recovery](#what-happens-if-an-update-stalls).
-  Verify changes with the [national suites](../../test/national.md).
+| Question | Start here |
+| --- | --- |
+| Which supply and household did we compare? | [First visit](#make-a-first-visit) and [defaults](#what-the-first-visit-assumes) |
+| What did the home buy, store, and sell? | [Energy and tariff calculations](calculation.md) |
+| Could the household switch, and what would it save? | [Reading a result](results.md) |
 
-Reviewed [direct switches](../../audit/market/switching.md) keep new
-customer and channel checks visible. Compare ongoing rates without
-welcome credits, including for an exact bill reference.
+## Reproduce the reversal
 
-The walkthrough and portable tests use fictional prices. Keep the
-[market evidence](../../audit/market/counts.md),
-[original twelve conditional examples](../../audit/national/editions.md#regional-measures),
-and [earlier regional files](../home/README.md) separate.
+Run from the repository root after [setup](../../README.md#setup-and-checks).
+This uses the [site fixture](../../test/fixtures/australia.ts) in memory.
+It loads the network once and compares the same two versions offline.
+The order is always Export first, Reward second.
 
-## When a listed plan has no annual price
+```sh
+mise exec -- node --input-type=module <<'JS'
+import { createStaticCatalogue } from './src/national/snapshot.ts'
+import { showcaseEdition } from './test/fixtures/australia.ts'
+import { openingQuery } from './site/comparison.ts'
 
-Trace the [national projection](../ingest/market.ts) through
-[access](access.ts) and [recurring costs](recurring.ts). A
-`missing-supply` hold identifies the main supply charge.
-`missing-circuit-supply` identifies an unresolved extra daily charge.
-Both can apply alongside an installation-dependent meter fee.
-The [circuit reader](../ingest/controlled.ts) keeps supported usage
-separate. Distinguish [verified bundled charges](../../audit/market/circuits.md)
-from the [single-charge estimate](../../audit/market/sheets.md)
-on reviewed Victorian fact sheets. The latter carries an explicit
-check in picks, listings, details, and shortlist comparisons.
+const files = await showcaseEdition('filters')
+const session = createStaticCatalogue(async path => files.get(path))
+const home = { postcode: '5000', solar: true, battery: true }
+const query = openingQuery(home, '2026-12-29T04:00:00Z')
+await session.refresh(home.postcode)
+const { versions } = session.compare(query).result.comparison
+const exportPair = ['EXPORT1@EME', 'REWARD1@EME'].map(id =>
+  Object.values(versions).find(row => row.facts.planId === id).facts.key
+)
+for (const exportLimitKW of [10, 1, 0]) {
+  const edit = { ...query, exportPair, home: { ...query.home, exportLimitKW } }
+  const { comparison } = session.compare(edit).result.comparison
+  const pair = comparison.selectedPair
+  const winner = versions[comparison.annualPick].label
+  console.log(exportLimitKW, pair.differenceAUD, pair.summer.differenceAUD, winner)
+}
+JS
+```
 
-The [earlier ZEROHERO model](../home/recurring.md#standard-zerohero)
-doesn’t configure national offers. Check the [exact participation review](../interpret/participation-reviews.ts)
-and [pricing holds](../ingest/compile.ts) before interpreting a displayed
-rate as a yearly estimate.
+The [difference](results.md#is-it-worth-switching) is the first cost
+minus the second. Positive means Reward costs less. Compare before rounding.
 
-The [subscription review](../../audit/market/subscriptions.md) distinguishes
-a weekly fee with a monthly allowance from wholesale membership.
-The [mapper](../ingest/managed-subscription.ts) withholds apparent
-all-day zero purchases before dispatch. It keeps the listed supply
-and export figures for inspection. Only exact reviewed revisions
-receive the VPP and control requirements. The annual and seasonal
-holds survive owner consent, filters, and current-plan lookup.
+| Limit | Annual difference | Summer difference | Annual pick across all plans |
+| --- | ---: | ---: | --- |
+| 10 kW | −$343.13 | −$444.28 | Export |
+| 1 kW | +$75.04 | −$23.32 | Reward |
+| 0 kW | +$259.84 | +$143.78 | Reward |
+
+**What if the home misses the reward?** At 1 kW, Reward’s lead depends
+on an assumed $248.20 for avoiding evening imports. In the loop above,
+add this line just before `session.compare(edit)` and rerun the example.
+
+```js
+edit.rewardPercent = { [exportPair[1]]: 0 }
+```
+
+At 1 kW, Export now wins by **$173.16**. At zero export, Reward still
+beats Export, but Discount wins across all plans. Check both the selected
+pair and the full ranking. The website has no reward slider.
+[Trace the bill](calculation.md#what-goes-into-the-bill)
+before relying on the estimate. The fixture cannot establish access.
 
 ## Make a first visit
 
-Send the [worker](worker.ts) a message like this
-[fixture visit](../../test/helpers/australian-journeys.ts). In the application
-supply the current instant on every edit. Ask the household only for postcode
-and ownership to begin.
+Ask for a postcode and the two ownership answers. In the website, use
+[openingQuery](../../site/comparison.ts) for the website defaults.
+Supply the current instant on each edit. The fixed date above belongs
+to the fixture.
 
 ```js
-const query = {
-  at: '2026-12-29T04:00:00Z',
-  home: { postcode: '5000', solar: true, battery: true },
-}
-worker.postMessage({ id: crypto.randomUUID(), staticVisit: { query, refresh: true } })
+const query = openingQuery(home, new Date().toISOString())
+const id = crypto.randomUUID()
+worker.postMessage({ id, staticVisit: { query, refresh: true } })
 ```
 
-Read the matching [reply](worker.ts) in this order.
-
-1. **Can the worker compare this supply?** Handle
-   [errors](#what-happens-if-an-update-stalls)
-   first. Read `route`, `freshness`, `attribution`, and `coverage` even when
-   `result` is null. For `choose-network`, show all candidates. Refresh
-   with the exact `choice`. Confirm any town condition explicitly, even
-   for one distributor. Clear a mismatched answer.
-2. **Which version is this?** For a loaded result, let
-   `c = result.comparison`. Follow `c.comparison.matchingKeys` into
-   `c.versions[key]` for each row and `result.sources[key]` for its age.
-   For lookup, send the full `planId` and optional `endpoint` in
-   `query.lookup`. Read the active keys in `c.lookup`.
-3. **What can the home do?** Read the row’s `kind`, `status`,
-   [timeline](results.md#when-can-i-act),
-   and [access checks](access.ts). Only `annualAUD.status: 'indicative'`
-   supplies a yearly `value`. For `held`, show the `reasons` and any
-   supported quantities. A confirmed zero is still a result.
-4. **What changed?** Send the complete [query](request.ts) to the same
-   worker with `refresh: false` and the confirmed choice. Retain the exact
-   `current`, `starredKeys`, and `keptKeys`. A name cannot restore a key.
-   Only a refresh can fetch another network file.
-
-**Unpriced listings.** Show `c.listings` separately, including separate
-circuits. An approved file can contain offers awaiting price review. Search by
-endpoint, full ID, or name. Retain the update and source observation.
-Without a reviewed key, a listing cannot be pinned, shortlisted, priced,
-or recommended. Show `c.gaps` on both comparison layouts. A review gap says
-nothing about how many retailers serve that address.
+1. Match the latest UUIDv4. Handle [errors](#what-happens-if-an-update-stalls)
+   before reading `response`. Inspect `route`, `freshness`, `coverage`, and
+   `attribution` even when `result` is null.
+2. For `choose-network`, show every candidate. Refresh with `choice` in
+   `staticVisit`. Supply a distributor name or the exact
+   `{ distributor, confirmArea }` for a confirmed town. Clear mismatches.
+   Distinguish an unsupported area from a network without reviewed plans.
+3. For a loaded result, follow [version keys](results.md#find-a-saved-plan)
+   in `response.result.comparison`. Read source ages in `response.result.sources`.
+4. For offline edits send a new ID, the complete query, the confirmed
+   choice, and `refresh: false` to the same worker. Preserve exact
+   `current`, `starredKeys`, and `keptKeys`. Only refresh downloads files.
 
 ## What the first visit assumes
 
-Balanced starts with 10 kW of solar and 32 kWh usable storage where
-installed. The shared inverter and export limit each default to 10 kW.
-The whole-home import limit starts blank. Explicit zero prevents grid
-purchases. A 10% reserve protects 3.2 kWh of the example battery.
-[Equipment fit](access.ts) never supplies permission or consent.
+The [request schema](request.ts) defaults to 10 kW solar and 32 kWh
+usable storage where installed. Both the inverter and export limit start
+at 10 kW. Blank import limit leaves the connection uncapped in the model.
+Zero prevents imports. The 10% reserve protects 3.2 kWh. Balanced offers
+half the eligible spare stored solar. A preset grants no permission.
 
-A [fixed midday example](calculation.md#comparing-fixed-routines) gives
-the house three hours and a shift or refill another three between 09:00
-and 15:00. It can show a cheaper day without pricing the year. Check
-[why a year is held](results.md#why-can-i-see-a-timer-or-daily-price-but-no-yearly-saving)
-before presenting a saving.
+| Setting | Website opening | Worker field omitted |
+| --- | --- | --- |
+| `circuit` | `'no'` | `'unsure'` |
+| `sort` | `'annual'` | `'retailer'` |
+| `estimateAtListedRates` | `true` | [Strict date coverage](results.md#which-dates-count) |
+
+Both start with on-time payment and direct debit assumed, EV and Seniors
+Card scenarios off, and local usage examples. The household can edit
+[consumption and generation](calculation.md#recurring-purchases-and-sales).
+
+## When a listed plan has no annual price
+
+First distinguish [unpriced listings from reviewed versions](results.md#why-can-i-see-a-timer-or-daily-price-but-no-yearly-saving).
+For a reviewed version, follow its reasons through the [source mapping](../ingest/market.ts),
+[access checks](access.ts), and [annual charges](calculation.md#automatic-household-examples).
+A priced offer can still be restricted. An unpriced offer can still
+show when it is useful to charge.
 
 ## What happens if an update stalls?
 
-The worker validates the entire message before downloading. Supply a
-boolean `refresh` and, when needed, a distributor name or an exact
-`{ distributor, confirmArea }` as `choice`. Invalid edits fail even if
-the route is unavailable or the device clock is behind generation.
+The worker validates the complete message before fetching. Each visit
+cancels unfinished work, including when an offline edit supersedes a
+refresh. Superseded visits receive no reply.
 
-Use a new UUIDv4 per visit. A newer visit cancels an unfinished refresh,
-even for an offline edit. Superseded visits receive no reply. Accept only
-the latest matching ID.
+| Reply | Interpretation |
+| --- | --- |
+| `{ id, response }` | Check route and clock before using the result. |
+| `{ id, error }` | `input`, `download` (including verification), or `comparison`. No URL or household details. |
+| Untagged legacy call | Direct response or `{ failed: true }`. |
 
-**`{ id, response }`** — Check the route and clock before reading the result. A
-valid response can have a null result.
+After a failed refresh, retry offline with the last compatible snapshot
+and network file together. After a new prompt, both routes must agree
+on distributor and town condition. Verified loss of coverage clears
+fallback. Without a compatible pair, show the gap or initial failure.
 
-**`{ id, error }`** — Distinguish `input`, `download` (including verification),
-and `comparison`. No URL or validation detail is returned.
+In the [recovery test](../../test/integration/home/portability.test.ts),
+a reviewed addition saves $40.15. A rehashed replacement fails review.
+The original pin survives an offline edit. A verified withdrawal then
+marks the reference and star `withdrawn`. Never transfer either to a
+similarly named offer.
 
-**Untagged call** — Legacy callers receive the response directly or
-`{ failed: true }`.
+The [session](../static.ts) allows 15 seconds for refresh, 4 KiB for the
+pointer, and 4 MiB per snapshot or network file. It checks declared and
+decoded sizes. These are [local safeguards](../../audit/regional/browser.md#bytes).
 
-After a download or verification failure, send a valid request with
-`refresh: false` to the same [session](snapshot.ts). Reuse the previous snapshot
-and network file only as a pair. After a new prompt, both routes must agree on
-the distributor and town condition. Verified loss of coverage clears
-the fallback. Without a compatible pair, show the gap or initial failure.
-
-**Trace a saved plan.** The
-[portability test](../../test/integration/home/portability.test.ts) runs
-[this sequence](../../test/helpers/portability.ts) through the same session as
-the worker.
-
-1. A reviewed addition saves $40.15 a year in this example. A rehashed
-   replacement fails review.
-2. Retry offline with the added key pinned and starred. Setting the export
-   limit to zero changes the flows. The pin remains the annual pick in this
-   fixture.
-3. A later verified withdrawal changes `reference.reasons` to `['withdrawn']`
-   and the retained star’s status to `withdrawn`. [Selection](compare.ts) keeps
-   the old key unavailable. Never assign it to the next pick.
-
-The [static session](../static.ts) allows 15 seconds for the whole refresh, 4
-KiB for the pointer, and 4 MiB per snapshot or regional file. It checks
-declared lengths and counts streamed bytes after HTTP decoding, including when
-a length is absent. These provisional limits allow headroom above
-[measured samples](../../audit/regional/browser.md#bytes). They are local
-safeguards pending hosted tests.
-
-Supply the current instant on each edit. Show the actual snapshot,
-`freshness.ageMs`, and each source's age and failure flag. The
-[maintenance policy](../../DECISIONS.md#catalogue-maintenance) sets no maximum
-age. The national `stale` flag signals an unusable timestamp or a failed check.
-The old `reviewAfter` and row `expiresAt` fields are optional metadata. If the
-clock is behind generation, the age and comparison are null and `clockBehind`
-is true. A fast clock can reach real offer ends early. Offline there is no
-independent clock or way to learn of a later withdrawal.
-
-For [supplementary prices](../../audit/market/nation.md#supplementary-supply),
-keep the same overnight 4 kWh spread evenly over 12 hours. A separate
-11 pm to 6 am rate affects seven hours. An included overnight allowance
-requires its own daily charge. Neither changes the available midday
-refill or establishes access to a vehicle or community programme.
+Report the actual snapshot, `freshness.ageMs`, and source failures.
+[Age alone](../../DECISIONS.md#catalogue-maintenance) has no cut-off.
+`reviewAfter` and `expiresAt` are historical metadata. A failed check
+or unusable timestamp can set `stale`. A clock behind generation sets
+`clockBehind` and leaves age and result null. A fast clock can reach
+offer ends early. Offline edits cannot discover new withdrawals.
 
 ### Private automatic comparison
 
-[Source components](../ingest/compile.ts) remain independent through
-[ranking](compare.ts). The [cost model](recurring.ts) can return
-`usageOnlyAUD` when annual metered purchases are supported but a fee,
-demand rule, discount, or export price holds the net. This amount
-includes GST and precedes supply, other charges, and credits. Keep it
-out of recommendations. An expired circuit cannot establish a whole
-season or a whole year. Automatic offers price the first applicable
-listed circuit using half of midnight to 4 am demand. The battery
-cannot buy on that circuit.
-
-[Direct credits](dispatch.ts) can step twice within a daily export
-window. In a shared evening window marked `direct-first`, direct solar
-uses the premium first. Storage can use the remainder when losses and
-the displaced credit justify it. The separate billing average uses the
-calendar month or quarter from the rate example. Actual bill dates,
-meter eligibility, and permission still need confirmation.
-
-See [private owner quotes](../../review/owner-plans.md) for plans missing from the feed.
-
-See [Flow and AGL estimates](../../audit/market/estimates.md) for variable bills and free hours.
+Use [national checks](../../test/national.md) for code changes. Keep
+[market evidence](../../audit/market/counts.md), [owner quotes](../../review/owner-plans.md),
+[the original twelve](../../audit/national/editions.md#regional-measures),
+and [earlier regional files](../home/README.md) separate. Each selection
+has its own dates, assumptions, and independent expectations.
