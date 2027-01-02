@@ -244,7 +244,7 @@
     const key = editable.comparison.comparableKeys.find((key) => key !== reference.key)
     const other = key
       ? editable.versions[key]
-      : shown.find((row) => row.facts.key !== reference.key)
+      : filtered.find((row) => row.facts.key !== reference.key)
     return other ? savingsSummary(editable, other) : null
   })
   let notice = $derived.by(() => {
@@ -263,7 +263,7 @@
   }
   function showAll() {
     hiddenRetailers = []
-    inspecting = 'Matches'
+    inspecting = undefined
     search = ''
     if (controls) controls.clear()
     else {

@@ -122,7 +122,7 @@ test('Only Timed can meet high summer use on a constrained connection', async ({
   const topUp = page.getByRole('row', { name: /Paid top-up/ })
   await expect(topUp.getByRole('cell')).toHaveText([/9.4 kWh/, /8.86 kWh/])
   await expect(summary(page)).not.toContainText(/pick ·|costs less|Annual pick|Winter pick/i)
-  await expect(page.getByRole('article')).toHaveCount(2)
+  await expect(page.getByRole('tab')).toHaveText(['Matches 1', 'Restricted 0', 'Unpriced 1'])
   await button(page, 'Reset settings').click()
   await button(page, 'Household settings Edited').click()
   await expect(summer).toHaveValue('56')

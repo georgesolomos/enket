@@ -1,4 +1,5 @@
 import { circuitWarning, sumoIncome, tangoMeter } from '../src/national/terms.ts'
+import { offerTab } from './ui/offer-tabs.ts'
 import { storedWindow } from './offers.ts'
 import type { Query } from '../src/national/request.ts'
 import type { Row, Model } from './model.ts'
@@ -141,22 +142,13 @@ export function planPicks({
   reference = null,
 }: Comparison): Summary {
   const { annualPick, summerPick, winterPick, leadingPair: pair } = comparison
-  const matches = Object.values(versions).filter((row) => row.visible)
+  const matches = Object.values(versions).filter(
+    (row) => row.visible && !row.blocks.includes('circuit-mismatch'),
+  )
   function partial() {
     const name = nameIndex({ versions, assumptions })
     // Inspection prices are never fallback picks, even on a shortlist.
-    const available = matches.filter((row) => {
-      if (row.blocks.includes('restricted sign-up')) return false
-      // A held example can still explain its missing allowance.
-      if (
-        row.annualAUD.status === 'held' &&
-        row.summer?.netAUD.status !== 'indicative' &&
-        row.winter?.netAUD.status !== 'indicative'
-      )
-        return true
-      // A connection limit can hold winter while leaving summer intact.
-      return row.blocks.every((block) => block === 'import-limit')
-    })
+    const available = matches.filter((row) => offerTab(row) !== 'Restricted')
     if (!available.length) {
       const reason = matches.some((row) => row.blocks.includes('restricted sign-up'))
         ? 'Sign-up conditions apply'

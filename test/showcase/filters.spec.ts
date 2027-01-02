@@ -47,7 +47,7 @@ for (const [home, vpp, evening] of [
     const group = page.getByRole('group', { name: 'Combine filters' })
     await expect(group.getByRole('button', { name: 'No required VPP' })).toHaveCount(Number(vpp))
     await expect(group.getByRole('button', { name: 'Evening boost' })).toHaveCount(Number(evening))
-    await expect(group.getByRole('button', { pressed: false })).toHaveCount(
+    await expect(group.locator('button[aria-pressed=false]')).toHaveCount(
       2 + Number(vpp) + Number(evening),
     )
     await expect(group.getByRole('button', { name: 'Clear filters' })).toHaveCount(0)
@@ -86,7 +86,7 @@ test('Each filter switches off independently without an extra control', async ({
   await expect(clear).toHaveCount(0)
   await expect(free).toBeFocused()
   await expect(free).toHaveCSS('outline-style', 'solid')
-  await expect(page.getByRole('button', { pressed: false })).toHaveCount(4)
+  await expect(page.locator('button[aria-pressed=false]')).toHaveCount(4)
   await expect(shortlist).toBeVisible()
   offline()
 })

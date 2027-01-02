@@ -1,7 +1,7 @@
 <script lang="ts">
   import { retailerName } from './names.ts'
   let { brands, hidden = $bindable() }: { brands: Map<string, number>; hidden: string[] } = $props()
-  let dialog: HTMLDialogElement
+  let opened = $state(false)
   let search = $state('')
   let options = $derived(
     [...brands]
@@ -22,32 +22,38 @@
   aria-haspopup="dialog"
   onclick={() => {
     search = ''
-    dialog.showModal()
+    opened = true
   }}
 >
   Retailers{total ? ' · ' + total + ' hidden' : ''}
 </button>
-<dialog bind:this={dialog} aria-label="Retailers">
-  <form method="dialog">
-    <h2>Retailers</h2>
-    <label>Search retailers<input type="search" bind:value={search} /></label>
-    <p role="status">{total} hidden · {matches.length} found</p>
-    <div class="brands">
-      {#each matches as item (item.id)}
-        <label>
-          <input
-            type="checkbox"
-            checked={!hidden.includes(item.id)}
-            onchange={() => toggle(item.id)}
-          />
-          {item.name} ({item.count})
-        </label>
-      {/each}
-    </div>
-    <button type="button" onclick={() => (hidden = [])}>Show all retailers</button>
-    <button type="submit">Done</button>
-  </form>
-</dialog>
+{#if opened}
+  <dialog
+    {@attach (dialog) => dialog.showModal()}
+    onclose={() => (opened = false)}
+    aria-label="Retailers"
+  >
+    <form method="dialog">
+      <h2>Retailers</h2>
+      <label>Search retailers<input type="search" bind:value={search} /></label>
+      <p role="status">{total} hidden · {matches.length} found</p>
+      <div class="brands">
+        {#each matches as item (item.id)}
+          <label>
+            <input
+              type="checkbox"
+              checked={!hidden.includes(item.id)}
+              onchange={() => toggle(item.id)}
+            />
+            {item.name} ({item.count})
+          </label>
+        {/each}
+      </div>
+      <button type="button" onclick={() => (hidden = [])}>Show all retailers</button>
+      <button type="submit">Done</button>
+    </form>
+  </dialog>
+{/if}
 
 <style>
   dialog {

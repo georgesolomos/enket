@@ -6,7 +6,7 @@ const savings = (page: Page) => picks(page).locator('.saving').first()
 
 export async function checkFilters(page: Page) {
   const group = page.getByRole('group', { name: 'Combine filters' })
-  await expect(group.getByRole('button', { pressed: false })).toHaveCount(4)
+  await expect(group.locator('button[aria-pressed=false]')).toHaveCount(4)
   await expect(page.locator('.matches')).toContainText('Matches 5')
   await expect(page.getByRole('button', { name: 'Plan preferences' })).toHaveCount(0)
   await button(page, 'Shortlist Discount').click()

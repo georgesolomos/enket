@@ -184,9 +184,8 @@ test('Only matching stars count, and edits cannot silently replace either versio
   await button(page, 'Household settings').click()
   const radio = (name: string) => page.getByRole('radio', { name, exact: true })
   await radio('Yes').check()
-  await expect(grid(page)).not.toContainText(
-    /less over|top-up|per day|Yearly breakdown|What you’d do/,
-  )
+  await expect(grid(page)).toHaveCount(0)
+  await expect(page.getByText(/Outside filters · Export, Reward/)).toBeVisible()
   await radio('No').check()
   await expect(grid(page)).toContainText('$343.13 less')
   offline()
