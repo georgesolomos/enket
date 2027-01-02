@@ -212,3 +212,20 @@ load structures and metering fields separately.
   period. Only 14 gave a daily range. General supply accounted for 400
   of the 999. A household without controlled load can still need a
   [meter fee check](../../src/ingest/compile.ts).
+
+### Review missing prices by supply
+
+Run [coverage.mjs](coverage.mjs) with the capture, store, snapshot ID,
+and ledger directory. Redirect output to private scratch. Each home's
+`priceReview` traces the revision tuple, distributor, postcodes, circuit,
+and restriction for each hold. It includes supplementary plans. The
+historical counts above still exclude them. A supply is one postcode,
+network, and circuit. Open and restricted sets can overlap, as can reasons.
+Count distinct revisions separately. Start with open gaps on supplies
+without an annual comparison, then investigate other open gaps. Neither
+count predicts savings. One fix may leave other terms unresolved.
+
+On the 2 January 2027 edition `8dc38cc5`, missing solar yield affected
+142 such supplies for each solar home. The ledger uses dated coverage,
+so a term ending mid-year can appear here even when the website can
+show an estimate at listed rates. Compare the website tabs separately.

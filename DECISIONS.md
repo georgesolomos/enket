@@ -296,10 +296,15 @@ out of the public catalogue. Keep the [pilot](#adelaide-compatibility) separate.
 
 ### Frontend and identity
 
-**Detailed choices stay in memory for this visit.** The [bookmark](#bookmark-a-home)
-is the narrow exception. [Remember on this device](ROADMAP.md#remember-preferences-on-this-device)
-is planned. Record its opt-in exception here before enabling storage.
-Eligibility answers, consent, and results remain outside that proposal.
+**Detailed choices stay in memory by default.** The [bookmark](#bookmark-a-home)
+carries only the submitted home. On 2 January 2027 the owner approved
+[Remember on this device](ROADMAP.md#remember-preferences-on-this-device)
+so a household can resume a shortlist without rebuilding it. With explicit
+opt-in, versioned local storage may keep one home, hidden retailers, custom
+rates, household limits, and exact starred versions. Warn that others using
+the browser could see them. Offer separate resume and fresh starts, and
+let the household erase the record and stop saving. Keep eligibility
+answers, consent, and results out of storage. Recalculate locally.
 
 The owner retired the first TypeScript page (`6d7708f`) to avoid two
 interfaces, accepting a temporary end-to-end coverage gap. Preserve

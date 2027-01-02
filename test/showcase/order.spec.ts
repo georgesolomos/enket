@@ -11,7 +11,7 @@ test('All four headings sort the same home without changing picks, stars or open
   page,
 }, info) => {
   const offline = await open(page, story)
-  const annual = 'Export Reward Discount Base Free Circuit Closed Disputed Managed'
+  const annual = 'Export Reward Discount Base Free'
   await expect(names(page)).toHaveText(annual.split(' '))
   await expect(picks(page).locator('.saving')).toHaveText([
     'Save $412.57 over the year vs Base',
@@ -25,18 +25,14 @@ test('All four headings sort the same home without changing picks, stars or open
   await button(page, 'Plan info').click()
   await expect(reward).toContainText('REWARD1@EME')
   for (const [column, direction, rows] of [
-    [
-      'Total cost',
-      'descending',
-      'Base Free Discount Reward Export Circuit Closed Disputed Managed',
-    ],
-    ['Plan name', 'ascending', 'Base Circuit Closed Discount Disputed Export Free Managed Reward'],
-    ['Plan name', 'descending', 'Reward Managed Free Export Disputed Discount Closed Circuit Base'],
-    ['Summer', 'ascending', 'Export Discount Base Circuit Free Reward Closed Disputed Managed'],
-    ['Summer', 'descending', 'Reward Base Circuit Free Discount Export Closed Disputed Managed'],
+    ['Total cost', 'descending', 'Base Free Discount Reward Export'],
+    ['Plan name', 'ascending', 'Base Discount Export Free Reward'],
+    ['Plan name', 'descending', 'Reward Free Export Discount Base'],
+    ['Summer', 'ascending', 'Export Discount Base Free Reward'],
+    ['Summer', 'descending', 'Reward Base Free Discount Export'],
     ['Total cost', 'ascending', annual],
-    ['Winter', 'ascending', 'Reward Discount Base Free Export Circuit Closed Disputed Managed'],
-    ['Winter', 'descending', 'Export Base Free Discount Reward Circuit Closed Disputed Managed'],
+    ['Winter', 'ascending', 'Reward Discount Base Free Export'],
+    ['Winter', 'descending', 'Export Base Free Discount Reward'],
   ] as const) {
     const head = order(page).getByRole('button', { name: new RegExp('^' + column) })
     if (info.project.use.hasTouch) await head.tap()
@@ -54,7 +50,7 @@ test('All four headings sort the same home without changing picks, stars or open
     await expect(button(page, 'Shortlist Reward')).toHaveAttribute('aria-pressed', 'true')
   }
   await button(page, 'Evening boost').click()
-  await expect(names(page)).toHaveText(['Discount', 'Reward', 'Closed', 'Disputed'])
+  await expect(names(page)).toHaveText(['Discount', 'Reward'])
   await expect(page.locator('.reference')).toContainText('Outside filters')
   await expect(picks(page).locator('.saving')).toHaveText([
     'Save $69.43 over the year vs Base',
@@ -80,10 +76,10 @@ test('Keep the match count, four headings and first Buy and Sell bands together 
   const free = button(page, 'Free charging')
   for (const width of info.project.use.hasTouch ? [390, 320] : [1280, 1434]) {
     await page.setViewportSize({ width, height: 844 })
-    await expect(matches).toContainText('Matches 9')
+    await expect(matches).toContainText('Matches 5')
     const initial = await picks(page).textContent()
     await free.click()
-    await expect(matches).toContainText('Matches 6')
+    await expect(matches).toContainText('Matches 5')
     await expect(matches).toHaveClass(/active/)
     await expect(picks(page)).toHaveText(initial!)
     await expect(first.locator('.track strong')).toHaveText(['Buy', 'Sell'])
@@ -124,12 +120,13 @@ test('Tariff answers survive resets and panel changes without granting a whole-h
   const loads = page.getByRole('group', { name: 'Controlled load' })
   await rates.selectOption('timed')
   await expect(rates).toHaveValue('timed')
-  await expect(names(page)).toHaveCount(6)
+  await expect(names(page)).toHaveCount(5)
   await loads.getByRole('radio', { name: 'Yes' }).check()
   await expect(picks(page)).toHaveCount(0)
   await expect(page.locator('article .columns.comparing')).toHaveCount(0)
-  await expect(page.locator('article .track')).toHaveCount(12)
-  await button(page, 'Export').click()
+  await page.getByRole('tab', { name: /^Unpriced/ }).click()
+  await expect(page.locator('article .track')).toHaveCount(2)
+  await button(page, 'Circuit').click()
   await expect(button(page, 'Calculations')).toHaveCount(0)
   await expect(page.getByLabel('Charging instructions')).toHaveCount(0)
   await button(page, 'Reset usage').click()
@@ -147,8 +144,8 @@ test('Tariff answers survive resets and panel changes without granting a whole-h
   await expect(picks(page)).toHaveCount(0)
   await button(page, 'Show all plans').click()
   await expect(rates).toHaveValue('any')
-  await expect(names(page)).toHaveCount(9)
-  await expect(button(page, 'Export')).toHaveAttribute('aria-expanded', 'true')
+  await expect(names(page)).toHaveCount(5)
+  await expect(button(page, 'Export')).toHaveAttribute('aria-expanded', 'false')
   await button(page, 'System settings Check limits').click()
   await expect(grid).toHaveValue('101')
   await button(page, 'Reset settings').click()
@@ -165,9 +162,11 @@ test('Start without a reference, then find one outside the filters without chang
   await expect(picks(page).getByRole('definition')).toHaveCount(3)
   await expect(picks(page).locator('.saving')).toHaveCount(0)
   await expect(page.getByRole('textbox')).toHaveCount(0)
+  await page.getByRole('tab', { name: /^Restricted/ }).click()
   const closed = page.getByRole('article', { name: 'Closed' })
   await expect(closed.locator('.track strong')).toHaveText(['Buy', 'Sell'])
   await expect(closed.locator('.track').first()).toContainText('No purchase rates shown')
+  await page.getByRole('tab', { name: /^Matches/ }).click()
   await button(page, 'Evening boost').click()
   const add = button(page, 'Add my current plan')
   await add.click()
@@ -182,12 +181,12 @@ test('Start without a reference, then find one outside the filters without chang
   await expect(picks(page).locator('.saving').last()).toHaveText(
     'Save $100.02 over Apr–Sep vs Base',
   )
-  await expect(names(page)).toHaveText(['Reward', 'Discount', 'Closed', 'Disputed'])
+  await expect(names(page)).toHaveText(['Reward', 'Discount'])
   await page.locator('.reference button').click()
   await button(page, 'Clear current plan').click()
   await expect(add).toBeFocused()
   await expect(picks(page).locator('.saving')).toHaveCount(0)
-  await expect(names(page)).toHaveText(['Reward', 'Discount', 'Closed', 'Disputed'])
+  await expect(names(page)).toHaveText(['Reward', 'Discount'])
   offline()
 })
 

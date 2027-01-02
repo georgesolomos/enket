@@ -19,6 +19,7 @@ test('A winter purchase needs a confirmed allowance and the direct credit depend
     ['Open hours', 'No cap'],
     ['Check hours', 'Allowance unknown'],
   ] as const) {
+    if (name === 'Check hours') await page.getByRole('tab', { name: 'Unpriced 1' }).click()
     const row = page.getByRole('article', { name })
     await expect(row.locator('.band.free')).toHaveAttribute('title', new RegExp(term))
     await expect(row.locator('.track').first()).toMatchAriaSnapshot(

@@ -3,6 +3,7 @@
 // every different local outcome and the exact scope in the input ledger.
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
+import { priceGaps, priceReview } from './price-gaps.ts'
 import { investigation } from './monitor.ts'
 import { inventory } from './replay.mjs'
 import { sameOfferPeriod } from './inventory.ts'
@@ -27,9 +28,18 @@ for (const r of current) {
   expected.set(k, { ...r, type, remaining: new Map(r.networks.map((n) => [n, new Set(r.codes)])) })
 }
 const orders = ['annual', 'partial', 'excluded', 'gap']
-const groups = homes.map(() => ({ entries: [], all: new Map(), reasons: new Map() }))
+const groups = homes.map(() => ({
+  review: [],
+  annual: new Set(),
+  entries: [],
+  all: new Map(),
+  reasons: new Map(),
+}))
 const supplementary = []
-for (const [i, { distributor }] of manifest.files.entries()) {
+for (const [i, { distributor, sha256 }] of manifest.files.entries()) {
+  const raw = readFileSync(root + '/objects/' + sha256)
+  assert.equal(hash(raw), sha256)
+  const circuits = new Map(JSON.parse(raw).projection.rows.map((r) => [key(r), r.controlledLoad]))
   const [head, ...lines] = readFileSync(folder + '/' + i, 'utf8')
     .trim()
     .split('\n')
@@ -38,6 +48,25 @@ for (const [i, { distributor }] of manifest.files.entries()) {
   for (const row of lines) {
     assert.equal(row.distributor, distributor)
     assert.equal(row.homes.length, 4)
+    const circuit = circuits.get(key(row))
+    assert.equal(typeof circuit, 'boolean')
+    for (const [j, outcome] of row.homes.entries()) {
+      const group = groups[j]
+      if (outcome.status === 'annual') {
+        for (const code of row.codes) group.annual.add(JSON.stringify([distributor, code, circuit]))
+      } else {
+        const { restricted, gaps } = priceGaps(outcome.reasons)
+        if (gaps.length)
+          group.review.push({
+            revision: key(row),
+            distributor,
+            circuit,
+            codes: row.codes,
+            restricted,
+            gaps,
+          })
+      }
+    }
     if (row.offerType === 'manual') {
       supplementary.push(row)
       continue
@@ -97,7 +126,7 @@ console.log(
     supplementary,
   }),
 )
-for (const [i, { entries, all, reasons }] of groups.entries()) {
+for (const [i, { entries, all, reasons, review, annual }] of groups.entries()) {
   assert.equal(all.size, current.length)
   const counts = {}
   for (const status of orders) {
@@ -122,5 +151,13 @@ for (const [i, { entries, all, reasons }] of groups.entries()) {
       example: expected.get(ids.values().next().value).plan.planId,
     }))
     .sort((a, b) => b.unranked - a.unranked || b.count - a.count)
-  console.log(JSON.stringify({ home: homes[i], counts, networks, gaps }))
+  console.log(
+    JSON.stringify({
+      home: homes[i],
+      counts,
+      networks,
+      gaps,
+      priceReview: priceReview(review, annual),
+    }),
+  )
 }

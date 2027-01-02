@@ -54,6 +54,10 @@ function shortlist(
 ): NonNullable<Story['play']> {
   return async ({ canvasElement }) => {
     for (const name of names) {
+      if (name === 'Managed') {
+        canvasElement.querySelector<HTMLButtonElement>('[role=tab][id$="-Unpriced"]')!.click()
+        await tick()
+      }
       canvasElement
         .querySelector<HTMLButtonElement>('[aria-label="Shortlist ' + name + '"]')!
         .click()

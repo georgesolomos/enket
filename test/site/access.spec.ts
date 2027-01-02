@@ -35,7 +35,7 @@ test('Entry validation, pick focus, announcements, and controls remain usable of
   const free = button(page, 'Free charging')
   if (test.info().project.use.hasTouch) await free.tap()
   else await free.press('Space')
-  await expect(page.locator('.matches[aria-live=polite]')).toContainText('Matches 6')
+  await expect(page.locator('.matches[aria-live=polite]')).toContainText('Matches 5')
   await expect(page.locator('.matches')).toBeInViewport()
   await button(page, 'Open Reward details · Winter').press('Enter')
   await expect(button(page, 'Reward')).toBeFocused()
@@ -95,7 +95,7 @@ async function checkReflow(page: Page) {
 
 test('The rates note leaves the shortlist and filters unobstructed', async ({ page, site }) => {
   await enter(page, '5000')
-  await expect(page.getByRole('article')).toHaveCount(9)
+  await expect(page.getByRole('article')).toHaveCount(5)
   const rates = page.getByRole('combobox', { name: 'Usage rates' })
   for (const width of [1434, 1217, 1200, 689, 688, 640, 390, 320]) {
     await page.setViewportSize({ width, height: 844 })
@@ -105,7 +105,7 @@ test('The rates note leaves the shortlist and filters unobstructed', async ({ pa
       shortcut.y + shortcut.height <= settings.y || shortcut.x + shortcut.width <= settings.x,
       'Controlled load overlaps settings at ' + width,
     ).toBe(true)
-    for (const expected of [6, 9]) {
+    for (const expected of [5, 5]) {
       const covered = await page
         .locator('section[aria-label="Plan comparison"]')
         .evaluate((section) => {

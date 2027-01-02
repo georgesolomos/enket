@@ -162,7 +162,7 @@ async function shortlist(keys: string[], query: HomeRequest, ask: Ask) {
 
 type Session = Pick<ReturnType<typeof createSession>, 'load'>
 
-// Where separate circuits can be modelled, keep every version
+// Keep every version
 // for current-plan lookup, but only list matches for the home's circuit.
 function circuitMatches(model: Model): Model {
   const { comparison, versions } = model
@@ -206,7 +206,7 @@ export async function calculate(
   }
   const reply = reuse ? first.result.comparison : await ask(query)
   if (!reply) return
-  const model = hasCircuitExamples(reply) ? circuitMatches(reply) : reply
+  const model = editable ? circuitMatches(reply) : reply
   const other = editable ? alternative(home, options.preferences) : undefined
   // Only expanded details use the second routine. Retain the exact decision
   // instant and edition, and let navigation or another edit cancel the work.

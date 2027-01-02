@@ -30,7 +30,9 @@ test('The offer and its condition follow the exact version, with restrictions st
   await expect(reward).toContainText('Optional')
   await button(page, 'Plan info').click()
   await expect(reward).toContainText('REWARD1@EME')
+  await page.getByRole('tab', { name: /^Unpriced/ }).click()
   await expect(page.getByRole('article', { name: 'Managed' })).toContainText('remote control')
+  await page.getByRole('tab', { name: /^Restricted/ }).click()
   await expect(page.getByRole('article', { name: 'Closed' })).toContainText(
     'Closed to new customers',
   )

@@ -140,6 +140,7 @@ test('Equipment restrictions and unknown checks remain distinct from a refusal',
   row.checks = ['meter', 'network-tariff', 'Check the three-phase service']
   for (const [path, body] of await localEdition([row])) site.catalogue.set(path, body)
   await enter(page, '5000')
+  await page.getByRole('tab', { name: 'Restricted 1' }).click()
   await button(page, 'BUY').click()
   const plan = page.getByRole('article')
   await expect(plan).toContainText('Requires a home without solar')
@@ -356,3 +357,50 @@ test('An active short offer can lead for the year and explains both end dates of
   await expect(page.locator('.matches')).toContainText('2 yearly estimates')
   await expect(details).toContainText('Check what applies afterwards.')
 })
+
+for (const solar of [false, true])
+  for (const battery of [false, true]) {
+    test(`Browse all three tabs offline with solar ${solar} and battery ${battery}`, async ({
+      page,
+      site,
+    }) => {
+      const card = scheduled(null)
+      card.signUp = ['Seniors Card']
+      const closed = recurring(area, 'CLOSED1@EME')
+      closed.enrolment = 'closed'
+      const base = scheduled('uncapped')
+      for (const [path, body] of await localEdition([base, card, closed]))
+        site.catalogue.set(path, body)
+      await enter(page, '5000', solar, battery)
+      const tabs = page.getByRole('tablist').getByRole('tab')
+      await expect(tabs).toHaveText(['Matches 1', 'Restricted 2', 'Unpriced 0'])
+      const picks = page.getByRole('region', { name: 'Plan picks' })
+      const original = await picks.innerText()
+      const requests = site.requests.length
+      await page.context().setOffline(true)
+      await tabs.nth(0).press('ArrowRight')
+      await expect(tabs.nth(1)).toBeFocused()
+      await expect(page.getByRole('article', { name: 'Check hours' })).toContainText(
+        'Seniors Card required',
+      )
+      await expect(picks).toHaveText(original, { useInnerText: true })
+      await button(page, 'Shortlist Check hours').click()
+      await button(page, 'Household settings').click()
+      await page.getByRole('checkbox', { name: /current Seniors Card/ }).check()
+      if (solar) {
+        // With enough solar no midday purchase needs the missing allowance.
+        await expect(tabs).toHaveText(['Matches 2', 'Restricted 1', 'Unpriced 0'])
+        await page.getByRole('slider', { name: 'Winter solar' }).fill('0')
+      }
+      await expect(tabs).toHaveText(['Matches 1', 'Restricted 1', 'Unpriced 1'])
+      const afterAnswer = await picks.innerText()
+      await tabs.nth(1).press('End')
+      await expect(tabs.nth(2)).toBeFocused()
+      await expect(button(page, 'Shortlist Check hours')).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.getByRole('article')).toContainText('Shared allowance unknown')
+      await tabs.nth(2).press('ArrowRight')
+      await expect(tabs.nth(0)).toBeFocused()
+      await expect(picks).toHaveText(afterAnswer, { useInnerText: true })
+      expect(site.requests.length).toBe(requests)
+    })
+  }

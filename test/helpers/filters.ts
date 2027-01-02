@@ -7,7 +7,7 @@ const savings = (page: Page) => picks(page).locator('.saving').first()
 export async function checkFilters(page: Page) {
   const group = page.getByRole('group', { name: 'Combine filters' })
   await expect(group.getByRole('button', { pressed: false })).toHaveCount(4)
-  await expect(page.locator('.matches')).toContainText('Matches 9')
+  await expect(page.locator('.matches')).toContainText('Matches 5')
   await expect(page.getByRole('button', { name: 'Plan preferences' })).toHaveCount(0)
   await button(page, 'Shortlist Discount').click()
   await button(page, 'Shortlist Free').click()
@@ -16,15 +16,15 @@ export async function checkFilters(page: Page) {
   const boost = button(page, 'Evening boost')
   const shortlist = button(page, 'Shortlist · 2')
   // Each row changes one selection. Free requires a VPP check. Reward is optional.
-  const all = 'Export Reward Discount Base Free Circuit Closed Disputed Managed'
-  const daytime = 'Export Reward Discount Base Free Circuit'
-  const evening = 'Reward Discount Closed Disputed'
+  const all = 'Export Reward Discount Base Free'
+  const daytime = 'Export Reward Discount Base Free'
+  const evening = 'Reward Discount'
   const both = 'Reward Discount'
   const annual = picks(page).getByRole('definition').first()
   for (const [change, names, winner, gap] of [
     [null, all, 'Export', '$412.57'],
-    [vpp, 'Export Reward Discount Base Circuit Closed Disputed', 'Export', '$412.57'],
-    [free, 'Export Reward Discount Base Circuit', 'Export', '$412.57'],
+    [vpp, 'Export Reward Discount Base', 'Export', '$412.57'],
+    [free, 'Export Reward Discount Base', 'Export', '$412.57'],
     [vpp, daytime, 'Export', '$412.57'],
     [boost, both, 'Reward', '$69.43'],
     [vpp, both, 'Reward', '$69.43'],
@@ -59,7 +59,7 @@ export async function checkFilters(page: Page) {
   }
   await shortlist.click()
   await expect(shortlist).toHaveAttribute('aria-pressed', 'false')
-  await expect(page.getByRole('article')).toHaveCount(9)
+  await expect(page.getByRole('article')).toHaveCount(5)
   await expect(annual).toContainText('Export')
   await accessible(page)
 }

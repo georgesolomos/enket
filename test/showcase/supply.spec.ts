@@ -200,7 +200,7 @@ test('Change home retains the equipment draft and clears each previous supply an
   await postcode(page).fill('5000')
   await compare(page).click()
   await expect(header(page)).toContainText('5000 · SA Power Networks')
-  await expect(page.getByRole('article')).toHaveCount(9)
+  await expect(page.getByRole('article')).toHaveCount(5)
   await expect(page.getByRole('region', { name: 'Cost by season' })).toBeVisible()
   await change(page).click()
   await postcode(page).fill('6725')

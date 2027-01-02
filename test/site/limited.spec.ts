@@ -19,6 +19,7 @@ test('Moving appliances can fit when the usual evening exceeds the limit', async
   await button(page, 'System settings').click()
   const grid = page.getByRole('spinbutton', { name: /Grid import/ })
   await grid.fill('1')
+  await page.getByRole('tab', { name: /^Unpriced/ }).click()
   const trigger = button(page, 'Move appliances')
   await trigger.click()
   const plan = page.getByRole('article', { name: 'Move appliances' })

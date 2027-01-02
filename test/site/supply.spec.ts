@@ -118,5 +118,5 @@ test('Change home cancels a delayed network answer', async ({ page, site }) => {
     hold.release()
   }
   await expect(page.getByRole('banner')).toContainText('5000')
-  await expect(page.getByRole('article')).toHaveCount(9)
+  await expect(page.getByRole('article')).toHaveCount(5)
 })

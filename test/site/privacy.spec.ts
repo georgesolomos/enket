@@ -42,7 +42,7 @@ test('Only the three home fields reach the fragment and none reach the host', as
   )
   await enter(page, '5000')
   await page.getByRole('combobox', { name: 'Usage rates' }).selectOption('timed')
-  await expect(page.getByRole('article')).toHaveCount(6)
+  await expect(page.getByRole('article')).toHaveCount(5)
   await button(page, 'No controlled load').click()
   const load = page.getByRole('group', { name: 'Controlled load' })
   await load.getByRole('radio', { name: 'Yes' }).check()

@@ -6,7 +6,10 @@ const compare = (page: Page) => button(page, 'Compare shortlisted plans')
 const grid = (page: Page) => page.getByRole('table', { name: 'Shortlisted plans' })
 
 async function shortlist(page: Page, names: string[]) {
-  for (const name of names) await button(page, 'Shortlist ' + name).click()
+  for (const name of names) {
+    if (name === 'Managed') await page.getByRole('tab', { name: /^Unpriced/ }).click()
+    await button(page, 'Shortlist ' + name).click()
+  }
   await expect(compare(page)).toHaveCount(0)
   await button(page, 'Shortlist · ' + names.length).click()
 }

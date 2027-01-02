@@ -6,6 +6,7 @@
   import OtherTariffs from './ui/OtherTariffs.svelte'
   import EnketHeader from './ui/EnketHeader.svelte'
   import CurrentPlan from './ui/CurrentPlan.svelte'
+  import { offerTab, tabs, type Tab } from './ui/offer-tabs.ts'
   import { listingMatches } from './ui/lookup.ts'
   import { nameIndex, savingsSummary } from './ui/savings.ts'
   import ComparisonSettings from './ui/ComparisonSettings.svelte'
@@ -109,32 +110,31 @@
   let filtered = $derived(
     model.comparison.matchingKeys
       .filter((key) => !disputed || !filters.shortlistOnly || starred.includes(key))
-      .map((key) => model.versions[key]!),
+      .map((key) => model.versions[key]!)
+      .filter((row) => !row.blocks.includes('circuit-mismatch')),
   )
-  // A deliberate shortlist keeps stars inspectable when access changes.
-  // Browsing restricted plans never changes eligibility.
-  let restricted = $derived(
-    filters.shortlistOnly
-      ? []
-      : filtered.filter((row) => row.blocks.includes('restricted sign-up')),
-  )
-  let shown = $derived(
-    restricted.length
-      ? filtered.filter((row) => !row.blocks.includes('restricted sign-up'))
-      : filtered,
-  )
+  // Search and tab navigation never change the worker's picks or reference.
   const id = $props.id()
   let search = $state('')
-  let inspecting = $state(false)
-  let reviewing = $derived(inspecting && !filters.shortlistOnly)
-  let matchesFound = $derived(searchRows(shown, search))
-  let others = $derived(searchRows(restricted, search))
-  let displayed = $derived(reviewing ? others : matchesFound)
+  let inspecting = $state<Tab>()
+  let initialTab = $derived<Tab>(
+    filtered.length && filtered.every((row) => offerTab(row) === 'Unpriced')
+      ? 'Unpriced'
+      : 'Matches',
+  )
+  let active = $derived<Tab>(filters.shortlistOnly ? 'Matches' : (inspecting ?? initialTab))
+  let reviewing = $derived(active !== 'Matches')
+  let shown = $derived(
+    filters.shortlistOnly ? filtered : filtered.filter((row) => offerTab(row) === 'Matches'),
+  )
+  let groups = $derived(Object.groupBy(searchRows(filtered, search), offerTab))
+  let displayed = $derived(
+    filters.shortlistOnly ? searchRows(filtered, search) : (groups[active] ?? []),
+  )
+  let alternatives = $derived(tabs.filter((tab) => tab !== active && groups[tab]?.length))
   let comparable = $derived(new Set(model.comparison.comparableKeys))
   let priced = $derived(displayed.filter((row) => comparable.has(row.facts.key)))
-  let group = $derived(
-    JSON.stringify([reviewing, search, applicable, rates, circuit, includeOffers]),
-  )
+  let group = $derived(JSON.stringify([active, search, applicable, rates, circuit, includeOffers]))
   function searchRows(rows: Row[], query: string) {
     const text = query.trim().toLowerCase()
     return text
@@ -143,15 +143,21 @@
         )
       : rows
   }
-  function switchTab(event: KeyboardEvent, restrictedTab: boolean) {
+  function focusTab(tab: Tab) {
+    inspecting = tab
+    document.getElementById(id + '-' + tab)?.focus()
+  }
+  function switchTab(event: KeyboardEvent, tab: Tab) {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
     event.preventDefault()
-    inspecting = event.key === 'End' || (event.key !== 'Home' && !restrictedTab)
-    document.getElementById(id + (inspecting ? '-restricted' : '-matches'))?.focus()
+    if (event.key === 'Home') return focusTab('Matches')
+    if (event.key === 'End') return focusTab('Unpriced')
+    const step = event.key === 'ArrowLeft' ? -1 : 1
+    focusTab(tabs.at((tabs.indexOf(tab) + step) % tabs.length)!)
   }
   async function openPick(key: string) {
-    inspecting = false
-    if (!matchesFound.some((row) => row.facts.key === key)) search = ''
+    inspecting = offerTab(model.versions[key]!)
+    if (!displayed.some((row) => row.facts.key === key)) search = ''
     await tick()
     await table?.openPlan(key)
   }
@@ -230,7 +236,7 @@
     starred = starred.includes(key) ? starred.filter((k) => k !== key) : [...starred, key]
   }
   function showAll() {
-    inspecting = false
+    inspecting = 'Matches'
     search = ''
     if (controls) controls.clear()
     else {
@@ -240,9 +246,12 @@
   }
   let routineHint = $derived.by(() => {
     const { grid, routine } = preferences
-    if (!battery || !editable || !shown.length || unsupportedCircuit) return ''
+    if (!battery || !editable || !filtered.length || unsupportedCircuit) return ''
     const { inverterKW, reserveKWh, usableKWh, exportLimitKW } = editable.assumptions
-    if (!editable.comparison.annualPick && shown.some((row) => row.blocks.includes('import-limit')))
+    if (
+      !editable.comparison.annualPick &&
+      filtered.some((row) => row.blocks.includes('import-limit'))
+    )
       return 'Check grid import in System settings and the amounts in Household settings.'
     if (!editable.comparison.annualPick)
       return 'Check the missing terms below before setting a timer.'
@@ -361,9 +370,9 @@
     {/if}
     <div hidden={comparing}>
       <div class="summary">
-        {#if summary}
+        {#if summary && filtered.length}
           <RoutineSummary {...summary} {notice} source={comparison?.source} onopen={openPick} />
-        {:else if !shown.length}
+        {:else if !filtered.length}
           <p class="empty" role="status">
             {#if filters.shortlistOnly && !starred.length}No plans starred.
             {:else if filters.shortlistOnly}No starred plans match these filters.
@@ -390,19 +399,19 @@
                 <b>Shortlist · {displayed.length}</b>
               {:else}
                 <div class="tabs" role="tablist" aria-label="Plans to show">
-                  {#each [false, true] as isRestricted (isRestricted)}
+                  {#each tabs as tab (tab)}
                     <button
                       type="button"
                       role="tab"
-                      id={id + (isRestricted ? '-restricted' : '-matches')}
-                      aria-selected={reviewing === isRestricted}
+                      id={id + '-' + tab}
+                      aria-selected={active === tab}
                       aria-controls={id + '-plans'}
-                      tabindex={reviewing === isRestricted ? 0 : -1}
-                      onkeydown={(event) => switchTab(event, isRestricted)}
-                      onclick={() => (inspecting = isRestricted)}
+                      tabindex={active === tab ? 0 : -1}
+                      onkeydown={(event) => switchTab(event, tab)}
+                      onclick={() => (inspecting = tab)}
                     >
-                      {isRestricted ? 'Restricted' : 'Matches'}
-                      <span>{isRestricted ? others.length : matchesFound.length}</span>
+                      {tab}
+                      <span>{groups[tab]?.length ?? 0}</span>
                     </button>
                   {/each}
                 </div>
@@ -475,33 +484,17 @@
         <div
           role={filters.shortlistOnly ? undefined : 'tabpanel'}
           id={id + '-plans'}
-          aria-labelledby={filters.shortlistOnly
-            ? undefined
-            : id + (reviewing ? '-restricted' : '-matches')}
+          aria-labelledby={filters.shortlistOnly ? undefined : id + '-' + active}
         >
           {#if !displayed.length}
             <p class="nothing">
-              {#if !reviewing && others.length}
-                <button
-                  type="button"
-                  onclick={() => {
-                    inspecting = true
-                    document.getElementById(id + '-restricted')?.focus()
-                  }}
-                >
-                  View {others.length} restricted {others.length === 1 ? 'offer' : 'offers'} →
-                </button>
-              {:else if reviewing && matchesFound.length}
-                <button
-                  type="button"
-                  onclick={() => {
-                    inspecting = false
-                    document.getElementById(id + '-matches')?.focus()
-                  }}
-                >
-                  View {matchesFound.length}
-                  {matchesFound.length === 1 ? 'match' : 'matches'} →
-                </button>
+              {#if !filters.shortlistOnly && alternatives.length}
+                {#each alternatives as tab (tab)}
+                  <button type="button" onclick={() => focusTab(tab)}>
+                    View {groups[tab]!.length}
+                    {tab.toLowerCase()} →
+                  </button>
+                {/each}
               {:else if search.trim()}No results. Try another search or change a filter.{/if}
             </p>
           {:else}

@@ -19,7 +19,7 @@ test('All sixteen filter combinations preserve exact Base savings offline', asyn
   await button(page, 'Shortlist Free').click()
   await expect(page.getByRole('article')).toHaveCount(0)
   await button(page, 'Show all plans').click()
-  await expect(page.getByRole('article')).toHaveCount(9)
+  await expect(page.getByRole('article')).toHaveCount(5)
   expect(page.url()).toBe(site.url + '#postcode=5000&solar=10&battery=32')
 })
 
@@ -29,8 +29,10 @@ test('Five stars narrow to four, three, and two exact alternatives with joint le
 }) => {
   await enter(page, '5000')
   await pin(page, 'Base')
-  for (const name of ['Base', 'Free', 'Reward', 'Export', 'Managed'])
+  for (const name of ['Base', 'Free', 'Reward', 'Export'])
     await button(page, 'Shortlist ' + name).click()
+  await page.getByRole('tab', { name: /^Unpriced/ }).click()
+  await button(page, 'Shortlist Managed').click()
   await button(page, 'Shortlist · 5').click()
   await button(page, 'Compare shortlisted plans').click()
   const pick = (name: string) =>

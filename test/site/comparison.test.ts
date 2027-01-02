@@ -252,6 +252,6 @@ it('checks a legacy separate circuit against the starting answer before ranking 
     'submit',
   )
   assert.deepEqual(result?.model.comparison.comparableKeys, [])
-  assert.equal(result?.model.comparison.matchingKeys.length, 1)
+  assert.equal(result?.model.comparison.matchingKeys.length, 0)
   assert.ok(Object.values(result!.model.versions)[0]!.blocks.includes('circuit-mismatch'))
 })

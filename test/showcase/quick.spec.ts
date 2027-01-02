@@ -41,8 +41,10 @@ test('Evening boost changes both seasonal advice and the yearly choice while pre
   await expect(plan(page, 'Reward')).toContainText('Winter charging with Reward')
   await expect(plan(page, 'Reward').getByRole('note')).toHaveCount(0)
   await expect(plan(page, 'Reward')).toContainText(/Sell [0-9.]+ kWh/)
+  await page.getByRole('tab', { name: /^Restricted/ }).click()
   await expect(plan(page, 'Closed')).toContainText('Closed to new customers')
   await expect(plan(page, 'Disputed')).toContainText('Enrolment disputed')
+  await page.getByRole('tab', { name: /^Matches/ }).click()
   await button(page, 'Free charging').click()
   await expect(page.getByRole('article')).toHaveCount(2)
   await button(page, 'No required VPP').click()
@@ -112,6 +114,7 @@ test('A filtered-out current plan can cost less than the sole match', async ({ p
 
 test('Unpriced matches and a current plan alone never create a switch saving', async ({ page }) => {
   const offline = await open(page, story)
+  await page.getByRole('tab', { name: /^Unpriced/ }).click()
   await button(page, 'Shortlist Managed').click()
   await button(page, 'Shortlist · 1').click()
   await expect(picks(page)).toContainText('Unavailable')
@@ -120,6 +123,7 @@ test('Unpriced matches and a current plan alone never create a switch saving', a
   await expect(plan(page, 'Managed')).toContainText('Monthly allowance unknown')
   await button(page, 'Shortlist · 1').click()
   await button(page, 'Shortlist Managed').click()
+  await page.getByRole('tab', { name: /^Matches/ }).click()
   await button(page, 'Shortlist Base').click()
   await button(page, 'Shortlist · 1').click()
   await expect(picks(page)).toContainText('Only match')
