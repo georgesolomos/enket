@@ -1,20 +1,24 @@
 # Enket · current work
 
-**2 January 2027 UTC · Static checks stage 1 passed locally · Private comparison only**
+**2 January 2027 UTC · Static checks stage 2 passed locally · Private comparison only**
 
 ## Checkpoint
 
-From `ac807f1`, [ordinary lint](.oxlintrc.json) now catches explicit
-`any` that could hide a misspelt offer restriction, compiler suppressions
-as described in [Testing](TESTING.md#running-the-checks), and unused lint
-disables. No existing violations, source edits, or comparison changes.
-The existing CI job runs the same `check:static` command.
+From `4c7c4d8`, both [reviews](TESTING.md#type-aware-lint-review) remain
+advisory. Production src/ had no floating or misused promise warnings.
+A scratch refresh triggered both checks when discarded and when used as
+a condition before resolving. Removed the example. The readability review
+now flags 103 functions above 15 (23 above 20) and the same three nested
+ternaries. Spot checks found no defect requiring an application edit.
 
-A scratch offer failed with all five expected diagnostics. The corrected
-example with an explained `@ts-expect-error` passed and was removed.
-Prettier passed on the config. `mise exec -- npm run check` passed static
-checks, 2,304 Node tests, and four probe examples. Tooling only, so no
-coverage, browser suites, or private replays. Awaiting stage 2 approval.
+Both reviews ran. Prettier passed on the changed JSON files.
+`mise exec -- npm run check` passed static checks, 2,304 Node tests,
+and four probe examples. Tooling only, so no coverage, browser suites,
+or private replays. Awaiting stage 3 approval.
+
+Stage 1 (`7074c2d`) caught five scratch errors across explicit `any`,
+compiler suppressions, and unused lint disables. The corrected example
+passed and was removed. No existing violations or household changes.
 
 At `eb16c08`, the [overnight study](audit/market/overnight.md) showed
 why a 5024 household might change plans. With 10 kW solar, 32 kWh usable,
@@ -37,13 +41,13 @@ Preserve selectors and the preview.
 
 > Continue [Tighten static checks](ROADMAP.md#tighten-static-checks).
 > Report each stage and wait for owner approval before implementing it.
-> For stage 2, first inspect package.json, .oxlintrc.json, and TESTING.md.
-> Trial both floating and misused promises in production src/ to catch
-> failed refreshes. Review complexity above 15. Keep both reviews advisory
-> under [the current decision](DECISIONS.md#static-checks). Stage 3 aligns
-> formatting and editor defaults. Stage 4 checks TypeScript entry points,
-> browser boundaries, and CI parity. No private inputs needed. Retain the
-> stage 1 failure evidence, document exceptions, run [applicable checks](TESTING.md#running-the-checks),
+> For stage 3, inspect package.json, Prettier settings, and tracked files.
+> Share formatting targets, include maintained configuration and site HTML,
+> and align editor defaults. Protect evidence, generated files, and private
+> inputs. Stage 4 checks TypeScript entry points, browser boundaries, and
+> CI parity so routine edits preserve household comparisons. No private
+> inputs needed. Keep both reviews advisory. Retain scratch failure evidence,
+> document exceptions, run [applicable checks](TESTING.md#running-the-checks),
 > and commit each approved stage locally. Stop at roadmap acceptance and
 > hand over to P13e.7. No bulk rewrites, household or catalogue changes,
 > hosting, publication, or push.

@@ -238,14 +238,16 @@ browser jobs use intercepted, offline fixtures only.
 
 ### Type-aware lint review
 
-`mise exec -- npm run review:types` flags [unhandled promises](DECISIONS.md#static-checks)
-in production TypeScript under `src/`. Check rejection handling. The
+`mise exec -- npm run review:types` flags [unhandled and misused promises](DECISIONS.md#static-checks)
+in production TypeScript under `src/`. Check rejection handling and ensure
+a refresh has resolved before testing its result. The
 [historical trial](test/ci.md#type-aware-lint-trial) explains why this
 remains advisory.
 
 ### Readability review
 
 `mise exec -- npm run review:readability` flags nested ternaries and complexity
-above 20. Both reviews are advisory. Apply the [reading guidance](AGENTS.md#readability)
+[above 15](.oxlintrc.readability.json) in `src/` and `site/`. Both reviews
+exclude tests and remain advisory. Apply the [reading guidance](AGENTS.md#readability)
 throughout. For refactors, compare [whole outputs](audit/sapn/baselines.md#comparison-baseline)
 on identical inputs, including holds and reasons, alongside independent expectations.
