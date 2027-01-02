@@ -127,7 +127,7 @@ Prioritise a private report of missing pages, failed endpoints, changed revision
 
 ## Acceptance review
 
-**[P11e](../../ROADMAP.md#p11e-performance-and-national-acceptance) complete locally from `37fcb08`.** The physical phone run closes the remaining criterion from `1315268`. The clean-context Playwright path remains separate from the USB run on regular Chrome.
+**[P11e](../../ROADMAP.md#earlier-foundations) complete locally from `37fcb08`.** The physical phone run closes the remaining criterion from `1315268`. The clean-context Playwright path remains separate from the USB run on regular Chrome.
 
 | Criterion | Evidence and limits |
 | --- | --- |

@@ -5,10 +5,9 @@ without solar and a battery. See what each plan could cost over a year,
 what changes in winter, and when to charge or sell power.
 
 **Available locally.** The [national comparison](src/national/README.md)
-runs in your browser. The public beta hasn’t launched. The
-[next milestone](ROADMAP.md#p13e1-eligibility-and-restricted-offers)
-checks whether a household can switch to the recommended plan and
-use the rates behind its estimate.
+runs in your browser. The public beta hasn’t launched. See the
+[roadmap](ROADMAP.md#phases-and-completion-criteria) for the next
+household decision to check before release.
 
 ## Start Enket
 

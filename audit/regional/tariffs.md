@@ -8,7 +8,7 @@ On 29 December 2026 03:19 UTC a separate listing pass used the [AER generic APIs
 
 [Private replay](../discovery/current.mjs) checks the new pages, seven candidate sets and the original five v3 projections against current bytes. It rejects two Aurora single-rate candidates on different listing and detail brands. Do not loosen identity checks. Keep the [90 SA window checks](../sapn/workload.mjs) separate from the 71 discovery details and the 92 reduced pilot records. The historical selections include different captures even for matching IDs.
 
-At baseline the remaining [criteria](../../ROADMAP.md#p11c-nationwide-tariff-coverage) required evidence beyond counts. The reviews below address the WA and NT schedules, service checks, choices in limited markets, price coverage and offline journeys. No authority to publish follows from a local review.
+At baseline the remaining [criteria](../../ROADMAP.md#earlier-foundations) required evidence beyond counts. The reviews below address the WA and NT schedules, service checks, choices in limited markets, price coverage and offline journeys. No authority to publish follows from a local review.
 
 Baseline verification at `9aa47dc` plus this replay passed `npm run check` under Node 26.15.1 (1,355 tests), the historical national diff, regional replay, current listing replay and whole-result checksum.
 
@@ -88,7 +88,7 @@ Unmapped postcodes, embedded networks, remote SA supply, Bass Strait Islands and
 
 ## Acceptance
 
-**P11c complete locally at `842291f` against the [roadmap](../../ROADMAP.md#p11c-nationwide-tariff-coverage).** The example in every jurisdiction supports a decision under explicit conditions. Coverage remains narrow. No public release, live approval, scheduling, deployment, frontend change or retailer settlement extension. No claim of P11d or P11e acceptance.
+**P11c complete locally at `842291f` against the [roadmap](../../ROADMAP.md#earlier-foundations).** The example in every jurisdiction supports a decision under explicit conditions. Coverage remains narrow. No public release, live approval, scheduling, deployment, frontend change or retailer settlement extension. No claim of P11d or P11e acceptance.
 
 - Node 26.15.1 passed `check`, `test:coverage` (1,387 tests, 99.00% lines and 97.13% branches) and `review:readability`. Both strategy modules had full line coverage. Remaining loader branches include defensive rejection of incompatible descriptors. [Source review tests](../../src/home/strategy-region.test.ts) isolate dates, identity and rates. [Integration tests](../../test/integration/home/national.test.ts) cover mapping, area confirmation, rehashed substitution and worked choices. Membership and worker transport require the real files.
 - Seed 47 passed 1,029 cases per host zone in UTC, Adelaide, Brisbane, Melbourne, Sydney, Perth, Darwin and Hobart. Sandboxed Chromium matched Node for 72 new strategy visits, 26 earlier regional visits, eight dated and seven SA refresh steps and 169 direct comparisons. The separate phone and desktop journeys and hypothetical correction passed. No prototype structural changes. No additional private prototype checks required.

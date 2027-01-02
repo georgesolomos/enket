@@ -22,7 +22,7 @@ Compared canonical inner results at 2026-12-29T00:00:00Z for each served postcod
 
 **P11a passed for the local regional contract.** With 10 kW solar and 32 kWh usable, a household maximising earnings could change its annual pick after a supply revision even when the hours and export prices stay the same. The [synthetic exercise](../../test/worker/adelaide-refresh.mjs) starts with the quote ahead by $1.89. Cutting the archived-style daily charge by 20¢ saves another $80.30 over 365 days with the illustrative 10% uplift. The revised SolarMax example leads by $78.41. Its summer crossover moves from 10.29 to 11.71 kWh. Eligibility, usable solar and actual export rights still need confirmation. These changes exercise the engine and admit no real offer.
 
-| [Criterion](../../ROADMAP.md#p11a-data-driven-regional-catalogues) | Evidence |
+| [Criterion](../../ROADMAP.md#earlier-foundations) | Evidence |
 | --- | --- |
 | Reviewed membership and geography can change without a rebuild | The [regional worker](../../test/worker/region-worker.mjs) and [loader](../../src/home/regions.ts) bundle without pilot tables, full plan IDs, trace eligibility or private adapters. A new endpoint can supply the supported noon shape. A new Flow EV reference keeps its equipment and enrolment restrictions. The [postcode exercise](../../test/worker/regional-refresh.mjs) changes routing with identical tariff bytes. |
 | Add, revise, reject and withdraw offline | Seven Adelaide steps and five dated steps ran in the same offline Chromium worker. They cover the 3.9 kWh battery-only refill, revised annual choice, failed refresh with earlier age, stale filter edits, Sydney visit, return and removal. [Full sequence](../../test/plan-comparison.md#regional-household-mapping). |

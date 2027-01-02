@@ -223,7 +223,7 @@ missing. A zero refill can mean no battery or a grid veto.
 because its hours conflict. [Radian](dated.md#radian-weekends) has no Monday
 window. No result establishes permission or a bill.
 
-For the [step 4 comparison](../../ROADMAP.md#p9-household-engine-refactor), use
+For the [step 4 comparison](../../ROADMAP.md#earlier-foundations), use
 the [portable selections](../../test/fixtures/archived.ts) at `883fd6d` in
 recurring, dated, and subscription order. Build with `[createCorrection()]`, the
 separate `aglRewards()` quote and the

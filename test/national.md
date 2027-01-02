@@ -48,6 +48,24 @@ Keep expected answers independent of the builder.
   [regional preview](../audit/market/whole-day.md#check-a-new-selection)
   separately from fixed P13c price expectations.
 
+## Representative household samples
+
+Keep this matrix for future samples. Before comparison, record the dated inventory, eligible population, grouping, method, seed, exclusions, and missing evidence. Compare the mix to the inventory and explain deliberate oversampling. Count revisions once across postcode keys. Keep a stable regression set, rotate a portion on refresh, and reserve unseen families or networks. Include separate WA and NT sources. Test intersections that could change a choice.
+
+| Dimension | Required cases |
+| --- | --- |
+| Location | ACT, NSW, NT, QLD, SA, TAS, VIC, and WA. Every network proposed for release. Metro, regional, and remote supply, shared postcodes, town confirmation, competing retailers, limited choice, and unsupported areas. |
+| Household | [Four first visits](plan-comparison.md#four-household-acceptance-cases) per route using postcode and ownership alone. Test solar with battery, battery only, solar only, and neither. Start both systems at 10 kW solar and 32 kWh usable. Vary size, reserve, inverter, heating, evening use, solar yield, import and export limits, and willingness to automate. |
+| Tariff | Flat and time-of-use prices, free or cheap windows, controlled loads, caps, excess, discounts, export tiers, rewards, and retailer control. Include unknown units, conflicts, closed offers, and structures we cannot price. |
+| Time and change | Local and fixed clocks, half-hour offsets, daylight saving, midnight, weekends, winter and summer, expiry, changed versions, and withdrawal. |
+
+Derive expected energy, costs, reversals, and holds independently. Compare Node and Chromium against those answers and demonstrate detection of an incorrect answer. Record expected and actual outcomes, gaps, and defects by region and tariff. Keep portable unbranded examples, synthetic boundaries, and private [source checks](../audit/national/draw.md#independent-source-checks) separate. Behaviour tests cannot measure population coverage.
+
+For close results, match dates, rates, flows, starting and ending charge,
+and eligibility. Test the [two $50 rules](../DECISIONS.md#what-does-50-a-year-mean)
+separately. Cover exact differences of both signs, equality, ties, held
+amounts, order, seasonal trade-offs, and crossovers.
+
 ## P11f discrepancies
 
 The [annual command](#annual-prices-and-local-bands) checks all [twenty former discrepancies](helpers/australian-gaps.ts) without switches. Keep replacement last in the shared browser session. [Private validation](replays.md#p11f-private-draw) exercises a different population.

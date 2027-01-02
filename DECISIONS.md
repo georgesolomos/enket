@@ -465,11 +465,11 @@ Keep the [four journeys](test/plan-comparison.md#four-household-acceptance-cases
 
 **One public beta.** Anyone with the [national beta](ROADMAP.md#p13-harden-and-run-a-public-beta) link can use it, including people who receive a forwarded copy. All public release checks apply from day one. The private sample stays local.
 
-**One production engine for Australia.** Select [cases](ROADMAP.md#p11f-representative-australian-tests) by household decision, tariff structure, and supply conditions. Apply geographic restrictions from evidence. Keep names and IDs for provenance and saved choices. A name alone cannot select a calculation.
+**One production engine for Australia.** Select [cases](ROADMAP.md#earlier-foundations) by household decision, tariff structure, and supply conditions. Apply geographic restrictions from evidence. Keep names and IDs for provenance and saved choices. A name alone cannot select a calculation.
 
 **Superseded for new work.** The SA pilot let us examine complex choices on one network. On [16 other routes](audit/regional/comparison.md#2-make-every-result-discoverable), useful examples disappeared from rankings. Accept extra regional review work and move the [four journeys](test/plan-comparison.md#four-household-acceptance-cases) to independent national tests. Freeze earlier study populations to expose regressions. Report expanded outcomes alongside them and separate review time from engineering.
 
-Include WA and NT through [supplementary tariff sources](ROADMAP.md#p11c-nationwide-tariff-coverage). A region with limited switching can qualify through useful comparisons of available tariffs or battery strategies on the existing tariff. Identify unsupported service areas explicitly. Measure household usefulness separately from retailer counts and annual price coverage.
+Include WA and NT through [supplementary tariff sources](ROADMAP.md#earlier-foundations). A region with limited switching can qualify through useful comparisons of available tariffs or battery strategies on the existing tariff. Identify unsupported service areas explicitly. Measure household usefulness separately from retailer counts and annual price coverage.
 
 ### Independent plan comparisons
 
@@ -546,7 +546,7 @@ an otherwise approved update or rollback.
 **Why scheduling can wait.** P11 originally required a scheduled build
 to demonstrate repeatable delivery. The [regional review](audit/discovery/regional.md#local-performance)
 measured local comparisons but left national review effort unknown.
-The owner accepted the [tested manual path](ROADMAP.md#p11d-static-publication)
+The owner accepted the [tested manual path](ROADMAP.md#earlier-foundations)
 despite potentially longer gaps between discoveries. Retain validation,
 applicable expiry checks, failed refresh handling, and rollback checks
 if automation follows.

@@ -47,7 +47,7 @@ The private store is `.enket/publication/objects/<sha256>`. The validate command
 
 ## Acceptance
 
-**P11d complete locally at `9a8df29` from `405226a` against the [roadmap](../../ROADMAP.md#p11d-static-publication).** The publication and rollback exercises used disposable keys in isolated stores. All real candidates remain private, pending clearance and human approval. The actual local pointer was null. No scheduled job, external deployment, frontend work, settlement change or P11e acceptance.
+**P11d complete locally at `9a8df29` from `405226a` against the [roadmap](../../ROADMAP.md#earlier-foundations).** The publication and rollback exercises used disposable keys in isolated stores. All real candidates remain private, pending clearance and human approval. The actual local pointer was null. No scheduled job, external deployment, frontend work, settlement change or P11e acceptance.
 
 | Criterion | Household consequence and evidence |
 | --- | --- |

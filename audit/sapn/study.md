@@ -134,7 +134,7 @@ One exact reference, one new explanation of exposure and effort, no new timer or
 
 ## Regional outcomes
 
-**[P9 acceptance](../../ROADMAP.md#evidence-and-exit-criteria) · 28 December 2026 · `84b563a`**
+**[P9 acceptance](../../ROADMAP.md#earlier-foundations) · 28 December 2026 · `84b563a`**
 
 A household can inspect every Adelaide window reference, including an offer it cannot price. A second network changes both the timer and the solar competing for a refill. Nationwide publication, managed corrections and the production interface are separate milestones.
 
