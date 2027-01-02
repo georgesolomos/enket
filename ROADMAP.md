@@ -6,7 +6,7 @@
 
 ## Phases and completion criteria
 
-**Next · [P13e.4](#p13e4-subscription-plans) · Subscription plans.**
+**Next · [P13e.5](#p13e5-remaining-national-pricing-coverage) · Remaining national pricing coverage.**
 P13a–d passed locally on dated selections. The national comparison is
 private. [January’s reconciliation](audit/market/counts.md) accounted
 for 10,838 residential feed revisions. For a home with solar and a
@@ -32,8 +32,8 @@ Report missing answers separately.
 | [P13e.2 · Battery incentives, VPPs, and ZEROHERO](#p13e2-battery-incentives-vpps-and-zerohero) | Which rewards can I earn while managing my battery? | [Complete locally](audit/market/incentives.md) |
 | [P13e.3 · Controlled loads and supply charges](#p13e3-controlled-loads-and-supply-charges) | What does my hot-water circuit add? | [Complete locally](audit/market/circuits.md) |
 | [P13e.3b · Controlled load coverage](#p13e3b-controlled-load-coverage) | Could a market offer beat a standing tariff? | [Complete locally](audit/market/sheets.md) |
-| [P13e.4 · Subscription plans](#p13e4-subscription-plans) | What if I exceed the allowance? | Next |
-| [P13e.5 · Remaining national pricing coverage](#p13e5-remaining-national-pricing-coverage) | Could another tariff cost less after introductory credits end? | Planned |
+| [P13e.4 · Subscription plans](#p13e4-subscription-plans) | What if I exceed the allowance? | [Complete locally](audit/market/subscriptions.md) |
+| [P13e.5 · Remaining national pricing coverage](#p13e5-remaining-national-pricing-coverage) | Could another tariff cost less after introductory credits end? | Next |
 | [P13e.6 · Recommendation quality and sensitivity](#p13e6-recommendation-quality-and-sensitivity) | What would change my choice? | Planned |
 | [P13e.7 · Comparison clarity and usability](#p13e7-comparison-clarity-and-usability) | Which offers would I consider, and can I keep my choices? | Planned |
 | [P13e.8 · Catalogue maintenance and final acceptance](#p13e8-catalogue-maintenance-and-final-acceptance) | Can I rely on the comparison after a price reset? | Planned |
@@ -201,6 +201,13 @@ and control conditions.
 same needs. Check costs below, at, and above the limit and across a reset.
 Explain the excess cost. Identify the missing terms on subscriptions that
 still lack an estimate, including any dependence on wholesale prices.
+
+**Accepted locally on 2 January 2027.** The
+[subscription comparison](audit/market/subscriptions.md) tests the
+allowance, buffer, and reset. Keep 31 managed revisions visible
+without savings until the household balance, retailer dispatch,
+and terms after a breach are known. Separate 240 wholesale
+memberships. No annual or seasonal pick changed.
 
 ##### P13e.5. Remaining national pricing coverage
 

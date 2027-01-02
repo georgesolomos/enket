@@ -875,3 +875,30 @@ it('projects a single active circuit that ends with the offer but never supplies
     assert.equal(run(q).comparison.versions[offer.key]?.annualAUD.status, 'held')
   }
 })
+
+it('asks about control on a scheduled subscription even when it is the bill reference', async () => {
+  const base = recurring()
+  const row = {
+    ...base,
+    imports: null,
+    directAUDPerKWh: null,
+    schedule: {
+      clock: base.clock,
+      buy: { default: null, periods: [] },
+      sell: { default: '0', periods: [] },
+    },
+    automatic: {
+      holds: ['monthly-allowance-and-retailer-control'],
+      changes: null,
+      metering: null,
+      membership: null,
+      guaranteed: null,
+      circuits: [],
+    },
+  }
+  const compare = await open([row])
+  const result = compare({ at, home, current: row.key }).comparison
+  assert.equal(result.versions[row.key]?.action, 'check-control')
+  assert.equal(result.reference?.status, 'held')
+  assert.deepEqual(result.comparison.comparableKeys, [])
+})

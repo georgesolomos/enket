@@ -1,22 +1,44 @@
 # Enket · current work
 
-**2 January 2027 UTC · P13e.4 in progress from af506f6.**
+**2 January 2027 UTC · [P13e.4](audit/market/subscriptions.md) passed
+locally. [P13e.5](#next-steps) is next. The comparison stays private.**
 
-## Subscription evidence
+## Exceeding the subscription allowance
 
-At 185 kWh in February the [weekly fee](audit/market/subscriptions.md)
-alone comes out 50¢ ahead in the worked example. A reminder or a
-change of plan could erase that. Confirm retailer charging and carry.
+**From af506f6.** At 5024 with 10 kW solar and 32 kWh usable,
+Happy Hour Plus leads without a separate circuit. Origin Battery
+Earner leads with one. In the worked February comparison at 185 kWh,
+the weekly subscription fee alone is 50¢ cheaper than the illustrative
+ordinary bill. A $1 extra charge reverses that. Confirm retailer
+charging, carry, and the consequences of repeated reminders.
 
-Matched 31 original holds to zero schedules across 11,667 details.
-Separated 240 wholesale memberships. Verified the examples, primary
-conditions, and both 4,002 kWh sums. Node 26 via mise passed check,
-coverage (2,277 tests), and the site build. Baseline Chromium 161 at
-2113 with both systems took 2,567, 2,555, and 2,579 ms on desktop,
-and 2,877, 2,585, and 2,563 ms on emulated phone. Largest object
-2,789,169 bytes. No production edits yet. Correct free-hour and
-control signals next, then run the private comparisons and browser
-checks below. No other outstanding edits.
+**Evidence.** `eb468aa` matched all 31 January flags and separated
+240 wholesale memberships across 11,667 details. The seasonal
+allowances add to 4,002 kWh against the stated 4,000. The PDF
+excludes controlled load, the HTML omits the exclusion, and 22
+revisions list a separate circuit. Evidence review covered the
+capture, retailer terms, and worked costs. Engineering covered
+mapping, display checks, and replays. No separate human timings.
+
+**Implementation.** [Exact matches](src/ingest/managed-subscription.ts)
+require VPP participation and control. Keep subscriptions visible,
+remove apparent free charging, flag disputed circuit access, and
+withhold savings. Updated Ezi Market membership checks. No new
+controls or format. Private bc172b7c preserves all picks and annual
+prices. Saved the edition under .enket/catalogues/bc172b7c/ and
+the reviewed inputs under .enket/subscriptions/. Left both local
+selectors unchanged. No publication, activation, push, or outstanding
+edits.
+
+**Verification.** Node 26 via mise passed check and coverage (2,283
+tests), eight zones (484 each, seed 47), worker parity and recovery,
+the site build, and 260 built-site checks. Verified 220 full-year
+comparisons, 81,787 combined records, and 23,872 separate website
+cases. Matched the historical 11,936 comparisons, 124 references,
+and 112 rendered visits. Verified both circuit choices, both filters,
+and the return offline on desktop and emulated phone, including
+320 px reflow. See [scope and timings](audit/market/subscriptions.md#verification).
+No physical phone or Storybook run. No component changes.
 
 ## Comparing controlled load market offers
 
@@ -1562,24 +1584,26 @@ Local verification grants no authority to publish.
 
 ## Next steps
 
-> Complete [P13e.4](ROADMAP.md#p13e4-subscription-plans). Help a
-> household decide whether a subscription still saves money above
-> its allowance. First reproduce the [31 revisions flagged in January](audit/market/counts.md#outstanding-terms)
-> and inspect src/ingest/market.ts and src/national/recurring.ts.
-> Use .enket/circuit-sheets/baseline.json with the 4a8bd72c store and ledger,
-> .enket/market-jan01, .enket/owner-plans.json, and
-> .enket/nation/confirmed.json. Preserve the original market baseline
-> and preview. Follow the [private procedure](audit/market/processing.md#repeat-a-private-comparison)
-> in fresh destinations under .enket/scratch/p13e4/.
+> Complete [P13e.5](ROADMAP.md#p13e5-remaining-national-pricing-coverage).
+> Help a household decide whether switching still saves money after
+> introductory credits end. First reproduce the Sumo offers at 5024
+> and 2321 with neither system. Follow the [sign-up review](audit/market/eligibility.md#ordinary-sign-up-follow-up)
+> and inspect src/ingest/conditions.ts and src/national/access.ts.
+> Use .enket/subscriptions/baseline.json with the bc172b7c store and
+> ledger, .enket/market-jan01, .enket/owner-plans.json, and
+> .enket/nation/confirmed.json. Preserve the original baseline and
+> preview. Follow the [private procedure](audit/market/processing.md#repeat-a-private-comparison)
+> in isolated fresh destinations under .enket/scratch/p13e5/.
 >
-> Inventory subscriptions across all revisions. Verify fees, included
-> energy, reset, excess, equipment, charging, exports, and control.
-> Compare identical needs below, at, and above the allowance and
-> across a reset. Explain unsupported amounts and wholesale dependencies.
-> Reconcile the combined ledger and separate No and Yes outcomes for
-> all four homes, changed picks, gains, losses, offline edits, sizes,
-> and dense timings. Follow [Testing](TESTING.md#running-the-checks)
-> locally and commit each milestone with handover updates. Stop at
-> P13e.4 acceptance or documented evidence barriers after independent
-> work. No wholesale pricing, later phases, activation, publication,
-> hosting, or push.
+> Verify ordinary switching and restrictions first. Work through
+> [remaining terms](audit/market/counts.md#outstanding-terms), including
+> Ausgrid ENGIE GreenPower, demand, expiry, and recurring discounts.
+> Compare first-year and ongoing costs, trace every revision by supply
+> and home, preserve held and partial outcomes, and reconcile annual
+> and seasonal picks, gains, losses, both circuit choices, exact bill
+> references, offline edits, sizes, and dense timings. Follow
+> [Testing](TESTING.md#running-the-checks) locally and commit each
+> milestone. Seek owner review before complex demand or expiry work.
+> Stop at P13e.5 acceptance or documented evidence barriers after
+> independent work. No wholesale pricing, later phases, activation,
+> hosting, publication, or push.

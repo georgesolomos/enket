@@ -123,6 +123,13 @@ Show the consent requirement alongside optional connection in the
 shortlist. Confirm self-scheduled sales and rewards with GloBird.
 Leave event payments out.
 
+For [ENGIE Extra](../audit/market/subscriptions.md), open **Restricted**
+and check the advertised weekly fee against the listed daily amount.
+Do not add them together. **What to check** explains retailer charging,
+monthly limits, carry, reminders, and the separate circuit conflict.
+Both **No required VPP** and **Free charging** remove the plan.
+Keep the price unavailable even when a household accepts control.
+
 ### When the offer ends
 
 Open [plan details](../site/ui/PlanDetails.svelte) or the shortlist

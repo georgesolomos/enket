@@ -185,7 +185,11 @@ function evaluation(r: Revision, s: Settings, date: string, at: number, cache: C
 
 // Show the most specific action first when several benefits coexist.
 function recurringAction(plan: Recurring) {
-  if (plan.importHold === 'subscription') return 'check-control'
+  if (
+    plan.importHold === 'subscription' ||
+    plan.automatic?.holds.includes('monthly-allowance-and-retailer-control')
+  )
+    return 'check-control'
   if (plan.sale || plan.schedule?.stored) return 'compare-solar-sales'
   const freePeriod = plan.schedule?.buy.periods.some(
     ({ price }) => price !== null && Number(price) === 0,

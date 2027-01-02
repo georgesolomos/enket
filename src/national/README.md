@@ -38,8 +38,15 @@ check in picks, listings, details, and shortlist comparisons.
 The [earlier ZEROHERO model](../home/recurring.md#standard-zerohero)
 doesn’t configure national offers. Check the [exact participation review](../interpret/participation-reviews.ts)
 and [pricing holds](../ingest/compile.ts) before interpreting a displayed
-rate as a yearly estimate. The [roadmap](../../ROADMAP.md#phases-and-completion-criteria)
-covers reward and subscription work still to come.
+rate as a yearly estimate.
+
+The [subscription review](../../audit/market/subscriptions.md) distinguishes
+a weekly fee with a monthly allowance from wholesale membership.
+The [mapper](../ingest/managed-subscription.ts) withholds apparent
+all-day zero purchases before dispatch. It keeps the listed supply
+and export figures for inspection. Only exact reviewed revisions
+receive the VPP and control requirements. The annual and seasonal
+holds survive owner consent, filters, and current-plan lookup.
 
 ## Make a first visit
 

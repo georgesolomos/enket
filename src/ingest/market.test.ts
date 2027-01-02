@@ -202,3 +202,16 @@ it('uses the ordinary tariff compiler for the former SA hours dispute', () => {
   assert.equal(row.kind, 'recurring')
   assert.deepEqual(row.automatic?.holds, holds)
 })
+
+it('explains the wholesale membership even when the purchase gap is generic', () => {
+  const row = marketRow(
+    { ...offer, endpoint: 'silver-asset', name: 'Ezi Market: Wholesale (estimate only)' },
+    coast.distributor,
+    coast.postcode,
+    at,
+    { ...compiled, purchase: null, holds: ['purchase unresolved'] },
+  )
+  assert.ok(row.kind === 'recurring')
+  assert.ok(row.checks.some((c) => c.includes('membership fee and wholesale prices')))
+  assert.deepEqual(row.automatic?.holds, ['purchase unresolved'])
+})

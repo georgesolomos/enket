@@ -1,3 +1,4 @@
+import { holdSubscription } from './managed-subscription.ts'
 import { estimateCircuitFee } from './circuit-sheets.ts'
 import { applyBundledSupply } from './vdo.ts'
 import { applySaBatteryEstimate } from './sa-battery.ts'
@@ -37,18 +38,6 @@ export function marketRow(
     holds.push('overnight rate eligibility unresolved')
   } else if (t.overnight)
     checks.push('all usage qualifies overnight with a smart meter and no controlled load')
-  if (
-    !unresolved &&
-    purchase &&
-    !Number(buy.default) &&
-    buy.periods.every(
-      (p) =>
-        !Number(p.price) &&
-        (!p.allowance || p.allowance === 'uncapped' || !Number(p.allowance.excess)),
-    )
-  ) {
-    holds.push('confirm subscription allowance and battery control')
-  }
   const circuits = (t.circuits ?? []).flatMap(({ index, rate }) => {
     if (!rate) return []
     const { defaultKWh, ...facts } = rate
@@ -113,6 +102,9 @@ export function marketRow(
   // Source components can be shared by several distributors. A scoped
   // decision must never mutate the input seen by the next network.
   const scoped = approve ? structuredClone(row) : row
+  if (purchase && !unresolved) holdSubscription(scoped)
+  if (offer.endpoint === 'silver-asset' && /Ezi Market: Wholesale/i.test(offer.name))
+    scoped.checks.push('Check the membership fee and wholesale prices for purchases and exports.')
   if (t.flow) flowExports(scoped)
   applyOvoCredit(scoped)
   applyBundledSupply(scoped)
