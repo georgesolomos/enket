@@ -1,28 +1,31 @@
 # Enket · current work
 
-**2 January 2027 UTC · P13e.7 favicon · Private comparison only**
+**2 January 2027 UTC · P13e.7 guide privacy · Private comparison only**
 
 ## Checkpoint
 
-From `ae9f53c`. A household can recognise Enket in a tab when moving
-between its shortlist and the guide. Both pages embed the same gold
-[Day shift sun](design/eucalyptus.md#day-shift) on ink. No extra request,
-household data, or change to plan choices. Missing offer terms can still
-prevent a yearly estimate.
+From `555f93f`. [How Enket works](site/ui/HowItWorks.svelte) now
+answers **Do you store any of my data?** before the optional details.
+On a shared browser anyone can see the saved home, settings, rates,
+and shortlist. Choose Forget this home to clear them. A new visit
+recalculates prices, so check the latest terms before switching.
 
-Isolated from concurrent guide and offer work on `7ce5ff6`. Passed
-check:coverage (2,313 tests and four probes), both Svelte checks and
-builds, three focused guide cases, release checks, and 302 site cases.
-Checked final inline formatting and compared Chromium renders at 16 and
-32 px on light and dark backgrounds. Both pages matched. No shared
-component or engine changes, so skipped showcase tests and worker parity.
+The guide explains the regional file request and what following an
+Energy Made Easy link shares. It links to the open-source repository
+and states the owner’s intention to earn no revenue. Reporting errors
+has its own disclosure. No storage, calculation, or offer changes.
 
-On `ae9f53c` with the favicon, repeated build and release checks.
-Both embedded icons matched the inspected versions and the sun paths
-matched the header logo.
-The [private walkthrough](audit/market/experience.md#local-review)
+Focused storage and phone guide cases passed. Inspected desktop and
+phone layouts. check:coverage passed with 2,314 tests, 99.42% lines,
+95.31% branches, and four probes. Both Svelte checks and builds passed.
+No shared component or engine changes, so skipped showcase journeys and
+worker parity. Checks started with the favicon and before concurrent
+settings changes. Preserve those separate edits.
+
+Release checks and 308 site cases passed. The
+[private walkthrough](audit/market/experience.md#local-review)
 passed 22 cases per width, unsupported 0872, and retry. No changes to
-private inputs or preview. Preserve concurrent guide and settings edits.
+the private store, selector, baseline, or preview.
 
 ## Next steps
 

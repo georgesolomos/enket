@@ -19,6 +19,7 @@ test('The guide explains the timer offline and preserves a partly entered home',
     'What makes Enket different?',
     'How does Enket estimate my bill?',
     'What do the tabs mean?',
+    'Do you store any of my data?',
   ])
   await expect(guide.locator('details[open]')).toHaveCount(0)
   await expect(guide.getByRole('listitem')).toHaveText([/^Matches/, /^Restricted/, /^Unpriced/])
@@ -42,7 +43,7 @@ test('The guide explains the timer offline and preserves a partly entered home',
   await guide.getByText('Why doesn’t Enket import NEM12 files?').press('Enter')
   await expect(guide.getByText(/2 kWh going to the grid/)).toBeVisible()
   await expect(guide.getByText(/applying new prices/)).toBeVisible()
-  await guide.getByText('Privacy and corrections').click()
+  await guide.getByText('How to report an error').click()
   const email = 'enket@georgesolomos.com'
   await expect(guide.getByRole('link', { name: email })).toHaveAttribute('href', 'mailto:' + email)
   await accessible(page)
@@ -99,7 +100,16 @@ test('The guide opens directly and reloads without requesting a catalogue', asyn
   await page.goto(site.url + 'how-enket-works.html')
   await page.reload()
   await expect(page.getByRole('heading', { name: 'How Enket works' })).toBeVisible()
-  await expect(page.getByRole('main')).toContainText('Fictional example')
+  const guide = page.getByRole('main')
+  await expect(guide).toContainText('Fictional example')
+  await expect(guide.getByText('Yes, in your browser.')).toBeVisible()
+  await expect(guide.getByText('Forget this home')).toBeVisible()
+  await expect(guide.getByText(/that site receives your postcode and the plan ID/)).toBeVisible()
+  await expect(guide.getByRole('link', { name: 'open source' })).toHaveAttribute(
+    'href',
+    'https://github.com/georgesolomos/enket',
+  )
+  await expect(guide.getByText(/no plans to earn revenue/)).toBeVisible()
   await accessible(page)
   expect(site.requests.some((request) => request.path.startsWith('/v1/'))).toBe(false)
   await page.getByRole('link', { name: 'Compare plans' }).first().click()

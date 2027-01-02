@@ -71,6 +71,27 @@
     the same plan still come out ahead?
   </p>
 
+  <h2>Do you store any of my data?</h2>
+  <p>
+    <strong>Yes, in your browser.</strong> Enket automatically saves your last home, settings,
+    rates, and shortlist so you can pick up where you left off. Anyone using this browser can see
+    them. Choose <strong>Change home</strong> to edit your details or
+    <strong>Forget this home</strong> to clear them.
+  </p>
+  <p>
+    Enket recalculates prices on your device when you return. Our server can see which regional plan
+    file you download. It doesn’t receive your postcode, equipment details, or electricity use.
+    Sharing the page address won’t share your saved home.
+  </p>
+  <p>
+    If you follow a link to Energy Made Easy, that site receives your postcode and the plan ID. Your
+    usage and equipment details stay here.
+  </p>
+  <p>
+    Enket is <a href="https://github.com/georgesolomos/enket" rel="noreferrer">open source</a>. We
+    have no plans to earn revenue from it.
+  </p>
+
   <details>
     <summary>How a charging timer can change the winner</summary>
     <p class="kicker">Worked example · Invented plans</p>
@@ -225,22 +246,7 @@
     </p>
   </details>
   <details>
-    <summary>Privacy and corrections</summary>
-    <p>
-      You can share the guide or comparison address without sharing your home. Enket compares plans
-      on your device. The server can see the regional file you request.
-    </p>
-    <p>
-      This browser remembers your last home, settings, rates, and shortlist. Anyone using this
-      browser can see them. Enket recalculates prices when you return. Check your supply and
-      eligibility again. Choose <strong>Change home</strong> to edit your details or
-      <strong>Forget this home</strong>
-      to erase the saved comparison and start again.
-    </p>
-    <p>
-      Opening an Energy Made Easy link sends your postcode and the plan ID to that site. Your system
-      sizes and usage stay here.
-    </p>
+    <summary>How to report an error</summary>
     <p>
       Spotted an error? Email George Solomos at
       <a href="mailto:enket@georgesolomos.com">enket@georgesolomos.com</a>
