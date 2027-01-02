@@ -204,7 +204,7 @@ Overall, the frontend codebase is unusually disciplined: zero legacy Svelte 4 sy
 
 ### B2. [Low] `site/index.html` metadata, favicon, and `<noscript>` polish
 
-- **Files:** [`site/index.html`](../site/index.html#L1-L15), [`design/eucalyptus.md`](../design/eucalyptus.md#L13)
+- **Files:** [`site/index.html`](../site/index.html#L1-L15), [`design/eucalyptus.md`](../design/eucalyptus.md#day-shift)
 - **What happens:**
   1. No `<link rel="icon" ...>` is declared, so real browsers issue an extra `GET /favicon.ico` request that 404s. (`design/eucalyptus.md#day-shift` specifies using the sun mark on ink for a small icon.)
   2. No `<meta name="referrer" content="no-referrer">` is present. While current same-origin worker fetches send no referrer, adding it provides defence-in-depth if any future external link or asset is introduced.
