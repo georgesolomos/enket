@@ -329,7 +329,7 @@ test('The pair heading keeps focus while the exact selection is loading', async 
   expect(page.url()).toContain(site.url)
 })
 
-test('A filtered shortlist restarts at the first visible pair after restoring or choosing plans', async ({
+test('The shortlist restarts at the first pair after returning or choosing plans', async ({
   page,
   site,
 }, info) => {
@@ -350,10 +350,13 @@ test('A filtered shortlist restarts at the first visible pair after restoring or
   await next.click()
   await visiblePair(2)
   const rates = page.getByRole('combobox', { name: 'Usage rates' })
+  await expect(rates).toHaveCount(0)
+  await button(page, 'Back to shortlist').click()
   await rates.selectOption('single')
-  await expect(page.getByText(/Outside filters/)).toBeVisible()
-  await expect(next).toHaveCount(0)
+  await expect(launch).toHaveCount(0)
   await rates.selectOption('any')
+  await expect(launch).toBeEnabled()
+  await launch.click()
   await visiblePair(1)
   await next.click()
   await visiblePair(2)

@@ -248,6 +248,9 @@ Keep search beside **Compare shortlisted plans** when space allows.
 On tablets, give the filters their own row. On phones, keep search
 near the rate selector and give Compare the full width below the filters.
 
+Keep the rate selector on the list. Hide it while comparing plans side by
+side and restore the selected rate when the household returns to the list.
+
 Use **Plan link** to check an offer in a new tab while keeping the
 comparison open. Each column uses the [same link](../site/ui/PlanLink.svelte)
 as plan details. Show **No link available** for an unlinked offer and

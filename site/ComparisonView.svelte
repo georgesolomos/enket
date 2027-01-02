@@ -342,7 +342,6 @@
         <ShortlistComparison
           bind:this={sideBySide}
           postcode={home.postcode}
-          bind:rates
           {selection}
           {nameFor}
           {selected}

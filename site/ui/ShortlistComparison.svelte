@@ -3,8 +3,6 @@
   import PlanLink from './PlanLink.svelte'
   import { catalogueLabel, realPlans } from '../catalogue.js'
   import type { Snippet } from 'svelte'
-  import RateFilter from './RateFilter.svelte'
-  import type { HouseholdTariff } from './usage.ts'
   import type { Model, Row, Season } from '../model.ts'
   import {
     featureLines,
@@ -30,7 +28,6 @@
     selection,
     selected,
     failure,
-    rates = $bindable(),
     missing,
     home,
     controlled,
@@ -45,7 +42,6 @@
     selection: Selection | undefined
     selected: string[]
     failure: boolean
-    rates: HouseholdTariff['rates']
     missing: string[]
     home: DetailHome
     controlled: boolean
@@ -181,7 +177,6 @@
   <h2 tabindex="-1" bind:this={heading}>
     {selected.length === 2 ? 'Head to head' : 'Compare shortlisted plans'}
   </h2>
-  <RateFilter bind:rates />
   <div class="actions">
     <button type="button" onclick={onreturn}>
       <span aria-hidden="true">←</span> Back to shortlist

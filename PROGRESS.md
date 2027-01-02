@@ -4,6 +4,20 @@
 passed locally. [P13e.3 · Controlled loads and supply](#next-steps)
 is next. The comparison remains private.**
 
+## Comparing shortlisted plans
+
+**2 January 2027 UTC · from 5c2ef20.** Choose usage rates on the
+[shortlist](design/comparison.md#compare-shortlisted-plans). Both
+comparison headings now omit the dropdown. **Back to shortlist**
+keeps the rate choice. No changes to prices, filters, or eligibility.
+
+Verified a four-plan comparison offline on the current private catalogue
+at desktop and phone widths. Time of use survived the return to the list.
+Inspected both headers in Storybook. The older P13d walkthrough remains
+outdated. Svelte MCP was unavailable. Node 26 via mise passed check,
+coverage (2,265 tests), both builds, 260 website checks, and 488
+Storybook checks. The wide-screen search test skips phones by design.
+
 ## Selling spare stored solar
 
 **2 January 2027 UTC · from 7722ced.** A household can drag the sale
