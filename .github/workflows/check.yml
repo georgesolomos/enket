@@ -59,7 +59,15 @@ jobs:
         continue-on-error: true
         if: steps.apt.outputs.cache-hit == 'true'
         run: sudo cp ~/.cache/enket-apt/*.deb /var/cache/apt/archives/
-      - run: &chromium npx --no playwright install --with-deps --only-shell chromium
+      - run: &chromium |
+          set -o pipefail
+          mkdir -p .enket/scratch/ci
+          npx --no playwright install --with-deps --only-shell chromium | tee ".enket/scratch/ci/apt.log"
+      - &verify
+        continue-on-error: true
+        name: Confirm zero Ubuntu archive downloads on a warm runner
+        if: steps.apt.outputs.cache-hit == 'true'
+        run: grep -E '^Need to get 0 B/' ".enket/scratch/ci/apt.log"
       - &collect
         id: collect
         name: Collect Ubuntu packages
@@ -107,7 +115,11 @@ jobs:
       - if: matrix.browser == 'chromium'
         run: *chromium
       - if: matrix.browser != 'chromium'
-        run: npx --no playwright install --with-deps ${{ matrix.browser }}
+        run: |
+          set -o pipefail
+          mkdir -p .enket/scratch/ci
+          npx --no playwright install --with-deps ${{ matrix.browser }} | tee ".enket/scratch/ci/apt.log"
+      - *verify
       - *collect
       - *save
       - run: npm run test:site -- ${{ matrix.projects }}
@@ -135,6 +147,7 @@ jobs:
       - *restore
       - *reuse
       - run: *chromium
+      - *verify
       - run: npx --no playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v6
         if: failure()
