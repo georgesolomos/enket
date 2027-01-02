@@ -133,7 +133,7 @@ function demandFee(r: Tariff, samples: Sample[]) {
     for (const row of activity.rows) {
       const start = r.schedule!.clock === 'LOCAL' ? row.from : (row.instant + 600) % 1440
       const duration = row.until - row.from
-      for (let minute = start; minute < start + duration; ) {
+      for (let minute = start; minute < start + duration;) {
         const slot = Math.floor(minute / 30)
         const end = Math.min((slot + 1) * 30, start + duration)
         if (

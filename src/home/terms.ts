@@ -870,11 +870,7 @@ export const flowSale = flowSaleFacts
 export type FlowSaleVersion = z.infer<typeof flowSale>
 
 export type DatedVersion =
-  | FlowSaleVersion
-  | LinkedVersion
-  | ChargingVersion
-  | SurplusVersion
-  | TimerVersion
+  FlowSaleVersion | LinkedVersion | ChargingVersion | SurplusVersion | TimerVersion
 
 // These general-use bands describe a subscription. Never let a selected
 // revision enter the independent charging or recurring purchase models.

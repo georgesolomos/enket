@@ -35,7 +35,7 @@
     "preview:storybook": "npm run build:storybook && vite preview --outDir .enket/storybook --host 127.0.0.1 --port 6006 --strictPort"
   },
   "devDependencies": {
-    "@fontsource-variable/nunito-sans": "6.0.1",
+    "@fontsource-variable/nunito-sans": "6.0.2",
     "@playwright/test": "1.66.1",
     "@storybook/svelte-vite": "11.1.2",
     "@sveltejs/ts-content-mapper": "0.2.2",
@@ -45,13 +45,13 @@
     "@types/node": "26.6.12",
     "axe-core": "4.14.1",
     "esbuild": "0.28.2",
-    "oxlint": "1.99.0",
+    "oxlint": "1.100.0",
     "oxlint-tsgolint": "7.1.2000",
     "playwright-core": "1.66.1",
-    "prettier": "3.7.4",
+    "prettier": "3.10.3",
     "prettier-plugin-svelte": "4.2.0",
     "storybook": "11.1.2",
-    "svelte": "5.63.0",
+    "svelte": "5.64.0",
     "svelte-check": "4.8.2",
     "typescript": "7.1.2",
     "vite": "8.4.6"

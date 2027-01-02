@@ -11,9 +11,7 @@ import { worthStoring, creditFor, inputFor, kWh, min, type household } from './d
 type Sample = Pick<ReturnType<typeof household>, 'offered' | 'direct'>
 type SingleWindow = Extract<Offer['retailer'], { pricing: 'single-per-window' }>
 type Tiered =
-  | AdjustedVersion['retailer']
-  | Four4freeVersion['retailer']
-  | SolarMaxVersion['retailer']
+  AdjustedVersion['retailer'] | Four4freeVersion['retailer'] | SolarMaxVersion['retailer']
 type Tiers = Omit<NonNullable<Tiered['evening']>, 'from' | 'until'>
 
 // To deliver one stored kWh, forgo 400/361 kWh of direct exports.

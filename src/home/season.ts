@@ -36,8 +36,7 @@ export type RecurringContext = {
 }
 
 type ExportRate =
-  | { price: null; reason: string }
-  | { price: string; reason: null; assumption?: string }
+  { price: null; reason: string } | { price: string; reason: null; assumption?: string }
 
 type Pricing = RecurringContext & {
   credit: ExportRate

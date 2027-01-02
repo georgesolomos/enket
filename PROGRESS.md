@@ -16,8 +16,11 @@ Earlier checks covered 43 focused tests, five revisions, 101 sale settings,
 on desktop and emulated phone. No physical phone, national sweep, fresh
 collection, rebuild, or full suites. No pending implementation edits.
 
-Documentation review from `eb16c08` checked local links, the zero-export
-example, and the paths below. No application changes or new private replays.
+Dependency refresh on `0085690` updated Svelte, Nunito Sans, Oxlint, and
+Prettier. Seven TypeScript files changed only in formatting. A clean
+install, zero-export reversal, coverage (2,304 tests), type-aware lint,
+worker parity, both builds, 260 site tests, and 488 showcase tests passed.
+The phone project skips one wide-screen test. No new private replays.
 
 ## Next steps
 

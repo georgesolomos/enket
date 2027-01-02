@@ -5,9 +5,7 @@ import type { Band, Row } from '../model.ts'
 
 type WinterPlan = Pick<Row, 'label' | 'blocks'> & {
   winter?:
-    | Pick<NonNullable<Row['winter']>, 'netAUD' | 'peakKWh' | 'freeHouseKWh'>
-    | null
-    | undefined
+    Pick<NonNullable<Row['winter']>, 'netAUD' | 'peakKWh' | 'freeHouseKWh'> | null | undefined
   timeline: { period: string; bands: Band[] }[]
 }
 

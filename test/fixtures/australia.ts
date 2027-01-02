@@ -126,17 +126,15 @@ function offers(): Recurring[] {
       vpp: 'optional',
       reward: { noEveningImportsAUD: '0.80', examplePercent: 85 },
     },
-    ...(['disputed', 'closed'] as const).map(
-      (enrolment): Recurring => ({
-        ...row(enrolment.toUpperCase()),
-        enrolment,
-        requires: ['battery', 'solar'],
-        imports: null,
-        importHold: 'adjusted-imports',
-        directAUDPerKWh: '0',
-        sale,
-      }),
-    ),
+    ...(['disputed', 'closed'] as const).map((enrolment): Recurring => ({
+      ...row(enrolment.toUpperCase()),
+      enrolment,
+      requires: ['battery', 'solar'],
+      imports: null,
+      importHold: 'adjusted-imports',
+      directAUDPerKWh: '0',
+      sale,
+    })),
     {
       ...row('MANAGED'),
       requires: ['battery', 'solar'],

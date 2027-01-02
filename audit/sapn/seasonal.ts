@@ -46,8 +46,8 @@ export function seasonalEvidence(offer: NormalisedOffer, at: string, excluded: b
   if (!seasonalPair(p)) return null
   const c = offer.detail.electricityContract
   const { effectiveFrom, effectiveTo, terms, eligibility } = offer.constraints
-  const bands = p.freeImport.map(
-    (t) => p.imports.bands.find((b) => b.path + '/rates/0' === t.path)!,
+  const bands = p.freeImport.map((t) =>
+    p.imports.bands.find((b) => b.path + '/rates/0' === t.path)!,
   )
   const circuit = generalCircuit(c)
   const termsAEST = /\bare billed in AEST\.$/i.test(terms ?? '')
