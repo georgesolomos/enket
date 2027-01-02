@@ -418,59 +418,61 @@
             {#if editable && !comparing}<RateFilter bind:rates />{/if}
           </div>
           <div class="key"><PriceLegend {schedules} /></div>
-          <div class="buttons">
-            {#if disputed}
-              <ShortlistFilter
-                count={starred.length}
-                bind:pressed={filters.shortlistOnly}
-                bind:button={shortlistButton}
-              />
-            {:else}
-              <PlanFilters
-                bind:rates
-                bind:this={controls}
-                {solar}
-                {battery}
-                count={starred.length}
-                bind:shortlistButton
-                bind:noVppOnly={filters.noVppOnly}
-                bind:freeHoursOnly={filters.freeHoursOnly}
-                bind:eveningBoostOnly={filters.eveningBoostOnly}
-                bind:shortlistOnly={filters.shortlistOnly}
-              />
-            {/if}
-            {#if editable && filters.shortlistOnly && shown.length >= 2}
-              <button
-                type="button"
-                class="compare"
-                aria-disabled={updating || failure}
-                bind:this={launch}
-                onclick={(event) => startComparison(event.currentTarget)}
+          <div class="tools">
+            <div class="buttons">
+              {#if disputed}
+                <ShortlistFilter
+                  count={starred.length}
+                  bind:pressed={filters.shortlistOnly}
+                  bind:button={shortlistButton}
+                />
+              {:else}
+                <PlanFilters
+                  bind:rates
+                  bind:this={controls}
+                  {solar}
+                  {battery}
+                  count={starred.length}
+                  bind:shortlistButton
+                  bind:noVppOnly={filters.noVppOnly}
+                  bind:freeHoursOnly={filters.freeHoursOnly}
+                  bind:eveningBoostOnly={filters.eveningBoostOnly}
+                  bind:shortlistOnly={filters.shortlistOnly}
+                />
+              {/if}
+              {#if editable && filters.shortlistOnly && shown.length >= 2}
+                <button
+                  type="button"
+                  class="compare"
+                  aria-disabled={updating || failure}
+                  bind:this={launch}
+                  onclick={(event) => startComparison(event.currentTarget)}
+                >
+                  Compare shortlisted plans
+                  <span aria-hidden="true">→</span>
+                </button>
+              {/if}
+            </div>
+            <label class="finder">
+              <svg
+                viewBox="0 0 24 24"
+                width="19"
+                height="19"
+                stroke="currentColor"
+                fill="none"
+                stroke-width="2"
+                aria-hidden="true"
               >
-                Compare shortlisted plans
-                <span aria-hidden="true">→</span>
-              </button>
-            {/if}
+                <circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" />
+              </svg>
+              <input
+                type="search"
+                aria-label={filters.shortlistOnly ? 'Search shortlist' : 'Search all plans'}
+                placeholder="Search plans"
+                bind:value={search}
+              />
+            </label>
           </div>
-          <label class="finder">
-            <svg
-              viewBox="0 0 24 24"
-              width="19"
-              height="19"
-              stroke="currentColor"
-              fill="none"
-              stroke-width="2"
-              aria-hidden="true"
-            >
-              <circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" />
-            </svg>
-            <input
-              type="search"
-              aria-label={filters.shortlistOnly ? 'Search shortlist' : 'Search all plans'}
-              placeholder="Search plans"
-              bind:value={search}
-            />
-          </label>
         </div>
         <div
           role={filters.shortlistOnly ? undefined : 'tabpanel'}
@@ -718,17 +720,36 @@
   .buttons {
     grid-column: 1;
   }
+  .tools {
+    display: contents;
+  }
   .buttons:has(.compare) {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
+    display: grid;
     gap: 0.5rem;
   }
-  .filters:has(.compare) .buttons {
-    grid-column: 1/-1;
+  @container (width > 32rem) {
+    .tools:has(.compare) {
+      grid-column: 1/-1;
+      display: grid;
+      grid-template-columns: auto minmax(12rem, 1fr);
+      align-items: center;
+      gap: 0.5rem;
+    }
   }
-  .filters:has(.compare) .finder {
-    grid-column: 1/-1;
+  @container (32rem < width <= 70rem) {
+    .buttons:has(.compare) {
+      display: contents;
+    }
+    .buttons:has(.compare) > :global(:first-child) {
+      grid-column: 1/-1;
+    }
+  }
+  @container (width > 70rem) {
+    .buttons:has(.compare) {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+    }
   }
   section:has(.compare) .caption {
     position: static;
@@ -742,7 +763,6 @@
     border-radius: var(--field-radius);
     min-height: 2.75rem;
     padding: 0.4rem 1rem;
-    margin-left: auto;
   }
   .compare[aria-disabled='true'] {
     background: var(--secondary);
@@ -750,14 +770,6 @@
   }
   .compare:hover {
     background: var(--ink);
-  }
-  @container (max-width:60rem) {
-    .buttons:has(.compare) {
-      display: grid;
-    }
-    .compare {
-      margin: 0;
-    }
   }
   .caption,
   .key {
@@ -885,8 +897,7 @@
     .matches {
       grid-row: 1;
     }
-    .filters .finder,
-    .filters:has(.compare) .finder {
+    .filters .finder {
       grid-area: 2/2;
     }
     .filters .key {
@@ -904,8 +915,7 @@
     .filters {
       grid-template-columns: minmax(0, 1fr);
     }
-    .filters .finder,
-    .filters:has(.compare) .finder {
+    .filters .finder {
       grid-area: 3/1;
     }
     .filters .key {

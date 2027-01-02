@@ -215,6 +215,10 @@ keeps the current plan as a separate reference. On first opening, show
 two to four matching versions together. For more, let the household choose a
 subset without losing stars.
 
+Keep search beside **Compare shortlisted plans** when space allows.
+On tablets, give the filters their own row. On phones, keep search
+near the rate selector and give Compare the full width below the filters.
+
 Under **Plan features**, use one **Sell** row. Show each rate window
 on a new line. Show matching solar and battery rates once, retain shared
 limits, and mark distinct battery rates. Put separate free windows,
