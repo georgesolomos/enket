@@ -284,6 +284,18 @@ expanded candidate for a quiet refresh and a real substantial price
 change. The [January refresh](audit/market/refresh.md) and synthetic
 reset cover only part of this evidence.
 
+- Give each catalogue edition a permanent snapshot ID. Record the Git
+  revision that built it, the calculation rules, the build time, and
+  references to the exact private inputs and review decisions.
+- In an isolated workspace, restore a previous edition and independently
+  rebuild it from those inputs. Match the snapshot and network file
+  hashes. With the same household settings and comparison date, verify
+  the recorded shortlist, estimates, and warnings without changing the
+  active catalogue.
+- Document and repeat the [private update procedure](audit/market/processing.md#repeat-a-private-comparison).
+  Specify when to advance the baseline, what to retain and for how long,
+  and which temporary files can be removed. Demonstrate on a copy that
+  cleanup preserves the evidence needed to replay retained editions.
 - Reconcile the directory, listings, detail bytes, supplementary sources,
   and gaps. Track new, changed, expired, withdrawn, and returning offers.
   Investigate lost choices even on unchanged records. Measure human review

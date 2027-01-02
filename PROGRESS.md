@@ -4,6 +4,14 @@
 passed locally. [P13e.3 · Controlled loads and supply](#next-steps)
 is next. The comparison remains private.**
 
+## Catalogue maintenance acceptance
+
+**2 January 2027 UTC · from 5ceefd8.** [P13e.8](ROADMAP.md#p13e8-catalogue-maintenance-and-final-acceptance)
+now requires an edition history, a restore and rebuild that reproduce
+the household shortlist, and a repeatable update and cleanup procedure.
+These checks remain planned. P13e.3 stays next. Reviewed the procedures,
+links, and diff. Documentation only. No catalogue changes or test runs.
+
 ## Local catalogue and refresh
 
 **2 January 2027 UTC · from 719c125.** The local preview and default
