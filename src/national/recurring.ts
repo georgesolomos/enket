@@ -270,6 +270,7 @@ function annualBreakdown(summer: Charges, winter: Charges) {
 }
 
 /** Weight 365 local dates from the decision date, including leap days.
+ * Website estimates count no income for an omitted feed-in tariff.
  * Use the listed rates regardless of review age. The offer must
  * cover the year and any credits must cover the days they are used.
  * Keep exact totals for differences, ordering, and crossovers. Equipment
@@ -302,6 +303,16 @@ export function recurringCosts(tariff: Tariff, home: Settings, date: string, at:
       mode = 'matched'
   }
   const days = dispatch(home, schedule, date, tariff, mode, circuit)
+  // Website estimate, 2 January 2027. Value only unpriced direct
+  // exports at zero after dispatch. Never invent a rate or battery sale.
+  let assumedZeroFeedIn = false
+  if (home.estimateAtListedRates && tariff.automatic?.missingFeedInTariff) {
+    for (const day of days) {
+      if (day.exports.credit !== null || !day.exports.direct) continue
+      day.exports.credit = 0n
+      assumedZeroFeedIn = true
+    }
+  }
   const summer = season(tariff, home, 'summer', days, circuit)
   const winter = season(tariff, home, 'winter', days, circuit)
 
@@ -341,6 +352,7 @@ export function recurringCosts(tariff: Tariff, home: Settings, date: string, at:
     winter,
     annual,
     annualBreakdownAUD,
+    assumedZeroFeedIn,
     usageOnlyAUD,
     holds,
     period: { from: date, through },

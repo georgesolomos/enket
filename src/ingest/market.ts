@@ -155,6 +155,17 @@ export function marketRow(
   estimateCircuitFee(scoped, t.singleCircuit)
   applySaBatteryEstimate(scoped)
   approve?.(scoped)
+  // Reviewed benefits take precedence over omissions in the source.
+  const schedule = scoped.schedule
+  if (
+    t.missingFeedInTariff &&
+    scoped.automatic &&
+    !scoped.creditDates &&
+    schedule?.sell.default === null &&
+    !schedule.sell.periods.length &&
+    !schedule.stored
+  )
+    scoped.automatic.missingFeedInTariff = true
   return revision.parse({ ...scoped, key: hash(keyInput(scoped, postcode)) })
 }
 

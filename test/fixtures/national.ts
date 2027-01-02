@@ -127,3 +127,27 @@ export function seasonalTimer(): Dated {
     ],
   }
 }
+
+export function missingFeedIn(area = coast, id = 'NOLIST1@EME'): Recurring {
+  return {
+    ...recurring(area, id),
+    checks: ['export credit unresolved'],
+    imports: null,
+    directAUDPerKWh: null,
+    creditDates: null,
+    schedule: {
+      clock: 'LOCAL',
+      buy: { default: '0.20', periods: [] },
+      sell: { default: null, periods: [] },
+    },
+    automatic: {
+      missingFeedInTariff: true,
+      holds: [],
+      changes: null,
+      metering: null,
+      membership: null,
+      guaranteed: null,
+      circuits: [],
+    },
+  }
+}

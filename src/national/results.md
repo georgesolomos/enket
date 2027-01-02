@@ -82,6 +82,13 @@ by the dates present. Check the request before interpreting a short offer.
 Inspect `projectedEnds.offer` and `projectedEnds.credit` when present.
 Keep original dates from `facts`. Never assume a successor rate or
 extend sign-up. Unknown credit applicability holds affected exports.
+For [missing feed-in tariffs](../../DECISIONS.md#which-charges-count),
+the website values direct exports at zero only when the compiler records
+`automatic.missingFeedInTariff`. The source must omit the tariff list
+or supply an empty list without conflicting price terms. Older files
+lack this evidence. Rebuild from source to distinguish missing tariffs
+from unresolved ones. The sell rate stays unknown and the row’s checks
+explain the estimate when solar flows out. This grants no stored sale.
 Zero exports need no credit. See [boundary tests](compare.test.ts) and
 the [listed-rate decision](../../DECISIONS.md#approximate-yearly-costs).
 

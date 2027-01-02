@@ -1,6 +1,7 @@
+import { missingFeedIn } from '../fixtures/national.ts'
 import { expect } from '@playwright/test'
 import { test, enter, button } from './fixture.ts'
-import { localEdition, scheduled } from './editions.ts'
+import { area, localEdition, scheduled } from './editions.ts'
 import { accessible } from '../showcase/fixture.ts'
 
 test('A winter purchase needs a confirmed allowance and the direct credit depends on the hour', async ({
@@ -215,4 +216,26 @@ test('A three-hour export drop fits inside the existing Sell band', async ({ pag
       .evaluateAll((rails) => rails.map((rail) => rail.clientHeight))
     expect(heights).toEqual([heights[0], heights[0]])
   }
+})
+
+test('An omitted feed-in tariff earns an estimated zero with a note in plan details', async ({
+  page,
+  site,
+}) => {
+  const plan = {
+    ...missingFeedIn(area),
+    name: 'Basic standing offer',
+    offerType: 'STANDING' as const,
+  }
+  for (const [path, body] of await localEdition([plan])) site.catalogue.set(path, body)
+  await enter(page, '5000')
+  const row = page.getByRole('article', { name: plan.name })
+  await expect(row.locator('dd.missing')).toHaveCount(0)
+  await button(page, plan.name).click()
+  const details = row.getByRole('region', { name: 'Details for ' + plan.name })
+  await expect(details).toContainText(
+    'No feed-in tariff is listed. We assume you earn 0¢/kWh for solar exports.',
+  )
+  await expect(details).not.toContainText('Export credit unconfirmed')
+  await expect(details).not.toContainText('Sell spare solar')
 })

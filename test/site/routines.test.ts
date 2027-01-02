@@ -3,7 +3,7 @@ import { it } from 'node:test'
 import assert from 'node:assert/strict'
 import { createStaticCatalogue } from '../../src/national/snapshot.ts'
 import { showcaseEdition } from '../fixtures/australia.ts'
-import { at } from '../fixtures/national.ts'
+import { at, missingFeedIn } from '../fixtures/national.ts'
 import { initialSettings, queryFor } from '../../site/comparison.ts'
 import { preset, type Preferences } from '../../site/ui/preferences.ts'
 import { savingsSummary } from '../../site/ui/savings.ts'
@@ -137,4 +137,13 @@ it('keeps the possible annual meter cost and export assumption next to the pick'
     assert.ok(planPicks(model).facts[0].note?.includes(term))
     pick.checks.pop()
   }
+})
+
+it('does not advise selling solar when no feed-in tariff is listed', () => {
+  const { model, find } = plans(balanced, 100)
+  const row = { ...find('Base'), facts: missingFeedIn() }
+  assert.equal(planAdvice(row, model.assumptions), undefined)
+  assert.deepEqual(planAdvice(row, { ...model.assumptions, exportLimitKW: 0 }), {
+    note: 'Grid export is set to zero.',
+  })
 })

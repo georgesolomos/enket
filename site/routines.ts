@@ -98,6 +98,8 @@ export function planAdvice(
       return { check: 'What rate applies above the shared daily allowance?' }
     return
   }
+  // An assumed zero income gives no reason to recommend selling solar.
+  if (home.solar && row.facts.automatic?.missingFeedInTariff && home.exportLimitKW) return
   if (home.solar) return solarAdvice(row, home)
   if (!home.battery) return
   return { note: winterNote(row, alternative) }

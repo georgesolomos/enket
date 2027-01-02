@@ -234,6 +234,12 @@ function evaluate(r: Revision, q: Query, s: Settings, date: string, at: number, 
   const omitIncome = r.kind === 'recurring' && r.schedule && withoutIncome(r, s, date)
   if (omitIncome) permissions.checks.push(sumoIncome)
   const { plan, exact, ...data } = evaluation(r, s, date, at, cache)
+  if (plan?.costs.assumedZeroFeedIn) {
+    permissions.checks = permissions.checks.filter((check) => check !== 'export credit unresolved')
+    permissions.checks.push(
+      'No feed-in tariff is listed. We assume you earn 0¢/kWh for solar exports. Check the rate with the retailer.',
+    )
+  }
   const result = r.kind === 'recurring' && r.automatic ? structuredClone(data) : data
   if (result.status === 'review-inactive') permissions.blocks.push('review-inactive')
   if (plan?.costs.holds.has('import-limit')) permissions.blocks.push('import-limit')

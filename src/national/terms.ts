@@ -156,6 +156,7 @@ const automatic = z.strictObject({
     .strictObject({ from: z.enum(['16:00', '17:00']), until: z.enum(['20:00', '21:00']), price })
     .optional(),
   holds: z.array(label),
+  missingFeedInTariff: z.literal(true).optional(),
   averageMonths: z.union([z.literal(1), z.literal(3)]).optional(),
   circuits: z.array(circuit),
   guaranteed: z
@@ -199,6 +200,14 @@ const recurring = z
         r.automatic.guaranteed ||
         r.payment ||
         r.schedule.buy.periods.some((p) => p.allowance !== undefined))
+    )
+      return false
+    if (
+      r.automatic?.missingFeedInTariff &&
+      (r.creditDates ||
+        r.schedule?.sell.default !== null ||
+        r.schedule.sell.periods.length ||
+        r.schedule.stored)
     )
       return false
     if (r.automatic?.averageMonths) {

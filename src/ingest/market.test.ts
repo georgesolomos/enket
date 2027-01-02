@@ -251,3 +251,19 @@ it('applies the Solar Sharer local clock only to matching three-hour standing pe
     assert.ok(plan.automatic?.holds.includes('confirm local free hours against the standing offer'))
   }
 })
+
+it('marks only omitted or empty feed-in tariffs without a conflicting price basis', () => {
+  const project = (fields: Record<string, unknown>) => {
+    const electricityContract = { ...detail.electricityContract, ...fields }
+    const terms = compilePlan({ ...detail, electricityContract })
+    const row = marketRow(offer, coast.distributor, coast.postcode, at, terms)
+    assert.ok(row.kind === 'recurring')
+    assert.equal(row.schedule?.sell.default, null)
+    return row.automatic?.missingFeedInTariff
+  }
+  assert.equal(project({}), true)
+  assert.equal(project({ solarFeedInTariff: [] }), true)
+  assert.equal(project({ solarFeedInTariff: [{}] }), undefined)
+  assert.equal(project({ solarFeedInTariff: null }), undefined)
+  assert.equal(project({ terms: 'Export rates follow wholesale prices' }), undefined)
+})

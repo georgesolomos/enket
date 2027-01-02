@@ -186,6 +186,16 @@ Keep the offer and all supported components visible in every case.
 | Reviewed primary evidence supports an estimate | Record source, dates, decision, and uncertainty. Flag affected picks, explain what to check, and test an alternative at fixed demand. |
 | Unknown | Withhold dependent totals and savings. Missing evidence alone never means zero. |
 
+**Missing feed-in tariffs · 2 January 2027.** The owner approved a
+website estimate of 0¢/kWh when the retailer lists no feed-in tariff.
+Previously we withheld the net to avoid inventing a price. That hid
+[otherwise comparable standing offers](audit/market/remaining.md#what-if-no-feed-in-tariff-is-listed).
+A positive tariff could lower the bill and change the ranking. Keep the
+published rate unknown and explain the assumption in plan details.
+Preserve explicit rates, reviewed benefits, unresolved or expired terms,
+and strict comparisons. See the [pricing tests](src/national/recurring.test.ts)
+and [website check](test/site/scheduled.spec.ts).
+
 **Specific exceptions.** Keep fees, eligibility, and permission independent.
 Check the [January review](audit/market/remaining.md) before applying any
 of these assumptions to a similar offer.

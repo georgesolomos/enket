@@ -386,6 +386,13 @@ export function compilePlan(detail: Detail, offer = normalise(detail)) {
   const { credit, averageMonths, qualification } = solarRates(c)
   if (qualification) checks.push(qualification)
   const sellGap = creditGap(c, purchase, credit, exports.basis)
+  // An empty list and an omitted list give no tariff. Preserve malformed
+  // entries, market-linked pricing, and conflicting wording as unresolved.
+  const feed = c['solarFeedInTariff']
+  const missingFeedInTariff =
+    (feed === undefined || (Array.isArray(feed) && !feed.length)) &&
+    exports.source === '/electricityContract/solarFeedInTariff' &&
+    exports.basis === 'unresolved'
   if (
     offer.blockers.some(
       (b) =>
@@ -430,6 +437,7 @@ export function compilePlan(detail: Detail, offer = normalise(detail)) {
     buyGap,
     credit: sellGap ? null : credit.value,
     sellGap,
+    missingFeedInTariff,
     charges,
     circuits,
     ...(Array.isArray(c['controlledLoad']) &&

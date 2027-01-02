@@ -1,6 +1,6 @@
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
-import { recurring, settings, at } from '../../test/fixtures/national.ts'
+import { missingFeedIn, recurring, settings, at } from '../../test/fixtures/national.ts'
 import { recurringCosts } from './recurring.ts'
 import { aud } from './day.ts'
 it('the same daily supply premium loses at zero export and wins with surplus', () => {
@@ -423,4 +423,28 @@ it('reconciles the historical Ausgrid Online Member medium bill before the welco
     Date.parse(at),
   )
   assert.equal(aud(bill.annual!), '2460.88')
+})
+
+it('counts no income for missing feed-in tariffs only in website estimates with exports', () => {
+  const plan = missingFeedIn()
+  const cost = (estimateAtListedRates: boolean, exportLimitKW = 10) =>
+    recurringCosts(
+      plan,
+      settings({ solarYieldKWhPerKW: 6, battery: false, exportLimitKW }, { estimateAtListedRates }),
+      '2026-12-29',
+      Date.parse(at),
+    )
+  const estimate = cost(true)
+  const strict = cost(false)
+  assert.ok(strict.holds.has('export-price'))
+  assert.equal(strict.summer.result.creditAUD, null)
+  assert.ok(Number(estimate.summer.result.directSolarKWh) > 0)
+  assert.equal(estimate.summer.result.directSolarKWh, strict.summer.result.directSolarKWh)
+  assert.equal(estimate.summer.result.creditAUD, '0')
+  assert.equal(estimate.assumedZeroFeedIn, true)
+  assert.equal(cost(true, 0).assumedZeroFeedIn, false)
+  assert.equal(estimate.annual, cost(false, 0).annual)
+  assert.notEqual(estimate.annual, null)
+  plan.supplyAUD = null
+  assert.deepEqual(cost(true).holds, new Set(['missing-supply']))
 })

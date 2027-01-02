@@ -6,6 +6,7 @@ import {
   dates,
   identity,
   mixed,
+  missingFeedIn,
   network,
   recurring,
   timer,
@@ -957,4 +958,26 @@ it('uses no export income only for the January Sumo flat zero scenario, keeping 
   for (const k of [positive.key, other.key, prior.key])
     assert.equal(m.versions[k]!.annualAUD.status, 'held')
   assert.equal(read(false).versions[zero.key]!.annualAUD.status, 'held')
+})
+
+it('ranks a missing feed-in tariff at zero without pricing an unresolved neighbour', async () => {
+  const plan = missingFeedIn()
+  const other = missingFeedIn(coast, 'UNKNOWN2@EME')
+  delete other.automatic!.missingFeedInTariff
+  const compare = await open([plan, other])
+  const result = compare({
+    at,
+    home: { ...home, solar: true, solarYieldKWhPerKW: 6 },
+    estimateAtListedRates: true,
+    current: plan.key,
+  }).comparison
+  assert.equal(result.reference?.status, 'indicative')
+  const row = result.versions[plan.key]!
+  assert.ok(row.facts.kind === 'recurring')
+  assert.equal(row.facts.schedule?.sell.default, null)
+  assert.equal(row.facts.creditDates, null)
+  assert.equal(row.summer?.storedSolarKWh, '0')
+  assert.match(row.checks.join(' '), /assume you earn 0¢\/kWh/)
+  assert.ok(!row.checks.includes('export credit unresolved'))
+  assert.equal(result.versions[other.key]!.annualAUD.status, 'held')
 })

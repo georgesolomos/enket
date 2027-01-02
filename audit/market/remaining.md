@@ -181,3 +181,36 @@ changed just the dates and checks of the 70 matched records from
 c46378e3, apart from review timestamps. Eighteen IDs gained 4,211
 rankings for each solar home on general supply. No picks changed at
 that step. Retain eligibility, export limits, and other price holds.
+
+## What if no feed-in tariff is listed?
+
+**2 January 2027 · website only.** In 5024 with 10 kW solar, 32 kWh
+usable storage, and general supply, the [zero-income assumption](../../DECISIONS.md#which-charges-count)
+brings OVO Basic Standing Offer OVO934259SRE4@EME into the comparison
+at $657.19 a year. Happy Hour Plus still leads. With solar alone the
+same OVO estimate is $1,750.04. A positive rate would reduce the bill
+by $10 per 1,000 kWh exported for each 1¢/kWh. Confirm the applicable
+rate and eligibility before switching.
+
+The 1 January [Energy Made Easy detail](https://www.energymadeeasy.gov.au/plan?id=OVO934259SRE4&postcode=5024)
+for SA Power Networks, effective 1 July 2026, omitted
+`electricityContract.solarFeedInTariff`. [OVO’s pricing page](https://www.ovoenergy.com.au/pricing)
+linked the time-of-use standing offer by base ID and listed 0¢/kWh.
+Keep the original omission. The retailer example supports this scenario
+but cannot establish another offer’s rate.
+
+Replayed market-jan01 from 8dc38cc5 at 04:16 UTC on 2 January.
+The new edition 1ce9cdc0 marked 240 distinct IDs. Apart from review
+times and this marker, all 18 network projections matched. The 81,787
+strict ledger records were identical. No change to stored sale permissions.
+
+For the website, repeated all four homes and both circuits in 5024
+and 2113. No prior ranked amount changed. General supply with both
+systems went from 163 to 173 matches in 5024 and 192 to 203 in 2113.
+Separately, compared only marked candidates and previous annual and
+seasonal winners against the [06:00 UTC website groups](#reproducing-the-comparison).
+Across 10,508 solar household and supply cases on the 13 affected
+networks, 141 IDs gained rankings. Solar alone and both systems each
+gained 19,265 comparisons on general supply and 11,109 with controlled
+load. No new candidate displaced a previous pick. These counts include
+the same plan on multiple supplies.

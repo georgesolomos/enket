@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
-import { seasonalTimer, timer } from '../../test/fixtures/national.ts'
+import { missingFeedIn, seasonalTimer, timer } from '../../test/fixtures/national.ts'
 import { listedStart, revision } from './terms.ts'
 
 it('requires the reviewed seasonal listing even when one fixed start would match today', () => {
@@ -40,3 +40,15 @@ for (const change of [
     assert.equal(revision.safeParse({ ...seasonalTimer(), ...change }).success, false)
   })
 }
+
+it('rejects a missing tariff marker alongside export prices, dates, or stored sales', () => {
+  const row = missingFeedIn()
+  assert.ok(revision.safeParse(row).success)
+  assert.ok(!revision.safeParse({ ...row, creditDates: 'revision' }).success)
+  const schedule = row.schedule!
+  schedule.sell.default = '0.05'
+  assert.ok(!revision.safeParse(row).success)
+  schedule.sell.default = null
+  schedule.stored = { default: '0.12', periods: [] }
+  assert.ok(!revision.safeParse(row).success)
+})
