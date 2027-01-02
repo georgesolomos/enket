@@ -241,7 +241,7 @@ On a machine with the verified private inputs, configure the ignored
 `.enket/market-baseline.json` with the last reconciled `store` path,
 snapshot `id`, numbered `ledger` directory, `report` path, and optional
 `benefits` decision file. Paths are relative to the repository under
-`.enket/`. The [collector](collect.mjs) runs the [assessment](refresh.mjs)
+`.enket/`. The [collector](collect.mjs) runs the [assessment](refresh.ts)
 after a complete collection. An incomplete capture or missing baseline
 leaves comparison change unknown. A previous report alone can identify
 structural changes but cannot establish household losses.
@@ -250,7 +250,7 @@ To replay independently, use a new destination and a later build instant
 within the same offer period. For example, with the January inputs:
 
 ```sh
-mise exec -- node audit/market/refresh.mjs market-jan01 \
+mise exec -- node audit/market/refresh.ts market-jan01 \
   .enket/nation/baseline.json .enket/nation/repeat 2027-01-01T05:10:30Z
 ```
 
@@ -282,27 +282,66 @@ commitments for comparison. For the current private replay see
 
 ### How Enket picks up new plans
 
-Keep reconciled editions in `.enket/catalogues/<edition>/`. Retain
-the whole assessment, including `complete.json`, its store, and all
-numbered ledgers. Keep a processing report from the same capture and
-engine alongside it. Preserve the original capture, reviewed benefits,
-and owner plans separately. Archive previous selector files before
-changing them.
+The owner chose automatic switching after successful checks and a short
+terminal report on 2 January 2027. Keep this private. A dashboard can
+wait until we know which decisions take people the most time.
 
-Before advancing the baseline, replay the same capture in an isolated
-workspace so the replay cannot change the running preview. Check all
-network files, household outcomes, changes to warnings, and losses.
-Keep the original edition date. Point `market-baseline.json` at the
-reconciled edition, ledger, report, benefits, and any owner plans.
-Check which snapshot the local server returns at `/v1/latest.json`.
+1. From the repository root run `mise exec -- node audit/market/operator.ts status`.
+   Check the collection time separately from the date on the website.
+   The starting edition measures lost choices. The latest assessment
+   is the newest compatible completed build under `.enket/catalogues/`.
+   The selected preview can differ from either. The running ID comes
+   from the local server and its snapshot bytes. If unavailable, start
+   `mise exec -- npm start` in another terminal and repeat the check.
+2. Follow the [inventory checks](inventory.md#private-replay) and use a
+   fresh name with `mise exec -- node audit/market/collect.mjs market-NEW`.
+   Check the directory and supplementary sources independently. A complete
+   collection with a configured baseline builds in
+   `.enket/catalogues/market-NEW/`. Only this collection path can
+   switch the preview automatically. An offline refresh never selects
+   its output, even with a newer date. Use scratch for disposable runs.
+3. Check status again. Follow the [failure procedure](../../review/editions.md#when-collection-fails)
+   on a missing response. Keep the old comparison. Review changed
+   dependencies in `build`, the processing header, and `losses.ndjson`.
+   Check `leaders.json` for changes to the cheapest annual plans, ties,
+   and prices alone by supply and home. Older editions lack this report.
+   If the website is ahead of the starting edition, check
+   `preview-losses.json` for additional losses. A lost annual or partial
+   result or a changed reviewed dependency stops the automatic switch.
+   A loss with matching bytes needs a calculation or scope check.
+   Inspect the four homes using the exact offer and supply, for example
 
-After the assessment writes `complete.json`, the [local selector](local.ts)
-records a newer result in `.enket/market-latest.json`. Enket compares
-generation times with the configured baseline. An older replay cannot
-take over. The baseline still controls loss checks until reviewed.
-The site rechecks the selected files before serving them. Reload
-[Enket](../../README.md#start-enket) to see the change. No collection,
-approval, or publication happens when someone opens the website.
+   ```sh
+   mise exec -- node audit/market/operator.ts trace fit-jan02 \
+     'SA Power Networks' 5024 LUM203103MRE24@EME
+   ```
+
+   Repeat on the prior folder. Match update, source hash, circuit, and
+   checks before reusing a decision. These are combined research results.
+   Check the opening circuit setting and listed year in the browser.
+4. After a correction, repeat the offline assessment above with a new
+   retained destination and the configured baseline. After reviewing
+   any remaining losses, use `mise exec -- node audit/market/operator.ts preview FOLDER ID`
+   with the folder name and full ID. This also repairs an older selection.
+   The operator reopens all objects before replacing the selector.
+   Restart with `mise exec -- npm start` if the running ID differs.
+   Reload and check affected household results, including warnings.
+5. Before changing the comparison starting point, rebuild from the same
+   inputs in isolation at the recorded generation instant. Compare the
+   store, numbered ledgers, coverage, and losses byte for byte. Resolve
+   discrepancies and confirm the website shows that edition. Only then
+   run `mise exec -- node audit/market/operator.ts advance FOLDER ID`.
+   A different starting ID requires a fresh assessment against the
+   configured one. No selector needs editing by hand.
+
+Keep each retained assessment, prior selectors, captures, source checks,
+and the exact referenced decision and baseline files for as long as
+that edition or a dependent edition needs replay. New `evidence.json`
+files record the revision, local changes, rules, clocks, and input and
+output hashes. A dirty revision needs the matching local changes too.
+Never treat an old edition as freshly checked. Remove only disposable
+scratch copies after verifying retained originals. Keep failed runs for
+incident review. Record [human minutes](refresh.md#review-load) separately.
 
 ### Checking a saved exception
 

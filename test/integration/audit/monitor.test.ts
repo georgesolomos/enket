@@ -1,6 +1,7 @@
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  changedLeaders,
   changesSince,
   structureOf,
   lostComparisons,
@@ -62,4 +63,20 @@ it('tracks the loss of a partial cost separately from losing an annual rank', ()
     { home: 0, previous: 'partial', status: 'gap', reasons: [] },
   ])
   assert.equal(lostComparisons([partial], [row]).length, 0)
+})
+
+it('distinguishes changes to a tie, price alone, and loss of the last choice', () => {
+  const price = (planId: string, value: string) => ({
+    ...row,
+    planId,
+    codes: ['2113'],
+    homes: [{ status: 'annual', value }, ...row.homes.slice(1).map(() => ({ status: 'gap' }))],
+  })
+  const a = price('A', '-12')
+  const b = price('B', '-12')
+  assert.deepEqual(changedLeaders([a, b], [b, a]), [])
+  assert.equal(changedLeaders([a, b], [a])[0]?.choice, true)
+  assert.equal(changedLeaders([a], [price('A', '0')])[0]?.choice, false)
+  assert.equal(changedLeaders([a], [])[0]?.after, null)
+  assert.throws(() => changedLeaders([row], []), /annual amount/)
 })

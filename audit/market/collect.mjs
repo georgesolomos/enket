@@ -1,4 +1,5 @@
-import { baseline, refresh } from './refresh.mjs'
+import { switchCollected } from './operator.ts'
+import { baseline, refresh } from './refresh.ts'
 import { existsSync, appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { electricityPlans } from '../../src/ingest/snapshot.ts'
 import { detailRequest, httpReader } from '../../src/ingest/source.ts'
@@ -75,9 +76,12 @@ console.log('Component gaps', summary.componentGaps)
 if (summary.changes) console.log('New or changed gaps', summary.changes.alerts.length)
 if (summary.failed.length || summary.missingDetails)
   console.log('Incomplete capture, check sources before comparison')
-else if (prior)
-  await refresh(process.argv[2], prior, root + '/assessment', new Date().toISOString())
-else
+else if (prior) {
+  mkdirSync('.enket/catalogues', { recursive: true, mode: 0o700 })
+  const folder = process.argv[2]
+  await refresh(folder, prior, '.enket/catalogues/' + folder, new Date().toISOString())
+  await switchCollected(folder)
+} else
   console.log(
     'Coverage change unknown. Supply a reconciled private baseline for the household replay.',
   )

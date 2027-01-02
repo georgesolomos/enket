@@ -141,3 +141,41 @@ This is a quiet pass for reviewed prices. A published offer could still
 beat the shortlist. The [returning offer test](../../src/ingest/edition.test.ts)
 uses invented evidence to check the change report, retained withdrawal,
 current plan, and star together. No fresh offer inherits a pin.
+
+## Can a 5024 household see the reviewed estimate?
+
+**2 January 2027 UTC · private operator exercise from `e6a11bc`.**
+On a copy, the older `30b7fc4e` website showed both general Lumo Basic
+plans as unpriced. In Chromium with 10 kW solar, 32 kWh usable storage,
+Balanced, and no controlled load, the [operator procedure](processing.md#how-enket-picks-up-new-plans)
+restored `1ce9cdc0` from fit-jan02. Restarted with `npm start` on an
+isolated port and verified the returned pointer. Time of use showed
+$332.84/year and single rate $340.87/year. The expanded time-of-use
+offer said “No separate metering fee included. Check whether your installation costs extra.”
+An extra fee could change the choice. See the [review](estimates.md#metering-notices).
+
+Rebuilt from `.enket/remaining/baseline.json`, market-jan01, and
+2027-01-02T04:16:00Z. Store, 18 ledgers, coverage, build log, losses,
+and completion matched byte for byte. Repeated the calculation with
+the TypeScript assessment. Its processing report adds the comparison
+with the earlier report. No input or output of the active preview changed.
+
+A second archive ending 04:30:43.815 UTC on 1 January
+(`market-automatic-1798777839727`) contains the same 10,838 current IDs
+and detail hashes. Replayed at 04:18 UTC on 2 January against the
+configured starting edition `30b7fc4e`. The resulting `033e5413`
+lost no priced scopes. One additional fee flag on unchanged bytes,
+[ENGIE GreenPower](remaining.md#what-does-greenpower-add), was already
+present in fit-jan02. The cheapest annual plan sets differ from
+`30b7fc4e` in 2,710 supply and home cases. The difference predates
+this download. Comparing with `8dc38cc5` or fit-jan02 gives zero
+leader or lowest price changes. Every numbered ledger row excluding
+the header matched fit-jan02, including partial amounts' status,
+exclusions, and reasons. These are strict study results.
+
+On the copy, the automatic collection step switched from fit-jan02
+to `033e5413` without changing the starting selector. The server
+returned that ID. The [portable tests](../../test/site/local.test.ts)
+cover interrupted selection, missing records, corrupt objects, research
+paths, and cleanup. No human review session took place. These are
+engineering checks. No new price reset or public approval.

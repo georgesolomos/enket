@@ -21,11 +21,11 @@ export function structureOf(detail: Detail) {
   return hash(canonical(shape(detail)))
 }
 
-type Outcome = { status: string; reasons?: string[] }
+type Outcome = { status: string; value?: string | undefined; reasons?: string[] | undefined }
 type Record = {
   endpoint: string
   planId: string
-  lastUpdated: string
+  lastUpdated: string | null
   sha256: string
   distributor: string
   codes: string[]
@@ -196,4 +196,41 @@ export function investigation(reason: string) {
       match?.[2] ??
       'Trace the source field and implement or correct the unsupported calculation before ranking.',
   }
+}
+
+// Compare the lowest annual estimates in the private study, including ties.
+// A plan can change the choice without any other offer losing a price.
+type Lead = { value: number; plans: string[] }
+function leaders(rows: Record[]) {
+  const result = new Map<string, Lead>()
+  for (const row of rows) {
+    const plan = canonical([row.endpoint, row.planId])
+    row.homes.forEach((outcome, home) => {
+      if (outcome.status !== 'annual') return
+      const value = Number(outcome.value)
+      if (!outcome.value?.trim() || !Number.isFinite(value)) throw Error('Missing annual amount')
+      for (const code of row.codes) {
+        const key = code + '/' + home
+        const prior = result.get(key)
+        if (!prior || value < prior.value) result.set(key, { value, plans: [plan] })
+        else if (value === prior.value) prior.plans.push(plan)
+      }
+    })
+  }
+  return result
+}
+
+export function changedLeaders(before: Record[], after: Record[]) {
+  const old = leaders(before)
+  const current = leaders(after)
+  const changes = []
+  for (const key of new Set([...old.keys(), ...current.keys()])) {
+    const a = old.get(key)
+    const b = current.get(key)
+    const choice = canonical(a?.plans.sort() ?? []) !== canonical(b?.plans.sort() ?? [])
+    if (!choice && a?.value === b?.value) continue
+    const [postcode, home] = key.split('/')
+    changes.push({ postcode, home: Number(home), choice, before: a ?? null, after: b ?? null })
+  }
+  return changes
 }

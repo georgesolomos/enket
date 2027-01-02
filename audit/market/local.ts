@@ -3,7 +3,9 @@ import { dirname, join } from 'node:path'
 import { z } from 'zod'
 import { openEdition } from '../../src/ingest/edition.ts'
 import { atomic, canonical, exclusive, read } from '../../src/ingest/store.ts'
-import { digest, instant } from '../../src/national/terms.ts'
+import { manifest } from '../../src/national/regions.ts'
+import { recheck } from '../../src/ingest/update.ts'
+import { digest } from '../../src/national/terms.ts'
 import { objectLimit } from '../../src/static.ts'
 
 export const local = z.string().regex(/^\.enket\/[\w/-]+$/)
@@ -33,13 +35,15 @@ export const selectors = [previous, current]
 
 // Only completed assessments qualify. Directory names and modification
 // times cannot distinguish a new catalogue from an old replay.
-function assessment(root: string, value: unknown) {
+export function assessment(root: string, value: unknown) {
   const { store, id } = target.parse(value)
   const path = join(root, store)
-  const report = JSON.parse(readFileSync(join(dirname(path), 'complete.json'), 'utf8'))
+  const report = z
+    .object({ snapshot: digest })
+    .parse(JSON.parse(readFileSync(join(dirname(path), 'complete.json'), 'utf8')))
   if (report.snapshot !== id) throw Error('Assessment does not match the local catalogue')
   const index = JSON.parse(read(path, id, objectLimit).toString('utf8'))
-  const generatedAt = instant.parse(index.manifest.generatedAt)
+  const { generatedAt } = manifest.parse(index.manifest)
   return { store, id, generatedAt }
 }
 
@@ -54,11 +58,29 @@ export function latest(root = '.') {
 }
 
 // Keep the operator's active edition and loss comparison baseline independent.
-export async function recordAssessment(store: string, id: string, root = '.') {
+export async function recordAssessment(
+  store: string,
+  id: string,
+  root = '.',
+  expected?: { base: string; preview: string },
+) {
+  if (!/^\.enket\/catalogues\/[\w-]+\/store$/.test(store)) throw Error('Use a retained catalogue')
   const next = assessment(root, { store, id })
+  const edition = await openEdition(join(root, store), id)
+  if (recheck(edition).failed) throw Error('Failed collection')
   await exclusive(join(root, '.enket/market-site'), async () => {
     const last = latest(root)
+    if (
+      expected &&
+      (last?.id !== expected.preview || baseline(join(root, previous)).id !== expected.base)
+    )
+      throw Error('Catalogue changed during checks. Repeat the assessment.')
     if (last && Date.parse(last.generatedAt) >= Date.parse(next.generatedAt)) return
+    if (existsSync(join(root, current)))
+      atomic(
+        join(root, dirname(store), 'previous-preview.json'),
+        JSON.parse(readFileSync(join(root, current), 'utf8')),
+      )
     atomic(join(root, current), { store, id })
   })
 }

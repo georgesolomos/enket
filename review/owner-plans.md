@@ -14,7 +14,7 @@ involved.
    Use a short private reference in `evidence`. Never include personal
    details. Names, conditions, postcodes, and rates reach the comparison.
 2. Set `ownerPlans` to `".enket/owner-plans.json"` in the private
-   baseline JSON used by [refresh](../audit/market/refresh.mjs).
+   baseline JSON used by [refresh](../audit/market/refresh.ts).
    Run the usual private comparison and inspect the result before
    publication. Collection uses `.enket/market-baseline.json` when
    configured. Use the current compatible baseline for a replay.
