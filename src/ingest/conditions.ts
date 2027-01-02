@@ -268,6 +268,69 @@ function inspectEquipment(
   if (/internet/i.test(text)) checks.add('reliable internet')
 }
 
+// January 2027 direct channels, audit/market/switching.md. These are
+// checks for a prospective switch. A bill or a prior account cannot
+// establish new customer status or entitlement to a welcome credit.
+function directSwitch(detail: Detail, e: z.infer<typeof restriction>, checks: Set<string>) {
+  if (detail['type'] !== 'MARKET') return false
+  const { type, description, information } = e
+  if (
+    detail.brand === 'sumo-power' &&
+    type === 'OTHER' &&
+    !description &&
+    information === 'Available exclusively to new customers via our website.'
+  ) {
+    checks.add(
+      'New customers only. Join on the Sumo website. Returning customers should check eligibility.',
+    )
+    return true
+  }
+  if (information !== undefined) return false
+  if (detail.brand === 'sumo-power') {
+    if (
+      type === 'NEW_CUSTOMER' &&
+      description ===
+        'Available to new customers setting up a Sumo residential account who meet our credit requirements (a satisfactory credit check).'
+    ) {
+      checks.add(
+        'New Sumo residential account and satisfactory credit check required. Returning customers should check eligibility.',
+      )
+      return true
+    }
+    if (
+      type === 'ONLINE_ONLY' &&
+      description?.replace(/\.$/, '') ===
+        'Offer only available to customers who sign up via the Sumo website'
+    ) {
+      checks.add('Join on the Sumo website only.')
+      return true
+    }
+  }
+  if (detail.brand !== 'actewagl') return false
+  if (
+    type === 'NEW_CUSTOMER' &&
+    description ===
+      'This offer is only available via phone through the ActewAGL Contact Centre or in person at the ActewAGL Energy Bar.'
+  ) {
+    checks.add(
+      'Call the ActewAGL Contact Centre or visit the Energy Bar. Confirm new customer status, including if returning.',
+    )
+    return true
+  }
+  if (type === 'NEW_CUSTOMER' && description === 'This offer is for new ActewAGL customers only.') {
+    checks.add('New ActewAGL customers only. Returning customers should check eligibility.')
+    return true
+  }
+  if (
+    type === 'ONLINE_ONLY' &&
+    description === 'Plan only available via retailer website sign-up.'
+  ) {
+    checks.add('Join on the ActewAGL website only.')
+    return true
+  }
+  return false
+}
+
 /** Interpret explicit equipment and switching conditions only. Installation
  * in progress, customer identity, and non-equipment answers need confirmation. */
 export function accessTerms(detail: Detail) {
@@ -280,11 +343,26 @@ export function accessTerms(detail: Detail) {
   let closed = false
   for (const e of result.data ?? []) {
     const text = [e.information, e.description].join(' ')
+    if (directSwitch(detail, e, checks)) continue
+    if (/Westpac/i.test(text))
+      checks.add('Westpac customers only. Check the account and minimum stay.')
+    if (text.includes('Customer must agree to electronic billing.'))
+      checks.add('Electronic billing required.')
     const term = qualification(e)
     if (term) signUp.add(term)
     if (term !== 'Seniors Card' && Object.hasOwn(rules, e.type)) checks.add(rules[e.type]!)
     if (e.type === 'EXISTING_CUST') closed = true
     inspectEquipment(e.type, text, requires, checks, term)
+  }
+  if (detail.brand === 'sumo-power') {
+    const credit =
+      /sign-up credit of \$(120|170|300) \(incl. GST\) for new customers.*six \(6\) months/.exec(
+        JSON.stringify(c['incentives'] ?? []),
+      )
+    if (credit)
+      checks.add(
+        `$${credit[1]} one-off credit excluded. Check the promo code, previous supply at this address, and six active months.`,
+      )
   }
   const terms = String(c['terms'] ?? '')
   if (/hold an active ABN/i.test(terms)) signUp.add('home business')

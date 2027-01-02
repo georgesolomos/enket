@@ -1,7 +1,19 @@
 # Enket · current work
 
 **2 January 2027 UTC · [P13e.4](audit/market/subscriptions.md) passed
-locally. [P13e.5](#next-steps) is next. The comparison stays private.**
+locally. [P13e.5](#next-steps) is under way. The comparison stays private.**
+
+## Direct switching
+
+From 2ead030, [ordinary switches](audit/market/switching.md) put
+Sumo first at 5024 and 2321 with neither system. At 2000 a conditional
+$120 credit reverses a $99.50 lead. Check prior supply and sign-up.
+The owner includes phone and in-person channels. No new input.
+
+Node 26 check and coverage passed 2,284 tests each. Compared 81,787
+combined records and 23,872 website cases on private 582cfe4d with
+bc172b7c. Exact bill checks passed. No losses. Browser verification,
+fees, and remaining coverage follow. No activation or push.
 
 ## Finding offers without a price
 

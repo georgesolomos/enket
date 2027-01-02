@@ -199,6 +199,13 @@ prove eligibility or grant consent. Keep bespoke purchase and membership
 restrictions out of ordinary picks. If only one rate is restricted,
 preserve any verified ordinary alternative on that plan.
 
+**2 January 2027 · Direct switching.** Treating every new customer
+or channel clause as a restriction hid cheaper [ordinary switches](audit/market/switching.md).
+Include reviewed direct offers in Matches. The owner includes phone
+and in-person channels too. Show how to join and what to confirm.
+An existing account or bill cannot prove eligibility for a new offer
+or a one-off credit. Keep separate access barriers in Restricted.
+
 **Preserve each useful part of a comparison.** A free refill can matter without a bill. An export schedule can matter with algorithmic purchase prices. Separate imports, exports and rewards. A timed rate alone establishes no premium. Label conditional estimates, state what would change them and hold only amounts that depend on unsupported terms.
 
 Keep advertised terms, eligibility, physical limits, owner willingness, contractual permissions and calculated results distinct. A grid veto may remove the battery refill while retaining the house share. A missing allowance leaves the split unknown. See [FREELUNCH](src/home/dated.md#freelunch-hours).

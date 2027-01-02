@@ -374,3 +374,67 @@ it('needs an exact daily installation fee even on general supply', () => {
     assert.equal(plan.purchase?.buy.default, '0.3')
   }
 })
+
+it('checks direct switching without granting account or welcome credit eligibility', () => {
+  const read = (brand: string, eligibility: unknown[], terms = '') =>
+    accessTerms({
+      ...detail,
+      brand,
+      type: 'MARKET',
+      electricityContract: {
+        ...detail.electricityContract,
+        eligibility,
+        terms,
+        incentives: [
+          {
+            description:
+              'This offer includes a sign-up credit of $120 (incl. GST) for new customers after six (6) months.',
+          },
+        ],
+      },
+    })
+  const account = {
+    type: 'NEW_CUSTOMER',
+    description:
+      'Available to new customers setting up a Sumo residential account who meet our credit requirements (a satisfactory credit check).',
+  }
+  const online = {
+    type: 'ONLINE_ONLY',
+    description: 'Offer only available to customers who sign up via the Sumo website.',
+  }
+  const switcher = read('sumo-power', [account, online])
+  assert.deepEqual(switcher.signUp, [])
+  assert.equal(switcher.enrolment, 'conditional')
+  assert.match(
+    switcher.checks.join(' '),
+    /credit check.*Returning.*Sumo website.*\$120 one-off credit excluded/,
+  )
+  assert.deepEqual(read('sumo-power', [account, { type: 'THIRD_PARTY_ONLY' }]).signUp, [
+    'special sign-up channel',
+  ])
+  assert.deepEqual(read('sumo-power', [account], 'sign up a new supply address').signUp, [
+    'moving house',
+  ])
+  assert.equal(read('sumo-power', [account, { type: 'EXISTING_CUST' }]).enrolment, 'closed')
+  assert.deepEqual(read('sumo-power', [{ ...account, information: 'Partner only' }]).signUp, [
+    'new customers only',
+  ])
+  assert.deepEqual(read('other', [online]).signUp, ['special sign-up channel'])
+  const partner = read('agl', [
+    {
+      type: 'OTHER',
+      information: 'Offer applies to new AGL customers only. Available to Westpac customers.',
+    },
+  ])
+  assert.ok(partner.signUp.length)
+  assert.match(partner.checks.join(' '), /Westpac/)
+  const call = read('actewagl', [
+    {
+      type: 'NEW_CUSTOMER',
+      description:
+        'This offer is only available via phone through the ActewAGL Contact Centre or in person at the ActewAGL Energy Bar.',
+    },
+  ])
+  assert.deepEqual(call.signUp, [])
+  assert.match(call.checks.join(' '), /Contact Centre.*Energy Bar/)
+})

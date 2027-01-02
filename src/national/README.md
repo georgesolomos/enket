@@ -17,6 +17,10 @@ The household can try this offline once the supply has loaded.
   [recovery](#what-happens-if-an-update-stalls).
   Verify changes with the [national suites](../../test/national.md).
 
+Reviewed [direct switches](../../audit/market/switching.md) keep new
+customer and channel checks visible. Compare ongoing rates without
+welcome credits, including for an exact bill reference.
+
 The walkthrough and portable tests use fictional prices. Keep the
 [market evidence](../../audit/market/counts.md),
 [original twelve conditional examples](../../audit/national/editions.md#regional-measures),
