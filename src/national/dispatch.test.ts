@@ -1,3 +1,4 @@
+import { eveningStudy } from './incentives.ts'
 import assert from 'node:assert/strict'
 import { it } from 'node:test'
 import { recurring, settings, at } from '../../test/fixtures/national.ts'
@@ -403,4 +404,51 @@ it('reserves the shared premium for direct exports before funding a stored sale'
     (sample.exports.direct + sample.exports.sold) * 500000000000000000n +
       kWh * 1000000000000000000n,
   )
+})
+
+it('keeps hypothetical evening payments separate from control, eligibility, and other keys', () => {
+  const tariff = {
+    ...conditions,
+    schedule: {
+      ...plan({ ...free, from: '12:00', allowance: { firstKWh: 30, excess: '0.10' } }),
+      sell: { default: '0.01', periods: [] },
+    },
+  }
+  const s = { ...canberra(true, true), strategy: 'maximise-earnings' as const }
+  const study = { ...tariff, eveningStudy: eveningStudy('0.10') }
+  const run = (percent: number) =>
+    recurringCosts(study, { ...s, rewardPercent: { [study.key]: percent } }, date, Date.parse(at))
+  const full = run(100),
+    half = run(50),
+    none = run(0)
+  const ordinary = recurringCosts(tariff, s, date, Date.parse(at))
+  assert.equal(ordinary.summer.charges.reward, 0n)
+  assert.ok(full.summer.charges.reward! > 0n)
+  assert.equal(full.annual! + none.annual!, half.annual! * 2n)
+  assert.equal(full.summer.charges.exports, none.summer.charges.exports)
+  assert.equal(
+    recurringCosts(study, { ...s, rewardPercent: { other: 0 } }, date, Date.parse(at)).annual,
+    full.annual,
+  )
+  const base = recurringCosts(
+    { ...study, eveningStudy: eveningStudy(null) },
+    s,
+    date,
+    Date.parse(at),
+  )
+  assert.equal(base.summer.charges.reward, full.summer.charges.reward)
+  assert.ok(base.annual! > full.annual!)
+  const days = full.summer.samples
+  assert.ok(days.some((x) => x.exports.sold >= 15n * kWh))
+  for (const sample of days) {
+    const evening = sample.activity.rows
+      .filter((x) => x.from >= 1080 && x.from < 1260)
+      .reduce((n, x) => n + x.direct + x.sold, 0n)
+    const first = evening > 15n * kWh ? 15n * kWh : evening
+    assert.equal(
+      sample.exports.credit,
+      (sample.exports.direct + sample.exports.sold + 9n * first) * 100000000000000000n,
+    )
+  }
+  assert.throws(() => recurringCosts(study, home, date, Date.parse(at)), /hourly local/)
 })

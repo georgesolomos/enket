@@ -193,6 +193,45 @@ function meteredCircuits(c: Contract, holds: Set<string>) {
 
   return circuits
 }
+// January 2027 ZEROHERO listings put the conditions in description
+// (EME) or eligibility (Victoria). These warnings confer no rights.
+// See audit/market/incentives.md and VPP terms 240603, clauses 3–4.
+function batteryConditions(detail: Detail, checks: string[]) {
+  const c = detail.electricityContract
+  if (
+    detail.brand.toLowerCase() !== 'globird' ||
+    !/\bZEROHERO\b/i.test(detail.displayName) ||
+    !String(c['terms']).includes(
+      'all other requirements of the Virtual Power Plant Terms and Conditions',
+    )
+  )
+    return false
+
+  checks.push('VPP terms allow remote battery control even if you set your own timers')
+  const incentives = JSON.stringify(c['incentives'] ?? [])
+  if (
+    incentives.includes(
+      '$1/Day when imports are 0.03 kWh/hour or less, between 6pm-9pm (Local Time).',
+    )
+  )
+    checks.push(
+      'Excluded $1 daily reward. Confirm whether exactly 0.03 kWh in any hour from 6 pm to 9 pm local time qualifies',
+    )
+  const premium =
+    /"(8|10) cents\/kWh applies to the first 15 kWh of exports between 6pm-9pm \(Local Time\) everyday, and is inclusive of any other Feed-in tariff as applicable in Energy Plan\."/.exec(
+      incentives,
+    )
+  if (premium)
+    checks.push(
+      'Excluded ' +
+        premium[1] +
+        '¢/kWh total for the first 15 kWh exported daily from 6 pm to 9 pm local time. Confirm stored exports',
+    )
+  if (incentives.includes('Critical Peak-'))
+    checks.push('Excluded event credits. Check event notices and meter requirements')
+  return true
+}
+
 function explain(
   c: Contract,
   checks: string[],
@@ -200,15 +239,6 @@ function explain(
   credit: ReturnType<typeof solarRates>['credit'],
   sellGap: string | null,
 ) {
-  const incentives = JSON.stringify(c['incentives'] ?? [])
-  if (/imports are 0\.03 kWh\/hour or less, between 6pm-9pm/i.test(incentives)) {
-    checks.push(
-      'check the $1 daily reward for very low imports from 6 pm to 9 pm and the exact threshold',
-    )
-    checks.push(
-      'confirm retailer dispatch rights, the first 15 kWh export bonus, and event credits',
-    )
-  }
   if (sellGap) checks.push('export credit unresolved')
   else checks.push('direct exports only, no government scheme')
   if (
@@ -270,6 +300,7 @@ export function compilePlan(detail: Detail, offer = normalise(detail)) {
   checkRebate(charges, purchase, holds, checks)
   const circuits = meteredCircuits(c, holds)
   const control =
+    batteryConditions(detail, checks) ||
     /control (?:of )?your battery|remotely (?:operate|control)|dispatch your battery/i.test(
       JSON.stringify(c),
     )

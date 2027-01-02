@@ -1,3 +1,4 @@
+import type { EveningStudy } from './incentives.ts'
 import { inSeason } from '../rates.ts'
 import { comparisonDays, dayMs, isWinter } from './usage.ts'
 import { dispatch } from './dispatch.ts'
@@ -26,7 +27,7 @@ type Tariff = Pick<
   | 'effectiveTo'
   | 'payment'
   | 'automatic'
-> & { schedule?: Schedule | undefined }
+> & { schedule?: Schedule | undefined; eveningStudy?: EveningStudy }
 
 function discountPercent(r: Tariff, s: Settings) {
   if (!s.payment.payOnTime || !r.payment) return 0
@@ -270,7 +271,9 @@ function annualBreakdown(summer: Charges, winter: Charges) {
  * Use the listed rates regardless of review age. The offer must
  * cover the year and any credits must cover the days they are used.
  * Keep exact totals for differences, ordering, and crossovers. Equipment
- * exclusions hold both seasonal nets while preserving individual actions. */
+ * exclusions hold both seasonal nets while preserving individual actions.
+ * Private evening studies require hourly local usage and a reviewed
+ * base price. They cannot clear an eligibility or price hold. */
 export function recurringCosts(tariff: Tariff, home: Settings, date: string, at: number) {
   const through = new Date(Date.parse(date) + (comparisonDays - 1) * dayMs)
     .toISOString()

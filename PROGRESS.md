@@ -1,15 +1,30 @@
 # Enket · current work
 
-**1 January 2027 UTC · [P13e.1](ROADMAP.md#p13e1-eligibility-and-restricted-offers)
-passed locally. [P13e.2 · Battery incentives](#next-steps) is next.
-The comparison remains private.**
+**2 January 2027 UTC · [P13e.2](ROADMAP.md#p13e2-battery-incentives-vpps-and-zerohero)
+in progress from 2caea17. Private comparison only.**
 
-**P13e.2 scope update from c604b0c.** Restricted covers sign-up
-conditions. The VPP filter also checks retailer control. The
-[filter review](ROADMAP.md#p13e2-battery-incentives-vpps-and-zerohero)
-will establish whether that distinction changes the household’s options.
-Checked the access and display rules, local links, and diff. Documentation
-only. No runtime tests or catalogue replay.
+## January battery terms
+
+In 5024, keep Flow Happy Hour Plus ahead of the replacement ZEROHERO
+even with the most favourable [tested credits](audit/market/incentives.md).
+GloBird distinguishes sign-up consent from inverter connection. Confirm
+which credits survive without connection and when control can start.
+
+**Implementation.** Keep the replacement offers held. Add dispatch
+warnings and a private hourly study. The 4 pm example, stored permissions,
+wire format, eligibility, and ranked prices stay unchanged. The initial
+bundle check caught the study in the worker. Type-only imports now keep
+the study outside it. The exact ledger and the catalogue fields were
+checked separately. Only the 20 replacement IDs changed control and
+credit checks. The earlier Buy tariff work adds metadata on rebuild.
+
+**Verification.** Node 26 via mise passed the focused dispatch, study,
+and bundle cases. The first eight-zone run passed 462 cases per zone
+with seed 47 before separating the browser bundle. Replayed market-jan01
+in .enket/p132/candidate without updating the private preview. All
+10,838 feed revisions remain. All 18 network ledgers match 754d420b
+after their headers. Zero lost scopes. Full checks and interface work
+continue separately. Concurrent shortlist changes are excluded.
 
 ## Keep Buy labels with the displayed plans
 
@@ -1179,7 +1194,9 @@ Local verification grants no authority to publish.
 
 > Complete [P13e.2](ROADMAP.md#p13e2-battery-incentives-vpps-and-zerohero).
 > Help a household in 5024 decide whether to keep ZEROHERO if it manages
-> its own 32 kWh usable battery with 10 kW solar. First reproduce the
+> its own 32 kWh usable battery with 10 kW solar. First check the
+> [credit study](audit/market/incentives.md) and .enket/p132/candidate.
+> Finish the interface and compare with the baseline below. Recheck the
 > ordinary and restricted options with openingQuery in site/comparison.ts
 > at 13:20:18.672 UTC on 1 January 2027 against store and store-id in
 > .enket/rewards/catalogue/. Inspect its ledger, .enket/market-jan01, and the

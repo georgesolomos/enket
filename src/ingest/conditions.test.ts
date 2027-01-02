@@ -320,3 +320,44 @@ it('assumes ordinary retailer credits without bypassing a qualifying purchase or
     [],
   )
 })
+
+it('holds replacement VPP credits independently of the older participation review', () => {
+  for (const [planId, field, cents] of [
+    ['GLO1231516MRE1@EME', 'description', 10],
+    ['GLO820761MR@VEC', 'eligibility', 8],
+  ] as const) {
+    const review = (terms: string) =>
+      compilePlan({
+        ...detail,
+        brand: 'globird',
+        planId,
+        displayName: 'ZEROHERO Residential',
+        electricityContract: {
+          ...detail.electricityContract,
+          terms,
+          incentives: [
+            {
+              [field]:
+                '$1/Day when imports are 0.03 kWh/hour or less, between 6pm-9pm (Local Time).',
+            },
+            {
+              [field]:
+                cents +
+                ' cents/kWh applies to the first 15 kWh of exports between 6pm-9pm (Local Time) everyday, and is inclusive of any other Feed-in tariff as applicable in Energy Plan.',
+            },
+            { [field]: 'Critical Peak-Export Credit' },
+          ],
+        },
+      })
+    const result = review(
+      'Meet all other requirements of the Virtual Power Plant Terms and Conditions.',
+    )
+    assert.equal(result.control, true)
+    assert.ok(result.holds.includes('confirm control and reward terms'))
+    assert.equal(result.vpp, 'assumed-required')
+    assert.ok(result.checks.some((x) => x.startsWith('Excluded ' + cents + '¢/kWh total')))
+    assert.ok(result.checks.some((x) => x.includes('exactly 0.03')))
+    assert.ok(result.checks.some((x) => x.includes('Excluded event')))
+    assert.equal(review('Check eligibility').control, false)
+  }
+})

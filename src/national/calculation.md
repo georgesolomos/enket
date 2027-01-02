@@ -289,3 +289,19 @@ to their own base. Compare a continuing year of electronic bills and
 fee-free payment, without one-off acquisition credits or optional
 extras. An unanswered recurring charge holds the net independently of
 usage. Check the actual local term and circuit dates before ranking.
+
+### Testing evening incentives without granting access
+
+The [January study](../../audit/market/incentives.md) runs against a
+held plan. The [engine-only request](incentives.ts) supplies the local
+hourly test and an inclusive export price to [dispatch](dispatch.ts).
+Household imports come after battery service. Include charging and
+separate imports, and never offset purchases with exports. Split at
+each clock hour before testing the 0.03 kWh threshold. The study
+withholds equality and uses the plan key for reward frequency.
+
+Use one shared 15 kWh export tier per local day. Removing the premium
+leaves the same assumed stored sale access at the ordinary rate.
+The existing 4 pm to 8 pm zero-import example stays separate. Neither
+the catalogue nor the browser accepts study callbacks. The worker
+retains the hold, and the household sees the reasons.

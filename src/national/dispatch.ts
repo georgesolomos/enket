@@ -1,3 +1,4 @@
+import type { EveningStudy } from './incentives.ts'
 import { retained, supplied, dayMs, nightEnd, eveningStart, eveningEnd } from './usage.ts'
 import { activities, serve, type Activity, type Flow } from './activity.ts'
 import { capacity, energy, input, kWh, min, output, positive, rate } from './day.ts'
@@ -6,7 +7,10 @@ import type { Period, Schedule } from './schedule.ts'
 import type { Recurring } from './terms.ts'
 import { creditApplies, offered } from './sales.ts'
 
-type Conditions = Pick<Recurring, 'creditDates' | 'purchaseGST' | 'key' | 'reward' | 'importHold'>
+type Conditions = Pick<
+  Recurring,
+  'creditDates' | 'purchaseGST' | 'key' | 'reward' | 'importHold'
+> & { eveningStudy?: EveningStudy }
 type Circuit = NonNullable<Recurring['automatic']>['circuits'][number]
 type Pool = {
   remaining: bigint
@@ -125,7 +129,8 @@ function buy(row: Flow, pools: Pools, circuit?: Circuit) {
   return { cost: firstCost + row.excess * rate(tier.excess) }
 }
 
-function reward(terms: Conditions, home: Settings, peak: bigint) {
+function reward(terms: Conditions, home: Settings, peak: bigint, rows: Flow[]) {
+  if (terms.eveningStudy) return terms.eveningStudy.reward(rows, home.rewardPercent[terms.key])
   if (peak || !terms.reward) return 0n
   const { noEveningImportsAUD, examplePercent } = terms.reward
   const percent = home.rewardPercent[terms.key] ?? examplePercent
@@ -177,7 +182,7 @@ function purchases(activity: Activity, home: Settings, terms: Conditions, items:
     cost,
     peak,
     night: total((row) => (row.from < nightEnd ? row.house : 0n)),
-    reward: peak === undefined ? undefined : reward(terms, home, peak),
+    reward: peak === undefined ? undefined : reward(terms, home, peak, activity.rows),
     delivered: total((row) => row.served),
     freeHouse: total((row) => row.free),
     excess: total((row) => row.excess),
@@ -374,6 +379,12 @@ export function dispatch(
 ) {
   const days = activities(home, schedule, date, mode, !!circuit)
 
+  if (terms.eveningStudy) {
+    if (schedule.clock !== 'LOCAL' || !home.usageRegion || terms.reward)
+      throw Error('Expected hourly local usage without another reward')
+    for (const day of days) terms.eveningStudy.prepare(day.rows)
+  }
+
   // Reserve all household demand first, including later rows in the
   // same window. Actual billing below uses a fresh set of allowances.
   const reserved: Pools = new Map()
@@ -410,7 +421,13 @@ export function dispatch(
       day: today.day,
       weight: BigInt(today.occurrences ?? elapsed / dayMs),
       buys: purchases(today, home, terms, [...daytime, ...night]),
-      exports: exportsFor(today, home, terms, pools, schedule.sharedExportTier === 'direct-first'),
+      exports: exportsFor(
+        today,
+        home,
+        terms,
+        pools,
+        !!terms.eveningStudy || schedule.sharedExportTier === 'direct-first',
+      ),
     }
   })
 }
