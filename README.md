@@ -85,7 +85,8 @@ your comparison loads, keep the page open to recalculate offline.
 Reloading needs the local server again.
 
 - This browser automatically remembers [one home and its settings](DECISIONS.md#frontend-and-identity).
-  Anyone using the browser can see them. Return to Enket to recalculate
+  This includes your Seniors Card and EV answers. Anyone using this
+  browser can see them. Return to Enket to recalculate
   the comparison. **Change home** edits your details. **Forget this home**
   clears the saved comparison and opens a blank form.
 - Copying the address shares the site without your household details.

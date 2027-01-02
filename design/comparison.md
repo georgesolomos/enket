@@ -85,7 +85,8 @@ Mention a fact sheet only when individually matched.
 ### Restricted offers
 
 Offer Seniors Card and EV comparisons beside payment discounts where
-relevant. Start unchecked and keep answers in memory, outside bookmarks.
+relevant. Start unchecked for a new home. Restore the
+[saved answers](../DECISIONS.md#frontend-and-identity) for a returning home.
 Check the card or vehicle against the actual terms. Only move a plan to
 Matches when all sign-up conditions allow it. Preserve stars and exact
 bill lookup. A restricted plan cannot win even on a one-plan shortlist.
@@ -96,7 +97,9 @@ Show the chosen [routine](../site/ui/preferences.ts) alongside what the
 plan actually uses. Protect reserve and meet demand before selling.
 A household can decline paid top-ups and still sell spare solar.
 Stopping sales leaves the listed credit visible. A preset changes
-neither payment choices nor permission.
+neither payment choices nor permission. Returning to Custom restores
+the last grid charging and stored solar choices, even after a reload
+with a preset selected. Reset to defaults clears those custom choices.
 
 ## Comparison layout
 

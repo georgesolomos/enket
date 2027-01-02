@@ -166,7 +166,7 @@
             </label>
           {/if}
           <p id={id + '-offers'}>
-            Matching offers move into your results. Check the terms with the retailer.
+            Enket remembers these answers for this home. Check the terms with the retailer.
           </p>
         </fieldset>
       {/if}

@@ -9,6 +9,10 @@ export const savedHomeKey = 'enket.home'
 const limit = z.number().min(0).max(100).multipleOf(0.01).optional()
 const fields = request.shape
 const homeFields = fields.home.shape
+const batteryActions = z.strictObject({
+  grid: z.enum(['never', 'free', 'worthwhile']),
+  share: fields.saleSharePercent.unwrap(),
+})
 // Optional so a home saved before automatic saving keeps its stars and rates.
 const comparison = z.strictObject({
   usage: z.strictObject({
@@ -19,9 +23,11 @@ const comparison = z.strictObject({
   }),
   preferences: z.strictObject({
     routine: fields.strategy.removeDefault().or(z.literal('custom')),
-    grid: z.enum(['never', 'free', 'worthwhile']),
-    share: fields.saleSharePercent.unwrap(),
+    ...batteryActions.shape,
+    custom: batteryActions.optional(),
   }),
+  // Earlier records have neither answer. Both start unchecked.
+  includeOffers: fields.includeOffers,
   payment: fields.payment.removeDefault(),
   rates: fields.usage.removeDefault(),
   filters: z.strictObject({
@@ -73,7 +79,7 @@ export function readSaved(device: Device) {
 // Explicit allowlist. Never serialise the whole request or the worker's reply.
 export function saveHome(device: Device, home: EntryHome, network: string, options: Settings) {
   const { current, system, hiddenRetailers, starred, circuit } = options
-  const { usage, preferences, payment, rates, filters, order } = options
+  const { usage, preferences, includeOffers, payment, rates, filters, order } = options
   const saved = record.parse({
     version: 1,
     home: homeFragment(home),
@@ -82,7 +88,7 @@ export function saveHome(device: Device, home: EntryHome, network: string, optio
     system,
     hiddenRetailers,
     starred,
-    comparison: { usage, preferences, payment, rates, filters, order },
+    comparison: { usage, preferences, includeOffers, payment, rates, filters, order },
     reference: typeof current === 'string' ? current : undefined,
     manual: current && typeof current === 'object' ? current : undefined,
   })

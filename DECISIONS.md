@@ -107,9 +107,10 @@ rules in order.
 Keep one local search. Preserve stars, exact references, and inspection
 through settings edits. A current customer may have different access.
 Offer opt-ins only for common conditions a household can answer. Keep
-them beside payment discounts, off by default, in memory, and outside
-entry questions and bookmarks. Check every applicable term. An opt-in
-proves neither eligibility nor consent.
+them beside payment discounts, off for a new home, and outside entry
+questions and bookmarks. [Remember the household’s answers](#frontend-and-identity)
+and check every applicable term. An opt-in proves neither eligibility
+nor consent.
 
 **Direct switching · 2 January 2027.** Treating every new-customer or
 channel clause as a barrier hid [ordinary offers](audit/market/switching.md).
@@ -307,9 +308,15 @@ After a successful comparison, versioned local storage retains the home,
 network, circuit, usage, system limits, battery routine, payment assumptions,
 filters, order, hidden retailers, bill rates or exact reference, and exact
 stars. Recheck supply where required. Recalculate locally using current
-offers. Never store results, consent, or eligibility answers. See the
-[storage rules](test/site/remember.test.ts) and [return, replacement, and
-removal checks](test/site/remember.spec.ts).
+offers. Never store results or consent.
+
+**Household answers · 2 January 2027.** The owner approved remembering
+Seniors Card and EV charging answers for the saved home. The previous
+visit-only rule reduced the risk of stale answers but dropped matching
+offers on reload. It is **superseded** for these two answers. Both start
+unchecked if missing. Ask households to check terms before switching.
+See the [storage rules](test/site/remember.test.ts) and [return, replacement,
+and removal checks](test/site/remember.spec.ts).
 
 The owner retired the first TypeScript page (`6d7708f`) to avoid two
 interfaces, accepting a temporary end-to-end coverage gap. Preserve

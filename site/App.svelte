@@ -118,7 +118,8 @@
 
   $effect(() => {
     const view = active
-    if (!view || !saving || calculating || failure || busy) return
+    // Price updates may lag a second edit. Save validated inputs independently.
+    if (!view || !saving || busy) return
     try {
       remembered = saveHome(
         localStorage,

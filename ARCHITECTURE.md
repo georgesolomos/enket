@@ -164,8 +164,9 @@ inputs stay on the device.
   new withdrawals. Reloading or losing the worker requires a download.
 - **Resume on this device.** The [storage adapter](site/remember.ts) validates
   one automatically saved home. Match the supply before applying choices.
-  Recalculate with exact revision keys. Never store results, eligibility,
-  or consent. The [legacy link reader](site/home-link.ts) accepts only the
+  Restore the [two household answers](DECISIONS.md#frontend-and-identity)
+  and recalculate with exact revision keys. Never store results or consent.
+  The [legacy link reader](site/home-link.ts) accepts only the
   three home fields. App clears the fragment and isolates the visit from
   local storage. New comparisons leave the address unchanged.
 - **Check an offer.** Only following an [Energy Made Easy link](DECISIONS.md#check-an-offer-on-energy-made-easy)

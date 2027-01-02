@@ -16,7 +16,7 @@ function device() {
     },
   }
 }
-it('retains only explicit choices and recalculates without eligibility, consent, or results', () => {
+it('retains household answers and recalculates without consent or results', () => {
   const storage = device()
   const settings = initialSettings()
   settings.starred = ['a'.repeat(64)]
@@ -29,7 +29,7 @@ it('retains only explicit choices and recalculates without eligibility, consent,
     usageAUDPerKWh: '0.3',
     directAUDPerKWh: '0.02',
   }
-  settings.includeOffers.ev = true
+  settings.includeOffers = { seniors: true, ev: true }
   settings.preferences = { routine: 'custom', grid: 'never', share: 100 }
   settings.usage.winterDailyKWh = 22
   settings.filters.noVppOnly = true
@@ -54,7 +54,7 @@ it('retains only explicit choices and recalculates without eligibility, consent,
   assert.deepEqual(restored.current, settings.current)
   assert.deepEqual(restored.starred, settings.starred)
   assert.deepEqual(restored.hiddenRetailers, ['other'])
-  assert.equal(restored.includeOffers.ev, false)
+  assert.deepEqual(restored.includeOffers, { seniors: true, ev: true })
   assert.deepEqual(restored.preferences, settings.preferences)
   assert.deepEqual(restored.usage, settings.usage)
   assert.deepEqual(restored.filters, settings.filters)
@@ -94,4 +94,25 @@ it('restores an exact reference and reads earlier homes without comparison setti
   assert.deepEqual(restored.starred, settings.starred)
   assert.equal(restored.current, null)
   assert.deepEqual(restored.preferences, settings.preferences)
+})
+
+it('keeps inactive custom controls separate from the preset and defaults missing answers to no', () => {
+  const storage = device()
+  const settings = initialSettings()
+  settings.preferences.custom = { grid: 'never', share: 27 }
+  const saved = saveHome(storage, home, 'Local', settings)
+  const older = JSON.parse(JSON.stringify(saved))
+  delete older.comparison.includeOffers
+  storage.setItem('', JSON.stringify(older))
+  const restored = resumedSettings(initialSettings(), readSaved(storage)!)
+  assert.deepEqual(restored.includeOffers, { seniors: false, ev: false })
+  assert.deepEqual(restored.preferences, {
+    routine: 'balanced',
+    grid: 'worthwhile',
+    share: 50,
+    custom: { grid: 'never', share: 27 },
+  })
+  older.comparison.includeOffers = { seniors: 'yes', ev: true }
+  storage.setItem('', JSON.stringify(older))
+  assert.throws(() => readSaved(storage))
 })

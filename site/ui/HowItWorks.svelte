@@ -74,8 +74,9 @@
   <h2>Do you store any of my data?</h2>
   <p>
     <strong>Yes, in your browser.</strong> Enket automatically saves your last home, settings,
-    rates, and shortlist so you can pick up where you left off. Anyone using this browser can see
-    them. Choose <strong>Change home</strong> to edit your details or
+    rates, and shortlist. This includes your answers about a Seniors Card and charging an EV at
+    home. Anyone using this browser can see them. Choose <strong>Change home</strong> to edit your
+    details or
     <strong>Forget this home</strong> to clear them.
   </p>
   <p>

@@ -170,9 +170,11 @@ in isolation. **Change home** edits the home. **Forget this home** erases
 the saved record and opens a blank form.
 
 **Pass when** a return visit restores saved choices and an offline
-resume works with the loaded catalogue. Recalculate against current
-offers, flag unavailable stars, and never silently substitute another
-revision. Test a new brand, a different home, an older link, and
+resume works with the loaded catalogue. Check household, system, and
+battery settings together, including the last Custom routine and the
+Seniors Card and EV answers. Recalculate against current offers,
+flag unavailable stars, and never silently substitute another revision.
+Test a new brand, a different home, an older link, and
 forgetting followed by reload. Check that blocked, full, corrupt,
 or incompatible storage leaves comparison usable and reports failures.
 Verify both milestones on desktop and phone across the

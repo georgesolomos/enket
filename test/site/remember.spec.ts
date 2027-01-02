@@ -1,5 +1,7 @@
+import { recurring } from '../fixtures/national.ts'
+import { area, localEdition } from './editions.ts'
 import { expect } from '@playwright/test'
-import { test, button, enter } from './fixture.ts'
+import { test, button, enter, pauseNextComparison } from './fixture.ts'
 
 for (const solar of [true, false])
   for (const battery of [true, false]) {
@@ -160,4 +162,117 @@ test('A saved home still needs the network confirmed', async ({ page, site }) =>
   await page.getByRole('radio', { name: 'Endeavour' }).check()
   await button(page, 'Compare plans').click()
   await expect(page.getByRole('banner')).toContainText('Endeavour')
+})
+
+test('All three panels keep the household choices together across reloads', async ({
+  page,
+  site,
+}) => {
+  await enter(page, '5000')
+  const household = page.getByRole('button', { name: /^Household settings/ })
+  const system = page.getByRole('button', { name: /^System settings/ })
+  const energy = [
+    ['Summer consumption', '19.5'],
+    ['Winter consumption', '26.7'],
+    ['Summer solar', '24.2'],
+    ['Winter solar', '11.1'],
+  ] as const
+  const power = [
+    ['Inverter', '8.5'],
+    ['Grid import', '6'],
+    ['Grid export', '0'],
+  ] as const
+  const slider = (name: string) => page.getByRole('slider', { name: new RegExp(name) })
+  const limit = (name: string) => page.getByRole('spinbutton', { name: name + ' in kW' })
+  const discounts = page.getByRole('checkbox', { name: /Pay on time|Use direct debit/ })
+  const circuit = page
+    .getByRole('group', { name: 'Controlled load' })
+    .getByRole('radio', { name: 'Yes' })
+  const settled = () => expect(page.locator('.example')).toHaveAttribute('aria-busy', 'false')
+  await household.click()
+  for (const [name, value] of energy) await slider(name).fill(value)
+  await discounts.first().uncheck()
+  await discounts.last().uncheck()
+  await circuit.check()
+  await system.click()
+  await slider('Minimum battery charge').fill('31')
+  for (const [name, value] of power) await limit(name).fill(value)
+  await button(page, 'Adjust preferences').click()
+  const never = page.getByRole('radio', { name: 'Never' })
+  const sales = slider('Spare stored solar to sell')
+  await never.check()
+  await sales.fill('27')
+  await settled()
+  await page.reload()
+  await household.click()
+  for (const [name, value] of energy) await expect(slider(name)).toHaveValue(value)
+  await expect(circuit).toBeChecked()
+  await expect(discounts.first()).not.toBeChecked()
+  await expect(discounts.last()).not.toBeChecked()
+  await system.click()
+  await expect(slider('Minimum battery charge')).toHaveValue('31')
+  for (const [name, value] of power) await expect(limit(name)).toHaveValue(value)
+  await button(page, 'Adjust preferences').click()
+  await expect(never).toBeChecked()
+  await expect(sales).toHaveValue('27')
+  const balanced = page.getByRole('radio', { name: 'Balanced' })
+  await balanced.press('Space')
+  await settled()
+  await page.reload()
+  await expect(balanced).toBeChecked()
+  await page.getByRole('radio', { name: 'Custom' }).press('Space')
+  await expect(never).toBeChecked()
+  await expect(sales).toHaveValue('27')
+  expect(page.url()).toBe(site.url)
+})
+
+test('Both household answers are needed for a combined offer after returning', async ({
+  page,
+  site,
+}) => {
+  const special = recurring(area, 'COMBINED')
+  special.signUp = ['Seniors Card', 'electric vehicle']
+  for (const [path, body] of await localEdition([special])) site.catalogue.set(path, body)
+  await enter(page, '5000', false, false)
+  const household = page.getByRole('button', { name: /^Household settings/ })
+  const seniors = page.getByRole('checkbox', { name: /current Seniors Card/ })
+  const ev = page.getByRole('checkbox', { name: /electric vehicle/ })
+  const matches = page.getByRole('tab', { name: 'Matches 1' })
+  await household.click()
+  await expect(ev).not.toBeChecked()
+  await expect(seniors).not.toBeChecked()
+  await seniors.check()
+  await ev.check()
+  await expect(matches).toBeVisible()
+  await page.reload()
+  await expect(matches).toBeVisible()
+  await household.click()
+  await expect(seniors).toBeChecked()
+  await expect(ev).toBeChecked()
+  await ev.uncheck()
+  await expect(page.getByRole('tab', { name: 'Restricted 1' })).toBeVisible()
+  await page.reload()
+  await household.click()
+  await expect(seniors).toBeChecked()
+  await expect(ev).not.toBeChecked()
+  await button(page, 'Forget this home').click()
+  await enter(page, '5000', false, false)
+  await household.click()
+  await expect(seniors).not.toBeChecked()
+  await expect(ev).not.toBeChecked()
+})
+
+test('The last battery edit survives reloading during a calculation', async ({ page, site }) => {
+  await enter(page, '5000')
+  await button(page, 'Adjust preferences').click()
+  await pauseNextComparison(page)
+  await page.getByRole('radio', { name: 'Never' }).check()
+  await expect(page.locator('.example')).toHaveAttribute('aria-busy', 'true')
+  const sales = page.getByRole('slider', { name: 'Spare stored solar to sell' })
+  await sales.fill('13')
+  await page.reload()
+  await button(page, 'Adjust preferences').click()
+  await expect(sales).toHaveValue('13')
+  await expect(page.getByRole('radio', { name: 'Never' })).toBeChecked()
+  expect(page.url()).toBe(site.url)
 })

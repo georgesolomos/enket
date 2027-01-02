@@ -1,31 +1,36 @@
 # Enket · current work
 
-**2 January 2027 UTC · P13e.7 guide privacy · Private comparison only**
+**2 January 2027 UTC · P13e.7 settings · Private comparison only**
 
 ## Checkpoint
 
-From `555f93f`. [How Enket works](site/ui/HowItWorks.svelte) now
-answers **Do you store any of my data?** before the optional details.
-On a shared browser anyone can see the saved home, settings, rates,
-and shortlist. Choose Forget this home to clear them. A new visit
-recalculates prices, so check the latest terms before switching.
+The owner approved [saving both household answers](DECISIONS.md#frontend-and-identity).
+A fictional offer requiring both a Seniors Card and home EV charging now
+remains a match on return. Uncheck either answer to restore the barrier.
+Confirm eligibility with the retailer. Older homes start with missing
+answers unchecked. Forget this home clears them. No consent or results saved.
 
-The guide explains the regional file request and what following an
-Energy Made Easy link shares. It links to the open-source repository
-and states the owner’s intention to earn no revenue. Reporting errors
-has its own disclosure. No storage, calculation, or offer changes.
+All three panels restore together. A preset keeps the previous Custom
+routine available. A second edit during calculation previously lost a
+13% stored solar sale limit on reload, restoring 50%. Saving validated
+inputs independently of prices fixed that. Recheck the household’s
+limits before relying on a shortlist. Shared browsers expose these
+settings to other users. Old links still open separately.
 
-Focused storage and phone guide cases passed. Inspected desktop and
-phone layouts. check:coverage passed with 2,314 tests, 99.42% lines,
-95.31% branches, and four probes. Both Svelte checks and builds passed.
-No shared component or engine changes, so skipped showcase journeys and
-worker parity. Checks started with the favicon and before concurrent
-settings changes. Preserve those separate edits.
+From `35b045b`. Verified in isolation from concurrent guide and engine
+work. Reproduced the three failures on phone. Passed four focused Node
+cases and 15 phone cases. On `ae9f53c` with these settings, check:coverage
+passed (2,315 tests, 99.42% lines, 95.31% branches, and four probes).
+Passed both Svelte checks and builds, release checks, 314 site tests,
+and 488 showcase tests with one desktop-only skip on phone. No shared
+engine change here, so skipped worker parity.
 
-Release checks and 308 site cases passed. The
-[private walkthrough](audit/market/experience.md#local-review)
+With the newer guide and favicon, explained both stored answers and
+repeated static, build, and release checks. All 54 guide and storage cases passed.
+The [private walkthrough](audit/market/experience.md#local-review)
 passed 22 cases per width, unsupported 0872, and retry. No changes to
-the private store, selector, baseline, or preview.
+private inputs, selectors, or preview. Preserve separate guide, engine,
+and test edits in the checkout.
 
 ## Next steps
 

@@ -9,7 +9,8 @@ export const gridOptions = [
 export type Preset = Query['strategy']
 export type Routine = Preset | 'custom'
 export type Actions = { grid: (typeof gridOptions)[number][0]; share: number }
-export type Preferences = Actions & { routine: Routine }
+// While a preset is active, keep the last custom controls with this home.
+export type Preferences = Actions & { routine: Routine; custom?: Actions | undefined }
 export type Payment = Query['payment']
 export const defaultPayment: Payment = { payOnTime: true, directDebit: true }
 export type QuickFilters = Pick<

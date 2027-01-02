@@ -25,18 +25,20 @@
     value?: Preferences
   } = $props()
 
-  let saved = $state<Actions>()
   function choose(routine: Routine) {
+    const { grid, share, custom } = value
     if (routine === 'custom') {
-      value = { ...value, ...saved, routine }
+      value = { ...(custom ?? { grid, share }), routine }
       open = true
       return
     }
-    if (value.routine === 'custom') saved = { grid: value.grid, share: value.share }
-    value = preset(routine)
+    value = {
+      ...preset(routine),
+      custom: value.routine === 'custom' ? { grid, share } : custom,
+    }
   }
   function customise(actions: Partial<Actions>) {
-    value = { ...value, ...actions, routine: 'custom' }
+    value = { grid: value.grid, share: value.share, ...actions, routine: 'custom' }
   }
   let { grid, share } = $derived(value)
   let gridLabel = $derived(gridOptions.find(([key]) => key === grid)?.[1])
@@ -49,7 +51,6 @@
     return 'Use free hours first. Pay only if it saves money.'
   })
   function reset() {
-    saved = undefined
     value = defaults
   }
 </script>
