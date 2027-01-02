@@ -286,6 +286,12 @@ show **Electricity bought only** with its exclusions. Keep that amount
 out of savings. Explain a [verified bundled fee](../audit/market/circuits.md)
 under **What to check**.
 
+For a [single-charge estimate](../audit/market/sheets.md), flag the
+fee beside each affected pick and in the plan description. Keep the
+check visible for an estimated current bill. Show how 10¢ per day
+affects the year in details and in the shortlist's **Circuit fee**
+row. Leave this row out when neither price uses the assumption.
+
 ### Browsing plans
 
 Start on **Matches**. Keep one [table](../site/ui/PlanTable.svelte)

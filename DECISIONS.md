@@ -138,6 +138,31 @@ still help the household choose a routine.
 
 ## Uncertain offers and control
 
+**2 January 2027 · Evidence for estimated charges.** Prioritise
+missing offers that could change a household's choice. Previously
+we withheld the total whenever an additional circuit fee was absent,
+except for verified bundled tariffs. This protected against a hidden
+fee but left a battery plan with a substantial advantage out of the
+[Victorian comparison](audit/market/sheets.md).
+
+The owner approved three treatments for charges.
+
+- **Verified.** Use the exact term within its documented scope.
+- **Estimated.** A reviewed primary source can support a specific
+  assumption. Include it in comparisons, flag affected picks, show
+  what the household should check, and test a plausible alternative
+  at fixed demand. Keep the source, dates, decision, and uncertainty.
+- **Unknown.** Keep the offer and supported components visible.
+  Withhold the whole bill and savings when the evidence cannot
+  support a defensible amount.
+
+An omitted field alone never establishes zero. The [first application](src/ingest/circuit-sheets.ts)
+requires a matching residential fact sheet with one daily supply
+price and separately priced controlled consumption. Confirm any
+installation charge. At 3000 a small difference can reverse the pick.
+Keep [eligibility](#evidence-and-corrections), permissions, explicit
+charges, and unrelated holds independent of any estimate.
+
 **1 January 2027 · Recommend an ordinary switch first.** Previously a
 condition on a row let the household check eligibility after comparing
 prices. In

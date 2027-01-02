@@ -120,6 +120,11 @@ const payment = z
   .strictObject({ onTime: percent, debit: percent })
   .refine((p) => p.onTime + p.debit <= 100)
 
+// Public catalogue check for a reviewed estimate. Keep the full wording
+// available to older readers that display unfamiliar checks verbatim.
+export const circuitEstimate =
+  'Estimate uses the one daily charge on the fact sheet. Confirm any extra circuit or meter fee. An extra 10¢/day adds $36.50/year before discounts.'
+
 const circuit = z
   .strictObject({
     index: z.int().nonnegative(),

@@ -1,3 +1,4 @@
+import { estimateCircuitFee } from './circuit-sheets.ts'
 import { applyBundledSupply } from './vdo.ts'
 import { applySaBatteryEstimate } from './sa-battery.ts'
 import { flowExports } from './flow-estimate.ts'
@@ -115,6 +116,7 @@ export function marketRow(
   if (t.flow) flowExports(scoped)
   applyOvoCredit(scoped)
   applyBundledSupply(scoped)
+  estimateCircuitFee(scoped)
   applySaBatteryEstimate(scoped)
   approve?.(scoped)
   return revision.parse({ ...scoped, key: hash(keyInput(scoped, postcode)) })

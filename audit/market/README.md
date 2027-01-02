@@ -16,7 +16,8 @@ The January EV and Seniors Card examples show why a low annual price
 can still need confirmation.
 
 For a missing whole-home estimate, check the [additional circuit fee](circuits.md)
-separately from the main supply charge. The [national register](nation.md#remaining-decisions)
+separately from the main supply charge. See [Victorian fact sheets](sheets.md)
+for the subsequent market comparison and estimates. The [national register](nation.md#remaining-decisions)
 counts overlapping reasons. The [roadmap](../../ROADMAP.md#phases-and-completion-criteria)
 sets the order of work.
 

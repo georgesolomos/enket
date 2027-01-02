@@ -1,3 +1,4 @@
+import { circuitEstimate } from '../../src/national/terms.ts'
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { createStaticCatalogue } from '../../src/national/snapshot.ts'
@@ -80,4 +81,11 @@ it('distinguishes equipment constraints from refusals without assuming a source 
     restrictions({ ...base, ownerConflicts: ['gridCharging', 'storedSales', 'vpp'] }),
     'You declined grid charging, stored energy sales, and VPP membership.',
   )
+})
+
+it('distinguishes an estimated circuit fee from an explicit zero in the listing', () => {
+  const row = example(10).find('Circuit')
+  assert.doesNotMatch(restrictions(row), /assumes no extra daily fee/)
+  row.checks.push(circuitEstimate)
+  assert.match(restrictions(row), /Estimate assumes no extra daily fee/)
 })

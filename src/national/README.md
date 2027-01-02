@@ -30,8 +30,10 @@ Trace the [national projection](../ingest/market.ts) through
 `missing-circuit-supply` identifies an unresolved extra daily charge.
 Both can apply alongside an installation-dependent meter fee.
 The [circuit reader](../ingest/controlled.ts) keeps supported usage
-separate. Only [verified Victorian schedules](../../audit/market/circuits.md)
-resolve the reviewed omissions as bundled charges.
+separate. Distinguish [verified bundled charges](../../audit/market/circuits.md)
+from the [single-charge estimate](../../audit/market/sheets.md)
+on reviewed Victorian fact sheets. The latter carries an explicit
+check in picks, listings, details, and shortlist comparisons.
 
 The [earlier ZEROHERO model](../home/recurring.md#standard-zerohero)
 doesn’t configure national offers. Check the [exact participation review](../interpret/participation-reviews.ts)

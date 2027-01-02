@@ -289,6 +289,12 @@ Across multiple bands require explicit zeroes to resolve the extra
 charge without evidence of how those fees combine. See the
 [hot-water examples](../../audit/market/circuits.md#what-could-reverse-the-choice).
 
+For a [matched Victorian fact sheet](../ingest/circuit-sheets.ts),
+count the listed daily price once. The estimated extra amount is zero
+only for the reviewed scope. Keep installation holds and the assumed
+fee warning. [Vary that fee alone](../../audit/market/sheets.md#how-much-could-an-extra-charge-matter)
+when checking a close comparison.
+
 [Recurring costs](recurring.ts) include seasonal supply, the second
 circuit charge, applicable metering, and membership. Apply discounts
 to their own base. Compare a continuing year of electronic bills and

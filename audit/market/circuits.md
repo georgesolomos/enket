@@ -1,5 +1,8 @@
 # Does switching still save money with off-peak hot water?
 
+The [later fact sheet review](sheets.md) changes the 3061 pick.
+This page records the earlier standing tariff comparison.
+
 **2 January 2027 UTC · private January comparison.** In 3061 on AusNet
 with 10 kW solar, 32 kWh usable, and a separate circuit, CovaU Basics
 Residential Single estimates $71.21 a year. Against EnergyAustralia

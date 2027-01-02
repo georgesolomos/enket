@@ -1,3 +1,4 @@
+import { circuitEstimate } from '../src/national/terms.ts'
 import { storedWindow } from './offers.ts'
 import type { Query } from '../src/national/request.ts'
 import type { Row, Model } from './model.ts'
@@ -194,13 +195,21 @@ export function planPicks({
     tie: boolean,
   ) {
     const key = row.facts.key
+    const notes = tie ? ['Equal lowest cost'] : []
+    if (row.checks.includes(circuitEstimate))
+      notes.push('Check the circuit fee. An extra charge could change the pick.')
+    else if (
+      reference?.status === 'indicative' &&
+      versions[reference.key]?.checks.includes(circuitEstimate)
+    )
+      notes.push('Check the circuit fee on your current plan.')
     return {
       label,
       value: planName({ versions, assumptions }, row),
       key,
       cost,
       saving: pickSaving(reference, key, period),
-      ...(tie && { note: 'Equal lowest cost' }),
+      ...(notes.length && { note: notes.join(' · ') }),
     }
   }
   return {

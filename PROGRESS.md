@@ -1,10 +1,54 @@
 # Enket · current work
 
-**2 January 2027 UTC · [P13e.3](audit/market/circuits.md) passed locally.
+**2 January 2027 UTC · [P13e.3b](audit/market/sheets.md) passed locally.
 [P13e.4 · Subscription plans](#next-steps) is next. The comparison
 remains private.**
 
+## Comparing controlled load market offers
+
+**2 January 2027 UTC · from 257120c.** With 10 kW solar and 32 kWh
+usable on AusNet in 3061, Origin Battery Earner leads the previous
+CovaU pick by an estimated $617.18 a year. On the shortlist, keeping
+stored solar for home use puts CovaU back in front. Check actual
+meter charges, net metering, and export rights. At 3000 with neither
+system, a $1.15 lead could disappear with a tiny extra daily fee.
+
+**Evidence.** Reviewed all [440 candidates](audit/market/sheets.md).
+Matched 541 retailer sheets to 378 revisions, including the five
+Battery Earner offers. Keep 62 unresolved and 718 further sign-up
+cases separate. Evidence review and engineering time were not timed
+individually. Recheck the sheets before the July reset.
+
+**Implementation.** The [charge policy](DECISIONS.md#uncertain-offers-and-control)
+allows a labelled estimate of one daily fee on exact matches. Keep the
+warning with the pick, list, details, and shortlist. The private
+4a8bd72c edition added 58,947 annual comparisons with both systems.
+Across all 784 Victorian supplies with controlled load, three of four
+homes changed annual and seasonal picks. Solar-only picks held.
+No changes with general supply alone. No lost annual prices or scope.
+
+**Verification.** Node 26 via mise passed check and coverage (2,277
+tests), eight host zones (478 each, seed 47), worker parity and
+recovery, both builds, 260 site cases, and 488 Storybook checks.
+One desktop-only case skipped on phone. Release isolation initially
+rejected a new shared file. Moved the warning to national terms and
+rechecked the built site. No Svelte edits. Verified the real shortlist
+and reversal offline on desktop and emulated phone, including 320 px
+reflow. No physical device. See [timings and size](audit/market/sheets.md#size-and-cold-visits).
+
+Matched 1,512 full-year calculations, 81,787 combined records by
+scope, and 23,872 website cases. The historical replay matched
+11,936 comparisons, 124 references, and 112 rendered checks. Rebuilt
+the same edition independently. Preserved private evidence under
+.enket/circuit-sheets/ and .enket/catalogues/4a8bd72c/. The refresh
+automatically advanced the latest selector during assessment.
+Restored its original bytes and kept the default baseline unchanged.
+No public activation, publication, push, or outstanding edits.
+
 ## Switching with off-peak hot water
+
+The [later sheet review](audit/market/sheets.md) supersedes the
+earlier 3061 pick and remaining fee count below.
 
 **2 January 2027 UTC · from f4edad0, checked alongside c348d1b.**
 With both systems and a separate circuit in 3061 on AusNet, CovaU
@@ -1508,7 +1552,7 @@ Local verification grants no authority to publish.
 > household decide whether a subscription still saves money above
 > its allowance. First reproduce the [31 revisions flagged in January](audit/market/counts.md#outstanding-terms)
 > and inspect src/ingest/market.ts and src/national/recurring.ts.
-> Use .enket/circuits/baseline.json and its candidate store and ledger,
+> Use .enket/circuit-sheets/baseline.json with the 4a8bd72c store and ledger,
 > .enket/market-jan01, .enket/owner-plans.json, and
 > .enket/nation/confirmed.json. Preserve the original market baseline
 > and preview. Follow the [private procedure](audit/market/processing.md#repeat-a-private-comparison)

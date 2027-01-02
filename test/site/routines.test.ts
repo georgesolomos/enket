@@ -1,3 +1,4 @@
+import { circuitEstimate } from '../../src/national/terms.ts'
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
 import { createStaticCatalogue } from '../../src/national/snapshot.ts'
@@ -114,4 +115,16 @@ it('names the cheaper evening alternative even if the leading tariffs tie', () =
     planPicks(model).closePair ?? '',
     /evening heating and cooling, Reward could cost \$0.79 less/,
   )
+})
+
+it('flags an estimated circuit fee beside the relevant pick, including a tie', () => {
+  const { model } = plans(balanced, 100)
+  const pair = model.comparison.leadingPair
+  assert.ok(pair.status === 'indicative')
+  const pick = model.versions[model.comparison.annualPick!]!
+  const previous = planPicks(model)
+  assert.doesNotMatch(previous.facts[0].note ?? '', /circuit fee/)
+  pick.checks.push(circuitEstimate)
+  pair.tie = true
+  assert.match(planPicks(model).facts[0].note!, /Equal lowest cost · Check the circuit fee/)
 })

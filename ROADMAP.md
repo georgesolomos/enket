@@ -31,6 +31,7 @@ Report missing answers separately.
 | [P13e.1 · Eligibility and restricted offers](#p13e1-eligibility-and-restricted-offers) | Can I switch and use the rate behind the estimate? | [Complete locally](audit/market/eligibility.md) |
 | [P13e.2 · Battery incentives, VPPs, and ZEROHERO](#p13e2-battery-incentives-vpps-and-zerohero) | Which rewards can I earn while managing my battery? | [Complete locally](audit/market/incentives.md) |
 | [P13e.3 · Controlled loads and supply charges](#p13e3-controlled-loads-and-supply-charges) | What does my hot-water circuit add? | [Complete locally](audit/market/circuits.md) |
+| [P13e.3b · Controlled load coverage](#p13e3b-controlled-load-coverage) | Could a market offer beat a standing tariff? | [Complete locally](audit/market/sheets.md) |
 | [P13e.4 · Subscription plans](#p13e4-subscription-plans) | What if I exceed the allowance? | Next |
 | [P13e.5 · Remaining national pricing coverage](#p13e5-remaining-national-pricing-coverage) | Could another tariff cost less after introductory credits end? | Planned |
 | [P13e.6 · Recommendation quality and sensitivity](#p13e6-recommendation-quality-and-sensitivity) | What would change my choice? | Planned |
@@ -170,6 +171,21 @@ potential gains for homes with **both** systems, including remaining holds.
 Keep the combined private ledger. Report separate **No** and **Yes**
 outcomes for each supply and all four homes, including unsupported
 circuits. Distinguish newly priced offers from changes to the picks.
+
+##### P13e.3b. Controlled load coverage
+
+**Could a market offer beat the standing tariff?** Prioritise the
+five Victorian Origin Battery Earner offers. Review all [440 revisions](audit/market/circuits.md#what-changed-across-the-market)
+with only the circuit fee unresolved for a home with both systems.
+Apply the [charge policy](DECISIONS.md#uncertain-offers-and-control)
+to exact sheets and test a fee that could overturn a close choice.
+
+**Pass when** each revision has a recorded decision. Distinguish
+newly comparable offers from changed annual and seasonal picks on
+every supply for all four homes. Check an exact bill reference,
+a held fee, warnings, and offline reversal. Retain the original
+evidence and combined ledger. Track remaining unsupported offers
+in the [coverage review](audit/market/sheets.md).
 
 ##### P13e.4. Subscription plans
 

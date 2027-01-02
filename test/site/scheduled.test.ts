@@ -1,3 +1,4 @@
+import { circuitEstimate } from '../../src/national/terms.ts'
 import { detailNotes } from '../../site/ui/details.ts'
 import { it } from 'node:test'
 import assert from 'node:assert/strict'
@@ -227,4 +228,23 @@ it('shows withheld battery credits beside the applicable rates without implying 
   assert.ok(detailNotes(rows[0]!, assumptions).assumptions.includes(read('Battery credits')[0]!))
   assert.match(read('Battery credits')[1]!, /Excluded \$1.*\nExcluded 8¢.*\nExcluded event/)
   assert.ok(detailNotes(rows[1]!, assumptions).terms.some((t) => t.includes('inverter details')))
+})
+
+it('keeps the one-charge assumption with its offer on a shortlist without a battery', async () => {
+  const open = scheduled('uncapped')
+  const other = scheduled(null)
+  const files = await localEdition([open, other])
+  const catalogue = createStaticCatalogue(async (path) => files.get(path)!)
+  await catalogue.refresh('5000')
+  const { versions, assumptions } = catalogue.compare({
+    at,
+    home: { postcode: '5000', solar: false, battery: false },
+  }).result!.comparison
+  const rows = [versions[open.key]!, versions[other.key]!]
+  const fees = () =>
+    featureLines(rows, assumptions, () => []).find((x) => x.label === 'Circuit fee')
+  assert.equal(fees(), undefined)
+  rows[0]!.checks.push(circuitEstimate)
+  assert.deepEqual(fees()?.values, [circuitEstimate, 'See plan details'])
+  assert.match(circuitEstimate, /10¢.*\$36.50/)
 })
