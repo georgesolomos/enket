@@ -37,7 +37,13 @@ prompt. Adding the submitted postcode opens the detailed offer. The
 trade-off is that Energy Made Easy receives the postcode and offer ID
 and the address can appear in browser history.
 
-Show the postcode beside the link. Only follow it when the household
+We originally repeated the postcode beside each link so households
+could see what they would share. At the owner’s request, keep the
+link and external-link icon alone in details and the shortlist. This
+removes the reminder at the point of use. The postcode stays in the
+header and [How it works](site/ui/HowItWorks.svelte) explains sharing.
+
+Only follow the link when the household
 chooses to leave Enket. Use the public ID without the catalogue suffix
 and the four-digit postcode. Omit the referrer, home fragment, usage,
 and equipment. Never prefetch the page or send data on expansion.

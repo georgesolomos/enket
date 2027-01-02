@@ -1,6 +1,7 @@
 <script lang="ts">
   import { planIdLabel } from './plan-link.ts'
-  import { catalogueLabel } from '../catalogue.js'
+  import PlanLink from './PlanLink.svelte'
+  import { catalogueLabel, realPlans } from '../catalogue.js'
   import type { Snippet } from 'svelte'
   import RateFilter from './RateFilter.svelte'
   import type { HouseholdTariff } from './usage.ts'
@@ -25,6 +26,7 @@
     leaders: ReturnType<typeof shortlistLeaders> | undefined
   }
   let {
+    postcode,
     selection,
     selected,
     failure,
@@ -39,6 +41,7 @@
     nameFor,
     prices,
   }: {
+    postcode: string
     selection: Selection | undefined
     selected: string[]
     failure: boolean
@@ -48,7 +51,7 @@
     controlled: boolean
     canChange: boolean
     onchangeplans: (button: HTMLButtonElement) => void
-    onreturn: (key?: string) => void
+    onreturn: () => void
     description: Snippet<[Row]>
     nameFor: (row: Row) => string
     prices: (row: Row) => PriceBand[]
@@ -159,10 +162,8 @@
   <EstimateAssumptions items={info.assumptions} />
 {/snippet}
 
-{#snippet details(row: Row)}
-  <button type="button" onclick={() => onreturn(row.facts.key)}>
-    {nameFor(row)} details <span aria-hidden="true">→</span>
-  </button>
+{#snippet source(row: Row)}
+  <PlanLink planId={row.facts.planId} {postcode} comparison />
 {/snippet}
 
 {#snippet line(title: string, cell: Snippet<[Row]>, note = '')}
@@ -182,7 +183,7 @@
   </h2>
   <RateFilter bind:rates />
   <div class="actions">
-    <button type="button" onclick={() => onreturn()}>
+    <button type="button" onclick={onreturn}>
       <span aria-hidden="true">←</span> Back to shortlist
     </button>
     {#if canChange}
@@ -311,7 +312,7 @@
       {/if}
       <tbody class="more">
         {@render line('What to check', conditions)}
-        {@render line('Hours and rates', details)}
+        {#if realPlans}{@render line('Plan link', source)}{/if}
       </tbody>
     </table>
   </div>
@@ -470,7 +471,7 @@
   .more tr:last-child > * {
     border-bottom: 0;
     vertical-align: middle;
-    padding-block: 0.2rem;
+    padding-block: 0.75rem;
   }
   .group th {
     padding-block: 0.55rem;
