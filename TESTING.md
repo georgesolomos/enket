@@ -229,6 +229,10 @@ Keep hosted browser jobs limited to intercepted, offline fixtures.
 `mise exec -- npm run review:types` flags [unhandled promises](DECISIONS.md#static-checks)
 in production TypeScript under `src/`. Check how callers handle rejection.
 
+**Why this stays advisory.** In the trial based on `87852c3`, Oxlint 1.99.0 with `oxlint-tsgolint` 7.1.2000 caught a deliberately unawaited catalogue refresh. The promise rule was clean on 145 non-test files in `src/`. Median wall time over five local runs was 299 ms for this rule alone and 51 ms for ordinary lint on the same files.
+
+The wider trial flagged 1,450 Node test registrations. The companion could not load the Svelte content mapper. Across non-test `src/` files the switch rule flagged six switches with default branches, and strict boolean checks produced 207 findings. Some checks deliberately group zero and absent flows when deciding whether a [routine needs an action](src/national/recurring.ts). Keep normal lint, compiler checks, and Svelte diagnostics in CI. Revisit broader enforcement when the mapper works and the rules distinguish these cases.
+
 ### Readability review
 
 `mise exec -- npm run review:readability` flags nested ternaries and complexity

@@ -268,6 +268,17 @@ Changed annual blocks still require identical prices before using one flat
 rate. Keep the original evidence privately and check example results before
 accepting the commitment.
 
+### Historical format changes
+
+**Superseded regional formats.** Only matching loaders and files can work together. Reject mixed generations and incompatible replacements. Keep the last compatible pair and its own age on failure.
+
+| Change | Why the previous approach fell short | Replacement and cost |
+| --- | --- | --- |
+| P9 embedded tables → `regional-2` | At `77b5572` even a synthetic new standing revision failed `reviewedKeys` after rebinding its digest. Each addition needed a new worker. | Move completeness checks to [release review](../../audit/discovery/regional.md) with `timers-1+adelaide-39`. Keep [loader checks](regions.test.ts) for the data boundary. |
+| P11a → `regional-3` | Adelaide needed source bindings and daily reviews. | Bind reviewed terms including holds separately from transport bytes. [Review both inputs](#adelaide-evidence) and preserve the inner result. |
+| P11b → `regional-4` | A file date hid older details and could outlive a correction. | Store per-key observations, credit bounds, and fallbacks with `timers-2` and unchanged `adelaide-39`. Extra bytes let [offline edits](../../test/integration/ingest/managed.test.ts) warn on age, enforce cutoff and retain a pin until removal. |
+| P11c → `regional-5` | [Broome and Darwin](../../audit/regional/tariffs.md#household-choices) needed town confirmation and manual schedules. | A new loader supports [small timing comparisons](#national-strategy-examples) under their own evidence and deadlines. Missing units permit energy differences only. Annual coverage stayed unchanged. |
+
 ### Historical allowance boundaries
 
 The regional terms admit smaller daily tiers than the frozen pilot. With four

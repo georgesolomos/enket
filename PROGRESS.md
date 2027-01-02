@@ -11,16 +11,15 @@ At 73%, shifting the same overnight use to midnight–4 am put Origin
 ahead by $2.30. Check meter fees, July prices, eligibility, and rewards.
 The reference rates were illustrative. The website stayed unchanged.
 
-Earlier checks covered 43 focused tests, five revisions, 101 sale settings,
-24 annual calculations, both circuits for four homes, and offline edits
-on desktop and emulated phone. No physical phone, national sweep, fresh
-collection, rebuild, or full suites. No pending implementation edits.
+Earlier verification covered 43 focused tests, five revisions, 101 sale
+settings, 24 annual calculations, both circuits for four homes, and offline
+edits on desktop and emulated phone. No physical phone or national sweep.
+The separate dependency refresh `8a88610` passed coverage, type-aware lint,
+worker parity, both builds, and browser suites with one wide-screen skip.
 
-Dependency refresh on `0085690` updated Svelte, Nunito Sans, Oxlint, and
-Prettier. Seven TypeScript files changed only in formatting. A clean
-install, zero-export reversal, coverage (2,304 tests), type-aware lint,
-worker parity, both builds, 260 site tests, and 488 showcase tests passed.
-The phone project skips one wide-screen test. No new private replays.
+The roadmap and decisions review from `7bf54b6` checked open criteria,
+local links, and 36 focused access, price, and privacy cases. No application
+edits, full suites, or private replays in this review.
 
 ## Next steps
 
