@@ -17,9 +17,10 @@ edits on desktop and emulated phone. No physical phone or national sweep.
 The separate dependency refresh `8a88610` passed coverage, type-aware lint,
 worker parity, both builds, and browser suites with one wide-screen skip.
 
-The roadmap and decisions review from `7bf54b6` checked open criteria,
-local links, and 36 focused access, price, and privacy cases. No application
-edits, full suites, or private replays in this review.
+Testing guide review from `930ec23` verified four Node cases and the
+phone entry journeys (11 site and 14 showcase checks including setup).
+Checked links and CI listings. No application edits, full suites, or
+private replays in this review.
 
 ## Next steps
 

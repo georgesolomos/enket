@@ -1,37 +1,48 @@
 # Testing Enket
 
-[Find a test](test/README.md) · [Run the checks](#running-the-checks) · [Write a test](#choosing-the-test-boundary) · [Debug the interface](test/browser.md) · [Verify prices and updates](test/national.md) · [Replay private evidence](test/replays.md)
+[Find a test](test/README.md) · [Four household journeys](test/plan-comparison.md) ·
+[Browser failures](test/browser.md#finding-a-failure) · [Private replays](#private-replays)
 
 ## Running the checks
 
-Run from the repository root with [Node 26](README.md#setup-and-checks).
-Choose one starting point. A fresh checkout includes all portable fixtures.
+Use [Node 26](README.md#setup-and-checks) from the repository root.
+Start with a [focused Node case](#focused-node-tests) or [one browser
+spec and project](test/browser.md#local-development). Confirm the named
+case ran. Stop watchers before verification.
 
-| Change | Verification |
+**Choose one base check.** For a mixed change, source or test edits
+take precedence. Run npm scripts with `mise exec -- npm run <script>`.
+
+| Change | Before committing |
 | --- | --- |
 | Documentation only | Check claims against code and results, resolve links and anchors, and review the diff. |
-| Source or tests | `mise exec -- npm run check:coverage` |
+| Source or tests | `mise exec -- npm run check:coverage` once |
 | Other code or tooling | `mise exec -- npm run check` |
 
-Both commands check formatting, lint, types, both Svelte workspaces,
-the full Node suite, and the [Free 4 probe](audit/p8b.md#reproduce-the-experiment).
-`check:coverage` runs that suite once with [coverage thresholds](#coverage-and-ci).
-Use `test:coverage` alone to repeat just that step.
+Both scripts check formatting, lint, types, both Svelte workspaces, all
+Node tests, and the [Free 4 probe](audit/p8b.md#reproduce-the-experiment).
+`check:coverage` runs that same suite with thresholds. Use `test:coverage`
+only to repeat the coverage step.
 
-Add every applicable check below with `mise exec -- npm run <script>`. Install the
-[browsers](README.md#working-on-the-interface) for the affected suites.
+**Add every matching row.** Run each suite once, sequentially. Install
+the [browsers](README.md#working-on-the-interface) for the affected suites.
 
-| What changed? | Also run |
+| What changed? | Additional evidence |
 | --- | --- |
-| Shared engine | `test:browser` for [Node and worker parity](test/worker/parity.mjs), including invalid inputs |
-| Dates or clocks | [Boundary cases in eight host zones](#time) |
-| Shared components or showcase | [`test:showcase`](#playwright-component-checks) and a [visual comparison](test/browser.md#comparison-review-checks) on desktop and phone |
-| Site, shared comparison UI, or release configuration | `test:site` for [release isolation and built journeys](#built-website) |
-| Market pricing | [Whole-market comparison](#whole-market-comparison) |
-| National results, files, or worker | [Prices, isolation, updates, and recovery](#national-comparison-and-validation) |
+| Shared engine | `test:browser` compares [Node and worker replies](test/worker/parity.mjs), including invalid inputs. |
+| Dates or clocks | Repeat affected tests in [eight zones](#time). |
+| National results, files, or worker | [Annual prices, isolation, updates, and recovery](#national-comparison-and-validation) |
+| Market pricing | [Whole-market comparison](#whole-market-comparison) including access, performance, and losses |
+| UI | Check both Svelte workspaces, build the site and Storybook, and repeat the [private walkthrough](#private-website) when available. See [builds](#how-the-plan-comparison-check-works). |
+| Site, shared comparison UI, or release configuration | `test:site -- --workers=2` for the release and [built journeys](#built-website) |
+| Shared components or showcase | `test:showcase -- --workers=2` and [visual checks](test/browser.md#comparison-review-checks) on desktop and phone |
 | Research or catalogue coverage | Portable expectations and available [private replays](#private-replays) |
-| Historical pilot or regional release | [Regional checks](test/national.md#historical-regional-checks) with the [matching store](review/README.md#catalogue-checks) |
-| Hypothetical credit correction | [Pilot expectations](test/integration/offers/free4.test.ts) and the scoped Free 4 probe |
+| Pilot or regional release | [Regional checks](test/national.md#historical-regional-checks) with the [matching store](review/README.md#catalogue-checks) |
+| Hypothetical credit correction | Confirm [pilot expectations](test/integration/offers/free4.test.ts) and the scoped probe in the base check. |
+
+For example, a change to the shared shortlist needs both browser suites.
+If it changes annual pricing too, follow the engine, national, and market
+rows. A correct browser display alone cannot verify the bill.
 
 ### Focused Node tests
 
@@ -52,47 +63,33 @@ If watching fails with `EMFILE` in a sandbox, use one-off runs. Run
 
 ## Choosing the test boundary
 
-Start with a mistake that could change a household’s decision. For the
-fictional solar-only home in 5000, EXPORT saves $586.09 a year against
-BASE. At zero export it costs $40.15 more. Each test answers a different
-question about that reversal.
+A solar-only home in 5000 saves $586.09 with Export. At zero export
+it costs $40.15 more. Test the smallest operation that could explain
+the reversal.
 
-| Question | Where to test it |
+| Question | Test boundary |
 | --- | --- |
-| How much can the home sell? | Test [sales](src/national/sales.test.ts) and [unrounded differences](src/national/difference.test.ts) beside each module. |
-| Does the catalogue apply the limit to the right offer? | Run the [independent example](test/helpers/australian-gaps.ts) through the [static catalogue](test/integration/home/australia.test.ts). |
-| Can the household see the reversal offline? | Exercise the [four journeys](test/plan-comparison.md#four-household-acceptance-cases) on desktop and phone. |
+| How much can the home sell? | Colocate `*.test.ts` with [sales](src/national/sales.test.ts) and [unrounded differences](src/national/difference.test.ts). Test equality and both sides of each threshold. |
+| Did the right offer receive the limit? | Trace [independent inputs](test/helpers/australian-gaps.ts) through the [catalogue](test/integration/home/australia.test.ts) in `test/integration/<feature>/`. Check rejection or withdrawal where a benefit could be granted in error. |
+| Does the reversal appear offline? | Use Playwright `*.spec.ts` for the [four journeys](test/plan-comparison.md#four-household-acceptance-cases). Keep real household inputs and private evidence out of fixtures, traces, screenshots, and reports. |
 
-- **Independent rule** — Add or update a colocated `*.test.ts` in the same
-  milestone. Use the smallest public operation. Work out the answer
-  independently, then vary one input. Test equality and both sides of a
-  threshold. Distinguish missing, zero, invalid, and conflicting evidence.
-  Check what remains available as well as what is withheld.
-- **Mapping or workflow** — Use `test/integration/<feature>/`. Trace a
-  reduced source through the exact revision, terms, and household result.
-  Include rejection or withdrawal if a benefit could be granted in error.
-  For wiring alone, name the interaction and its protecting test in the
-  handover. Keep [catalogue isolation](test/integration/home/isolation.test.ts)
-  separate from each retailer’s worked prices.
-- **Browser interaction** — Reserve `*.spec.ts` for Playwright. Start with
-  postcode and ownership alone. Keep household data and private evidence
-  out of fixtures, screenshots, traces, and reports.
+Derive answers independently. Vary one input. Distinguish missing, zero,
+invalid, and conflicting terms. Check what remains available and what
+is withheld. Keep [isolation](test/integration/home/isolation.test.ts)
+separate from worked prices. Explain integration-only coverage at handover.
 
 ### Fixtures and isolation
 
-Use `node:test` and `node:assert/strict`. Group related cases with `describe`
-and name each `it` by its observable outcome. Give each scenario its own
-name. Keep one-off inputs local. Share typed builders in `test/fixtures/`
-and mechanics in `test/helpers/`. Return fresh nested values, make decisive
-inputs explicit, and never imply consent or eligibility. See the
-[national inputs](test/national.md#household-inputs) and [pilot helpers](test/national.md#pilot-fixtures).
+Use `node:test` and `node:assert/strict`. Group with `describe` and name
+each `it` by outcome. Keep one-off inputs local. Share typed builders in
+`test/fixtures/` and mechanics in `test/helpers/`. Return fresh nested
+values. Make decisive inputs explicit. Never imply consent or eligibility.
 
-Exercise real calculations and persistence. Stub external I/O, reject
-unexpected requests, and record [retry delays](src/ingest/source.test.ts)
-without sleeping or contacting retailers. Assert the failure and resulting
-state. Use [temporary directories](test/helpers/temp-directory.ts) for writes
-and `t.mock` for restoration. Await all work, retain Node file isolation,
-and run cases sharing process state sequentially. Restore state on failure.
+Exercise real calculations and persistence in [temporary directories](test/helpers/temp-directory.ts).
+Stub external I/O, reject unexpected requests, and record [retry delays](src/ingest/source.test.ts)
+without sleeping. Assert both failure and resulting state. Await all work,
+keep Node file isolation, serialise cases sharing state, and restore
+state with `t.mock` even on failure.
 
 ### Numeric assertions
 
@@ -127,118 +124,53 @@ done
 
 ## How the plan comparison check works
 
-For [local development](test/browser.md#local-development), focus
-`test:site:dev` or `test:showcase:dev` on one spec and project.
-Use the standard scripts below for verification and failure traces.
-
-The site and Storybook share [household assertions](test/helpers/households.ts).
-`test:browser` compares full worker replies independently of the page.
-
-### Playwright component checks
-
-`test:showcase` builds Storybook once. Run `build:storybook` separately
-to avoid overwriting files. See [focused runs](test/browser.md#playwright-component-checks)
-and [live reload](test/browser.md#storybook-development-checks).
+The [four journeys](test/plan-comparison.md#four-household-acceptance-cases)
+exercise the same fictional homes on two surfaces. Use the [standard
+commands](test/browser.md#local-development) for final checks and traces.
 
 ### Built website
 
-`test:site` builds and checks the release, then exercises the worker
-offline with fictional data. See [browser coverage](test/browser.md#site)
-and [failure traces](test/browser.md#finding-a-failure). For interface
-changes, repeat the [private walkthrough](#private-website) when available.
+`test:site` runs `build`, verifies the release, and exercises the Vite
+worker offline. `test:showcase` runs `build:storybook` through its setup
+project and tests shared controls. The base check includes `check:ui`.
+For UI edits run any missing build separately. Never overlap Storybook
+builds. Development runs and reused builds cannot replace final checks.
 
 ## National comparison and validation
 
-For shared tariffs, exercise [scoped membership](src/ingest/share.test.ts)
-and compare the [complete ledger](audit/market/nation.md#shared-terms)
-with the ungrouped selection. Verify the exact local keys independently.
-
-Run the [annual suite](test/national.md#annual-prices-and-local-bands) in
-[eight zones](#time). Check [bundle isolation](test/national.md#bundle-isolation),
-updates, and worker recovery below.
-
-### National updates
-
-[Rebuild independent stores](test/national.md#national-updates) and check
-that a missed refresh preserves prices and rollback respects withdrawals.
+- Repeat the [annual suite](test/national.md#annual-prices-and-local-bands)
+  in [eight zones](#time). It includes [twenty portable cases](test/national.md#p11f-discrepancies).
+- Check [bundle isolation](test/national.md#bundle-isolation) and
+  [independent stores](test/national.md#national-updates). A missed update
+  preserves prices. Rollback must respect withdrawals.
+- For shared tariffs, verify [membership](src/ingest/share.test.ts) and
+  exact local keys independently. Compare the [full ledger](audit/market/nation.md#shared-terms)
+  against the ungrouped selection.
+- For performance work, run `mise exec -- npm run bench` on an idle machine.
+  [Node timings](test/national.md#local-benchmarks) exclude rendering,
+  messaging, and network delays.
 
 ### Worker recovery
 
-Run [worker tests and `test:browser`](test/national.md#worker-recovery).
-After a failed refresh or superseded visit, verify which snapshot the
-next offline edit uses.
-
-### Local benchmarks
-
-Run `mise exec -- npm run bench` on an idle machine. [Node timings](test/national.md#local-benchmarks)
-exclude rendering, messaging, and network delays.
-
-### P11f discrepancies
-
-The annual command includes [twenty portable cases](test/national.md#p11f-discrepancies).
-Keep the [private draw](#p11f-private-draw) independent.
+Run [worker tests and parity](test/national.md#worker-recovery). Verify
+which snapshot the next offline edit uses after failure or cancellation.
 
 ## Private replays
 
-A fresh checkout lacks the captures. Record missing inputs and skipped checks.
-Choose the [market diagnostic](test/replays.md#market-diagnostic) for coverage
-or the [historical archives](test/replays.md#historical-inputs) for older results.
+Fresh checkouts lack private archives. Record missing inputs and skipped
+checks. A replay grants no approval.
+
+| Question | Evidence |
+| --- | --- |
+| Did coverage change? | [Market diagnostic](test/replays.md#market-diagnostic) and [historical inputs](test/replays.md#historical-inputs) |
+| Can I reproduce the P11f draw? | Verify [selection commitments](test/replays.md#p11f-private-draw) before opening details. Keep reserved answers independent. |
+| Does recovery work on a phone? | [Trusted handset](test/replays.md#physical-phone-replay) only. Keep private files off device farms and public servers. |
 
 ### Private website
 
-Match the [shortlist, prices, and beta checks](test/replays.md#private-website)
-to their dated inputs. Check [hourly profiles](audit/market/whole-day.md#check-a-new-selection)
-separately from fixed price expectations. A replay grants no approval.
-
-### P11f private draw
-
-Verify [selection commitments](test/replays.md#p11f-private-draw) before
-opening details. Preserve reserved captures for independent validation.
-
-### Physical phone replay
-
-Use the [staged join on a trusted handset](test/replays.md#physical-phone-replay).
-Keep private files off remote device farms and public servers.
-
-## Coverage and CI
-
-Use `mise exec -- npm run format` to apply formatting. Lint and both Svelte
-workspaces fail on warnings. See [TypeScript and editor diagnostics](test/browser.md#typescript-and-svelte).
-
-[Package scripts](package.json) discover `*.test.ts` under `src/` and `test/`
-and reject exclusive tests. Coverage includes unloaded TypeScript under
-`src/` and excludes tests and specs. Lines and branches must each reach
-90% overall. Functions are informational. Review gaps by household risk.
-
-### GitHub Actions
-
-All [CI jobs](.github/workflows/check.yml) must pass. `checks` runs static
-checks and the probe, `coverage` runs Node tests, and `worker` checks
-Chromium parity. Keep [site projects](test/site/playwright.config.ts)
-and [showcase shards](test/browser.md#playwright-component-checks) in
-sync with the full Playwright list. See [historical timings](test/ci.md).
-
-### Chromium sandbox
-
-Local and self-hosted runs keep sandboxing enabled. Only disposable GitHub
-runners use [Playwright’s defaults](test/browser.md#chromium-sandbox).
-Keep hosted browser jobs limited to intercepted, offline fixtures.
-
-### Type-aware lint review
-
-`mise exec -- npm run review:types` flags [unhandled promises](DECISIONS.md#static-checks)
-in production TypeScript under `src/`. Check how callers handle rejection.
-
-**Why this stays advisory.** In the trial based on `87852c3`, Oxlint 1.99.0 with `oxlint-tsgolint` 7.1.2000 caught a deliberately unawaited catalogue refresh. The promise rule was clean on 145 non-test files in `src/`. Median wall time over five local runs was 299 ms for this rule alone and 51 ms for ordinary lint on the same files.
-
-The wider trial flagged 1,450 Node test registrations. The companion could not load the Svelte content mapper. Across non-test `src/` files the switch rule flagged six switches with default branches, and strict boolean checks produced 207 findings. Some checks deliberately group zero and absent flows when deciding whether a [routine needs an action](src/national/recurring.ts). Keep normal lint, compiler checks, and Svelte diagnostics in CI. Revisit broader enforcement when the mapper works and the rules distinguish these cases.
-
-### Readability review
-
-`mise exec -- npm run review:readability` flags nested ternaries and complexity
-above 20. Both reviews are advisory. Apply the [reading guidance](AGENTS.md#readability)
-throughout. For refactors, compare [whole outputs](audit/sapn/baselines.md#comparison-baseline)
-on identical inputs, including holds and reasons, alongside independent expectations.
+Match [shortlists, prices, and beta checks](test/replays.md#private-website)
+to the dated inputs. Verify [hourly profiles](audit/market/whole-day.md#check-a-new-selection)
+separately from fixed price expectations.
 
 ## Whole-market comparison
 
@@ -278,3 +210,37 @@ a changed source for held corrections, a narrower supply for lost local
 keys, and a new structure for a separate alert. See the
 [refresh tests](src/ingest/refresh-scopes.test.ts) and
 [monitor tests](test/integration/audit/monitor.test.ts).
+
+## Coverage and CI
+
+[Scripts](package.json) discover `*.test.ts` in `src/` and `test/` and reject
+exclusive tests. Coverage includes unloaded TypeScript in `src/`, excluding
+tests and specs. Lines and branches each need 90% overall. Functions are
+informational. Review gaps by household risk.
+
+Use `mise exec -- npm run format` to apply formatting. Lint and both Svelte
+workspaces fail on warnings. See [editor diagnostics](test/browser.md#typescript-and-svelte).
+
+### GitHub Actions
+
+All [jobs](.github/workflows/check.yml) must pass. CI splits static checks
+and the probe, Node coverage, and Chromium parity across jobs. Compare
+[site projects](test/site/playwright.config.ts) and the six [showcase shards](test/browser.md#playwright-component-checks)
+with full test listings after matrix changes. See [historical timings](test/ci.md).
+
+Keep [local sandboxing](test/browser.md#chromium-sandbox) enabled. Hosted
+browser jobs use intercepted, offline fixtures only.
+
+### Type-aware lint review
+
+`mise exec -- npm run review:types` flags [unhandled promises](DECISIONS.md#static-checks)
+in production TypeScript under `src/`. Check rejection handling. The
+[historical trial](test/ci.md#type-aware-lint-trial) explains why this
+remains advisory.
+
+### Readability review
+
+`mise exec -- npm run review:readability` flags nested ternaries and complexity
+above 20. Both reviews are advisory. Apply the [reading guidance](AGENTS.md#readability)
+throughout. For refactors, compare [whole outputs](audit/sapn/baselines.md#comparison-baseline)
+on identical inputs, including holds and reasons, alongside independent expectations.

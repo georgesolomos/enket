@@ -1,6 +1,6 @@
 # Hosted CI benchmark · 30 December 2026
 
-The workflow benchmarked for `78aa6fa` checks the same offline household journeys, including cases where a change to the export limit reverses the choice of plan. The final workflow changes scheduling and setup only. The [current workflow](../.github/workflows/check.yml) now reports Storybook timing inside Playwright and uses [default launch settings on hosted runners](../TESTING.md#chromium-sandbox). See [Testing](../TESTING.md#github-actions) for reproduction and required checks.
+The workflow benchmarked for `78aa6fa` checks the same offline household journeys, including cases where a change to the export limit reverses the choice of plan. The final workflow changes scheduling and setup only. The [current workflow](../.github/workflows/check.yml) now reports Storybook timing inside Playwright and uses [default launch settings on hosted runners](../test/browser.md#chromium-sandbox). See [Testing](../TESTING.md#github-actions) for reproduction and required checks.
 
 ## Baseline
 
@@ -67,3 +67,21 @@ Three overlapping pushes with identical trees used the same workflow and npm scr
 The revised median wall time was 93 s against a 282 s baseline, saving **189 s (67%)**. The trade-off was 114 s more total runner time. Shard 2 had the longest job time in each run. Its Playwright step took 54–58 s, compared with 2–4 s per Storybook build across the matrix. Revisit the split if this imbalance grows. More shards would add browser installations and more checks to maintain.
 
 Main had no required checks or applicable branch rules at review. The [seven job names](../TESTING.md#github-actions) can be required directly. Keep push and pull request triggers, read-only contents access, checkout without persisted credentials, and a 15-minute limit per job. At the benchmark revision, only the two offline Chromium test steps received the hosted-runner sandbox opt-out.
+
+## Chromium launch
+
+The
+[Ubuntu 26.04 probe](https://github.com/georgesolomos/enket/actions/runs/52717696933)
+could not start the bundled shell with sandboxing enabled.
+[Sandboxed Chrome Stable](https://github.com/georgesolomos/enket/actions/runs/52718330199)
+passed, but its version follows the runner image. We kept the
+[standard Playwright setup](https://playwright.dev/docs/ci#github-actions) so
+the lockfile selects the same browser revision locally and in CI. Keep the
+hosted browser jobs limited to intercepted, offline fixtures. Revisit the
+sandbox before loading external content or private data.
+
+## Type-aware lint trial
+
+**Why this stays advisory.** In the trial based on `87852c3`, Oxlint 1.99.0 with `oxlint-tsgolint` 7.1.2000 caught a deliberately unawaited catalogue refresh. The promise rule was clean on 145 non-test files in `src/`. Median wall time over five local runs was 299 ms for this rule alone and 51 ms for ordinary lint on the same files.
+
+The wider trial flagged 1,450 Node test registrations. The companion could not load the Svelte content mapper. Across non-test `src/` files the switch rule flagged six switches with default branches, and strict boolean checks produced 207 findings. Some checks deliberately group zero and absent flows when deciding whether a [routine needs an action](../src/national/recurring.ts). Keep normal lint, compiler checks, and Svelte diagnostics in CI. Revisit broader enforcement when the mapper works and the rules distinguish these cases.

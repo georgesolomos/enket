@@ -14,7 +14,7 @@ With `f4fee91`, the [disposable rehearsal](editions.md#rehearse-a-failed-update)
 
 ### Local measurements
 
-One fresh [Node benchmark](../TESTING.md#local-benchmarks) on `f4fee91` used Node 26.15.1 on an Apple M1 Pro after local checks finished. Aggregate CPU idle time was 87% over the preceding four seconds and 73% during the command. In-memory refresh took 2.74 ms and the first comparison took 44.68 ms. After five warm-ups, 30 offline edits took 20.00 ms at p50 and 25.32 ms at p95, with no extra catalogue reads. For the solar-only 5000 example, changing only the export limit to zero turned Export from $586.09 cheaper than Base to $40.15 dearer per year.
+One fresh [Node benchmark](../test/national.md#local-benchmarks) on `f4fee91` used Node 26.15.1 on an Apple M1 Pro after local checks finished. Aggregate CPU idle time was 87% over the preceding four seconds and 73% during the command. In-memory refresh took 2.74 ms and the first comparison took 44.68 ms. After five warm-ups, 30 offline edits took 20.00 ms at p50 and 25.32 ms at p95, with no extra catalogue reads. For the solar-only 5000 example, changing only the export limit to zero turned Export from $586.09 cheaper than Base to $40.15 dearer per year.
 
 These advisory timings exclude network, worker messaging, and rendering. The standalone esbuild worker was 524,196 bytes (119,114 gzip). Measure the production bundle separately.
 

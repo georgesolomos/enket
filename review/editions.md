@@ -97,7 +97,7 @@ In `396caf8`, `firstOfferEnd` replaced the catalogue-wide `deadline` under
 the [refresh policy](../DECISIONS.md#catalogue-maintenance). This changed
 the report bytes while both fixture snapshots stayed identical.
 
-Run [national updates](../TESTING.md#national-updates) and
+Run [national updates](../test/national.md#national-updates) and
 [worker recovery](../TESTING.md#worker-recovery) next. The
 [collision tests](../src/ingest/edition.test.ts) require unchanged inventories
 in empty and populated stores. The
