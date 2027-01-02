@@ -11,7 +11,10 @@ is a separate reference.
 [main.js](main.js) loads the Eucalyptus styles and mounts
 [App.svelte](App.svelte). App owns the entry form, supply answer,
 editable draft, navigation, and last complete result. It keeps settings
-for each supply in memory. [home-link.ts](home-link.ts) reads and writes
+for each supply in memory. [Device storage](remember.ts) separately
+validates one [opt-in record](../DECISIONS.md#frontend-and-identity).
+A failed write stops saving. A different supply starts fresh.
+[home-link.ts](home-link.ts) reads and writes
 only the [three bookmark fields](../DECISIONS.md#bookmark-a-home).
 Submitting the form or opening a valid bookmark shows a
 [progress indicator](ui/ProgressSpinner.svelte) and “Checking for plans…”.

@@ -86,8 +86,11 @@ Reloading needs the local server again.
 
 - A [bookmark](DECISIONS.md#bookmark-a-home) includes your postcode,
   solar capacity, and usable battery capacity after the `#`. Anyone
-  with the link can read them. It starts a fresh comparison. Bill rates,
-  preferences, and stars stay in memory for the visit.
+  with the link can read them. A bookmark starts fresh without saved preferences.
+- **Remember on this device** is off by default. Anyone using this
+  browser could see the [saved choices](DECISIONS.md#frontend-and-identity).
+  To return, open Enket without the bookmark and choose **Resume saved home**.
+  **Forget this home** erases the record and stops saving.
 - Opening plan details stays local. If you choose **View on Energy Made
   Easy**, that site receives your postcode and the public plan ID.
 

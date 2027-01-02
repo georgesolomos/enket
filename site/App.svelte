@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { readSaved, saveHome, forgetHome, resumedSettings, type Remembered } from './remember.ts'
   import { catalogueLabel, entryNotice } from './catalogue.ts'
   import { onDestroy, tick, untrack } from 'svelte'
   import ProgressSpinner from './ui/ProgressSpinner.svelte'
@@ -64,6 +65,54 @@
   let calculating = $state(false)
   let failure = $state(false)
   let retry = $state<HTMLButtonElement>()
+
+  let remembered = $state.raw<Remembered>()
+  let saving = $state(false)
+  let resuming = $state(false)
+  let storageMessage = $state('')
+  try {
+    remembered = readSaved(localStorage)
+  } catch {
+    storageMessage = 'Saved preferences unavailable. You can still compare.'
+  }
+
+  function forget() {
+    saving = resuming = false
+    try {
+      forgetHome(localStorage)
+      remembered = undefined
+      storageMessage = 'Saved home removed.'
+    } catch {
+      storageMessage = 'Saving stopped. We couldn’t remove the saved home from this browser.'
+    }
+  }
+  function resume() {
+    if (!remembered) return
+    const home = readHome(remembered.home)
+    if (!home) return
+    saved = {}
+    screens = {}
+    link = { home }
+    resuming = true
+    compare(home)
+  }
+
+  $effect(() => {
+    const view = active
+    if (!view || !saving || calculating || failure || busy) return
+    try {
+      remembered = saveHome(
+        localStorage,
+        view.home,
+        view.result.distributor,
+        $state.snapshot(draft),
+      )
+      storageMessage = 'Saved on this device.'
+    } catch {
+      saving = false
+      storageMessage = 'Changes weren’t saved. Check browser storage or continue without saving.'
+    }
+  })
 
   // Stars affect the picks only when the shortlist filters the results.
   // An unchanged key also leaves an in-flight edit running.
@@ -144,6 +193,8 @@
   }
 
   function leaveComparison() {
+    saving = resuming = false
+    storageMessage = ''
     revision++
     visits.cancel()
     calculating = failure = false
@@ -208,7 +259,14 @@
         outcome.result.distributor,
         typeof choice === 'object' ? choice.confirmArea : null,
       ])
-      const options = restoreSettings(outcome.result.comparison, saved[scope])
+      const restore =
+        resuming &&
+        remembered?.network === outcome.result.distributor &&
+        remembered.home === homeFragment(home)
+          ? remembered
+          : undefined
+      const baseline = restoreSettings(outcome.result.comparison, saved[scope])
+      const options = restore ? resumedSettings(baseline, restore) : baseline
       try {
         const results = await calculate(
           visits,
@@ -220,6 +278,11 @@
           'submit',
         )
         if (!results || id !== revision) return
+        if (resuming) {
+          saving = !!restore
+          if (!restore) storageMessage = 'Different supply. Starting without saved choices.'
+          resuming = false
+        }
         saved[scope] = options
         draft = saved[scope]!
         screens[scope] ??= { panel: null, expanded: {} }
@@ -341,6 +404,16 @@
 {/if}
 <!-- Keep the entry draft separate from the last submitted home, including blank sizes. -->
 <div class="entry" hidden={!!active || waiting}>
+  {#if !pending && !active && !waiting}
+    {#if remembered}
+      <div class="remember">
+        <button type="button" onclick={resume}>Resume saved home</button>
+        <button type="button" onclick={forget}>Forget this home</button>
+        <p>Or start fresh below. Check your supply again if asked.</p>
+      </div>
+    {/if}
+    {#if storageMessage}<p role="status">{storageMessage}</p>{/if}
+  {/if}
   {#key link}
     <HouseholdEntry
       bind:this={entry}
@@ -415,10 +488,54 @@
         {/snippet}
       </LimitedPlans>
     {/if}
+    <div class="remember">
+      <label>
+        <input
+          type="checkbox"
+          checked={saving}
+          onchange={(event) => {
+            if (event.currentTarget.checked) saving = true
+            else forget()
+          }}
+        /> Remember on this device
+      </label>
+      <p>
+        Anyone using this browser could see your home, circuit, limits, custom rates, hidden
+        retailers, and starred versions. Saving replaces any previously saved home.
+      </p>
+      {#if remembered}<button type="button" onclick={forget}>Forget this home</button>{/if}
+      {#if storageMessage}<p role="status">{storageMessage}</p>{/if}
+    </div>
   </div>
 {/if}
 
 <style>
+  .remember {
+    font-size: 0.875rem;
+    color: var(--secondary);
+    margin: 0.65rem auto;
+    max-width: 65rem;
+    padding-inline: var(--gutter);
+  }
+  .remember label,
+  .remember button {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-right: 1rem;
+    color: var(--green);
+    font-weight: 750;
+  }
+  .remember button {
+    text-decoration: underline;
+  }
+  .remember input {
+    accent-color: var(--green);
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
   .updating {
     --spinner-size: 1.15em;
     --spinner-border: 0.2em;

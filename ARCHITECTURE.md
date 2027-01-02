@@ -165,6 +165,10 @@ inputs stay on the device.
 - **Return by bookmark.** The [fragment](site/home-link.ts) holds only
   the submitted postcode, solar capacity, and usable battery capacity.
   It cannot confirm a supply or grant permission.
+- **Resume on this device.** The [storage adapter](site/remember.ts) validates
+  one opt-in record. Ask for the supply again and match it before applying
+  choices. Use the loaded catalogue and exact revision keys. No results,
+  eligibility, or consent are stored. A fresh bookmark bypasses restoration.
 - **Check an offer.** Only following an [Energy Made Easy link](DECISIONS.md#check-an-offer-on-energy-made-easy)
   shares the postcode and public plan ID with that site. Never prefetch it.
 
