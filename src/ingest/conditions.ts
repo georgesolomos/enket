@@ -344,6 +344,12 @@ export function accessTerms(detail: Detail) {
   for (const e of result.data ?? []) {
     const text = [e.information, e.description].join(' ')
     if (directSwitch(detail, e, checks)) continue
+    if (text.includes('Offer not available for current My NRMA members.')) {
+      checks.add(
+        'Current My NRMA members cannot join. Check the NRMA terms, privacy policy, and email requirement.',
+      )
+      signUp.add('other sign-up conditions')
+    }
     if (/Westpac/i.test(text))
       checks.add('Westpac customers only. Check the account and minimum stay.')
     if (text.includes('Customer must agree to electronic billing.'))
@@ -363,6 +369,16 @@ export function accessTerms(detail: Detail) {
       checks.add(
         `$${credit[1]} one-off credit excluded. Check the promo code, previous supply at this address, and six active months.`,
       )
+  }
+  if (
+    detail.brand === 'engie' &&
+    JSON.stringify(c['incentives'] ?? []).includes(
+      'one-off welcome credit of $220, on your first electricity bill, provided you have not received a welcome credit from us in the past 12 months.',
+    )
+  ) {
+    checks.add(
+      '$220 first-bill credit excluded. Check eligibility and any welcome credit received in the past 12 months.',
+    )
   }
   const terms = String(c['terms'] ?? '')
   if (/hold an active ABN/i.test(terms)) signUp.add('home business')
@@ -495,6 +511,9 @@ const green = z.tuple([
  * inclusive fee. Return the other fees untouched on a mismatch. */
 export function bundledFees(c: Detail['electricityContract']) {
   const items = fees.safeParse(c['fees']).data
+  const included = /100% of your electricity will be matched with GreenPower/.test(
+    JSON.stringify(c['incentives'] ?? []),
+  )
   const charges = items?.filter(
     (x) =>
       x.type === 'OTHER' &&
@@ -506,11 +525,9 @@ export function bundledFees(c: Detail['electricityContract']) {
     !items ||
     charges?.length !== 1 ||
     !green.safeParse(c['greenPowerCharges']).success ||
-    !/100% of your electricity will be matched with GreenPower/.test(
-      JSON.stringify(c['incentives'] ?? []),
-    )
+    !included
   )
-    return { remaining: c['fees'] }
+    return { remaining: c['fees'], unresolvedGreen: included }
   return { remaining: items.filter((x) => x !== charges[0]), greenDaily: '0.1428' }
 }
 const incidental = new Set([
@@ -527,38 +544,81 @@ const incidental = new Set([
   'EXIT',
   'PAYMENT_PROCESSING',
 ])
+// January 2027, audit/market/switching.md. Compare the ongoing year.
+// Only a matching fee and waiver establish the later My NRMA amount.
+const renewal =
+  'After the first year, the Annual Membership cost of $5.00 (incl. GST) will be added to your bill annually.'
+
+function annualMembership(fee: z.infer<typeof fees>[number]) {
+  const { amount, term, description } = fee
+  if (!amount || !/^\d+(?:\.\d{1,2})?$/.test(amount)) return null
+  if (
+    term === 'FIXED' &&
+    amount === '300.00' &&
+    description === 'Membership of $25 per month (inc. GST) to access these wholesale rates.'
+  )
+    return amount
+  if (term !== 'ANNUAL') return null
+  if (/^(?:Annual membership fee )?\(?(?:inc\.|including) GST\)?\.?$/i.test(description))
+    return amount
+  if (
+    amount === '264.00' &&
+    description ===
+      'Ezi Market membership fee of $264.00 per year including GST. This fee is included in the estimated annual cost.'
+  )
+    return amount
+  // Only reconcile an explicit inclusive monthly amount to an annual
+  // field. A second amount, supply inclusion, or waiver needs review.
+  const monthly =
+    /^(?:Membership of )?\$(\d{1,9})(?:\.(\d{1,2}))? (?:a|per) month (?:inc\. GST|\(inc\. GST\) to access these wholesale rates\.)$/.exec(
+      description,
+    )
+  if (!monthly) return null
+  const cents = Number(monthly[1]) * 100 + Number((monthly[2] ?? '').padEnd(2, '0'))
+  return cents * 12 === Math.round(Number(amount) * 100) ? amount : null
+}
+
 /** Ordinary continuing supply with electronic bills and fee-free payment.
  * Report unresolved recurring fees independently of metering and energy. */
-export function feeTerms(value: unknown) {
+export function feeTerms(value: unknown, incentives?: unknown) {
+  const waivers = Array.isArray(incentives)
+    ? incentives.filter(
+        (item) =>
+          typeof item?.eligibility === 'string' &&
+          item.eligibility.includes(
+            'My NRMA Rewards Membership will be complimentary for one year',
+          ),
+      )
+    : []
+  const waiver = waivers.length > 0
+  if (waiver && (waivers.length !== 1 || !waivers[0].eligibility.endsWith(renewal)))
+    return { hold: true, annual: null }
   const f = fees.safeParse(value)
   if (!f.success) return { hold: true, annual: null }
   let annual: string | null = null
   for (const { term, type, description, amount } of f.data) {
-    if (
-      type === 'MEMBERSHIP' &&
-      term === 'ANNUAL' &&
-      amount &&
-      /^\d+(?:\.\d{1,2})?$/.test(amount) &&
-      /inc(?:luding|l)?\.?\s*GST/i.test(description) &&
-      !annual
-    ) {
-      annual = amount
+    if (type === 'MEMBERSHIP') {
+      if (waiver || annual !== null) return { hold: true, annual: null }
+      annual = annualMembership({ term, type, description, amount })
+      if (annual === null) return { hold: true, annual: null }
       continue
     }
-    if (
-      type === 'MEMBERSHIP' &&
-      term === 'FIXED' &&
-      amount === '300.00' &&
-      description === 'Membership of $25 per month (inc. GST) to access these wholesale rates.' &&
-      !annual
-    ) {
+    if (type === 'OTHER' && /membership/i.test(description)) {
+      if (
+        term !== 'FIXED' ||
+        description !== renewal ||
+        amount !== '5.00' ||
+        annual !== null ||
+        !waiver
+      )
+        return { hold: true, annual: null }
       annual = amount
       continue
     }
     if (incidental.has(type) && ['FIXED', 'PERCENT_OF_BILL'].includes(term)) continue
     if (
       type === 'OTHER' &&
-      /wasted visit|network connection fee|paper|printed bill|special read|post office|move[ -]|moving|card|meter read|read fee|over the counter|disconnection|payment|installation|customer-initiated|historical billing|after the first year/i.test(
+      /wasted visit|network connection fee|paper|printed bill|special read|post office|move[ -]|moving|card|meter read|read fee|over the counter|disconnection|payment|installation|customer-initiated|historical billing/i.test(
         description,
       ) &&
       !/per (?:day|month|year)|daily charge/i.test(description)
@@ -573,5 +633,6 @@ export function feeTerms(value: unknown) {
       continue
     return { hold: true, annual }
   }
-  return { hold: false, annual }
+  if (waiver && annual !== '5.00') return { hold: true, annual: null }
+  return { hold: false, annual, ...(waiver && { waiver }) }
 }

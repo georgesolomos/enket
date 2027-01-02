@@ -438,3 +438,110 @@ it('checks direct switching without granting account or welcome credit eligibili
   assert.deepEqual(call.signUp, [])
   assert.match(call.checks.join(' '), /Contact Centre.*Energy Bar/)
 })
+
+it('requires consistent GST, period, and separate membership charges', () => {
+  const annual = {
+    type: 'MEMBERSHIP',
+    term: 'ANNUAL',
+    amount: '197.88',
+    description: '$16.49 per month inc. GST',
+  }
+  assert.deepEqual(feeTerms([annual]), { annual: '197.88', hold: false })
+  for (const change of [
+    { amount: undefined },
+    { amount: '197.89' },
+    { term: 'FIXED' },
+    { description: '$16.49 per month' },
+    { description: '$16.49 per month inc. GST included in supply' },
+  ]) {
+    assert.deepEqual(feeTerms([{ ...annual, ...change }]), { hold: true, annual: null })
+  }
+  assert.deepEqual(feeTerms([annual, annual]), { hold: true, annual: null })
+})
+
+it('requires the My NRMA waiver and renewal to agree before pricing the ongoing year', () => {
+  const description =
+    'After the first year, the Annual Membership cost of $5.00 (incl. GST) will be added to your bill annually.'
+  const fee = { type: 'OTHER', term: 'FIXED', amount: '5.00', description }
+  const waiver = 'Your My NRMA Rewards Membership will be complimentary for one year. '
+  const read = (fees: unknown[], eligibility = waiver + description) =>
+    compilePlan({
+      ...detail,
+      brand: 'engie',
+      electricityContract: { ...detail.electricityContract, fees, incentives: [{ eligibility }] },
+    })
+  assert.equal(read([fee]).charges.membership, '5.00')
+  assert.match(read([fee]).checks.join(' '), /free first year/)
+  for (const r of [
+    read([]),
+    read([fee, fee]),
+    read([fee], ''),
+    read([fee], waiver + 'Then $6.'),
+    read([{ ...fee, amount: '6.00' }]),
+  ]) {
+    assert.ok(r.holds.includes('additional fees unresolved'))
+    assert.equal(r.charges.membership, null)
+  }
+})
+
+it('distinguishes an optional tier from an unreconciled 100% GreenPower bundle', () => {
+  const read = (included: boolean) =>
+    compilePlan({
+      ...detail,
+      electricityContract: {
+        ...detail.electricityContract,
+        greenPowerCharges: [
+          {
+            type: 'FIXED_PER_WEEK',
+            scheme: 'GREENPOWER',
+            tiers: [{ amount: '1.00', percentGreen: '1.0' }],
+            description: 'A daily charge of 14.28c (inc GST)',
+          },
+        ],
+        incentives: included
+          ? [{ description: '100% of your electricity will be matched with GreenPower' }]
+          : [],
+      },
+    })
+  assert.deepEqual(read(false).holds, [])
+  assert.ok(read(false).checks.includes('no optional GreenPower'))
+  assert.ok(!read(true).checks.includes('no optional GreenPower'))
+  assert.ok(read(true).holds.includes('additional fees unresolved'))
+  assert.equal(read(true).charges.greenDaily, undefined)
+})
+
+it('keeps the My NRMA exclusion independent of the one-off Perks Plus credit', () => {
+  const terms = accessTerms({
+    ...detail,
+    brand: 'engie',
+    electricityContract: {
+      ...detail.electricityContract,
+      eligibility: [
+        { type: 'OTHER', information: 'Offer not available for current My NRMA members.' },
+      ],
+      incentives: [
+        {
+          eligibility:
+            'Your offer includes a one-off welcome credit of $220, on your first electricity bill, provided you have not received a welcome credit from us in the past 12 months.',
+        },
+      ],
+    },
+  })
+  assert.deepEqual(terms.signUp, ['other sign-up conditions'])
+  assert.match(
+    terms.checks.join(' '),
+    /Current My NRMA members cannot join.*\$220 first-bill credit excluded/,
+  )
+})
+
+it('holds a promised GreenPower bundle with no tier at all', () => {
+  const plan = compilePlan({
+    ...detail,
+    electricityContract: {
+      ...detail.electricityContract,
+      incentives: [{ description: '100% of your electricity will be matched with GreenPower' }],
+    },
+  })
+  assert.ok(plan.holds.includes('additional fees unresolved'))
+  assert.ok(!plan.checks.includes('no optional GreenPower'))
+})

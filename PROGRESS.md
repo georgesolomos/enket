@@ -1,26 +1,49 @@
 # Enket · current work
 
-**2 January 2027 UTC · [P13e.4](audit/market/subscriptions.md) passed
-locally. [P13e.5](#next-steps) is under way. The comparison stays private.**
+**2 January 2027 UTC · [P13e.5](audit/market/switching.md) passed
+locally. [P13e.6](#next-steps) is next. The comparison stays private.**
 
-## Direct switching
+## Switching after the welcome credit
 
-From 2ead030, [ordinary switches](audit/market/switching.md) put
-Sumo first at 5024 and 2321 with neither system. At 2000 a conditional
-$120 credit reverses a $99.50 lead. Check prior supply and sign-up.
-The owner includes phone and in-person channels. No new input.
+**Findings.** At 2000 with neither system on Ausgrid, Winter Saver
+Plus could save $20.50 with a fully used $120 credit. Without it,
+Summer Saver saves $99.50. Check previous supply, the code, and six
+active months. In 3061 on AusNet, the $220 credit can reverse the
+choice between Perks and Perks Plus. Check My NRMA eligibility and
+the $5 annual fee after year one.
 
-Node 26 check and coverage passed 2,284 tests each. Compared 81,787
-combined records and 23,872 website cases on private 582cfe4d with
-bc172b7c. Exact bill checks passed. No losses. Browser verification,
-fees, and remaining coverage follow. No activation or push.
+**Implementation.** From 2ead030, 53c04a3 includes direct switches
+with the owner’s phone and in-person decision. Sumo leads at 5024
+and 2321 with neither system. The fee follow-up counts verified
+renewals once and holds 239 GreenPower bundles. All 562 annual pick
+changes due to those holds retained the winning amount. Keep the
+[open terms](audit/market/switching.md#what-still-needs-evidence)
+for reconciliation. No new controls, complex demand model, or
+successor assumptions.
+
+**Verification.** Node 26 via mise passed check and coverage (2,291
+tests each), eight host zones (492 each, seed 47), and the focused
+bill examples. Worker parity, recovery, build, 260 site cases, and
+the historical 11,936 comparisons, 124 references, and 112 rendered
+checks passed before the last wording clarification. No component
+changes, Storybook run, or physical device. Rechecked the final
+private comparison offline at desktop and phone widths including
+320 px reflow. See [timings and scope](audit/market/switching.md#verification).
+
+Matched all 10,838 revisions across 2,851,730 supply matches per
+home. Checked 81,787 combined records, 23,872 website cases, and
+4,204 full-year calculations. Saved .enket/catalogues/92a6a633/
+and .enket/switching/. Preserved both selectors and the preview.
+Evidence review covered joining terms, fees, and holds. Engineering
+covered rules, tests, and replays. No separate human times recorded.
+No activation, publication, push, or outstanding edits.
 
 ## Finding offers without a price
 
 **2 January 2027 UTC · planned from f192a4c.** The owner chose
 [Matches, Restricted, and Unpriced](ROADMAP.md#separate-unpriced-plans)
 for P13e.7. Review missing prices by cause and household impact.
-Access barriers take precedence in the tabs. P13e.5 remains next.
+Access barriers take precedence in the tabs.
 
 Replayed bc172b7c with 10 kW solar, 32 kWh usable, and no controlled
 load. The proposed split at 5024 was 132, 152, and 56 respectively.
@@ -28,20 +51,6 @@ At 2113 on Ausgrid it was 156, 273, and 100, including five closed
 offers in Restricted. These are planning examples. Checked the tab
 and access logic, links, and diff. Documentation only. No application
 suites, catalogue changes, or outstanding edits.
-
-## Fixed membership with published rates
-
-**2 January 2027 UTC · planned from 8405c4a.** Added a
-[P13e.5](ROADMAP.md#p13e5-remaining-national-pricing-coverage) check
-for when cheaper usage covers a recurring fee. The January capture
-has no Energy Locals Online Member or Local Member revision. Keep
-historical bill evidence separate from switching offers.
-
-Checked the fee reader, annual charges, sign-up rules, and roadmap
-links. Replayed 5024 and 2113 on bc172b7c with both systems and
-general supply to explore separating unpriced offers.
-Documentation only. No application suites, catalogue
-changes, or outstanding edits.
 
 ## Exceeding the subscription allowance
 
@@ -166,7 +175,8 @@ b66308d. No outstanding implementation edits.
 **2 January 2027 UTC · planned from 31fb399.**
 Added an [Ausgrid solar-only case](ROADMAP.md#compare-similar-engie-offers)
 to P13e.7. Compared the three archived contracts and checked the daily
-fee rule. P13e.5 still needs to confirm whether the weekly charge applies.
+fee rule. The [later review](audit/market/switching.md#does-greenpower-cost-extra)
+holds the unresolved weekly amounts.
 Reviewed the diff and links. No runtime checks for this planning change.
 Separate supply and pricing edits remain outside this commit.
 
@@ -552,11 +562,8 @@ limit from 10 to 5 kW still changes the annual pick from Flow Happy Hour
 Plus to Origin Battery Earner. Test battery incentives next, including
 which payments a household managing its own battery can rely on.
 
-**Scheduled follow-up.** [P13e.5](ROADMAP.md#p13e5-remaining-national-pricing-coverage)
-now includes [ordinary sign-up conditions](audit/market/eligibility.md#ordinary-sign-up-follow-up).
-At 5024 without solar or a battery, the lowest Sumo candidate is $44.93
-below the ordinary pick. Confirm access before changing the ranking.
-The 181 candidate IDs include partner offers. No additional control.
+**Later follow-up.** The [direct switching review](audit/market/switching.md)
+resolved the 181 candidates and retained partner checks.
 
 **Checks in this review.** Passed 87 focused tests via mise and Node 26.
 Replayed 754d420b for all four 5024 homes, both opt-ins separately and
@@ -1624,28 +1631,24 @@ Local verification grants no authority to publish.
 
 ## Next steps
 
-> Complete [P13e.5](ROADMAP.md#p13e5-remaining-national-pricing-coverage).
-> Help a household decide whether switching still saves money after
-> introductory credits end. First reproduce the Sumo offers at 5024
-> and 2321 with neither system. Follow the [sign-up review](audit/market/eligibility.md#ordinary-sign-up-follow-up)
-> and inspect src/ingest/conditions.ts and src/national/access.ts.
-> Use .enket/subscriptions/baseline.json with the bc172b7c store and
-> ledger, .enket/market-jan01, .enket/owner-plans.json, and
-> .enket/nation/confirmed.json. Preserve the original baseline and
-> preview. Follow the [private procedure](audit/market/processing.md#repeat-a-private-comparison)
-> in isolated fresh destinations under .enket/scratch/p13e5/.
+> Complete [P13e.6](ROADMAP.md#p13e6-recommendation-quality-and-sensitivity).
+> Help a household decide how much stored solar to sell while keeping
+> enough energy overnight. First reproduce a close two-plan shortlist
+> with an exact current bill or clearly identified household rates.
+> Inspect src/national/crossover.ts, recurring.ts, demand.ts, and
+> site/comparison.ts. Use .enket/switching/baseline.json with the
+> 92a6a633 store and ledger, .enket/switching/split/, .enket/market-jan01,
+> .enket/owner-plans.json, and .enket/nation/confirmed.json. Preserve
+> both selectors and the preview. Work in .enket/scratch/p13e6/.
 >
-> Verify ordinary switching and restrictions first. Work through
-> [remaining terms](audit/market/counts.md#outstanding-terms), including
-> fixed memberships with published rates, Ausgrid ENGIE GreenPower,
-> demand, expiry, and recurring discounts. Test membership break-even
-> and distinguish existing bills from offers open to new customers.
-> Compare first-year and ongoing costs, trace every revision by supply
-> and home, preserve held and partial outcomes, and reconcile annual
-> and seasonal picks, gains, losses, both circuit choices, exact bill
-> references, offline edits, sizes, and dense timings. Follow
-> [Testing](TESTING.md#running-the-checks) locally and commit each
-> milestone. Seek owner review before complex demand or expiry work.
-> Stop at P13e.5 acceptance or documented evidence barriers after
-> independent work. No wholesale pricing, later phases, activation,
+> Vary only the stored sale share first. Separately compare equal
+> overnight kWh across 8 pm–6 am, midnight–4 am, and the whole-day
+> profile. Check reserve, fallback profiles, controlled load, reward
+> frequency, and the point where the plan or timer changes. Count
+> each need once. Preserve equal flexibility, daily inputs, and
+> reserve defaults. Verify the four journeys, seasonal and annual
+> choices, references, and offline edits. Run [local checks](TESTING.md#running-the-checks)
+> and applicable private replays. Commit each milestone locally.
+> Stop at P13e.6 acceptance or documented evidence barriers after
+> independent work. No scheduled curves, later phases, activation,
 > hosting, publication, or push.

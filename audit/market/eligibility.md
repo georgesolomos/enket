@@ -284,6 +284,9 @@ Solar Partner Plus still needs a qualifying purchase.
 
 ## Ordinary sign-up follow-up
 
+See [direct switches](switching.md) for the later decisions on these
+181 IDs, the additional online offers, and the welcome credit test.
+
 At `52237b2`, replayed the January snapshot `754d420b` at its generation
 time, 13:20:18.672 UTC on 1 January 2027. Used the website's
 [opening settings](../../site/comparison.ts) and no controlled load.

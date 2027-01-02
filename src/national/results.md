@@ -30,8 +30,10 @@ requirement. Both `ask` and `allow` leave permissions unknown.
 ### Who can join?
 
 The [compiler](../ingest/conditions.ts) records additional joining
-conditions in `signUp`. Absence means no extra condition identified.
-Ordinary address and meter checks still apply. An unrecognised clause
+barriers in `signUp`. Reviewed [direct switches](../../audit/market/switching.md)
+keep new customer and joining channel conditions in `checks`. They
+can rank without proving that an existing or returning customer can
+join. Address and meter checks still apply. An unrecognised clause
 stays under review. Malformed eligibility leaves enrolment disputed.
 
 [Access](access.ts) checks every term. The optional `includeOffers`

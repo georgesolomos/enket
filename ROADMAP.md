@@ -6,7 +6,7 @@
 
 ## Phases and completion criteria
 
-**Next · [P13e.5](#p13e5-remaining-national-pricing-coverage) · Remaining national pricing coverage.**
+**Next · [P13e.6](#p13e6-recommendation-quality-and-sensitivity) · Recommendation quality and sensitivity.**
 P13a–d passed locally on dated selections. The national comparison is
 private. [January’s reconciliation](audit/market/counts.md) accounted
 for 10,838 residential feed revisions. For a home with solar and a
@@ -33,8 +33,8 @@ Report missing answers separately.
 | [P13e.3 · Controlled loads and supply charges](#p13e3-controlled-loads-and-supply-charges) | What does my hot-water circuit add? | [Complete locally](audit/market/circuits.md) |
 | [P13e.3b · Controlled load coverage](#p13e3b-controlled-load-coverage) | Could a market offer beat a standing tariff? | [Complete locally](audit/market/sheets.md) |
 | [P13e.4 · Subscription plans](#p13e4-subscription-plans) | What if I exceed the allowance? | [Complete locally](audit/market/subscriptions.md) |
-| [P13e.5 · Remaining national pricing coverage](#p13e5-remaining-national-pricing-coverage) | Could another tariff cost less after introductory credits end? | Next |
-| [P13e.6 · Recommendation quality and sensitivity](#p13e6-recommendation-quality-and-sensitivity) | What would change my choice? | Planned |
+| [P13e.5 · Remaining national pricing coverage](#p13e5-remaining-national-pricing-coverage) | Could another tariff cost less after introductory credits end? | [Complete locally](audit/market/switching.md) |
+| [P13e.6 · Recommendation quality and sensitivity](#p13e6-recommendation-quality-and-sensitivity) | What would change my choice? | Next |
 | [P13e.7 · Comparison clarity and usability](#p13e7-comparison-clarity-and-usability) | Which offers would I consider, and can I keep my choices? | Planned |
 | [P13e.8 · Catalogue maintenance and final acceptance](#p13e8-catalogue-maintenance-and-final-acceptance) | Can I rely on the comparison after a price reset? | Planned |
 | [P13f · Verify the release candidate](#p13f-verify-the-release-candidate) | Will the comparison work on my phone after an interrupted update? | Planned |
@@ -266,6 +266,11 @@ rates for a year](DECISIONS.md#approximate-yearly-costs), show the end
 date, and never assume a successor price.
 Record the reason, evidence, date, and scope of each exclusion.
 Unresolved terms stay open for final reconciliation.
+
+**Accepted locally on 2 January 2027.** The [switching replay](audit/market/switching.md)
+includes ordinary direct channels and checks two welcome credit
+reversals. Preserve ongoing membership costs and withhold unresolved
+GreenPower totals. Carry the remaining evidence gaps into P13e.8.
 
 ##### P13e.6. Recommendation quality and sensitivity
 

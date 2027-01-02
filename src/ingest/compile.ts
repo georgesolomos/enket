@@ -53,8 +53,16 @@ function dailySupply(c: Contract, holds: Set<string>) {
 }
 function costs(detail: Detail, holds: Set<string>, checks: string[]) {
   const c = detail.electricityContract
-  const { remaining, greenDaily } = bundledFees(c)
-  const fees = feeTerms(remaining)
+  const { remaining, greenDaily, unresolvedGreen } = bundledFees(c)
+  const fees = feeTerms(remaining, detail.brand === 'engie' ? c['incentives'] : undefined)
+  if (fees.waiver)
+    checks.push(
+      'Includes $5 a year for My NRMA after the free first year. Check eligibility and renewal.',
+    )
+  if (unresolvedGreen) {
+    holds.add('additional fees unresolved')
+    checks.push('Confirm the bundled GreenPower fee and billing period before comparing totals.')
+  }
   if (greenDaily) checks.push('100% GreenPower includes a daily fee')
   if (fees.hold) holds.add('additional fees unresolved')
   if (fees.annual) checks.push('annual membership includes GST')
@@ -64,7 +72,8 @@ function costs(detail: Detail, holds: Set<string>, checks: string[]) {
   if (discount?.extra || c['incentives'] !== undefined)
     checks.push('incentives and extra conditional credits excluded')
   if (c['fees'] !== undefined) checks.push('electronic bills and fee-free payment')
-  if (!greenDaily && c['greenPowerCharges'] !== undefined) checks.push('no optional GreenPower')
+  if (!greenDaily && !unresolvedGreen && c['greenPowerCharges'] !== undefined)
+    checks.push('no optional GreenPower')
   const metering = meterCharge(detail, holds)
   const { daily, changes } = dailySupply(c, holds)
   return { daily, changes, metering, greenDaily, membership: fees.annual, discount, rebate }

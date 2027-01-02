@@ -363,3 +363,64 @@ it('includes stored exports in a metered monthly tier and credits both tracks on
   const expected = Number(summer.storedSolarKWh) * 0.11 + Number(summer.directSolarKWh) * 0.03
   assert.ok(Math.abs(Number(summer.creditAUD) - expected) < 1e-9)
 })
+
+it('charges a separate inclusive membership once across the year and tests the waiver', () => {
+  // At 16 kWh/day, 3 cents saved per kWh covers $175.20 exactly.
+  for (const [daily, difference] of [
+    [15, '10.95'],
+    [16, '0'],
+    [17, '-10.95'],
+  ] as const) {
+    const home = settings({
+      solar: false,
+      battery: false,
+      summerMiddayKWh: 4,
+      heatingKW: 1,
+      overnightKWh: 4,
+      eveningKWh: daily - 8,
+    })
+    const cost = (price: string, membership: string | null, greenDaily?: string) => {
+      const plan = {
+        ...tariff,
+        purchaseGST: 'included' as const,
+        automatic: { ...automatic, membership, greenDaily },
+        schedule: { ...tariff.schedule, buy: { default: price, periods: [] } },
+      }
+      return recurringCosts(plan, home, '2027-01-01', Date.parse(at)).annual!
+    }
+    const ordinary = cost('0.33', null)
+    const waived = cost('0.30', null)
+    const member = cost('0.30', '175.20')
+    assert.equal(aud(member - ordinary), difference)
+    assert.equal(aud(member - waived), '175.2')
+    assert.ok(waived < ordinary)
+    assert.equal(aud(cost('0.30', '5.00') - waived), '5')
+    assert.equal(aud(cost('0.30', null, '0.1428') - waived), '52.122')
+  }
+})
+
+it('reconciles the historical Ausgrid Online Member medium bill before the welcome credit', () => {
+  // LCL987701MRE1, 1 August 2025. Historical arithmetic only.
+  // 365 × ($1.025 + 15 × $0.345) + 12 × $16.49, inclusive of GST.
+  const home = settings({
+    solar: false,
+    battery: false,
+    summerMiddayKWh: 4,
+    heatingKW: 1,
+    overnightKWh: 4,
+    eveningKWh: 7,
+  })
+  const bill = recurringCosts(
+    {
+      ...tariff,
+      purchaseGST: 'included',
+      supplyAUD: '1.025',
+      automatic: { ...automatic, membership: '197.88' },
+      schedule: { ...tariff.schedule, buy: { default: '0.345', periods: [] } },
+    },
+    home,
+    '2027-01-01',
+    Date.parse(at),
+  )
+  assert.equal(aud(bill.annual!), '2460.88')
+})

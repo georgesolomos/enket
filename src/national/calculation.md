@@ -302,6 +302,12 @@ fee-free payment, without one-off acquisition credits or optional
 extras. An unanswered recurring charge holds the net independently of
 usage. Check the actual local term and circuit dates before ranking.
 
+For [fixed memberships](../../audit/market/switching.md#does-membership-pay),
+count the ongoing GST-inclusive fee once across the two seasons.
+Check who may join separately. A first-year waiver can reverse the
+choice. A promised GreenPower bundle needs a reconciled charge even
+when ordinary customers may opt out on a different offer.
+
 ### Testing evening incentives without granting access
 
 The [two reviewed SA entries](../../audit/market/incentives.md#self-managed-sa-estimate)
