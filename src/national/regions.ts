@@ -17,7 +17,7 @@ import {
 } from './terms.ts'
 
 const unique = (items: string[]) => new Set(items).size === items.length
-export const format = { schema: 'regional-8', rulesId: 'household-3' } as const
+export const format = { schema: 'regional-8', rulesId: 'household-4' } as const
 const header = {
   schema: z.literal(format.schema),
   rulesId: z.literal(format.rulesId),
@@ -227,6 +227,8 @@ async function checkScopes(index: Manifest, p: Projection, sites: Map<string, Si
       if (listings.get(id)?.has(code)) throw Error('Duplicate listing and review')
       if (affected.has(code) && removed.has(await sha256Of(keyInput(r, code))))
         throw Error('Removed shared revision')
+      if (r.kind === 'recurring' && r.reward?.hourly && !site.usageRegion)
+        throw Error('Hourly reward needs a regional demand profile')
       checkRegulation(r, site)
       seen.add(code)
     }

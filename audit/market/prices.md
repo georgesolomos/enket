@@ -134,9 +134,15 @@ On 1 January 2027 the [rules change](eligibility.md) required new file
 and snapshot IDs. Independently serialised the frozen projections,
 changing only the rules identifier on each network file and manifest
 and recomputing their digests. Matched `5980c5db` under household-2
-and `c5f8392c` under household-3. Both runs must meet the same original
+and `c5f8392c` under household-3. The 2 January household-4 build
+gives `666008b8` for those inputs. All runs must meet the same original
 price, membership, and ranking expectations. The frozen selection does
 not establish current eligibility.
+
+The historical worker query sets `estimateAtListedRates` to false.
+Using today's website default added two annual prices at Ergon 4306
+where the ledger withheld both. Preserve the original expiry test
+for this replay. The rendered page uses the current website default.
 
 ```sh
 out=$(mktemp -d .enket/prices.XXXXXXXX)

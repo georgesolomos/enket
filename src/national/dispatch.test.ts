@@ -457,3 +457,22 @@ it('keeps hypothetical evening payments separate from control, eligibility, and 
   }
   assert.throws(() => recurringCosts(study, home, date, Date.parse(at)), /hourly local/)
 })
+
+it('pays the local hourly reward independently of the earlier four-hour peak', () => {
+  const reward = {
+    noEveningImportsAUD: '1',
+    examplePercent: 100,
+    hourly: 'under-0.03-local-18-21' as const,
+  }
+  const s = canberra(false, true)
+  const limited = { ...s, usableKWh: 7, reserveKWh: 0 }
+  const june = (home: typeof s) =>
+    dispatch(home, plan(free), date, { ...conditions, reward }).find(
+      (x) => x.activity.date === '2027-06-05',
+    )!.buys
+  const short = june(limited)
+  assert.equal(short.peak, 0n)
+  assert.equal(short.reward, 0n)
+  assert.equal(aud(june(s).reward!), '1')
+  assert.equal(aud(june({ ...s, rewardPercent: { [conditions.key]: 50 } }).reward!), '0.5')
+})

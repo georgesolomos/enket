@@ -255,7 +255,7 @@ mise exec -- node audit/market/refresh.mjs market-jan01 \
 ```
 
 The January command above documents the earlier study. Use a verified
-`household-3` baseline for current runs. Reprocess the captured details
+`household-4` baseline for current runs. Reprocess the captured details
 to establish [joining conditions](eligibility.md). Never distribute a
 relabelled old store. Keep the previous ledger and its exact source
 commitments for comparison. For the current private replay see

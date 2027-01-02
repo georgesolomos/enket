@@ -16,7 +16,7 @@ const ledger = evidence(
 )
 const ids = evidence('ids.json', '71b8f1a14e04988bfcfe512ed4557796ed61c4cd6f952969099f5973cac352a7')
 // Keep the archived worker output and its ID intact. A fresh replay
-// uses the same projections, with household-3 in both envelope headers.
+// uses the same projections, with household-4 in both envelope headers.
 // See prices.md for the independent check of the two commitments.
 assert.ok(
   process.argv.length === 2 || (process.argv.length === 3 && process.argv[2] === '--current'),
@@ -30,7 +30,7 @@ const [header, ...networks] = replay
 assert.equal(
   header.snapshot,
   current
-    ? 'c5f8392c65cd54e4255ef618382053f734c4e8e565b28141de82bceed8b214bb'
+    ? '666008b888a0fff04140dbe499d8706ee099ceda633f0a8b6ae42049c27d63a4'
     : '5980c5db9e268912049d8593be04590555d0269dbc98be9cdf5aaf5aea6f5401',
 )
 const routes = new Set(Object.keys(ids))

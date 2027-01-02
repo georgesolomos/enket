@@ -294,9 +294,10 @@ usage. Check the actual local term and circuit dates before ranking.
 
 ### Testing evening incentives without granting access
 
-The [January study](../../audit/market/incentives.md) runs against a
-held plan. The [engine-only request](incentives.ts) supplies the local
-hourly test and an inclusive export price to [dispatch](dispatch.ts).
+The [two reviewed SA entries](../../audit/market/incentives.md#self-managed-sa-estimate)
+now use the [local hourly test](activity.ts) and the normal shared
+export schedule. The [engine-only request](incentives.ts) independently
+applies an inclusive export price for the original study.
 Household imports come after battery service. Include charging and
 separate imports, and never offset purchases with exports. Split at
 each clock hour before testing the 0.03 kWh threshold. The study
@@ -305,8 +306,9 @@ withholds equality and uses the plan key for reward frequency.
 Use one shared 15 kWh export tier per local day. Removing the premium
 leaves the same assumed stored sale access at the ordinary rate.
 The existing 4 pm to 8 pm zero-import example stays separate. Neither
-the catalogue nor the browser accepts study callbacks. The worker
-retains the hold, and the household sees the reasons.
+the catalogue nor the browser accepts study callbacks. Use only the
+shared tier for stored sales. A direct-only period beside the tier
+cannot grant another sale. The case with less equipment remains held.
 
 ### Close battery choices
 

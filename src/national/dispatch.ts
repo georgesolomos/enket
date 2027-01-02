@@ -1,6 +1,6 @@
 import type { EveningStudy } from './incentives.ts'
 import { retained, supplied, dayMs, nightEnd, eveningStart, eveningEnd } from './usage.ts'
-import { activities, serve, type Activity, type Flow } from './activity.ts'
+import { activities, serve, qualifiesHourly, type Activity, type Flow } from './activity.ts'
 import { capacity, energy, input, kWh, min, output, positive, rate } from './day.ts'
 import type { Settings } from './request.ts'
 import type { Period, Schedule } from './schedule.ts'
@@ -131,7 +131,8 @@ function buy(row: Flow, pools: Pools, circuit?: Circuit) {
 
 function reward(terms: Conditions, home: Settings, peak: bigint, rows: Flow[]) {
   if (terms.eveningStudy) return terms.eveningStudy.reward(rows, home.rewardPercent[terms.key])
-  if (peak || !terms.reward) return 0n
+  if (!terms.reward) return 0n
+  if (terms.reward.hourly ? !qualifiesHourly(rows) : peak !== 0n) return 0n
   const { noEveningImportsAUD, examplePercent } = terms.reward
   const percent = home.rewardPercent[terms.key] ?? examplePercent
   const fullReward = rate(noEveningImportsAUD) * kWh * 10n

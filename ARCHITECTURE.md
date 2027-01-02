@@ -499,11 +499,19 @@ both runtimes share. See [required checks](TESTING.md#running-the-checks) and
 
 ### Scheduled regional terms and household rates
 
-The [builder](src/national/build.ts) uses a single regional-8 / household-3
+The [builder](src/national/build.ts) uses a single regional-8 / household-4
 format. Both headers must match. Compile fresh development examples when these
 identifiers change. [Validation](src/national/regions.ts) still checks
 canonical bytes, source identity, review digest, and scope. A new projection
 needs its own commitment.
+
+Household-4 uses charge in time order and checks three hourly imports
+separately on the reviewed schedules. Household-3 spread the same charge
+over several hours and could change a purchase price or lose a reward.
+Recompile the original source, reconcile all four homes, and check both
+headers. Never relabel an old store. A worker may flag a reversal under
+[evening demand variation](src/national/calculation.md#close-battery-choices)
+without changing the annual prices, selected keys, or inputs.
 
 The previous household-2 reader could rank a members-only plan. A
 catalogue built before the eligibility audit lacks the sign-up terms

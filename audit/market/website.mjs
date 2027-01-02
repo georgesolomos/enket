@@ -197,7 +197,11 @@ async function network(browser, data, p) {
       const answers = []
       for (const home of homes) {
         const query = full
-          ? queryFor({ ...home, postcode }, initialSettings(), at)
+          ? {
+              ...queryFor({ ...home, postcode }, initialSettings(), at),
+              // The frozen ledger withholds years with expiring prices.
+              estimateAtListedRates: false,
+            }
           : { at, home: { ...home, postcode } }
         const start = performance.now()
         const local = compare(query, distributor)

@@ -145,7 +145,9 @@ household choice. If a preference belongs in Household settings, explain
 why and leave any new control for a separate decision.
 
 **Accepted locally on 2 January 2027.** The [replacement review](audit/market/incentives.md)
-keeps uncertain credits out of the ranking. The [filter review](audit/market/incentives.md#does-the-vpp-filter-help)
+includes conditional self-managed estimates on two reviewed SA offers.
+Event income and the other 18 replacements remain outside the ranking.
+The [filter review](audit/market/incentives.md#does-the-vpp-filter-help)
 recommends a clearer name. The existing control remains unchanged.
 
 ##### P13e.3. Controlled loads and supply charges

@@ -179,10 +179,10 @@ it('binds new schedules to new review digests and matching version pairs', async
   )
   const { manifest, files } = await build(p)
   assert.equal(manifest.schema, 'regional-8')
-  assert.equal(manifest.rulesId, 'household-3')
+  assert.equal(manifest.rulesId, 'household-4')
   const raw = files[coast.distributor]!
   await assert.rejects(verifiedRegion({ ...manifest, rulesId: 'household-2' }, raw))
-  const old = { schema: 'regional-8', rulesId: 'household-2' }
+  const old = { schema: 'regional-8', rulesId: 'household-3' }
   const body = canonical({ ...JSON.parse(raw), ...old })
   manifest.files[0]!.sha256 = hash(body)
   await assert.rejects(verifiedRegion({ ...manifest, ...old }, body), ZodError)
@@ -221,4 +221,17 @@ describe('Listing evidence without a price review', () => {
     it('rejects ' + name + ' with new commitments', async () => {
       await assert.rejects(build({ ...mixed(), listings: [change] }))
     })
+})
+
+it('requires regional hourly evidence for the three evening import tests', async () => {
+  const offer = recurring()
+  offer.imports = null
+  offer.directAUDPerKWh = null
+  offer.reward = { noEveningImportsAUD: '1', examplePercent: 100, hourly: 'under-0.03-local-18-21' }
+  offer.schedule = {
+    clock: 'LOCAL',
+    buy: { default: '0.3', periods: [] },
+    sell: { default: '0', periods: [] },
+  }
+  await assert.rejects(build(mixed([offer])), /Hourly reward needs a regional demand profile/)
 })

@@ -6,6 +6,8 @@ type Offer = Pick<Row['facts'], 'name' | 'signUp' | 'checks'>
 
 const reasons: Record<SignUp, string> = {
   'Seniors Card': 'Seniors Card required',
+  'solar and battery': 'Eligible solar and battery required',
+  'VPP consent': 'VPP consent required at sign-up',
   'electric vehicle': 'EV required',
   'qualifying solar purchase': 'Qualifying solar purchase',
   membership: 'Membership required',

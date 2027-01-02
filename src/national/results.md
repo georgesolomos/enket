@@ -70,7 +70,10 @@ All selected quick filters must match.
 
 - `noVppOnly` excludes offers where virtual power plant (VPP) membership
   or retailer control is required or assumed required. Optional participation
-  still matches. Willingness and permissions stay unchanged.
+  still matches. Willingness and permissions stay unchanged. The
+  [SA ZEROHERO estimates](../../audit/market/incentives.md) require
+  solar and a battery. The sign-up checkbox needs confirmation even
+  when connection is optional. Declining VPP consent blocks switching.
 - `freeHoursOnly` finds a listed free window even if the battery is full.
 - `eveningBoostOnly` finds evening premiums.
 - `shortlistOnly` matches exact starred versions.
@@ -243,11 +246,17 @@ rounding. Zero disables the label, preserving exact ties. Never use the
 threshold to rank, establish eligibility, or infer confidence. See
 [matched errors and boundary examples](../../audit/national/annual.md).
 
+For close battery offers, optional `comparison.eveningChange` gives the
+alternative key and `savingAUD` when [varying evening heating and cooling](calculation.md#close-battery-choices)
+changes the leader. It leaves the original order and bill differences
+intact. Missing results include cases outside the sensitivity check.
+
 ## Local edits and household prices
 
 A whole `saleSharePercent` overrides the 50% or 100% example until cleared. Set
 and forget and a sale veto still offer nothing. `rewardPercent` tests the
-frequency of an existing no-import reward by exact key, including zero. Neither
+percentage of qualifying daily rewards paid by exact key, including zero.
+For SA ZEROHERO the hourly import test runs before this adjustment. Neither
 grants permission. The optional `usage` filter compares reviewed general
 purchases only. Unknown units stay in Any. Circuit conflicts remain
 inspectable.

@@ -26,6 +26,8 @@ const participation = z.enum(['not-indicated', 'required', 'assumed-required', '
 
 const signUp = z.enum([
   'Seniors Card',
+  'solar and battery',
+  'VPP consent',
   'electric vehicle',
   'qualifying solar purchase',
   'membership',
@@ -106,7 +108,11 @@ const storedSale = z
   .refine((t) => priceUnits(t.first)! >= priceUnits(t.tail)!)
 
 // This illustration pays for avoiding evening imports.
-const reward = z.strictObject({ noEveningImportsAUD: positive, examplePercent: percent })
+const reward = z.strictObject({
+  noEveningImportsAUD: positive,
+  examplePercent: percent,
+  hourly: z.literal('under-0.03-local-18-21').optional(),
+})
 
 // Both payment discounts apply to the same base. Together they cannot
 // exceed the entire charge.
@@ -165,6 +171,7 @@ const recurring = z
     payment: payment.nullable(),
   })
   .refine((r) => {
+    if (r.reward?.hourly && r.schedule?.clock !== 'LOCAL') return false
     if (
       r.schedule?.rebate &&
       (!r.automatic ||

@@ -1,5 +1,6 @@
+import { qualifiesHourly } from './activity.ts'
 import type { Flow } from './activity.ts'
-import { energy, rate, kWh } from './day.ts'
+import { rate, kWh } from './day.ts'
 import type { Period } from './schedule.ts'
 
 // Private January sensitivity only. No catalogue or household input can
@@ -7,25 +8,6 @@ import type { Period } from './schedule.ts'
 type Premium = '0.10' | '0.08' | null
 const start = 18 * 60
 const end = 21 * 60
-const threshold = energy(0.03)
-type Reading = Pick<Flow, 'from' | 'until' | 'house' | 'charge' | 'dedicated'>
-
-/** Sum grid imports after self-use in three local clock hours. Never
- * offset imports with exports. Equality is disputed, so withhold it.
- * Requires a complete, ordered day split at each evening hour. */
-export function qualifies(rows: Reading[]) {
-  const imports = [0n, 0n, 0n]
-  let next = start
-  for (const row of rows) {
-    if (row.until <= start || row.from >= end) continue
-    const hour = Math.floor((row.from - start) / 60)
-    if (row.from !== next || row.until > start + (hour + 1) * 60) return false
-    imports[hour] = imports[hour]! + row.house + row.charge + row.dedicated
-    next = row.until
-  }
-  return next === end && imports.every((amount) => amount < threshold)
-}
-
 /** Apply a hypothetical inclusive export price to one private dispatch
  * day. The same period spends one 15 kWh cap across both export paths.
  * Beyond it retain the known direct price and assume no stored premium.
@@ -67,7 +49,7 @@ export function eveningStudy(inclusiveAUDPerKWh: Premium) {
       studyExports(rows, inclusiveAUDPerKWh)
     },
     reward(rows: Flow[], percent = 100) {
-      if (!qualifies(rows)) return 0n
+      if (!qualifiesHourly(rows)) return 0n
       return (rate('1') * kWh * 10n * BigInt(percent)) / 100n
     },
   }

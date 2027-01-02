@@ -170,6 +170,17 @@ Keep advertised terms, eligibility, physical limits, owner willingness, contract
 
 Treat participation as required on VPP-labelled offers unless clearly optional or specifically reviewed. [Standard ZEROHERO](audit/sapn/README.md#zerohero) allows self-scheduling. Check retailer control, reward access and battery export rights separately. A strategy cannot enrol the owner.
 
+**2 January 2027 · SA self-management estimate.** The January review
+held ZEROHERO because GloBird reserves dispatch rights. Its FAQ separates
+sign-up consent from connecting an inverter. The owner chose to compare
+the [two exact offers](audit/market/incentives.md#self-managed-sa-estimate)
+for homes with solar and a battery. Assume self-scheduling, show the
+consent check, and exclude event payments. A choice of equipment cannot
+grant permission. Keep the estimate visible with No required VPP.
+A refusal of sign-up consent still blocks switching. The [scope tests](src/ingest/sa-battery.test.ts)
+keep later IDs, changed bytes, and unrelated restrictions outside this
+decision.
+
 **1 January 2027 · Explain rewards without more controls.** Test a
 change in reward frequency or an optional export premium for one plan
 at a time in the [national engine](src/national/request.ts). Show which

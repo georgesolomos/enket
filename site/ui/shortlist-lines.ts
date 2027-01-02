@@ -125,6 +125,8 @@ function batteryBenefits(row: Row) {
       check,
     ),
   )
+  if (row.facts.signUp?.includes('VPP consent'))
+    notes.unshift('Sign-up requires VPP consent. Connection needs inverter details.')
   const stored = storedCreditNote(row)
   if (stored) notes.unshift(stored)
   return notes.join('\n')
@@ -139,7 +141,12 @@ export function featureLines(rows: Row[], home: Home, prices: (row: Row) => Pric
     return {
       ...freeWindow(bands),
       sell: sellRates(bands, home.battery && !!schedule?.stored?.periods.length),
-      reward: reward ? cents(reward.noEveningImportsAUD) + ' per qualifying day' : 'Not listed',
+      reward: reward
+        ? cents(reward.noEveningImportsAUD) +
+          (reward.hourly
+            ? ' per day below 0.03 kWh of grid imports each hour, 6–9 pm local time'
+            : ' per qualifying day')
+        : 'Not listed',
       vpp: participation(row.facts.vpp),
       control: participation(row.facts.retailerControl),
       benefits: batteryBenefits(row),

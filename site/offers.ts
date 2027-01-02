@@ -158,7 +158,9 @@ export function mainOffer(
   if (f.reward && days.some((day) => Number(day.lowImportRewardAUD) > 0))
     return {
       feature: amount(f.reward.noEveningImportsAUD) + ' daily reward',
-      condition: 'No evening grid purchases.',
+      condition: f.reward.hourly
+        ? 'Under 0.03 kWh from the grid each hour, 6–9 pm.'
+        : 'No evening grid purchases.',
     }
   if (f.payment && days.some((day) => Number(day.paymentDiscountAUD) > 0))
     return {

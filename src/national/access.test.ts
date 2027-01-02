@@ -181,3 +181,22 @@ it('requires every opt-in without inferring eligibility, equipment, or consent',
   r.requires = ['solar']
   assert.deepEqual(inspect(r, both).blocks, ['solar', 'restricted sign-up'])
 })
+
+it('matches equipment while keeping sign-up consent separate from connection', () => {
+  const r = recurring()
+  r.signUp = ['solar and battery', 'VPP consent']
+  r.requires = ['solar', 'battery']
+  r.vpp = 'optional'
+  r.retailerControl = 'optional'
+  const q = request.parse({ at, home: { ...home, solar: true }, noVppOnly: true })
+  assert.equal(visible(r, q), true)
+  assert.deepEqual(inspect(r, q).blocks, [])
+  assert.deepEqual(inspect(r, q).ownerQuestions, ['vpp'])
+  assert.equal(inspect(r, q).rewardEligibility, 'unknown')
+  assert.equal(inspect(r, q).retailerControlPermission, 'unknown')
+  assert.deepEqual(inspect(r, { ...q, vpp: 'decline' }).blocks, ['vpp', 'restricted sign-up'])
+  for (const missing of [{ battery: false }, { solar: false }]) {
+    const check = inspect(r, { ...q, home: { ...q.home, ...missing } })
+    assert.ok(check.blocks.includes('restricted sign-up'))
+  }
+})

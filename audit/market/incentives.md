@@ -1,5 +1,111 @@
 # Can I keep ZEROHERO and run my own battery?
 
+## Self-managed SA estimate
+
+**Reviewed 2 January 2027 on 30b7fc4e.** At 5024 with 10 kW solar,
+32 kWh usable, Balanced, and no controlled load, compare the new
+ZEROHERO estimate of **$137.35 to pay** with the estimated **$489.92
+credit** on Flow Happy Hour Plus. Choosing ZEROHERO as the bill
+reference gives a $627.27 difference. Confirm the existing contract
+before leaving it. At 5 kW export, Battery Earner takes the lead.
+
+The earlier assessment held the full amount because VPP terms reserve
+control. The owner chose a conditional estimate after the
+[battery FAQ](https://www.globirdenergy.com.au/energy-saver/battery/)
+distinguished the sign-up checkbox from providing inverter details.
+It describes scheduling without connection and exporting from storage.
+The [plan page](https://www.globirdenergy.com.au/energy-saver/zerohero/)
+still requires qualifying equipment and continuing compliance. Confirm
+both credits and dispatch rights before relying on them.
+
+### Exactly which offers changed?
+
+Only GLO1231516MRE1@EME and GLO1231517MRE1@EME. The [review](../../src/ingest/sa-battery.ts)
+pins each SA Power Networks detail, including its geography, update,
+class, effective date, and circuit type. Both have the same Buy and Sell
+schedules. The controlled load version has a separate $0.23/kWh rate
+and an explicit $0.00 extra supply charge before GST. Its existing
+overnight example gives **$211.47 to pay**. No new circuit rule here.
+
+- **Joining.** For a home with both systems, move the relevant offer
+  into Matches. Require confirmation of compatible equipment, smart
+  metering, connection terms, and consent. Declining VPP consent blocks
+  switching. Self-management assumes no connection or automatic
+  dispatch. Keep the plan under No required VPP. The three other
+  ownership cases stay restricted and unpriced.
+- **Charging.** Use the structured local daily tier from noon to 3 pm.
+  Share 30 kWh across the home and grid charging, then 11¢/kWh including
+  GST. The product page also refers to a standard 28-day cycle. Ask how
+  it applies. Do not bank unused daily allowances.
+- **Reward.** Estimate $1 for each modelled day below 0.03 kWh of grid
+  imports in each local hour from 6 pm to 9 pm. Withhold equality as
+  explained below. A different routine, greater consumption, or lower
+  inverter limit can lose the reward. The $365 listing repeats this
+  benefit. Never add it again.
+- **Sales.** Count the inclusive 10¢/kWh once for the first shared
+  15 kWh daily in the same evening window, then 1¢/kWh. Only direct solar
+  gets 1¢/kWh on the adjoining 4–6 pm and 9–11 pm periods. Use surplus
+  stored solar only. Exclude all critical event payments.
+
+### Checks on the current edition
+
+The [replay](incentives.mjs) compares the new schedule with the
+independent direct-only schedule plus the original study assumptions.
+Run from the root with the reviewed private edition.
+
+```sh
+mise exec -- node audit/market/incentives.mjs .enket/catalogues/30b7fc4e/store
+```
+
+All four original dollar examples below still agree for 5024. Turning
+off stored sales alone gives $445.93 to pay. The opening split is now
+188 Matches, 152 Restricted, and 132 annual candidates. The VPP filter
+removes the two Restricted Ezi plans, leaving 188 Matches, 150 Restricted,
+and 132 annual candidates. Keep the [filter recommendation](#does-the-vpp-filter-help)
+for a separate decision. With a separate circuit the split is 157,
+129, and 82. The annual picks stay the same. Check the three local
+hours, annual reward, consent, and event exclusion alongside AGL
+Battery Rewards offline.
+
+For the general offer in 5024, keep 10 kW solar, a 10% battery
+reserve, and the opening summer use. Change April–September daily
+consumption and usable capacity. Each dollar represents one qualifying
+day under the ordinary regional profile.
+
+| Winter average | 8 kWh battery | 32 kWh battery |
+| --- | ---: | ---: |
+| Opening example, about 13.7 kWh/day | $365 | $365 |
+| 25 kWh/day | $304 | $365 |
+| 30 kWh/day | $273 | $335 |
+
+Repeated daily profiles can lose a whole month's rewards together.
+Real days vary. The [evening check](../../src/national/calculation.md#close-battery-choices)
+flags close changes of leader separately. It does not reduce the
+displayed reward by an assumed percentage.
+
+Compared with f88605ec, only the two SA rows changed terms apart from
+review times. Across 333 supplies this adds 666 annual comparisons for
+homes with both systems in the combined ledger. No lost scopes or
+changes of annual leader. The earlier discharge change repriced 1,248
+Evoenergy and 1,232 TasNetworks comparisons. Moving the start date
+also changed amounts on SA Power Networks and Energex. Repricing
+those networks at the same instant isolated the two SA revisions.
+All 10,838 feed revisions remain. Largest decoded file 2,789,169 bytes.
+
+At 2113 on Ausgrid with both systems, timed three fresh local visits
+per width in Chromium 161.0.8219.4 on macOS. From final submission to
+usable picks, the median at 390 px went from 2.880 s to 2.907 s.
+At 1434 px it went from 2.854 s to 2.846 s. All twelve visits picked
+Origin Battery Earner at $602.71 annual credit. These are local samples
+with variable background activity. Neither width measures a physical
+phone or a hosted download.
+
+## Earlier January study
+
+The following findings and filter counts describe f88605ec before
+the SA decision and chronological discharge. Keep that private edition
+and use its matching code at 8b99000 for the earlier replay.
+
 **January 2027 private comparison, reviewed 1 January UTC.** For 5024
 with 10 kW solar, 32 kWh usable, Balanced, 10 kW export, and no separate
 circuit, check **Flow Happy Hour Plus** first. Ask GloBird for the terms
@@ -99,6 +205,9 @@ mise exec -- node audit/market/incentives.mjs .enket/p132/candidate/store
 ```
 
 ## Does the VPP filter help?
+
+**Historical counts for f88605ec.** See the [current comparison](#checks-on-the-current-edition)
+for the change to ZEROHERO.
 
 At 5024, with both systems and no controlled load, **No required VPP**
 leaves 187 Matches, 131 ranked estimates, and both leading Flow tariffs

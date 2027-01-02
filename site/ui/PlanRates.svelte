@@ -178,7 +178,15 @@
   {#if facts.kind === 'recurring' && facts.reward}
     <h5>Evening reward</h5>
     <p>
-      {amount(facts.reward.noEveningImportsAUD)} per day without evening purchases.
+      {#if facts.reward.hourly}
+        {amount(facts.reward.noEveningImportsAUD)} per day if grid imports stay below 0.03 kWh in each
+        hour from 6 pm to 9 pm local time. Check whether exactly 0.03 kWh qualifies.
+        {#if row.annualBreakdownAUD}
+          <strong>{amount(row.annualBreakdownAUD.reward)} included for the year.</strong>
+        {/if}
+      {:else}
+        {amount(facts.reward.noEveningImportsAUD)} per day without evening purchases.
+      {/if}
     </p>
   {/if}
 </div>

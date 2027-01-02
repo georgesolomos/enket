@@ -34,7 +34,7 @@ export function access(r: Revision, home: Settings, circuit: Query['circuit']) {
     if (home[item] === 'decline') ownerConflicts.push(item)
   }
   for (const item of ['vpp', 'retailerControl'] as const) {
-    if (compulsory(r[item])) askOwner(item)
+    if (compulsory(r[item]) || (item === 'vpp' && r.signUp?.includes('VPP consent'))) askOwner(item)
   }
   if (r.requires.includes('grid-charging')) askOwner('gridCharging')
   if (r.requires.includes('stored-sales')) askOwner('storedSales')
@@ -46,6 +46,9 @@ export function access(r: Revision, home: Settings, circuit: Query['circuit']) {
 
   const blocks = [...ownerConflicts, ...exclusions]
   for (const term of r.signUp ?? []) {
+    if (term === 'solar and battery' && home.solar && home.battery) continue
+    // Connection is optional. A sign-up checkbox still needs confirmation.
+    if (term === 'VPP consent' && home.vpp !== 'decline') continue
     if (term === 'Seniors Card' && home.includeOffers.seniors) continue
     if (term === 'electric vehicle' && home.includeOffers.ev) continue
     blocks.push('restricted sign-up')

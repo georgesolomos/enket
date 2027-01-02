@@ -115,6 +115,13 @@ control terms are indicated. An unstated condition cannot guarantee
 exclusive control. [What to check](../audit/market/incentives.md)
 distinguishes sign-up consent from connecting an inverter.
 
+For the two reviewed SA ZEROHERO offers, show the $1 daily test and
+the estimated annual reward in plan details. Each local hour from
+6 pm to 9 pm must have less than 0.03 kWh of imports in the example.
+Show the consent requirement alongside optional connection in the
+shortlist. Confirm self-scheduled sales and rewards with GloBird.
+Leave event payments out.
+
 ### When the offer ends
 
 Open [plan details](../site/ui/PlanDetails.svelte) or the shortlist

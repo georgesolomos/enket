@@ -92,3 +92,75 @@ test('Queensland daily use applies without solar and resets offline after a reve
   await expect(summer).toHaveValue('0')
   await expect(winter).toHaveValue('15.2')
 })
+
+test('a household can check an hourly reward offline without opting into remote control', async ({
+  page,
+  site,
+}) => {
+  const area = { postcode: '5000', distributor: 'SA Power Networks' }
+  const row = recurring(area, 'SELF1@EME')
+  row.name = 'Evening saver'
+  row.vpp = 'optional'
+  row.retailerControl = 'optional'
+  row.signUp = ['solar and battery', 'VPP consent']
+  row.requires = ['solar', 'battery']
+  row.imports = null
+  row.directAUDPerKWh = null
+  row.creditDates = 'revision'
+  row.schedule = {
+    clock: 'LOCAL',
+    buy: {
+      default: '0.3',
+      periods: [
+        {
+          from: '12:00',
+          until: '15:00',
+          days: 'daily',
+          price: '0',
+          allowance: { firstKWh: 30, excess: '0.1' },
+        },
+      ],
+    },
+    sell: { default: '0.01', periods: [] },
+  }
+  row.reward = { noEveningImportsAUD: '1', examplePercent: 100, hourly: 'under-0.03-local-18-21' }
+  const files = edition(
+    await buildRegionalRelease({
+      ...dates,
+      locations: [{ postcode: '5000', networks: [area.distributor] }],
+      networks: [
+        network({
+          distributor: area.distributor,
+          rows: [row],
+          notices: [],
+          sites: [
+            {
+              postcode: '5000',
+              zone: 'Australia/Adelaide',
+              usageRegion: 'SA',
+              solarCity: 'Adelaide',
+              solarYield: [...sunlight.Adelaide.daily],
+            },
+          ],
+        }),
+      ],
+    }),
+  )
+  for (const [path, body] of await files) site.catalogue.set(path, body)
+  await enter(page, '5000')
+  await expect(button(page, 'No required VPP')).toBeVisible()
+  await page.context().setOffline(true)
+  await button(page, 'No required VPP').click()
+  await button(page, 'Evening saver').click()
+  const plan = page.getByRole('article', { name: 'Evening saver' })
+  await expect(plan).toContainText('VPP consent required at sign-up')
+  await expect(plan.locator('.rates')).toContainText('below 0.03 kWh in each hour')
+  await expect(plan.locator('.rates')).toContainText('$365.00 included for the year')
+  await button(page, 'Household settings').click()
+  const use = page.getByRole('textbox', { name: /Winter consumption/ })
+  await use.fill('90')
+  await use.press('Enter')
+  await expect(plan.locator('.rates')).toContainText('$182.00 included for the year')
+  await button(page, 'Reset usage').click()
+  await expect(plan.locator('.rates')).toContainText('$365.00 included for the year')
+})

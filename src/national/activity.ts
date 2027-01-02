@@ -1,5 +1,5 @@
 import { comparisonDays, dayMs, nightEnd, nightRateEnd, eveningStart, eveningEnd } from './usage.ts'
-import { balance, storagePlan, min, output, type Day } from './day.ts'
+import { balance, storagePlan, min, output, energy, type Day } from './day.ts'
 import type { Interval, Schedule } from './schedule.ts'
 import { resolveDays } from './schedule.ts'
 import type { Settings } from './request.ts'
@@ -260,4 +260,25 @@ export function serve(today: Activity, next: Activity) {
   const remaining = deliver(today.evening, output(charged)) + output(afterCharge)
   next.opening = today.closing = deliver(today.late, remaining)
   if (deliver(next.night, today.closing)) throw Error('Unbalanced daily storage')
+}
+
+const hourlyLimitKWh = energy(0.03)
+const rewardStartMinute = 18 * 60
+const rewardEndMinute = 21 * 60
+type Reading = Pick<Flow, 'from' | 'until' | 'house' | 'charge' | 'dedicated'>
+
+/** Sum grid imports after self-use in three local clock hours. Never
+ * offset imports with exports. Equality is disputed, so withhold it.
+ * Requires a complete, ordered day split at each evening hour. */
+export function qualifiesHourly(rows: Reading[]) {
+  const imports = [0n, 0n, 0n]
+  let next = rewardStartMinute
+  for (const row of rows) {
+    if (row.until <= rewardStartMinute || row.from >= rewardEndMinute) continue
+    const hour = Math.floor((row.from - rewardStartMinute) / 60)
+    if (row.from !== next || row.until > rewardStartMinute + (hour + 1) * 60) return false
+    imports[hour] = imports[hour]! + row.house + row.charge + row.dedicated
+    next = row.until
+  }
+  return next === rewardEndMinute && imports.every((amount) => amount < hourlyLimitKWh)
 }

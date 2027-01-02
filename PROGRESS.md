@@ -25,25 +25,55 @@ available. Separate modelling work remains outside this change.
 
 ## Evening use and SA battery estimates
 
-**2 January 2027 UTC · from caefe2d.** Use available charge in clock
-order across plans. A busy 8 kWh June example in 5024 can now get
-through 9 pm before buying. The [study](audit/market/evening-use.md)
-remains a dated comparison. The Canberra check now verifies the
-independent 7.6133025 kWh carry and the first shortfall after 8 am.
+**2 January 2027 UTC · from caefe2d through 4e60ce3.** In 5024 with
+10 kW solar, 32 kWh usable, Balanced, and no controlled load, Flow
+Happy Hour Plus leads at $489.92 estimated annual credit. At a 5 kW
+export limit, Origin Battery Earner leads. At the original export
+limit and 17 kWh/day in winter, varying evening heating and cooling
+puts Origin ahead by just $0.79. Check the real meter fee and export
+limit. The [earlier study](audit/market/evening-use.md) predates
+these changes.
 
-Node 26 via mise passed check and coverage with 2,256 tests each.
-The old overnight assertion failed before the update. All 18
-ledgers retained their annual picks. Prices changed for 2,480 local
-comparisons with both systems. Concurrent App
-edits excluded. No publication.
+- `7722ced` uses available battery energy in clock order. An 8 kWh
+  June example lasts through 9 pm. Updated the independent Canberra
+  check for 7.6133025 kWh carry and first shortfall after 8 am.
+  Across 18 ledgers, 2,480 prices changed and annual picks held.
+- `4495081` flags a cheaper close alternative under [varying evening use](src/national/calculation.md#close-battery-choices).
+  Keep the same average, opening prices, and controls. The weights
+  illustrate sensitivity. They do not measure how often a home heats
+  or cools. Check and coverage passed at both milestones.
+- [Two January SA ZEROHERO offers](audit/market/incentives.md) now
+  match with both systems. The general offer estimates $137.35 to pay,
+  including $365 in conditional rewards. Check consent, self-scheduling,
+  the free allowance, and credit access. Exclude disputed equality
+  and event income. The other 18 replacements stay held.
 
-**From 7722ced.** The worker checks close battery estimates against
-varying evening heating and cooling in the six mapped regions. Original
-usage and ranking remain visible. Verified the $0.79 reversal at 17
-kWh/day in winter, reset, and reflow offline in Chromium at 1434,
-390, and 320 px on f88605ec. Node 26 via mise passed check and
-coverage (2,259 tests each) and build. SA incentives, the rules
-edition, and final browser checks follow.
+**Local edition.** Recompiled market-jan01 for household-4, keeping
+original source dates. Compared all four homes, both circuit choices
+in 5024, and all 18 combined ledgers. Gained 666 annual comparisons
+across 333 supplies with no lost scope or changed annual picks.
+Checked date effects separately. Both local selectors now use 30b7fc4e.
+Kept f88605ec and archived the prior selectors. Restarted the private
+preview and matched all 20 served files. No public activation or push.
+
+**Checks.** Node 26 via mise passed check and coverage (2,265 tests
+each), eight zones (469 each, seed 47), worker parity, catalogue
+reset and recovery, both builds, 260 site checks, and 488 Storybook
+checks with one desktop-only case skipped on phone. Svelte checks
+and autofixer passed. Verified the real comparison offline on desktop
+and emulated phone, including 320 px reflow, VPP filtering, shortlist,
+winter edits, reset, and dense timings. The site tests exercise the
+worker, plan details, and ranking together.
+
+The [historical replay](audit/market/prices.md#reproduction) initially
+priced two expiring Ergon offers at 4306. Restored the historical
+worker query's strict dates and kept the current website assumption.
+The original ledger and fresh 666008b8 replay passed 11,936 cases,
+124 current references, and 112 rendered checks. Repeated check and
+the 8 and 32 kWh winter examples. No remaining implementation edits.
+Evidence review covered the two SA revisions and public terms.
+Engineering included dispatch, demand, the catalogue, and verification.
+No separate human time measurements.
 
 ## P8–P12 replay files
 
@@ -115,7 +145,7 @@ push, or outstanding edits. The roadmap assignment remains unchanged.
 
 ## Can I keep control of my battery?
 
-**Findings from 2caea17.** At 5024 with 10 kW solar and 32 kWh usable,
+**Earlier findings from 2caea17, superseded for the two SA offers.** At 5024 with 10 kW solar and 32 kWh usable,
 Flow Happy Hour Plus leads at $489.92 estimated annual credit. Reducing
 the export limit from 10 to 5 kW puts Battery Earner first. Check the
 actual meter fee and export agreement. Confirm any existing GloBird
@@ -1391,15 +1421,29 @@ Local verification grants no authority to publish.
 
 ## Next steps
 
-> Finish the approved follow-up to [P13e.2](ROADMAP.md#p13e2-battery-incentives-vpps-and-zerohero).
-> Help a household in 5024 compare evening demand and self-managed
-> ZEROHERO. First inspect the pinned SA rows in
-> .enket/catalogues/f88605ec and .enket/scratch/evening/verified.json.
-> Preserve the chronological replay and evening checks. Implement
-> the conditional January SA estimates with src/ingest/market.ts and
-> src/national/dispatch.ts. Use .enket/market-baseline.json and
-> market-jan01. Verify all four homes, price boundaries, private ledgers,
-> and offline edits. Run [checks](TESTING.md#running-the-checks) and
-> commit milestones locally. Keep event income, assumed consent, new
-> controls, later phases, publication, and push out of scope. Stop after
-> the reviewed local comparison and restore the P13e.3 handover.
+> Complete [P13e.3](ROADMAP.md#p13e3-controlled-loads-and-supply-charges).
+> Help a household with off-peak hot water decide whether changing plans
+> still saves money. First replay the [missing circuit fee](audit/market/counts.md#which-daily-charge-is-missing)
+> against an explicit zero and a positive fee. Inspect src/ingest/compile.ts,
+> src/ingest/controlled.ts, and src/national/recurring.ts. Use
+> .enket/market-baseline.json with .enket/catalogues/30b7fc4e/store
+> and its sibling ledger,
+> .enket/market-jan01, .enket/owner-plans.json, and
+> .enket/nation/confirmed.json. Preserve all inputs and the original
+> market baseline. Follow the [private procedure](audit/market/processing.md#repeat-a-private-comparison)
+> in fresh destinations. Keep temporary runs in `.enket/scratch/p13e3/`.
+>
+> Check current primary schedules for main, circuit, and meter fees,
+> dates, operating days, and hours. Vary circuit selection and overnight
+> allocation separately at fixed demand. Keep supported usage visible
+> where a missing term prevents a whole-home amount. Reconcile the
+> original 1,294 potential gains for homes with both systems.
+>
+> Retain the combined ledger. Verify independent examples, separate No
+> and Yes outcomes on every supply for all four homes, unsupported
+> circuits, losses, gains, changes of pick, offline edits, file sizes,
+> and dense timings. Follow [Testing](TESTING.md#running-the-checks)
+> locally and commit each milestone with handover updates. Stop at
+> P13e.3 acceptance or documented evidence barriers after independent
+> work. No new controls, assumed free circuits, wholesale pricing,
+> later phases, activation, hosting, publication, or push.

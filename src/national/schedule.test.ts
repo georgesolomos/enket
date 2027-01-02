@@ -114,3 +114,37 @@ it('retains a small positive outside credit when even the lower shared price pay
   assert.equal(read('0.000001'), true)
   assert.equal(read('0.027075'), false)
 })
+
+it('keeps direct-only shoulders out of the shared battery window after decoding', () => {
+  const tier = {
+    ...peak,
+    from: '18:00',
+    until: '21:00',
+    price: '0.10',
+    allowance: { firstKWh: 15, excess: '0.01' },
+  }
+  const shoulder = { ...peak, until: '18:00', price: '0.01' }
+  const s: Schedule = {
+    ...plan(),
+    sell: {
+      default: '0',
+      periods: [shoulder, tier, { ...shoulder, from: '21:00', until: '23:00' }],
+    },
+    stored: { default: null, periods: [tier] },
+    sharedExportTier: 'direct-first',
+  }
+  const periods = day(schedule.parse(JSON.parse(JSON.stringify(s))))
+  assert.deepEqual(
+    periods.map((x) => [x.sell.price, x.stored.price]),
+    [
+      ['0', null],
+      ['0.01', null],
+      ['0.10', '0.10'],
+      ['0.01', null],
+      ['0', null],
+    ],
+  )
+  assert.equal(periods[2]!.sell.source, periods[2]!.stored.source)
+  s.sell.periods[0]!.allowance = tier.allowance
+  assert.equal(schedule.safeParse(s).success, false)
+})

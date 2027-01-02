@@ -111,10 +111,15 @@ function sameDailyTier(
   stored: z.infer<typeof track> | undefined,
   directFirst: boolean,
 ) {
-  if (stored?.default !== null || sell.periods.length !== 1) return false
+  if (stored?.default !== null || stored.periods.length !== 1) return false
+  // Direct-only shoulders may surround a single shared tier. They never
+  // provide a separate opportunity to sell battery energy.
+  if (!directFirst && sell.periods.length !== 1) return false
+  const tiers = sell.periods.filter((p) => p.allowance !== undefined)
+  if (tiers.length !== 1) return false
 
   // Both tracks must describe the same daily, same-date evening window.
-  const [period] = sell.periods
+  const [period] = tiers
   if (period?.days !== 'daily' || period.season) return false
   if (period.from < '16:00' || period.until <= period.from) return false
 
@@ -132,7 +137,7 @@ function sameDailyTier(
     )
       return false
   } else if (!profitableTier(period.price, tier.excess, sell.default)) return false
-  return JSON.stringify(sell.periods) === JSON.stringify(stored.periods)
+  return JSON.stringify(tiers) === JSON.stringify(stored.periods)
 }
 
 export const schedule = z
@@ -217,7 +222,10 @@ function split(s: Schedule, local: Span, contract: Span, start: number, end: num
   const buy = active(s.buy, contract),
     sell = active(s.sell, contract),
     // Pool identity is the source period and opening date, including after JSON decoding.
-    stored = s.sharedExportTier && s.stored ? sell : active(s.stored, contract)
+    stored =
+      s.sharedExportTier && s.stored
+        ? sell.filter((row) => row.source.allowance !== undefined)
+        : active(s.stored, contract)
   const cuts = new Set([start, end])
   if (s.rebate)
     for (const time of [s.rebate.from, s.rebate.until]) {

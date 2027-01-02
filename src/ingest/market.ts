@@ -1,3 +1,4 @@
+import { applySaBatteryEstimate } from './sa-battery.ts'
 import { flowExports } from './flow-estimate.ts'
 import { applyOvoCredit } from './ovo-credit.ts'
 import { allUsage } from './overnight.ts'
@@ -112,6 +113,7 @@ export function marketRow(
   const scoped = approve ? structuredClone(row) : row
   if (t.flow) flowExports(scoped)
   applyOvoCredit(scoped)
+  applySaBatteryEstimate(scoped)
   approve?.(scoped)
   return revision.parse({ ...scoped, key: hash(keyInput(scoped, postcode)) })
 }
