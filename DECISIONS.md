@@ -173,6 +173,16 @@ suggestions, and switching savings. This can leave fewer choices or none.
 Explain the gap and keep the exact offer available for inspection and
 bill lookup. A current customer may have access that a new customer lacks.
 
+**2 January 2027 · Separate missing prices from switching restrictions.**
+The two tabs kept special sign-up conditions out of Matches, but a
+household still had to scan offers without annual prices. The owner
+chose [three tabs for P13e.7](ROADMAP.md#separate-unpriced-plans).
+Keep Matches for comparable offers. Put offers with an access barrier
+in Restricted even if the price is missing. Use Unpriced for the
+remaining offers without annual estimates. This adds a tab to search
+and makes pricing gaps easier to review. Keep one shared search and
+all exact offers. No change to the wholesale pricing deferral.
+
 **1 January 2027 · Separate restricted offers from Matches.**
 Showing every plan together preserved inspection, but switching on
 a card or EV comparison left the same list count. The owner expects
@@ -278,7 +288,7 @@ the row and separate checks from calculation assumptions in details.
 
 **Compare from the [shortlist](design/comparison.md#compare-shortlisted-plans).** The owner chose to keep the main comparison compact. Reserve the action for at least two matching stars. Keep the shortlist uncapped and compare two to four exact versions at a time. Give two plans precise differences and larger selections a lowest estimate for each period. Choosing a subset must preserve the stars, reference, and household settings.
 
-**Start with the cheapest annual cost.** This supersedes retailer-first ordering and the separate sort menu. Sort directly from the headings so a household can compare seasons quickly. Search both tabs locally. Show the current plan in its normal sorted position. Keep its selector and supported differences available outside the filters. Retain exact [current-plan lookup](site/ui/PlanLookup.svelte) and manual rates for comparison with a bill.
+**Start with the cheapest annual cost.** This supersedes retailer-first ordering and the separate sort menu. Sort directly from the headings so a household can compare seasons quickly. Search all tabs locally. Show the current plan in its normal sorted position. Keep its selector and supported differences available outside the filters. Retain exact [current-plan lookup](site/ui/PlanLookup.svelte) and manual rates for comparison with a bill.
 
 ### Expanded plan summaries
 

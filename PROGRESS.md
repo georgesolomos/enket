@@ -3,6 +3,20 @@
 **2 January 2027 UTC · [P13e.4](audit/market/subscriptions.md) passed
 locally. [P13e.5](#next-steps) is next. The comparison stays private.**
 
+## Finding offers without a price
+
+**2 January 2027 UTC · planned from f192a4c.** The owner chose
+[Matches, Restricted, and Unpriced](ROADMAP.md#separate-unpriced-plans)
+for P13e.7. Review missing prices by cause and household impact.
+Access barriers take precedence in the tabs. P13e.5 remains next.
+
+Replayed bc172b7c with 10 kW solar, 32 kWh usable, and no controlled
+load. The proposed split at 5024 was 132, 152, and 56 respectively.
+At 2113 on Ausgrid it was 156, 273, and 100, including five closed
+offers in Restricted. These are planning examples. Checked the tab
+and access logic, links, and diff. Documentation only. No application
+suites, catalogue changes, or outstanding edits.
+
 ## Fixed membership with published rates
 
 **2 January 2027 UTC · planned from 8405c4a.** Added a
@@ -13,8 +27,8 @@ historical bill evidence separate from switching offers.
 
 Checked the fee reader, annual charges, sign-up rules, and roadmap
 links. Replayed 5024 and 2113 on bc172b7c with both systems and
-general supply to explore separating unpriced offers. No decision
-on tabs. Documentation only. No application suites, catalogue
+general supply to explore separating unpriced offers.
+Documentation only. No application suites, catalogue
 changes, or outstanding edits.
 
 ## Exceeding the subscription allowance

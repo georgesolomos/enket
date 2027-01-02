@@ -301,6 +301,12 @@ row. Leave this row out when neither price uses the assumption.
 
 ### Browsing plans
 
+**Planned for [P13e.7](../ROADMAP.md#separate-unpriced-plans).**
+Add **Unpriced** when the annual price is missing and no known
+barrier prevents switching. Keep access barriers in **Restricted** and explain
+both reasons when a price is also missing. The current two-tab
+behaviour follows.
+
 Start on **Matches**. Keep one [table](../site/ui/PlanTable.svelte)
 for both tabs. The active tab shows ten plans in the selected order.
 **Show 10 more** adds another ten or the remaining number. **Back to 10**

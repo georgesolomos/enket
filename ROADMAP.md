@@ -296,6 +296,40 @@ usage, allowances, discounts, restrictions, and export terms. The two
 Origin Battery Earner controlled-load tariffs in 5024 have matching main
 price bars, but their circuit rates differ. Keep them separate.
 
+###### Separate unpriced plans
+
+**Which offers could I compare if I knew one more term?** After
+matching the supply and circuit, show each offer in one tab.
+Apply [access restrictions](src/national/access.ts) first.
+
+- **Matches** has an annual comparison for this home and no known
+  barrier to switching. Keep eligibility checks visible.
+- **Restricted** explains what prevents switching, including a closed
+  offer or an unmet joining condition. Show any missing price as well.
+- **Unpriced** explains why an annual estimate is unavailable when
+  there is no known switching barrier. Show supported partial costs
+  and what the household or Enket would need to confirm.
+
+Keep [ENGIE Extra](audit/market/subscriptions.md) in Restricted.
+Wholesale pricing alone belongs in Unpriced. A separate sign-up
+restriction takes precedence. Keep access and price reasons distinct
+even when both apply. A missing price never means zero.
+
+**Pass when** the three counts reconcile with all visible offers.
+Test a restriction clearing with and without an annual estimate,
+a missing term being resolved, and a supply with no Matches.
+Preserve search, filters, stars, exact bill references, and supported
+savings across tabs. Browsing must leave picks unchanged. Check all
+four homes offline on desktop and phone.
+
+Use the [private coverage report](audit/market/coverage.mjs) to trace
+unpriced offers by reason, revision, supply, and home. Separate
+deferred wholesale pricing from missing evidence and unsupported
+calculations. Count distinct revisions separately from affected
+home and supply combinations. Prioritise gaps that could change a pick or
+give a home its first comparison. Include missing prices on Restricted
+offers in the review without double-counting them in the tabs.
+
 ###### Compare similar ENGIE offers
 
 **Does GreenPower change my bill if I have solar without a battery?**
@@ -339,10 +373,10 @@ hidden count, and **Show all retailers**. In plan details, offer
 edit the same exclusions. Keep sister brands independent.
 
 **Pass when** hiding the leading brand updates recommendations and
-removes its offers from Matches, Restricted, and the shortlist. Check
-counts in each view. Preserve stars and keep a hidden current plan
-as the savings reference. Search cannot bring a hidden
-offer back. Test a single-retailer supply and an empty shortlist.
+removes its offers from Matches, Restricted, Unpriced, and the
+shortlist. Check counts in each view. Preserve stars and keep a
+hidden current plan as the savings reference. Search cannot bring
+a hidden offer back. Test a single-retailer supply and an empty shortlist.
 **Show all retailers** preserves other filters. **Show all plans** clears
 exclusions too. Verify that restoring a brand brings back its starred
 plans without changing prices or access.
