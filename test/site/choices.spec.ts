@@ -227,6 +227,36 @@ test('Stars outside the shortlist leave the worker alone, even during an edit', 
   expect(site.requests).toHaveLength(before)
 })
 
+test('Dragging stored solar offline sends only the settled percentage', async ({ page, site }) => {
+  await enter(page, '5000')
+  await button(page, 'Adjust preferences').click()
+  await page.context().setOffline(true)
+  const before = site.requests.length
+  const slider = page.getByRole('slider', { name: 'Spare stored solar to sell' })
+  const shares = await page.evaluateHandle(() => {
+    const send = Worker.prototype.postMessage
+    const values: number[] = []
+    Worker.prototype.postMessage = function (message) {
+      const { exportPair, saleSharePercent } = message.staticVisit.query
+      if (!exportPair) values.push(saleSharePercent)
+      send.call(this, message)
+    }
+    return values
+  })
+  await slider.evaluate(async (input: HTMLInputElement) => {
+    for (const share of [49, 42, 30, 16, 7, 0]) {
+      input.valueAsNumber = share
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      // Let the page react to every step without waiting for the worker.
+      await Promise.resolve()
+    }
+  })
+  await expect(slider).toHaveAttribute('aria-valuetext', 'Off, 0%')
+  await expect(page.getByText('Comparison updated.')).toHaveCount(1)
+  expect(await shares.jsonValue()).toEqual([0])
+  expect(site.requests).toHaveLength(before)
+})
+
 test('Offline edits show progress until restored or applied', async ({ page, site }) => {
   await enter(page, '5000')
   const rates = page.getByRole('combobox', { name: 'Usage rates' })

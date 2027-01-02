@@ -28,6 +28,9 @@ for the same supply.
 Changing the export limit triggers [comparison.ts](comparison.ts).
 It requests the new household result and any required pairs from
 the loaded files. Only the latest complete edit can replace the figures.
+When you adjust how much stored solar to sell, the percentage changes
+immediately. The page waits 150 ms after the last movement before
+requesting new estimates. Choosing a preset skips that wait.
 Opening plan details can request a second battery routine offline.
 Both tabs use the same results, filters, and [local search](ui/lookup.ts).
 See [visit and cancellation rules](../ARCHITECTURE.md#website-visits).

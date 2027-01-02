@@ -87,15 +87,26 @@
       }
       return
     }
-    untrack(() => void revise(view, $state.snapshot(draft)))
-  })
-
-  async function revise(view: Visit, options: Settings) {
+    const options = untrack(() => $state.snapshot(draft))
     const id = ++revision
+    visits.cancel()
     busy = false
     calculating = true
     failure = false
     status = 'Updating comparison…'
+
+    // The worker cannot interrupt a synchronous comparison. Update the
+    // draft immediately, but let a drag or repeated arrow keys settle.
+    const { routine, share } = options.preferences
+    if (routine === 'custom' && share !== view.results.options.preferences.share) {
+      const timer = setTimeout(() => void revise(view, options, id), 150)
+      return () => clearTimeout(timer)
+    }
+    return untrack(() => void revise(view, options, id))
+  })
+
+  async function revise(view: Visit, options: Settings, id: number) {
+    if (id !== revision) return
     try {
       const results = await calculate(
         visits,

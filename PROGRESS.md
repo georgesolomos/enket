@@ -4,6 +4,25 @@
 passed locally. [P13e.3 · Controlled loads and supply](#next-steps)
 is next. The comparison remains private.**
 
+## Selling spare stored solar
+
+**2 January 2027 UTC · from 7722ced.** A household can drag the sale
+percentage without queuing a comparison at every step. The draft updates
+immediately. [App](site/App.svelte) waits 150 ms after movement and
+cancels superseded work. Presets remain immediate. No pricing changes.
+
+On f88605ec offline in 5024 with 10 kW and 32 kWh, a 25-step drag to
+21% took 22.2 seconds before and about 1.8 seconds after. Both final
+requests used 21%. Desktop and emulated phone picks matched a single
+edit. Timings vary by device and plan mix.
+
+Node 26 via mise passed coverage, check including UI and 2,256 tests,
+Storybook build, and 258 built site checks including the [offline drag](test/site/choices.spec.ts).
+Verified the final build in isolation from concurrent demand edits.
+The historical P13d walkthrough stalled at its obsolete Clear filters
+button after updating old notice wording in scratch. No Svelte MCP
+available. Separate modelling work remains outside this change.
+
 ## Evening use and SA battery estimates
 
 **2 January 2027 UTC · from caefe2d.** Use available charge in clock
