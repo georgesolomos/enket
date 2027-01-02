@@ -1,25 +1,20 @@
 # Enket · current work
 
-**2 January 2027 UTC · P13e.7 comparison filters · Private comparison only**
+**2 January 2027 UTC · P13e.7 results guide · Private comparison only**
 
 ## Checkpoint
 
-From `9a967d4`. A household hiding a retailer can still reach Shortlist
-beside the other filters on desktop. The search field now shares space
-with the filters independently of the price legend. Narrow screens still
-wrap. No change to prices, plan eligibility, stored choices, or preview.
+From `4b599ef`. [How do I read my results?](site/ui/HowItWorks.svelte)
+explains annual picks and daily seasonal estimates. The cheapest summer
+plan can cost more over the year. Check eligibility, read Buy and Sell
+rates on the timeline, then compare starred plans against the current
+plan. A different battery routine can change the choice.
 
-The [retailer test](test/site/retailers.spec.ts) reproduced two rows at
-1,100 px before the fix and verified one afterwards. Repeated both
-desktop cases, build, and release checks on the latest checkout.
-
-Isolated on `6b610ce` during concurrent guide and engine work, static
-and Svelte checks passed. Replaced linked dependencies with a local copy
-for bundle checks. Coverage passed 2,315 tests and four probes. Both
-builds, 314 site cases, and 488 showcase cases passed with one phone
-skip. The [private walkthrough](audit/market/experience.md#local-review)
-passed 22 cases per width, unsupported 0872, and retry. Inspected one
-hidden retailer at 1,280 and 390 px. No engine edits, so skipped parity.
+Guide wording and heading check only. Reviewed against the interface.
+Formatting, diff review, site build, release checks, and all four phone
+guide cases passed. Skipped broader suites and private replays per owner
+preference. No calculation, storage, catalogue, or preview changes.
+Preserve separate retailer component and test edits.
 
 ## Next steps
 

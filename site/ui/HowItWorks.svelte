@@ -71,7 +71,13 @@
     blackout? You can try both before you switch.
   </p>
 
-  <h2>What do the tabs mean?</h2>
+  <h2>How do I read my results?</h2>
+  <p>
+    <strong>Start with Plan picks.</strong> Annual shows which plan could cost the least over a full year.
+    Summer and Winter show the lowest estimated daily cost in each season. A plan that wins in summer
+    can cost more over the year.
+  </p>
+  <p><strong>Explore the three tabs.</strong></p>
   <ul class="tabs">
     <li>
       <strong>Matches</strong> — You can compare yearly costs. Check with the retailer that you qualify.
@@ -84,8 +90,15 @@
     </li>
   </ul>
   <p>
-    Star plans to compare them side by side. Select your current plan to see how much you could
-    save.
+    <strong>Read the daily timeline.</strong> Buy shows what you pay for grid power throughout the day.
+    Sell shows what you can earn for exports. Open a plan to check when to charge your battery and which
+    limits apply.
+  </p>
+  <p>
+    <strong>Compare your favourites.</strong> Star two or more matches, open
+    <strong>Shortlist</strong>, then choose <strong>Compare shortlisted plans</strong>. Select your
+    current plan to see potential savings. Try a different battery routine to see whether the same
+    plan still wins.
   </p>
 
   <h2>Do you store any of my data?</h2>

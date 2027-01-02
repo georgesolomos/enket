@@ -15,7 +15,7 @@ test('The guide opens offline and preserves a partly entered home', async ({ pag
     'Which electricity plan is right for me?',
     'How does Enket estimate my bill?',
     'What makes Enket different?',
-    'What do the tabs mean?',
+    'How do I read my results?',
     'Do you store any of my data?',
   ])
   await expect(guide.locator('details[open]')).toHaveCount(0)
