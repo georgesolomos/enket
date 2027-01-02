@@ -7,7 +7,7 @@ import { identity, recurring } from '../fixtures/national.ts'
 test('Hide a leading brand, keep the bill as a reference, and restore the exact star offline', async ({
   page,
   site,
-}) => {
+}, info) => {
   const best = recurring(area, 'BEST1@EME')
   best.name = 'Best'
   best.supplyAUD = '0.50'
@@ -32,6 +32,15 @@ test('Hide a leading brand, keep the bill as a reference, and restore the exact 
   await page.getByRole('checkbox', { name: 'Example (1)' }).uncheck()
   await button(page, 'Done').click()
   await expect(button(page, 'Retailers · 1 hidden')).toBeVisible()
+  if (info.project.name === 'desktop') {
+    await page.setViewportSize({ width: 1100, height: 844 })
+    const filters = page.getByRole('group', { name: 'Combine filters' })
+    const tops = await filters
+      .getByRole('button')
+      .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().top))
+    expect(new Set(tops).size).toBe(1)
+    expect((await page.getByRole('searchbox').boundingBox())?.y).toBe(tops[0])
+  }
   await button(page, 'Shortlist · 0').click()
   await expect(page.getByRole('article')).toHaveCount(0)
   await button(page, 'Retailers · 1 hidden').click()

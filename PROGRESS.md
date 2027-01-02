@@ -1,20 +1,25 @@
 # Enket · current work
 
-**2 January 2027 UTC · P13e.7 bill guide · Private comparison only**
+**2 January 2027 UTC · P13e.7 comparison filters · Private comparison only**
 
 ## Checkpoint
 
-From `e7db197`. [How Enket works](site/ui/HowItWorks.svelte) now
-explains how two plans can power the same dinner differently. Winter
-solar output and the reserve kept for blackouts can change the choice.
-Guide copy only. Checked formatting and the diff. Skipped browser and
-wider suites per owner preference. Preserve concurrent comparison and
-retailer test edits.
+From `9a967d4`. A household hiding a retailer can still reach Shortlist
+beside the other filters on desktop. The search field now shares space
+with the filters independently of the price legend. Narrow screens still
+wrap. No change to prices, plan eligibility, stored choices, or preview.
 
-The [previous preview](audit/market/remaining.md#what-if-no-feed-in-tariff-is-listed)
-used `1ce9cdc0` on 4177 with no assumed export income for an omitted
-feed-in tariff. Check the retailer’s actual rate. No pricing, selector,
-preview, or baseline changes in this guide update.
+The [retailer test](test/site/retailers.spec.ts) reproduced two rows at
+1,100 px before the fix and verified one afterwards. Repeated both
+desktop cases, build, and release checks on the latest checkout.
+
+Isolated on `6b610ce` during concurrent guide and engine work, static
+and Svelte checks passed. Replaced linked dependencies with a local copy
+for bundle checks. Coverage passed 2,315 tests and four probes. Both
+builds, 314 site cases, and 488 showcase cases passed with one phone
+skip. The [private walkthrough](audit/market/experience.md#local-review)
+passed 22 cases per width, unsupported 0872, and retry. Inspected one
+hidden retailer at 1,280 and 390 px. No engine edits, so skipped parity.
 
 ## Next steps
 

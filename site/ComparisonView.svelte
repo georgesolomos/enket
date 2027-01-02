@@ -776,18 +776,23 @@
   }
   .tools {
     display: contents;
+    grid-column: 1/-1;
+    grid-template-columns: auto minmax(12rem, 1fr);
+    align-items: center;
+    gap: 0.5rem;
   }
   .buttons:has(.compare) {
     display: grid;
     gap: 0.5rem;
   }
+  @container (width > 65rem) {
+    .tools {
+      display: grid;
+    }
+  }
   @container (width > 32rem) {
     .tools:has(.compare) {
-      grid-column: 1/-1;
       display: grid;
-      grid-template-columns: auto minmax(12rem, 1fr);
-      align-items: center;
-      gap: 0.5rem;
     }
   }
   @container (32rem < width <= 70rem) {
