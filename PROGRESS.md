@@ -4,6 +4,24 @@
 passed locally. [P13e.3 · Controlled loads and supply](#next-steps)
 is next. The comparison remains private.**
 
+## Do busy evenings change the plan?
+
+**2 January 2027 UTC · sensitivity review from 4331c95.** With 10 kW
+solar and 32 kWh usable in 5024, Flow still leads at the starting
+averages. At 17 kWh/day in winter, [varying evening heating and cooling](audit/market/evening-use.md)
+turns Flow's $2.47 lead into a $0.79 lead for Origin Battery Earner.
+An 8 kWh battery can miss a reward because the model spreads its
+remaining charge across 8 pm–midnight. Check discharge order separately.
+Recommend a sensitivity check before changing the default estimate.
+No decision to change the calculation or add controls.
+
+**Verification.** Node 26 via mise and private copies in
+.enket/evening-days/ compared all 131 annual candidates and the
+separate held study on f88605ec. Verified six baselines, hourly means,
+the SA source rows, weighted results, local links, and the diff. Only
+documentation changed. No application suites, site rebuild, deployment,
+push, or outstanding edits. The roadmap assignment remains unchanged.
+
 ## Can I keep control of my battery?
 
 **Findings from 2caea17.** At 5024 with 10 kW solar and 32 kWh usable,
