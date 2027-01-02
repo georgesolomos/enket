@@ -208,6 +208,22 @@ the full Playwright test list.
 Six [showcase shards](test/browser.md#playwright-component-checks) each
 build Storybook. See [historical hosted timings](test/ci.md).
 
+### Ubuntu packages for Playwright
+
+Keep the same browser versions and fallback fonts for the household
+journeys. The worker saves Chromium’s Ubuntu packages for all nine
+Chromium jobs. Firefox and WebKit each save their own packages.
+The cache key includes the runner OS, image revision, architecture,
+Playwright version, and browser. A fresh image starts cold.
+
+On a hit, copy the cached `.deb` files into APT’s archive directory.
+Playwright still refreshes the package index, installs dependencies,
+and downloads its pinned browser. APT can fetch missing or updated
+packages. Cache failures are optional. Installation and tests must pass.
+To check reuse, look for **Reuse Ubuntu packages** in each browser job
+and compare APT’s “Need to get” line with a cold run. Include cache
+steps when timing setup.
+
 ### Chromium sandbox
 
 Local and self-hosted runs keep sandboxing enabled. Only disposable GitHub
