@@ -64,7 +64,7 @@ it('never subtracts a priced alternative without its exact reference difference'
   assert.equal(
     savingFor(reference, { ...other, annualAUD: { status: 'held', reasons: ['missing-supply'] } })
       .text,
-    'Daily charge missing',
+    'Main daily supply charge missing',
   )
   const missing = { key: 'household', status: 'held' as const, reasons: ['export-price'] }
   assert.equal(savingFor(missing, alternative).text, 'Confirm export credit and dates')

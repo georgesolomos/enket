@@ -61,7 +61,7 @@ const timed = z
       endDate: z.iso.date().optional(),
       timeOfUseRates: z.tuple([
         z.object({
-          dailySupplyCharge: amount,
+          dailySupplyCharge: amount.optional(),
           rates: z.tuple([
             z.strictObject({ unitPrice: amount, measureUnit: z.literal('KWH').optional() }),
           ]),
@@ -83,10 +83,12 @@ const timed = z
   )
   .min(1)
 /** Identify one dedicated rate covering the overnight example every day.
- * No meter fee can be missing, doubled, or inferred from a second band. */
+ * A sole band has one AUD/day fee. Across multiple bands only explicit
+ * zeroes establish the total. Keep the AUD/kWh price independently. */
 export function overnightRate(value: unknown, clock: unknown) {
   const entries = timed.safeParse(value).data
   if (!entries || (clock !== 'LOCAL' && clock !== 'AEST')) return
+  if (entries.some((e) => e.startDate && e.endDate && e.startDate > e.endDate)) return
   const fixed = clock === 'AEST'
   if (fixed && entries.some((e) => e.startDate || e.endDate)) return
   const start = fixed ? -60 : 0
@@ -105,17 +107,22 @@ export function overnightRate(value: unknown, clock: unknown) {
     if (matches.length !== 1) return
     chosen.add(matches[0]!)
   }
-  if (chosen.size !== 1 || entries.some((e) => /[1-9]/.test(e.timeOfUseRates[0].dailySupplyCharge)))
-    return
+  if (chosen.size !== 1) return
   const [index] = chosen
   const entry = entries[index!]!
   const { dailySupplyCharge, rates } = entry.timeOfUseRates[0]
+  const known =
+    entries.length === 1 ||
+    entries.every((e) => {
+      const fee = e.timeOfUseRates[0].dailySupplyCharge
+      return fee !== undefined && !/[1-9]/.test(fee)
+    })
   return {
     index: index!,
     rate: {
       from: entry.startDate ?? null,
       through: entry.endDate ?? null,
-      supplyAUD: dailySupplyCharge,
+      supplyAUD: known ? (dailySupplyCharge ?? null) : null,
       unitPrice: rates[0].unitPrice,
       defaultKWh: rates[0].measureUnit === undefined,
     },

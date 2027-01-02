@@ -139,7 +139,7 @@ export function investigation(reason: string) {
       'Map a verified local solar profile before sizing imports and exports.',
     ],
     [
-      /missing-supply|circuit supply/,
+      /missing-supply|missing-circuit-supply|circuit supply/,
       'evidence',
       'Confirm the daily charge for each meter before adding fixed costs.',
     ],

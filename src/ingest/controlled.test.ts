@@ -65,3 +65,53 @@ it('checks each dedicated half hour before using a local overnight price', () =>
   assert.equal(read('06:00', 'AEST', '23:30'), undefined)
   assert.equal(read('05:30', 'AEST', '23:00'), undefined)
 })
+
+it('requires every operating day and unambiguous overnight coverage', () => {
+  const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']
+  const window = { days, startTime: '00:00', endTime: '04:00' }
+  const band = {
+    rateBlockUType: 'timeOfUseRates',
+    timeOfUseRates: [
+      {
+        dailySupplyCharge: '0',
+        rates: [{ unitPrice: '0.11' }],
+        timeOfUse: [window],
+      },
+    ],
+  }
+  const read = () => overnightRate([band], 'LOCAL')
+  assert.equal(read()?.rate.unitPrice, '0.11')
+  window.days = days.slice(0, 5)
+  assert.equal(read(), undefined)
+  window.days = [...days.slice(0, 6), 'SAT']
+  assert.equal(read(), undefined)
+  window.days = days
+  assert.equal(overnightRate([band, band], 'LOCAL'), undefined)
+  const dated = { ...band, startDate: '2027-01-02', endDate: '2027-12-31' }
+  assert.equal(overnightRate([dated], 'LOCAL')?.rate.from, '2027-01-02')
+  assert.equal(overnightRate([dated], 'AEST'), undefined)
+  assert.equal(overnightRate([{ ...dated, endDate: '2027-01-01' }], 'LOCAL'), undefined)
+})
+
+it('keeps a timed usage price without inventing or duplicating a circuit fee', () => {
+  const band = (startTime: string, endTime: string, dailySupplyCharge?: string) => ({
+    rateBlockUType: 'timeOfUseRates',
+    timeOfUseRates: [
+      {
+        dailySupplyCharge,
+        rates: [{ unitPrice: '0.14' }],
+        timeOfUse: [
+          { days: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'], startTime, endTime },
+        ],
+      },
+    ],
+  })
+  const night = (fee?: string) => band('00:00', '04:00', fee)
+  const read = (...bands: ReturnType<typeof band>[]) => overnightRate(bands, 'LOCAL')?.rate
+  assert.equal(read(night())?.unitPrice, '0.14')
+  assert.equal(read(night())?.supplyAUD, null)
+  assert.equal(read(night('0.035'))?.supplyAUD, '0.035')
+  assert.equal(read(night('0'), band('04:00', '22:00', '0.00'))?.supplyAUD, '0')
+  assert.equal(read(night('0'), band('04:00', '22:00'))?.supplyAUD, null)
+  assert.equal(read(night('0.035'), band('04:00', '22:00', '0.035'))?.supplyAUD, null)
+})

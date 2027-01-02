@@ -47,7 +47,7 @@ function routineRequirements(samples: Sample[]) {
 
 type Circuit = NonNullable<Recurring['automatic']>['circuits'][number]
 function dailyFees(r: Tariff, samples: Sample[], count: bigint, circuit?: Circuit) {
-  if (r.supplyAUD === null || circuit?.supplyAUD === null) return null
+  if (r.supplyAUD === null) return null
   const extra = r.automatic
   let fixed = rate(r.supplyAUD) * count
   if (extra?.changes) {
@@ -184,8 +184,10 @@ function season(
   }
 
   const grossUsage = total((x) => x.buys.cost ?? null)
-  const fixed = dailyFees(r, samples, count, circuit)
-  if (fixed === null && r.supplyAUD !== null) holds.add('missing-supply')
+  const daily = dailyFees(r, samples, count, circuit)
+  if (daily === null) holds.add('missing-supply')
+  if (circuit?.supplyAUD === null) holds.add('missing-circuit-supply')
+  const fixed = circuit?.supplyAUD === null ? null : daily
   const demand = demandFee(r, samples)
   const supply =
     fixed === null ? null : fixed + otherCharges(r, count, period === 'winter') + demand
@@ -321,6 +323,7 @@ export function recurringCosts(tariff: Tariff, home: Settings, date: string, at:
     [...holds].every((reason) =>
       [
         'missing-supply',
+        'missing-circuit-supply',
         'meter charge depends on installation',
         'additional fees unresolved',
         'confirm peak demand units, hours, and billing period',

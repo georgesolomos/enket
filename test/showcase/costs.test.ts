@@ -24,7 +24,7 @@ it('withholds an absent amount and retains the worker’s distinct reasons', () 
     describeCost({ status: 'held', reasons: ['missing-supply', 'export-price', 'missing-supply'] }),
     {
       kind: 'missing',
-      reason: 'Daily charge missing · Confirm export credit and dates',
+      reason: 'Main daily supply charge missing · Confirm export credit and dates',
     },
   )
 })

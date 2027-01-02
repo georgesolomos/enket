@@ -173,6 +173,9 @@ how many subscriptions exist.
 
 ### Which daily charge is missing?
 
+See the [subsequent reconciliation](circuits.md#what-changed-across-the-market)
+for the 1,294 potential gains.
+
 **1 January 2027 · Field check at `4201b97`.** A hot-water circuit can
 have a separate daily fee. All 1,661 unranked solar-and-battery revisions
 flagged `missing-supply` included the main daily charge on every
@@ -203,7 +206,7 @@ load structures and metering fields separately.
 - Of 928 controlled-load holds, 894 had single rates and 34 had timed
   rates. All 34 reported explicit zero daily fees. The
   [timed reader](../../src/ingest/controlled.ts)
-  rejects omitted and positive fees, but neither explains these cases.
+  then rejected omitted and positive fees. Neither explained these cases.
   Check days, date coverage, and the hours available to the household.
 - Of 999 metering holds, 985 reported a minimum without a maximum or
   period. Only 14 gave a daily range. General supply accounted for 400

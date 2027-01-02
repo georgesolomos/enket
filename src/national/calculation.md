@@ -283,7 +283,11 @@ the dedicated portion from battery service before charging and checks
 both imports against one connection limit. Confirm the meter, hours,
 and applicable circuit before relying on it. Use the first listed
 supported circuit covering the full year. Missing daily charges
-withhold the whole bill.
+withhold the whole bill. Keep annual purchases when all the energy
+can still be priced. A sole timed band can carry its own daily fee.
+Across multiple bands require explicit zeroes to resolve the extra
+charge without evidence of how those fees combine. See the
+[hot-water examples](../../audit/market/circuits.md#what-could-reverse-the-choice).
 
 [Recurring costs](recurring.ts) include seasonal supply, the second
 circuit charge, applicable metering, and membership. Apply discounts

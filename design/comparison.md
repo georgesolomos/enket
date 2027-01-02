@@ -280,6 +280,12 @@ current-plan lookup. Switching offline uses the
 Where those examples are unavailable, **Yes** still allows inspection
 without a whole-home comparison. Neither choice confirms eligibility.
 
+Name the unresolved main supply, extra circuit, or installation fee
+in [plan details](../site/ui/PlanDetails.svelte). Where supported,
+show **Electricity bought only** with its exclusions. Keep that amount
+out of savings. Explain a [verified bundled fee](../audit/market/circuits.md)
+under **What to check**.
+
 ### Browsing plans
 
 Start on **Matches**. Keep one [table](../site/ui/PlanTable.svelte)

@@ -174,6 +174,7 @@ test('A separate circuit keeps its explanation below the settings and shows the 
   await expect(details).toContainText('Meter · $0.22/day')
   await expect(details).toContainText('Membership · $50.00/year')
   await expect(details).toContainText('GreenPower · 5¢/day')
+  await expect(details).toContainText('Separate circuit daily charge missing')
   await expect(details).toContainText('Electricity bought only')
   await expect(details).toContainText('Yearly cost')
   await expect(details).toContainText('Unavailable')

@@ -185,7 +185,7 @@ const tariff = {
   },
 }
 it('moves half the same overnight load onto the separate meter before battery service', () => {
-  const home = settings({ solar: false, battery: false })
+  const home = { ...settings({ solar: false, battery: false }), heatingKW: 1 }
   const circuit = { index: 0, from: null, through: null, unitPrice: '0.10', supplyAUD: '0.20' }
   const cost = (from: string | null, through: string | null, supplyAUD: string | null) =>
     recurringCosts(
@@ -207,13 +207,43 @@ it('moves half the same overnight load onto the separate meter before battery se
   assert.equal(cost(null, null, null).annual, null)
   // Metered purchases remain known without the second supply fee.
   const partial = cost(null, null, null)
-  assert.ok(partial.usageOnlyAUD)
+  assert.deepEqual([...partial.holds], ['missing-circuit-supply'])
+  assert.equal(partial.usageOnlyAUD, '1766.6')
+  assert.equal(cost(null, null, '0').annualBreakdownAUD?.gross, '2168.1')
+  assert.equal(year.annualBreakdownAUD?.gross, '2248.4')
+  // The same 16 kWh on general supply alone costs $6.38/day.
+  const general = recurringCosts(tariff, home, '2027-01-01', Date.parse(at))
+  assert.equal(general.annualBreakdownAUD?.gross, '2328.7')
   assert.equal(partial.usageOnlyAUD, year.annualBreakdownAUD?.purchases)
   assert.equal(cost(null, '2027-12-30', '0').usageOnlyAUD, undefined)
   assert.equal(cost(null, '2027-12-30', '0').summer.result.netAUD.status, 'held')
   assert.ok(cost(null, '2027-12-30', '0').holds.has('controlled-load'))
   assert.ok(cost('2027-01-02', null, '0').holds.has('controlled-load'))
 })
+it('reports each missing daily fee and retains only supported purchases', () => {
+  const home = { ...settings({ solar: false, battery: false }), heatingKW: 1 }
+  const meter = 'meter charge depends on installation'
+  const circuit = { index: 0, from: null, through: null, unitPrice: '0.10', supplyAUD: null }
+  for (const separate of [false, true]) {
+    const result = recurringCosts(
+      {
+        ...tariff,
+        supplyAUD: null,
+        controlledLoad: separate,
+        automatic: { ...automatic, holds: [meter], circuits: separate ? [circuit] : [] },
+      },
+      home,
+      '2027-01-01',
+      Date.parse(at),
+    )
+    const reasons = [meter, 'missing-supply']
+    if (separate) reasons.push('missing-circuit-supply')
+    assert.deepEqual([...result.holds], reasons)
+    assert.equal(result.annual, null)
+    assert.equal(result.usageOnlyAUD, separate ? '1766.6' : '1927.2')
+  }
+})
+
 it('applies guaranteed discounts only to their stated base and bills additional fees once', () => {
   const home = settings(
     { solar: false, battery: false },

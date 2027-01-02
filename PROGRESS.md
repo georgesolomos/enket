@@ -1,8 +1,45 @@
 # Enket · current work
 
-**2 January 2027 UTC · [P13e.2](ROADMAP.md#p13e2-battery-incentives-vpps-and-zerohero)
-passed locally. [P13e.3 · Controlled loads and supply](#next-steps)
-is next. The comparison remains private.**
+**2 January 2027 UTC · [P13e.3](audit/market/circuits.md) passed locally.
+[P13e.4 · Subscription plans](#next-steps) is next. The comparison
+remains private.**
+
+## Switching with off-peak hot water
+
+**2 January 2027 UTC · from f4edad0, checked alongside c348d1b.**
+With both systems and a separate circuit in 3061 on AusNet, CovaU
+Basics estimates $71.21 a year, saving $308.97 against the exact
+EnergyAustralia standing offer. Check eligibility, export credit,
+meter timing, and the June tariff reset. At 5024 with neither system,
+changing the overnight share alone reverses a close choice.
+
+**Evidence.** The owner approved verified Victorian standing tariffs
+only. Reviewed 156 matches and the [original 1,294 holds](audit/market/circuits.md#what-changed-across-the-market).
+95 gained a ranking, 41 still need sign-up checks, and 1,158 still
+lack a verified circuit fee. No separate human review times recorded.
+
+**Implementation.** Count bundled supply once, distinguish the three
+fee questions, and preserve timed usage without guessing a charge.
+The private edition 066b96ef adds first annual and seasonal picks
+on 784 supplies for all four homes with controlled load. No previous
+picks or priced results lost. Preserved 30b7fc4e, both selectors,
+and the combined and separate outcomes. No activation or push.
+
+**Verification.** Node 26 via mise passed check and coverage (2,271
+tests), eight host zones (475 each, seed 47), and all 624 full-year
+checks. Matched 81,787 combined records by scope, 23,872 website
+cases, and the original and fresh 11,936 historical comparisons
+with 124 references and 112 rendered cases. Worker parity, recovery,
+both builds, 260 site cases, and 488 Storybook checks passed, with
+one desktop-only case skipped on phone. The [offline test](test/site/scheduled.spec.ts)
+checks the worker result and the displayed fee together. Verified the
+circuit change and return offline on desktop and emulated phone.
+See [sizes and timings](audit/market/circuits.md#size-and-cold-visits).
+Browser suites preceded the last timed reader extension. Rechecked
+all 6,998 captured circuit details against the earlier reader with
+identical results. No physical phone, new collection, or publication.
+Concurrent loading and roadmap changes landed separately through
+b66308d. No outstanding implementation edits.
 
 ## Comparing similar ENGIE offers
 
@@ -1467,29 +1504,24 @@ Local verification grants no authority to publish.
 
 ## Next steps
 
-> Complete [P13e.3](ROADMAP.md#p13e3-controlled-loads-and-supply-charges).
-> Help a household with off-peak hot water decide whether changing plans
-> still saves money. First replay the [missing circuit fee](audit/market/counts.md#which-daily-charge-is-missing)
-> against an explicit zero and a positive fee. Inspect src/ingest/compile.ts,
-> src/ingest/controlled.ts, and src/national/recurring.ts. Use
-> .enket/market-baseline.json with .enket/catalogues/30b7fc4e/store
-> and its sibling ledger,
+> Complete [P13e.4](ROADMAP.md#p13e4-subscription-plans). Help a
+> household decide whether a subscription still saves money above
+> its allowance. First reproduce the [31 revisions flagged in January](audit/market/counts.md#outstanding-terms)
+> and inspect src/ingest/market.ts and src/national/recurring.ts.
+> Use .enket/circuits/baseline.json and its candidate store and ledger,
 > .enket/market-jan01, .enket/owner-plans.json, and
-> .enket/nation/confirmed.json. Preserve all inputs and the original
-> market baseline. Follow the [private procedure](audit/market/processing.md#repeat-a-private-comparison)
-> in fresh destinations. Keep temporary runs in `.enket/scratch/p13e3/`.
+> .enket/nation/confirmed.json. Preserve the original market baseline
+> and preview. Follow the [private procedure](audit/market/processing.md#repeat-a-private-comparison)
+> in fresh destinations under .enket/scratch/p13e4/.
 >
-> Check current primary schedules for main, circuit, and meter fees,
-> dates, operating days, and hours. Vary circuit selection and overnight
-> allocation separately at fixed demand. Keep supported usage visible
-> where a missing term prevents a whole-home amount. Reconcile the
-> original 1,294 potential gains for homes with both systems.
->
-> Retain the combined ledger. Verify independent examples, separate No
-> and Yes outcomes on every supply for all four homes, unsupported
-> circuits, losses, gains, changes of pick, offline edits, file sizes,
+> Inventory subscriptions across all revisions. Verify fees, included
+> energy, reset, excess, equipment, charging, exports, and control.
+> Compare identical needs below, at, and above the allowance and
+> across a reset. Explain unsupported amounts and wholesale dependencies.
+> Reconcile the combined ledger and separate No and Yes outcomes for
+> all four homes, changed picks, gains, losses, offline edits, sizes,
 > and dense timings. Follow [Testing](TESTING.md#running-the-checks)
 > locally and commit each milestone with handover updates. Stop at
-> P13e.3 acceptance or documented evidence barriers after independent
-> work. No new controls, assumed free circuits, wholesale pricing,
-> later phases, activation, hosting, publication, or push.
+> P13e.4 acceptance or documented evidence barriers after independent
+> work. No wholesale pricing, later phases, activation, publication,
+> hosting, or push.

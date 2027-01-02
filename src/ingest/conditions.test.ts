@@ -361,3 +361,16 @@ it('holds replacement VPP credits independently of the older participation revie
     assert.equal(review('Check eligibility').control, false)
   }
 })
+
+it('needs an exact daily installation fee even on general supply', () => {
+  const meter = (minimumValue: string, maximumValue: string, period = 'P1D') =>
+    compilePlan({ ...detail, meteringCharges: [{ minimumValue, maximumValue, period }] })
+  assert.equal(meter('0', '0').charges.metering, '0')
+  assert.equal(meter('0.15', '0.15').charges.metering, '0.15')
+  for (const plan of [meter('0', '0.15'), meter('0.15', '0.15', 'P1M')]) {
+    assert.equal(plan.charges.metering, null)
+    assert.deepEqual(plan.holds, ['meter charge depends on installation'])
+    assert.equal(plan.charges.daily, '1')
+    assert.equal(plan.purchase?.buy.default, '0.3')
+  }
+})

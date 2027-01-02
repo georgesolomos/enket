@@ -6,7 +6,7 @@
 
 ## Phases and completion criteria
 
-**Next · [P13e.3](#p13e3-controlled-loads-and-supply-charges) · Controlled loads and supply charges.**
+**Next · [P13e.4](#p13e4-subscription-plans) · Subscription plans.**
 P13a–d passed locally on dated selections. The national comparison is
 private. [January’s reconciliation](audit/market/counts.md) accounted
 for 10,838 residential feed revisions. For a home with solar and a
@@ -30,8 +30,8 @@ Report missing answers separately.
 | [P13d](audit/market/experience.md) | Can I explain the shortlist and the routine? | Complete locally |
 | [P13e.1 · Eligibility and restricted offers](#p13e1-eligibility-and-restricted-offers) | Can I switch and use the rate behind the estimate? | [Complete locally](audit/market/eligibility.md) |
 | [P13e.2 · Battery incentives, VPPs, and ZEROHERO](#p13e2-battery-incentives-vpps-and-zerohero) | Which rewards can I earn while managing my battery? | [Complete locally](audit/market/incentives.md) |
-| [P13e.3 · Controlled loads and supply charges](#p13e3-controlled-loads-and-supply-charges) | What does my hot-water circuit add? | Next |
-| [P13e.4 · Subscription plans](#p13e4-subscription-plans) | What if I exceed the allowance? | Planned |
+| [P13e.3 · Controlled loads and supply charges](#p13e3-controlled-loads-and-supply-charges) | What does my hot-water circuit add? | [Complete locally](audit/market/circuits.md) |
+| [P13e.4 · Subscription plans](#p13e4-subscription-plans) | What if I exceed the allowance? | Next |
 | [P13e.5 · Remaining national pricing coverage](#p13e5-remaining-national-pricing-coverage) | Could another tariff cost less after introductory credits end? | Planned |
 | [P13e.6 · Recommendation quality and sensitivity](#p13e6-recommendation-quality-and-sensitivity) | What would change my choice? | Planned |
 | [P13e.7 · Comparison clarity and usability](#p13e7-comparison-clarity-and-usability) | Which offers would I consider, and can I keep my choices? | Planned |
