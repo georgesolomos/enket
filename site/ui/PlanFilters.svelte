@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Retailers from './Retailers.svelte'
   import FilterToggle from './FilterToggle.svelte'
   import ShortlistFilter from './ShortlistFilter.svelte'
   import { defaultTariff, type HouseholdTariff } from './usage.ts'
@@ -7,6 +8,8 @@
     solar,
     battery,
     count,
+    brands,
+    hiddenRetailers = $bindable(),
     rates = $bindable(defaultTariff.rates),
     shortlistButton = $bindable(),
     noVppOnly = $bindable(false),
@@ -17,6 +20,8 @@
     solar: boolean
     battery: boolean
     count: number
+    brands: Map<string, number>
+    hiddenRetailers: string[]
     rates?: HouseholdTariff['rates']
     shortlistButton?: HTMLButtonElement | undefined
     noVppOnly?: boolean
@@ -48,6 +53,7 @@
   {#if solar && battery}
     <FilterToggle label="Evening boost" bind:pressed={eveningBoostOnly} />
   {/if}
+  <Retailers {brands} bind:hidden={hiddenRetailers} />
   <ShortlistFilter {count} bind:button={shortlistButton} bind:pressed={shortlistOnly} />
 </div>
 

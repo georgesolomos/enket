@@ -12,7 +12,13 @@ const meta = {
     shortlistOnly: { control: false },
     count: { control: { type: 'number', min: 0, step: 1 } },
   },
-  args: { solar: true, battery: true, count: 0 },
+  args: {
+    solar: true,
+    battery: true,
+    count: 0,
+    brands: new Map([['example', 8]]),
+    hiddenRetailers: [] as string[],
+  },
 } satisfies Meta<typeof PlanFilters>
 export default meta
 type Story = StoryObj<typeof meta>

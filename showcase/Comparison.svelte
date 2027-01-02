@@ -70,6 +70,7 @@
   let includeOffers = $state({ seniors: false, ev: false })
   let payment = $state(defaultPayment)
   let filters = $state(clearFilters)
+  let hiddenRetailers = $state<string[]>([])
   let starred = $state<string[]>([])
   // Hidden filters must never restrict a different equipment combination.
   let applicable = $derived({
@@ -92,6 +93,7 @@
           payment,
           includeOffers,
           filters: applicable,
+          hiddenRetailers,
           starredKeys,
           exportPair,
         })
@@ -183,6 +185,7 @@
   bind:payment
   bind:includeOffers
   bind:filters
+  bind:hiddenRetailers
   bind:starred
   bind:system
   bind:preferences

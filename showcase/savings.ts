@@ -43,6 +43,7 @@ type Edits = HouseholdTariff & {
   payment: typeof defaultPayment
   includeOffers: Query['includeOffers']
   filters: typeof clearFilters
+  hiddenRetailers: string[]
   starredKeys: string[]
   exportPair: Query['exportPair']
 }
@@ -83,6 +84,7 @@ export function compare(
     circuit,
     ...order,
     ...filters,
+    hiddenRetailers: edits.hiddenRetailers,
     starredKeys,
     exportPair,
     current: typeof current === 'string' ? current : undefined,

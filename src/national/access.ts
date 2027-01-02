@@ -1,3 +1,4 @@
+import { retailBrand } from './terms.ts'
 import { rate } from './day.ts'
 import type { Query, Settings } from './request.ts'
 import type { Revision, SignUp } from './terms.ts'
@@ -83,6 +84,7 @@ export function access(r: Revision, home: Settings, circuit: Query['circuit']) {
 
 /** Display filters do not determine eligibility, vetoes or the reference. */
 export function visible(r: Revision, q: Query) {
+  if (q.hiddenRetailers.includes(retailBrand(r))) return false
   if (q.usage !== 'any' && usage(r) !== q.usage) return false
   if (q.shortlistOnly && !q.starredKeys.includes(r.key)) return false
   if (q.noVppOnly && (compulsory(r.vpp) || compulsory(r.retailerControl))) return false

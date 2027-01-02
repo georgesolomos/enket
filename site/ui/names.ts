@@ -38,6 +38,8 @@ const brands = new Map([
   ['ea-connect', 'EA Connect'],
   ['energyaustralia', 'EnergyAustralia'],
   ['engie', 'ENGIE'],
+  ['io-energy', 'IO Energy'],
+  ['indigo', 'Indigo Power'],
   ['erc-energy', 'ERC Energy'],
   ['gee-energy', 'GEE Energy'],
   ['globird', 'GloBird'],

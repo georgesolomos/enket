@@ -200,3 +200,15 @@ it('matches equipment while keeping sign-up consent separate from connection', (
     assert.ok(check.blocks.includes('restricted sign-up'))
   }
 })
+
+it('hides a brand on both feeds without hiding sister brands or losing the pin', () => {
+  const q = request.parse({ at, home, hiddenRetailers: ['indigo'], search: 'ind' })
+  const row = { ...recurring(), name: 'Indigo search' }
+  for (const [endpoint, id, other] of [
+    ['energy-locals', 'IND808538MR@VEC', 'LCL1116723MRE4@EME'],
+    ['next-business', 'IPR1205521MRE1@EME', 'NEX811706SR@VEC'],
+  ] as const) {
+    assert.equal(visible({ ...row, endpoint, planId: id }, q), false)
+    assert.equal(visible({ ...row, endpoint, planId: other }, q), true)
+  }
+})

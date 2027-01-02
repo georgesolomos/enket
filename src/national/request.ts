@@ -163,6 +163,7 @@ export const request = z
     saleSharePercent: percent.optional(),
     rewardPercent: z.record(digest, percent).default({}),
     current: digest.optional(),
+    hiddenRetailers: z.array(label).default([]),
     starredKeys: z.array(digest).default([]),
     keptKeys: z.array(digest).default([]),
     lookup: z.strictObject({ endpoint: z.string().optional(), planId: z.string() }).optional(),

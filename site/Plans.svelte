@@ -105,6 +105,7 @@
   bind:payment={draft.payment}
   bind:includeOffers={draft.includeOffers}
   bind:filters={draft.filters}
+  bind:hiddenRetailers={draft.hiddenRetailers}
   bind:starred={draft.starred}
   bind:system={draft.system}
   bind:preferences={draft.preferences}

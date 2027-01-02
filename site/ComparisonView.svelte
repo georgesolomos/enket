@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { retailBrand } from '../src/national/terms.ts'
+  import { retailerName } from './ui/names.ts'
   import { availability, catalogueLabel } from './catalogue.ts'
   import { tick, type Snippet } from 'svelte'
   import ShortlistChoice from './ui/ShortlistChoice.svelte'
@@ -41,7 +43,7 @@
     pairFor,
     prices,
     description,
-    details,
+    details: planDetails,
     caption,
     catalogueNotice,
     onchangehome,
@@ -54,6 +56,7 @@
     payment = $bindable(),
     includeOffers = $bindable(),
     filters = $bindable(),
+    hiddenRetailers = $bindable(),
     starred = $bindable(),
     system = $bindable(),
     preferences = $bindable(),
@@ -107,6 +110,29 @@
     eveningBoostOnly: solar && battery && filters.eveningBoostOnly,
   })
   let reference = $derived(editable?.reference ?? null)
+  let brands = $derived.by(() => {
+    const counts = new Map<string, number>()
+    for (const row of Object.values(model.versions)) {
+      if (row.blocks.includes('circuit-mismatch')) continue
+      const id = retailBrand(row.facts)
+      counts.set(id, (counts.get(id) ?? 0) + 1)
+    }
+    return counts
+  })
+  let lastHidden = $state<string>()
+  let undo = $state<HTMLButtonElement>()
+  async function hideBrand(brand: string) {
+    hiddenRetailers = [...hiddenRetailers, brand]
+    lastHidden = brand
+    await tick()
+    undo?.focus()
+  }
+  let visibleStars = $derived(
+    starred.filter((key) => {
+      const row = model.versions[key]
+      return !row || !hiddenRetailers.includes(retailBrand(row.facts))
+    }),
+  )
   let filtered = $derived(
     model.comparison.matchingKeys
       .filter((key) => !disputed || !filters.shortlistOnly || starred.includes(key))
@@ -236,6 +262,7 @@
     starred = starred.includes(key) ? starred.filter((k) => k !== key) : [...starred, key]
   }
   function showAll() {
+    hiddenRetailers = []
     inspecting = 'Matches'
     search = ''
     if (controls) controls.clear()
@@ -387,6 +414,22 @@
           </p>
         {/if}
       </div>
+      {#if lastHidden && hiddenRetailers.includes(lastHidden)}
+        <p class="empty" role="status">
+          {retailerName(lastHidden)} plans hidden.
+          <button
+            type="button"
+            bind:this={undo}
+            onclick={() => {
+              hiddenRetailers = hiddenRetailers.filter((id) => id !== lastHidden)
+              lastHidden = undefined
+              shortlistButton?.focus()
+            }}
+          >
+            Undo
+          </button>
+        </p>
+      {/if}
       <section aria-label="Plan comparison">
         <div class="filters">
           <div class="match-row">
@@ -436,10 +479,12 @@
               {:else}
                 <PlanFilters
                   bind:rates
+                  {brands}
+                  bind:hiddenRetailers
                   bind:this={controls}
                   {solar}
                   {battery}
-                  count={starred.length}
+                  count={visibleStars.length}
                   bind:shortlistButton
                   bind:noVppOnly={filters.noVppOnly}
                   bind:freeHoursOnly={filters.freeHoursOnly}
@@ -511,8 +556,17 @@
               {starred}
               {toggleStar}
               {description}
-              {details}
-            />
+            >
+              {#snippet details(row: Row, close: () => void)}
+                {@render planDetails(row, close)}
+                {#if editable}
+                  {let brand = $derived(retailBrand(row.facts))}
+                  <button type="button" class="hide" onclick={() => hideBrand(brand)}>
+                    Hide all {retailerName(brand)} plans
+                  </button>
+                {/if}
+              {/snippet}
+            </PlanTable>
           {/if}
         </div>
         {#if displayed.length}
@@ -538,6 +592,13 @@
 </div>
 
 <style>
+  .hide {
+    min-height: 44px;
+    color: var(--green);
+    font-weight: 750;
+    margin: 0 1rem 0.5rem;
+    text-decoration: underline;
+  }
   .enket {
     min-height: 100vh;
   }

@@ -380,3 +380,15 @@ export function listedStart(r: Dated, date: string) {
   const monthDay = date.slice(5)
   return seasons?.find((season) => inSeason(season, monthDay))?.start ?? null
 }
+
+/**
+ * Catalogue brand for the 1 January 2027 retail feeds. The source endpoint
+ * and plan ID remain unchanged for exact bill matching. Indigo appears on
+ * two feeds, each shared with a different sister brand.
+ */
+export function retailBrand({ endpoint, planId }: Pick<Revision, 'endpoint' | 'planId'>) {
+  if (endpoint === 'energy-locals' && /^IND\d/.test(planId)) return 'indigo'
+  if (endpoint === 'next-business' && /^IPR\d/.test(planId)) return 'indigo'
+  if (endpoint === 'radian') return 'io-energy'
+  return endpoint
+}
