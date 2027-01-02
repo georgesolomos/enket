@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { engieVersions } from './engie.ts'
+  import { amount } from '../format.ts'
   import { pageSize as batch } from './paging.ts'
   import PlanPager from './PlanPager.svelte'
   import type { PriceBand } from './prices.ts'
@@ -37,14 +39,27 @@
   // Keep the complete ranking and all stars. Mount long lists in batches.
   let page = $state({ group: '', size: batch })
   let limit = $derived(page.group === group ? page.size : batch)
+  let bundle = $derived(engieVersions(rows))
+  let entries = $derived.by(() => {
+    const versions = bundle
+    if (!versions) return rows.map((row) => [row])
+    const first = rows.find((row) => versions.includes(row))
+    return rows.flatMap((row) => {
+      if (row === first) return [versions]
+      return versions.includes(row) ? [] : [[row]]
+    })
+  })
+  let unfolded = $state(false)
+  function annual(row: Row) {
+    return row.annualAUD.status === 'indicative' ? amount(row.annualAUD.value) : 'Unavailable'
+  }
   let list: HTMLElement
   export async function openPlan(key: string) {
+    const index = entries.findIndex((entry) => entry.some((row) => row.facts.key === key))
+    if (entries[index]?.length === 3) unfolded = true
     page = {
       group,
-      size: Math.max(
-        limit,
-        batch * Math.ceil((rows.findIndex((row) => row.facts.key === key) + 1) / batch),
-      ),
+      size: Math.max(limit, batch * Math.ceil((index + 1) / batch)),
     }
     expanded[key] = true
     await tick()
@@ -93,24 +108,54 @@
       </span>
     {/if}
   </div>
-  {#each rows.slice(0, limit) as row (row.facts.key)}
-    <PlanRow
-      {row}
-      bind:expanded={expanded[row.facts.key]}
-      bands={prices(row)}
-      {period}
-      {usageFiltered}
-      {reference}
-      starred={starred.includes(row.facts.key)}
-      onstar={() => toggleStar(row.facts.key)}
-      {description}
-      {details}
-    />
+  {#each entries.slice(0, limit) as entry (entry[0]!.facts.key)}
+    {#if entry.length > 1}
+      <div class="bundle">
+        <button type="button" aria-expanded={unfolded} onclick={() => (unfolded = !unfolded)}>
+          ENGIE Everyday {annual(entry[0]!)}/year · GreenPower {annual(entry[1]!)}/year (2 versions)
+          {unfolded ? '▴' : '▾'}
+        </button>
+        <p>
+          100% GreenPower includes 14.28¢ a day including GST. Check electronic billing and fee-free
+          payment. Everyday may cost $3.25 per Australia Post counter payment.
+        </p>
+      </div>
+    {/if}
+    {#if entry.length === 1 || unfolded}
+      {#each entry as row (row.facts.key)}
+        {#if entry.length > 1}<p class="version">{row.facts.planId}</p>{/if}
+        <PlanRow
+          {row}
+          bind:expanded={expanded[row.facts.key]}
+          bands={prices(row)}
+          {period}
+          {usageFiltered}
+          {reference}
+          starred={starred.includes(row.facts.key)}
+          onstar={() => toggleStar(row.facts.key)}
+          {description}
+          {details}
+        />
+      {/each}
+    {/if}
   {/each}
-  <PlanPager total={rows.length} {limit} {resize} />
+  <PlanPager total={entries.length} {limit} {resize} />
 </div>
 
 <style>
+  .bundle,
+  .version {
+    grid-column: 1/-1;
+    padding: 0.75rem var(--inset);
+    overflow-wrap: anywhere;
+    background: var(--tint);
+  }
+  .bundle button {
+    display: block;
+    text-align: left;
+    color: var(--green);
+    font-weight: 800;
+  }
   .plans {
     --inset: 1.25rem;
     display: grid;
@@ -164,6 +209,19 @@
     margin-top: 0.2rem;
   }
   @container (max-width:55rem) {
+    .bundle,
+    .version {
+      grid-column: 1/-1;
+      padding: 0.75rem var(--inset);
+      overflow-wrap: anywhere;
+      background: var(--tint);
+    }
+    .bundle button {
+      display: block;
+      text-align: left;
+      color: var(--green);
+      font-weight: 800;
+    }
     .plans {
       --inset: 0.55rem;
       grid-template-columns: minmax(0, 1fr);
