@@ -282,6 +282,20 @@ commitments for comparison. For the current private replay see
 
 ### How Enket picks up new plans
 
+Keep reconciled editions in `.enket/catalogues/<edition>/`. Retain
+the whole assessment, including `complete.json`, its store, and all
+numbered ledgers. Keep a processing report from the same capture and
+engine alongside it. Preserve the original capture, reviewed benefits,
+and owner plans separately. Archive previous selector files before
+changing them.
+
+Before advancing the baseline, replay the same capture in an isolated
+workspace so the replay cannot change the running preview. Check all
+network files, household outcomes, changes to warnings, and losses.
+Keep the original edition date. Point `market-baseline.json` at the
+reconciled edition, ledger, report, benefits, and any owner plans.
+Check which snapshot the local server returns at `/v1/latest.json`.
+
 After the assessment writes `complete.json`, the [local selector](local.ts)
 records a newer result in `.enket/market-latest.json`. Enket compares
 generation times with the configured baseline. An older replay cannot

@@ -71,6 +71,11 @@ Use Node 26 via `mise exec --`, native ESM TypeScript, and locked
 dependencies. Run [required checks and replays](TESTING.md#running-the-checks).
 Fresh checkouts lack private archives.
 
+Keep temporary logs, screenshots, and experiments together under
+`.enket/scratch/<task>/`. Keep replay inputs and reviewed editions
+outside scratch. Follow the [private comparison procedure](audit/market/processing.md#repeat-a-private-comparison)
+before changing the refresh baseline or local preview.
+
 Keep one current catalogue format. Separate refactors from offer and
 rule changes. Prefer reviewed data. Preserve independent expectations
 and [distinct study populations](ARCHITECTURE.md#regional-evidence).

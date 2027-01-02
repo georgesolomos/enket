@@ -4,19 +4,26 @@
 passed locally. [P13e.3 · Controlled loads and supply](#next-steps)
 is next. The comparison remains private.**
 
-## Local catalogue recovery
+## Local catalogue and refresh
 
-**2 January 2027 UTC · checked at 8b99000.** The running preview
-served 27163223 from the January capture. All 20 files opened under
-Node 26. Keep the later battery study f88605ec separate for P13e.3.
-The default collection baseline 1e8dc5ca failed validation under
-household-3. Reconcile it before relying on automatic refresh to
-check whether a household lost a choice.
+**2 January 2027 UTC · from 719c125.** The local preview and default
+refresh baseline now use .enket/catalogues/f88605ec from the 1 January
+capture. Compared with 27163223, 20 offer rows changed checks and
+retailer control. All 81,787 comparison records matched. This keeps
+the battery warnings without changing the recorded household choices.
 
-Copied .enket into .enket-backups/20270102T003957Z/ on the same
-disk. Recursive comparison passed with links preserved. Verified
-the Git exclusion. No off-device recovery test, catalogue changes,
-cleanup, or application suites for this ignore rule. No other edits.
+**Verification.** Node 26 via mise passed three local selector tests.
+An isolated [refresh](audit/market/processing.md#repeat-a-private-comparison)
+reprocessed 10,838 revisions with no missing details or changed ledger
+rows across 18 networks. Regenerated the processing report. Verified
+the running pointer and compared every served object with local bytes.
+No fresh collection, application suites, public activation, or push.
+
+**Housekeeping.** Archived both previous selectors, including the
+incompatible 1e8dc5ca baseline, and 157 loose outputs under .enket/archive.
+Removed four old dependency installs after comparison with the same-disk
+copy in .enket-backups/20270102T003957Z/. Preserved all study inputs,
+including the original P13e.3 paths. Private changes remain ignored.
 
 ## Do busy evenings change the plan?
 
