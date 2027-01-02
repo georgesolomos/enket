@@ -13,8 +13,8 @@ test('The guide opens offline and preserves a partly entered home', async ({ pag
   await expect(guide.getByRole('button').first()).toBeFocused()
   await expect(guide.getByRole('heading', { level: 2 })).toHaveText([
     'What does Enket do?',
-    'What makes Enket different?',
     'How does Enket estimate my bill?',
+    'What makes Enket different?',
     'What do the tabs mean?',
     'Do you store any of my data?',
   ])

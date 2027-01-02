@@ -1,36 +1,24 @@
 # Enket · current work
 
-**2 January 2027 UTC · P13e.7 missing feed-in tariffs · Private comparison only**
+**2 January 2027 UTC · P13e.7 bill guide · Private comparison only**
 
 ## Checkpoint
 
-From `79f3c84`. For 5024 with 10 kW solar and 32 kWh usable storage,
-OVO934259SRE4 now estimates $657.19 a year on general supply.
-[The website assumes no export income](DECISIONS.md#which-charges-count)
-when the feed-in tariff is omitted. Check the retailer’s actual rate.
-A positive rate could lower the bill. The plan details explain the
-assumption and omit advice to sell. No stored sale permission added.
-Older files lack the evidence needed to distinguish unresolved rates.
+From `b797b95`. [How Enket works](site/ui/HowItWorks.svelte) now
+explains the bill immediately after the introduction. It follows the
+same home through hourly usage, offer rules, and yearly costs. Free
+charging can change the pick, but the home may share the allowance
+and prices can change. A short takeaway explains the difference.
 
-[January comparison](audit/market/remaining.md#what-if-no-feed-in-tariff-is-listed)
-covered all four homes and both circuits in 5024 and 2113. No annual or
-seasonal pick changed in the targeted wider comparison. Rebuilt on a
-copy, matched all 18 strict ledgers, archived both local selectors,
-and selected .enket/catalogues/fit-jan02/ for the private preview only.
-Restarted the existing npm start server and verified `1ce9cdc0` on 4177.
-Left it running. No loss baseline change, activation, or publication.
+Guide copy and heading order only. Focused verification per owner
+preference. Formatting, diff review, site build, release checks, and
+four phone guide tests passed. Skipped broader suites and private replays.
+Preserve concurrent comparison and retailer test edits.
 
-Verified separately from concurrent edits. On `35b045b` with this rule,
-fixed a missing fixture import after check:coverage stopped. Focused
-tests, check:static, test:coverage (2,318 passed), four probes, eight
-zones (419 each), worker parity, release, and 310 site tests passed.
-On `6c615cd` with the rule, the historical walkthrough passed 22 cases
-per width, unsupported 0872, and retry. After removing sale advice,
-passed the focused advice case, static checks, both Svelte checks,
-test:coverage (2,320 passed), build, release, and 12 schedule cases.
-Verified the actual OVO price and note offline at desktop and phone
-widths. Skipped showcase journeys as no shared component changed.
-Preserve separate comparison and test edits.
+The [previous preview](audit/market/remaining.md#what-if-no-feed-in-tariff-is-listed)
+used `1ce9cdc0` on 4177 with no assumed export income for an omitted
+feed-in tariff. Check the retailer’s actual rate. No pricing, selector,
+preview, or baseline changes in this guide update.
 
 ## Next steps
 
