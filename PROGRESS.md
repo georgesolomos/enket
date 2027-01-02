@@ -1,7 +1,7 @@
 # Enket · current work
 
 **2 January 2027 UTC · [P13e.5](audit/market/switching.md) passed
-locally. [P13e.6](#next-steps) is next. The comparison stays private.**
+locally. [P13e.6](#next-steps) is underway. The comparison stays private.**
 
 ## Local Playwright checks
 
@@ -1716,25 +1716,27 @@ Local verification grants no authority to publish.
 
 ## Comparing close prices
 
-From 4094fa2, the owner chose prices and concise conditions for
-[P13e.6](ROADMAP.md#p13e6-recommendation-quality-and-sensitivity).
-Keep sensitivity analysis in the study. Checked the existing
-conditions display, links, and diff. Documentation only. No runtime
-checks or application changes. Tooling changes landed separately.
+From deb7333, [the 5024 shortlist](audit/market/overnight.md) favours
+Flow by $2.47 at 50% and Origin by $3.55 at 74%. Used illustrative
+household rates. Checked nine focused cases, 101 shares, 24 full years,
+and both circuit choices for four homes. Desktop and phone emulation
+passed offline. The owner wants a simple comparison. Keep overnight
+figures in the study. No site edits or activation. Separate Playwright
+work landed at f8cf410.
 
 ## Next steps
 
 > Complete [P13e.6](ROADMAP.md#p13e6-recommendation-quality-and-sensitivity).
 > Help a household decide how much stored solar to sell while keeping
-> enough energy overnight. First reproduce a close two-plan shortlist
-> with an exact current bill or clearly identified household rates.
+> enough energy overnight. Start with the verified 5024 shortlist
+> at 50% and 73% in audit/market/overnight.md.
 > Inspect src/national/crossover.ts, recurring.ts, demand.ts, and
 > site/comparison.ts. Use .enket/remaining/baseline.json with the
 > 8dc38cc5 store and ledger, .enket/remaining/split/, .enket/market-jan01,
 > .enket/owner-plans.json, and .enket/nation/confirmed.json. Preserve
 > both selectors and the preview. Work in .enket/scratch/p13e6/.
 >
-> Vary only the stored sale share first. Separately compare equal
+> Keep the sale share fixed within each timing test. Compare equal
 > overnight kWh across 8 pm–6 am, midnight–4 am, and the whole-day
 > profile. Check reserve, fallback profiles, controlled load, reward
 > frequency, and the point where the plan or timer changes. Count
