@@ -24,11 +24,17 @@
   {#if !realPlans}
     <p class="kicker">Fictional example plans only</p>
   {/if}
-  <h2>What does Enket do?</h2>
+  <h2>Which electricity plan is right for me?</h2>
   <p>
-    Enket helps you compare electricity plans for your home. Enter your postcode and tell us whether
-    you have solar and a battery. You can start without a bill or meter readings.
+    The cheapest electricity plan depends on more than the price you pay for power. It depends on
+    when you use it, how much solar you generate, and what you’re willing to do with your battery.
   </p>
+  <p>Enket helps you answer three questions.</p>
+  <ul>
+    <li>Which plan could cost me the least over a year?</li>
+    <li>How much could I save compared with my current plan?</li>
+    <li>Would I need to change my routine to get those savings?</li>
+  </ul>
 
   <h2>How does Enket estimate my bill?</h2>
   <p>

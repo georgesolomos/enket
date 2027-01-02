@@ -4,13 +4,12 @@
 
 ## Checkpoint
 
-From `b797b95`. [How Enket works](site/ui/HowItWorks.svelte) now
-explains the bill immediately after the introduction. It follows the
-same home through hourly usage, offer rules, and yearly costs. Free
-charging can change the pick, but the home may share the allowance
-and prices can change. A short takeaway explains the difference.
+From `a0a4dcc`. [How Enket works](site/ui/HowItWorks.svelte) opens
+with the household’s choice. Which plan costs least over a year, what
+could it save against the current plan, and would the routine need to
+change? The bill estimate follows. Prices and conditions can change.
 
-Guide copy and heading order only. Focused verification per owner
+Guide introduction and test only. Focused verification per owner
 preference. Formatting, diff review, site build, release checks, and
 four phone guide tests passed. Skipped broader suites and private replays.
 Preserve concurrent comparison and retailer test edits.

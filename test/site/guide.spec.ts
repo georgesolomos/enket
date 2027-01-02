@@ -12,14 +12,21 @@ test('The guide opens offline and preserves a partly entered home', async ({ pag
   await open.press('Enter')
   await expect(guide.getByRole('button').first()).toBeFocused()
   await expect(guide.getByRole('heading', { level: 2 })).toHaveText([
-    'What does Enket do?',
+    'Which electricity plan is right for me?',
     'How does Enket estimate my bill?',
     'What makes Enket different?',
     'What do the tabs mean?',
     'Do you store any of my data?',
   ])
   await expect(guide.locator('details[open]')).toHaveCount(0)
-  await expect(guide.getByRole('listitem')).toHaveText([/^Matches/, /^Restricted/, /^Unpriced/])
+  await expect(guide.getByRole('listitem')).toHaveText([
+    'Which plan could cost me the least over a year?',
+    'How much could I save compared with my current plan?',
+    'Would I need to change my routine to get those savings?',
+    /^Matches/,
+    /^Restricted/,
+    /^Unpriced/,
+  ])
   await expect(guide.locator('summary')).toHaveText([
     'Why doesn’t Enket import NEM12 files?',
     'What to check before switching',
