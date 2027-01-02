@@ -4,14 +4,16 @@
 
 ## Checkpoint
 
-From `4c7c4d8`, both [reviews](TESTING.md#type-aware-lint-review) remain
-advisory. Production src/ had no floating or misused promise warnings.
-A scratch refresh triggered both checks when discarded and when used as
-a condition before resolving. Removed the example. The readability review
-now flags 103 functions above 15 (23 above 20) and the same three nested
-ternaries. Spot checks found no defect requiring an application edit.
+From `11d799d`, restored [automated warnings](TESTING.md#readability-review)
+above 20 with owner approval to reduce noise. Manual review stays above 15.
+Compared both reports by location and score. All 23 functions above 20
+and three nested ternaries remain. Only the 80 scores from 16 to 20 dropped.
 
-Both reviews ran. Prettier passed on the changed JSON files.
+Both reviews remain advisory. Production src/ had no floating or misused
+promise warnings. The earlier scratch refresh triggered both checks when
+discarded and when used as a condition before resolving. Removed the example.
+
+Both reviews ran. Prettier passed on the changed Oxlint configuration.
 `mise exec -- npm run check` passed static checks, 2,304 Node tests,
 and four probe examples. Tooling only, so no coverage, browser suites,
 or private replays. Awaiting stage 3 approval.

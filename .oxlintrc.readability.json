@@ -2,7 +2,7 @@
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "extends": ["./.oxlintrc.json"],
   "rules": {
-    "complexity": ["warn", 15],
+    "complexity": ["warn", 20],
     "no-nested-ternary": "warn"
   }
 }

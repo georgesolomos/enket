@@ -69,8 +69,9 @@ Use the existing tools and CI jobs. Keep the comparison unchanged.
   Check for unhandled and misused promises in production `src/`. Keep the
   [current advisory status](DECISIONS.md#static-checks) unless the owner
   approves a change.
-  Match the [readability review](TESTING.md#readability-review)
-  to [the review threshold](AGENTS.md#readability). Keep it advisory.
+  Keep the [readability review](TESTING.md#readability-review) advisory.
+  Use a higher threshold for automated warnings than for
+  [manual review](AGENTS.md#readability) to limit noise.
 - Share one file list between Prettier’s write and check commands.
   Include maintained configuration and site HTML. Align editor defaults
   and preserve source evidence, private files, and generated output.

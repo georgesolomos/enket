@@ -247,7 +247,14 @@ remains advisory.
 ### Readability review
 
 `mise exec -- npm run review:readability` flags nested ternaries and complexity
-[above 15](.oxlintrc.readability.json) in `src/` and `site/`. Both reviews
-exclude tests and remain advisory. Apply the [reading guidance](AGENTS.md#readability)
-throughout. For refactors, compare [whole outputs](audit/sapn/baselines.md#comparison-baseline)
+[above 20](.oxlintrc.readability.json) in `src/` and `site/`. Both reviews
+exclude tests and remain advisory.
+
+The higher automated threshold keeps the report short. When editing a
+function, follow the [readability guidance](AGENTS.md#readability) and
+review complexity above 15. Check whether a reader can trace each offer
+restriction to its effect on the shortlist. Keep related conditions together
+when splitting them would make that harder.
+
+For refactors, compare [whole outputs](audit/sapn/baselines.md#comparison-baseline)
 on identical inputs, including holds and reasons, alongside independent expectations.
