@@ -110,9 +110,8 @@
   </p>
   <p>
     <strong>Your browser remembers your last home.</strong> It automatically saves your settings,
-    rates, and shortlist, including your answers about a Seniors Card and charging an EV at home.
-    Anyone using this browser can see them. Choose <strong>Change home</strong> to edit your details
-    or <strong>Forget this home</strong> to clear them.
+    rates, and shortlist. Choose <strong>Change home</strong> to edit your details or
+    <strong>Forget this home</strong> to clear them.
   </p>
   <p>
     Sharing the page address won’t share your saved home. If you follow a link to Energy Made Easy,
