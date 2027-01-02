@@ -10,6 +10,16 @@ import { stageEdition, openEdition, editionChanges } from './edition.ts'
 import { atomic, canonical, hash, put, read } from './store.ts'
 
 describe('National edition changes', () => {
+  it('reads the archived annotation without writing a coverage claim in new snapshots', async (t) => {
+    const root = createTempDirectory(t)
+    const id = await stageEdition(root, before)
+    const snapshot = JSON.parse(read(root, id).toString())
+    assert.equal(Object.hasOwn(snapshot, 'coverage'), false)
+    const archived = put(root, Buffer.from(canonical({ ...snapshot, coverage: 'partial' })))
+    assert.deepEqual((await openEdition(root, archived)).manifest, snapshot.manifest)
+    const invalid = put(root, Buffer.from(canonical({ ...snapshot, coverage: 'complete' })))
+    await assert.rejects(openEdition(root, invalid))
+  })
   it('can stage and reopen reviewed terms with no maintenance dates', async (t) => {
     const root = createTempDirectory(t)
     const { reviewAfter, ...input } = structuredClone(before)

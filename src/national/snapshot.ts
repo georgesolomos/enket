@@ -6,6 +6,9 @@ import { request } from './request.ts'
 import { openRegion } from './compare.ts'
 export const snapshot = z.strictObject({
   schema: z.literal('static-1'),
+  // Preserve the original hashed bytes of private review editions. New
+  // writers omit this annotation. Only verified manifest counts reach the UI.
+  coverage: z.literal('partial').optional(),
   attribution: z.array(z.string().min(1).max(300)).min(1),
   manifest,
 })
