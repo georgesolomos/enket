@@ -4,6 +4,18 @@
 passed locally. [P13e.3 · Controlled loads and supply](#next-steps)
 is next. The comparison remains private.**
 
+## P8–P12 replay files
+
+**2 January 2027 UTC · from 23388a3.** Kept p8a3, p10-workload,
+p11c, p11f, and p11g for [private replays](test/replays.md). Removed
+956 files after matching them to the same-disk backup. Recovery paths
+are in .enket/archive/milestones-20270102.json. The P11a sample can
+be regenerated with [build-regions.mjs](audit/discovery/build-regions.mjs).
+
+Node 26 via mise passed the workload, current listings, strategies,
+dated national study, draw, replay, and validation checks. No broken
+symlinks. No browser runs, new collection, or changes to P13 inputs.
+
 ## Catalogue maintenance acceptance
 
 **2 January 2027 UTC · from 5ceefd8.** [P13e.8](ROADMAP.md#p13e8-catalogue-maintenance-and-final-acceptance)
